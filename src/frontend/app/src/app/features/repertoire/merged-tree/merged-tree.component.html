@@ -86,6 +86,9 @@
             <button mat-icon-button type="button" class="trend-toggle" [attr.aria-pressed]="trendOn()" [appIconLabel]="'repertoire.mergedTree.trend' | translate" (click)="toggleTrend()">
               <mat-icon>trending_up</mat-icon>
             </button>
+            <button mat-icon-button type="button" class="evaluation-toggle" [attr.aria-pressed]="evaluationOn()" [appIconLabel]="'repertoire.mergedTree.evaluation' | translate" (click)="toggleEvaluation()">
+              <mat-icon>exposure</mat-icon>
+            </button>
           </div>
           <span class="board-hint">{{ 'repertoire.tree.dragHint' | translate }}</span>
         </div>
@@ -160,6 +163,7 @@
             [resultBars]="resultsOn()"
             [twoLines]="true"
             [trends]="trends()"
+            [evaluations]="evaluations()"
             [popularityText]="playerText()"
             [popularityOpens]="canOpenGames()"
             (popularityOpen)="playerGames.openList()"
@@ -254,6 +258,7 @@
             [databaseOn]="databaseMovesOn()"
             [resultsOn]="resultsOn()"
             [trendOn]="trendOn()"
+            [evaluationOn]="evaluationOn()"
             [arrowsOn]="arrowsOn()"
             (flip)="board.turn()"
             (fullscreen)="board.enterFullscreen()"
@@ -267,6 +272,7 @@
             (toggleDatabase)="toggleDatabaseMoves()"
             (toggleResults)="toggleResults()"
             (toggleTrend)="toggleTrend()"
+            (toggleEvaluation)="toggleEvaluation()"
             (toggleArrows)="toggleArrows()" />
         }
       }

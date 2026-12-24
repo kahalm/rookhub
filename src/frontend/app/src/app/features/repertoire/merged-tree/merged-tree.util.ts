@@ -99,6 +99,11 @@ const TREND_KEY = 'rh.repertoire.treeTrend';
 export function readTrendOn(): boolean { return readRaw(localStore(), TREND_KEY) !== '0'; }
 export function writeTrendOn(on: boolean): void { writeRaw(localStore(), TREND_KEY, on ? '1' : '0'); }
 
+const EVALUATION_KEY = 'rh.repertoire.treeEvaluation';
+/** Engine-Bewertung je Zug, je Gerät gemerkt; Vorgabe aus, denn sie rechnet auf diesem Gerät. */
+export function readEvaluationOn(): boolean { return readRaw(localStore(), EVALUATION_KEY) === '1'; }
+export function writeEvaluationOn(on: boolean): void { writeRaw(localStore(), EVALUATION_KEY, on ? '1' : '0'); }
+
 /** Die Arten „Ab hier trainieren“: Stellungen quer durch den Baum oder die Linien eines Repertoires. */
 export type TrainMode = 'positions' | 'lines';
 

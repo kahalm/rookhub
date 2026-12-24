@@ -98,6 +98,38 @@ describe('RepertoireTreeComponent', () => {
     expect(text()).toBe('repertoire.tree.games');
   });
 
+  it('Bewertung: eigene Spalte aus Sicht von Weiß, Antippen zeigt Engine und Tiefe, ohne den Zug zu spielen', async () => {
+    const fixture = await render(null);
+    fixture.componentRef.setInput('children', ['e4', 'b4', 'g4', 'a3', 'h4'].map(san => ({ san, count: 1 })));
+    fixture.componentRef.setInput('twoLines', true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.child-eval, .eval-open, .with-eval')).toBeNull();
+    fixture.componentRef.setInput('evaluations', new Map<string, unknown>([
+      ['e4', { cp: 34, depth: 24, source: 'browser', engine: 'Stockfish 18' }], ['b4', { cp: -70, depth: 30, source: 'analysis' }],
+      ['g4', { mate: 3, depth: 20, source: 'analysis' }], ['a3', null]]));
+    fixture.detectChanges();
+    const field = (san: string) => rowFor(fixture, san).querySelector('.child-eval');
+    expect(field('e4')!.textContent).toMatch(/^\+0[.,]34$/);
+    expect(field('e4')!.className).not.toMatch(/white|black/);
+    expect(field('b4')!.textContent).toMatch(/^−0[.,]70$/);
+    expect(field('b4')!.classList).toContain('black');
+    expect(field('g4')!.textContent).toBe('#3');
+    expect(field('g4')!.classList).toContain('white');
+    expect(field('a3')!.classList).toContain('running');
+    expect(field('h4')).toBeNull();
+    const played = jasmine.createSpy('played');
+    fixture.componentInstance.nodeSelected.subscribe(played);
+    const open = rowFor(fixture, 'e4').querySelector<HTMLButtonElement>('.eval-open')!;
+    const at = open.getBoundingClientRect(), box = field('e4')!.getBoundingClientRect();
+    expect(at.height).toBeGreaterThanOrEqual(44);
+    expect(at.left <= box.left && at.right >= box.right).withContext('liegt über dem Feld').toBeTrue();
+    open.click();
+    fixture.detectChanges();
+    expect(rowFor(fixture, 'e4').querySelector('.eval-detail')!.textContent).toBe('repertoire.tree.evalBrowser');
+    expect(open.getAttribute('aria-expanded')).toBe('true');
+    expect(played).not.toHaveBeenCalled();
+  });
+
   it('zwei Zeilen: Linien und Trend stehen unter dem Zug, der Trend ersetzt die Partienzahl', async () => {
     const fixture = await render(START_STATS);
     expect(itemFor(fixture, 'e4').querySelector('.child-count')).withContext('eine Zeile').not.toBeNull();

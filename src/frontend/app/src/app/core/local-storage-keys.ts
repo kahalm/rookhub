@@ -146,6 +146,7 @@ export const STORAGE_KEYS: readonly StorageKeyEntry[] = [
   d('rh.repertoire.treeDatabaseMoves', 'Gesamtbaum: Datenbankzüge zeigen'),
   d('rh.repertoire.treeResults', 'Gesamtbaum: Siege und Remis neben den Zügen zeigen'),
   d('rh.repertoire.treeTrend', 'Gesamtbaum: Trend neben den Zügen zeigen'),
+  d('rh.repertoire.treeEvaluation', 'Gesamtbaum: Engine-Bewertung an den Zügen zeigen'),
   d('rh.repertoire.treeTrainMode', 'Gesamtbaum: zuletzt benutzte Trainingsart'),
   d('rh.adminEngines.machines', 'Admin „Engines“: auf-/zugeklappte Maschinen je Betrachter'),
   d('rh-kids-stars-free', 'KidHub: Figur und Zahl im freien Spiel'),

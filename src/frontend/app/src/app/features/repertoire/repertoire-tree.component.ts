@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslatePipe } from '@ngx-translate/core';
+import type { PositionEvaluation } from '../../core/position-evaluation.service';
 import type { MoveTrend } from './move-trend.util';
 import { ExplorerPosition, ExplorerPositionMove, formatPercent } from './repertoire-explorer.service';
 import { canonSan } from './repertoire-tree-arrows.util';
@@ -109,13 +110,19 @@ export interface TreeCrumb {
 
       <div class="children-list">
         @for (child of children; track child.san) {
-          <div class="child-row" [class.two-lines]="twoLines()">
+          @let evaluation = evaluationOf(child);
+          <div class="child-row" [class.two-lines]="twoLines()" [class.with-eval]="evaluations()">
           <div class="child-item" role="button" tabindex="0" [class.variation-only]="child.variationOnly" [class.database-only]="child.databaseOnly"
                [class.displaced]="child.displaced"
                [class.has-origin]="child.sources?.length" (click)="nodeSelected.emit(child.san)"
                [attr.aria-label]="figurine() ? (child.san | san:'spoken') + ' ' + (shareOf(child) ?? '') + ' ' + ((child.databaseOnly ? 'repertoire.tree.databaseOnly' : child.count === 1 ? 'repertoire.tree.lineCount' : 'repertoire.tree.lineCountPlural') | translate: { count: child.count }) : null"
                (keydown.enter)="nodeSelected.emit(child.san)" (keydown.space)="$event.preventDefault(); nodeSelected.emit(child.san)">
             <span class="child-san">{{ child.san | san }}</span>
+            @if (evaluation; as e) {
+              <span class="child-eval" [class.white]="e.side > 0" [class.black]="e.side < 0" aria-hidden="true">{{ e.text }}</span>
+            } @else if (evaluation === null) {
+              <span class="child-eval running" role="img" [attr.aria-label]="'repertoire.tree.evalRunning' | translate">…</span>
+            }
             @if (resultsOf(child); as r) {
               <span class="child-results" role="img" [attr.aria-label]="'repertoire.tree.resultsLabel' | translate: r">
                 <span class="w" [style.width.%]="r.w">{{ r.w >= 22 ? r.white : '' }}</span>
@@ -128,6 +135,14 @@ export interface TreeCrumb {
             }
             @if (!twoLines()) { <ng-container [ngTemplateOutlet]="lineCount" [ngTemplateOutletContext]="{ $implicit: child }" /> }
           </div>
+          @if (evaluation; as e) {
+            <!-- Liegt über dem Feld statt darin: ein Knopf im Knopf wäre per Tastatur nicht erreichbar. -->
+            <button type="button" class="eval-open" [attr.aria-expanded]="openEval === child.san" [attr.aria-label]="'repertoire.tree.evalLabel' | translate: { value: e.text }"
+                    (click)="openEval = openEval === child.san ? null : child.san"></button>
+            @if (openEval === child.san) {
+              <p class="eval-detail">{{ (e.source === 'analysis' ? 'repertoire.tree.evalAnalysis' : 'repertoire.tree.evalBrowser') | translate: { value: e.text, depth: e.depth, engine: e.engine } }}</p>
+            }
+          }
           @if (child.sources ?? (twoLines() ? [] : null); as sources) {
             <!-- Herkunft: eigene Zeile unter dem Zug, nicht darin — ein Knopf im Knopf wäre per Tastatur nicht erreichbar. -->
             <div class="child-origin">
@@ -243,6 +258,18 @@ export interface TreeCrumb {
     .two-lines .origin-list .origin-name { white-space: normal; }
     .two-lines .child-origin button, .two-lines .mark, .two-lines .origin-list { position: relative; z-index: 1; }
     .two-lines .play-also { flex: none; }
+    /* Bewertung aus Sicht von Weiß: hell = Weiß steht deutlich besser, dunkel = Schwarz. */
+    .two-lines.with-eval .child-item { grid-template-columns: minmax(64px, auto) 48px minmax(0, 1fr) minmax(52px, auto); }
+    .with-eval .child-results { grid-column: 3; }
+    .with-eval .child-pop { grid-column: 4; }
+    .child-eval { grid-column: 2; box-sizing: border-box; height: 20px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 4px;
+      font-size: 12px; font-weight: 500; line-height: 18px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .child-eval.white { background: var(--rh-result-white); color: var(--rh-on-result-white); }
+    .child-eval.black { background: var(--rh-result-black); color: var(--rh-on-result-black); }
+    .child-eval.running { border-style: dashed; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
+    .eval-open { position: absolute; z-index: 1; top: 0; left: 84px; width: 56px; height: 44px; padding: 0; border: 0; border-radius: 4px; background: none; cursor: pointer; }
+    .eval-open:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }
+    .eval-detail { margin: 0; padding: 4px 16px; font-size: 13px; }
     .child-games, .child-trend { margin-left: auto; white-space: nowrap; font-size: 12px; font-variant-numeric: tabular-nums; }
     .child-trend { font-weight: 500; color: var(--rh-ink); }
     /* Farben wie der Balken im Eröffnungs-Explorer. */
@@ -335,11 +362,16 @@ export class RepertoireTreeComponent implements OnChanges {
   /** Trend je Zug (`canonSan`). */
   readonly trends = input<ReadonlyMap<string, MoveTrend>>(new Map());
 
+  /** Engine-Bewertung je Zug (`canonSan`), `null` darin = kommt noch; ohne Angabe keine Spalte. */
+  readonly evaluations = input<ReadonlyMap<string, PositionEvaluation | null> | null>(null);
+
   /** Solange gespeichert wird, ist „Auch spielen“ gesperrt. */
   readonly playAlsoBusy = input(false);
 
   /** Zug, dessen Herkunft aufgeklappt ist. */
   openOrigin: string | null = null;
+  /** Zug, dessen Engine und Tiefe aufgeklappt sind. */
+  openEval: string | null = null;
 
   @Output() nodeSelected = new EventEmitter<string>();
   @Output() goUp = new EventEmitter<void>();
@@ -352,7 +384,7 @@ export class RepertoireTreeComponent implements OnChanges {
   readonly playAlso = output<string>();
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['breadcrumbs']) this.openOrigin = null;   // derselbe Zug an einer anderen Stellung hat andere Herkunft
+    if (changes['breadcrumbs']) this.openOrigin = this.openEval = null;   // derselbe Zug an einer anderen Stellung hat andere Herkunft
   }
 
   /** Wie oft dieser Zug in der aktuellen Stellung gespielt wird — „—", wenn der Explorer ihn nicht
@@ -368,6 +400,16 @@ export class RepertoireTreeComponent implements OnChanges {
   trendOf(child: TreeMove): { up: boolean; from: string; to: string } | null {
     const t = this.trends().get(canonSan(child.san));
     return t ? { up: t.to > t.from, from: t.from.toFixed(0), to: t.to.toFixed(0) } : null;
+  }
+
+  /** Bewertung für die Anzeige, `side` = wer deutlich besser steht (ab 0,7 Bauern); null = kommt noch, undefined = keine. */
+  evaluationOf(child: TreeMove): { text: string; side: -1 | 0 | 1; depth: number; source: string; engine: string } | null | undefined {
+    const e = this.evaluations()?.get(canonSan(child.san));
+    if (!e) return e;
+    const pawns = e.mate != null ? Math.sign(e.mate) * 100 : (e.cp ?? 0) / 100;
+    const text = e.mate != null ? '#' + e.mate
+      : pawns.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero' });
+    return { text: text.replace('-', '−'), side: pawns >= 0.7 ? 1 : pawns <= -0.7 ? -1 : 0, depth: e.depth, source: e.source, engine: e.engine ?? '' };
   }
 
   /** Ergebnisse nach diesem Zug in Prozent (`w`/`d`/`b` genau, der Rest gerundet für die Anzeige); null = keine Zahlen. */

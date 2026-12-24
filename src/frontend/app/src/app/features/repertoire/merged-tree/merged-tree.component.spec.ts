@@ -8,6 +8,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { Subject, of, throwError } from 'rxjs';
 import { MergedTreeMove, MergedTreeRepertoire, MergedTreeResult, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
+import { PositionEvaluationService } from '../../../core/position-evaluation.service';
 import { AuthService } from '../../../core/auth.service';
 import { SnackbarService } from '../../../core/snackbar.service';
 import { PrepApiService } from '../../prep/prep-api.service';
@@ -69,12 +70,14 @@ describe('MergedTreeComponent', () => {
   let position: () => unknown;
   let recentPosition: jasmine.Spy;
   let settings: () => object;
+  let lookup: jasmine.Spy;
   let mayPrep: boolean, playerTree: jasmine.Spy, treeGames: jasmine.Spy;
 
   function setup(saved: unknown = null): void {
     position = () => of({ status: 'ok', total: 0, moves: [] });
     recentPosition = jasmine.createSpy('recentPosition').and.returnValue(of({ status: 'rateLimited', total: 0, moves: [] }));
     settings = () => ({ source: 'local', database: 'masters', ratings: [], speeds: [], thresholdPercent: 1 });
+    lookup = jasmine.createSpy('lookup').and.callFake((fens: string[]) => of(fens.map(fen => ({ fen, cp: 20, depth: 30, source: 'analysis' }))));
     mayPrep = false;
     playerTree = jasmine.createSpy('tree$').and.callFake((_id: number, _o: unknown, color: string) =>
       of({ color, total: 4, moves: [{ san: 'e4', n: 4, w: 1, d: 1, l: 2 }] }));
@@ -103,6 +106,7 @@ describe('MergedTreeComponent', () => {
           { path: 'repertoires/tree', component: MergedTreeComponent, canDeactivate: [unsavedChangesGuard] },
           { path: 'other', component: FakeLinesComponent },
         ]),
+        { provide: PositionEvaluationService, useValue: { lookup, save: () => of(undefined) } },
         { provide: ConfirmService, useValue: { ask } },
         { provide: AuthService, useValue: { has: (p: string) => mayPrep && p === 'prep.view' } },
         { provide: PrepApiService, useValue: { tree$: playerTree, treeGames$: treeGames } },
@@ -792,6 +796,27 @@ describe('MergedTreeComponent', () => {
     page.onBoardMove({ from: 'e2', to: 'e4', san: 'e4' } as UserBoardMove); settle(); tick(1000);
     expect(recentPosition).not.toHaveBeenCalled();
     localStorage.removeItem('rh.repertoire.treeTrend');
+  }));
+
+  it('Bewertung: Vorgabe aus, fragt je Stellung einmal, abschaltbar und gemerkt', fakeAsync(() => {
+    localStorage.removeItem('rh.repertoire.treeEvaluation');
+    setup(); open();
+    expect(lookup).not.toHaveBeenCalled();
+    el().querySelector<HTMLButtonElement>('.evaluation-toggle')!.click(); settle();
+    expect(localStorage.getItem('rh.repertoire.treeEvaluation')).toBe('1');
+    expect(lookup).toHaveBeenCalledTimes(1);
+    expect(lookup.calls.mostRecent().args[0].length).toBe(2);
+    expect(el().querySelectorAll('.child-eval').length).toBe(2);
+    page.toggleArrows(); page.setSort('popularity'); settle();
+    expect(lookup).toHaveBeenCalledTimes(1);
+    page.onBoardMove({ from: 'e2', to: 'e4', san: 'e4' } as UserBoardMove); settle();
+    expect(lookup).toHaveBeenCalledTimes(2);
+    expect(page.evaluations()!.get('c5')!.cp).toBe(20);
+    page.toggleEvaluation(); settle();
+    expect(el().querySelector('.child-eval')).toBeNull();
+    expect(localStorage.getItem('rh.repertoire.treeEvaluation')).toBe('0');
+    localStorage.removeItem('rh.repertoire.treeEvaluation');
+    localStorage.removeItem('rh.repertoire.treeSort');
   }));
 
   it('ein Datenbankzug in der Liste oder auf dem Brett wird Entwurf', fakeAsync(() => {
@@ -1563,6 +1588,9 @@ describe('MergedTreeComponent', () => {
       click('.trend-toggle');
       expect(page.trendOn()).toBe(!trend);
       click('.trend-toggle');
+      click('.evaluation-toggle');
+      expect(page.evaluationOn()).toBeTrue();
+      click('.evaluation-toggle');
       const arrows = page.arrowsOn();
       click('.arrows-toggle');
       expect(page.arrowsOn()).toBe(!arrows);

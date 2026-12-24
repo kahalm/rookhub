@@ -43,6 +43,7 @@ import { RepertoireTreeComponent, TreeMove } from '../repertoire-tree.component'
 import { moveTrends } from '../move-trend.util';
 import { TreePopularityService } from '../tree-popularity.service';
 import { draftKey, draftOf, knownLength } from './draft.util';
+import { StockfishService } from '../../puzzles/stockfish.service';
 import { MergedTreePrefsService } from './merged-tree-prefs.service';
 import { OwnLineRemovalService, OwnLinesChangedService } from './own-line-removal.service';
 import { openMergedTreeSelectDialog } from './merged-tree-select-dialog.component';
@@ -51,10 +52,11 @@ import { WriteTargetRef, chooseWriteTarget } from './write-target-dialog.compone
 import {
   DEFAULT_SCOPE, TreeSort, TreeStep, isSelected, missingDatabaseMoves, movesParam, parseColor, pruneScope, readDatabaseMovesOn, readResultsOn, readTreeSort, readTrendOn,
   replayMoves, requestKey, scopeForSelection, sortByPopularity, writeDatabaseMovesOn, writeResultsOn, writeTreeSort, writeTrendOn, TrainMode, readTrainMode, writeTrainMode,
-  writesColor, displacedMoves,
+  writesColor, displacedMoves, readEvaluationOn, writeEvaluationOn,
 } from './merged-tree.util';
 import { PositionCommentsComponent } from './position-comments.component';
 import { TreeBottomBarComponent, TreeTab } from './tree-bottom-bar.component';
+import { TreeEvaluationService } from './tree-evaluation.service';
 import { TREE_NARROW, TreeFrameBarDirective, useTreeFrame } from './tree-frame';
 import { TreeMoveRowComponent } from './tree-move-row.component';
 import { TreeOptionsComponent } from './tree-options.component';
@@ -93,7 +95,7 @@ type View = 'loading' | 'error' | 'noRepertoires' | 'noneSelected' | 'noLines' |
     NgTemplateOutlet, TreeBottomBarComponent, TreeFrameBarDirective, TreeMoveRowComponent, TreeOptionsComponent, TreePlayerRowComponent,
     TreePlayerGamesComponent, TreeGameReplayComponent,
   ],
-  providers: [TreePopularityService, MergedTreePrefsService, OwnLineRemovalService, TreePlayerGamesService],
+  providers: [TreePopularityService, MergedTreePrefsService, OwnLineRemovalService, TreePlayerGamesService, TreeEvaluationService, StockfishService],
   templateUrl: './merged-tree.component.html',
   styleUrls: ['./merged-tree.component.scss'],
   host: { '[class.frame]': 'mobile()' },
@@ -114,6 +116,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   readonly prefs = inject(MergedTreePrefsService);
   readonly popularity = inject(TreePopularityService);
   readonly playerGames = inject(TreePlayerGamesService);
+  private readonly evaluation = inject(TreeEvaluationService);
   private readonly explorer = inject(RepertoireExplorerService);
   private readonly auth = inject(AuthService);
   private readonly sources = toSignal(this.explorer.sources(), { initialValue: null });
@@ -136,6 +139,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   readonly databaseMovesOn = signal(readDatabaseMovesOn());
   readonly resultsOn = signal(readResultsOn());
   readonly trendOn = signal(readTrendOn());
+  readonly evaluationOn = signal(readEvaluationOn());
   readonly sort = signal<TreeSort>(readTreeSort());
   readonly boardFullscreen = signal(false);
 
@@ -230,6 +234,9 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     const all = [...displacedLast(this.moves()), ...this.databaseMoves()];
     return this.sort() === 'popularity' ? displacedLast(sortByPopularity(all, popularity)) : all;
   });
+
+  /** Bewertung je Zug der Liste; `null` = ausgeschaltet. */
+  readonly evaluations = computed(() => (this.evaluationOn() ? this.evaluation.evaluations() : null));
 
   private readonly databaseMoves = computed((): TreeMove[] => {
     const settings = this.popularity.settings();
@@ -423,6 +430,11 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     effect(() => {
       this.playerGames.games();   // nach jeder Seite neu prüfen
       if (this.gamesShown() && this.playerGames.gameMissing()) untracked(() => this.playerGames.findGame());
+    });
+    effect(() => {
+      const show = this.evaluationOn() && !this.stale() && !this.gamesShown();
+      const fen = show ? this.answer()!.fen : '', sans = show ? this.shownMoves().map(m => m.san) : [];
+      untracked(() => this.evaluation.show(fen, sans));
     });
     let wasOpen = false;
     afterRenderEffect(() => {
@@ -662,6 +674,12 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     this.trendOn.update(on => !on);
     writeTrendOn(this.trendOn());
     this.popularity.setTrend(this.trendOn());
+  }
+
+  toggleEvaluation(): void {
+    this.evaluationOn.update(on => !on);
+    writeEvaluationOn(this.evaluationOn());
+    if (!this.evaluationOn()) this.evaluation.release();
   }
 
   /** ⚙: dieselbe Auswahl wie Lochfinder, Trainer und Analysebrett (je Gerät). */
