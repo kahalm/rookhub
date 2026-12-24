@@ -203,6 +203,7 @@ Diagramm-Fonts (`ChessDiagramFonts`) werden Felder, `DiagramGridBuilder` macht d
 | POST | `/api/admin/ebooks/diagrams/solutions/shorten/restore` | `ebooks.manage` | Kürzungen zurücknehmen: `{ diagramIds (≤ 2000), dryRun? }` → wie oben |
 | POST | `/api/admin/ebooks/diagrams/solutions/renew` | `ebooks.manage` | Nicht zur Stellung passende Stockfish-Linien ersetzen/entfernen (1.130.0, `EbookSolutionRenew`): `{ items: [{ diagramId, fen, uci, newUci?, engineEval? }] (≤ 2000), dryRun? }` → Antwort wie `shorten` — siehe „Unpassende Stockfish-Linien ersetzen“ |
 | POST | `/api/admin/ebooks/diagrams/solutions/renew/restore` | `ebooks.manage` | Ersetzungen zurücknehmen: `{ diagramIds (≤ 2000), dryRun? }` → wie oben |
+| POST | `/api/admin/ebooks/{id:int}/diagrams` | `ebooks.manage` | Einzelne übersehene Diagramme mit Seite, Lage und Stellung anlegen (`EbookDiagramAdder`): `{ ebookId?, items: [{ nr?, page, x, y, w, h, fen, sideKnown, label?, caption?, imageRef?, epubChapter?, gameKey?, gamePly?, solution?: { uci, text?, page? } }] (≤ 500), games?, dryRun? }` → `{ ebookId, dryRun, ok, unchanged, conflict, invalid, added, diagramCount, items: [{ nr, page, status, diagramId, fen, gameId, solutionSan, error }] }`; unbekannt 404, Erkennung steht aus 409, Buch ohne PDF oder `ebookId` ungleich Adresse 400 — siehe „Einzelne Diagramme anlegen“ |
 | POST | `/api/admin/ebooks/{id:int}/diagrams/supplement` | `ebooks.manage` | EIN Buch „ergänzen statt ersetzen“ (0.811.0, auch kuratierte) → 202 `{ ebookId, queued }`, unbekannt 404 — siehe unten |
 | POST / DELETE | `/api/ebooks/{id:int}/diagrams/{diagramId:int}/report` | Auth | „Diagramm falsch“ melden (`{ note? }`, idempotent) bzw. eigene Meldung zurücknehmen → `{ reported }`. Tabelle `EbookDiagramReports` (Seite + FEN mitgeschrieben, `DiagramId` ohne FK — überlebt eine Neuerkennung, die die Diagramm-Zeilen ersetzt; unique je Nutzer + Diagramm). Im Diagramm-DTO `reportedByMe`, `reportCount` (nur Verwalter) |
 | GET | `/api/admin/ebooks/diagram-reports` | `ebooks.manage` | Meldungen, neueste zuerst (≤ 500) mit Buchtitel, Seite, FEN, Font-Familie, Hinweis, Nutzer, `diagramExists` |
@@ -546,6 +547,25 @@ Fehler), bleibt ein Buch mit Diagrammen `Done`. `DiagramsCurated` bleibt, wie es
 - **Reihenfolge EPUB**: EPUB-Diagramme bekommen `Y = Blockreihenfolge × 10` im Kapitel (vorher 0 → Reihenfolge im Kapitel
   zufällig); `W` bleibt 0. Im Ergänzen-Modus wird vorhandenen EPUB-Diagrammen mit `Y = 0` die Höhe über den `ImageRef` nachgetragen.
 - Das 8-MB-Limit der EPUB-Erkennung gilt je BILD im EPUB (`MaxImageBytes`), nicht für die ganze Datei.
+
+## Einzelne Diagramme anlegen (`{id}/diagrams`)
+
+Für Diagramme, die die Erkennung übersehen hat und die außerhalb gelesen wurden. `supplement` hilft da nicht: es lässt dieselbe
+Erkennung noch einmal laufen und nimmt keine Stellungen von außen an; der externe Worker darf `hand`/`opus` nicht liefern. Gespeichert
+wird aber über denselben Weg (`EbookDiagramResults` im Ergänzen-Modus): vorhandene Diagramme bleiben unverändert, `DiagramCount`,
+Stockfish-Prüfung der neuen, Kurs-Verweise und ein vorhandener Fließtext-EPUB werden nachgezogen (der Neubau dauert 10–20 s im Aufruf).
+- **Alles oder nichts:** ein einziges `conflict` oder `invalid` → `added: 0`. Angelegt wird in Lesereihenfolge (Seite, Y, X).
+- **Dublettenschutz** wie beim Ergänzen (`EbookDiagramMerge.SamePlace`: gleiche Seite, IoU > 0,4 oder Mittelpunkt in der Box; oder
+  gleiches EPUB-Bild): gleiche Aufstellung und gleiches Zugrecht → `unchanged` (sperrt nicht, zweites Senden legt nichts doppelt an);
+  andere Stellung → `conflict` mit der Id des vorhandenen; ungelesenes Diagramm (`unread`) → `conflict`, dort `diagrams/positions` bzw.
+  den Editor nehmen. Zwei Einträge an derselben Stelle → `invalid`.
+- **Prüfung:** Seite im Buch, Box innerhalb 0–1, FEN wie beim Korrigieren (je genau ein König), `imageRef`/`epubChapter` wie bei
+  „Bildzuordnung berichtigen“, `solution` wie „Gedruckte Lösungen setzen“ (ganze Linie spielbar, danach `SolutionFixed`).
+- **Partie:** `gameKey` + `gamePly` hängen das Diagramm an eine GESPEICHERTE Partie des Buchs (angelegt wird keine). Der Schlüssel des
+  Imports steht nicht in der DB: mit `games` (die Liste aus dem Import, `PUT {id}/games`) entscheiden Züge + Ausgangsstellung, ohne
+  sie die Stellung nach dem Halbzug — passen mehrere Partien, ist der Eintrag `invalid`. Die Stellung muss in beiden Fällen stimmen.
+- **Ergebnis im Buch:** `FontFamily = hand`, `DiagramsCurated = true` (sonst nähme die nächste Neuerkennung sie wieder weg).
+- Andere Felder der Liste (`bezeichnung`, `beleg`) werden überlesen, nicht gespeichert.
 
 ## Externe Diagramm-Worker + Vorrang (0.870.0)
 

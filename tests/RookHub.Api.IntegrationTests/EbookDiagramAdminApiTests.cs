@@ -106,6 +106,49 @@ public class EbookDiagramAdminApiTests(EbookDiagramAdminFixture fixture) : IAsyn
         Assert.Equal("a.gif b.gif a.gif -", await RunAsync(dryRun: true));
         Assert.Equal("b.gif a.gif a.gif -", await RunAsync(dryRun: false));
     }
+
+    [MySqlFact]
+    public async Task AddDiagrams_OnlyForManagers_WritesOnce_WithGameAndSolution()
+    {
+        var admin = await UserAsync("eda-chef", admin: true);
+        var reader = await UserAsync("eda-leser", admin: false);
+        var old = Diagram(0.1, "a.gif");
+        var book = await BookAsync(old);
+        await using (var db = fixture.Schema.NewContext())
+        {
+            db.EbookGames.Add(new EbookGame { EbookId = book, Moves = "e4 e5 Nf3", Source = "opus" });
+            await db.SaveChangesAsync();
+        }
+        var url = $"/api/admin/ebooks/{book}/diagrams";
+        object Good(string fen = "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2") => new
+        {
+            nr = 1, page = 7, x = 0.1, y = 0.1, w = 0.3, h = 0.2, fen, sideKnown = true, label = (string?)null, bezeichnung = "S. 7", beleg = "Text",
+            imageRef = "b.gif", epubChapter = 1, gameKey = "o0", gamePly = 2, solution = new { uci = "g1f3" },
+        };
+        var clash = new { nr = 2, page = 5, x = 0.12, y = 0.12, w = 0.3, h = 0.2, fen = "4k3/8/8/8/8/8/3P4/4K3 w - - 0 1", sideKnown = true };
+        Task<HttpResponseMessage> Post(HttpClient c, bool dryRun, params object[] items) => c.PostAsJsonAsync(url, new { ebookId = book, items, dryRun });
+        async Task<(int Added, string Status)> RunAsync(bool dryRun, params object[] items)
+        {
+            var res = await Post(admin, dryRun, items);
+            Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+            var json = (await res.Content.ReadFromJsonAsync<JsonObject>())!;
+            return (json["added"]!.GetValue<int>(), string.Join(" ", json["items"]!.AsArray().Select(i => i!["status"]!.GetValue<string>())));
+        }
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Post(fixture.Factory.CreateClient(), true, Good())).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Post(reader, true, Good())).StatusCode);
+        Assert.Equal((0, "ok"), await RunAsync(true, Good()));
+        Assert.Equal((0, "ok conflict"), await RunAsync(false, Good(), clash));
+        await using (var db = fixture.Schema.NewContext()) Assert.Equal(1, await db.EbookDiagrams.CountAsync());
+        Assert.Equal((1, "ok"), await RunAsync(false, Good()));
+        Assert.Equal((0, "unchanged"), await RunAsync(false, Good()));
+
+        await using var check = fixture.Schema.NewContext();
+        var d = await check.EbookDiagrams.Include(x => x.Game).SingleAsync(x => x.Id != old.Id);
+        Assert.Equal((7, "hand", "b.gif", 2, "e4 e5 Nf3", "g1f3", true), (d.Page, d.FontFamily, d.ImageRef, d.GamePly, d.Game!.Moves, d.SolutionUci, d.SolutionFixed));
+        var b = await check.Ebooks.SingleAsync(x => x.Id == book);
+        Assert.Equal((2, EbookDiagramState.Done, EbookDiagramState.Pending, false, true), (b.DiagramCount, b.DiagramState, b.SolutionCheckState, b.DiagramSupplement, b.DiagramsCurated));
+    }
 }
 
 public sealed class EbookDiagramAdminFixture() : MariaDbClassFixture("eda", withApp: true)

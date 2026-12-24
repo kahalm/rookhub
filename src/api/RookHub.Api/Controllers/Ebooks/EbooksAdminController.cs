@@ -135,6 +135,14 @@ public class EbooksAdminController : BaseApiController
     public async Task<ActionResult<EbookShortenSolutionsResultDto>> RestoreRenewedSolutions([FromBody] EbookRestoreSolutionsDto dto, CancellationToken ct)
         => Ok(await EbookSolutionRenew.RestoreAsync(_db, dto, ct));
 
+    /// <summary>Einzelne übersehene Diagramme mit Seite, Lage und Stellung anlegen (<see cref="EbookDiagramAdder"/>), vorhandene bleiben:
+    /// <c>{ ebookId?, items: [{ nr?, page, x, y, w, h, fen, sideKnown, label?, caption?, imageRef?, epubChapter?, gameKey?, gamePly?,
+    /// solution? }], games?, dryRun? }</c> (höchstens 500) → Ergebnis je Eintrag (<c>ok</c>/<c>unchanged</c>/<c>conflict</c>/<c>invalid</c>);
+    /// alles oder nichts. Unbekanntes Buch → 404, Erkennung steht noch aus → 409.</summary>
+    [HttpPost("{id:int}/diagrams")]
+    public async Task<ActionResult<EbookAddDiagramsResultDto>> AddDiagrams(int id, [FromBody] EbookAddDiagramsDto dto, [FromServices] EbookDiagramAdder adder, CancellationToken ct)
+        => Ok(await adder.AddAsync(GetUserId(), id, dto, ct));
+
     /// <summary>
     /// Diagramme EINES Buchs ergänzen statt ersetzen (0.811.0): die Erkennung läuft erneut (auch bei kuratierten Büchern),
     /// vorhandene Diagramme bleiben unverändert, neue kommen nur an freien Stellen dazu; unplausible Lesungen werden als
