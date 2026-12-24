@@ -32,7 +32,11 @@ public class AnalysisJobWorker : BackgroundService, IAnalysisJobControl, IBackgr
 
     /// <summary>So lange wartet das Beenden auf die abgebrochenen Läufe: sie schreiben noch ihren Stand (Paused, Durchsatz).
     /// Wer länger braucht, wird beim nächsten Start aufgeräumt (<see cref="AnalysisJobService.ResetInterruptedAsync"/>).</summary>
-    internal TimeSpan ShutdownWait { get; set; } = TimeSpan.FromSeconds(5);
+    internal TimeSpan ShutdownWait { get; set; } = DefaultShutdownWait;
+
+    /// <summary>Knapp, weil vorher zwei Warteschlangen je bis zu 3 s abarbeiten (<see cref="ShutdownDrain"/>) und Docker nach
+    /// 10 s hart abschießt: zusammen 8 s, der Rest bleibt den übrigen Diensten und dem Log-Flush (docs/ops-haertung.md).</summary>
+    internal static readonly TimeSpan DefaultShutdownWait = TimeSpan.FromSeconds(2);
 
     /// <summary>Was ein Lauf für die Durchsatz-Zählung hinterlässt (<see cref="EngineThroughputRecorder"/>): gesetzt von
     /// dem Schritt, der den Lauf beendet; gezählt wird erst, wenn der Auftrag als laufend markiert war.</summary>

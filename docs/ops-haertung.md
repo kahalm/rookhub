@@ -62,7 +62,9 @@ Docker 10 s, dann `SIGKILL`. Mit je 5 s füllten die beiden Drains dieses Fenste
 Services (Abbruch laufender Analysen, Heartbeat) und den Log-Flush blieb nichts, die letzten Logzeilen gingen verloren.
 
 - **Im Code (umgesetzt):** gemeinsames Drain-Budget `BackgroundTasks:DrainSeconds` (`ShutdownDrain`, Vorgabe 3 s,
-  0–30; zusammen 6 s < 10 s). `0` = gar nicht drainieren (Rest wird wie bisher als „verworfen“ protokolliert).
+  0–30; zusammen 6 s). `0` = gar nicht drainieren (Rest wird wie bisher als „verworfen“ protokolliert). Danach wartet
+  der `AnalysisJobWorker` bis zu 2 s auf abgebrochene Analyseläufe (`DefaultShutdownWait`): zusammen höchstens 8 s < 10 s.
+  Wer eine der Zeiten erhöht, rechnet neu; `BackgroundTaskQueueTests` hält die Summe der Vorgaben fest.
 - **Im Compose (macht der Betreiber, Dateien liegen außerhalb des Repos):** für den Dienst `api` in
   `/opt/stacks/rookhub-schach{,-dev}/compose.yaml`
 
@@ -72,7 +74,7 @@ Services (Abbruch laufender Analysen, Heartbeat) und den Log-Flush blieb nichts,
 
   Die .NET-Vorgabe `HostOptions.ShutdownTimeout` ist ebenfalls 30 s — erst damit hat das Herunterfahren die Zeit, die
   der Host ohnehin einplant. Wer das Budget danach erhöhen will (`BACKGROUNDTASKS__DRAINSECONDS`), bleibt mit beiden
-  Drains unter der Grace-Period.
+  Drains plus den 2 s des `AnalysisJobWorker` unter der Grace-Period.
 
 ## Nicht in diesem Repo
 
