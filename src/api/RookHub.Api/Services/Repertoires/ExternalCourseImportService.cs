@@ -86,8 +86,12 @@ public partial class ExternalCourseImportService
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$")]
     private static partial Regex CourseIdPattern();
 
-    [GeneratedRegex(@"^\s*\[Event\s+""", RegexOptions.Multiline)]
+    // Leerraum nur innerhalb der Zeile (alles außer \n): so wird jede Zeile einmal gelesen, auch bei vielen leeren Zeilen.
+    [GeneratedRegex(@"^[^\S\n]*\[Event\s+""", RegexOptions.Multiline)]
     private static partial Regex EventTag();
+
+    /// <summary>Zahl der Partien eines Kurses: <c>[Event "</c> am Zeilenanfang, Leerraum davor erlaubt.</summary>
+    internal static int CountEventHeaders(string pgn) => EventTag().Count(pgn);
 
     /// <summary>Dateiname, unter dem der Kurs im Repertoire liegt — zugleich seine Identität beim erneuten Holen.</summary>
     public static string FileNameFor(string source, string courseId) => $"{source}-{courseId}.pgn";
@@ -144,14 +148,14 @@ public partial class ExternalCourseImportService
                 return new ExternalCourseStoredDto
                 {
                     Found = true, Target = TargetCourse, CourseId = course.Id, Name = course.DisplayName, Pgn = text,
-                    Games = Math.Max(1, EventTag().Matches(text).Count),
+                    Games = Math.Max(1, CountEventHeaders(text)),
                 };
         }
         if (row is null) return new ExternalCourseStoredDto();
         return new ExternalCourseStoredDto
         {
             Found = true, Target = TargetRepertoire, RepertoireId = row.RepertoireId, Name = row.RepName, Pgn = row.PgnContent,
-            Games = Math.Max(1, EventTag().Matches(row.PgnContent ?? string.Empty).Count),
+            Games = Math.Max(1, CountEventHeaders(row.PgnContent ?? string.Empty)),
         };
     }
 
@@ -216,8 +220,9 @@ public partial class ExternalCourseImportService
         if (pgn.Length > MaxCourseChars)
             throw new DomainValidationException($"The course exceeds the maximum of {MaxCourseChars / 1024 / 1024} MB.")
                 { Code = ApiErrorCodes.CourseTooLarge };
+        RepertoireService.EnsureVariationDepth(pgn);   // für beide Ziele, bevor etwas angelegt ist
 
-        var games = Math.Max(1, EventTag().Matches(pgn).Count);
+        var games = Math.Max(1, CountEventHeaders(pgn));
         if (target == TargetCourse)
             return await ImportAsCourseAsync(userId, source, courseId, dto, pgn, games, ct);
 

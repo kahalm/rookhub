@@ -261,6 +261,26 @@ public class GuestAccountServiceTests : IDisposable
         Assert.Equal(3, await _db.BookPuzzles.CountAsync(p => p.BookId == book.Id));
     }
 
+    /// <summary>Ein gespeicherter Kurs jenseits der Grenze für Varianten in Varianten bleibt liegen, die Übernahme läuft durch.</summary>
+    [Fact]
+    public async Task Merge_ExternalCourse_NestedTooDeeply_StaysBehind()
+    {
+        var target = await RealUserAsync();
+        var guest = await _sut.CreateAsync("Chrome");
+        var guestId = (await _tokens.FindValidAsync(guest.Token))!.UserId;
+        var pgn = RookHub.Api.Tests.Repertoires.ExternalCourseImportCourseTargetTests.Pgn3Games;
+        await _external.ImportAsync(guestId, RookHub.Api.Tests.Repertoires.ExternalCourseImportCourseTargetTests.Input(pgn));
+        var book = await _db.Books.Include(b => b.Source).SingleAsync(b => b.OwnerUserId == guestId);
+        book.Source.SourcePgn = pgn.Replace("3. Nc3", "3. Nc3 " + string.Concat(Enumerable.Repeat("(3. Nf3 ", 65)) + new string(')', 65));
+        await _db.SaveChangesAsync();
+
+        var result = await _sut.MergeAsync(target.Id, guest.Token);
+
+        Assert.Equal(0, result.CoursesMerged);
+        Assert.False(await _db.Books.AnyAsync(b => b.OwnerUserId == target.Id));
+        Assert.Null(await _tokens.FindValidAsync(guest.Token));   // die Übernahme ist abgeschlossen
+    }
+
     [Theory]
     [InlineData("chessly-u42-fd553528-dcac-4f4f-a735-774502af7612.pgn", 42, "chessly", "fd553528-dcac-4f4f-a735-774502af7612")]
     [InlineData("chessly-u42-abc.pgn", 43, null, null)]

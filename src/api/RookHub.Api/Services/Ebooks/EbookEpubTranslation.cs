@@ -2,7 +2,6 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
-using System.Xml.Linq;
 
 namespace RookHub.Api.Services.Ebooks;
 
@@ -49,25 +48,23 @@ public static class EbookEpubTranslation
 
     public static EpubTranslationPlan Plan(ZipArchive zip)
     {
-        var container = LoadXml(zip, "META-INF/container.xml") ?? throw new EpubTranslationException("META-INF/container.xml is missing.");
-        var opfPath = container.Descendants().FirstOrDefault(e => e.Name.LocalName == "rootfile")?.Attribute("full-path")?.Value
+        var container = zip.GetEntry("META-INF/container.xml") ?? throw new EpubTranslationException("META-INF/container.xml is missing.");
+        var opfPath = EbookEpubPackage.RootFile(DecodeText(ReadBytes(container)))
             ?? throw new EpubTranslationException("No OPF in container.xml.");
         var opfEntry = zip.GetEntry(opfPath) ?? throw new EpubTranslationException("The OPF is missing.");
         var opfBytes = ReadBytes(opfEntry);
-        XDocument opf;
-        try { opf = XDocument.Parse(DecodeText(opfBytes)); }
-        catch (System.Xml.XmlException ex) { throw new EpubTranslationException("The OPF is not readable: " + ex.Message); }
+        var package = EbookEpubPackage.Parse(DecodeText(opfBytes)) ?? throw new EpubTranslationException("The OPF is not readable.");
         var dir = opfPath.Contains('/') ? opfPath[..(opfPath.LastIndexOf('/') + 1)] : "";
 
         using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         sha.AppendData(opfBytes);
         var docs = new List<EpubTextDocument>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var item in opf.Descendants().Where(e => e.Name.LocalName == "item"))
+        foreach (var item in package.Items)
         {
-            var type = item.Attribute("media-type")?.Value?.Trim().ToLowerInvariant();
-            var href = item.Attribute("href")?.Value;
-            if (href == null || type == null || !TextTypes.Contains(type)) continue;
+            var type = item.MediaType?.Trim().ToLowerInvariant();
+            var href = item.Href;
+            if (href == null || href.Length > EbookEpubContent.MaxPathChars || type == null || !TextTypes.Contains(type)) continue;
             var path = EbookEpubContent.Resolve(dir, Uri.UnescapeDataString(href.Split('#')[0]));
             if (!seen.Add(path)) continue;
             var entry = zip.GetEntry(path);
@@ -199,14 +196,6 @@ public static class EbookEpubTranslation
             catch (ArgumentException) { /* unbekannt → UTF-8 */ }
         }
         return Encoding.UTF8.GetString(bytes);
-    }
-
-    private static XDocument? LoadXml(ZipArchive zip, string path)
-    {
-        var e = zip.GetEntry(path);
-        if (e == null) return null;
-        try { return XDocument.Parse(DecodeText(ReadBytes(e))); }
-        catch (System.Xml.XmlException) { return null; }
     }
 }
 

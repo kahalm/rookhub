@@ -303,6 +303,8 @@ public partial class GuestAccountService
             var book = await _db.Books.AsNoTracking().Include(b => b.Source).FirstAsync(b => b.Id == c.Id, ct);
             var pgn = book.Source?.SourcePgn;
             if (string.IsNullOrWhiteSpace(pgn)) continue;
+            // Vor der Grenze gespeichert und zu tief geschachtelt: der Import lehnte ihn ab — dieser Kurs bleibt liegen, der Rest zieht um.
+            if (PgnMoveTree.VariationDepthOf(pgn) > PgnMoveTree.MaxVariationDepth) continue;
             await _externalCourses.ImportAsync(targetId, new ExternalCourseImportInputDto
             {
                 Source = course.Source, CourseId = course.CourseId, CourseName = c.DisplayName, Kind = c.Themes,

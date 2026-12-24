@@ -93,8 +93,11 @@ Bücher kommen auch aus anonymen Uploads; ihr Inhalt ist fremder Code bzw. fremd
   `EbookEpubContent.Read` liest ein Spine-Kapitel nur bis 16 MB entpackt (`MaxChapterBytes`, beim Lesen gezählt — der
   Längenangabe im ZIP wird nicht vertraut; größere werden übersprungen), höchstens 128 MB je Buch (`MaxTotalBytes`; der
   Fingerabdruck im Upload-Request nur 16 MB, `EbookFingerprint.FingerprintEpubBytes`) und jeden Spine-Pfad nur einmal
-  (wiederholte `itemref`s zählen in der Nummerierung weiter, werden aber nicht erneut gelesen). Ein ausgelieferter
-  Eintrag wird ebenfalls gezählt gelesen (> 64 MB → 404). Bilder: `EbookBoardImage.DecodeGray` liest zuerst den Kopf
+  (wiederholte `itemref`s zählen in der Nummerierung weiter, werden aber nicht erneut gelesen). `container.xml` und OPF liest
+  überall `EbookEpubPackage` (im Durchlauf mit `XmlReader`, höchstens 4 MB und 100 Ebenen, sonst „nicht lesbar“; kein
+  `XDocument`). ZIP-Pfade über 1024 Zeichen (`MaxPathChars`) werden übersprungen, die verschiedenen Bildpfade eines Kapitels
+  belegen höchstens 8 Mio. Zeichen. Wer nur Text braucht, nimmt
+  `EbookEpubContent.Stream(zip, images: false)` (Block für Block). Ein ausgelieferter Eintrag wird ebenfalls gezählt gelesen (> 64 MB → 404). Bilder: `EbookBoardImage.DecodeGray` liest zuerst den Kopf
   (`SKCodec`): über 120 MP → kein Bild, über 50 MP verkleinert dekodiert (JPEG/WebP) bzw. abgelehnt (PNG); darunter
   unverändert.
 - **PDF-Textebene Seite für Seite** (`EbookPdfPages`, 1.140.0): Diagramm-Erkennung und Partie-Erkennung (`FromPdf`) lesen

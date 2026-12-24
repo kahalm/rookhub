@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Text.RegularExpressions;
-using System.Xml.Linq;
 using Microsoft.Extensions.Options;
 using RookHub.Api.Models;
 
@@ -201,53 +200,29 @@ public class EbookCoverRenderer
     /// </summary>
     internal static ZipArchiveEntry? FindEpubCoverEntry(ZipArchive zip)
     {
-        try
+        // Fehlt das Manifest oder ist es nicht lesbar: Rückfall auf den Namen.
+        if (ReadPackage(zip) is { } package)
         {
-            var container = zip.GetEntry("META-INF/container.xml");
-            if (container != null)
+            var href = package.Items.FirstOrDefault(i => (i.Properties ?? "").Split(' ').Contains("cover-image"))?.Href;
+            if (href == null && package.CoverId is { } coverId) href = package.Items.FirstOrDefault(i => i.Id == coverId)?.Href;
+            if (href != null)
             {
-                XNamespace cns = "urn:oasis:names:tc:opendocument:xmlns:container";
-                var cdoc = Load(container);
-                var opfPath = cdoc?.Descendants(cns + "rootfile").Select(r => (string?)r.Attribute("full-path")).FirstOrDefault(p => !string.IsNullOrEmpty(p));
-                var opf = opfPath == null ? null : zip.GetEntry(opfPath);
-                if (opf != null)
-                {
-                    XNamespace ons = "http://www.idpf.org/2007/opf";
-                    var odoc = Load(opf);
-                    var items = odoc?.Descendants(ons + "item").ToList() ?? [];
-                    string? href = items.FirstOrDefault(i => ((string?)i.Attribute("properties") ?? "").Split(' ').Contains("cover-image"))?.Attribute("href")?.Value;
-                    if (href == null)
-                    {
-                        var coverId = odoc?.Descendants(ons + "meta")
-                            .FirstOrDefault(m => string.Equals((string?)m.Attribute("name"), "cover", StringComparison.OrdinalIgnoreCase))
-                            ?.Attribute("content")?.Value;
-                        if (coverId != null)
-                            href = items.FirstOrDefault(i => (string?)i.Attribute("id") == coverId)?.Attribute("href")?.Value;
-                    }
-                    if (href != null)
-                    {
-                        var baseDir = Path.GetDirectoryName(opfPath!)?.Replace('\\', '/') ?? string.Empty;
-                        var full = string.IsNullOrEmpty(baseDir) ? href : baseDir + "/" + href;
-                        full = Uri.UnescapeDataString(full);
-                        var entry = zip.GetEntry(full) ?? zip.Entries.FirstOrDefault(e => e.FullName.EndsWith(href, StringComparison.OrdinalIgnoreCase));
-                        if (entry != null && entry.Length > 0) return entry;
-                    }
-                }
+                var baseDir = Path.GetDirectoryName(package.Path)?.Replace('\\', '/') ?? string.Empty;
+                var full = string.IsNullOrEmpty(baseDir) ? href : baseDir + "/" + href;
+                full = Uri.UnescapeDataString(full);
+                var entry = zip.GetEntry(full) ?? zip.Entries.FirstOrDefault(e => e.FullName.EndsWith(href, StringComparison.OrdinalIgnoreCase));
+                if (entry != null && entry.Length > 0) return entry;
             }
-        }
-        catch (Exception ex) when (ex is System.Xml.XmlException or InvalidDataException)
-        {
-            // kaputtes Manifest → Rückfall auf den Namen
         }
         var byName = zip.Entries.Where(e => e.Length > 0 && ImageExtensions.Contains(Path.GetExtension(e.Name).ToLowerInvariant()))
             .FirstOrDefault(e => e.Name.Contains("cover", StringComparison.OrdinalIgnoreCase));
         return byName ?? FindFirstImageEntry(zip);
     }
 
-    private static XDocument? Load(ZipArchiveEntry entry)
+    private static EbookEpubPackage? ReadPackage(ZipArchive zip)
     {
-        using var s = entry.Open();
-        return XDocument.Load(s);
+        try { return EbookEpubPackage.Read(zip); }
+        catch (InvalidDataException) { return null; }
     }
 
     private sealed record ProcessResult(int ExitCode, string StdOut, string StdErr);

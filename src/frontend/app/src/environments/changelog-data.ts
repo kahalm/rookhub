@@ -11,6 +11,18 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.201.1', date: '2026-12-24', changes: [
+      {
+        en: 'Large PGN and EPUB files are processed faster and more robustly. The results stay the same.',
+        de: 'Große PGN- und EPUB-Dateien werden schneller und robuster verarbeitet. Die Ergebnisse bleiben gleich.',
+      },
+      {
+        en: 'Course import: the limit of 64 nested variation levels now applies to every import and is counted per game. Courses with parentheses in their chapter names are no longer rejected by mistake.',
+        de: 'Kurs-Import: Die Grenze von 64 ineinander liegenden Varianten gilt jetzt bei jedem Import und zählt je Partie. Kurse mit Klammern im Kapitelnamen werden nicht mehr irrtümlich abgelehnt.',
+      },
+    ],
+  },
+  {
     version: '1.201.0', date: '2026-12-24', changes: [
       {
         en: 'Tournament calendar: tournaments in large cities such as Berlin, Munich, Hamburg and Bremen now get a pin on the map. This applies to new tournaments and to those whose venue changes.',

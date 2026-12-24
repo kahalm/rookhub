@@ -89,6 +89,77 @@ public class ExternalCourseImportCourseTargetTests : IDisposable
         Assert.Equal("e2e4 e7e5 g1f3 b8c6 f1b5", lines[1].Moves);
     }
 
+    /// <summary>Dieselbe Grenze wie beim Repertoire-Upload, für beide Ziele und bevor etwas gespeichert ist.</summary>
+    [Theory]
+    [InlineData("course", PgnMoveTree.MaxVariationDepth, true)]
+    [InlineData("course", PgnMoveTree.MaxVariationDepth + 1, false)]
+    [InlineData("repertoire", PgnMoveTree.MaxVariationDepth, true)]
+    [InlineData("repertoire", PgnMoveTree.MaxVariationDepth + 1, false)]
+    public async Task ImportAsync_VariationDepth_IsCheckedBeforeAnythingIsStored(string target, int levels, bool accepted)
+    {
+        var pgn = Game2.Replace("3. Bb5", "3. Bb5 " + string.Concat(Enumerable.Repeat("(3. Bc4 ", levels)) + new string(')', levels));
+
+        if (accepted)
+        {
+            Assert.True((await _service.ImportAsync(UserA, Input(pgn, target: target))).Created);
+            return;
+        }
+        var ex = await Assert.ThrowsAsync<DomainValidationException>(() => _service.ImportAsync(UserA, Input(pgn, target: target)));
+        Assert.Equal("PGN variations are nested too deeply (maximum 64 levels).", ex.Message);
+        Assert.Empty(_db.Books);
+        Assert.Empty(_db.BookPuzzles);
+        Assert.Empty(_db.Repertoires);
+        Assert.Empty(_db.RepertoireFiles);
+    }
+
+    /// <summary>Ein vorhandener Kurs bleibt, wie er ist, wenn der neue Stand abgelehnt wird.</summary>
+    [Fact]
+    public async Task ImportAsync_TargetCourse_RejectedUpdate_KeepsTheOldState()
+    {
+        await _service.ImportAsync(UserA, Input(Pgn2Games));
+        var deep = Pgn3Games.Replace("3. Nc3", "3. Nc3 " + string.Concat(Enumerable.Repeat("(3. Nf3 ", 65)) + new string(')', 65));
+
+        await Assert.ThrowsAsync<DomainValidationException>(() => _service.ImportAsync(UserA, Input(deep)));
+
+        Assert.Equal(Pgn2Games, (await _db.Books.Include(b => b.Source).SingleAsync()).Source.SourcePgn);
+        Assert.Equal(2, await _db.BookPuzzles.CountAsync());
+    }
+
+    /// <summary>Viele Partien mit Klammern in den Kopfzeilen sind keine tiefe Schachtelung.</summary>
+    [Fact]
+    public async Task ImportAsync_TargetCourse_ParenthesesInHeaders_AreNotNesting()
+    {
+        var pgn = string.Join("\n", Enumerable.Range(1, 100).Select(i => Game2.Replace("[Round \"1.2\"]", $"[Round \"1.{i}\"]")
+            .Replace("Drill 3", $"Drill {i} (2. Nf3; Hauptzug)")));
+        Assert.Equal(100, (await _service.ImportAsync(UserA, Input(pgn))).Games);
+    }
+
+    // ── Partien zählen ([Event-Kopfzeilen) ───────────────────────────────
+
+    [Theory]
+    [InlineData("[Event \"a\"]\n\n1. e4 *\n\n[Event \"b\"]\n\n1. d4 *\n", 2)]
+    [InlineData("\n\n  [Event \"a\"]\r\n\r\n1. e4 *\r\n\r\n\t[Event   \"b\"]\r\n", 2)]
+    [InlineData("\n\r\u00a0 [Event \"a\"]\n\n\n[Event\n\"b\"]\n", 2)]                // anderer Leerraum davor, Umbruch vor dem Wert
+    [InlineData("[EventDate \"a\"]\n1. e4 {[Event \"b\"]} *\n", 0)]
+    public void CountGames_CountsEventHeadersAtLineStart(string pgn, int expected)
+        => Assert.Equal(expected, ExternalCourseImportService.CountEventHeaders(pgn));
+
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    [InlineData(" ")]
+    [InlineData("\n ")]
+    [InlineData("[Event ")]
+    [InlineData("[Event\n")]
+    public void CountGames_LongText_StaysLinear(string unit)
+    {
+        var pgn = "[Event \"a\"]\n" + string.Concat(Enumerable.Repeat(unit, 1_000_000 / unit.Length));
+        ExternalCourseImportService.CountEventHeaders("[Event \"a\"]");
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        Assert.Equal(1, ExternalCourseImportService.CountEventHeaders(pgn));
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(3), $"{sw.ElapsedMilliseconds} ms");
+    }
+
     [Fact]
     public async Task ImportAsync_TargetCourse_SameContent_UnchangedWritesNothing()
     {

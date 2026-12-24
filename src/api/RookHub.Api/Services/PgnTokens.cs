@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace RookHub.Api.Services;
 
 /// <summary>
@@ -5,8 +7,16 @@ namespace RookHub.Api.Services;
 /// Zerleger selbst bleiben getrennt (eigene Semantik, siehe <see cref="PgnMoveTree"/>); was hier
 /// steht, lag vorher als eigene Kopie in mehreren von ihnen und war auseinandergelaufen.
 /// </summary>
-public static class PgnTokens
+public static partial class PgnTokens
 {
+    // NonBacktracking: ohne schließende „}" sucht jede offene „{" sonst erneut bis zum Textende (siehe PgnParser).
+    [GeneratedRegex(@"\{[^}]*\}", RegexOptions.NonBacktracking)]
+    private static partial Regex CommentRegex();
+
+    /// <summary>Ersetzt jeden „{…}"-Kommentar durch EIN Leerzeichen; er endet an der ersten „}", eine nie geschlossene
+    /// „{" bleibt stehen. Linear in der Textlänge.</summary>
+    public static string ReplaceComments(string text) => CommentRegex().Replace(text, " ");
+
     /// <summary>
     /// Schneidet von EINER Zeile den „;"-Zeilenkommentar ab (PGN-Norm: „;" bis Zeilenende) — aber
     /// nur außerhalb eines „{…}"-Kommentars, dort ist „;" gewöhnlicher Text. Umgekehrt zählt eine

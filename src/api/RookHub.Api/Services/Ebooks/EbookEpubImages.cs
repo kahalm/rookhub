@@ -19,7 +19,7 @@ public static class EbookEpubImages
             return (await Task.Run(() =>
             {
                 using var zip = ZipFile.OpenRead(path);
-                return EbookEpubContent.Read(zip).Where(b => b.Image != null).Select(b => (b.Image!, b.Spine)).ToHashSet();
+                return EbookEpubContent.Stream(zip).Where(b => b.Image != null).Select(b => (b.Image!, b.Spine)).ToHashSet();
             }, ct), null);
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException) { return (null, "The EPUB cannot be read."); }

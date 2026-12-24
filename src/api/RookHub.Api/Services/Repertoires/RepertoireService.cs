@@ -82,6 +82,15 @@ public class RepertoireService
     public static bool LooksLikePgn(string content) =>
         PgnTagPair.IsMatch(content) || PgnFirstMove.IsMatch(content);
 
+    /// <summary>Varianten tiefer als <see cref="PgnMoveTree.MaxVariationDepth"/> ablehnen (400): der Parser schnitte sie ohnehin
+    /// ab — lieber gleich sagen als still Teile der Datei ignorieren. Aufrufen, BEVOR etwas angelegt ist, sonst bliebe ein
+    /// leeres Repertoire bzw. ein leerer Kurs.</summary>
+    public static void EnsureVariationDepth(string content)
+    {
+        if (PgnMoveTree.VariationDepthOf(content) > PgnMoveTree.MaxVariationDepth)
+            throw new DomainValidationException($"PGN variations are nested too deeply (maximum {PgnMoveTree.MaxVariationDepth} levels).");
+    }
+
     public async Task<List<RepertoireDto>> GetAllAsync(int userId)
     {
         var owned = await _db.Repertoires
@@ -257,6 +266,7 @@ public class RepertoireService
     {
         if (string.IsNullOrWhiteSpace(pgn) || !LooksLikePgn(pgn))
             throw new DomainValidationException("The content does not look like a valid PGN.");
+        EnsureVariationDepth(pgn);
         var trimmed = string.IsNullOrWhiteSpace(name) ? "Repertoire" : name.Trim();
         if (trimmed.Length > 200) trimmed = trimmed[..200];
 
@@ -458,10 +468,7 @@ public class RepertoireService
         if (!LooksLikePgn(content))
             throw new DomainValidationException("File does not appear to be valid PGN content.");
 
-        // A6-001: tiefer geschachtelte Varianten würde der Server-Parser ohnehin abschneiden (Stack-Schutz,
-        // siehe PgnMoveTree.MaxVariationDepth) — lieber gleich sagen als still Teile der Datei ignorieren.
-        if (PgnMoveTree.VariationDepthOf(content) > PgnMoveTree.MaxVariationDepth)
-            throw new DomainValidationException($"PGN variations are nested too deeply (maximum {PgnMoveTree.MaxVariationDepth} levels).");
+        EnsureVariationDepth(content);
 
         PgnTreeMerger.LinesResult? split = null;
         if (splitLines)

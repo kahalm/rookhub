@@ -36,7 +36,6 @@ public sealed record ParsedSection(string? White, string? Black, string? StartFe
 /// </summary>
 public static class PgnMoveTree
 {
-    private static readonly Regex CommentRegex = new(@"\{[^}]*\}", RegexOptions.Compiled);
     private static readonly Regex LineCommentRegex = new(@";[^\n]*", RegexOptions.Compiled);
     private static readonly Regex NagRegex = new(@"\$\d+", RegexOptions.Compiled);
     private static readonly Regex WhitespaceRegex = new(@"\s+", RegexOptions.Compiled);
@@ -143,7 +142,7 @@ public static class PgnMoveTree
     /// <summary>Movetext → Tokens; Klammern werden zu eigenen Tokens „(" und „)".</summary>
     internal static List<string> Tokenize(string movetext)
     {
-        movetext = CommentRegex.Replace(movetext, " ");
+        movetext = PgnTokens.ReplaceComments(movetext);
         movetext = LineCommentRegex.Replace(movetext, " ");
         movetext = NagRegex.Replace(movetext, " ");
         // Zugnummern ERSETZEN, nicht nur als eigenes Token erkennen: ChessBase, Fritz und SCID
@@ -224,17 +223,24 @@ public static class PgnMoveTree
         return pos;
     }
 
-    /// <summary>Tiefste Varianten-Schachtelung im ganzen Text; Klammern in Kommentaren zählen nicht
-    /// (dieselbe Zerlegung wie <see cref="Tokenize"/>). Für die Upload-Prüfung gegen
-    /// <see cref="MaxVariationDepth"/>.</summary>
+    /// <summary>Tiefste Varianten-Schachtelung einer Partie des Textes; Klammern in Kommentaren zählen nicht. Dieselbe
+    /// Zerlegung wie <see cref="ParseSections"/>: je Abschnitt und nur im Zugtext — über den ganzen Text gezählt, summierten
+    /// sich Klammern aus Kopfzeilen (Kapitelname „(2. c3; ruhig)“: das „;“ nimmt die schließende mit) und nie geschlossene
+    /// Varianten über die Partien auf, und ein Kurs mit vielen Partien galt als zu tief. Für die Prüfung vor dem Speichern
+    /// gegen <see cref="MaxVariationDepth"/>.</summary>
     public static int VariationDepthOf(string text)
     {
         if (string.IsNullOrEmpty(text) || text.IndexOf('(') < 0) return 0;
-        int depth = 0, max = 0;
-        foreach (var token in Tokenize(text))
+        var max = 0;
+        foreach (var section in EventHeaderSplit.Split(text))
         {
-            if (token == "(") { if (++depth > max) max = depth; }
-            else if (token == ")" && depth > 0) depth--;
+            if (section.IndexOf('(') < 0) continue;
+            var depth = 0;
+            foreach (var token in Tokenize(ExtractMovetext(section)))
+            {
+                if (token == "(") { if (++depth > max) max = depth; }
+                else if (token == ")" && depth > 0) depth--;
+            }
         }
         return max;
     }

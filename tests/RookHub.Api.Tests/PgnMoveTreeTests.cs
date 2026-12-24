@@ -238,6 +238,15 @@ public class PgnMoveTreeTests
     public void VariationDepthOf_CountsNestingOutsideComments(string text, int expected)
         => Assert.Equal(expected, PgnMoveTree.VariationDepthOf(text));
 
+    /// <summary>Die Tiefe zählt je Partie und nur im Zugtext: Klammern in Kopfzeilen („(2…; Nebenvariante)“ — das „;“ nahm
+    /// die schließende mit) und eine nie geschlossene Klammer summierten sich sonst über die Partien eines Kurses auf.</summary>
+    [Fact]
+    public void VariationDepthOf_ManyGames_DoesNotAddUp()
+    {
+        const string game = "[Event \"Kurs\"]\n[White \"Linie (2. c3; ruhig)\"]\n[Black \"Kapitel ( A\"]\n\n1. e4 e5 (1... c5 (1... e6 2. d4 *\n\n";
+        Assert.Equal(2, PgnMoveTree.VariationDepthOf(string.Concat(Enumerable.Repeat(game, 200))));
+    }
+
     // ── Suffixe ───────────────────────────────────────────────────────────
 
     /// <summary>Bewertungs- und Schachzeichen fallen am SAN weg, damit die Schach-Lib ihn parsen kann.</summary>
