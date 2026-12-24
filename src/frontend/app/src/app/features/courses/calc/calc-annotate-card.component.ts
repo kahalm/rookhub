@@ -28,6 +28,8 @@ export class CalcAnnotateCardComponent {
   readonly glyph = input<CalcGlyph | null>(null);
   readonly evaluation = input<CalcEval | null>(null);
   readonly comment = model('');
+  /** Nur das Kommentarfeld: die Ausgangsstellung hat keinen Zug, an dem ein Symbol stehen könnte (K28). */
+  readonly commentOnly = input(false);
 
   readonly glyphPicked = output<CalcGlyph>();
   readonly evalPicked = output<CalcEval>();
