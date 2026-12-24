@@ -38,7 +38,7 @@
 .fs-back:disabled { opacity: 0.35; }
 
 .side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-.tree-panel, .lines-panel { border: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-radius: 4px; }
+.tree-panel, .lines-panel, .comments-panel { border: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-radius: 4px; }
 /* So hoch wie der Inhalt, höchstens wie das Brett: „Linien dieser Stellung“ bleibt darunter sichtbar. */
 .tree-panel { min-height: 220px; max-height: calc(var(--board-size) - 8px); overflow: hidden; }
 .tree-panel app-repertoire-tree { height: auto; max-height: inherit; }
@@ -83,6 +83,8 @@
 .draft-target:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
 .lines-tab { display: block; padding: 0 12px 12px; }
 .lines-tab ::ng-deep .pr-panel { max-height: none; border: 0; padding: 0; }
+.comments-tab { padding: 0 12px 4px; border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
+.lines-title { margin: 0; padding: 4px 12px 0; font-size: 0.92rem; font-weight: 500; line-height: 1.4; }
 .tab-empty { margin: 0; padding: 16px 12px; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
 .train-tab { display: flex; flex-direction: column; gap: 8px; padding: 8px 12px; }
 .train-tab .tab-empty { padding: 8px 0; }

@@ -1947,6 +1947,11 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Liste ersetzt die Zugliste, Brett, Zugzeile und Spielerzeile bleiben: oben „← Züge“ und „240 Partien, neueste zuerst“, je Zeile Gegner mit Elo,
   darunter leise „Jahr · Turnier“, rechts Ergebnis und Pfeil, am Ende „20 weitere“. Eine Teilpartie hat keinen Pfeil und sagt „nur die ersten Züge“.
   Eine Partie ersetzt die ganze Seite und beginnt an der Stellung; „← Zurück“ und die Zurück-Geste führen zu derselben Zeile der Liste.
+- **Gesamtbaum: Kommentare zur Stellung**: breit eine aufklappbare Zeile über „Linien dieser Stellung“ (gleich gebaut, ≥ 44 px), am Handy
+  oben im Reiter „Linien“, dort immer offen. Je Kommentar der Text (nach vier Zeilen gekürzt, „mehr“/„weniger“), darunter je Fundstelle
+  eine Zeile zum Antippen (≥ 44 px): der Name der Linie unterstrichen, dahinter „und N weitere“ aus demselben Kapitel, darunter leise
+  „Repertoire · Kapitel“, Nebenvarianten mit kleinem Rahmen-Etikett. Sie öffnet die Linie im Repertoire an dieser Stelle. Drei Kommentare stehen da, „Alle N Kommentare
+  anzeigen“ bringt den Rest. Reihenfolge: Kapitel, Einleitung, Nebenvariante.
 - **Gesamtbaum am Handy** (unter 600 px): fester Rahmen (4.6), Fußzeile aus. Von oben: Kopf (Zurück, Titel, Weiß/Schwarz),
   Brett (so breit wie möglich, höchstens `100dvh − 375px`, nie unter 240 px), Zugzeile („Einen Zug zurück“, Start und Züge
   einzeilig, waagrecht wischbar, das Ende sichtbar, Entwurfszüge kursiv), Inhaltsbereich (nie unter 96 px, scrollt allein),
@@ -2427,6 +2432,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-25 | offen | RookHub, Repertoire: Tooltip der Farbmarke nennt die Herkunft; Snackbar, wenn die Farbe ein Schreibziel wegnimmt oder eine Kapitelfarbe nicht gespeichert wurde (8.1). LeagueHub, „Interessante Stellung“: Blättern stellt das Brett zurück (5.12) | „Automatisch erkannt“ stimmte nicht immer; nichts still ändern oder verlieren | Prüfung PR #26/#41 |
 | 2026-12-23 | offen | Nächste Aufgabe oder Linie beginnt überall ungedreht, auch bei gleicher Farbe: Fehler nachspielen, Trainerstunden, Repertoire- und Abweichungs-Trainer, „Stellungen üben“ im Gesamtbaum, Aufgabenblatt, Durchblättern (5.12) | Bisher nur an den Puzzle-Seiten, sonst nur beim Farbwechsel | Rückmeldung zu PR #22 |
 | 2026-12-25 | offen | RookHub, Video-Archiv: Videos aus geteilten Kursen stehen in denselben Listen, erkennbar an „Geteilt“ bzw. Symbol `group`, ohne Löschen und Herunterladen (8.1) | Wer einen Kurs geteilt bekommt, soll auch dessen Videos sehen | Betreiber |
+| 2026-12-24 | offen | RookHub, Gesamtbaum: Kommentare zur Stellung als aufklappbare Zeile, am Handy im Reiter „Linien“ (8.1) | Lesen, was die eigenen Repertoires zu einer Stellung sagen, ohne jede Linie zu öffnen | Nutzerwunsch 2026-12-24 |
+| 2026-12-25 | offen | RookHub, Gesamtbaum: eine Kommentar-Fundstelle nennt ihre Linie und öffnet sie (8.1) | Ein Kapitel hat viele Linien, der Text war dort nicht zu finden | Nutzerbefund 2026-12-25 |
 | 2026-12-24 | offen | RookHub, Gesamtbaum: Partien des gewählten Spielers zur Stellung; die Liste ersetzt die Zugliste, eine Partie die ganze Seite (8.1) | Von der Zahl zur Partie, ohne die Stellung zu verlieren | Nutzerwunsch 2026-12-24 |
 | 2026-12-24 | offen | RookHub, Gesamtbaum: Umschalter „Gegner / Vorbild“ für den gewählten Spieler, breit in der Spielerzeile, am Handy in den Optionen; dort über der Zugliste nur eine Statuszeile (8.1) | Sehen, was ein Vorbild in den eigenen Stellungen spielt; am Handy ist über der Liste kein Platz für zwei Schalter | Nutzerwunsch 24.12. |
 | 2026-12-24 | offen | RookHub, Gesamtbaum: Statistik von einem Spieler mit Filterzeile über der Zugliste (8.1) | Bei der Vorbereitung sehen, was der Gegner an jeder Stellung spielt | Nutzerwunsch 23.12. |

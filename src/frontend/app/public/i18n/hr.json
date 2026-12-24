@@ -1830,6 +1830,7 @@
       "sortPopularity": "Popularnost",
       "tabsLabel": "Odjeljci zajedničkog stabla",
       "tabs": {"moves": "Potezi", "lines": "Linije", "train": "Trening", "options": "Opcije"},
+      "comments": {"title": "Komentari", "loading": "Čitanje komentara …", "failed": "Komentare nije moguće učitati.", "none": "Za ovu poziciju nema komentara.", "variation": "Sporedna varijanta", "otherLines": "i još {{count}}", "more": "više", "less": "manje", "all": "Prikaži sve komentare ({{count}})", "truncated": "Nisu pročitane sve linije, ima ih jako puno.", "pending": "Još se učitavaju repertoari ({{count}}), njihovi komentari zasad nedostaju.", "pendingOne": "Još se učitava {{count}} repertoar, njegovi komentari zasad nedostaju."},
       "boardRow": "Ploča",
       "repertoiresRow": "Repertoari",
       "writeRow": "Upisuj u",

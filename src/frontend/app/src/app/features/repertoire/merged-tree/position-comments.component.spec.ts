@@ -1,0 +1,182 @@
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { Router } from '@angular/router';
+import { provideTranslateService } from '@ngx-translate/core';
+import { Subject, throwError } from 'rxjs';
+import { PositionComment, PositionCommentPlace, PositionCommentsResult, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
+import { PENDING_POLL_MS } from '../position-repertoires.component';
+import { lineKeyFromSans } from '../repertoire-line-key.util';
+import { PositionCommentsComponent } from './position-comments.component';
+
+const SCOPE: RepertoireScope = { color: 'w', include: [], exclude: [] };
+const K = 'repertoire.mergedTree.comments.';
+
+const place = (over: Partial<PositionCommentPlace> = {}): PositionCommentPlace =>
+  ({ repertoireId: 1, repertoireName: 'Testrepertoire', shared: false, chapter: 'Kapitel', lineName: 'Linie', gameIndex: 0, ply: 1, lineCount: 1, kind: 'chapter', ...over });
+
+function comment(text: string, over: Partial<PositionComment> = {}): PositionComment {
+  return { text, kind: 'chapter', places: [place()], ...over };
+}
+const result = (comments: PositionComment[], over: Partial<PositionCommentsResult> = {}): PositionCommentsResult =>
+  ({ comments, truncated: false, pendingRepertoires: 0, ...over });
+
+describe('PositionCommentsComponent', () => {
+  let fixture: ComponentFixture<PositionCommentsComponent>;
+  let answers: Subject<PositionCommentsResult>[];
+  let api: jasmine.SpyObj<RepertoireService>;
+  let router: jasmine.SpyObj<Router>;
+  const el = () => fixture.nativeElement as HTMLElement;
+  const texts = () => [...el().querySelectorAll('.text')].map(t => t.textContent);
+  const answer = (r: PositionCommentsResult, i = answers.length - 1) => { answers[i].next(r); fixture.detectChanges(); };
+
+  function create(embedded: boolean): void {
+    answers = [];
+    api = jasmine.createSpyObj<RepertoireService>('RepertoireService', ['positionComments', 'getPgnText']);
+    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
+    api.positionComments.and.callFake(() => { const s = new Subject<PositionCommentsResult>(); answers.push(s); return s; });
+    TestBed.configureTestingModule({
+      imports: [PositionCommentsComponent, NoopAnimationsModule],
+      providers: [provideTranslateService(), { provide: RepertoireService, useValue: api }, { provide: Router, useValue: router }],
+    });
+    fixture = TestBed.createComponent(PositionCommentsComponent);
+    el().style.width = '300px';
+    fixture.componentRef.setInput('fen', 'A');
+    fixture.componentRef.setInput('scope', SCOPE);
+    fixture.componentRef.setInput('embedded', embedded);
+    fixture.detectChanges();
+  }
+
+  it('fragt als Zeile erst beim Aufklappen, danach bei jeder neuen Stellung', () => {
+    create(false);
+    expect(api.positionComments).not.toHaveBeenCalled();
+    el().querySelector<HTMLButtonElement>('.toggle')!.click();
+    fixture.detectChanges();
+    expect(api.positionComments).toHaveBeenCalledOnceWith('A', SCOPE);
+    answer(result([comment('Eins')]));
+    expect(texts()).toEqual(['Eins']);
+    expect(el().querySelector('.places')!.textContent).toContain('Testrepertoire · Kapitel');
+    fixture.componentRef.setInput('fen', 'B');
+    fixture.detectChanges();
+    expect(api.positionComments).toHaveBeenCalledTimes(2);
+    expect(texts()).toEqual([]);
+    el().querySelector<HTMLButtonElement>('.toggle')!.click();
+    fixture.componentRef.setInput('fen', 'C');
+    fixture.detectChanges();
+    expect(api.positionComments).toHaveBeenCalledTimes(2);
+  });
+
+  it('eine späte Antwort einer verlassenen Stellung zählt nicht', () => {
+    create(true);
+    fixture.componentRef.setInput('fen', 'B');
+    fixture.detectChanges();
+    answer(result([comment('Alt')]), 0);
+    expect(texts()).toEqual([]);
+    answer(result([comment('Neu')]), 1);
+    expect(texts()).toEqual(['Neu']);
+  });
+
+  it('Text bleibt Text', () => {
+    create(true);
+    answer(result([comment('<b>fett</b><img src=x>')]));
+    expect(texts()).toEqual(['<b>fett</b><img src=x>']);
+    expect(el().querySelector('.text b, .text img')).toBeNull();
+  });
+
+  it('„mehr“ nur bei Texten über vier Zeilen oder vielen Fundstellen', async () => {
+    create(true);
+    const places = [1, 2, 3, 4].map(n => place({ repertoireId: n, repertoireName: 'R' + n, chapter: '', kind: 'variation' }));
+    answer(result([comment('Kurz'), comment('Ein langer Satz. '.repeat(40)), comment('Überall', { places })]));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const rows = [...el().querySelectorAll<HTMLElement>('.comment')];
+    expect(rows.map(r => !!r.querySelector('.more'))).toEqual([false, true, true]);
+    expect(rows[2].querySelectorAll('li').length).toBe(3);
+    expect(rows[2].querySelectorAll('.mark').length).toBe(3);
+    rows[1].querySelector<HTMLButtonElement>('.more')!.click();
+    rows[2].querySelector<HTMLButtonElement>('.more')!.click();
+    fixture.detectChanges();
+    expect(rows[1].querySelector('.short')).toBeNull();
+    expect(rows[1].querySelector('.more')!.textContent).toContain(K + 'less');
+    expect(rows[2].querySelectorAll('li').length).toBe(4);
+  });
+
+  it('nennt die Linie, zählt die übrigen und öffnet sie an der Stelle', () => {
+    create(true);
+    const pgn = new Subject<string>();
+    api.getPgnText.and.returnValue(pgn);
+    answer(result([comment('Text', { places: [place({ gameIndex: 1, lineName: 'Zweite', ply: 2, lineCount: 5 }), place({ chapter: 'Anderes', lineName: '' })] })]));
+    const buttons = [...el().querySelectorAll<HTMLButtonElement>('.place')];
+    expect(buttons[0].querySelector('.line')!.textContent).toBe('Zweite');
+    expect(buttons[0].querySelector('.others')!.textContent).toBe(K + 'otherLines');
+    expect(buttons[1].querySelector('.line')!.textContent).toBe('positionInReps.unnamedLine');
+    expect(buttons[1].querySelector('.others')).toBeNull();
+    buttons[0].click();
+    fixture.detectChanges();
+    expect(buttons[0].disabled).toBeTrue();
+    pgn.next('[Event "x"]\n[White "Erste"]\n[Black "Kapitel"]\n\n1. d4 d5 *\n\n[Event "x"]\n[White "Zweite"]\n[Black "Kapitel"]\n\n1. e4 e5 2. f4 *\n');
+    fixture.detectChanges();
+    expect(router.navigate).toHaveBeenCalledOnceWith(['/repertoires', 1], { queryParams: { line: lineKeyFromSans(['e4', 'e5', 'f4']), ply: 2 } });
+    expect(buttons[0].disabled).toBeFalse();
+  });
+
+  it('nach einem Ladefehler öffnet sie nur das Repertoire, nach einem Zug nichts mehr', () => {
+    create(true);
+    const pgn = new Subject<string>();
+    api.getPgnText.and.returnValue(pgn);
+    answer(result([comment('Text')]));
+    el().querySelector<HTMLButtonElement>('.place')!.click();
+    fixture.componentRef.setInput('fen', 'B');
+    fixture.detectChanges();
+    pgn.error({ status: 500 });
+    expect(router.navigate).not.toHaveBeenCalled();
+    answer(result([comment('Text')]));
+    api.getPgnText.and.returnValue(throwError(() => ({ status: 500 })));
+    el().querySelector<HTMLButtonElement>('.place')!.click();
+    expect(router.navigate).toHaveBeenCalledOnceWith(['/repertoires', 1], {});
+  });
+
+  it('zeigt zuerst drei, auf Knopfdruck alle', () => {
+    create(true);
+    answer(result(['1', '2', '3', '4', '5'].map(t => comment(t))));
+    expect(texts().length).toBe(3);
+    el().querySelector<HTMLButtonElement>('.all')!.click();
+    fixture.detectChanges();
+    expect(texts().length).toBe(5);
+    expect(el().querySelector('.all')).toBeNull();
+  });
+
+  it('keine Kommentare, unvollständig, Fehler mit Wiederholen', () => {
+    create(true);
+    answer(result([], { truncated: true }));
+    expect(el().querySelector('.none')).not.toBeNull();
+    expect(el().querySelector('.truncated')).not.toBeNull();
+    fixture.componentRef.setInput('fen', 'B');
+    fixture.detectChanges();
+    answers[1].error({ status: 500 });
+    fixture.detectChanges();
+    expect(el().querySelector('.none')).toBeNull();
+    el().querySelector<HTMLButtonElement>('app-load-error .retry')!.click();
+    fixture.detectChanges();
+    answer(result([comment('Da')]));
+    expect(texts()).toEqual(['Da']);
+    expect(el().querySelector('app-load-error')).toBeNull();
+  });
+
+  it('fragt nach, solange Repertoires fehlen, und behält dabei, was dasteht', fakeAsync(() => {
+    create(true);
+    answer(result([comment('Eins')], { pendingRepertoires: 1 }));
+    expect(el().querySelector('.pending')!.textContent).toContain(K + 'pendingOne');
+    tick(PENDING_POLL_MS);
+    fixture.detectChanges();
+    expect(texts()).toEqual(['Eins']);
+    answers[1].error({ status: 500 });
+    fixture.detectChanges();
+    expect(texts()).toEqual(['Eins']);
+    tick(PENDING_POLL_MS);
+    answer(result([comment('Eins'), comment('Zwei')]));
+    expect(texts()).toEqual(['Eins', 'Zwei']);
+    expect(el().querySelector('.pending')).toBeNull();
+    tick(PENDING_POLL_MS * 2);
+    expect(api.positionComments).toHaveBeenCalledTimes(3);
+  }));
+});

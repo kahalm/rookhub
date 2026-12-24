@@ -16,6 +16,7 @@ import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.co
 import { ViewStateService } from '../../../core/view-state.service';
 import { ChessBoardComponent, UserBoardMove } from '../../../shared/pgn-viewer/chess-board.component';
 import { PENDING_POLL_MAX, PENDING_POLL_MS, PositionRepertoiresComponent } from '../position-repertoires.component';
+import { PositionCommentsComponent } from './position-comments.component';
 import { RepertoireExplorerService } from '../repertoire-explorer.service';
 import { setSanNotation } from '../../../shared/chess/san-notation';
 import { MergedTreeComponent } from './merged-tree.component';
@@ -42,6 +43,9 @@ class FakeLinesComponent {
   readonly appearance = input(''); readonly labelKey = input(''); readonly fen = input(''); readonly scope = input<unknown>(null);
   readonly embedded = input(false);
 }
+
+@Component({ selector: 'app-position-comments', standalone: true, template: '' })
+class FakeCommentsComponent { readonly fen = input(''); readonly scope = input<unknown>(null); readonly embedded = input(false); }
 
 const rep = (id: number, over: Partial<MergedTreeRepertoire> = {}): MergedTreeRepertoire =>
   ({ id, name: `Rep ${id}`, shared: false, prep: false, selected: true, pending: false, mainlineCount: 0, ...over });
@@ -111,8 +115,8 @@ describe('MergedTreeComponent', () => {
       ],
     });
     TestBed.overrideComponent(MergedTreeComponent, {
-      remove: { imports: [ChessBoardComponent, PositionRepertoiresComponent] },
-      add: { imports: [FakeBoardComponent, FakeLinesComponent], providers: [{ provide: MatDialog, useValue: { open: dialogOpen } }] },
+      remove: { imports: [ChessBoardComponent, PositionRepertoiresComponent, PositionCommentsComponent] },
+      add: { imports: [FakeBoardComponent, FakeLinesComponent, FakeCommentsComponent], providers: [{ provide: MatDialog, useValue: { open: dialogOpen } }] },
     });
   }
 
@@ -412,9 +416,11 @@ describe('MergedTreeComponent', () => {
     expect(bar()!.textContent).toContain('repertoire.mergedTree.draftOne');
     expect(bar()!.textContent).toContain('repertoire.mergedTree.replyMissing');
     expect(el().querySelector('app-position-repertoires')).toBeNull();
+    expect(el().querySelector('app-position-comments')).toBeNull();
     expect(el().querySelector('.train-here')).toBeNull();
     page.back(); settle();
     expect(page.draft()).toBeNull();
+    expect(el().querySelector('app-position-comments')).not.toBeNull();
     expect(el().querySelector('app-position-repertoires')).not.toBeNull();
   }));
 
@@ -1344,10 +1350,13 @@ describe('MergedTreeComponent', () => {
       setup(); openNarrow();
       tab('lines');
       expect(el().querySelector('app-position-repertoires')).toBeNull();
+      expect(el().querySelector('app-position-comments')).not.toBeNull();
+      expect(el().querySelector('.lines-title')).toBeNull();
       expect(el().querySelector('.tab-empty')!.textContent).toContain('repertoire.mergedTree.noLinesHere');
       page.play('e4'); settle();
       tab('lines');
       expect(el().querySelector('app-position-repertoires')).not.toBeNull();
+      expect([...el().querySelectorAll('.side > *')].map(x => x.tagName.toLowerCase())).toEqual(['app-position-comments', 'h2', 'app-position-repertoires']);
       expect(el().querySelector('.tab-empty')).toBeNull();
     }));
 

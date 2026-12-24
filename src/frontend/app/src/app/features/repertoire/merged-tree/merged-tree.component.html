@@ -208,7 +208,11 @@
 
         }
         @case ('lines') {
+          @if (canShowComments()) {
+            <app-position-comments class="comments-tab" [embedded]="true" [fen]="fen()" [scope]="scope()" />
+          }
           @if (canShowLines()) {
+            @if (canShowComments()) { <h2 class="lines-title">{{ 'repertoire.tree.filterLines' | translate }}</h2> }
             <app-position-repertoires class="lines-tab" [embedded]="true" [fen]="fen()" [scope]="scope()" />
           } @else if (tabState()) {
             <ng-container [ngTemplateOutlet]="stateBlock" />
@@ -279,6 +283,9 @@
           }
         </mat-menu>
 
+        @if (canShowComments()) {
+          <div class="comments-panel"><app-position-comments [fen]="fen()" [scope]="scope()" /></div>
+        }
         @if (canShowLines()) {
           <div class="lines-panel">
             <app-position-repertoires appearance="row" labelKey="repertoire.tree.filterLines" [fen]="fen()" [scope]="scope()" />
