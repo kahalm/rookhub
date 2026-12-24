@@ -480,6 +480,9 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
   }
 
   startGame(): void {
+    // K13: Autostart (?start=1) und „Archivieren und neu starten“ warten auf den Server — kommt die Antwort erst nach dem
+    // Verlassen, darf kein unsichtbarer Lauf mehr beginnen (und kein Dialog über der nächsten Seite aufgehen).
+    if (this.destroyed) return;
     ++this.run.runGeneration;   // laufenden Hintergrund-Prefetch für diesen Run entwerten
     this.view.askSolveMode();   // Spielweise gilt für den ganzen LAUF, nicht je Puzzle
     this.run.profile.clampConfig();
