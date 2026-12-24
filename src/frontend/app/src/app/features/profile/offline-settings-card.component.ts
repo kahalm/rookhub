@@ -45,7 +45,7 @@ import { OfflineQueueService } from '../../core/offline-queue.service';
       </div>
       @if (offlinePending > 0) {
         <p class="offline-pending">
-          <mat-icon>sync</mat-icon> {{ 'profile.offline.pending' | translate: { count: offlinePending } }}
+          <mat-icon>sync</mat-icon> {{ (offlinePending === 1 ? 'profile.offline.pendingOne' : 'profile.offline.pending') | translate: { count: offlinePending } }}
         </p>
       }
     </div>
@@ -72,8 +72,8 @@ export class OfflineSettingsCardComponent implements OnInit {
   /** „ (3 Bücher, 2 Repertoires)"-Zusatz hinter der Cache-Größe; leer ohne Downloads. */
   get cacheDetail(): string {
     const parts: string[] = [];
-    if (this.offlineBooks > 0) parts.push(this.translate.instant('profile.offline.books', { count: this.offlineBooks }));
-    if (this.offlineRepertoires > 0) parts.push(this.translate.instant('profile.offline.repertoires', { count: this.offlineRepertoires }));
+    if (this.offlineBooks > 0) parts.push(this.translate.instant(this.offlineBooks === 1 ? 'profile.offline.booksOne' : 'profile.offline.books', { count: this.offlineBooks }));
+    if (this.offlineRepertoires > 0) parts.push(this.translate.instant(this.offlineRepertoires === 1 ? 'profile.offline.repertoiresOne' : 'profile.offline.repertoires', { count: this.offlineRepertoires }));
     return parts.length ? ` (${parts.join(', ')})` : '';
   }
 

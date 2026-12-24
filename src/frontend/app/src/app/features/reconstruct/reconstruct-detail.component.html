@@ -23,7 +23,7 @@
     </div>
 
     <div class="chips">
-      <span class="chip">{{ 'reconstruct.partsCount' | translate:{ count: data()!.partCount } }}</span>
+      <span class="chip">{{ (data()!.partCount === 1 ? 'reconstruct.partsCountOne' : 'reconstruct.partsCount') | translate:{ count: data()!.partCount } }}</span>
       <span class="chip ok">{{ 'reconstruct.knownPlies' | translate:{ count: data()!.knownPlies } }}</span>
       @if (data()!.gaps > 0) {
         <span class="chip warn">{{ (data()!.gaps === 1 ? 'reconstruct.gapsOne' : 'reconstruct.gaps') | translate:{ count: data()!.gaps } }}</span>
@@ -152,7 +152,7 @@
                 <code>{{ summary(part) | san:'text' }}</code>
               }
               @if (part.kind === Kind.Moves) {
-                <span class="muted">{{ 'reconstruct.plyCount' | translate:{ count: plyCountOf(part) } }}</span>
+                <span class="muted">{{ (plyCountOf(part) === 1 ? 'reconstruct.plyCountOne' : 'reconstruct.plyCount') | translate:{ count: plyCountOf(part) } }}</span>
               }
               @if (part.note) { <div class="muted note">{{ part.note }}</div> }
             </div>

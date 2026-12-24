@@ -117,9 +117,10 @@ public class ExternalSweepRunnerRetireTests
     {
         await SeedWithOneMissAsync();
 
-        var result = await RunAsync([]);
+        // Der leere Lauf gilt als GESCHEITERT (Warnung im Nachtlauf), nicht als „nichts Neues".
+        var ex = await Assert.ThrowsAsync<RookHub.Api.Exceptions.CrawlerRequestException>(() => RunAsync([]));
+        Assert.Contains("10 kuenftige Turniere", ex.Message);
 
-        Assert.Equal(0, result.Retired);
         var entry = await EntryAsync(10);
         Assert.Equal(1, entry.MissedSweeps);
         Assert.Null(entry.RemovedAt);

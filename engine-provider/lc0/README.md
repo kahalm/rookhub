@@ -47,6 +47,7 @@ Zeigt Knoten pro Sekunde. Ohne GPU geht dasselbe mit `--backend=blas`, nur sehr 
 | `LC0_BACKEND` | `cuda-fp16` (Vorgabe, schnell), `cuda` (fp32), `blas` (CPU, nur zum Prüfen). |
 | `LC0_MAX_THREADS` | Such-Threads von Lc0, Vorgabe 2. Mehr bringt auf einer GPU kaum etwas. |
 | `LC0_WEIGHTS` | Pfad zum Netz im Container. Eigenes Netz per Volume einhängen. |
+| `KEEP_ALIVE` | Sekunden, die Lc0 ohne Arbeit geladen bleibt. Vorgabe hier 86400 (24 h), siehe „Erste Analyse nach einer Pause“. |
 | `LC0_ARGS` | weitere Lc0-Schalter, z. B. `--nncache=2000000 --minibatch-size=256`. |
 | `ENGINE_SCHEDULE` | Zeitplan: wann wie viel gerechnet wird, z. B. `Mo-Fr 08:00-18:00 0%`. Leer = immer alles. Gleiche Regeln wie beim Stockfish-Container (`../README.md`, Abschnitt „Zeitplan"); auf einer GPU spart das nicht nur Kerne, sondern Strom und Wärme. Prüfen: `docker compose run --rm -e ENGINE_SCHEDULE_AT="Mo 09:00" engine-provider-lc0`. |
 
@@ -79,6 +80,14 @@ Bis die Messung zeigt, dass Lc0 Tiefe 20 in Sekunden schafft, gilt:
 - **Als Live-Engine gut geeignet:** im Analysebrett auswählen, die Suche läuft, bis man weiterklickt.
 - **In der Hintergrund-Liste nicht empfohlen:** Meisterpartien, Spielerpartien und Zugvergleiche würden
   pro Stellung ein Vielfaches der Zeit brauchen. Darum ist `ENGINE_BACKGROUND_COUNT=0` die Vorgabe.
+
+**Erste Analyse nach einer Pause.** Der Provider beendet eine Engine, die `KEEP_ALIVE` Sekunden nichts zu tun
+hatte (seine eigene Vorgabe: 300), und startet sie erst beim nächsten Auftrag neu. Bei Stockfish merkt man das nicht,
+Lc0 muss dabei das Netz laden und die GPU vorbereiten. RookHub wartet 15 s auf den Beginn der Suche, das Analysebrett
+12 s — dauert der Kaltstart länger, rechnet stattdessen die Browser-Engine. In den Prod-Logs vom 14. bis 23.12.2026 lag
+vor jeder Reihe von Fehlschlägen eine Pause von über einer Stunde. Darum steht `KEEP_ALIVE` hier auf 24 h; eine
+bestehende `.env` ohne die Zeile (oder mit leerem Wert) ergänzen und `docker compose up -d`. Das Netz belegt dann
+dauerhaft GPU-Speicher.
 
 **Die GPU wird geteilt.** Läuft auf derselben Spark das Sprachmodell (vLLM), rechnen beide auf derselben
 GPU. Lc0 bremst dann die Übersetzungen und umgekehrt. Bei 128 GB gemeinsamem Speicher passt beides in

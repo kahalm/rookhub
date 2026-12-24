@@ -35,6 +35,12 @@ Lichess-Konto ging gar nichts. Direkt gibt es keine fremde Drossel, keinen Liche
   — Regeln und Variablen in `engine-provider/README.md`, Abschnitt „CPU-Druck".
 * Nimmt kein Provider einen Auftrag binnen `ProviderTimeoutSeconds` (15) an, ist das ein **503** wie beim
   Lichess-Broker (der Worker wechselt dann die Engine); ebenso eine Schlange über `MaxQueuedPerEngine` (64).
+  **Drei Gründe** hinter dem 503 (`LocalEngineBroker.Reason…`, im Log der Zeile „abgewiesen“): „engine not reachable“
+  — letzter Abruf länger als `OnlineWindow` her und kein Kontakt (`EngineHub.HasProviderContact`: wartender Poll,
+  Auftrag in den letzten 5 min abgeholt (`EngineStartGrace`; die Engine lädt vielleicht noch, auch wenn der Anfragende
+  schon aufgegeben hat), laufender Upload) → SOFORT, ohne Warten; „picked up work but … did not start in time“ — abgeholt,
+  aber kein Upload (Kaltstart, bei Lc0 `KEEP_ALIVE` in `engine-provider/lc0/README.md`); „did not pick up work“ —
+  Provider da, holt aber nicht ab. Nach einem API-Neustart ist der letzte Abruf unbekannt, dann wird gewartet.
   „online“ = gepollt in den letzten `OnlineWindowSeconds` (30) (`EngineSelectorDirectory`; `LastSeenAt` schreibt
   `EngineBrokerMaintenanceService` alle 60 s, dazu alle 10 min eine Statistikzeile). Schalter
   `Engine:LocalBroker:Enabled` (Vorgabe an; aus = `/api/external-engine/*` 404).
@@ -88,7 +94,7 @@ Lichess-Konto ging gar nichts. Direkt gibt es keine fremde Drossel, keinen Liche
    `= /api/external-engine/work` hat eine eigene exakte location mit `client_max_body_size 8k`. **Der Nginx Proxy
    Manager davor puffert Anfragen per Vorgabe genauso** — Dev und Prod brauchen je eine Custom Location
    `/api/external-engine/` mit denselben Direktiven, sonst läuft der direkte Weg nur in Zeitlupe. Deploy-Schritt
-   außerhalb des Repos, nur auf Zuruf (TODO.md). **Und die Registrierung heißt `/api/external-engine` OHNE
+   außerhalb des Repos, nur auf Zuruf (docs/todo-archiv.md). **Und die Registrierung heißt `/api/external-engine` OHNE
    Schrägstrich**: für genau diese URI antwortet nginx bei einer Präfix-location mit Schrägstrich und `proxy_pass`
    SELBST mit 301 auf „…/“ (an den Container-Port). Die exakte `location = /api/external-engine` nimmt ihr die URI
    weg (`DeploymentConfigTests`). Gefunden erst mit dem echten Provider — der Kestrel-Integrationstest geht an nginx

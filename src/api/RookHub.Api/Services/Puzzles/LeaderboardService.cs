@@ -122,7 +122,7 @@ public class LeaderboardService
         // drücken hieße DateOnly-gegen-DateTime-Joins bzw. COUNT(DISTINCT)-Konstrukte — genau die
         // Sorte Ausdruck, die der MySQL-Provider gern NICHT übersetzt und die die InMemory-Tests
         // nicht abfangen würden. Wächst mit #Dailies × Löser (heute ~2k Zeilen); Revisit-Marke
-        // liegt bei ~100× Nutzerwachstum (siehe TODO.md).
+        // liegt bei ~100× Nutzerwachstum (siehe docs/todo-archiv.md).
         var dailies = await _db.DailyPuzzles
             .Select(d => new { d.Date, d.BookPuzzleId })
             .ToListAsync();

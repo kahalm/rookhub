@@ -67,6 +67,8 @@ def build_command(job, paths, out):
         cmd += ['--epub', paths['epub'][0]]
     if job.get('supplement'):
         cmd.append('--supplement')
+    if job.get('language'):
+        cmd += ['--language', job['language']]
     return cmd
 
 

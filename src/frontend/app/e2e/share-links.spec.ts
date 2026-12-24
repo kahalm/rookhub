@@ -446,30 +446,21 @@ async function expectWayHome(page: Page): Promise<void> {
 
 const unknownToken = () => 'gibtesnicht' + Date.now().toString(36);
 
-for (const [name, path, message, home] of [
-  ['Partie', (t: string) => '/g/' + t, INVALID.game, true],
-  ['anonymer Partie-Link', (t: string) => '/ga/' + t + '/summary', INVALID.game, true],
-  ['Linie oder Kapitel', (t: string) => '/l/' + t, INVALID.line, true],
-  ['Rekonstruktion', (t: string) => '/r/' + t, INVALID.reconstruction, true],
-  ['Aufgabenblatt', (t: string) => '/w/' + t, INVALID.worksheet, false],   // Weg zur Startseite fehlt: eigenes test.fixme darunter
+for (const [name, path, message] of [
+  ['Partie', (t: string) => '/g/' + t, INVALID.game],
+  ['anonymer Partie-Link', (t: string) => '/ga/' + t + '/summary', INVALID.game],
+  ['Linie oder Kapitel', (t: string) => '/l/' + t, INVALID.line],
+  ['Rekonstruktion', (t: string) => '/r/' + t, INVALID.reconstruction],
+  ['Aufgabenblatt', (t: string) => '/w/' + t, INVALID.worksheet],
 ] as const) {
-  test('Unbekannter Token, ' + name + ': verständliche Meldung statt leerer Seite', async ({ browser }) => {
+  test('Unbekannter Token, ' + name + ': verständliche Meldung mit Weg zur Startseite', async ({ browser }) => {
     const guest = await guestPage(browser);
     await guest.goto(path(unknownToken()));
     await expect(guest.getByText(message)).toBeVisible();
     await expect(guest.locator('mat-spinner, app-chess-board, app-puzzle-board')).toHaveCount(0);
-    if (home) await expectWayHome(guest);
+    await expectWayHome(guest);
   });
 }
-
-// PRODUKTFEHLER: worksheet-solve.component.html:4-8 zeigt bei ungültigem Link eine eigene mat-card nur mit Symbol und Satz statt
-// app-share-unavailable — der Knopf „Go to the start page“ fehlt (DESIGN 5.10: ungültige Teilen-Links mit Weg zurück).
-test.fixme('Unbekannter Token, Aufgabenblatt: Weg zur Startseite', async ({ browser }) => {
-  const guest = await guestPage(browser);
-  await guest.goto('/w/' + unknownToken());
-  await expect(guest.getByText(INVALID.worksheet)).toBeVisible();
-  await expectWayHome(guest);
-});
 
 /** Ein Serverfehler darf einen gültigen Link nicht für ungültig erklären; „Erneut versuchen“ öffnet ihn danach. */
 async function expectRetryAfterServerError(page: Page, api: string, link: string, invalid: string, content: string): Promise<void> {
@@ -489,18 +480,13 @@ test('Serverfehler beim Öffnen einer Rekonstruktion: „Retry“ statt „gibt 
   await expectRetryAfterServerError(guest, '/api/reconstructions/shared/', '/r/' + shareToken, INVALID.reconstruction, 'Remembered game');
 });
 
-// PRODUKTFEHLER: worksheet-solve.component.ts (ngOnInit, error-Zweig) setzt bei JEDEM Fehler notFound — bei 500 oder Netzausfall
-// heißt es „This link does not exist (any more).“ ohne „Retry“, obwohl der Link gilt (/g, /l und /r unterscheiden das über loadErrorKind).
-test.fixme('Serverfehler beim Öffnen eines Aufgabenblatts: „Retry“ statt „gibt es nicht“', async ({ browser, owner }) => {
+test('Serverfehler beim Öffnen eines Aufgabenblatts: „Retry“ statt „gibt es nicht“', async ({ browser, owner }) => {
   const { shareToken } = await owner.post('/api/worksheets/' + await makeWorksheet(owner) + '/share');
   const guest = await guestPage(browser, { serviceWorkers: 'block' });
   await expectRetryAfterServerError(guest, '/api/worksheets/shared/', '/w/' + shareToken, INVALID.worksheet, 'Tuesday group');
 });
 
-// PRODUKTFEHLER: core/chunk-reload.ts (ChunkReloadService.handle → PAGE_RELOADER) lädt nach einem nicht ladbaren Bündel mit
-// location.reload() neu. Beim ERSTEN Seitenaufbau hat der Router die Adresse da schon auf „/“ zurückgesetzt: wer einen Teilen-Link
-// öffnet und dabei einen kurzen Netzaussetzer hat, landet auf der Startseite, der Link ist aus der Adresszeile verschwunden.
-test.fixme('Netzaussetzer beim ersten Laden: nach dem Neuladen ist man wieder auf dem Teilen-Link', async ({ browser, owner }) => {
+test('Netzaussetzer beim ersten Laden: nach dem Neuladen ist man wieder auf dem Teilen-Link', async ({ browser, owner }) => {
   const { shareToken } = await owner.post('/api/reconstructions/' + await makeReconstruction(owner) + '/share');
   const guest = await guestPage(browser, { serviceWorkers: 'block' });
   let failed = false;

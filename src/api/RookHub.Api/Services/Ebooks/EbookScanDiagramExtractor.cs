@@ -13,8 +13,8 @@ namespace RookHub.Api.Services.Ebooks;
 /// ≥ 52) zählen. Hintergrund je BRETT statt je Buch: die Schraffur der dunklen Felder liegt in jedem Scan etwas anders.
 /// Figuren erkennt das Scan-Modell (<see cref="EbookBoardClassifier.Scan"/>, trainiert auf „gescannten“ Font-Diagrammen:
 /// verkleinert, weichgezeichnet, verrauscht, binarisiert). Lage als Seitenanteil wie bei den Font-Diagrammen — der PDF-Leser
-/// legt seine Zonen darüber. Zugrecht: Marker „W“/„B“ links vom Brett (Gambit/Batsford, <see cref="EbookBoardImage.SideMarker"/>), sonst Text aus
-/// einer OCR-Ebene.
+/// legt seine Zonen darüber. Zugrecht: Zeichen neben dem Brett (<see cref="EbookSideMarkReader"/>), gedeutet für das ganze Buch
+/// (<see cref="EbookSideMarks"/>), sonst Text aus einer OCR-Ebene.
 /// </summary>
 public class EbookScanDiagramExtractor
 {
@@ -35,13 +35,15 @@ public class EbookScanDiagramExtractor
         _logger = logger;
     }
 
-    /// <summary>Ein gefundenes Brett: Seite, Lage als Seitenanteil, Brettteil der FEN, Zugrecht-Marker (oder null).</summary>
-    public sealed record ScanBoard(int Page, double X, double Y, double W, double H, string Board, char? Side, float? Confidence = null,
+    /// <summary>Ein gefundenes Brett: Seite, Lage als Seitenanteil, Brettteil der FEN, Zeichen neben dem Brett (gedeutet
+    /// erst für das ganze Buch: <see cref="EbookSideMarks"/>).</summary>
+    public sealed record ScanBoard(int Page, double X, double Y, double W, double H, string Board, IReadOnlyList<SideMark> Marks, float? Confidence = null,
         bool Unread = false);
 
     /// <summary>Ein Brett mit den Lesungen beider Scan-Modelle (<c>null</c> = nicht plausibel).</summary>
     /// <param name="RawBoard">Ergänzen-Modus (0.811.0): die rohe (unplausible) Lesung, wenn beide Modelle versagen.</param>
-    public sealed record ScanCandidate(int Page, double X, double Y, double W, double H, string? Board, string? AltBoard, char? Side, float? Confidence = null,
+    public sealed record ScanCandidate(int Page, double X, double Y, double W, double H, string? Board, string? AltBoard, IReadOnlyList<SideMark> Marks,
+        float? Confidence = null,
         string? RawBoard = null);
 
     /// <remarks>Bretter mit unplausibler Lesung bleiben IMMER als <see cref="ScanBoard.Unread"/> erhalten (0.947.0, vorher nur im
@@ -108,8 +110,8 @@ public class EbookScanDiagramExtractor
             .Select(c => (c, board: alt ? c.AltBoard ?? c.Board : c.Board ?? c.AltBoard))
             .Where(x => x.board != null || (keepUnread && x.c.RawBoard != null))
             .Select(x => x.board != null
-                ? new ScanBoard(x.c.Page, x.c.X, x.c.Y, x.c.W, x.c.H, x.board, x.c.Side, x.board == x.c.Board ? x.c.Confidence : null)
-                : new ScanBoard(x.c.Page, x.c.X, x.c.Y, x.c.W, x.c.H, x.c.RawBoard!, x.c.Side, 0, Unread: true))
+                ? new ScanBoard(x.c.Page, x.c.X, x.c.Y, x.c.W, x.c.H, x.board, x.c.Marks, x.board == x.c.Board ? x.c.Confidence : null)
+                : new ScanBoard(x.c.Page, x.c.X, x.c.Y, x.c.W, x.c.H, x.c.RawBoard!, x.c.Marks, 0, Unread: true))
             .ToList();
     }
 
@@ -279,7 +281,7 @@ public class EbookScanDiagramExtractor
     }
 
     /// <summary>Bretter einer vorbereiteten Seite (<see cref="PreparePage"/>) erkennen.</summary>
-    /// <param name="full">Die Seite in voller Auflösung (doppelt so groß) für den Zugrecht-Marker; <c>null</c> = keiner.</param>
+    /// <param name="full">Die Seite in voller Auflösung (doppelt so groß) für die Zeichen neben dem Brett; <c>null</c> = keine.</param>
     /// <param name="cnn">Faltungsnetz (0.794.0): liest das Brett aus der vollen Auflösung; ist seine Lesung plausibel, gilt sie
     /// (mit Sicherheit), sonst die der alten Modelle.</param>
     /// <param name="keepUnread">Ergänzen-Modus (0.811.0): ein Brett, das kein Modell plausibel liest, kommt mit der rohen Lesung
@@ -303,8 +305,8 @@ public class EbookScanDiagramExtractor
                 var sc = EbookBoardImage.GridScore(c);
                 if (sc > score) { score = sc; box = inner; cells = c; }
             }
-            // Brett im grauen Passepartout mit Koordinaten (0.876.3, Polgar): bis an die hellen Felder nehmen. Der Zugrecht-Marker
-            // liegt dann außerhalb des Passepartouts — gesucht wird er am äußeren Rechteck (innen stehen nur Koordinaten).
+            // Brett im grauen Passepartout mit Koordinaten (0.876.3, Polgar): bis an die hellen Felder nehmen. Die Zugrecht-Marke
+            // liegt dann außerhalb des Passepartouts — gesucht wird sie am äußeren Rechteck (innen stehen nur Koordinaten).
             var markerBox = (X0: 0, Y0: 0, X1: 0, Y1: 0);
             if (score < MinGridScore && EbookBoardImage.LightExtent(g, found) is { } lit)
             {
@@ -340,7 +342,7 @@ public class EbookScanDiagramExtractor
             }
             var mb = markerBox.X1 > 0 ? markerBox : box;
             list.Add(new ScanCandidate(page, (double)box.X0 / W, (double)box.Y0 / H, (double)(box.X1 - box.X0) / W, (double)(box.Y1 - box.Y0) / H,
-                board, altBoard, full == null ? null : EbookBoardImage.SideMarker(full, (mb.X0 * 2, mb.Y0 * 2, mb.X1 * 2, mb.Y1 * 2), belowRight: markerBox.X1 > 0), conf, raw));
+                board, altBoard, full == null ? [] : EbookSideMarkReader.Read(full, (mb.X0 * 2, mb.Y0 * 2, mb.X1 * 2, mb.Y1 * 2)), conf, raw));
         }
         return list;
     }

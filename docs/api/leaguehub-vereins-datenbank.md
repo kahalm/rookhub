@@ -365,8 +365,10 @@ Seite, gesichert oder unsicher + Kommentare; im Hintergrund holst du die Spiele 
 * **Gemeinsame Drossel-Pause** (`LeagueRateGate` + `LeagueRateGateHandler` am Client `LeagueOnline` und `LichessStudy`,
   2026-11-17): nach einem 429 geht bis zum Ablauf KEINE LeagueHub-Anfrage mehr an diese Gegenseite (Lichess und chess.com
   getrennt) — wer es versucht, bekommt ohne Netzaufruf `RateLimitedException` (mit `Site`, `Remaining`). Dauer 75 s (60 s +
-  Reserve), bei 429 in Folge verdoppelt bis 20 min, mindestens `Retry-After` + 5 s (höchstens 1 h); eine Antwort ohne 429 setzt
-  die Folge zurück. EINE Warnung je Beginn einer Pause, das Ende als Information. Der Takt überspringt die Schritte einer
+  Reserve), bei 429 in Folge verdoppelt bis 20 min, mindestens `Retry-After` + 5 s (höchstens 1 h). Die Folge
+  endet erst, wenn seit dem Ende der letzten Pause 10 min (`CalmPeriod`) ohne 429 vergangen sind und die Gegenseite antwortet
+  (23.12.2026; vorher setzte schon die erste Antwort sie zurück, die Pause blieb immer bei 75 s). EINE Warnung je Beginn einer
+  Pause, das Ende der Folge einmal als Information. Vor jedem Monatsarchiv von chess.com wartet der Abruf 1 s (`ChessComPause`). Der Takt überspringt die Schritte einer
   pausierten Seite und wartet mindestens bis zum Ende der Pause; Nutzer-Prüfungen (`LeagueAccountChecks`) zeigen „bremst gerade".
 * **Takt** (`LeagueOnlineSyncScheduler`): zwei Minuten nach dem Start, dann je Konto alle `LeagueOnline:IntervalHours` (12), sofort
   nach einem Weckruf; solange ein Konto Rückstand hat, eine Minute Pause zwischen den Läufen (je Lauf höchstens 10 min), sonst
@@ -486,8 +488,10 @@ findet nur Konten, deren Name aus dem Spielernamen kommt. Die Team-Suche nimmt d
   war — dort beendet ein 429 den Durchgang weiter):
   - **`PoolPause`** (3 s statt `Pause` 1 s) — bei einer Sekunde Abstand trat die Drossel zu.
   - **Eine Drossel wird AUSGESESSEN**, nicht als Ende gelesen: `RateLimitWaits` (3) mal `RateLimitCooldown` (60 s,
-    Lichess' Empfehlung), dann endet der Durchgang doch. Der Aufbau läuft nur alle `PoolEvery` (30 Tage) — die Minute
-    Warten ist billig gegen einen verlorenen Lauf.
+    Lichess' Empfehlung; mindestens die Restpause des Tors) je Abruf, dann endet der Durchgang doch. Der Aufbau läuft nur
+    alle `PoolEvery` (30 Tage) — ein paar Minuten Warten sind billig gegen einen verlorenen Lauf. Über den ganzen Aufbau
+    höchstens `RateLimitBudget` (15 min, 23.12.2026): das Tor verlängert seine Pausen bis 20 min, und der Takt wartet auf den
+    Aufbau. Passt die nächste Pause nicht mehr hinein, endet der Durchgang sofort; der Takt versucht es nach der Pause neu.
   - **Zwischengespeichert alle `SaveEvery` (25)** Teams bzw. Battles, UND im `finally` mit `CancellationToken.None` —
     dieselbe Lehre wie beim Rundenplan-Lauf des Turnierverzeichnisses: ein abgebrochener Token verhinderte genau das
     Speichern, das die Arbeit retten soll. Ein Fehler beim Speichern wird geloggt und verdeckt die ursprüngliche

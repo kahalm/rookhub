@@ -223,7 +223,7 @@ public class LeagueOnlineTests : IDisposable
 
     private static HttpResponseMessage Ok(string body) => new(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8) };
 
-    private LeagueOnlineSync Sync(FakeHttp http) => new(_db, new HttpClient(http), NullLogger<LeagueOnlineSync>.Instance);
+    private LeagueOnlineSync Sync(FakeHttp http) => new(_db, new HttpClient(http), NullLogger<LeagueOnlineSync>.Instance) { ChessComPause = TimeSpan.Zero };
 
     [Fact]
     public async Task Lichess_StoresNewGames_FromTheCursorOn_WithoutDuplicates()
@@ -299,6 +299,29 @@ public class LeagueOnlineTests : IDisposable
         Assert.False(await Sync(http).SyncAccountAsync(acc, default));
         Assert.Equal(new[] { "https://api.chess.com/pub/player/maxm/games/archives", $"https://api.chess.com/pub/player/maxm/games/{month}" }, http.Urls);
         Assert.Equal(1, acc.GameCount);
+    }
+
+    [Fact]
+    public async Task ChessCom_WaitsBeforeEachArchive()
+    {
+        await SeedPlayerAsync();
+        var acc = new LeagueOnlineAccount { FideId = "222", Site = "chess.com", UserName = "MaxM", Url = "u", Confidence = "sicher" };
+        _db.LeagueOnlineAccounts.Add(acc);
+        await _db.SaveChangesAsync();
+        var months = new[] { Recent.AddMonths(-1), Recent }.Select(d => $"\"https://api.chess.com/pub/player/maxm/games/{d:yyyy}/{d:MM}\"");
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var at = new List<TimeSpan>();
+        var http = new FakeHttp(r =>
+        {
+            at.Add(clock.Elapsed);
+            return r.RequestUri!.AbsolutePath.EndsWith("/archives") ? Ok($"{{\"archives\":[{string.Join(",", months)}]}}") : Ok("{\"games\":[]}");
+        });
+        var sync = new LeagueOnlineSync(_db, new HttpClient(http), NullLogger<LeagueOnlineSync>.Instance) { ChessComPause = TimeSpan.FromMilliseconds(100) };
+        Assert.False(await sync.SyncAccountAsync(acc, default));
+        Assert.Equal(3, at.Count);
+        Assert.All(at.Zip(at.Skip(1)), p => Assert.True(p.Second - p.First >= TimeSpan.FromMilliseconds(80), $"{p.First} → {p.Second}"));
+
+        Assert.Equal(TimeSpan.FromSeconds(1), new LeagueOnlineSync(_db, new HttpClient(http), NullLogger<LeagueOnlineSync>.Instance).ChessComPause);
     }
 
     // ── Eröffnungsbaum mit Filtern ─────────────────────────────────────────────────────────────

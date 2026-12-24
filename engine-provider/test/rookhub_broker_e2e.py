@@ -38,7 +38,7 @@ class Api:
         self.token = token
 
     def _conn(self, timeout=60):
-        # https fuer die Messung gegen Dev (siehe TODO.md „Eigener Engine-Broker ausrollen")
+        # https fuer die Messung gegen Dev (siehe docs/todo-archiv.md „Eigener Engine-Broker ausrollen")
         cls = http.client.HTTPSConnection if self.https else http.client.HTTPConnection
         return cls(self.host, self.port, timeout=timeout)
 

@@ -501,7 +501,7 @@ export class GameEditComponent implements OnInit, OnDestroy, LeaveConfirm {
 
   save(): void {
     if (this.illegalCount() > 0) {
-      this.confirmDialog.ask('games.edit.dropIllegal', { count: this.illegalCount() })
+      this.confirmDialog.ask(this.illegalCount() === 1 ? 'games.edit.dropIllegalOne' : 'games.edit.dropIllegal', { count: this.illegalCount() })
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe(ok => { if (ok) this.doSave(); });
       return;

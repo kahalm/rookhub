@@ -1,11 +1,11 @@
 import {
-  ChangeDetectionStrategy, Component, HostListener, OnDestroy, OnInit, inject, Injector } from '@angular/core';
+  ChangeDetectionStrategy, Component, HostListener, Inject, OnDestroy, OnInit, inject, Injector } from '@angular/core';
 import { AnalysisNode, createRoot, playUci } from '../../analysis/analysis-tree';
 import { RoomLauncherService, roomInjectorOrNull } from '../../analysis/room/room-launcher.service';
 import { joinRoomTitle } from '../../analysis/room/room-launch';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, NavigationCancel, NavigationEnd, NavigationError, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
@@ -18,9 +18,10 @@ import { IconLabelDirective } from '../../../shared/icon-label/icon-label.direct
 import { MatDialog } from '@angular/material/dialog';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Color, Key } from 'chessground/types';
-import { Subscription } from 'rxjs';
+import { Subscription, filter, take } from 'rxjs';
 import { PuzzleBoardComponent } from '../../puzzles/puzzle-board.component';
 import { tryFreeMove, tryLoadFen } from '../../puzzles/puzzle-move.util';
+import { PAGE_RELOADER } from '../../../core/chunk-reload';
 import { PreferencesService } from '../../../core/preferences.service';
 import { SnackbarService } from '../../../core/snackbar.service';
 import { CalcLinesComponent } from './calc-lines.component';
@@ -42,6 +43,7 @@ import { CalcLocalMode } from './calc-local-mode';
 import { CalcTrainingSession } from './calc-training-session';
 import { CalcTreeCursor } from './calc-tree-cursor';
 import { CalcTreeSaver } from './calc-tree-saver';
+import { CalcLeaveCopies, KeepaliveBudget } from './calc-leave';
 import { CalcPageMode } from './calc-page-mode';
 import { CalcChapterModel } from './calc-chapter-model';
 import { CalcPageLoader, calcStartFen } from './calc-page-loader';
@@ -198,7 +200,7 @@ export class CalculationComponent implements OnInit, OnDestroy {
     onPersistFailed: () => this.setLocalSaveFailed(this.localOnly),
     // Angemeldet: Kapitel-Uhr auch im Konto (1.020.1) — still, ein Fehlschlag kostet höchstens die Gerätegrenze.
     remoteSave: times => {
-      if (!this.auth?.isLoggedIn || this.localOnly) return;
+      if (!this.auth?.isLoggedIn || this.localOnly || this.accountLost) return;
       this.api.setChapterTimes(this.bookId, times).subscribe({ error: () => { /* nächster Abgleich holt es nach */ } });
     },
   }, {
@@ -223,11 +225,38 @@ export class CalculationComponent implements OnInit, OnDestroy {
   /** Stand der ANGEZEIGTEN Stellung (Spiegel der Sprunglisten-Zeile). */
   get review(): CalcReview { return this.reviews.review; }
 
+  /** Konto, dem die Arbeit dieser Seite gehört (beim Öffnen gemerkt; `null` = Gast). */
+  private ownerId: number | null = null;
+  private leaveCopies: CalcLeaveCopies | null = null;
+  private accountLost = false;
+  /**
+   * Im Tab gilt nicht mehr das Konto, mit dem die Seite geöffnet wurde (Wechsel in einem anderen Tab, Abmelden, Ablauf).
+   * Alles Weitere ginge unter fremdem Token hinaus: Speichern anhalten, Offenes als Gerätekopie des alten Kontos ablegen
+   * und die Seite für das neue neu laden — außer es wird ohnehin gerade woandershin navigiert.
+   */
+  private onAccountLost(): void {
+    if (this.accountLost) return;
+    this.accountLost = true;
+    this.saver.stop();
+    this.reviews.stop();
+    // Erst nach dem laufenden Aufruf: der Auslöser schreibt evtl. noch die Sitzung oder startet eine Navigation.
+    const timer = setTimeout(() => {
+      if (!this.router.currentNavigation()) { this.reloadPage(); return; }
+      this.subs.add(this.router.events.pipe(
+        filter(e => e instanceof NavigationEnd || e instanceof NavigationCancel || e instanceof NavigationError), take(1),
+      ).subscribe(() => this.reloadPage()));   // noch da = Navigation fand nicht statt (sonst ist das Abo schon zu)
+    });
+    this.subs.add(() => clearTimeout(timer));
+  }
+  /** Platz für Anfragen, die das Entladen überleben — EINER für Baum und Bewertung. */
+  private readonly keepalive = new KeepaliveBudget();
+
   /** Festlegung/Zeit/Stufe samt Sende-Warteschlange — siehe {@link CalcReviewController}. */
   private readonly reviews = new CalcReviewController({
     items: () => this.positions,
     currentId: () => this.position?.id ?? null,
-    send: (bookPuzzleId, patch) => this.backend.saveReview(bookPuzzleId, patch),
+    budget: this.keepalive,
+    send: (bookPuzzleId, patch, options) => this.backend.saveReview(bookPuzzleId, patch, options),
     onChanged: () => this.dropServerSums(),
     onSaved: () => this.setLocalSaveFailed(false),
     // Anonym ist der „Server" der Gerätespeicher: dann ist der Hinweis „liegt nur auf diesem
@@ -283,10 +312,15 @@ export class CalculationComponent implements OnInit, OnDestroy {
     markDone: (bookPuzzleId, done) => this.chapters.markDone(bookPuzzleId, done),
     onSaved: () => this.setLocalSaveFailed(false),
     onFailed: () => this.reportSaveError(),
+    budget: this.keepalive,
+    copies: () => this.leaveCopies,
   });
 
   get saving(): boolean { return this.saver.saving; }
-  get savedAt(): Date | null { return this.saver.savedAt; }
+  /** „Gespeichert …" nur, wenn zur angezeigten Stellung wirklich nichts mehr offen ist (Baum und Bewertung). */
+  get savedAt(): Date | null {
+    return this.position && this.reviews.hasWaiting(this.position.id) ? null : this.saver.savedAt;
+  }
 
   private subs = new Subscription();
 
@@ -302,6 +336,7 @@ export class CalculationComponent implements OnInit, OnDestroy {
     private auth: AuthService,
     private dialog: MatDialog,
     readonly courseLang: CourseLanguageService,
+    @Inject(PAGE_RELOADER) private readonly reloadPage: () => void,
   ) {}
 
   // ===== Sprache der Kommentare (Kurs-Übersetzung, Stufe C) =================
@@ -329,6 +364,11 @@ export class CalculationComponent implements OnInit, OnDestroy {
     this.loader.requestedChapter = (this.route.snapshot.queryParamMap.get('chapter') || '').trim() || null;
     // Niemand angemeldet → Stellungen lesend vom öffentlichen Endpoint, alles Selbstgemachte im Gerät.
     this.local.enter(this.api, this.bookId, !!this.auth?.isLoggedIn);
+    this.ownerId = this.localOnly ? null : this.auth?.currentUser?.userId ?? null;
+    this.leaveCopies = this.ownerId === null ? null : new CalcLeaveCopies(this.ownerId);
+    if (this.ownerId !== null) {
+      this.subs.add(this.auth.currentUser$.subscribe(u => { if (u?.userId !== this.ownerId) this.onAccountLost(); }));
+    }
     // Welche Sprachen der Kurs hat (Auswahl in der Befehlszeile) — still, ohne Übersicht keine Auswahl.
     this.courseLang.ensureLanguages(this.bookId);
     const requested = Number(this.route.snapshot.queryParamMap.get('pos')) || null;
@@ -375,10 +415,20 @@ export class CalculationComponent implements OnInit, OnDestroy {
     const { fen: startFen, illegal } = calcStartFen(pos);
     this.illegalPosition = illegal;
     this.orientation = whiteToMove(startFen) ? 'white' : 'black';
-    const stored = deserializeTree(pos.treeJson, startFen);
+    const stored = deserializeTree(this.saver.open(pos), startFen);
     this.cursor.reset(stored ?? createTree(startFen), startFen);
-    this.saver.reset(pos);
     this.revision++;
+    this.recoverOtherPositions();
+  }
+
+  private recovered = false;
+  /** Einmal je Besuch: Bäume anderer Stellungen nachreichen, die beim letzten Verlassen nicht mehr ankamen. */
+  private recoverOtherPositions(): void {
+    if (this.recovered) return;
+    this.recovered = true;
+    // Lädt gerade eine Stellung, nicht dazwischenfunken: beim Öffnen gleicht `open` selbst ab.
+    this.saver.recoverOthers(this.positions.map(p => p.id),
+      id => this.backend.getPosition(id).pipe(filter(() => !this.loading)));
   }
 
   // ===== Kapitel (Stufe 1 der Auswahl) ======================================
@@ -767,12 +817,30 @@ export class CalculationComponent implements OnInit, OnDestroy {
    * „anonyme Arbeit geht nicht still verloren"-Pfad. `pagehide` statt `beforeunload`: es feuert
    * auch beim mobilen App-Wechsel und stört keinen bfcache. (Review-Fund 2026-08-09; Endless hat
    * dasselbe Muster längst.) Doppelt-Flush mit ngOnDestroy ist harmlos — leere Outbox, kein Send.
+   *
+   * Angemeldet bricht der Browser normale Anfragen beim Entladen ab: dort gehen sie mit `keepalive` hinaus, der Baum liegt
+   * zusätzlich als Gerätekopie bereit (siehe {@link CalcTreeSaver.leave}).
    */
   @HostListener('window:pagehide')
   onPageHide(): void {
-    this.harvestWatch();     // gemessene Stellungszeit sichern (Kapitel-Uhr persistiert ohnehin je Sekunde)
-    this.flushSave();        // offenen Baum-Stand raus/lokal schreiben
-    this.sendReviews();      // Festlegung/Zeit/Bewertung mitschicken
+    if (this.localOnly) {
+      this.harvestWatch();   // gemessene Stellungszeit sichern (Kapitel-Uhr persistiert ohnehin je Sekunde)
+      this.flushSave();
+      this.sendReviews();
+      return;
+    }
+    // Bewertungen zuerst: sie sind winzig und haben keine Gerätekopie, ein großer Baum darf ihnen den Platz nicht nehmen.
+    this.reviews.leave(() => this.harvestWatch());
+    this.saver.leave();
+  }
+
+  /** Die Seite kommt aus dem Hintergrund zurück (bfcache): weitermessen und Liegengebliebenes noch einmal schicken. */
+  @HostListener('window:pageshow', ['$event'])
+  onPageShow(event: PageTransitionEvent): void {
+    if (!event.persisted) return;
+    if (this.timerRunning && this.position) this.beginWatch(this.position.id);
+    this.flushSave();
+    this.sendReviews();
   }
 
   @HostListener('document:keydown', ['$event'])

@@ -358,7 +358,7 @@ Anlass aus, die im Zweifel abgelehnt wird — und danach ist der Knopf wirkungsl
 erst, wenn ich von Karte auf Liste wechsle": `provideHttpClient()` laeuft ueber `fetch`, zone.js
 traegt die Angular-Zone NICHT durch den Antwort-Strom, und eine Feldzuweisung im Abonnenten loest
 darum keine Aenderungserkennung aus. Der FILTER bleibt bewusst ein einfaches Objekt — er wird nur
-durch Eingaben geaendert, und die laufen in der Zone. Siehe TODO.md fuer die uebrigen Seiten.
+durch Eingaben geaendert, und die laufen in der Zone. Siehe docs/todo-archiv.md fuer die uebrigen Seiten.
 
 **Die Karten-Pins** sind eine eigene Canvas-Marke (`features/tournament-directory/map-pin-marker.ts`,
 erbt von `L.CircleMarker`): Leaflet kennt im Canvas nur Kreise, und `divIcon`-Marker bringen bei

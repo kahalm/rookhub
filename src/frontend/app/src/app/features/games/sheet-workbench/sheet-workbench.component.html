@@ -193,7 +193,7 @@
         <p class="err small unresolved">{{ 'sheetEdit.unresolved' | translate: { count: s().unresolved().length } }} <span class="unresolved-list">{{ s().unresolved().join(' ') }}</span></p>
       }
       @if (s().illegalCount() > 0) {
-        <p class="err small">{{ 'sheetEdit.illegalHint' | translate: { count: s().illegalCount() } }}</p>
+        <p class="err small">{{ (s().illegalCount() === 1 ? 'sheetEdit.illegalHintOne' : 'sheetEdit.illegalHint') | translate: { count: s().illegalCount() } }}</p>
       }
     </section>
 

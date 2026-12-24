@@ -202,7 +202,7 @@
         @if (courseFullyDone()) {
           <p class="ctx-done"><mat-icon>emoji_events</mat-icon> {{ 'book.course.completed' | translate }}</p>
         } @else {
-          <p class="ctx-done"><mat-icon>replay</mat-icon> {{ 'book.course.roundFinished' | translate:{remaining: courseRemaining()} }}</p>
+          <p class="ctx-done"><mat-icon>replay</mat-icon> {{ (courseRemaining() === 1 ? 'book.course.roundFinishedOne' : 'book.course.roundFinished') | translate:{remaining: courseRemaining()} }}</p>
         }
         <div class="ctx-nav">
           @if (!courseFullyDone()) {

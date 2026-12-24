@@ -1157,6 +1157,10 @@ namespace RookHub.Api.Migrations
                         .IsRequired()
                         .HasColumnType("LONGTEXT");
 
+                    b.Property<string>("TreeWriteId")
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime(6)");
 

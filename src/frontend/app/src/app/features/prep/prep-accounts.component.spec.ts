@@ -59,7 +59,7 @@ describe('PrepAccountsComponent (Online-Konten suchen, Phase 4)', () => {
     await settle();
     expect(api.scanSuggestions).toHaveBeenCalledOnceWith(4711);
     expect(el().querySelector('lh-account-suggestions')?.textContent).toContain('PaulPrepmann');
-    expect(el().querySelector('[role=status]')?.textContent).toContain('prep.accounts.found');
+    expect(el().querySelector('[role=status]')?.textContent).toBe('prep.accounts.foundOne');
   });
 
   it('Absagen des Servers als Satz; nach „limit" ist der Knopf aus', async () => {

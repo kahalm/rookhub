@@ -28,7 +28,7 @@ const ITALIAN: Line = { chapter: 'Open Games', name: 'Italian', moves: 'e4 e5 Nf
 const lineRow = (page: Page, name: string) =>
   page.locator('.line-item').filter({ has: page.locator('.line-players', { hasText: new RegExp('^\\s*' + name + '\\s*$') }) });
 
-/** Ansicht der Detailseite über ihr Symbol: die Umschalter haben derzeit keinen zugänglichen Namen. */
+/** Ansicht der Detailseite über ihr Symbol. */
 const viewMode = (page: Page, icon: string) => page.locator('mat-button-toggle:has(mat-icon:text-is("' + icon + '"))').getByRole('radio');
 
 test('Repertoire anlegen und PGN hochladen: Kapitel und Linien erscheinen und bleiben', async ({ page, api }) => {
@@ -80,22 +80,16 @@ test('Repertoire anlegen und PGN hochladen: Kapitel und Linien erscheinen und bl
   await expectLines();
 });
 
-/**
- * Produktfehler: `[attr.aria-label]` am Host von mat-button-toggle (repertoire-detail.component.ts, Zeilen 122–132) kommt
- * nie beim Knopf an, die vier Symbole „Lines/Tree/Holes/Edit“ sind für Screenreader namenlos. Nötig wäre `[aria-label]`.
- */
-test.fixme('Umschalter der Detailseite haben einen zugänglichen Namen', async ({ page, api }) => {
+test('Umschalter der Detailseite haben einen zugänglichen Namen', async ({ page, api }) => {
   const id = await createRepertoire(api, 'E2E Names', [QGD]);
   await page.goto('/repertoires/' + id);
   await expect(viewMode(page, 'edit')).toBeVisible();
-  await expect(viewMode(page, 'edit')).toHaveAccessibleName('Edit');
+  for (const [icon, name] of [['list', 'Lines'], ['account_tree', 'Tree'], ['travel_explore', 'Hole finder'], ['edit', 'Edit']]) {
+    await expect(viewMode(page, icon)).toHaveAccessibleName(name);
+  }
 });
 
-/**
- * Produktfehler: RepertoireService.CreateAsync setzt ImportVersion nicht (bleibt 0, erst der Upload hebt sie). Ein eben
- * angelegtes leeres Repertoire gilt deshalb als veraltet, und die Liste bietet „1 repertoire can be updated“ an.
- */
-test.fixme('Ein frisch angelegtes leeres Repertoire gilt nicht als veraltet', async ({ page, api }) => {
+test('Ein frisch angelegtes leeres Repertoire gilt nicht als veraltet', async ({ page, api }) => {
   await api.post('/api/repertoires', { name: 'E2E Empty', description: '', isPublic: false, kind: 'Opening' });
   const answered = page.waitForResponse(r => r.url().endsWith('/api/repertoires/reprocess/status'));
   await page.goto('/repertoires');

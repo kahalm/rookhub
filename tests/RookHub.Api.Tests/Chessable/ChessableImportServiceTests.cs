@@ -438,6 +438,38 @@ public class ChessableImportServiceTests : IDisposable
         Assert.Equal(0, imp2);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AppendLive_NewLine_KeepsTheVersionOfTheExistingRepertoire(bool current)
+    {
+        // Ein veraltetes Repertoire bleibt veraltet: sonst fielen seine Bestandslinien (Platzhalter!) aus dem „Aktualisieren"-Lauf.
+        var version = current ? ImportPipeline.CurrentVersion : ImportPipeline.CurrentVersion - 1;
+        _db.AppUsers.Add(new AppUser { Id = 36, Username = "u36", PasswordHash = "x" });
+        _db.Repertoires.Add(new Repertoire
+        {
+            Id = 360, UserId = 36, Name = "Alt", ChessableCourseId = "60006", ImportVersion = version,
+            Files = [new RepertoireFile { FileName = "chessable-60006.pgn", PgnContent = OidRepLine("A", "601", "1. e4 {@@StartSquare@@x@@EndSquare@@} e5 *") }],
+        });
+        await _db.SaveChangesAsync();
+
+        var (imp, _, _) = await _svc.AppendLiveAsync(36, "60006", OidRepLine("Neu", "602", "1. d4 d5 *"), "C", "repertoire");
+
+        Assert.Equal(1, imp);
+        Assert.Equal(version, (await _db.Repertoires.AsNoTracking().SingleAsync(r => r.Id == 360)).ImportVersion);
+    }
+
+    [Fact]
+    public async Task AppendLive_FirstLine_CreatesACurrentRepertoire()
+    {
+        _db.AppUsers.Add(new AppUser { Id = 37, Username = "u37", PasswordHash = "x" });
+        await _db.SaveChangesAsync();
+
+        await _svc.AppendLiveAsync(37, "60007", OidRepLine("A", "701", "1. e4 e5 *"), "C", "repertoire");
+
+        Assert.Equal(ImportPipeline.CurrentVersion, (await _db.Repertoires.AsNoTracking().SingleAsync(r => r.UserId == 37)).ImportVersion);
+    }
+
     [Fact]
     public async Task AppendLive_FileSizeCountsBytesNotCharacters()
     {

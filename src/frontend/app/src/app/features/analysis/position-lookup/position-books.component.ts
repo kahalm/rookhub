@@ -70,7 +70,7 @@ import { GAMES_DEBOUNCE_MS } from './position-games.component';
                         @if (g.page != null) { <span class="pb-meta">· {{ 'positionBooks.spot' | translate:{ page: g.page } }}</span> }
                       </li>
                     }
-                    @if (b.gameHits > b.games.length) { <li class="pb-more">{{ 'positionBooks.moreGames' | translate:{ count: b.gameHits - b.games.length } }}</li> }
+                    @if (b.gameHits > b.games.length) { <li class="pb-more">{{ (b.gameHits - b.games.length === 1 ? 'positionBooks.moreGamesOne' : 'positionBooks.moreGames') | translate:{ count: b.gameHits - b.games.length } }}</li> }
                   </ul>
                 }
               </li>

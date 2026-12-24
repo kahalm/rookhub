@@ -5,7 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Subscription, TimeoutError, timeout } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import {
@@ -181,7 +181,7 @@ export function isTimeoutError(err: unknown): boolean {
               }
             } @else {
               @if (pendingRepertoires > 0) {
-                <div class="pr-muted pr-note pr-pending">{{ 'positionInReps.pending' | translate:{ count: pendingRepertoires } }}</div>
+                <div class="pr-muted pr-note pr-pending">{{ (pendingRepertoires === 1 ? 'positionInReps.pendingOne' : 'positionInReps.pending') | translate:{ count: pendingRepertoires } }}</div>
               }
               @if (repertoires.length === 0) {
               <div class="pr-muted">{{ (scope() ? 'repertoire.mergedTree.unknown' : 'positionInReps.none') | translate }}</div>
@@ -291,6 +291,7 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
   private reqId = 0;
   /** Unter einer OnPush-Seite (Gesamtbaum) zeichnet eine Antwort das Panel sonst nicht neu. */
   private readonly cdr = inject(ChangeDetectorRef, { optional: true });
+  private readonly translate = inject(TranslateService, { optional: true });
   /** Die laufende Anfrage — eine neue Stellung bestellt sie ab (siehe Klassen-Doku). */
   private pending: Subscription | null = null;
   /** lineKey einer gemeldeten Linie aus dem (gecachten) Repertoire-PGN. */
@@ -298,6 +299,7 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
   /** Sicht „Ähnlich": Filter, Zug, Treffer (überlebt Zuklappen und Sichtwechsel wie bisher die Felder hier). */
   readonly sim = new SimilarPositionsSearch({
     api: () => this.repertoireService, fen: () => this.fen, reload: () => this.reloadSimilar(),
+    lang: () => this.translate?.currentLang() ?? null,
   });
 
   constructor(public auth: AuthService, private repertoireService: RepertoireService, private router: Router) {

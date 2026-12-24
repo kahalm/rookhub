@@ -61,7 +61,11 @@ public class ChessCzDirectorySweepService
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var events = await FetchAsync(today, ct);
-        if (events.Count == 0) return new ExternalSweepResult(0, 0, 0, 0, 0);
+        if (events.Count == 0)
+        {
+            await ExternalDirectorySource.EnsureNotSilentlyEmptyAsync(_db, DirectorySourceKind.CzechChessFederation, ct);
+            return new ExternalSweepResult(0, 0, 0, 0, 0);
+        }
 
         var now = DateTime.UtcNow;
         var counts = new Counts();

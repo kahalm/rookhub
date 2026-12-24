@@ -160,7 +160,8 @@ public class RepertoireService
         if (items.Count == 0) return;
         var ids = items.Select(i => i.Id).ToList();
         var stale = await _db.Repertoires
-            .Where(r => ids.Contains(r.Id) && r.ImportVersion < ImportPipeline.CurrentVersion)
+            .Where(r => ids.Contains(r.Id))
+            .Where(StaleContentRule.IsStaleRepertoire)
             .Where(StaleContentRule.RepertoireCanBeStale)
             .Select(r => new
             {
@@ -239,6 +240,8 @@ public class RepertoireService
             UseForExtension = dto.UseForExtension,
             ChessableCourseId = string.IsNullOrWhiteSpace(dto.ChessableCourseId) ? null : dto.ChessableCourseId
         };
+        // Leer angelegt = nichts aufzubereiten. Mit Kurs-Id bleibt es bei 0: dann füllt „Aktualisieren" es per Abruf.
+        if (rep.ChessableCourseId == null) rep.ImportVersion = ImportPipeline.CurrentVersion;
 
         _db.Repertoires.Add(rep);
         await _db.SaveChangesAsync();
@@ -292,7 +295,13 @@ public class RepertoireService
         var extChanged = dto.UseForExtension.HasValue && dto.UseForExtension.Value != rep.UseForExtension;
         if (dto.UseForExtension.HasValue) rep.UseForExtension = dto.UseForExtension.Value;
         if (dto.UpdateChessableCourseId)
-            rep.ChessableCourseId = string.IsNullOrWhiteSpace(dto.ChessableCourseId) ? null : dto.ChessableCourseId;
+        {
+            var courseId = string.IsNullOrWhiteSpace(dto.ChessableCourseId) ? null : dto.ChessableCourseId;
+            // Leeres Repertoire nachträglich verknüpft: wie bei CreateAsync per Abruf füllbar machen.
+            if (courseId != null && courseId != rep.ChessableCourseId && !await _db.RepertoireFiles.AnyAsync(f => f.RepertoireId == id))
+                rep.ImportVersion = 0;
+            rep.ChessableCourseId = courseId;
+        }
         if (dto.OwnEditsLocked.HasValue) rep.OwnEditsLocked = dto.OwnEditsLocked.Value;
         if (dto.OwnEditsLocked == true)
         {
@@ -451,8 +460,10 @@ public class RepertoireService
     /// Linien zerlegt (<see cref="PgnTreeMerger.ToLines"/>), Standard aus.</param>
     /// <param name="maxSize">Größte Datei; Standard <see cref="MaxFileSize"/>. Nur der Kurs-Import der Erweiterung nimmt mehr
     /// (<see cref="ExternalCourseImportService.MaxCourseChars"/>, 1.177.0).</param>
+    /// <param name="replacedFileIds">Dateien, die der Aufrufer gleich danach löscht (Ersetzen). Bleibt daneben keine andere
+    /// Datei, ist das Repertoire danach ganz auf dem aktuellen Stand; kommt die Datei nur DAZU, bleibt ein veraltetes veraltet.</param>
     public async Task<RepertoireFileDto> UploadFileAsync(int repertoireId, int userId, string fileName, Stream fileStream, bool splitLines = false,
-        long? maxSize = null)
+        long? maxSize = null, IReadOnlyCollection<int>? replacedFileIds = null)
     {
         var limit = maxSize ?? MaxFileSize;
         var rep = await _db.Repertoires
@@ -514,9 +525,12 @@ public class RepertoireService
             FileSize = split is not null ? Encoding.UTF8.GetByteCount(content) : fileStream.CanSeek ? fileStream.Length : content.Length
         };
 
+        // Frischer Inhalt = aktuelle Pipeline — aber nur, wenn kein älterer daneben liegen bleibt: sonst fielen die veralteten
+        // Dateien aus dem „Aktualisieren"-Lauf, ohne je aufbereitet zu werden. (Vor dem Add: danach stünde die neue mit in Files.)
+        if (rep.Files.All(f => replacedFileIds?.Contains(f.Id) == true))
+            rep.ImportVersion = ImportPipeline.CurrentVersion;
         _db.RepertoireFiles.Add(file);
         rep.UpdatedAt = DateTime.UtcNow;
-        rep.ImportVersion = ImportPipeline.CurrentVersion; // frisch aufbereiteter Inhalt = aktuelle Pipeline
         await _db.SaveChangesAsync();
         InvalidateCaches(userId);
         await InvalidateRecipientPositionCachesAsync(repertoireId);

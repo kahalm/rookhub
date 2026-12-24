@@ -49,6 +49,7 @@ public class RepertoirePositionIndexSqlTests(RepertoirePositionIndexSqlFixture f
             var indexer = new RepertoirePositionIndexer(db);
             var first = await indexer.IndexAsync(repId, CancellationToken.None);
             var again = await indexer.IndexAsync(repId, CancellationToken.None);   // Neuaufbau: alte Zeilen weg, keine Dubletten
+            Assert.True(first.Positions > RepertoirePositionIndexer.DeleteBatch);   // mehr als eine Löschportion
             Assert.Equal(first.Positions, again.Positions);
             Assert.Equal(again.Positions, await db.RepertoireIndexPositions.CountAsync());
             Assert.Equal(300, await db.RepertoireIndexLines.CountAsync());

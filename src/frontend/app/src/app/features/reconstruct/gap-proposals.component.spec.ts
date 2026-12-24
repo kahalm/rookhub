@@ -39,6 +39,7 @@ describe('GapProposalsComponent', () => {
 
     const toggles = Array.from(el.querySelectorAll<HTMLButtonElement>('.depth-toggle button'));
     expect(toggles.map(b => b.textContent!.trim())).toEqual(['2', '4', '6']);
+    expect(toggles.map(b => b.getAttribute('aria-label'))).toEqual(Array(3).fill('reconstruct.gap.plies'));
     toggles[2].click();
     fixture.detectChanges();
     expect(fixture.componentInstance.plies()).toBe(6);

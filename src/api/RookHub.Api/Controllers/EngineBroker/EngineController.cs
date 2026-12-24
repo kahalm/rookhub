@@ -177,8 +177,8 @@ public class EngineController : BaseApiController
             {
                 if (!upstream.IsSuccess)
                 {
-                    _logger.LogWarning("External-Engine-Analyse abgewiesen: {Status} (Engine {EngineId})",
-                        upstream.StatusCode, id);
+                    _logger.LogWarning("External-Engine-Analyse abgewiesen: {Status} {Reason} (Engine {EngineId})",
+                        upstream.StatusCode, upstream.Error, id);
                     return StatusCode(502, new { message = "Engine broker rejected the request" });
                 }
                 await EngineStreamProxy.PumpToClientAsync(HttpContext, upstream, id, _logger, streamCt);

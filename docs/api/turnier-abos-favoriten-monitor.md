@@ -12,6 +12,10 @@
 **Eine Kennung je Turnier** (Codereview 2026-09-29, A5-001): `POST /api/subscriptions` speichert IMMER die
 chess-results-Nummer — eine Crawler-DB-Id löst der Crawler auf, ein Alt-Abo unter der DB-Id wird umgeschlüsselt.
 Runden-Monitor und Abo-Refresh lösen die Kennung vor jedem Crawl über `CrawlQueueClient` auf.
+**Abo-Refresh** (`AutoSubscriptionService.RefreshActiveSubscriptionsAsync`, täglich): crawlt laufende Abos neu, 3 Tage vor bis
+10 Tage nach dem Termin. Fehlt der Termin, kommt er aus dem Crawler-Detail (letztes Datum im Text, `ParseLastDate`) und
+geht an alle undatierten Abos des Turniers; nennt chess-results nie einen, endet das Neu-Crawlen 300 Tage nach dem
+jüngsten Abo (`UndatedRefreshDays`).
 **Runden-Monitor** (A5-007): `RoundMonitorService` prüft je Turnier (`CrawlerTournamentDbId`) einmal je Durchlauf und
 meldet nur Runden über `LastKnownRounds` hinaus — jede Runde genau einmal. Crawl-Aufträge der Hintergrunddienste
 laufen über `CrawlQueueClient.RequestAsync`; 409 vom Crawler heißt „läuft schon", kein Fehler.

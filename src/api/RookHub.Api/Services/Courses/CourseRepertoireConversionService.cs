@@ -84,7 +84,7 @@ public class CourseRepertoireConversionService
         // „PGN vorhanden, aber ohne Puzzle-Linien". Ohne eigenen Code landen beide in derselben
         // 400-Meldung des Frontends („keine Puzzle-Linien"), die dem Nutzer das falsche Problem
         // nennt und den eigentlichen nächsten Schritt (PGN hochladen / Kurs über die Extension
-        // holen) verschweigt. Siehe TODO.md, Fund aus den Prod-Logs vom 2026-09-05.
+        // holen) verschweigt. Siehe docs/todo-archiv.md, Fund aus den Prod-Logs vom 2026-09-05.
         if (string.IsNullOrWhiteSpace(pgn) && await HasOwnLinesAsync(repertoireId))
             throw new DomainValidationException("The repertoire only contains your own lines.") { Code = ApiErrorCodes.CourseNoLines };
         if (string.IsNullOrWhiteSpace(pgn))

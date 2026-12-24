@@ -196,6 +196,7 @@ public class ExternalEngineController : BaseApiController
         using var _ = LogContext.PushProperty("LogTags", LocalEngineBroker.LogTags);
         var job = _hub.TakeOngoing(id);
         if (job is null) return NotFound(new { message = "work not found or cancelled or expired" });
+        _directory.MarkSeen(job.Selector);   // auch ein Upload ist ein Lebenszeichen des Providers
         if (!job.IsValid)
         {
             _hub.Stats.Note(job.EngineId, c => c.RequesterGone++);
@@ -203,7 +204,9 @@ public class ExternalEngineController : BaseApiController
         }
 
         var started = DateTime.UtcNow;
+        using var upload = _hub.TrackUpload(job.Selector);
         var result = await EngineUploadPump.RunAsync(job, Request.Body, HttpContext.RequestAborted, _logger);
+        _directory.MarkSeen(job.Selector);
         _hub.Stats.Note(job.EngineId, c =>
         {
             switch (result.Outcome)

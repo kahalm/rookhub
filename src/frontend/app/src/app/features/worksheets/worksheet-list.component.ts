@@ -141,7 +141,7 @@ export class WorksheetListComponent implements OnInit {
   clearClipboard(): void {
     const clip = this.clipboard;
     if (!clip || clip.itemCount === 0) return;
-    this.confirm.ask('worksheets.list.clearConfirm', { n: clip.itemCount }).subscribe(ok => {
+    this.confirm.ask(clip.itemCount === 1 ? 'worksheets.list.clearConfirmOne' : 'worksheets.list.clearConfirm', { n: clip.itemCount }).subscribe(ok => {
       if (!ok) return;
       this.worksheets.clear(clip.id).subscribe({ next: () => this.load(), error: () => this.failed() });
     });

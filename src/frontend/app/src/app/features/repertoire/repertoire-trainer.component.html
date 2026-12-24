@@ -214,7 +214,7 @@
             <span class="ok">✓ {{ correct }}</span>
             <span class="bad">✗ {{ wrong }}</span>
             @if (hints > 0) {
-              <span class="hints" [matTooltip]="'repertoireTrainer.hintsCount' | translate: { n: hints }">
+              <span class="hints" [matTooltip]="(hints === 1 ? 'repertoireTrainer.hintsCountOne' : 'repertoireTrainer.hintsCount') | translate: { n: hints }">
                 <mat-icon>lightbulb</mat-icon>{{ hints }}
               </span>
             }

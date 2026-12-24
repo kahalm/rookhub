@@ -3,7 +3,7 @@ import { KeyedSingleFlightQueue, SingleFlight } from './keyed-single-flight-queu
 describe('KeyedSingleFlightQueue', () => {
   function make() {
     const sent: SingleFlight<number, string>[] = [];
-    const q = new KeyedSingleFlightQueue<number, string>(f => sent.push(f));
+    const q = new KeyedSingleFlightQueue<number, string>(f => { sent.push(f); });
     return { q, sent };
   }
 
@@ -62,6 +62,28 @@ describe('KeyedSingleFlightQueue', () => {
     q.set(7, 'v2'); q.flush();
     q.failed(stale, () => 'v1');
     expect(q.has(7)).toBeFalse();
+  });
+
+  it('overtake: bricht die laufende Anfrage ab und sendet sofort; deren späte Antwort gibt den Schlüssel nicht frei', () => {
+    const sent: SingleFlight<number, string>[] = [];
+    const stopped: string[] = [];
+    const q = new KeyedSingleFlightQueue<number, string>(f => {
+      sent.push(f);
+      return { unsubscribe: () => stopped.push(f.value) };
+    });
+    q.set(7, 'v1'); q.flush();
+    q.set(7, 'v2');
+    expect(q.openKeys()).toEqual([7]);
+    q.overtake(7, 'v2');
+    expect(stopped).toEqual(['v1']);
+    expect(sent.map(f => [f.value, !!f.leaving])).toEqual([['v1', false], ['v2', true]]);
+    expect(q.has(7)).toBeFalse();
+    q.succeeded(sent[0]);
+    q.failed(sent[0], () => 'v1');
+    expect(q.flying(7)?.value).toBe('v2');
+    expect(q.has(7)).toBeFalse();
+    q.succeeded(sent[1]);
+    expect(q.openKeys()).toEqual([]);
   });
 
   it('delete verwirft nur den wartenden Stand', () => {

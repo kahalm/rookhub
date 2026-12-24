@@ -148,7 +148,7 @@
         <button mat-icon-button type="button" (click)="closeCollection()" [appIconLabel]="'ebooks.collection.back' | translate"><mat-icon>arrow_back</mat-icon></button>
         <mat-icon class="eb-coll-icon">folder_open</mat-icon>
         <h2>{{ coll.name }}</h2>
-        <span class="eb-coll-count">{{ 'ebooks.collection.count' | translate: { n: coll.bookCount } }}</span>
+        <span class="eb-coll-count">{{ (coll.bookCount === 1 ? 'ebooks.collection.countOne' : 'ebooks.collection.count') | translate: { n: coll.bookCount } }}</span>
         @if (list.canManageAll) {
           <span class="eb-spacer"></span>
           <button mat-icon-button type="button" [matMenuTriggerFor]="collMenu" [appIconLabel]="'common.moreActions' | translate"><mat-icon>more_vert</mat-icon></button>
@@ -203,7 +203,7 @@
               </button>
               <mat-card-content class="eb-body">
                 <button type="button" class="eb-title eb-folder-title rh-tile-target" (click)="openCollection(coll.id)">{{ coll.name }}</button>
-                <div class="eb-meta"><span>{{ 'ebooks.collection.count' | translate: { n: coll.bookCount } }}</span></div>
+                <div class="eb-meta"><span>{{ (coll.bookCount === 1 ? 'ebooks.collection.countOne' : 'ebooks.collection.count') | translate: { n: coll.bookCount } }}</span></div>
               </mat-card-content>
               <div class="eb-actions">
                 <button mat-flat-button color="primary" class="eb-act" type="button" (click)="openCollection(coll.id)"
@@ -231,7 +231,7 @@
             </a>
             @if (selecting() && book.canManage) {
               <mat-checkbox class="eb-select" [checked]="selected().has(book.id)" (change)="toggleSelected(book, $event.checked)"
-                            [attr.aria-label]="bookTitle(book)"></mat-checkbox>
+                            [aria-label]="bookTitle(book)"></mat-checkbox>
             }
             <mat-card-content class="eb-body">
               <a class="eb-title rh-tile-target" [routerLink]="['/ebooks', book.id]" [title]="bookTitleTooltip(book)">{{ bookTitle(book) }}</a>

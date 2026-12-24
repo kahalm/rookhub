@@ -112,6 +112,10 @@ public sealed class EngineSelectorDirectory
     public DateTime? LastSeen(string selector) =>
         _lastSeen.TryGetValue(selector, out var t) ? t : null;
 
+    /// <summary>Wie lange hat sich der Provider nicht gemeldet? <c>null</c> = seit dem Start der API noch nie gesehen
+    /// (dann wissen wir nichts über ihn).</summary>
+    public TimeSpan? SilentFor(string selector) => LastSeen(selector) is { } t ? _now() - t : null;
+
     /// <summary>Die seit dem letzten Aufruf gesehenen Selectors (für das minütliche Nachtragen).</summary>
     public IReadOnlyDictionary<string, DateTime> DrainSeen()
     {

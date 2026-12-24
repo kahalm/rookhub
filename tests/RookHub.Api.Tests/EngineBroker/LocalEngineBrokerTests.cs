@@ -110,6 +110,112 @@ public class LocalEngineBrokerTests
         Assert.Equal(1, hub.Stats.For("rhe_aaaaaaaaaaaa")!.ProviderTimeouts);
     }
 
+    /// <summary>Broker mit eigener Uhr: `silent` = so lange ist der letzte Abruf des Providers her.</summary>
+    private static (EngineHub Hub, LocalEngineBroker Broker) BrokerWithSilentProvider(TimeSpan silent, TimeSpan providerTimeout)
+    {
+        var options = new LocalBrokerOptions { ProviderTimeout = providerTimeout };
+        var now = DateTime.UtcNow;
+        var directory = new EngineSelectorDirectory(null!, () => now);
+        directory.MarkSeen("sel");
+        now += silent;
+        var hub = new EngineHub(options, () => DateTime.UtcNow, startSweeper: false);
+        return (hub, new LocalEngineBroker(hub, options, NullLogger<LocalEngineBroker>.Instance, directory));
+    }
+
+    [Fact]
+    public async Task ProviderSilentForLong_Is503AtOnce_InsteadOfWaiting()
+    {
+        var (hub, broker) = BrokerWithSilentProvider(TimeSpan.FromSeconds(31), TimeSpan.FromMinutes(2));
+        await using var session = await broker.AnalyseAsync(Engine(), Work(), CancellationToken.None)
+            .WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.Equal(503, session.StatusCode);
+        Assert.Equal(LocalEngineBroker.ReasonUnreachable, session.Error);
+        Assert.Equal(0, hub.QueuedCount("sel"));
+    }
+
+    [Fact]
+    public async Task ProviderSilentForLong_ButStillUploading_IsNotUnreachable()
+    {
+        var (hub, broker) = BrokerWithSilentProvider(TimeSpan.FromMinutes(5), TimeSpan.FromMilliseconds(200));
+        using (hub.TrackUpload("sel"))
+        {
+            await using var session = await broker.AnalyseAsync(Engine(), Work(), CancellationToken.None);
+            Assert.Equal(LocalEngineBroker.ReasonNotPickedUp, session.Error);
+        }
+        Assert.False(hub.HasProviderContact("sel"));
+    }
+
+    [Fact]
+    public async Task ProviderSeenRecently_IsStillWaitedFor()
+    {
+        var (_, broker) = BrokerWithSilentProvider(TimeSpan.FromSeconds(20), TimeSpan.FromMilliseconds(200));
+        await using var session = await broker.AnalyseAsync(Engine(), Work(), CancellationToken.None);
+        Assert.Equal(503, session.StatusCode);
+        Assert.Equal(LocalEngineBroker.ReasonNotPickedUp, session.Error);
+    }
+
+    [Fact]
+    public async Task WorkPickedUp_ButNoUpload_SaysTheEngineDidNotStart()
+    {
+        // Kaltstart von Lc0 (Spark, Dezember 2026): abgeholt, aber der Upload beginnt erst nach der Frist.
+        var options = new LocalBrokerOptions { ProviderTimeout = TimeSpan.FromSeconds(2) };
+        var hub = new EngineHub(options, () => DateTime.UtcNow, startSweeper: false);
+        var broker = new LocalEngineBroker(hub, options, NullLogger<LocalEngineBroker>.Instance);
+        var poll = hub.AcquireAsync("sel", TimeSpan.FromSeconds(30), CancellationToken.None);
+        var sessionTask = broker.AnalyseAsync(Engine(), Work(), CancellationToken.None);
+        Assert.NotNull(await poll);
+        Assert.True(hub.HasProviderContact("sel"));
+        await using var session = await sessionTask;
+        Assert.Equal(503, session.StatusCode);
+        Assert.Equal(LocalEngineBroker.ReasonNotStarted, session.Error);
+    }
+
+    [Fact]
+    public async Task LongColdStart_RetryAfterTheSweep_IsStillQueued_UntilTheGraceEnds()
+    {
+        // Abgeholt, der Anfragende gibt auf, der Aufräumlauf nimmt den Auftrag weg — die Engine lädt aber noch, und
+        // solange fragt der Provider nicht nach Arbeit. Ein neuer Versuch darf nicht „nicht erreichbar" heißen.
+        var now = DateTime.UtcNow;
+        var options = new LocalBrokerOptions { ProviderTimeout = TimeSpan.FromMilliseconds(200) };
+        var directory = new EngineSelectorDirectory(null!, () => now);
+        var hub = new EngineHub(options, () => now, startSweeper: false);
+        var broker = new LocalEngineBroker(hub, options, NullLogger<LocalEngineBroker>.Instance, directory);
+        var abandoned = new PendingJob("sel", "rhe_aaaaaaaaaaaa", new System.Text.Json.Nodes.JsonObject(), Work(), Start);
+        Assert.True(hub.Submit(abandoned));
+        directory.MarkSeen("sel");
+        Assert.NotNull(await hub.AcquireAsync("sel", TimeSpan.FromSeconds(5), CancellationToken.None));
+        abandoned.CancelRequester();
+        now += TimeSpan.FromSeconds(60);
+        hub.Sweep();
+        Assert.Equal(0, hub.OngoingCount);
+
+        await using (var retry = await broker.AnalyseAsync(Engine(), Work(), CancellationToken.None))
+            Assert.Equal(LocalEngineBroker.ReasonNotPickedUp, retry.Error);   // eingereiht und gewartet
+
+        now += EngineHub.EngineStartGrace;
+        await using var later = await broker.AnalyseAsync(Engine(), Work(), CancellationToken.None);
+        Assert.Equal(LocalEngineBroker.ReasonUnreachable, later.Error);
+    }
+
+    [Fact]
+    public async Task PickupContact_EndsWithTheUploadOrTheNextPoll()
+    {
+        var hub = new EngineHub(_options, () => DateTime.UtcNow, startSweeper: false);
+        PendingJob NewJob() => new("sel", "rhe_aaaaaaaaaaaa", new System.Text.Json.Nodes.JsonObject(), Work(), Start);
+
+        hub.Submit(NewJob());
+        var job = await hub.AcquireAsync("sel", TimeSpan.FromSeconds(5), CancellationToken.None);
+        Assert.True(hub.HasProviderContact("sel"));
+        hub.TakeOngoing(job!.Id!);
+        Assert.False(hub.HasProviderContact("sel"));
+
+        hub.Submit(NewJob());
+        await hub.AcquireAsync("sel", TimeSpan.FromSeconds(5), CancellationToken.None);
+        Assert.True(hub.HasProviderContact("sel"));
+        Assert.Null(await hub.AcquireAsync("sel", TimeSpan.FromMilliseconds(20), CancellationToken.None));
+        Assert.False(hub.HasProviderContact("sel"));
+    }
+
     [Fact]
     public async Task InvalidWork_Is400_WithoutQueueing()
     {

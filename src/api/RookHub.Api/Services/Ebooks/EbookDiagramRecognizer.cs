@@ -35,17 +35,18 @@ public static class EbookDiagramRecognizer
     /// <see cref="PreferEpub"/>), sonst werden die PDF-Diagramme mit den EPUB-Bildern verknüpft. Ein Fehler beim EPUB lässt das
     /// PDF-Ergebnis gelten; ein Fehler beim Primär-Format wirft.
     /// </summary>
+    /// <param name="language">Buchsprache, falls bekannt — sie entscheidet, was „B“ neben dem Brett heißt (<see cref="EbookSideMarks"/>).</param>
     public static async Task<EbookDiagramExtractor.Result> RecognizeAsync(string primaryPath, string primaryFormat, string? readingPath,
         string? epubPath, int ebookId, bool supplement, EbookDiagramExtractor pdfExtractor, Func<EbookEpubDiagramExtractor> epubExtractor,
-        ILogger logger, CancellationToken ct)
+        ILogger logger, CancellationToken ct, string? language = null)
     {
         var result = primaryFormat == "epub"
-            ? await Task.Run(() => epubExtractor().Extract(primaryPath, ebookId, ct, keepUnread: supplement), ct)
-            : await Task.Run(() => pdfExtractor.Extract(primaryPath, ebookId, ct, readingPath), ct);
+            ? await Task.Run(() => epubExtractor().Extract(primaryPath, ebookId, ct, keepUnread: supplement, language: language), ct)
+            : await Task.Run(() => pdfExtractor.Extract(primaryPath, ebookId, ct, readingPath, language), ct);
         if (primaryFormat != "pdf" || epubPath == null) return result;
         try
         {
-            var er = await Task.Run(() => epubExtractor().Extract(epubPath, ebookId, ct, keepUnread: supplement), ct);
+            var er = await Task.Run(() => epubExtractor().Extract(epubPath, ebookId, ct, keepUnread: supplement, language: language), ct);
             // Ungelesene EPUB-Bilder zählen und verknüpfen nicht — ihre Stellung stimmt ja nicht.
             var readableEpub = er.Diagrams.Where(EbookDiagramVisibility.IsReadable).ToList();
             if (PreferEpub(result.Diagrams.Where(EbookDiagramVisibility.IsReadable).ToList(), readableEpub.Count))
