@@ -1,8 +1,10 @@
 using Chess;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using RookHub.Api.DTOs.Engines;
 using RookHub.Api.DTOs.Repertoires;
 using RookHub.Api.Models;
+using RookHub.Api.Services.Engines;
 using RookHub.Api.Services.Repertoires;
 using Xunit;
 
@@ -119,6 +121,31 @@ public class MergedTreeSqlTests(MergedTreeSqlFixture fixture) : IAsyncLifetime, 
         Assert.Equal(["Gambit. K", "Umgestellt. L"], await TextsAsync(FenAfter("d4", "d5", "c4"), "w"));
         Assert.Equal(["Schwarz. S"], await TextsAsync(FenAfter("d4", "d5", "c4"), "b"));
         Assert.Equal(["Vorab. K"], await TextsAsync(StartFen, "w"));
+    }
+
+    /// <summary>LIKE über den FEN-Anfang (Kollation ohne Groß/klein), eindeutiger Schlüssel je Konto und das Löschen über dem Deckel.</summary>
+    [MySqlFact]
+    public async Task Evaluations_AnalysisBeforeOwnValue_OnMariaDb()
+    {
+        await using var db = fixture.Schema.NewContext();
+        AppUser a = new() { Username = "eval", PasswordHash = "x" }, b = new() { Username = "evalb", PasswordHash = "x" };
+        db.AppUsers.AddRange(a, b);
+        string e4 = FenAfter("e4"), d4 = FenAfter("d4"), c4 = FenAfter("c4");
+        var analysis = new GameAnalysis { User = b, Pgn = "1. e4", StartFen = StartFen, MultiPv = 1 };
+        analysis.Positions.Add(new GameAnalysisPosition { Ply = 1, Fen = e4, GameMoveUci = "e7e5", GameMoveSan = "e5", Depth = 24, CandidatesJson = "[{\"uci\":\"e7e5\",\"cp\":-30}]" });
+        analysis.Positions.Add(new GameAnalysisPosition { Ply = 2, Fen = d4.ToUpperInvariant().Replace(" B ", " b "), GameMoveUci = "d7d5", GameMoveSan = "d5", Depth = 24, CandidatesJson = "[{\"uci\":\"d7d5\",\"cp\":-99}]" });
+        db.GameAnalyses.Add(analysis);
+        await db.SaveChangesAsync();
+        var svc = new PositionEvaluationService(db) { MaxPerUser = 2 };
+        Task SaveAsync(int user, string fen, int cp, int depth = 20) =>
+            svc.SaveAsync(user, new SavePositionEvaluationRequest { Fen = fen, Cp = cp, Depth = depth, Engine = "Stockfish 18" }, CancellationToken.None);
+
+        foreach (var (user, fen, cp, depth) in new[] { (a.Id, StartFen, 5, 20), (b.Id, d4, 7, 20), (a.Id, d4, 11, 20), (a.Id, d4, 12, 24), (a.Id, c4, 13, 20) })
+            await SaveAsync(user, fen, cp, depth);
+
+        var found = await svc.FindAsync(a.Id, [StartFen, e4, d4, c4], CancellationToken.None);
+        Assert.Equal(new[] { (e4, 30, 24, "analysis"), (d4, 12, 24, "browser"), (c4, 13, 20, "browser") }, found.Select(e => (e.Fen, e.Cp!.Value, e.Depth, e.Source)));
+        Assert.Equal(3, await db.PositionEvaluations.CountAsync());
     }
 
     [MySqlFact]

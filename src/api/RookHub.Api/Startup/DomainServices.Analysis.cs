@@ -40,6 +40,7 @@ public static partial class DomainServicesSetup
         // Züge vergleichen (0.602.0): Kandidatenzüge über Hintergrund-Aufträge durchrechnen, Begründung vom Modell.
         // Analyse-Verlauf (0.603.0): die letzten 20 Analysen des Analysebretts je Nutzer.
         services.AddScoped<AnalysisHistoryService>();
+        services.AddScoped<PositionEvaluationService>();
         services.AddScoped<LineStudyService>();   // „ohne Engine analysieren" (0.855.0)
         // „Gemeinsam analysieren“ (1.079.0): Räume im Speicher (Schleuse, Ströme, Anwesende) + eigener SSE-Topf je Adresse.
         services.AddSingleton<RookHub.Api.Services.Engines.AnalysisRooms.AnalysisRoomHub>();

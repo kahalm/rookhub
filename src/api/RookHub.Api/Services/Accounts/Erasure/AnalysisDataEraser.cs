@@ -16,6 +16,8 @@ internal static class AnalysisDataEraser
         db.AnalysisJobs.RemoveRange(await db.AnalysisJobs.Where(x => x.UserId == userId).ToListAsync());
         // Analyse-Verlauf (0.603.0): Stellungen und Zugfolgen des Nutzers.
         db.AnalysisHistoryEntries.RemoveRange(await db.AnalysisHistoryEntries.Where(h => h.UserId == userId).ToListAsync());
+        // Im Browser gerechnete Bewertungen (Gesamtbaum).
+        db.PositionEvaluations.RemoveRange(await db.PositionEvaluations.Where(e => e.UserId == userId).ToListAsync());
         // Glocke „Analyse fertig" (0.904.0): wer auf welche Partie wartet — samt „Schwaz"-Uploads.
         db.GameAnalysisWatchers.RemoveRange(await db.GameAnalysisWatchers.Where(w => w.UserId == userId).ToListAsync());
         // Analyseräume (1.079.0), die das Konto angelegt hat — samt Zugbaum; Gast-Räume bleiben bis zum Ablauf.
