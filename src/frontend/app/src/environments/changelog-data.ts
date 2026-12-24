@@ -11,6 +11,66 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.201.0', date: '2026-12-24', changes: [
+      {
+        en: 'Tournament calendar: tournaments in large cities such as Berlin, Munich, Hamburg and Bremen now get a pin on the map. This applies to new tournaments and to those whose venue changes.',
+        de: 'Turnierkalender: Turniere in Großstädten wie Berlin, München, Hamburg und Bremen bekommen jetzt einen Pin auf der Karte. Das gilt für neue Turniere und für solche, deren Spielort sich ändert.',
+      },
+      {
+        en: 'Tournament calendar: the search for India and Russia is now split where a single query stops at 2000 tournaments.',
+        de: 'Turnierkalender: Die Suche für Indien und Russland wird jetzt geteilt, wo eine einzelne Abfrage bei 2000 Turnieren endet.',
+      },
+      {
+        en: 'Tournament calendar: Dutch tournaments get their venue and, where it is unambiguous, a pin on the map as soon as the calendar delivers it.',
+        de: 'Turnierkalender: Niederländische Turniere bekommen ihren Spielort und, wo er eindeutig ist, einen Pin auf der Karte, sobald der Kalender ihn liefert.',
+      },
+      {
+        en: 'Tournament site: team and club names in the tables can be reached with the keyboard and show the focus. If a tournament cannot be loaded, the page names the cause and offers a retry.',
+        de: 'Turnierseite: Mannschafts- und Vereinsnamen in den Tabellen sind mit der Tastatur erreichbar und zeigen den Fokus. Lässt sich ein Turnier nicht laden, nennt die Seite die Ursache und bietet „Wiederholen“ an.',
+      },
+      {
+        en: 'Repertoire: the training progress of a single chapter can be reset from the chapter menu. An empty repertoire from a Chessable course now names both ways to fill it: RepCheck or a PGN file.',
+        de: 'Repertoire: Im Menü eines Kapitels lässt sich der Trainingsfortschritt nur für dieses Kapitel zurücksetzen. Ein leeres Repertoire aus einem Chessable-Kurs nennt jetzt beide Wege zum Inhalt: RepCheck oder eine PGN-Datei.',
+      },
+      {
+        en: 'RepCheck: two imports of the same course started at the same time create only one repertoire.',
+        de: 'RepCheck: Zwei gleichzeitig gestartete Importe desselben Kurses legen nur noch ein Repertoire an.',
+      },
+      {
+        en: 'Weekly post, courses and puzzles: the question about the solving mode no longer pops up over the next page when you leave right away. Closing it without a choice is no longer remembered as “training”.',
+        de: 'Wochenpost, Kurse und Puzzles: Die Frage nach der Spielweise erscheint nicht mehr über der nächsten Seite, wenn man sofort weitergeht. Wer sie ohne Wahl schließt, wird beim nächsten Mal wieder gefragt.',
+      },
+      {
+        en: 'Analysis “without engine”: you can also write a comment on the starting position.',
+        de: 'Analyse „Ohne Engine“: Auch zur Ausgangsstellung lässt sich ein Kommentar schreiben.',
+      },
+      {
+        en: 'Games: mistake explanations also name discovered attacks and lost pieces in the refutation. If hiding a mistake fails, the page says so. Oversized PGN texts are rejected right away.',
+        de: 'Partien: Fehler-Erklärungen nennen Abzugsangriffe und verlorene Figuren auch in der Widerlegung. Scheitert das Ausblenden eines Fehlers, sagt die Seite das. Übergroße PGN-Texte werden sofort abgelehnt.',
+      },
+      {
+        en: 'Keyboard: reconstruction parts, analysis jobs and rows of the endless history can be opened with Tab and Enter.',
+        de: 'Tastatur: Teile einer Rekonstruktion, Analyseaufträge und die Zeilen im Endlos-Verlauf lassen sich mit Tab und Enter öffnen.',
+      },
+      {
+        en: 'ClubHub: club managers and trainers find it in the menu under “Community”. LeagueHub: “Share link” is disabled while the request is running.',
+        de: 'ClubHub: Leitung und Trainer finden es im Menü unter „Community“. LeagueHub: „Link teilen“ ist gesperrt, solange die Anfrage läuft.',
+      },
+      {
+        en: 'Link previews: shared LeagueHub and ClubHub links show a name and a short description; the preview of a shared game is entirely in English.',
+        de: 'Link-Vorschau: Geteilte Links von LeagueHub und ClubHub zeigen Name und Kurzbeschreibung, die Vorschau einer geteilten Partie ist durchgehend englisch.',
+      },
+      {
+        en: 'E-books (administration): image assignments of diagrams can be corrected in bulk, and diagrams missed by the recognition can be added.',
+        de: 'E-Books (Verwaltung): Bildzuordnungen von Diagrammen lassen sich gesammelt berichtigen, und von der Erkennung übersehene Diagramme lassen sich nachtragen.',
+      },
+      {
+        en: 'Internal: stricter content security policy, background analyses stop cleanly on restart, literal search for special characters in puzzle themes, updated test packages.',
+        de: 'Intern: strengere Content-Security-Policy, sauberes Anhalten der Hintergrund-Analysen beim Neustart, wörtliche Suche nach Sonderzeichen in Puzzle-Themen, neuere Testpakete.',
+      },
+    ],
+  },
+  {
     version: '1.200.7', date: '2026-12-24', changes: [
       {
         en: 'Comments in books and courses: when a comment gives a second reply to the same move (“4.Rh8+ Kg7 4...Ke7 5.Re8 5.Rg8”), both replies are now clickable and each following move is shown in the right position.',
