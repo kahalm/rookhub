@@ -59,13 +59,17 @@ export interface TreeCrumb {
 
       <div class="pop-bar">@if (popularityLoading) { <mat-progress-bar mode="indeterminate" /> }</div>
       @if (popularityNote || popularity || statsButton()) {
-        <div class="pop-source" [class.note]="popularityNote" [class.with-button]="statsButton()">
+        <div class="pop-source" [class.note]="popularityNote" [class.with-button]="statsButton()" [class.opens]="popularityOpens() && popularityText()">
           <span class="pop-text">
             @if (popularityNote) {
               {{ popularityNote | translate }}
             } @else if (popularity) {
               @if (popularityText(); as text) {
-                {{ text }}
+                @if (popularityOpens()) {
+                  <button type="button" class="pop-open" (click)="popularityOpen.emit()">{{ text }}<mat-icon>chevron_right</mat-icon></button>
+                } @else {
+                  {{ text }}
+                }
               } @else if (popularity.total > 0) {
                 {{ 'repertoire.tree.popFrom' | translate: { source: sourceLabel | translate, db: databaseLabel | translate, count: compact(popularity.total) } }}
               } @else {
@@ -83,7 +87,7 @@ export interface TreeCrumb {
         </div>
       }
 
-      @if (navigation() && breadcrumbs.length > 0) {
+      @if (navigation() && backButton() && breadcrumbs.length > 0) {
         <!-- Wunsch 03.12.: aus der Baum-Stellung in die Linienliste — nur die Linien, die diese Stellung enthalten
              (Vergleich per FEN, Zugumstellungen zählen; Filter dort sichtbar und mit ✕ entfernbar). -->
         <div class="tree-actions">
@@ -177,7 +181,7 @@ export interface TreeCrumb {
   `,
   styles: [`
     :host { display: block; height: 100%; }
-    .tree-container { display: flex; flex-direction: column; height: 100%; max-height: inherit; }
+    .tree-container { display: flex; flex-direction: column; height: 100%; min-height: 0; max-height: inherit; }
     .breadcrumbs {
       display: flex;
       align-items: center;
@@ -232,6 +236,13 @@ export interface TreeCrumb {
       border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent); }
     .pop-source.with-button { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px 0 12px; }
     .pop-filter { display: block; }
+    .pop-source.opens { padding: 0; }
+    .pop-source.opens .pop-text { display: block; }
+    .pop-open { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px;
+      padding: 4px 12px; border: 0; background: none; color: var(--mat-sys-primary); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+    .pop-open:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+    .pop-open:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }
+    .pop-open mat-icon { flex: none; }
     .pop-settings { flex: none; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .pop-source.note { color: var(--mat-sys-error, #b00020); }
     .child-count { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: 13px; }
@@ -274,6 +285,8 @@ export class RepertoireTreeComponent implements OnChanges {
 
   /** Zugzeile und „Zurück“. Aus, wo die Seite beides selbst zeigt (Gesamtbaum am Handy). */
   readonly navigation = input(true);
+  /** „Zurück“ unter der Statistikzeile; aus, wo der Inhalt der Seite selbst eins hat. */
+  readonly backButton = input(true);
   /** Knopf „Linien dieser Stellung“ neben „Zurück“. */
   readonly linesButton = input(true);
   /** Satz ohne Fortsetzung; `null` = keiner (die Seite sagt es selbst). */
@@ -281,6 +294,9 @@ export class RepertoireTreeComponent implements OnChanges {
 
   /** Fertiger Satz statt Quelle und Datenbank (Gesamtbaum: Partien eines Spielers). */
   readonly popularityText = input<string | null>(null);
+  /** Dieser Satz ist ein Knopf (Gesamtbaum: zu den Partien des Spielers). */
+  readonly popularityOpens = input(false);
+  readonly popularityOpen = output<void>();
 
   /** ⚙ an der Statistikzeile (Quelle, Elo, Tempo …). */
   readonly statsButton = input(false);

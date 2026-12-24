@@ -1,4 +1,7 @@
-<div class="merged-tree" [class.mobile]="mobile()">
+<div class="merged-tree" [class.mobile]="mobile()" [class.replaying]="openGame()">
+  @if (openGame(); as g) {
+    <app-tree-game-replay [game]="g" [flipped]="scope()?.color === 'b'" (closed)="playerGames.closeGame()" />
+  }
   <div class="header">
     <div class="title-wrap">
       <a mat-icon-button class="back-link" [routerLink]="['/repertoires']" [appIconLabel]="'repertoire.detail.backToList' | translate">
@@ -145,15 +148,18 @@
                                  (toggleYears)="toggleAllYears()" (roleChange)="setRole($event)" (clear)="setPlayer(null)" />
           }
           <app-repertoire-tree
-            [children]="shownMoves()"
+            [children]="gamesShown() ? [] : shownMoves()"
             [breadcrumbs]="crumbs()"
             [navigation]="!mobile()"
-            [popularity]="shownPopularity()"
-            [popularityLoading]="loading() || popularity.loading()"
-            [popularityNote]="popularity.note()"
+            [popularity]="gamesShown() ? null : shownPopularity()"
+            [popularityLoading]="gamesShown() ? playerGames.loading() || playerGames.loadingMore() : loading() || popularity.loading()"
+            [popularityNote]="gamesShown() ? null : popularity.note()"
             [resultBars]="resultsOn()"
             [gameCounts]="true"
             [popularityText]="playerText()"
+            [popularityOpens]="canOpenGames()"
+            (popularityOpen)="playerGames.openList()"
+            [backButton]="!gamesShown()"
             [statsButton]="!player()"
             [statsFilter]="statsFilter()"
             (statsSettings)="chooseStatistics()"
@@ -165,33 +171,37 @@
             (goUp)="back()"
             (goToRoot)="goTo(0)"
             (goToDepth)="goTo($event)">
-            <ng-container [ngTemplateOutlet]="pendingNote" />
-            @switch (view()) {
-              @case ('loading') { <app-loading-spinner /> }
-              @case ('error') {
-                <app-load-error class="state" [error]="error()" messageKey="repertoire.mergedTree.loadFailed" (retry)="retry()" />
+            @if (gamesShown()) {
+              <app-tree-player-games (opened)="showGame($event)" />
+            } @else {
+              <ng-container [ngTemplateOutlet]="pendingNote" />
+              @switch (view()) {
+                @case ('loading') { <app-loading-spinner /> }
+                @case ('error') {
+                  <app-load-error class="state" [error]="error()" messageKey="repertoire.mergedTree.loadFailed" (retry)="retry()" />
+                }
+                @case ('noRepertoires') {
+                  <div class="empty-state">
+                    <p>{{ 'repertoire.mergedTree.noRepertoires' | translate }}</p>
+                    <a mat-stroked-button [routerLink]="['/repertoires']">{{ 'repertoire.detail.backToList' | translate }}</a>
+                  </div>
+                }
+                @case ('noneSelected') {
+                  <div class="empty-state">
+                    <p>{{ 'repertoire.mergedTree.noneSelected' | translate }}</p>
+                    <button mat-stroked-button type="button" (click)="chooseRepertoires()">{{ 'repertoire.mergedTree.choose' | translate }}</button>
+                  </div>
+                }
+                @case ('noLines') {
+                  <div class="empty-state">
+                    <p>{{ (scope()?.color === 'b' ? 'repertoire.mergedTree.noLinesBlack' : 'repertoire.mergedTree.noLinesWhite') | translate }}</p>
+                    <button mat-stroked-button type="button" (click)="chooseRepertoires()">{{ 'repertoire.mergedTree.choose' | translate }}</button>
+                  </div>
+                }
+                @case ('unknown') { <div class="empty-state"><p>{{ 'repertoire.mergedTree.unknown' | translate }}</p></div> }
+                @case ('unknownWithMoves') { <p class="note">{{ 'repertoire.mergedTree.unknownWithMoves' | translate }}</p> }
+                @case ('end') { <div class="empty-state"><p>{{ 'repertoire.mergedTree.end' | translate }}</p></div> }
               }
-              @case ('noRepertoires') {
-                <div class="empty-state">
-                  <p>{{ 'repertoire.mergedTree.noRepertoires' | translate }}</p>
-                  <a mat-stroked-button [routerLink]="['/repertoires']">{{ 'repertoire.detail.backToList' | translate }}</a>
-                </div>
-              }
-              @case ('noneSelected') {
-                <div class="empty-state">
-                  <p>{{ 'repertoire.mergedTree.noneSelected' | translate }}</p>
-                  <button mat-stroked-button type="button" (click)="chooseRepertoires()">{{ 'repertoire.mergedTree.choose' | translate }}</button>
-                </div>
-              }
-              @case ('noLines') {
-                <div class="empty-state">
-                  <p>{{ (scope()?.color === 'b' ? 'repertoire.mergedTree.noLinesBlack' : 'repertoire.mergedTree.noLinesWhite') | translate }}</p>
-                  <button mat-stroked-button type="button" (click)="chooseRepertoires()">{{ 'repertoire.mergedTree.choose' | translate }}</button>
-                </div>
-              }
-              @case ('unknown') { <div class="empty-state"><p>{{ 'repertoire.mergedTree.unknown' | translate }}</p></div> }
-              @case ('unknownWithMoves') { <p class="note">{{ 'repertoire.mergedTree.unknownWithMoves' | translate }}</p> }
-              @case ('end') { <div class="empty-state"><p>{{ 'repertoire.mergedTree.end' | translate }}</p></div> }
             }
           </app-repertoire-tree>
         </div>

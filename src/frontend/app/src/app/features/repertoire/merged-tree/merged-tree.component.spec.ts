@@ -47,6 +47,8 @@ const rep = (id: number, over: Partial<MergedTreeRepertoire> = {}): MergedTreeRe
   ({ id, name: `Rep ${id}`, shared: false, prep: false, selected: true, pending: false, mainlineCount: 0, ...over });
 const mv = (san: string, uci: string, over: Partial<MergedTreeMove> = {}): MergedTreeMove =>
   ({ san, uci, lineCount: 2, transposition: false, variationOnly: false, own: false, ownFile: false, repertoires: [{ id: 1, lineCount: 2, transposition: false }], ...over });
+const GAME = (key: string, line: readonly string[]) => ({ key, date: '2025.03.01', event: 'Testliga', vs: 'Beispiel, Robin', vs_elo: '2100', color: 's', score: 1,
+  opening: null, result: '1/2-1/2', online: false, partial: false, ply: line.length, pgn: '[Event "Testliga"]\n[Result "1/2-1/2"]\n\n1. e4 c5 2. Nf3 d6 1/2-1/2' });
 const res = (moves: MergedTreeMove[], over: Partial<MergedTreeResult> = {}): MergedTreeResult =>
   ({ known: true, moves, repertoires: [rep(1), rep(2)], ...over });
 
@@ -62,7 +64,7 @@ describe('MergedTreeComponent', () => {
 
   let position: () => unknown;
   let settings: () => object;
-  let mayPrep: boolean, playerTree: jasmine.Spy;
+  let mayPrep: boolean, playerTree: jasmine.Spy, treeGames: jasmine.Spy;
 
   function setup(saved: unknown = null): void {
     position = () => of({ status: 'ok', total: 0, moves: [] });
@@ -70,6 +72,8 @@ describe('MergedTreeComponent', () => {
     mayPrep = false;
     playerTree = jasmine.createSpy('tree$').and.callFake((_id: number, _o: unknown, color: string) =>
       of({ color, total: 4, moves: [{ san: 'e4', n: 4, w: 1, d: 1, l: 2 }] }));
+    treeGames = jasmine.createSpy('treeGames$').and.callFake((_id: number, _o: unknown, _c: string, line: string[], _f: unknown, skip: number) =>
+      of({ total: 3, skip, games: skip ? [GAME('c', line)] : [GAME('a', line), { ...GAME('b', line), partial: true, pgn: null }] }));
     resyncs = turns = fullscreens = 0;
     narrow.set(false);
     mergedTree = jasmine.createSpy('mergedTree').and.callFake((fen: string) => of(answer(fen)));
@@ -95,7 +99,7 @@ describe('MergedTreeComponent', () => {
         ]),
         { provide: ConfirmService, useValue: { ask } },
         { provide: AuthService, useValue: { has: (p: string) => mayPrep && p === 'prep.view' } },
-        { provide: PrepApiService, useValue: { tree$: playerTree } },
+        { provide: PrepApiService, useValue: { tree$: playerTree, treeGames$: treeGames } },
         { provide: RepertoireService, useValue: { mergedTree, saveOwnLine, setWriteTarget, removeOwnLine, restoreOwnLines, list: () => of([]) } },
         { provide: ViewStateService, useValue: { get: () => of(saved), save } },
         { provide: SnackbarService, useValue: { quick, warn, show } },
@@ -167,6 +171,93 @@ describe('MergedTreeComponent', () => {
       expect(el().querySelector('app-tree-player-row')).toBeNull();
       expect(el().querySelector('.pop-settings')).not.toBeNull();
     }));
+
+    describe('Partien zur Stellung', () => {
+      const rows = () => el().querySelectorAll<HTMLElement>('app-tree-player-games .game');
+      const click = (sel: string) => { el().querySelector<HTMLElement>(sel)!.click(); settle(); settle(); };
+      const replay = () => el().querySelector('app-tree-game-replay');
+      /** Ohne Start der Anwendung hört der Router sonst nicht auf „Zurück“ im Verlauf. */
+      function start(query = '?moves=e4&color=w'): void { setup(saved); mayPrep = true; TestBed.inject(Router).setUpLocationChangeListener(); open(query); settle(); }
+
+      it('die Zeile öffnet die Liste statt der Züge, „Züge“ führt zurück', fakeAsync(() => {
+        start();
+        expect(treeGames).withContext('erst auf Zuruf').not.toHaveBeenCalled();
+        click('.pop-open');
+        expect(url()).toContain('games=1');
+        expect(treeGames.calls.mostRecent().args[3]).toEqual(['e4']);
+        expect(items().length).toBe(0);
+        expect(el().querySelector('.tree-actions')).withContext('nur ein Zurück').toBeNull();
+        expect(rows().length).toBe(2);
+        expect(rows()[0].textContent).toContain('½–½');
+        expect(rows()[0].textContent).toContain('2025 · Testliga');
+        expect(rows()[1].tagName).withContext('Teilpartie ist kein Knopf').toBe('DIV');
+        click('.more');
+        expect(rows().length).toBe(3);
+        click('.to-moves');
+        expect(url()).not.toContain('games');
+        expect(url()).toContain('moves=e4');
+        expect(items().length).toBeGreaterThan(0);
+      }));
+
+      it('eine Partie ersetzt die Seite, „Zurück“ zeigt Liste und Blätterstand wieder', fakeAsync(() => {
+        start(); click('.pop-open'); click('.more');
+        fixture.autoDetectChanges();   // wie in der Anwendung: erst zeichnen, dann den Fokus setzen
+        click('button.game[data-key="c"]');
+        expect(url()).toContain('game=c');
+        expect(replay()).not.toBeNull();
+        expect(el().querySelector('.merged-tree')!.classList).toContain('replaying');
+        expect(el().querySelector('.mv.on')!.textContent).withContext('steht an der Stellung').toContain('e4');
+        page.onKeyDown(new KeyboardEvent('keydown', { key: 'ArrowLeft' })); settle();
+        expect(url()).withContext('Pfeil links gehört der Partie').toContain('moves=e4');
+        const asked = treeGames.calls.count();
+        click('.close-game');
+        expect(replay()).toBeNull();
+        expect(rows().length).toBe(3);
+        expect(treeGames.calls.count()).toBe(asked);
+        expect(document.activeElement!.getAttribute('data-key')).toBe('c');
+        flush();
+      }));
+
+      it('Zug und Farbe laden die Liste neu, abgewählt ist sie zu', fakeAsync(() => {
+        start(); click('.pop-open');
+        page.onBoardMove({ from: 'c7', to: 'c5', san: 'c5' } as UserBoardMove); settle();
+        expect(url()).toContain('games=1');
+        expect(treeGames.calls.mostRecent().args[3]).toEqual(['e4', 'c5']);
+        page.setColor('b'); settle();
+        expect(treeGames.calls.mostRecent().args[2]).toBe('w');
+        click('.clear-player'); settle();
+        expect(url()).not.toContain('games');
+        expect(el().querySelector('app-tree-player-games')).toBeNull();
+      }));
+
+      it('eine Partie aus der Adresse, die es nicht gibt, führt zur Liste', fakeAsync(() => {
+        start('?moves=e4&color=w&games=1&game=weg'); settle();
+        expect(url()).not.toContain('game=');
+        expect(url()).toContain('games=1');
+        expect(replay()).toBeNull();
+        expect(rows().length).withContext('bis zum Ende gesucht').toBe(3);
+      }));
+
+      it('eine Partie der zweiten Seite bleibt nach dem Neuladen offen', fakeAsync(() => {
+        start('?moves=e4&color=w&games=1&game=c'); settle();
+        expect(url()).toContain('game=c');
+        expect(replay()).not.toBeNull();
+      }));
+
+      it('ohne Recht bleibt der Baum, auch mit der Adresse der Liste', fakeAsync(() => {
+        setup(saved); open('?moves=e4&color=w&games=1'); settle();
+        expect(treeGames).not.toHaveBeenCalled();
+        expect(items().length).toBeGreaterThan(0);
+      }));
+
+      it('Fehler: Hinweis und „Züge“ gehen', fakeAsync(() => {
+        start(); treeGames.and.returnValue(throwError(() => ({ status: 500 })));
+        click('.pop-open');
+        expect(el().querySelector('app-tree-player-games app-load-error')).not.toBeNull();
+        click('.to-moves');
+        expect(items().length).toBeGreaterThan(0);
+      }));
+    });
 
     it('am Handy steht die Auswahl im Reiter Optionen, Elo und Bedenkzeit sind dann gesperrt', fakeAsync(() => {
       setup(saved); mayPrep = true; narrow.set(true); open();

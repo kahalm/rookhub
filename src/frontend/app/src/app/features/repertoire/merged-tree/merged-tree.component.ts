@@ -1,6 +1,6 @@
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, Injector, OnInit, afterNextRender, afterRenderEffect,
-  computed, inject, linkedSignal, signal, untracked, viewChild,
+  computed, effect, inject, linkedSignal, signal, untracked, viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -56,7 +56,10 @@ import { TreeBottomBarComponent, TreeTab } from './tree-bottom-bar.component';
 import { TREE_NARROW, TreeFrameBarDirective, useTreeFrame } from './tree-frame';
 import { TreeMoveRowComponent } from './tree-move-row.component';
 import { TreeOptionsComponent } from './tree-options.component';
+import { TreeGameReplayComponent } from './tree-game-replay.component';
 import { openTreePlayerDialog } from './tree-player-dialog.component';
+import { TreePlayerGamesComponent } from './tree-player-games.component';
+import { TreePlayerGamesService } from './tree-player-games.service';
 import { TreePlayerRowComponent } from './tree-player-row.component';
 import { PlayerRole, TreePlayer, playerColor } from './tree-player.util';
 
@@ -86,8 +89,9 @@ type View = 'loading' | 'error' | 'noRepertoires' | 'noneSelected' | 'noLines' |
     RouterLink, MatButtonModule, MatButtonToggleModule, MatIconModule, MatMenuModule, MatTooltipModule, TranslatePipe, HelpHintComponent, IconLabelDirective,
     LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, RepertoireTreeComponent, PositionRepertoiresComponent,
     NgTemplateOutlet, TreeBottomBarComponent, TreeFrameBarDirective, TreeMoveRowComponent, TreeOptionsComponent, TreePlayerRowComponent,
+    TreePlayerGamesComponent, TreeGameReplayComponent,
   ],
-  providers: [TreePopularityService, MergedTreePrefsService, OwnLineRemovalService],
+  providers: [TreePopularityService, MergedTreePrefsService, OwnLineRemovalService, TreePlayerGamesService],
   templateUrl: './merged-tree.component.html',
   styleUrls: ['./merged-tree.component.scss'],
   host: { '[class.frame]': 'mobile()' },
@@ -107,6 +111,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly prefs = inject(MergedTreePrefsService);
   readonly popularity = inject(TreePopularityService);
+  readonly playerGames = inject(TreePlayerGamesService);
   private readonly explorer = inject(RepertoireExplorerService);
   private readonly auth = inject(AuthService);
   private readonly sources = toSignal(this.explorer.sources(), { initialValue: null });
@@ -236,9 +241,34 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     if (!player || !a || !position) return null;
     this.translate.currentLang();
     if (this.popularity.tooDeep()) return this.translate.instant('repertoire.mergedTree.player.tooDeep');
-    const key = position.total === 0 ? 'none' : whiteToMove(a.fen) === (playerColor(a.color, player.role) === 'w') ? 'by' : 'against';
+    const key = position.total === 0 ? 'none'
+      : (whiteToMove(a.fen) === (playerColor(a.color, player.role) === 'w') ? 'by' : 'against') + (position.total === 1 ? 'One' : '');
     return this.translate.instant(`repertoire.mergedTree.player.${key}`, { name: player.name, count: position.total });
   });
+
+  readonly canOpenGames = computed(() => !this.popularity.tooDeep() && (this.shownPopularity()?.total ?? 0) > 0);
+  /** Die Partien des Spielers stehen anstelle der Zugliste. */
+  readonly gamesShown = computed(() => this.playerGames.listOpen() && this.player() !== null);
+  /** Diese Partie steht anstelle der ganzen Seite. */
+  readonly openGame = computed(() => (this.gamesShown() ? this.playerGames.game() : null));
+  private readonly gamesList = viewChild(TreePlayerGamesComponent);
+  /** Rollstände von Fenster, Inhaltsbereich und Liste vor dem Öffnen: ausgeblendet verliert der Browser sie. */
+  private beforeGame: { key: string; page: number; side: number; list: number } | null = null;
+
+  showGame(key: string): void {
+    this.beforeGame = { key, page: window.scrollY, side: this.side()?.nativeElement.scrollTop ?? 0, list: this.gamesList()?.list.scrollTop ?? 0 };
+    this.playerGames.openGame(key);
+  }
+
+  private afterGame(): void {
+    const before = this.beforeGame, side = this.side()?.nativeElement, list = this.gamesList();
+    this.beforeGame = null;
+    if (!before || !side || !list) return;
+    side.scrollTop = before.side;
+    list.list.scrollTop = before.list;
+    list.focusGame(before.key);
+    window.scrollTo(0, before.page);
+  }
 
   choosePlayer(): void {
     openTreePlayerDialog(this.dialog, this.player()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(choice => {
@@ -263,6 +293,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     this.prefs.player.set(player);
     this.prefs.save(scope);
     this.loadPopularity();
+    if (!player && this.playerGames.listOpen()) this.playerGames.drop('list');
   }
 
   private loadPopularity(): void {
@@ -358,6 +389,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     afterRenderEffect(() => {
       this.shownTab();
       this.fen();
+      this.gamesShown();
       const el = this.side()?.nativeElement;
       if (!el) return;
       el.scrollTop = 0;
@@ -367,6 +399,24 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
       el.scrollTop = row.getBoundingClientRect().top - el.getBoundingClientRect().top;
       // Die Klasse „checked“ setzt Material erst nach dem ersten Zeichnen.
       row.querySelectorAll<HTMLElement>('button')[untracked(this.player)?.role === 'model' ? 1 : 0]?.focus({ preventScroll: true });
+    });
+    effect(() => {
+      const player = this.gamesShown() ? this.player() : null, scope = this.scope();
+      if (player && scope) {
+        const source = { player, mine: scope.color, sans: this.steps().map(s => s.san) };
+        untracked(() => this.playerGames.load(source));
+      }
+    });
+    // Die Adresse nennt eine Partie, die (noch) nicht in der Liste steht.
+    effect(() => {
+      this.playerGames.games();   // nach jeder Seite neu prüfen
+      if (this.gamesShown() && this.playerGames.gameMissing()) untracked(() => this.playerGames.findGame());
+    });
+    let wasOpen = false;
+    afterRenderEffect(() => {
+      const open = this.openGame() !== null;
+      if (open !== wasOpen) untracked(() => (open ? window.scrollTo(0, 0) : this.afterGame()));
+      wasOpen = open;
     });
   }
 
@@ -400,6 +450,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   }
 
   private onParams(p: ParamMap): void {
+    this.playerGames.onParams(p);
     const raw = p.get('moves') ?? '';
     const steps = replayMoves(raw);
     const sans = steps.map(s => s.san);
@@ -420,7 +471,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     this.router.navigate([], {
       relativeTo: this.route,
       // Vor dem gespeicherten Stand ist die Farbe noch offen: die aus der Adresse bleibt dann stehen.
-      queryParams: { moves: movesParam(sans) || null, ...(color && { color }) },
+      queryParams: { moves: movesParam(sans) || null, game: null, ...(color && { color }) },
       queryParamsHandling: 'merge',
       replaceUrl,
       scroll: 'manual',   // jeder Zug ist eine Navigation, die Seite soll dabei nicht nach oben springen
@@ -575,7 +626,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
 
   @HostListener('window:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {
-    if (event.key !== 'ArrowLeft' || !isBoardHotkey(event) || this.target.length === 0) return;
+    if (event.key !== 'ArrowLeft' || this.openGame() || !isBoardHotkey(event) || this.target.length === 0) return;
     event.preventDefault();
     this.back();
   }

@@ -43,7 +43,8 @@
 .tree-panel { min-height: 220px; max-height: calc(var(--board-size) - 8px); overflow: hidden; }
 .tree-panel app-repertoire-tree { height: auto; max-height: inherit; }
 .tree-panel.filtered { display: flex; flex-direction: column; }
-.tree-panel.filtered app-repertoire-tree { flex: 1 1 auto; min-height: 0; }
+/* Der Baum schrumpft um die Spielerzeile, sonst schneidet der Rahmen das Ende der Liste ab. */
+.tree-panel.filtered app-repertoire-tree { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .train-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .train-here { min-height: 44px; }
 .state { display: block; padding: 0 12px; }
@@ -91,6 +92,9 @@
 .train-mode mat-icon { flex: none; color: var(--mat-sys-primary); }
 .train-mode small { display: block; font-size: 0.8rem; font-weight: 400; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
 .train-mode:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
+/* Eine offene Partie ersetzt die Seite; der Baum bleibt bestehen und ist danach wieder da. */
+.merged-tree.replaying > :not(app-tree-game-replay) { display: none; }
+.merged-tree.mobile.replaying { display: block; overflow-y: auto; overscroll-behavior: contain; }
 @media (min-width: 2400px) {
   .merged-tree { max-width: min(var(--page-max-width-wide, 1880px), 96vw); }
   .viewer { --board-size: clamp(400px, calc(100vh - 300px), 1040px); }
