@@ -21,7 +21,9 @@
 .view-toggles [aria-pressed='true'] { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
 .board-hint { font-size: 12px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 /* Lange Repertoire-Namen kürzen, voller Name im Tooltip bzw. Auswahlfenster. */
-.write-target, .choose-player, .draft-save { max-width: min(100%, 22rem); }
+.write-target, .draft-save { max-width: min(100%, 22rem); }
+/* Kaum breiter als mit „allen“: ein gewählter Spieler schiebt das Brett nicht nach unten. Sein voller Name steht über der Zugliste. */
+.choose-player { max-width: 12.5rem; }
 .write-target ::ng-deep .mdc-button__label, .choose-player ::ng-deep .mdc-button__label, .draft-save ::ng-deep .mdc-button__label {
   min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .draft-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; border-radius: 4px;
