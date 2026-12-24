@@ -64,6 +64,12 @@ export class TreePlayerRoleComponent {
     .player-name { flex: 1 1 8rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
     button { flex: none; min-height: 44px; }
     .clear-player { margin-left: auto; --mat-icon-button-state-layer-size: 44px; }
+    /* Schmale Spalte neben dem Brett: Name und ✕ oben, die Schalter darunter. */
+    @media (min-width: 600px) and (max-width: 899.98px) {
+      .player-name { flex-basis: calc(100% - 100px); }
+      .clear-player { order: 1; }
+      .all-years, app-tree-player-role { order: 2; }
+    }
     .status { flex: 1 1 auto; min-width: 0; min-height: 48px; display: flex; align-items: center; gap: 8px; padding: 2px 0 2px 12px; border: 0;
       background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
     .status:disabled { cursor: default; }
