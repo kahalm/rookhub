@@ -1483,6 +1483,9 @@
         "resume": "Nastavi",
         "pauseAll": "Pauziraj sve",
         "resumeAll": "Nastavi sve",
+        "resetChapter": "Poništi napredak",
+        "resetChapterConfirm": "Poništiti napredak u poglavlju „{{chapter}}“? Podaci o treningu bit će izbrisani (broj linija: {{count}}), a linije će se opet smatrati novima.",
+        "resetChapterConfirmOne": "Poništiti napredak u poglavlju „{{chapter}}“? Podaci o treningu ove linije bit će izbrisani i opet će se smatrati novom.",
         "status": {
           "new": "Još nije u bazenu",
           "due": "Dospjelo sada",

@@ -1483,6 +1483,9 @@
         "resume": "Fortsetzen",
         "pauseAll": "Alle pausieren",
         "resumeAll": "Alle fortsetzen",
+        "resetChapter": "Fortschritt zurücksetzen",
+        "resetChapterConfirm": "Fortschritt im Kapitel „{{chapter}}“ zurücksetzen? Die Trainingsdaten von {{count}} Linien werden gelöscht, sie gelten danach wieder als neu.",
+        "resetChapterConfirmOne": "Fortschritt im Kapitel „{{chapter}}“ zurücksetzen? Die Trainingsdaten der Linie werden gelöscht, sie gilt danach wieder als neu.",
         "status": {
           "new": "Noch nicht im Pool",
           "due": "Jetzt fällig",

@@ -306,6 +306,15 @@ public class RepertoireController : BaseApiController
         return deleted is null ? RepertoireNotFound() : Ok(new { deleted });
     }
 
+    /// <summary>Löscht die SR-Zustände des eigenen Users nur für die genannten Linien (Kapitel zurücksetzen). Eine leere
+    /// Liste ist 400 — nicht „ganzer Kurs" wie bei make-due. 404 ohne Zugriff auf das Repertoire.</summary>
+    [HttpPost("{id:int}/training/reset-lines")]
+    public async Task<IActionResult> TrainingResetLines(int id, [FromBody] ResetLinesRequest req, CancellationToken ct)
+    {
+        var deleted = await _training.ResetLinesAsync(GetUserId(), id, req.LineKeys, ct);
+        return deleted is null ? RepertoireNotFound() : Ok(new { deleted });
+    }
+
     [HttpGet]
     public async Task<ActionResult<List<RepertoireDto>>> GetAll()
     {

@@ -1483,6 +1483,9 @@
         "resume": "Resume",
         "pauseAll": "Pause all",
         "resumeAll": "Resume all",
+        "resetChapter": "Reset progress",
+        "resetChapterConfirm": "Reset progress in the chapter “{{chapter}}”? The training data of {{count}} lines will be deleted; they count as new again.",
+        "resetChapterConfirmOne": "Reset progress in the chapter “{{chapter}}”? The training data of this line will be deleted; it counts as new again.",
         "status": {
           "new": "Not in pool yet",
           "due": "Due now",

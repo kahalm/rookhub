@@ -1098,6 +1098,9 @@
         "resume": "Folytatás",
         "pauseAll": "Mind szüneteltetése",
         "resumeAll": "Mind folytatása",
+        "resetChapter": "Előrehaladás törlése",
+        "resetChapterConfirm": "Törlöd a(z) „{{chapter}}” fejezet előrehaladását? {{count}} változat gyakorlási adatai elvesznek, és ezek újra újnak számítanak.",
+        "resetChapterConfirmOne": "Törlöd a(z) „{{chapter}}” fejezet előrehaladását? A változat gyakorlási adatai elvesznek, és újra újnak számít.",
         "status": {
           "new": "Még nincs a készletben",
           "due": "Most esedékes",
