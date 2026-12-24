@@ -118,18 +118,19 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
               }
             }
             @if (shareable) { <app-repertoire-share-button class="compact" [target]="shareTarget" /> }
+            <!-- [aria-label] als Eingabe: nur so landet der Name am inneren Knopf, [attr.aria-label] bliebe am Host hängen. -->
             <mat-button-toggle-group [value]="mode" (change)="setMode($event.value)" appearance="standard">
-              <mat-button-toggle value="lines" [attr.aria-label]="'repertoire.detail.modeLines' | translate" [attr.title]="'repertoire.detail.modeLines' | translate">
+              <mat-button-toggle value="lines" [aria-label]="'repertoire.detail.modeLines' | translate" [attr.title]="'repertoire.detail.modeLines' | translate">
                 <mat-icon>list</mat-icon>
               </mat-button-toggle>
-              <mat-button-toggle value="tree" [attr.aria-label]="'repertoire.detail.modeTree' | translate" [attr.title]="'repertoire.detail.modeTree' | translate">
+              <mat-button-toggle value="tree" [aria-label]="'repertoire.detail.modeTree' | translate" [attr.title]="'repertoire.detail.modeTree' | translate">
                 <mat-icon>account_tree</mat-icon>
               </mat-button-toggle>
-              <mat-button-toggle value="holes" [attr.aria-label]="'repertoire.detail.modeHoles' | translate" [attr.title]="'repertoire.detail.modeHoles' | translate">
+              <mat-button-toggle value="holes" [aria-label]="'repertoire.detail.modeHoles' | translate" [attr.title]="'repertoire.detail.modeHoles' | translate">
                 <mat-icon>travel_explore</mat-icon>
               </mat-button-toggle>
               @if (repertoire.isOwner !== false) {
-                <mat-button-toggle value="edit" [attr.aria-label]="'common.edit' | translate" [attr.title]="'common.edit' | translate">
+                <mat-button-toggle value="edit" [aria-label]="'common.edit' | translate" [attr.title]="'common.edit' | translate">
                   <mat-icon>edit</mat-icon>
                 </mat-button-toggle>
               }

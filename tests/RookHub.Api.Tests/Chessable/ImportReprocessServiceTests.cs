@@ -637,7 +637,7 @@ public class ImportReprocessServiceTests : IDisposable
         var user = new AppUser { Username = "u", PasswordHash = "h" };
         _db.AppUsers.Add(user);
         await _db.SaveChangesAsync();
-        _db.Repertoires.Add(new Repertoire { UserId = user.Id, Name = "Old", ImportVersion = 0 });
+        _db.Repertoires.Add(new Repertoire { UserId = user.Id, Name = "Old", ImportVersion = 0, Files = { new RepertoireFile { FileName = "a.pgn", PgnContent = "x", FileSize = 1 } } });
         _db.Repertoires.Add(new Repertoire { UserId = user.Id, Name = "Current", ImportVersion = ImportPipeline.CurrentVersion });
         await _db.SaveChangesAsync();
 
@@ -659,8 +659,8 @@ public class ImportReprocessServiceTests : IDisposable
         var user = new AppUser { Username = "p", PasswordHash = "h" };
         _db.AppUsers.Add(user);
         await _db.SaveChangesAsync();
-        _db.Repertoires.Add(new Repertoire { UserId = user.Id, Name = "Old1", ImportVersion = 0 });
-        _db.Repertoires.Add(new Repertoire { UserId = user.Id, Name = "Old2", ImportVersion = 0 });
+        _db.Repertoires.Add(new Repertoire { UserId = user.Id, Name = "Old1", ImportVersion = 0, Files = { new RepertoireFile { FileName = "a.pgn", PgnContent = "x", FileSize = 1 } } });
+        _db.Repertoires.Add(new Repertoire { UserId = user.Id, Name = "Old2", ImportVersion = 0, Files = { new RepertoireFile { FileName = "a.pgn", PgnContent = "x", FileSize = 1 } } });
         _db.Repertoires.Add(new Repertoire { UserId = user.Id, Name = "Current", ImportVersion = ImportPipeline.CurrentVersion });
         await _db.SaveChangesAsync();
 
@@ -798,6 +798,23 @@ public class ImportReprocessServiceTests : IDisposable
         Assert.Equal(2, status.Stale);
         Assert.Equal(1, status.Refetchable);          // nur das Chessable-Repertoire
         Assert.Equal(1, status.ReprocessableLocally); // das manuelle
+    }
+
+    [Fact]
+    public async Task RepertoireWithoutFiles_IsNotStale_UnlessLinkedToACourse()
+    {
+        // Altbestand: leere Repertoires stehen auf Version 0. Nur das mit Kurs-Id lässt sich per Abruf füllen.
+        var user = await UserAsync();
+        await SeedRepertoireAsync(user.Id, 0, fileName: null);
+        await SeedRepertoireAsync(user.Id, 0, fileName: null, courseId: "");
+        await SeedRepertoireAsync(user.Id, 0, fileName: null, courseId: "4242");
+
+        var status = await ReprocessTestHelper.Build(_db).GetRepertoireStatusAsync(user.Id);
+
+        Assert.Equal(3, status.Total);
+        Assert.Equal(1, status.Stale);
+        Assert.Equal(1, status.Refetchable);
+        Assert.Equal(0, status.ReprocessableLocally);
     }
 
     [Fact]

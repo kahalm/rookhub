@@ -2588,6 +2588,7 @@
     "course": {
       "completed": "Μάθημα ολοκληρώθηκε!",
       "roundFinished": "Ο τυχαίος γύρος ολοκληρώθηκε — απομένουν ασκήσεις: {{remaining}}",
+      "roundFinishedOne": "Ο τυχαίος γύρος ολοκληρώθηκε — απομένει {{remaining}} άσκηση",
       "inBook": "Στο βιβλίο · σ. {{page}}",
       "inBookTooltip": "Άνοιγμα αυτής της θέσης στο «{{title}}» (σελίδα {{page}})",
       "split": {

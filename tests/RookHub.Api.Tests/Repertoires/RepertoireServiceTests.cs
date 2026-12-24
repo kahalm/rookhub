@@ -4,6 +4,7 @@ using RookHub.Api.Data;
 using RookHub.Api.DTOs;
 using RookHub.Api.Exceptions;
 using RookHub.Api.Services;
+using RookHub.Api.Services.Courses;
 using RookHub.Api.Services.Repertoires;
 using RookHub.Api.DTOs.Repertoires;
 
@@ -52,6 +53,39 @@ public class RepertoireServiceTests : IDisposable
 
         Assert.Equal("My Opening Book", result.Name);
         Assert.Equal(0, result.FileCount);
+    }
+
+    [Fact]
+    public async Task CreateRepertoire_WithoutCourseId_HasCurrentImportVersion()
+    {
+        var userId = await CreateUserAsync();
+        var rep = await _repertoireService.CreateAsync(userId, new CreateRepertoireDto { Name = "Leer" });
+
+        Assert.Equal(ImportPipeline.CurrentVersion, (await _db.Repertoires.SingleAsync(r => r.Id == rep.Id)).ImportVersion);
+    }
+
+    /// <summary>Mit Kurs-Id bleibt das leere Repertoire auf 0, damit „Aktualisieren" es per Abruf füllen kann —
+    /// gleich beim Anlegen wie beim späteren Verknüpfen. Mit Dateien ändert das Verknüpfen die Version nicht.</summary>
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(false, false, true)]
+    [InlineData(false, true, false)]
+    public async Task ChessableCourseId_KeepsEmptyRepertoireRefetchable(bool atCreate, bool withFile, bool stale)
+    {
+        var userId = await CreateUserAsync();
+        var rep = await _repertoireService.CreateAsync(userId,
+            new CreateRepertoireDto { Name = "Kurs", ChessableCourseId = atCreate ? "4242" : null });
+        if (withFile)
+        {
+            using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("1. e4 e5 *"));
+            await _repertoireService.UploadFileAsync(rep.Id, userId, "a.pgn", stream);
+        }
+        if (!atCreate)
+            await _repertoireService.UpdateAsync(rep.Id, userId,
+                new UpdateRepertoireDto { UpdateChessableCourseId = true, ChessableCourseId = "4242" });
+
+        Assert.Equal(stale ? 0 : ImportPipeline.CurrentVersion,
+            (await _db.Repertoires.SingleAsync(r => r.Id == rep.Id)).ImportVersion);
     }
 
     [Fact]

@@ -2448,6 +2448,7 @@
       "accuracyHint": "Első próbálkozásra siker",
       "timeHint": "Összes eltöltött idő",
       "roundFinished": "Véletlen forduló kész — még {{remaining}} feladat vár megoldásra",
+      "roundFinishedOne": "Véletlen forduló kész — még {{remaining}} feladat vár megoldásra",
       "inBook": "A könyvben · {{page}}. o.",
       "inBookTooltip": "Az állás megnyitása: „{{title}}“ ({{page}}. oldal)",
       "split": {

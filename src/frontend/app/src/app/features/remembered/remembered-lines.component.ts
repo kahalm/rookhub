@@ -86,7 +86,7 @@ import { titleHintQuery } from '../analysis/analysis-title.util';
             <mat-card class="item" [class.selected]="selected.has(p.id)">
               @if (!p.analysis && auth.isLoggedIn) {
                 <mat-checkbox class="pick" [checked]="selected.has(p.id)" (change)="toggleOne(p, $event.checked)"
-                              [attr.aria-label]="'remembered.selectForAnalysis' | translate" />
+                              [aria-label]="'remembered.selectForAnalysis' | translate" />
               }
               <div class="board">
                 <app-chess-board [fen]="p.fen" />

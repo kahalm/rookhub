@@ -2588,6 +2588,7 @@
     "course": {
       "completed": "Cursus voltooid!",
       "roundFinished": "Willekeurige ronde voltooid — nog {{remaining}} puzzels op te lossen",
+      "roundFinishedOne": "Willekeurige ronde voltooid — nog {{remaining}} puzzel op te lossen",
       "inBook": "In het boek · p. {{page}}",
       "inBookTooltip": "Deze stelling openen in \"{{title}}\" (pagina {{page}})",
       "split": {

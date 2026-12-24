@@ -92,11 +92,12 @@ public class RepertoireReprocessSqlTests(RepertoireReprocessFixture fixture)
         await RepertoireAsync(uid, "alt", null, 0, ("chessable-111.pgn", PlainPgn));           // Re-Fetch
         await RepertoireAsync(uid, "modern", "222", 0, ("chessable-222.pgn", ModernPgn), ("notizen.pgn", PlainPgn)); // Cache
         await RepertoireAsync(uid, "aktuell", null, ImportPipeline.CurrentVersion, ("aktuell.pgn", PlainPgn));
+        await RepertoireAsync(uid, "leer", null, 0);                                           // ohne Dateien: nie veraltet
 
         var recorder = new CommandTextRecorder();
         var status = await Reprocess(Fresh(recorder)).GetRepertoireStatusAsync(uid);
 
-        Assert.Equal(5, status.Total);
+        Assert.Equal(6, status.Total);
         Assert.Equal(4, status.Stale);
         Assert.Equal(3, status.ReprocessableLocally);   // eigen + upload + modern (Cache zählt mit)
         Assert.Equal(1, status.FromCache);

@@ -2588,6 +2588,7 @@
     "course": {
       "completed": "课程已完成！",
       "roundFinished": "随机一轮已完成——还剩 {{remaining}} 道题待解",
+      "roundFinishedOne": "随机一轮已完成——还剩 {{remaining}} 道题待解",
       "inBook": "书中 · 第 {{page}} 页",
       "inBookTooltip": "在“{{title}}”中打开此局面（第 {{page}} 页）",
       "split": {

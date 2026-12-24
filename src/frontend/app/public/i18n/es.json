@@ -2588,6 +2588,7 @@
     "course": {
       "completed": "¡Curso completado!",
       "roundFinished": "Ronda aleatoria terminada: quedan {{remaining}} ejercicios por resolver",
+      "roundFinishedOne": "Ronda aleatoria terminada: queda {{remaining}} ejercicio por resolver",
       "inBook": "En el libro · p. {{page}}",
       "inBookTooltip": "Abrir esta posición en “{{title}}” (página {{page}})",
       "split": {

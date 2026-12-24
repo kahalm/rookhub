@@ -2588,6 +2588,7 @@
     "course": {
       "completed": "اكتملت الدورة!",
       "roundFinished": "انتهت الجولة العشوائية — ألغاز متبقية للحل: {{remaining}}",
+      "roundFinishedOne": "انتهت الجولة العشوائية — لغز متبقٍ للحل: {{remaining}}",
       "inBook": "في الكتاب · ص. {{page}}",
       "inBookTooltip": "فتح هذه الوضعية في «{{title}}» (الصفحة {{page}})",
       "split": {

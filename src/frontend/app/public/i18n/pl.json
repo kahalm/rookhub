@@ -2588,6 +2588,7 @@
     "course": {
       "completed": "Kurs ukończony!",
       "roundFinished": "Losowa runda zakończona — zadania do rozwiązania: {{remaining}}",
+      "roundFinishedOne": "Losowa runda zakończona — zostało {{remaining}} zadanie do rozwiązania",
       "inBook": "W książce · s. {{page}}",
       "inBookTooltip": "Otwórz tę pozycję w „{{title}}” (strona {{page}})",
       "split": {

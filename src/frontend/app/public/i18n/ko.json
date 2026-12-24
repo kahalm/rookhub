@@ -2588,6 +2588,7 @@
     "course": {
       "completed": "코스 완료!",
       "roundFinished": "랜덤 라운드 완료. 아직 풀 퍼즐 {{remaining}}개",
+      "roundFinishedOne": "랜덤 라운드 완료. 아직 풀 퍼즐 {{remaining}}개",
       "inBook": "교재 · {{page}}쪽",
       "inBookTooltip": "이 포지션을 \"{{title}}\"에서 열기({{page}}쪽)",
       "split": {

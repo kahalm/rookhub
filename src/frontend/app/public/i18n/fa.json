@@ -2588,6 +2588,7 @@
     "course": {
       "completed": "دوره تکمیل شد!",
       "roundFinished": "دور تصادفی تمام شد — {{remaining}} تاکتیک هنوز باقی است",
+      "roundFinishedOne": "دور تصادفی تمام شد — {{remaining}} تاکتیک هنوز باقی است",
       "inBook": "در کتاب · ص. {{page}}",
       "inBookTooltip": "باز کردن این موقعیت در «{{title}}» (صفحه‌ی {{page}})",
       "split": {

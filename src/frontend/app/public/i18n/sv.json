@@ -2588,6 +2588,7 @@
     "course": {
       "completed": "Kursen avslutad!",
       "roundFinished": "Slumpomgång klar — {{remaining}} uppgifter kvar att lösa",
+      "roundFinishedOne": "Slumpomgång klar — {{remaining}} uppgift kvar att lösa",
       "inBook": "I boken · s. {{page}}",
       "inBookTooltip": "Öppna den här ställningen i ”{{title}}” (sida {{page}})",
       "split": {

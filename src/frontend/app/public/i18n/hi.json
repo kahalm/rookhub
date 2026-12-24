@@ -2588,6 +2588,7 @@
     "course": {
       "completed": "पाठ्यक्रम पूर्ण!",
       "roundFinished": "यादृच्छिक दौर पूरा — {{remaining}} पहेलियाँ अभी हल करनी हैं",
+      "roundFinishedOne": "यादृच्छिक दौर पूरा — {{remaining}} पहेली अभी हल करनी है",
       "inBook": "पुस्तक में · पृ. {{page}}",
       "inBookTooltip": "यह स्थिति “{{title}}” में खोलें (पृष्ठ {{page}})",
       "split": {

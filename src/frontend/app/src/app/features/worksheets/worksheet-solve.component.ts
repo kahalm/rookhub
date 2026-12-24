@@ -17,6 +17,9 @@ import { HintLadder } from '../puzzles/hint-ladder';
 import { buildStagedHints, classifyMoveFromFen } from '../puzzles/puzzle-hints.util';
 import { whiteToMoveView } from '../../shared/chess/color-mirror';
 import { LineSolver } from '../../shared/chess/line-solver';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
+import { loadErrorKind } from '../../shared/load-error/load-error-cause';
+import { ShareUnavailableComponent } from '../../shared/share-unavailable/share-unavailable.component';
 import { SharedWorksheet, SharedWorksheetItem, WorksheetService, worksheetBoardTheme } from './worksheet.service';
 
 /**
@@ -145,14 +148,15 @@ export class WorksheetTask {
   standalone: true,
   imports: [
     CommonModule, MatButtonModule, MatButtonToggleModule, MatCardModule, MatIconModule, MatProgressBarModule,
-    MatProgressSpinnerModule, TranslatePipe, PuzzleBoardComponent,
+    MatProgressSpinnerModule, TranslatePipe, PuzzleBoardComponent, LoadErrorComponent, ShareUnavailableComponent,
   ],
   templateUrl: './worksheet-solve.component.html',
   styleUrls: ['./worksheet-solve.component.scss'],
 })
 export class WorksheetSolveComponent implements OnInit {
   loading = true;
-  notFound = false;
+  /** Netz/5xx: „Erneut versuchen“ statt „gibt es nicht“. */
+  loadFailed = false;
   sheet: SharedWorksheet | null = null;
   tasks: WorksheetTask[] = [];
   current = 0;
@@ -210,7 +214,11 @@ export class WorksheetSolveComponent implements OnInit {
   /** Alle Aufgaben abgearbeitet → Schlussbild statt Brett. */
   done = false;
 
-  ngOnInit(): void {
+  ngOnInit(): void { this.load(); }
+
+  /** Blatt laden; auch „Erneut versuchen“ nach einem Netz-/Serverfehler. */
+  load(): void {
+    this.loading = true; this.loadFailed = false;
     const token = this.route.snapshot.paramMap.get('token') || '';
     this.worksheets.getShared(token).subscribe({
       next: sheet => {
@@ -220,7 +228,7 @@ export class WorksheetSolveComponent implements OnInit {
         this.loading = false;
         this.cdr.markForCheck();
       },
-      error: () => { this.loading = false; this.notFound = true; this.cdr.markForCheck(); },
+      error: err => { this.loadFailed = loadErrorKind(err) === 'failed'; this.loading = false; this.cdr.markForCheck(); },
     });
   }
 

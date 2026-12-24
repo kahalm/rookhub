@@ -2588,6 +2588,7 @@
     "course": {
       "completed": "Corso completato!",
       "roundFinished": "Giro casuale terminato — {{remaining}} puzzle ancora da risolvere",
+      "roundFinishedOne": "Giro casuale terminato — {{remaining}} puzzle ancora da risolvere",
       "inBook": "Nel libro · p. {{page}}",
       "inBookTooltip": "Apri questa posizione in “{{title}}” (pagina {{page}})",
       "split": {

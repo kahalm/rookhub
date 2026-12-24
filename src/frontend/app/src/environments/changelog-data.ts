@@ -11,6 +11,30 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.200.2', date: '2026-12-24', changes: [
+      {
+        en: 'Calculation mode: a move made just before reloading or closing the page is no longer lost. It is sent straight away and also kept on your device until it is saved. “Saved” only appears once everything really is saved.',
+        de: 'Kalkulations-Modus: Ein Zug kurz vor dem Neuladen oder Schließen der Seite geht nicht mehr verloren. Er wird sofort gesendet und zusätzlich auf deinem Gerät aufgehoben, bis er gespeichert ist. „Gespeichert“ steht erst da, wenn wirklich alles gespeichert ist.',
+      },
+      {
+        en: 'If a page cannot be loaded after an update, RookHub now reloads the page you wanted to open, including shared links.',
+        de: 'Lässt sich eine Seite nach einem Update nicht laden, öffnet RookHub nach dem Neuladen jetzt die Seite, die du aufrufen wolltest, auch bei geteilten Links.',
+      },
+      {
+        en: 'Shared worksheets: a connection problem now offers “Retry” instead of claiming that the link is invalid, and an invalid link leads back to the start page.',
+        de: 'Geteilte Aufgabenblätter: Bei einem Verbindungsproblem gibt es jetzt „Erneut versuchen“, statt dass der Link als ungültig gilt; bei einem ungültigen Link führt ein Knopf zur Startseite.',
+      },
+      {
+        en: 'Screen readers now read out the names of the buttons for lines, tree, hole finder and edit in the repertoire and of several checkboxes.',
+        de: 'Vorleseprogramme nennen jetzt die Knöpfe für Linien, Baum, Lochfinder und Bearbeiten im Repertoire sowie mehrere Auswahlkästchen beim Namen.',
+      },
+      {
+        en: 'A new empty repertoire is no longer marked as outdated, and courses say “1 puzzle still to solve”.',
+        de: 'Ein neues leeres Repertoire gilt nicht mehr als veraltet, und in Kursen steht bei einer Aufgabe die Einzahl.',
+      },
+    ],
+  },
+  {
     version: '1.200.1', date: '2026-12-23', changes: [
       {
         en: 'Internal: automatic browser tests now also cover courses, repertoires, games, share links and access rights.',

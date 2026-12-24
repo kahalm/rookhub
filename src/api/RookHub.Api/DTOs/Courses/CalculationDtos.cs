@@ -112,6 +112,8 @@ public class CalcPositionDto
     /// <summary>Eigener Analysebaum als JSON; <c>null</c> = noch keiner gespeichert.</summary>
     public string? TreeJson { get; set; }
     public DateTime? TreeUpdatedAt { get; set; }
+    /// <summary>Kennung des letzten Schreibvorgangs am Baum, auch nach dem Verwerfen; <c>null</c> = nie einer gespeichert.</summary>
+    public string? TreeWriteId { get; set; }
 
     /// <summary>Zug, auf den sich der Nutzer festgelegt hat (SAN); <c>null</c> = keine Festlegung.</summary>
     public string? ChosenSan { get; set; }
@@ -174,6 +176,8 @@ public class SaveCalcTreeDto : ICalcMetaInput
     /// <summary>Serialisierter Baum. Muss gültiges JSON sein und darf
     /// <c>CalculationService.MaxTreeJsonLength</c> nicht überschreiten.</summary>
     public string TreeJson { get; set; } = string.Empty;
+    /// <summary>Kennung dieses Schreibvorgangs (siehe <c>CalculationTree.TreeWriteId</c>); fehlt sie, vergibt der Server eine.</summary>
+    public string? TreeWriteId { get; set; }
 
     public int? AddSeconds { get; set; }
     public string? SecondsToken { get; set; }

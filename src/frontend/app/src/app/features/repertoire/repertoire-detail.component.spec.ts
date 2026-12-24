@@ -53,6 +53,18 @@ describe('RepertoireDetailComponent Rückwege', () => {
     expect(back.querySelector('mat-icon')?.textContent?.trim()).toBe('arrow_back');
   });
 
+  it('gibt jedem Ansichts-Umschalter einen Namen am fokussierbaren Knopf', async () => {
+    const { fixture, comp } = await make();
+    spyOn(comp as any, 'loadRepertoire');
+    comp.repertoire = { id: 13, name: 'Französisch' } as any;
+    comp.loading = false;
+    fixture.detectChanges();
+    const buttons = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('mat-button-toggle button'));
+    expect(buttons.map(b => b.getAttribute('aria-label'))).toEqual([
+      'repertoire.detail.modeLines', 'repertoire.detail.modeTree', 'repertoire.detail.modeHoles', 'common.edit',
+    ]);
+  });
+
   it('„Alle Linien“ schließt die Linie und nimmt ?line/?ply aus der Adresse, mode bleibt', async () => {
     const { comp } = await make();
     comp.viewerService.loadPgn('[Event "Rep"]\n[Result "*"]\n\n1. e4 e5 *\n');

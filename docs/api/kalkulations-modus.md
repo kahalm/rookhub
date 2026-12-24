@@ -40,10 +40,10 @@ bewusst ungegatet für Teilen-Links/Tagespuzzle/OG-Vorschau/Bot-Lookup (siehe `B
 |---------|----------|------|-------|
 | GET | `/api/calculations/books/{bookId}` | Auth | Buchkopf + leichte Stellungsliste (`id`/`round`/`title`/`chapter`/`hasTree` + `chosenSan`/`chosenUci`/`secondsSpent`/`grade`/`points`), Reihenfolge Round→Id — ohne FEN/Kommentar/Züge. Dazu **serverseitig** gerechnete Kapitelsummen (`chapters[]`: `positionCount`/`treeCount`/`chosenCount`/`ratedCount`/`points`/`maxPoints`/`secondsSum`) + Buchsummen `points`/`maxPoints`/`secondsSum` |
 | GET | `/api/calculations/books/{bookId}/public` | **AllowAnonymous** | Kopf + VOLLSTÄNDIGE Stellungen (`id`/`round`/`title`/`chapter`/`fen`/`setupMoves`/`comment`) eines ÖFFENTLICH freigegebenen Buchs — die EINZIGE (lesende) Öffnung des Modus, gegatet auf **`Book.IsPublic`** (dieselbe Bedingung wie die Slug-Auflösung, damit Einstieg und Inhalt zusammenpassen); nicht freigegeben → 404. Bewusst **nicht** `BookAccess.PubliclyExposed`: die Pool-Flags (`ForDaily`/`ForRandom`/`ForBlind`) öffnen einzelne Puzzles/Zufallsziehungen, nicht den strukturierten Kurs — ein persönlicher Import im Tagespuzzle-Pool ginge sonst anonym als vollständiger Kurs heraus. Bewusst ein eigener Endpoint mit eigenem DTO statt `books/{bookId}` zu öffnen: hier gibt es überhaupt keine Nutzer-Felder (Baum/Zeit/Stufe/Festlegung), also auch keinen „kein Nutzer"-Sonderfall in einem Pfad, der sonst Nutzerdaten liefert. Anonyme Arbeit bleibt LOKAL im Browser |
-| GET | `/api/calculations/positions/{bookPuzzleId}` | Auth | Eine Stellung (FEN, `setupMoves`, Kommentar) + eigener Analysebaum (`treeJson`, `treeUpdatedAt`) + die drei Trainings-Werte |
-| PUT | `/api/calculations/positions/{bookPuzzleId}` | Auth | Baum speichern (Upsert) `{ treeJson, addSeconds?, secondsToken?, grade?, clearGrade?, chosenSan?, chosenUci?, clearChoice? }` — 400 bei leerem/ungültigem JSON, > `CalculationService.MaxTreeJsonLength` (256 KB), `grade` außerhalb 0–4 oder `secondsToken` > 64 Zeichen; Antwort = `CalcPositionStateDto` (`bookPuzzleId`/`updatedAt`/`hasTree`/`chosenSan`/`chosenUci`/`secondsSpent`/`grade`/`points`) |
+| GET | `/api/calculations/positions/{bookPuzzleId}` | Auth | Eine Stellung (FEN, `setupMoves`, Kommentar) + eigener Analysebaum (`treeJson`, `treeUpdatedAt`, `treeWriteId` = Kennung des letzten Schreibvorgangs am Baum, auch einer Löschung) + die drei Trainings-Werte |
+| PUT | `/api/calculations/positions/{bookPuzzleId}` | Auth | Baum speichern (Upsert) `{ treeJson, treeWriteId? (max. 64 Zeichen, sonst vergibt der Server eine), addSeconds?, secondsToken?, grade?, clearGrade?, chosenSan?, chosenUci?, clearChoice? }` — 400 bei leerem/ungültigem JSON, > `CalculationService.MaxTreeJsonLength` (256 KB), `grade` außerhalb 0–4 oder `secondsToken` > 64 Zeichen; Antwort = `CalcPositionStateDto` (`bookPuzzleId`/`updatedAt`/`hasTree`/`chosenSan`/`chosenUci`/`secondsSpent`/`grade`/`points`) |
 | PATCH | `/api/calculations/positions/{bookPuzzleId}` | Auth | **Nur** die drei Trainings-Werte, ohne den Baum erneut zu schicken (festlegen/Zeit/bewerten) — gleiches Feld-Set wie oben ohne `treeJson`, gleiche Antwort. Legt die Zeile bei Bedarf mit LEEREM Baum an (zählt dann nirgends als „bearbeitet"); ein PATCH ohne Wirkung legt gar nichts an |
-| DELETE | `/api/calculations/positions/{bookPuzzleId}` | Auth | Eigenen Baum verwerfen (idempotent) — Zeit/Festlegung/Bewertung bleiben stehen, die Zeile wird nur bei komplett leeren Werten entfernt |
+| DELETE | `/api/calculations/positions/{bookPuzzleId}` | Auth | Eigenen Baum verwerfen (idempotent, `?treeWriteId=` optional) — die Zeile bleibt mit leerem Baum stehen, samt Zeit/Festlegung/Bewertung und der Kennung der Löschung |
 | GET | `/api/calc-editions/{bookId}` | AllowAnonymous | Kalkulations-Serie: bereits FREIGEGEBENE Ausgaben eines Buchs inkl. Video (keine Entwürfe) — für die Betrachter-Serienseite |
 | GET | `/api/calc-editions/{bookId}/manage` | Besitzer/Admin | ALLE Ausgaben inkl. Entwürfe (Verwaltung); 403 sonst |
 | PUT | `/api/calc-editions/{bookId}` | Besitzer/Admin | Ausgabe anlegen/ändern (Upsert je Kapitel) `{ chapter, title?, videoUrl?, publishAt, testerPreviewAt? }`; 400 ab 120 Ausgaben je Buch (`MaxEditionsPerBook`, Codereview A7-004) |
@@ -109,6 +109,7 @@ Beschriftungen und Dialoge):
 | `calc-tree-cursor.ts` | Position im Analysebaum (Cursor, aktive Linie, Cursor-FEN, Kommentar-Entwurf) |
 | `calc-tree-saver.ts` | Baum speichern: Autosave (1,2 s), Speicherstand, Warteschlange je Stellung |
 | `calc-review.controller.ts` | Festlegung/Zeit/Stufe je Stellung, Spiegel in der Sprungliste, Server-Antwort, Warteschlange |
+| `calc-leave.ts` | Verlassen der Seite: gemeinsamer `keepalive`-Vorrat, Gerätekopien je Konto + Stellung |
 | `keyed-single-flight-queue.ts` | EINE Sende-Warteschlange für Baum und Bewertung: je Stellung höchstens eine Anfrage, jüngerer Stand wartet, Fehlschlag reiht nach eigener Regel wieder ein (kein sofortiger Neuversuch) |
 | `calc-training-timer.ts` | Kapitel-Uhr (Topf je Kapitel im localStorage, Besitzer-Prüfung F3-019, Fehlschlag-Übergang F3-011; Takt austauschbar) |
 | `calc-page-mode.ts` | `<body>`-Klasse `calc-mode`, gemessene Navbar-Breite, Vollbild-Ziel |
@@ -119,6 +120,17 @@ Beschriftungen und Dialoge):
 | `calc-dialogs.ts` | Ergebnis-Dialog (nur echte Stufe/`null`), Kapitelzeit-Dialog, Einstellungen |
 | `calc-result-card` / `calc-annotate-card` / `calc-status-panel` (`.component.*`) | OnPush-Darstellung: Ergebnisfeld, Editor-Leiste (Symbole + Kommentar), Kapitelende + Fußzeile + Geräte-Hinweis |
 
+
+**Speichern beim Verlassen** (Neuladen, Tab zu; `pagehide`, nur angemeldet): Baum und Bewertung gehen mit `keepalive` hinaus
+(HttpClient, also dieselben Interceptoren), auch wenn noch ein älterer Stand unterwegs ist (`overtake` bricht ihn ab).
+Browser erlauben dafür zusammen nur rund 64 KB; zu jedem unbestätigten Baum liegt deshalb eine Gerätekopie
+`rookhub_calc_unload_<userId>_<bookPuzzleId>`. Beim nächsten Öffnen des Kurses entscheidet die
+`treeWriteId`: steht der Server noch auf einem der Schreibvorgänge VOR der Kopie (in ihr vermerkt), wird sie angezeigt und
+gesendet; steht er auf einem anderen, gewinnt er — auch wenn die Kopie ankam und der Baum danach anderswo gelöscht oder
+auf den alten Inhalt zurückgestellt wurde (der Inhalt allein verriete das nicht). Geräumt wird sie nach dem bestätigten Speichern; das Abmelden
+überlebt sie (Klasse `queue`), ein anderes Konto liest sie nie. Bewertungen haben keine Kopie.
+Gilt im Tab plötzlich ein anderes Konto (Wechsel oder Impersonation in einem anderen Tab, Abmelden, Ablauf), sendet die Seite
+nichts mehr, legt Offenes als Kopie des alten Kontos ab und lädt neu.
 
 **Kapitel-Uhr im Konto** (1.020.1): `GET/PUT /api/calculations/books/{bookId}/chapter-times` — `{ Kapitel: Sekunden }`
 (`""` = ohne Kapitel), je Nutzer+Buch+Kapitel in `CalcChapterTimes` (`CalcChapterTimeService`; Zugriff wie die

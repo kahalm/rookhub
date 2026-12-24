@@ -2588,6 +2588,7 @@
     "course": {
       "completed": "Đã hoàn thành khóa học!",
       "roundFinished": "Đã xong vòng ngẫu nhiên — còn {{remaining}} bài cần giải",
+      "roundFinishedOne": "Đã xong vòng ngẫu nhiên — còn {{remaining}} bài cần giải",
       "inBook": "Trong sách · tr. {{page}}",
       "inBookTooltip": "Mở thế cờ này trong “{{title}}” (trang {{page}})",
       "split": {

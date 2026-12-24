@@ -159,7 +159,7 @@
             <div class="line-meta">
               @if (selecting()) {
                 <mat-checkbox class="line-select" [checked]="selectedIds().has(line.id)" [disabled]="!selectable(line)"
-                              [attr.aria-label]="line.round"
+                              [aria-label]="line.round"
                               (change)="toggleLine.emit({ line, on: $event.checked })"></mat-checkbox>
               }
               <span class="round">{{ line.round }}</span>

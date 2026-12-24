@@ -2588,6 +2588,7 @@
     "course": {
       "completed": "コース完了！",
       "roundFinished": "ランダムラウンド終了。残り {{remaining}} 問",
+      "roundFinishedOne": "ランダムラウンド終了。残り {{remaining}} 問",
       "inBook": "ブック内 · p. {{page}}",
       "inBookTooltip": "この局面を「{{title}}」で開く（{{page}} ページ）",
       "split": {

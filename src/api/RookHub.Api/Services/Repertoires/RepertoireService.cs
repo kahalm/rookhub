@@ -151,7 +151,8 @@ public class RepertoireService
         if (items.Count == 0) return;
         var ids = items.Select(i => i.Id).ToList();
         var stale = await _db.Repertoires
-            .Where(r => ids.Contains(r.Id) && r.ImportVersion < ImportPipeline.CurrentVersion)
+            .Where(r => ids.Contains(r.Id))
+            .Where(StaleContentRule.IsStaleRepertoire)
             .Select(r => new
             {
                 r.Id,
@@ -227,6 +228,8 @@ public class RepertoireService
             UseForExtension = dto.UseForExtension,
             ChessableCourseId = string.IsNullOrWhiteSpace(dto.ChessableCourseId) ? null : dto.ChessableCourseId
         };
+        // Leer angelegt = nichts aufzubereiten. Mit Kurs-Id bleibt es bei 0: dann füllt „Aktualisieren" es per Abruf.
+        if (rep.ChessableCourseId == null) rep.ImportVersion = ImportPipeline.CurrentVersion;
 
         _db.Repertoires.Add(rep);
         await _db.SaveChangesAsync();
@@ -280,7 +283,13 @@ public class RepertoireService
         var extChanged = dto.UseForExtension.HasValue && dto.UseForExtension.Value != rep.UseForExtension;
         if (dto.UseForExtension.HasValue) rep.UseForExtension = dto.UseForExtension.Value;
         if (dto.UpdateChessableCourseId)
-            rep.ChessableCourseId = string.IsNullOrWhiteSpace(dto.ChessableCourseId) ? null : dto.ChessableCourseId;
+        {
+            var courseId = string.IsNullOrWhiteSpace(dto.ChessableCourseId) ? null : dto.ChessableCourseId;
+            // Leeres Repertoire nachträglich verknüpft: wie bei CreateAsync per Abruf füllbar machen.
+            if (courseId != null && courseId != rep.ChessableCourseId && !await _db.RepertoireFiles.AnyAsync(f => f.RepertoireId == id))
+                rep.ImportVersion = 0;
+            rep.ChessableCourseId = courseId;
+        }
         rep.UpdatedAt = DateTime.UtcNow;
 
         await _db.SaveChangesAsync();

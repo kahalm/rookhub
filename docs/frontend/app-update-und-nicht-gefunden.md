@@ -74,7 +74,9 @@ beantwortete nginx das per SPA-Fallback mit 200 und der `index.html`; der Modul-
   Zeitpunkt; scheitert dasselbe Bündel innerhalb von 60 s erneut, bleibt es beim normalen Fehler im Log (ohne nutzbaren
   Speicher wird gar nicht neu geladen). Mit aktivem Service Worker (RookHub, Turnierseite, KidHub) vorher höchstens 2 s
   `checkForUpdate()` + `activateUpdate()`, ohne (LeagueHub, ClubHub) sofort `location.reload()`. Alle anderen Fehler gehen
-  unverändert an Angulars Standard-Handler. Den Reload kapselt das Token `PAGE_RELOADER` (Specs ersetzen ihn).
+  unverändert an Angulars Standard-Handler. Kam der Fehler aus einer Navigation, steht vor dem Neuladen deren Ziel samt
+  Query und Fragment in der Adresszeile (sonst landete ein Teilen-Link beim ersten Laden auf `/`). Beim ersten
+  Laden kommt das Ziel auch dann hinein, wenn die Sperre das Neuladen verhindert: F5 öffnet dann den Link. Den Reload kapselt das Token `PAGE_RELOADER` (Specs ersetzen ihn).
 
 Beides wirkt erst ab dem Frontend-Image, das es enthält: Tabs, die schon vorher offen waren, haben den Handler nicht.
 

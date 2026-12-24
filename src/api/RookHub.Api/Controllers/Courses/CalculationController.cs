@@ -115,9 +115,10 @@ public class CalculationController : BaseApiController
 
     /// <summary>Eigenen Analysebaum zu einer Stellung verwerfen (idempotent).</summary>
     [HttpDelete("positions/{bookPuzzleId}")]
-    public async Task<IActionResult> DeleteTree(int bookPuzzleId, CancellationToken ct)
+    public async Task<IActionResult> DeleteTree(int bookPuzzleId, CancellationToken ct,
+        [FromQuery] string? treeWriteId = null)
     {
-        await _service.DeleteTreeAsync(GetUserId(), bookPuzzleId, IsAdmin, ct);
+        await _service.DeleteTreeAsync(GetUserId(), bookPuzzleId, IsAdmin, ct, treeWriteId);
         return NoContent();
     }
 }

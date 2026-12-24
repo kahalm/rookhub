@@ -47,7 +47,7 @@ internal sealed class RepertoireReprocess(AppDbContext db, ICourseReimporter che
     private async Task<List<StaleRepertoire>> LoadStaleRepertoiresAsync(IQueryable<Repertoire> repertoires, CancellationToken ct)
     {
         var rows = await repertoires
-            .Where(r => r.ImportVersion < ImportPipeline.CurrentVersion)
+            .Where(StaleContentRule.IsStaleRepertoire)
             .Select(r => new
             {
                 r.Id, r.UserId, r.Name, r.ChessableCourseId,

@@ -2588,6 +2588,7 @@
     "course": {
       "completed": "Kurz dokončen!",
       "roundFinished": "Náhodné kolo dokončeno — zbývá vyřešit úloh: {{remaining}}",
+      "roundFinishedOne": "Náhodné kolo dokončeno — zbývá vyřešit {{remaining}} úlohu",
       "inBook": "V knize · s. {{page}}",
       "inBookTooltip": "Otevřít tuto pozici v „{{title}}“ (strana {{page}})",
       "split": {

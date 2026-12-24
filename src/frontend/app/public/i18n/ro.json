@@ -2588,6 +2588,7 @@
     "course": {
       "completed": "Curs finalizat!",
       "roundFinished": "Runda aleatorie s-a încheiat — mai sunt {{remaining}} probleme de rezolvat",
+      "roundFinishedOne": "Runda aleatorie s-a încheiat — mai este {{remaining}} problemă de rezolvat",
       "inBook": "În carte · p. {{page}}",
       "inBookTooltip": "Deschide această poziție în „{{title}}” (pagina {{page}})",
       "split": {

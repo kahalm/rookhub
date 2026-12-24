@@ -2985,6 +2985,7 @@
       "backToCourse": "Zum Kurs",
       "completed": "Kurs abgeschlossen!",
       "roundFinished": "Zufalls-Runde durch — noch {{remaining}} Aufgaben zu lösen",
+      "roundFinishedOne": "Zufalls-Runde durch — noch {{remaining}} Aufgabe zu lösen",
       "inBook": "Im Buch · S. {{page}}",
       "inBookTooltip": "Diese Stellung in „{{title}}“ öffnen (Seite {{page}})",
       "split": {

@@ -2985,6 +2985,7 @@
       "backToCourse": "Na tečaj",
       "completed": "Tečaj završen!",
       "roundFinished": "Nasumični krug završen — preostalo {{remaining}} zagonetki",
+      "roundFinishedOne": "Nasumični krug završen — preostala {{remaining}} zagonetka",
       "inBook": "U knjizi · str. {{page}}",
       "inBookTooltip": "Otvori ovu poziciju u „{{title}}“ (stranica {{page}})",
       "split": {

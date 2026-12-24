@@ -2985,6 +2985,7 @@
       "backToCourse": "To the course",
       "completed": "Course completed!",
       "roundFinished": "Random round finished — {{remaining}} puzzles still to solve",
+      "roundFinishedOne": "Random round finished — {{remaining}} puzzle still to solve",
       "inBook": "In the book · p. {{page}}",
       "inBookTooltip": "Open this position in “{{title}}” (page {{page}})",
       "split": {

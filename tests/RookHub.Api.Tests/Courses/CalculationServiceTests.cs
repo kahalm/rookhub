@@ -286,7 +286,7 @@ public class CalculationServiceTests : IDisposable
 
         await _svc.DeleteTreeAsync(mine.Id, pos.Id, isAdmin: false);
 
-        var remaining = Assert.Single(_db.CalculationTrees);
+        var remaining = Assert.Single(_db.CalculationTrees, t => t.TreeJson != "");
         Assert.Equal(other.Id, remaining.UserId);
     }
 
@@ -774,14 +774,115 @@ public class CalculationServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task DeleteTree_WithoutAnyValues_RemovesTheRow()
+    public async Task DeleteTree_WithoutAnyValues_LeavesAnEmptyRowWithItsOwnWriteId()
+    {
+        var (user, _, pos) = await SeedOwnPositionAsync();
+        Assert.Null((await _svc.GetPositionAsync(user.Id, pos.Id, isAdmin: false)).TreeWriteId);   // nie gespeichert
+        await _svc.SaveTreeAsync(user.Id, pos.Id, new SaveCalcTreeDto { TreeJson = "{\"v\":1}", TreeWriteId = "w1" }, isAdmin: false);
+        Assert.Equal("w1", (await _svc.GetPositionAsync(user.Id, pos.Id, isAdmin: false)).TreeWriteId);
+
+        await _svc.DeleteTreeAsync(user.Id, pos.Id, isAdmin: false, treeWriteId: "w2");
+
+        // „Gelöscht" muss von „noch nie gespeichert" unterscheidbar bleiben (Gerätekopien anderer Geräte).
+        var dto = await _svc.GetPositionAsync(user.Id, pos.Id, isAdmin: false);
+        Assert.Null(dto.TreeJson);
+        Assert.Null(dto.TreeUpdatedAt);
+        Assert.Equal("w2", dto.TreeWriteId);
+        Assert.False((await _svc.GetBookAsync(user.Id, pos.BookId!.Value, isAdmin: false)).Positions.Single().HasTree);
+    }
+
+    /// <summary>Beim Verlassen der Seite überholt ein neuer Stand den laufenden. Lesen beide Anfragen denselben alten
+    /// Stand, muss der letzte Schreiber Baum UND Kennung setzen — auch wenn sein Baum dem gelesenen gleicht.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TreeWrite_OverlappingAnOlderSave_KeepsTreeAndWriteIdTogether(bool delete)
+    {
+        var name = Guid.NewGuid().ToString();
+        DbContextOptions<AppDbContext> Options(params Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor[] i) =>
+            new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(name).AddInterceptors(i).Options;
+        await using var seed = new AppDbContext(Options());
+        var user = new AppUser { Username = "u-overlap", PasswordHash = "x", CreatedAt = DateTime.UtcNow };
+        seed.AppUsers.Add(user);
+        await seed.SaveChangesAsync();
+        var book = new Book
+        {
+            FileName = "overlap.pgn", DisplayName = "K", OwnerUserId = user.Id, IsCalculation = true,
+            CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow, Source = new BookSource(),
+        };
+        seed.Books.Add(book);
+        await seed.SaveChangesAsync();
+        var pos = new BookPuzzle
+        {
+            LineId = "overlap:1", BookFileName = book.FileName, BookId = book.Id, Round = "1",
+            Fen = "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4", Moves = "", StartPly = -1, IsInfoOnly = true,
+        };
+        seed.BookPuzzles.Add(pos);
+        await seed.SaveChangesAsync();
+        const string before = "{\"v\":0}";
+        await new CalculationService(seed).SaveTreeAsync(user.Id, pos.Id, new SaveCalcTreeDto { TreeJson = before, TreeWriteId = "w0" }, false);
+        if (delete) await new CalculationService(seed).DeleteTreeAsync(user.Id, pos.Id, false, treeWriteId: "w0");
+
+        // Die ältere Anfrage schreibt genau zwischen Lesen und Schreiben der jüngeren.
+        var older = new RunBeforeSave(async () =>
+        {
+            await using var db = new AppDbContext(Options());
+            await new CalculationService(db).SaveTreeAsync(user.Id, pos.Id, new SaveCalcTreeDto { TreeJson = "{\"v\":1}", TreeWriteId = "w1" }, false);
+        });
+        await using (var db = new AppDbContext(Options(older)))
+        {
+            var svc = new CalculationService(db);
+            if (delete) await svc.DeleteTreeAsync(user.Id, pos.Id, false, treeWriteId: "w2");
+            else await svc.SaveTreeAsync(user.Id, pos.Id, new SaveCalcTreeDto { TreeJson = before, TreeWriteId = "w2" }, false);
+        }
+
+        await using var check = new AppDbContext(Options());
+        var row = await check.CalculationTrees.SingleAsync();
+        Assert.Equal("w2", row.TreeWriteId);
+        Assert.Equal(delete ? "" : before, row.TreeJson);
+    }
+
+    private sealed class RunBeforeSave(Func<Task> action) : Microsoft.EntityFrameworkCore.Diagnostics.SaveChangesInterceptor
+    {
+        private bool _done;
+
+        public override async ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int>> SavingChangesAsync(
+            Microsoft.EntityFrameworkCore.Diagnostics.DbContextEventData eventData,
+            Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (!_done) { _done = true; await action(); }
+            return result;
+        }
+    }
+
+    [Fact]
+    public async Task TreeWriteId_ChangesWithEveryTreeWrite_ButNotWithARating()
+    {
+        var (user, _, pos) = await SeedOwnPositionAsync();
+        async Task<string?> Current() => (await _svc.GetPositionAsync(user.Id, pos.Id, isAdmin: false)).TreeWriteId;
+
+        await _svc.SaveTreeAsync(user.Id, pos.Id, new SaveCalcTreeDto { TreeJson = "{\"v\":1}" }, isAdmin: false);
+        var first = await Current();
+        Assert.False(string.IsNullOrEmpty(first));                 // alter Client ohne Kennung: der Server vergibt eine
+        await _svc.PatchMetaAsync(user.Id, pos.Id, new PatchCalcMetaDto { AddSeconds = 5 }, isAdmin: false);
+        Assert.Equal(first, await Current());
+        await _svc.SaveTreeAsync(user.Id, pos.Id, new SaveCalcTreeDto { TreeJson = "{\"v\":1}" }, isAdmin: false);
+        Assert.NotEqual(first, await Current());                   // derselbe Inhalt, neuer Schreibvorgang
+
+        await Assert.ThrowsAsync<DomainValidationException>(() => _svc.SaveTreeAsync(user.Id, pos.Id,
+            new SaveCalcTreeDto { TreeJson = "{}", TreeWriteId = new string('x', 65) }, isAdmin: false));
+    }
+
+    [Fact]
+    public async Task ClaimLocal_TakesGuestWork_WhereTheOwnTreeWasDiscarded()
     {
         var (user, _, pos) = await SeedOwnPositionAsync();
         await _svc.SaveTreeAsync(user.Id, pos.Id, new SaveCalcTreeDto { TreeJson = "{\"v\":1}" }, isAdmin: false);
-
         await _svc.DeleteTreeAsync(user.Id, pos.Id, isAdmin: false);
 
-        Assert.Empty(_db.CalculationTrees);
+        Assert.Equal(1, await _svc.ClaimLocalAsync(user.Id,
+            [new ClaimCalcEntryDto { BookPuzzleId = pos.Id, TreeJson = "{\"gast\":1}" }], false));
+        Assert.Contains("gast", _db.CalculationTrees.Single().TreeJson);
     }
 
     // ---- Kapitelsummen (serverseitig) ----------------------------------------

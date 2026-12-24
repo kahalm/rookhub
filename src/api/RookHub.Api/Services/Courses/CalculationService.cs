@@ -46,6 +46,9 @@ public class CalculationService
     /// Der Inhalt ist für den Server opak — nur die Länge wird geprüft.</summary>
     public const int MaxSecondsTokenLength = 64;
 
+    /// <summary>Länge der Kennung eines Baum-Schreibvorgangs (<c>CalculationTree.TreeWriteId</c>).</summary>
+    public const int MaxTreeWriteIdLength = 64;
+
     private readonly AppDbContext _db;
 
     public CalculationService(AppDbContext db) => _db = db;
@@ -281,6 +284,7 @@ public class CalculationService
             // Leeres TreeJson = Zeile existiert nur wegen Zeit/Festlegung/Bewertung ⇒ „kein Baum".
             TreeJson = string.IsNullOrEmpty(tree?.TreeJson) ? null : tree!.TreeJson,
             TreeUpdatedAt = string.IsNullOrEmpty(tree?.TreeJson) ? null : tree!.UpdatedAt,
+            TreeWriteId = tree?.TreeWriteId,
             ChosenSan = tree?.ChosenSan,
             ChosenUci = tree?.ChosenUci,
             SecondsSpent = tree?.SecondsSpent ?? 0,
@@ -320,7 +324,9 @@ public class CalculationService
     {
         if (entries.Count > MaxClaimEntries) throw new DomainValidationException($"At most {MaxClaimEntries} positions.");
         var ids = entries.Select(e => e.BookPuzzleId).Distinct().ToList();
-        var existing = (await _db.CalculationTrees.Where(t => t.UserId == userId && ids.Contains(t.BookPuzzleId))
+        // Eine leere Zeile (verworfener Baum, siehe DeleteTreeAsync) ist kein eigener Stand.
+        var existing = (await _db.CalculationTrees.Where(t => t.UserId == userId && ids.Contains(t.BookPuzzleId)
+                && (t.TreeJson != "" || t.SecondsSpent > 0 || t.Grade != null || t.ChosenSan != null))
             .Select(t => t.BookPuzzleId).ToListAsync(ct)).ToHashSet();
         var n = 0;
         foreach (var e in entries)
@@ -360,13 +366,14 @@ public class CalculationService
         try { using var _ = JsonDocument.Parse(json); }
         catch (JsonException) { throw new DomainValidationException("Tree is not valid JSON."); }
         ValidateMeta(dto);
+        var writeId = WriteId(dto.TreeWriteId);
 
         var (tree, _) = await UpsertAsync(userId, bookPuzzleId, isAdmin, createIfMissing: true, ct);
         var now = DateTime.UtcNow;
-        tree!.TreeJson = json;
-        tree.UpdatedAt = now;
+        SetTree(tree!, json, writeId);
+        tree!.UpdatedAt = now;
         ApplyMeta(tree, dto);
-        var saved = await SaveWithRaceRetryAsync(tree, t => { t.TreeJson = json; ApplyMeta(t, dto); }, ct);
+        var saved = await SaveWithRaceRetryAsync(tree, t => { SetTree(t, json, writeId); ApplyMeta(t, dto); }, ct);
         return State(saved);
     }
 
@@ -609,28 +616,38 @@ public class CalculationService
 
     /// <summary>
     /// Löscht den eigenen Baum zu einer Stellung. Idempotent (kein Baum → einfach nichts).
-    /// <para>Trägt die Zeile noch Rechenzeit, Festlegung oder Bewertung, bleibt sie mit LEEREM Baum
-    /// stehen: „Baum verwerfen" heißt Analyse neu anfangen, nicht die schon investierte Zeit und
-    /// die eigene Bewertung stillschweigend wegwerfen.</para>
+    /// <para>Die Zeile bleibt mit LEEREM Baum stehen: „Baum verwerfen" heißt Analyse neu anfangen, nicht die schon
+    /// investierte Zeit und die eigene Bewertung stillschweigend wegwerfen. Und ohne ihre <c>TreeWriteId</c> sähe ein
+    /// anderes Gerät mit einer Kopie aus der Zeit davor „noch nie gespeichert" und lüde den gelöschten Baum wieder hoch.</para>
     /// </summary>
-    public async Task DeleteTreeAsync(int userId, int bookPuzzleId, bool isAdmin, CancellationToken ct = default)
+    public async Task DeleteTreeAsync(int userId, int bookPuzzleId, bool isAdmin, CancellationToken ct = default,
+        string? treeWriteId = null)
     {
+        var writeId = WriteId(treeWriteId);
         var tree = await _db.CalculationTrees
             .FirstOrDefaultAsync(t => t.UserId == userId && t.BookPuzzleId == bookPuzzleId, ct);
         if (tree == null) return;
         await EnsureBookAccessAsync(userId, tree.BookId, isAdmin, ct);
 
-        var keepMeta = tree.SecondsSpent > 0 || tree.Grade != null || tree.ChosenSan != null;
-        if (keepMeta)
-        {
-            if (tree.TreeJson.Length == 0) return;     // nichts zu verwerfen
-            tree.TreeJson = string.Empty;
-            tree.UpdatedAt = DateTime.UtcNow;
-        }
-        else
-        {
-            _db.CalculationTrees.Remove(tree);
-        }
+        if (tree.TreeJson.Length > 0) tree.UpdatedAt = DateTime.UtcNow;
+        SetTree(tree, string.Empty, writeId);
         await _db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Baum und Kennung IMMER zusammen schreiben: EF ließe einen Baum, der dem GELADENEN Stand gleicht, im UPDATE
+    /// weg. Hat eine überlappende Anfrage dazwischen gespeichert, stünde deren Baum sonst unter unserer Kennung.</summary>
+    private void SetTree(CalculationTree tree, string json, string writeId)
+    {
+        tree.TreeJson = json;
+        tree.TreeWriteId = writeId;
+        var entry = _db.Entry(tree);
+        if (entry.State is EntityState.Unchanged or EntityState.Modified) entry.Property(t => t.TreeJson).IsModified = true;
+    }
+
+    private static string WriteId(string? fromClient)
+    {
+        if (fromClient is { Length: > MaxTreeWriteIdLength })
+            throw new DomainValidationException($"Tree write id too long (max {MaxTreeWriteIdLength} characters).");
+        return string.IsNullOrWhiteSpace(fromClient) ? Guid.NewGuid().ToString("N") : fromClient;
     }
 }

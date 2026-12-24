@@ -2588,6 +2588,7 @@
     "course": {
       "completed": "Курс завершён!",
       "roundFinished": "Случайный раунд завершён — осталось решить задач: {{remaining}}",
+      "roundFinishedOne": "Случайный раунд завершён — осталось решить {{remaining}} задачу",
       "inBook": "В книге · с. {{page}}",
       "inBookTooltip": "Открыть эту позицию в «{{title}}» (страница {{page}})",
       "split": {

@@ -2588,6 +2588,7 @@
     "course": {
       "completed": "Kurs tamamlandı!",
       "roundFinished": "Rastgele tur bitti — çözülecek {{remaining}} problem kaldı",
+      "roundFinishedOne": "Rastgele tur bitti — çözülecek {{remaining}} problem kaldı",
       "inBook": "Kitapta · s. {{page}}",
       "inBookTooltip": "Bu pozisyonu \"{{title}}\" içinde aç (sayfa {{page}})",
       "split": {

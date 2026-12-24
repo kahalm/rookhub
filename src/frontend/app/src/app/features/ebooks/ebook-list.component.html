@@ -231,7 +231,7 @@
             </a>
             @if (selecting() && book.canManage) {
               <mat-checkbox class="eb-select" [checked]="selected().has(book.id)" (change)="toggleSelected(book, $event.checked)"
-                            [attr.aria-label]="bookTitle(book)"></mat-checkbox>
+                            [aria-label]="bookTitle(book)"></mat-checkbox>
             }
             <mat-card-content class="eb-body">
               <a class="eb-title rh-tile-target" [routerLink]="['/ebooks', book.id]" [title]="bookTitleTooltip(book)">{{ bookTitle(book) }}</a>

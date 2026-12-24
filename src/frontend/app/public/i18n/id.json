@@ -2588,6 +2588,7 @@
     "course": {
       "completed": "Kursus selesai!",
       "roundFinished": "Putaran acak selesai — {{remaining}} puzzle masih harus diselesaikan",
+      "roundFinishedOne": "Putaran acak selesai — {{remaining}} puzzle masih harus diselesaikan",
       "inBook": "Di buku · hlm. {{page}}",
       "inBookTooltip": "Buka posisi ini di “{{title}}” (halaman {{page}})",
       "split": {
