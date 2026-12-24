@@ -373,6 +373,7 @@
     "maxims": "Regole pratiche",
     "visitors": "RookHub nel mondo",
     "leagueHub": "LeagueHub",
+    "clubHub": "ClubHub",
     "trainingVideos": "Lezioni con l’istruttore",
     "myVideos": "I miei video"
   },
@@ -1347,6 +1348,9 @@
         "resume": "Riprendi",
         "pauseAll": "Sospendi tutte",
         "resumeAll": "Riprendi tutte",
+        "resetChapter": "Azzera i progressi",
+        "resetChapterConfirm": "Azzerare i progressi del capitolo «{{chapter}}»? I dati di allenamento di {{count}} linee verranno eliminati e le linee saranno di nuovo considerate nuove.",
+        "resetChapterConfirmOne": "Azzerare i progressi del capitolo «{{chapter}}»? I dati di allenamento di questa linea verranno eliminati e la linea sarà di nuovo considerata nuova.",
         "status": {
           "new": "Non ancora nel pool",
           "due": "In scadenza ora",
@@ -4620,7 +4624,7 @@
     "title": "Lavori di analisi",
     "toAnalysis": "Scacchiera d'analisi",
     "intro": "Posizioni che il motore in background calcola per te.",
-    "introMore": "Un lavoro alla volta, in pausa mentre analizzi dal vivo con un motore esterno. Espandi un lavoro per vedere le linee salvate.",
+    "introMore": "Un lavoro alla volta, in pausa mentre analizzi dal vivo con un motore esterno. Espandi un lavoro per vedere le linee salvate. Per fermare una partita, elimina la sua analisi, non i singoli lavori.",
     "empty": "Ancora nessun lavoro.",
     "emptyHint": "Sulla scacchiera d'analisi apri ⋮ accanto alla posizione e scegli “Analizza in background”.",
     "untitled": "Senza titolo",

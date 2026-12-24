@@ -2225,3 +2225,48 @@ describe('EndlessPuzzleComponent offene Zeit-Nachfrage', () => {
     expect(sent).toHaveBeenCalledTimes(1);
   });
 });
+
+it('EndlessPuzzleComponent: verlassen, während die Spielweise noch auf das Profil wartet — kein Dialog mehr (K13)', () => {
+  const ask = new Subject<any>();
+  const c = makeComponent({}, { ...makeSolveMode(), ensure: () => ask });
+  c.view.askSuppressed = false;
+  c.view.askSolveMode();
+  expect(ask.observed).toBeTrue();
+  c.ngOnDestroy();
+  expect(ask.observed).withContext('abgemeldet').toBeFalse();
+});
+
+/** K13: Der Start hängt an einer Antwort (Rating-Spanne bei ?start=1, Archivieren des offenen Laufs); kommt sie erst nach
+ *  dem Verlassen der Seite, beginnt kein Lauf mehr — keine Frage nach der Spielweise, keine Kette, keine Uhr. */
+describe('EndlessPuzzleComponent: Seite verlassen, bevor der Lauf beginnt (K13)', () => {
+  function expectNoRun(c: any, solveMode: any): void {
+    expect(solveMode.ensure).not.toHaveBeenCalled();
+    expect(c.puzzleService.getRandomBatch).not.toHaveBeenCalled();
+    expect(c.state).toBe('CONFIG');
+  }
+
+  it('?start=1: späte Rating-Spanne startet nichts mehr', () => {
+    const solveMode = makeSolveMode();
+    const c = makeComponent({ start: '1' }, solveMode);
+    const range = new Subject<any>();
+    c.puzzleService.getRatingRange = () => range;
+    c.run.offlinePool = CHAIN.map(p => ({ ...p }));   // kein Vorabladen der Kette, das hier mitzählte
+    c.run.loadRatingRange(() => c.maybeAutoStart());  // wie im Konstruktor
+    c.ngOnInit();
+    c.ngOnDestroy();
+    range.next({ min: 400, max: 3000 });
+    expectNoRun(c, solveMode);
+  });
+
+  it('„Archivieren und neu starten“: der offene Lauf wird abgelegt, ein neuer beginnt nicht mehr', () => {
+    const solveMode = makeSolveMode();
+    const recorded = new Subject<any>();
+    const c = makeComponent({}, solveMode, { recordSessionToServer: () => recorded });
+    c.run.activeGameState.set({ lives: 2, solved: 2, chainIndex: 2, seed: 'seed-xyz', maxRatingReached: 1100 });
+    c.archiveAndStartNew();
+    c.ngOnDestroy();
+    recorded.next(null);
+    expect(c.run.activeGameState()).withContext('offener Lauf abgelegt').toBeNull();
+    expectNoRun(c, solveMode);
+  });
+});

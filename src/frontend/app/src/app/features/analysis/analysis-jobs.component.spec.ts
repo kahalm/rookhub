@@ -9,6 +9,7 @@ import { AnalysisJobsComponent } from './analysis-jobs.component';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { AuthService } from '../../core/auth.service';
 import { SHOW_HIDDEN_JOBS_KEY } from './analysis-jobs.component';
+import { clickCenter, clickFreeSpot, expectWholeTileClickable } from '../../testing/tile-hit';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -29,6 +30,32 @@ describe('AnalysisJobsComponent', () => {
     id, fen: START, title: null, engineId: 'eei_bg', targetDepth: 30, multiPv: 2, status: 'paused', reachedDepth: 18,
     resultJson: '{"time":5,"depth":18,"nodes":100,"pvs":[{"depth":18,"cp":25,"moves":["e2e4","e7e5"]},{"depth":18,"cp":10,"moves":["d2d4"]}]}',
     secondsSpent: 125, lastError: null, createdAt: '2026-08-26T10:00:00Z', updatedAt: '2026-08-26T10:02:00Z', lastRunAt: null, finishedAt: null, ...extra,
+  });
+
+  it('der ganze Kopf eines Auftrags ist EIN echter Knopf; Links und Symbolknöpfe bleiben eigene Ziele (K14)', async () => {
+    localStorage.setItem(SHOW_HIDDEN_JOBS_KEY, '1');
+    const { fixture, c, http } = await make();
+    http.expectOne('/api/analysis-jobs?includeHidden=true').flush([
+      job(1), job(2, { hidden: { kind: 'comparison', comparisonId: 77, ply: 23, origin: null } })]);
+    http.expectOne('/api/engine/external').flush({ hasCredentials: false, tokenInvalid: false, engines: [] });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const heads = Array.from(el.querySelectorAll('.job-head'));
+    const opener = (i: number) => heads[i].querySelector('button.job-open') as HTMLButtonElement;
+    expect(heads.length).toBe(2);
+    heads.forEach((h, i) => expectWholeTileClickable(h, opener(i)));
+    expect(heads[0].getAttribute('role')).withContext('kein Knopf im Knopf').toBeNull();
+    expect(opener(0).getAttribute('aria-expanded')).toBe('false');
+
+    clickFreeSpot(heads[0], opener(0));
+    fixture.detectChanges();
+    expect(c.expandedId).toBe(1);
+    expect(opener(0).getAttribute('aria-expanded')).toBe('true');
+
+    const remove = spyOn(c, 'remove');
+    clickCenter(heads[0].querySelectorAll('button:not(.job-open)')[1]);
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(c.expandedId).withContext('Löschen klappt nicht zu').toBe(1);
   });
 
   it('keeps the intro to one sentence and puts the rest behind the help hint next to the title (d2-rk-analysis-jobs-intro)', async () => {
@@ -300,13 +327,13 @@ describe('AnalysisJobsComponent', () => {
     expect(cards.length).toBe(3);
 
     expect(cards[0].querySelector('.kind')).toBeNull();
-    expect(cards[0].querySelectorAll('.job-head button').length).withContext('Brett + Löschen').toBe(2);
+    expect(cards[0].querySelectorAll('.job-head button:not(.job-open)').length).withContext('Brett + Löschen').toBe(2);
 
     expect(cards[1].querySelector('.kind')?.textContent).toContain('analysisJobs.kind.comparison');
     expect(cards[1].querySelector('.job-ref a')?.getAttribute('href')).toBe('/analysis/compare/77');
     expect(cards[1].querySelector('.job-ref')?.textContent).toContain('analysisJobs.ref.move');
     expect(c.moveNo(23)).toBe('12…');
-    expect(cards[1].querySelectorAll('.job-head button').length).withContext('nur Brett').toBe(1);
+    expect(cards[1].querySelectorAll('.job-head button:not(.job-open)').length).withContext('nur Brett').toBe(1);
 
     expect(cards[2].querySelector('.kind')?.textContent).toContain('analysisJobs.kind.refine');
     expect(cards[2].querySelector('.job-ref')?.textContent).toContain('analysisJobs.origin.club');

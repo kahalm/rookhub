@@ -15,6 +15,7 @@ import { MatDialogModule, MatDialog } from '@angular/material/dialog';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, Subscription as RxSubscription } from 'rxjs';
 import { LoadingSpinnerComponent } from '@rh/shared/loading-spinner/loading-spinner.component';
+import { LoadErrorComponent } from '@rh/shared/load-error/load-error.component';
 import { ShareTournamentDialogComponent } from './share-tournament-dialog.component';
 import { TeamPlayersDialogComponent } from './team-players-dialog.component';
 import { openPlayerEncounters } from './player-encounters-dialog.component';
@@ -37,7 +38,7 @@ import { LiveStatus } from './live/live-boards.models';
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-tournament-detail',
   standalone: true,
-  imports: [CommonModule, RouterLink, MatCardModule, MatButtonModule, MatButtonToggleModule, MatIconModule, IconLabelDirective, MatMenuModule, MatProgressBarModule, MatDialogModule, TranslatePipe, LoadingSpinnerComponent, TournamentTablesComponent],
+  imports: [CommonModule, RouterLink, MatCardModule, MatButtonModule, MatButtonToggleModule, MatIconModule, IconLabelDirective, MatMenuModule, MatProgressBarModule, MatDialogModule, TranslatePipe, LoadingSpinnerComponent, LoadErrorComponent, TournamentTablesComponent],
   templateUrl: './tournament-detail.component.html',
   styleUrls: ['./tournament-detail.component.scss'],
 })
@@ -55,6 +56,8 @@ export class TournamentDetailComponent implements OnInit, OnDestroy {
    * (Codereview F6-013).
    */
   loadFailure: 'notFound' | 'error' | null = null;
+  /** Das Fehlerobjekt dazu: `app-load-error` nennt daraus die Ursache und erkennt den Neustart des Servers. */
+  loadError: unknown = null;
   playersLoading = false;
   teamsLoading = false;
   pairingsLoading = false;
@@ -182,6 +185,7 @@ export class TournamentDetailComponent implements OnInit, OnDestroy {
   loadTournament(): void {
     this.loading = true;
     this.loadFailure = null;
+    this.loadError = null;
     this.api.getTournament(this.id).subscribe({
       next: (t) => {
         this.tournament = t;
@@ -198,6 +202,7 @@ export class TournamentDetailComponent implements OnInit, OnDestroy {
       error: (err: unknown) => {
         this.loading = false;
         this.loadFailure = err instanceof HttpErrorResponse && err.status === 404 ? 'notFound' : 'error';
+        this.loadError = err;
       }
     });
   }

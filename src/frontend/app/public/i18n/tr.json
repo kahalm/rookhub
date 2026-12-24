@@ -373,6 +373,7 @@
     "maxims": "Pratik kurallar",
     "visitors": "Dünyada RookHub",
     "leagueHub": "LeagueHub",
+    "clubHub": "ClubHub",
     "trainingVideos": "Antrenör dersleri",
     "myVideos": "Videolarım"
   },
@@ -1347,6 +1348,9 @@
         "resume": "Devam et",
         "pauseAll": "Hepsini duraklat",
         "resumeAll": "Hepsini sürdür",
+        "resetChapter": "İlerlemeyi sıfırla",
+        "resetChapterConfirm": "“{{chapter}}” bölümündeki ilerleme sıfırlansın mı? {{count}} varyantın antrenman verileri silinecek ve bunlar yeniden yeni sayılacak.",
+        "resetChapterConfirmOne": "“{{chapter}}” bölümündeki ilerleme sıfırlansın mı? Bu varyantın antrenman verileri silinecek ve yeniden yeni sayılacak.",
         "status": {
           "new": "Henüz havuzda değil",
           "due": "Vadesi geldi",
@@ -4620,7 +4624,7 @@
     "title": "Analiz işleri",
     "toAnalysis": "Analiz tahtası",
     "intro": "Arka plan motorunun sizin için hesapladığı pozisyonlar.",
-    "introMore": "Aynı anda bir iş; harici bir motorla canlı analiz yaparken duraklatılır. Kaydedilen varyantları görmek için bir işi genişletin.",
+    "introMore": "Aynı anda bir iş; harici bir motorla canlı analiz yaparken duraklatılır. Kaydedilen varyantları görmek için bir işi genişletin. Bir partiyi durdurmak için tek tek işleri değil, analizini silin.",
     "empty": "Henüz iş yok.",
     "emptyHint": "Analiz tahtasında pozisyonun yanındaki ⋮ menüsünü açın ve “Arka planda analiz et” seçin.",
     "untitled": "Başlıksız",

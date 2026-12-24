@@ -708,7 +708,7 @@ public class QueryTranslationTests(QueryTranslationFixture fixture)
         // Ersetzt den frueheren InMemory-„Test" `GetRandom_ThemeWithSqlWildcard_DoesNotMatch`, der
         // auf `Assert.True(true)` endete: ohne `EF.Functions.Like`-Uebersetzung kann er die
         // Maskierung nicht pruefen und konnte per Konstruktion nicht rot werden. Hier laeuft echtes
-        // SQL — ein entferntes `SanitizeLikeInput` faellt sofort auf, weil `_` dann als
+        // SQL — ein entferntes `OpeningLines.EscapeLike` faellt sofort auf, weil `_` dann als
         // Ein-Zeichen-Joker jedes „mateIn2" trifft.
         var userId = await SeedUserAsync("wildcard");
         Db.Puzzles.Add(new Puzzle
@@ -729,6 +729,20 @@ public class QueryTranslationTests(QueryTranslationFixture fixture)
         // Und über den ODER-Pfad (themesAny), der dieselbe Maskierung benutzt.
         Assert.Null(await svc.GetRandomAsync(userId, null, null, themes: null, excludeSolved: false,
             themesAny: "mate_n2"));
+
+        // Backslash und das Escape-Zeichen „!" sind gewoehnliche Zeichen (TODO K22): beide werden woertlich gefunden, und
+        // ein Backslash am Ende hebt das schliessende `%` nicht auf.
+        Db.Puzzles.Add(new Puzzle
+        {
+            LichessId = "wc2", Fen = "8/8/8/8/8/8/8/K6k w - - 0 1", Moves = "a1b1",
+            Rating = 1500, Themes = "a\\b wow!x",
+        });
+        await Db.SaveChangesAsync();
+        foreach (var term in new[] { "a\\b", "a\\", "wow!x", "wow!" })
+            Assert.NotNull(await svc.GetRandomAsync(userId, null, null, themes: term, excludeSolved: false));
+        foreach (var name in new[] { "a\\b", "wow!x" })
+            Assert.NotNull(await svc.GetRandomAsync(userId, null, null, themes: null, excludeSolved: false, themesAny: name));
+        Assert.Null(await svc.GetRandomAsync(userId, null, null, themes: "mateIn2\\", excludeSolved: false));
     }
 
     [MySqlFact]

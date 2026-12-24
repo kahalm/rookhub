@@ -275,7 +275,7 @@ interface ShareOut { kind: 'text' | 'link' | 'info' | 'error'; text: string; cop
             <div class="share">
               <div class="actions">
                 @if (f.status === 'open') { <button type="button" class="btn-sec" (click)="shareWhatsApp()">Auf WhatsApp teilen</button> }
-                @if (canShareLink()) { <button type="button" class="btn-sec" (click)="shareLink()">Link teilen</button> }
+                @if (canShareLink()) { <button type="button" class="btn-sec" [disabled]="sharing()" [attr.aria-busy]="sharing() || null" (click)="shareLink()">Link teilen</button> }
               </div>
               @if (shareOut(); as o) {
                 <div class="share-out">
@@ -406,6 +406,8 @@ export class FixtureViewComponent {
     computation: (): ShareOut | null => null,
   });
   readonly copied = signal(false);
+  /** „Link teilen" ist unterwegs: der Knopf ist gesperrt, ein Doppeltipp legte sonst zwei gültige Links an (G1-006). */
+  readonly sharing = signal(false);
 
   readonly tn = tn;
   readonly pct = pct;
@@ -646,6 +648,8 @@ export class FixtureViewComponent {
   }
 
   async shareLink(): Promise<void> {
+    if (this.sharing()) return;
+    this.sharing.set(true);
     this.shareOut.set({ kind: 'info', text: 'Link wird erstellt …', url: '', token: '', until: '' });
     try {
       const r = await this.api.createShare(this.tnr()!, this.round(), this.team());
@@ -655,6 +659,8 @@ export class FixtureViewComponent {
     } catch (err) {
       const msg = (err as { error?: { message?: string } })?.error?.message ?? 'Link nicht erstellt.';
       this.shareOut.set({ kind: 'error', text: msg, url: '', token: '', until: '' });
+    } finally {
+      this.sharing.set(false);
     }
   }
 

@@ -373,6 +373,7 @@
     "maxims": "Zasady praktyczne",
     "visitors": "RookHub na świecie",
     "leagueHub": "LeagueHub",
+    "clubHub": "ClubHub",
     "trainingVideos": "Lekcje z trenerem",
     "myVideos": "Moje filmy"
   },
@@ -1347,6 +1348,9 @@
         "resume": "Wznów",
         "pauseAll": "Wstrzymaj wszystkie",
         "resumeAll": "Wznów wszystkie",
+        "resetChapter": "Zresetuj postęp",
+        "resetChapterConfirm": "Zresetować postęp w rozdziale „{{chapter}}”? Dane treningowe zostaną usunięte (liczba linii: {{count}}), a linie będą znowu traktowane jako nowe.",
+        "resetChapterConfirmOne": "Zresetować postęp w rozdziale „{{chapter}}”? Dane treningowe tej linii zostaną usunięte i będzie ona znowu traktowana jako nowa.",
         "status": {
           "new": "Jeszcze nie w puli",
           "due": "Do powtórki teraz",
@@ -4620,7 +4624,7 @@
     "title": "Zadania analizy",
     "toAnalysis": "Szachownica analizy",
     "intro": "Pozycje, które silnik w tle liczy dla ciebie.",
-    "introMore": "Jedno zadanie naraz, wstrzymywane, gdy analizujesz na żywo z zewnętrznym silnikiem. Rozwiń zadanie, aby zobaczyć zapisane warianty.",
+    "introMore": "Jedno zadanie naraz, wstrzymywane, gdy analizujesz na żywo z zewnętrznym silnikiem. Rozwiń zadanie, aby zobaczyć zapisane warianty. Partię zatrzymasz, usuwając jej analizę, a nie pojedyncze zadania.",
     "empty": "Brak zadań.",
     "emptyHint": "Na szachownicy analizy otwórz ⋮ obok pozycji i wybierz „Analizuj w tle”.",
     "untitled": "Bez tytułu",

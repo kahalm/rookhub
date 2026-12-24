@@ -10,6 +10,7 @@ import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { AnalysisComponent } from './analysis.component';
 import { DEPTH_OPTIONS } from './analysis-settings';
+import { toDto } from './analysis-tree';
 import { AnalysisEngineService } from './analysis-engine.service';
 import { AnalysisBoardComponent } from './analysis-board.component';
 import { PositionSetupComponent } from './position-setup.component';
@@ -437,6 +438,34 @@ describe('AnalysisComponent ohne Engine: wieder wegschalten', () => {
     c.study = null;
     c.onKey(new KeyboardEvent('keydown', { key: 's' }));
     expect(c.currentNode.starred).toBeTrue();
+    c.ngOnDestroy();
+  });
+});
+
+// K28: „Kommentar der Ausgangsstellung bearbeiten“ — vorher gab es an der Wurzel kein Feld.
+describe('AnalysisComponent ohne Engine: Kommentar der Ausgangsstellung (K28)', () => {
+  it('speichert ihn am Baum, setzt dort aber kein Symbol; unverändert wird nichts gespeichert', () => {
+    const c = makeComponent({ fen: START, moves: 'e2e4' });
+    c.ngOnInit();
+    const schedule = jasmine.createSpy('schedule');
+    c.study = { revealed: false, reveal: () => {}, revealWhenReady: () => {}, schedule, destroy: () => {} } as any;
+    c.goTo(0);
+    expect(c.currentNode).toBe(c.root);
+    schedule.calls.reset();   // auch der Sprung merkt sich die Stelle
+    c.saveComment();
+    expect(schedule).withContext('nur verlassen, nichts geschrieben').not.toHaveBeenCalled();
+    c.commentText = '  Isolani-Struktur ';
+    c.saveComment();
+    expect(c.root.comment).toBe('Isolani-Struktur');
+    expect(schedule).toHaveBeenCalledTimes(1);
+    expect(toDto(c.root, c.root).tree.c).toBe('Isolani-Struktur');
+    c.setGlyph('!');
+    c.setEvaluation('=');
+    expect(c.root.glyph).toBeUndefined();
+    expect(c.root.evaluation).toBeUndefined();
+    c.commentText = '';
+    c.saveComment();
+    expect(c.root.comment).toBeUndefined();
     c.ngOnDestroy();
   });
 });

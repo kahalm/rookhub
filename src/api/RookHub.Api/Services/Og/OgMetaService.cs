@@ -217,7 +217,7 @@ public partial class OgMetaService
                     var descParts = new List<string>();
                     if (!string.IsNullOrWhiteSpace(g.Result)) descParts.Add(g.Result!);
                     if (!string.IsNullOrWhiteSpace(g.Source)) descParts.Add(g.Source!);
-                    descParts.Add("Partie auf RookHub nachspielen");
+                    descParts.Add("replay the game on RookHub");
                     // „Kurz erzählt" (0.541.0) statt der dürren Kopfzeile, sobald es die Nacherzählung gibt.
                     var description = string.IsNullOrWhiteSpace(g.Recap) ? string.Join(" · ", descParts) : g.Recap!;
                     // Roter Faden der Zusammenfassung (Wunsch 2026-11-25): auf /g/{token}/summary die Beschreibung, auf /g/{token}

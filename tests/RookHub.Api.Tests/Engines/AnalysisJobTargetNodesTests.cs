@@ -136,7 +136,7 @@ public class AnalysisJobTargetNodesTests : IDisposable
     {
         SeedOwner("rhe_lc0");
         var svc = new AnalysisJobService(_db, config: Config("rhe_lc0"));
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        await Assert.ThrowsAsync<NoBackgroundEngineException>(() =>
             svc.CreateAsync(Owner, new CreateAnalysisJobRequest { Fen = Fen }, remember: false));
     }
 

@@ -669,7 +669,11 @@ describe('TournamentDetailComponent', () => {
     expect(page.querySelector('.load-failed a[href="/tournaments/calendar"]'))
       .withContext('Weg zum Kalender fehlt').toBeTruthy();
 
-    const retry = page.querySelector<HTMLButtonElement>('.load-failed button');
+    expect(page.querySelector('.load-failed app-load-error .cause')?.textContent)
+      .withContext('Ursache fehlt').toContain('common.loadCause.status');
+    expect(page.querySelectorAll('[role="alert"]').length).withContext('nur EINE Ansage').toBe(1);
+
+    const retry = page.querySelector<HTMLButtonElement>('.load-failed app-load-error button.retry');
     expect(retry).withContext('Erneut-versuchen-Knopf fehlt').toBeTruthy();
     retry!.click();
     http.expectOne('/api/tournaments/4711').flush({
@@ -693,6 +697,7 @@ describe('TournamentDetailComponent', () => {
     expect(fixture.componentInstance.loadFailure).toBe('notFound');
     expect(page.textContent).toContain('tournaments.detail.notFound');
     expect(page.textContent).not.toContain('tournaments.detail.loadTournamentFailed');
+    expect(page.querySelector('app-load-error')).withContext('404 ist kein Ladefehler').toBeNull();
     expect(page.querySelector('.load-failed a[href="/tournaments/calendar"]')).toBeTruthy();
     TestBed.inject(HttpTestingController).verify();
   });

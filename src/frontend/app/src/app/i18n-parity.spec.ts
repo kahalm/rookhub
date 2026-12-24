@@ -225,6 +225,20 @@ describe('i18n Sprachdateien', () => {
     expect(bad).toEqual([]);
   });
 
+  /** K8: Die Rückfrage vor dem Löschen eines Kapitel-Fortschritts steht in ALLEN Sprachen, nicht nur in den gepflegten —
+   *  sonst stand der Punkt auf Englisch mitten im übersetzten Kapitelmenü. */
+  it('Kapitel-Fortschritt zurücksetzen: Menüpunkt und Rückfrage in allen Sprachen übersetzt', async () => {
+    const keys = ['resetChapter', 'resetChapterConfirm', 'resetChapterConfirmOne'].map(k => `repertoire.lines.sr.${k}`);
+    for (const lang of SUPPORTED_LANGS.filter(l => l !== 'en')) {
+      const l = await load(lang);
+      for (const k of keys) {
+        expect(l[k]).withContext(`${lang}: ${k} fehlt`).toBeTruthy();
+        expect(l[k]).withContext(`${lang}: ${k} auf Englisch`).not.toBe(en[k]);
+        expect(placeholders(l[k] ?? '')).withContext(`${lang}: ${k} Platzhalter`).toBe(placeholders(en[k]));
+      }
+    }
+  });
+
   it('alle unterstützten Sprachen sind valides JSON ohne veraltete Keys', async () => {
     for (const lang of SUPPORTED_LANGS) {
       const l = await load(lang);

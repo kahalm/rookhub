@@ -373,6 +373,23 @@ public class RepertoireTrainingService
         return cards.Count;
     }
 
+    /// <summary>Löscht die SR-Zustände des Users NUR für die genannten Linien (Kapitel = alle seine Linien-Schlüssel).
+    /// Anders als bei <see cref="MakeDueAsync"/> heißt eine leere Liste hier nie „ganzer Kurs", sondern „nichts" (0) —
+    /// ein Aufruf ohne Schlüssel darf keinen Fortschritt löschen. Anzahl gelöschter Zeilen, null ohne Lesezugriff.</summary>
+    public async Task<int?> ResetLinesAsync(int userId, int repertoireId, List<string> lineKeys, CancellationToken ct = default)
+    {
+        if (!await CanTrainAsync(userId, repertoireId, ct)) return null;
+        var keys = lineKeys.Where(k => !string.IsNullOrWhiteSpace(k)).Distinct().ToList();
+        if (keys.Count == 0) return 0;
+        var cards = await _db.RepertoireCardStates
+            .Where(c => c.UserId == userId && c.RepertoireId == repertoireId && keys.Contains(c.CardKey))
+            .ToListAsync(ct);
+        if (cards.Count == 0) return 0;
+        _db.RepertoireCardStates.RemoveRange(cards);
+        await _db.SaveChangesAsync(ct);
+        return cards.Count;
+    }
+
     /// <summary>Darf der User dieses Repertoire TRAINIEREN? Besitzer ODER Empfänger einer Freigabe.
     /// Der SR-Fortschritt (RepertoireCardState) ist ohnehin pro User — ein geteiltes Repertoire
     /// trainiert der Empfänger mit eigenem Fortschritt. (Das Bearbeiten der pro-Repertoire-Intervalle

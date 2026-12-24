@@ -58,7 +58,9 @@ Specs `line-study.util`, `line-study-session`, `analyze-choice`.
   ?, ??), Stellungsbewertung (=, ⩲, ±, +−, ∞ …) und Kommentar (≤ 500 Zeichen). Sie hängen am Knoten (`glyph`, `evaluation`,
   `comment`; flach `g`/`v`/`c`), der Server behält bekannte Symbole und kürzt den Kommentar (`AnalysisHistoryService.CheckTree`,
   gilt damit auch für den Analyse-Verlauf). Die Zugliste zeigt Symbol und Bewertung am Zug, den Kommentar in Varianten kursiv,
-  in der Hauptlinie als Sprechblasen-Symbol mit Tooltip.
+  in der Hauptlinie als Sprechblasen-Symbol mit Tooltip. An der Ausgangsstellung (K28) zeigt die Karte nur das
+  Kommentarfeld (`commentOnly`, ein Symbol gehört zu einem Zug); der Kommentar steht als eigene Zeile über der Zugliste und
+  liegt im Feld `c` des Baums.
 
 
 ## Nachtrag 0.860.1 — Bewertung am Zug statt Liste oben

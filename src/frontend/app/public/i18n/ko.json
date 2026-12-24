@@ -373,6 +373,7 @@
     "maxims": "경험 법칙",
     "visitors": "전 세계의 RookHub",
     "leagueHub": "LeagueHub",
+    "clubHub": "ClubHub",
     "trainingVideos": "코치 수업",
     "myVideos": "내 동영상"
   },
@@ -1347,6 +1348,9 @@
         "resume": "재개",
         "pauseAll": "모두 일시 중지",
         "resumeAll": "모두 재개",
+        "resetChapter": "진행 상황 초기화",
+        "resetChapterConfirm": "챕터 “{{chapter}}”의 진행 상황을 초기화할까요? {{count}}개 라인의 훈련 데이터가 삭제되고 다시 새 라인으로 간주됩니다.",
+        "resetChapterConfirmOne": "챕터 “{{chapter}}”의 진행 상황을 초기화할까요? 이 라인의 훈련 데이터가 삭제되고 다시 새 라인으로 간주됩니다.",
         "status": {
           "new": "아직 풀에 없음",
           "due": "지금 복습",
@@ -4620,7 +4624,7 @@
     "title": "분석 작업",
     "toAnalysis": "분석 보드",
     "intro": "백그라운드 엔진이 대신 계산하는 포지션입니다.",
-    "introMore": "한 번에 하나의 작업을 실행하며, 외부 엔진으로 실시간 분석하는 동안에는 일시 중지됩니다. 작업을 펼치면 저장된 라인을 볼 수 있습니다.",
+    "introMore": "한 번에 하나의 작업을 실행하며, 외부 엔진으로 실시간 분석하는 동안에는 일시 중지됩니다. 작업을 펼치면 저장된 라인을 볼 수 있습니다. 게임을 중지하려면 개별 작업이 아니라 해당 게임의 분석을 삭제하세요.",
     "empty": "아직 작업이 없습니다.",
     "emptyHint": "분석 보드에서 포지션 옆 ⋮를 열고 “백그라운드에서 분석”을 선택하세요.",
     "untitled": "제목 없음",

@@ -192,6 +192,7 @@
     "maxims": "Szabályok",
     "visitors": "RookHub világszerte",
     "leagueHub": "LeagueHub",
+    "clubHub": "ClubHub",
     "trainingVideos": "Edzői órák",
     "analysisRooms": "Elemzőszobáim",
     "myVideos": "Videóim"
@@ -1113,6 +1114,9 @@
         "resume": "Folytatás",
         "pauseAll": "Mind szüneteltetése",
         "resumeAll": "Mind folytatása",
+        "resetChapter": "Előrehaladás törlése",
+        "resetChapterConfirm": "Törlöd a(z) „{{chapter}}” fejezet előrehaladását? {{count}} változat gyakorlási adatai elvesznek, és ezek újra újnak számítanak.",
+        "resetChapterConfirmOne": "Törlöd a(z) „{{chapter}}” fejezet előrehaladását? A változat gyakorlási adatai elvesznek, és újra újnak számít.",
         "status": {
           "new": "Még nincs a készletben",
           "due": "Most esedékes",
@@ -1151,6 +1155,9 @@
       "uploadHint": "Húzd ide a PGN fájlokat, vagy kattints a feltöltéshez",
       "files": "Fájlok ({{count}})",
       "empty": "Még nincsenek fájlok. Tölts fel PGN fájlokat a kezdéshez!",
+      "chessableEmpty": "Ez a repertoár egy Chessable-tanfolyamhoz tartozik, de még nincsenek benne lépések. Két lehetőség van:",
+      "chessableUpload": "Vagy tölts fel egy PGN-fájlt a tanfolyamról.",
+      "choosePgn": "PGN feltöltése",
       "filesSkipped": "{{count}} fájl kihagyva (csak .pgn, max. 10 MB)",
       "filesSkippedOne": "{{count}} fájl kihagyva (csak .pgn, max. 10 MB)",
       "uploadSuccess": "{{count}} fájl feltöltve",
@@ -4831,7 +4838,8 @@
         "best": "Legjobb lépés",
         "open": "Teljes összehasonlítás megnyitása"
       },
-      "dismissFailed": "Az elrejtés nem sikerült — a hiba a következő menetben újra előkerül."
+      "dismissFailed": "Az elrejtés nem sikerült — a hiba a következő menetben újra előkerül.",
+      "restoreFailed": "Az újbóli megjelenítés nem sikerült – próbáld újra."
     },
     "engineLine": {
       "label": "Változat: motorvonal",
@@ -5079,7 +5087,7 @@
     "title": "Elemzési feladatok",
     "toAnalysis": "Az elemzőtáblához",
     "intro": "Állások, amelyeket a háttérmotor számol ki neked.",
-    "introMore": "Egyszerre egy feladat, és szünetel, amíg élőben, külső motorral elemzel. A feladatot kinyitva látod a tárolt változatokat.",
+    "introMore": "Egyszerre egy feladat, és szünetel, amíg élőben, külső motorral elemzel. A feladatot kinyitva látod a tárolt változatokat. Egy játszmát az elemzése törlésével állíthatsz le, nem az egyes feladatokéval.",
     "empty": "Még nincsenek feladatok.",
     "emptyHint": "Az elemzőtáblán nyisd meg az állás melletti ⋮ menüt, és válaszd az „Elemzés a háttérben” pontot.",
     "untitled": "Cím nélkül",

@@ -1,3 +1,4 @@
+import { Subscription } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslateService } from '@ngx-translate/core';
 import { PreferencesService } from '../../core/preferences.service';
@@ -44,6 +45,7 @@ export class EndlessViewSettings {
   solveModeChoice: SolveMode | null = null;
   /** True, wenn in diesem Aufruf nicht nach der Spielweise gefragt werden darf (siehe oben). */
   askSuppressed = false;
+  private asking?: Subscription;
 
   constructor(private readonly h: EndlessViewHost) {}
 
@@ -129,13 +131,17 @@ export class EndlessViewSettings {
    *  frisch gewählten Spielweise neu aufgesetzt. */
   askSolveMode(): void {
     if (this.askSuppressed) return;
-    this.h.solveMode.ensure(SOLVE_SCOPE, { scopeLabel: this.h.translate.instant('solveMode.scope.endless') })
+    this.asking = this.h.solveMode.ensure(SOLVE_SCOPE, { scopeLabel: this.h.translate.instant('solveMode.scope.endless') })
       .subscribe(mode => {
         this.solveModeChoice = mode;
         this.applySolveModeLevel();
         if (this.h.puzzle && this.h.isSolving) this.h.setupPuzzle(this.h.puzzle);
       });
   }
+
+  /** Seite verlassen (K13): `ensure` wartet evtl. noch auf das Profil — danach soll über der nächsten Seite kein Dialog
+   *  mehr aufgehen. */
+  leave(): void { this.asking?.unsubscribe(); }
 
   /** Visualisierungsstufe zur gemerkten Spielweise setzen. Wird bei jedem Puzzle-Start
    *  aufgerufen, damit ein Umschalten ab dem NÄCHSTEN Puzzle greift. Ohne gemerkte Wahl

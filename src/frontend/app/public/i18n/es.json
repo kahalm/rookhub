@@ -373,6 +373,7 @@
     "maxims": "Reglas prácticas",
     "visitors": "RookHub en el mundo",
     "leagueHub": "LeagueHub",
+    "clubHub": "ClubHub",
     "trainingVideos": "Clases con el entrenador",
     "myVideos": "Mis vídeos"
   },
@@ -1347,6 +1348,9 @@
         "resume": "Reanudar",
         "pauseAll": "Pausar todas",
         "resumeAll": "Reanudar todas",
+        "resetChapter": "Restablecer el progreso",
+        "resetChapterConfirm": "¿Restablecer el progreso del capítulo «{{chapter}}»? Se eliminarán los datos de entrenamiento de {{count}} líneas y volverán a considerarse nuevas.",
+        "resetChapterConfirmOne": "¿Restablecer el progreso del capítulo «{{chapter}}»? Se eliminarán los datos de entrenamiento de esta línea y volverá a considerarse nueva.",
         "status": {
           "new": "Aún no está en el conjunto",
           "due": "Pendiente ahora",
@@ -4620,7 +4624,7 @@
     "title": "Trabajos de análisis",
     "toAnalysis": "Tablero de análisis",
     "intro": "Posiciones que el motor en segundo plano calcula para ti.",
-    "introMore": "Un trabajo a la vez, en pausa mientras analizas en directo con un motor externo. Despliega un trabajo para ver las líneas guardadas.",
+    "introMore": "Un trabajo a la vez, en pausa mientras analizas en directo con un motor externo. Despliega un trabajo para ver las líneas guardadas. Para detener una partida, borra su análisis, no los trabajos sueltos.",
     "empty": "Aún no hay trabajos.",
     "emptyHint": "En el tablero de análisis, abre ⋮ junto a la posición y elige “Analizar en segundo plano”.",
     "untitled": "Sin título",

@@ -66,6 +66,24 @@ public class PuzzleRandomPickerTests : IDisposable
         Assert.Equal(new[] { exact.Id }, result.Select(r => r.Id));   // „veryLong“ zählt bei ODER nicht
     }
 
+    /// <summary>LIKE-Sonderzeichen im Suchwort sind gewöhnliche Zeichen, auch der Backslash und das Escape-Zeichen „!“
+    /// (TODO K22). Die Übersetzung nach MariaDB prüft `ThemenFilter_MaskiertSqlWildcards`.</summary>
+    [Theory]
+    [InlineData("a\\b", true)]
+    [InlineData("a\\", true)]
+    [InlineData("wow!x", true)]
+    [InlineData("a_b", false)]
+    [InlineData("w%x", false)]
+    [InlineData("wow\\", false)]
+    public async Task Batch_Themes_SpecialCharactersAreLiteral(string term, bool found)
+    {
+        await AddAsync(1000, "a\\b wow!x");
+
+        var result = await _service.GetRandomBatchAsync(null, new[] { (990, 1010) }, term, false);
+
+        Assert.Equal(found ? 1 : 0, result.Count);
+    }
+
     [Fact]
     public async Task Batch_UnknownAndTerm_ReturnsEmpty()
     {

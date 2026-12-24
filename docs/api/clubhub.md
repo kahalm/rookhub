@@ -132,7 +132,8 @@ klassisch ‚Mutter Daniela' oder ‚Vater Franz', auch E-Mail; am Freitag abhak
   über den geteilten `ThemeService`, Gestaltung `src-clubhub/clubhub.scss` (Zilla Slab + Atkinson Hyperlegible, beide OFL,
   in `public-clubhub/fonts/` — Atkinson wegen eindeutiger Ziffern in Telefonnummern). Reine Regeln mit Vektoren in
   `core/club-format.ts` (Altersklasse nach Jahrgang, „Geburtsdatum oder Jahrgang" lesen, `tel:`-Link, Trainingstag).
-  `ClubHubAssetTests` hält Symbol und Schriften gegen die Dateien auf der Platte.
+  `ClubHubAssetTests` hält Symbol und Schriften gegen die Dateien auf der Platte. Schriftdateien tragen die ersten acht
+  Stellen ihrer SHA-256 im Namen, weil `/fonts/` ein Jahr `immutable` im Zwischenspeicher liegt (`HubFontHashTests`).
 - **Analyseraum starten** (1.085.0): auf der Anwesenheitsseite (`/gruppen/:id/anwesenheit`) ein Abschnitt „Gemeinsam
   analysieren“ nach den Fotos, Knopf „Analyseraum starten“ (`btn slim`, die Hauptaktion bleibt „Anwesenheit speichern“) →
   RookHub `/analysis/room/new` in einem neuen Tab über den Einmal-Code (`HandoffService.jumpToAccountHome(path, newTab)`): der
@@ -140,6 +141,9 @@ klassisch ‚Mutter Daniela' oder ‚Vater Franz', auch E-Mail; am Freitag abhak
   Link + QR-Code für die Gruppe. Warum dort: die Anwesenheitsseite IST die laufende Trainingseinheit einer Gruppe (Thema,
   „Was wurde gemacht?“, Fotos), die Kinder sitzen gerade da; die Gruppenseite ist Verwaltung (Tabelle, Kinder, Trainer).
   Ohne RookHub-Adresse (localhost) kein Abschnitt. Der Raum wird (noch) nicht an der Einheit gespeichert.
-- **Noch nicht**: Elo-Verlauf je Kind, Turniere/Termine, Eltern-Sicht, Sprung aus RookHub (kein Menüpunkt), eigener
+- **Sprung aus RookHub**: Menüeintrag „ClubHub“ (☰ → Community) für Konten mit `club.manage` oder `club.trainer`, mit
+  Anmelde-Übergabe (`HandoffService.jumpToClubHub`, Adresse aus `clubHubUrl` in `core/partner-site.ts`); auf localhost/IP
+  fehlt er. Keine Dashboard-Kachel.
+- **Noch nicht**: Elo-Verlauf je Kind, Turniere/Termine, Eltern-Sicht, eigener
   Datenschutz-Text für die Kartei (die geteilte Datenschutzseite beschreibt sie nicht). Deploy: Dev seit 30.09. (Port 8101,
   NPM-Host 43), Prod seit 30.09. mit v0.616.0 (Port 8102, NPM-Host 44) — beide Stacks haben den Dienst `clubhub`.

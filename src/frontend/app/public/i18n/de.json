@@ -420,6 +420,7 @@
     "maxims": "Merksätze",
     "visitors": "RookHub weltweit",
     "leagueHub": "LeagueHub",
+    "clubHub": "ClubHub",
     "trainingVideos": "Trainerstunden",
     "analysisRooms": "Meine Analyseräume",
     "myVideos": "Meine Videos"
@@ -1498,6 +1499,9 @@
         "resume": "Fortsetzen",
         "pauseAll": "Alle pausieren",
         "resumeAll": "Alle fortsetzen",
+        "resetChapter": "Fortschritt zurücksetzen",
+        "resetChapterConfirm": "Fortschritt im Kapitel „{{chapter}}“ zurücksetzen? Die Trainingsdaten von {{count}} Linien werden gelöscht, sie gelten danach wieder als neu.",
+        "resetChapterConfirmOne": "Fortschritt im Kapitel „{{chapter}}“ zurücksetzen? Die Trainingsdaten der Linie werden gelöscht, sie gilt danach wieder als neu.",
         "status": {
           "new": "Noch nicht im Pool",
           "due": "Jetzt fällig",
@@ -1536,6 +1540,9 @@
       "uploadHint": "PGN-Dateien hierher ziehen oder zum Hochladen klicken",
       "files": "Dateien ({{count}})",
       "empty": "Noch keine Dateien. Lade PGN-Dateien hoch, um loszulegen!",
+      "chessableEmpty": "Dieses Repertoire ist mit einem Chessable-Kurs verknüpft, hat aber noch keine Züge. Es gibt zwei Wege:",
+      "chessableUpload": "Oder lade eine PGN-Datei des Kurses hoch.",
+      "choosePgn": "PGN hochladen",
       "filesSkipped": "{{count}} Dateien übersprungen (nur .pgn bis 10 MB)",
       "filesSkippedOne": "{{count}} Datei übersprungen (nur .pgn bis 10 MB)",
       "uploadSuccess": "{{count}} Dateien hochgeladen",
@@ -4319,7 +4326,8 @@
         "best": "Bester Zug",
         "open": "Ganzen Vergleich öffnen"
       },
-      "dismissFailed": "Ausblenden fehlgeschlagen — der Fehler kommt beim nächsten Durchgang wieder."
+      "dismissFailed": "Ausblenden fehlgeschlagen — der Fehler kommt beim nächsten Durchgang wieder.",
+      "restoreFailed": "Wieder einblenden fehlgeschlagen – bitte erneut versuchen."
     },
     "engineLine": {
       "label": "Variante: Engine-Linie",
@@ -5465,7 +5473,7 @@
     "title": "Analyse-Aufträge",
     "toAnalysis": "Zum Analysebrett",
     "intro": "Stellungen, die die Hintergrund-Engine für dich durchrechnet.",
-    "introMore": "Ein Auftrag nach dem anderen; pausiert, solange du live extern analysierst. Aufklappen zeigt die gespeicherten Linien.",
+    "introMore": "Ein Auftrag nach dem anderen; pausiert, solange du live extern analysierst. Aufklappen zeigt die gespeicherten Linien. Eine Partie stoppst du, indem du ihre Analyse löschst, nicht die einzelnen Aufträge.",
     "empty": "Noch keine Aufträge.",
     "emptyHint": "Im Analysebrett im ⋮ neben der Stellung „Im Hintergrund analysieren“ wählen.",
     "untitled": "Ohne Titel",

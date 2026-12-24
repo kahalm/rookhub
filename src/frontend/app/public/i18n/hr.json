@@ -420,6 +420,7 @@
     "maxims": "Pravila",
     "visitors": "RookHub diljem svijeta",
     "leagueHub": "LeagueHub",
+    "clubHub": "ClubHub",
     "trainingVideos": "Satovi s trenerom",
     "analysisRooms": "Moje sobe za analizu",
     "myVideos": "Moji videozapisi"
@@ -1498,6 +1499,9 @@
         "resume": "Nastavi",
         "pauseAll": "Pauziraj sve",
         "resumeAll": "Nastavi sve",
+        "resetChapter": "Poništi napredak",
+        "resetChapterConfirm": "Poništiti napredak u poglavlju „{{chapter}}“? Podaci o treningu bit će izbrisani (broj linija: {{count}}), a linije će se opet smatrati novima.",
+        "resetChapterConfirmOne": "Poništiti napredak u poglavlju „{{chapter}}“? Podaci o treningu ove linije bit će izbrisani i opet će se smatrati novom.",
         "status": {
           "new": "Još nije u bazenu",
           "due": "Dospjelo sada",
@@ -1536,6 +1540,9 @@
       "uploadHint": "Povuci PGN datoteke ovdje ili klikni za prijenos",
       "files": "Datoteke ({{count}})",
       "empty": "Još nema datoteka. Prenesi PGN datoteke za početak!",
+      "chessableEmpty": "Ovaj repertoar povezan je s Chessable tečajem, ali još nema poteza. Postoje dva načina:",
+      "chessableUpload": "Ili prenesi PGN datoteku tečaja.",
+      "choosePgn": "Prenesi PGN",
       "filesSkipped": "{{count}} datoteka preskočeno (samo .pgn do 10 MB)",
       "filesSkippedOne": "{{count}} datoteka preskočena (samo .pgn do 10 MB)",
       "uploadSuccess": "{{count}} datoteka preneseno",
@@ -4319,7 +4326,8 @@
         "best": "Najbolji potez",
         "open": "Otvori cijelu usporedbu"
       },
-      "dismissFailed": "Skrivanje nije uspjelo — pogreška će se ponovno pojaviti sljedeći put."
+      "dismissFailed": "Skrivanje nije uspjelo — pogreška će se ponovno pojaviti sljedeći put.",
+      "restoreFailed": "Ponovno prikazivanje nije uspjelo – pokušaj ponovno."
     },
     "engineLine": {
       "label": "Varijanta: linija enginea",
@@ -5465,7 +5473,7 @@
     "title": "Analize u pozadini",
     "toAnalysis": "Na ploču za analizu",
     "intro": "Pozicije koje pozadinski engine računa za tebe.",
-    "introMore": "Jedan zadatak za drugim, pauzirano dok analiziraš uživo vanjskim engineom. Otvori zadatak da vidiš spremljene varijante.",
+    "introMore": "Jedan zadatak za drugim, pauzirano dok analiziraš uživo vanjskim engineom. Otvori zadatak da vidiš spremljene varijante. Partiju zaustavljaš brisanjem njezine analize, a ne pojedinačnih zadataka.",
     "empty": "Još nema zadataka.",
     "emptyHint": "Na ploči za analizu otvori ⋮ pored pozicije i odaberi „Analiziraj u pozadini“.",
     "untitled": "Bez naslova",

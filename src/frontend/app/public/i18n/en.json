@@ -420,6 +420,7 @@
     "maxims": "Rules of thumb",
     "visitors": "RookHub worldwide",
     "leagueHub": "LeagueHub",
+    "clubHub": "ClubHub",
     "trainingVideos": "Coaching sessions",
     "analysisRooms": "My analysis rooms",
     "myVideos": "My videos"
@@ -1498,6 +1499,9 @@
         "resume": "Resume",
         "pauseAll": "Pause all",
         "resumeAll": "Resume all",
+        "resetChapter": "Reset progress",
+        "resetChapterConfirm": "Reset progress in the chapter “{{chapter}}”? The training data of {{count}} lines will be deleted; they count as new again.",
+        "resetChapterConfirmOne": "Reset progress in the chapter “{{chapter}}”? The training data of this line will be deleted; it counts as new again.",
         "status": {
           "new": "Not in pool yet",
           "due": "Due now",
@@ -1536,6 +1540,9 @@
       "uploadHint": "Drag & drop PGN files here or click to upload",
       "files": "Files ({{count}})",
       "empty": "No files yet. Upload PGN files to get started!",
+      "chessableEmpty": "This repertoire is linked to a Chessable course but has no moves yet. There are two ways:",
+      "chessableUpload": "Or upload a PGN file of the course.",
+      "choosePgn": "Upload PGN",
       "filesSkipped": "{{count}} files skipped (.pgn only, up to 10 MB)",
       "filesSkippedOne": "{{count}} file skipped (.pgn only, up to 10 MB)",
       "uploadSuccess": "{{count}} files uploaded",
@@ -4319,7 +4326,8 @@
         "best": "Best move",
         "open": "Open full comparison"
       },
-      "dismissFailed": "Hiding failed — the mistake will come up again next time."
+      "dismissFailed": "Hiding failed — the mistake will come up again next time.",
+      "restoreFailed": "Could not bring the mistakes back – please try again."
     },
     "engineLine": {
       "label": "Variation: engine line",
@@ -5465,7 +5473,7 @@
     "title": "Analysis jobs",
     "toAnalysis": "Analysis board",
     "intro": "Positions the background engine calculates for you.",
-    "introMore": "One job at a time, paused while you analyse live with an external engine. Expand a job to see the stored lines.",
+    "introMore": "One job at a time, paused while you analyse live with an external engine. Expand a job to see the stored lines. To stop a game, delete its analysis, not the individual jobs.",
     "empty": "No jobs yet.",
     "emptyHint": "On the analysis board, open ⋮ next to the position and choose “Analyse in the background”.",
     "untitled": "Untitled",

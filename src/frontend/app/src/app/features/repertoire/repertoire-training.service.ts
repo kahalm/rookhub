@@ -162,4 +162,9 @@ export class RepertoireTrainingService {
   reset(repertoireId: number): Observable<{ deleted: number }> {
     return this.http.delete<{ deleted: number }>(`/api/repertoires/${repertoireId}/training/reset`);
   }
+
+  /** Löscht die SR-Zustände nur dieser Linien (Kapitel zurücksetzen). Leere Liste = 400, nie „ganzer Kurs". */
+  resetLines(repertoireId: number, lineKeys: string[]): Observable<{ deleted: number }> {
+    return this.http.post<{ deleted: number }>(`/api/repertoires/${repertoireId}/training/reset-lines`, { lineKeys });
+  }
 }

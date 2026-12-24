@@ -15,6 +15,8 @@ export interface GameTrainingHost {
   /** Eigene Partie (`/games/:id`)? Nur dann wird gemeldet und ausgeblendet. */
   own(): boolean;
   gameId(): number | null;
+  /** Aus- bzw. Wiedereinblenden kam nicht an — dem Nutzer melden (Schlüssel des Hinweises). */
+  saveFailed(messageKey: 'games.mistakes.dismissFailed' | 'games.mistakes.restoreFailed'): void;
 }
 
 /**
@@ -101,7 +103,7 @@ export class GameTrainingController {
     const before = this.dismissedPlies();
     this.dismissedPlies.set([]);
     this.games.dismissMistake(gameId, -1, false, mistakesOf(this.mistakes(), this.mistakeSide()).length)
-      .subscribe({ error: () => this.dismissedPlies.set(before) });
+      .subscribe({ error: () => { this.dismissedPlies.set(before); this.host.saveFailed('games.mistakes.restoreFailed'); } });
   }
 
   onMove(e: UserBoardMove): void {
@@ -120,13 +122,19 @@ export class GameTrainingController {
   /** Anzahl Aufgaben je Seite — für die Menüpunkte „Fehler-Training teilen". */
   mistakeCount(side: 'white' | 'black'): number { return mistakesOf(this.mistakes(), side).length; }
 
-  /** „Diesen Fehler nicht mehr zeigen" (0.748.0): auf dem Server merken; ein Fehlschlag bleibt still (wie die Meldung). */
+  /** „Diesen Fehler nicht mehr zeigen" (0.748.0): auf dem Server merken. Schlägt das fehl, ist der Fehler
+   *  wieder eingeblendet und die Seite sagt es (wie die Fehler-Sammlung, F2-008) — die laufende Runde überspringt ihn trotzdem. */
   private dismissMistake(m: Mistake): void {
     const gameId = this.host.gameId();
     if (!gameId) return;
     this.dismissedPlies.update(p => p.includes(m.ply) ? p : [...p, m.ply]);
     const total = mistakesOf(this.mistakes(), m.white ? 'white' : 'black').length;
-    this.games.dismissMistake(gameId, m.ply, true, total).subscribe({ error: () => { /* nächster Versuch beim nächsten Klick */ } });
+    this.games.dismissMistake(gameId, m.ply, true, total).subscribe({
+      error: () => {
+        this.dismissedPlies.update(p => p.filter(x => x !== m.ply));
+        this.host.saveFailed('games.mistakes.dismissFailed');
+      },
+    });
   }
 
   /**

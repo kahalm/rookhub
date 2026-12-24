@@ -1,6 +1,7 @@
 import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, input } from '@angular/core';
 import { apiErrorText } from '../../core/api-error';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { RepertoireService } from '../../core/repertoire.service';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -18,7 +19,7 @@ import { downloadBlob } from '../../shared/download.util';
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-repertoire-edit',
   standalone: true,
-  imports: [CommonModule, MatIconModule, MatButtonModule, MatListModule, MatSlideToggleModule, TranslatePipe, IconLabelDirective],
+  imports: [CommonModule, MatIconModule, MatButtonModule, MatListModule, MatSlideToggleModule, TranslatePipe, IconLabelDirective, RouterLink],
   template: `
     <div class="edit-container">
       @if (ownEditsLocked()) {
@@ -68,7 +69,24 @@ import { downloadBlob } from '../../shared/download.util';
             </div>
           </mat-list-item>
         } @empty {
-          <p class="empty-state">{{ 'repertoire.edit.empty' | translate }}</p>
+          @if (chessableCourseId()) {
+            <!-- Kurs-Id bekannt, aber noch kein PGN: beide Wege nennen (RepCheck findet das Repertoire über die Kurs-Id). -->
+            <div class="chessable-empty">
+              <p>{{ 'repertoire.edit.chessableEmpty' | translate }}</p>
+              <ul>
+                <li>{{ 'courses.importHint.stepFetch' | translate }}</li>
+                <li>{{ 'repertoire.edit.chessableUpload' | translate }}</li>
+              </ul>
+              <a mat-stroked-button class="setup-repcheck" routerLink="/help" fragment="extension">
+                <mat-icon>extension</mat-icon> {{ 'remembered.setupRepCheck' | translate }}
+              </a>
+              <button mat-stroked-button type="button" class="choose-pgn" [disabled]="ownEditsLocked()" (click)="fileInput.click()">
+                <mat-icon>upload_file</mat-icon> {{ 'repertoire.edit.choosePgn' | translate }}
+              </button>
+            </div>
+          } @else {
+            <p class="empty-state">{{ 'repertoire.edit.empty' | translate }}</p>
+          }
         }
       </mat-list>
       </section>
@@ -98,6 +116,11 @@ import { downloadBlob } from '../../shared/download.util';
       .upload-area { margin: 0; }
     }
     .empty-state { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); }
+    .chessable-empty { line-height: 1.4; }
+    .chessable-empty p { margin: 0 0 8px; }
+    .chessable-empty ul { margin: 0 0 12px; padding-left: 1.4rem; }
+    .chessable-empty li { margin: 4px 0; }
+    .chessable-empty a, .chessable-empty button { margin: 0 8px 8px 0; }
   `]
 })
 export class RepertoireEditComponent {
@@ -107,6 +130,8 @@ export class RepertoireEditComponent {
   readonly ownEditsLocked = input(false);
   /** Chessable-Repertoire: dessen Aktualisierungen kommen trotz Sperre an. */
   readonly chessable = input(false);
+  /** Verknüpfter Chessable-Kurs — nur für den Hinweis bei leerer Dateiliste. */
+  readonly chessableCourseId = input<string | null>(null);
 
   @Output() fileUploaded = new EventEmitter<void>();
   @Output() fileDeleted = new EventEmitter<void>();

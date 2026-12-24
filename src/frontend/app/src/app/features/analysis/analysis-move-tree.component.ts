@@ -41,12 +41,12 @@ const LONG_PRESS_SLOP_PX = 10;
     <!-- F2-012: Züge per Tab erreichbar (roving: der aktuelle Zug trägt tabindex 0), Enter/Leertaste wählt, Kontextmenü-Taste
          bzw. Umschalt+F10 öffnet die Varianten-Aktionen. -->
     <div class="tree" #list role="group" [attr.aria-label]="'analysis.tree.label' | translate">
-      @if (markersAt(root).length > 0 || (inlineComments() && root.comment)) {
-        <!-- Ausgangsstellung (Analyseraum): wer dort steht und Kommentare zur Stellung vor dem ersten Zug. -->
+      @if (markersAt(root).length > 0 || shown(root.comment)) {
+        <!-- Ausgangsstellung: wer dort steht (Analyseraum) und der Kommentar zur Stellung vor dem ersten Zug. -->
         <div class="root-row">
           <span class="root-label">{{ 'gameAnalysis.startPosition' | translate }}</span>
           <ng-container *ngTemplateOutlet="marks; context: { $implicit: root }" />
-          @if (inlineComments() && shown(root.comment); as rc) { <span class="row-cmt-text">{{ rc }}</span> }
+          @if (shown(root.comment); as rc) { <span class="row-cmt-text">{{ rc }}</span> }
         </div>
       }
       @for (item of items; track $index) {

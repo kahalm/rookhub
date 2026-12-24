@@ -197,11 +197,13 @@ Diagramm-Fonts (`ChessDiagramFonts`) werden Felder, `DiagramGridBuilder` macht d
 | POST | `/api/admin/ebooks/diagrams/rescan` | `ebooks.manage` | alle PDF-Bücher neu vormerken → `{ queued }` |
 | POST | `/api/admin/ebooks/{id:int}/diagrams/side-from-captions` | `ebooks.manage` | Zugrecht aus „White/Black to move“ unter den Brettern nachtragen (0.823.0, `EbookSideFromCaptions`): nur Diagramme ohne Zugrecht mit PDF-Lage, Seitenwechsel liest die Buchlösung neu, das Buch gilt NICHT als kuratiert → `{ ebookId, checked, set, changed }`, unbekannt 404. Die Scan-Erkennung liest die Unterschrift seither selbst (`ScanCaptionSide`, en, de, es, fr, it, pt, nl, pl, cs, ru: Zeile ohne Leerzeichen, weil die OCR „B l ack to move“ zerreißt; kein Treffer über ein Satzzeichen hinweg, widersprüchliche Lesungen zählen nicht; Unterschrift darunter vor der darüber, waagrecht über dem Brett ± 2 %, bis 8 % Seitenhöhe darunter bzw. 5 % darüber) |
 | POST | `/api/admin/ebooks/diagrams/positions` | `ebooks.manage` | Massenkorrektur von Diagrammstellungen (1.041.0, `BulkCorrectDiagramPositionsAsync`): `{ items: [{ diagramId, fen, sideKnown }] (≤ 2000), reason?: string (≤ 40, leer → „bulk“), dryRun?: bool }`. Je Eintrag derselbe Kern wie `…/position` (`ApplyPositionCorrection`: Zeile in `EbookDiagramCorrections` mit `Reason`, neue FEN, Buchlösung neu nachspielen bzw. Engine-Lösung verwerfen, `SolutionCheck = 0`, `EngineEval = null`), aber `SideKnown` aus dem Auftrag, Buch NICHT kuratiert, ungelesene Diagramme bleiben ungelesen, jedes Buch mit neuer FEN wird einmal eingereiht (`SolutionCheckState = Pending`). → `{ dryRun, reason, ok, invalid, notFound, unchanged, requeuedBooks: [id], items: [{ diagramId, ebookId, status: ok\|invalid\|notfound\|unchanged, oldFen, newFen, error }] }`; `invalid` = FEN ungültig oder Id doppelt, `unchanged` = gleiche FEN und gleiches Zugrecht (keine Protokollzeile). `dryRun` speichert nichts |
+| POST | `/api/admin/ebooks/diagrams/image-refs` | `ebooks.manage` | Bildzuordnung (EPUB-Bild + Kapitel) vorhandener Diagramme berichtigen oder leeren (`EbookImageRefCorrector`): `{ items: [{ diagramId, oldImageRef, imageRef, epubChapter }] (≤ 2000), reason? (≤ 40, leer → „bulk“), dryRun? }` → `{ dryRun, reason, ok, unchanged, conflict, invalid, notFound, saved, blockedBooks: [{ ebookId, error }], items: [{ diagramId, ebookId, status, saved, oldImageRef, oldEpubChapter, imageRef, epubChapter, error }] }` — siehe „Bildzuordnung berichtigen“ |
 | POST | `/api/admin/ebooks/diagrams/solutions` | `ebooks.manage` | Gedruckte Buchlösungen setzen (1.115.0, `EbookSolutionImport`): `{ items: [{ diagramId, uci, text?, page?, fen? }] (≤ 2000), reason? (≤ 40, leer → „bulk“), dryRun? }` → `{ dryRun, reason, ok, invalid, notFound, unchanged, requeuedBooks, items: [{ diagramId, ebookId, status, oldSan, oldSource, newSan, error }] }` — siehe „Gedruckte Lösungen setzen“ |
 | POST | `/api/admin/ebooks/diagrams/solutions/shorten` | `ebooks.manage` | Gespeicherte Stockfish-Linien hinten kürzen (1.121.0, `EbookSolutionShorten`): `{ items: [{ diagramId, uci, plies }] (≤ 2000), dryRun? }` → `{ dryRun, ok, invalid, notFound, unchanged, items: [{ diagramId, status, newSan, error }] }` — siehe „Stockfish-Linien kürzen“ |
 | POST | `/api/admin/ebooks/diagrams/solutions/shorten/restore` | `ebooks.manage` | Kürzungen zurücknehmen: `{ diagramIds (≤ 2000), dryRun? }` → wie oben |
 | POST | `/api/admin/ebooks/diagrams/solutions/renew` | `ebooks.manage` | Nicht zur Stellung passende Stockfish-Linien ersetzen/entfernen (1.130.0, `EbookSolutionRenew`): `{ items: [{ diagramId, fen, uci, newUci?, engineEval? }] (≤ 2000), dryRun? }` → Antwort wie `shorten` — siehe „Unpassende Stockfish-Linien ersetzen“ |
 | POST | `/api/admin/ebooks/diagrams/solutions/renew/restore` | `ebooks.manage` | Ersetzungen zurücknehmen: `{ diagramIds (≤ 2000), dryRun? }` → wie oben |
+| POST | `/api/admin/ebooks/{id:int}/diagrams` | `ebooks.manage` | Einzelne übersehene Diagramme mit Seite, Lage und Stellung anlegen (`EbookDiagramAdder`): `{ ebookId?, items: [{ nr?, page, x, y, w, h, fen, sideKnown, label?, caption?, imageRef?, epubChapter?, gameKey?, gamePly?, solution?: { uci, text?, page? } }] (≤ 500), games?, dryRun? }` → `{ ebookId, dryRun, ok, unchanged, conflict, invalid, added, diagramCount, items: [{ nr, page, status, diagramId, fen, gameId, solutionSan, differs, error }] }`; unbekannt 404, Erkennung steht aus 409, Buch ohne PDF oder `ebookId` ungleich Adresse 400 — siehe „Einzelne Diagramme anlegen“ |
 | POST | `/api/admin/ebooks/{id:int}/diagrams/supplement` | `ebooks.manage` | EIN Buch „ergänzen statt ersetzen“ (0.811.0, auch kuratierte) → 202 `{ ebookId, queued }`, unbekannt 404 — siehe unten |
 | POST / DELETE | `/api/ebooks/{id:int}/diagrams/{diagramId:int}/report` | Auth | „Diagramm falsch“ melden (`{ note? }`, idempotent) bzw. eigene Meldung zurücknehmen → `{ reported }`. Tabelle `EbookDiagramReports` (Seite + FEN mitgeschrieben, `DiagramId` ohne FK — überlebt eine Neuerkennung, die die Diagramm-Zeilen ersetzt; unique je Nutzer + Diagramm). Im Diagramm-DTO `reportedByMe`, `reportCount` (nur Verwalter) |
 | GET | `/api/admin/ebooks/diagram-reports` | `ebooks.manage` | Meldungen, neueste zuerst (≤ 500) mit Buchtitel, Seite, FEN, Font-Familie, Hinweis, Nutzer, `diagramExists` |
@@ -510,6 +512,21 @@ DJVU-Umwandlung) nur zurück auf Done und lässt die Diagramme stehen. Die Migra
 Bücher mit `opus`-Diagrammen. Einspielen: alte Zeilen löschen, neue einfügen, `DiagramState=1`, `DiagramCount`,
 `SolutionCheckState=0` (Stockfish prüft neu), `DiagramsCurated=1`.
 
+## Bildzuordnung berichtigen (`diagrams/image-refs`)
+
+`relink-epub` füllt nur leere Felder; ein falsch zugeordnetes EPUB-Bild ließ sich bisher nicht ändern. `POST
+/api/admin/ebooks/diagrams/image-refs` setzt `ImageRef` und `EpubChapter` gezielt.
+- **Je Eintrag:** `oldImageRef` (`null` = leer) muss dem gespeicherten Wert entsprechen, sonst `conflict` — auch beim zweiten Senden
+  derselben Datei. `imageRef: null` leert beide Felder. `invalid`: Bild kommt im Spine-Kapitel `epubChapter` nicht vor
+  (`EbookEpubContent.Read`), Pfad über 300 Zeichen, kein echtes EPUB am Buch, doppelte Id, Diagramm stammt selbst aus dem EPUB (`W = 0`).
+- **Je Buch alles oder nichts**, geprüft am Endzustand: zeigte ein Bild danach auf zwei Diagramme, wird vom Buch nichts geschrieben.
+  Vertauschungen gehören deshalb in EINEN Aufruf. Betroffene Bücher stehen in `blockedBooks`, ihre übrigen Einträge behalten `ok`,
+  aber `saved: false`. Andere Bücher desselben Aufrufs werden geschrieben. `notfound` sperrt kein Buch.
+- **Geschrieben** werden nur `ImageRef`, `EpubChapter` und `Ebook.UpdatedAt`, auch bei kuratierten Büchern und von Hand korrigierten
+  Diagrammen. Stellung, Lösung, Partie und Prüfstand bleiben, das Buch wird nicht eingereiht.
+- **Zurücknehmen:** die alten Werte stehen in der Antwort und als JSON in der Log-Zeile „Bildzuordnungen geändert“ (100 je Zeile).
+- **Nebenwirkung:** `ImageRef` gehört zum Fingerabdruck der Partie-Erkennung, sie läuft beim nächsten Öffnen des Buchs erneut.
+
 ## Diagramme ergänzen statt ersetzen (0.811.0)
 
 `POST /api/admin/ebooks/{id}/diagrams/supplement` setzt `Ebook.DiagramSupplement = true` und `DiagramState = Pending`. Der
@@ -530,6 +547,27 @@ Fehler), bleibt ein Buch mit Diagrammen `Done`. `DiagramsCurated` bleibt, wie es
 - **Reihenfolge EPUB**: EPUB-Diagramme bekommen `Y = Blockreihenfolge × 10` im Kapitel (vorher 0 → Reihenfolge im Kapitel
   zufällig); `W` bleibt 0. Im Ergänzen-Modus wird vorhandenen EPUB-Diagrammen mit `Y = 0` die Höhe über den `ImageRef` nachgetragen.
 - Das 8-MB-Limit der EPUB-Erkennung gilt je BILD im EPUB (`MaxImageBytes`), nicht für die ganze Datei.
+
+## Einzelne Diagramme anlegen (`{id}/diagrams`)
+
+Für Diagramme, die die Erkennung übersehen hat und die außerhalb gelesen wurden. `supplement` hilft da nicht: es lässt dieselbe
+Erkennung noch einmal laufen und nimmt keine Stellungen von außen an; der externe Worker darf `hand`/`opus` nicht liefern. Gespeichert
+wird aber über denselben Weg (`EbookDiagramResults` im Ergänzen-Modus): vorhandene Diagramme bleiben unverändert, `DiagramCount`,
+Stockfish-Prüfung der neuen, Kurs-Verweise und ein vorhandener Fließtext-EPUB werden nachgezogen (der Neubau dauert 10–20 s im Aufruf).
+- **Alles oder nichts:** ein einziges `conflict` oder `invalid` → `added: 0`. Angelegt wird in Lesereihenfolge (Seite, Y, X).
+- **Dublettenschutz** wie beim Ergänzen (`EbookDiagramMerge.SamePlace`: gleiche Seite, IoU > 0,4 oder Mittelpunkt in der Box; oder
+  gleiches EPUB-Bild): gleiche Aufstellung und gleiches Zugrecht → `unchanged` (sperrt nicht, zweites Senden legt nichts doppelt an).
+  Übernommen wird dabei NICHTS: `differs` nennt mitgeschickte Angaben, die beim vorhandenen anders sind (`solution` = Zugfolge, `game`,
+  `label`, `sideKnown`), sonst `null`; Weggelassenes zählt nicht, Bildunterschrift und EPUB-Bild werden nicht verglichen;
+  andere Stellung → `conflict` mit der Id des vorhandenen; ungelesenes Diagramm (`unread`) → `conflict`, dort `diagrams/positions` bzw.
+  den Editor nehmen. Zwei Einträge an derselben Stelle → `invalid`.
+- **Prüfung:** Seite im Buch, Box innerhalb 0–1, FEN wie beim Korrigieren (je genau ein König), `imageRef`/`epubChapter` wie bei
+  „Bildzuordnung berichtigen“, `solution` wie „Gedruckte Lösungen setzen“ (ganze Linie spielbar, danach `SolutionFixed`).
+- **Partie:** `gameKey` + `gamePly` hängen das Diagramm an eine GESPEICHERTE Partie des Buchs (angelegt wird keine). Der Schlüssel des
+  Imports steht nicht in der DB: mit `games` (die Liste aus dem Import, `PUT {id}/games`) entscheiden Züge + Ausgangsstellung, ohne
+  sie die Stellung nach dem Halbzug — passen mehrere Partien, ist der Eintrag `invalid`. Die Stellung muss in beiden Fällen stimmen.
+- **Ergebnis im Buch:** `FontFamily = hand`, `DiagramsCurated = true` (sonst nähme die nächste Neuerkennung sie wieder weg).
+- Andere Felder der Liste (`bezeichnung`, `beleg`) werden überlesen, nicht gespeichert.
 
 ## Externe Diagramm-Worker + Vorrang (0.870.0)
 
