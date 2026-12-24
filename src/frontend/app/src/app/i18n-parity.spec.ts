@@ -107,6 +107,14 @@ describe('i18n Sprachdateien', () => {
     expect(bad).withContext('de: »…« statt „…“').toEqual([]);
   });
 
+  /** Kroatisch zitiert wie Deutsch „…“; die Datei mischte bis 2026-12-23 „…”, »…« und "…". Syntax (HTML-Attribute, PGN-Tags) ausgenommen. */
+  it('hr: Anführungszeichen „…“, keine »…«, kein ” und kein gerades "', async () => {
+    const syntax = (v: string) => v.replace(/[\w-]+="[^"]*"/g, '').replace(/\[\w+ "[^"]*"\]/g, '');
+    const hr = await load('hr');
+    const bad = Object.entries(hr).filter(([, v]) => /[»«”]/.test(v) || syntax(v).includes('"')).map(([k, v]) => `${k} = ${v.slice(0, 80)}`);
+    expect(bad).withContext('hr: »…«, „…” oder "…" statt „…“').toEqual([]);
+  });
+
   /** UI-Sweep 2026-11-10 (d10-t-gerade-anfuehrungszeichen-melden): ein deutsches Zitat „… schließt typografisch, nie mit geradem ". */
   for (const lang of ['de', 'hr']) {
     it(`${lang}: auf „ folgt kein gerades " als Schluss`, async () => {
@@ -140,7 +148,7 @@ describe('i18n Sprachdateien', () => {
     }
     const de = await load('de');
     expect(de['legal.privacy.dataProfile']).toContain('Chess.com-\u2060/Lichess-Benutzername');
-    expect(de['legal.privacy.dataUsage']).toContain('Endless-\u2060/Kurs-Fortschritt');
+    expect(de['legal.privacy.dataUsage']).toContain('Endlos-\u2060/Kurs-Fortschritt');
   });
 
   /**
@@ -340,6 +348,8 @@ describe('i18n Sprachdateien', () => {
       // 2026-11-15 (Besucher-Herkunft): vier neue Rechtstext-Schluessel, in allen 21 Teilsprachen vom heutigen en-Stand uebersetzt.
       // 2026-11-15 (0.982.1): die Karte heisst „RookHub worldwide“ statt „Visitor origins“ — nur der Seitenname im Satz,
       // in denselben Commit in allen Teilsprachen nachgezogen (hi nennt den Namen dort nicht), daher neuer Fingerabdruck.
+      // 2026-12-23: kidPeriods, dataScoresheet, purposes auf Englisch nur anders formuliert (gleicher Sinn), Übersetzungen
+      // geprüft (kidPeriods in ru/uk berichtigt) — daher neue Fingerabdrücke.
       'legal.privacy.dataVisitorCountry': 'e782aab2', 'legal.privacy.kidVisitorCountry': 'dcc419d3',
       'legal.privacy.periods.visitorCountry.data': 'e7946ec8', 'legal.privacy.periods.visitorCountry.period': '371f0e5e',
       'legal.privacy.title': '2526541f', 'legal.privacy.link': '37cb16ff',
@@ -353,7 +363,7 @@ describe('i18n Sprachdateien', () => {
       'legal.privacy.kidTitle': '6f142de8', 'legal.privacy.kidDevice': 'd46bd0f7',
       'legal.privacy.kidAccount': '66d4efc5', 'legal.privacy.kidParents': '17ed1b18',
       'legal.privacy.kidNoTracking': 'c15a13c1', 'legal.privacy.kidVisibility': 'c710b18a',
-      'legal.privacy.kidLogs': '02ba787e', 'legal.privacy.kidPeriods': '1dd7b43d',
+      'legal.privacy.kidLogs': '02ba787e', 'legal.privacy.kidPeriods': 'ea85c2c6',
       'legal.privacy.kidDetails': '750fbd68', 'legal.privacy.controllerTitle': 'a15e8ea1',
       'legal.privacy.controllerNamed': '242bc89b', 'legal.privacy.leagueTitle': '6c0a5b22',
       'legal.privacy.leagueIntro': 'df661ed7', 'legal.privacy.leagueClub': 'd8a4f6e5',
@@ -365,8 +375,8 @@ describe('i18n Sprachdateien', () => {
       'legal.privacy.dataTitle': 'df172352', 'legal.privacy.dataIntro': 'f6c135d3',
       'legal.privacy.dataAccount': '07a9ced8', 'legal.privacy.dataProfile': 'acf57914',
       'legal.privacy.dataUsage': 'e3661c7e', 'legal.privacy.dataTechnical': '16aa52a9',
-      'legal.privacy.dataIpCountry': 'c49e5903', 'legal.privacy.dataScoresheet': '863dbb6a',
-      'legal.privacy.purposesTitle': '8f067ecb', 'legal.privacy.purposes': '74d5163f',
+      'legal.privacy.dataIpCountry': 'c49e5903', 'legal.privacy.dataScoresheet': '307490be',
+      'legal.privacy.purposesTitle': '8f067ecb', 'legal.privacy.purposes': '43f2be6c',
       'legal.privacy.visibilityTitle': '919aaca2', 'legal.privacy.visibilitySearch': '45ab9a26',
       'legal.privacy.visibilityLeaderboards': 'c2aec61a', 'legal.privacy.visibilityFriends': '42334cde',
       'legal.privacy.visibilityGuests': 'f9cb5555', 'legal.privacy.messagesTitle': '18609bcb',

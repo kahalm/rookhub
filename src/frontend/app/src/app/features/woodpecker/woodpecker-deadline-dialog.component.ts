@@ -56,7 +56,7 @@ export interface WoodpeckerDeadlineDialogData { plan: WoodpeckerPlan; }
         </mat-hint>
       </mat-form-field>
       @if (plan.suggestedExtensionDays) {
-        <p class="hint">{{ 'woodpecker.deadline.suggestion' | translate: { days: plan.suggestedExtensionDays } }}</p>
+        <p class="hint">{{ (plan.suggestedExtensionDays === 1 ? 'woodpecker.deadline.suggestionOne' : 'woodpecker.deadline.suggestion') | translate: { days: plan.suggestedExtensionDays } }}</p>
       }
 
       <h3 class="wdl-head">{{ 'woodpecker.deadline.finishHead' | translate }}</h3>
@@ -64,9 +64,9 @@ export interface WoodpeckerDeadlineDialogData { plan: WoodpeckerPlan; }
         @if (cycle.number >= plan.maxCycles) {
           {{ 'woodpecker.deadline.finishLast' | translate }}
         } @else if (cycle.number === 1) {
-          {{ 'woodpecker.deadline.finishSet' | translate: { n: plan.setSize, next: cycle.number + 1, days: nextDays } }}
+          {{ (nextDays === 1 ? 'woodpecker.deadline.finishSetOne' : 'woodpecker.deadline.finishSet') | translate: { n: plan.setSize, next: cycle.number + 1, days: nextDays } }}
         } @else {
-          {{ 'woodpecker.deadline.finishHint' | translate: { next: cycle.number + 1, days: nextDays } }}
+          {{ (nextDays === 1 ? 'woodpecker.deadline.finishHintOne' : 'woodpecker.deadline.finishHint') | translate: { next: cycle.number + 1, days: nextDays } }}
         }
       </p>
     </mat-dialog-content>
@@ -74,7 +74,7 @@ export interface WoodpeckerDeadlineDialogData { plan: WoodpeckerPlan; }
       <button mat-button type="button" class="wdl-later" [disabled]="busy()" (click)="ref.close()">{{ 'woodpecker.deadline.later' | translate }}</button>
       <button mat-stroked-button type="button" class="wdl-finish" [disabled]="busy()" (click)="finish()">{{ 'woodpecker.deadline.finish' | translate }}</button>
       <button mat-flat-button color="primary" type="button" class="wdl-extend" [disabled]="busy() || !daysValid()" (click)="extend()">
-        {{ 'woodpecker.deadline.extend' | translate: { days: daysValid() ? days() : '–' } }}
+        {{ (daysValid() && days() === 1 ? 'woodpecker.deadline.extendOne' : 'woodpecker.deadline.extend') | translate: { days: daysValid() ? days() : '–' } }}
       </button>
     </mat-dialog-actions>
   `,

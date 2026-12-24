@@ -11,6 +11,18 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.200.3', date: '2026-12-24', changes: [
+      {
+        en: 'More than 100 texts corrected in English, German and Croatian: correct singular (“1 day”), up-to-date help texts and the same term for the same thing everywhere.',
+        de: 'Über 100 Texte in Deutsch, Englisch und Kroatisch berichtigt: richtige Einzahl („1 Tag“), aktuelle Hilfetexte und überall dasselbe Wort für dieselbe Sache.',
+      },
+      {
+        en: 'When typing a move, the piece letters of your language now work too, for example “Sd5” in German. English letters still work.',
+        de: 'Beim Eintippen eines Zugs gelten jetzt auch die Figurenbuchstaben deiner Sprache, zum Beispiel „Sd5“. Die englischen funktionieren weiter.',
+      },
+    ],
+  },
+  {
     version: '1.200.2', date: '2026-12-24', changes: [
       {
         en: 'Calculation mode: a move made just before reloading or closing the page is no longer lost. It is sent straight away and also kept on your device until it is saved. “Saved” only appears once everything really is saved.',

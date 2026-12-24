@@ -287,7 +287,7 @@ export class WorksheetService {
           ? this.translate.instant('worksheets.send.full', { target, n: res.total })
           : res.added === 0
             ? this.translate.instant('worksheets.send.allKnown', { target })
-            : this.translate.instant('worksheets.send.done', { n: res.added, target });
+            : this.translate.instant(res.added === 1 ? 'worksheets.send.doneOne' : 'worksheets.send.done', { n: res.added, target });
         const ref = this.snackbar.show(msg, { action: 'worksheets.send.open', duration: 6000 });
         ref.onAction().subscribe(() => this.router.navigate(['/worksheets', res.worksheetId]));
       },

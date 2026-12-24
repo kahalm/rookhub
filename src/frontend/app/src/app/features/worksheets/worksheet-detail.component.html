@@ -22,7 +22,7 @@
     <span class="wd-spacer"></span>
 
     @if (sheet) {
-      <span class="wd-count">{{ 'worksheets.count' | translate: { n: sheet.items.length } }}</span>
+      <span class="wd-count">{{ (sheet.items.length === 1 ? 'worksheets.countOne' : 'worksheets.count') | translate: { n: sheet.items.length } }}</span>
       <!-- Handy und niedrige Fenster (Boox 200 %): nur das Symbol, damit Titel, Zähler und Knopf in EINER Zeile stehen; der Name
            bleibt im aria-label/title (DESIGN 4.6 „Niedrige Fenster“). -->
       <a mat-flat-button color="primary" class="wd-print" [routerLink]="['/worksheets', sheet.id, 'print']"

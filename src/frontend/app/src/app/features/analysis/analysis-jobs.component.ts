@@ -111,7 +111,7 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
                   @if (job.status === 'running' && depthNowOf(job) > 0) {
                     <span class="now">{{ 'analysisJobs.runningAt' | translate:{ depth: depthNowOf(job) } }}</span>
                   }
-                  · {{ 'analysisJobs.lines' | translate:{ count: job.multiPv } }}
+                  · {{ (job.multiPv === 1 ? 'analysisJobs.linesOne' : 'analysisJobs.lines') | translate:{ count: job.multiPv } }}
                   · {{ elapsedOf(job) }}
                   @if (speedOf(job); as sp) { · {{ sp }} }
                   @if (evalOf(job); as ev) { · <span class="eval" [class.neg]="!ev.positive">{{ ev.evalText }}</span> }

@@ -198,7 +198,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
                   }
                 </div>
                 @if (filterStack.length > 0) {
-                  <div class="filter-count">{{ 'repertoire.positionFilter.matches' | translate:{ count: visibleLines.length } }}</div>
+                  <div class="filter-count">{{ (visibleLines.length === 1 ? 'repertoire.positionFilter.matchesOne' : 'repertoire.positionFilter.matches') | translate:{ count: visibleLines.length } }}</div>
                 }
               }
               @if (mode === 'lines' && viewerService.selectedLineIndex >= 0) {

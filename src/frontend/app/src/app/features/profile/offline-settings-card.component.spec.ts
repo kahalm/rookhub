@@ -62,7 +62,7 @@ describe('OfflineSettingsCardComponent cacheDetail', () => {
     };
     const { c } = make(offline);
     c.ngOnInit();
-    expect(c.cacheDetail).toBe(' (profile.offline.books, profile.offline.repertoires)');
+    expect(c.cacheDetail).toBe(' (profile.offline.books, profile.offline.repertoiresOne)');
     c.offlineBooks = 0;
     c.offlineRepertoires = 0;
     expect(c.cacheDetail).toBe('');

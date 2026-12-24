@@ -6,7 +6,7 @@
     </a>
     <span class="fc-title">{{ 'courses.flashcards.title' | translate }}</span>
     <span class="fc-count" *ngIf="!loading && !error">
-      {{ 'courses.flashcards.count' | translate:{ count: cards.length } }}
+      {{ (cards.length === 1 ? 'courses.flashcards.countOne' : 'courses.flashcards.count') | translate:{ count: cards.length } }}
     </span>
     @if (markedOnly) {
       <span class="fc-marked-chip">

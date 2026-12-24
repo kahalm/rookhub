@@ -690,7 +690,7 @@ export class TournamentHistoryComponent implements OnInit {
    */
   counts(summary: SpeedSummary): string {
     if (summary.games === null) return '';
-    return `(${this.translate.instant('turnier.history.countGames', { count: summary.games })})`;
+    return `(${this.translate.instant(summary.games === 1 ? 'turnier.history.countGamesOne' : 'turnier.history.countGames', { count: summary.games })})`;
   }
 
   /**

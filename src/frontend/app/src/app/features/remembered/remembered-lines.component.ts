@@ -107,7 +107,7 @@ import { titleHintQuery } from '../analysis/analysis-title.util';
                 @if (p.analysis; as a) {
                   <button type="button" class="analysis" (click)="openJob(p)" [matTooltip]="'remembered.analysisTooltip' | translate">
                     <span class="status" [ngClass]="a.status">{{ ('analysisJobs.status.' + a.status) | translate }}</span>
-                    <span>{{ 'analysisJobs.depthOf' | translate:{ reached: a.reachedDepth, target: a.targetDepth } }} · {{ 'analysisJobs.lines' | translate:{ count: a.multiPv } }}</span>
+                    <span>{{ 'analysisJobs.depthOf' | translate:{ reached: a.reachedDepth, target: a.targetDepth } }} · {{ (a.multiPv === 1 ? 'analysisJobs.linesOne' : 'analysisJobs.lines') | translate:{ count: a.multiPv } }}</span>
                     @if (a.evalText) { <span class="eval" [class.neg]="a.evalText.startsWith('-') || a.evalText.startsWith('#-')">{{ a.evalText }}</span> }
                   </button>
                 }
