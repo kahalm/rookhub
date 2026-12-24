@@ -234,8 +234,9 @@ auf 30 (`docs/api/meisterpartien-im-hintergrund-analysieren.md`, „Vertiefung a
     freigibt, Einstieg der Widerlegung, zu JEDER gegebenen Verteidigung ein Halbsatz, woran sie scheitert; Hauptlinie nur so
     weit wie nötig. Stellungsaussagen (Feld, gedeckt/ungedeckt, Linie) müssen aus Figurenliste oder Fakt folgen. 200 statt 170
     Wörter; `MoveComparisonLines.Explanation` deshalb 3000 statt 1500 Zeichen (Migration `MoveComparisonExplanationLength` —
-    `MaxTextLength` 3000 stand schon über der Spalte), geprüft nach dem Einsetzen des Merksatzes. **Nicht maschinell
-    geprüft** wird, ob eine Stellungsbehauptung im Text stimmt — das stützen nur Figurenliste, Fakten und Auftrag.
+    `MaxTextLength` 3000 stand schon über der Spalte), geprüft nach dem Einsetzen des Merksatzes. Stellungsbehauptungen
+    prüfte damals nichts maschinell; seit 1.000.1/1.001.1 tut das `MoveComparisonClaims` (weiter unten) für „ungedeckt/hängt“,
+    „nur von X gedeckt“ und die Bauernstruktur. Alles andere stützen weiter nur Figurenliste, Fakten und Auftrag.
   * **Bestand bleibt**, nichts wird von selbst neu erklärt. EINEN fertigen Vergleich neu erklären (Admin):
     `POST /api/admin/move-comparisons/{id}/re-explain` (`AdminMoveComparisonsController`, `MoveComparisonService.ReexplainAsync`)
     → 202 `{ id, status: "explaining" }`, 404 unbekannt/kein Vergleich einer Partie-Analyse, 409 `not-done` solange er
@@ -265,6 +266,8 @@ auf 30 (`docs/api/meisterpartien-im-hintergrund-analysieren.md`, „Vertiefung a
     Alle Schlüssel unter `ClubMistakeComparisons:`. Ohne eigene Rechnung: ein Zug, der schon fertiger Antwort-Test ist
     (seine Zahlen werden von dort gelesen), und einer, den eine weitere Linie des besten Kandidaten tief schon als „nicht
     widerlegt“ zeigt.
+  * **Die flache Sicht braucht Stockfish**: Tiefe 1, Rang und Abstand sind an Stockfish gemessen. Rechnet Lc0 die
+    Vergleiche, bedeutet „Tiefe 1“ etwas anderes, und Rang, Abstand und die Schwellen `:BestMoveTry*` stimmen nicht.
   * **Leerer Hash ist Pflicht** (`AnalysisJobEngineResolver.FreshSessionMaxDepth` = 4): alle Hintergrund-Aufträge eines
     Kontos teilen sich die Sitzung `rh-bg-{UserId}`, der Provider schickt `ucinewgame` nur bei einer NEUEN `sessionId` — eine
     Tiefe-1-Suche auf dem warmen Hash der tiefen Rechnung derselben Partie sieht deren Ergebnis. Gemessen mit dem Stockfish

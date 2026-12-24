@@ -269,7 +269,8 @@ Teilnehmer/Veranstalter/Hauptschiedsrichter nur in Luecken, Stadt + Land → `Lo
 Weg). **Widerspruchsregel bei Turnieren auf BEIDEN Quellen** (2026-11-09): chess-results gilt fuer Termin und Ort
 (ein verorteter Eintrag mit chess-results-Nummer wird nicht neu verortet), FIDE fuer die Bedenkzeit-Beschreibung
 (ersetzt den vorhandenen Text). Von Hand gesetzte (`Manual`), von der Quelle gelieferte (`SourceProvided`) und
-schon ueber die PLZ gefundene Standorte bleiben immer. Test: `FideEventDetailServiceTests`; Vertrag
+schon ueber die PLZ gefundene Standorte bleiben immer. Eine Region liefert FIDE nicht (nur Stadt, Land und die
+Anschrift), und die E-Mail-Adressen von Veranstalter und Schiedsrichtern uebernehmen wir bewusst nicht. Test: `FideEventDetailServiceTests`; Vertrag
 `Fixtures/CrawlerContract/fide-event.json`.
 
 **Die VERBANDSKALENDER sind die dritte Quellenart** (`Services/TournamentDirectory/ExternalDirectorySource.cs` traegt
@@ -359,14 +360,15 @@ Vollstaendige Messungen und die Rechtslage je Quelle: `docs/turnierquellen.md`.
 
 **Publikum und Format eines Turniers — was aus der Quelle kommt und was aus dem Namen.**
 `Kind` (Einzel/Mannschaft) ist QUELLENDATUM: die chess-results-Turniersuche hat ein Turnierart-Feld
-(`combo_art`), und die Arten **2** („Rundenturnier fuer Mannschaften") und **3** („Schweizer System
-fuer Mannschaften") sind genau die Mannschaftsturniere. Der Sweep fragt sie deshalb in **zwei
-zusaetzlichen Durchgaengen** je Foederation ab (`&art=2`, `&art=3`) — also drei Crawler-Requests
-statt einem. Erreicht ein Abruf die 2000-Zeilen-Grenze (Indien, Russland), halbiert
-`DirectorySearchWindows` sein Datumsfenster, notfalls bis auf einen Tag und hoechstens 32 Abrufe je Liste; das gilt fuer
-den Hauptabruf wie fuer die Turnierart-Durchgaenge. Erst wenn auch das nicht reicht, gilt die Liste als abgeschnitten
-(keine Verschwunden-Erkennung). Faellt ein Turnierart-Durchgang aus ODER bleibt er abgeschnitten, bleibt die
-gespeicherte Art **unangetastet** (`Unknown` heisst „noch nicht geklaert"): ein Netzausfall darf
+(`combo_art`), und seine vier Arten sind das Kreuzprodukt aus Einzel/Mannschaft und Schweizer System/
+Rundenturnier (0 Einzel Schweizer, 1 Einzel Runden, 2 Mannschaft Runden, 3 Mannschaft Schweizer). Der Sweep fragt
+sie deshalb in **vier zusaetzlichen Durchgaengen** je Foederation ab (`&art=0` bis `&art=3`,
+`DirectoryArtPasses`) — also mindestens fuenf Crawler-Requests statt einem — und bekommt `Kind` und `System` zugleich.
+Erreicht ein Abruf die 2000-Zeilen-Grenze (Indien, Russland), halbiert `DirectorySearchWindows` sein Datumsfenster,
+notfalls bis auf einen Tag und hoechstens 32 Abrufe je Liste; das gilt fuer den Hauptabruf wie fuer die
+Turnierart-Durchgaenge. Erst wenn auch das nicht reicht, gilt die Liste als abgeschnitten (keine
+Verschwunden-Erkennung). Faellt einer der vier Durchgaenge aus ODER bleibt er abgeschnitten, bleiben gespeicherte Art
+und System **unangetastet** (`Unknown` heisst „noch nicht geklaert"): ein Netzausfall darf
 nicht den halben Bestand auf „Einzel" umschreiben.
 
 `AgeGroups`, `Gender` und `IsLeague` sind ABLEITUNGEN (`Services/Tournaments/TournamentClassifier.cs`, rein
