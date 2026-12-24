@@ -11,6 +11,22 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.202.0', date: '2026-12-24', changes: [
+      {
+        en: 'Merged tree: you can now write your own moves into a repertoire. Choose a target per colour under “Write to”. New moves on the board are a draft first and are only stored when you save.',
+        de: 'Gesamtbaum: Eigene Züge lassen sich jetzt in ein Repertoire schreiben. Unter „Schreiben in“ wählst du je Farbe ein Ziel. Neue Züge auf dem Brett sind zuerst ein Entwurf und werden erst mit „Speichern“ übernommen.',
+      },
+      {
+        en: 'Merged tree: your own moves take precedence over course moves, which stay visible as an alternative. Own moves can be removed again, with undo. Course files are never changed.',
+        de: 'Gesamtbaum: Eigene Züge gehen den Kurszügen vor, diese bleiben als Alternative sichtbar. Eigene Züge lassen sich wieder entfernen, auch mit „Rückgängig“. Kursdateien bleiben unverändert.',
+      },
+      {
+        en: 'Repertoires: “Lock own changes” protects a repertoire against accidental edits. Converting a repertoire into a course now keeps the repertoire if it contains your own moves.',
+        de: 'Repertoires: „Eigene Änderungen sperren“ schützt ein Repertoire vor versehentlichen Änderungen. Beim Umwandeln in einen Kurs bleibt ein Repertoire mit eigenen Zügen jetzt erhalten.',
+      },
+    ],
+  },
+  {
     version: '1.201.1', date: '2026-12-24', changes: [
       {
         en: 'Large PGN and EPUB files are processed faster and more robustly. The results stay the same.',
