@@ -240,7 +240,7 @@ Link-Vorschau (`OgMetaService`, Query `roast`) nimmt ihn als Beschreibung; der e
 auf `/games/:id` weiter. Neu würfeln setzt `SharedAt` zurück — ein geteilter Link zeigt nie still einen anderen Text.
 
 **„Kurz erzählt" (0.541.0, `GameRecapService`).** Die Partie in zwei, drei Sätzen für die Link-Vorschau
-(og:description von `/g/{token}` statt „1-0 · lichess · Partie auf RookHub nachspielen") und oben auf der Partieseite —
+(og:description von `/g/{token}` statt „1-0 · lichess · replay the game on RookHub") und oben auf der Partieseite —
 geschrieben vom Modell auf eigener Hardware (`IsLocal`), im Muster des Roasts. Regeln:
 * **Fakten aus der Kurve** (`Course`): die Lage NACH jedem Halbzug in fünf Stufen aus der Gewinnchance von Weiß
   (≥ 80 gewinnt, ≥ 60 besser, > 40 ausgeglichen, gespiegelt), zu Abschnitten zusammengefasst („after 13.Nxe5: Black is

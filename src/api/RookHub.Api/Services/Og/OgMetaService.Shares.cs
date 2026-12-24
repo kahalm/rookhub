@@ -177,7 +177,7 @@ public partial class OgMetaService
                 // Roter Faden (Wunsch 2026-11-25): die Zusammenfassung hängt am selben Liga-Link (⋮ „Zusammenfassung“); anonymisiert
                 // geht der Absatz zusätzlich durch SafeSummary (LeagueShareClubGames.RedThreadAsync).
                 var desc = RedThreadDescription(await _leagueClubGames.RedThreadAsync(token, gameId, ct))
-                    ?? string.Join(" · ", new[] { g.Result is { Length: > 0 } r && r != "*" ? r : null, g.Event, "Partie auf RookHub nachspielen" }
+                    ?? string.Join(" · ", new[] { g.Result is { Length: > 0 } r && r != "*" ? r : null, g.Event, "replay the game on RookHub" }
                         .Where(x => !string.IsNullOrWhiteSpace(x)));
                 return new OgPage(GameTitle(Player(g.White), g.WhiteElo, Player(g.Black), g.BlackElo), desc,
                     $"{img}?c={CardVersion}{(version == null ? "" : $"&v={version}")}", canonical, "article");

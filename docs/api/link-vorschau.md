@@ -138,8 +138,9 @@ und nur für Angemeldete. Der Vorschau-Abrufer bekommt vom nginx bzw. `/api/og/r
   Der Neon-Springer steht klein zwischen Jahr und Wortmarke, wenn dort ≥ 190 px frei sind, sonst gar nicht; groß nur auf einer Karte ganz ohne
   Werte (1.164.0). Zeichen, die Barlow fehlen (Kyrillisch), zeichnet DejaVu.
 - Sprache: RookHub-Karten **englisch** (wie die Trainingskarte, Wunsch 2026-10-21 „mach das default englisch": die Vorschau
-  sieht jeder, gleich welche Sprache); die neuen Titel/Beschreibungen ebenfalls. Bestehende deutsche Beschreibung der
-  Partie (`… · Partie auf RookHub nachspielen`) unverändert. LeagueHub deutsch (Seite ist deutsch).
+  sieht jeder, gleich welche Sprache); Titel und Beschreibungen ebenfalls, seit Dezember 2026 auch die
+  der Partie (`… · replay the game on RookHub`, vorher deutsch) und die Ersatznamen „White“/„Black“ der Trainingskarte. Auch die
+  Vereinspartie an einem Liga-Teilen-Link (`/s/…/club-games/{id}`) ist englisch wie `/cg/`. LeagueHub selbst deutsch (Seite ist deutsch).
 
 ## Rechte
 
