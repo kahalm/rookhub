@@ -69,6 +69,7 @@ polnischen Verbands. Siehe unten.
 | swisschess.ch | ❌ | Die brauchbare API liegt auf `cms.swisschess.ch` — `Disallow: /` fuer JEDEN |
 | tournamentservice.com | ❌ | `ClaudeBot` gesperrt UND `*` sperrt die Turnierliste ausdruecklich — Norwegen |
 | chesspairings.org | ⚠️ kleiner Ertrag | **Erste Quelle ohne jeden Vorbehalt** + JSON-LD mit Koordinaten — aber nur 27 kuenftige, Kleinstevents |
+| **cbx.org.br** | ⚠️ Vorlauf zuerst messen | 104 Turniere im Dezember 2026, serverseitiges HTML ohne Anmeldung, stabile Nummer, Ort mit Bundesstaat; keine robots.txt, kein Vorbehalt gefunden. Kurzer Vorlauf: 2027 am 24.12. noch nicht waehlbar — Brasilien |
 | ratings.uschess.org | ❌ | Reines Ratingsystem, nur abgerechnete Turniere |
 | **new.uschess.org/upcoming-tournaments** | ⚠️ **aussichtsreich** | Der TLA-Ankuendigungskalender: serverseitiges Drupal, Umkreisfilter, TLA-Nummer als Kennung |
 | uschess.org/msa | ❌ | `ClaudeBot` gesperrt; strukturell reines Ergebnisarchiv ohne Ankuendigungen |
@@ -967,6 +968,38 @@ Serverseitig gerendert, **bestaetigt in drei unabhaengigen Snapshots** (2024-02-
   2026 statt 2027 — genau der Saisonumbruch. Wer das baut, braucht dafuer einen Test.
   Ausserdem stehen Absagen inline im Freitext („…PERUTTU!") statt als Feld: ein Crawler liest ein
   abgesagtes Turnier sonst als aktiv ein.
+
+### ⚠️ cbx.org.br (Brasilien) — gute Daten, Vorlauf ungeklaert (geprueft am 24.12.2026)
+
+Turnierkalender des brasilianischen Verbands (Confederação Brasileira de Xadrez) unter `/torneios`. Dort meldet der
+Veranstalter an, der Verband gibt frei (Status „Provisório“ → „Pré-oficializado“ → „Oficializado“).
+
+- **Kuenftig-Ansicht: JA, aber mit kurzem Vorlauf.** Filter Jahr + Monat, Vorgabe ist der laufende Monat. Gemessen:
+  Dezember 2026 = **104** Turniere, ganzes Jahr 2026 = **1 606**. Am 24.12. lagen davon noch **8** in der Zukunft, und
+  die Jahresauswahl endete bei 2026 — Turniere fuer 2027 waren gar nicht abrufbar. Wie weit im Voraus gemeldet wird,
+  ist damit NICHT gemessen; das gehoert Mitte Januar nachgeholt, bevor jemand baut.
+- **robots.txt (A und B)**: keine — `/robots.txt` antwortet 404 (IIS), mit und ohne `www`. Weder `ClaudeBot` noch `*` sind
+  gesperrt.
+- **Rechtsvorbehalt**: keiner gefunden. In der Fusszeile steht nur „Todos os direitos reservados“, keine
+  `Content-Signal`-Zeile, in der Navigation keine Nutzungsbedingungen. `/downloads` und die Verordnungen dort sind
+  ungelesen.
+- **Technik**: ASP.NET WebForms, serverseitig gerendert, ohne Anmeldung. Der erste Abruf (GET) bringt 30 Eintraege; jede
+  weitere Seite und jeder andere Monat ist ein POST mit `__VIEWSTATE`/`__EVENTVALIDATION` aus der vorigen Antwort
+  (`__EVENTTARGET=ctl00$ContentPlaceHolder1$gdvMain`, `Page$2` …; Monat `…$cboMes`, Jahr `…$cboAno`). Ein Monat wie der
+  Dezember braucht 4 Abrufe zu je rund 140 KB. Keine API, kein RSS gesehen.
+- **Felder**: Name, **stabile Nummer** („ID do Torneio: 11351/26“, Seite `/torneio/11351/…`), Beginn und Ende, Ort (bei
+  allen 104; bei 91 mit Bundesstaat, „Itu SP“), Bedenkzeit-Klasse (Clássico/Rápido/Blitz), Wertung CBX bzw. CBX + FIDE,
+  Veranstalter, Status. In der Bemerkung (Freitext) oft Runden („SS6“), Bedenkzeit („15'+5''“), geschaetzte Teilnehmer
+  („Est.100“) und die FIDE-Nummer („FRS 506838“). **Fehlt**: PLZ, Anschrift, Koordinaten — Verortung nur ueber Stadt +
+  Bundesstaat.
+- **Fallen**: Datumsfelder mit Tippfehlern (Jahre 0202 und 0226 auf der ersten Seite des Jahres 2026); eine Serie steht als viele
+  Einzeleintraege (`BLITZ FIDE CXSP 2026 49a Etapa` … `52a Etapa`); Schulturniere sind dabei. Die Turnierseite selbst zeigt
+  im HTML nur Name und Nummer, die Angaben stehen in der Liste.
+- **Ueberschneidung mit chess-results**: gering, soweit am Namen erkennbar. Das Verzeichnis (Dev) fuehrt fuer BRA ab
+  1.12.2026 78 Turniere; von den 104 des Verbands fanden sich darin nur 2 mit aehnlichem Namen (Schwelle 0,8). Gleiche
+  Turniere mit anderem Namen zaehlt diese Messung nicht, ueber Datum + Stadt waere sie genauer.
+- **Aufwand/Naechster Schritt**: eine Quelle wie die uebrigen Verbandskalender, dazu das Blaettern per POST. Vorher den
+  Vorlauf messen: Stehen im laufenden Monat nur Turniere der naechsten zwei, drei Wochen, bringt sie dem Kalender wenig.
 
 ### ❌ swisschess.ch — die brauchbare API liegt hinter `Disallow: /`
 
