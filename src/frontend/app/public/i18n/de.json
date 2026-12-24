@@ -4277,7 +4277,8 @@
         "best": "Bester Zug",
         "open": "Ganzen Vergleich öffnen"
       },
-      "dismissFailed": "Ausblenden fehlgeschlagen — der Fehler kommt beim nächsten Durchgang wieder."
+      "dismissFailed": "Ausblenden fehlgeschlagen — der Fehler kommt beim nächsten Durchgang wieder.",
+      "restoreFailed": "Wieder einblenden fehlgeschlagen – bitte erneut versuchen."
     },
     "engineLine": {
       "label": "Variante: Engine-Linie",

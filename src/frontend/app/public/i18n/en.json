@@ -4277,7 +4277,8 @@
         "best": "Best move",
         "open": "Open full comparison"
       },
-      "dismissFailed": "Hiding failed — the mistake will come up again next time."
+      "dismissFailed": "Hiding failed — the mistake will come up again next time.",
+      "restoreFailed": "Could not bring the mistakes back – please try again."
     },
     "engineLine": {
       "label": "Variation: engine line",

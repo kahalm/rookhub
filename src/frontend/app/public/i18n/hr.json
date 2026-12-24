@@ -4277,7 +4277,8 @@
         "best": "Najbolji potez",
         "open": "Otvori cijelu usporedbu"
       },
-      "dismissFailed": "Skrivanje nije uspjelo — pogreška će se ponovno pojaviti sljedeći put."
+      "dismissFailed": "Skrivanje nije uspjelo — pogreška će se ponovno pojaviti sljedeći put.",
+      "restoreFailed": "Ponovno prikazivanje nije uspjelo – pokušaj ponovno."
     },
     "engineLine": {
       "label": "Varijanta: linija enginea",

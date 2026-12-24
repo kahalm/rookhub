@@ -4789,7 +4789,8 @@
         "best": "Legjobb lépés",
         "open": "Teljes összehasonlítás megnyitása"
       },
-      "dismissFailed": "Az elrejtés nem sikerült — a hiba a következő menetben újra előkerül."
+      "dismissFailed": "Az elrejtés nem sikerült — a hiba a következő menetben újra előkerül.",
+      "restoreFailed": "Az újbóli megjelenítés nem sikerült – próbáld újra."
     },
     "engineLine": {
       "label": "Változat: motorvonal",
