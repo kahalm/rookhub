@@ -15,6 +15,7 @@ public static partial class DomainServicesSetup
         services.AddSingleton<RookHub.Api.Services.Ebooks.EbookAnonymousUploadGuard>();
         services.AddScoped<RookHub.Api.Services.Ebooks.EbookService>();
         services.AddScoped<RookHub.Api.Services.Ebooks.EbookPositionCorrector>();
+        services.AddScoped<RookHub.Api.Services.Ebooks.EbookImageRefCorrector>();
         services.AddScoped<RookHub.Api.Services.Ebooks.EbookSuggestions>();
         services.AddScoped<RookHub.Api.Services.Ebooks.EbookCourseBuilder>();
         services.AddScoped<RookHub.Api.Services.Ebooks.EbookCollectionService>();

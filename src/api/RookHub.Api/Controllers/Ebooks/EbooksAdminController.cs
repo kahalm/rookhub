@@ -100,6 +100,13 @@ public class EbooksAdminController : BaseApiController
     public async Task<ActionResult<EbookBulkPositionsResultDto>> BulkCorrectPositions([FromBody] EbookBulkPositionsDto dto, [FromServices] EbookPositionCorrector corrector, CancellationToken ct)
         => Ok(await corrector.BulkCorrectDiagramPositionsAsync(GetUserId(), dto, ct));
 
+    /// <summary>Bildzuordnung (EPUB-Bild + Kapitel) vorhandener PDF-Diagramme berichtigen oder leeren
+    /// (<see cref="EbookImageRefCorrector"/>): <c>{ items: [{ diagramId, oldImageRef, imageRef, epubChapter }], reason?, dryRun? }</c>
+    /// (höchstens 2000) → Ergebnis je Eintrag (<c>ok</c>/<c>unchanged</c>/<c>conflict</c>/<c>invalid</c>/<c>notfound</c>); je Buch alles oder nichts.</summary>
+    [HttpPost("diagrams/image-refs")]
+    public async Task<ActionResult<EbookBulkImageRefsResultDto>> BulkSetImageRefs([FromBody] EbookBulkImageRefsDto dto, [FromServices] EbookImageRefCorrector corrector, CancellationToken ct)
+        => Ok(await corrector.ApplyAsync(GetUserId(), dto, ct));
+
     /// <summary>Gedruckte Buchlösungen setzen (<see cref="EbookSolutionImport"/>): <c>{ items: [{ diagramId, uci, text?, page?, fen? }],
     /// reason?, dryRun? }</c> (höchstens 2000) → Ergebnis je Eintrag (<c>ok</c>/<c>invalid</c>/<c>notfound</c>/<c>unchanged</c>).</summary>
     [HttpPost("diagrams/solutions")]
