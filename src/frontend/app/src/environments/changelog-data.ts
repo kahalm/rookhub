@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.200.7', date: '2026-12-24', changes: [
+      {
+        en: 'Comments in books and courses: when a comment gives a second reply to the same move (“4.Rh8+ Kg7 4...Ke7 5.Re8 5.Rg8”), both replies are now clickable and each following move is shown in the right position.',
+        de: 'Kommentare in Büchern und Kursen: Nennt ein Kommentar eine zweite Antwort auf denselben Zug („4.Rh8+ Kg7 4...Ke7 5.Re8 5.Rg8“), sind jetzt beide Antworten anklickbar, und die Züge danach stehen in der richtigen Stellung.',
+      },
+    ],
+  },
+  {
     version: '1.200.6', date: '2026-12-24', changes: [
       {
         en: 'Daily puzzle: only solutions from the day itself count as solutions of the day. Solving an older daily puzzle later, or having solved it in a book before, no longer adds to it.',
