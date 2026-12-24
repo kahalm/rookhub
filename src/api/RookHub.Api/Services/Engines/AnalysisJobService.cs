@@ -217,7 +217,7 @@ public class AnalysisJobService
         // Engines, die nur auf ausdrückliche Anforderung rechnen (AnalysisJobs:ExplicitOnlyEngineIds), fallen hier heraus.
         var engines = ExplicitOnlyEngines.Automatic(cred?.BackgroundEngines ?? [], _explicitOnly);
         if (engines.Count == 0)
-            throw new InvalidOperationException("No background engine configured");
+            throw new NoBackgroundEngineException();
 
         // Nur Engines, die gerade Arbeit nehmen (0.679.0): eine, die ihr Client nach Zeitplan abgeschaltet hat, bekaeme
         // den Auftrag sonst erst nach einem 503 los. Steht gerade KEINE zur Verfuegung, bleibt es bei der ganzen Liste —

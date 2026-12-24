@@ -503,7 +503,7 @@ public class AnalysisJobServiceTests : IDisposable
     public async Task Create_WithoutBackgroundEngine_Throws()
     {
         var u = await UserWithBackgroundEngineAsync(engine: null);
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        await Assert.ThrowsAsync<NoBackgroundEngineException>(() =>
             _svc.CreateAsync(u, new CreateAnalysisJobRequest { Fen = START }));
     }
 
