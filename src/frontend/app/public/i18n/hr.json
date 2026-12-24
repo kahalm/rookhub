@@ -1383,7 +1383,7 @@
       "chessableHint": "Ažuriranja iz Chessablea i dalje stižu.",
       "dialogHint": "Nema prijenosa ni brisanja pojedinih datoteka, ne može se odabrati kao cilj zapisivanja.",
       "filesLocked": "Vlastite izmjene su zaključane: datoteke se ne mogu prenijeti ni izbrisati. Otključavanje u izborniku ⋮ na kartici u pregledu repertoara.",
-      "lostTarget": "„{{name}}” je zaključan i zato više nije tvoj cilj zapisivanja."
+      "lostTarget": "„{{name}}“ je zaključan i zato više nije tvoj cilj zapisivanja."
     },
     "positionFilter": {
       "hint": "Odigraj poteze na ploči za filtriranje linija po poziciji.",
