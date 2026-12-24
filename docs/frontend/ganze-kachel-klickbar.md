@@ -108,6 +108,9 @@ Treffer- und Layout-Specs vor dem Push auch im Chrome der CI laufen lassen (dort
 sonst die ältere Puppeteer-Shell): `CHROME_BIN=~/.cache/puppeteer/chrome/linux-157.0.8103.78/chrome-linux64/chrome npx ng
 test <projekt> --watch=false` — siehe `src/frontend/CLAUDE.md` → „Unit-Tests / Headless-Browser“.
 
+Auf der fertigen Seite prüft der UI-Sweep dasselbe in schlanker Form (Mitte + 5×5-Raster, feste Leisten ausgenommen):
+`tileChecks` in `tools/ui-sweep/checks.mjs`, Befund „Kachel nicht ganz klickbar“; seltene Zustände als `states.mjs`-Einträge.
+
 ## Wo es benutzt wird
 
 - RookHub: Dashboard (Kacheln, Kurs-Zeilen der angepinnten Kurse, Woodpecker-Kachel), Repertoire-Karten, Kurskarten,
