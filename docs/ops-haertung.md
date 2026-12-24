@@ -81,3 +81,31 @@ Services (Abbruch laufender Analysen, Heartbeat) und den Log-Flush blieb nichts,
 - **log-watcher** (eigenes Repo): Dockerfile ohne `USER`, Container läuft als root, `data/` gehört root — dort `USER`
   mit fester UID und `chown` von `data/` (bzw. des Volumes) nachziehen.
 - piratechess (S2-007) und Explorer (S6-002) laufen ebenfalls als root — eigene Funde.
+
+## Runbook: Service-Worker-Notfall (kaputter SW-Stand flächig bei Usern)
+Kontext: Vorfall 2026-07-15 (Endlos-Reload-Schleife nach UNRECOVERABLE_STATE, gefixt v0.309.1/0.309.2).
+Eskalationsstufen, wenn trotz Selbstheilung viele Clients einen kaputten SW-/Cache-Stand ausliefern
+(Symptome in Kibana: Häufung der ClientLog-Arten `sw_unrecoverable` / `sw_install_failed`):
+
+1. **Einzelner User**: Chrome am Gerät → rookhub.oberschmid.homes → Schloss → Website-Einstellungen →
+   „Daten löschen" (TWA/PWA/Browser teilen sich denselben SW), danach neu einloggen. Alternativ
+   App force-stoppen/Gerät neu starten — degradierte ngsw-Zustände (EXISTING_CLIENTS_ONLY/SAFE_MODE)
+   werden NICHT persistiert, eine frische SW-Instanz startet nominal.
+2. **Weicher Kill-Switch (alle User)**: `ngsw.json` serverseitig mit 404 beantworten — der ngsw löscht
+   dann selbst alle Caches und deregistriert sich (eingebautes Verhalten). In `src/frontend/nginx.conf`
+   temporär einfügen: `location = /ngsw.json { return 404; }` (Container: Datei in
+   /etc/nginx/conf.d/default.conf editieren + `nginx -s reload` — überlebt keinen Redeploy, für den
+   Notfall genau richtig). Wieder entfernen, sobald ein sauberer Build deployed ist.
+3. **Harter Kill-Switch (alle User)**: den bereits im Image liegenden `safety-worker.js` unter der URL
+   des Workers ausliefern: `location = /ngsw-worker.js { try_files /safety-worker.js =404; }` —
+   deregistriert den Worker + löscht die Caches bei JEDEM Client, der die Seite lädt. Muss so lange
+   aktiv bleiben, bis auch seltene Rückkehrer ihn abgeholt haben (Tage, nicht Minuten).
+
+**Gilt für alle fünf Oberflächen**: dieselbe `src/frontend/nginx.conf` steckt in jedem Image (RookHub, Turnierseite,
+KidHub, LeagueHub, ClubHub). Einen Service Worker haben nur RookHub, Turnierseite und KidHub; LeagueHub und ClubHub
+brauchen die Schalter nicht.
+
+- **Von Hand im Container** (Stufe 2/3 als Soforthilfe): je betroffener Oberfläche einzeln, die Container teilen sich
+  die Datei nicht. Seit der Härtung oben gehört `/etc/nginx/conf.d` root, also `docker exec -u root …`.
+- **Als Änderung an der Datei im Repo**: trifft nach dem nächsten Bau alle drei Oberflächen mit Service Worker zugleich,
+  auch die gesunden. Soll nur eine umgeschaltet werden, von Hand im Container bleiben.

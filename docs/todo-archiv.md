@@ -2778,26 +2778,9 @@ _Noch offen in `TODO.md`: K32, G7, G8, E1, B5, B14, M6, R1, R2, R3, R4, R5, R6._
 
 ### A62 · Runbooks
 
-_Noch offen in `TODO.md`: K17._
-
 #### Service-Worker-Notfall (kaputter SW-Stand flächig bei Usern)
-Kontext: Vorfall 2026-07-15 (Endlos-Reload-Schleife nach UNRECOVERABLE_STATE, gefixt v0.309.1/0.309.2).
-Eskalationsstufen, wenn trotz Selbstheilung viele Clients einen kaputten SW-/Cache-Stand ausliefern
-(Symptome in Kibana: Häufung der ClientLog-Arten `sw_unrecoverable` / `sw_install_failed`):
 
-1. **Einzelner User**: Chrome am Gerät → rookhub.oberschmid.homes → Schloss → Website-Einstellungen →
-   „Daten löschen" (TWA/PWA/Browser teilen sich denselben SW), danach neu einloggen. Alternativ
-   App force-stoppen/Gerät neu starten — degradierte ngsw-Zustände (EXISTING_CLIENTS_ONLY/SAFE_MODE)
-   werden NICHT persistiert, eine frische SW-Instanz startet nominal.
-2. **Weicher Kill-Switch (alle User)**: `ngsw.json` serverseitig mit 404 beantworten — der ngsw löscht
-   dann selbst alle Caches und deregistriert sich (eingebautes Verhalten). In `src/frontend/nginx.conf`
-   temporär einfügen: `location = /ngsw.json { return 404; }` (Container: Datei in
-   /etc/nginx/conf.d/default.conf editieren + `nginx -s reload` — überlebt keinen Redeploy, für den
-   Notfall genau richtig). Wieder entfernen, sobald ein sauberer Build deployed ist.
-3. **Harter Kill-Switch (alle User)**: den bereits im Image liegenden `safety-worker.js` unter der URL
-   des Workers ausliefern: `location = /ngsw-worker.js { try_files /safety-worker.js =404; }` —
-   deregistriert den Worker + löscht die Caches bei JEDEM Client, der die Seite lädt. Muss so lange
-   aktiv bleiben, bis auch seltene Rückkehrer ihn abgeholt haben (Tage, nicht Minuten).
+Steht seit 24.12.2026 in `docs/ops-haertung.md`, Abschnitt „Runbook: Service-Worker-Notfall“.
 
 <a id="a63"></a>
 
