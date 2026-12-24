@@ -302,8 +302,9 @@ auf 30 (`docs/api/meisterpartien-im-hintergrund-analysieren.md`, „Vertiefung a
     Geometrie) und `HangingCaptures` (eine Figur wird geschlagen und kann auf dem Feld nicht zurückgeschlagen werden —
     „Qxa3 takes the knight on a3 and the queen on a3 cannot be recaptured (at the start of this line the knight was
     defended only by the pawn on b2, which is no longer there)“; kein Fakt beim bloßen Zurückschlagen, keine Bauern). Dazu
-    wie bisher `CheckForks`, `FirstMoveAttacks` und die Materialbilanz ab der Stellung VOR dem besten Zug. Beide neuen
-    Fakten stehen NUR in diesem Block (die Blöcke von 0.971.0 sind unverändert). Die Züge zählen zu `AllowedMoves`; ein
+    wie bisher `CheckForks`, `FirstMoveAttacks` und die Materialbilanz ab der Stellung VOR dem besten Zug. Beide
+    Fakten stehen seit Dezember 2026 auch in der Widerlegung des schwächeren Zuges („Concretely, after … and the opponent's
+    best answer line“, nur im Prompt für Fable) und bei den anderen Verteidigungen (0.971.0); vorher nur in diesem Block. Die Züge zählen zu `AllowedMoves`; ein
     verlockender, aber tief nicht widerlegter Zug bleibt verboten.
   * **Auftrag** (`ClubFableExplanations.SystemPrompt`, Absatz 2): zuerst in einem Satz, warum die naheliegende Antwort
     nicht geht (widerlegender Zug mit Zugnummer + Faktum, Beispiel „21.Txe4 scheitert an 21...dxc3 22.bxc3 Dxa3 mit
