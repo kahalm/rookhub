@@ -88,7 +88,7 @@ Nach URSACHE aufgeschluesselt, weil jede eine andere Behebung braucht:
 | Verstreute Siedlungsnamen im PLZ-Feld | PER 297 · INA 234 · PHI 165 · MAS 163 · COL · CHI | eigener Weg noetig — Stadtzeile vor PLZ-Zeile bei Streuung | gemessen, in `TODO.md` |
 | Mehrdeutigkeit (gleichnamige Orte) | RUS 348 · GER 251 · POL 207 | Haufen statt Spannweite: ein einziger Haufen = Pin (Stufe 1); **dominanter** Haufen offen | Stufe 1 gebaut (8 km, 2026-12-24), Zahlen von vorher |
 | Han-Schrift | CHN 216 (201 mit Han-Zeichen) | Pinyin-Umschrift — die einzige echte Schriftluecke weltweit | ungemessen |
-| Strukturell ohne Spielort | NED 204 | nichts zu tun, bewusst so | erledigt |
+| Quelle nannte keinen Spielort | NED 204 | der neue Kalender (`schaakkalender.nl`) liefert Ort und Anschrift | gebaut (2026-12-24), Zahl von vorher |
 | Pseudo-Foederation ohne Land | XXX 224 · ACC 72 | kein Landfilter moeglich, kein Fehler | erledigt |
 | **Ursache unbekannt** | **BRA 544 · VIE 414 · RSA 248 · ARG 192** | **zuerst messen** | offen |
 

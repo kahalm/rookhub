@@ -579,7 +579,7 @@ umgekehrt: der Name klingt rueckwaerts, die Daten sind vorwaerts.
 > (~600 KB, 207 kuenftige), mit `date_end`, Ort und Anschrift je Termin. robots.txt sperrt nur `/users`, kein
 > Crawl-delay. Achtung: die Datei traegt auch Kontaktperson, E-Mail und Telefon — nicht uebernehmen. Sie nennt nur
 > Termine, die noch nicht begonnen haben, deshalb wird `date_end` nicht uebernommen. Ort und Anschrift schon
-> (2026-12-24: 178 von 206 Terminen mit Ort, 174 mit Anschrift). Der Rest dieses Abschnitts ist der Stand vom September 2026.
+> (2026-12-24: 178 von 206 Terminen mit Ort, 172 mit Anschrift). Der Rest dieses Abschnitts ist der Stand vom September 2026.
 
 Vierter Fall von „nicht diese URL, sondern jene": **`schaken.nl/zoek-een-toernooi/` ist eine leere
 Landingpage** (kein `event`-Inhaltstyp, keine Liste, keine Filter — nur eine Theme-Seite). Der

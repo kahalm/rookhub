@@ -1,5 +1,5 @@
 // Parameter für die Routen mit Platzhaltern ({gameId}, {bookId} …) — über die API gesucht, und wo das Konto
-// noch nichts hat, angelegt. Angelegtes trägt „ui-sweep" im Namen und wird beim nächsten Lauf wiedergefunden,
+// noch nichts hat, angelegt. Angelegtes trägt „ui-sweep" im Namen (das „Prep: …“-Repertoire in der Beschreibung) und wird beim nächsten Lauf wiedergefunden,
 // es wächst also nichts nach (Ausnahme: der LeagueHub-Teilen-Link, Teilen-Links lassen sich nicht auflisten).
 //
 // Jeder Resolver ist für sich: scheitert einer, fehlt nur sein Parameter, und die betroffenen Routen werden
