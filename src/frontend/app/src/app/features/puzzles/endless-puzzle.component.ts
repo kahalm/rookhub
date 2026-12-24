@@ -319,6 +319,7 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
   ngOnDestroy(): void {
     this.longSolve.leave();   // offene Zeit-Nachfrage: Versuch jetzt melden
     this.destroyed = true;
+    this.view.leave();
     this.clearTimedTimer();
     this.run.saveLiveIfRunning();   // finaler Live-Zeitstand (der 1-s-Tick hängt bis zu 1 s hinterher)
     this.run.stopSessionTimer();

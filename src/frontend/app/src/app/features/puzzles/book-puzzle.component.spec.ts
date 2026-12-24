@@ -2841,3 +2841,48 @@ describe('BookPuzzleComponent Quiz (Chessly, 1.176.0)', () => {
     expect(c.state).not.toBe('QUIZ');
   });
 });
+
+// K13: /weekly → „Durchspielen“ → Browser-Zurück, bevor die Antwort da ist: der Dialog lag über der Wochenpost-Liste.
+describe('BookPuzzleComponent verlassen, bevor nach der Spielweise gefragt wurde (K13)', () => {
+  const PUZZLE = { id: 1, fen: FEN, moves: 'e2e4 e7e5', bookFileName: 'b' };
+
+  it('Wochenpost: kommt die Antwort erst nach dem Verlassen, fragt niemand mehr', () => {
+    const play = new Subject<any>();
+    const c = makeComponent();
+    c.auth = { isLoggedIn: true };
+    c.route.snapshot.paramMap = { get: (k: string) => (k === 'weeklyId' ? '777013' : null), has: () => false };
+    c.weeklyService.getPlay = () => play;
+    c.weeklyService.getProgress = () => new Subject();
+    c.solveMode.openDialog = jasmine.createSpy('openDialog').and.returnValue(new Subject());
+    c.ngOnInit();
+    c.ngOnDestroy();
+    play.next({ title: '3', puzzles: [PUZZLE] });
+    expect(c.solveMode.openDialog).not.toHaveBeenCalled();
+  });
+
+  it('Wochenpost: ein durch „Zurück“ geschlossener Dialog merkt sich keine Wahl und setzt nichts mehr auf', () => {
+    const closed = new Subject<any>();
+    const c = makeComponent();
+    c.auth = { isLoggedIn: true };
+    c.inWeekly = true;
+    c.weekly.id = 777014;
+    c.solveMode.openDialog = () => closed;
+    c.weekly.askMode();
+    c.puzzle = PUZZLE;
+    const setup = spyOn(c, 'setupPuzzle');
+    c.ngOnDestroy();
+    closed.next(undefined);
+    expect(sessionStorage.getItem('rookhub_weekly_mode_777014')).toBeNull();
+    expect(setup).not.toHaveBeenCalled();
+  });
+
+  it('Kurs/Buch: das Warten auf das Profil (solveMode.ensure) endet mit der Seite', () => {
+    const ask = new Subject<any>();
+    const c = makeComponent();
+    c.solveMode.ensure = () => ask;
+    c.setupPuzzle(PUZZLE);
+    expect(ask.observed).toBeTrue();
+    c.ngOnDestroy();
+    expect(ask.observed).withContext('abgemeldet: der Dialog geht nicht mehr auf').toBeFalse();
+  });
+});

@@ -1,3 +1,4 @@
+import { Subscription } from 'rxjs';
 import { TranslateService } from '@ngx-translate/core';
 import { SolveMode, SolveModeService } from '../../core/solve-mode.service';
 import { SnackbarService } from '../../core/snackbar.service';
@@ -39,6 +40,7 @@ export class BookSolveModeController {
    *  geteiltes Einzel-Puzzle / eine Challenge / eine Revanche — dort hat der Öffnende die Wahl
    *  schon getroffen, und es ist kein Trainingsbereich. Dann bleibt es beim bisherigen Verhalten. */
   suppressed = false;
+  private asking?: Subscription;
 
   constructor(private readonly h: BookSolveModeHost) {}
 
@@ -82,7 +84,7 @@ export class BookSolveModeController {
       ? { title: h.translate.instant('solveMode.titleCourses'),
           subtitle: (h.inWoodpecker ? h.woodpecker?.plan?.name : h.displayBookName) || undefined }
       : { scopeLabel: this.label };
-    h.solveMode.ensure(scope, courseDialog).subscribe(mode => {
+    this.asking = h.solveMode.ensure(scope, courseDialog).subscribe(mode => {
       h.awaitingSolveMode = false;
       this.choice = mode;
       // Jetzt mit der gewählten Spielweise aufsetzen (der Guard oben greift nicht mehr).
@@ -90,6 +92,10 @@ export class BookSolveModeController {
     });
     return true;
   }
+
+  /** Seite verlassen (K13): `ensure` wartet evtl. noch auf das Profil — danach soll über der nächsten Seite kein Dialog
+   *  mehr aufgehen. */
+  leave(): void { this.asking?.unsubscribe(); }
 
   /** Visualisierungsstufe aus der gewählten Spielweise setzen — je Puzzle neu, damit ein
    *  Umschalten ab dem nächsten Puzzle greift. Per Link festgelegte Ansichten bleiben unberührt. */

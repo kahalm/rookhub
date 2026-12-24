@@ -2225,3 +2225,13 @@ describe('EndlessPuzzleComponent offene Zeit-Nachfrage', () => {
     expect(sent).toHaveBeenCalledTimes(1);
   });
 });
+
+it('EndlessPuzzleComponent: verlassen, während die Spielweise noch auf das Profil wartet — kein Dialog mehr (K13)', () => {
+  const ask = new Subject<any>();
+  const c = makeComponent({}, { ...makeSolveMode(), ensure: () => ask });
+  c.view.askSuppressed = false;
+  c.view.askSolveMode();
+  expect(ask.observed).toBeTrue();
+  c.ngOnDestroy();
+  expect(ask.observed).withContext('abgemeldet').toBeFalse();
+});
