@@ -229,9 +229,10 @@ Die Prüfungen ersetzen das Hinsehen nicht — Gestaltung („wirkt das gut?") s
   Zeile mit genau diesem `tab` oder einen Zustand, der ihn anklickt.
 - **`stable.mjs`** + `fixtures/` halten schwankende Daten fest („Feste Testdaten“ oben).
 - **`seed.mjs`** sucht die Parameter über die API des Kontos `claude-dev` und legt fehlende an (eine Partie, ein
-  Aufgabenblatt mit Teilen-Link, eine Rekonstruktion, eine geteilte Repertoire-Linie, für das normale
+  Aufgabenblatt mit Teilen-Link, eine Rekonstruktion, eine geteilte Repertoire-Linie, ein
+  „Prep: …“-Repertoire für „Frühere Vorbereitungen“ auf `/prep` (nur Admin-Konto), für das normale
   Konto einen eigenen Kalkulationskurs „Kalkulation (ui-sweep)", eine offene LeagueHub-Einlesung — alle mit „ui-sweep" im Namen, beim nächsten Lauf
-  wiedergefunden; einmalig wird die Partie zur Analyse eingeworfen). Gefundene Werte merkt sich `runs/params-dev.json`;
+  wiedergefunden; einmalig wird die Partie zur Analyse eingeworfen). `repertoireId` ist nie eine Vorbereitung (`pickRepertoire`). Gefundene Werte merkt sich `runs/params-dev.json`;
   das Zufallspuzzle und der LeagueHub-Teilen-Link werden von dort weiterbenutzt. Den Teilen-Link EINER Vereinspartie
   (`clubGameLinkToken` für `/cg/…`, 0.939.0) legt der Seed per `POST /api/league/club/games/{id}/share` an — bevorzugt an
   einer Partie mit fertiger Zusammenfassung — und benutzt ihn weiter, solange er gilt. Ebenso den Link auf EINE Ligapartie
