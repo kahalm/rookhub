@@ -372,6 +372,62 @@ describe('TournamentTablesComponent', () => {
     expect(favSpy).not.toHaveBeenCalled();
   });
 
+  /** K15-Nachtrag: Karten und `.cell-clip` schneiden ab (overflow: hidden) — der Fokusrahmen muss ganz darin liegen. */
+  for (const teamPairings of [true, false]) {
+    it(`am Handy ist der Fokusrahmen der Namensknoepfe nirgends abgeschnitten (${teamPairings ? 'Mannschaften' : 'Spieler'})`, async () => {
+      const long = 'Spielgemeinschaft Schachklub Dornbirn-Hohenems und Umgebung Vorarlberg';
+      component.players = component.displayedPlayers = [
+        player({ name: long, teamName: long }), player({ id: 2, snr: 2, name: 'Bo', teamName: 'SK A' }),
+      ];
+      component.teams = component.displayedTeams = [team({ name: long })];
+      component.hasTeamPairings = teamPairings;
+      component.pairingColumns = ['board', 'white', 'result', 'black'];
+      component.displayedPairings = [{ board: 1, white: long, black: 'Bo', result: '4-2' }];
+
+      // Eigenes 390-px-Fenster: nur dort greifen die Handy-Regeln (@media), das Testfenster ist 1400 px breit.
+      const frame = document.createElement('iframe');
+      frame.style.cssText = 'position:fixed;top:0;left:0;width:390px;height:800px;border:0';
+      frame.srcdoc = '<!doctype html><html style="--rh-accent:#06c"><body></body></html>';
+      const loaded = new Promise(resolve => frame.addEventListener('load', resolve, { once: true }));
+      document.body.appendChild(frame);
+      try {
+        await loaded;
+        const doc = frame.contentDocument!;
+        const win = frame.contentWindow!;
+        const seen = new Set<string>();
+        for (const tab of [0, 1, 2]) {
+          component.selectedTabIndex = tab;
+          fixture.changeDetectorRef.markForCheck();
+          fixture.detectChanges();
+          doc.head.replaceChildren(...[...document.querySelectorAll('style')].map(s => doc.importNode(s, true)));
+          doc.body.replaceChildren(doc.importNode(fixture.nativeElement as HTMLElement, true));
+
+          for (const link of Array.from(doc.querySelectorAll<HTMLElement>('.mat-mdc-tab-body-active :is(.team-link, .player-link)'))) {
+            if (!link.getClientRects().length) continue;   // Desktop-Tabelle, hier ausgeblendet
+            link.focus({ preventScroll: true });
+            const style = win.getComputedStyle(link);
+            expect(style.outlineStyle).withContext('Rahmen sichtbar: ' + link.outerHTML).toBe('solid');
+            const grow = parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth);
+            const r = link.getBoundingClientRect();
+            const box = link.closest('.pairing-team, .player-club, .player-main, td')!;
+            seen.add(box.className.match(/pairing-team|player-club|player-main|mat-column-\w+/)![0]);
+            for (let el = link.parentElement; el && !el.matches('.mat-mdc-tab-body-content'); el = el.parentElement) {
+              if (win.getComputedStyle(el).overflowX === 'visible') continue;
+              const c = el.getBoundingClientRect();
+              const room = Math.min(r.left - c.left, r.top - c.top, c.right - r.right, c.bottom - r.bottom) - grow;
+              expect(room).withContext(`${link.className} in ${el.className}`).toBeGreaterThanOrEqual(-0.5);
+            }
+          }
+        }
+        const expected = teamPairings
+          ? ['player-main', 'player-club', 'mat-column-name', 'pairing-team'] : ['player-main', 'mat-column-name', 'pairing-team'];
+        expect([...seen].sort()).toEqual(expected.sort());
+      } finally {
+        frame.remove();
+      }
+    });
+  }
+
   // Wunsch 2026-11-22: Klick auf einen Spieler zeigt seine Begegnungen.
   it('Spielername (Tabelle und Karte) meldet showPlayer; in der Karte ohne den Favoriten zu toggeln', () => {
     const p = player();

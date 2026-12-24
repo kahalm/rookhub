@@ -118,7 +118,8 @@
     }
     .cell-clip .team-link { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
     .team-link:focus-visible { outline: 2px solid var(--rh-accent); outline-offset: 2px; }
-    .cell-clip .team-link:focus-visible { outline-offset: -2px; }
+    /* .cell-clip, .pairing-team und .player-club schneiden ab (overflow: hidden): Rahmen nach innen, sonst ist er unsichtbar. */
+    .cell-clip .team-link:focus-visible, .pairing-team .team-link:focus-visible, .player-club .team-link:focus-visible { outline-offset: -2px; }
     .team-link:hover { color: color-mix(in srgb, var(--rh-accent) 75%, var(--rh-ink)); }
     /* Spielername als Knopf (Begegnungen): Akzentfarbe wie der Vereins-Link, aber ohne Unterstreichung — sonst waere
        jede Zeile der Startliste doppelt unterstrichen (Name + Verein). Unterstrichen erst beim Darueberfahren. */
@@ -129,6 +130,7 @@
     button.player-link:hover { text-decoration: underline; }
     button.player-link.player-name { font-weight: 500; }
     button.player-link:focus-visible { outline: 2px solid var(--rh-accent); outline-offset: 2px; }
+    .pairing-team button.player-link:focus-visible { outline-offset: -2px; }
 
     /* Mobile card list for players */
     .mobile-only { display: none; }
@@ -230,6 +232,8 @@
       .pairing-result { padding: 0; }
       /* In der Spielerkarte ohne Layout-Sprung: das negative Margin frisst das Padding wieder auf. */
       .player-club .team-link { display: inline-block; padding: 0.35rem 0; margin: -0.35rem 0; }
+      /* .player-club schneidet ab: derselbe Ausgleich am Kasten, sonst fehlen Fokusrahmen und Tippflaeche oben und unten. */
+      .player-club:has(.team-link) { padding-top: 0.35rem; padding-bottom: 0.35rem; margin-top: -0.2rem; margin-bottom: -0.35rem; }
       /* Teams-Tabelle (b1-t-teams-punkte-leer): die Namensspalte nimmt den Rest und kuerzt mit „…" (voller Name im
          title) — lange Namen („ŠK Prakovce - www.sachovetreningy.sk") liefen sonst hart ueber den Rand. */
       .teams-table td.mat-column-name { max-width: 0; width: 100%; }
