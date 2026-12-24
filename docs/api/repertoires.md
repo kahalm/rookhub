@@ -296,6 +296,8 @@ Startseiten-Kachel „Repertoires“, Eintrag im ☰-Menü unter Training (Menü
   Partiebestands (`GET /api/prep/player/{id}/tree`), mit der Farbe, die der eigenen gegenübersteht; Brett- und Online-Partien zusammen,
   online nur gesicherte Konten. Vorgabe letzte 10 Jahre, umschaltbar auf alle. Gezählt wird bis Halbzug 30, danach sagt es ein Satz.
   Der Spieler steht im Anzeige-Zustand `repertoire.mergedTree` (`player`: `id`, `name`, `allYears`), nie in der Adresse.
+- **Zahl der Partien** steht unter dem Anteil jedes Zugs, bei einem gewählten Spieler dahinter das Jahr seiner letzten Partie mit dem Zug
+  (`last`; der Explorer liefert keins).
 - **Datenbankzüge** (Knopf unter dem Brett, je Gerät in `rh.repertoire.treeDatabaseMoves`, Vorgabe aus): Züge aus der Zugstatistik, die
   keine gewählte Repertoire-Linie kennt, ab dem Grenzwert der Explorer-Einstellungen. Nach „Linien“ stehen sie am Ende, nach
   „Beliebtheit“ zwischen den eigenen. Sie lassen sich spielen, auch auf dem Brett.

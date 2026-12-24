@@ -33,7 +33,7 @@ export function playerPosition(tree: OpeningTree): ExplorerPosition {
   const moves = tree.moves.map(m => {
     const wins = m.w ?? 0, losses = m.l ?? 0;
     return { uci: '', san: m.san, games: m.n, white: white ? wins : losses, draws: m.d ?? 0, black: white ? losses : wins,
-      averageRating: null, opening: null, eco: null };
+      averageRating: null, opening: null, eco: null, lastYear: m.last };
   });
   const sum = (of: 'white' | 'draws' | 'black') => moves.reduce((n, m) => n + m[of], 0);
   return { status: 'ok', retryAfterSeconds: null, source: 'local', database: 'masters', total: tree.total,

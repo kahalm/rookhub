@@ -118,7 +118,11 @@ export interface TreeCrumb {
               </span>
             }
             @if (shareOf(child); as share) {
-              <span class="child-pop" [matTooltip]="'repertoire.tree.popTip' | translate">{{ share }}</span>
+              <span class="child-pop" [matTooltip]="'repertoire.tree.popTip' | translate">{{ share }}
+                @if (gamesOf(child); as g) {
+                  <span class="child-games">{{ (g.games === 1 ? 'repertoire.tree.gamesOne' : 'repertoire.tree.games') | translate: { count: compact(g.games) } }}@if (g.lastYear) { · {{ 'repertoire.tree.lastPlayed' | translate: { year: g.lastYear } }}}</span>
+                }
+              </span>
             }
             <span class="child-count">{{ child.databaseOnly ? ('repertoire.tree.databaseOnly' | translate) : (child.count === 1 ? 'repertoire.tree.lineCount' : 'repertoire.tree.lineCountPlural') | translate: { count: child.count } }}</span>
           </div>
@@ -213,7 +217,8 @@ export interface TreeCrumb {
       font-size: 15px;
     }
     .child-pop { margin-left: auto; margin-right: 12px; font-size: 13px; font-variant-numeric: tabular-nums;
-      color: var(--mat-sys-primary); }
+      color: var(--mat-sys-primary); text-align: right; }
+    .child-games { display: block; font-size: 11px; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     /* Farben wie der Balken im Eröffnungs-Explorer. */
     .child-results { flex: 1 1 60px; min-width: 60px; max-width: 220px; height: 16px; margin: 0 12px; display: flex; overflow: hidden;
       box-sizing: border-box; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 3px;
@@ -285,6 +290,9 @@ export class RepertoireTreeComponent implements OnChanges {
   /** Balken Weiß/Remis/Schwarz neben jedem Zug mit Statistik. */
   readonly resultBars = input(false);
 
+  /** Unter dem Anteil: Zahl der Partien und, wo bekannt, das Jahr der letzten. */
+  readonly gameCounts = input(false);
+
   /** Solange gespeichert wird, ist „Auch spielen“ gesperrt. */
   readonly playAlsoBusy = input(false);
 
@@ -312,6 +320,10 @@ export class RepertoireTreeComponent implements OnChanges {
     if (!p || p.total <= 0) return null;
     const move = this.statOf(child);
     return move ? formatPercent(move.games / p.total) : '—';
+  }
+
+  gamesOf(child: TreeMove): ExplorerPositionMove | null {
+    return (this.gameCounts() && this.statOf(child)) || null;
   }
 
   /** Ergebnisse nach diesem Zug in Prozent (`w`/`d`/`b` genau, der Rest gerundet für die Anzeige); null = keine Zahlen. */

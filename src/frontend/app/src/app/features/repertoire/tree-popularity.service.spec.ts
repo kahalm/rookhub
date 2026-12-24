@@ -72,7 +72,7 @@ describe('TreePopularityService', () => {
       expect(tree$).toHaveBeenCalledOnceWith(7, { all: false, twin: false, years: 10 }, 's', ['e4'],
         { source: 'both', speeds: [], years: 10, withUnsure: false });
       expect(svc.position()!.total).toBe(6);
-      expect(svc.position()!.moves[0]).toEqual(jasmine.objectContaining({ san: 'c5', games: 5, white: 1, draws: 1, black: 2 }));
+      expect(svc.position()!.moves[0]).toEqual(jasmine.objectContaining({ san: 'c5', games: 5, white: 1, draws: 1, black: 2, lastYear: '2024' }));
 
       svc.load(AFTER_E4, from({}, 'b'));
       expect(tree$.calls.mostRecent().args[2]).toBe('w');

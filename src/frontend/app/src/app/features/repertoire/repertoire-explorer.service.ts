@@ -119,6 +119,8 @@ export interface ExplorerPositionMove {
   /** Eröffnung NACH diesem Zug. */
   opening: string | null;
   eco: string | null;
+  /** Jahr der letzten Partie; nur bei den Partien eines Spielers bekannt. */
+  lastYear?: string | null;
 }
 
 export type ExplorerPositionStatus = 'ok' | 'tokenMissing' | 'tokenInvalid' | 'rateLimited' | 'failed';
