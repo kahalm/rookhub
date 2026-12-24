@@ -670,6 +670,25 @@ public class DeploymentConfigTests
     }
 
     /// <summary>
+    /// base-uri, form-action und frame-ancestors fallen nicht auf default-src zurueck — fehlen sie, gilt „alles erlaubt" (K7).
+    /// X-Frame-Options bleibt daneben stehen und muss dasselbe sagen: Browser, die frame-ancestors kennen, ignorieren ihn.
+    /// </summary>
+    [Theory]
+    [InlineData("base-uri", "'self'")]
+    [InlineData("form-action", "'self'")]
+    [InlineData("frame-ancestors", "'none'")]
+    public void Csp_SetsTheDirectivesWithoutDefaultSrcFallback(string directive, string expected)
+    {
+        var nginx = ReadRepoFile("src/frontend/nginx.conf");
+        var csp = Regex.Match(nginx, "Content-Security-Policy \"(?<v>[^\"]+)\"");
+        Assert.True(csp.Success, "CSP fehlt in nginx.conf");
+        var values = csp.Groups["v"].Value.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Where(d => d.StartsWith(directive + " ", StringComparison.Ordinal)).ToList();
+        Assert.Equal(new[] { $"{directive} {expected}" }, values);
+        Assert.Contains("add_header X-Frame-Options \"DENY\" always;", nginx);
+    }
+
+    /// <summary>
     /// F8-017: ein <c>add_header</c> IN einer location ersetzt alle serverweiten <c>add_header</c> — die exakte
     /// assetlinks-Location setzte Cache-Control selbst und lieferte die Datei ohne CSP, nosniff, HSTS und
     /// X-Frame-Options aus. Dazu erlaubte worker-src ungenutzte blob:-Worker, und X-XSS-Protection stand auf dem
