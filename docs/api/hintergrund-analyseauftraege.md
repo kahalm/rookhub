@@ -32,7 +32,8 @@ jedem Neustart die flachen Iterationen erneut — übernommen wird nur eine Zeil
 (`AnalysisJobStream.ShouldPersist`); dieselbe Regel lässt bei „mehr Linien" das alte Ergebnis stehen, bis
 die neue Suche es überholt. **Sticky hash**: `PickNextAsync` bevorzugt den zuletzt gelaufenen Auftrag
 (typisch „weiter bis Tiefe 50" direkt nach Abschluss), sonst FIFO; `NextAttemptAt` = Backoff nach
-Broker-Fehlern. Beim API-Start werden `Running`-Aufträge auf `Paused` gesetzt. Anpassungs-Regeln im
+Broker-Fehlern. Beim Beenden bricht der Worker laufende Aufträge ab und wartet bis zu 5 s, bis sie ihren
+Stand geschrieben haben (`Paused`); was dann noch auf `Running` steht, setzt der nächste API-Start auf `Paused`. Anpassungs-Regeln im
 `AnalysisJobService.UpdateAsync`: Tiefe ↑ über das Erreichte → fertiger Auftrag zurück in die Queue;
 Tiefe ↓ auf/unter das Erreichte → `Done`; Linien ↓ → gespeicherte `pvs` kürzen, kein Neustart; Linien ↑ →
 laufende Suche abbrechen (`IAnalysisJobControl.Interrupt`), zurück in die Queue, Ergebnis bleibt Anzeige.
