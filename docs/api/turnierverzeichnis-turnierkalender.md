@@ -90,7 +90,9 @@ dieselben Seiten wieder geholt werden. Von Hand: `POST /api/admin/tournament-dir
 
 **Mehrdeutige Namen bekommen KEINEN Pin.** Liegen die gleichnamigen Kandidaten weniger als 5 km
 auseinander (24 Wiener PLZ), ist die Wahl gleichgueltig und die Einwohnerzahl entscheidet wie
-bisher. Sonst entscheidet die **Turnierdichte**: wie viele Turniere mit VERLAESSLICHER Verortung
+bisher. Dasselbe gilt, wenn sie EINEN Haufen bilden, in dem es von einem zum naechsten weniger als 8 km sind: das ist eine
+Grossstadt mit vielen Postleitzahlen (Berlin, Muenchen, Hamburg, Bremen); ohne Einwohnerzahl kommt der Pin auf die Zeile
+in der Mitte. Mehrere Haufen (Muenster) bleiben mehrdeutig, auch wenn einer viel groesser ist. Sonst entscheidet die **Turnierdichte**: wie viele Turniere mit VERLAESSLICHER Verortung
 (PLZ oder von Hand) liegen im Umkreis von 12 km? Wo ein Schachklub Turniere austraegt, stehen
 mehrere. Bewusst nur verlaessliche Pins — zaehlte man alle mit, bestaetigten die falschen Pins sich
 selbst (an „Baernbach" nachgestellt: alle Pins waehlen den falschen Ort, verlaessliche den
