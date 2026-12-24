@@ -131,7 +131,8 @@ export class BookWeeklyMode implements BookModeStrategy {
       hint: h.translate.instant('weekly.mode.switchHint'),
     }).subscribe(r => {
         this.mode = r?.mode === 'easy' ? 'easy' : 'training';
-        try { sessionStorage.setItem(key, this.mode); } catch { /* Privatmodus */ }
+        // Ohne Wahl geschlossen (Escape, „Zurück“): jetzt Training, aber nicht gemerkt — beim nächsten Öffnen wird wieder gefragt.
+        if (r) { try { sessionStorage.setItem(key, this.mode); } catch { /* Privatmodus */ } }
         this.applyMode();
         // Das erste Puzzle steht schon — mit der frisch gewählten Spielweise neu aufsetzen.
         if (h.puzzle) h.setupPuzzle(h.puzzle);

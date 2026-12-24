@@ -1410,6 +1410,17 @@ describe('BookPuzzleComponent Wochenpost-Spielweise', () => {
     expect(c.visualizationMode).toBe(0);
   });
 
+  it('ohne Wahl geschlossen: Training für jetzt, aber nichts gemerkt (K13)', () => {
+    const c = makeWeekly();
+    c.solveMode.openDialog = jasmine.createSpy('openDialog').and.returnValue(of(undefined));
+    const setup = spyOn(c, 'setupPuzzle');
+    c.weekly.askMode();
+    expect(c.weekly.mode).toBe('training');
+    expect(c.visualizationMode).toBe(1);
+    expect(setup).toHaveBeenCalledWith(c.puzzle);
+    expect(sessionStorage.getItem(KEY)).toBeNull();
+  });
+
   it('anonyme Besucher werden nicht gefragt (für sie wird nichts gewertet)', () => {
     const c = makeWeekly();
     c.auth.isLoggedIn = false;
