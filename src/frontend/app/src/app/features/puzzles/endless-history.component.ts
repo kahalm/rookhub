@@ -1,6 +1,6 @@
 import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 import { CommonModule, formatDate } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -80,7 +80,7 @@ interface EndlessHistoryResponse {
   imports: [
     CommonModule, MatCardModule, MatButtonModule, MatIconModule,
     MatTableModule, MatPaginatorModule, MatProgressSpinnerModule,
-    MatCheckboxModule, MatButtonToggleModule, MatTooltipModule, TranslatePipe, LoadErrorComponent
+    MatCheckboxModule, MatButtonToggleModule, MatTooltipModule, TranslatePipe, LoadErrorComponent, RouterLink
   ],
   template: `
     <div class="history-container">
@@ -155,7 +155,7 @@ interface EndlessHistoryResponse {
                   </ng-container>
                   <ng-container matColumnDef="date">
                     <th mat-header-cell *matHeaderCellDef>{{ 'endless.history.colDate' | translate }}</th>
-                    <td mat-cell *matCellDef="let s">{{ s.dateText }}
+                    <td mat-cell *matCellDef="let s"><a class="run-open rh-tile-target" routerLink="/puzzles/endless" [queryParams]="{ session: s.id }">{{ s.dateText }}</a>
                       @if (s.timed; as t) {
                         <span class="timed-chip"><mat-icon aria-hidden="true">timer</mat-icon>{{ 'endless.timed.historyChip' | translate:{ time: (t.key | translate:t.params) } }}</span>
                       }
@@ -181,7 +181,8 @@ interface EndlessHistoryResponse {
                     <!-- UI-Sweep z1 (z1-rk-endless-history-config): Spalte heißt „Start-Rating“, fehlt es: „-“ wie bei den
                          übrigen Spalten; die Schwellen stehen nur noch im Tooltip (statt Fachkürzel T1/T2). -->
                     <th mat-header-cell *matHeaderCellDef>{{ 'endless.config.startRating' | translate }}</th>
-                    <td mat-cell *matCellDef="let s" [matTooltip]="s.t1 ? (('endless.config.firstThreshold' | translate) + ': ' + s.t1 + (s.t2 ? ' · ' + ('endless.config.secondThreshold' | translate) + ': ' + s.t2 : '')) : ''">{{ s.configText }}</td>
+                    <!-- Mit Tooltip liegt die Zelle über der Zeilenfläche (rh-tile) — sie öffnet den Lauf deshalb selbst. -->
+                    <td mat-cell *matCellDef="let s" (click)="openSession(s)" [matTooltip]="s.t1 ? (('endless.config.firstThreshold' | translate) + ': ' + s.t1 + (s.t2 ? ' · ' + ('endless.config.secondThreshold' | translate) + ': ' + s.t2 : '')) : ''">{{ s.configText }}</td>
                   </ng-container>
                   <ng-container matColumnDef="mistakes">
                     <th mat-header-cell *matHeaderCellDef>{{ 'endless.history.colMistakes' | translate }}</th>
@@ -189,9 +190,8 @@ interface EndlessHistoryResponse {
                   </ng-container>
                   <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
                   <tr mat-row *matRowDef="let row; columns: displayedColumns;"
-                      class="clickable-row"
-                      [class.archived-row]="row.isArchived"
-                      (click)="openSession(row)"></tr>
+                      class="clickable-row rh-tile"
+                      [class.archived-row]="row.isArchived"></tr>
                 </table>
               </div>
 
@@ -298,7 +298,10 @@ interface EndlessHistoryResponse {
     .archived-row { opacity: 0.5; }
     .clickable-row { cursor: pointer; }
     .session-card.clickable-row:focus-visible { outline: 2px solid var(--rh-accent); outline-offset: 2px; }
-    tr.clickable-row:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
+    /* Zeile als Kachel (DESIGN 5.2): 'contain' wirkt an Tabellenzeilen nicht, Bezugskasten der Fläche wird sie über
+       'transform'. Fokusring nach innen, der Tabellenkasten schneidet ab. */
+    tr.rh-tile { transform: translate(0); --rh-tile-focus-offset: -2px; }
+    .run-open { color: inherit; text-decoration: none; }
     .session-card.clickable-row:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
 
     .mobile-only { display: none; }

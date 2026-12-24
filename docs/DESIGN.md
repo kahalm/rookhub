@@ -460,7 +460,7 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
   - **Kein eindeutiges Hauptziel → keine Kachel:** mehrere gleichrangige Ziele oder Titel-Link und Hauptknopf mit
     verschiedenen Zielen ohne klare Hauptsache werden nicht geraten. In einer **Sammel-Kachel** ist die Zeile die
     Einheit (angepinnte Kurse: je Kurs-Zeile, Ziel = der Name), die Sammel-Kachel selbst nicht. Reine Tabellen und
-    Textlisten gehören nicht dazu.
+    Textlisten gehören nicht dazu; eine Tabellenzeile, deren Klick EIN Ziel öffnet (Endlos-Verlauf), schon.
   - **Rückmeldung an der GANZEN Kachel:** Zeiger; Tönung beim Überfahren (`--rh-tile-hover`, 6 % der Textfarbe, nur mit
     Maus) und beim Drücken (`--rh-tile-pressed`, 10 %) — nur solange der Zeiger über der Fläche steht, nicht über einem
     Nebenelement; hat das Hauptziel den Tastaturfokus, ein **Fokusring um die Kachel** (2 px `--mat-sys-primary`, 2 px
@@ -2345,6 +2345,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-24 | offen | „Ganze Kachel klickbar“ (5.2) auch für die Teile einer Rekonstruktion, den Kopf eines Analyseauftrags und die Tabellenzeile im Endlos-Verlauf: Hauptziel ist ein echter Knopf bzw. Link (Nummer, Titel, Datum) | Klickflächen ohne Tastaturziel; am Auftragskopf reagierte nur Enter, und er war ein Knopf mit Knöpfen darin | Codereview (K14) |
 | 2026-12-24 | offen | Menüeintrag „ClubHub“ (Community, nach „LeagueHub“) mit `open_in_new`, nur für Leitung und Trainer; keine Dashboard-Kachel (8.1) | Wer ClubHub nutzt, musste die Adresse kennen | TODO K10 |
 | 2026-12-23 | 1.200.0 | „Brett drehen“ auch an Karteikarten (Lernansicht), Diagrammen und kleinen Brettern der Partie-Zusammenfassung sowie im LeagueHub-Saisonbericht (Schlüsselmomente, Aufgaben) (5.12, 8.1) | Der Knopf fehlte an einigen Brettern | Nutzerwunsch 23.12. |
 | 2026-12-23 | offen | RookHub, Gesamtbaum: statt „Linien wiederholen“ der Primärknopf „Ab hier trainieren“ mit Menü beider Arten (zuletzt benutzte zuerst); neue Seite „Stellungen üben“ (8.1) | Ab einer Stellung auch quer durch alle gewählten Repertoires üben, ohne Lernstand | Issue #6 |

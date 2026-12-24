@@ -10,6 +10,7 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { ReconstructDetailComponent } from './reconstruct-detail.component';
 import { GapProposalsComponent } from './gap-proposals.component';
 import { PartKind, Reconstruction, ReconstructionPart } from './reconstruct.service';
+import { clickCenter, clickFreeSpot, expectWholeTileClickable } from '../../testing/tile-hit';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -89,6 +90,27 @@ describe('ReconstructDetailComponent', () => {
     expect([...el.querySelectorAll('.chip.bad')].map(c => c.textContent!.trim())).toContain('Sd5 geht nicht');
     expect([...el.querySelectorAll('code')].map(c => c.textContent!.trim())).toContain('e4 e5 Sd5');
     expect(fixture.componentInstance.data()!.parts[0].firstBadMove).toBe('Nd5');
+  });
+
+  it('ein Teil ist ganz klickbar und per Tastatur erreichbar; ✓, FEN kopieren und ⋮ bleiben eigene Ziele (K14)', () => {
+    const fixture = TestBed.createComponent(ReconstructDetailComponent);
+    fixture.detectChanges();
+    http.expectOne('/api/reconstructions/5').flush(data([
+      part({ id: 1 }), part({ id: 2, ordinal: 1, kind: PartKind.Position, moves: null, fen: MIDDLE, startFen: MIDDLE, endFen: MIDDLE, plyCount: 0 })]));
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    const c = fixture.componentInstance;
+    const cards = Array.from(el.querySelectorAll('mat-card.part'));
+    const opener = (card: Element) => card.querySelector('button.part-no') as HTMLButtonElement;
+    expect(cards.length).toBe(2);
+    cards.forEach(card => expectWholeTileClickable(card, opener(card)));
+    expect(opener(cards[1]).getAttribute('aria-label')).toBe('2 – common.edit');
+
+    clickCenter(cards[1].querySelector('.pos-copy')!);
+    expect(clipboard.writeText).toHaveBeenCalledWith(MIDDLE);
+    expect(c.editingId()).withContext('Kopieren öffnet das Teil nicht').toBeNull();
+    clickFreeSpot(cards[1], opener(cards[1]));
+    expect(c.editingId()).toBe(2);
   });
 
   it('zeigt bei 404 (fremd oder nicht vorhanden) einen Hinweis im Inhalt statt einer Snackbar', () => {
