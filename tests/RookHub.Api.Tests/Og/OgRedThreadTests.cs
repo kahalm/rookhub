@@ -135,6 +135,17 @@ public class OgRedThreadTests : IDisposable
         Assert.DoesNotContain("Brett", cleaned);
     }
 
+    /// <summary>Gewöhnliche geteilte Partie ohne Nacherzählung und Zusammenfassung: Ergebnis, Quelle und der englische Satz (K27).</summary>
+    [Theory]
+    [InlineData("1-0", "Landesliga", "1-0 · Landesliga · replay the game on RookHub")]
+    [InlineData(null, "", "replay the game on RookHub")]
+    public async Task SharedGame_WithoutTexts_EnglishFallbackDescription(string? result, string source, string expected)
+    {
+        _db.SavedGames.Add(new SavedGame { UserId = 10, Source = source, Pgn = Pgn, White = RealName, Black = "Brunner, Bert", Result = result, ShareToken = "plainTokenAAAAAAAAAAA" });
+        await _db.SaveChangesAsync();
+        Assert.Equal(expected, (await Meta().ResolvePageAsync("/g/plainTokenAAAAAAAAAAA", Base))!.Description);
+    }
+
     [Fact]
     public async Task AnonSummaryLink_RedThreadIsTheDescription()
     {
