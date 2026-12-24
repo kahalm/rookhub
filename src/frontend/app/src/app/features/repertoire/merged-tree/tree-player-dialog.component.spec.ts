@@ -3,13 +3,13 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { PrepApiService } from '../../prep/prep-api.service';
-import { PlayerRef, TreePlayerDialogComponent } from './tree-player-dialog.component';
+import { CurrentPlayer, TreePlayerDialogComponent } from './tree-player-dialog.component';
 
 describe('TreePlayerDialogComponent', () => {
   const HIT = { id: 7, name: 'Muster, Kim', fide: null, games: 1200, firstYear: 2001, lastYear: 2024, maxElo: 2400 };
   let search: jasmine.Spy, history: jasmine.Spy, close: jasmine.Spy, fixture: ComponentFixture<TreePlayerDialogComponent>;
 
-  function make(current: PlayerRef | null = null): void {
+  function make(current: CurrentPlayer | null = null): void {
     close = jasmine.createSpy('close');
     TestBed.configureTestingModule({
       imports: [TreePlayerDialogComponent],
@@ -48,7 +48,7 @@ describe('TreePlayerDialogComponent', () => {
   }));
 
   it('meldet eine gescheiterte Suche und sucht danach weiter', fakeAsync(() => {
-    make({ id: 7, name: 'Muster, Kim' });
+    make({ id: 7, name: 'Muster, Kim', role: 'opponent' });
     search.and.rejectWith(new Error('weg'));
     fixture.componentInstance.onInput('mu'); settle(250);
     expect(fixture.nativeElement.querySelector('.err')).not.toBeNull();
@@ -58,6 +58,14 @@ describe('TreePlayerDialogComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('prep.noHits');
     fixture.nativeElement.querySelector('.everyone').click();
     expect(close.calls.mostRecent().args[0]).toBe('everyone');
+  }));
+
+  it('der Hinweis nennt die Farbe zur Rolle des gewählten Spielers', fakeAsync(() => {
+    make({ id: 7, name: 'Muster, Kim', role: 'model' });
+    expect(fixture.nativeElement.querySelector('.hint').textContent).toContain('player.hintModel');
+    TestBed.resetTestingModule();
+    make();
+    expect(fixture.nativeElement.querySelector('.hint').textContent.trim()).toBe('repertoire.mergedTree.player.hint');
   }));
 
   it('scheitert nur der Verlauf, bleibt die Suche', fakeAsync(() => {

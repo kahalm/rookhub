@@ -44,13 +44,6 @@
 .tree-panel app-repertoire-tree { height: auto; max-height: inherit; }
 .tree-panel.filtered { display: flex; flex-direction: column; }
 .tree-panel.filtered app-repertoire-tree { flex: 1 1 auto; min-height: 0; }
-/* Aktiver Spielerfilter: Zeile über der Zugliste, bleibt beim Scrollen der Liste stehen. */
-.player-row { flex: none; display: flex; align-items: center; gap: 4px 8px; padding-left: 12px;
-  background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent); }
-.player-row mat-icon { flex: none; }
-.player-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
-.player-row button { flex: none; min-height: 44px; }
-.player-row .clear-player { --mat-icon-button-state-layer-size: 44px; }
 .train-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .train-here { min-height: 44px; }
 .state { display: block; padding: 0 12px; }

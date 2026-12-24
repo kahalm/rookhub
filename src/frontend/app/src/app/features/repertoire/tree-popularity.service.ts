@@ -40,8 +40,8 @@ export class TreePopularityService implements OnDestroy {
   readonly note = signal<string | null>(null);
 
   load(fen: string, from: PlayerSource | null = null): void {
-    const source = from ? [from.player.id, from.player.allYears, from.mine].join('|') : '';
-    // Zahlen eines anderen Spielers nie unter dem neuen Namen zeigen, auch nicht bis die Antwort da ist.
+    const source = from ? [from.player.id, from.player.allYears, playerColor(from.mine, from.player.role)].join('|') : '';
+    // Zahlen eines anderen Spielers oder seiner anderen Farbe nie unter der neuen Auswahl zeigen, auch nicht bis die Antwort da ist.
     if (source !== this.shownSource) { this.position.set(null); this.note.set(null); this.tooDeep.set(false); this.shownSource = source; }
     this.request.run(this.explorer.effectiveSettings().pipe(
       switchMap(s => {
@@ -79,7 +79,7 @@ export class TreePopularityService implements OnDestroy {
   private fetch(fen: string, s: ExplorerSettings, from: PlayerSource | null): Observable<Loaded> {
     if (!from) return this.explorer.position(fen, s).pipe(map(position => ({ position, tooDeep: false })));
     const filter = playerFilter(from.player);
-    return this.prep.tree$(from.player.id, { all: false, twin: false, years: filter.years }, playerColor(from.mine), from.sans, filter)
+    return this.prep.tree$(from.player.id, { all: false, twin: false, years: filter.years }, playerColor(from.mine, from.player.role), from.sans, filter)
       .pipe(map(tree => ({ position: playerPosition(tree), tooDeep: tree.tooDeep === true })));
   }
 

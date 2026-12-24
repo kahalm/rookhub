@@ -1,6 +1,6 @@
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, Injector, OnInit, afterNextRender, afterRenderEffect,
-  computed, inject, linkedSignal, signal, viewChild,
+  computed, inject, linkedSignal, signal, untracked, viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -57,7 +57,8 @@ import { TREE_NARROW, TreeFrameBarDirective, useTreeFrame } from './tree-frame';
 import { TreeMoveRowComponent } from './tree-move-row.component';
 import { TreeOptionsComponent } from './tree-options.component';
 import { openTreePlayerDialog } from './tree-player-dialog.component';
-import { PLAYER_YEARS, TreePlayer } from './tree-player.util';
+import { TreePlayerRowComponent } from './tree-player-row.component';
+import { PlayerRole, TreePlayer, playerColor } from './tree-player.util';
 
 /** So viele Antworten merkt sich die Seite (je Stellung, Farbe und Auswahl). */
 const CACHE_MAX = 300;
@@ -84,7 +85,7 @@ type View = 'loading' | 'error' | 'noRepertoires' | 'noneSelected' | 'noLines' |
   imports: [
     RouterLink, MatButtonModule, MatButtonToggleModule, MatIconModule, MatMenuModule, MatTooltipModule, TranslatePipe, HelpHintComponent, IconLabelDirective,
     LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, RepertoireTreeComponent, PositionRepertoiresComponent,
-    NgTemplateOutlet, TreeBottomBarComponent, TreeFrameBarDirective, TreeMoveRowComponent, TreeOptionsComponent,
+    NgTemplateOutlet, TreeBottomBarComponent, TreeFrameBarDirective, TreeMoveRowComponent, TreeOptionsComponent, TreePlayerRowComponent,
   ],
   providers: [TreePopularityService, MergedTreePrefsService, OwnLineRemovalService],
   templateUrl: './merged-tree.component.html',
@@ -229,27 +230,31 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   /** Seine Partien stehen in der Spielervorbereitung; ohne deren Recht fehlt die Auswahl, ein gemerkter Spieler gilt nicht. */
   readonly canFilterPlayer = computed(() => this.auth.has('prep.view'));
   readonly player = computed(() => (this.canFilterPlayer() ? this.prefs.player() : null));
-  readonly playerYears = PLAYER_YEARS;
-  /** Bin ich am Zug, sind es die Züge seiner Gegner. */
+  /** Seine Züge oder die seiner Gegner, je nachdem, wer am Zug ist. */
   readonly playerText = computed((): string | null => {
     const player = this.player(), a = this.answer(), position = this.shownPopularity();
     if (!player || !a || !position) return null;
     this.translate.currentLang();
     if (this.popularity.tooDeep()) return this.translate.instant('repertoire.mergedTree.player.tooDeep');
-    const key = position.total === 0 ? 'none' : whiteToMove(a.fen) === (a.color === 'w') ? 'against' : 'by';
+    const key = position.total === 0 ? 'none' : whiteToMove(a.fen) === (playerColor(a.color, player.role) === 'w') ? 'by' : 'against';
     return this.translate.instant(`repertoire.mergedTree.player.${key}`, { name: player.name, count: position.total });
   });
 
   choosePlayer(): void {
     openTreePlayerDialog(this.dialog, this.player()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(choice => {
       if (choice === 'everyone') this.setPlayer(null);
-      else if (choice) this.setPlayer({ id: choice.id, name: choice.name, allYears: false });
+      else if (choice && choice.id !== this.player()?.id) this.setPlayer({ id: choice.id, name: choice.name, allYears: false, role: 'opponent' });
     });
   }
 
   toggleAllYears(): void {
     const player = this.player();
     if (player) this.setPlayer({ ...player, allYears: !player.allYears });
+  }
+
+  setRole(role: PlayerRole): void {
+    const player = this.player();
+    if (player && player.role !== role) this.setPlayer({ ...player, role });
   }
 
   setPlayer(player: TreePlayer | null): void {
@@ -337,6 +342,15 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   readonly tabState = computed((): 'error' | 'loading' | 'saved' | 'pending' | null =>
     this.error() !== null ? 'error' : this.stale() ? 'loading' : this.savedWaiting() ? 'saved' : this.pendingCount() > 0 ? 'pending' : null);
   private readonly side = viewChild<ElementRef<HTMLElement>>('side');
+  private readonly options = viewChild(TreeOptionsComponent);
+  /** Der nächste Wechsel in die Optionen zeigt den Schalter „Spieler als“ statt des Anfangs. */
+  private toPlayerRole = false;
+
+  /** Die Statuszeile des Spielers führt zu seinem Schalter. */
+  openPlayerOptions(): void {
+    this.toPlayerRole = true;
+    this.tab.set('options');
+  }
 
   constructor() {
     useTreeFrame(this.mobile);
@@ -345,7 +359,14 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
       this.shownTab();
       this.fen();
       const el = this.side()?.nativeElement;
-      if (el) el.scrollTop = 0;
+      if (!el) return;
+      el.scrollTop = 0;
+      const row = this.options() && this.toPlayerRole ? el.querySelector<HTMLElement>('.player-role') : null;
+      if (!row) return;
+      this.toPlayerRole = false;
+      el.scrollTop = row.getBoundingClientRect().top - el.getBoundingClientRect().top;
+      // Die Klasse „checked“ setzt Material erst nach dem ersten Zeichnen.
+      row.querySelectorAll<HTMLElement>('button')[untracked(this.player)?.role === 'model' ? 1 : 0]?.focus({ preventScroll: true });
     });
   }
 

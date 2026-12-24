@@ -130,13 +130,13 @@ describe('MergedTreeComponent', () => {
     localStorage.removeItem('rookhub_explorer_settings'); });
 
   describe('Statistik eines Spielers', () => {
-    const player = { id: 7, name: 'Muster, Kim', allYears: false };
+    const player = { id: 7, name: 'Muster, Kim', allYears: false, role: 'opponent' };
     const saved = { color: 'w', include: [], exclude: [], player };
 
     it('ohne Recht fehlt die Auswahl, ein gemerkter Spieler gilt nicht', fakeAsync(() => {
       setup(saved); open();
       expect(el().querySelector('.choose-player')).toBeNull();
-      expect(el().querySelector('.player-row')).toBeNull();
+      expect(el().querySelector('app-tree-player-row')).toBeNull();
       expect(playerTree).not.toHaveBeenCalled();
     }));
 
@@ -164,13 +164,13 @@ describe('MergedTreeComponent', () => {
 
       el().querySelector<HTMLElement>('.clear-player')!.click(); settle();
       expect(save.calls.mostRecent().args[1]).toEqual({ color: 'b', include: [], exclude: [] });
-      expect(el().querySelector('.player-row')).toBeNull();
+      expect(el().querySelector('app-tree-player-row')).toBeNull();
       expect(el().querySelector('.pop-settings')).not.toBeNull();
     }));
 
     it('am Handy steht die Auswahl im Reiter Optionen, Elo und Bedenkzeit sind dann gesperrt', fakeAsync(() => {
       setup(saved); mayPrep = true; narrow.set(true); open();
-      expect(el().querySelector('.player-row')).not.toBeNull();
+      expect(el().querySelector('app-tree-player-row')).not.toBeNull();
       expect(el().querySelector('.header .choose-player')).toBeNull();
       page.tab.set('options'); settle();
       expect(el().querySelector('.opt-player')!.textContent).toContain('Muster, Kim');
@@ -178,6 +178,60 @@ describe('MergedTreeComponent', () => {
       dialogOpen.and.returnValue({ afterClosed: () => of('everyone') });
       el().querySelector<HTMLElement>('.opt-player')!.click(); settle();
       expect(el().querySelector<HTMLButtonElement>('.opt-stats')!.disabled).toBeFalse();
+    }));
+
+    it('„von“ oder „gegen“ richtet sich nach Rolle, eigener Farbe und Seite am Zug', fakeAsync(() => {
+      setup(saved); mayPrep = true; open();
+      const text = () => page.playerText()!.split('.').at(-1);
+      const role = (r: 'opponent' | 'model') => { page.setRole(r); settle(); };
+      // Weiß am Zug
+      expect(text()).toBe('against');
+      role('model');
+      expect(text()).toBe('by');
+      page.setColor('b'); settle();
+      expect(text()).toBe('against');
+      role('opponent');
+      expect(text()).toBe('by');
+      // Schwarz am Zug
+      items()[0].click(); settle();
+      expect(text()).toBe('against');
+      role('model');
+      expect(text()).toBe('by');
+    }));
+
+    it('breit schaltet der Schalter in der Zeile die Rolle um, ein anderer Spieler beginnt als Gegner', fakeAsync(() => {
+      setup(saved); mayPrep = true; open();
+      expect(playerTree.calls.mostRecent().args[2]).toBe('s');
+      el().querySelector<HTMLElement>('app-tree-player-row mat-button-toggle:nth-of-type(2) button')!.click(); settle();
+      expect(playerTree.calls.mostRecent().args[2]).toBe('w');
+      expect(save.calls.mostRecent().args[1]).toEqual({ ...saved, player: { ...player, role: 'model' } });
+      dialogOpen.and.returnValue({ afterClosed: () => of({ id: 7, name: 'Muster, Kim' }) });
+      el().querySelector<HTMLElement>('.choose-player')!.click(); settle();
+      expect(page.player()!.role).withContext('derselbe Spieler behält seine Rolle').toBe('model');
+      dialogOpen.and.returnValue({ afterClosed: () => of({ id: 8, name: 'Beispiel, Alex' }) });
+      el().querySelector<HTMLElement>('.choose-player')!.click(); settle();
+      expect(page.player()).toEqual({ id: 8, name: 'Beispiel, Alex', allYears: false, role: 'opponent' });
+    }));
+
+    it('am Handy zeigt die Zeile nur den Stand und führt zum Schalter in den Optionen', fakeAsync(() => {
+      setup({ ...saved, player: { ...player, role: 'model' } }); mayPrep = true; narrow.set(true); open();
+      document.body.appendChild(el());   // Fokus gibt es nur im Dokument
+      const status = () => el().querySelector<HTMLButtonElement>('app-tree-player-row .status')!;
+      expect(status().textContent).toContain('player.asModel');
+      expect(status().textContent).toContain('player.statusLastYears');
+      expect(el().querySelector('app-tree-player-row mat-button-toggle')).toBeNull();
+      status().click(); settle();
+      expect(page.shownTab()).toBe('options');
+      expect(document.activeElement!.closest('.player-role')).not.toBeNull();
+      el().querySelector<HTMLElement>('.player-role mat-button-toggle:nth-of-type(1) button')!.click(); settle();
+      expect(page.player()!.role).toBe('opponent');
+      el().querySelector<HTMLElement>('app-tree-options .all-years')!.click(); settle();
+      expect(page.player()!.allYears).toBeTrue();
+      page.tab.set('moves'); settle();
+      expect(status().textContent).toContain('player.asOpponent');
+      expect(status().textContent).toContain('player.statusAllYears');
+      el().querySelector<HTMLElement>('app-tree-player-row .clear-player')!.click(); settle();
+      expect(el().querySelector('app-tree-player-row')).toBeNull();
     }));
 
     it('ohne Partien sagt es die Zeile', fakeAsync(() => {

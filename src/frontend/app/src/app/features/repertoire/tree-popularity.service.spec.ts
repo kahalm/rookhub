@@ -60,7 +60,7 @@ describe('TreePopularityService', () => {
 
   describe('Partien eines Spielers', () => {
     const from = (over: object = {}, mine: 'w' | 'b' = 'w') =>
-      ({ player: { id: 7, name: 'Muster, Kim', allYears: false, ...over }, mine, sans: ['e4'] });
+      ({ player: { id: 7, name: 'Muster, Kim', allYears: false, role: 'opponent' as const, ...over }, mine, sans: ['e4'] });
     const TREE = (color: 'w' | 's', over: object = {}) =>
       ({ fide: '', name: '', color, line: 'e4', total: 6, ended: 1, moves: [{ san: 'c5', n: 5, score: 60, last: '2024', w: 2, d: 1, l: 1 }], ...over });
 
@@ -99,6 +99,26 @@ describe('TreePopularityService', () => {
       expect(svc.position()!.total).toBe(9);
       svc.load(AFTER_E4);
       expect(svc.position()!.total).toBe(100);
+    });
+
+    it('andere Rolle: fragt mit der anderen Farbe, zeigt bis dahin nichts und verwirft die Antwort zur alten Rolle', () => {
+      const slow = new Subject<any>(), model = new Subject<any>();
+      const { svc } = make(jasmine.createSpy('position'));
+      tree$.and.returnValues(of(TREE('s')), slow, model);
+      svc.load(AFTER_E4, from());
+      expect(svc.position()!.moves[0]).toEqual(jasmine.objectContaining({ white: 1, black: 2 }));
+      svc.load(AFTER_E4, from({ role: 'model' }));
+      expect(svc.position()).toBeNull();
+      expect(tree$.calls.mostRecent().args[2]).toBe('w');
+      svc.load(AFTER_E4, from({ role: 'model', allYears: true }));
+      slow.next(TREE('w'));
+      expect(svc.position()).toBeNull();
+      model.next(TREE('w', { total: 9 }));
+      expect(svc.position()!.total).toBe(9);
+      expect(svc.position()!.moves[0]).toEqual(jasmine.objectContaining({ white: 2, black: 1 }));
+      svc.load(AFTER_E4, from());
+      expect(svc.position()!.total).withContext('gemerkt, aber getrennt').toBe(6);
+      expect(tree$).toHaveBeenCalledTimes(3);
     });
 
     it('sagt, wenn die Stellung zu tief liegt oder es den Spieler nicht mehr gibt', () => {

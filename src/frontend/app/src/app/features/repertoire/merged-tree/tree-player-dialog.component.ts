@@ -10,8 +10,12 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, Subject, catchError, debounceTime, from, map, of, switchMap } from 'rxjs';
 import { PrepApiService } from '../../prep/prep-api.service';
 import type { PrepHit } from '../../prep/prep.models';
+import type { PlayerRole } from './tree-player.util';
 
 export interface PlayerRef { id: number; name: string; }
+
+/** Der schon gewählte Spieler; seine Rolle bestimmt den Hinweis unter der Suche. */
+export type CurrentPlayer = PlayerRef & { role: PlayerRole };
 
 /** Gewählter Spieler, „von allen“ oder abgebrochen (`null`). */
 export type PlayerChoice = PlayerRef | 'everyone' | null;
@@ -19,8 +23,8 @@ export type PlayerChoice = PlayerRef | 'everyone' | null;
 const MIN_QUERY = 2;
 const SEARCH_DELAY_MS = 250;
 
-export function openTreePlayerDialog(dialog: MatDialog, current: PlayerRef | null): Observable<PlayerChoice> {
-  return dialog.open<TreePlayerDialogComponent, PlayerRef | null, PlayerChoice>(TreePlayerDialogComponent, {
+export function openTreePlayerDialog(dialog: MatDialog, current: CurrentPlayer | null): Observable<PlayerChoice> {
+  return dialog.open<TreePlayerDialogComponent, CurrentPlayer | null, PlayerChoice>(TreePlayerDialogComponent, {
     data: current, width: '560px', maxWidth: '94vw', autoFocus: 'input',
   }).afterClosed().pipe(map(r => r || null));
 }
@@ -54,7 +58,7 @@ export function openTreePlayerDialog(dialog: MatDialog, current: PlayerRef | nul
           <button mat-stroked-button type="button" class="player" [mat-dialog-close]="p"><span class="name">{{ p.name }}</span></button>
         }
       }
-      <p class="hint">{{ 'repertoire.mergedTree.player.hint' | translate }}</p>
+      <p class="hint">{{ (current?.role === 'model' ? 'repertoire.mergedTree.player.hintModel' : 'repertoire.mergedTree.player.hint') | translate }}</p>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       @if (current) {
@@ -76,7 +80,7 @@ export function openTreePlayerDialog(dialog: MatDialog, current: PlayerRef | nul
   `],
 })
 export class TreePlayerDialogComponent {
-  readonly current = inject<PlayerRef | null>(MAT_DIALOG_DATA);
+  readonly current = inject<CurrentPlayer | null>(MAT_DIALOG_DATA);
   private readonly api = inject(PrepApiService);
   private readonly translate = inject(TranslateService);
 

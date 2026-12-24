@@ -2,21 +2,26 @@ import type { OpeningTree, TreeFilter } from '@lh/core/league.models';
 import type { TrainColor } from '../../../shared/repertoire/repertoire-color.util';
 import type { ExplorerPosition } from '../repertoire-explorer.service';
 
+/** Als Gegner hat er die andere Farbe als ich, als Vorbild meine. */
+export type PlayerRole = 'opponent' | 'model';
+
 /** Gewählter Spieler des Gesamtbaums („Statistik von …“). */
 export interface TreePlayer {
   id: number;
   name: string;
   /** Sonst nur die letzten {@link PLAYER_YEARS} Jahre. */
   allYears: boolean;
+  role: PlayerRole;
 }
 
 /** So weit zurück zählen seine Partien (wie die Vorgabe der Spielerkarte). */
 export const PLAYER_YEARS = 10;
 
-/** Aus dem gespeicherten Stand; Unbrauchbares = kein Spieler. */
+/** Aus dem gespeicherten Stand; Unbrauchbares = kein Spieler, ohne Rolle (ältere Stände) = Gegner. */
 export function parsePlayer(saved: unknown): TreePlayer | null {
   const p = (saved as { player?: Partial<TreePlayer> } | null | undefined)?.player;
-  return p && Number.isInteger(p.id) && typeof p.name === 'string' ? { id: p.id!, name: p.name, allYears: p.allYears === true } : null;
+  return p && Number.isInteger(p.id) && typeof p.name === 'string'
+    ? { id: p.id!, name: p.name, allYears: p.allYears === true, role: p.role === 'model' ? 'model' : 'opponent' } : null;
 }
 
 /** Brett- und Online-Partien zusammen, online nur gesicherte Konten. */
@@ -24,8 +29,8 @@ export function playerFilter(player: TreePlayer): TreeFilter {
   return { source: 'both', speeds: [], years: player.allYears ? null : PLAYER_YEARS, withUnsure: false };
 }
 
-/** Der Spieler sitzt auf der anderen Seite: spiele ich Weiß, zählen seine Partien mit Schwarz. */
-export function playerColor(mine: TrainColor): 'w' | 's' { return mine === 'w' ? 's' : 'w'; }
+/** Mit welcher Farbe seine Partien zählen. */
+export function playerColor(mine: TrainColor, role: PlayerRole): 'w' | 's' { return (mine === 'w') === (role === 'model') ? 'w' : 's'; }
 
 /** Sein Baum in der Form der Explorer-Statistik. Der Server zählt Siege aus SEINER Sicht, hier steht Weiß/Remis/Schwarz. */
 export function playerPosition(tree: OpeningTree): ExplorerPosition {

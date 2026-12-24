@@ -25,7 +25,7 @@ describe('MergedTreePrefsService', () => {
   });
 
   it('merkt sich den Spieler neben der Auswahl und lässt ihn wieder weg', () => {
-    const player = { id: 7, name: 'Muster, Kim', allYears: true };
+    const player = { id: 7, name: 'Muster, Kim', allYears: true, role: 'model' as const };
     const { svc, save, loaded } = make({ color: 'b', include: [], exclude: [], player });
     expect(loaded).toEqual({ color: 'b', include: [], exclude: [] });
     expect(svc.player()).toEqual(player);

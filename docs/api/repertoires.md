@@ -293,9 +293,11 @@ Startseiten-Kachel „Repertoires“, Eintrag im ☰-Menü unter Training (Menü
 - **Sortierung** der Züge: „Linien“ (Reihenfolge des Servers, Vorgabe) oder „Beliebtheit“ (Partien aus der Zugstatistik; Züge ohne
   Partien am Ende, ohne Statistik nach Linien). Umsortiert wird im Browser, die Wahl liegt je Gerät in `rh.repertoire.treeSort`.
 - **Statistik von einem Spieler** (nur mit Recht `prep.view`): Prozent, Balken und Datenbankzüge kommen aus den Partien eines Spielers des
-  Partiebestands (`GET /api/prep/player/{id}/tree`), mit der Farbe, die der eigenen gegenübersteht; Brett- und Online-Partien zusammen,
+  Partiebestands (`GET /api/prep/player/{id}/tree`): als Gegner (Vorgabe) mit der Farbe, die der eigenen gegenübersteht, als Vorbild mit der
+  eigenen. „Züge von/gegen“ folgt daraus, „Ab hier trainieren“ hängt nicht davon ab. Brett- und Online-Partien zusammen,
   online nur gesicherte Konten. Vorgabe letzte 10 Jahre, umschaltbar auf alle. Gezählt wird bis Halbzug 30, danach sagt es ein Satz.
-  Der Spieler steht im Anzeige-Zustand `repertoire.mergedTree` (`player`: `id`, `name`, `allYears`), nie in der Adresse.
+  Der Spieler steht im Anzeige-Zustand `repertoire.mergedTree` (`player`: `id`, `name`, `allYears`, `role` = `opponent`/`model`; ohne `role` = Gegner), nie in
+  der Adresse. Ein neu gewählter Spieler beginnt als Gegner.
 - **Zahl der Partien** steht unter dem Anteil jedes Zugs, bei einem gewählten Spieler dahinter das Jahr seiner letzten Partie mit dem Zug
   (`last`; der Explorer liefert keins).
 - **Datenbankzüge** (Knopf unter dem Brett, je Gerät in `rh.repertoire.treeDatabaseMoves`, Vorgabe aus): Züge aus der Zugstatistik, die

@@ -10,13 +10,15 @@ import { copyFen } from '../../../shared/board-tools/board-tools.component';
 import { fullscreenSupported } from '../../../shared/fullscreen/fullscreen.util';
 import { IconLabelDirective } from '../../../shared/icon-label/icon-label.directive';
 import type { TreeSort } from './merged-tree.util';
+import { TreePlayerRoleComponent } from './tree-player-row.component';
+import { PLAYER_YEARS, PlayerRole, TreePlayer } from './tree-player.util';
 
 /** Reiter „Optionen“ (Handy): Brettwerkzeuge und alles, was breit im Seitenkopf und unter dem Brett steht. */
 @Component({
   selector: 'app-tree-options',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatButtonToggleModule, MatIconModule, TranslatePipe, IconLabelDirective],
+  imports: [MatButtonModule, MatButtonToggleModule, MatIconModule, TranslatePipe, IconLabelDirective, TreePlayerRoleComponent],
   template: `
     <div class="row">
       <span class="label">{{ 'repertoire.mergedTree.boardRow' | translate }}</span>
@@ -63,14 +65,26 @@ import type { TreeSort } from './merged-tree.util';
       <div class="row">
         <span class="label">{{ 'repertoire.mergedTree.player.row' | translate }}</span>
         <button mat-stroked-button type="button" class="opt-player" (click)="choosePlayer.emit()">
-          {{ playerName() ?? ('repertoire.mergedTree.player.everyone' | translate) }}
+          {{ player()?.name ?? ('repertoire.mergedTree.player.everyone' | translate) }}
         </button>
       </div>
+      @if (player(); as p) {
+        <div class="row player-role">
+          <span class="label">{{ 'repertoire.mergedTree.player.roleRow' | translate }}</span>
+          <app-tree-player-role [role]="p.role" (roleChange)="roleChange.emit($event)" />
+        </div>
+        <div class="row">
+          <span class="label">{{ 'repertoire.mergedTree.player.periodRow' | translate }}</span>
+          <button mat-stroked-button type="button" class="all-years" (click)="toggleYears.emit()">
+            {{ (p.allYears ? 'repertoire.mergedTree.player.allYears' : 'repertoire.mergedTree.player.lastYears') | translate: { years } }}
+          </button>
+        </div>
+      }
     }
     <!-- Elo und Bedenkzeit gelten nur für die Statistik von allen. -->
     <div class="row">
       <span class="label">{{ 'repertoire.mergedTree.statsRow' | translate }}</span>
-      <button mat-stroked-button type="button" class="opt-stats" [disabled]="playerName() !== null" (click)="statistics.emit()">{{ statsText() }}</button>
+      <button mat-stroked-button type="button" class="opt-stats" [disabled]="player() !== null" (click)="statistics.emit()">{{ statsText() }}</button>
     </div>
     <button type="button" class="row switch database-toggle" [attr.aria-pressed]="databaseOn()" (click)="toggleDatabase.emit()">
       <span class="label">{{ 'repertoire.mergedTree.databaseMoves' | translate }}</span>
@@ -112,7 +126,7 @@ export class TreeOptionsComponent {
   readonly statsText = input('');
   /** Darf die Statistik auf einen Spieler umgestellt werden? */
   readonly playerFilter = input(false);
-  readonly playerName = input<string | null>(null);
+  readonly player = input<TreePlayer | null>(null);
   readonly databaseOn = input(false);
   readonly resultsOn = input(false);
   readonly arrowsOn = input(false);
@@ -124,10 +138,13 @@ export class TreeOptionsComponent {
   readonly sortChange = output<TreeSort>();
   readonly statistics = output<void>();
   readonly choosePlayer = output<void>();
+  readonly roleChange = output<PlayerRole>();
+  readonly toggleYears = output<void>();
   readonly toggleDatabase = output<void>();
   readonly toggleResults = output<void>();
   readonly toggleArrows = output<void>();
 
+  readonly years = PLAYER_YEARS;
   readonly canFullscreen = fullscreenSupported();
   private readonly dialog = inject(MatDialog);
   private readonly snackbar = inject(SnackbarService);
