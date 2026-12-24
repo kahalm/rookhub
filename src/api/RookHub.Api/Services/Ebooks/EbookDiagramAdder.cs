@@ -65,7 +65,12 @@ public class EbookDiagramAdder
             if (Occupied(existing, d) is { } there)
             {
                 r.DiagramId = there.Id;
-                if (EbookDiagramVisibility.IsReadable(there) && Position(there.Fen) == Position(d.Fen)) { r.Status = "unchanged"; continue; }
+                if (EbookDiagramVisibility.IsReadable(there) && Position(there.Fen) == Position(d.Fen))
+                {
+                    r.Status = "unchanged";
+                    r.Differs = Differences(there, d, item);
+                    continue;
+                }
                 r.Status = "conflict";
                 r.Error = !EbookDiagramVisibility.IsReadable(there) ? "An unread diagram is already there — correct its position instead."
                     : d.ImageRef != null && d.ImageRef == there.ImageRef ? "The image already belongs to another diagram."
@@ -105,6 +110,18 @@ public class EbookDiagramAdder
             || (d.ImageRef != null && e.ImageRef == d.ImageRef)).ToList();
         // Alles, was nicht genau dieses Diagramm ist, zuerst — sonst bliebe ein Widerspruch unbemerkt.
         return hits.FirstOrDefault(e => Position(e.Fen) != Position(d.Fen) || !EbookDiagramVisibility.IsReadable(e)) ?? hits.FirstOrDefault();
+    }
+
+    /// <summary>Mitgeschickte Angaben, die beim vorhandenen Diagramm anders sind — sie werden NICHT übernommen, also muss die Antwort sie
+    /// nennen. Weggelassene Angaben zählen nicht; <c>sideKnown</c> hat immer einen Wert und wird immer verglichen.</summary>
+    private static List<string>? Differences(EbookDiagram there, EbookDiagram d, EbookAddDiagramItemDto item)
+    {
+        var differs = new List<string>();
+        if (item.Solution != null && d.SolutionUci != there.SolutionUci) differs.Add("solution");
+        if (item.GameKey != null && (d.GameId, d.GamePly) != (there.GameId, there.GamePly)) differs.Add("game");
+        if (d.Label != null && d.Label != there.Label) differs.Add("label");
+        if (d.SideKnown != there.SideKnown) differs.Add("sideKnown");
+        return differs.Count == 0 ? null : differs;
     }
 
     private static EbookDiagram Build(Ebook ebook, EbookAddDiagramItemDto item, HashSet<(string, int)>? images, string? epubError, GameLookup? games, out string? error)

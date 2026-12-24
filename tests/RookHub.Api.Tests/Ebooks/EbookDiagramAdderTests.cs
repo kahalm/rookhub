@@ -73,6 +73,7 @@ public class EbookDiagramAdderTests : IDisposable
 
         var again = await AddAsync(book.Id, items);
         Assert.Equal((3, 0), (again.Unchanged, again.Added));
+        Assert.All(again.Items, i => Assert.Null(i.Differs));
         Assert.Equal(rows[1].Id, again.Items[1].DiagramId);
         Assert.Equal(5, await _kit.Db.EbookDiagrams.CountAsync());
     }
@@ -175,6 +176,39 @@ public class EbookDiagramAdderTests : IDisposable
         var row = await _kit.Db.EbookDiagrams.AsNoTracking().SingleAsync(d => d.Id == r.Items[0].DiagramId);
         Assert.Equal(("a1a8 e8d7", "1.Ra8+", 18, "book", true, EbookSolutionCheck.Unchecked),
             (row.SolutionUci, row.SolutionText, row.SolutionPage, row.SolutionSource, row.SolutionFixed, row.SolutionCheck));
+    }
+
+    [Fact]
+    public async Task Unchanged_NamesWhatDiffers_AndChangesNothing()
+    {
+        var (book, _, _) = await BookAsync();
+        var game = new EbookGame { EbookId = book.Id, Moves = "e4 e5 Nf3", Source = "opus" };
+        _kit.Db.EbookGames.Add(game);
+        await _kit.Db.SaveChangesAsync();
+        EbookAddDiagramItemDto Full(string uci, string label, bool sideKnown)
+        {
+            var i = Item(9, 0.5, AfterE4E5);
+            (i.Label, i.SideKnown, i.GameKey, i.GamePly, i.Solution) = (label, sideKnown, "o1", 2, new() { Uci = uci });
+            return i;
+        }
+        // Diagramm ohne Partie, Lösung und Label da: alles Mitgeschickte weicht ab.
+        var bare = Item(9, 0.5, AfterE4E5);
+        bare.SideKnown = false;
+        var id = (await AddAsync(book.Id, bare)).Items[0].DiagramId;
+        var r = (await AddAsync(book.Id, Full("g1f3", "7", true))).Items[0];
+        Assert.Equal(("unchanged", id, null), (r.Status, r.DiagramId, r.Error));
+        Assert.Equal(["solution", "game", "label", "sideKnown"], r.Differs);
+        var row = await _kit.Db.EbookDiagrams.AsNoTracking().SingleAsync(d => d.Id == id);
+        Assert.Equal((null, null, null, false), (row.SolutionUci, row.GameId, row.Label, row.SideKnown));
+
+        // Gleiche Angaben noch einmal → nichts; Weggelassenes zählt nicht als Abweichung.
+        var full = Full("g1f3", "7", true);
+        full.Page = 10;
+        Assert.Equal(1, (await AddAsync(book.Id, full)).Added);
+        Assert.Null((await AddAsync(book.Id, full)).Items[0].Differs);
+        Assert.Null((await AddAsync(book.Id, Item(10, 0.5, AfterE4E5))).Items[0].Differs);
+        full.Solution!.Uci = "f1c4";
+        Assert.Equal(["solution"], (await AddAsync(book.Id, full)).Items[0].Differs);
     }
 
     [Fact]

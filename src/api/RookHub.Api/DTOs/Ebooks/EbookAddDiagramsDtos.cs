@@ -77,5 +77,8 @@ public class EbookAddDiagramItemResultDto
     public string? Fen { get; set; }
     public int? GameId { get; set; }
     public string? SolutionSan { get; set; }
+    /// <summary>Nur bei <c>unchanged</c>: mitgeschickte Angaben, die beim vorhandenen Diagramm anders sind und nicht übernommen wurden
+    /// (<c>solution</c>, <c>game</c>, <c>label</c>, <c>sideKnown</c>); <c>null</c> = keine.</summary>
+    public List<string>? Differs { get; set; }
     public string? Error { get; set; }
 }
