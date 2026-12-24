@@ -78,6 +78,38 @@ public class OpeningTreeCounterTests
     }
 
     [Fact]
+    public void Find_SameGamesAsCount_PlyOfEachGamesOwnMoveOrder()
+    {
+        var games = new[] { G("d4"), G("e3 e6 e4 e5 Nf3"), G("e4 e5 Nc3"), G("e4 c5"), G("e4 e5") };
+        var hits = OpeningTreeCounter.Find(L("e4 e5"), games, 30);
+        Assert.Equal(new OpeningTreeCounter.Hit[] { new(1, 4), new(2, 2), new(4, 2) }, hits);
+        Assert.Equal(OpeningTreeCounter.Count(L("e4 e5"), games, 30).Total, hits.Count);
+    }
+
+    [Fact]
+    public void Find_PositionReachedTwice_OnceWithTheFirstPly()
+    {
+        var games = new[] { G("Nf3 Nf6 Ng1 Ng8 Nf3 e6") };
+        Assert.Equal(new OpeningTreeCounter.Hit(0, 1), Assert.Single(OpeningTreeCounter.Find(L("Nf3"), games, 30)));
+        // die Grundstellung: Halbzug 0, nicht erst nach dem Springer-Hin-und-Her
+        Assert.Equal(new OpeningTreeCounter.Hit(0, 0), Assert.Single(OpeningTreeCounter.Find([], games, 30)));
+    }
+
+    [Fact]
+    public void Find_ReachedOnlyAfterMaxPlies_NotListed()
+    {
+        var games = new[] { G("Nf3 Nf6 Ng1 Ng8 e4 e5 Nf3"), G("e4 e5 Nc3") };
+        Assert.Equal(new OpeningTreeCounter.Hit(1, 2), Assert.Single(OpeningTreeCounter.Find(L("e4 e5"), games, 4)));
+    }
+
+    [Fact]
+    public void Find_UnplayableLine_FallsBackToTextPrefix()
+    {
+        var games = new[] { G("e4 e5"), G("e4 Zz9 Nf3"), G("e4"), G("e4 Zz9") };
+        Assert.Equal(new OpeningTreeCounter.Hit[] { new(1, 2), new(3, 2) }, OpeningTreeCounter.Find(L("e4 Zz9"), games, 30));
+    }
+
+    [Fact]
     public void Count_UnplayableLine_FallsBackToTextPrefix()
     {
         var r = OpeningTreeCounter.Count(L("e4 Zz9"), new[] { G("e4 Zz9 Nf3"), G("e4 e5") }, 30);

@@ -45,12 +45,45 @@ public static class OpeningTreeCounter
         public int BoardMoves { get; init; }
     }
 
+    /// <summary>Eine Partie, die die Stellung erreicht: <paramref name="Index"/> in der übergebenen Liste, <paramref name="Ply"/> =
+    /// Halbzüge, die SIE bis dorthin gespielt hat (beim ersten Erreichen; 0 = Grundstellung).</summary>
+    public sealed record Hit(int Index, int Ply);
+
     /// <param name="line">Zugfolge zur Stellung (höchstens <paramref name="maxPlies"/> Halbzüge zählen).</param>
     public static Result Count(IReadOnlyList<string> line, IEnumerable<Game> games, int maxPlies)
     {
         var prefix = line.Take(maxPlies).ToList();
         var target = TargetKey(prefix);
         return target is null ? CountByPrefix(prefix, games, maxPlies) : CountByPosition(target, games, maxPlies);
+    }
+
+    /// <summary>Welche Partien <see cref="Count"/> an dieser Stellung zählt, in der Reihenfolge von <paramref name="games"/> —
+    /// derselbe Präfixbaum mit demselben Schnitt, bzw. derselbe Textpräfix.</summary>
+    public static IReadOnlyList<Hit> Find(IReadOnlyList<string> line, IReadOnlyList<Game> games, int maxPlies)
+    {
+        var prefix = line.Take(maxPlies).ToList();
+        var target = TargetKey(prefix);
+        if (target is null) return WithPrefix(prefix, games).Select(x => new Hit(x.Index, prefix.Count)).ToList();
+
+        var hits = new List<Hit>();
+        var root = Tree(games, maxPlies, keepGames: true);
+        if (root.Count > 0) Walk(new ChessBoard(), root, target, Collect);
+        hits.Sort((a, b) => a.Index.CompareTo(b.Index));
+        return hits;
+
+        // alle Partien durch diesen Knoten: die, die hier oder irgendwo darunter enden
+        void Collect(Node node, int ply)
+        {
+            var open = new Stack<Node>();
+            open.Push(node);
+            while (open.TryPop(out var n))
+            {
+                if (n.Ends is { } ends)
+                    foreach (var i in ends) hits.Add(new(i, ply));
+                if (n.Children is { } kids)
+                    foreach (var child in kids.Values) open.Push(child);
+            }
+        }
     }
 
     /// <summary>Stellungsschlüssel nach <paramref name="line"/>, <c>null</c> = ein Zug geht nicht.</summary>
@@ -73,6 +106,8 @@ public static class OpeningTreeCounter
         public int Count, Online, Scored, Wins, Draws;
         public double Pts;
         public string Last = "";
+        /// <summary>Die Partien, deren Zugfolge hier endet (Platz in der Liste) — nur für <see cref="Find"/>.</summary>
+        public List<int>? Ends;
 
         public void Touch(Game g)
         {
@@ -89,9 +124,11 @@ public static class OpeningTreeCounter
         }
     }
 
-    private static Result CountByPosition(string target, IEnumerable<Game> games, int maxPlies)
+    /// <summary>Die Partien als Präfixbaum ihrer ersten <paramref name="maxPlies"/> Halbzüge.</summary>
+    private static Node Tree(IEnumerable<Game> games, int maxPlies, bool keepGames)
     {
         var root = new Node();
+        var index = 0;
         foreach (var g in games)
         {
             var t = root;
@@ -103,58 +140,80 @@ public static class OpeningTreeCounter
                 t = c;
                 t.Touch(g);
             }
+            if (keepGames) (t.Ends ??= new()).Add(index);
+            index++;
         }
+        return root;
+    }
 
+    /// <summary>Den Baum durch <paramref name="board"/> (Grundstellung) laufen und <paramref name="reached"/> für jeden Knoten
+    /// rufen, an dem die Zielstellung zum ersten Mal steht (mit seiner Tiefe in Halbzügen); Äste, die sie nicht mehr erreichen
+    /// können, fallen weg. → so viele Züge spielte der Lauf auf dem Brett.</summary>
+    private static int Walk(ChessBoard board, Node root, string target, Action<Node, int> reached)
+    {
         var goal = Shape.Of(target);
+        var played = 0;
+        Step(root, RepertoireReach.Key(board.ToFen()), 0);
+        return played;
+
+        void Step(Node node, string key, int depth)
+        {
+            if (key == target)
+            {
+                // die Partien durch diesen Knoten erreichen die Stellung hier zum ersten Mal — tiefer nicht weiter suchen
+                reached(node, depth);
+                return;
+            }
+            if (node.Children is not { } children || !goal.Reachable(Shape.Of(key))) return;
+            foreach (var (san, child) in children)
+            {
+                played++;
+                if (!TryMove(board, san)) continue;
+                Step(child, RepertoireReach.Key(board.ToFen()), depth + 1);
+                board.Cancel();
+            }
+        }
+    }
+
+    private static bool TryMove(ChessBoard board, string san)
+    {
+        try { return board.Move(san); }
+        catch { return false; }
+    }
+
+    private static Result CountByPosition(string target, IEnumerable<Game> games, int maxPlies)
+    {
+        var root = Tree(games, maxPlies, keepGames: false);
         var next = new Dictionary<string, MoveStat>(StringComparer.Ordinal);
         var order = new List<string>();
         int total = 0, ended = 0, online = 0, played = 0;
         if (root.Count == 0) return new(0, 0, 0, 0, [], true);
 
         var board = new ChessBoard();
-        Walk(root, RepertoireReach.Key(board.ToFen()));
+        var walked = Walk(board, root, target, Reached);
         var moves = order.Select(k => next[k]).Select((m, i) => (m, i)).OrderByDescending(x => x.m.N).ThenBy(x => x.i)
             .Select(x => x.m).ToList();
-        return new(total, ended, total - online, online, moves, true) { BoardMoves = played };
+        return new(total, ended, total - online, online, moves, true) { BoardMoves = walked + played };
 
-        void Walk(Node node, string key)
+        void Reached(Node node, int ply)
         {
-            if (key == target)
-            {
-                // die Partien durch diesen Knoten erreichen die Stellung hier zum ersten Mal — tiefer nicht weiter suchen
-                total += node.Count;
-                online += node.Online;
-                var continued = 0;
-                if (node.Children is { } kids)
-                    foreach (var (san, child) in kids)
-                    {
-                        bool ok;
-                        played++;
-                        try { ok = board.Move(san); }
-                        catch { ok = false; }
-                        if (!ok) continue;                 // unlesbarer Zug: die Partie endet hier
-                        var to = RepertoireReach.Key(board.ToFen());
-                        board.Cancel();
-                        continued += child.Count;
-                        if (!next.TryGetValue(to, out var st)) { order.Add(to); st = new(san, 0, 0, 0, ""); }
-                        next[to] = new(st.San, st.N + child.Count, st.Pts + child.Pts, st.Scored + child.Scored,
-                            string.CompareOrdinal(child.Last, st.Last) > 0 ? child.Last : st.Last)
-                            { Wins = st.Wins + child.Wins, Draws = st.Draws + child.Draws };
-                    }
-                ended += node.Count - continued;
-                return;
-            }
-            if (node.Children is not { } children || !goal.Reachable(Shape.Of(key))) return;
-            foreach (var (san, child) in children)
-            {
-                bool ok;
-                played++;
-                try { ok = board.Move(san); }
-                catch { ok = false; }
-                if (!ok) continue;
-                Walk(child, RepertoireReach.Key(board.ToFen()));
-                board.Cancel();
-            }
+            total += node.Count;
+            online += node.Online;
+            var continued = 0;
+            if (node.Children is { } kids)
+                foreach (var (san, child) in kids)
+                {
+                    played++;
+                    if (!TryMove(board, san)) continue;                 // unlesbarer Zug: die Partie endet hier
+                    var to = RepertoireReach.Key(board.ToFen());
+                    board.Cancel();
+                    continued += child.Count;
+                    if (!next.TryGetValue(to, out var st)) { order.Add(to); st = new(san, 0, 0, 0, ""); }
+                    next[to] = new(st.San, st.N + child.Count, st.Pts + child.Pts, st.Scored + child.Scored,
+                        string.CompareOrdinal(child.Last, st.Last) > 0 ? child.Last : st.Last)
+                        { Wins = st.Wins + child.Wins, Draws = st.Draws + child.Draws };
+                }
+            ended += node.Count - continued;
         }
     }
 
@@ -218,19 +277,30 @@ public static class OpeningTreeCounter
         }
     }
 
+    /// <summary>Die Partien, die mit <paramref name="prefix"/> beginnen, samt ihrem Platz in der Liste.</summary>
+    private static IEnumerable<(int Index, Game Game)> WithPrefix(List<string> prefix, IEnumerable<Game> games)
+    {
+        var index = -1;
+        foreach (var g in games)
+        {
+            index++;
+            var sans = g.Sans;
+            if (sans.Count < prefix.Count) continue;
+            var match = true;
+            for (var k = 0; k < prefix.Count && match; k++) match = sans[k] == prefix[k];
+            if (match) yield return (index, g);
+        }
+    }
+
     /// <summary>Der frühere Textvergleich — nur noch, wenn die Zugfolge der Anfrage kein Brett ergibt.</summary>
     private static Result CountByPrefix(List<string> prefix, IEnumerable<Game> games, int maxPlies)
     {
         var stats = new Dictionary<string, Node>(StringComparer.Ordinal);
         var order = new List<string>();
         int total = 0, ended = 0, online = 0;
-        foreach (var g in games)
+        foreach (var (_, g) in WithPrefix(prefix, games))
         {
             var sans = g.Sans;
-            if (sans.Count < prefix.Count) continue;
-            var match = true;
-            for (var k = 0; k < prefix.Count && match; k++) match = sans[k] == prefix[k];
-            if (!match) continue;
             total++;
             if (g.Online) online++;
             if (sans.Count == prefix.Count || prefix.Count >= maxPlies) { ended++; continue; }

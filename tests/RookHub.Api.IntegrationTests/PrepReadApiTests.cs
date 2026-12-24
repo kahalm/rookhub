@@ -76,7 +76,7 @@ public class PrepReadApiTests(PrepReadFixture fixture) : IAsyncLifetime, IClassF
         var urls = new[]
         {
             "/api/prep/players?q=hub", $"/api/prep/player/{id}", $"/api/prep/player/{id}/profile", $"/api/prep/player/{id}/tree",
-            $"/api/prep/player/{id}/recent", $"/api/prep/player/{id}/pgn", "/api/prep/history",
+            $"/api/prep/player/{id}/tree/games", $"/api/prep/player/{id}/recent", $"/api/prep/player/{id}/pgn", "/api/prep/history",
         };
 
         using var anonymous = Client(null);
@@ -146,6 +146,7 @@ public class PrepReadApiTests(PrepReadFixture fixture) : IAsyncLifetime, IClassF
                      {
                          $"/api/prep/player/{id}", $"/api/prep/player/{id}/profile?source=both&unsure=true",
                          $"/api/prep/player/{id}/tree?color=w&source=both&unsure=true", $"/api/prep/player/{id}/recent",
+                         $"/api/prep/player/{id}/tree/games?color=w&source=both&unsure=true",
                          $"/api/prep/player/{id}/pgn", "/api/prep/players?q=kind",
                      })
             {
@@ -207,6 +208,44 @@ public class PrepReadApiTests(PrepReadFixture fixture) : IAsyncLifetime, IClassF
         Assert.Equal(2, mTree["online"]!.GetValue<int>());
         var mSure = JsonNode.Parse(await manager.GetStringAsync($"/api/prep/player/{id}/tree?color=w&source=online"))!;
         Assert.Equal(1, mSure["online"]!.GetValue<int>());
+    }
+
+    /// <summary>Partien zur Stellung (S2.1) gegen MariaDB: zwei Seiten ohne Lücke und Dopplung, mit einer Online-Partie (Seite und
+    /// Konto über den Join, Züge je Seite nachgeladen).</summary>
+    [MySqlFact]
+    public async Task TreeGames_TwoPages_WithOnlineGame_OnMariaDb()
+    {
+        await ImportAsync(Game("Huber, Franz", "Mair, Josef", "1. e4 c5 2. Nf3 d6", "2024.05.17", "990001")
+                          + Game("Huber, Franz", "Gruber, Karl", "1. e4 e5 2. Nf3 Nc6", "2023.01.02", "990001")
+                          + Game("Huber, Franz", "Berger, Armin", "1. d4 d5 2. c4 e6", "2022.01.02", "990001"));
+        await using (var db = fixture.Schema.NewContext())
+        {
+            var acc = new LeagueOnlineAccount { FideId = "990001", Site = "lichess", UserName = "huberfranz",
+                Url = "https://lichess.org/@/huberfranz", Confidence = "sicher", GameCount = 1 };
+            db.LeagueOnlineAccounts.Add(acc);
+            await db.SaveChangesAsync();
+            db.LeagueOnlineGames.Add(new LeagueOnlineGame { AccountId = acc.Id, FideId = "990001", ExternalId = "o1",
+                PlayedAt = new DateTime(2023, 6, 1, 18, 0, 0, DateTimeKind.Utc), Speed = "blitz", White = true, Result = "0-1",
+                Opponent = "gegner_eins", OpponentRating = 1890, Line = "e4 c5 Nf3", Moves = "e4 c5 Nf3", Plies = 3 });
+            await db.SaveChangesAsync();
+        }
+        var id = await PlayerIdAsync("990001");
+        using var viewer = Client(await UserAsync("partien", false, Permissions.PrepView));
+        async Task<JsonNode> Page(int skip) => JsonNode.Parse(await viewer.GetStringAsync(
+            $"/api/prep/player/{id}/tree/games?color=w&line=e4&source=both&skip={skip}&take=2"))!;
+
+        var first = await Page(0);
+        var second = await Page(2);
+        Assert.Equal((3, 3), (first["total"]!.GetValue<int>(), second["total"]!.GetValue<int>()));
+        var games = first["games"]!.AsArray().Concat(second["games"]!.AsArray()).Select(g => g!).ToList();
+        Assert.Equal(new[] { "2024.05.17", "2023.06.01", "2023.01.02" }, games.Select(g => g["date"]!.GetValue<string>()));
+        Assert.Equal(3, games.Select(g => g["key"]!.GetValue<string>()).Distinct().Count());
+        var online = games[1];
+        Assert.True(online["online"]!.GetValue<bool>());
+        Assert.Equal(("Lichess", "gegner_eins", "1890"), (online["event"]!.GetValue<string>(), online["vs"]!.GetValue<string>(),
+            online["vs_elo"]!.GetValue<string>()));
+        Assert.Contains("1. e4 c5 2. Nf3 0-1", online["pgn"]!.GetValue<string>());
+        Assert.Equal(3, JsonNode.Parse(await viewer.GetStringAsync($"/api/prep/player/{id}/tree?color=w&line=e4&source=both"))!["total"]!.GetValue<int>());
     }
 
     [MySqlFact]

@@ -543,6 +543,258 @@ public class PrepCardTests : IDisposable
         Assert.Empty((await cards.CardAsync(l, false, default))["accounts"]!.AsArray());
     }
 
+    // ── Partien zur Stellung ───────────────────────────────────────────────────────────────────
+
+    private static readonly LeagueProfileStore.TreeFilter Both = LeagueProfileStore.TreeFilter.Parse("both", null, null, onlySure: true);
+
+    private async Task<PrepCardService.Loaded> LoadedHuberAsync(PrepCardService cards) =>
+        (await cards.LoadAsync((await Player("990001")).Id, false, false, default))!;
+
+    private static List<JsonNode> Listed(JsonObject answer) => answer["games"]!.AsArray().Select(g => g!).ToList();
+
+    private static string Text(JsonNode game, string field) => game[field]!.GetValue<string>();
+
+    [Fact]
+    public async Task TreeGames_TotalEqualsTheTreesTotal_SameParameters()
+    {
+        await SeedHuberAsync();
+        await SeedLeagueAsync();
+        await SeedOnlineAsync();
+        var cards = Cards();
+        var l = await LoadedHuberAsync(cards);
+        var filters = new[]
+        {
+            Board, Both, LeagueProfileStore.TreeFilter.Parse("online", null, null, onlySure: false),
+            LeagueProfileStore.TreeFilter.Parse("both", "blitz", DateTime.UtcNow.Year - 2024 + 1, onlySure: true),
+        };
+        foreach (var filter in filters)
+            foreach (var (color, line) in new[] { ("w", ""), ("w", "d4"), ("w", "e4 c5"), ("s", ""), ("b", "d4 Nf6"), ("w", "a4"), ("w", "e4 Zz9") })
+            {
+                var total = (await cards.TreeAsync(l, color, line, filter, default))["total"]!.GetValue<int>();
+                var listed = await cards.TreeGamesAsync(l, color, line, filter, 0, 50, default);
+                Assert.Equal(total, listed["total"]!.GetValue<int>());
+                Assert.Equal(total, Listed(listed).Count);
+            }
+    }
+
+    [Fact]
+    public async Task TreeGames_Transposition_PlyFromEachGame_HeadOfTheAnswer()
+    {
+        var pgn = Game("Huber, Franz", "Mair, Josef", "1. e4 e5 2. Nf3", "1-0", "2024.01.01", "990001")
+            + Game("Huber, Franz", "Gruber, Karl", "1. e3 e6 2. e4 e5 3. Nf3", "0-1", "2023.01.01", "990001");
+        await new PrepImportService(_db).ImportChunkAsync(PrepSources.Mega, 0, 0, pgn, default);
+        var cards = Cards();
+        var l = await LoadedHuberAsync(cards);
+
+        var t = await cards.TreeGamesAsync(l, "w", "e4 e5", Board, 0, 20, default);
+        Assert.Equal((l.Player.Id, "990001", "Huber, Franz"), (t["id"]!.GetValue<int>(), Text(t, "fide"), Text(t, "name")));
+        Assert.Equal(("w", "e4 e5", 2, 0), (Text(t, "color"), Text(t, "line"), t["total"]!.GetValue<int>(), t["skip"]!.GetValue<int>()));
+        Assert.Null(t["tooDeep"]);
+        var games = Listed(t);
+        Assert.Equal(new[] { 2, 4 }, games.Select(g => g["ply"]!.GetValue<int>()));
+        var first = games[0];
+        Assert.Equal(("2024.01.01", "Open Schwaz", "Mair, Josef", "2105", "w"),
+            (Text(first, "date"), Text(first, "event"), Text(first, "vs"), Text(first, "vs_elo"), Text(first, "color")));
+        Assert.Equal((1.0, "1.e4 e5 2.Nf3", "1-0"), (first["score"]!.GetValue<double>(), Text(first, "opening"), Text(first, "result")));
+        Assert.False(first["online"]!.GetValue<bool>());
+        Assert.False(first["partial"]!.GetValue<bool>());
+        Assert.StartsWith("p", Text(first, "key"));
+        Assert.Contains("[White \"Huber, Franz\"]", Text(first, "pgn"));
+        Assert.EndsWith("1. e4 e5 2. Nf3 1-0\n", Text(first, "pgn"));
+    }
+
+    [Fact]
+    public async Task TreeGames_PositionReachedTwice_ListedOnceWithTheFirstPly()
+    {
+        await new PrepImportService(_db).ImportChunkAsync(PrepSources.Mega, 0, 0,
+            Game("Huber, Franz", "Mair, Josef", "1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 e6", "1-0", "2024.01.01", "990001"), default);
+        var cards = Cards();
+        var l = await LoadedHuberAsync(cards);
+        Assert.Equal(1, Assert.Single(Listed(await cards.TreeGamesAsync(l, "w", "Nf3", Board, 0, 20, default)))["ply"]!.GetValue<int>());
+        Assert.Equal(0, Assert.Single(Listed(await cards.TreeGamesAsync(l, "w", null, Board, 0, 20, default)))["ply"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public async Task TreeGames_Pages_NoGapNoDuplicate_NewestFirst_UndatedLast()
+    {
+        await SeedHuberAsync();
+        await SeedLeagueAsync();
+        await SeedOnlineAsync();
+        // ohne Datum ans Ende; zwei Online-Partien am Tag der Brettpartie vom 2024.05.17
+        await new PrepImportService(_db).ImportChunkAsync(PrepSources.Mega, 1, 5000,
+            Game("Huber, Franz", "Alt, Otto", "1. f4 d5", "1-0", "????.??.??", "990001"), default);
+        var account = await _db.LeagueOnlineAccounts.SingleAsync(a => a.UserName == "huberfranz");
+        var day = new DateTime(2024, 5, 17, 12, 0, 0, DateTimeKind.Utc);
+        var older = new LeagueOnlineGame { AccountId = account.Id, FideId = "990001", ExternalId = "d", PlayedAt = day.AddHours(3), Speed = "blitz",
+            White = true, Result = "1-0", Line = "e4", Moves = "e4", Plies = 1 };
+        var newer = new LeagueOnlineGame { AccountId = account.Id, FideId = "990001", ExternalId = "e", PlayedAt = day, Speed = "blitz",
+            White = true, Result = "1-0", Line = "e4", Moves = "e4", Plies = 1 };
+        _db.LeagueOnlineGames.Add(older);
+        await _db.SaveChangesAsync();
+        _db.LeagueOnlineGames.Add(newer);
+        await _db.SaveChangesAsync();
+        var cards = Cards();
+        var l = await LoadedHuberAsync(cards);
+
+        var all = Listed(await cards.TreeGamesAsync(l, "w", null, Both, 0, 50, default));
+        var keys = all.Select(g => Text(g, "key")).ToList();
+        Assert.Equal(keys.Count, keys.Distinct().Count());
+        var dates = all.Select(g => Text(g, "date")).ToList();
+        Assert.Equal("????.??.??", dates[^1]);
+        Assert.Equal(dates.SkipLast(1).Select(d => d.Replace("??", "00")).OrderByDescending(d => d, StringComparer.Ordinal),
+            dates.SkipLast(1).Select(d => d.Replace("??", "00")));
+        // gleicher Tag: erst die Brettpartie, dann online nach Id absteigend
+        var sameDay = all.Where(g => Text(g, "date") == "2024.05.17").Select(g => Text(g, "key")).ToList();
+        Assert.Equal(3, sameDay.Count);
+        Assert.StartsWith("p", sameDay[0]);
+        Assert.Equal(new[] { $"o{newer.Id}", $"o{older.Id}" }, sameDay.Skip(1));
+        // die chess-results-Partie hat keine Id, ihr Schlüssel ist eine Prüfsumme
+        var league = Assert.Single(all, g => Text(g, "vs") == "Moser, Eva");
+        Assert.Matches("^l[0-9a-f]{16}$", Text(league, "key"));
+        Assert.StartsWith("[", Text(league, "pgn"));
+
+        var paged = new List<string>();
+        for (var skip = 0; skip < all.Count + 2; skip += 2)
+        {
+            var page = await cards.TreeGamesAsync(l, "w", null, Both, skip, 2, default);
+            Assert.Equal((all.Count, skip), (page["total"]!.GetValue<int>(), page["skip"]!.GetValue<int>()));
+            paged.AddRange(Listed(page).Select(g => Text(g, "key")));
+        }
+        Assert.Equal(keys, paged);
+    }
+
+    [Fact]
+    public async Task TreeGames_PartialGame_ListedWithoutPgn()
+    {
+        await SeedHuberAsync();
+        _db.LeagueGames.Add(new LeagueGame { Tnr = 7, Round = 1, MatchNo = 1, Board = 1, HomeTeam = "Testdorf", AwayTeam = "Musterau",
+            HomePlayer = "Huber, Franz", HomeFide = "990001", AwayPlayer = "Zauner, Paul", AwayFide = "990007", HomeColor = "w", Result = "1 - 0" });
+        _db.LeagueRounds.Add(new LeagueRound { Tnr = 7, Round = 1, Date = new DateOnly(2025, 1, 12) });
+        _db.LeagueGameMoves.Add(new LeagueGameMove { Tnr = 7, Round = 1, MatchNo = 1, Board = 1, Moves = "e4 c5", ClubId = 1 });
+        await _db.SaveChangesAsync();
+        var cards = Cards();
+        var l = await LoadedHuberAsync(cards);
+
+        var games = Listed(await cards.TreeGamesAsync(l, "w", "e4 c5", Board, 0, 20, default));
+        var partial = games[0];
+        Assert.Equal(("2025.01.12", "Zauner, Paul", 2), (Text(partial, "date"), Text(partial, "vs"), partial["ply"]!.GetValue<int>()));
+        Assert.True(partial["partial"]!.GetValue<bool>());
+        Assert.Null(partial["pgn"]);
+        Assert.StartsWith("l", Text(partial, "key"));
+
+        // Eine neuere Partie davor ändert den Schlüssel nicht
+        _db.LeagueGames.Add(new LeagueGame { Tnr = 7, Round = 2, MatchNo = 1, Board = 1, HomeTeam = "Testdorf", AwayTeam = "Musterau",
+            HomePlayer = "Huber, Franz", HomeFide = "990001", AwayPlayer = "Zauner, Paul", AwayFide = "990007", HomeColor = "w", Result = "1 - 0" });
+        _db.LeagueRounds.Add(new LeagueRound { Tnr = 7, Round = 2, Date = new DateOnly(2025, 2, 12) });
+        _db.LeagueGameMoves.Add(new LeagueGameMove { Tnr = 7, Round = 2, MatchNo = 1, Board = 1, Moves = "e4 c5", ClubId = 1 });
+        await _db.SaveChangesAsync();
+        _cache.Clear();
+        var later = Listed(await cards.TreeGamesAsync(await LoadedHuberAsync(cards), "w", "e4 c5", Board, 0, 20, default));
+        Assert.Equal(games.Count + 1, later.Count);
+        Assert.Equal("2025.01.12", Text(Assert.Single(later, g => Text(g, "key") == Text(partial, "key")), "date"));
+        Assert.All(games.Skip(1), g => Assert.False(g["partial"]!.GetValue<bool>()));
+    }
+
+    [Fact]
+    public async Task TreeGames_OnlineGame_SiteAsEvent_PgnFromItsMoves()
+    {
+        await SeedHuberAsync();
+        await SeedOnlineAsync();
+        var account = await _db.LeagueOnlineAccounts.SingleAsync(a => a.UserName == "huberfranz");
+        var other = new LeagueOnlineAccount { FideId = "990001", Site = LeagueOnlineSites.ChessCom, UserName = "franz_h", Url = "https://www.chess.com/member/franz_h",
+            Confidence = LeagueOnlineAccountService.Sure, GameCount = 1 };
+        _db.LeagueOnlineAccounts.Add(other);
+        await _db.SaveChangesAsync();
+        var white = await _db.LeagueOnlineGames.SingleAsync(g => g.AccountId == account.Id && g.ExternalId == "a");
+        white.Opponent = "gegner_eins";
+        white.OpponentRating = 1890;
+        white.PlayerRating = 2011;
+        var black = new LeagueOnlineGame { AccountId = other.Id, FideId = "990001", ExternalId = "z", PlayedAt = new DateTime(2025, 2, 3, 0, 0, 0, DateTimeKind.Utc),
+            Speed = "rapid", White = false, Result = "1/2-1/2", Line = "c4 e5", Moves = "c4 e5", Plies = 2 };
+        _db.LeagueOnlineGames.Add(black);
+        await _db.SaveChangesAsync();
+        var cards = Cards();
+        var l = await LoadedHuberAsync(cards);
+        var online = LeagueProfileStore.TreeFilter.Parse("online", null, null, onlySure: true);
+
+        var game = Assert.Single(Listed(await cards.TreeGamesAsync(l, "w", "d4 d5", online, 0, 20, default)));
+        var year = DateTime.UtcNow.Year;
+        Assert.Equal(($"o{white.Id}", "Lichess", $"{year}.01.01"), (Text(game, "key"), Text(game, "event"), Text(game, "date")));
+        Assert.Equal(("gegner_eins", "1890", "1-0", "1.d4 d5 2.c4"), (Text(game, "vs"), Text(game, "vs_elo"), Text(game, "result"), Text(game, "opening")));
+        Assert.True(game["online"]!.GetValue<bool>());
+        Assert.False(game["partial"]!.GetValue<bool>());
+        Assert.Equal(2, game["ply"]!.GetValue<int>());
+        var (h, moves) = Assert.Single(PgnParser.SplitGames(Text(game, "pgn")));
+        Assert.Equal(("Lichess", $"{year}.01.01", "Huber, Franz", "gegner_eins", "1-0", "2011", "1890"),
+            (h["Event"], h["Date"], h["White"], h["Black"], h["Result"], h["WhiteElo"], h["BlackElo"]));
+        Assert.Equal("d4 d5 c4", string.Join(' ', PgnParser.ExtractMainlineSans(moves)));
+
+        var asBlack = Assert.Single(Listed(await cards.TreeGamesAsync(l, "s", "c4", online, 0, 20, default)));
+        Assert.Equal(("chess.com", "?", "", "s", 0.5), (Text(asBlack, "event"), Text(asBlack, "vs"), Text(asBlack, "vs_elo"), Text(asBlack, "color"),
+            asBlack["score"]!.GetValue<double>()));
+        var head = Assert.Single(PgnParser.SplitGames(Text(asBlack, "pgn"))).Headers;
+        Assert.Equal(("chess.com", "?", "Huber, Franz"), (head["Event"], head["White"], head["Black"]));
+        Assert.False(head.ContainsKey("WhiteElo"));
+        Assert.False(head.ContainsKey("BlackElo"));
+    }
+
+    [Fact]
+    public async Task TreeGames_HiddenAccount_CountsButNamesNeitherOpponentNorSite()
+    {
+        await SeedHuberAsync();
+        await SeedOnlineAsync();
+        foreach (var g in _db.LeagueOnlineGames) { g.Opponent = "gegner_eins"; g.OpponentRating = 1890; }
+        _db.LeagueAccountScans.Add(new LeagueAccountScan { FideId = "990001", BirthYear = DateTime.UtcNow.Year - 12, ScannedAt = DateTime.UtcNow, Version = 1 });
+        await _db.SaveChangesAsync();
+        var cards = Cards();
+        var l = await LoadedHuberAsync(cards);
+        var filter = LeagueProfileStore.TreeFilter.Parse("both", null, null, onlySure: false);
+
+        var answer = await cards.TreeGamesAsync(l, "w", null, filter, 0, 50, default);
+        Assert.Equal((await cards.TreeAsync(l, "w", null, filter, default))["total"]!.GetValue<int>(), answer["total"]!.GetValue<int>());
+        var online = Listed(answer).Where(g => g["online"]!.GetValue<bool>()).ToList();
+        Assert.Equal(3, online.Count);
+        foreach (var g in online)
+        {
+            Assert.Equal(("", "", ""), (Text(g, "vs"), Text(g, "event"), Text(g, "vs_elo")));
+            Assert.Null(g["pgn"]);
+        }
+        foreach (var secret in new[] { "huberfranz", "hubi99", "lichess", "chesscom", "chess.com", "gegner_eins", "1890" })
+            Assert.DoesNotContain(secret, answer.ToJsonString(), StringComparison.OrdinalIgnoreCase);
+        // die Brettpartien bleiben, wie sie sind
+        Assert.All(Listed(answer).Where(g => !g["online"]!.GetValue<bool>()), g => Assert.NotNull(g["pgn"]));
+    }
+
+    [Fact]
+    public async Task TreeGames_ThirtyFirstPly_TooDeep()
+    {
+        await SeedHuberAsync();
+        var cards = Cards();
+        var l = await LoadedHuberAsync(cards);
+        var line = Enumerable.Range(0, 31).Select(i => (i % 4) switch { 0 => "Nf3", 1 => "Nf6", 2 => "Ng1", _ => "Ng8" }).ToList();
+        Assert.Null((await cards.TreeGamesAsync(l, "w", string.Join(' ', line.Take(30)), Board, 0, 20, default))["tooDeep"]);
+        var deep = await cards.TreeGamesAsync(l, "w", string.Join(' ', line), Board, 0, 20, default);
+        Assert.True(deep["tooDeep"]!.GetValue<bool>());
+        Assert.Equal(0, deep["total"]!.GetValue<int>());
+        Assert.Empty(deep["games"]!.AsArray());
+    }
+
+    [Theory]
+    [InlineData(null, null, 0, 20)]       // Vorgabe
+    [InlineData(-5, 0, 0, 1)]
+    [InlineData(1, 999, 1, 50)]
+    public async Task PrepController_TreeGames_ClampsSkipAndTake(int? skip, int? take, int expectedSkip, int expectedCount)
+    {
+        var pgn = string.Concat(Enumerable.Range(0, 55).Select(i => Game("Huber, Franz", "Mair, Josef",
+            $"1. {"abcdefgh"[i % 8]}3 {"abcdefgh"[i / 8]}6", "1-0", "2024.01.01", "990001")));
+        await new PrepImportService(_db).ImportChunkAsync(PrepSources.Mega, 0, 0, pgn, default);
+        var controller = new PrepController(new PrepImportService(_db));
+        var result = await controller.TreeGames((await Player("990001")).Id, "w", null, null, null, null, null, null, null, skip, take,
+            Cards(), default);
+        var o = Assert.IsType<JsonObject>(Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result).Value);
+        Assert.Equal((55, expectedSkip, expectedCount), (o["total"]!.GetValue<int>(), o["skip"]!.GetValue<int>(), o["games"]!.AsArray().Count));
+    }
+
     // ── PGN und letzte Partien ─────────────────────────────────────────────────────────────────
 
     [Fact]
@@ -596,7 +848,7 @@ public class PrepCardTests : IDisposable
     {
         var actions = typeof(PrepController).GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
         string? Policy(string name) => actions.Single(a => a.Name == name).GetCustomAttribute<HasPermissionAttribute>()?.Policy;
-        foreach (var read in new[] { "Players", "History", "Player", "Profile", "Tree", "Recent", "Pgn" })
+        foreach (var read in new[] { "Players", "History", "Player", "Profile", "Tree", "TreeGames", "Recent", "Pgn" })
             Assert.Equal(PermissionPolicyProvider.Prefix + Permissions.PrepView, Policy(read));
         foreach (var admin in new[] { "ImportGames", "Imports", "Suggestions", "ScanSuggestions", "AcceptSuggestion", "RejectSuggestion", "SuggestionChecks" })
             Assert.Equal(PermissionPolicyProvider.Prefix + Permissions.PrepManage, Policy(admin));
