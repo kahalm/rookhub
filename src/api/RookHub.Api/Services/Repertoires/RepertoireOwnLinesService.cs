@@ -55,7 +55,7 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
             var before = own.PgnContent;
             // Die Datei bleibt auch ohne Linie bestehen: ein Repertoire ohne jede Datei gälte sonst als veraltet.
             Write(rep, own, removal.OwnPgn);
-            if (removal.RestKey is { } restKey) await CopyLineStateAsync(rep.Id, removal.RemovedKeys, restKey, ct);
+            if (removal.RestKey is { } restKey) await CopyLineStateAsync(rep, removal.RemovedKeys, restKey, ct);
             await db.SaveChangesAsync(ct);
             return new OwnLineRemovalDto(removal.RemovedLines, new OwnLinesUndoDto(before, rep.UpdatedAt));
         }, ct);
@@ -236,11 +236,16 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
     }
 
     /// <summary>Gegenstück beim Verkürzen: Lernstand und Markierung ALLER Nutzer auf die Restlinie KOPIEREN — die alten Zeilen
-    /// bleiben für <see cref="RestoreAsync"/> stehen. Bei mehreren entfernten Linien gilt die höchste Stufe, die Fälligkeit bleibt.
+    /// bleiben für <see cref="RestoreAsync"/> stehen. Bei mehreren entfernten Linien gilt die höchste Stufe. Fällig ist sie
+    /// wie nach dem letzten Training: das Verlängern hatte sie sofort fällig gemacht, der Grund ist mit den Zügen weg.
     /// Den Schlüssel der Restlinie trägt hier keine andere Linie: was schon darunter steht, ist von früher.</summary>
-    private async Task CopyLineStateAsync(int repertoireId, IReadOnlyList<string> removedKeys, string restKey, CancellationToken ct)
+    private async Task CopyLineStateAsync(Repertoire rep, IReadOnlyList<string> removedKeys, string restKey, CancellationToken ct)
     {
+        var repertoireId = rep.Id;
         var (cards, marks) = await LineStateAsync(repertoireId, removedKeys.Append(restKey), ct);
+        var users = cards.Select(u => u.Key).ToList();
+        var intervals = await db.RepertoireSrSettings.AsNoTracking().Where(s => users.Contains(s.UserId))
+            .ToDictionaryAsync(s => s.UserId, s => s.IntervalsJson, ct);
         foreach (var user in cards)
         {
             var best = user.Where(c => c.CardKey != restKey).OrderByDescending(c => c.Level).ThenByDescending(c => c.LastReviewedAt).FirstOrDefault();
@@ -250,7 +255,9 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
                 db.RepertoireCardStates.Add(rest = new RepertoireCardState { UserId = user.Key, RepertoireId = repertoireId, CardKey = restKey });
             (rest.ExpectedMove, rest.Level, rest.InPool, rest.Paused) = (best.ExpectedMove, best.Level, best.InPool, best.Paused);
             (rest.Reps, rest.Lapses, rest.IntervalDays, rest.Ease) = (best.Reps, best.Lapses, best.IntervalDays, best.Ease);
-            (rest.DueAt, rest.LastReviewedAt) = (best.DueAt, best.LastReviewedAt);
+            var due = RepertoireTrainingService.DueFromLastReview(best,
+                RepertoireTrainingService.EffectiveHours(rep.SrIntervalsJson, intervals.GetValueOrDefault(user.Key)));
+            (rest.DueAt, rest.LastReviewedAt) = (due > best.DueAt ? due.Value : best.DueAt, best.LastReviewedAt);
         }
 
         foreach (var user in marks.Where(u => u.All(m => m.LineKey != restKey)))

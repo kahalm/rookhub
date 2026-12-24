@@ -267,6 +267,37 @@ public class RepertoireOwnLinesServiceTests : IDisposable
         Assert.Equal(new[] { full, rest }.Order(), (await _db.RepertoireFlashcardMarks.Select(m => m.LineKey).ToListAsync()).Order());
     }
 
+    /// <summary>Verlängern macht sofort fällig, Kürzen nimmt das zurück: fällig wie nach dem letzten Training, mit den Intervallen
+    /// des Repertoires vor denen des Nutzers vor der Vorgabe (Stufe 2 = 10 h).</summary>
+    [Theory]
+    [InlineData(null, null, 10)]
+    [InlineData(null, 30.0, 30)]
+    [InlineData(50.0, 30.0, 50)]
+    public async Task ExtendThenRemove_IsDueAsAfterTheLastReview(double? repertoireHours, double? userHours, int expectedHours)
+    {
+        static string Intervals(double hours) =>
+            "[" + string.Join(",", Enumerable.Repeat($"{{\"value\":{hours},\"unit\":\"h\"}}", 9)) + "]";
+        var user = await UserAsync();
+        var rep = await RepertoireAsync(user);
+        await SaveAsync(user, rep, "d4 d5 c4");
+        var reviewed = DateTime.UtcNow.AddHours(-1);
+        _db.RepertoireCardStates.Add(new RepertoireCardState
+        {
+            UserId = user, RepertoireId = rep, CardKey = Key("d4 d5 c4"), Level = 2, InPool = true,
+            LastReviewedAt = reviewed, DueAt = reviewed.AddHours(expectedHours),
+        });
+        if (userHours is { } u) _db.RepertoireSrSettings.Add(new RepertoireSrSettings { UserId = user, IntervalsJson = Intervals(u) });
+        if (repertoireHours is { } r) (await _db.Repertoires.SingleAsync(x => x.Id == rep)).SrIntervalsJson = Intervals(r);
+        await _db.SaveChangesAsync();
+
+        await SaveAsync(user, rep, "d4 d5 c4 e6 Nc3");
+        Assert.True((await _db.RepertoireCardStates.AsNoTracking().SingleAsync()).DueAt <= DateTime.UtcNow);
+        await RemoveAsync(user, rep, "d4 d5 c4 e6");
+
+        var card = await _db.RepertoireCardStates.AsNoTracking().SingleAsync(c => c.CardKey == Key("d4 d5 c4"));
+        Assert.Equal((2, reviewed, reviewed.AddHours(expectedHours)), (card.Level, card.LastReviewedAt!.Value, card.DueAt));
+    }
+
     [Fact]
     public async Task Remove_SeveralLines_TheHighestLevelCounts()
     {

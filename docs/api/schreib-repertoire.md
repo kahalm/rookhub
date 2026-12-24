@@ -66,7 +66,8 @@ nirgends) → 409 `not_own_line`. Steht er in beiden, fällt er nur aus der eige
   ließe die Züge davor nicht mehr als eigene gelten.
 - Die eigene Datei bleibt auch ohne jede Linie bestehen (leerer Text).
 - Lernstand und Markierungen der entfernten Linien bleiben ungenutzt liegen und gelten nach „Rückgängig“ wieder. Die
-  verkürzte Linie bekommt eine Kopie davon (alle Nutzer; bei mehreren entfernten Linien die höchste Stufe, Fälligkeit bleibt).
+  verkürzte Linie bekommt eine Kopie davon (alle Nutzer; bei mehreren entfernten Linien die höchste Stufe).
+  Fällig ist sie wieder so, wie es Stufe und letztes Training ergeben: das „sofort fällig“ vom Verlängern entfällt.
   Hat eine andere Linie des Repertoires genau diese Züge, bleibt deren Lernstand unberührt.
 
 ## Zurückholen
