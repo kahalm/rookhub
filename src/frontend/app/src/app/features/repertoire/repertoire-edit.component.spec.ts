@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
@@ -147,5 +148,37 @@ describe('RepertoireEditComponent Symbolknöpfe (F1-015)', () => {
     fixture.detectChanges();
     const labels = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('[matListItemMeta] button')).map(b => b.getAttribute('aria-label'));
     expect(labels).toEqual(['common.downloadPgn', 'common.delete']);
+  });
+});
+
+/** K9: Repertoire mit Kurs-Id, aber ohne Datei — der Hinweis nennt beide Wege statt nur „lade PGN hoch". */
+describe('RepertoireEditComponent leeres Chessable-Repertoire (K9)', () => {
+  function render(courseId: string | null, files: unknown[] = []): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [RepertoireEditComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(), provideTranslateService(), provideRouter([])],
+    });
+    const fixture = TestBed.createComponent(RepertoireEditComponent);
+    fixture.componentRef.setInput('chessableCourseId', courseId);
+    fixture.componentRef.setInput('files', files);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('zeigt den Weg über RepCheck und das Hochladen', () => {
+    const el = render('12345');
+    expect(el.querySelector('.chessable-empty')!.textContent).toContain('courses.importHint.stepFetch');
+    expect(el.querySelector('.empty-state')).toBeNull();
+    expect(el.querySelector('a.setup-repcheck')!.getAttribute('href')).toBe('/help#extension');
+    const pick = spyOn(el.querySelector<HTMLInputElement>('input[type=file]')!, 'click');
+    el.querySelector<HTMLElement>('button.choose-pgn')!.click();
+    expect(pick).toHaveBeenCalled();
+  });
+
+  it('ohne Kurs-Id bleibt der gewohnte Satz, mit Dateien steht kein Hinweis', () => {
+    expect(render(null).querySelector('.empty-state')).not.toBeNull();
+    TestBed.resetTestingModule();
+    const el = render('12345', [{ id: 1, fileName: 'a.pgn', fileSize: 10, uploadedAt: '2026-11-09T10:00:00' }]);
+    expect(el.querySelector('.chessable-empty')).toBeNull();
   });
 });
