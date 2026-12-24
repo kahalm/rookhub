@@ -166,7 +166,7 @@ describe('NavbarComponent', () => {
 
 describe('NavbarComponent entrümpelte Toolbar (UI-Welle Navbar)', () => {
   let themeMock: { preference: string; isDark: boolean; toggle: () => void; setPreference: jasmine.Spy };
-  function render(opts: { loggedIn?: boolean; keys?: string[]; perms?: string[]; eink?: boolean; theme?: string; leagueHub?: string | null } = {}) {
+  function render(opts: { loggedIn?: boolean; keys?: string[]; perms?: string[]; eink?: boolean; theme?: string; leagueHub?: string | null; clubHub?: string | null } = {}) {
     themeMock = { preference: opts.theme ?? 'system', isDark: false, toggle: () => {}, setPreference: jasmine.createSpy('setPreference') };
     TestBed.configureTestingModule({
       imports: [NavbarComponent],
@@ -188,9 +188,10 @@ describe('NavbarComponent entrümpelte Toolbar (UI-Welle Navbar)', () => {
         { provide: ThemeService, useValue: themeMock },
         { provide: EinkService, useValue: { enabled: signal(!!opts.eink) } },
         // Nur wo ein Test die LeagueHub-Adresse vorgibt: sonst der echte Dienst (im Testlauf localhost → keine Adresse).
-        ...(opts.leagueHub === undefined ? [] : [{ provide: HandoffService, useValue: {
-          partnerUrl: null, leagueHubUrl: opts.leagueHub, jump: () => Promise.resolve(),
+        ...(opts.leagueHub === undefined && opts.clubHub === undefined ? [] : [{ provide: HandoffService, useValue: {
+          partnerUrl: null, leagueHubUrl: opts.leagueHub ?? null, clubHubUrl: opts.clubHub ?? null, jump: () => Promise.resolve(),
           jumpToLeagueHub: jasmine.createSpy('jumpToLeagueHub').and.resolveTo(),
+          jumpToClubHub: jasmine.createSpy('jumpToClubHub').and.resolveTo(),
         } }]),
         provideRouter([]),
       ],
@@ -225,16 +226,35 @@ describe('NavbarComponent entrümpelte Toolbar (UI-Welle Navbar)', () => {
     });
   }
 
-  /** Öffnet ☰ und darin „Community“ und liefert den LeagueHub-Eintrag (oder null). */
-  function leagueHubItem(fixture: ReturnType<typeof render>): HTMLElement | null {
+  /** Öffnet ☰ und darin „Community“ und liefert den LeagueHub-Eintrag bzw. den zu `selector` (oder null). */
+  function leagueHubItem(fixture: ReturnType<typeof render>, selector = '.nav-leaguehub'): HTMLElement | null {
     (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('mat-toolbar .msg-mail')!.click();
     fixture.detectChanges();
     const community = Array.from(document.querySelectorAll<HTMLElement>('.nav-main-menu [mat-menu-item]'))
       .find(b => b.textContent!.includes('nav.groupCommunity'))!;
     community.click();
     fixture.detectChanges();
-    return document.querySelector<HTMLElement>('.nav-submenu .nav-leaguehub');
+    return document.querySelector<HTMLElement>('.nav-submenu ' + selector);
   }
+
+  // K10: Eintrag „ClubHub“ — dieselbe Bedingung wie ClubHub selbst (club.manage oder club.trainer), nur mit Adresse.
+  for (const perm of ['club.manage', 'club.trainer']) {
+    it(`„ClubHub" steht mit ${perm} im Menü „Community" und springt mit Anmelde-Übergabe`, () => {
+      const fixture = render({ loggedIn: true, keys: ['puzzles'], perms: [perm], clubHub: 'https://clubhub.oberschmid.homes' });
+      const item = leagueHubItem(fixture, '.nav-clubhub');
+      expect(item).not.toBeNull();
+      expect(item!.textContent).toContain('nav.clubHub');
+      item!.click();
+      expect(TestBed.inject(HandoffService).jumpToClubHub).toHaveBeenCalledWith();
+    });
+  }
+
+  it('„ClubHub" fehlt ohne Vereinsrecht und ohne Adresse', () => {
+    const fixture = render({ loggedIn: true, keys: ['puzzles'], perms: ['league.view'], clubHub: 'https://clubhub.oberschmid.homes' });
+    expect(leagueHubItem(fixture, '.nav-clubhub')).toBeNull();
+    TestBed.resetTestingModule();
+    expect(render({ loggedIn: true, keys: ['puzzles'], perms: ['club.manage'], clubHub: null }).componentInstance.showClubHub).toBeFalse();
+  });
 
   // 0.983.0: Eintrag „LeagueHub“ — dieselbe Bedingung wie LeagueHubs eigene Seiten (league.view), nur mit Adresse.
   it('„LeagueHub" steht mit dem Recht league.view im Menü „Community" und springt mit Anmelde-Übergabe', () => {
