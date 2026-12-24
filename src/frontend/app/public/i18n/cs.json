@@ -1348,6 +1348,9 @@
         "resume": "Pokračovat",
         "pauseAll": "Pozastavit vše",
         "resumeAll": "Obnovit vše",
+        "resetChapter": "Vynulovat postup",
+        "resetChapterConfirm": "Vynulovat postup v kapitole „{{chapter}}“? Tréninková data budou smazána (počet linií: {{count}}) a linie se budou znovu považovat za nové.",
+        "resetChapterConfirmOne": "Vynulovat postup v kapitole „{{chapter}}“? Tréninková data této linie budou smazána a linie se bude znovu považovat za novou.",
         "status": {
           "new": "Zatím není v sadě",
           "due": "K opakování teď",

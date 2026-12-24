@@ -1348,6 +1348,9 @@
         "resume": "Riprendi",
         "pauseAll": "Sospendi tutte",
         "resumeAll": "Riprendi tutte",
+        "resetChapter": "Azzera i progressi",
+        "resetChapterConfirm": "Azzerare i progressi del capitolo «{{chapter}}»? I dati di allenamento di {{count}} linee verranno eliminati e le linee saranno di nuovo considerate nuove.",
+        "resetChapterConfirmOne": "Azzerare i progressi del capitolo «{{chapter}}»? I dati di allenamento di questa linea verranno eliminati e la linea sarà di nuovo considerata nuova.",
         "status": {
           "new": "Non ancora nel pool",
           "due": "In scadenza ora",

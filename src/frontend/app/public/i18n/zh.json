@@ -1348,6 +1348,9 @@
         "resume": "恢复",
         "pauseAll": "全部暂停",
         "resumeAll": "全部恢复",
+        "resetChapter": "重置进度",
+        "resetChapterConfirm": "重置章节“{{chapter}}”的进度？{{count}} 条变化线的训练数据将被删除，之后它们会重新视为新变化线。",
+        "resetChapterConfirmOne": "重置章节“{{chapter}}”的进度？这条变化线的训练数据将被删除，之后它会重新视为新变化线。",
         "status": {
           "new": "尚未加入练习池",
           "due": "已到期",

@@ -1348,6 +1348,9 @@
         "resume": "Devam et",
         "pauseAll": "Hepsini duraklat",
         "resumeAll": "Hepsini sürdür",
+        "resetChapter": "İlerlemeyi sıfırla",
+        "resetChapterConfirm": "“{{chapter}}” bölümündeki ilerleme sıfırlansın mı? {{count}} varyantın antrenman verileri silinecek ve bunlar yeniden yeni sayılacak.",
+        "resetChapterConfirmOne": "“{{chapter}}” bölümündeki ilerleme sıfırlansın mı? Bu varyantın antrenman verileri silinecek ve yeniden yeni sayılacak.",
         "status": {
           "new": "Henüz havuzda değil",
           "due": "Vadesi geldi",

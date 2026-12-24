@@ -1348,6 +1348,9 @@
         "resume": "Återuppta",
         "pauseAll": "Pausa alla",
         "resumeAll": "Återuppta alla",
+        "resetChapter": "Återställ framsteg",
+        "resetChapterConfirm": "Återställa framstegen i kapitlet ”{{chapter}}”? Träningsdata för {{count}} linjer tas bort och de räknas som nya igen.",
+        "resetChapterConfirmOne": "Återställa framstegen i kapitlet ”{{chapter}}”? Träningsdata för den här linjen tas bort och den räknas som ny igen.",
         "status": {
           "new": "Inte i poolen än",
           "due": "Aktuell nu",

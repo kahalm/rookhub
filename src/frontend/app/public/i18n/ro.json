@@ -1348,6 +1348,9 @@
         "resume": "Reia",
         "pauseAll": "Pune toate pe pauză",
         "resumeAll": "Reia toate",
+        "resetChapter": "Resetează progresul",
+        "resetChapterConfirm": "Resetezi progresul din capitolul „{{chapter}}”? Datele de antrenament vor fi șterse (număr de linii: {{count}}), iar liniile vor fi considerate din nou noi.",
+        "resetChapterConfirmOne": "Resetezi progresul din capitolul „{{chapter}}”? Datele de antrenament ale acestei linii vor fi șterse, iar linia va fi considerată din nou nouă.",
         "status": {
           "new": "Încă nu e în set",
           "due": "Scadentă acum",

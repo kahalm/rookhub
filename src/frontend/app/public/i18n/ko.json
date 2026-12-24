@@ -1348,6 +1348,9 @@
         "resume": "재개",
         "pauseAll": "모두 일시 중지",
         "resumeAll": "모두 재개",
+        "resetChapter": "진행 상황 초기화",
+        "resetChapterConfirm": "챕터 “{{chapter}}”의 진행 상황을 초기화할까요? {{count}}개 라인의 훈련 데이터가 삭제되고 다시 새 라인으로 간주됩니다.",
+        "resetChapterConfirmOne": "챕터 “{{chapter}}”의 진행 상황을 초기화할까요? 이 라인의 훈련 데이터가 삭제되고 다시 새 라인으로 간주됩니다.",
         "status": {
           "new": "아직 풀에 없음",
           "due": "지금 복습",

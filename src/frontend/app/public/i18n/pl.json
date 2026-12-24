@@ -1348,6 +1348,9 @@
         "resume": "Wznów",
         "pauseAll": "Wstrzymaj wszystkie",
         "resumeAll": "Wznów wszystkie",
+        "resetChapter": "Zresetuj postęp",
+        "resetChapterConfirm": "Zresetować postęp w rozdziale „{{chapter}}”? Dane treningowe zostaną usunięte (liczba linii: {{count}}), a linie będą znowu traktowane jako nowe.",
+        "resetChapterConfirmOne": "Zresetować postęp w rozdziale „{{chapter}}”? Dane treningowe tej linii zostaną usunięte i będzie ona znowu traktowana jako nowa.",
         "status": {
           "new": "Jeszcze nie w puli",
           "due": "Do powtórki teraz",

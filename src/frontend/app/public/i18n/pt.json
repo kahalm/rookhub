@@ -1348,6 +1348,9 @@
         "resume": "Retomar",
         "pauseAll": "Pausar todas",
         "resumeAll": "Retomar todas",
+        "resetChapter": "Redefinir progresso",
+        "resetChapterConfirm": "Redefinir o progresso do capítulo “{{chapter}}”? Os dados de treino de {{count}} linhas serão excluídos e elas voltarão a ser consideradas novas.",
+        "resetChapterConfirmOne": "Redefinir o progresso do capítulo “{{chapter}}”? Os dados de treino desta linha serão excluídos e ela voltará a ser considerada nova.",
         "status": {
           "new": "Ainda não está no conjunto",
           "due": "Pendente agora",

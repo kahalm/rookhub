@@ -1348,6 +1348,9 @@
         "resume": "Reprendre",
         "pauseAll": "Tout mettre en pause",
         "resumeAll": "Tout reprendre",
+        "resetChapter": "Réinitialiser la progression",
+        "resetChapterConfirm": "Réinitialiser la progression du chapitre « {{chapter}} » ? Les données d’entraînement de {{count}} lignes seront supprimées et ces lignes seront de nouveau considérées comme nouvelles.",
+        "resetChapterConfirmOne": "Réinitialiser la progression du chapitre « {{chapter}} » ? Les données d’entraînement de cette ligne seront supprimées et elle sera de nouveau considérée comme nouvelle.",
         "status": {
           "new": "Pas encore dans le pool",
           "due": "À réviser",

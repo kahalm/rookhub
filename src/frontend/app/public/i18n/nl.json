@@ -1348,6 +1348,9 @@
         "resume": "Hervatten",
         "pauseAll": "Alles pauzeren",
         "resumeAll": "Alles hervatten",
+        "resetChapter": "Voortgang resetten",
+        "resetChapterConfirm": "Voortgang in het hoofdstuk “{{chapter}}” resetten? De trainingsgegevens van {{count}} lijnen worden verwijderd; ze gelden daarna weer als nieuw.",
+        "resetChapterConfirmOne": "Voortgang in het hoofdstuk “{{chapter}}” resetten? De trainingsgegevens van deze lijn worden verwijderd; ze geldt daarna weer als nieuw.",
         "status": {
           "new": "Nog niet in de pool",
           "due": "Staat nu klaar",

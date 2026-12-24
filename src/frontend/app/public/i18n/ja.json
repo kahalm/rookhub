@@ -1348,6 +1348,9 @@
         "resume": "再開",
         "pauseAll": "すべて一時停止",
         "resumeAll": "すべて再開",
+        "resetChapter": "進捗をリセット",
+        "resetChapterConfirm": "章「{{chapter}}」の進捗をリセットしますか？{{count}} ラインのトレーニングデータが削除され、再び新規として扱われます。",
+        "resetChapterConfirmOne": "章「{{chapter}}」の進捗をリセットしますか？このラインのトレーニングデータが削除され、再び新規として扱われます。",
         "status": {
           "new": "まだプールにない",
           "due": "期限",

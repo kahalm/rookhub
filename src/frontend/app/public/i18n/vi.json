@@ -1348,6 +1348,9 @@
         "resume": "Tiếp tục",
         "pauseAll": "Tạm dừng tất cả",
         "resumeAll": "Tiếp tục tất cả",
+        "resetChapter": "Đặt lại tiến độ",
+        "resetChapterConfirm": "Đặt lại tiến độ trong chương “{{chapter}}”? Dữ liệu luyện tập của {{count}} đường nước sẽ bị xóa và chúng lại được coi là mới.",
+        "resetChapterConfirmOne": "Đặt lại tiến độ trong chương “{{chapter}}”? Dữ liệu luyện tập của đường nước này sẽ bị xóa và nó lại được coi là mới.",
         "status": {
           "new": "Chưa có trong kho",
           "due": "Đến hạn",
