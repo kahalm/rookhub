@@ -360,7 +360,10 @@ Vollstaendige Messungen und die Rechtslage je Quelle: `docs/turnierquellen.md`.
 (`combo_art`), und die Arten **2** („Rundenturnier fuer Mannschaften") und **3** („Schweizer System
 fuer Mannschaften") sind genau die Mannschaftsturniere. Der Sweep fragt sie deshalb in **zwei
 zusaetzlichen Durchgaengen** je Foederation ab (`&art=2`, `&art=3`) — also drei Crawler-Requests
-statt einem. Faellt ein solcher Durchgang aus ODER laeuft er in die 2000-Zeilen-Grenze, bleibt die
+statt einem. Erreicht ein Abruf die 2000-Zeilen-Grenze (Indien, Russland), halbiert
+`DirectorySearchWindows` sein Datumsfenster, notfalls bis auf einen Tag und hoechstens 32 Abrufe je Liste; das gilt fuer
+den Hauptabruf wie fuer die Turnierart-Durchgaenge. Erst wenn auch das nicht reicht, gilt die Liste als abgeschnitten
+(keine Verschwunden-Erkennung). Faellt ein Turnierart-Durchgang aus ODER bleibt er abgeschnitten, bleibt die
 gespeicherte Art **unangetastet** (`Unknown` heisst „noch nicht geklaert"): ein Netzausfall darf
 nicht den halben Bestand auf „Einzel" umschreiben.
 
