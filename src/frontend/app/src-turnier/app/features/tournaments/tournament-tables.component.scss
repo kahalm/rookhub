@@ -110,7 +110,15 @@
       }
     }
 
-    .team-link { cursor: pointer; color: var(--rh-accent); text-decoration: underline; }
+    /* Echter Knopf (Tastatur, K15), sieht aus wie Text. Bewusst nur .team-link statt button.team-link: die Handy-Regeln unten
+       (Padding, display) muessen gewinnen. overflow/ellipsis am Knopf selbst — .cell-clip kuerzt einen Knopf nicht mit „…". */
+    .team-link {
+      background: none; border: 0; padding: 0; margin: 0; font: inherit; text-align: inherit; max-width: 100%;
+      cursor: pointer; color: var(--rh-accent); text-decoration: underline;
+    }
+    .cell-clip .team-link { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+    .team-link:focus-visible { outline: 2px solid var(--rh-accent); outline-offset: 2px; }
+    .cell-clip .team-link:focus-visible { outline-offset: -2px; }
     .team-link:hover { color: color-mix(in srgb, var(--rh-accent) 75%, var(--rh-ink)); }
     /* Spielername als Knopf (Begegnungen): Akzentfarbe wie der Vereins-Link, aber ohne Unterstreichung — sonst waere
        jede Zeile der Startliste doppelt unterstrichen (Name + Verein). Unterstrichen erst beim Darueberfahren. */

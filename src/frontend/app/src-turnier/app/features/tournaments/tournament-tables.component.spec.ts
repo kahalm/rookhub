@@ -328,6 +328,50 @@ describe('TournamentTablesComponent', () => {
     expect(favSpy).not.toHaveBeenCalled();
   });
 
+  /** K15: Mannschaftsnamen waren `<span (click)>` — mit der Tastatur kam man nicht hin. */
+  it('Mannschaftsnamen sind in allen Tabellen und Karten echte Knoepfe', () => {
+    component.players = component.displayedPlayers = [player()];
+    component.teams = component.displayedTeams = [team()];
+    component.hasTeamPairings = true;
+    component.pairingColumns = ['board', 'white', 'result', 'black'];
+    component.displayedPairings = [{ board: 1, white: 'SK Dornbirn', black: 'SK Absam', result: '4-2' }];
+    const spy = jasmine.createSpy('showTeamPlayers');
+    component.showTeamPlayers.subscribe(spy);
+
+    const seen: string[] = [];
+    for (const tab of [0, 1, 2]) {
+      component.selectedTabIndex = tab;
+      fixture.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      for (const link of Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.team-link'))) {
+        expect(link.tagName).withContext(link.outerHTML).toBe('BUTTON');
+        expect(link.getAttribute('type')).toBe('button');
+        spy.calls.reset();
+        link.click();
+        expect(spy).toHaveBeenCalledOnceWith(link.textContent!.trim());
+        const cell = link.closest('td, .player-card, .pairing-card')!;
+        seen.push(cell.className.match(/mat-column-\w+|player-card|pairing-card/)![0]);
+      }
+    }
+    expect(new Set(seen)).toEqual(new Set(['mat-column-team', 'player-card', 'mat-column-name', 'mat-column-white', 'mat-column-black', 'pairing-card']));
+  });
+
+  it('Enter und Leertaste auf dem Verein der Spielerkarte schalten nicht den Favoriten', () => {
+    component.players = component.displayedPlayers = [player()];
+    component.hasTeamPairings = true;
+    const favSpy = jasmine.createSpy('toggleFavorite');
+    component.toggleFavorite.subscribe(favSpy);
+    fixture.detectChanges();
+
+    const link = fixture.nativeElement.querySelector('.player-card .team-link') as HTMLButtonElement;
+    for (const key of ['Enter', ' ']) {
+      const e = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      link.dispatchEvent(e);
+      expect(e.defaultPrevented).withContext('sonst loest die Taste den Knopf nicht aus').toBeFalse();
+    }
+    expect(favSpy).not.toHaveBeenCalled();
+  });
+
   // Wunsch 2026-11-22: Klick auf einen Spieler zeigt seine Begegnungen.
   it('Spielername (Tabelle und Karte) meldet showPlayer; in der Karte ohne den Favoriten zu toggeln', () => {
     const p = player();
