@@ -132,7 +132,8 @@ klassisch ‚Mutter Daniela' oder ‚Vater Franz', auch E-Mail; am Freitag abhak
   über den geteilten `ThemeService`, Gestaltung `src-clubhub/clubhub.scss` (Zilla Slab + Atkinson Hyperlegible, beide OFL,
   in `public-clubhub/fonts/` — Atkinson wegen eindeutiger Ziffern in Telefonnummern). Reine Regeln mit Vektoren in
   `core/club-format.ts` (Altersklasse nach Jahrgang, „Geburtsdatum oder Jahrgang" lesen, `tel:`-Link, Trainingstag).
-  `ClubHubAssetTests` hält Symbol und Schriften gegen die Dateien auf der Platte.
+  `ClubHubAssetTests` hält Symbol und Schriften gegen die Dateien auf der Platte. Schriftdateien tragen die ersten acht
+  Stellen ihrer SHA-256 im Namen, weil `/fonts/` ein Jahr `immutable` im Zwischenspeicher liegt (`HubFontHashTests`).
 - **Analyseraum starten** (1.085.0): auf der Anwesenheitsseite (`/gruppen/:id/anwesenheit`) ein Abschnitt „Gemeinsam
   analysieren“ nach den Fotos, Knopf „Analyseraum starten“ (`btn slim`, die Hauptaktion bleibt „Anwesenheit speichern“) →
   RookHub `/analysis/room/new` in einem neuen Tab über den Einmal-Code (`HandoffService.jumpToAccountHome(path, newTab)`): der
