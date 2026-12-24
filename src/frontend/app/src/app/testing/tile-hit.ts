@@ -98,6 +98,10 @@ function visibleShape(tile: Element): RoundedBox[] {
   const shape: RoundedBox[] = [{ left: own.left, top: own.top, right: own.right, bottom: own.bottom, radii: cornerRadii(tile, own) }];
   for (let a = tile.parentElement; a && a !== document.documentElement; a = a.parentElement) {
     const cs = getComputedStyle(a);
+    // `overflow` am <body> gilt dem Fenster, solange <html> keins hat (CSS Overflow 3.3) — der Kasten des <body> schneidet dann
+    // nichts ab. Jasmines Stile setzen es; nach EINEM roten Spec schiebt dessen Bericht die Kacheln aus dem Kasten (100 % hoch),
+    // und jeder weitere Treffertest meldete „keine sichtbare Fläche“ (Fund 24.12.2026).
+    if (a === document.body && getComputedStyle(document.documentElement).overflowY === 'visible') continue;
     if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
     const r = a.getBoundingClientRect();
     const bw = [cs.borderLeftWidth, cs.borderTopWidth, cs.borderRightWidth, cs.borderBottomWidth].map(v => parseFloat(v) || 0);

@@ -206,6 +206,10 @@ describe('Jahresrückblick: Seiten', () => {
 
   for (const stage of [true, false]) it(`Größe geändert (${stage ? 'Bühne' : 'eigene Seite'}): das Format wechselt, die Folie bleibt`, async () => {
     setup({});
+    // Die eigene Seite rechnet mit der Fensterhöhe, und die ist je Chrome-Fassung anders (900er-Fenster: 685 bis 900 px).
+    const root = document.documentElement;
+    Object.defineProperty(root, 'clientHeight', { configurable: true, get: () => 900 });
+    try {
     const f = TestBed.createComponent(SlideDeckComponent), host: HTMLElement = f.nativeElement;
     const slides = ['a', 'b', 'c', 'd', 'e'].map(id => ({ id, title: id, description: id, svg: (x: string) => `<svg viewBox="0 0 1 1"><text>${id}-${x}</text></svg>` }));
     f.componentRef.setInput('slides', slides);
@@ -229,6 +233,7 @@ describe('Jahresrückblick: Seiten', () => {
       expect(Math.abs(t.scrollLeft - 3 * t.clientWidth)).toBeLessThan(2);
       expect(host.querySelectorAll('.slide')[3].textContent).toBe('d-' + format);
     }
+    } finally { delete (root as { clientHeight?: number }).clientHeight; }
   });
 
   describe('eigene Angaben', () => {
