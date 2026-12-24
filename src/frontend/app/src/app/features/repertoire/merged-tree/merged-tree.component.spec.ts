@@ -67,11 +67,13 @@ describe('MergedTreeComponent', () => {
     fen.includes('PPPPPPPP') ? res([mv('e4', 'e2e4'), mv('d4', 'd2d4')]) : fen.includes(' b ') ? res([mv('c5', 'c7c5')]) : res([]);
 
   let position: () => unknown;
+  let recentPosition: jasmine.Spy;
   let settings: () => object;
   let mayPrep: boolean, playerTree: jasmine.Spy, treeGames: jasmine.Spy;
 
   function setup(saved: unknown = null): void {
     position = () => of({ status: 'ok', total: 0, moves: [] });
+    recentPosition = jasmine.createSpy('recentPosition').and.returnValue(of({ status: 'rateLimited', total: 0, moves: [] }));
     settings = () => ({ source: 'local', database: 'masters', ratings: [], speeds: [], thresholdPercent: 1 });
     mayPrep = false;
     playerTree = jasmine.createSpy('tree$').and.callFake((_id: number, _o: unknown, color: string) =>
@@ -111,6 +113,7 @@ describe('MergedTreeComponent', () => {
           sources: () => of({ online: true, local: false, localRatings: [], localSpeeds: [] }),
           effectiveSettings: () => of(settings()),
           position: () => position(),
+          recentPosition,
         } },
       ],
     });
@@ -738,7 +741,7 @@ describe('MergedTreeComponent', () => {
     el().querySelector<HTMLButtonElement>('.database-toggle')!.click(); settle();
     expect(sansShown()).withContext('a3 unter 1 %').toEqual(['e4', 'd4', 'c4']);
     expect(items()[2].classList).toContain('database-only');
-    expect(items()[2].textContent).toContain('repertoire.tree.databaseOnly');
+    expect(items()[2].parentElement!.textContent).toContain('repertoire.tree.databaseOnly');
     page.setSort('popularity'); settle();
     expect(sansShown()).toEqual(['d4', 'c4', 'e4']);
     expect(localStorage.getItem('rh.repertoire.treeDatabaseMoves')).toBe('1');
@@ -772,6 +775,23 @@ describe('MergedTreeComponent', () => {
     expect(bars()).toBe(0);
     expect(localStorage.getItem('rh.repertoire.treeResults')).toBe('0');
     localStorage.removeItem('rh.repertoire.treeResults');
+  }));
+
+  it('Trend: Vorgabe an, erscheint unter dem Zug, abschaltbar und gemerkt', fakeAsync(() => {
+    localStorage.removeItem('rh.repertoire.treeTrend');
+    setup(); position = () => of({ ...STATS, total: 1000, moves: [{ san: 'd4', games: 190 }, { san: 'e4', games: 500 }] });
+    recentPosition.and.returnValue(of({ status: 'ok', total: 100, moves: [{ san: 'd4', games: 28 }, { san: 'e4', games: 51 }] }));
+    open(); tick(600); settle();
+    const trends = () => [...el().querySelectorAll('.child-trend')].map(t => t.textContent!.trim().charAt(0));
+    expect(trends()).toEqual(['↑']);
+    expect(page.trends().get('d4')).toEqual({ from: 19, to: 28 });
+    el().querySelector<HTMLButtonElement>('.trend-toggle')!.click(); settle();
+    expect(trends()).toEqual([]);
+    expect(localStorage.getItem('rh.repertoire.treeTrend')).toBe('0');
+    recentPosition.calls.reset();
+    page.onBoardMove({ from: 'e2', to: 'e4', san: 'e4' } as UserBoardMove); settle(); tick(1000);
+    expect(recentPosition).not.toHaveBeenCalled();
+    localStorage.removeItem('rh.repertoire.treeTrend');
   }));
 
   it('ein Datenbankzug in der Liste oder auf dem Brett wird Entwurf', fakeAsync(() => {
@@ -1539,6 +1559,10 @@ describe('MergedTreeComponent', () => {
       click('.results-toggle');
       expect(page.resultsOn()).toBe(!results);
       click('.results-toggle');
+      const trend = page.trendOn();
+      click('.trend-toggle');
+      expect(page.trendOn()).toBe(!trend);
+      click('.trend-toggle');
       const arrows = page.arrowsOn();
       click('.arrows-toggle');
       expect(page.arrowsOn()).toBe(!arrows);

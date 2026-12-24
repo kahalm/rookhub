@@ -297,6 +297,11 @@ export class RepertoireExplorerService {
     return this.http.get<ExplorerPosition>('/api/explorer/position', { params: this.params(fen, s) });
   }
 
+  /** Dieselbe Statistik nur für die letzten fünf Jahrgänge (Meister) bzw. zwölf Monate (Lichess). */
+  recentPosition(fen: string, s: ExplorerSettings): Observable<ExplorerPosition> {
+    return this.http.get<ExplorerPosition>('/api/explorer/position', { params: { ...this.params(fen, s), recent: 'true' } });
+  }
+
   private params(fen: string, s: ExplorerSettings): Record<string, string> {
     const params: Record<string, string> = { fen, source: s.source, database: s.database };
     if (s.database === 'lichess') {

@@ -83,6 +83,9 @@
             <button mat-icon-button type="button" class="results-toggle" [attr.aria-pressed]="resultsOn()" [appIconLabel]="'repertoire.mergedTree.results' | translate" (click)="toggleResults()">
               <mat-icon>stacked_bar_chart</mat-icon>
             </button>
+            <button mat-icon-button type="button" class="trend-toggle" [attr.aria-pressed]="trendOn()" [appIconLabel]="'repertoire.mergedTree.trend' | translate" (click)="toggleTrend()">
+              <mat-icon>trending_up</mat-icon>
+            </button>
           </div>
           <span class="board-hint">{{ 'repertoire.tree.dragHint' | translate }}</span>
         </div>
@@ -155,7 +158,8 @@
             [popularityLoading]="gamesShown() ? playerGames.loading() || playerGames.loadingMore() : loading() || popularity.loading()"
             [popularityNote]="gamesShown() ? null : popularity.note()"
             [resultBars]="resultsOn()"
-            [gameCounts]="true"
+            [twoLines]="true"
+            [trends]="trends()"
             [popularityText]="playerText()"
             [popularityOpens]="canOpenGames()"
             (popularityOpen)="playerGames.openList()"
@@ -249,6 +253,7 @@
             [player]="player()"
             [databaseOn]="databaseMovesOn()"
             [resultsOn]="resultsOn()"
+            [trendOn]="trendOn()"
             [arrowsOn]="arrowsOn()"
             (flip)="board.turn()"
             (fullscreen)="board.enterFullscreen()"
@@ -261,6 +266,7 @@
             (toggleYears)="toggleAllYears()"
             (toggleDatabase)="toggleDatabaseMoves()"
             (toggleResults)="toggleResults()"
+            (toggleTrend)="toggleTrend()"
             (toggleArrows)="toggleArrows()" />
         }
       }

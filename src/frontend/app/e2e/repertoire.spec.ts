@@ -242,18 +242,18 @@ test('Gesamtbaum: Herkunft je Zug über eine Zugumstellung, abgewähltes Reperto
 
   await page.goto('/repertoires');
   await page.getByRole('link', { name: 'Merged tree' }).click();
-  await expect(treeMove(page, 'd4').locator('.child-count')).toHaveText('2 lines');
+  await expect(originOf(page, 'd4').locator('.child-count')).toHaveText('2 lines');
   await expect(originOf(page, 'd4')).toContainText('E2E Gambit');
   await expect(originOf(page, 'c4')).toContainText('E2E Slav');
 
   for (const san of ['d4', 'd5', 'c4']) await treeMove(page, san).click();
   await expectPosition(board(page), 'd4 d5 c4');
   await expect(page.locator('.child-item .child-san')).toHaveText(['e6', 'c6']);
-  await expect(originOf(page, 'e6')).toHaveText(/^\s*E2E Gambit\s*$/);
+  await expect(originOf(page, 'e6').locator('.origin-name')).toHaveText(/^\s*E2E Gambit\s*$/);
   await expect(originOf(page, 'c6')).toContainText('Transposition');
   await expect(originOf(page, 'c6')).toContainText('continues in E2E Slav');
   await treeMove(page, 'c6').click();
-  await expect(originOf(page, 'Nf3')).toHaveText(/^\s*E2E Slav\s*$/);
+  await expect(originOf(page, 'Nf3').locator('.origin-name')).toHaveText(/^\s*E2E Slav\s*$/);
   await page.locator('.tree-actions').getByRole('button', { name: 'Back' }).click();
   await expect(page).toHaveURL(/moves=d4,d5,c4|moves=d4%2Cd5%2Cc4/);
 

@@ -40,6 +40,7 @@ import {
 import { normalizeFen } from '../position-filter.util';
 import { canonSan, readTreeArrowsOn, sameArrows, treeArrows, writeTreeArrowsOn } from '../repertoire-tree-arrows.util';
 import { RepertoireTreeComponent, TreeMove } from '../repertoire-tree.component';
+import { moveTrends } from '../move-trend.util';
 import { TreePopularityService } from '../tree-popularity.service';
 import { draftKey, draftOf, knownLength } from './draft.util';
 import { MergedTreePrefsService } from './merged-tree-prefs.service';
@@ -48,8 +49,8 @@ import { openMergedTreeSelectDialog } from './merged-tree-select-dialog.componen
 import { openTrainLinesDialog } from './train-lines-dialog.component';
 import { WriteTargetRef, chooseWriteTarget } from './write-target-dialog.component';
 import {
-  DEFAULT_SCOPE, TreeSort, TreeStep, isSelected, missingDatabaseMoves, movesParam, parseColor, pruneScope, readDatabaseMovesOn, readResultsOn, readTreeSort,
-  replayMoves, requestKey, scopeForSelection, sortByPopularity, writeDatabaseMovesOn, writeResultsOn, writeTreeSort, TrainMode, readTrainMode, writeTrainMode,
+  DEFAULT_SCOPE, TreeSort, TreeStep, isSelected, missingDatabaseMoves, movesParam, parseColor, pruneScope, readDatabaseMovesOn, readResultsOn, readTreeSort, readTrendOn,
+  replayMoves, requestKey, scopeForSelection, sortByPopularity, writeDatabaseMovesOn, writeResultsOn, writeTreeSort, writeTrendOn, TrainMode, readTrainMode, writeTrainMode,
   writesColor, displacedMoves,
 } from './merged-tree.util';
 import { PositionCommentsComponent } from './position-comments.component';
@@ -134,6 +135,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   /** Auch Züge aus der Zugstatistik zeigen, die in keinem gewählten Repertoire stehen. */
   readonly databaseMovesOn = signal(readDatabaseMovesOn());
   readonly resultsOn = signal(readResultsOn());
+  readonly trendOn = signal(readTrendOn());
   readonly sort = signal<TreeSort>(readTreeSort());
   readonly boardFullscreen = signal(false);
 
@@ -213,6 +215,12 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
       if (now.answer && now.fen !== null && normalizeFen(now.fen) === normalizeFen(now.answer.fen)) return now.position;
       return prev && prev.source.answer === now.answer ? prev.value : null;
     },
+  });
+
+  /** Trend je Zug, nur zur gezeigten Statistik. */
+  readonly trends = computed(() => {
+    const recent = this.trendOn() ? this.popularity.recent() : null, shown = this.shownPopularity();
+    return moveTrends(shown, recent && recent.of === shown ? recent.position : null);
   });
 
   /** Die Liste: die Züge der Auswahl, auf Wunsch dazu die Datenbankzüge. Nach Linien stehen die am Ende, nach Beliebtheit
@@ -387,6 +395,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   }
 
   constructor() {
+    this.popularity.setTrend(this.trendOn());
     useTreeFrame(this.mobile);
     // Anderer Reiter oder andere Stellung: der Inhaltsbereich beginnt wieder oben.
     afterRenderEffect(() => {
@@ -647,6 +656,12 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   toggleResults(): void {
     this.resultsOn.update(on => !on);
     writeResultsOn(this.resultsOn());
+  }
+
+  toggleTrend(): void {
+    this.trendOn.update(on => !on);
+    writeTrendOn(this.trendOn());
+    this.popularity.setTrend(this.trendOn());
   }
 
   /** ⚙: dieselbe Auswahl wie Lochfinder, Trainer und Analysebrett (je Gerät). */
