@@ -17,7 +17,6 @@ public class EbookEpubDiagramExtractor
     /// <summary>Höchstens so viele Bretter fließen in die Hintergrund-Schätzung (gleichmäßig verteilt) — Speicher.</summary>
     public const int BackgroundSample = 240;
 
-    private static readonly Regex SideText = new(@"\b(White|Black|Weiß|Schwarz)\s+(to\s+(?:move|play)|am\s+Zug|zieht)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex LabelText = new(@"^\s*(?:(?:Diagram|Diagramm|Exercise|Position|Problem|Puzzle|Aufgabe|Übung|Study)\s*)?(\d{1,4})[.):]?\s*$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private readonly ILogger<EbookEpubDiagramExtractor> _logger;
@@ -27,8 +26,9 @@ public class EbookEpubDiagramExtractor
     /// <param name="keepUnread">Ergänzen-Modus (0.811.0): ein Brettbild mit unplausibler Lesung wird nicht verworfen, sondern
     /// mit der rohen Lesung als <see cref="EbookDiagramVisibility.Unread"/> angelegt (für Nutzer unsichtbar).</param>
     /// <param name="cnn">Scan-Netz als zweite Meinung, wenn der Vorlagen-Klassifikator kein stimmiges Brett liest (Standard: eingebautes Netz).</param>
+    /// <param name="language">Buchsprache für die Zugrecht-Buchstaben; <c>null</c> = aus dem Text bestimmen.</param>
     public EbookDiagramExtractor.Result Extract(string epubPath, int ebookId, CancellationToken ct, EbookBoardClassifier? model = null,
-        bool keepUnread = false, EbookBoardCnn? cnn = null)
+        bool keepUnread = false, EbookBoardCnn? cnn = null, string? language = null)
     {
         model ??= EbookBoardClassifier.Instance;
         cnn ??= EbookBoardCnn.Instance;
@@ -50,6 +50,7 @@ public class EbookEpubDiagramExtractor
 
         var diagrams = new List<EbookDiagram>();
         var meta = new List<(int Index, int Page, int Column, double Bottom, string Fen, bool SideKnown, string? Label)>();
+        var marks = new List<(int Diagram, IReadOnlyList<SideMark> Marks)>();
         if (boards.Count > 0)
         {
             var sampleIdx = boards.Count <= BackgroundSample ? Enumerable.Range(0, boards.Count)
@@ -98,8 +99,7 @@ public class EbookEpubDiagramExtractor
                     continue;
                 }
                 var (side, sideKnown) = GuessSide(blocks, bi);
-                // Zugrecht-Zeichen im Bild (■/□, ▼/△) schlägt den Text.
-                if (EbookBoardImage.SideMarker(g!, box) is char marked) (side, sideKnown) = (marked, true);
+                marks.Add((diagrams.Count, EbookSideMarkReader.Read(g!, box)));
                 var label = GuessLabel(blocks, bi);
                 var fen = $"{board} {side} {DiagramGridBuilder.GuessCastling(board)} - 0 1";
                 meta.Add((diagrams.Count, block.Spine, 0, block.Order * 10.0, fen, sideKnown, label));
@@ -121,6 +121,24 @@ public class EbookEpubDiagramExtractor
 
         var lines = blocks.Where(b => b.Text != null)
             .Select(b => new PageLine(b.Spine, 0, b.Order * 10.0, b.Order * 10.0 + 5, 0, 0, b.Text!)).ToList();
+        // Zugrecht-Zeichen im Bild (■/□, ▼/△), für das ganze Buch gedeutet, schlägt den Text am Brett.
+        if (marks.Any(m => m.Marks.Count > 0))
+        {
+            var captions = meta.Select(m => m.SideKnown ? m.Fen.Split(' ')[1][0] : (char?)null).ToArray();
+            var asked = meta.Select((m, i) => (m, i)).Where(x => marks[x.i].Marks.Count > 0)
+                .Select(x => x.m with { Index = x.i, SideKnown = false }).ToList();
+            language ??= EbookSideVotes.LanguageOf(lines, EbookLanguageDetector.OpfLanguage(zip));
+            var decided = EbookSideMarks.Decide(marks.Select(m => m.Marks).ToList(), language, EbookSideVotes.Collect(captions, asked, lines, language));
+            _logger.LogInformation("E-Book {EbookId} (EPUB): Zugrecht neben dem Brett: {Reason}", ebookId, decided.Reason);
+            for (var i = 0; i < marks.Count; i++)
+            {
+                if (decided.Sides[i] is not char side) continue;
+                var d = diagrams[marks[i].Diagram];
+                var parts = d.Fen.Split(' '); parts[1] = side.ToString();
+                (d.Fen, d.SideKnown) = (string.Join(' ', parts), true);
+                meta[i] = meta[i] with { Fen = d.Fen, SideKnown = true };
+            }
+        }
         var solutions = diagrams.Count == 0 ? new Dictionary<int, FoundSolution>() : EbookSolutionFinder.Match(meta, lines);
         foreach (var (index, sol) in solutions)
         {
@@ -177,8 +195,7 @@ public class EbookEpubDiagramExtractor
             if (Math.Abs(i - at) == 2 && blocks[(i + at) / 2].Image != null) continue;
             var t = blocks[i].Text;
             if (t == null || t.Length > 200) continue;
-            var m = SideText.Match(t);
-            if (m.Success) return (m.Groups[1].Value.ToLowerInvariant() is "white" or "weiß" ? 'w' : 'b', true);
+            if (ScanCaptionSide.SideOf(t) is char side) return (side, true);
         }
         return ('w', false);
     }
@@ -201,7 +218,7 @@ public class EbookEpubDiagramExtractor
     {
         if (at == 0 || blocks[at - 1].Spine != blocks[at].Spine) return null;
         var t = blocks[at - 1].Text;
-        if (t == null || t.Length > 120 || LabelText.IsMatch(t) || SideText.IsMatch(t)) return null;
+        if (t == null || t.Length > 120 || LabelText.IsMatch(t) || ScanCaptionSide.SideOf(t) != null) return null;
         return Clip(t, 200);
     }
 

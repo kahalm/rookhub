@@ -90,7 +90,7 @@ public class EbookDiagramWorker : PeriodicWorker
                 var result = await EbookDiagramRecognizer.RecognizeAsync(path, plan.Primary.Format,
                     plan.Reading != null ? storage.ResolveFile(ebook, plan.Reading) : null,
                     plan.Epub != null ? storage.ResolveFile(ebook, plan.Epub) : null,
-                    ebook.Id, supplement, extractor, services.GetRequiredService<EbookEpubDiagramExtractor>, Logger, ct);
+                    ebook.Id, supplement, extractor, services.GetRequiredService<EbookEpubDiagramExtractor>, Logger, ct, ebook.Language);
                 await results.SucceededAsync(ebook, result, ct);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }

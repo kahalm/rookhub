@@ -8,7 +8,7 @@ using RookHub.Api.Services.Courses;
 
 namespace RookHub.Api.Tests.Puzzles;
 
-/// <summary>Tagespuzzle in Runden: keine Wiederholung vor dem vollen Durchlauf, je Termin nur dessen Löser.</summary>
+/// <summary>Tagespuzzle: lange Pause vor einer Wiederholung, und je Termin nur die Löser dieses einen Tages.</summary>
 public class DailyPuzzleRotationTests : IDisposable
 {
     private readonly AppDbContext _db;
@@ -62,8 +62,8 @@ public class DailyPuzzleRotationTests : IDisposable
     public async Task Assign_WhileUnusedPuzzlesRemain_NeverRepeats()
     {
         for (var i = 1; i <= 12; i++) await PuzzleAsync(i.ToString());
-        for (var i = 2; i <= 11; i++)   // 10 Termine, je über den echten Zieher
-            await TermAsync((await DailyPuzzleRotation.PickAsync(_db)).Id, i);
+        for (var i = 11; i >= 2; i--)   // 10 Termine, je über den echten Zieher
+            await TermAsync((await DailyPuzzleRotation.PickAsync(_db, Today.AddDays(-i))).Id, i);
 
         await _service.GetOrAssignDailyAsync(Today.AddDays(-1));
         await _service.GetOrAssignDailyAsync(Today);
@@ -74,30 +74,31 @@ public class DailyPuzzleRotationTests : IDisposable
     }
 
     [Fact]
-    public async Task Assign_AfterFullRound_StartsNewRoundWithoutRepeatsInside()
+    public async Task Assign_PoolTooSmallForThePause_TakesTheOneLongestAgo()
     {
         for (var i = 1; i <= 4; i++) await PuzzleAsync(i.ToString());
-        for (var i = 1; i <= 8; i++) await TermAsync((await DailyPuzzleRotation.PickAsync(_db)).Id, i);
+        for (var i = 8; i >= 1; i--) await TermAsync((await DailyPuzzleRotation.PickAsync(_db, Today.AddDays(-i))).Id, i);
 
-        // Zwei volle Runden: jedes der vier Puzzles in jeder Runde genau einmal.
+        // Jede Runde läuft in der Reihenfolge der ersten — größtmöglicher Abstand, nie zwei Tage hintereinander dasselbe.
         var drawn = await _db.DailyPuzzles.OrderBy(d => d.Date).Select(d => d.BookPuzzleId).ToListAsync();
-        drawn.Reverse();   // gezogen wurde mit steigendem „vor n Tagen“
         Assert.Equal(4, drawn.Take(4).Distinct().Count());
-        Assert.Equal(4, drawn.Skip(4).Distinct().Count());
-        await _service.GetOrAssignDailyAsync(Today);   // dritte Runde beginnt
-        Assert.Equal(9, await _db.DailyPuzzles.CountAsync());
+        Assert.Equal(drawn.Take(4), drawn.Skip(4));
+        Assert.Equal(drawn[0], (await _service.GetOrAssignDailyAsync(Today)).Id);
     }
 
-    [Fact]
-    public async Task Assign_NewRound_PrefersPuzzlesWithFewestTerms()
+    [Theory]
+    [InlineData(DailyPuzzleRotation.MinRepeatDays, true)]
+    [InlineData(DailyPuzzleRotation.MinRepeatDays - 1, false)]
+    public async Task Assign_PuzzleInsideThePause_IsSkippedEvenWithFewerTerms(int daysAgo, bool rested)
     {
-        var twice = await PuzzleAsync("1");
+        // „often“ ist ausgeruht, war aber öfter dran; „once“ kommt nur vor ihm, wenn seine Pause um ist.
+        var often = await PuzzleAsync("1");
         var once = await PuzzleAsync("2");
-        await TermAsync(twice, 3);
-        await TermAsync(twice, 2);
-        await TermAsync(once, 1);
+        await TermAsync(often, 2000);
+        await TermAsync(often, 1000);
+        await TermAsync(once, daysAgo);
 
-        Assert.Equal(once, (await _service.GetOrAssignDailyAsync(Today)).Id);
+        Assert.Equal(rested ? once : often, (await _service.GetOrAssignDailyAsync(Today)).Id);
     }
 
     [Fact]
@@ -110,14 +111,14 @@ public class DailyPuzzleRotationTests : IDisposable
         await TermAsync(today, 0);
 
         Assert.Equal(unused, (await _service.RegenerateDailyAsync(Today)).Id);
-        // Kein ungenutztes mehr → neue Runde aus den übrigen, nicht aus den ausgemusterten.
-        Assert.Contains((await _service.RegenerateDailyAsync(Today)).Id, used);
+        // Kein ungenutztes mehr → das am längsten zurückliegende der übrigen, keines der ausgemusterten.
+        Assert.Equal(used[^1], (await _service.RegenerateDailyAsync(Today)).Id);
     }
 
     // --- Löseranzeige ----------------------------------------------------------------------
 
     [Fact]
-    public async Task Results_RepeatedDaily_HidesEarlierSolvers_ShowsCurrentAndLateOnes()
+    public async Task Results_Daily_CountsOnlySolvesOfThatUtcDay()
     {
         var p = await PuzzleAsync("1");
         await TermAsync(p, 100);
@@ -127,7 +128,9 @@ public class DailyPuzzleRotationTests : IDisposable
         await SolveAsync(p, 3, Day(3).AddHours(23));         // kurz vor dem neuen Termin
         await SolveAsync(p, null, Day(100).AddHours(2), "alt");
         await SolveAsync(p, 4, Day(2));                      // Beginn des neuen Termins
-        await SolveAsync(p, 5, Day(1).AddHours(5));          // Nachlöser
+        await SolveAsync(p, 5, Day(1).AddSeconds(-1));       // letzte Sekunde des Tages
+        await SolveAsync(p, 6, Day(1));                      // Nachlöser: Folgetag, 0 Uhr UTC
+        await SolveAsync(p, null, Day(0), "spaet");
         await SolveAsync(p, null, Day(2).AddHours(3), "neu");
 
         var now = await _service.GetResultsAsync(p, null);
@@ -138,11 +141,10 @@ public class DailyPuzzleRotationTests : IDisposable
 
         // since engt nur weiter ein, öffnet das Fenster aber nicht.
         Assert.Equal(new[] { "#4", "#5" }, Names(await _service.GetResultsAsync(p, Day(200).ToString("o"))));
-        Assert.Equal(new[] { "#5" }, Names(await _service.GetResultsAsync(p, Day(1).ToString("o"))));
+        Assert.Equal(new[] { "#5" }, Names(await _service.GetResultsAsync(p, Day(2).AddHours(12).ToString("o"))));
 
-        // Der ältere Termin endet mit dem nächsten.
         var first = await _service.GetResultsAsync(p, null, Today.AddDays(-100));
-        Assert.Equal(new[] { "#2", "#3" }, Names(first));
+        Assert.Equal(new[] { "#2" }, Names(first));
         Assert.Equal(1, first.AnonymousSolvedCount);
         await Assert.ThrowsAsync<KeyNotFoundException>(() => _service.GetResultsAsync(p, null, Today.AddDays(-50)));
     }
@@ -175,9 +177,10 @@ public class DailyPuzzleRotationTests : IDisposable
     // --- Früheres Lösen blockiert den neuen Termin nicht -----------------------------------
 
     [Theory]
-    [InlineData(0, 1)]     // wieder Tagespuzzle → der neue Solve zählt
-    [InlineData(null, 0)]  // kein neuer Termin → die alte Zeile bleibt unangetastet
-    public async Task AnonymousSolve_FromEarlierTerm_DoesNotSwallowTheNewOne(int? newTerm, int expectedInTerm)
+    [InlineData(0, 9, 0)]     // heute wieder Tagespuzzle → der neue Solve zählt, der alte Termin verliert ihn
+    [InlineData(10, 5, 1)]    // neuerer Termin schon vorbei → Nachspielen nimmt dem alten Tag seinen Löser nicht weg
+    [InlineData(null, 5, 1)]  // kein neuer Termin → ebenso
+    public async Task AnonymousSolve_FromEarlierTerm_MovesOnlyIntoTodaysTerm(int? newTerm, int seconds, int inOldTerm)
     {
         var p = await PuzzleAsync("1");
         await TermAsync(p, 30);
@@ -189,8 +192,9 @@ public class DailyPuzzleRotationTests : IDisposable
             await _service.RecordAnonymousAttemptAsync(p, new RecordAnonymousBookAttemptDto { Solved = true, TimeSeconds = 9, SessionId = session });
 
         var row = await _db.BookPuzzleAttempts.SingleAsync();   // Unique-Index (Puzzle, Session): weiter eine Zeile
-        Assert.Equal(expectedInTerm == 1 ? 9 : 5, row.TimeSeconds);
-        Assert.Equal(1, (await _service.GetResultsAsync(p, null)).AnonymousSolvedCount);
+        Assert.Equal(seconds, row.TimeSeconds);
+        Assert.Equal(inOldTerm, (await _service.GetResultsAsync(p, null, Today.AddDays(-30))).AnonymousSolvedCount);
+        if (newTerm == 0) Assert.Equal(1, (await _service.GetResultsAsync(p, null)).AnonymousSolvedCount);
     }
 
     [Theory]
@@ -208,5 +212,18 @@ public class DailyPuzzleRotationTests : IDisposable
         Assert.Equal(transferred, await _service.ClaimSessionAsync(1, session));
         Assert.Equal("#1", Assert.Single((await _service.GetResultsAsync(p, null)).Solvers).Name);
         Assert.False(await _db.BookPuzzleAttempts.AnyAsync(a => a.AnonymousSessionId != null));
+    }
+
+    [Fact]
+    public async Task ClaimSession_LateOwnAttempt_DoesNotReplaceTheSolveOfTheDay()
+    {
+        var p = await PuzzleAsync("1");
+        await TermAsync(p, 5);
+        var session = Guid.NewGuid().ToString();
+        await SolveAsync(p, null, Day(5).AddHours(3), session);   // anonym am Tag selbst
+        await SolveAsync(p, 1, Day(2));                           // später angemeldet noch einmal
+
+        Assert.Equal(1, await _service.ClaimSessionAsync(1, session));
+        Assert.Equal("#1", Assert.Single((await _service.GetResultsAsync(p, null)).Solvers).Name);
     }
 }

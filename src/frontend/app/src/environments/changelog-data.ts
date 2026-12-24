@@ -11,6 +11,22 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.200.6', date: '2026-12-24', changes: [
+      {
+        en: 'Daily puzzle: only solutions from the day itself count as solutions of the day. Solving an older daily puzzle later, or having solved it in a book before, no longer adds to it.',
+        de: 'Tagespuzzle: Als Löser des Tages zählt nur noch, wer es an diesem Tag löst. Späteres Nachlösen oder eine frühere Lösung aus dem Buch zählt nicht mehr dazu.',
+      },
+      {
+        en: 'Daily puzzle: a puzzle returns after two years at the earliest.',
+        de: 'Tagespuzzle: Eine Aufgabe kommt frühestens nach zwei Jahren wieder.',
+      },
+      {
+        en: 'E-books: side-to-move marks next to diagrams are now interpreted for the whole book, with letters in several languages and a cross-check against captions and moves. If in doubt, the side stays unknown. Applies to newly read books.',
+        de: 'E-Books: Die Zeichen für die Seite am Zug neben Diagrammen werden jetzt für das ganze Buch gedeutet, mit Buchstaben mehrerer Sprachen und Gegenprobe an Bildunterschriften und Zügen. Im Zweifel bleibt die Seite unbekannt. Gilt für neu eingelesene Bücher.',
+      },
+    ],
+  },
+  {
     version: '1.200.5', date: '2026-12-24', changes: [
       {
         en: 'Internal: the task list was checked item by item against the code; finished items moved to an archive. Nothing changes in the app.',

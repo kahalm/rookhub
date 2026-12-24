@@ -195,7 +195,7 @@ Diagramm-Fonts (`ChessDiagramFonts`) werden Felder, `DiagramGridBuilder` macht d
 | GET | `/api/ebooks/{id:int}/diagrams` | Auth | `{ state, items[{ id, page, x, y, w, h, fen, label, caption, sideKnown }] }` in Lesereihenfolge; leer, solange nicht `done`. Unsichtbar → 404 |
 | GET | `/api/position-search/books?fen=` | Auth | „In welchen Büchern?“ am Analysebrett (1.139.0): sichtbare Bücher mit einem Diagramm dieser Stellung oder (1.142.0) einer Buchpartie durch sie (`EbookGamePositions`, im Hintergrund aus `EbookGames` gebaut) — siehe `docs/api/stellungsfilter.md` |
 | POST | `/api/admin/ebooks/diagrams/rescan` | `ebooks.manage` | alle PDF-Bücher neu vormerken → `{ queued }` |
-| POST | `/api/admin/ebooks/{id:int}/diagrams/side-from-captions` | `ebooks.manage` | Zugrecht aus „White/Black to move“ unter den Brettern nachtragen (0.823.0, `EbookSideFromCaptions`): nur Diagramme ohne Zugrecht mit PDF-Lage, Seitenwechsel liest die Buchlösung neu, das Buch gilt NICHT als kuratiert → `{ ebookId, checked, set, changed }`, unbekannt 404. Die Scan-Erkennung liest die Unterschrift seither selbst (`ScanCaptionSide`: Zeile ohne Leerzeichen, weil die OCR „B l ack to move“ zerreißt; Unterschrift darunter vor der darüber, waagrecht über dem Brett ± 2 %, bis 8 % Seitenhöhe darunter bzw. 5 % darüber) |
+| POST | `/api/admin/ebooks/{id:int}/diagrams/side-from-captions` | `ebooks.manage` | Zugrecht aus „White/Black to move“ unter den Brettern nachtragen (0.823.0, `EbookSideFromCaptions`): nur Diagramme ohne Zugrecht mit PDF-Lage, Seitenwechsel liest die Buchlösung neu, das Buch gilt NICHT als kuratiert → `{ ebookId, checked, set, changed }`, unbekannt 404. Die Scan-Erkennung liest die Unterschrift seither selbst (`ScanCaptionSide`, en, de, es, fr, it, pt, nl, pl, cs, ru: Zeile ohne Leerzeichen, weil die OCR „B l ack to move“ zerreißt; kein Treffer über ein Satzzeichen hinweg, widersprüchliche Lesungen zählen nicht; Unterschrift darunter vor der darüber, waagrecht über dem Brett ± 2 %, bis 8 % Seitenhöhe darunter bzw. 5 % darüber) |
 | POST | `/api/admin/ebooks/diagrams/positions` | `ebooks.manage` | Massenkorrektur von Diagrammstellungen (1.041.0, `BulkCorrectDiagramPositionsAsync`): `{ items: [{ diagramId, fen, sideKnown }] (≤ 2000), reason?: string (≤ 40, leer → „bulk“), dryRun?: bool }`. Je Eintrag derselbe Kern wie `…/position` (`ApplyPositionCorrection`: Zeile in `EbookDiagramCorrections` mit `Reason`, neue FEN, Buchlösung neu nachspielen bzw. Engine-Lösung verwerfen, `SolutionCheck = 0`, `EngineEval = null`), aber `SideKnown` aus dem Auftrag, Buch NICHT kuratiert, ungelesene Diagramme bleiben ungelesen, jedes Buch mit neuer FEN wird einmal eingereiht (`SolutionCheckState = Pending`). → `{ dryRun, reason, ok, invalid, notFound, unchanged, requeuedBooks: [id], items: [{ diagramId, ebookId, status: ok\|invalid\|notfound\|unchanged, oldFen, newFen, error }] }`; `invalid` = FEN ungültig oder Id doppelt, `unchanged` = gleiche FEN und gleiches Zugrecht (keine Protokollzeile). `dryRun` speichert nichts |
 | POST | `/api/admin/ebooks/diagrams/solutions` | `ebooks.manage` | Gedruckte Buchlösungen setzen (1.115.0, `EbookSolutionImport`): `{ items: [{ diagramId, uci, text?, page?, fen? }] (≤ 2000), reason? (≤ 40, leer → „bulk“), dryRun? }` → `{ dryRun, reason, ok, invalid, notFound, unchanged, requeuedBooks, items: [{ diagramId, ebookId, status, oldSan, oldSource, newSan, error }] }` — siehe „Gedruckte Lösungen setzen“ |
 | POST | `/api/admin/ebooks/diagrams/solutions/shorten` | `ebooks.manage` | Gespeicherte Stockfish-Linien hinten kürzen (1.121.0, `EbookSolutionShorten`): `{ items: [{ diagramId, uci, plies }] (≤ 2000), dryRun? }` → `{ dryRun, ok, invalid, notFound, unchanged, items: [{ diagramId, status, newSan, error }] }` — siehe „Stockfish-Linien kürzen“ |
@@ -396,7 +396,7 @@ ohne PDF die EPUB-Datei und ruft `EbookEpubDiagramExtractor`:
   Merkmale gegenüber dem Training — keine Bibliotheks-Resize/Blur verwenden). Synthetische Bretter aus den App-Figurensätzen
   verschlechterten die echten Bücher (100 Endgame Studies 91 → 79 %) und sind nicht drin.
 - **Nur plausible Stellungen** (je ein König, keine Bauern auf 1./8. Reihe) werden Diagramme. **Zugrecht** aus „White/Black to
-  move|play“ / „Weiß/Schwarz am Zug“ im Absatz davor/danach, sonst aus der Lösung (Zugnummer). **Nummer**: kurzer Absatz aus nur
+  move|play“ / „Weiß/Schwarz am Zug“ (weitere Sprachen: `ScanCaptionSide`) im Absatz davor/danach — ein Zeichen im Bild geht vor (siehe „Zugrecht aus dem Zeichen neben dem Brett“ bei den Scans) —, sonst aus der Lösung (Zugnummer). **Nummer**: kurzer Absatz aus nur
   einer Zahl (auch „Exercise 12“) bis drei Absätze vor dem Bild. **Lösung**: `EbookSolutionFinder` über die Absätze (Kapitel =
   „Seite“, Absatz-Reihenfolge = „Höhe“); die Stockfish-Prüfung läuft danach wie beim PDF.
 - **Ablage**: `EbookDiagram.Page` = Kapitel (Spine, 1-basiert), `ImageRef` = Bildpfad im EPUB (DTO `imageRef`), Lage 0,
@@ -444,10 +444,7 @@ Striche (Beim: 85 statt 166 Bretter). Gerendert wird die leichte Lesefassung, we
   Felder: längster Lauf von Zeilen/Spalten mit ≥ 5 % hellen Pixeln (> 235/255, `LightLineShare`), Lücken bis ½ Feld
   (Gitterlinien, Figurenreihen) überbrückt — die Eckfelder a8/h1 sind immer hell, der Rand hat keine. Nur wenn das um
   ≥ 5 % schrumpft (sonst nur Rahmenlinien) und ≥ 52 erreicht, gilt das neue Rechteck (`SquareUp` ergänzt zum Quadrat).
-  Der Zugrecht-Marker wird dann am äußeren Rechteck gesucht, zusätzlich (nur für solche Bretter — bei Flear traf es sonst
-  Rahmenreste) ein Dreieck rechts NEBEN der Unterkante
-  (`EbookBoardImage.BelowRightTriangle`, △ = Weiß, ▼ = Schwarz; nur eine Form, deren Zeilenbreite oben/unten um mehr als
-  die Hälfte abweicht, und nicht mehr als zwei zeichengroße Teile im Suchfeld — Fließtext). Bretter, die vorher schon
+  Die Zugrecht-Marke (△/▼ rechts neben der Unterkante) wird dann am äußeren Rechteck gesucht. Bretter, die vorher schon
   gefunden wurden, ändern sich nicht (Vergleich alt/neu je 70 Seiten Stean, Kislik, Yusupov, Beim, Flear: identisch);
   das Netz liest die hellblauen Bretter ohne Nachtraining (Kontrast 0,95/0,66).
   Gemessen Polgar: 1 → 155 Bretter (153 plausibel; jedes Brettbild des Buchs, auch Doppelbilder), Zugrecht 90 w / 55 b /
@@ -459,10 +456,33 @@ Striche (Beim: 85 statt 166 Bretter). Gerendert wird die leichte Lesefassung, we
   bei fremden dünnen Figuren, Buckley 10 → 28 %, sonst schlechter). Je Buch gewinnt das Modell mit mehr plausiblen Brettern,
   ein Brett, das es nicht lesen kann, nimmt das andere (`EbookScanDiagramExtractor.Choose`). Training außerhalb des Repos
   (`~/claude/ebook-board-training`).
-- **Zugrecht**: Marker links neben dem Brett (Gambit/Batsford „W“/„B“), gelesen in 300 dpi: Striche ≤ 4 px auseinander werden
-  ein Zeichen (dünne Kursive zerfällt sonst), das größte mit 3–12 % der Brettbreite Höhe zählt; „B“ hat Innenräume, „W“ nicht
-  (`EbookBoardImage.SideMarker`, Hansen/Beim 23/23 — das Seitenverhältnis allein trennt bei Hansen nicht). Sonst Weiß,
-  `SideKnown=false`. Hat das PDF eine OCR-Textebene, sucht `EbookSolutionFinder` dort Lösungen; sonst übernimmt Stockfish.
+- **Zugrecht aus dem Zeichen neben dem Brett** (Scan-PDF und EPUB-Bilder): je Brett wird nur gelesen, WAS da steht, gedeutet
+  wird es für das ganze Buch. Bis 1.200.1 galt je Brett „Innenraum = B = Black“; spanische Bücher drucken aber B/N
+  (Blancas/Negras) — 16 Bücher mit rund 3 600 und 19 weitere mit rund 3 400 falschen Zugrechten (Befund 23.12.2026,
+  `/srv/media/claude-sessions/ebook-partien-opus/zugrecht-marken-23-12/ERGEBNIS.md`). Bestehende Bücher werden dafür nicht neu eingelesen.
+  1. **Lesen** (`EbookSideMarkReader`, 300 dpi): links, rechts (30 % der Brettbreite) und über dem Brett; Striche bis 1/150 der
+     Brettbreite auseinander sind ein Zeichen (dünne Kursive zerfällt sonst). Weg fallen Koordinaten (vier Zeichen im
+     Abstand ganzer Felder), alles mit Nachbarzeichen in derselben Zeile (Fließtext, mehrstellige Nummern) und am Rand
+     Abgeschnittenes. Ergebnis `SideMark`: Lage, Höhe, Seitenverhältnis, Innenräume, Form (hohl/voll/andere), Schwärzungsbild.
+  2. **Deuten** (`EbookSideMarks.Decide`): es zählen nur Stellen, die sich über das Buch wiederholen, und nur ab 6 Brettern
+     und 10 % des Buchs. Symbole zuerst: hohl = Weiß, voll = Schwarz; immer dieselbe Farbe, aber mal oben, mal unten → oben =
+     Schwarz (4655, 4656). Buchstaben werden nach Aussehen gruppiert, es müssen zwei Formen überwiegen (Diagrammnummern
+     haben viele). Ohne Innenraum gegen Innenraum: läuft das Zeichen nach unten zu (Fuß/Kopf ≤ 0,72, ab
+     Breite/Höhe 1,35 ≤ 0,78) = W/B in jeder Sprache (im Russischen, solange schmal, nur kursiv — ein kursives Ч sieht sonst gleich aus); sonst (N, C ab 0,79, schmaler als 1,35) = B/N, B/C, Б/Ч in es, fr, it, pl,
+     cs, ru. Die Breite allein trennt nicht: fettes und kursives N reicht bis 1,33, das Schreibmaschinen-W in 3744 misst 1,03.
+     Alles dazwischen bleibt ohne Beleg unbekannt (in en, de, nl zählt ab 1,1 als W). Ohne Innenraum beide = W/S bzw. W/Z in de, nl (die breitere ist Weiß).
+  3. **Gegenprobe** (`EbookSideVotes`): Bildunterschrift oder der erste nummerierte Zug höchstens 200 Zeichen nach dem Brett,
+     mit den Figurenbuchstaben der Buchsprache und nur, wenn er spielbar ist. Ab 10 Belegen und 75 % — für beide Zeichen — entscheiden
+     die Belege allein und drehen auch das ganze Buch um. Sonst gilt die bekannte Bedeutung, außer ab 20 Belegen widersprechen
+     mehr als 60 %: dann bleibt die Seite unbekannt, ebenso bei nur EINER Form ohne Beleg (5000: ● = Schwarz; ein Brett ohne
+     Zeichen heißt nie „Weiß“). Begründung je Buch im Log („Zugrecht neben dem Brett: …“).
+  4. **Sprache**: `Ebook.Language`, beim ersten Einlesen meist leer → aus dem Text bestimmt (`EbookLanguageDetector`); externe
+     Worker bekommen sie als `language` im Auftrag (`--language`).
+
+  Gemessen 24.12.2026 an 35 Büchern mit von Hand bzw. maschinell geprüfter Marke: 11 283 richtig, 18 falsch, 2 044 offen
+  (Buchsprache bekannt); ohne vorgegebene Sprache 10 392 / 16 / 2 937 — drei spanische Scans ohne Textebene bleiben dann offen.
+
+  Die Marke geht der Unterschrift am einzelnen Brett vor. Ohne beides Weiß, `SideKnown=false`. Hat das PDF eine OCR-Textebene, sucht `EbookSolutionFinder` dort Lösungen; sonst übernimmt Stockfish.
 - Ablage wie Font-Diagramme (Seite, Lage als Seitenanteil → Zonen im PDF-Leser), `FontFamily = scan`. Migration
   `EbookScanDiagrams` setzt PDF-Bücher von `Unsupported` zurück auf Pending.
 - **Detektor-Paket 0.947.0** (Diagnose 10.11.2026, `/srv/media/claude-sessions/ebook-review/detektor/DIAGNOSE.md`; Messinstrument
@@ -534,7 +554,7 @@ Token NUR auf `/api/diagram-worker`; ein Admin-Browser-Login kommt zum Ausprobie
 
 | Methode | Pfad | Zweck |
 |---|---|---|
-| POST | `/api/diagram-worker/claim` | `{ worker?, cliVersion? }` → 200 Auftrag `{ jobId, ebookId, title, supplement, pageCount, leaseUntil, heartbeatSeconds, files: [{ fileId, role, format, sizeBytes, url }] }`, 204 = nichts zu tun |
+| POST | `/api/diagram-worker/claim` | `{ worker?, cliVersion? }` → 200 Auftrag `{ jobId, ebookId, title, supplement, language?, pageCount, leaseUntil, heartbeatSeconds, files: [{ fileId, role, format, sizeBytes, url }] }`, 204 = nichts zu tun |
 | GET | `/api/diagram-worker/jobs/{jobId}/files/{fileId}` | Datei des Auftrags (Range erlaubt), nur solange die Leihe gilt |
 | POST | `/api/diagram-worker/jobs/{jobId}/heartbeat` | Leihe +30 min → `{ leaseUntil }`; 409 = Leihe weg (abbrechen) |
 | POST | `/api/diagram-worker/jobs/{jobId}/release` | `{ error? }` → 204. Mit `error`: `DiagramExternalFailed`, externe Worker nehmen es nicht wieder, der Server erkennt es selbst |
@@ -559,7 +579,7 @@ Token NUR auf `/api/diagram-worker`; ein Admin-Browser-Login kommt zum Ausprobie
 
 ```
 rookhub-diagrams --ebook-id 123 --primary buch.pdf [--reading lesefassung.pdf] [--epub buch.epub] [--format pdf|epub]
-                 [--supplement] [--threads N] [--poppler <bin-Ordner>] [--out ergebnis.json] [--verbose]
+                 [--language es] [--supplement] [--threads N] [--poppler <bin-Ordner>] [--out ergebnis.json] [--verbose]
 rookhub-diagrams --version
 ```
 

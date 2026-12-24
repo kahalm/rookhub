@@ -61,22 +61,26 @@ public class EbookScanDiagramTests
     }
 
     [Fact]
-    public void SideMarker_HolesMeanB_WideWithoutHolesMeansW()
+    public void SideMarks_Letters_KeepHolesAndAspect()
     {
         // „B“: Rechteck 10 × 14 mit zwei weißen Innenräumen.
         var g = Page(400, 400);
         for (var y = 0; y < 14; y++) for (var x = 0; x < 10; x++) g[130 + y, 70 + x] = 0f;
         for (var y = 2; y < 6; y++) for (var x = 3; x < 7; x++) g[130 + y, 70 + x] = 1f;
         for (var y = 8; y < 12; y++) for (var x = 3; x < 7; x++) g[130 + y, 70 + x] = 1f;
-        Assert.Equal('b', EbookBoardImage.SideMarker(g, (120, 100, 360, 340)));
-        // „W“: zwei schräge Striche mit Lücke dazwischen, zusammen breit (16 × 12), ohne Innenraum.
+        var b = Assert.Single(EbookSideMarkReader.Read(g, (120, 100, 360, 340)));
+        Assert.Equal((false, 2, SideMarkShape.Other), (b.Right, b.Holes, b.Shape));
+        Assert.InRange(b.Aspect, 0.7, 0.72);
+        // „W“: Striche mit 2 px Lücke am Fuß (dünne kursive Lettern zerfallen so), zusammen breit (15 × 12), ohne Innenraum.
         g = Page(400, 400);
-        for (var y = 0; y < 12; y++) { g[130 + y, 70 + y / 2] = 0f; g[130 + y, 72 + y / 2] = 0f; g[130 + y, 85 - y / 2] = 0f; }
-        Assert.Equal('w', EbookBoardImage.SideMarker(g, (120, 100, 360, 340)));
+        for (var y = 0; y < 12; y++) { g[130 + y, 70 + y / 2] = 0f; g[130 + y, 72 + y / 2] = 0f; g[130 + y, 84 - y / 2] = 0f; }
+        var w = Assert.Single(EbookSideMarkReader.Read(g, (120, 100, 360, 340)));
+        Assert.Equal((0, SideMarkShape.Other), (w.Holes, w.Shape));
+        Assert.True(w.Aspect >= EbookSideMarks.MaybeWide);
     }
 
     [Fact]
-    public void SideMarker_TriangleAboveRight_HollowWhite_FilledBlack()
+    public void SideMarks_TriangleAboveRight_HollowWhite_FilledBlack()
     {
         // Brett 120…360; Dreieck (Spitze oben, 14 px hoch) rechts über der oberen Kante.
         static float[,] Tri(bool filled)
@@ -87,12 +91,12 @@ public class EbookScanDiagramTests
                     if (filled || y == 13 || x == -y / 2 || x == y / 2) g[80 + y, 345 + x] = 0f;
             return g;
         }
-        Assert.Equal('w', EbookBoardImage.SideMarker(Tri(filled: false), (120, 100, 360, 340)));
-        Assert.Equal('b', EbookBoardImage.SideMarker(Tri(filled: true), (120, 100, 360, 340)));
+        Assert.Equal(SideMarkShape.Hollow, Assert.Single(EbookSideMarkReader.Read(Tri(filled: false), (120, 100, 360, 340))).Shape);
+        Assert.Equal(SideMarkShape.Solid, Assert.Single(EbookSideMarkReader.Read(Tri(filled: true), (120, 100, 360, 340))).Shape);
     }
 
     [Fact]
-    public void SideMarker_SquareBelowLeft_HollowWhite_FilledBlack()
+    public void SideMarks_SquareBelowLeft_HollowWhite_FilledBlack()
     {
         // Brett 120…360 × 100…340; Kästchen 8 × 8 links neben der Unterkante (ragt über sie hinaus).
         static float[,] Sq(bool filled)
@@ -103,8 +107,8 @@ public class EbookScanDiagramTests
                     if (filled || y == 0 || y == 7 || x == 0 || x == 7) g[336 + y, 108 + x] = 0f;
             return g;
         }
-        Assert.Equal('w', EbookBoardImage.SideMarker(Sq(filled: false), (120, 100, 360, 340)));
-        Assert.Equal('b', EbookBoardImage.SideMarker(Sq(filled: true), (120, 100, 360, 340)));
+        Assert.Equal(SideMarkShape.Hollow, Assert.Single(EbookSideMarkReader.Read(Sq(filled: false), (120, 100, 360, 340))).Shape);
+        Assert.Equal(SideMarkShape.Solid, Assert.Single(EbookSideMarkReader.Read(Sq(filled: true), (120, 100, 360, 340))).Shape);
     }
 
     [Fact]
@@ -121,7 +125,7 @@ public class EbookScanDiagramTests
     }
 
     [Fact]
-    public void SideMarker_SquareFarLeftOfRankOne_HollowWhite_FilledBlack()
+    public void SideMarks_SquareFarLeftOfRankOne_HollowWhite_FilledBlack()
     {
         // Brett 120…360 × 100…340; Kästchen 18 × 18 weit links neben Reihe 1, jenseits der Randziffern (EPUB-Bilder).
         static float[,] Sq(bool filled)
@@ -132,12 +136,12 @@ public class EbookScanDiagramTests
                     if (filled || y < 2 || y > 15 || x < 2 || x > 15) g[316 + y, 70 + x] = 0f;
             return g;
         }
-        Assert.Equal('w', EbookBoardImage.SideMarker(Sq(filled: false), (120, 100, 360, 340)));
-        Assert.Equal('b', EbookBoardImage.SideMarker(Sq(filled: true), (120, 100, 360, 340)));
+        Assert.Equal(SideMarkShape.Hollow, Assert.Single(EbookSideMarkReader.Read(Sq(filled: false), (120, 100, 360, 340))).Shape);
+        Assert.Equal(SideMarkShape.Solid, Assert.Single(EbookSideMarkReader.Read(Sq(filled: true), (120, 100, 360, 340))).Shape);
     }
 
     [Fact]
-    public void SideMarker_RankDigitsLeftOfTheBoard_AreNoMarker()
+    public void SideMarks_RankDigitsLeftOfTheBoard_AreNoMarker()
     {
         // Acht „8“-artige Ziffern mit Innenraum untereinander = Koordinaten, nicht „B“.
         var g = Page(400, 400);
@@ -147,7 +151,7 @@ public class EbookScanDiagramTests
             for (var y = 0; y < 12; y++) for (var x = 0; x < 8; x++) g[top + y, 90 + x] = 0f;
             for (var y = 2; y < 5; y++) for (var x = 2; x < 6; x++) g[top + y, 90 + x] = 1f;
         }
-        Assert.Null(EbookBoardImage.SideMarker(g, (120, 100, 360, 340)));
+        Assert.Empty(EbookSideMarkReader.Read(g, (120, 100, 360, 340)));
     }
 
     [Fact]
@@ -190,12 +194,12 @@ public class EbookScanDiagramTests
     }
 
     [Fact]
-    public void SideMarker_NothingLeftOfTheBoard_IsNull() => Assert.Null(EbookBoardImage.SideMarker(Page(400, 400), (120, 100, 360, 340)));
+    public void SideMarks_NothingBesideTheBoard_IsEmpty() => Assert.Empty(EbookSideMarkReader.Read(Page(400, 400), (120, 100, 360, 340)));
 
     [Fact]
     public void Choose_PerBookModel_WithFallbackPerBoard()
     {
-        EbookScanDiagramExtractor.ScanCandidate C(string? a, string? b) => new(1, 0, 0, 0.3, 0.3, a, b, null);
+        EbookScanDiagramExtractor.ScanCandidate C(string? a, string? b) => new(1, 0, 0, 0.3, 0.3, a, b, []);
         // Modell 2 liest mehr Bretter → es gilt fürs Buch; wo es nichts liest, springt Modell 1 ein.
         var boards = EbookScanDiagramExtractor.Choose([C("A1", "B1"), C(null, "B2"), C(null, "B3"), C("A4", null)], out var alt);
         Assert.True(alt);
