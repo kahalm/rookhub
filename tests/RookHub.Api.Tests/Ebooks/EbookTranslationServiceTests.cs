@@ -73,10 +73,10 @@ public class EbookTranslationServiceTests : IDisposable
     private readonly EbookTranslationSignal _signal = new();
     public void Dispose() => _kit.Dispose();
 
-    private EbookTranslationService Service(int parallel = 1, int chunkItems = 40, QuietHours? quiet = null) => new(
+    private EbookTranslationService Service(int parallel = 1, int chunkItems = 40, QuietHours? quiet = null, EbookReflowService? reflow = null) => new(
         _kit.Db, _kit.Storage, _llm,
         Options.Create(new EbookTranslationOptions { Languages = "en", Parallel = parallel, ChunkItems = chunkItems }),
-        _signal, NullLogger<EbookTranslationService>.Instance, reflow: null, quiet: quiet);
+        _signal, NullLogger<EbookTranslationService>.Instance, reflow: reflow, quiet: quiet);
 
     private async Task<Ebook> BookAsync(string title, string? language, string format = "epub", string source = EbookLanguageDetector.SourceText)
     {
@@ -425,6 +425,22 @@ public class EbookTranslationServiceTests : IDisposable
 
         Assert.Equal(0, await svc.TranslateTitlesAsync(30, CancellationToken.None));
         Assert.Null(_kit.Db.EbookTranslations.Single().Title);
+    }
+
+    [Fact]
+    public async Task Run_DamagedPdf_FailsWithAReadableMessage()
+    {
+        var book = await BookAsync("Kaputt", "es", "pdf");
+        book.DiagramState = EbookDiagramState.Done;
+        await _kit.Db.SaveChangesAsync();
+        WriteFile(book, EbookReflowTests.PdfWithBrokenPages(4, 1, 2, 3, 4));
+        var reflow = new EbookReflowService(_kit.Db, _kit.Storage,
+            new EbookScanDiagramExtractor(Options.Create(_kit.Options), NullLogger<EbookScanDiagramExtractor>.Instance), NullLogger<EbookReflowService>.Instance);
+        var svc = Service(reflow: reflow);
+        var id = (await svc.ClaimNextAsync(CancellationToken.None))!.Value;
+        Assert.Equal(EbookTranslationOutcome.Failed, await svc.RunAsync(id, CancellationToken.None));
+        var row = await _kit.Db.EbookTranslations.AsNoTracking().SingleAsync(t => t.Id == id);
+        Assert.Equal((EbookTranslationState.Failed, "Das PDF ist beschädigt und lässt sich nicht lesen."), (row.State, row.Error));
     }
 
     [Fact]

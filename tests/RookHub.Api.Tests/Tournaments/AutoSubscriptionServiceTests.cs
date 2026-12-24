@@ -244,6 +244,76 @@ public class AutoSubscriptionServiceTests : IDisposable
         Assert.Equal(1, handler.Hits.GetValueOrDefault("/api/crawl"));
     }
 
+    [Theory]
+    [InlineData("22.08.2026 to 29.08.2026", "2026-08-29")]
+    [InlineData("2026/08/22 to 2026/08/29", "2026-08-29")]
+    [InlineData("22.08.2026 bis 29.08.2026", "2026-08-29")]
+    [InlineData("22.08.2026-29.08.2026", "2026-08-29")]
+    [InlineData("02.12.2018", "2018-12-02")]
+    [InlineData("99.99.2026", null)]
+    [InlineData("August", null)]
+    [InlineData(null, null)]
+    public void ParseLastDate_ReadsTheEndInEveryNotation(string? text, string? expected) =>
+        Assert.Equal(expected is null ? null : DateOnly.Parse(expected, CultureInfo.InvariantCulture),
+            AutoSubscriptionService.ParseLastDate(text));
+
+    /// <summary>Beendetes Turnier mit Datumsbereich: wurde nie datiert und deshalb taeglich neu gecrawlt.</summary>
+    [Fact]
+    public async Task Refresh_FinishedTournamentWithADateRange_IsDatedAndNotCrawled()
+    {
+        var userId = await CreateUserAsync(chessResultsId: "1");
+        _db.TournamentSubscriptions.Add(new TournamentSubscription
+        { UserId = userId, CrawlerTournamentId = "T1", TournamentName = "X", EventDate = null });
+        await _db.SaveChangesAsync();
+
+        var handler = new RoutingHttpMessageHandler().Map("/api/crawl", "{}")
+            .Map("/api/tournaments/T1", """{"date":"22.08.2020 to 29.08.2020"}""");
+        await new AutoSubscriptionService(NullLogger<AutoSubscriptionService>.Instance)
+            .RefreshActiveSubscriptionsAsync(_db, CreateProxy(handler), CancellationToken.None);
+
+        Assert.Equal(new DateOnly(2020, 8, 29), (await _db.TournamentSubscriptions.SingleAsync()).EventDate);
+        Assert.False(handler.Hits.ContainsKey("/api/crawl"));
+    }
+
+    /// <summary>Nennt chess-results nie ein Datum, endet das taegliche Neu-Crawlen nach einer Saison.</summary>
+    [Theory]
+    [InlineData(200, 1)]
+    [InlineData(301, 0)]
+    public async Task Refresh_WithoutAnyDate_StopsAfterASeason(int subscribedDaysAgo, int crawls)
+    {
+        var userId = await CreateUserAsync(chessResultsId: "1");
+        _db.TournamentSubscriptions.Add(new TournamentSubscription
+        {
+            UserId = userId, CrawlerTournamentId = "T1", TournamentName = "X", EventDate = null,
+            SubscribedAt = DateTime.UtcNow.AddDays(-subscribedDaysAgo),
+        });
+        await _db.SaveChangesAsync();
+
+        var handler = new RoutingHttpMessageHandler().Map("/api/crawl", "{}")
+            .Map("/api/tournaments/T1", """{"date":null}""");
+        await new AutoSubscriptionService(NullLogger<AutoSubscriptionService>.Instance)
+            .RefreshActiveSubscriptionsAsync(_db, CreateProxy(handler), CancellationToken.None);
+
+        Assert.Equal(crawls, handler.Hits.GetValueOrDefault("/api/crawl"));
+    }
+
+    [Fact]
+    public async Task Refresh_KnownDate_IsCopiedToTheUndatedSubscriptions()
+    {
+        var u1 = await CreateUserAsync(username: "a", chessResultsId: "1");
+        var u2 = await CreateUserAsync(username: "b", chessResultsId: "2");
+        var past = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-40);
+        _db.TournamentSubscriptions.AddRange(
+            new TournamentSubscription { UserId = u1, CrawlerTournamentId = "T1", TournamentName = "X", EventDate = past },
+            new TournamentSubscription { UserId = u2, CrawlerTournamentId = "T1", TournamentName = "X", EventDate = null });
+        await _db.SaveChangesAsync();
+
+        await new AutoSubscriptionService(NullLogger<AutoSubscriptionService>.Instance)
+            .RefreshActiveSubscriptionsAsync(_db, CreateProxy(new RoutingHttpMessageHandler()), CancellationToken.None);
+
+        Assert.All(await _db.TournamentSubscriptions.ToListAsync(), s => Assert.Equal(past, s.EventDate));
+    }
+
     [Fact]
     public async Task Refresh_SameTournamentMultipleUsers_CrawlsOnce()
     {

@@ -131,6 +131,10 @@ export class AnalysisEngineService implements OnDestroy {
   private remoteSub?: Subscription;
   /** Wartet auf die ERSTE Zeile einer Remote-Suche; bleibt sie aus, gilt die Engine als offline. */
   private remoteFirstLineGuard?: ReturnType<typeof setTimeout>;
+  /** Eine neue Stellung wartet so lange, bevor der Auftrag hinausgeht: beim schnellen Blättern (und beim Aufbau der Seite)
+   *  folgt der nächste nach 0,1–0,3 s, und jeder abgesetzte belegt beim Broker einen Platz. Feld: Tests drehen es auf 0. */
+  protected remoteStartDelayMs = 250;
+  private remoteStartTimer?: ReturnType<typeof setTimeout>;
   /** Eine Session-ID pro Service-Lebenszeit — Provider halten die Engine je Session warm. */
   private readonly remoteSessionId = 'rh-' + Math.random().toString(36).slice(2, 12);
   /** True sobald die Remote-Analyse VOR der ersten Datenzeile scheiterte → Rest der Sitzung lokal. */
@@ -337,6 +341,7 @@ export class AnalysisEngineService implements OnDestroy {
 
   /** Remote-Suche (samt Erste-Zeile-Wächter) abbrechen; der Abbruch stoppt via Broker den Provider. */
   private stopRemote(): void {
+    if (this.remoteStartTimer !== undefined) { clearTimeout(this.remoteStartTimer); this.remoteStartTimer = undefined; }
     if (this.remoteFirstLineGuard !== undefined) { clearTimeout(this.remoteFirstLineGuard); this.remoteFirstLineGuard = undefined; }
     this.remoteSub?.unsubscribe();
     this.remoteSub = undefined;
@@ -389,8 +394,6 @@ export class AnalysisEngineService implements OnDestroy {
       this.remoteFallbackSubject.next(true);
       this.analyze(fen).catch(() => this.state$.next({ fen, depth: 0, lines: [], running: false, nodes: 0, nps: 0 }));
     };
-    this.remoteFirstLineGuard = setTimeout(failBeforeData, 12000);
-
     // Lc0 rechnet live nach KNOTEN (0.693.0, gemeldet 2026-10-06: „Lc0 hat wieder bei Tiefe 12 aufgehört"): seine
     // „Tiefe" ist die durchschnittliche Baumtiefe und erreicht die eingestellte Zieltiefe schon nach wenigen tausend
     // Knoten — `go depth 12` war nach ein, zwei Sekunden fertig. Mit dem Knotenziel hört Lc0 auf, wenn das Ziel
@@ -418,52 +421,57 @@ export class AnalysisEngineService implements OnDestroy {
       this.giveUpRemote(reached);
     };
 
-    this.remoteSub = transport(engine.id, {
-      sessionId: this.remoteSessionId,
-      initialFen: fen,
-      moves: [],
-      multiPv: Math.min(this.multiPv, AnalysisEngineService.MaxRemoteMultiPv),
-      ...(nodeGoal !== null ? { nodes: nodeGoal } : { depth: this.depthCap }),
-      threads: engine.maxThreads,
-      // Hash gedeckelt: die REGISTRIERUNGS-Grenze sagt nur, was Lichess zulässt (bis 1 TiB) — nicht,
-      // was der Provider-Rechner für eine Brett-Analyse hergeben soll. Der Deckel bleibt deshalb,
-      // liegt aber bei MaxRemoteHashMb: was ein Betreiber in seiner Provider-Konfiguration bewusst
-      // einträgt, ist praktisch immer kleiner, und für eine Server-Engine bremste 1 GB tiefe Suchen
-      // spürbar aus (zu kleine Hashtabelle = mehr Neuberechnung je Iteration).
-      hash: Math.min(engine.maxHash, AnalysisEngineService.MaxRemoteHashMb),
-    }).subscribe({
-      next: line => {
-        if (gen !== this.gen) return;
-        gotData = true;
-        lastLineAt = this.nowFn();
-        if (this.remoteFirstLineGuard !== undefined) { clearTimeout(this.remoteFirstLineGuard); this.remoteFirstLineGuard = undefined; }
-        this.remoteFallbackSubject.next(false);
-        const depth = line.depth ?? 0;
-        if (resuming && depth < resumeFromDepth) return;   // flache Wiederholung nach Fortsetzung verschlucken
-        if (resuming) this.clearRemoteInterruption();      // die Fortsetzung liefert wieder → Hinweis weg
-        reached = Math.max(reached, depth);
-        // Der Broker liefert `nodes` + verstrichene `time` (ms), aber keine Rate — also selbst
-        // rechnen. `time` ist in den ersten Zeilen oft 0: dann den letzten Wert behalten,
-        // statt durch null zu teilen (ergäbe Infinity in der Anzeige).
-        if (typeof line.nodes === 'number') this.lastNodes = line.nodes;
-        if (line.time > 0 && line.nodes > 0) this.lastNps = Math.round(line.nodes * 1000 / line.time);
-        this.state$.next({ fen, depth, lines: this.mapRemoteLine(line),
-                           running: true, nodes: this.lastNodes, nps: this.lastNps });
-      },
-      complete: () => {
-        if (gen !== this.gen) return;
-        // Stream sauber beendet, aber KEINE einzige Zeile gebracht: dann hat die Engine nicht
-        // wirklich geantwortet. Sofort umschalten, statt bis zum Ablauf des Wächters eine
-        // leere „läuft"-Anzeige stehen zu lassen.
-        if (!gotData) { failBeforeData(); return; }
-        ended(false);
-      },
-      error: () => {
-        if (gen !== this.gen) return;
-        if (!gotData) { failBeforeData(); return; }
-        ended(true);
-      },
-    });
+    const launch = () => {
+      this.remoteFirstLineGuard = setTimeout(failBeforeData, 12000);
+      this.remoteSub = transport(engine.id, {
+        sessionId: this.remoteSessionId,
+        initialFen: fen,
+        moves: [],
+        multiPv: Math.min(this.multiPv, AnalysisEngineService.MaxRemoteMultiPv),
+        ...(nodeGoal !== null ? { nodes: nodeGoal } : { depth: this.depthCap }),
+        threads: engine.maxThreads,
+        // Hash gedeckelt: die REGISTRIERUNGS-Grenze sagt nur, was Lichess zulässt (bis 1 TiB) — nicht,
+        // was der Provider-Rechner für eine Brett-Analyse hergeben soll. Der Deckel bleibt deshalb,
+        // liegt aber bei MaxRemoteHashMb: was ein Betreiber in seiner Provider-Konfiguration bewusst
+        // einträgt, ist praktisch immer kleiner, und für eine Server-Engine bremste 1 GB tiefe Suchen
+        // spürbar aus (zu kleine Hashtabelle = mehr Neuberechnung je Iteration).
+        hash: Math.min(engine.maxHash, AnalysisEngineService.MaxRemoteHashMb),
+      }).subscribe({
+        next: line => {
+          if (gen !== this.gen) return;
+          gotData = true;
+          lastLineAt = this.nowFn();
+          if (this.remoteFirstLineGuard !== undefined) { clearTimeout(this.remoteFirstLineGuard); this.remoteFirstLineGuard = undefined; }
+          this.remoteFallbackSubject.next(false);
+          const depth = line.depth ?? 0;
+          if (resuming && depth < resumeFromDepth) return;   // flache Wiederholung nach Fortsetzung verschlucken
+          if (resuming) this.clearRemoteInterruption();      // die Fortsetzung liefert wieder → Hinweis weg
+          reached = Math.max(reached, depth);
+          // Der Broker liefert `nodes` + verstrichene `time` (ms), aber keine Rate — also selbst
+          // rechnen. `time` ist in den ersten Zeilen oft 0: dann den letzten Wert behalten,
+          // statt durch null zu teilen (ergäbe Infinity in der Anzeige).
+          if (typeof line.nodes === 'number') this.lastNodes = line.nodes;
+          if (line.time > 0 && line.nodes > 0) this.lastNps = Math.round(line.nodes * 1000 / line.time);
+          this.state$.next({ fen, depth, lines: this.mapRemoteLine(line),
+                             running: true, nodes: this.lastNodes, nps: this.lastNps });
+        },
+        complete: () => {
+          if (gen !== this.gen) return;
+          // Stream sauber beendet, aber KEINE einzige Zeile gebracht: dann hat die Engine nicht
+          // wirklich geantwortet. Sofort umschalten, statt bis zum Ablauf des Wächters eine
+          // leere „läuft"-Anzeige stehen zu lassen.
+          if (!gotData) { failBeforeData(); return; }
+          ended(false);
+        },
+        error: () => {
+          if (gen !== this.gen) return;
+          if (!gotData) { failBeforeData(); return; }
+          ended(true);
+        },
+      });
+    };
+    if (resuming || this.remoteStartDelayMs <= 0) launch();
+    else this.remoteStartTimer = setTimeout(() => { this.remoteStartTimer = undefined; launch(); }, this.remoteStartDelayMs);
   }
 
   /** Abriss endgültig: Hinweis mit Endstand, Suche gilt als beendet, Linien bleiben stehen. */

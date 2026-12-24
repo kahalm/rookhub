@@ -494,6 +494,11 @@ public class EbookTranslationService
             await SetStateAsync(row, EbookTranslationState.NoText, ex.Message, ct);
             return (null, EbookTranslationOutcome.NoText);
         }
+        catch (EbookPdfUnreadableException ex)
+        {
+            await FailAsync(row, ex.Message, ct);   // der technische Grund steht im Log (EbookReflowService)
+            return (null, EbookTranslationOutcome.Failed);
+        }
         epub = EbookFormats.Primary(ebook.Files.Where(f => f.Format == "epub"));
         if (epub == null || ExistingPath(ebook, epub) == null)
         {

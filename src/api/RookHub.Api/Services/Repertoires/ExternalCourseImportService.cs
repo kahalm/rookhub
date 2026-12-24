@@ -243,7 +243,8 @@ public partial class ExternalCourseImportService
 
         // Erst die neue Datei (prüft Inhalt, Größe, Verschachtelung), dann die alte weg — scheitert das Hochladen, bleibt der alte Stand.
         using (var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(pgn)))
-            await _repertoires.UploadFileAsync(existing.RepertoireId, userId, fileName, stream, maxSize: MaxCourseChars);
+            await _repertoires.UploadFileAsync(existing.RepertoireId, userId, fileName, stream, maxSize: MaxCourseChars,
+                replacedFileIds: [existing.Id]);
         await _repertoires.DeleteFileAsync(existing.RepertoireId, existing.Id, userId);
         return new ExternalCourseImportResultDto { RepertoireId = existing.RepertoireId, Name = existing.RepName, Games = games };
     }

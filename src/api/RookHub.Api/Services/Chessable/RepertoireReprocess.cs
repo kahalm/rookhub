@@ -210,22 +210,29 @@ internal sealed class RepertoireReprocess(AppDbContext db, ICourseReimporter che
         }
     }
 
-    /// <summary>Versions-Mark für die gesammelten Repertoires (ohne Dateien zu laden); zählt Reprocessed.</summary>
+    /// <summary>Versions-Mark für die gesammelten Repertoires, vorher die Chessable-Platzhalter in ihren gespeicherten Texten
+    /// auflösen; zählt Reprocessed bzw. Skipped/Failed.</summary>
     private async Task MarkVersionsAsync(List<int> versionMark, ReprocessResultDto result)
     {
-        // Versions-Mark gezielt: nur die Repertoire-Zeilen, OHNE Dateien — vorher hingen hier die PGN-Texte aller
-        // veralteten Repertoires bis zum Ende des Laufs im Tracker. Erst nach der Schleife geladen, weil der
-        // Cache-Zweig den Tracker je Repertoire leert.
-        if (versionMark.Count > 0)
+        // Je Repertoire isoliert und einzeln gespeichert wie im Cache-Zweig: hier wandern ganze PGN-Texte, und EIN kaputtes
+        // darf weder die übrigen Marken noch das Einreihen der Re-Fetch-Kandidaten danach mitreißen.
+        foreach (var id in versionMark)
         {
-            var now = DateTime.UtcNow;
-            foreach (var rep in await db.Repertoires.Where(x => versionMark.Contains(x.Id)).ToListAsync(CancellationToken.None))
+            try
             {
-                rep.ImportVersion = ImportPipeline.CurrentVersion;
-                rep.UpdatedAt = now;
-                result.Reprocessed++;
+                if (await cacheRebuild.CleanAndMarkCurrentAsync(id)) result.Reprocessed++;
+                else result.Skipped++;   // währenddessen geschrieben oder gelöscht: bleibt veraltet, nächster Lauf
+            }
+            catch (Exception ex)
+            {
+                result.Failed++;
+                logger.LogWarning(ex,
+                    "Repertoire-Reprocess: Repertoire {RepertoireId} konnte nicht bereinigt werden — bleibt veraltet", id);
+            }
+            finally
+            {
+                db.ChangeTracker.Clear();
             }
         }
     }
 }
-

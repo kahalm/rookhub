@@ -73,11 +73,20 @@ public class EbookReflowService
             TryDelete(tmp);
             throw Unsupported(ex.Message);
         }
+        catch (EbookPdfUnreadableException ex)
+        {
+            TryDelete(tmp);
+            _logger.LogWarning(ex.InnerException, "E-Book {EbookId}: PDF nicht lesbar, kein Fließtext-EPUB", ebookId);
+            throw;
+        }
         catch
         {
             TryDelete(tmp);
             throw;
         }
+        if (result.SkippedPages.Count > 0)
+            _logger.LogWarning("E-Book {EbookId}: {Count} von {Pages} PDF-Seiten nicht lesbar, im Fließtext-EPUB ausgelassen: {Skipped}",
+                ebookId, result.SkippedPages.Count, result.Pages, string.Join(", ", result.SkippedPages));
 
         var size = new FileInfo(target).Length;
         var file = ebook.Files.FirstOrDefault(f => f.Format == "epub" && f.Derived);

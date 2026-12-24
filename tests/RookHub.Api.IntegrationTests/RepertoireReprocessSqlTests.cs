@@ -110,7 +110,7 @@ public class RepertoireReprocessSqlTests(RepertoireReprocessFixture fixture)
     }
 
     [MySqlFact]
-    public async Task ReprocessRepertoires_OhneCacheWeg_LaedtUndSchreibtKeinenText()
+    public async Task ReprocessRepertoires_OhneCacheWeg_FragtNurGefiltertUndSchreibtKeinenText()
     {
         var uid = await UserAsync("rmark");
         var ids = new[]
@@ -128,9 +128,32 @@ public class RepertoireReprocessSqlTests(RepertoireReprocessFixture fixture)
         Assert.Equal(3, result.Reprocessed);
         Assert.Equal(0, result.RebuiltFromCache);
         Assert.Equal(0, result.Failed);
-        Assert.Empty(TextLoads(recorder));              // weder geladen noch geschrieben
+        // Seit Pipeline 22 werden Texte mit Chessable-Platzhaltern bereinigt: gefragt wird nur mit dem LIKE-Filter, der hier
+        // keine Datei trifft, und geschrieben wird nichts.
+        Assert.All(TextLoads(recorder), c =>
+        {
+            Assert.StartsWith("SELECT", c.TrimStart());
+            Assert.Contains("LIKE '%@%'", c);
+        });
         var versions = await Fresh().Repertoires.ToDictionaryAsync(r => r.Id, r => r.ImportVersion);
         Assert.All(ids, id => Assert.Equal(ImportPipeline.CurrentVersion, versions[id]));
+    }
+
+    [MySqlFact]
+    public async Task ReprocessRepertoires_OhneCacheWeg_BereinigtNurDieDateiMitPlatzhaltern()
+    {
+        var uid = await UserAsync("rclean");
+        var dirty = PlainPgn.Replace("Develops.", "Develops to @@StartSquare@@f3@@EndSquare@@.");
+        var id = await RepertoireAsync(uid, "upload", null, 0, ("upload.pgn", dirty), ("notizen.pgn", PlainPgn));
+
+        var result = await Reprocess(Fresh()).ReprocessRepertoiresAsync(uid);
+
+        Assert.Equal(1, result.Reprocessed);
+        Assert.Equal(0, result.Failed);
+        var texts = await Fresh().RepertoireFiles.Where(f => f.RepertoireId == id).ToDictionaryAsync(f => f.FileName, f => f.PgnContent);
+        Assert.DoesNotContain("@@", texts["upload.pgn"]);
+        Assert.Contains("f3", texts["upload.pgn"]);
+        Assert.Equal(PlainPgn, texts["notizen.pgn"]);
     }
 
     [MySqlFact]

@@ -10,42 +10,28 @@ using static RookHub.Api.Services.TournamentDirectory.DirectoryText;
 namespace RookHub.Api.Services.TournamentDirectory;
 
 /// <summary>
-/// Der Terminkalender des niederlaendischen Verbands (KNSB, schaakbond.nl) als Quelle.
+/// Der Terminkalender des niederlaendischen Verbands (KNSB) als Quelle; der Crawler liest ihn seit Dezember 2026
+/// von schaakkalender.nl (vorher schaakbond.nl).
 ///
 /// <para><b>Ein grosser Zusatz.</b> Am 2026-09-09 gemessen: <b>177 kuenftige Eintraege</b> gegen
 /// 12 auf chess-results fuer NED im selben Zeitraum — der Zusatz sind ueberwiegend Klubturniere,
 /// die chess-results nie sieht.</para>
 ///
-/// <para><b>Was diese Liste NICHT liefert, und zwar strukturell:</b> Enddatum, Ort, Anschrift,
-/// Postleitzahl, Koordinaten, Rundenzahl und Teilnehmerzahl. Diese Angaben stehen (Enddatum/Ort/
-/// Anschrift) allenfalls auf der Detailseite (ein Abruf je Turnier, bei 15 s Wartezeit ~45 Minuten
-/// fuer alle 177) — bewusst nicht Teil dieser Quelle, siehe <see cref="KnsbCalendarService"/> im
-/// Crawler. Jeder eigene Eintrag bekommt deshalb <c>EndDate = StartDate</c> (bei den rund 27 %
-/// Turnieren, die die Quelle selbst als "Meerdaags" fuehrt, nachweislich ungenau) und BLEIBT ohne
-/// Ort — <see cref="GeocodingService"/> wird hier absichtlich gar nicht injiziert, ein Aufruf waere
-/// toter Code.</para>
+/// <para><b>Ohne Enddatum und Ort.</b> Der Crawler reicht beides (noch) nicht durch, siehe
+/// <c>KnsbCalendarService</c> dort. Jeder eigene Eintrag bekommt deshalb <c>EndDate = StartDate</c> und BLEIBT
+/// ohne Ort — <see cref="GeocodingService"/> wird hier absichtlich gar nicht injiziert.</para>
 ///
-/// <para><b>Der eine Lichtblick: die Bedenkzeit-Klasse steht STRUKTURIERT in der Liste</b> (die
-/// "speed"-Taxonomie, bei jedem gemessenen Eintrag genau ein Wert) — anders als bei den meisten
-/// Quellen des Projekts muss sie hier nicht aus Freitext geraten werden
-/// (<see cref="TournamentSpeedClassifier"/> kommt gar nicht zum Einsatz). Der Crawler liefert sie
-/// bereits als Klartext ("Normaalschaak"/"Rapidschaak"/"Snelschaak"), <see cref="SpeedOf"/> bildet
-/// nur noch auf den Enum-Wert ab.</para>
+/// <para><b>Die Bedenkzeit-Klasse steht STRUKTURIERT in der Liste</b>, als Klartext
+/// ("Normaalschaak"/"Rapidschaak"/"Snelschaak"); <see cref="SpeedOf"/> bildet nur noch auf den Enum-Wert ab.</para>
 ///
-/// <para><b>Die Kennung ist ein gehashter SLUG, nicht die numerische Post-Id.</b> Die Quelle traegt
-/// keine eigene Turniernummer nach aussen; der WordPress-Slug ("zomeravondcompetitie-2027-07-19")
-/// ist deterministisch aus Titel und Termin gebildet und damit die verlaesslichere Kennung — bei
-/// der Messung standen <c>date</c>/<c>modified</c> ALLER 177 Eintraege auf demselben Tag, ein
-/// Hinweis auf einen taeglichen Voll-Reimport, bei dem unklar bleibt, ob die numerische Id
-/// erhalten bleibt. Der Slug wird bis zu 81 Zeichen lang (5 von 177 ueber den 60 Zeichen von
-/// <see cref="TournamentDirectorySource.ExternalId"/>) — gekuerzt wird deshalb NICHT direkt
-/// (zwei Turniere zu einem zu machen ist der teuerste Fehler hier), sondern ueber denselben
-/// KURZWERT wie bei chess.cz (<see cref="ChessCzDirectorySweepService.PublicIdOf"/>): ein
-/// SHA-256-Praefix, der sowohl <see cref="PublicIdOf"/> ("nl" + Hash, 14 Zeichen) als auch die
-/// <see cref="ExternalDirectorySource.NoteSource"/>-Kennung traegt.</para>
+/// <para><b>Die Kennung ist ein gehashter SLUG</b> aus Name und Termin ("zomeravondcompetitie-2027-07-19").
+/// Daran haengt der Bestand aus der Zeit VOR dem Umzug der Quelle: der Crawler bildet den Slug der alten Quelle
+/// nach, die Nummern der neuen zu nehmen legte jedes Turnier ein zweites Mal an. Er wird bis zu 81 Zeichen lang,
+/// mehr als <see cref="TournamentDirectorySource.ExternalId"/> haelt — gekuerzt wird NICHT (zwei Turniere zu einem zu
+/// machen ist der teuerste Fehler hier), sondern gehasht wie bei chess.cz
+/// (<see cref="ChessCzDirectorySweepService.PublicIdOf"/>).</para>
 ///
-/// <para><b>Kein "Meeting"-Aequivalent noetig</b> — die Filterkategorie der Quelle
-/// ("Schaakkalender") liefert schon reine Turnier-Ankuendigungen, siehe Crawler-Dienst. Und die
+/// <para>Die
 /// Kategorien "Jeugd"/"Senior" werden bewusst NICHT als Alters-/Publikumsmerkmal ausgewertet: sie
 /// stehen haeufig GLEICHZEITIG an einem offenen Turnier (43 von 118 "Jeugd"-Eintraegen tragen auch
 /// "Senior") und bedeuten "fuer diese Mitgliedschaft zugelassen", nicht "Jugendturnier". Alter,

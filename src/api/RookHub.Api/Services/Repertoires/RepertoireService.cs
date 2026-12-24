@@ -424,8 +424,10 @@ public class RepertoireService
     /// Linien zerlegt (<see cref="PgnTreeMerger.ToLines"/>), Standard aus.</param>
     /// <param name="maxSize">Größte Datei; Standard <see cref="MaxFileSize"/>. Nur der Kurs-Import der Erweiterung nimmt mehr
     /// (<see cref="ExternalCourseImportService.MaxCourseChars"/>, 1.177.0).</param>
+    /// <param name="replacedFileIds">Dateien, die der Aufrufer gleich danach löscht (Ersetzen). Bleibt daneben keine andere
+    /// Datei, ist das Repertoire danach ganz auf dem aktuellen Stand; kommt die Datei nur DAZU, bleibt ein veraltetes veraltet.</param>
     public async Task<RepertoireFileDto> UploadFileAsync(int repertoireId, int userId, string fileName, Stream fileStream, bool splitLines = false,
-        long? maxSize = null)
+        long? maxSize = null, IReadOnlyCollection<int>? replacedFileIds = null)
     {
         var limit = maxSize ?? MaxFileSize;
         var rep = await _db.Repertoires
@@ -487,9 +489,12 @@ public class RepertoireService
             FileSize = split is not null ? Encoding.UTF8.GetByteCount(content) : fileStream.CanSeek ? fileStream.Length : content.Length
         };
 
+        // Frischer Inhalt = aktuelle Pipeline — aber nur, wenn kein älterer daneben liegen bleibt: sonst fielen die veralteten
+        // Dateien aus dem „Aktualisieren"-Lauf, ohne je aufbereitet zu werden. (Vor dem Add: danach stünde die neue mit in Files.)
+        if (rep.Files.All(f => replacedFileIds?.Contains(f.Id) == true))
+            rep.ImportVersion = ImportPipeline.CurrentVersion;
         _db.RepertoireFiles.Add(file);
         rep.UpdatedAt = DateTime.UtcNow;
-        rep.ImportVersion = ImportPipeline.CurrentVersion; // frisch aufbereiteter Inhalt = aktuelle Pipeline
         await _db.SaveChangesAsync();
         InvalidateCaches(userId);
         await InvalidateRecipientPositionCachesAsync(repertoireId);

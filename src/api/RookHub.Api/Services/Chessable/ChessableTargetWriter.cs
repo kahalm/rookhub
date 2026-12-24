@@ -89,7 +89,7 @@ internal sealed class ChessableTargetWriter
     {
         var oldIds = await _db.RepertoireFiles.Where(f => f.RepertoireId == repId).Select(f => f.Id).ToListAsync(ct);
         using (var ms = new MemoryStream(Encoding.UTF8.GetBytes(pgn)))
-            await _repertoires.UploadFileAsync(repId, userId, fileName, ms); // hebt ImportVersion + ChessableCourseId
+            await _repertoires.UploadFileAsync(repId, userId, fileName, ms, replacedFileIds: oldIds); // hebt ImportVersion + ChessableCourseId
         if (oldIds.Count > 0)
         {
             var olds = await _db.RepertoireFiles.Where(f => oldIds.Contains(f.Id)).ToListAsync(ct);

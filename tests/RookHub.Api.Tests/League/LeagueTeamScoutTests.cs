@@ -191,10 +191,11 @@ public class LeagueTeamScoutTests : IDisposable
         return Status(HttpStatusCode.NotFound);
     });
 
-    private LeagueTeamScout Scout(FakeHttp http, int rateLimitWaits = 3) =>
+    private LeagueTeamScout Scout(FakeHttp http, int rateLimitWaits = 3, TimeSpan? rateLimitBudget = null) =>
         new(_db, new HttpClient(http), NullLogger<LeagueTeamScout>.Instance,
             new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["LeagueOnline:TeamPlaces"] = "Kufstein" }).Build())
-        { Pause = TimeSpan.Zero, RetryPause = TimeSpan.Zero, PoolPause = TimeSpan.Zero, RateLimitCooldown = TimeSpan.Zero, RateLimitWaits = rateLimitWaits };
+        { Pause = TimeSpan.Zero, RetryPause = TimeSpan.Zero, PoolPause = TimeSpan.Zero, RateLimitCooldown = TimeSpan.Zero, RateLimitWaits = rateLimitWaits,
+          RateLimitBudget = rateLimitBudget ?? TimeSpan.FromMinutes(15) };
 
     private static string Pgn(string white, string whiteFide, string black, string line, int year) =>
         $"[Event \"Liga\"]\n[Date \"{year}.01.01\"]\n[White \"{white}\"]\n[Black \"{black}\"]\n[WhiteFideId \"{whiteFide}\"]\n[Result \"1-0\"]\n\n"
@@ -469,6 +470,38 @@ public class LeagueTeamScoutTests : IDisposable
         var pool = await _db.LeagueScoutAccounts.OrderBy(a => a.UserName).ToListAsync();
         Assert.Equal((string?)"SK Kufstein", pool[1].PlayedFor);                               // das Battle kam noch dran
         Assert.Equal(2, http.Urls.Count(x => x.Contains("/api/team/sk-kufstein/arena")));      // derselbe Abruf, zweiter Versuch
+    }
+
+    /// <summary>Das Tor kennt die Restpause: jede Adresse wird einmal gedrosselt, danach antwortet sie.</summary>
+    private static FakeHttp ThrottledOncePerUrl(FakeHttp world, TimeSpan remaining)
+    {
+        var seen = new HashSet<string>();
+        return new FakeHttp(req => seen.Add(req.RequestUri!.ToString())
+            ? throw new LeagueOnlineSync.RateLimitedException(LeagueRateGate.Lichess, remaining) : world.Answer(req));
+    }
+
+    [Fact]
+    public async Task Pool_ALongPause_EndsTheRunInsteadOfBlockingTheScheduler()
+    {
+        // Das Tor verlaengert die Pause bis 20 min; der Takt wartet auf den Aufbau und stuende so lange still.
+        var http = ThrottledOncePerUrl(World(), LeagueRateGate.MaxPause);
+        var run = Scout(http).RefreshPoolAsync(default);
+        var e = await Assert.ThrowsAsync<LeagueOnlineSync.RateLimitedException>(() => run.WaitAsync(TimeSpan.FromSeconds(30)));
+        Assert.Equal(LeagueRateGate.MaxPause, e.Remaining);
+        Assert.Single(http.Urls);
+    }
+
+    [Fact]
+    public async Task Pool_TheWaitingBudget_CountsAcrossAllRequestsOfOneRun()
+    {
+        // Je Abruf waeren drei Wartezeiten frei — zusammen aber nur RateLimitBudget: zwei passen, die dritte nicht mehr.
+        var http = ThrottledOncePerUrl(World(), TimeSpan.FromMilliseconds(20));
+        var scout = Scout(http, rateLimitBudget: TimeSpan.FromMilliseconds(50));
+        await Assert.ThrowsAsync<LeagueOnlineSync.RateLimitedException>(() => scout.RefreshPoolAsync(default));
+        Assert.Equal(3, http.Urls.Distinct().Count());
+        // Der naechste Durchgang beginnt mit vollem Budget: wieder zwei Wartezeiten, erst die dritte neue Adresse beendet ihn.
+        await Assert.ThrowsAsync<LeagueOnlineSync.RateLimitedException>(() => scout.RefreshPoolAsync(default));
+        Assert.Equal(6, http.Urls.Distinct().Count());
     }
 
     [Fact]

@@ -83,6 +83,7 @@ internal sealed class RepertoireCacheRebuild(AppDbContext db, ICachedLineSource?
             logger.LogInformation(
                 "Repertoire-Reprocess: Repertoire „{Name}“ (Id {RepertoireId}) — keine der {Total} Linien im Linien-Cache, bleibt veraltet",
                 name, repertoireId, oids.Count);
+            await CleanStoredFilesAsync(repertoireId, files.Select(f => f.File), loadedAt);
             await MarkRepertoireCacheMissAsync(repertoireId);
             return null;
         }
@@ -110,6 +111,7 @@ internal sealed class RepertoireCacheRebuild(AppDbContext db, ICachedLineSource?
         // Repertoire auf der aktuellen Version, ohne dass sich etwas geändert hat, und käme nie wieder dran.
         if (replaced == 0)
         {
+            await CleanStoredFilesAsync(repertoireId, files.Select(f => f.File), loadedAt);
             await MarkRepertoireCacheMissAsync(repertoireId);
             return null;
         }
@@ -128,16 +130,58 @@ internal sealed class RepertoireCacheRebuild(AppDbContext db, ICachedLineSource?
 
         foreach (var (file, result) in rebuilt)
         {
-            if (result.Replaced == 0) continue;
-            file.PgnContent = result.Pgn;
-            // Bytes, nicht Zeichen — wie beim Hochladen und in der Bereinigung.
-            file.FileSize = Encoding.UTF8.GetByteCount(result.Pgn);
+            // Auch die Linien, die NICHT aus dem Cache kamen, verlieren ihre Chessable-Platzhalter (Pipeline 22).
+            SetText(file, ChessableCommentText.CleanStoredPgn(result.Pgn));
         }
         var repertoire = await db.Repertoires.FirstAsync(r => r.Id == repertoireId, CancellationToken.None);
         repertoire.ImportVersion = ImportPipeline.CurrentVersion;
         repertoire.UpdatedAt = DateTime.UtcNow;
         await db.SaveChangesAsync(CancellationToken.None);
         return replaced;
+    }
+
+    private static bool SetText(RepertoireFile file, string pgn)
+    {
+        if (string.Equals(file.PgnContent, pgn, StringComparison.Ordinal)) return false;
+        file.PgnContent = pgn;
+        // Bytes, nicht Zeichen — wie beim Hochladen und in der Bereinigung.
+        file.FileSize = Encoding.UTF8.GetByteCount(pgn);
+        return true;
+    }
+
+    /// <summary>Nichts aus dem Cache übernommen: wenigstens die Chessable-Platzhalter in den gespeicherten Texten auflösen
+    /// (<see cref="ChessableCommentText.CleanStoredPgn"/>). Die Version bleibt ALT, damit der Cache-Weg es weiter versucht.</summary>
+    private async Task CleanStoredFilesAsync(int repertoireId, IEnumerable<RepertoireFile> files, DateTime? loadedAt)
+    {
+        if (await RepertoireUpdatedAtAsync(repertoireId) != loadedAt) return;   // währenddessen geschrieben
+        var changed = 0;
+        foreach (var file in files)
+            if (SetText(file, ChessableCommentText.CleanStoredPgn(file.PgnContent))) changed++;
+        if (changed == 0) return;
+        var repertoire = await db.Repertoires.FirstAsync(r => r.Id == repertoireId, CancellationToken.None);
+        repertoire.UpdatedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync(CancellationToken.None);
+    }
+
+    /// <summary>Ein Repertoire OHNE Cache-Weg (etwa ein hochgeladenes Chessable-PGN): Platzhalter auflösen und in DEMSELBEN
+    /// Speichern den Versions-Mark setzen. Nur Dateien, deren Text überhaupt in Frage kommt, werden geladen. Den Tracker leert
+    /// der Aufrufer.</summary>
+    /// <returns>false = inzwischen gelöscht oder währenddessen geschrieben — nichts geändert, bleibt veraltet.</returns>
+    internal async Task<bool> CleanAndMarkCurrentAsync(int repertoireId)
+    {
+        var loadedAt = await RepertoireUpdatedAtAsync(repertoireId);
+        if (loadedAt is null) return false;
+        var files = await db.RepertoireFiles
+            .Where(f => f.RepertoireId == repertoireId
+                && (f.PgnContent.Contains("@") || f.PgnContent.Contains("îî") || f.PgnContent.Contains("<strong>")))
+            .ToListAsync(CancellationToken.None);
+        foreach (var file in files) SetText(file, ChessableCommentText.CleanStoredPgn(file.PgnContent));
+        if (await RepertoireUpdatedAtAsync(repertoireId) != loadedAt) return false;
+        var repertoire = await db.Repertoires.FirstAsync(r => r.Id == repertoireId, CancellationToken.None);
+        repertoire.ImportVersion = ImportPipeline.CurrentVersion;
+        repertoire.UpdatedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync(CancellationToken.None);
+        return true;
     }
 
     /// <summary>

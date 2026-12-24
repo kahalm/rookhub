@@ -148,10 +148,16 @@ namespace RookHub.Api.Services.Courses;
 ///   <c>&lt;/p&gt;&lt;p&gt;</c>, Blockquote-/Header-Marker) zu einem Leerzeichen statt sie ersatzlos zu streichen
 ///   („next few moves.In comparison" → „moves. In comparison"); dazu Header ohne Einrückung. Reiner Bump: Chessable-Kurse
 ///   und -Repertoires mit <c>[ChessableOid]</c> holen ihre Zugtexte über <see cref="StaleAction.Cache"/> neu.</item>
+/// <item><c>22</c> (nach 1.200.1) — Chessables Platzhalter in Kommentaren: <c>@@StartSquare@@%csl …</c>/<c>@@StartCAL@@%cal …</c>
+///   werden zu <c>[%csl …]</c>/<c>[%cal …]</c> (Pfeile/Felder auf dem Brett), um normalen Text zu runden Klammern; dazu verstümmelte
+///   Marken („LinkEnd@@@@“) und HTML/FEN-Reste aus Zugeinträgen nicht spielbarer Varianten. Behoben in piratechess (nach v1.0.54);
+///   Kurse und Repertoires mit <c>[ChessableOid]</c> holen ihre Zugtexte über <see cref="StaleAction.Cache"/> neu. Was nicht aus dem
+///   Cache kommt (Linie fehlt dort, kein Chessable-Kurs, ohne oid), bereinigt <c>ChessableCommentText.CleanStoredPgn</c> im
+///   gespeicherten PGN. Fehlt im Cache der GANZE Kurs, wird der Text ebenfalls bereinigt, die Version bleibt aber alt.</item>
 /// </list>
 /// </summary>
 public static class ImportPipeline
 {
     /// <summary>Aktuelle Pipeline-Version. Beim Bump: Eintrag in der Versionshistorie oben ergänzen.</summary>
-    public const int CurrentVersion = 21;
+    public const int CurrentVersion = 22;
 }

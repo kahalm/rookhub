@@ -56,7 +56,7 @@ polnischen Verbands. Siehe unten.
 | caissachess.net | ⚠️ nicht vorrangig | 188 kuenftige, aber 100 % USA, ohne Bedenkzeit/Land; nur 50 ohne JavaScript erreichbar |
 | circlechess.com | ❌ | 100 % Indien, nur eigene Plattform-Turniere, Daten nur per JavaScript |
 | skak.dk | ❌ | Kalender liegt auf `turnering.skak.dk` — und die sperrt `Disallow: /` fuer JEDEN Crawler, auch unseren |
-| **schaakbond.nl** | ⚠️ **aussichtsreich** | 173 kuenftige (gemessen), offene WordPress-REST-API; Runden/Teilnehmer fehlen ganz — Niederlande |
+| **schaakbond.nl** (seit 12/2026 `schaakkalender.nl`) | ⚠️ **aussichtsreich** | 173 kuenftige (gemessen), offene WordPress-REST-API; Runden/Teilnehmer fehlen ganz — Niederlande |
 | **echecs.asso.fr** | ⚠️ **aussichtsreich** | 102/43/11/10 kuenftige (Sep–Dez, gemessen); Datenbankschutz-Klausel im Impressum — Frankreich |
 | **chessarbiter.com** | ✅ **bester Fund** | **611** kuenftige (gemessen), ein Abruf, kein Vorbehalt — Polen |
 | **englishchess.org.uk/events** | ✅ **sehr gut** | **320** Events, offene Events-Calendar-API **mit PLZ UND Koordinaten** — England |
@@ -572,6 +572,12 @@ umgekehrt: der Name klingt rueckwaerts, die Daten sind vorwaerts.
   (`iso-8859-1`/Entities in Teilen, `utf-8` im Hauptinhalt) — beim Parsen zu beachten.
 
 ### ⚠️ schaakbond.nl (KNSB, Niederlande) — offene REST-API, aber zwei Felder fehlen ganz
+
+> **Umgezogen im Dezember 2026.** Die REST-Liste unten ist leer (HTTP 200, `[]`). Die Kalenderseiten des Verbands binden
+> ein Widget von `schaakkalender.nl` ein, das `https://schaakkalender.nl/events/list.json` liest: oeffentlich, ein Abruf
+> (~600 KB, 207 kuenftige), mit `date_end`, Ort und Anschrift je Termin. robots.txt sperrt nur `/users`, kein
+> Crawl-delay. Achtung: die Datei traegt auch Kontaktperson, E-Mail und Telefon — nicht uebernehmen. Sie nennt nur
+> Termine, die noch nicht begonnen haben. Der Rest dieses Abschnitts ist der Stand vom September 2026.
 
 Vierter Fall von „nicht diese URL, sondern jene": **`schaken.nl/zoek-een-toernooi/` ist eine leere
 Landingpage** (kein `event`-Inhaltstyp, keine Liste, keine Filter — nur eine Theme-Seite). Der

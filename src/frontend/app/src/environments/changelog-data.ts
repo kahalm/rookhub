@@ -11,6 +11,38 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.200.4', date: '2026-12-24', changes: [
+      {
+        en: 'Tournament calendar: Dutch tournaments are updated daily again after the federation moved its calendar. A calendar that suddenly returns nothing now counts as a failed update.',
+        de: 'Turnierkalender: Die niederländischen Turniere kommen nach dem Umzug des Verbandskalenders wieder täglich herein. Liefert ein Kalender plötzlich gar nichts mehr, gilt der Abruf als fehlgeschlagen.',
+      },
+      {
+        en: 'Tournament calendar: tournaments missing from their federation calendar for 14 nights in a row are now withdrawn even if many disappeared at once.',
+        de: 'Turnierkalender: Turniere, die 14 Nächte in Folge in ihrem Verbandskalender fehlen, werden jetzt auch dann zurückgezogen, wenn viele auf einmal verschwunden sind.',
+      },
+      {
+        en: 'Tournaments: round-robin events with all rounds on one page are read correctly, and tournaments that ended long ago are no longer fetched again every day.',
+        de: 'Turniere: Rundenturniere mit allen Runden auf einer Seite werden richtig eingelesen, und längst beendete Turniere werden nicht mehr täglich neu abgerufen.',
+      },
+      {
+        en: 'Chessable courses and repertoires: placeholders such as “@@StartSquare@@” and leftover HTML are gone from comments; arrows and highlighted squares appear on the board. Existing ones can be cleaned up with “Update”, your progress is kept.',
+        de: 'Chessable-Kurse und -Repertoires: Platzhalter wie „@@StartSquare@@“ und HTML-Reste verschwinden aus den Kommentaren, Pfeile und markierte Felder erscheinen auf dem Brett. Bestehende lassen sich über „Aktualisieren“ bereinigen, der Fortschritt bleibt erhalten.',
+      },
+      {
+        en: 'Analysis board: if an external engine cannot be reached, the browser engine takes over at once. Slow devices get the best move found so far after 8 seconds.',
+        de: 'Analysebrett: Ist eine externe Engine nicht erreichbar, übernimmt sofort die Browser-Engine. Langsame Geräte bekommen nach 8 Sekunden den besten bisherigen Zug.',
+      },
+      {
+        en: 'E-books: a single damaged PDF page no longer blocks the reflowable EPUB and the translation.',
+        de: 'E-Books: Eine einzelne beschädigte PDF-Seite verhindert Fließtext-EPUB und Übersetzung nicht mehr.',
+      },
+      {
+        en: 'LeagueHub: when chess.com or Lichess throttle repeatedly, the pause between requests now really grows.',
+        de: 'LeagueHub: Drosseln chess.com oder Lichess wiederholt, wird die Pause zwischen den Abrufen jetzt wirklich länger.',
+      },
+    ],
+  },
+  {
     version: '1.200.3', date: '2026-12-24', changes: [
       {
         en: 'More than 100 texts corrected in English, German and Croatian: correct singular (“1 day”), up-to-date help texts and the same term for the same thing everywhere.',

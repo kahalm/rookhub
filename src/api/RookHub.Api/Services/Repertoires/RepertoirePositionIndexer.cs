@@ -43,6 +43,11 @@ public class RepertoirePositionIndexer
 
     private const int InsertBatch = 2_000;
 
+    /// <summary>Zeilen je DELETE-Portion. Bis zum 23.12.2026 20 000: unter Last (Massenimport am 21.12.) lief eine einzige
+    /// Portion in den Befehls-Timeout von 30 s. Die Zeilen eines Repertoires liegen über den ganzen Primärschlüssel
+    /// verstreut (er beginnt mit dem Stellungs-Hash), jede kostet also eigene Plattenzugriffe.</summary>
+    public const int DeleteBatch = 2_000;
+
     private readonly AppDbContext _db;
 
     public RepertoirePositionIndexer(AppDbContext db, RepertoirePositionIndexQueue? queue = null)
@@ -253,8 +258,8 @@ public class RepertoirePositionIndexer
         {
             // In Portionen: ein großes Repertoire hat Hunderttausende Zeilen — ein einziges DELETE hielte lange Sperren
             // und liefe Gefahr, den Befehls-Timeout zu reißen.
-            const string deleteSql = "DELETE FROM `RepertoireIndexPositions` WHERE `RepertoireId` = {0} LIMIT 20000";
-            while (await _db.Database.ExecuteSqlRawAsync(deleteSql, new object[] { repertoireId }, ct) > 0) { }
+            const string deleteSql = "DELETE FROM `RepertoireIndexPositions` WHERE `RepertoireId` = {0} LIMIT {1}";
+            while (await _db.Database.ExecuteSqlRawAsync(deleteSql, new object[] { repertoireId, DeleteBatch }, ct) > 0) { }
             await _db.RepertoireIndexLines.Where(l => l.RepertoireId == repertoireId).ExecuteDeleteAsync(ct);
             return;
         }

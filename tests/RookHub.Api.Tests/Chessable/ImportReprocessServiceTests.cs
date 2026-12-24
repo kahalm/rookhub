@@ -1149,4 +1149,157 @@ public class ImportReprocessServiceTests : IDisposable
         Assert.Equal(2, stub.Calls.Count);
         Assert.All(stub.Calls, c => Assert.True(c.TrustOwnership));
     }
+
+    // ===== Chessable-Platzhalter im gespeicherten PGN (Pipeline 22) =====
+
+    private const string DirtyMoves = "2. Nf3 {see @@StartSquare@@Postny@@EndSquare@@} Nc6 3. Bb5 a6 *";
+
+    [Fact]
+    public async Task ReprocessCourses_UncachedLine_LosesPlaceholdersInStoredText()
+    {
+        var book = await SeedBookAsync("chessable-u7-81.pgn", 0,
+            ChessableLine("001.001", "81", "2. Nf3 {Old.} Nc6 3. Bb5 a6 *") + ChessableLine("001.002", "82", DirtyMoves), "chessable");
+        var lines = new StubCachedLineSource();
+        lines.Lines["81"] = CacheLine("81", "2. Nf3 {New.} Nc6 3. Bb5 a6 *");
+
+        await ReprocessTestHelper.Build(_db, cachedLines: lines).ReprocessCoursesAsync(UserId, isAdmin: false);
+
+        var source = (await _db.BookSources.AsNoTracking().SingleAsync(s => s.Id == book.Id)).SourcePgn!;
+        Assert.Contains("New.", source);
+        Assert.Contains("{see (Postny)}", source);
+        Assert.Contains(await _db.BookPuzzles.Select(p => p.MoveComments).ToListAsync(), c => c != null && c.Contains("see (Postny)"));
+    }
+
+    [Fact]
+    public async Task ReprocessCourses_NothingCached_CleansPlaceholders_ButStaysStale()
+    {
+        var book = await SeedBookAsync("chessable-u7-83.pgn", 19, ChessableLine("001.001", "83", DirtyMoves), "chessable");
+
+        var result = await ReprocessTestHelper.Build(_db, cachedLines: new StubCachedLineSource()).ReprocessCoursesAsync(UserId, isAdmin: false);
+
+        Assert.Equal(1, result.Skipped);
+        var after = await _db.Books.AsNoTracking().Include(b => b.Source).SingleAsync(b => b.Id == book.Id);
+        Assert.Contains("{see (Postny)}", after.Source.SourcePgn);
+        Assert.Equal(19, after.ImportVersion);          // der Cache-Weg versucht es weiter
+        Assert.True(after.CacheMissAt >= after.UpdatedAt);
+        Assert.Contains("see (Postny)", (await _db.BookPuzzles.SingleAsync(p => p.BookId == book.Id)).MoveComments);
+    }
+
+    [Fact]
+    public async Task ReprocessCourses_LocalSource_CleansPlaceholders()
+    {
+        var book = await SeedBookAsync("upload.pgn", 0, ChessableLine("001.001", "84", DirtyMoves), null);
+
+        await ReprocessTestHelper.Build(_db).ReprocessCoursesAsync(UserId, isAdmin: false);
+
+        var after = await _db.Books.AsNoTracking().Include(b => b.Source).SingleAsync(b => b.Id == book.Id);
+        Assert.Contains("{see (Postny)}", after.Source.SourcePgn);
+        Assert.Equal(ImportPipeline.CurrentVersion, after.ImportVersion);
+    }
+
+    [Theory]
+    [InlineData("chessable-4243.pgn", false)]   // Cache-Weg ohne Treffer: Text sauber, Version bleibt alt
+    [InlineData("upload.pgn", true)]            // hochgeladenes PGN: Text sauber, Versions-Mark
+    public async Task ReprocessRepertoires_NothingFromCache_CleansPlaceholders(string fileName, bool current)
+    {
+        var user = await UserAsync();
+        var rep = await SeedRepertoireAsync(user.Id, 19, fileName, pgn: ChessableLine("001.001", "85", DirtyMoves));
+
+        await ReprocessTestHelper.Build(_db, cachedLines: new StubCachedLineSource()).ReprocessRepertoiresAsync(user.Id);
+
+        var f = await _db.RepertoireFiles.AsNoTracking().SingleAsync(x => x.RepertoireId == rep.Id);
+        Assert.Contains("{see (Postny)}", f.PgnContent);
+        Assert.Equal(System.Text.Encoding.UTF8.GetByteCount(f.PgnContent), f.FileSize);
+        Assert.Equal(current ? ImportPipeline.CurrentVersion : 19,
+            (await _db.Repertoires.AsNoTracking().SingleAsync(r => r.Id == rep.Id)).ImportVersion);
+    }
+
+    /// <summary>Wirft beim Speichern, sobald eine Datei des Repertoires <see cref="FailFor"/> geändert wurde.</summary>
+    private sealed class FailingFileDbContext(DbContextOptions<AppDbContext> options) : AppDbContext(options)
+    {
+        public int? FailFor { get; set; }
+
+        public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+            => ChangeTracker.Entries<RepertoireFile>().Any(e => e.State == EntityState.Modified && e.Entity.RepertoireId == FailFor)
+                ? throw new DbUpdateException("Datei weg (simuliert)")
+                : base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    /// <summary>Führt einmalig etwas aus, sobald eine Repertoire-Datei geladen wird — ein anderer Weg schreibt dazwischen.</summary>
+    private sealed class OnFileLoaded : Microsoft.EntityFrameworkCore.Diagnostics.IMaterializationInterceptor
+    {
+        public Action? Run { get; set; }
+
+        public object InitializedInstance(Microsoft.EntityFrameworkCore.Diagnostics.MaterializationInterceptionData data, object entity)
+        {
+            if (entity is RepertoireFile && Run is { } run) { Run = null; run(); }
+            return entity;
+        }
+    }
+
+    private static Repertoire StaleRepertoire(int id, string fileName, string pgn) => new()
+    {
+        Id = id, UserId = UserId, Name = "Rep " + id, ImportVersion = 19,
+        Files = [new RepertoireFile { FileName = fileName, PgnContent = pgn, FileSize = 1 }],
+    };
+
+    [Fact]
+    public async Task ReprocessRepertoires_OneCleanupFails_OthersAreMarked_AndRefetchIsStillQueued()
+    {
+        await using var db = new FailingFileDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        db.AppUsers.Add(new AppUser { Id = UserId, Username = "u", PasswordHash = "h" });
+        db.ChessableCredentials.Add(new ChessableCredential { UserId = UserId, EncryptedBearer = "x" });
+        db.Repertoires.AddRange(
+            StaleRepertoire(1, "a.pgn", ChessableLine("001.001", "91", DirtyMoves)),
+            StaleRepertoire(2, "b.pgn", ChessableLine("001.001", "92", DirtyMoves)),
+            StaleRepertoire(3, "chessable-777.pgn", AltNoOidPgn));   // Re-Fetch-Kandidat
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        db.FailFor = 1;
+        var stub = new StubCourseReimporter { ReturnId = 42 };
+
+        var result = await ReprocessTestHelper.Build(db, stub).ReprocessRepertoiresAsync(UserId);
+
+        Assert.Equal(1, result.Failed);
+        Assert.Equal(1, result.Reprocessed);
+        Assert.Equal(1, result.Enqueued);
+        Assert.Single(stub.Calls);
+        var reps = await db.Repertoires.AsNoTracking().Include(r => r.Files).ToDictionaryAsync(r => r.Id);
+        Assert.Equal(19, reps[1].ImportVersion);
+        Assert.Contains("@@StartSquare@@", reps[1].Files.Single().PgnContent);
+        Assert.Equal(ImportPipeline.CurrentVersion, reps[2].ImportVersion);
+        Assert.Contains("{see (Postny)}", reps[2].Files.Single().PgnContent);
+    }
+
+    [Fact]
+    public async Task ReprocessRepertoires_WrittenDuringCleanup_StaysStale_NothingOverwritten()
+    {
+        var name = Guid.NewGuid().ToString();
+        var root = new Microsoft.EntityFrameworkCore.Storage.InMemoryDatabaseRoot();   // der Interceptor trennt sonst die Speicher
+        var hook = new OnFileLoaded();
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(name, root).AddInterceptors(hook).Options);
+        db.AppUsers.Add(new AppUser { Id = UserId, Username = "u", PasswordHash = "h" });
+        db.Repertoires.Add(StaleRepertoire(1, "a.pgn", ChessableLine("001.001", "93", DirtyMoves)));
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        hook.Run = () =>
+        {
+            using var other = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(name, root).Options);
+            var rep = other.Repertoires.Include(r => r.Files).Single();
+            rep.Files.Single().PgnContent += "neu";
+            rep.UpdatedAt = rep.UpdatedAt.AddSeconds(1);
+            other.SaveChanges();
+        };
+
+        var result = await ReprocessTestHelper.Build(db).ReprocessRepertoiresAsync(UserId);
+
+        Assert.Null(hook.Run);
+        Assert.Equal(1, result.Skipped);
+        Assert.Equal(0, result.Reprocessed);
+        var after = await db.Repertoires.AsNoTracking().Include(r => r.Files).SingleAsync();
+        Assert.Equal(19, after.ImportVersion);
+        Assert.EndsWith("neu", after.Files.Single().PgnContent);
+    }
 }

@@ -260,6 +260,37 @@ public class KnsbDirectorySweepServiceTests : IDisposable
         await Assert.ThrowsAsync<RookHub.Api.Exceptions.CrawlerRequestException>(
             () => CreateService("kaputt", HttpStatusCode.BadGateway).RunAsync());
 
+    // ----- Umzug der Quelle (Dezember 2026) -------------------------------------
+
+    /// <summary>
+    /// Die Quelle zog um, die alte Adresse lieferte weiter HTTP 200 mit leerer Liste: der Lauf galt als gelungen.
+    /// Mit Bestand ist ein leerer Lauf ein Fehlschlag — und nimmt trotzdem nichts weg.
+    /// </summary>
+    [Fact]
+    public async Task RunAsync_EmptyAnswerWithFutureEntries_FailsAndKeepsThem()
+    {
+        await CreateService("[]").RunAsync(); // ohne Bestand darf die Quelle leer sein
+        await CreateService($"[{Row("Zomeravondcompetitie")}]").RunAsync();
+
+        await Assert.ThrowsAsync<RookHub.Api.Exceptions.CrawlerRequestException>(() => CreateService("[]").RunAsync());
+
+        var entry = Assert.Single(_db.TournamentDirectoryEntries.ToList());
+        Assert.Null(entry.RemovedAt);
+        Assert.Equal(0, entry.MissedSweeps);
+    }
+
+    /// <summary>Die Turnierseiten auf schaakbond.nl gibt es nicht mehr; andere Adressen bleiben stehen.</summary>
+    [Fact]
+    public async Task RunAsync_ReplacesTheDeadLinkOfTheOldSource()
+    {
+        await CreateService($"[{Row("Zomeravondcompetitie")}]").RunAsync();
+        await CreateService($"[{Row("Zomeravondcompetitie", url: "https://schaakkalender.nl/events/9001")}]").RunAsync();
+        Assert.Equal("https://schaakkalender.nl/events/9001", _db.TournamentDirectorySources.Single().Url);
+
+        await CreateService($"[{Row("Zomeravondcompetitie", url: "https://schaakkalender.nl/events/1")}]").RunAsync();
+        Assert.Equal("https://schaakkalender.nl/events/9001", _db.TournamentDirectorySources.Single().Url);
+    }
+
     // ----- PublicId ------------------------------------------------------------
 
     [Fact]

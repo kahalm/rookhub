@@ -1169,6 +1169,10 @@ für Bücher mit echtem EPUB lehnt der Dienst ohnehin ab.
   `Ebooks__ReflowAfterDiagrams=true` (Vorgabe AUS — erst 2–3 Bücher beurteilen) und nur bei Font-Diagrammen. Hat ein Buch
   schon ein Fließtext-EPUB, baut der `EbookDiagramWorker` es nach jeder Neuerkennung neu (die neuen Diagrammzeilen
   brauchen ihre Bildverweise). Die EPUB-Verknüpfung (`EbookFormatLinker`) nimmt nur echte EPUBs.
+- **Beschädigte PDFs** (23.12.2026): eine einzelne unlesbare Seite bleibt leer (Warnung mit Seitenzahlen im Log); lässt sich die
+  Datei nicht öffnen oder scheitern mehr als 10 % der Seiten → `EbookPdfUnreadableException` (400), Meldung „Das PDF ist
+  beschädigt und lässt sich nicht lesen.“, der technische Grund steht nur im Log. Eine Übersetzung steht dann mit dieser
+  Meldung auf `Failed`.
 - **Pipeline**: `EbookReflowPdfReader` (PdfPig: Glyphen mit Grundlinie/Größe/fett/kursiv, Diagramm-Fonts fallen weg,
   Lesezeichen) → `EbookReflowLayout` (Zeilen, Bundsteg-Erkennung für zwei Spalten — auch aus nebeneinanderstehenden
   Diagrammen —, Kolumnentitel/Seitenzahlen weg: Randstreifen + Wiederholung auf ≥ 3 Seiten oder ein Lesezeichen-Titel,
