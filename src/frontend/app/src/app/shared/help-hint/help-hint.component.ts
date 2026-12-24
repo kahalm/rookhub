@@ -13,7 +13,7 @@ export const HELP_DIALOG_MIN_CHARS = 280;
  * Desktop hovert, Touch/Maus können ihn zusätzlich per Klick auf-/zuklappen (matTooltip zeigt
  * auf Touch sonst nur bei Long-Press).
  *
- * UI-Welle 2 (TODO.md „Überladung"): pro Karte höchstens ein Satz sichtbarer Fließtext,
+ * UI-Welle 2 (docs/todo-archiv.md „Überladung"): pro Karte höchstens ein Satz sichtbarer Fließtext,
  * alles Erklärende wandert hinter dieses Icon. Mehrzeilige Texte per \n\n trennen
  * (white-space: pre-line in der globalen .hh-tooltip-Klasse).
  *

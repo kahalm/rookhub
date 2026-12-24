@@ -76,7 +76,7 @@ public static class GameAnalysisOrigins
 
 /// <summary>
 /// Eine GANZE Partie, von der Hintergrund-Engine Stellung für Stellung durchgerechnet — die
-/// Vorstufe der Punktepartie (siehe TODO.md) und für sich schon nützlich („diese Partie einmal
+/// Vorstufe der Punktepartie (siehe docs/todo-archiv.md) und für sich schon nützlich („diese Partie einmal
 /// komplett analysieren" statt Stellung für Stellung von Hand einzureihen).
 ///
 /// <para>Die Analyse selbst läuft über die bestehenden <see cref="AnalysisJob"/>s: derselbe

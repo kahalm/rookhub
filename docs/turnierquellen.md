@@ -1,7 +1,7 @@
 # Turnierquellen: Analyse der Kandidaten
 
 Arbeitsstand der Pruefung weiterer Quellen fuer das Turnierverzeichnis. Die reine LISTE der
-Kandidaten steht in `TODO.md`; hier stehen die ERGEBNISSE je Quelle, damit eine spaetere
+Kandidaten steht in `docs/todo-archiv.md`; hier stehen die ERGEBNISSE je Quelle, damit eine spaetere
 Umsetzung nicht wieder bei Null anfaengt.
 
 **Was eine Quelle brauchbar macht.** Vier Fragen, in dieser Reihenfolge:
@@ -250,7 +250,7 @@ Daraus zwei Schlussfolgerungen fuer das weitere Vorgehen:
    ein Interesse daran, dass ihre Turniere gefunden werden; drei verlangen dafuer ausdruecklich
    eine schriftliche Erlaubnis. Das ist ein E-Mail-Vorgang, kein Programmier-Vorgang.
 2. **Der aussichtsreichere Quellentyp sind nationale VERBANDSkalender.** Ein Verband veroeffentlicht
-   Ankuendigungen, weil er Teilnehmer will — nicht als Ware. Die Kandidatenliste in `TODO.md`
+   Ankuendigungen, weil er Teilnehmer will — nicht als Ware. Die Kandidatenliste in `docs/todo-archiv.md`
    fuehrt davon ein Dutzend; sie sind als naechste zu pruefen.
 
 ### ❌ uschess.org/msa (US Chess, Ergebnisarchiv)

@@ -73,8 +73,8 @@ Vorab-Cache des Service Workers. Legacy, weil der Standard-Build von pdf.js 6 `P
 nutzt: in Browsern ohne diese (Chrome < 128, Safari < 18.2) hing der Leser still am Ladebalken (0.764.1). Gezeichnet
 werden nur sichtbare Seiten ± eine Sichtfeldhöhe (Leinwände weiter weg werden geleert), Bereichsanfragen à 256 KB
 (`disableAutoFetch`), „Breite füllen" als Vorgabe, Zoomstufen in `reader-progress.util.ts`; der Lesestand geht 1,5 s nach dem
-letzten Seitenwechsel an den Server und wird beim nächsten Öffnen angesprungen. EPUB/DJVU/CBZ/… zeigen eine Download-Karte
-(ein EPUB-Leser im Browser ist offen, siehe TODO).
+letzten Seitenwechsel an den Server und wird beim nächsten Öffnen angesprungen. EPUB hat einen eigenen Leser und DJVU
+eine PDF-Fassung (siehe unten), CBZ und andere Formate zeigen eine Download-Karte.
 
 ## Sicherheit der Auslieferung und Verarbeitung (Fixwelle B8)
 

@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.200.5', date: '2026-12-24', changes: [
+      {
+        en: 'Internal: the task list was checked item by item against the code; finished items moved to an archive. Nothing changes in the app.',
+        de: 'Intern: Die Aufgabenliste wurde Punkt für Punkt am Code geprüft, Erledigtes liegt jetzt in einem Archiv. An der App ändert sich nichts.',
+      },
+    ],
+  },
+  {
     version: '1.200.4', date: '2026-12-24', changes: [
       {
         en: 'Tournament calendar: Dutch tournaments are updated daily again after the federation moved its calendar. A calendar that suddenly returns nothing now counts as a failed update.',

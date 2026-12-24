@@ -37,7 +37,7 @@ RUN apt-get update \
 # Danach ist der Prozess tot. Der Provider stirbt mit ihm und `restart: unless-stopped` zieht den
 # Container neu hoch (siehe entrypoint.sh) — die Analyse ist also nicht dauerhaft kaputt, aber
 # eine einzige krumme Stellung kostet den ganzen Engine-Pool einen Neustart. Die Stellungen VOR
-# dem Senden zu prüfen steht in TODO.md.
+# dem Senden zu prüfen steht in docs/todo-archiv.md.
 ARG SF_VERSION=sf_19
 ARG SF_ASSET=stockfish-linux-x86-64-universal.tar.gz
 ARG SF_SHA256=9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f

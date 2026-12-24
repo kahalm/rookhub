@@ -84,7 +84,7 @@ Nach URSACHE aufgeschluesselt, weil jede eine andere Behebung braucht:
 
 | Ursache | betroffen | Behebung | Stand |
 |---|---|---|---|
-| Kein GeoNames-PLZ-Datensatz | IRI 227 · KAZ 201 · GRE 116 · ISR 51 · ARM 47 · MGL 27 | `cities1000` NUR fuer diese Laender (Laenderfilter beim Parsen) | gemessen, in `TODO.md` |
+| Kein GeoNames-PLZ-Datensatz | IRI 227 · KAZ 201 · GRE 116 · ISR 51 · ARM 47 · MGL 27 | `cities1000` NUR fuer diese Laender (Laenderfilter beim Parsen) | gemessen, in `docs/todo-archiv.md` |
 | Verstreute Siedlungsnamen im PLZ-Feld | PER 297 · INA 234 · PHI 165 · MAS 163 · COL · CHI | eigener Weg noetig — Stadtzeile vor PLZ-Zeile bei Streuung | gemessen, in `TODO.md` |
 | Mehrdeutigkeit (gleichnamige Orte) | RUS 348 · GER 251 · POL 207 | Haufen statt Spannweite, **dominanter** Haufen | Schwelle gemessen (8 km), in `TODO.md` |
 | Han-Schrift | CHN 216 (201 mit Han-Zeichen) | Pinyin-Umschrift — die einzige echte Schriftluecke weltweit | ungemessen |

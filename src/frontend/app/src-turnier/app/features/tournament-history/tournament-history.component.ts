@@ -76,7 +76,7 @@ export const trackedKey = (id: number): string => `t:${id}`;
  *
  * <p><b>Alles aus HTTP liegt in Signalen</b> — dieselbe Regel wie im Turnierkalender: Angulars
  * `fetch`-Pfad traegt die Zone nicht durch den Antwort-Strom, eine Feldzuweisung im Abonnenten
- * loeste also keine Aenderungserkennung aus (siehe TODO.md).</p>
+ * loeste also keine Aenderungserkennung aus (siehe docs/todo-archiv.md).</p>
  */
 @Component({
   selector: 'app-tournament-history',

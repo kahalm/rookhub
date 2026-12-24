@@ -164,7 +164,7 @@ Durchsatzes). Warnungen des Uebersetzers und des Modell-Clients gehen auf die Ko
 „verworfen: n % der Quelllaenge" und „am Token-Deckel abgeschnitten" sind sonst von „nichts zu tun" nicht
 zu unterscheiden. Wiederholbar — was die Zielsprache hat, faellt aus der Auswahl.
 
-**KURSE** (Plan „Kurs-Kommentare mehrsprachig", TODO.md — Stufe A 0.547.0 Uebersetzen + Ausliefern, Stufe B 0.548.0
+**KURSE** (Plan „Kurs-Kommentare mehrsprachig", docs/todo-archiv.md — Stufe A 0.547.0 Uebersetzen + Ausliefern, Stufe B 0.548.0
 Auftraege + Hintergrunddienst, Stufe C 0.549.0 Oberflaeche — Sprachwahl, Uebersetzungs-Kasten, Labels, siehe
 `src/frontend/CLAUDE.md`): je Kurs-LINIE und Sprache ein `CommentSet` mit `BookPuzzleId` (dritter Anker neben
 Bibliothekszeile und Analyse, eindeutig `(BookPuzzleId, Language)`, Cascade). Was dabei anders ist als bei Partien:

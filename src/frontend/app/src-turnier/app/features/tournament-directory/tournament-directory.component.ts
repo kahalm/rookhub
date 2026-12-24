@@ -58,7 +58,7 @@ import {
  * nach. Genau so gemeldet: „wenn ich suche, sehe ich das Ergebnis erst, wenn ich von Karte auf
  * Liste wechsle". Ein Signal benachrichtigt seine Leser selbst und braucht die Zone nicht.
  * `NgZone.run` in einem Interceptor und ein `ApplicationRef.tick()` je Antwort wurden probiert
- * und haben es nachweislich NICHT behoben (siehe TODO.md).</p>
+ * und haben es nachweislich NICHT behoben (siehe docs/todo-archiv.md).</p>
  *
  * <p>Der FILTER dagegen bleibt ein einfaches Objekt: er wird ausschliesslich durch Eingaben des
  * Nutzers geaendert, und die laufen ohnehin in der Zone.</p>

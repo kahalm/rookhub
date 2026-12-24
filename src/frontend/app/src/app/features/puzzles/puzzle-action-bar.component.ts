@@ -17,7 +17,7 @@ import { CourseTranslateMenuComponent } from '../courses/course-translate-menu.c
  * kontextuelle Knöpfe des Modus (ng-content, z. B. „An Freund schicken" nach dem Lösen) und
  * Teilen; alles Seltene (Letztes ansehen/lieben, Endlos-Modus, Einstellungen) liegt im ⋮-Menü.
  *
- * UI-Welle 2 (TODO.md „Überladung"): pro Screen eine primäre Aktion, Rest gestuft.
+ * UI-Welle 2 (docs/todo-archiv.md „Überladung"): pro Screen eine primäre Aktion, Rest gestuft.
  */
 @Component({
   selector: 'app-puzzle-action-bar',
