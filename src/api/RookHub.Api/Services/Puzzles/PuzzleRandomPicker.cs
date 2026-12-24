@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using RookHub.Api.Data;
 using RookHub.Api.Models;
+using RookHub.Api.Services.Library;
 
 namespace RookHub.Api.Services.Puzzles;
 
@@ -108,8 +109,8 @@ internal sealed class PuzzleRandomPicker
         var probe = db.Puzzles.AsQueryable();
         foreach (var term in andTerms)
         {
-            var pattern = $"%{EscapeLike(term)}%";
-            probe = probe.Where(p => p.Themes != null && EF.Functions.Like(p.Themes, pattern));
+            var pattern = $"%{OpeningLines.EscapeLike(term)}%";
+            probe = probe.Where(p => p.Themes != null && EF.Functions.Like(p.Themes, pattern, OpeningLines.LikeEscape));
         }
         if (anyNames.Count > 0)
             probe = probe.Where(AnyTokenLike(anyNames));
@@ -267,8 +268,6 @@ internal sealed class PuzzleRandomPicker
             : s.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
-    internal static string EscapeLike(string input) => input.Replace("%", "\\%").Replace("_", "\\_");
-
     /// <summary>
     /// <c>Themes</c> enthält mindestens EINEN der Namen als ganzes Token: <c>CONCAT(' ', Themes, ' ') LIKE '% name %'</c>,
     /// ODER-verknüpft — dieselbe Treffermenge wie der exakte Tag-Vergleich. Handgebauter Ausdruck, weil EF ein
@@ -285,12 +284,13 @@ internal sealed class PuzzleRandomPicker
         // MySQL-Übersetzer das Like-Muster (siehe PuzzleService.WhereAnyThemeLike).
         var efFns = Expression.Property(null, typeof(EF).GetProperty(nameof(EF.Functions))!);
         var likeMethod = typeof(DbFunctionsExtensions).GetMethod(nameof(DbFunctionsExtensions.Like),
-            new[] { typeof(DbFunctions), typeof(string), typeof(string) })!;
+            new[] { typeof(DbFunctions), typeof(string), typeof(string), typeof(string) })!;
         Expression? any = null;
         foreach (var name in names)
         {
             Expression like = Expression.Call(likeMethod, efFns, padded,
-                Expression.Constant($"% {EscapeLike(name)} %", typeof(string)));
+                Expression.Constant($"% {OpeningLines.EscapeLike(name)} %", typeof(string)),
+                Expression.Constant(OpeningLines.LikeEscape));
             any = any == null ? like : Expression.OrElse(any, like);
         }
         var body = Expression.AndAlso(Expression.NotEqual(themesProp, Expression.Constant(null, typeof(string))), any!);

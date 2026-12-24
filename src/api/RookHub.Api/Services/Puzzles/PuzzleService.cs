@@ -5,6 +5,7 @@ using RookHub.Api.Data;
 using RookHub.Api.DTOs;
 using RookHub.Api.Models;
 using RookHub.Api.DTOs.Puzzles;
+using RookHub.Api.Services.Library;
 
 namespace RookHub.Api.Services.Puzzles;
 
@@ -169,8 +170,8 @@ public class PuzzleService
         {
             foreach (var theme in themes.Split(' ', StringSplitOptions.RemoveEmptyEntries))
             {
-                var sanitized = SanitizeLikeInput(theme);
-                query = query.Where(p => p.Themes != null && EF.Functions.Like(p.Themes, $"%{sanitized}%"));
+                var pattern = $"%{OpeningLines.EscapeLike(theme)}%";
+                query = query.Where(p => p.Themes != null && EF.Functions.Like(p.Themes, pattern, OpeningLines.LikeEscape));
             }
         }
         // ODER-Themen als ganze Tokens — dieselbe Treffermenge wie der exakte Tag-Vergleich im Index-Pfad.
@@ -486,10 +487,6 @@ public class PuzzleService
         result.Imported = imported;
         return result;
     }
-
-    private static string SanitizeLikeInput(string input)
-        => input.Replace("%", "\\%").Replace("_", "\\_");
-
 
     private static PuzzleDto MapToDto(Puzzle p) => new()
     {
