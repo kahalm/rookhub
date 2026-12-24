@@ -5424,7 +5424,7 @@
     "title": "Analyse-Aufträge",
     "toAnalysis": "Zum Analysebrett",
     "intro": "Stellungen, die die Hintergrund-Engine für dich durchrechnet.",
-    "introMore": "Ein Auftrag nach dem anderen; pausiert, solange du live extern analysierst. Aufklappen zeigt die gespeicherten Linien.",
+    "introMore": "Ein Auftrag nach dem anderen; pausiert, solange du live extern analysierst. Aufklappen zeigt die gespeicherten Linien. Eine Partie stoppst du, indem du ihre Analyse löschst, nicht die einzelnen Aufträge.",
     "empty": "Noch keine Aufträge.",
     "emptyHint": "Im Analysebrett im ⋮ neben der Stellung „Im Hintergrund analysieren“ wählen.",
     "untitled": "Ohne Titel",

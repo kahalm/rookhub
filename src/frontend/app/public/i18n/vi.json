@@ -4621,7 +4621,7 @@
     "title": "Tác vụ phân tích",
     "toAnalysis": "Bàn phân tích",
     "intro": "Các thế cờ mà công cụ nền tính cho bạn.",
-    "introMore": "Mỗi lần một tác vụ, tạm dừng khi bạn phân tích trực tiếp bằng công cụ bên ngoài. Mở rộng một tác vụ để xem các biến đã lưu.",
+    "introMore": "Mỗi lần một tác vụ, tạm dừng khi bạn phân tích trực tiếp bằng công cụ bên ngoài. Mở rộng một tác vụ để xem các biến đã lưu. Để dừng một ván cờ, hãy xóa phân tích của ván đó, không phải từng tác vụ.",
     "empty": "Chưa có tác vụ nào.",
     "emptyHint": "Trên bàn phân tích, mở ⋮ cạnh thế cờ và chọn “Phân tích ở chế độ nền”.",
     "untitled": "Không tiêu đề",

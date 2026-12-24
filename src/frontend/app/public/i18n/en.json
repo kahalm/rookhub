@@ -5424,7 +5424,7 @@
     "title": "Analysis jobs",
     "toAnalysis": "Analysis board",
     "intro": "Positions the background engine calculates for you.",
-    "introMore": "One job at a time, paused while you analyse live with an external engine. Expand a job to see the stored lines.",
+    "introMore": "One job at a time, paused while you analyse live with an external engine. Expand a job to see the stored lines. To stop a game, delete its analysis, not the individual jobs.",
     "empty": "No jobs yet.",
     "emptyHint": "On the analysis board, open ⋮ next to the position and choose “Analyse in the background”.",
     "untitled": "Untitled",

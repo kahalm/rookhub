@@ -4621,7 +4621,7 @@
     "title": "Analysetaken",
     "toAnalysis": "Analysebord",
     "intro": "Stellingen die de achtergrondengine voor je berekent.",
-    "introMore": "Eén taak tegelijk, gepauzeerd terwijl je live met een externe engine analyseert. Klap een taak uit om de opgeslagen lijnen te zien.",
+    "introMore": "Eén taak tegelijk, gepauzeerd terwijl je live met een externe engine analyseert. Klap een taak uit om de opgeslagen lijnen te zien. Een partij stop je door de analyse ervan te verwijderen, niet de losse taken.",
     "empty": "Nog geen taken.",
     "emptyHint": "Open op het analysebord ⋮ naast de stelling en kies \"Op de achtergrond analyseren\".",
     "untitled": "Zonder titel",

@@ -4621,7 +4621,7 @@
     "title": "Sarcini de analiză",
     "toAnalysis": "Tabla de analiză",
     "intro": "Poziții pe care motorul de fundal le calculează pentru tine.",
-    "introMore": "Câte o sarcină pe rând, în pauză cât analizezi live cu un motor extern. Extinde o sarcină ca să vezi variantele salvate.",
+    "introMore": "Câte o sarcină pe rând, în pauză cât analizezi live cu un motor extern. Extinde o sarcină ca să vezi variantele salvate. O partidă o oprești ștergându-i analiza, nu sarcinile individuale.",
     "empty": "Încă nu există sarcini.",
     "emptyHint": "Pe tabla de analiză, deschide ⋮ de lângă poziție și alege „Analizează în fundal”.",
     "untitled": "Fără titlu",

@@ -4621,7 +4621,7 @@
     "title": "Zadania analizy",
     "toAnalysis": "Szachownica analizy",
     "intro": "Pozycje, które silnik w tle liczy dla ciebie.",
-    "introMore": "Jedno zadanie naraz, wstrzymywane, gdy analizujesz na żywo z zewnętrznym silnikiem. Rozwiń zadanie, aby zobaczyć zapisane warianty.",
+    "introMore": "Jedno zadanie naraz, wstrzymywane, gdy analizujesz na żywo z zewnętrznym silnikiem. Rozwiń zadanie, aby zobaczyć zapisane warianty. Partię zatrzymasz, usuwając jej analizę, a nie pojedyncze zadania.",
     "empty": "Brak zadań.",
     "emptyHint": "Na szachownicy analizy otwórz ⋮ obok pozycji i wybierz „Analizuj w tle”.",
     "untitled": "Bez tytułu",

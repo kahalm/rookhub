@@ -4621,7 +4621,7 @@
     "title": "Analiz işleri",
     "toAnalysis": "Analiz tahtası",
     "intro": "Arka plan motorunun sizin için hesapladığı pozisyonlar.",
-    "introMore": "Aynı anda bir iş; harici bir motorla canlı analiz yaparken duraklatılır. Kaydedilen varyantları görmek için bir işi genişletin.",
+    "introMore": "Aynı anda bir iş; harici bir motorla canlı analiz yaparken duraklatılır. Kaydedilen varyantları görmek için bir işi genişletin. Bir partiyi durdurmak için tek tek işleri değil, analizini silin.",
     "empty": "Henüz iş yok.",
     "emptyHint": "Analiz tahtasında pozisyonun yanındaki ⋮ menüsünü açın ve “Arka planda analiz et” seçin.",
     "untitled": "Başlıksız",

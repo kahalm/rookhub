@@ -4621,7 +4621,7 @@
     "title": "Úlohy analýzy",
     "toAnalysis": "Analytická šachovnice",
     "intro": "Pozice, které vám počítá engine na pozadí.",
-    "introMore": "Vždy jedna úloha, pozastavená, když živě analyzujete s externím enginem. Rozbalte úlohu a uvidíte uložené varianty.",
+    "introMore": "Vždy jedna úloha, pozastavená, když živě analyzujete s externím enginem. Rozbalte úlohu a uvidíte uložené varianty. Partii zastavíte smazáním její analýzy, ne jednotlivých úloh.",
     "empty": "Zatím žádné úlohy.",
     "emptyHint": "Na analytické šachovnici otevřete ⋮ vedle pozice a zvolte „Analyzovat na pozadí“.",
     "untitled": "Bez názvu",

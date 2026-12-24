@@ -4621,7 +4621,7 @@
     "title": "Tugas analisis",
     "toAnalysis": "Papan analisis",
     "intro": "Posisi yang dihitung mesin latar belakang untuk Anda.",
-    "introMore": "Satu tugas sekaligus, dijeda saat Anda menganalisis langsung dengan mesin eksternal. Bentangkan tugas untuk melihat lini yang tersimpan.",
+    "introMore": "Satu tugas sekaligus, dijeda saat Anda menganalisis langsung dengan mesin eksternal. Bentangkan tugas untuk melihat lini yang tersimpan. Untuk menghentikan sebuah partai, hapus analisisnya, bukan tugas satu per satu.",
     "empty": "Belum ada tugas.",
     "emptyHint": "Di papan analisis, buka ⋮ di samping posisi dan pilih “Analisis di latar belakang”.",
     "untitled": "Tanpa judul",

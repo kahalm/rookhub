@@ -4621,7 +4621,7 @@
     "title": "Lavori di analisi",
     "toAnalysis": "Scacchiera d'analisi",
     "intro": "Posizioni che il motore in background calcola per te.",
-    "introMore": "Un lavoro alla volta, in pausa mentre analizzi dal vivo con un motore esterno. Espandi un lavoro per vedere le linee salvate.",
+    "introMore": "Un lavoro alla volta, in pausa mentre analizzi dal vivo con un motore esterno. Espandi un lavoro per vedere le linee salvate. Per fermare una partita, elimina la sua analisi, non i singoli lavori.",
     "empty": "Ancora nessun lavoro.",
     "emptyHint": "Sulla scacchiera d'analisi apri ⋮ accanto alla posizione e scegli “Analizza in background”.",
     "untitled": "Senza titolo",

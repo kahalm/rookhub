@@ -4621,7 +4621,7 @@
     "title": "Analysjobb",
     "toAnalysis": "Analysbräde",
     "intro": "Ställningar som bakgrundsmotorn räknar åt dig.",
-    "introMore": "Ett jobb i taget, pausat medan du analyserar live med en extern motor. Fäll ut ett jobb för att se de sparade linjerna.",
+    "introMore": "Ett jobb i taget, pausat medan du analyserar live med en extern motor. Fäll ut ett jobb för att se de sparade linjerna. Ett parti stoppar du genom att ta bort dess analys, inte de enskilda jobben.",
     "empty": "Inga jobb än.",
     "emptyHint": "Öppna ⋮ bredvid ställningen på analysbrädet och välj ”Analysera i bakgrunden”.",
     "untitled": "Namnlöst",

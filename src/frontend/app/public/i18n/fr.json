@@ -4621,7 +4621,7 @@
     "title": "Tâches d'analyse",
     "toAnalysis": "Échiquier d'analyse",
     "intro": "Positions que le moteur d'arrière-plan calcule pour vous.",
-    "introMore": "Une tâche à la fois, en pause pendant que vous analysez en direct avec un moteur externe. Dépliez une tâche pour voir les lignes enregistrées.",
+    "introMore": "Une tâche à la fois, en pause pendant que vous analysez en direct avec un moteur externe. Dépliez une tâche pour voir les lignes enregistrées. Pour arrêter une partie, supprimez son analyse, pas les tâches une à une.",
     "empty": "Aucune tâche pour l'instant.",
     "emptyHint": "Sur l'échiquier d'analyse, ouvrez ⋮ à côté de la position et choisissez « Analyser en arrière-plan ».",
     "untitled": "Sans titre",

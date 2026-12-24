@@ -4621,7 +4621,7 @@
     "title": "Trabalhos de análise",
     "toAnalysis": "Tabuleiro de análise",
     "intro": "Posições que o motor de segundo plano calcula para si.",
-    "introMore": "Um trabalho de cada vez, em pausa enquanto analisa ao vivo com um motor externo. Expanda um trabalho para ver as linhas guardadas.",
+    "introMore": "Um trabalho de cada vez, em pausa enquanto analisa ao vivo com um motor externo. Expanda um trabalho para ver as linhas guardadas. Para parar uma partida, elimine a análise dela, não os trabalhos individuais.",
     "empty": "Ainda sem trabalhos.",
     "emptyHint": "No tabuleiro de análise, abra ⋮ junto à posição e escolha “Analisar em segundo plano”.",
     "untitled": "Sem título",

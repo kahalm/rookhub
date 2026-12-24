@@ -5424,7 +5424,7 @@
     "title": "Analize u pozadini",
     "toAnalysis": "Na ploču za analizu",
     "intro": "Pozicije koje pozadinski engine računa za tebe.",
-    "introMore": "Jedan zadatak za drugim, pauzirano dok analiziraš uživo vanjskim engineom. Otvori zadatak da vidiš spremljene varijante.",
+    "introMore": "Jedan zadatak za drugim, pauzirano dok analiziraš uživo vanjskim engineom. Otvori zadatak da vidiš spremljene varijante. Partiju zaustavljaš brisanjem njezine analize, a ne pojedinačnih zadataka.",
     "empty": "Još nema zadataka.",
     "emptyHint": "Na ploči za analizu otvori ⋮ pored pozicije i odaberi „Analiziraj u pozadini“.",
     "untitled": "Bez naslova",

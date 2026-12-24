@@ -5038,7 +5038,7 @@
     "title": "Elemzési feladatok",
     "toAnalysis": "Az elemzőtáblához",
     "intro": "Állások, amelyeket a háttérmotor számol ki neked.",
-    "introMore": "Egyszerre egy feladat, és szünetel, amíg élőben, külső motorral elemzel. A feladatot kinyitva látod a tárolt változatokat.",
+    "introMore": "Egyszerre egy feladat, és szünetel, amíg élőben, külső motorral elemzel. A feladatot kinyitva látod a tárolt változatokat. Egy játszmát az elemzése törlésével állíthatsz le, nem az egyes feladatokéval.",
     "empty": "Még nincsenek feladatok.",
     "emptyHint": "Az elemzőtáblán nyisd meg az állás melletti ⋮ menüt, és válaszd az „Elemzés a háttérben” pontot.",
     "untitled": "Cím nélkül",
