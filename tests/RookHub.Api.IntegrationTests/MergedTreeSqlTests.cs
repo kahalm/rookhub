@@ -97,6 +97,31 @@ public class MergedTreeSqlTests(MergedTreeSqlFixture fixture) : IAsyncLifetime, 
     }
 
     [MySqlFact]
+    public async Task Comments_ReadTheFoundLines_OnMariaDb()
+    {
+        await using var db = fixture.Schema.NewContext();
+        var user = new AppUser { Username = "comments", PasswordHash = "x" };
+        var rep = new Repertoire { User = user, Name = "A", Kind = RepertoireKind.Opening };
+        db.Repertoires.Add(rep);
+        await db.SaveChangesAsync();
+        var pgn = Line("{Vorab.} 1. d4 d5 2. c4 {Gambit.} 2... e6", "white", "K") + Line("1. c4 d5 2. d4 {Umgestellt.} 2... c6", "white", "L")
+            + Line("1. d4 d5 2. c4 {Schwarz.} 2... c6", "black", "S");
+        db.RepertoireFiles.Add(new RepertoireFile { RepertoireId = rep.Id, FileName = "a.pgn", PgnContent = pgn, FileSize = pgn.Length });
+        db.RepertoireTrainingPrefs.Add(new RepertoireTrainingPref { User = user, RepertoireId = rep.Id, ChapterColorsJson = "{\"L\":\"w\"}" });
+        await db.SaveChangesAsync();
+        var indexer = new RepertoirePositionIndexer(db);
+        await indexer.IndexAsync(rep.Id, CancellationToken.None);
+        var svc = new PositionCommentService(db,
+            new RepertoirePositionLookupService(new RepertoireLineSource(db, new MemoryCache(new MemoryCacheOptions())), db, indexer));
+        async Task<string[]> TextsAsync(string fen, string color) => (await svc.GetAsync(user.Id,
+            new PositionCommentsRequestDto { Fen = fen, Color = color }, CancellationToken.None)).Comments.Select(c => $"{c.Text} {c.Places[0].Chapter}").ToArray();
+
+        Assert.Equal(["Gambit. K", "Umgestellt. L"], await TextsAsync(FenAfter("d4", "d5", "c4"), "w"));
+        Assert.Equal(["Schwarz. S"], await TextsAsync(FenAfter("d4", "d5", "c4"), "b"));
+        Assert.Equal(["Vorab. K"], await TextsAsync(StartFen, "w"));
+    }
+
+    [MySqlFact]
     public async Task Tree_OwnFileNeedsBothPositions_AndTheTargetIsAlwaysSearched_OnMariaDb()
     {
         await using var db = fixture.Schema.NewContext();
