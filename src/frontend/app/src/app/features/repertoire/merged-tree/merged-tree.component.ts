@@ -11,9 +11,12 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { switchMap, timeout } from 'rxjs';
-import { MergedTreeRepertoire, MergedTreeResult, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
+import { Observable, finalize, switchMap, timeout } from 'rxjs';
+import { MergedTreeMove, MergedTreeRepertoire, MergedTreeResult, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
+import { apiErrorText } from '../../../core/api-error';
 import { SnackbarService } from '../../../core/snackbar.service';
+import type { LeaveConfirm } from '../../../core/unsaved-changes.guard';
+import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { HelpHintComponent } from '../../../shared/help-hint/help-hint.component';
 import { IconLabelDirective } from '../../../shared/icon-label/icon-label.directive';
 import { isBoardHotkey } from '../../../shared/keyboard.util';
@@ -35,18 +38,25 @@ import { normalizeFen } from '../position-filter.util';
 import { canonSan, readTreeArrowsOn, sameArrows, treeArrows, writeTreeArrowsOn } from '../repertoire-tree-arrows.util';
 import { RepertoireTreeComponent, TreeMove } from '../repertoire-tree.component';
 import { TreePopularityService } from '../tree-popularity.service';
+import { draftKey, draftOf, knownLength } from './draft.util';
 import { MergedTreePrefsService } from './merged-tree-prefs.service';
+import { OwnLineRemovalService, OwnLinesChangedService } from './own-line-removal.service';
 import { openMergedTreeSelectDialog } from './merged-tree-select-dialog.component';
 import { openTrainLinesDialog } from './train-lines-dialog.component';
+import { WriteTargetRef, chooseWriteTarget } from './write-target-dialog.component';
 import {
   DEFAULT_SCOPE, TreeSort, TreeStep, isSelected, missingDatabaseMoves, movesParam, parseColor, pruneScope, readDatabaseMovesOn, readTreeSort,
   replayMoves, requestKey, scopeForSelection, sortByPopularity, writeDatabaseMovesOn, writeTreeSort, TrainMode, readTrainMode, writeTrainMode,
+  writesColor, displacedMoves,
 } from './merged-tree.util';
 
 /** So viele Antworten merkt sich die Seite (je Stellung, Farbe und Auswahl). */
 const CACHE_MAX = 300;
 
-interface Answer { key: string; fen: string; result: MergedTreeResult; }
+/** Gespeicherte Linie, die der Baum noch nicht zeigt; `known` = so viele Halbzüge kannte er schon vorher. */
+interface SavedLine { id: number; name: string; color: TrainColor; sans: readonly string[]; known: number; }
+
+interface Answer { key: string; fen: string; color: TrainColor; result: MergedTreeResult; }
 
 type View = 'loading' | 'error' | 'noRepertoires' | 'noneSelected' | 'noLines' | 'unknown' | 'unknownWithMoves' | 'end' | 'moves';
 
@@ -66,15 +76,18 @@ type View = 'loading' | 'error' | 'noRepertoires' | 'noneSelected' | 'noLines' |
     RouterLink, MatButtonModule, MatButtonToggleModule, MatIconModule, MatMenuModule, MatTooltipModule, TranslatePipe, HelpHintComponent, IconLabelDirective,
     LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, RepertoireTreeComponent, PositionRepertoiresComponent,
   ],
-  providers: [TreePopularityService, MergedTreePrefsService],
+  providers: [TreePopularityService, MergedTreePrefsService, OwnLineRemovalService],
   templateUrl: './merged-tree.component.html',
   styleUrls: ['./merged-tree.component.scss'],
 })
-export class MergedTreeComponent implements OnInit {
+export class MergedTreeComponent implements OnInit, LeaveConfirm {
   private readonly api = inject(RepertoireService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
+  private readonly confirm = inject(ConfirmService);
+  readonly removal = inject(OwnLineRemovalService);
+  private readonly ownLines = inject(OwnLinesChangedService);
   private readonly snackbar = inject(SnackbarService);
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
@@ -104,6 +117,48 @@ export class MergedTreeComponent implements OnInit {
   readonly sort = signal<TreeSort>(readTreeSort());
   readonly boardFullscreen = signal(false);
 
+  // ─── Entwurf und Schreibziel ───
+
+  /** Vom Nutzer gespielte Züge, die der Baum nicht kannte (`draftKey`). Aus der Adresse allein entsteht kein Entwurf. */
+  private readonly unknown = signal<ReadonlySet<string>>(new Set());
+  readonly draft = computed(() => {
+    const scope = this.scope(), sans = this.steps().map(s => s.san);
+    return scope ? draftOf(sans, knownLength(sans, this.unknown(), scope.color), scope.color) : null;
+  });
+  readonly writeTarget = computed((): MergedTreeRepertoire | null => {
+    const color = this.scope()?.color;
+    return (color && this.repertoires().find(r => !r.shared && writesColor(r.writeTarget, color))) || null;
+  });
+  /** Die Linie, die gerade geschrieben wird. */
+  readonly saving = signal<SavedLine | null>(null);
+  /** Gespeichert, aber der Baum kennt die Züge noch nicht. Sie sind kein Entwurf mehr. */
+  private readonly awaitingIndex = signal<readonly SavedLine[]>([]);
+  /** Der Baum fragt nicht mehr nach (aufgegeben oder gescheitert): darauf wartet dann auch das Speichern nicht. */
+  readonly pollEnded = signal(false);
+  readonly saveBusy = computed(() =>
+    this.saving() !== null || (!this.pollEnded() && this.awaitingIndex().some(s => s.color === this.scope()?.color)));
+  /** Der Zugpfad ist ganz gespeichert, der Baum zeigt ihn aber noch nicht. */
+  readonly savedWaiting = computed(() => {
+    const sans = this.steps().map(s => s.san);
+    return !this.draft() && this.awaitingIndex().some(s => sans.length > s.known && this.covers(s, sans));
+  });
+  private choosingTarget = false;
+
+  /** Der Zug, der zur gezeigten Stellung führte, wie ihn die Antwort zur Stellung davor kennt. */
+  private readonly lastMoveInTree = computed(() => {
+    const scope = this.scope(), last = this.steps().at(-1);
+    if (!scope || !last || !this.writeTarget() || this.stale() || this.draft()) return null;
+    return this.removal.parentMove(requestKey(this.parentFen(), scope), last.san);
+  });
+  readonly canRemove = computed(() => this.lastMoveInTree()?.ownFile === true);
+  /** Im Schreibziel, aber hier nicht zu entfernen, und warum: keine Linie des Ziels geht diesen Weg, oder nur hochgeladene. */
+  readonly notRemovable = computed((): 'otherOrderOnly' | 'uploadedOnly' | null => {
+    const move = this.lastMoveInTree(), target = this.writeTarget()?.id;
+    const source = move?.ownFile ? undefined : move?.repertoires.find(r => r.id === target);
+    return source ? (source.transposition ? 'otherOrderOnly' : 'uploadedOnly') : null;
+  });
+  private parentFen(): string { return this.steps().at(-2)?.fen ?? START_FEN; }
+
   private readonly key = computed(() => { const s = this.scope(); return s && requestKey(this.fen(), s); });
   /** Die Antwort gehört (noch) nicht zur Stellung auf dem Brett. */
   readonly stale = computed(() => this.error() !== null || this.answer() === null || this.answer()!.key !== this.key());
@@ -114,13 +169,18 @@ export class MergedTreeComponent implements OnInit {
     const s = this.steps().at(-1);
     return s && [s.from, s.to];
   });
-  readonly crumbs = computed(() => this.steps().map((s, i) => ({ san: s.san, depth: i + 1 })));
+  readonly crumbs = computed(() => {
+    const known = this.draft()?.knownUntil ?? Infinity;
+    return this.steps().map((s, i) => ({ san: s.san, depth: i + 1, draft: i >= known }));
+  });
 
   readonly moves = computed((): TreeMove[] => {
     const a = this.answer();
     if (!a || this.error() !== null) return [];
     const names = new Map(a.result.repertoires.map(r => [r.id, r.name]));
+    const displaced = new Set(displacedMoves(a.result.moves, a.color, a.fen));
     return a.result.moves.map(m => ({
+      displaced: displaced.has(m),
       san: m.san, count: m.lineCount, transposition: m.transposition, variationOnly: m.variationOnly,
       sources: m.repertoires.map(s => ({ id: s.id, name: names.get(s.id) ?? '', count: s.lineCount, transposition: s.transposition })),
     }));
@@ -135,11 +195,12 @@ export class MergedTreeComponent implements OnInit {
     },
   });
 
-  /** Die Liste: eigene Züge, auf Wunsch dazu die Datenbankzüge. Nach Linien stehen die am Ende, nach Beliebtheit dazwischen. */
+  /** Die Liste: die Züge der Auswahl, auf Wunsch dazu die Datenbankzüge. Nach Linien stehen die am Ende, nach Beliebtheit
+   *  dazwischen. Verdrängte Züge stehen in beiden Reihenfolgen hinter den eigenen. */
   readonly shownMoves = computed((): readonly TreeMove[] => {
     const popularity = this.shownPopularity();
-    const all = [...this.moves(), ...this.databaseMoves()];
-    return this.sort() === 'popularity' ? sortByPopularity(all, popularity) : all;
+    const all = [...displacedLast(this.moves()), ...this.databaseMoves()];
+    return this.sort() === 'popularity' ? displacedLast(sortByPopularity(all, popularity)) : all;
   });
 
   private readonly databaseMoves = computed((): TreeMove[] => {
@@ -163,22 +224,26 @@ export class MergedTreeComponent implements OnInit {
 
   readonly arrows = computed(() => {
     if (this.stale() || !(this.arrowsOn() || this.boardFullscreen())) return [];
-    const moves = this.answer()!.result.moves.map(m => ({ san: m.san, from: m.uci.slice(0, 2), to: m.uci.slice(2, 4), count: m.lineCount }));
+    const { result, color, fen } = this.answer()!;
+    const displaced = new Set(displacedMoves(result.moves, color, fen));   // Pfeile zeigen nur, was man selbst spielt
+    const moves = result.moves.filter(m => !displaced.has(m))
+      .map(m => ({ san: m.san, from: m.uci.slice(0, 2), to: m.uci.slice(2, 4), count: m.lineCount }));
     return treeArrows(moves, this.shownPopularity(), whiteToMove(this.fen()) === (this.scope()!.color === 'w'));
   }, { equal: sameArrows });
 
   readonly selectedIds = computed((): ReadonlySet<number> => {
     const scope = this.scope();
-    return new Set(scope ? this.repertoires().filter(r => isSelected(r, scope)).map(r => r.id) : []);
+    const target = this.writeTarget()?.id;
+    return new Set(scope ? this.repertoires().filter(r => r.id === target || isSelected(r, scope)).map(r => r.id) : []);
   });
 
   /** Gewählte Repertoires mit Hauptlinien durch die Stellung. Solange die neue lädt: keine. */
   readonly trainTargets = computed((): readonly MergedTreeRepertoire[] =>
-    this.stale() ? [] : this.answer()!.result.repertoires.filter(r => r.selected && r.mainlineCount > 0));
+    this.stale() || this.draft() ? [] : this.answer()!.result.repertoires.filter(r => r.selected && r.mainlineCount > 0));
 
   /** „Stellungen üben“ braucht einen Zug, der nicht nur in einer Variante steht. */
   private readonly canPractise = computed(() =>
-    !this.stale() && this.selectedIds().size > 0 && this.answer()!.result.moves.some(m => !m.variationOnly));
+    !this.stale() && !this.draft() && this.selectedIds().size > 0 && this.answer()!.result.moves.some(m => !m.variationOnly));
 
   private readonly lastTrainMode = signal(readTrainMode());
 
@@ -205,21 +270,28 @@ export class MergedTreeComponent implements OnInit {
   });
 
   /** Die Grundstellung steht für normale Linien nicht im Index — dort gäbe die Liste eine falsche Auskunft. */
-  readonly canShowLines = computed(() => this.scope() !== null && !isStart(this.fen()) && this.selectedIds().size > 0);
+  readonly canShowLines = computed(() => this.scope() !== null && !this.draft() && (!this.savedWaiting() || this.pollEnded()) && !isStart(this.fen()) && this.selectedIds().size > 0);
 
   // ─── Ablauf ───
 
   private readonly cache = new Map<string, MergedTreeResult>();
   private readonly request = new LatestRequest();
+  /** Nachschlagen einer früheren Stellung des Zugpfads (`lookup`). */
+  private readonly lookupRequest = new LatestRequest();
   private polls = 0;
   private pollTimer: ReturnType<typeof setTimeout> | null = null;
   /** Zugpfad der zuletzt angeforderten Adresse. Er läuft `steps` voraus, bis der Router sie gesetzt hat. */
   private target: readonly string[] = [];
   /** Der Zug kam aus der Liste: danach dorthin zurück, sonst steht der Tastaturfokus im Nichts. */
   private refocusList = false;
+  private destroyed = false;
 
   ngOnInit(): void {
-    this.destroyRef.onDestroy(() => { this.request.cancel(); this.stopPolling(); });
+    this.destroyRef.onDestroy(() => {
+      this.destroyed = true;
+      this.request.cancel(); this.lookupRequest.cancel(); this.removal.clear(); this.stopPolling();
+    });
+    this.ownLines.changed.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reload());
     const urlColor = parseColor(this.route.snapshot.queryParamMap.get('color'));
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(p => this.onParams(p));
     this.prefs.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(saved => {
@@ -257,11 +329,16 @@ export class MergedTreeComponent implements OnInit {
     });
   }
 
-  /** Ein Zug aus der Liste. */
+  /** Ein Zug aus der Liste oder vom Brett. Kennt ihn der Baum nicht, wird er zum Entwurf. */
   play(san: string): void {
     if (this.stale() || this.target.length !== this.steps().length) return;   // Liste gehört zur vorigen Stellung
     this.refocusList = this.host.nativeElement.querySelector('.children-list')?.contains(document.activeElement) ?? false;
-    this.navigate([...this.target, san]);
+    const path = [...this.target, san];
+    const saved = this.awaitingIndex().some(s => this.covers(s, path));
+    if (this.canDraft() && !saved && !findMove(this.answer()!.result, san)) {
+      this.mark(draftKey(this.scope()!.color, path));
+    }
+    this.navigate(path);
   }
 
   onBoardMove(move: UserBoardMove): void {
@@ -269,9 +346,122 @@ export class MergedTreeComponent implements OnInit {
     const uci = move.from + move.to + (move.promotion ?? '');
     const known = this.answer()!.result.moves.find(m => m.uci === uci);
     const san = known?.san ?? this.databaseMoves().find(m => canonSan(m.san) === canonSan(move.san))?.san;
-    if (san) { this.play(san); return; }
+    if (san || this.canDraft()) { this.play(san ?? move.san); return; }
+    // Unbekannte Stellung allein aus der Adresse: wo sie den Baum verlassen hat, ist offen — kein Entwurf.
     this.board()?.resync();
     this.snackbar.quick(this.translate.instant('repertoire.mergedTree.notHere', { san: localizeSan(move.san, this.translate.currentLang()) }));
+  }
+
+  /** Neue Züge zählen ab einer bekannten Stellung oder als Fortsetzung eigener neuer Züge. Solange Repertoires fehlen, ist
+   *  offen, was bekannt ist: der Zug gilt als neu, bis `settle` nachsieht. */
+  private canDraft(): boolean {
+    return this.draft() !== null || this.savedWaiting() || this.pendingCount() > 0 || this.answer()!.result.known;
+  }
+
+  /** Gehört der ganze Pfad zu dieser gespeicherten Linie? */
+  private covers(saved: SavedLine, path: readonly string[], color = this.scope()?.color): boolean {
+    return saved.color === color && path.length <= saved.sans.length
+      && movesParam(path) === movesParam(saved.sans.slice(0, path.length));
+  }
+
+  discardDraft(): void {
+    const draft = this.draft(), scope = this.scope();
+    if (!draft || !scope || this.saving()) return;
+    const first = draftKey(scope.color, draft.moves.slice(0, draft.knownUntil + 1));
+    this.unknown.update(set => new Set([...set].filter(k => k !== first && !k.startsWith(first + ','))));
+    this.navigate(draft.moves.slice(0, draft.knownUntil));
+  }
+
+  /** „Schreiben in“: Ziel wählen oder neu anlegen; `then` läuft mit dem gewählten Ziel weiter. */
+  chooseTarget(then?: (target: WriteTargetRef) => void): void {
+    const scope = this.scope();
+    if (!scope || this.choosingTarget) return;
+    this.choosingTarget = true;
+    // Ohne takeUntilDestroyed: was gewählt ist, wird auch nach dem Verlassen der Seite gesetzt.
+    chooseWriteTarget(this.api, this.dialog, this.repertoires(), scope.color, () => !this.destroyed)
+      .pipe(finalize(() => this.choosingTarget = false))
+      .subscribe({
+        next: target => { this.changed(); if (target && !this.destroyed) then?.(target); },
+        error: err => {
+          this.snackbar.warn(apiErrorText(err, this.translate, 'repertoire.mergedTree.targetFailed'));
+          this.changed();   // ein neu angelegtes Repertoire gibt es dann schon
+        },
+      });
+  }
+
+  saveDraft(target: WriteTargetRef | null = this.writeTarget()): void {
+    const draft = this.draft(), color = this.scope()?.color;
+    if (!draft || !color || this.saveBusy()) return;
+    if (!target) {
+      this.chooseTarget(chosen => { if (this.scope()?.color === color) this.saveDraft(chosen); });
+      return;
+    }
+    this.save(target, color, draft.moves, draft.knownUntil);
+  }
+
+  /** „Auch spielen“: den Pfad samt dem verdrängten Zug ins Schreibziel übernehmen. */
+  playAlso(san: string): void {
+    const target = this.writeTarget(), color = this.scope()?.color;
+    if (!target || !color || this.saveBusy() || this.stale() || this.target.length !== this.steps().length) return;
+    const moves = [...this.target, canonSan(san)];
+    this.save(target, color, moves, moves.length);
+  }
+
+  /** Ohne `takeUntilDestroyed`: ein Abbruch beim Verlassen der Seite nähme das Speichern auf dem Server zurück. */
+  private save(target: WriteTargetRef, color: TrainColor, moves: readonly string[], known: number): void {
+    const line: SavedLine = { id: target.id, name: target.name, color, sans: moves, known };
+    this.saving.set(line);
+    this.api.saveOwnLine(target.id, { moves, color })
+      .pipe(finalize(() => this.saving.set(null)))
+      .subscribe({
+        next: ({ result }) => {
+          const key = result === 'unchanged' ? 'repertoire.mergedTree.alreadyThere' : 'repertoire.mergedTree.saved';
+          this.snackbar.quick(this.translate.instant(key, { name: target.name }));
+          this.awaitingIndex.update(list => [...list, line]);
+          this.forget(moves.map((_, i) => draftKey(color, moves.slice(0, i + 1))));
+          this.changed();
+        },
+        error: err => {
+          this.snackbar.warn(apiErrorText(err, this.translate, 'repertoire.mergedTree.saveFailed'));
+          if ((err as { status?: number }).status === 409) this.changed();   // Ziel oder Sperre sind inzwischen andere
+        },
+      });
+  }
+
+  /** „Aus meinem Repertoire entfernen“: den letzten Zug und alles dahinter; danach steht das Brett eine Stellung davor. */
+  removeLastMove(): void {
+    const target = this.writeTarget(), color = this.scope()?.color, moves = this.target;
+    if (!target || !color || !this.canRemove() || moves.length !== this.steps().length) return;
+    const path = movesParam(moves);
+    const stillThere = () => !this.destroyed && this.scope()?.color === color && this.writeTarget()?.id === target.id
+      && movesParam(this.target) === path;
+    this.removal.remove({ targetId: target.id, name: target.name, color, moves }, stillThere, what => {
+      const back = what === 'removed' && stillThere();
+      this.changed();
+      if (back) this.navigate(moves.slice(0, -1));
+    });
+  }
+
+  /** Farben mit ungespeicherten Zügen auf dem Zugpfad. */
+  private draftColors(): TrainColor[] {
+    const sans = this.steps().map(s => s.san);
+    return (['w', 'b'] as const).filter(color => knownLength(sans, this.unknown(), color) < sans.length);
+  }
+
+  /** Vor dem Verlassen fragen, solange ein Entwurf offen ist (`unsavedChangesGuard`). Was gerade geschrieben wird, übersteht
+   *  das Verlassen; einen Fehler meldet die Snackbar. */
+  canLeave(): boolean | Observable<boolean> {
+    const saving = this.saving(), sans = this.steps().map(s => s.san);
+    return this.draftColors().every(color => saving && this.covers(saving, sans, color)) || this.confirm.ask('repertoire.mergedTree.leaveAsk', undefined,
+      { confirm: this.translate.instant('repertoire.mergedTree.discard') });
+  }
+
+  /** Neu laden oder Tab schließen: der Browser fragt mit seinem eigenen Text. Das bräche auch ein laufendes Speichern ab. */
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(e: BeforeUnloadEvent): void {
+    if (this.draftColors().length === 0) return;
+    e.preventDefault();
+    e.returnValue = true;   // ältere Browser fragen nur so
   }
 
   back(): void {
@@ -325,7 +515,7 @@ export class MergedTreeComponent implements OnInit {
 
   chooseRepertoires(): void {
     const all = this.repertoires();
-    openMergedTreeSelectDialog(this.dialog, { repertoires: all, selected: this.selectedIds() })
+    openMergedTreeSelectDialog(this.dialog, { repertoires: all, selected: this.selectedIds(), writeTarget: this.writeTarget()?.id })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(selected => {
         const scope = this.scope();
@@ -372,28 +562,124 @@ export class MergedTreeComponent implements OnInit {
 
   // ─── Laden ───
 
+  /** Diese Seite hat geschrieben. Ist sie schon verlassen („Rückgängig“ geht auch dann noch), lädt eine neu geöffnete nach. */
+  private changed(): void {
+    if (this.destroyed) this.ownLines.changed.next(); else this.reload();
+  }
+
+  /** Schreibziel oder eigene Linien haben sich geändert: alle gemerkten Antworten sind überholt. */
+  reload(): void {
+    this.cache.clear();
+    this.removal.clear();
+    this.scope.update(s => s && { ...s });   // „Linien dieser Stellung“ sucht bei neuem Objekt neu
+    this.refresh();
+  }
+
+  /** Nur mit Schreibziel und hinter einem bekannten Zug: sonst gibt es nichts zu entfernen. */
+  private loadParent(): void {
+    const scope = this.scope(), fen = this.parentFen();
+    if (!scope || this.steps().length === 0 || !this.writeTarget()) return;
+    const key = requestKey(fen, scope);
+    this.removal.loadParent(key, this.cache.get(key), () => this.api.mergedTree(fen, scope).pipe(timeout(LIST_TIMEOUT_MS)));
+  }
+
+  private mark(key: string): void { this.unknown.update(set => new Set(set).add(key)); }
+
+  /** Diese Züge sind kein Entwurf mehr. */
+  private forget(keys: readonly string[]): void {
+    if (keys.some(k => this.unknown().has(k))) this.unknown.update(set => new Set([...set].filter(k => !keys.includes(k))));
+  }
+
+  /**
+   * Gespeicherte Linien und Entwürfe beider Farben mit dem Baum abgleichen, je Durchgang eine Stellung. Die gezeigte Antwort nennt nur
+   * Züge, die von ihr WEGführen; ob ein Zug des Pfads bekannt ist, sagt erst die Antwort zur Stellung davor.
+   */
+  private settle(): void {
+    if (this.stale()) return;
+    const { result, color } = this.answer()!;
+    const saved = this.awaitingIndex().find(s => s.color === color && !isPending(result, s.id));
+    if (saved) {
+      this.lookup(color, replayMoves(movesParam(saved.sans)).at(-2)?.fen ?? START_FEN, before => {
+        if (isPending(before, saved.id)) { this.pollLater(); return; }
+        this.awaitingIndex.update(list => list.filter(s => s !== saved));
+        const move = findMove(before, saved.sans.at(-1)!);
+        // `own` gilt nur für das jetzige Schreibziel; ist es inzwischen ein anderes, zählt die Herkunft.
+        if (!(this.writeTarget()?.id === saved.id ? move?.own : move?.repertoires.some(r => r.id === saved.id))) {
+          this.snackbar.warn(this.translate.instant('repertoire.mergedTree.savedNotShown', { name: saved.name }));
+        }
+        this.settle();
+      });
+      return;
+    }
+    if (!this.draft()) this.loadParent();
+    if (this.pendingCount() === 0) this.settleDraft(color, () => this.settleDraft(color === 'w' ? 'b' : 'w'));
+  }
+
+  /** Den Beginn des Entwurfs auf den ersten Zug legen, den der Baum nicht kennt. `done` = er stimmt schon. */
+  private settleDraft(color: TrainColor, done?: () => void): void {
+    const sans = this.steps().map(s => s.san), start = knownLength(sans, this.unknown(), color);
+    if (start === sans.length) { done?.(); return; }
+    const key = (length: number) => draftKey(color, sans.slice(0, length));
+    /** Fragt die Stellung vor dem Zug `i`; `use` erfährt, ob der Baum ihn dort kennt. */
+    const ask = (i: number, use: (known: boolean, before: MergedTreeResult) => void) =>
+      this.lookup(color, this.steps()[i - 1]?.fen ?? START_FEN, before => {
+        const known = !!findMove(before, sans[i]);
+        if (!known && before.repertoires.some(r => r.selected && r.pending)) this.pollLater(); else use(known, before);
+      });
+    ask(start, (known, before) => {
+      if (known) { this.forget([key(start + 1)]); this.settle(); return; }
+      if (start === 0 || before.known) { done?.(); return; }
+      // Der Entwurf begann auf einer Stellung aus der Adresse, die selbst unbekannt ist.
+      ask(start - 1, knownBefore => {
+        if (knownBefore) { done?.(); return; }
+        this.mark(key(start));
+        this.settle();
+      });
+    });
+  }
+
+  /** Antwort zu einer anderen Stellung mit der jetzigen Auswahl. Scheitert das, wird wie bei fehlendem Index nachgefragt. */
+  private lookup(color: TrainColor, fen: string, use: (result: MergedTreeResult) => void): void {
+    const scope = { ...this.scope()!, color }, key = requestKey(fen, scope), hit = this.cache.get(key);
+    if (hit) { use(hit); return; }
+    this.lookupRequest.run(this.api.mergedTree(fen, scope).pipe(timeout(LIST_TIMEOUT_MS)), {
+      next: result => { this.remember(key, result); use(result); },
+      error: () => this.pollLater(),
+    });
+  }
+
+  /** Nur Vollständiges merken. */
+  private remember(key: string, result: MergedTreeResult): void {
+    if (result.repertoires.some(r => r.selected && r.pending)) return;
+    this.cache.set(key, result);
+    if (this.cache.size > CACHE_MAX) this.cache.delete(this.cache.keys().next().value!);
+  }
+
   /** Stellung, Farbe oder Auswahl haben sich geändert. */
   private refresh(): void {
     if (!this.scope()) return;
     this.stopPolling();
     this.polls = 0;
+    this.pollEnded.set(false);
     this.popularity.load(this.fen());
     this.fetch();
   }
 
   /** `quiet` = Nachfrage wegen Repertoires im Index-Aufbau: der Baum bleibt stehen, kein Ladebalken. */
   private fetch(quiet = false): void {
-    const key = this.key()!, fen = this.fen();
+    const key = this.key()!, fen = this.fen(), color = this.scope()!.color;
     this.request.cancel();
+    this.lookupRequest.cancel();
     const hit = this.cache.get(key);
-    if (hit) { this.show({ key, fen, result: hit }); return; }
+    if (hit) { this.show({ key, fen, color, result: hit }); return; }
     if (!quiet) { this.loading.set(true); this.error.set(null); }
     this.request.run(this.api.mergedTree(fen, this.scope()!).pipe(timeout(LIST_TIMEOUT_MS)), {
-      next: result => this.show({ key, fen, result }),
+      next: result => this.show({ key, fen, color, result }),
       error: err => {
         if (quiet) { this.pollLater(); return; }
         this.loading.set(false);
         this.error.set(err ?? true);
+        this.pollEnded.set(true);
       },
     });
   }
@@ -403,17 +689,17 @@ export class MergedTreeComponent implements OnInit {
     this.error.set(null);
     this.answer.set(answer);
     this.repertoires.set(answer.result.repertoires);
-    if (this.pendingCount() > 0) {
-      this.pollLater();
-    } else {
-      this.cache.set(answer.key, answer.result);
-      if (this.cache.size > CACHE_MAX) this.cache.delete(this.cache.keys().next().value!);
-    }
+    this.remember(answer.key, answer.result);
+    const sans = this.steps().map(s => s.san);
+    this.forget(answer.result.moves.map(m => draftKey(answer.color, [...sans, m.san])));
+    if (this.pendingCount() > 0) this.pollLater();
+    this.settle();
     if (this.refocusList) this.focusList();
   }
 
   private pollLater(): void {
-    if (this.polls >= PENDING_POLL_MAX) return;
+    if (this.pollTimer) return;
+    if (this.polls >= PENDING_POLL_MAX) { this.pollEnded.set(true); return; }
     this.polls++;
     this.pollTimer = setTimeout(() => { this.pollTimer = null; this.fetch(true); }, PENDING_POLL_MS);
   }
@@ -430,6 +716,17 @@ export class MergedTreeComponent implements OnInit {
       this.host.nativeElement.querySelector<HTMLElement>('.child-item, .tree-actions .back-btn')?.focus({ preventScroll: true });
     }, { injector: this.injector });
   }
+}
+
+function findMove(result: MergedTreeResult, san: string): MergedTreeMove | undefined {
+  return result.moves.find(m => canonSan(m.san) === canonSan(san));
+}
+
+function isPending(result: MergedTreeResult, id: number): boolean { return result.repertoires.some(r => r.id === id && r.pending); }
+
+/** Verdrängte Züge ans Ende, die Reihenfolge innerhalb beider Gruppen bleibt. */
+function displacedLast(moves: readonly TreeMove[]): readonly TreeMove[] {
+  return [...moves.filter(m => !m.displaced), ...moves.filter(m => m.displaced)];
 }
 
 function isStart(fen: string): boolean { return normalizeFen(fen) === normalizeFen(START_FEN); }

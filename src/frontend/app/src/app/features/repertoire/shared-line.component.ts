@@ -8,6 +8,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { ChessBoardComponent } from '../../shared/pgn-viewer/chess-board.component';
+import { SanPipe } from '../../shared/chess/san.pipe';
 import { MoveListComponent } from '../../shared/pgn-viewer/move-list.component';
 import { PgnViewerService } from '../../shared/pgn-viewer/pgn-viewer.service';
 import { PreferencesService } from '../../core/preferences.service';
@@ -30,7 +31,7 @@ import { localizeSan } from '../../shared/chess/keyboard-move.util';
   standalone: true,
   imports: [IconLabelDirective,
     CommonModule, MatButtonModule, MatIconModule, MatCardModule, MatProgressSpinnerModule,
-    TranslatePipe, ChessBoardComponent, MoveListComponent, RouterLink, ShareUnavailableComponent, LoadErrorComponent,
+    TranslatePipe, SanPipe, ChessBoardComponent, MoveListComponent, RouterLink, ShareUnavailableComponent, LoadErrorComponent,
   ],
   providers: [PgnViewerService],
   template: `
@@ -49,7 +50,7 @@ import { localizeSan } from '../../shared/chess/keyboard-move.util';
       } @else if (line) {
         <mat-card class="viewer">
           <div class="header">
-            <span class="title">{{ line.title || ('repertoire.shareLine.defaultTitle' | translate) }}</span>
+            <span class="title">{{ (line.title | san:'text') || ('repertoire.shareLine.defaultTitle' | translate) }}</span>
             <span class="meta">
               @if (line.repertoireName) { <span class="rep" [attr.title]="line.repertoireName">{{ line.repertoireName }}</span> }
               <span class="date">{{ line.createdAt | date:'mediumDate' }}</span>

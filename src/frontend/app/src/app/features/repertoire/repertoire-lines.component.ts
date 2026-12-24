@@ -165,7 +165,7 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
                          (click)="lineSelected.emit(line.gameIndex)"
                          (keydown.enter)="lineSelected.emit(line.gameIndex)"
                          (keydown.space)="$event.preventDefault(); lineSelected.emit(line.gameIndex)">
-                      <div class="line-players">{{ lineTitle(line) || ('repertoire.lines.lineN' | translate:{ n: li + 1 }) }}</div>
+                      <div class="line-players">{{ (lineTitle(line) | san:'text') || ('repertoire.lines.lineN' | translate:{ n: li + 1 }) }}</div>
                       @if (line.opening) { <div class="line-opening">{{ line.opening }}</div> }
                       <div class="line-summary">{{ line.summary | san:'text' }}</div>
                     </div>

@@ -27,6 +27,14 @@
             <span class="long">{{ 'repertoire.mergedTree.button' | translate: counts }}</span>
             <span class="short">{{ 'repertoire.mergedTree.buttonShort' | translate: counts }}</span>
           </button>
+          <button mat-stroked-button type="button" class="write-target" (click)="chooseTarget()" [matTooltip]="writeTarget()?.name ?? ''">
+            <mat-icon>edit_note</mat-icon>
+            @if (writeTarget(); as t) {
+              {{ 'repertoire.mergedTree.writeIn' | translate: { name: t.name } }}
+            } @else {
+              {{ 'repertoire.mergedTree.writeNone' | translate }}
+            }
+          </button>
         }
       </div>
     }
@@ -65,6 +73,37 @@
         </button>
         <span class="board-hint">{{ 'repertoire.tree.dragHint' | translate }}</span>
       </div>
+      @if (draft(); as d) {
+        <div class="draft-bar">
+          <p class="draft-text" role="status">
+            {{ (d.newMoves.length === 1 ? 'repertoire.mergedTree.draftOne' : 'repertoire.mergedTree.draftMany') | translate: { count: d.newMoves.length } }}
+            @if (d.replyMissing) { <span class="reply-missing">{{ 'repertoire.mergedTree.replyMissing' | translate }}</span> }
+          </p>
+          <button mat-flat-button color="primary" type="button" class="draft-save" [disabled]="saveBusy() || loading()" (click)="saveDraft()">
+            @if (writeTarget(); as t) {
+              {{ 'repertoire.mergedTree.saveTo' | translate: { name: t.name } }}
+            } @else {
+              {{ 'repertoire.mergedTree.saveChoose' | translate }}
+            }
+          </button>
+          <button mat-button type="button" class="draft-discard" [disabled]="saving() !== null" (click)="discardDraft()">{{ 'repertoire.mergedTree.discard' | translate }}</button>
+        </div>
+      } @else if (savedWaiting()) {
+        <div class="draft-bar">
+          <p class="draft-text" role="status">{{ (pollEnded() ? 'repertoire.mergedTree.savedStale' : 'repertoire.mergedTree.savedWaiting') | translate }}</p>
+          @if (pollEnded()) {
+            <button mat-button type="button" class="tree-reload" (click)="reload()">{{ 'app.reload' | translate }}</button>
+          }
+        </div>
+      }
+      @if (canRemove()) {
+        <button mat-stroked-button type="button" class="remove-own" [disabled]="removal.busy()" (click)="removeLastMove()">
+          <mat-icon>delete_outline</mat-icon>
+          {{ 'repertoire.mergedTree.remove' | translate }}
+        </button>
+      } @else if (notRemovable(); as reason) {
+        <p class="note uploaded-only"><mat-icon>info</mat-icon>{{ (reason === 'uploadedOnly' ? 'repertoire.mergedTree.uploadedOnly' : 'repertoire.mergedTree.otherOrderOnly') | translate }}</p>
+      }
     </div>
 
     <div class="side">
@@ -79,6 +118,8 @@
           [statsFilter]="statsFilter()"
           (statsSettings)="chooseStatistics()"
           [linesButton]="false"
+          [playAlsoBusy]="saveBusy() || loading()"
+          (playAlso)="playAlso($event)"
           [emptyKey]="null"
           (nodeSelected)="play($event)"
           (goUp)="back()"

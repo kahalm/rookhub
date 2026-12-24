@@ -130,7 +130,7 @@ public partial class ExternalCourseImportService
         var (source, courseId) = Validate(sourceIn, courseIdIn);
         var fileName = UploadFileName.Sanitize(FileNameFor(source, courseId));
         var row = await _db.RepertoireFiles
-            .Where(f => f.FileName == fileName && f.Repertoire.UserId == userId)
+            .Where(f => f.FileName == fileName && f.Repertoire.UserId == userId && !f.IsOwnLines)
             .OrderByDescending(f => f.Id)
             .Select(f => new { f.RepertoireId, f.PgnContent, f.UploadedAt, RepName = f.Repertoire.Name })
             .FirstOrDefaultAsync();
@@ -228,7 +228,7 @@ public partial class ExternalCourseImportService
 
         var fileName = UploadFileName.Sanitize(FileNameFor(source, courseId));
         var existing = await _db.RepertoireFiles
-            .Where(f => f.FileName == fileName && f.Repertoire.UserId == userId)
+            .Where(f => f.FileName == fileName && f.Repertoire.UserId == userId && !f.IsOwnLines)
             .OrderByDescending(f => f.Id)
             .Select(f => new { f.Id, f.RepertoireId, f.PgnContent, RepName = f.Repertoire.Name })
             .FirstOrDefaultAsync();

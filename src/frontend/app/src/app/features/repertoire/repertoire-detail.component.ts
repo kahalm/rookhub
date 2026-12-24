@@ -143,6 +143,8 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
             <app-repertoire-edit
               [repertoireId]="id"
               [files]="repertoire.files"
+              [ownEditsLocked]="!!repertoire.ownEditsLocked"
+              [chessable]="!!repertoire.chessableCourseId"
               [chessableCourseId]="repertoire.chessableCourseId"
               (fileUploaded)="onFileChanged()"
               (fileDeleted)="onFileChanged()" />

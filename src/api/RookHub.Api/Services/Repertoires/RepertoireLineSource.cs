@@ -86,7 +86,7 @@ public class RepertoireLineSource
     public sealed record RepGame(
         int RepertoireId, string RepertoireName, string Kind, bool Shared,
         string Chapter, string LineName, int GameIndex, string? StartFen, List<PgnMove> Moves,
-        char? ChessableColor = null, bool IsInfo = false);
+        char? ChessableColor = null, bool IsInfo = false, int FileIndex = 0);
 
     private static MemoryCacheEntryOptions CacheOptions() => new()
     {
@@ -141,8 +141,10 @@ public class RepertoireLineSource
     {
         var result = new List<RepGame>();
         int gameIndex = 0;
+        int fileIndex = -1;
         foreach (var pgn in pgns)
         {
+            fileIndex++;
             List<ParsedGame> games;
             try { games = ParseGames(RepertoirePgnCleanup.WithoutHidden(pgn)); }   // ausgeblendete Altlasten nie mitzählen
             catch { continue; } // kaputte Datei nicht alles kippen lassen
@@ -150,7 +152,7 @@ public class RepertoireLineSource
             {
                 if (result.Count >= maxGames) return result;
                 result.Add(new RepGame(repertoireId, name, kind, shared,
-                    game.Chapter, game.LineName, gameIndex, game.StartFen, game.Moves, game.ChessableColor, game.IsInfo));
+                    game.Chapter, game.LineName, gameIndex, game.StartFen, game.Moves, game.ChessableColor, game.IsInfo, fileIndex));
                 gameIndex++;
             }
         }

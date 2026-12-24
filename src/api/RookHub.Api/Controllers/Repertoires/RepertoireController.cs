@@ -104,6 +104,16 @@ public class RepertoireController : BaseApiController
         return Ok(await _similarity.FindAsync(GetUserId(), dto, ct));
     }
 
+    /// <summary>„Schreiben in“: macht das eigene Repertoire zum Schreibziel der Farbe(n) bzw. mit <c>none</c> zu keinem.
+    /// Fremd oder nur geteilt 404, Gegner-Vorbereitung 400 <c>write_target_prep</c>, gesperrt 409 <c>own_edits_locked</c>.</summary>
+    [HttpPut("{id:int}/write-target")]
+    public async Task<IActionResult> SetWriteTarget(int id, [FromBody] SetWriteTargetDto dto,
+        [FromServices] RepertoireWriteTargetService targets, CancellationToken ct)
+    {
+        await targets.SetAsync(GetUserId(), id, dto.Color!.Value, ct);
+        return NoContent();
+    }
+
     // ===== Einzelne Linie öffentlich teilen (Nur-Ansehen-Link /l/{token}) =====
 
     /// <summary>Öffentliche Sicht einer geteilten Linie über das Token — kein Login nötig.
@@ -382,6 +392,7 @@ public class RepertoireController : BaseApiController
         if (file.Length > RepertoireService.MaxFileSize)
             return BadRequest(new { message = $"File size exceeds maximum of {RepertoireService.MaxFileSize / 1024 / 1024} MB." });
 
+        await _repertoireService.EnsureOwnEditsAllowedAsync(id, GetUserId());
         using var stream = file.OpenReadStream();
         return Ok(await _repertoireService.UploadFileAsync(id, GetUserId(), file.FileName, stream, splitLines));
     }
@@ -396,6 +407,7 @@ public class RepertoireController : BaseApiController
     [HttpDelete("{id}/files/{fileId}")]
     public async Task<IActionResult> DeleteFile(int id, int fileId)
     {
+        await _repertoireService.EnsureOwnEditsAllowedAsync(id, GetUserId());
         await _repertoireService.DeleteFileAsync(id, fileId, GetUserId());
         return NoContent();
     }
@@ -416,7 +428,8 @@ public class RepertoireController : BaseApiController
     }
 
     /// <summary>„Repertoire → Kurs umwandeln" (Verschieben): legt aus dem Repertoire-PGN einen
-    /// persönlichen Kurs an und ENTFERNT anschließend das Original-Repertoire. Funktioniert nur mit
+    /// persönlichen Kurs an und ENTFERNT anschließend das Original-Repertoire, außer es enthält eigene Linien
+    /// (<c>repertoireKept: true</c>). Funktioniert nur mit
     /// Puzzle-PGN im Chessable-Stil (FEN + Round + Trainingsmarker je Zug); ein reines Eröffnungs-
     /// Repertoire ohne Puzzle-Marker liefert 400 (kein quiz-barer Inhalt) — dann bleibt das Repertoire
     /// erhalten (Löschung passiert erst NACH erfolgreicher Kurs-Erstellung). Ein noch leeres Repertoire

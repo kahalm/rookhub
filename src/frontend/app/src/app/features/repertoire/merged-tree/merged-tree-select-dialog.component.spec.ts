@@ -9,12 +9,12 @@ describe('MergedTreeSelectDialogComponent', () => {
   const rep = (id: number, shared: boolean, prep: boolean): MergedTreeRepertoire =>
     ({ id, name: `Rep ${id}`, shared, prep, selected: false, pending: false, mainlineCount: 0 });
 
-  function make(repertoires: MergedTreeRepertoire[], selected: number[]) {
+  function make(repertoires: MergedTreeRepertoire[], selected: number[], writeTarget?: number) {
     const close = jasmine.createSpy('close');
     TestBed.configureTestingModule({
       imports: [MergedTreeSelectDialogComponent],
       providers: [provideNoopAnimations(), provideTranslateService(), { provide: MatDialogRef, useValue: { close } },
-        { provide: MAT_DIALOG_DATA, useValue: { repertoires, selected: new Set(selected) } }],
+        { provide: MAT_DIALOG_DATA, useValue: { repertoires, selected: new Set(selected), writeTarget } }],
     });
     const f = TestBed.createComponent(MergedTreeSelectDialogComponent);
     f.detectChanges();
@@ -38,5 +38,13 @@ describe('MergedTreeSelectDialogComponent', () => {
     expect([...close.calls.mostRecent().args[0]].sort()).toEqual([1, 3]);
     el.querySelector<HTMLElement>('.none')!.click();
     expect([...f.componentInstance.selected()]).toEqual([3]);
+  });
+
+  it('das Schreibziel bleibt angehakt, auch bei „Keine“', () => {
+    const { f, el } = make([rep(1, false, false), rep(2, false, false)], [1, 2], 2);
+    el.querySelector<HTMLElement>('.none')!.click();
+    f.detectChanges();
+    expect([...f.componentInstance.selected()]).toEqual([2]);
+    expect([...el.querySelectorAll<HTMLInputElement>('input[type=checkbox]')].map(i => i.disabled)).toEqual([false, true]);
   });
 });

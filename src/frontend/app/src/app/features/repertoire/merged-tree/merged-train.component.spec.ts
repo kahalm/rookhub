@@ -7,7 +7,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { MergedTreeMove, MergedTreeRepertoire } from '../../../core/repertoire.service';
 import { ChessBoardComponent, UserBoardMove } from '../../../shared/pgn-viewer/chess-board.component';
-import { ADVANCE_MS, OPP_MOVE_DELAY_MS } from '../repertoire-trainer-state';
+import { ADVANCE_MS, HINT_PLAYED_MS, OPP_MOVE_DELAY_MS } from '../repertoire-trainer-state';
 import { MergedTrainComponent } from './merged-train.component';
 
 @Component({ selector: 'app-chess-board', standalone: true, template: '' })
@@ -18,8 +18,8 @@ class FakeBoardComponent {
 
 const rep = (over: Partial<MergedTreeRepertoire> = {}): MergedTreeRepertoire =>
   ({ id: 1, name: 'Rep', shared: false, prep: false, selected: true, pending: false, mainlineCount: 0, ...over });
-const mv = (san: string, uci: string): MergedTreeMove =>
-  ({ san, uci, lineCount: 1, transposition: false, variationOnly: false, repertoires: [] });
+const mv = (san: string, uci: string, over: Partial<MergedTreeMove> = {}): MergedTreeMove =>
+  ({ san, uci, lineCount: 1, transposition: false, variationOnly: false, own: false, ownFile: false, repertoires: [], ...over });
 
 describe('MergedTrainComponent (Stellungen üben)', () => {
   let http: HttpTestingController, harness: RouterTestingHarness, page: MergedTrainComponent;
@@ -29,10 +29,12 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
   let pending: boolean;
   /** Die Baum-Anfragen scheitern. */
   let failing: boolean;
+  /** An der Grundstellung steht neben e4 ein eigener Zug d4: e4 ist verdrängt. */
+  let ownD4: boolean;
 
   /** Weiß: e4, Schwarz: e5, danach Ende. */
   const movesFor = (fen: string): MergedTreeMove[] =>
-    fen.includes('PPPPPPPP') ? [mv('e4', 'e2e4')] : fen.includes(' b ') ? [mv('e5', 'e7e5')] : [];
+    fen.includes('PPPPPPPP') ? [mv('e4', 'e2e4'), ...(ownD4 ? [mv('d4', 'd2d4', { own: true })] : [])] : fen.includes(' b ') ? [mv('e5', 'e7e5')] : [];
 
   function answer(): void {
     for (let i = 0; i < 5; i++) {
@@ -75,7 +77,7 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
     return event;
   }
 
-  beforeEach(() => { urls = []; bodies = []; pending = false; failing = false; });
+  beforeEach(() => { urls = []; bodies = []; pending = false; failing = false; ownD4 = false; });
 
   it('Leertaste/Enter nach einem Fehlzug: nochmal — nicht mit Zusatztaste und nicht durch Tastenwiederholung', fakeAsync(() => {
     open('?color=w');
@@ -86,6 +88,16 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
     }
     expect(press({ key: 'Enter' }).defaultPrevented).toBeTrue();
     expect(page.session.phase).toBe('ASK');
+  }));
+
+  it('verdrängter Kurszug: eigener Hinweistext, nicht der für Varianten', fakeAsync(() => {
+    ownD4 = true;
+    open('?color=w');
+    move('e2', 'e4');
+    const hint = el().querySelector('.status.hint')!.textContent!;
+    expect(hint).toContain('repertoire.mergedTree.train.displaced');
+    expect(hint).not.toContain('variationOnly');
+    settle(HINT_PLAYED_MS);
   }));
 
   it('am Wegende führt die Leertaste weiter; eine gehaltene Taste nur einmal', fakeAsync(() => {
