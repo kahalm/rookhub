@@ -78,6 +78,11 @@ Basis-URL für `og:url`/`og:image`: `App:BaseUrl`; Turnierseite `App:TurnierBase
 
 KidHub (`/stars/{n}/unlock` u. a.) und ClubHub (alles angemeldet) teilen nichts Öffentliches mit Inhalt — bleiben `none`.
 
+**Feste og-Tags in der Shell**: LeagueHub und ClubHub tragen in ihrer `index.html` Name, einen Satz und
+`twitter:card=summary`, noch ohne Bild (eigene `og-image.png` gibt es nicht). Das gilt überall dort, wo die API keine
+eigene Vorschau baut. ClubHub nennt nur Name und einen neutralen Satz, dort liegen Daten von Kindern. Test:
+`OgHubShellTests`.
+
 ## Roter Faden als Beschreibung (1.021.0)
 
 Wunsch 2026-11-25: der rote Faden der Partie-Zusammenfassung „in der Vorschau vom Link“. Ausgezogen an EINER Stelle
