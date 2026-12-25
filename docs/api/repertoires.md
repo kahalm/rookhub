@@ -312,6 +312,7 @@ Startseiten-Kachel „Repertoires“, Eintrag im ☰-Menü unter Training (Menü
   „Linien“. Auch in der Grundstellung, nicht bei offenem Entwurf. Fehlen Repertoires (`pendingRepertoires`), fragt sie wie die Linien nach.
   Kurse schreiben Sätze um die Züge herum (`4. g3 {, und das zählt, wenn Schwarz} 4... d5`). Beginnt oder endet ein Text mitten im Satz,
   stehen deshalb der Zug davor (`moveBefore`) und der folgende (`moveAfter`) mit dabei, sonst nicht.
+  Was nur aus Satzzeichen besteht („,“, „•“), fehlt; „!?“ und „±“ bleiben.
   Eine Fundstelle nennt ihre Linie und öffnet sie im Repertoire an dieser Stelle (`?line=&ply=`, wie „Ansehen“ der Stellungssuche).
 - **Datenbankzüge** (Knopf unter dem Brett, je Gerät in `rh.repertoire.treeDatabaseMoves`, Vorgabe aus): Züge aus der Zugstatistik, die
   keine gewählte Repertoire-Linie kennt, ab dem Grenzwert der Explorer-Einstellungen. Nach „Linien“ stehen sie am Ende, nach

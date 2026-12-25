@@ -162,6 +162,23 @@ public class PositionCommentServiceTests : IDisposable
         Assert.Equal((before, after), (c.MoveBefore, c.MoveAfter));
     }
 
+    [Theory]
+    [InlineData(",", false)]
+    [InlineData(".", false)]
+    [InlineData("(", false)]
+    [InlineData("•", false)]
+    [InlineData(" … - ", false)]
+    [InlineData("!?", true)]
+    [InlineData("±", true)]
+    [InlineData("oder", true)]
+    public async Task Get_OnlyPunctuation_IsNoComment(string text, bool shown)
+    {
+        var user = await CreateUserAsync("a");
+        await AddAsync(user, "Rep", Line($"1. e4 {{{text}}} 1... e5"), Line($"1. d4 (1. e4 {{{text}}} 1... c5) 1... d5"));
+
+        Assert.Equal(shown, (await AskAsync(user, FenAfter("e4"))).Comments.Count > 0);
+    }
+
     [Fact]
     public async Task Get_SentenceAroundTheMoves_CountsFromTheStartFen_AndMergesAcrossMoveOrders()
     {
@@ -313,7 +330,7 @@ public class PositionCommentServiceTests : IDisposable
     [InlineData("1. e4 e5 2. Nf3 ({Schärfer:} 2. f4 {Gambit.}) 2... Nc6", "e4 e5 f4", "V:Gambit.")]
     [InlineData("1. e4 e5 (1... c5 2. Nf3 ({Ruhiger:} {[%cal Gc2c3]} 2. c3 {Alapin.})) 2. Nf3", "e4 c5", "V:Ruhiger:")]
     [InlineData("1. e4 e5 ({•} 1... c5 {Sizilianisch.}) ({•} 1... e6 {•})", "e4", "")]
-    [InlineData("1. e4 e5 ({•} 1... c5 {Sizilianisch.}) ({•} 1... e6 {•})", "e4 e6", "V:•")]
+    [InlineData("1. e4 e5 ({•} 1... c5 {Sizilianisch.}) ({•} 1... e6 {•})", "e4 e6", "")]
     [InlineData("1. e4 e5 (1... c5 2. Nf3 (2. c3 {Alapin.}) 2... d6 {Sizilianisch.}) 2. Nf3 {Offen.}", "e4 c5 c3", "V:Alapin.")]
     [InlineData("1. e4 e5 (1... c5 2. Nf3 (2. c3 {Alapin.}) 2... d6 {Sizilianisch.}) 2. Nf3 {Offen.}", "e4 c5 Nf3 d6", "V:Sizilianisch.")]
     [InlineData("1. e4 e5 (1... c5 2. Nf3 (2. c3 {Alapin.}) 2... d6 {Sizilianisch.}) 2. Nf3 {Offen.}", "e4 e5 Nf3", "Offen.")]

@@ -66,8 +66,8 @@ internal static partial class PositionCommentReader
         {
             var text = PgnTreeMerger.PlainText(comment);
             if (text.Length == 0) return;
-            // Chessable setzt vor aufgezählte Varianten nur ein Zeichen („•“).
-            if (now.Last == null && stack.Count > 0 && !text.Any(char.IsLetterOrDigit)) return;
+            // Reste um die Züge herum („,“, „.“, „(“) und Aufzählungspunkte vor Varianten („•“) sagen nichts, „!?“ oder „±“ schon.
+            if (text.All(c => char.IsWhiteSpace(c) || (char.IsPunctuation(c) && c is not ('!' or '?')))) return;
             // Nach einem offenen Satz schließt der Text an diesen an, nicht an den Zug.
             var continues = open >= 0;
             open = -1;
