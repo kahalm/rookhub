@@ -14,6 +14,10 @@ mariadb -N -B -q rookhub -e "SELECT KeyHash, COUNT(DISTINCT LibraryGameId) n FRO
 mariadb -N -B -q rookhub -e "SELECT DISTINCT KeyHash FROM RepertoireIndexPositions" > repertoire.tsv
 ```
 
+`LibraryGamePositions` enthält nur den kommentierten Rohbestand (rund 130 000 Partien). Für die Partien der Spielervorbereitung
+(`PrepGames`, 15,2 Mio. laut `docs/api/spielervorbereitung.md`) gibt es keinen Stellungsindex: ihre Züge muss man erst nachspielen, das
+kann dieses Werkzeug nicht. Es nimmt aber jede Datei der Form `Schlüssel⇥Partien`.
+
 **2. Zählen**, erst mit einer Stichprobe, dann ganz. Strg+C beendet den Lauf und zeigt den Stand bis dahin.
 
 ```bash
@@ -45,3 +49,13 @@ Alle Angaben: Aufruf ohne Argumente.
 - **Einspielen** ist wiederholbar: ein vorhandener Wert wird nur durch einen tieferen ersetzt, Werte der Konten bleiben unberührt.
   Die Zeilen haben kein `UserId` und `Source` = 1 (`PositionEvaluationSource.Lichess`). Der Gesamtbaum liest sie noch nicht.
 - Bricht der Download ab, setzt er an derselben Stelle fort. Ändert Lichess die Datei unterwegs, endet der Lauf mit einer Meldung.
+
+## Wahl der Schwelle
+
+Die Schwelle hängt vom Bestand des Servers ab und gehört dort gezählt. Gemessen am 25.12.2026 an 16,46 Mio. `PrepGames` eines
+Testbestands, erste 30 Halbzüge; bei einem größeren Bestand sind es eher mehr Stellungen:
+
+| mindestens x Partien | 2 | 5 | 10 | 20 | 50 |
+|---|---|---|---|---|---|
+| verschiedene Stellungen | 25 985 916 | 5 134 700 | 2 316 693 | 1 127 192 | 453 162 |
+| Tabelle höchstens (135 Byte je Zeile) | 3,5 GB | 693 MB | 313 MB | 152 MB | 61 MB |
