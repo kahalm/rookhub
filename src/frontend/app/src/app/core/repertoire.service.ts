@@ -134,6 +134,9 @@ export interface PositionCommentPlace {
 export interface PositionComment {
   /** Text aus dem PGN, nie als HTML einsetzen. */
   text: string;
+  /** Züge, um die der Satz herum geschrieben ist, englisch mit Nummer; nur bei einem Text, der mitten im Satz beginnt oder endet. */
+  moveBefore?: string | null;
+  moveAfter?: string | null;
   kind: PositionCommentKind;
   places: PositionCommentPlace[];
 }

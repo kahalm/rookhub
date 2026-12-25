@@ -105,20 +105,24 @@ public class PositionCommentService(AppDbContext db, RepertoirePositionLookupSer
             .ToDictionary(s => s.index, s => s.section);
     }
 
-    /// <summary>Gleiche Texte einmal, mit allen Fundstellen; je Repertoire und Kapitel eine: die erste Linie der besten Art und
+    /// <summary>Gleiche Texte (mit gleichen Zügen drumherum) einmal, mit allen Fundstellen; je Repertoire und Kapitel eine: die erste Linie der besten Art und
     /// die Zahl aller.</summary>
     private sealed class Collected
     {
         private sealed record Place(PositionCommentPlaceDto Dto, HashSet<int> Games);
-        private sealed record Entry(string Text, List<Place> Places);
+        private sealed record Entry(PositionCommentReader.Comment Comment, List<Place> Places);
         private readonly List<Entry> _entries = [];
-        private readonly Dictionary<string, Entry> _byText = new(StringComparer.Ordinal);
+        private readonly Dictionary<(string, string, string), Entry> _byText = [];
+
+        /// <summary>Nummer und Zeichen zählen nicht: nach einer Zugumstellung ist es derselbe Satz.</summary>
+        private static string Bare(string? move) => move?.TrimStart("0123456789.".ToCharArray()).TrimEnd('!', '?', '+', '#') ?? "";
 
         public void Add(PositionCommentReader.Comment comment, RepertoirePositionLookupService.Searched rep, int game,
             (string Chapter, string Line) name, PositionCommentKind kind)
         {
-            if (!_byText.TryGetValue(comment.Text, out var entry))
-                _entries.Add(entry = _byText[comment.Text] = new Entry(comment.Text, []));
+            var key = (Bare(comment.MoveBefore), comment.Text, Bare(comment.MoveAfter));
+            if (!_byText.TryGetValue(key, out var entry))
+                _entries.Add(entry = _byText[key] = new Entry(comment, []));
             var place = entry.Places.Find(p => p.Dto.RepertoireId == rep.Id && p.Dto.Chapter == name.Chapter);
             if (place == null)
                 entry.Places.Add(place = new Place(new PositionCommentPlaceDto
@@ -134,7 +138,9 @@ public class PositionCommentService(AppDbContext db, RepertoirePositionLookupSer
         public List<PositionCommentDto> ToDtos() => _entries
             .Select(e => new PositionCommentDto
             {
-                Text = e.Text,
+                Text = e.Comment.Text,
+                MoveBefore = e.Comment.MoveBefore,
+                MoveAfter = e.Comment.MoveAfter,
                 Kind = e.Places.Min(p => p.Dto.Kind),
                 Places = e.Places.Select(p => { p.Dto.LineCount = p.Games.Count; return p.Dto; }).OrderBy(p => p.Kind).ToList(),
             })

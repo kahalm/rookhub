@@ -37,6 +37,10 @@ public class PositionCommentDto
 {
     /// <summary>Reiner Text, ohne <c>[%…]</c>-Befehle. Er stammt aus dem PGN und ist nie als HTML zu lesen.</summary>
     public string Text { get; set; } = string.Empty;
+    /// <summary>Zug vor einem Text, der mitten im Satz beginnt, englisch mit Nummer („4.g3“); sonst <c>null</c>.</summary>
+    public string? MoveBefore { get; set; }
+    /// <summary>Zug nach einem Text, der mitten im Satz endet („4...d5“); sonst <c>null</c>.</summary>
+    public string? MoveAfter { get; set; }
     /// <summary>Die beste Art seiner Fundstellen.</summary>
     public PositionCommentKind Kind { get; set; }
     public List<PositionCommentPlaceDto> Places { get; set; } = [];

@@ -126,6 +126,55 @@ public class PositionCommentServiceTests : IDisposable
             res.Comments.Select(c => Assert.Single(c.Places)).Select(p => (p.LineName, p.GameIndex, p.Ply, p.LineCount)));
     }
 
+    /// <summary>Kurse schreiben Sätze um die Züge herum, jeder Teil steht bei einer anderen Stellung.</summary>
+    [Fact]
+    public async Task Get_SentenceAroundTheMoves_NamesTheMoveBeforeAndAfter()
+    {
+        var user = await CreateUserAsync("a");
+        await AddAsync(user, "Rep", Line("1. e4 e5 2. Nf3 ({Nicht das 'übliche'} 2. Nc3 {, und das zählt, wenn Schwarz} 2... Nf6! {. Dann ist alles gut.}) 2... Nc6"));
+        async Task<(string?, string, string?)> OneAsync(params string[] sans)
+        {
+            var c = Assert.Single((await AskAsync(user, FenAfter(sans))).Comments);
+            return (c.MoveBefore, c.Text, c.MoveAfter);
+        }
+
+        Assert.Equal((null, "Nicht das 'übliche'", "2.Nc3"), await OneAsync("e4", "e5"));
+        Assert.Equal(("2.Nc3", ", und das zählt, wenn Schwarz", "2...Nf6!"), await OneAsync("e4", "e5", "Nc3"));
+        Assert.Equal(("2...Nf6!", ". Dann ist alles gut.", null), await OneAsync("e4", "e5", "Nc3", "Nf6"));
+    }
+
+    [Theory]
+    [InlineData("1. e4 {Ein ganzer Satz.} 1... e5", null, null)]
+    [InlineData("1. e4 {e5 ist die Antwort!} 1... e5", null, null)]
+    [InlineData("1. e4 {...c5 ist Sizilianisch.} 1... e5", null, null)]
+    [InlineData("1. e4 {Plan: Nf3 und O-O} 1... e5", null, null)]
+    [InlineData("1. e4 {Gut für Weiß±} 1... e5", null, null)]
+    [InlineData("1. e4 {Jetzt kommt} (1. d4 d5) 1... e5", null, null)]
+    [InlineData("1. e4 {Jetzt kommt} *", null, null)]
+    [InlineData("1. e4 {Jetzt kommt:} {[%cal Ge7e5]} $1 1... e5", null, "1...e5")]
+    [InlineData("1. e4 (1. d4 d5 2. c4) {greift an.} 1... e5", "1.e4", null)]
+    public async Task Get_OnlyAnUnfinishedSentence_GetsItsMoves(string moves, string? before, string? after)
+    {
+        var user = await CreateUserAsync("a");
+        await AddAsync(user, "Rep", Line(moves));
+
+        var c = Assert.Single((await AskAsync(user, FenAfter("e4"))).Comments);
+        Assert.Equal((before, after), (c.MoveBefore, c.MoveAfter));
+    }
+
+    [Fact]
+    public async Task Get_SentenceAroundTheMoves_CountsFromTheStartFen_AndMergesAcrossMoveOrders()
+    {
+        var user = await CreateUserAsync("a");
+        await AddAsync(user, "Rep", Line("2. Nf3 {und jetzt} 2... Nc6", fen: FenAfter("e4", "e5")), Line("1. Nf3 Nc6 2. e4 e5 {Stark ist} 3. Bb5", name: "B"),
+            Line("1. e4 e5 2. Nf3 Nc6 {Stark ist} 3. Bc4", name: "C"), Line("1. e4 e5 2. Nf3 Nc6 {Stark ist} 3. Bb5!", name: "D"));
+
+        var c = Assert.Single((await AskAsync(user, FenAfter("e4", "e5", "Nf3"))).Comments);
+        Assert.Equal(("2.Nf3", "2...Nc6"), (c.MoveBefore, c.MoveAfter));
+        Assert.Equal([("3.Bb5", 2), ("3.Bc4", 1)], (await AskAsync(user, FenAfter("e4", "e5", "Nf3", "Nc6"))).Comments
+            .Select(x => (x.MoveAfter, x.Places.Sum(p => p.LineCount))));
+    }
+
     [Fact]
     public async Task Get_OnlyCommandsOrBlank_IsNoComment_AndMarkupStaysText()
     {

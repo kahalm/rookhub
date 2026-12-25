@@ -65,6 +65,19 @@ describe('PositionCommentsComponent', () => {
     expect(api.positionComments).toHaveBeenCalledTimes(2);
   });
 
+  it('ein Satz um die Züge herum zeigt die Züge davor und danach, gleicher Text mit anderem Zug steht für sich', () => {
+    create(true);
+    answer(result([
+      comment(', und das zählt, wenn Schwarz', { moveBefore: '4.Nc3', moveAfter: '4...d5' }),
+      comment('ist ruhiger.', { moveBefore: '4.g3', moveAfter: null }),
+      comment('Stärker ist', { moveAfter: '4.g3' }), comment('Stärker ist', { moveAfter: '4.h3' }),
+    ]));
+    el().querySelector<HTMLButtonElement>('.all')!.click();
+    fixture.detectChanges();
+    expect(texts()).toEqual(['4.Nc3, und das zählt, wenn Schwarz 4...d5', '4.g3 ist ruhiger.', 'Stärker ist 4.g3', 'Stärker ist 4.h3']);
+    expect(el().querySelectorAll('.text .move').length).toBe(5);
+  });
+
   it('eine späte Antwort einer verlassenen Stellung zählt nicht', () => {
     create(true);
     fixture.componentRef.setInput('fen', 'B');

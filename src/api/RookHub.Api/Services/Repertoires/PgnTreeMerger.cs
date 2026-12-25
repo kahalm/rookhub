@@ -458,7 +458,7 @@ public static partial class PgnTreeMerger
     }
 
     /// <summary>Halbzug-Zähler der Startstellung: 0 = Weiß im 1. Zug; ungerade = Schwarz am Zug.</summary>
-    private static (int Ply, bool BlackToMove) StartPly(string? fen)
+    internal static (int Ply, bool BlackToMove) StartPly(string? fen)
     {
         if (string.IsNullOrWhiteSpace(fen)) return (0, false);
         var parts = fen.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);

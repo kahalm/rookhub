@@ -44,10 +44,10 @@ export const PLACES_SHOWN = 3;
         } @else if (error(); as err) {
           <app-load-error [error]="err" messageKey="repertoire.mergedTree.comments.failed" (retry)="load(false)" />
         } @else {
-          @for (c of shown(); track c.text; let i = $index) {
-            @let open = expanded().has(c.text);
+          @for (c of shown(); track keyOf(c); let i = $index) {
+            @let open = expanded().has(keyOf(c));
             <div class="comment">
-              <p class="text" [class.short]="!open" [attr.data-index]="i">{{ c.text }}</p>
+              <p class="text" [class.short]="!open" [attr.data-index]="i">@if (c.moveBefore; as m) {<span class="move">{{ m | san:'text' }}</span>{{ glued(c.text) ? '' : ' ' }}}{{ c.text }}@if (c.moveAfter; as m) {{{ ' ' }}<span class="move">{{ m | san:'text' }}</span>}</p>
               <ul class="places">
                 @for (p of open ? c.places : c.places.slice(0, placesShown); track $index) {
                   <li>
@@ -61,8 +61,8 @@ export const PLACES_SHOWN = 3;
                   </li>
                 }
               </ul>
-              @if (open || cut().has(c.text) || c.places.length > placesShown) {
-                <button mat-button type="button" class="more" [attr.aria-expanded]="open" (click)="toggle(c.text)">
+              @if (open || cut().has(keyOf(c)) || c.places.length > placesShown) {
+                <button mat-button type="button" class="more" [attr.aria-expanded]="open" (click)="toggle(keyOf(c))">
                   {{ (open ? 'repertoire.mergedTree.comments.less' : 'repertoire.mergedTree.comments.more') | translate }}
                 </button>
               }
@@ -98,6 +98,8 @@ export const PLACES_SHOWN = 3;
     .comment { padding: 10px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
     .comment:last-child { border-bottom: 0; }
     .text { margin: 0; line-height: 1.45; overflow-wrap: anywhere; }
+    /* Vom Zug ergänzt, steht nicht im Kommentar selbst. */
+    .move { font-weight: 500; white-space: nowrap; }
     .text.short { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
     .places { list-style: none; margin: 4px 0 0; padding: 0; font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .place { display: flex; flex-wrap: wrap; align-items: center; align-content: center; column-gap: 8px; width: 100%; min-height: 44px; padding: 4px 0;
@@ -139,7 +141,7 @@ export class PositionCommentsComponent {
   readonly showAll = signal(false);
   readonly shown = computed(() => this.showAll() ? this.comments() : this.comments().slice(0, COMMENTS_SHOWN));
   readonly expanded = signal<ReadonlySet<string>>(new Set());
-  /** Texte, die in vier Zeilen nicht passen. */
+  /** Kommentare (`keyOf`), die in vier Zeilen nicht passen. */
   readonly cut = signal<ReadonlySet<string>>(new Set());
   /** Fundstelle, deren Linie gerade gesucht wird. */
   readonly opening = signal<PositionCommentPlace | null>(null);
@@ -156,7 +158,7 @@ export class PositionCommentsComponent {
       this.width(); this.expanded(); this.loading(); this.error();
       const cut = new Set<string>();
       for (const el of this.host.nativeElement.querySelectorAll<HTMLElement>('.text.short'))
-        if (el.scrollHeight > el.clientHeight + 1) cut.add(shown[Number(el.dataset['index'])].text);
+        if (el.scrollHeight > el.clientHeight + 1) cut.add(this.keyOf(shown[Number(el.dataset['index'])]));
       const before = untracked(this.cut);
       if (cut.size !== before.size || [...cut].some(t => !before.has(t))) this.cut.set(cut);
     });
@@ -207,8 +209,14 @@ export class PositionCommentsComponent {
     this.pollTimer = null;
   }
 
-  toggle(text: string): void {
-    this.expanded.update(set => { const next = new Set(set); if (!next.delete(text)) next.add(text); return next; });
+  /** Derselbe Text kann mit verschiedenen Zügen davor oder danach vorkommen. */
+  keyOf(c: PositionComment): string { return [c.moveBefore, c.text, c.moveAfter].join('|'); }
+
+  /** Beginnt mit einem Satzzeichen, das ohne Leerzeichen an den Zug davor gehört. */
+  glued(text: string): boolean { return /^[,;:.)]/.test(text); }
+
+  toggle(key: string): void {
+    this.expanded.update(set => { const next = new Set(set); if (!next.delete(key)) next.add(key); return next; });
   }
 
   openLine(p: PositionCommentPlace): void {
