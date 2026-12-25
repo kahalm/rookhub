@@ -10,6 +10,7 @@ import { RepertoireTrainerComponent } from './repertoire-trainer.component';
 import { RepertoireTrainingService } from './repertoire-training.service';
 import { RepertoireExplorerService, DEFAULT_EXPLORER_SETTINGS } from './repertoire-explorer.service';
 import { StockfishService } from '../puzzles/stockfish.service';
+import { OfflineQueueService } from '../../core/offline-queue.service';
 import { SnackbarService } from '../../core/snackbar.service';
 import { lineKeyFromSans } from './repertoire-line-key.util';
 import { DEFAULT_SR_LEVELS } from './repertoire-sr.util';
@@ -40,6 +41,7 @@ describe('RepertoireTrainerComponent — gespeicherter Gegner (gerendert)', () =
     await TestBed.configureTestingModule({
       imports: [RepertoireTrainerComponent],
       providers: [
+        { provide: OfflineQueueService, useValue: { enqueue: () => true } },   // der echte Dienst hält whenStable() 4 s auf
         provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
         provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => '1' }, queryParamMap: { get: (k: string) => query[k] ?? null } } } },
