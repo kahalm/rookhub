@@ -11,6 +11,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { Subject, of } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
+import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 
 describe('ApiTokensComponent', () => {
   it('creates (template AOT-compiles + DI resolves)', async () => {
@@ -53,6 +54,29 @@ describe('ApiTokensComponent', () => {
 
     const dialog = TestBed.createComponent(CreateTokenDialogComponent).componentInstance;
     expect(dialog.scope).toBe('extension');   // Vorgabe wie bisher
+  });
+
+  it('die Rückfrage zum Widerrufen nennt bei einem Engine-Token die laufende Engine', async () => {
+    const ask = jasmine.createSpy('ask').and.returnValue(of(false));
+    await TestBed.configureTestingModule({
+      imports: [ApiTokensComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'en' }),
+        { provide: ConfirmService, useValue: { ask } },
+      ],
+    }).compileComponents();
+    const c = TestBed.createComponent(ApiTokensComponent).componentInstance;
+    const token = { id: 1, name: 'PC', prefix: 'x', createdAt: '', lastUsedAt: null, expiresAt: null };
+    c.revoke({ ...token, scope: 'engine' });
+    c.revoke({ ...token, scope: 'extension' });
+    expect(ask.calls.allArgs()).toEqual([
+      ['profile.tokens.revokeConfirmEngine', { name: 'PC' }],
+      ['profile.tokens.revokeConfirm', { name: 'PC' }],
+    ]);
   });
 
   it('sends the chosen scope when creating a token', async () => {

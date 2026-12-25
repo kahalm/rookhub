@@ -612,7 +612,7 @@ public sealed class TrainingVideoTests : IDisposable
         var tokens = new TrainingVideoAccessTokens(new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider());
         var (token, _) = tokens.Issue(42);
         Assert.True(tokens.TryRead(token, out var id));
-        Assert.Equal(42, id);
+        Assert.Equal(42, id.UserId);
         Assert.False(tokens.TryRead(token + "x", out _));
         Assert.False(tokens.TryRead(null, out _));
     }

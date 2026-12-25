@@ -842,4 +842,18 @@ public class WoodpeckerServiceTests : IDisposable
         Assert.Equal(1, dto.Cycles[0].Attempted);
         await Assert.ThrowsAsync<NotFoundException>(() => As(OtherUserId).Stats(plan.Id, 0, CancellationToken.None));
     }
+
+    /// <summary>Im Archiv steht die Uhr: die verbrauchten Tage des laufenden Zyklus wachsen nicht weiter.</summary>
+    [Fact]
+    public async Task Stats_OfAnArchivedPlan_StopCountingDaysAtTheArchiving()
+    {
+        var (bookId, _) = await SeedBookAsync("Archiv", 3);
+        var plan = await CreateAsync(bookId);
+        _clock.Now = _clock.Now.AddDays(4);
+        await _service.ArchiveAsync(UserId, plan.Id);
+        var used = (await _service.GetStatsAsync(UserId, plan.Id)).Cycles.Select(c => c.DaysUsed).ToList();
+        _clock.Now = _clock.Now.AddDays(30);
+
+        Assert.Equal(used, (await _service.GetStatsAsync(UserId, plan.Id)).Cycles.Select(c => c.DaysUsed));
+    }
 }

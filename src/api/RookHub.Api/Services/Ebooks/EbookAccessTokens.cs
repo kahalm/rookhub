@@ -1,11 +1,12 @@
 using Microsoft.AspNetCore.DataProtection;
+using RookHub.Api.Services.Accounts;
 
 namespace RookHub.Api.Services.Ebooks;
 
 /// <summary>
 /// Kurzlebiger Zugriffsausweis für die DATEI-Endpunkte der Bibliothek (<c>…/file</c>, <c>…/cover</c>): ein
 /// <c>&lt;img src&gt;</c>, ein Download-Link und der PDF-Leser (Bereichsanfragen) können keinen Authorization-Header
-/// setzen — sie hängen stattdessen <c>?t=…</c> an. Der Ausweis trägt nur die Nutzer-Id, zeitlich begrenzt und mit
+/// setzen — sie hängen stattdessen <c>?t=…</c> an. Der Ausweis trägt Nutzer-Id und Anmeldestand (<see cref="FileAccessHolder"/>), zeitlich begrenzt und mit
 /// dem DataProtection-Schlüsselbund der API versiegelt (derselbe Ring wie Passwort-Reset-Links); die Sichtbarkeit
 /// des Buchs wird bei JEDER Anfrage neu gegen die Datenbank geprüft. Wer den Ausweis später findet, findet nach
 /// <see cref="Lifetime"/> nichts Verwertbares mehr.
@@ -22,17 +23,27 @@ public class EbookAccessTokens
     }
 
     /// <summary>Ausweis für einen Nutzer oder (0.778.0) einen Besucher ohne Anmeldung — dann trägt er „a:“ + Kennung.</summary>
-    public (string Token, DateTime ExpiresAt) Issue(EbookCaller caller)
+    /// <param name="holder">Konto samt Anmeldestand; ohne Angabe nur die Nutzer-Id aus <paramref name="caller"/>.</param>
+    public (string Token, DateTime ExpiresAt) Issue(EbookCaller caller, FileAccessHolder? holder = null)
     {
+        if (caller.UserId is int uid)
+        {
+            var h = holder ?? uid;
+            var end = h.ExpiresAt(Lifetime);
+            return (_protector.Protect(h.Encode(), end), end);
+        }
         var expires = DateTime.UtcNow.Add(Lifetime);
-        var payload = caller.UserId is int uid ? uid.ToString() : "a:" + (caller.AnonId ?? string.Empty);
-        return (_protector.Protect(payload, expires), expires);
+        return (_protector.Protect("a:" + (caller.AnonId ?? string.Empty), expires), expires);
     }
 
-    /// <summary><c>true</c> mit dem Aufrufer, wenn der Ausweis echt und noch gültig ist.</summary>
-    public bool TryRead(string? token, out EbookCaller caller)
+    /// <summary><c>true</c> mit dem Aufrufer, wenn der Ausweis echt und nicht abgelaufen ist.</summary>
+    public bool TryRead(string? token, out EbookCaller caller) => TryRead(token, out caller, out _);
+
+    /// <summary>Wie oben, dazu der Inhaber (nur bei einem Konto) für <see cref="FileAccessTickets.FindAsync"/>.</summary>
+    public bool TryRead(string? token, out EbookCaller caller, out FileAccessHolder holder)
     {
         caller = default;
+        holder = default;
         if (string.IsNullOrWhiteSpace(token)) return false;
         try
         {
@@ -42,8 +53,8 @@ public class EbookAccessTokens
                 caller = EbookCaller.Anonymous(payload.Length > 2 ? payload[2..] : null);
                 return true;
             }
-            if (!int.TryParse(payload, out var userId)) return false;
-            caller = userId;
+            if (!FileAccessHolder.TryDecode(payload, out holder)) return false;
+            caller = holder.UserId;
             return true;
         }
         catch (System.Security.Cryptography.CryptographicException)

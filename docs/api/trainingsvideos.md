@@ -109,7 +109,7 @@ Ordner-Import liest `<DataRoot>/sprecher/<datum>.json` selbst; der Unterordner z
 | GET | `/api/training-videos/games/{gameId}/comments` | Trainerkommentare an einer RookHub-Partie, je Stellung |
 | GET | `/api/training-videos/questions?onlyWrong=` | stundenübergreifender Fragen-Satz (je Eintrag `rookhubGameId`, falls zugeordnet) |
 | PUT | `/api/training-videos/{id}/segments/{segmentId}/progress` | `{ status: solved\|wrong\|skipped, attempts }` |
-| GET | `/api/training-videos/access-token` | Ausweis `?t=` für das Video (12 h, DataProtection, eigener Zweck) |
+| GET | `/api/training-videos/access-token` | Ausweis `?t=` für das Video (12 h, DataProtection, eigener Zweck; endet mit Sperre, Passwortwechsel und Widerruf, `auth.md` „Datei-Ausweise“) |
 | GET | `/api/training-videos/{id}/video?t=` | mp4 mit Bereichsanfragen; `[AllowAnonymous]` nur wegen `<video src>` — Ausweis oder Bearer, Besitz je Anfrage |
 
 **Zuordnung Segment → Partiezug** (`GameCommentsAsync`): `fenIndex` 0 = Anfangsstellung, n = nach dem n-ten Halbzug.

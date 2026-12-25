@@ -10,7 +10,7 @@ public sealed record LichessUserGame(string Id, string White, int? WhiteRating, 
 
 /// <summary>Ergebnis eines Lichess-Abrufs: <c>Reachable=false</c> heißt Lichess weg, gedrosselt oder Fehler
 /// (Wiederholen hilft), <c>Reachable=true</c> mit <c>null</c> heißt „gibt es nicht“.</summary>
-public readonly record struct LichessFetch<T>(bool Reachable, T? Value, bool RateLimited = false);
+public readonly record struct LichessFetch<T>(bool Reachable, T? Value, bool RateLimited = false, bool Denied = false);
 
 /// <summary>
 /// Partien von lichess.org für die Punktepartie (1.137.0): eine Partie als PGN (<c>/game/export/{id}</c>, sonst die
@@ -34,6 +34,9 @@ public class LichessGameClient
     private static readonly SemaphoreSlim One = new(1, 1);
     private static DateTime _next = DateTime.MinValue;
     private static DateTime _blockedUntil = DateTime.MinValue;
+
+    /// <summary>So lange wartet ein Abruf höchstens, bis er an der Reihe ist; danach „gerade nicht erreichbar“.</summary>
+    internal TimeSpan MaxQueueWait { get; init; } = TimeSpan.FromSeconds(10);
 
     private readonly HttpClient _http;
     private readonly IConfiguration _config;
@@ -118,9 +121,10 @@ public class LichessGameClient
     private async Task<LichessFetch<string>> GetAsync(string url, string accept, string? token, CancellationToken ct)
     {
         if (DateTime.UtcNow < _blockedUntil) return new LichessFetch<string>(false, null, true);
-        await One.WaitAsync(ct);
+        if (!await One.WaitAsync(MaxQueueWait, ct)) return new LichessFetch<string>(false, null, true);
         try
         {
+            if (DateTime.UtcNow < _blockedUntil) return new LichessFetch<string>(false, null, true);   // während des Wartens gedrosselt
             var wait = _next - DateTime.UtcNow;
             if (wait > TimeSpan.Zero) await Task.Delay(wait, ct);
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
@@ -135,7 +139,7 @@ public class LichessGameClient
                 return new LichessFetch<string>(false, null, true);
             }
             if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-                return new LichessFetch<string>(true, null);
+                return new LichessFetch<string>(true, null, Denied: response.StatusCode != HttpStatusCode.NotFound);
             if (!response.IsSuccessStatusCode)
             {
                 _logger.LogWarning("Lichess: HTTP {Status} für {Url}", (int)response.StatusCode, url);

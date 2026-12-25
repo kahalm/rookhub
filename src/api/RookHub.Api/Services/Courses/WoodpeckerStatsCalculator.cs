@@ -65,7 +65,7 @@ public static class WoodpeckerStatsCalculator
     /// <param name="cycles">Alle Zyklen des Plans (Reihenfolge egal); der mit der höchsten Nummer ist der laufende.</param>
     /// <param name="attempts">Alle gewerteten Versuche des Plans (je Zyklus höchstens einer je Aufgabe).</param>
     /// <param name="setPuzzleIds">Die Aufgaben des Satzes (für „offen“ in der Hochrechnung).</param>
-    /// <param name="nowUtc">Jetzt (für die Dauer des laufenden Zyklus).</param>
+    /// <param name="nowUtc">Jetzt (für die Dauer des laufenden Zyklus); bei einem archivierten Training der Zeitpunkt des Archivierens.</param>
     /// <param name="utcOffsetMinutes">Zeitzone des Betrachters für die Tageszeilen (Minuten östlich von UTC).</param>
     public static WoodpeckerStatsDto Compute(int planId, IReadOnlyCollection<Cycle> cycles, IReadOnlyCollection<Attempt> attempts,
         IReadOnlyCollection<int> setPuzzleIds, DateTime nowUtc, int utcOffsetMinutes = 0)

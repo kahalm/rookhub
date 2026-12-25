@@ -101,7 +101,25 @@ public static partial class ExtensionUsage
         var row = await RowAsync(db, userId, ct);
         row.ConnectedAt ??= nowUtc;
         row.Browser ??= NormalizeBrowser(BrowserPart(tokenName));
-        await db.SaveChangesAsync(ct);
+        await SaveOwnRowsAsync(db, ct);
+    }
+
+    /// <summary>Speichern; legt ein gleichzeitiger Aufruf dieselbe Zeile zuerst an, gewinnt er — die eigenen Trichter-Zeilen verlassen den
+    /// Kontext, damit ein späteres Speichern des Aufrufers nicht daran scheitert.</summary>
+    private static async Task<bool> SaveOwnRowsAsync(AppDbContext db, CancellationToken ct)
+    {
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            return true;
+        }
+        catch (DbUpdateException)
+        {
+            foreach (var entry in db.ChangeTracker.Entries()
+                .Where(e => e.Entity is ExtensionActivityDay or ExtensionMilestone or ExtensionInstall).ToList())
+                entry.State = EntityState.Detached;
+            return false;
+        }
     }
 
     /// <summary>„RepCheck (Chrome)“ → „Chrome“; ohne Klammer null.</summary>
@@ -136,16 +154,8 @@ public static partial class ExtensionUsage
             case ExtensionMilestoneKind.SavedGame: row.SavedGameAt ??= nowUtc; break;
             case ExtensionMilestoneKind.Training: row.TrainingAt ??= nowUtc; break;
         }
-        try
-        {
-            await db.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateException)
-        {
-            // Zwei gleichzeitige Aufrufe desselben Kontos legen dieselbe Tageszeile/Zeile an — einer gewinnt, der andere ist egal.
-            foreach (var entry in db.ChangeTracker.Entries().Where(e => e.Entity is ExtensionActivityDay or ExtensionMilestone).ToList())
-                entry.State = EntityState.Detached;
-        }
+        // Zwei gleichzeitige Aufrufe desselben Kontos legen dieselbe Tageszeile/Zeile an — einer gewinnt, der andere ist egal.
+        await SaveOwnRowsAsync(db, ct);
         LastDay[userId] = day;
     }
 
@@ -167,7 +177,7 @@ public static partial class ExtensionUsage
         row.Browser = NormalizeBrowser(browser) ?? row.Browser;
         var milestone = await RowAsync(db, userId, ct);
         milestone.Browser ??= row.Browser;
-        await db.SaveChangesAsync(ct);
+        await SaveOwnRowsAsync(db, ct);
         return true;
     }
 

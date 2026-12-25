@@ -37,6 +37,8 @@ internal sealed class WorksheetConfiguration : IEntityTypeConfiguration<Workshee
         e.Property(w => w.Themes).HasMaxLength(300);
         e.Property(w => w.BoardTheme).HasMaxLength(16);
         e.Property(w => w.Description).HasMaxLength(2000);
+        // Gleichzeitiges Speichern: wer auf einem überholten Stand schreibt, bekommt einen Konflikt (WorksheetService.RetryAsync).
+        e.Property(w => w.Version).IsConcurrencyToken();
 
         // Übersicht: Zwischenablage zuerst, dann nach letzter Änderung.
         e.HasIndex(w => new { w.UserId, w.IsClipboard });

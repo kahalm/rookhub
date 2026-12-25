@@ -706,13 +706,15 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
         // Die Farbe steht fest: am Repertoire selbst, sonst riete die Erkennung an der Auswahl der Linien.
         var color = c.Color?.ToString();
         int id;
+        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(pgn));
         if (existing is { } old)
         {
             id = old;
+            // Erst die neue Datei, dann die alten weg: scheitert das Speichern, bleibt das bisherige Repertoire ganz.
+            var replaced = await db.RepertoireFiles.AsNoTracking().Where(f => f.RepertoireId == id && !f.IsOwnLines).Select(f => f.Id).ToListAsync(ct);
+            await repertoires.UploadFileAsync(id, userId, "prep-training.pgn", stream, replacedFileIds: replaced);
+            foreach (var fileId in replaced) await repertoires.DeleteFileAsync(id, fileId, userId);
             await ReleaseChapterColorsAsync(userId, id, ct);
-            foreach (var fileId in await db.RepertoireFiles.AsNoTracking().Where(f => f.RepertoireId == id && !f.IsOwnLines)
-                         .Select(f => f.Id).ToListAsync(ct))
-                await repertoires.DeleteFileAsync(id, fileId, userId);
             await repertoires.UpdateAsync(id, userId, new UpdateRepertoireDto { Description = description, Kind = kind, Color = color });
         }
         else
@@ -721,9 +723,13 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
             {
                 Name = name, Description = description, Kind = kind, UseForExtension = false, Color = color,
             })).Id;
+            try { await repertoires.UploadFileAsync(id, userId, "prep-training.pgn", stream); }
+            catch
+            {
+                await repertoires.DiscardNewAsync(id, userId);
+                throw;
+            }
         }
-        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(pgn));
-        await repertoires.UploadFileAsync(id, userId, "prep-training.pgn", stream);
         // Gegner merken (Wunsch 2026-11-07): der Trainer zeigt Gegner-Zeile + Reihenfolge auch ohne ?opponent= in der Adresse
         if (await db.Repertoires.FirstOrDefaultAsync(r => r.Id == id, ct) is { } entity)
         {

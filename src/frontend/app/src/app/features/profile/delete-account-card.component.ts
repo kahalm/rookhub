@@ -7,6 +7,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterModule } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { apiErrorCodeText } from '../../core/api-error';
 import { SnackbarService } from '../../core/snackbar.service';
 import { AuthService } from '../../core/auth.service';
 import { PasswordToggleComponent } from '../../shared/password-toggle/password-toggle.component';
@@ -92,7 +93,8 @@ export class DeleteAccountCardComponent {
       },
       error: (err) => {
         this.deleting = false;
-        this.snackbar.info(this.translate.instant(
+        // 409 (Haus-Konto) und 429 (Versuchssperre) nennen ihren Grund über den Fehlercode.
+        this.snackbar.info(apiErrorCodeText(err, this.translate) ?? this.translate.instant(
           err?.status === 401 ? 'profile.delete.wrongPassword' : 'profile.delete.failed'));
       }
     });

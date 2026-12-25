@@ -64,9 +64,11 @@ public class EbooksController : BaseApiController
     /// <summary>Kurzlebiger Ausweis für <c>…/file</c> und <c>…/cover</c> (12 h).</summary>
     [HttpGet("access-token")]
     [AllowAnonymous]
-    public ActionResult<EbookAccessTokenDto> AccessToken()
+    public async Task<ActionResult<EbookAccessTokenDto>> AccessToken(CancellationToken ct = default)
     {
-        var (token, expires) = _tokens.Issue(Caller);
+        var caller = Caller;
+        var (token, expires) = _tokens.Issue(caller,
+            caller.UserId is int userId ? await FileAccessTickets.HolderAsync(_db, User, userId, ct) : null);
         return Ok(new EbookAccessTokenDto { Token = token, ExpiresAt = expires });
     }
 
@@ -263,9 +265,9 @@ public class EbooksController : BaseApiController
     {
         if (IsSignedIn)
             return (GetUserId(), await ManageAllAsync());
-        if (!_tokens.TryRead(token, out var tokenCaller)) return null;
+        if (!_tokens.TryRead(token, out var tokenCaller, out var holder)) return null;
         if (tokenCaller.UserId is not int userId) return (tokenCaller, false);
-        var user = await _db.AppUsers.Where(u => u.Id == userId && u.DeletedAt == null).Select(u => new { u.IsAdmin }).FirstOrDefaultAsync(ct);
+        var user = await FileAccessTickets.FindAsync(_db, holder, ct);
         if (user == null) return null;
         var manageAll = user.IsAdmin || (_permissions != null && (await _permissions.GetAsync(userId)).Has(Permissions.EbooksManage));
         return (userId, manageAll);

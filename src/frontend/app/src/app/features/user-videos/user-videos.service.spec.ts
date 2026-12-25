@@ -1,7 +1,34 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { BehaviorSubject } from 'rxjs';
+import { AuthService } from '../../core/auth.service';
 import { UserVideosService } from './user-videos.service';
+
+describe('UserVideosService: Ausweis je Anmeldung', () => {
+  it('ein neues Anmelde-Token (Passwortwechsel) holt einen neuen Ausweis', () => {
+    const user$ = new BehaviorSubject<{ userId: number; token: string } | null>({ userId: 7, token: 'alt' });
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(),
+      { provide: AuthService, useValue: { currentUser$: user$ } }] });
+    const svc = TestBed.inject(UserVideosService);
+    const http = TestBed.inject(HttpTestingController);
+    const flush = (token: string) => http.expectOne('/api/user-videos/access-token')
+      .flush({ token, expiresAt: new Date(Date.now() + 12 * 3600_000).toISOString() });
+    const got: string[] = [];
+    let count: number | null = null;
+    svc.count$.subscribe(c => (count = c));
+    svc.summary().subscribe();
+    http.expectOne('/api/user-videos/summary').flush({ count: 2, totalBytes: 0 });
+    svc.accessToken().subscribe(t => got.push(t));
+    flush('a');
+    user$.next({ userId: 7, token: 'neu' });
+    svc.accessToken().subscribe(t => got.push(t));
+    flush('b');
+    expect(got).toEqual(['a', 'b']);
+    expect(count as number | null).withContext('gleiches Konto: der Zähler bleibt').toBe(2);
+    http.verify();
+  });
+});
 
 describe('UserVideosService', () => {
   let svc: UserVideosService;

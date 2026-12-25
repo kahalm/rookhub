@@ -324,4 +324,23 @@ public class ExtensionUsageTests : IDisposable
         var other = await sut.GetAsync(DateOnly.FromDateTime(T0), DateOnly.FromDateTime(T0.AddDays(5)), "all", "other", T0.AddDays(20));
         Assert.Equal(115, other.Reasons.Single().Count);
     }
+
+    /// <summary>Der Token ist das Ergebnis, der Trichter nur Statistik: eine schon vorhandene Meilenstein-Zeile hält ihn nicht auf.</summary>
+    [Fact]
+    public async Task CreateToken_WhenTheMilestoneRowAlreadyExists_StillReturnsTheToken()
+    {
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .AddInterceptors(new RejectAddedInterceptor(e => e is ExtensionMilestone)).Options);
+        var user = new AppUser { Username = "doppelt", PasswordHash = "h" };
+        db.AppUsers.Add(user);
+        await db.SaveChangesAsync();
+
+        var created = await new ApiTokenService(db, NullLogger<ApiTokenService>.Instance)
+            .CreateAsync(user.Id, "RepCheck (Chrome)", ApiTokenService.DefaultScope, null);
+
+        Assert.NotEmpty(created.RawToken);
+        await db.SaveChangesAsync();   // nichts Halbes bleibt im Kontext hängen
+        Assert.True(await ExtensionUsage.RegisterInstallAsync(db, user.Id, Install, "1.95.0", "chrome", T0));
+        await db.SaveChangesAsync();
+    }
 }

@@ -40,7 +40,11 @@ public class RepertoireLineSource
     private static string GamesCacheKey(int userId) => $"rep:posgames:{userId}";
 
     /// <summary>Geparste Linien eines Users verwerfen (nach PGN-Upload/-Delete/-Update/Freigabe).</summary>
-    public void Invalidate(int userId) => _cache.Remove(GamesCacheKey(userId));
+    public void Invalidate(int userId)
+    {
+        CacheGenerations.Invalidated(_cache, userId);
+        _cache.Remove(GamesCacheKey(userId));
+    }
 
     /// <summary>
     /// Eine Fortsetzung AN einer Stellung: der Zug, mit dem das Repertoire dort tatsächlich
@@ -104,6 +108,7 @@ public class RepertoireLineSource
         if (_cache.TryGetValue<List<RepGame>>(key, out var cached) && cached != null)
             return cached;
 
+        var generation = CacheGenerations.Current(_cache, userId);
         var reps = await RepertoireAccess.ReadableBy(_db, userId)
             .OrderBy(r => r.Id)
             .Select(r => new
@@ -127,7 +132,8 @@ public class RepertoireLineSource
             result.AddRange(games);
         }
 
-        _cache.Set(key, result, CacheOptions());
+        if (CacheGenerations.Current(_cache, userId) == generation) _cache.Set(key, result, CacheOptions());
+        if (CacheGenerations.Current(_cache, userId) != generation) _cache.Remove(key);   // während des Ablegens verworfen
         return result;
     }
 

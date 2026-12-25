@@ -605,4 +605,25 @@ public class GuestAccountServiceTests : IDisposable
         Assert.Equal(50, map[5]);   // gleiche Runde und erkennbar dieselbe Linie, verlängert
         Assert.False(map.ContainsKey(6));
     }
+
+    /// <summary>Zwei gleichzeitige Übernahmen desselben Gastprofils: genau eine gelingt, die Partien ziehen einmal um.</summary>
+    [Fact]
+    public async Task Merge_TwiceAtOnce_OnlyOneTakesTheProfileOver()
+    {
+        var first = await RealUserAsync("eins");
+        var second = await RealUserAsync("zwei");
+        var guest = await _sut.CreateAsync("Chrome");
+        var merges = new TaskCompletionSource();
+        var entered = 0;
+        _sut.MergeEntered = async () => { if (Interlocked.Increment(ref entered) == 1) await merges.Task; };
+
+        var a = _sut.MergeAsync(first.Id, guest.Token);
+        var b = _sut.MergeAsync(second.Id, guest.Token);
+        merges.SetResult();
+
+        Assert.True((await a).Merged);
+        var ex = await Assert.ThrowsAsync<GuestMergeException>(() => b);
+        Assert.Equal(GuestAccountService.ErrGuestTokenInvalid, ex.Code);
+        Assert.Equal(first.Id, (await _db.AppUsers.AsNoTracking().SingleAsync(u => u.IsGuest)).GuestMergedIntoUserId);
+    }
 }

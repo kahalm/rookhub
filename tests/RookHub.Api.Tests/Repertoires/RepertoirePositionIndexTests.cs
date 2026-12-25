@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Chess;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
@@ -13,6 +14,8 @@ namespace RookHub.Api.Tests.Repertoires;
 /// </summary>
 public class RepertoirePositionIndexTests : IDisposable
 {
+    private readonly DbContextOptions<AppDbContext> _options = new DbContextOptionsBuilder<AppDbContext>()
+        .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
     private readonly AppDbContext _db;
     private readonly IMemoryCache _cache = new MemoryCache(new MemoryCacheOptions());
     private readonly RepertoirePositionIndexer _indexer;
@@ -20,8 +23,7 @@ public class RepertoirePositionIndexTests : IDisposable
 
     public RepertoirePositionIndexTests()
     {
-        _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        _db = new AppDbContext(_options);
         _indexer = new RepertoirePositionIndexer(_db);
         _svc = new RepertoirePositionLookupService(new RepertoireLineSource(_db, _cache), _db, _indexer);
     }
@@ -371,5 +373,72 @@ public class RepertoirePositionIndexTests : IDisposable
 
         Assert.Empty(await readiness.FreshAsync([new(rep.Id, rep.UpdatedAt, 100)], CancellationToken.None));
         Assert.Contains(rep.Id, _indexer.Queue.Snapshot());
+    }
+
+    /// <summary>Ein Repertoire, das sich nicht indizieren lässt, hält die übrigen nicht auf und kommt erst nach einer Pause wieder dran.</summary>
+    [Fact]
+    public async Task Worker_OneFailingRepertoire_DoesNotBlockTheOthers()
+    {
+        var poisoned = 0;
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .AddInterceptors(new RejectAddedInterceptor(e => e is RepertoireIndexLine l && l.RepertoireId == poisoned)).Options);
+        foreach (var name in new[] { "Kaputt", "Gut" })
+        {
+            var rep = new Repertoire { UserId = 1, Name = name, Kind = RepertoireKind.Opening };
+            rep.Files.Add(new RepertoireFile { FileName = "a.pgn", PgnContent = SicilianPgn, FileSize = SicilianPgn.Length });
+            db.Repertoires.Add(rep);
+        }
+        await db.SaveChangesAsync();
+        poisoned = (await db.Repertoires.SingleAsync(r => r.Name == "Kaputt")).Id;
+        var good = (await db.Repertoires.SingleAsync(r => r.Name == "Gut")).Id;
+        var indexer = new RepertoirePositionIndexer(db);
+        var logger = new TestLogger<RepertoirePositionIndexWorker>();
+        indexer.Queue.Prefer([poisoned]);   // steht auch noch vorn an
+
+        Assert.Equal(1, await RepertoirePositionIndexWorker.RunOnceAsync(indexer, indexer.Queue, logger, TimeSpan.FromSeconds(30), CancellationToken.None));
+        Assert.Equal([good], await db.RepertoireIndexStates.Where(s => s.Complete).Select(s => s.RepertoireId).ToListAsync());
+
+        var warnings = logger.Levels.Count(l => l >= LogLevel.Warning);
+        Assert.Equal(1, warnings);
+        Assert.Equal(0, await RepertoirePositionIndexWorker.RunOnceAsync(indexer, indexer.Queue, logger, TimeSpan.FromSeconds(30), CancellationToken.None));
+        Assert.Equal(warnings, logger.Levels.Count(l => l >= LogLevel.Warning));   // kein neuer Versuch im nächsten Takt
+    }
+
+    /// <summary>Umbenennen, Beschreibung und Freigaben ändern keine Stellung: der Index bleibt gültig.</summary>
+    [Fact]
+    public async Task Rename_KeepsTheIndexFresh_NewContentDoesNot()
+    {
+        var user = await AddUserAsync("umbenannt");
+        var rep = await AddRepertoireAsync(user, "Alt", SicilianPgn);
+        await _indexer.IndexAsync(rep.Id, CancellationToken.None);
+        var service = TestServices.Repertoire(_db);
+
+        await Task.Delay(5);
+        await service.UpdateAsync(rep.Id, user, new RookHub.Api.DTOs.Repertoires.UpdateRepertoireDto { Name = "Neu" });
+        Assert.Empty((await _indexer.PendingWorkAsync(Array.Empty<int>(), CancellationToken.None)).Stale);
+
+        using var pgn = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(SicilianPgn));
+        await service.UploadFileAsync(rep.Id, user, "zwei.pgn", pgn);
+        Assert.Equal([rep.Id], (await _indexer.PendingWorkAsync(Array.Empty<int>(), CancellationToken.None)).Stale);
+    }
+
+    /// <summary>Kommt neuer Inhalt an, nachdem die Umbenennung das Repertoire geladen hat, gilt der Index als veraltet.</summary>
+    [Fact]
+    public async Task Rename_WithNewContentSinceLoading_LeavesTheIndexStale()
+    {
+        var user = await AddUserAsync("gleichzeitig");
+        var rep = await AddRepertoireAsync(user, "Alt", SicilianPgn);
+        await _indexer.IndexAsync(rep.Id, CancellationToken.None);
+        await _db.Repertoires.SingleAsync(r => r.Id == rep.Id);   // geladen, mit dem Stand vor dem Hochladen
+
+        await Task.Delay(5);
+        await using (var other = new AppDbContext(_options))
+        {
+            using var pgn = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(SicilianPgn));
+            await TestServices.Repertoire(other).UploadFileAsync(rep.Id, user, "zwei.pgn", pgn);
+        }
+        await TestServices.Repertoire(_db).UpdateAsync(rep.Id, user, new RookHub.Api.DTOs.Repertoires.UpdateRepertoireDto { Name = "Neu" });
+
+        Assert.Equal([rep.Id], (await _indexer.PendingWorkAsync(Array.Empty<int>(), CancellationToken.None)).Stale);
     }
 }

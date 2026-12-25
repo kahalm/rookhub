@@ -371,7 +371,9 @@ public sealed partial class MoveComparisonService
             c.Status = MoveComparisonStatus.Done;
             changed = true;
         }
-        if (c.Status == MoveComparisonStatus.Explaining && await StartExtraLinesAsync(c, ct)) changed = true;
+        // Wartet er nur noch auf die Antwort von außen, sind die Zusatzlinien längst geplant (MaiaNaturalMoves rechnet je Takt neu).
+        var onlyWaiting = c.Status == MoveComparisonStatus.Explaining && _fable is { External: true } && await _fable.OnlyWaitingAsync(_db, c.Id, ct);
+        if (c.Status == MoveComparisonStatus.Explaining && !onlyWaiting && await StartExtraLinesAsync(c, ct)) changed = true;
         if (changed)
         {
             c.UpdatedAt = DateTime.UtcNow;

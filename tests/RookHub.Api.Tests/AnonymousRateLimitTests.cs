@@ -202,4 +202,30 @@ public class AnonymousRateLimitTests
         Assert.Equal("u:42", RateLimitPartitions.UserOrIp(Context(VisitorA, userId: 42)));
         Assert.Equal($"ip:{Ip}", RateLimitPartitions.UserOrIp(Context(VisitorA)));
     }
+
+    /// <summary>Einzelne Explorer-Partien: Lichess-Abrufe ohne Konto enger, Meisterpartien (eigener Bestand) und Konten wie bisher.</summary>
+    [Fact]
+    public void ExplorerGame_LimitsAnonymousLichessLookups()
+    {
+        Assert.Equal("explorer-game", EffectivePolicies()["ExplorerGame.Get"]);
+        HttpContext Ctx(string source, int? user)
+        {
+            var c = new DefaultHttpContext();
+            c.Connection.RemoteIpAddress = IPAddress.Parse(Ip);
+            c.Request.RouteValues["source"] = source;
+            if (user is int id) c.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, id.ToString())], "Test"));
+            return c;
+        }
+        int Permits(string source, int? user)
+        {
+            using var limiter = PartitionedRateLimiter.Create<HttpContext, string>(c => RateLimitPartitions.ExplorerGame(c, 1));
+            var n = 0;
+            while (n < 1000 && limiter.AttemptAcquire(Ctx(source, user)).IsAcquired) n++;
+            return n;
+        }
+        Assert.Equal(RateLimitPartitions.ExplorerGameAnonymousLichessPermitPerMinute, Permits("lichess", null));
+        Assert.Equal(60, Permits("masters", null));
+        Assert.Equal(60, Permits("lichess", 5));
+        Assert.True(RateLimitPartitions.ExplorerGameAnonymousLichessPermitPerMinute < 60);
+    }
 }

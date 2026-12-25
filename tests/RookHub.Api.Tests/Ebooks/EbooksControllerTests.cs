@@ -54,7 +54,7 @@ public class EbooksControllerTests : IDisposable
         Assert.True(created.IsOwner);
 
         // Ausweis ohne Konto öffnet die Datei des „Alle“-Buchs und die eigene, nicht die fremde.
-        var token = Assert.IsType<EbookAccessTokenDto>(Assert.IsType<OkObjectResult>(anon.AccessToken().Result).Value).Token;
+        var token = Assert.IsType<EbookAccessTokenDto>(Assert.IsType<OkObjectResult>((await anon.AccessToken()).Result).Value).Token;
         Assert.IsType<PhysicalFileResult>(await Controller(null).GetFile(pub.Id, null, token, false, CancellationToken.None));
         Assert.IsType<PhysicalFileResult>(await Controller(null).GetFile(created.Id, null, token, false, CancellationToken.None));
 
@@ -214,7 +214,7 @@ public class EbooksControllerTests : IDisposable
         var anonUpload = Controller(null, visitorId: visitor);
         var form = new EbookUploadForm { File = new FormFile(new MemoryStream(HostileEpub()), 0, HostileEpub().Length, "file", "evil.epub") };
         var created = Assert.IsType<EbookDto>(Assert.IsType<CreatedAtActionResult>((await anonUpload.Upload(form, CancellationToken.None)).Result).Value);
-        var token = Assert.IsType<EbookAccessTokenDto>(Assert.IsType<OkObjectResult>(anonUpload.AccessToken().Result).Value).Token;
+        var token = Assert.IsType<EbookAccessTokenDto>(Assert.IsType<OkObjectResult>((await anonUpload.AccessToken()).Result).Value).Token;
 
         // Der anonyme Ausweis sieht den eigenen Upload — das Skript bekommt er trotzdem nicht.
         var c = Controller(null);
@@ -288,7 +288,7 @@ public class EbooksControllerTests : IDisposable
         var options = await c.GroupOptions(CancellationToken.None);
         Assert.Equal(["G"], Assert.IsType<List<EbookGroupOptionDto>>(Assert.IsType<OkObjectResult>(options.Result).Value).Select(o => o.Name));
 
-        var token = c.AccessToken();
+        var token = await c.AccessToken();
         Assert.True(_tokens.TryRead(Assert.IsType<EbookAccessTokenDto>(Assert.IsType<OkObjectResult>(token.Result).Value).Token, out var uid));
         Assert.Equal(owner.Id, uid.UserId);
     }

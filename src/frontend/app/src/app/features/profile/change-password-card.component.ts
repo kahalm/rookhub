@@ -6,6 +6,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { apiErrorCodeText } from '../../core/api-error';
 import { SnackbarService } from '../../core/snackbar.service';
 import { AuthService } from '../../core/auth.service';
 
@@ -95,7 +96,7 @@ export class ChangePasswordCardComponent {
       },
       error: (err) => {
         this.changingPwd = false;
-        this.snackbar.info(this.translate.instant(
+        this.snackbar.info((err?.status === 429 && apiErrorCodeText(err, this.translate)) || this.translate.instant(
           err?.status === 401 ? 'profile.changePwd.wrongPassword' : 'profile.changePwd.failed'));
       }
     });

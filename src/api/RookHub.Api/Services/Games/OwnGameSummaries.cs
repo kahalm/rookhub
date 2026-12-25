@@ -215,7 +215,7 @@ public sealed class OwnGameSummaries(AppDbContext db, SavedGameService games, Cl
         if (game is null) return (null, RequestError.NotFound);
         var want = SummaryLanguages.Normalize(lang) ?? SummaryLanguages.Default;
         var s = await db.OwnGameSummaries.FirstOrDefaultAsync(x => x.SavedGameId == savedGameId && x.Lang == want, ct);
-        if (s is not null && Open(s.Status) && (s.Status == ClubGameSummaryStatus.Requested || s.StartedAt >= Now - ClubGameSummaries.StaleRunning))
+        if (s is not null && Underway(s))
             return (await GetAsync(userId, savedGameId, isAdmin, ct, want), RequestError.None);
         // Der Watcher kennt nur Partien ab der Grundstellung (lib/digest.py, Diagramme nach Halbzug).
         if (GamePlies.Parse(game.Pgn, GameAnalysisDefaults.MaxPlies) is not { } parsed || !SavedGamePgn.IsStandardStart(parsed.Header.StartFen))
@@ -229,6 +229,19 @@ public sealed class OwnGameSummaries(AppDbContext db, SavedGameService games, Cl
         finally { if (analysis?.Analysis is null) await UnbookAsync(booking); }   // ohne Analyse-Start kostet es nichts
         if (analysis?.Analysis is null) return (null, RequestError.AnalysisUnavailable);
 
+        // Kam eine gleichzeitige Anforderung zuerst durch (die Analyse braucht ihre Zeit), gilt deren Stand; diese hier kostet nichts.
+        if (s is not null)
+        {
+            await db.Entry(s).ReloadAsync(ct);
+            if (db.Entry(s).State == EntityState.Detached) s = null;   // inzwischen gelöscht
+        }
+        s ??= await db.OwnGameSummaries.FirstOrDefaultAsync(x => x.SavedGameId == savedGameId && x.Lang == want, ct);
+        if (s is not null && Underway(s))
+        {
+            await UnbookAsync(booking);
+            return (await GetAsync(userId, savedGameId, isAdmin, ct, want), RequestError.None);
+        }
+        var added = s is null;
         if (s is null)
         {
             s = new OwnGameSummary { SavedGameId = savedGameId, UserId = userId, Lang = want };
@@ -238,9 +251,18 @@ public sealed class OwnGameSummaries(AppDbContext db, SavedGameService games, Cl
         s.RequestedAt = Now;
         s.StartedAt = null;
         s.Error = null;
-        await db.SaveChangesAsync(ct);
+        try { await db.SaveChangesAsync(ct); }
+        catch (DbUpdateException ex) when (added && Accounts.AuthService.IsUniqueViolation(ex))
+        {
+            db.Entry(s).State = EntityState.Detached;   // die andere Anforderung hat die Zeile eben angelegt
+            await UnbookAsync(booking);
+        }
         return (await GetAsync(userId, savedGameId, isAdmin, ct, want), RequestError.None);
     }
+
+    /// <summary>Angefordert oder gerade in Arbeit (nicht hängengeblieben) — eine weitere Anforderung ändert nichts.</summary>
+    private bool Underway(OwnGameSummary s) =>
+        Open(s.Status) && (s.Status == ClubGameSummaryStatus.Requested || s.StartedAt >= Now - ClubGameSummaries.StaleRunning);
 
     /// <summary>
     /// Eine Anforderung ins Tageskontingent buchen (R4-004): erst die Zeile schreiben, dann nachzählen, wie viele Buchungen des

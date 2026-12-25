@@ -530,4 +530,24 @@ public class ClubFableExplanationsTests : IDisposable
     [InlineData("Kein Zug: Dame, Turm, Lehrer, S-Bahn", "Kein Zug: Dame, Turm, Lehrer, S-Bahn")]
     public void EnglishSan_ersetztNurFigurenzuege(string german, string english)
         => Assert.Equal(english, ClubFableExplanations.EnglishSan(german));
+
+    /// <summary>Wartet der Vergleich nur noch auf die Antwort von außen, plant der Takt keine Zusatzlinien neu (Maia rechnet nicht mit).</summary>
+    [Fact]
+    public async Task Extern_Warten_rechnetDieNatuerlichenZuegeNichtJedenTakt()
+    {
+        SeedGame(new DateOnly(2026, 11, 8), null, _now);
+        var maia = new FakeMaia([]);
+        var svc = new MoveComparisonService(_db, _jobs, _local, new MoveComparisonExplainJobs(),
+            new ServiceCollection().BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
+            NullLogger<MoveComparisonService>.Instance, FableExternal(), maia);
+        var c = await ExplainClubComparisonAsync(svc);
+        Assert.Equal(ClubFableRequestStatus.Pending, (await _db.ClubFableRequests.SingleAsync()).Status);
+        Assert.NotEmpty(maia.Calls);
+        maia.Calls.Clear();
+
+        await svc.PumpOneAsync(c.Id);
+        await svc.PumpOneAsync(c.Id);
+
+        Assert.Empty(maia.Calls);
+    }
 }

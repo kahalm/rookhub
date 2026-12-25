@@ -608,4 +608,32 @@ public class PublicCalculationAccessTests : IDisposable
 
         static bool Empty(object? v) => v is null or "";
     }
+
+    /// <summary>Eine Aufgabe aus einer Woche, deren Termin noch kommt, gibt es auch einzeln erst mit der Freigabe — außer für Besitzer,
+    /// Admin und (ab der Vorschau) Tester. Dieselbe Regel wie in Kapitelliste und Kalkulations-Modus.</summary>
+    [Fact]
+    public async Task SinglePuzzle_OfAWeekNotYetPublished_IsOnlyVisibleToOwnerAdminAndTesters()
+    {
+        var book = await SeedBookAsync(isCalculation: true);
+        book.OwnerUserId = 41;
+        var open = await SeedLineAsync(book, "1", "Woche 1", infoOnly: true);
+        var locked = await SeedLineAsync(book, "2", " Woche 2 ", infoOnly: true);
+        _db.CalcEditions.Add(new CalcEdition
+            { BookId = book.Id, Chapter = "Woche 2", PublishAt = DateTime.UtcNow.AddDays(3), TesterPreviewAt = DateTime.UtcNow.AddDays(-1) });
+        _db.CalcSeriesMembers.Add(new CalcSeriesMember { BookId = book.Id, UserId = 42, IsTester = true });
+        await _db.SaveChangesAsync();
+        var puzzles = new BookPuzzleService(_db, NullLogger<BookPuzzleService>.Instance, new NoOpTaskQueue());
+
+        Assert.NotNull(await puzzles.GetByIdAsync(open.Id));
+        Assert.Null(await puzzles.GetByIdAsync(locked.Id));
+        Assert.Null(await puzzles.GetByIdAsync(locked.Id, userId: 43));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => puzzles.RequireVisibleAsync(locked.Id, 43, false));
+        Assert.NotNull(await puzzles.GetByIdAsync(locked.Id, userId: 41));
+        Assert.NotNull(await puzzles.GetByIdAsync(locked.Id, userId: 42));
+        Assert.NotNull(await puzzles.GetByIdAsync(locked.Id, userId: 43, isAdmin: true));
+
+        (await _db.CalcEditions.SingleAsync()).PublishAt = DateTime.UtcNow.AddMinutes(-1);
+        await _db.SaveChangesAsync();
+        Assert.NotNull(await puzzles.GetByIdAsync(locked.Id));
+    }
 }

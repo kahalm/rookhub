@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using RookHub.Api.Authorization;
 using RookHub.Api.DTOs;
 using RookHub.Api.Services;
@@ -102,6 +103,7 @@ public class ProfileController : BaseApiController
             return Ok(await _profileService.UpdateProfileAsync(GetUserId(), dto,
                 allowEmailChange: !IsImpersonating()));
         }
+        catch (LoginThrottledException ex) { return PasswordThrottled(ex); }
         catch (UnauthorizedAccessException ex)
         {
             return StatusCode(403, new { message = ex.Message });
@@ -175,10 +177,12 @@ public class ProfileController : BaseApiController
 
     /// <summary>
     /// Löscht den eigenen Account (DSGVO): Identität/PII werden anonymisiert, die Solve-Statistik
-    /// bleibt anonym erhalten. Verlangt das aktuelle Passwort zur Bestätigung (401 bei falschem).
+    /// bleibt anonym erhalten. Verlangt das aktuelle Passwort zur Bestätigung (401 bei falschem). Das Haus-Konto → 409
+    /// <c>house_account_delete</c>.
     /// </summary>
     [HttpDelete("account")]
     [DenyWhileImpersonating]
+    [EnableRateLimiting("auth")]
     public async Task<IActionResult> DeleteAccount([FromBody] DeleteAccountDto dto)
     {
         try
@@ -186,6 +190,7 @@ public class ProfileController : BaseApiController
             await _profileService.DeleteAccountAsync(GetUserId(), dto?.Password ?? string.Empty);
             return NoContent();
         }
+        catch (LoginThrottledException ex) { return PasswordThrottled(ex); }
         catch (KeyNotFoundException ex)
         {
             return NotFound(new { message = ex.Message });

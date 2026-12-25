@@ -341,7 +341,8 @@ zeigen“, kein „Taktiken trainieren“, „+“ markiert nur die Stellung. Te
 - Kontingent: `OwnGameSummaries:DailyPerUser` (Vorgabe 2) je Konto und UTC-Tag, Admins frei. Eine noch offene Anforderung
   kostet nichts; verbraucht → 429 `code: summary_quota`. Die Zählung steht in `OwnGameSummaryRequests` und überlebt das
   Löschen der Partie. Gebucht wird VOR der Analyse und danach nachgezählt (`BookAsync`, R4-004: über dem Deckel → zurück,
-  von parallelen Anforderungen kommt die früher geschriebene durch); startet die Analyse nicht, geht die Buchung zurück.
+  von parallelen Anforderungen kommt die früher geschriebene durch); startet die Analyse nicht oder
+  hat eine gleichzeitige Anforderung dieselbe Partie und Sprache schon geöffnet, geht die Buchung zurück.
 - Züge geändert (Korrigieren, Heilen per Re-Save; `SavedGameCorrection.MovesChangedAsync`, R4-013): eine offene Anforderung
   bricht ab (`failed`, `error: "movesChanged"`), die Buchung von heute geht zurück ins Kontingent; ein fertiger Text bleibt
   und gilt als veraltet.

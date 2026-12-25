@@ -37,7 +37,7 @@ auf `CoverState = Failed` (kein weiterer Versuch) und die Karte zeigt den Titel 
 
 **Datei-Endpunkte sind `[AllowAnonymous]` mit Ausweis**: `<img>`, Download-Links und der PDF-Leser (Bereichsanfragen) können
 keinen Bearer schicken. `GET /api/ebooks/access-token` gibt einen 12-h-Ausweis (`EbookAccessTokens`: DataProtection-
-versiegelte Nutzer-Id), der als `?t=` mitgeht; jede Anfrage prüft die Sichtbarkeit des Buchs für genau diesen Nutzer gegen
+versiegelt, Konto und Anmeldestand; endet mit Sperre, Passwortwechsel und Widerruf, `auth.md` „Datei-Ausweise“), der als `?t=` mitgeht; jede Anfrage prüft die Sichtbarkeit des Buchs für genau diesen Nutzer gegen
 die Datenbank (Admin-Flag ebenfalls aus der DB, nicht aus dem Ausweis). Ohne Ausweis UND ohne Bearer: 401. Eingetragen in
 `EndpointAuthInventoryTests.ExpectedAnonymous`.
 
@@ -974,7 +974,7 @@ im Backend `EbookCaller` (ein `int` wird implizit zum angemeldeten Aufrufer):
 - **Lesestand**: eigene Tabelle `EbookAnonymousProgresses` (EbookId + SessionId).
 - **Ausweis** für Datei/Titelbild: `GET access-token` gibt anonym einen Ausweis mit „a:“ + Kennung aus
   (`EbookAccessTokens`); die Sichtbarkeit wird je Anfrage neu geprüft. Das Frontend vergisst den Ausweis bei jedem
-  Wechsel des Nutzers (An-/Abmelden), sonst sähe ein Abgemeldeter am selben Gerät noch die Bücher des Kontos.
+  Wechsel des Nutzers (An-/Abmelden) und bei jedem neuen Anmelde-Token (Passwortwechsel), sonst sähe ein Abgemeldeter am selben Gerät noch die Bücher des Kontos.
   Der Leser verlangt beim Öffnen 2 h Restlaufzeit (`accessToken(READER_TOKEN_MIN_MS)`, sonst neuer Ausweis); scheitert
   danach eine Seite bzw. ein Kapitel (`pageFailed` von pdf-/epub-viewer, meist 401 nach Ablauf), holt er höchstens einmal
   je Minute einen frischen Ausweis und baut an derselben Stelle neu auf, sonst Hinweis `ebooks.reader.pageFailed` (F2-005).
@@ -1207,7 +1207,8 @@ des Korrigierenden steht nur in der Prüfliste, nie in den Diagramm-Antworten.
 - Das Buch bleibt nach dem Zurücksetzen kuratiert. Eine von Hand gesetzte Buchlösung (`SolutionFixed`) stellt das Zurücksetzen
   nicht wieder her — sie wird wie bei jeder neuen Stellung aus dem Lösungstext neu gelesen (alter Wert: `EbookSolutionCorrections`).
 - Eine zurückgesetzte Korrektur erledigt keine „Diagramm falsch“-Meldung (`BookExercises`).
-- Kontolöschung: die Zeile bleibt, `UserId`/`ReviewedByUserId` werden `null` (`EbookDataEraser`).
+- Kontolöschung: die Zeile bleibt, `UserId`/`ReviewedByUserId` werden `null` (`EbookDataEraser`). Ebenso bleiben die Sicherungen der
+  Lösungskorrekturen (`EbookSolutionCorrections`), sie tragen nur die Id des anonymisierten Kontos.
 
 ## Mehrere Formate eines Buchs: EPUB bevorzugt, ein Diagrammsatz (0.793.0)
 

@@ -181,7 +181,7 @@ public partial class ExternalCourseImportService
     /// <summary>
     /// Ganzer Kurs in einer Anfrage ODER ein Teil eines Teil-Uploads (<see cref="ExternalCourseImportInputDto.UploadId"/>,
     /// 1.177.0): Teile sammelt <see cref="ExternalCourseUploadStore"/>; erst mit dem letzten läuft derselbe Import wie für eine
-    /// ganze Anfrage. Bis dahin <c>Pending</c>. Ein wiederholter Teil eines schon abgeschlossenen Uploads bekommt dessen Ergebnis.
+    /// ganze Anfrage. Bis dahin <c>Pending</c>. Ein wiederholter Teil eines schon abgeschlossenen oder gerade laufenden Uploads bekommt dessen Ergebnis.
     /// </summary>
     public async Task<ExternalCourseImportResultDto> ImportAsync(int userId, ExternalCourseImportInputDto dto, CancellationToken ct = default)
     {
@@ -199,6 +199,7 @@ public partial class ExternalCourseImportService
             throw new DomainValidationException("pgnPart is empty.");
         var added = _uploads.Add(userId, source, courseId, uploadId, part, parts, dto.PgnPart);
         if (added.Finished is not null) return added.Finished;
+        if (added.Running is not null) return await added.Running.WaitAsync(ct);
         if (added.Pgn is null)
             return new ExternalCourseImportResultDto
             {
@@ -206,15 +207,22 @@ public partial class ExternalCourseImportService
             };
         try
         {
-            var res = await ImportWholeAsync(userId, source, courseId, target, dto, added.Pgn, ct);
+            // Alle Teile sind da: ab hier ohne das Token der Anfrage — bricht der Client ab und schickt den Teil noch einmal,
+            // bekommt er das Ergebnis dieses Imports.
+            var res = await ImportWholeAsync(userId, source, courseId, target, dto, added.Pgn, CancellationToken.None);
             res.Parts = parts;
             res.Received = parts;
             _uploads.Complete(userId, source, courseId, uploadId, res);
             return res;
         }
-        catch
+        catch (Exception ex) when (ex is IApiErrorCode and not ServerBusyException)
         {
-            _uploads.Abort(userId, source, courseId, uploadId);
+            _uploads.Abort(userId, source, courseId, uploadId, ex);
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _uploads.Release(userId, source, courseId, uploadId, ex);
             throw;
         }
     }

@@ -30,6 +30,9 @@ public sealed class GuestMergeException(string code, string message) : Exception
 public partial class GuestAccountService
 {
     public const string UsernamePrefix = "gast-";
+    /// <summary>Nur für Tests: läuft, sobald eine Übernahme ihren Gast geprüft hat.</summary>
+    internal Func<Task>? MergeEntered { get; set; }
+
     public const string ErrGuestTokenInvalid = "guest_token_invalid";
     public const string ErrCallerIsGuest = "guest_account";
     /// <summary>Anhang an einen umgezogenen Repertoire-Namen, der im Konto schon vergeben ist.</summary>
@@ -124,6 +127,15 @@ public partial class GuestAccountService
     /// </summary>
     public async Task<GuestMergeResultDto> MergeAsync(int targetUserId, string? guestRawToken, CancellationToken ct = default)
     {
+        // Je Gast eine Übernahme zur Zeit: die zweite findet den Token danach widerrufen vor.
+        var guestId = (await _tokens.FindValidAsync(guestRawToken ?? string.Empty, ct))?.UserId
+            ?? throw new GuestMergeException(ErrGuestTokenInvalid, "Unknown, expired or already merged guest token.");
+        return await Chessable.ChessableLiveAppend.WithAppendLockAsync($"guest-merge:{guestId}",
+            () => MergeCoreAsync(targetUserId, guestRawToken, ct), ct);
+    }
+
+    private async Task<GuestMergeResultDto> MergeCoreAsync(int targetUserId, string? guestRawToken, CancellationToken ct)
+    {
         var target = await _db.AppUsers.FirstOrDefaultAsync(u => u.Id == targetUserId, ct)
             ?? throw new GuestMergeException(ErrGuestTokenInvalid, "Account not found.");
         if (target.IsGuest)
@@ -135,6 +147,7 @@ public partial class GuestAccountService
             || guest.DeletedAt is not null || guest.GuestMergedIntoUserId is not null || guest.Id == target.Id)
             throw new GuestMergeException(ErrGuestTokenInvalid, "Unknown, expired or already merged guest token.");
 
+        if (MergeEntered is not null) await MergeEntered();
         var result = new GuestMergeResultDto { GuestUsername = guest.Username };
         await MergeRepertoiresAsync(guest.Id, target.Id, result, ct);
         await MergeChessableBooksAsync(guest.Id, target.Id, result, ct);

@@ -33,9 +33,22 @@ Altbestand ohne Claim gilt beim nächsten Einlösen als „jetzt angemeldet" (ke
 `Services/Accounts/SessionLifetime.cs`; Impersonations-Tokens (2 h) tragen ihren eigenen Zeitpunkt. Eine gesenkte
 Konfiguration wirkt auf bereits ausgegebene JWTs erst mit deren Ablauf.
 
+**Datei-Ausweise enden mit der Anmeldung** (`Services/Accounts/FileAccessTickets.cs`): `<video>`, `<img>` und Download-Links schicken
+keinen Bearer, sie tragen einen 12-h-Ausweis `?t=` (E-Books, „Meine Videos“, Trainerstunden). Er hält den Security-Stamp des Kontos und —
+von der Erweiterung geholt — den API-Token dahinter fest; jede Einlösung prüft in der Datenbank: Konto nicht gelöscht, nicht gesperrt,
+Stempel unverändert (Passwortwechsel, „überall abmelden“), Token nicht widerrufen oder abgelaufen, sonst 401. Unter einer
+Impersonation läuft er höchstens bis zu deren Ende. Ausweise ohne Stempel gelten bis zu ihrem Ablauf. Die Oberfläche holt nach einem
+neuen Anmelde-Token von selbst einen neuen.
+
+**Passwort-Bestätigung ist gebremst**: `PUT /api/auth/change-password`, der E-Mail-Wechsel in `PUT /api/profile` und
+`DELETE /api/profile/account` teilen sich je Konto eine Bremse nach der Regel der Anmeldung (`AuthService.VerifyOwnPasswordAsync`: nach
+mehreren Fehlversuchen Wartezeit, währenddessen weitere Anfragen → 429 `login_throttled` mit `Retry-After`). Die Zählung ist von der
+der Anmeldung getrennt, das richtige Passwort setzt sie zurück — ausgesperrt wird niemand, der sein Passwort kennt.
+
 **Einstiegs-Tokens hängen am Einsteigenden** (R1-005, 09.11.2026): trägt ein Token den `imp`-Claim, prüft
 `JwtTokenGate.ImpersonatorRejectionAsync` bei jeder Anfrage zusätzlich dessen Konto — gesperrt/gelöscht
-(`impersonator-inactive`) oder ohne `users.manage`/Admin live (`impersonator-revoked`) → 401. `POST
+(`impersonator-inactive`) oder ohne `users.manage`/Admin live (`impersonator-revoked`) → 401. In ein Admin-Konto gilt der Einstieg nur, solange der
+Einsteigende selbst Admin ist (dieselbe Regel wie beim Einstieg). `POST
 /api/admin/users/{id}/impersonate` trägt `[DenyWhileImpersonating]`: kein Einstieg aus einem Einstieg (imp-Claim und
 Audit-Zeile nennten sonst das Zwischenkonto).
 

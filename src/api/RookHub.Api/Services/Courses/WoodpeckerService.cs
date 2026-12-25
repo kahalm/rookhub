@@ -442,7 +442,7 @@ public partial class WoodpeckerService
             .Select(i => i.BookPuzzleId).ToListAsync(ct);
         var cycles = plan.Cycles.Select(c => new WoodpeckerStatsCalculator.Cycle(c.Number, c.StartedAt, c.FinishedAt,
             TargetDays(plan, c.Number), TargetDays(plan, c.Number) == null, TimeSpan.FromSeconds(c.PausedSeconds))).ToList();
-        var dto = WoodpeckerStatsCalculator.Compute(plan.Id, cycles, attempts, setIds, Now, utcOffsetMinutes);
+        var dto = WoodpeckerStatsCalculator.Compute(plan.Id, cycles, attempts, setIds, plan.ArchivedAt ?? Now, utcOffsetMinutes);
 
         // Bezeichnungen der Sorgenkinder: nur Titel bzw. Kapitel — nie Stellung oder Lösung (DESIGN 2.7). Aufgaben aus eigenen
         // Partien des Absenders bleiben ohne Bezeichnung (wie in PlanPuzzleAsync), die Oberfläche zeigt dann einen neutralen Text.

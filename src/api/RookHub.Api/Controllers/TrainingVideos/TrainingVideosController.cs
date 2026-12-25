@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs.TrainingVideos;
 using RookHub.Api.Services;
+using RookHub.Api.Services.Accounts;
 using RookHub.Api.Services.TrainingVideos;
 
 namespace RookHub.Api.Controllers.TrainingVideos;
@@ -42,9 +43,9 @@ public class TrainingVideosController : BaseApiController
 
     /// <summary>Ausweis für das Video (<c>?t=</c>), 12 h gültig.</summary>
     [HttpGet("access-token")]
-    public ActionResult<TrainingAccessTokenDto> AccessToken()
+    public async Task<ActionResult<TrainingAccessTokenDto>> AccessToken(CancellationToken ct = default)
     {
-        var (token, expires) = _tokens.Issue(GetUserId());
+        var (token, expires) = _tokens.Issue(await FileAccessTickets.HolderAsync(_db, User, GetUserId(), ct));
         Response.Headers.CacheControl = "no-store";
         return Ok(new TrainingAccessTokenDto(token, expires));
     }
@@ -99,10 +100,10 @@ public class TrainingVideosController : BaseApiController
         }
         else
         {
-            if (!_tokens.TryRead(token, out userId)) return Unauthorized();
-            var user = await _db.AppUsers.Where(u => u.Id == userId && u.DeletedAt == null).Select(u => new { u.IsAdmin }).FirstOrDefaultAsync(ct);
+            if (!_tokens.TryRead(token, out var holder)) return Unauthorized();
+            var user = await FileAccessTickets.FindAsync(_db, holder, ct);
             if (user == null) return Unauthorized();
-            isAdmin = user.IsAdmin;
+            (userId, isAdmin) = (user.UserId, user.IsAdmin);
         }
         var path = await _service.ResolveVideoAsync(userId, isAdmin, id, ct);
         Response.Headers.CacheControl = "private, max-age=3600";

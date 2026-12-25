@@ -387,8 +387,9 @@ export class EbookService {
 
   constructor() {
     // Der Ausweis gehört zu genau einem Aufrufer (Konto oder anonyme Kennung, 0.778.0): bei An-/Abmelden oder
-    // Kontowechsel vergessen, sonst sähe ein Abgemeldeter am selben Gerät noch die Bücher des Kontos.
-    inject(AuthService).currentUser$.pipe(map(u => u?.userId ?? null), distinctUntilChanged(), skip(1))
+    // Kontowechsel vergessen, sonst sähe ein Abgemeldeter am selben Gerät noch die Bücher des Kontos. Auch ein neues
+    // Anmelde-Token zählt: nach einem Passwortwechsel gilt der alte Ausweis beim Server nicht mehr.
+    inject(AuthService).currentUser$.pipe(map(u => u ? `${u.userId} ${u.token}` : null), distinctUntilChanged(), skip(1))
       .subscribe(() => this.forgetToken());
   }
 

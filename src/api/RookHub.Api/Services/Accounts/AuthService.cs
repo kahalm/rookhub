@@ -143,16 +143,33 @@ public class AuthService
     /// Anfrage begrenzt bei parallelen Anfragen keine Rate. Bewusster Zielkonflikt: während eines
     /// laufenden Angriffs kann auch der echte Besitzer ein 429 sehen (kein Sperren über das Fenster hinaus).
     /// </summary>
-    private LoginAttempt BeginLoginAttempt(string key)
+    private static LoginAttempt BeginLoginAttempt(IMemoryCache? cache, string key)
     {
-        if (_loginFailures is null) return new LoginAttempt(null, TimeSpan.Zero);
-        var state = GetLoginFailureState(_loginFailures, key);
+        if (cache is null) return new LoginAttempt(null, TimeSpan.Zero);
+        var state = GetLoginFailureState(cache, key);
         var priorAttempts = Interlocked.Increment(ref state.Count) - 1;
         var delay = LoginThrottleDelay(priorAttempts);
         if (delay == TimeSpan.Zero) return new LoginAttempt(null, delay);
         if (Interlocked.CompareExchange(ref state.Busy, 1, 0) != 0)
             throw new LoginThrottledException();
         return new LoginAttempt(state, delay);
+    }
+
+    /// <summary>
+    /// Bestätigung mit dem eigenen Passwort (Passwort oder E-Mail-Adresse ändern, Konto löschen): dieselbe Bremse wie bei der
+    /// Anmeldung, aber mit eigener Zählung — Fehlversuche hier bremsen die Anmeldung nicht und umgekehrt. Das richtige Passwort setzt
+    /// die Zählung zurück.
+    /// </summary>
+    /// <exception cref="LoginThrottledException">Für dieses Konto läuft gerade eine gebremste Prüfung (→ 429).</exception>
+    internal static async Task<bool> VerifyOwnPasswordAsync(IMemoryCache? cache, AppUser user, string? password)
+    {
+        if (string.IsNullOrEmpty(password)) return false;
+        var key = "pw-confirm:id:" + user.Id.ToString(CultureInfo.InvariantCulture);
+        using var attempt = BeginLoginAttempt(cache, key);
+        if (attempt.Delay > TimeSpan.Zero) await Task.Delay(attempt.Delay);
+        if (!BCrypt.Net.BCrypt.Verify(password, user.PasswordHash)) return false;
+        cache?.Remove(key);
+        return true;
     }
 
     public async Task<AuthResponseDto> RegisterAsync(RegisterDto dto)
@@ -260,7 +277,7 @@ public class AuthService
         // Bremse je Konto (unbekannter Name: je Name) VOR der Passwortprüfung anwenden (nicht erst im Fehlerfall) — sonst
         // verrät die Antwortzeit, ob das Passwort stimmte bzw. ob es das Konto überhaupt gibt.
         var failureKey = LoginFailureKey(loginName, user?.Id);
-        using var attempt = BeginLoginAttempt(failureKey);
+        using var attempt = BeginLoginAttempt(_loginFailures, failureKey);
         if (attempt.Delay > TimeSpan.Zero) await Task.Delay(attempt.Delay);
 
         // Konstante Antwortzeit unabhaengig von der Existenz des Users: immer
@@ -353,7 +370,7 @@ public class AuthService
         var user = await _db.AppUsers.FindAsync(userId)
             ?? throw new KeyNotFoundException("User not found.");
 
-        if (!BCrypt.Net.BCrypt.Verify(dto.CurrentPassword, user.PasswordHash))
+        if (!await VerifyOwnPasswordAsync(_loginFailures, user, dto.CurrentPassword))
             throw new UnauthorizedAccessException("Current password is incorrect.");
 
         user.PasswordHash = PasswordHashing.Hash(dto.NewPassword);

@@ -1,10 +1,11 @@
 using Microsoft.AspNetCore.DataProtection;
+using RookHub.Api.Services.Accounts;
 
 namespace RookHub.Api.Services.UserVideos;
 
 /// <summary>
 /// Kurzlebiger Ausweis für <c>&lt;video src&gt;</c>/<c>&lt;track src&gt;</c> (die schicken keinen Authorization-Header):
-/// trägt nur die Nutzer-Id, eigener DataProtection-Zweck; ob das Video diesem Konto gehört, prüft JEDE Anfrage.
+/// trägt Nutzer-Id und Anmeldestand (<see cref="FileAccessHolder"/>), eigener DataProtection-Zweck; ob das Video diesem Konto gehört, prüft JEDE Anfrage.
 /// Muster: <c>TrainingVideoAccessTokens</c>.
 /// </summary>
 public class UserVideoAccessTokens
@@ -18,19 +19,20 @@ public class UserVideoAccessTokens
         _protector = provider.CreateProtector("RookHub.UserVideos.Access.v1").ToTimeLimitedDataProtector();
     }
 
-    public (string Token, DateTime ExpiresAt) Issue(int userId)
+    public (string Token, DateTime ExpiresAt) Issue(FileAccessHolder holder)
     {
-        var expires = DateTime.UtcNow.Add(Lifetime);
-        return (_protector.Protect(userId.ToString(System.Globalization.CultureInfo.InvariantCulture), expires), expires);
+        var expires = holder.ExpiresAt(Lifetime);
+        return (_protector.Protect(holder.Encode(), expires), expires);
     }
 
-    public bool TryRead(string? token, out int userId)
+    /// <summary>Echt und nicht abgelaufen? Ob er noch gilt, sagt <see cref="FileAccessTickets.FindAsync"/>.</summary>
+    public bool TryRead(string? token, out FileAccessHolder holder)
     {
-        userId = 0;
+        holder = default;
         if (string.IsNullOrWhiteSpace(token)) return false;
         try
         {
-            return int.TryParse(_protector.Unprotect(token), out userId);
+            return FileAccessHolder.TryDecode(_protector.Unprotect(token), out holder);
         }
         catch (System.Security.Cryptography.CryptographicException)
         {

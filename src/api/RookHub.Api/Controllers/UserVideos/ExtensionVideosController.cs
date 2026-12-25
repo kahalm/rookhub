@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using RookHub.Api.Authorization;
+using RookHub.Api.Data;
 using RookHub.Api.DTOs.UserVideos;
 using RookHub.Api.Exceptions;
 using RookHub.Api.Filters;
@@ -43,12 +44,12 @@ public class ExtensionVideosController : BaseApiController
     /// Hauptuntertitel und Transkript eines EIGENEN Videos mit Ausweis <c>?t=</c> (12 h), je auch als Download. Fremdes Video → 404.
     /// </summary>
     [HttpGet("{videoId:int}/play-link")]
-    public async Task<ActionResult<UserVideoPlayLinkDto>> PlayLink(int videoId, CancellationToken ct)
+    public async Task<ActionResult<UserVideoPlayLinkDto>> PlayLink(int videoId, [FromServices] AppDbContext db, CancellationToken ct)
     {
         var userId = GetUserId();
         var detail = await _videos.GetAsync(userId, videoId, ct);
         if (detail.Video.Shared) throw new NotFoundException("Video nicht gefunden.");   // die Erweiterung kennt nur eigene Videos
-        var (token, expires) = _access.Issue(userId);
+        var (token, expires) = _access.Issue(await FileAccessTickets.HolderAsync(db, User, userId, ct));
         var t = Uri.EscapeDataString(token);
         Response.Headers.CacheControl = "no-store";
         var subs = detail.Video.SubtitleLangs.Count > 0;

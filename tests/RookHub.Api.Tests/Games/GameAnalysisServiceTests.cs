@@ -2023,4 +2023,33 @@ public class GameAnalysisServiceTests : IDisposable
         Assert.Empty(await _svc.SameGameAsync(user.Id, other));
         Assert.Single(await _svc.SameGameAsync(user.Id, GameUcis));
     }
+
+    /// <summary>Wieder geöffnete Stellungen durchlaufen auch die Vertiefung neu.</summary>
+    [Fact]
+    public async Task Restart_vertieftWiederGeoeffneteStellungenErneut()
+    {
+        var user = await CreateUserWithEngineAsync();
+        var dto = await _svc.CreateAsync(user.Id, new CreateGameAnalysisRequest { Pgn = Game });
+        var analysis = await _db.GameAnalyses.Include(a => a.Positions).SingleAsync(a => a.Id == dto.Id);
+        analysis.RefineDepth = 30;
+        analysis.RefinedAt = DateTime.UtcNow;
+        foreach (var p in analysis.Positions)
+        {
+            p.CandidatesJson = p.Ply == 0 ? "[]" : "[{\"uci\":\"e2e4\"}]";
+            p.AnalysisJobId = null;
+            p.Refined = true;
+            p.NodeStepsJson = "[]";
+        }
+        await _db.SaveChangesAsync();
+
+        await _svc.RestartAsync(user.Id, dto.Id);
+
+        _db.ChangeTracker.Clear();
+        var after = await _db.GameAnalyses.AsNoTracking().Include(a => a.Positions).SingleAsync(a => a.Id == dto.Id);
+        Assert.Null(after.RefinedAt);
+        var reopened = after.Positions.Single(p => p.Ply == after.Positions.Min(q => q.Ply));
+        Assert.False(reopened.Refined);
+        Assert.Null(reopened.NodeStepsJson);
+        Assert.All(after.Positions.Where(p => p != reopened), p => Assert.True(p.Refined));   // Gerechnetes bleibt
+    }
 }

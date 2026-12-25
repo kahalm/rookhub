@@ -289,9 +289,25 @@ public class RepertoireService
 
         var dto = await CreateAsync(userId, new CreateRepertoireDto { Name = trimmed, Kind = kind, UseForExtension = false });
         using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(pgn));
-        await UploadFileAsync(dto.Id, userId, fileName, stream, maxSize: maxSize);
+        try { await UploadFileAsync(dto.Id, userId, fileName, stream, maxSize: maxSize); }
+        catch
+        {
+            await DiscardNewAsync(dto.Id, userId);
+            throw;
+        }
         dto.FileCount = 1;
         return dto;
+    }
+
+    /// <summary>Ein eben angelegtes Repertoire wieder entfernen, dessen Datei sich nicht speichern ließ — sonst bliebe ein leeres stehen.
+    /// Scheitert auch das, zählt der ursprüngliche Fehler.</summary>
+    internal async Task DiscardNewAsync(int id, int userId)
+    {
+        foreach (var e in _db.ChangeTracker.Entries<RepertoireFile>()
+            .Where(e => e.State == EntityState.Added && e.Entity.RepertoireId == id).ToList())
+            e.State = EntityState.Detached;
+        try { await DeleteAsync(id, userId); }
+        catch (Exception ex) when (ex is DbUpdateException or KeyNotFoundException) { }
     }
 
     private static string? FixedColor(string? color) => color is "w" or "b" ? color : null;
@@ -311,6 +327,35 @@ public class RepertoireService
             .Select(RepertoirePositionIndexer.Clip).ToHashSet(StringComparer.Ordinal) ?? [];
         int Count(string color) => chapters.Count(c => c.Color == color && !own.Contains(c.Chapter));
         return new DetectedColorsDto(Count("w"), Count("b"));
+    }
+
+    /// <summary>Speichert Angaben, die keine Stellung ändern (Name, Beschreibung, Art, Freigaben), mit neuem <c>UpdatedAt</c>. Ein
+    /// gültiger Stellungsindex zieht mit, statt neu gebaut zu werden, aber nur, wenn <c>UpdatedAt</c> noch das geladene ist: die
+    /// bedingte Änderung sperrt die Zeile bis zum Commit. Hat inzwischen jemand den Inhalt geändert, bleibt der Index veraltet.</summary>
+    private async Task SaveKeepingIndexAsync(Repertoire rep)
+    {
+        var (id, previous, updated) = (rep.Id, rep.UpdatedAt, DateTime.UtcNow);
+        rep.UpdatedAt = updated;
+        if (!_db.Database.IsRelational())
+        {
+            var state = await _db.RepertoireIndexStates.FirstOrDefaultAsync(s => s.RepertoireId == id && s.SourceUpdatedAt == previous);
+            if (state is not null && await _db.Repertoires.AsNoTracking().AnyAsync(r => r.Id == id && r.UpdatedAt == previous))
+                state.SourceUpdatedAt = updated;
+            await _db.SaveChangesAsync();
+            return;
+        }
+        await _db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            await using var tx = await _db.Database.BeginTransactionAsync();
+            // Zuerst schreiben, nicht lesen: wartet auf einen laufenden Schreiber und vergleicht mit dessen Stand.
+            if (await _db.Repertoires.Where(r => r.Id == id && r.UpdatedAt == previous)
+                    .ExecuteUpdateAsync(s => s.SetProperty(r => r.UpdatedAt, updated)) == 1)
+                await _db.RepertoireIndexStates.Where(s => s.RepertoireId == id && s.SourceUpdatedAt == previous)
+                    .ExecuteUpdateAsync(u => u.SetProperty(s => s.SourceUpdatedAt, updated));
+            await _db.SaveChangesAsync(acceptAllChangesOnSuccess: false);   // ein neuer Versuch schreibt alles noch einmal
+            await tx.CommitAsync();
+        });
+        _db.ChangeTracker.AcceptAllChanges();
     }
 
     public async Task<RepertoireDto> UpdateAsync(int id, int userId, UpdateRepertoireDto dto)
@@ -356,9 +401,9 @@ public class RepertoireService
         if (dto.OwnEditsLocked is null && dto.Color is null || _db.Entry(rep).Properties.Any(p => p.IsModified
                 && p.Metadata.Name is not (nameof(Repertoire.OwnEditsLocked) or nameof(Repertoire.WriteTarget)
                     or nameof(Repertoire.Color))))
-            rep.UpdatedAt = DateTime.UtcNow;
-
-        await _db.SaveChangesAsync();
+            await SaveKeepingIndexAsync(rep);
+        else
+            await _db.SaveChangesAsync();
         if (kindChanged || extChanged) _analyzeCache.Invalidate(userId);
         if (colorChanged) await InvalidateContentCachesAsync(userId, id);
         // Stellungssuche zeigt Name/Kind je Treffer → auch bei Namens-/Kind-Änderung verwerfen

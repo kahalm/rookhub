@@ -285,7 +285,9 @@ export class ApiTokensComponent implements OnInit {
   }
 
   revoke(t: ApiToken): void {
-    this.confirm.ask('profile.tokens.revokeConfirm', { name: t.name }).subscribe(ok => {
+    // Ein Engine-Token wird über Lichess benutzt; das Widerrufen allein hält den Rechner nicht an — das sagt die Rückfrage dazu.
+    const text = t.scope === 'engine' ? 'profile.tokens.revokeConfirmEngine' : 'profile.tokens.revokeConfirm';
+    this.confirm.ask(text, { name: t.name }).subscribe(ok => {
       if (!ok) return;
       this.http.delete(`/api/profile/tokens/${t.id}`).subscribe({
         next: () => this.load(),

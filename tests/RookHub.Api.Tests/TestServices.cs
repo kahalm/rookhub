@@ -102,9 +102,10 @@ internal static class TestServices
     /// Discord-ID beobachten will (A1-011); sonst ein eigener.</param>
     public static ProfileService Profile(
         AppDbContext db, IBackgroundTaskQueue queue, ILogger<ProfileService>? logger = null,
-        IEmailSender? email = null, DiscordLinkService? discordLink = null)
+        IEmailSender? email = null, DiscordLinkService? discordLink = null,
+        IMemoryCache? cache = null, IConfiguration? config = null)
         => new(db, queue, logger ?? NullLogger<ProfileService>.Instance, new BookAdminService(db),
-            email ?? new RecordingEmailSender(), discordLink ?? DiscordTokenTestHelper.Service(db: db));
+            email ?? new RecordingEmailSender(), discordLink ?? DiscordTokenTestHelper.Service(db: db), cache, config);
 
     /// <summary>Admin-Dienst mit dem echten Löschkern (<see cref="ProfileService.EraseUserAsync"/>).</summary>
     public static AdminService Admin(AppDbContext db, IMemoryCache? authCache = null)

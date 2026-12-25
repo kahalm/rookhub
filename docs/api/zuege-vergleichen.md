@@ -183,7 +183,8 @@ auf 30 (`docs/api/meisterpartien-im-hintergrund-analysieren.md`, „Vertiefung a
     Schlüssel-Weg; System-Prompt und Schema kommen aus dem Code) — vom Tagesdeckel `:AnthropicDailyCap` genommen wie ein
     Aufruf (Deckel voll → kein Auftrag, lokal); Stichtag `:FableFrom` und eigene Partien mit angeforderter Zusammenfassung
     wie gehabt (`AppliesAsync`). Solange ein Auftrag offen ist, bleibt der Vergleich in „wird erklärt“ und **das lokale Modell
-    schreibt nicht**; ein Takt, in dem nur gewartet wird, kostet nur einen Blick in die Tabelle (`OnlyWaitingAsync`).
+    schreibt nicht**; ein Takt, in dem nur gewartet wird, kostet nur einen Blick in die Tabelle (`OnlyWaitingAsync`) — auch die
+    Zusatzlinien werden dann nicht neu geplant.
   * **Prüfung wie beim Schlüssel-Weg** (`ClubFableExplanations.Review`, beide Wege): Merksatz-Kennung → Wortlaut, englische SAN,
     nur Züge aus den Linien, Deckung/„nur von X gedeckt“/Bauernstruktur am Brett. Fremder Zug oder falsche Brettaussage →
     `Rejected` und ein ZWEITER Auftrag mit dem Hinweis (höchstens `MaxAttempts` = 2, zählt zum Deckel); zu lang → gleich lokal.

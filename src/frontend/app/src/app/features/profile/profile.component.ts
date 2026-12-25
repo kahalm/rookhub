@@ -7,6 +7,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
+import { apiErrorCodeText } from '../../core/api-error';
 import { SnackbarService } from '../../core/snackbar.service';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatListModule } from '@angular/material/list';
@@ -289,7 +290,7 @@ export class ProfileComponent implements OnInit {
           : err?.status === 409 ? 'profile.emailTaken'
           : err?.status === 400 ? 'profile.emailInvalid'
           : 'profile.saveFailed';
-        this.snackbar.info(this.translate.instant(key));
+        this.snackbar.info((err?.status === 429 && apiErrorCodeText(err, this.translate)) || this.translate.instant(key));
       }
     });
   }

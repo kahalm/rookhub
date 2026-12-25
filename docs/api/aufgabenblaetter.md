@@ -70,7 +70,10 @@ Texte/Name/Themen/Dichte/Brett-Thema ändern, drucken — `WorksheetService.Acce
 **Schutz vor stillem Überschreiben**: jede Änderung am Blatt oder an einer Aufgabe zählt `Worksheets.Version` um eins
 hoch. `PUT /{id}`, `PUT /{id}/items/{itemId}`, `PUT /{id}/order` (je `baseVersion` im Rumpf) und `DELETE /{id}/items`
 (`?baseVersion=`) prüfen den mitgeschickten Stand; passt er nicht, kommt **409 `worksheet_conflict`** und nichts wird
-geschrieben. Ohne `baseVersion` gibt es keine Prüfung (ältere Clients). Die Bearbeitungsseite schickt den Stand bei allem
+geschrieben. Ohne `baseVersion` gibt es keine Prüfung (ältere Clients). `Version` ist zugleich das Nebenläufigkeits-Kennzeichen beim
+Speichern: ändern zwei gleichzeitig, läuft die zweite Änderung auf dem neuen Stand noch einmal (`WorksheetService.RetryAsync`, bis zu
+viermal) — mit `baseVersion` kommt dann 409, ohne bleiben beide Änderungen erhalten. Auch „Als Aufgabenblatt speichern“ nimmt so eine
+Stellung mit, die währenddessen in der Zwischenablage ankommt. Die Bearbeitungsseite schickt den Stand bei allem
 mit, was fremde Arbeit überschreiben könnte (Texte, Name, Notiz, Themen, Reihenfolge, Leeren), zählt bei JEDER Änderung
 schon beim Absenden lokal hoch (zwei schnell verlassene Felder melden sich nicht gegenseitig als Fremdänderung).
 `PUT /{id}/items/{itemId}` antwortet mit `sheetVersion`, `POST /items` mit `version`.
