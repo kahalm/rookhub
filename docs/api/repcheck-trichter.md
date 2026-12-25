@@ -9,8 +9,8 @@ Deinstallation freiwillig nach dem Grund fragen. Keine Partie-Inhalte, keine IP.
 |---|---|
 | `ExtensionMilestones` | je Konto/Gast eine Zeile (`UserId` PK, Cascade): `Browser` (chrome/firefox/edge/other aus dem Token-Namen „RepCheck (…)“/„RepCheck-Gast (…)“ bzw. `install`), erster Zeitpunkt je Meilenstein `ConnectedAt`, `MarkedAt`, `AnalyzeAttemptAt`, `AnalyzeAt`, `CourseImportAt`, `SavedGameAt`, `TrainingAt` |
 | `ExtensionActivityDays` | `(UserId, Day)` — Tag (nur Datum) mit mindestens einem erfolgreichen Extension-Aufruf per API-Token |
-| `ExtensionInstalls` | anonyme Installations-Kennung (UUID aus RepCheck, eindeutig) → `UserId?` (SetNull), Browser, Version, erste/letzte Meldung, `UninstalledAt` |
-| `ExtensionUninstallFeedbacks` | Abschiedsseite: `InstallId?`, `Reason?` (feste Liste), `Text?` (≤ 500), Version, Browser, Sprache, Zeitpunkte — **keine IP** |
+| `ExtensionInstalls` | Installations-Kennung (UUID aus RepCheck, eindeutig) → `UserId?` (SetNull), Browser, Version, erste/letzte Meldung, `UninstalledAt` |
+| `ExtensionUninstallFeedbacks` | Abschiedsseite: `InstallId?`, `Reason?` (feste Liste), `Text?` (≤ 500), Version, Browser, Sprache, Zeitpunkte — keine IP in der Tabelle (die Server-Protokolle führen sie wie bei jeder Anfrage 90 Tage). Der Hinweis auf der Seite (`repcheckBye.anonymous`) nennt die Kennung, die Zuordnung zum Konto und die Fristen (Angabe 400 Tage, Kennung mit Konto bis zur Kontolöschung und danach 400 Tage, Protokoll 90 Tage) |
 
 Vorbelegung in der Migration: `ConnectedAt` = ältester noch vorhandener RepCheck-Token (widerrufene Tokens sind gelöscht),
 Gäste ohne Token = Anlage des Gastprofils; Aktivitätstag = `LastUsedAt` dieser Tokens.

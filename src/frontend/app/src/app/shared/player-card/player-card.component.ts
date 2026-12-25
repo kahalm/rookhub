@@ -407,6 +407,7 @@ export class PlayerCardComponent {
     this.profileError.set(null);
     this.profileLoading.set(false);
     this.replay.set(null);
+    this.replayLoading.set(false);
     this.replayError.set(null);
     this.gameNote.set(null);
     this.savedIds.clear();
@@ -447,6 +448,7 @@ export class PlayerCardComponent {
     this.seq++;
     this.card.set(null);
     this.replay.set(null);
+    this.replayLoading.set(false);
     this.loading.set(false);
   }
 

@@ -22,6 +22,7 @@ import { activeSegmentAt, isValidFen } from './training-drill.util';
 import { nextTurn, previousTurn, sortedTurns, speakerBands, speakerName, turnIndexAt } from './training-speaker.util';
 import { ShareUnavailableComponent } from '../../shared/share-unavailable/share-unavailable.component';
 import { TrainingSharePanelComponent } from './training-share-panel.component';
+import { LatestRequest } from '../../shared/latest-request.util';
 import {
   TrainingGame, TrainingLesson, TrainingSegment, TrainingVideosService, trainingGameLabel, trainingPartKey,
 } from './training-videos.service';
@@ -361,10 +362,18 @@ export class TrainingLessonComponent implements OnInit {
       if (el.readyState >= 1) this.applyPendingSeek(el);
       onCleanup(() => { el.removeEventListener('timeupdate', onTime); el.removeEventListener('loadedmetadata', onMeta); });
     });
-    inject(DestroyRef).onDestroy(() => this.video()?.nativeElement.pause());
+    inject(DestroyRef).onDestroy(() => {
+      this.lessonRequest.cancel();
+      this.videoRequest.cancel();
+      this.video()?.nativeElement.pause();
+    });
   }
 
   private readonly destroyRef = inject(DestroyRef);
+
+  /** Nur die Antwort zur aktuellen Adresse zählt. */
+  private readonly lessonRequest = new LatestRequest();
+  private readonly videoRequest = new LatestRequest();
 
   /** Neu laden, wenn die Id wechselt — „zum anderen Teil“ bleibt auf derselben Komponente. */
   ngOnInit(): void {
@@ -372,6 +381,8 @@ export class TrainingLessonComponent implements OnInit {
   }
 
   load(): void {
+    this.lessonRequest.cancel();
+    this.videoRequest.cancel();
     if (this.shareToken !== null) { this.loadShared(this.shareToken); return; }
     const id = Number(this.route.snapshot.paramMap.get('id'));
     if (this.lesson() && this.lesson()!.id !== id) {
@@ -388,7 +399,7 @@ export class TrainingLessonComponent implements OnInit {
     this.loadFailed.set(false);
     this.notFound.set(false);
     if (!Number.isInteger(id) || id <= 0) { this.notFound.set(true); this.loading.set(false); return; }
-    this.svc.get(id).subscribe({
+    this.lessonRequest.run(this.svc.get(id), {
       next: l => {
         this.lesson.set(l);
         this.loading.set(false);
@@ -407,7 +418,7 @@ export class TrainingLessonComponent implements OnInit {
     this.loading.set(true);
     this.loadFailed.set(false);
     this.notFound.set(false);
-    this.svc.getShared(token).subscribe({
+    this.lessonRequest.run(this.svc.getShared(token), {
       next: l => {
         this.lesson.set(l);
         this.loading.set(false);
@@ -444,7 +455,7 @@ export class TrainingLessonComponent implements OnInit {
     if (!l) return;
     this.videoFailed.set(false);
     if (this.shareToken !== null) { this.videoSrc.set(this.svc.sharedVideoUrl(this.shareToken)); return; }
-    this.svc.accessToken().subscribe({
+    this.videoRequest.run(this.svc.accessToken(), {
       next: token => this.videoSrc.set(this.svc.videoUrl(l.id, token)),
       error: () => this.videoFailed.set(true),
     });
@@ -463,8 +474,10 @@ export class TrainingLessonComponent implements OnInit {
     const el = this.video()?.nativeElement;
     if (el && !this.pendingSeek) this.pendingSeek = { t: el.currentTime, play: false };
     if (this.shareToken === null) this.svc.forgetToken();
+    const before = this.videoSrc();
     this.videoSrc.set(null);
     this.loadVideo();
+    if (el && this.videoSrc() === before) el.load();   // gleiche Adresse (Teilen-Link): das Element lädt nicht von selbst neu
   }
 
   /** Segment wählen: Brett zeigt seine Stellung; mit `seekVideo` spult das Video an seinen Anfang. */

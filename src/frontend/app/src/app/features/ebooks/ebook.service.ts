@@ -520,7 +520,9 @@ export class EbookService {
   }
 
   setProgress(id: number, page: number, pageCount: number | null, locator?: string | null): Observable<EbookProgress> {
-    return this.http.put<EbookProgress>(`/api/ebooks/${id}/progress`, { page, pageCount, locator: locator ?? null });
+    // keepalive + am Service Worker vorbei: auch beim Schließen der Seite kommt der Lesestand noch an.
+    return this.http.put<EbookProgress>(`/api/ebooks/${id}/progress`, { page, pageCount, locator: locator ?? null },
+      { keepalive: true, headers: { 'ngsw-bypass': 'true' } });
   }
 
   translationStatus(): Observable<EbookTranslationStatus> {

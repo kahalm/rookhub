@@ -597,6 +597,38 @@ describe('PositionRepertoiresComponent', () => {
     expect(repSvc.lookupPosition).toHaveBeenCalledTimes(2);   // vollständig → keine weitere Nachfrage
   }));
 
+  it('asking again keeps what the user opened and loaded; a failed answer keeps the hits and is asked again', fakeAsync(() => {
+    const { c, repSvc } = make();
+    const line = (gameIndex: number) => ({ chapter: 'Ch', lineName: 'L' + gameIndex, gameIndex, ply: 2 });
+    const rep = (id: number) => ({ repertoireId: id, repertoireName: 'R' + id, kind: 'Opening', shared: false, lineCount: 3, lines: [line(0)] });
+    const ids = Array.from({ length: AUTO_OPEN_MAX + 1 }, (_, i) => i + 1);
+    const answer = (list: number[], pendingRepertoires: number) => ({ repertoires: list.map(rep), totalLines: 9, readableRepertoires: 9, pendingRepertoires });
+    repSvc.lookupPosition.and.returnValue(of(answer(ids, 2)));
+    c.toggle();
+    c.toggleRep(1);
+    c.toggleRep(2);
+    repSvc.lookupPosition.and.returnValue(of({ repertoires: [{ ...rep(1), lines: [line(1), line(2)] }] }));
+    c.loadMore(c.repertoires[0]);
+    expect(c.repertoires[0].lines.length).toBe(3);
+
+    const answer$ = new Subject<PositionLookupResult>();
+    repSvc.lookupPosition.and.returnValue(answer$);
+    tick(PENDING_POLL_MS);
+    expect(c.pendingRepertoires).toBe(2);   // bis zur Antwort bleibt der Hinweis stehen
+    answer$.error({ status: 502 });
+    expect(c.error).toBeFalse();
+    expect(c.repertoires.length).toBe(ids.length);
+
+    repSvc.lookupPosition.and.returnValue(of(answer(ids.filter(i => i !== 2), 0)));
+    tick(PENDING_POLL_MS);
+    expect(c.pendingRepertoires).toBe(0);
+    expect(c.isRepOpen(1)).toBeTrue();
+    expect(c.isRepOpen(2)).toBeFalse();
+    expect(c.isRepOpen(3)).toBeFalse();
+    expect(c.repertoires[0].lines.map(l => l.gameIndex)).toEqual([0, 1, 2]);
+    expect(c.chaptersOf(c.repertoires[0])[0].lines.length).toBe(3);
+  }));
+
   it('closing the page stops asking again for pending repertoires', fakeAsync(() => {
     const { c, repSvc } = make();
     repSvc.lookupPosition.and.returnValue(of({ ...result, pendingRepertoires: 1 }));

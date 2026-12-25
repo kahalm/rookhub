@@ -276,6 +276,26 @@ describe('EbookReaderComponent', () => {
     expect(c.fileUrl).toContain('fileId=5');
   });
 
+  it('verlassen oder verdecken: der wartende Lesestand geht sofort hinaus, genau einmal', fakeAsync(async () => {
+    const fixture = await make(book());
+    const c = fixture.componentInstance;
+    c.onPageChange(43);
+    window.dispatchEvent(new Event('pagehide'));
+    expect(service.setProgress).toHaveBeenCalledOnceWith(9, 43, 120);
+    tick(2000);
+    expect(service.setProgress).toHaveBeenCalledTimes(1);
+    c.onPageChange(44);
+    fixture.destroy();
+    expect(service.setProgress).toHaveBeenCalledTimes(2);
+    expect(service.setProgress.calls.mostRecent().args).toEqual([9, 44, 120]);
+  }));
+
+  it('verlassen ohne Umblättern speichert nichts', async () => {
+    const fixture = await make(book());
+    fixture.destroy();
+    expect(service.setProgress).not.toHaveBeenCalled();
+  });
+
   it('öffnet ein PDF an der gemerkten Seite und speichert den Lesestand verzögert', fakeAsync(async () => {
     const fixture = await make(book());
     const c = fixture.componentInstance;

@@ -172,14 +172,10 @@ export class AppUpdateService {
     return { available, version: null };
   }
 
-  /** Bereitliegende Fassung aktivieren und dieselbe Adresse frisch laden, ohne zu warten — ohne Service Worker ein
-   *  harter Reload. Für das Neuladen von selbst nach einem Server-Neustart; der Knopf nimmt {@link updateAndReload}. */
+  /** Bereitliegende Fassung aktivieren und die Seite neu laden, ohne zu warten. Nicht über `replace`: auf einer Adresse
+   *  mit Sprungmarke (#…) spränge das nur dorthin. Für das Neuladen von selbst nach einem Server-Neustart; der Knopf nimmt {@link updateAndReload}. */
   async activateAndReload(): Promise<void> {
-    if (this.swUpdate?.isEnabled) {
-      await this.activate(this.swUpdate);
-      this.replaceLocation(document.location.href);
-      return;
-    }
+    if (this.swUpdate?.isEnabled) await this.activate(this.swUpdate);
     this.reloadApp();
   }
 

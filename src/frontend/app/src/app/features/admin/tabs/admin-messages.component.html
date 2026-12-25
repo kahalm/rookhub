@@ -85,6 +85,8 @@
         </div>
         @if (threadLoading) {
           <app-loading-spinner />
+        } @else if (threadLoadError) {
+          <app-load-error (retry)="openThread(selectedThreadUserId!, selectedThreadName)" />
         } @else {
           <div class="msg-thread-view">
             @if (threadMessages.length === 0) {

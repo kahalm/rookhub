@@ -2897,3 +2897,40 @@ describe('BookPuzzleComponent verlassen, bevor nach der Spielweise gefragt wurde
     expect(ask.observed).withContext('abgemeldet: der Dialog geht nicht mehr auf').toBeFalse();
   });
 });
+
+describe('BookPuzzleComponent: Aufgabenwechsel, während ein Alternativzug gezeigt wird', () => {
+  const ALT = { id: 80, fen: FEN, moves: 'e2e4 e7e5 g1f3', bookFileName: 'b', altMoves: '{"1":["d7d5"]}' };
+  function duringHold(): any {
+    const c = makeComponent();
+    c.prefs.offPathWarnMoves = 0;
+    c.book.mode = 'explore';
+    c.solveMode.set('book:b', 'easy');
+    c.puzzle = ALT;
+    c.setupPuzzle(ALT);
+    tick(600);
+    c.altMovesByPly = { 1: ['d7d5'] };
+    c.onMoveMade({ orig: 'd7', dest: 'd5' });
+    expect(c.state).toBe('THINKING');
+    return c;
+  }
+
+  it('Erklärlinie: bleibt in der Durchsicht', fakeAsync(() => {
+    const c = duringHold();
+    const info = { id: 81, fen: FEN, moves: 'e2e4 e7e5 g1f3', bookFileName: 'b', isInfoOnly: true };
+    c.puzzle = info;
+    c.setupPuzzle(info);
+    const state = c.state;
+    tick(1500);
+    expect(c.state).toBe(state);
+    expect(c.state).not.toBe('AWAITING_USER_MOVE');
+    discardPeriodicTasks();
+  }));
+
+  it('Rückfrage zur Spielweise: das Brett bleibt bis zur Antwort zu', fakeAsync(() => {
+    const c = duringHold();
+    c.holdForSolveMode({ id: 82, fen: FEN, moves: 'e2e4 e7e5', bookFileName: 'b' });
+    tick(1500);
+    expect(c.state).toBe('LOADING');
+    discardPeriodicTasks();
+  }));
+});

@@ -811,7 +811,7 @@ export class ClubGameSummaryComponent implements OnInit {
       const { fens, lastMoves, sans } = this.positions();
       if (spec.ply >= fens.length) return null;
       return { fen: fens[spec.ply], lastMove: lastMoves[spec.ply], arrows, flipped,
-        label: moveLabel(spec.ply, sans[spec.ply - 1]), caption: spec.caption };
+        label: moveLabel({ fens, sans }, spec.ply), caption: spec.caption };
     }
     return { fen: spec.fen!, arrows, flipped, label: '', caption: spec.caption };
   }

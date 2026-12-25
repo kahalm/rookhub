@@ -122,6 +122,22 @@ public class AnalysisRoomListTests : IDisposable
     }
 
     [Fact]
+    public async Task Delete_TellsOpenStreamsAndEndsThem()
+    {
+        var token = await CreateAsync(OwnerId, "Weg");
+        var (_, proof) = await Service().ClaimAsync(token, B, AnalysisRoomServiceTests.Sec(B), default);
+        var join = await Service().JoinAsync(token, B, "Ben", false, null, default, proof);
+        Assert.IsType<NoContentResult>(await Controller(OwnerId).Delete(token));
+
+        using var body = new MemoryStream();
+        await AnalysisRoomsController.PumpAsync(body, join.Subscriber!, default, TimeSpan.FromMilliseconds(50))
+            .WaitAsync(TimeSpan.FromSeconds(5));   // endet von selbst
+        Assert.EndsWith("event: gone\ndata: {}\n\n", System.Text.Encoding.UTF8.GetString(body.ToArray()));
+        AnalysisRoomService.Leave(join, B);
+        Assert.Equal(0, _hub.RoomCount);
+    }
+
+    [Fact]
     public async Task Delete_OwnerRemovesRoom_MemberOnlyLeavesList()
     {
         var token = await CreateAsync(OwnerId, "Weg damit");

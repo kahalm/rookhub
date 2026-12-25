@@ -4,6 +4,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
+import { OfflineQueueService } from '../../core/offline-queue.service';
 import { SnackbarService } from '../../core/snackbar.service';
 import { WoodpeckerDeadlineDialogComponent, WoodpeckerDeadlinePrompt } from './woodpecker-deadline-dialog.component';
 import { WoodpeckerCycle, WoodpeckerPlan, WoodpeckerService } from './woodpecker.service';
@@ -25,10 +26,14 @@ describe('WoodpeckerDeadlineDialogComponent (1.007.0: Frist um – verlängern o
   let service: jasmine.SpyObj<WoodpeckerService>;
   let ref: jasmine.SpyObj<MatDialogRef<WoodpeckerDeadlineDialogComponent>>;
   let snackbar: jasmine.SpyObj<SnackbarService>;
+  let queue: jasmine.SpyObj<OfflineQueueService>;
 
   function render(plan: WoodpeckerPlan) {
     service = jasmine.createSpyObj<WoodpeckerService>('WoodpeckerService', ['extendCycle', 'finishCycle']);
     ref = jasmine.createSpyObj('MatDialogRef', ['close']);
+    queue = jasmine.createSpyObj<OfflineQueueService>('OfflineQueueService', ['has', 'flushAndWait']);
+    queue.has.and.returnValue(false);
+    queue.flushAndWait.and.resolveTo();
     snackbar = jasmine.createSpyObj<SnackbarService>('SnackbarService', ['warn', 'success']);
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -39,6 +44,7 @@ describe('WoodpeckerDeadlineDialogComponent (1.007.0: Frist um – verlängern o
         { provide: MatDialogRef, useValue: ref },
         { provide: WoodpeckerService, useValue: service },
         { provide: SnackbarService, useValue: snackbar },
+        { provide: OfflineQueueService, useValue: queue },
       ],
     });
     const fixture = TestBed.createComponent(WoodpeckerDeadlineDialogComponent);
@@ -86,19 +92,38 @@ describe('WoodpeckerDeadlineDialogComponent (1.007.0: Frist um – verlängern o
     expect(service.extendCycle).not.toHaveBeenCalled();
   });
 
-  it('„Zyklus abschließen“ ruft finish-cycle und gibt den Plan zurück', () => {
-    const { el } = render(duePlan());
+  it('„Zyklus abschließen“ sendet erst vorgemerkte Versuche; bleibt etwas liegen, wird nicht abgeschlossen', async () => {
+    const { c } = render(duePlan());
+    const after = duePlan({ deadlinePassed: false });
+    service.finishCycle.and.returnValue(of(after));
+    let pending = true;
+    queue.has.and.callFake((method: string, url: string) => method === 'POST' && url === '/api/woodpecker/1/attempts' && pending);
+    await c.finish();
+    expect(queue.flushAndWait).toHaveBeenCalledTimes(1);
+    expect(service.finishCycle).not.toHaveBeenCalled();
+    expect(snackbar.warn).toHaveBeenCalledOnceWith('woodpecker.fixed.pending');
+    expect(c.busy()).toBeFalse();
+    queue.flushAndWait.and.callFake(async () => { pending = false; });
+    await c.finish();
+    expect(service.finishCycle).toHaveBeenCalledOnceWith(1);
+    expect(ref.close).toHaveBeenCalledOnceWith(after);
+  });
+
+  it('„Zyklus abschließen“ ruft finish-cycle und gibt den Plan zurück', async () => {
+    const { el, fixture } = render(duePlan());
     const closed = duePlan({ deadlinePassed: false, status: 'ready' });
     service.finishCycle.and.returnValue(of(closed));
     el.querySelector<HTMLButtonElement>('.wdl-finish')!.click();
+    await fixture.whenStable();
     expect(service.finishCycle).toHaveBeenCalledOnceWith(1);
     expect(ref.close).toHaveBeenCalledOnceWith(closed);
   });
 
-  it('Fehler: Fenster bleibt mit der Wahl offen, Warnung', () => {
-    const { c, el } = render(duePlan());
+  it('Fehler: Fenster bleibt mit der Wahl offen, Warnung', async () => {
+    const { c, el, fixture } = render(duePlan());
     service.finishCycle.and.returnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
     el.querySelector<HTMLButtonElement>('.wdl-finish')!.click();
+    await fixture.whenStable();
     expect(ref.close).not.toHaveBeenCalled();
     expect(snackbar.warn).toHaveBeenCalled();
     expect(c.busy()).toBeFalse();

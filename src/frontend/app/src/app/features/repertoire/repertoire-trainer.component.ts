@@ -732,6 +732,8 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
     this.s.mode = m;
     this.singleLineKey = null;   // Moduswechsel hebt die Einzellinien-Beschränkung auf
     this.practiceAll = false;    // … und die ausdrückliche Wiederholung gegen den gespeicherten Gegner
+    // Repertoire, Reihung des Gegners oder Häufigkeiten laden noch: nur merken — aufgebaut wird EINMAL, wenn sie da sind.
+    if (this.s.phase === 'LOADING') { this.cdr.markForCheck(); return; }
     this.buildQueue();
   }
 

@@ -147,6 +147,7 @@ export class WorksheetDetailComponent implements OnInit {
     this.sentFields = { name: [], description: [] };
     this.fieldConflicts = {};
     this.inFlight = 0;
+    this.ordersInFlight = 0;
     this.stale = false;
     this.syncing = false;
     this.waiting = [];
@@ -450,17 +451,25 @@ export class WorksheetDetailComponent implements OnInit {
     this.persistOrder();
   }
 
+  /** Noch nicht beantwortete Umsortierungen (auch wartende): solange eine jüngere aussteht, gilt die gezeigte Reihenfolge. */
+  private ordersInFlight = 0;
+
   private persistOrder(): void {
     if (!this.sheet) return;
     const wanted = this.sheet.items.map(i => i.id);
     const place = (i: WorksheetItem) => { const at = wanted.indexOf(i.id); return at < 0 ? wanted.length : at; };
+    this.ordersInFlight++;
     this.write({
       request: (sheet, base) => {
         sheet.items.sort((a, b) => place(a) - place(b));   // nach einem Abgleich steht wieder die Reihenfolge des Servers da
         return this.worksheets.reorder(sheet.id, sheet.items.filter(i => !this.conflicts.get(i.id)?.removed).map(i => i.id), base);
       },
-      done: sheet => this.adoptKeepingUnsaved(sheet),
-      fail: () => this.resync(),
+      done: sheet => {
+        const shown = --this.ordersInFlight > 0 ? new Map(this.sheet?.items.map((i, at) => [i.id, at])) : null;
+        this.adoptKeepingUnsaved(sheet);
+        if (shown) this.sheet?.items.sort((a, b) => (shown.get(a.id) ?? shown.size) - (shown.get(b.id) ?? shown.size));
+      },
+      fail: () => { this.ordersInFlight--; this.resync(); },
       version: sheet => sheet.version,
     });
   }

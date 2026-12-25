@@ -86,6 +86,38 @@ describe('TrainingLinesComponent', () => {
     localStorage.removeItem(TRAINING_LINES_KEY);
     localStorage.removeItem('rookhub_rep_train_chaptercolor_9');
   });
+  it('Filter der Karte geändert, während der Abschnitt offen ist: neu geladen, bis dahin kein Anlegen', async () => {
+    build();
+    await openSection();
+    expect(trainingLines).toHaveBeenCalledTimes(1);
+    const create = () => el().querySelector<HTMLButtonElement>('.tl-create')!;
+    expect(create().disabled).toBeFalse();
+
+    fixture.componentRef.setInput('filter', { source: 'both', speeds: ['blitz'], years: 3, withUnsure: false });   // derselbe Inhalt
+    fixture.detectChanges();
+    expect(trainingLines).toHaveBeenCalledTimes(1);
+
+    const filter = { source: 'liga', speeds: [], years: 3, withUnsure: false };
+    fixture.componentRef.setInput('filter', filter);
+    fixture.detectChanges();
+    expect(trainingLines).toHaveBeenCalledTimes(2);
+    expect(trainingLines.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ repertoire: 7, color: 'w', filter }));
+    fixture.detectChanges();
+    expect(create().disabled).toBeTrue();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(create().disabled).toBeFalse();
+  });
+
+  it('Filter geändert, während der Abschnitt zu ist: geladen wird erst beim Aufklappen', async () => {
+    build();
+    fixture.componentRef.setInput('filter', { source: 'liga', speeds: [], years: null, withUnsure: false });
+    fixture.detectChanges();
+    expect(trainingLines).not.toHaveBeenCalled();
+    await openSection();
+    expect(trainingLines).toHaveBeenCalledTimes(1);
+  });
+
   afterEach(() => {
     localStorage.removeItem(TRAINING_LINES_TAKE_KEY);
     localStorage.removeItem(TRAINING_LINES_KEY);

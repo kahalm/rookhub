@@ -106,9 +106,17 @@ describe('summary-markdown.util (Partie-Zusammenfassung, 0.913.0)', () => {
   });
 
   it('moveLabel: Weiß „n.“, Schwarz „n…“', () => {
-    expect(moveLabel(43, 'Td6')).toBe('22.Td6');
-    expect(moveLabel(44, 'c5')).toBe('22…c5');
-    expect(moveLabel(0)).toBe('');
+    const p = positionsOf('1. e4 e5 2. Nf3 *');
+    expect(moveLabel(p, 1)).toBe('1.e4');
+    expect(moveLabel(p, 2)).toBe('1…e5');
+    expect(moveLabel(p, 3)).toBe('2.Nf3');
+    expect(moveLabel(p, 0)).toBe('');
+  });
+
+  it('moveLabel: ab einer Stellung zählt deren Zugnummer und Seite', () => {
+    const p = positionsOf('[SetUp "1"]\n[FEN "4k3/8/8/8/8/8/4P3/4K3 b - - 0 17"]\n\n17... Kd7 18. e4 *');
+    expect(moveLabel(p, 1)).toBe('17…Kd7');
+    expect(moveLabel(p, 2)).toBe('18.e4');
   });
 });
 

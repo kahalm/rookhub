@@ -20,7 +20,7 @@ eigener Engine. Auch ohne Konto (Gäste geben nur einen Namen ein). Muster wie d
 |---|---|---|
 | GET | `/api/analysis-rooms/mine` | Eigene Räume (Besitzer) + Räume, denen man **mit Konto** beigetreten ist (`AnalysisRoomMembers`, beim `join` eingetragen), neueste Aktivität zuerst, höchstens 200: `{ token, title, startFen, pos, createdAt, lastActivityAt, participants, online, isOwner, moves }` |
 | PUT | `/api/analysis-rooms/{token}/title` | Umbenennen `{ title }` (≤ 120, Steuerzeichen raus), nur Besitzer; Ereignis `op` mit `kind: "title"` an alle. 403 `room_not_owner`, 404 `room_not_found` |
-| DELETE | `/api/analysis-rooms/{token}` | Besitzer: Raum löschen (samt Mitgliedschaften). Mitglied: nur aus der eigenen Liste nehmen (204). Sonst 403 `room_not_owner` |
+| DELETE | `/api/analysis-rooms/{token}` | Besitzer: Raum löschen (samt Mitgliedschaften); offene Ströme bekommen `event: gone` und enden, der Client zeigt dann dieselbe Karte wie bei einem unbekannten Link. Mitglied: nur aus der eigenen Liste nehmen (204). Sonst 403 `room_not_owner` |
 
 `POST /api/analysis-rooms` nimmt zusätzlich `title` (Raumname, ≤ 120); `GET` und der Schnappschuss liefern ihn mit.
 
@@ -206,6 +206,15 @@ einmal blättern, und wer folgte, zog in den gemeinsamen Baum und verlor das Fol
 - **Ohne Schreibrecht**: Züge immer lokal, Leiste „Nur bei dir — die anderen sehen diesen Zug nicht“.
 Lokale Knoten zeigen weder Formen noch Kommentare (die gehören dem Raum); gemeldet wird als eigene Stelle der nächste
 gemeinsame Vorgänger. Zieht jemand denselben Zug gemeinsam, wird der lokale Knoten gemeinsam.
+
+### Reihenfolge der eigenen Operationen
+
+Der Client schickt seine Operationen nacheinander (`AnalysisRoomComponent`, `concatMap`): ein Folgezug geht erst hinaus, wenn
+sein Vorgänger beantwortet ist. Scheitert eine, holt er den Vollstand; gelingt auch das nicht, beim nächsten Ereignis des Stroms.
+Gemeldete Sprünge (`goto`) gehen immer auf einen gemeinsamen Knoten (sonst auf den letzten gemeinsamen Vorgänger). „Leitung
+übernehmen“ nimmt die eigene Stellung mit: die Folgenden springen dorthin. Steht der Übernehmende auf einem lokalen Zug, springen
+sie auf den letzten gemeinsamen Zug davor; er selbst bleibt auf seiner Linie, die Leiste „Nur bei dir …“ bietet ihm „Zurück zur
+geteilten Stellung“ an (`rejoin`), und von dort gehen seine Züge wieder an alle.
 
 ### Privat ausprobieren (1.104.0)
 

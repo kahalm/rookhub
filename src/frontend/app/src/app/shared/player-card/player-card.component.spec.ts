@@ -62,6 +62,22 @@ describe('PlayerCardComponent', () => {
     expect(c.accountsKey({ fide: '', key: '4711', n: 0 } as never)).toBe('');
   });
 
+  it('Karte geschlossen, während eine Partie lädt: auf der nächsten Karte lassen sich Partien öffnen', async () => {
+    const c = fixture.componentInstance;
+    api.recent.and.returnValue(new Promise(() => undefined));
+    await c.open('1606921', null, null, null);
+    void c.openGame(c.card()!, 0);
+    expect(c.replayLoading()).toBeTrue();
+    c.close();
+    c.onClosed();
+    expect(c.replayLoading()).toBeFalse();
+    await c.open('1606921', null, null, null);
+    void c.openGame(c.card()!, 0);
+    expect(api.recent).toHaveBeenCalledTimes(2);
+    await c.open('1606921', null, null, null);   // ohne Schließen neu geöffnet
+    expect(c.replayLoading()).toBeFalse();
+  });
+
   it('aus einer Brett-Zeile geöffnet: nur die Farbe an diesem Brett, umschaltbar', async () => {
     await fixture.componentInstance.open('1606921', 'w', 3, null);
     fixture.detectChanges();

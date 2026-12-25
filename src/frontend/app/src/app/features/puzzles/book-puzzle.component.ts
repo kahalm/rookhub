@@ -701,6 +701,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
    *  noch deren Review-/INFO-Zustand: Pfeile, Kommentar, Varianten-Vorschau und die INFO-Karte würden über bzw. statt
    *  der neuen Aufgabe stehen. Darum hier verlassen; LOADING lässt die Karte um die Wahl bitten. */
   holdForSolveMode(puzzle: BookPuzzleDto): void {
+    this.clearAltHold();
     if (this.autoAdvanceTimer) clearTimeout(this.autoAdvanceTimer);
     this.stopTimer();
     this.reviewMode = false;
@@ -725,6 +726,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   setupPuzzle(puzzle: BookPuzzleDto, sameAttempt = false): void {
     // Dieselbe Aufgabe neu (Zurücksetzen, Stufe, „Ganze Partie“ zurück): aufgeschobenen Fehlzug noch für SIE melden.
     if (sameAttempt) this.flushWrongReport();
+    this.clearAltHold();   // auch vor Erklärlinien und Quizzen, die nicht durch setupSolver gehen
     this.markBoardTask(puzzle.fen, puzzle.moves, puzzle.startPly ?? 0);   // auch Info-Linien: alte Feld-Auswahl weg
     const quiz = parseBookQuiz(puzzle.quiz);
     // Info-/Erklärlinien und Quizze werden nicht per Zug gelöst → keine Spielweise nötig (weder fragen noch anwenden).

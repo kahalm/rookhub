@@ -1101,7 +1101,7 @@
     "privacy": {
       "title": "Pravila o privatnosti",
       "link": "Pravila o privatnosti",
-      "updated": "Zadnja izmjena: 24. prosinca 2026.",
+      "updated": "Zadnja izmjena: 25. prosinca 2026.",
       "tocTitle": "Sadržaj",
       "intro": "RookHub je platforma za šahovsku obuku (zagonetke, beskonačni način, tečajevi, repertoari). Ova pravila objašnjavaju kako se osobni podaci obrađuju prema GDPR-u.",
       "introLeagueHub": "LeagueHub (dio RookHuba) izrađuje prognoze postava za ekipne mečeve i vodi bazu partija klubova sudionika. Račun je isti kao na RookHubu. Ova izjava objašnjava obradu osobnih podataka prema GDPR-u.",
@@ -1286,6 +1286,38 @@
         "visitorCountry": {
           "data": "Dnevni brojač podrijetla posjetitelja (pseudonimna oznaka, zemlja, pozivi)",
           "period": "400 dana"
+        },
+        "repcheckUsage": {
+          "data": "RepCheck: oznaka instalacije i prva upotreba svake funkcije",
+          "period": "dok ne izbrišeš račun; oznaka nakon toga još 400 dana bez veze s računom"
+        },
+        "repcheckDays": {
+          "data": "RepCheck: dani kad si ga koristio/la",
+          "period": "400 dana"
+        },
+        "courseVideos": {
+          "data": "Popisi videozapisa tvojih tečajeva",
+          "period": "dok ne izbrišeš račun"
+        },
+        "analysisRooms": {
+          "data": "Sobe za analizu nekog računa",
+          "period": "dok vlasnik ne izbriše sobu ili svoj račun"
+        },
+        "marksAnon": {
+          "data": "Označene pozicije s bilješkama",
+          "period": "90 dana"
+        },
+        "analysisRoomsAnon": {
+          "data": "Sobe za analizu s imenima gostiju",
+          "period": "7 dana bez aktivnosti"
+        },
+        "liveViews": {
+          "data": "Podijeljeni prikazi uživo (i uz račun)",
+          "period": "30 dana bez otvaranja"
+        },
+        "repcheckBye": {
+          "data": "Oproštajna stranica RepChecka i oznake instalacije",
+          "period": "400 dana"
         }
       },
       "rightsTitle": "Tvoja prava",
@@ -1296,7 +1328,10 @@
       "introTurnier": "Turnirska stranica RookHuba prikazuje javne podatke o turnirima s chess-results.com i turnire koje si spremio. Koristi isti račun kao RookHub.",
       "dataVisitorCountry": "Podrijetlo posjetitelja: za kartu „RookHub diljem svijeta“ iz IP adrese određujemo zemlju, lokalno na našem poslužitelju pomoću popisa zemalja DB-IP (IP Geolocation by DB-IP, CC BY 4.0). Po danu spremamo samo brojač s pseudonimnom oznakom, zemljom i brojem poziva; IP adresa se ne sprema. Prijavljeni računi iz toga vide samo koliko je korisnika došlo iz koje zemlje.",
       "kidVisitorCountry": "Brojimo iz kojih zemalja dolaze posjetitelji. Tvoju internetsku adresu pritom ne spremamo.",
-      "dataRct": "Real Chess Training: ako si ondje povezao/la svoj RookHub račun, Real Chess Training (istog operatora) javlja nam koliko si sekundi dnevno računao/la, zajedno s brojem tvog računa. To brojimo kao vrijeme treninga. Pozicije, potezi i ocjene ne prenose se. Kad prekineš vezu između računa, više se ništa ne dodaje."
+      "dataRct": "Real Chess Training: ako si ondje povezao/la svoj RookHub račun, Real Chess Training (istog operatora) javlja nam koliko si sekundi dnevno računao/la, zajedno s brojem tvog računa. To brojimo kao vrijeme treninga. Pozicije, potezi i ocjene ne prenose se. Kad prekineš vezu između računa, više se ništa ne dodaje.",
+      "dataRepcheck": "RepCheck (proširenje preglednika): ako je RepCheck povezan s tvojim računom ili gostujućim profilom, spremamo oznaku instalacije s preglednikom i verzijom, dane kad koristiš RepCheck i kad si neku funkciju prvi put upotrijebio/la (na primjer provjerio/la partiju ili preuzeo/la tečaj). Administratori to vide po korisničkom imenu. Nakon deinstalacije otvara se oproštajna stranica; tada spremamo oznaku, verziju, preglednik i jezik te, ako nešto upišeš, razlog i tekst. Ako je RepCheck bio povezan, taj se odgovor preko oznake može povezati s tvojim računom.",
+      "dataAnalysisRooms": "Sobe za analizu i podijeljeni prikazi uživo: za sobu za analizu spremamo poziciju, poteze i ime uz posljednji potez, komentare s imenom i vremenom (uz prijavu i s brojem tvog računa), crteže te za svakog sudionika s pravom uređivanja nasumičnu oznaku uređaja s kontrolnom vrijednošću i bojom, i kad sudjeluješ kao gost; ako soba pripada računu, i njezin naslov i članove. Ono što napišeš ili nacrtaš u tuđoj sobi ostaje ondje dok se to ili soba ne izbriše, i kad izbrišeš svoj račun. Tko je trenutačno u sobi, stoji samo u radnoj memoriji. Za podijeljeni prikaz uživo spremamo turnir i odabir, a uz račun i broj tvog računa.",
+      "dataCourseVideos": "Videozapisi tečajeva: ako RepCheck prenese popis videozapisa tečaja, uz tvoj račun spremamo Vimeo oznake, naslove i poglavlja. Vimeo oznake, trajanje i broj dojava ulaze i u zajednički popis bez veze s tvojim računom, koji ostaje i nakon brisanja računa."
     },
     "impressum": {
       "title": "Impresum",
@@ -1724,7 +1759,9 @@
       "pgn": "Kopiraj PGN",
       "pgnCopied": "PGN kopiran",
       "offline": "Potrebna je veza",
-      "unreadable": "Ovdje još nema ničega za dijeljenje."
+      "unreadable": "Ovdje još nema ničega za dijeljenje.",
+      "missingInRoom": "Linije koje više ne stanu u sobu: {{n}}",
+      "linkTooLarge": "Preveliko za poveznicu samo za gledanje. Ova poveznica otvara ploču za analizu s pozicijom."
     },
     "mergedTree": {
       "writeIn": "Upisuj u: {{name}}",
@@ -8840,7 +8877,7 @@
     "sendFailed": "Slanje nije uspjelo. Pokušaj ponovno.",
     "thanksTitle": "Hvala!",
     "thanksText": "Tvoja povratna informacija je stigla. RepCheck možeš ponovno instalirati u bilo kojem trenutku.",
-    "anonymous": "Tvoj odgovor je anoniman. Ne spremamo IP adresu.",
+    "anonymous": "Spremamo tvoj odgovor, verziju, preglednik, jezik i oznaku instalacije RepChecka, najviše 400 dana. Ako je RepCheck bio povezan s RookHubom, odgovor se može povezati s tvojim računom; oznaka instalacije s vremenom deinstalacije tada ostaje spremljena dok ne izbrišeš račun, a nakon toga bez veze s računom još najviše 400 dana. Zapisnik poslužitelja čuva IP adresu poziva 90 dana.",
     "home": "Na RookHub"
   }
 }

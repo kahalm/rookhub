@@ -123,6 +123,27 @@ describe('WorksheetDetailComponent', () => {
     expect(worksheets.reorder).toHaveBeenCalledWith(4, [2, 3, 1], undefined);   // ohne bekannten Stand: keine Prüfung
   });
 
+  it('zweimal schnell verschoben: die Antwort auf das erste Mal stellt die Anzeige nicht zurück', () => {
+    const c = make(sheet({ version: 5 }));
+    const answers: Subject<Worksheet>[] = [];
+    worksheets.reorder.and.callFake(() => { const s = new Subject<Worksheet>(); answers.push(s); return s; });
+    const shown = () => c.sheet!.items.map(i => i.id);
+    c.move(0, 1);
+    c.move(1, 1);
+    expect(shown()).toEqual([2, 3, 1]);
+
+    answers[0].next(sheet({ version: 6, items: [item(2), item(1), item(3)] })); answers[0].complete();
+    expect(shown()).toEqual([2, 3, 1]);
+
+    c.move(0, 1);
+    expect(worksheets.reorder.calls.mostRecent().args[1]).toEqual([3, 2, 1]);
+    answers[1].next(sheet({ version: 7, items: [item(2), item(3), item(1)] })); answers[1].complete();
+    expect(shown()).toEqual([3, 2, 1]);
+    answers[2].next(sheet({ version: 8, items: [item(3), item(2), item(1)] })); answers[2].complete();
+    expect(shown()).toEqual([3, 2, 1]);
+    expect(c.sheet!.version).toBe(8);
+  });
+
   it('Ziehen an dieselbe Stelle schreibt nichts', () => {
     const c = make();
     c.drop({ previousIndex: 1, currentIndex: 1 } as any);

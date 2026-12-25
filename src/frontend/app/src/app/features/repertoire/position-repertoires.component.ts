@@ -369,7 +369,7 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
     this.rateLimited = false;
     this.timedOut = false;
     this.truncated = false;
-    this.pendingRepertoires = 0;
+    if (!quiet) this.pendingRepertoires = 0;
     // Die vorige Frage ist überholt: abbestellen statt nur ihre Antwort zu verwerfen — sonst rechnet der
     // Server sie zu Ende und belegt dabei einen der zwei Scan-Plätze des Kontos.
     this.pending?.unsubscribe();
@@ -419,26 +419,42 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
     this.pending = this.repertoireService.lookupPosition(this.fen, this.scope() ?? undefined).pipe(timeout(LIST_TIMEOUT_MS)).subscribe({
       next: (res) => {
         if (myReq !== this.reqId) return; // veraltete Antwort verwerfen
-        this.repertoires = res.repertoires ?? [];
+        const reps = res.repertoires ?? [];
+        if (quiet) this.keepLoadedLines(reps);
+        this.repertoires = reps;
         this.totalLines = res.totalLines ?? this.repertoires.reduce((s, r) => s + lineCountOf(r), 0);
         this.readableRepertoires = res.readableRepertoires ?? 0;
         this.groups = new Map(this.repertoires.map(r => [r.repertoireId, chapterGroups(r)]));
         this.loadingMore.clear();
-        this.openReps = autoOpen(this.repertoires.map(r => r.repertoireId));
+        this.openReps = quiet ? new Set(reps.map(r => r.repertoireId).filter(id => this.openReps.has(id)))
+          : autoOpen(reps.map(r => r.repertoireId));
         this.pendingRepertoires = res.pendingRepertoires ?? 0;
         this.loading = false;
         this.cdr?.markForCheck();
-        // Ein Teil der Repertoires steht noch im Index-Aufbau: dieselbe Stellung nach ein paar Sekunden noch einmal fragen.
-        if (this.pendingRepertoires > 0 && this.pendingPolls < PENDING_POLL_MAX) {
-          this.pendingPolls++;
-          this.pollTimer = setTimeout(() => {
-            this.pollTimer = null;
-            if (this.open && this.mode === 'list' && myReq === this.reqId) this.load(true, true);
-          }, PENDING_POLL_MS);
-        }
+        this.askAgain(myReq);
       },
-      error: fail,
+      // Eine stille Nachfrage, die scheitert, nimmt die gültigen Treffer nicht weg.
+      error: quiet ? () => { if (myReq === this.reqId) this.askAgain(myReq); } : fail,
     });
+  }
+
+  /** Ein Teil der Repertoires steht noch im Index-Aufbau: dieselbe Stellung nach ein paar Sekunden noch einmal fragen. */
+  private askAgain(myReq: number): void {
+    if (this.pendingRepertoires <= 0 || this.pendingPolls >= PENDING_POLL_MAX) return;
+    this.pendingPolls++;
+    this.pollTimer = setTimeout(() => {
+      this.pollTimer = null;
+      if (this.open && this.mode === 'list' && myReq === this.reqId) this.load(true, true);
+    }, PENDING_POLL_MS);
+  }
+
+  /** Mit „mehr“ nachgeladene Linien in die Antwort einer stillen Nachfrage übernehmen. */
+  private keepLoadedLines(reps: RepertoirePositionMatch[]): void {
+    for (const rep of reps) {
+      const seen = new Set(rep.lines.map(l => l.gameIndex));
+      const more = this.repertoires.find(r => r.repertoireId === rep.repertoireId)?.lines.filter(l => !seen.has(l.gameIndex)) ?? [];
+      if (more.length) rep.lines = rep.lines.concat(more).slice(0, lineCountOf(rep));
+    }
   }
 
   // ===== Ähnliche Stellungen =====

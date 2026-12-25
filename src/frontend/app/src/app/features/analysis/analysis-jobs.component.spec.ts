@@ -58,6 +58,29 @@ describe('AnalysisJobsComponent', () => {
     expect(c.expandedId).withContext('Löschen klappt nicht zu').toBe(1);
   });
 
+  it('Antworten in umgekehrter Reihenfolge: es gilt die zuletzt gestellte Frage', async () => {
+    const { c, http } = await make();
+    http.expectOne('/api/analysis-jobs').flush([job(1)]);
+    c.load(true);
+    const poll = http.expectOne('/api/analysis-jobs');
+    c.setShowHidden(true);
+    http.expectOne('/api/analysis-jobs?includeHidden=true').flush([job(1), job(2)]);
+    if (!poll.cancelled) poll.flush([job(1)]);
+    expect(c.jobs.map(j => j.id)).toEqual([1, 2]);
+  });
+
+  it('ein gelöschter Auftrag kommt mit einer noch offenen Nachfrage nicht zurück', async () => {
+    const { c, http } = await make();
+    http.expectOne('/api/analysis-jobs').flush([job(1), job(2)]);
+    spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));
+    c.load(true);
+    const poll = http.expectOne('/api/analysis-jobs');
+    c.remove(c.jobs[0]);
+    http.expectOne(r => r.method === 'DELETE').flush(null);
+    if (!poll.cancelled) poll.flush([job(1), job(2)]);
+    expect(c.jobs.map(j => j.id)).toEqual([2]);
+  });
+
   it('keeps the intro to one sentence and puts the rest behind the help hint next to the title (d2-rk-analysis-jobs-intro)', async () => {
     const { fixture, http } = await make();
     http.expectOne('/api/analysis-jobs').flush([]);

@@ -86,9 +86,9 @@
           <div class="local-bar" role="status">
             <mat-icon aria-hidden="true">visibility_off</mat-icon>
             <span class="local-text">{{ (onLocal ? 'analysisRoom.local.onlyYou' : 'analysisRoom.local.detached') | translate }}</span>
-            @if (state.detached) {
+            @if (canRejoin) {
               <button mat-stroked-button type="button" class="rejoin-btn" (click)="rejoin()">
-                <mat-icon>undo</mat-icon> {{ (state.shared ? 'analysisRoom.local.backShared' : 'analysisRoom.local.backLeader') | translate }}
+                <mat-icon>undo</mat-icon> {{ rejoinLabel | translate }}
               </button>
             }
           </div>

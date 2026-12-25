@@ -88,7 +88,12 @@ const OVR_KEY = (id: number) => `rookhub_rep_train_chaptercolor_${id}`;
  * Farbe gerade selbst gewählt: scheitert das Speichern, muss er es erfahren.
  */
 let colorSink: ((repId: number, colors: Record<string, ChapterColorChoice>, byUser: boolean) => void) | null = null;
-export function setChapterColorSink(sink: typeof colorSink): void { colorSink = sink; }
+/** Wartet für dieses Repertoire noch eine Festlegung aufs Nachsenden? Dann ist das Konto älter als das Gerät. */
+let colorsUnsent: ((repId: number) => boolean) | null = null;
+export function setChapterColorSink(sink: typeof colorSink, unsent: typeof colorsUnsent = null): void {
+  colorSink = sink;
+  colorsUnsent = unsent;
+}
 
 const REP_KEY = (id: number) => `rookhub_rep_color_${id}`;
 
@@ -109,10 +114,12 @@ export function storeRepertoireColor(repId: number, color: string | null | undef
 
 /**
  * Festlegungen aus dem Konto einarbeiten (1.020.2): je Kapitel gewinnt das Konto (auch sein `auto`); was nur das Gerät kennt
- * (vor 1.020.2 gesetzt), geht hoch. → ob sich am Gerät etwas geändert hat.
+ * (vor 1.020.2 gesetzt), geht hoch. Solange eine Festlegung noch aufs Nachsenden wartet, gilt der Stand am Gerät.
+ * → ob sich am Gerät etwas geändert hat.
  */
 export function mergeChapterColorsFromServer(repId: number, server: Record<string, string> | null | undefined): boolean {
-  const local = readChoices(repId);
+  if (colorsUnsent?.(repId)) return false;
+  const local = readChapterChoices(repId);
   const next: Record<string, ChapterColorChoice> = { ...local };
   let changed = false;
   for (const [k, v] of Object.entries(server ?? {})) {
@@ -129,7 +136,8 @@ export function mergeChapterColorsFromServer(repId: number, server: Record<strin
 
 function isChoice(v: unknown): v is ChapterColorChoice { return v === 'w' || v === 'b' || v === 'auto'; }
 
-function readChoices(repId: number): Record<string, ChapterColorChoice> {
+/** Wahl je Kapitel am Gerät, auch `auto`. */
+export function readChapterChoices(repId: number): Record<string, ChapterColorChoice> {
   const obj = readJson<Record<string, unknown>>(localStore(), OVR_KEY(repId));
   const out: Record<string, ChapterColorChoice> = {};
   if (!obj || typeof obj !== 'object') return out;
@@ -140,14 +148,14 @@ function readChoices(repId: number): Record<string, ChapterColorChoice> {
 /** Manuelle Farb-Overrides je Kapitel aus dem localStorage (Zwischenspeicher; seit 1.020.2 auch im Konto). */
 export function readChapterColorOverrides(repId: number): Record<string, TrainColor> {
   const out: Record<string, TrainColor> = {};
-  for (const [k, v] of Object.entries(readChoices(repId))) if (v !== 'auto') out[k] = v;
+  for (const [k, v] of Object.entries(readChapterChoices(repId))) if (v !== 'auto') out[k] = v;
   return out;
 }
 
 /** Override für ein Kapitel setzen (überschreibt Repertoire und Auto-Erkennung dauerhaft); `auto` nimmt ihn zurück und bleibt
  *  als Eintrag stehen, damit kein anderes Gerät die alte Wahl wieder hochlädt. `byUser`: siehe `colorSink`. */
 export function setChapterColorOverride(repId: number, chapter: string, color: ChapterColorChoice, byUser = false): void {
-  const cur = readChoices(repId);
+  const cur = readChapterChoices(repId);
   cur[chapter] = color;
   writeJson(localStore(), OVR_KEY(repId), cur);   // Storage voll/blockiert → gilt nur für diese Sitzung
   colorSink?.(repId, { [chapter]: color }, byUser);

@@ -713,7 +713,7 @@ public sealed partial class AnalysisRoomService
     }
 
     /// <summary>Raum löschen (1.103.0) — nur das Besitzer-Konto; Mitgliedschaften gehen mit (Kaskade, unter InMemory ausdrücklich).
-    /// Offene Ströme bleiben bis zum nächsten Neuverbinden, danach 404.</summary>
+    /// Offene Ströme bekommen <c>gone</c> und enden; danach 404.</summary>
     public async Task<OwnerResult> DeleteAsync(string token, int userId, CancellationToken ct)
     {
         if (!IsToken(token)) return OwnerResult.NotFound;
@@ -725,6 +725,7 @@ public sealed partial class AnalysisRoomService
         _db.AnalysisRoomMembers.RemoveRange(await _db.AnalysisRoomMembers.Where(m => m.RoomId == row.Id).ToListAsync(ct));
         _db.AnalysisRooms.Remove(row);
         await _db.SaveChangesAsync(ct);
+        AnalysisRoomHub.Close(handle.Room);
         return OwnerResult.Ok;
     }
 

@@ -723,7 +723,7 @@
     "privacy": {
       "title": "Adatvédelmi nyilatkozat",
       "link": "Adatvédelmi nyilatkozat",
-      "updated": "Utoljára frissítve: 2026. december 24.",
+      "updated": "Utoljára frissítve: 2026. december 25.",
       "tocTitle": "Tartalom",
       "intro": "A RookHub egy sakk-edzőplatform (feladványok, végtelen mód, tanfolyamok, repertoárok). Ez a nyilatkozat elmagyarázza, hogyan kezeljük a személyes adatokat a GDPR alapján.",
       "introLeagueHub": "A LeagueHub (a RookHub része) összeállítás-előrejelzéseket készít csapatmérkőzésekhez, és vezeti a résztvevő klubok játszmaadatbázisát. A fiók ugyanaz, mint a RookHubon. Ez a nyilatkozat a személyes adatok GDPR szerinti kezeléséről tájékoztat.",
@@ -908,6 +908,38 @@
         "visitorCountry": {
           "data": "A látogatók származásának napi számlálója (álnevesített azonosító, ország, lekérések)",
           "period": "400 nap"
+        },
+        "repcheckUsage": {
+          "data": "RepCheck: telepítési azonosító és az egyes funkciók első használata",
+          "period": "amíg nem törlöd a fiókot; az azonosító utána fiókhoz kötés nélkül még 400 napig"
+        },
+        "repcheckDays": {
+          "data": "RepCheck: a napok, amelyeken használtad",
+          "period": "400 nap"
+        },
+        "courseVideos": {
+          "data": "A kurzusaid videólistái",
+          "period": "amíg nem törlöd a fiókot"
+        },
+        "analysisRooms": {
+          "data": "Egy fiók elemzőszobái",
+          "period": "amíg a tulajdonos nem törli a szobát vagy a fiókját"
+        },
+        "marksAnon": {
+          "data": "Megjelölt állások jegyzetekkel együtt",
+          "period": "90 nap"
+        },
+        "analysisRoomsAnon": {
+          "data": "Elemzőszobák a vendégnevekkel együtt",
+          "period": "7 nap tevékenység nélkül"
+        },
+        "liveViews": {
+          "data": "Megosztott élő nézetek (fiókkal is)",
+          "period": "30 nap megnyitás nélkül"
+        },
+        "repcheckBye": {
+          "data": "A RepCheck búcsúoldala és telepítési azonosítók",
+          "period": "400 nap"
         }
       },
       "rightsTitle": "Jogaid",
@@ -918,7 +950,10 @@
       "introTurnier": "A RookHub versenyoldala a chess-results.com nyilvános versenyadatait és az általad megjelölt versenyeket mutatja. Ugyanazt a fiókot használja, mint a RookHub.",
       "dataVisitorCountry": "Látogatók származása: a „RookHub világszerte” térképhez az IP-címből meghatározzuk az országot, helyben, a saját szerverünkön, a DB-IP országlistájával (IP Geolocation by DB-IP, CC BY 4.0). Naponta csak egy számlálót tárolunk álnevesített azonosítóval, az országgal és a lekérések számával; az IP-címet nem tároljuk. A bejelentkezett fiókok ebből csak azt látják, hány felhasználó érkezett melyik országból.",
       "kidVisitorCountry": "Megszámoljuk, mely országokból jönnek a látogatók. Az internetcímedet ehhez nem tároljuk.",
-      "dataRct": "Real Chess Training: ha ott összekapcsoltad a RookHub-fiókodat, a Real Chess Training (ugyanaz az üzemeltető) naponta közli velünk, hány másodpercet számoltál, a fiókod számával együtt. Ezt edzésidőként számoljuk. Állásokat, lépéseket és értékeléseket nem továbbít. Ha megszünteted a kapcsolatot, semmi sem adódik hozzá többé."
+      "dataRct": "Real Chess Training: ha ott összekapcsoltad a RookHub-fiókodat, a Real Chess Training (ugyanaz az üzemeltető) naponta közli velünk, hány másodpercet számoltál, a fiókod számával együtt. Ezt edzésidőként számoljuk. Állásokat, lépéseket és értékeléseket nem továbbít. Ha megszünteted a kapcsolatot, semmi sem adódik hozzá többé.",
+      "dataRepcheck": "RepCheck (böngészőbővítmény): ha a RepCheck össze van kapcsolva a fiókoddal vagy egy vendégprofillal, tárolunk egy telepítési azonosítót a böngészővel és a verzióval, a napokat, amelyeken a RepChecket használod, és hogy mikor használtál először egy funkciót (például játszmát ellenőriztél vagy kurzust töltöttél le). Az adminisztrátorok ezt felhasználónevenként látják. Eltávolítás után megnyílik egy búcsúoldal; ekkor az azonosítót, a verziót, a böngészőt és a nyelvet tároljuk, és ha megadsz valamit, az okot és a szöveget is. Ha a RepCheck össze volt kapcsolva, ez a válasz az azonosítón keresztül a fiókodhoz rendelhető.",
+      "dataAnalysisRooms": "Elemzőszobák és megosztott élő nézetek: egy elemzőszobához az állást, a lépéseket és az utolsó lépésnél szereplő nevet, a megjegyzéseket névvel és időponttal (bejelentkezve a fiókod számával is), a rajzokat, valamint minden szerkesztési joggal rendelkező résztvevőhöz egy véletlenszerű eszközazonosítót ellenőrző értékkel és színnel tároljuk, akkor is, ha vendégként veszel részt; ha a szoba egy fiókhoz tartozik, a címét és a tagjait is. Amit valaki más szobájában írsz vagy rajzolsz, ott marad, amíg azt vagy a szobát nem törlik, akkor is, ha törlöd a fiókodat. Hogy éppen ki van a szobában, csak a memóriában szerepel. Egy megosztott élő nézethez a versenyt és a kiválasztást tároljuk, fiókkal a fiókod számát is.",
+      "dataCourseVideos": "Kurzusvideók: ha a RepCheck átküldi egy kurzus videólistáját, a fiókodhoz Vimeo-azonosítókat, címeket és fejezeteket tárolunk. A Vimeo-azonosítók, a hossz és a bejelentések száma a fiókodhoz való kapcsolat nélkül egy közös listába is bekerül, amely a fiók törlése után is megmarad."
     },
     "impressum": {
       "title": "Impresszum",
@@ -1346,7 +1381,9 @@
       "pgn": "PGN másolása",
       "pgnCopied": "PGN másolva",
       "offline": "Kapcsolat szükséges",
-      "unreadable": "Itt még nincs mit megosztani."
+      "unreadable": "Itt még nincs mit megosztani.",
+      "missingInRoom": "Vonalak, amelyek már nem férnek a szobába: {{n}}",
+      "linkTooLarge": "Túl nagy a csak megtekinthető linkhez. Ez a link az elemzőtáblát nyitja meg az állással."
     },
     "mergedTree": {
       "writeIn": "Ide írj: {{name}}",
@@ -8840,7 +8877,7 @@
     "sendFailed": "A küldés nem sikerült. Kérlek, próbáld újra.",
     "thanksTitle": "Köszönjük!",
     "thanksText": "A visszajelzésed megérkezett. A RepChecket bármikor újra telepítheted.",
-    "anonymous": "A válaszod névtelen. Nem tároljuk az IP-címedet.",
+    "anonymous": "A válaszodat, a verziót, a böngészőt, a nyelvet és a RepCheck telepítési azonosítóját tároljuk, legfeljebb 400 napig. Ha a RepCheck össze volt kapcsolva a RookHubbal, a válasz a fiókodhoz rendelhető; a telepítési azonosítót az eltávolítás időpontjával ekkor addig őrizzük, amíg nem törlöd a fiókot, utána pedig fiókhoz kötés nélkül még legfeljebb 400 napig. A szervernapló 90 napig őrzi a lekérés IP-címét.",
     "home": "Tovább a RookHubra"
   }
 }

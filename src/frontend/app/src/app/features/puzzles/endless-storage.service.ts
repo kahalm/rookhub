@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { DestroyRef, inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { AuthService } from '../../core/auth.service';
 import { isTransientHttpStatus, OfflineQueueService } from '../../core/offline-queue.service';
@@ -156,12 +156,20 @@ export interface EndlessLiveElapsed {
 export class EndlessStorageService {
   private readonly apiUrl = '/api/endless';
   private saveDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Der entprellte Stand, der noch hinaus muss — immer der jüngste. */
+  private waiting: { config: EndlessConfig; highscore: number; state: object | null } | null = null;
+  /** Der zuletzt gesendete Stand, solange seine Antwort aussteht. */
+  private sending: { url: string; body: object; at: number } | null = null;
   private lastSaveTime = 0;
   private readonly SAVE_DEBOUNCE_MS = 3000;
   /** Hoechster bekannter Highscore (Server + lokal) — es wird nie ein niedrigerer gesendet. */
   private highestKnownHighscore = 0;
 
-  constructor(private http: HttpClient, private authService: AuthService, private offlineQueue: OfflineQueueService) {}
+  constructor(private http: HttpClient, private authService: AuthService, private offlineQueue: OfflineQueueService) {
+    const onLeave = () => this.keepWaiting();
+    window.addEventListener('pagehide', onLeave);
+    inject(DestroyRef).onDestroy(() => window.removeEventListener('pagehide', onLeave));
+  }
 
   // --- localStorage (cache/fallback) ---
 
@@ -347,13 +355,33 @@ export class EndlessStorageService {
   saveProgressToServer(config: EndlessConfig, highscore: number, activeGameState: object | null): void {
     const now = Date.now();
     if (now - this.lastSaveTime < this.SAVE_DEBOUNCE_MS) {
-      if (this.saveDebounceTimer) clearTimeout(this.saveDebounceTimer);
-      this.saveDebounceTimer = setTimeout(() => {
-        this.doSaveProgress(config, highscore, activeGameState);
-      }, this.SAVE_DEBOUNCE_MS);
+      this.dropWaiting();
+      this.waiting = { config, highscore, state: activeGameState };
+      this.saveDebounceTimer = setTimeout(() => this.saveProgressImmediate(config, highscore, activeGameState), this.SAVE_DEBOUNCE_MS);
       return;
     }
-    this.doSaveProgress(config, highscore, activeGameState);
+    this.saveProgressImmediate(config, highscore, activeGameState);
+  }
+
+  /** Der wartende Stand ist überholt oder geht gerade hinaus. */
+  private dropWaiting(): void {
+    if (this.saveDebounceTimer) clearTimeout(this.saveDebounceTimer);
+    this.saveDebounceTimer = null;
+    this.waiting = null;
+  }
+
+  /** Seite wird verlassen: den jüngsten Stand ohne Antwort vormerken (wartend, sonst unterwegs — den kann der Browser abbrechen).
+   *  Der nächste Start sendet ihn, und bis dahin gilt der örtliche; kommt die Antwort doch noch, räumt sie ihn weg. */
+  private keepWaiting(): void {
+    if (this.authService.isImpersonating) return;
+    if (!this.waiting) {
+      const s = this.sending;
+      if (s && s.url === this.progressTarget({})?.url) this.offlineQueue.enqueueLatest('PUT', s.url, s.body, s.at);
+      return;
+    }
+    const { config, highscore, state } = this.waiting;
+    const target = this.progressTarget(this.progressBody(config, highscore, state));
+    if (target) this.offlineQueue.enqueueLatest('PUT', target.url, target.body);
   }
 
   private doSaveProgress(config: EndlessConfig, highscore: number, activeGameState: object | null): void {
@@ -361,23 +389,7 @@ export class EndlessStorageService {
     // landete sonst als Konfiguration/Rekord im Zielkonto (Codereview F3-007; der Server sperrt die Wege zusätzlich).
     if (this.authService.isImpersonating) return;
     this.lastSaveTime = Date.now();
-    // Highscore nie absenken: ein parallel (anderes Geraet/Tab) hoeher gemeldeter
-    // Wert darf nicht durch einen lokal niedrigeren ueberschrieben werden.
-    const safeHighscore = Math.max(highscore, this.highestKnownHighscore);
-    this.highestKnownHighscore = safeHighscore;
-    const body: any = {
-      startElo: config.startElo,
-      themes: config.themes || '',
-      fasttrackThreshold1: config.fasttrackThreshold1 ?? null,
-      fasttrackThreshold2: config.fasttrackThreshold2 ?? null,
-      stockfishDepth: config.stockfishDepth,
-      // „Schwächste Themen“ (1.019.1): jetzt im Konto — vorher nur am Gerät und nach dem Abmelden aus.
-      worstTags: config.worstTags ?? false,
-      highscore: safeHighscore,
-      activeGameState: activeGameState ? JSON.stringify(activeGameState) : null
-    };
-
-    const target = this.progressTarget(body);
+    const target = this.progressTarget(this.progressBody(config, highscore, activeGameState));
     if (!target) return;
     // Offline/gescheitert: den Stand (nur den letzten) über die Offline-Warteschlange nachschicken — sonst bliebe der
     // Server auf dem Spielstand von vor dem Funkloch, und der nächste Abgleich holte ihn als „Fortsetzen“ zurück
@@ -389,14 +401,35 @@ export class EndlessStorageService {
     // Sendezeitpunkt mitführen (GF-R3): überlappen zwei PUTs (Latenz > Entprellung), räumt der Erfolg des älteren nur
     // ältere Vormerkungen, und ein spät scheiternder älterer verdrängt keinen jüngeren vorgemerkten Stand.
     const sentAt = Date.now();
+    const mine = this.sending = { ...target, at: sentAt };
+    const answered = () => { if (this.sending === mine) this.sending = null; };
     this.http.put(target.url, target.body).subscribe({
-      next: () => this.offlineQueue.drop('PUT', target.url, sentAt),
+      next: () => { answered(); this.offlineQueue.drop('PUT', target.url, sentAt); },
       // Nur vorübergehende Fehler vormerken (GF-R4): ein 4xx (z. B. 403 während einer Impersonation) käme beim Nachlauf
       // genauso zurück und bliebe als Dauer-Eintrag kleben (hasPendingProgress dauerhaft true).
       error: (e: { status?: number } | null) => {
+        answered();
         if (isTransientHttpStatus(e?.status ?? 0)) this.offlineQueue.enqueueLatest('PUT', target.url, target.body, sentAt);
       },
     });
+  }
+
+  private progressBody(config: EndlessConfig, highscore: number, activeGameState: object | null): object {
+    // Highscore nie absenken: ein parallel (anderes Geraet/Tab) hoeher gemeldeter
+    // Wert darf nicht durch einen lokal niedrigeren ueberschrieben werden.
+    const safeHighscore = Math.max(highscore, this.highestKnownHighscore);
+    this.highestKnownHighscore = safeHighscore;
+    return {
+      startElo: config.startElo,
+      themes: config.themes || '',
+      fasttrackThreshold1: config.fasttrackThreshold1 ?? null,
+      fasttrackThreshold2: config.fasttrackThreshold2 ?? null,
+      stockfishDepth: config.stockfishDepth,
+      // „Schwächste Themen“ (1.019.1): jetzt im Konto — vorher nur am Gerät und nach dem Abmelden aus.
+      worstTags: config.worstTags ?? false,
+      highscore: safeHighscore,
+      activeGameState: activeGameState ? JSON.stringify(activeGameState) : null
+    };
   }
 
   /** URL + Rumpf des Spielstand-PUT für die aktuelle Identität (anonym: mit Sitzungskennung); null = keine Kennung. */
@@ -414,7 +447,7 @@ export class EndlessStorageService {
   }
 
   saveProgressImmediate(config: EndlessConfig, highscore: number, activeGameState: object | null): void {
-    if (this.saveDebounceTimer) clearTimeout(this.saveDebounceTimer);
+    this.dropWaiting();
     this.doSaveProgress(config, highscore, activeGameState);
   }
 

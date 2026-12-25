@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { TrainingVideosListComponent, displayFen, looksLikeFen, pickPart, sortPositionHits } from './training-videos-list.component';
 import { TrainingLessonListItem, TrainingSearchHit, TrainingVideosService } from './training-videos.service';
 import { atWindowWidth } from '../../testing/window-width';
@@ -70,6 +70,66 @@ describe('TrainingVideosListComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector('.tv-hit-watch')!.getAttribute('href')).toBe('/training-videos/1?t=730&seg=5');
     expect(el.querySelector('.tv-hit-drill')!.getAttribute('href')).toBe('/training-videos/1/drill?seg=5');
+  });
+
+  describe('Suche und Adresse', () => {
+    const FEN = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
+    const url = () => TestBed.inject(Router).url;
+
+    it('Stellungssuche, dann Textsuche, dann Teil gewechselt: die Texttreffer bleiben stehen', async () => {
+      const searchText = jasmine.createSpy('searchText').and.returnValue(of({ hits: [hit({ segmentId: 7 })], truncated: false }));
+      const searchPosition = jasmine.createSpy('searchPosition').and.returnValue(of({ hits: [], truncated: false }));
+      const fixture = await render({ list: () => of([]), searchText, searchPosition });
+      const c = fixture.componentInstance;
+      c.selectPart('general');
+      await fixture.whenStable();
+      c.query.set(FEN);
+      c.submit();
+      await fixture.whenStable();
+      expect(searchPosition).toHaveBeenCalledOnceWith(FEN);
+      expect(url()).toContain('part=general');
+      c.query.set('Läufer');
+      c.submit();
+      await fixture.whenStable();
+      expect(url()).not.toContain('fen=');
+      c.selectPart('private');
+      await fixture.whenStable();
+      expect(searchPosition).toHaveBeenCalledTimes(1);
+      expect(c.search()?.kind).toBe('text');
+      expect(c.query()).toBe('Läufer');
+    });
+
+    it('Suche geleert, während sie noch läuft: ihre Treffer erscheinen nicht mehr, der Teil bleibt', async () => {
+      const hits$ = new Subject<{ hits: TrainingSearchHit[]; truncated: boolean }>();
+      const fixture = await render({ list: () => of([]), searchPosition: () => hits$ });
+      const c = fixture.componentInstance;
+      c.selectPart('general');
+      await fixture.whenStable();
+      c.query.set(FEN);
+      c.submit();
+      await fixture.whenStable();
+      expect(c.searching()).toBeTrue();
+      c.clear();
+      await fixture.whenStable();
+      expect(c.searching()).toBeFalse();
+      hits$.next({ hits: [hit({})], truncated: false });
+      expect(c.search()).toBeNull();
+      expect(url()).toContain('part=general');
+      expect(url()).not.toContain('fen=');
+    });
+
+    it('Zurück zur Adresse ohne Stellung nimmt deren Treffer weg', async () => {
+      const fixture = await render({ list: () => of([]), searchPosition: () => of({ hits: [hit({})], truncated: false }) });
+      const c = fixture.componentInstance;
+      c.query.set(FEN);
+      c.submit();
+      await fixture.whenStable();
+      expect(c.search()?.hits.length).toBe(1);
+      await TestBed.inject(Router).navigateByUrl('/');
+      await fixture.whenStable();
+      expect(c.search()).toBeNull();
+      expect(c.query()).toBe('');
+    });
   });
 
   // Ganze Karte / ganze Trefferzeile klickbar (DESIGN 5.2): die Fläche gehört „Ansehen“, „Mehr“ und „Nachspielen“ bleiben

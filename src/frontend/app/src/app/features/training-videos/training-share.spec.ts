@@ -3,7 +3,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { HttpErrorResponse } from '@angular/common/http';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
-import { of, throwError } from 'rxjs';
+import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { TrainingDrillComponent } from './training-drill.component';
@@ -120,6 +120,37 @@ describe('Trainerstunden teilen', () => {
       expect(el.querySelector('.guest-note')).not.toBeNull();
       expect(el.querySelector('.tv-drill')!.getAttribute('href')).toBe('/tl/tok/drill');
       expect(el.textContent).toContain('Läuferzug');
+    });
+
+    it('geteilte Stunde: „Erneut versuchen“ lädt das Video neu, obwohl die Adresse gleich bleibt', async () => {
+      const fixture = await render({ getShared: () => of(lesson({ ownerName: 'Besitzer' })) }, { token: 'tok' }, { mode: 'share' });
+      const el: HTMLElement = fixture.nativeElement;
+      const load = spyOn(HTMLMediaElement.prototype, 'load');
+      const first = el.querySelector('video')!;
+      first.dispatchEvent(new Event('error'));
+      await fixture.whenStable();
+      el.querySelector<HTMLButtonElement>('.video-error button')!.click();
+      await fixture.whenStable();
+      const now = el.querySelector('video')!;
+      expect(el.querySelector('.video-error')).toBeNull();
+      expect(now !== first || load.calls.any()).withContext('neues Element oder load()').toBeTrue();
+    });
+
+    it('schnell zwischen zwei Teilen gewechselt: es gilt die Stunde der Adresse, auch bei späten Antworten', async () => {
+      const params = new BehaviorSubject(convertToParamMap({ id: '7' }));
+      const route = { snapshot: { paramMap: params.value, queryParamMap: convertToParamMap({}), data: {} }, paramMap: params };
+      const answers: Record<number, Subject<TrainingLesson>> = {};
+      setup({ get: (id: number) => (answers[id] = new Subject<TrainingLesson>()), accessToken: () => of('t'), videoUrl: () => 'about:blank', shares: () => of([]) }, route);
+      const fixture = TestBed.createComponent(TrainingLessonComponent);
+      fixture.autoDetectChanges();
+      const go = (id: string) => { route.snapshot.paramMap = convertToParamMap({ id }); params.next(route.snapshot.paramMap); };
+      answers[7].next(lesson());
+      go('8');
+      const of8 = answers[8];
+      go('7');
+      answers[7].next(lesson());
+      of8.next(lesson({ id: 8 }));
+      expect(fixture.componentInstance.lesson()!.id).toBe(7);
     });
 
     it('abgelaufener oder widerrufener Link (410) und unbekannter (404) → „Link abgelaufen“, kein Weg zur Liste', async () => {

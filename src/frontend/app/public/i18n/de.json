@@ -1101,7 +1101,7 @@
     "privacy": {
       "title": "Datenschutzerklärung",
       "link": "Datenschutzerklärung",
-      "updated": "Stand: 24. Dezember 2026",
+      "updated": "Stand: 25. Dezember 2026",
       "tocTitle": "Inhalt",
       "intro": "RookHub ist eine Schach-Trainingsplattform (Puzzles, Endlosmodus, Kurse, Repertoires). Diese Erklärung informiert über die Verarbeitung personenbezogener Daten gemäß DSGVO.",
       "introLeagueHub": "LeagueHub (Teil von RookHub) erstellt Aufstellungs-Prognosen für Mannschaftskämpfe und führt die Partiedatenbank teilnehmender Vereine. Das Konto ist dasselbe wie bei RookHub. Diese Erklärung informiert über die Verarbeitung personenbezogener Daten gemäß DSGVO.",
@@ -1286,6 +1286,38 @@
         "visitorCountry": {
           "data": "Tageszähler der Besucher-Herkunft (pseudonyme Kennung, Land, Aufrufe)",
           "period": "400 Tage"
+        },
+        "repcheckUsage": {
+          "data": "RepCheck: Installations-Kennung und erste Verwendung je Funktion",
+          "period": "bis du das Konto löschst; die Kennung danach ohne Kontobezug noch 400 Tage"
+        },
+        "repcheckDays": {
+          "data": "RepCheck: Tage, an denen du es benutzt hast",
+          "period": "400 Tage"
+        },
+        "courseVideos": {
+          "data": "Video-Listen deiner Kurse",
+          "period": "bis du das Konto löschst"
+        },
+        "analysisRooms": {
+          "data": "Analyseräume eines Kontos",
+          "period": "bis der Besitzer den Raum oder sein Konto löscht"
+        },
+        "marksAnon": {
+          "data": "Markierte Stellungen samt Notizen",
+          "period": "90 Tage"
+        },
+        "analysisRoomsAnon": {
+          "data": "Analyseräume samt Gastnamen",
+          "period": "7 Tage ohne Aktivität"
+        },
+        "liveViews": {
+          "data": "Geteilte Live-Ansichten (auch mit Konto)",
+          "period": "30 Tage ohne Aufruf"
+        },
+        "repcheckBye": {
+          "data": "Abschiedsseite von RepCheck und Installations-Kennungen",
+          "period": "400 Tage"
         }
       },
       "rightsTitle": "Deine Rechte",
@@ -1296,7 +1328,10 @@
       "introTurnier": "Die Turnierseite von RookHub zeigt öffentliche Turnierdaten aus chess-results.com und deine gemerkten Turniere. Sie nutzt dasselbe Konto wie RookHub.",
       "dataVisitorCountry": "Besucher-Herkunft: Für die Karte „RookHub weltweit“ bestimmen wir aus der IP-Adresse das Land, lokal auf unserem Server mit der Länderliste von DB-IP (IP Geolocation by DB-IP, CC BY 4.0). Gespeichert wird je Tag nur ein Zähler mit einer pseudonymen Kennung, dem Land und der Zahl der Aufrufe; die IP-Adresse wird nicht gespeichert. Angemeldete Konten sehen daraus nur, wie viele Benutzer aus welchem Land kamen.",
       "kidVisitorCountry": "Wir zählen, aus welchen Ländern die Besucher kommen. Deine Internet-Adresse speichern wir dabei nicht.",
-      "dataRct": "Real Chess Training: Hast du dein RookHub-Konto dort verbunden, meldet uns Real Chess Training (vom selben Betreiber) je Tag, wie viele Sekunden du gerechnet hast, zusammen mit der Nummer deines Kontos. Daraus entsteht deine Trainingszeit. Stellungen, Züge und Bewertungen werden nicht übertragen. Trennst du die Konten, kommt nichts mehr dazu."
+      "dataRct": "Real Chess Training: Hast du dein RookHub-Konto dort verbunden, meldet uns Real Chess Training (vom selben Betreiber) je Tag, wie viele Sekunden du gerechnet hast, zusammen mit der Nummer deines Kontos. Daraus entsteht deine Trainingszeit. Stellungen, Züge und Bewertungen werden nicht übertragen. Trennst du die Konten, kommt nichts mehr dazu.",
+      "dataRepcheck": "RepCheck (Browser-Erweiterung): Ist RepCheck mit deinem Konto oder einem Gastprofil verbunden, speichern wir eine Installations-Kennung mit Browser und Version, die Tage, an denen du RepCheck benutzt, und wann du eine Funktion zum ersten Mal verwendet hast (etwa eine Partie geprüft oder einen Kurs geholt). Administratoren sehen das je Benutzername. Nach dem Deinstallieren öffnet sich eine Abschiedsseite; dabei speichern wir Kennung, Version, Browser und Sprache und, wenn du etwas angibst, Grund und Text. War RepCheck verbunden, lässt sich diese Angabe über die Kennung deinem Konto zuordnen.",
+      "dataAnalysisRooms": "Analyseräume und geteilte Live-Ansichten: Zu einem Analyseraum speichern wir die Stellung, die Züge und den Namen beim letzten Zug, Kommentare mit Name und Zeitpunkt (angemeldet auch mit der Nummer deines Kontos), Zeichnungen und je Teilnehmer mit Schreibrecht eine zufällige Geräte-Kennung mit Prüfwert und Farbe, auch wenn du als Gast dabei bist; gehört der Raum zu einem Konto, auch seinen Titel und seine Mitglieder. Was du in einem fremden Raum schreibst oder zeichnest, bleibt dort, bis es oder der Raum gelöscht wird, auch wenn du dein Konto löschst. Wer gerade im Raum ist, steht nur im Arbeitsspeicher. Zu einer geteilten Live-Ansicht speichern wir Turnier und Auswahl, mit Konto auch die Nummer deines Kontos.",
+      "dataCourseVideos": "Kursvideos: Überträgt RepCheck die Video-Liste eines Kurses, speichern wir zu deinem Konto Vimeo-Kennungen, Titel und Kapitel. Vimeo-Kennungen, Dauer und Zahl der Meldungen kommen außerdem ohne Bezug zu deinem Konto in eine gemeinsame Liste, die auch nach dem Löschen des Kontos bleibt."
     },
     "impressum": {
       "title": "Impressum",
@@ -1724,7 +1759,9 @@
       "pgn": "PGN kopieren",
       "pgnCopied": "PGN kopiert",
       "offline": "Braucht eine Verbindung",
-      "unreadable": "Hier gibt es noch nichts zu teilen."
+      "unreadable": "Hier gibt es noch nichts zu teilen.",
+      "missingInRoom": "Linien, die nicht mehr in den Raum passen: {{n}}",
+      "linkTooLarge": "Zu groß für einen Nur-Ansehen-Link. Dieser Link öffnet das Analysebrett mit der Stellung."
     },
     "mergedTree": {
       "writeIn": "Schreiben in: {{name}}",
@@ -8840,7 +8877,7 @@
     "sendFailed": "Senden fehlgeschlagen. Bitte versuch es noch einmal.",
     "thanksTitle": "Danke!",
     "thanksText": "Deine Rückmeldung ist angekommen. Du kannst RepCheck jederzeit wieder installieren.",
-    "anonymous": "Deine Angabe ist anonym. Wir speichern keine IP-Adresse.",
+    "anonymous": "Gespeichert werden deine Angabe, Version, Browser, Sprache und die Installations-Kennung von RepCheck, höchstens 400 Tage. War RepCheck mit RookHub verbunden, lässt sich die Angabe deinem Konto zuordnen; die Installations-Kennung mit dem Zeitpunkt der Deinstallation bleibt dann gespeichert, bis du das Konto löschst, und danach ohne Kontobezug noch höchstens 400 Tage. Im Server-Protokoll steht 90 Tage lang die IP-Adresse des Aufrufs.",
     "home": "Zu RookHub"
   }
 }

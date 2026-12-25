@@ -4,6 +4,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { RepertoireTrainingService, LineReviewRequest, SrLevel } from './repertoire-training.service';
 import { SnackbarService } from '../../core/snackbar.service';
+import { OFFLINE_QUEUE_KEY, OfflineQueueService } from '../../core/offline-queue.service';
 import { mergeChapterColorsFromServer, setChapterColorOverride, setChapterColorSink } from '../../shared/repertoire/repertoire-color.util';
 
 describe('RepertoireTrainingService', () => {
@@ -29,10 +30,40 @@ describe('RepertoireTrainingService', () => {
     const fail = () => httpMock.expectOne(r => r.method === 'PUT' && r.url === '/api/repertoires/12/training/chapter-colors')
       .flush(null, { status: 500, statusText: 'x' });
 
-    it('eigene Wahl: Meldung', () => {
+    const PUT = (r: { method: string; url: string }) => r.method === 'PUT' && r.url === '/api/repertoires/12/training/chapter-colors';
+    const queue = () => TestBed.inject(OfflineQueueService);
+    afterEach(() => { queue().clear(); queue().ngOnDestroy(); });
+
+    it('eigene Wahl vom Server abgelehnt: Meldung', () => {
+      setChapterColorOverride(12, 'Caro', 'b', true);
+      httpMock.expectOne(PUT).flush(null, { status: 403, statusText: 'x' });
+      expect(warn).toHaveBeenCalledOnceWith('repertoire.lines.color.saveFailed');
+      expect(queue().pendingCount()).toBe(0);
+    });
+
+    it('Server nicht erreichbar: vorgemerkt, und bis zum Nachsenden gewinnt die Wahl am Gerät', () => {
       setChapterColorOverride(12, 'Caro', 'b', true);
       fail();
-      expect(warn).toHaveBeenCalledOnceWith('repertoire.lines.color.saveFailed');
+      expect(warn).not.toHaveBeenCalled();
+      expect(mergeChapterColorsFromServer(12, { Caro: 'w' })).toBeFalse();
+      expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual({ Caro: 'b' });
+
+      // Eine weitere Wahl stellt sich dahinter an: beide kommen in der Reihenfolge an, in der sie getroffen wurden.
+      setChapterColorOverride(12, 'Slaw', 'w', true);
+      httpMock.expectNone(PUT);
+      expect(queue().pendingCount()).toBe(2);
+
+      queue().clear();
+      expect(mergeChapterColorsFromServer(12, { Caro: 'w', Slaw: 'w' })).toBeTrue();
+    });
+
+    it('überlappende PUTs: scheitert der ältere zuletzt, wird die jetzige Wahl vorgemerkt', () => {
+      setChapterColorOverride(12, 'Caro', 'b', true);
+      const first = httpMock.expectOne(PUT);
+      setChapterColorOverride(12, 'Caro', 'w', true);
+      httpMock.expectOne(r => PUT(r) && r.body.colors.Caro === 'w').flush(null);
+      first.flush(null, { status: 504, statusText: 'x' });
+      expect(JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY)!).map((r: { body: unknown }) => r.body)).toEqual([{ colors: { Caro: 'w' } }]);
     });
 
     it('Hochladen im Hintergrund und Festlegen durch die Seite: still', () => {
@@ -40,7 +71,7 @@ describe('RepertoireTrainingService', () => {
       mergeChapterColorsFromServer(12, null);
       fail();
       setChapterColorOverride(12, 'Caro', 'w');
-      fail();
+      expect(queue().pendingCount()).toBe(2);
       expect(warn).not.toHaveBeenCalled();
     });
   });

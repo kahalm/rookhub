@@ -21,11 +21,7 @@ export class WoodpeckerFinishService {
    *  Satz. Ergebnis: der neue Plan (auch, wenn der Zyklus inzwischen von selbst zu Ende ging), `null` = nichts geändert. */
   async finish(plan: WoodpeckerPlan): Promise<WoodpeckerPlan | null> {
     if (navigator.onLine === false) return this.refuse('woodpecker.deadline.offline');
-    const url = `/api/woodpecker/${plan.id}/attempts`;
-    if (this.queue.has('POST', url)) {
-      await this.queue.flushAndWait(10_000);
-      if (this.queue.has('POST', url)) return this.refuse('woodpecker.fixed.pending');
-    }
+    if (!await this.sendPending(`/api/woodpecker/${plan.id}/attempts`)) return null;
     try {
       const fresh = await firstValueFrom(this.service.get(plan.id));
       const c = fresh.cycles[fresh.cycles.length - 1];
@@ -47,11 +43,7 @@ export class WoodpeckerFinishService {
   /** Runde beenden („x von y“ bleibt stehen); ohne Versuch wird sie verworfen. Vorgemerkte Versuche zuerst senden. */
   async finishRecap(plan: WoodpeckerPlan, recapId: number): Promise<WoodpeckerPlan | null> {
     if (navigator.onLine === false) return this.refuse('woodpecker.deadline.offline');
-    const url = `/api/woodpecker/${plan.id}/recaps/${recapId}/attempts`;
-    if (this.queue.has('POST', url)) {
-      await this.queue.flushAndWait(10_000);
-      if (this.queue.has('POST', url)) return this.refuse('woodpecker.fixed.pending');
-    }
+    if (!await this.sendPending(`/api/woodpecker/${plan.id}/recaps/${recapId}/attempts`)) return null;
     try {
       const fresh = await firstValueFrom(this.service.get(plan.id));
       const r = fresh.recaps?.find(x => x.id === recapId);
@@ -63,6 +55,16 @@ export class WoodpeckerFinishService {
       this.snackbar.warn(apiErrorText(err, this.translate, 'woodpecker.saveFailed'));
       return null;
     }
+  }
+
+  /** Vorgemerkte Versuche zuerst senden — was beim Abschließen noch in der Warteschlange läge, fiele aus dem Zyklus.
+   *  `false` = es blieb etwas liegen (Hinweis gezeigt): nicht abschließen. */
+  async sendPending(url: string): Promise<boolean> {
+    if (!this.queue.has('POST', url)) return true;
+    await this.queue.flushAndWait(10_000);
+    if (!this.queue.has('POST', url)) return true;
+    this.refuse('woodpecker.fixed.pending');
+    return false;
   }
 
   private refuse(key: string): null {
