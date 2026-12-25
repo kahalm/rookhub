@@ -5,7 +5,7 @@ import { BookPuzzleDto } from './puzzle.service';
 export function bookDisplayName(puzzle: Pick<BookPuzzleDto, 'bookTitle' | 'bookFileName'> | null): string {
   if (!puzzle) return '';
   if (puzzle.bookTitle) return puzzle.bookTitle;
-  return puzzle.bookFileName
+  return (puzzle.bookFileName ?? '')
     .replace(/_firstkey\.pgn$/i, '')
     .replace(/\.pgn$/i, '')
     .replace(/[_-]+/g, ' ')

@@ -248,11 +248,11 @@ public class LeagueClubController : BaseApiController
     public Task<IActionResult> Add([FromBody] LeagueClubGameRequest req, CancellationToken ct) => WithClubAsync(ct, async club =>
     {
         if (req is null) return BadRequest(new { reason = "empty", message = "Body required." });
-        var (game, reason, message) = await _club.AddGameAsync(club, GetUserId(), req, ct);
+        var (game, reason, message) = await _club.AddGameAsync(club, GetUserId(), req, ct, await CanManageAsync());
         if (game == null) return LeagueClubController.Refused(reason, message);
         if (req.ScanId is { } scanId) await _scans.CloseLeagueScanAsync(await MeAsync(club), scanId, game.Pgn, game.Id);
         if (req.ScanId != null && req.Plies != null) await _scans.SaveClubEditStateAsync(game.Id, req.Plies, game.Pgn, ct, req.SheetEnd);
-        return Ok(new { id = game.Id, anonymized = game.Anonymized, replaced = game.Replaced });
+        return Ok(new { id = game.Id, anonymized = game.Anonymized, replaced = game.Replaced, possibleDuplicates = game.PossibleDuplicates });
     });
 
     /// <summary>Löschen: eigene (seit 0.656.0 nur mit Anmeldung — die Regel steht im Dienst) oder als Verwalter jede des Vereins.</summary>
@@ -592,7 +592,7 @@ public class LeagueShareClubController : BaseApiController
         if (!string.IsNullOrWhiteSpace(scanKey))
             await _scans.CloseLeagueScanAsync(Actor.Anonymous(scanKey) with { ClubId = link.Club.Id }, null, game.Pgn, game.Id);
         if (!string.IsNullOrWhiteSpace(scanKey) && req.Plies != null) await _scans.SaveClubEditStateAsync(game.Id, req.Plies, game.Pgn, ct, req.SheetEnd);
-        return Ok(new { id = game.Id, anonymized = game.Anonymized, claimKey, replaced = game.Replaced });
+        return Ok(new { id = game.Id, anonymized = game.Anonymized, claimKey, replaced = game.Replaced, possibleDuplicates = game.PossibleDuplicates });
     }
 
     [HttpGet("players")]

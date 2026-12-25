@@ -11,7 +11,7 @@ eigener Engine. Auch ohne Konto (Gäste geben nur einen Namen ein). Muster wie d
 | POST | `/api/analysis-rooms` | Raum anlegen: `{ startFen?, tree?, current?, participantId, participantSecret?, name? }` (Phase 3: das Token bindet die Kennung des Erstellers sofort; der Kommentar der Ausgangsstellung `tree.c` wird Raumkommentar). Antwort = Raum + **einmalig** `editKey`. Jeder Zug des Baums wird geprüft (illegale fallen samt Teilbaum weg), höchstens 3000 Züge / 600 Halbzüge tief. 400 `room_invalid_fen` / `room_bad_request`, 413 / 429 / 409 siehe „Größe und Zahl“ | `analysis-room-create` (30/min je Konto bzw. Adresse) |
 | GET | `/api/analysis-rooms/{token}` | Stand lesen: `{ token, startFen, tree, version, mode, engine, leader, pos, lastMoveBy, canEdit, isOwner, notes }`. `canEdit` = Konto des Erstellers ODER richtiger Schlüssel im Header `X-Analysis-Room-Key`. 404 `room_not_found` (auch abgelaufen) | `directory-read` |
 | POST | `/api/analysis-rooms/{token}/ops` | Eine Operation (siehe unten). Antwort = das `op`-Ereignis (wie im Strom). 403 `room_forbidden`, 409 `room_not_leader`, 422 `room_illegal_move`, 404 `room_node_not_found`, 413 `room_too_large`; `cursor` → 204 | `analysis-room-op` (1200/min **je Adresse**, aus dem globalen Topf genommen — Vereins-WLAN) |
-| GET | `/api/analysis-rooms/{token}/stream?pid=&name=&since=&proof=` | SSE-Strom. `pid` = Teilnehmer-Kennung des Browsers, `name` = Gastname (angemeldet zählt der Kontoname), `proof` = Nachweis aus `join` (Phase 3; Pflicht, sobald die Kennung einem Token gehört — sonst 403 `room_participant_mismatch`). 429 `room_too_many_streams` (Adresse oder Raum voll) | `directory-read`; Ströme je Adresse: eigener Topf `AnalysisRoomStreamLimiter`, Vorgabe 40 (`AnalysisRooms:MaxStreamsPerIp`), gesamt 2000 (`AnalysisRooms:MaxStreams`); je Raum 60 |
+| GET | `/api/analysis-rooms/{token}/stream?pid=&name=&since=&proof=` | SSE-Strom. `pid` = Teilnehmer-Kennung des Browsers, `name` = Gastname (angemeldet zählt der Kontoname), `proof` = Nachweis aus `join` (Phase 3; Pflicht, sobald die Kennung einem Token gehört — sonst 403 `room_participant_mismatch`). 429 `room_too_many_streams` (Adresse oder Raum voll) | `directory-read`; Ströme je Adresse: eigener Topf `AnalysisRoomStreamLimiter`, Vorgabe 40 (`AnalysisRooms:MaxStreamsPerIp`), gesamt 2000 (`AnalysisRooms:MaxStreams`); je Raum 60 (Besitzer und Inhaber des Bearbeitungsschlüssels kommen auch darüber hinaus hinein) |
 
 **Meine Analyseräume (1.103.0, `MyAnalysisRoomsController`, gleiche Route, `[Authorize]`)** — eigener Controller, weil das
 `[AllowAnonymous]` am Raum-Controller ein `[Authorize]` an einzelnen Aktionen aushebeln würde:
@@ -49,7 +49,7 @@ erhöht `Version` um 1 und verteilt das Ereignis an alle.
 | `shapes` | `path`, `shapes: [{ o, d? }]` | die EIGENEN Pfeile (`o`→`d`)/Kreise (`o`) an diesem Knoten ersetzen, leer = eigene löschen. Ereignis trägt `shapes` + `color` |
 | `clearShapes` | `path` | alle Formen an diesem Knoten löschen — nur Leiter oder Besitzer (sonst 409 `room_not_leader`) |
 | `engine` | `engine` = `free` \| `eval` \| `off` | Engine-Stufe des Raums (Phase 3) — nur Leiter oder Besitzer (409). Beendet geteilte Linien. Steht in jedem `op`-Ereignis (`engine`), im Vollstand und im GET |
-| `join` | — | Teilnehmer-Token anmelden (Phase 3, ohne Version, ohne Bearbeitungsrecht). Antwort `{ proof }` für den Strom; 403 `room_participant_mismatch`, wenn die Kennung einem anderen Token gehört |
+| `join` | — | Teilnehmer-Token anmelden (Phase 3, ohne Version, ohne Bearbeitungsrecht; mit Schlüssel im Header bzw. als Besitzer gilt der Nachweis auch in einem vollen Raum). Antwort `{ proof }` für den Strom; 403 `room_participant_mismatch`, wenn die Kennung einem anderen Token gehört |
 | `lines` | `lines: { path, depth, lines: [{ cp?, mate?, pv[] }] }`, ohne = Ende | Engine-Ausgabe des Leiters an alle (Phase 3): nur im Speicher und im Strom, 204. Nur der Leiter, der gerade im Raum ist (sonst 409); ≤ 5 Linien, ≤ 24 Halbzüge (länger wird gekürzt), `cp` ODER `mate`; schneller als alle 900 ms → 429 `room_lines_throttled` |
 
 Alle Operationen außer `cursor` brauchen das Bearbeitungsrecht (Zuschauer zeichnen und kommentieren nicht) und zielen nur
@@ -62,8 +62,8 @@ seine eigene Bestätigung).
 ## Anmerkungen (Phase 2, 1.084.0)
 
 - **Farben:** jeder Teilnehmer bekommt beim ersten Beitritt (bzw. der Ersteller beim Anlegen) eine feste Farbe — Index
-  0–7 in die Palette des Browsers (`ROOM_PALETTE`), der Reihe nach die am seltensten vergebene. Steht dauerhaft im Raum
-  (`colors`, höchstens 500 Kennungen), in `presence` (`color` je Teilnehmer) und in `shapes`-Ereignissen.
+  0–7 in die Palette des Browsers (`ROOM_PALETTE`), der Reihe nach die am seltensten vergebene. Bei Leuten mit
+  Bearbeitungsrecht steht sie dauerhaft im Raum (`colors`, siehe „Plätze“), bei Zuschauern nur im Speicher; dazu in `presence` (`color` je Teilnehmer) und in `shapes`-Ereignissen.
 - **Wo stehen die anderen:** aus den `cursor`-Daten (Leiter: Raumstellung) zeigt der Zugbaum je Knoten Marken mit
   Kurzzeichen (Initiale, bei Gleichstand zwei Buchstaben) in der Teilnehmerfarbe; Klick springt dorthin. Gleiche Marke in
   der Anwesenheitsliste. Im gemeinsamen Brett keine Marken (alle stehen gleich).
@@ -99,8 +99,8 @@ konnte sich als anderer Gast ausgeben (dessen Kommentare ändern, ihn in der Anw
 jeder Browser zusätzlich ein geheimes Token (`rookhub_analysis_room_secret`, 32 Zeichen, nur in diesem Browser) und
 schickt es mit jeder Operation im Header `X-Analysis-Room-Participant` — nie in der Adresse, nie an andere Teilnehmer.
 
-- **Wer eine Kennung zuerst mit einem Token benutzt, dem gehört sie in diesem Raum** (SHA-256 in `NotesJson.secrets`, nie im
-  Vollstand). Der Ersteller bindet sie beim Anlegen, alle anderen mit `join`, BEVOR sie den Strom öffnen — erst ab dem Strom
+- **Wer eine Kennung zuerst mit einem Token benutzt, dem gehört sie in diesem Raum** (SHA-256, nie im
+  Vollstand; mit Bearbeitungsrecht in `NotesJson.secrets`, bei Zuschauern nur im Speicher). Der Ersteller bindet sie beim Anlegen, alle anderen mit `join`, BEVOR sie den Strom öffnen — erst ab dem Strom
   ist die Kennung für andere sichtbar, ein Vorgreifen ist also nicht möglich.
 - Jede Operation (auch `cursor`, `lines`) ohne bzw. mit fremdem Token: 403 `room_participant_mismatch` (`cursor` still).
 - Der Strom (EventSource kann keine Header schicken) trägt `proof` — aus dem gespeicherten Hash abgeleitet
@@ -109,6 +109,19 @@ schickt es mit jeder Operation im Header `X-Analysis-Room-Participant` — nie i
 - Die öffentliche Kennung bleibt die Anzeige-Kennung (Farben, Marken, Leiter, Autor).
 - Übergang: Räume aus Phase 2 haben noch keine Tokens — die erste Benutzung nach dem Deploy bindet die Kennung. Ein alter,
   noch geladener Browser (ohne Token) bekommt 403, bis die Seite neu geladen ist.
+
+### Plätze
+
+- **Zuschauer** (ohne Schlüssel, nicht Besitzer) belegen keinen gespeicherten Platz: Token und Farbe stehen nur im
+  `AnalysisRoomHub` (höchstens 500 je offenem Raum, danach gehen die Abwesenden; die letzten 200 verlassenen Räume bleiben
+  gemerkt, damit ein Verbindungsabbruch Kennung und Farbe nicht kostet). Ein Neustart der API vergisst sie, der Browser meldet
+  sich mit `join` neu an.
+- **Besitzer und Inhaber des Bearbeitungsschlüssels** werden gespeichert (höchstens 500, `RoomNotes.MaxColors`) und nie wegen
+  „voll“ abgewiesen: ist die Liste voll, gehen Kennungen ohne Beitrag (kein Kommentar, keine Formen, nicht Leiter, nicht
+  anwesend); haben alle beigetragen oder ist das Tagesmaß des Anschlusses erreicht, steht der Neue nur im Speicher, bis er beiträgt.
+  Ihr Nachweis trägt ein Kennzeichen, mit dem der Strom auch über den 60 je Raum aufgeht. Die Grenzen je Adresse und für den
+  Server (`AnalysisRoomStreamLimiter`) gelten für alle.
+- `participants` in „Meine Analyseräume“ zählt die gespeicherten Beteiligten, mindestens aber die gerade Anwesenden.
 
 ### Engine-Sperre (Training: erst selbst denken)
 
@@ -284,7 +297,7 @@ Spalte `SizeBytes` bei jedem Speichern (Migration `StorageLimits`; Räume von da
 | Bytes insgesamt | 1 GB für alle Gast-Räume (`Retention:AnalysisRoomGuestMegabytes`) | 100 MB je Konto | 409 `room_storage_full` bzw. `room_account_full` |
 
 Zum Vergleich: ein voller Baum (3000 Züge) sind rund 90 KB, mehrere hundert Kommentare rund 200 KB. 72 KB je Raum sind den
-Teilnehmern vorbehalten (Farbe und Token-Hash je Kennung) — beitreten geht auch in einem Raum, den Züge und Kommentare
+Beteiligten vorbehalten (Farbe und Token-Hash je Kennung, siehe „Plätze“) — beitreten geht auch in einem Raum, den Züge und Kommentare
 ausfüllen. Abgelehnt wird nur, was den Raum wachsen lässt: ältere, größere Räume bleiben lesbar, löschen und blättern geht
 weiter. Der Gesamtstand wird beim Wachsen nur alle 32 KB geprüft. Der Aufräumlauf räumt ab neun Zehnteln des Platzes auf drei
 Viertel; ein Anschluss allein füllt den Platz mit 50 MB am Tag dazwischen nicht. Zuerst gehen die großen Räume (ab 64 KB),

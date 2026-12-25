@@ -273,6 +273,7 @@ public partial class AppDbContext : DbContext
     public DbSet<UserVideo> UserVideos => Set<UserVideo>();
     public DbSet<VideoFile> VideoFiles => Set<VideoFile>();
     public DbSet<UserVideoProgress> UserVideoProgress => Set<UserVideoProgress>();
+    public DbSet<UserVideoSharedProgress> UserVideoSharedProgress => Set<UserVideoSharedProgress>();
     public DbSet<UserCourseVideoList> UserCourseVideoLists => Set<UserCourseVideoList>();
     public DbSet<UserCourseVideoReport> UserCourseVideoReports => Set<UserCourseVideoReport>();
     public DbSet<CourseVideoNumber> CourseVideoNumbers => Set<CourseVideoNumber>();

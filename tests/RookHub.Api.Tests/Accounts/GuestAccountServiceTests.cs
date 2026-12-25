@@ -167,6 +167,36 @@ public class GuestAccountServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Merge_MovesProgressInSharedVideos_AccountKeepsItsOwn()
+    {
+        var target = await RealUserAsync();
+        var guest = await _sut.CreateAsync("Chrome");
+        var guestId = (await _tokens.FindValidAsync(guest.Token))!.UserId;
+        var owner = new AppUser { Username = "besitzer", Email = "besitzer@example.org", PasswordHash = "x" };
+        _db.AppUsers.Add(owner);
+        await _db.SaveChangesAsync();
+        UserVideo V(string vimeo) => new()
+        {
+            UserId = owner.Id, Source = "chessly", VimeoId = vimeo, Title = vimeo,
+            File = new VideoFile { Source = "chessly", VimeoId = vimeo, FileName = vimeo + ".mp4", DurationSec = 60 },
+        };
+        var (v1, v2) = (V("1"), V("2"));
+        _db.UserVideos.AddRange(v1, v2);
+        await _db.SaveChangesAsync();
+        _db.UserVideoSharedProgress.AddRange(
+            new UserVideoSharedProgress { UserId = guestId, UserVideoId = v1.Id, PositionSec = 10 },
+            new UserVideoSharedProgress { UserId = guestId, UserVideoId = v2.Id, PositionSec = 20 },
+            new UserVideoSharedProgress { UserId = target.Id, UserVideoId = v2.Id, PositionSec = 5 });
+        await _db.SaveChangesAsync();
+
+        await _sut.MergeAsync(target.Id, guest.Token);
+
+        _db.ChangeTracker.Clear();
+        Assert.Equal(new[] { (target.Id, v1.Id, 10d), (target.Id, v2.Id, 5d) },
+            (await _db.UserVideoSharedProgress.OrderBy(p => p.UserVideoId).ToListAsync()).Select(p => (p.UserId, p.UserVideoId, p.PositionSec)).ToArray());
+    }
+
+    [Fact]
     public async Task Merge_MovesRepertoiresAndRows_RevokesGuestTokens()
     {
         var target = await RealUserAsync();

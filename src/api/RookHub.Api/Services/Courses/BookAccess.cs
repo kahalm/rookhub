@@ -29,7 +29,9 @@ namespace RookHub.Api.Services.Courses;
 /// <para><b>Absichtlich weiterhin offen</b>: <c>GET /api/book-puzzles/{id}</c> (Einzel-Puzzle per ID).
 /// Darauf beruhen die Teilen-Links, das Tagespuzzle, die OG-Vorschaubilder und der schach-bot-Lookup
 /// per LineId — ein Gate dort würde diese Features brechen, und wer die konkrete Id kennt, hat sie
-/// bereits aus einem geteilten Link. Die LÖSER dazu (<c>GET {id}/results</c>: Namen, Zeiten, Zeitpunkte)
+/// bereits aus einem geteilten Link. AUSNAHME: Aufgaben aus eigenen Partien (persönliche Taktiken, Taktik-Ernte) brauchen
+/// Leserecht am Buch oder einen Teilen-Link mit Token; welche Felder ohne Leserecht mitkommen, regelt für alle Linien
+/// <see cref="OwnGamePuzzles"/>. Die LÖSER dazu (<c>GET {id}/results</c>: Namen, Zeiten, Zeitpunkte)
 /// hängen dagegen an dieser Regel (Ausnahmen: signierter Bot, je zugeordnete Tagespuzzles; siehe
 /// <see cref="BookPuzzleService.CanReadResultsAsync"/>).</para>
 /// </summary>

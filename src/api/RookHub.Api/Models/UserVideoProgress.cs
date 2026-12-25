@@ -6,7 +6,7 @@ namespace RookHub.Api.Models;
 /// Eine Zeile je Verknüpfung (<see cref="UserVideo"/> ist schon je Konto) — der Besitz folgt der Verknüpfung, auch beim
 /// Übernehmen eines Gastprofils. Fehlt die Zeile, ist das Video unangesehen.
 /// </summary>
-public class UserVideoProgress
+public class UserVideoProgress : IUserVideoPlaybackState
 {
     /// <summary>Primärschlüssel und FK auf die Verknüpfung (Cascade).</summary>
     public int UserVideoId { get; set; }

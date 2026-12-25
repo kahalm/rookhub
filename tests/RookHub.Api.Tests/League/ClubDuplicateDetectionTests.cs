@@ -190,7 +190,7 @@ public class ClubDuplicateDetectionTests : IDisposable
         (row.Plies, row.MovesHash, row.Pgn) = (88, LeagueClubService.HashOf(s88), MyGamesPgn.Replace(" 45. Kg4", ""));
         await _db.SaveChangesAsync();
 
-        var (game, reason, _) = await Club().AddGameAsync(TestClubs.Home, null, new LeagueClubGameRequest
+        var (game, reason, _) = await Club().AddGameAsync(TestClubs.Home, 990401, new LeagueClubGameRequest
         {
             Moves = Sans("Kg4"), White = "Raja, Rithvik R", WhiteFide = Raja, Black = "Binder, Moriz", BlackFide = Binder, BlackReplace = true,
             Result = "1-0", Year = 2026, Date = "2026.11.25",

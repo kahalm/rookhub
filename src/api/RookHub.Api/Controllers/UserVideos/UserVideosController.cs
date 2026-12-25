@@ -11,8 +11,9 @@ using RookHub.Api.Services.UserVideos;
 namespace RookHub.Api.Controllers.UserVideos;
 
 /// <summary>
-/// „Meine Videos“ (Video-Archiv, 1.178.0): eigene Videos auflisten, ansehen (mp4 mit Bereichsanfragen), Untertitel,
-/// löschen. Nur das hochladende Konto — auch Admins sehen fremde Videos nicht (404). Video und Untertitel sind
+/// „Meine Videos“ (Video-Archiv, 1.178.0): Videos auflisten, ansehen (mp4 mit Bereichsanfragen), Untertitel, löschen. Eigene und die
+/// aus geteilten Kursen und Repertoires (<see cref="UserVideoAccess"/>, je Anfrage geprüft) — auch Admins sehen andere nicht (404).
+/// Löschen und Herunterladen nur beim eigenen Video. Video und Untertitel sind
 /// <c>[AllowAnonymous]</c> NUR, weil <c>&lt;video&gt;</c>/<c>&lt;track&gt;</c> keinen Header schicken: dann Ausweis <c>?t=</c>.
 /// </summary>
 [ApiController]
@@ -21,6 +22,9 @@ namespace RookHub.Api.Controllers.UserVideos;
 [RequireUserVideoStorage]
 public class UserVideosController : BaseApiController
 {
+    /// <summary>Behalten darf der Browser die Datei, muss aber vor jeder Verwendung nachfragen — dabei wird der Zugriff neu geprüft.</summary>
+    private const string CacheRevalidate = "private, no-cache";
+
     private readonly UserVideoService _service;
     private readonly UserVideoAccessTokens _tokens;
     private readonly AppDbContext _db;
@@ -34,7 +38,7 @@ public class UserVideosController : BaseApiController
         _progress = progress;
     }
 
-    /// <summary>Eigene Videos, optional nur einer Quelle bzw. eines Kurses (<c>?source=chessly&amp;courseId=…</c>).</summary>
+    /// <summary>Eigene Videos und die aus geteilten Kursen (<c>shared</c>), optional nur einer Quelle bzw. eines Kurses (<c>?source=chessly&amp;courseId=…</c>).</summary>
     [HttpGet]
     public async Task<ActionResult<List<UserVideoListItemDto>>> List([FromQuery] string? source, [FromQuery] string? courseId, CancellationToken ct)
     {
@@ -42,17 +46,17 @@ public class UserVideosController : BaseApiController
         return Ok(await _service.ListAsync(GetUserId(), source, courseId, ct));
     }
 
-    /// <summary>Eigene Videos zum Kurs (Buch) — leer, wenn der Kurs aus keiner bekannten Quelle stammt.</summary>
+    /// <summary>Videos zum Kurs (Buch): eigene und bei einem geteilten Kurs die seines Besitzers — leer, wenn der Kurs aus keiner bekannten Quelle stammt.</summary>
     [HttpGet("for-course/{bookId:int}")]
     public async Task<ActionResult<List<UserVideoListItemDto>>> ForCourse(int bookId, CancellationToken ct)
         => Ok(await _service.ForBookAsync(GetUserId(), bookId, ct));
 
-    /// <summary>Eigene Videos zu einem eigenen Repertoire (Kursdateien aus RepCheck).</summary>
+    /// <summary>Videos zu einem eigenen oder geteilten Repertoire (Kursdateien aus RepCheck).</summary>
     [HttpGet("for-repertoire/{repertoireId:int}")]
     public async Task<ActionResult<List<UserVideoListItemDto>>> ForRepertoire(int repertoireId, CancellationToken ct)
         => Ok(await _service.ForRepertoireAsync(GetUserId(), repertoireId, ct));
 
-    /// <summary>Anzahl + Gesamtgröße (Menüpunkt „Meine Videos“ nur, wenn es welche gibt).</summary>
+    /// <summary>Anzahl + Gesamtgröße der eigenen, Anzahl der geteilten (Menüpunkt „Meine Videos“ nur, wenn es welche gibt).</summary>
     [HttpGet("summary")]
     public async Task<ActionResult<UserVideoSummaryDto>> Summary(CancellationToken ct)
         => Ok(await _service.SummaryAsync(GetUserId(), ct));
@@ -78,8 +82,8 @@ public class UserVideosController : BaseApiController
     }
 
     /// <summary>
-    /// Das Video (mp4) mit Bereichsanfragen; Bearer ODER <c>?t=</c>, Besitz je Anfrage. <c>?download=1</c> (1.182.0):
-    /// als Anhang „Kurs – Kapitel – Lektion.mp4“ (Bereichsanfragen bleiben, Downloads lassen sich fortsetzen).
+    /// Das Video (mp4) mit Bereichsanfragen; Bearer ODER <c>?t=</c>, Zugriff je Anfrage geprüft. <c>?download=1</c>
+    /// (1.182.0, nur eigene Videos): als Anhang „Kurs – Kapitel – Lektion.mp4“ (Bereichsanfragen bleiben, Downloads lassen sich fortsetzen).
     /// </summary>
     [HttpGet("{id:int}/video")]
     [AllowAnonymous]
@@ -89,7 +93,7 @@ public class UserVideosController : BaseApiController
         var userId = await CallerAsync(token, ct);
         if (userId == null) return Unauthorized();
         var path = await _service.ResolveVideoAsync(userId.Value, id, ct);
-        Response.Headers.CacheControl = "private, max-age=3600";
+        Response.Headers.CacheControl = CacheRevalidate;
         Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
         return IsDownload(downloadFlag)
             ? PhysicalFile(path, "video/mp4", await _service.DownloadNameAsync(userId.Value, id, ct) + ".mp4", enableRangeProcessing: true)
@@ -99,7 +103,7 @@ public class UserVideosController : BaseApiController
     /// <summary>
     /// Abspielstand melden (1.187.0): Stelle + Länge, <c>ended</c> beim Ende. Ab Ende bzw. 90 % gilt das Video als gesehen (bleibt).
     /// Bearer ODER <c>?t=</c> — so kann der Player beim Verlassen der Seite noch per <c>fetch(…, { keepalive })</c> melden und
-    /// die Erweiterung mit ihrem Abspiel-Ausweis (auch Gastprofile). Nur eigene Videos (sonst 404).
+    /// die Erweiterung mit ihrem Abspiel-Ausweis (auch Gastprofile). Eigener Stand, auch in Videos aus geteilten Kursen.
     /// </summary>
     [HttpPost("{id:int}/progress")]
     [AllowAnonymous]
@@ -120,7 +124,7 @@ public class UserVideosController : BaseApiController
         return NoContent();
     }
 
-    /// <summary>Transkript als Textdatei (Anhang „….txt“, 1.182.0); Bearer ODER <c>?t=</c>.</summary>
+    /// <summary>Transkript als Textdatei (Anhang „….txt“, 1.182.0), nur eigene Videos; Bearer ODER <c>?t=</c>.</summary>
     [HttpGet("{id:int}/transcript")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitPartitions.EbookFilePolicy)]
@@ -145,7 +149,7 @@ public class UserVideosController : BaseApiController
         var userId = await CallerAsync(token, ct);
         if (userId == null) return Unauthorized();
         var path = await _service.ResolveSubtitlesAsync(userId.Value, id, lang, ct);
-        Response.Headers.CacheControl = "private, max-age=3600";
+        Response.Headers.CacheControl = CacheRevalidate;
         Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
         return IsDownload(downloadFlag)
             ? PhysicalFile(path, "text/vtt; charset=utf-8", await _service.DownloadNameAsync(userId.Value, id, ct) + ".vtt")

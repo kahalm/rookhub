@@ -25,7 +25,7 @@ public class RenameAnalysisRoomRequest
 }
 
 /// <summary>Ein Eintrag in „Meine Analyseräume“ (1.103.0): eigene Räume und solche, denen das Konto beigetreten ist.
-/// <c>Participants</c> = alle, die je mitgemacht haben (Farben), <c>Online</c> = gerade im Raum.</summary>
+/// <c>Participants</c> = alle, die mit Bearbeitungsrecht dabei waren (mindestens die gerade Anwesenden), <c>Online</c> = gerade im Raum.</summary>
 public record AnalysisRoomListItemDto(string Token, string? Title, string StartFen, IReadOnlyList<string> Pos, DateTime CreatedAt,
     DateTime LastActivityAt, int Participants, int Online, bool IsOwner, int Moves);
 

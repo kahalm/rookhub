@@ -448,6 +448,10 @@ public class LeagueClubGame
     /// <summary>Nur in der Antwort des Hinzufügens: wie viele ältere Fassungen diese Partie gerade archiviert hat.</summary>
     [System.ComponentModel.DataAnnotations.Schema.NotMapped]
     public int Replaced { get; set; }
+    /// <summary>Nur in der Antwort des Hinzufügens: so viele vorhandene Fassungen blieben als mögliche Dublette stehen — ein Verwalter
+    /// entscheidet („ältere archivieren“).</summary>
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public int PossibleDuplicates { get; set; }
 
     /// <summary>Liga der Partie („Landesliga") — 0.666.0, aus dem Abgleich der Paarungen (Gegner-FIDE-ID gegen die Spielpläne);
     /// <c>null</c> = nicht bestimmbar. Wird NICHT in der Vereins-Datenbank gezeigt, sondern geht nur in die Kopie in „Meine

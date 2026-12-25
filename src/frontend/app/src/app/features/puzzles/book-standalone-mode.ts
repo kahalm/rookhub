@@ -1,4 +1,5 @@
 import { BookPuzzleDto, SharedPuzzleCounts } from './puzzle.service';
+import { bookPuzzleUrl } from './book-share-ref';
 import { findCachedBookPuzzle, getBookOffline } from './book-offline.util';
 import { clearDailyElapsed } from './daily-elapsed.util';
 import { BookModeHost, BookModeStrategy } from './book-mode-host';
@@ -158,7 +159,7 @@ export class BookStandaloneMode implements BookModeStrategy {
     if (h.auth.isLoggedIn) {
       // Versuch wird erfasst → gemerkte Tagespuzzle-Zwischenzeit verfällt (Erstversuch ist gewertet).
       if (dailyDate) clearDailyElapsed(dailyDate);
-      const url = `/api/book-puzzles/${puzzle.id}/attempt`;
+      const url = bookPuzzleUrl(puzzle.id, '/attempt');
       // `mode` = Spielweise: hier wird KEINE Visualisierungsstufe gespeichert, der Server müsste
       // sonst auf „training" raten. Offline-Body identisch zum Online-Body, sonst geht die
       // Spielweise beim Nachsenden verloren.
@@ -207,7 +208,7 @@ export class BookStandaloneMode implements BookModeStrategy {
     // Genutzte Tipp-Stufe (0–3) mitschicken; serverseitig geklemmt. So zeigt der Zähler künftig auch,
     // wie viele Löser ohne/mit 1/2/3 Tipps gelöst haben.
     if (this.h.offlineQueue.deferring) {
-      this.h.offlineQueue.enqueue('POST', `/api/book-puzzles/${puzzle.id}/track`,
+      this.h.offlineQueue.enqueue('POST', bookPuzzleUrl(puzzle.id, '/track'),
         { solved, hintsUsed: this.h.hintsUsed, sessionId: this.h.puzzleService.ensureSessionId() });
       return;
     }

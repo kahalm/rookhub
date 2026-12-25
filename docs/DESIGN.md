@@ -1886,6 +1886,9 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Kapitel, Zeilen als `rh-tile` mit eigenem Löschknopf (Rückfrage). Das Panel „Videos zu diesem Kurs“ auf Kurs- und
   Repertoire-Seite erscheint nur, wenn es Videos gibt, und bleibt bei einem Ladefehler still weg (Nebeninfo). Der
   Menüeintrag im Trainings-Menü erscheint nur, wenn das Konto Videos hat (kein MenuRegistry-Eintrag).
+  **Videos aus geteilten Kursen:** gleiche Zeilen, leise als geteilt erkennbar — auf der Seite „Geteilt“ mit Symbol `group` in der Metazeile
+  (statt des Datums), im Panel nur das Symbol mit `aria-label` vor der Dauer. Kein Lösch- und kein Download-Knopf (weglassen, nicht
+  sperren); die Summenzeile nennt sie getrennt („Aus geteilten Kursen: 3“).
   **Abspielstand (1.187.0):** unter dem Video eine leise Zeile (0,9 rem, Ton `on-surface-variant`) „⟲ Weiter ab 12:34“ +
   Textknopf „Von vorne“, sobald an einer gemerkten Stelle weitergespielt wird; bei gesehenen Videos stattdessen „✓ Gesehen“
   in `--rh-success` (fett, Symbol + Wort, nie nur Farbe) + Textknopf „Als ungesehen markieren“. In den Listen: gesehen =
@@ -2370,6 +2373,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
 | 2026-12-23 | offen | Nächste Aufgabe oder Linie beginnt überall ungedreht, auch bei gleicher Farbe: Fehler nachspielen, Trainerstunden, Repertoire- und Abweichungs-Trainer, „Stellungen üben“ im Gesamtbaum, Aufgabenblatt, Durchblättern (5.12) | Bisher nur an den Puzzle-Seiten, sonst nur beim Farbwechsel | Rückmeldung zu PR #22 |
+| 2026-12-25 | offen | RookHub, Video-Archiv: Videos aus geteilten Kursen stehen in denselben Listen, erkennbar an „Geteilt“ bzw. Symbol `group`, ohne Löschen und Herunterladen (8.1) | Wer einen Kurs geteilt bekommt, soll auch dessen Videos sehen | Betreiber |
 | 2026-12-23 | offen | RookHub, Gesamtbaum: gespeichert, aber das Nachfragen ist zu Ende → eigener Text mit „Neu laden“; „Verwerfen“ beim Speichern gesperrt; eigener Hinweis für Züge über eine andere Zugfolge (8.1) | Keine Aktualisierung behaupten, die nicht läuft; den richtigen Grund nennen | Issue #6 |
 | 2026-12-23 | offen | RookHub, Gesamtbaum: nach dem Speichern zeigt der Entwurfskasten bis zum neuen Baum „Gespeichert, der Baum wird aktualisiert …“ ohne Knöpfe; die Nachfrage beim Verlassen gilt für beide Farben (8.1) | Gespeichertes sah wie ungespeichert aus | Issue #6 |
 | 2026-12-23 | offen | RookHub, Gesamtbaum: Kurszüge neben einem eigenen Zug stehen leiser darunter mit „Auch spielen“, ohne Brettpfeil; eigener Hinweis in „Stellungen üben“ (8.1) | Der eigene Zug gilt, die Alternative bleibt sichtbar und lässt sich übernehmen | Issue #6 |

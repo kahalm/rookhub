@@ -94,6 +94,63 @@ public class QueryTranslationTests(QueryTranslationFixture fixture)
         Assert.Equal(new[] { ("207313", 1), ("295333", 2) }, r.Select(x => (x.CourseId, x.Count)).ToArray());
     }
 
+    /// <summary>
+    /// Videos aus geteilten Kursen: die Zugriffsabfragen (Freigabe, Gruppe über enthaltene Gruppe, Repertoire), Liste, Zähler, eigener
+    /// Abspielstand und die Fremdschlüssel der Stand-Tabelle gegen echtes SQL.
+    /// </summary>
+    [MySqlFact]
+    public async Task UserVideos_AusGeteiltenKursen_ZugriffListeStand()
+    {
+        const string bid = "AbC-295333";
+        var owner = await SeedUserAsync("videobesitzer");
+        var friend = await SeedUserAsync("videofreund");
+        var member = await SeedUserAsync("videomitglied");
+        var reader = await SeedUserAsync("videoleser");
+        var stranger = await SeedUserAsync("videofremd");
+        UserVideo V(int user, string id, string? course) => new()
+            { UserId = user, Source = "chessable", VimeoId = id, CourseId = course, Title = "t", File = new VideoFile { Source = "chessable", VimeoId = id, FileName = user + "-" + id + ".mp4", DurationSec = 100, SizeBytes = 7 } };
+        var shared = V(owner, "900001", bid);
+        Db.UserVideos.AddRange(shared, V(owner, "900002", bid), V(owner, "900003", "anders"), V(owner, "900004", null), V(friend, "900002", bid));
+        var book = new Book { FileName = $"chessable-u{owner}-{bid}.pgn", DisplayName = "Kurs", OwnerUserId = owner, Source = new BookSource() };
+        Db.Books.Add(book);
+        var (outer, inner) = (new Group { Name = "videogruppe-a" }, new Group { Name = "videogruppe-b" });
+        Db.Groups.AddRange(outer, inner);
+        var rep = new Repertoire { UserId = owner, Name = "R" };
+        rep.Files.Add(new RepertoireFile { FileName = $"chessable-{bid}.pgn" });
+        Db.Repertoires.Add(rep);
+        await Db.SaveChangesAsync();
+        var share = new CourseShare { BookId = book.Id, OwnerId = owner, RecipientId = friend };
+        Db.CourseShares.Add(share);
+        Db.BookGroupAccesses.Add(new BookGroupAccess { BookId = book.Id, GroupId = outer.Id });
+        Db.GroupClosures.Add(new GroupClosure { AncestorId = outer.Id, DescendantId = inner.Id });
+        Db.UserGroups.Add(new UserGroup { UserId = member, GroupId = inner.Id });
+        Db.RepertoireShares.Add(new RepertoireShare { RepertoireId = rep.Id, OwnerId = owner, RecipientId = reader });
+        await Db.SaveChangesAsync();
+
+        var videos = Get<RookHub.Api.Services.UserVideos.UserVideoService>();
+        var progress = Get<RookHub.Api.Services.UserVideos.UserVideoProgressService>();
+        string[] Ids(List<RookHub.Api.DTOs.UserVideos.UserVideoListItemDto> l) => l.Select(v => v.VimeoId + (v.Shared ? "+" : "")).Order().ToArray();
+
+        Assert.Equal(["900001+", "900002"], Ids(await videos.ForBookAsync(friend, book.Id, default)));   // die eigene Fassung geht vor
+        Assert.Equal(["900001+", "900002"], Ids(await videos.ListAsync(friend, "chessable", bid, default)));
+        Assert.Equal(["900001+", "900002+"], Ids(await videos.ForBookAsync(member, book.Id, default)));
+        Assert.Equal(["900001+", "900002+"], Ids(await videos.ForRepertoireAsync(reader, rep.Id, default)));
+        Assert.Empty(await videos.ListAsync(stranger, null, null, default));
+        Assert.Equal(new RookHub.Api.DTOs.UserVideos.UserVideoSummaryDto(1, 7, 1), await videos.SummaryAsync(friend, default));
+        Assert.Equal(new RookHub.Api.DTOs.UserVideos.UserVideoSummaryDto(0, 0, 2), await videos.SummaryAsync(member, default));
+
+        await progress.SaveAsync(member, shared.Id, new() { PositionSec = 95 }, default);
+        await progress.SaveAsync(owner, shared.Id, new() { PositionSec = 5 }, default);
+        Assert.True((await videos.GetAsync(member, shared.Id, default)).Video.Progress!.Watched);
+        Assert.False((await videos.GetAsync(owner, shared.Id, default)).Video.Progress!.Watched);
+        await Assert.ThrowsAsync<RookHub.Api.Exceptions.NotFoundException>(() => videos.GetAsync(stranger, shared.Id, default));
+
+        await Db.CourseShares.Where(x => x.Id == share.Id).ExecuteDeleteAsync();
+        await Assert.ThrowsAsync<RookHub.Api.Exceptions.NotFoundException>(() => videos.GetAsync(friend, shared.Id, default));
+        await Db.UserVideos.Where(v => v.Id == shared.Id).ExecuteDeleteAsync();   // Fremdschlüssel nimmt die Stände mit
+        Assert.False(await Db.UserVideoSharedProgress.AnyAsync(p => p.UserVideoId == shared.Id));
+    }
+
     /// <summary>Video-Liste je Kurs (1.190.0): Tabelle aus dem Migrations-SQL, Speichern/Ersetzen/Lesen, Gesamtzahlen, Fremdschlüssel.</summary>
     [MySqlFact]
     public async Task UserCourseVideoLists_SpeichernErsetzenGesamtzahl()

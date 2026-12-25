@@ -1,4 +1,4 @@
-# Video-Archiv (privat je Konto, 1.178.0; geteilte Dateien 1.182.0)
+# Video-Archiv (privat je Konto, 1.178.0; geteilte Dateien 1.182.0; Videos in geteilten Kursen)
 
 > Neue Doku zu diesem Bereich gehört HIERHER, nicht in die CLAUDE.md.
 
@@ -6,8 +6,9 @@ Wunsch 20.12.2026: Die Videos gekaufter Kurs-Lektionen (chessly.com, Chessable) 
 Browser des Nutzers laden und in RookHub ablegen. RookHub ruft Vimeo/chessly/Chessable **nie** selbst auf — es nimmt nur
 die Spuren entgegen, die die Erweiterung schickt, und fügt sie zusammen.
 
-**Privat:** Ein Video sehen nur die damit VERKNÜPFTEN Konten (`UserVideos.UserId`). Es gibt keinen Admin-Pfad, keine
-Teilen-Links, keine Link-Vorschau; ein fremdes Video ist 404 (auch für Admins).
+**Wer sieht ein Video?** Das damit verknüpfte Konto (`UserVideos.UserId`) und jedes Konto, dem dessen Besitzer den Kurs oder das
+Repertoire dazu geteilt hat (Abschnitt „Videos in geteilten Kursen“). Es gibt keinen Admin-Pfad, keine Teilen-Links, keine
+Link-Vorschau; jedes andere Video ist 404 (auch für Admins). Eine Regel für alles Lesen: `UserVideoAccess`.
 
 **Gastprofile (1.182.0):** Alle `/api/extension/videos/*`-Endpunkte (known, lookup, claim, Upload, `play-link`) gelten auch
 für Gast-Tokens (kein `RequireRealAccount`), ohne eigene Grenzen und ohne Aufräumen (Vorgabe 20.12.2026). Beim Verbinden
@@ -22,6 +23,35 @@ Transkript; `UserVideos` ist die Verknüpfung je Konto mit EIGENEN Kurs-/Lektion
 Zugriffsnachweis, ohne Download. Wer hochgeladen hat, steht nirgends. Löschen nimmt nur die eigene Verknüpfung; die
 Datei geht mit der letzten (`UserVideoFileStore.ReleaseAsync`, sonst der tägliche Aufräumlauf, z. B. nach Kontolöschung). Video und Untertitel tragen
 `X-Robots-Tag: noindex`. Kein eigenes Recht: jedes angemeldete Konto darf (Wunsch: „kann ruhig für alle sein“).
+
+## Videos in geteilten Kursen
+
+Entscheidung 25.12.2026: „wenn ein kurs geteilt ist soll er auch die videos sehen.“ — „Auch Gruppen“. `UserVideoAccess` ist die
+EINE Zugriffsregel; Liste, Abspielen, Untertitel, Transkript und Abspielstand fragen sie je Anfrage. Ein Konto sieht das Video
+eines anderen, wenn dieses andere Konto (der Besitzer des Videos) einen Kurs oder ein Repertoire hat, dessen Dateiname genau auf
+Quelle und Kurs des Videos zeigt (`CourseKeyFromFileName` mit dem Konto des BESITZERS), und das dem Konto offensteht durch
+
+- eine Kurs-Freigabe des Besitzers (`CourseShares`, `OwnerId` = Besitzer des Buchs),
+- eine Gruppen-Freigabe des Kurses (`BookGroupAccesses`) — alle Mitglieder, auch über enthaltene Gruppen (`GroupMembership`), oder
+- eine Repertoire-Freigabe des Besitzers (`RepertoireShares`).
+
+Besitzer von Kurs und Video sind immer dasselbe Konto: der Dateiname eines Kurses öffnet nur die Videos SEINES Besitzers. **Nichts
+öffnen** öffentliche Kurse und Links, Kurse ohne Besitzer (Klub-, Admin- und Bestandskurse), die Gruppe „Everyone“ (jedes Konto, hat keine
+Mitgliederzeilen), Kursserien, Pool-Merker und das Admin-Recht. Videos ohne Kurs-Kennung (`CourseId` null) gehören zu keinem Kurs.
+
+- **Umfang:** ansehen (Video, Untertitel, Marken, Transkript im Player) mit eigenem Abspielstand. Löschen und jeder Download
+  (`?download=1`, `transcript`) sind 404. Die Einträge tragen `shared: true` und `createdAt: null`; Name und Abspielstand des
+  Besitzers stehen nirgends. Hat das Konto dasselbe Video (Quelle + Vimeo-Kennung) selbst gesichert, erscheint nur das eigene.
+- **Ende der Freigabe:** ab der nächsten Anfrage 404, auch mit einem noch gültigen Ausweis `?t=` — der trägt nur das Konto (12 h), der
+  Zugriff wird je Anfrage geprüft. Deshalb `Cache-Control: private, no-cache` an Video und Untertiteln: der Browser fragt vor jeder
+  Verwendung nach. Was der Player schon geladen hat, kann zu Ende laufen.
+- **Löscht der Besitzer** das Video, den Kurs oder sein Konto, ist es auch für die anderen weg.
+- **Umwandeln** (Kurs ⇄ Repertoire): das Ergebnis trägt keine Kurs-Kennung (Dateiname aus dem Anzeigenamen bzw. `user-u<konto>-<guid>.pgn`)
+  und zeigt deshalb keine Videos — weder dem Besitzer im Panel noch Empfängern, auch nicht nach neuem Teilen. Die Videos selbst bleiben: der
+  Besitzer findet sie unter „Meine Videos“. Zum Kurs gehören sie wieder, sobald er ihn über RepCheck erneut als Kurs oder Repertoire holt
+  (und teilt). Der Name `<quelle>-<kurs>.pgn` ist zugleich die Identität beim erneuten Holen, das den Inhalt ersetzt; das Umwandeln vergibt
+  ihn deshalb nicht.
+- **Erweiterung:** `/api/extension/videos/*` (lookup, known, course, courses, claim, `play-link`) kennt nur eigene Videos.
 
 ## Speicherort
 
@@ -48,12 +78,12 @@ ffmpeg/ffprobe sind seit 1.178.0 im API-Image.
 |---|---|---|
 | POST | `known` | `{ source, vimeoIds[] }` (≤ 500) → `{ known[] }` — schon fertige Videos überspringen |
 | POST | `uploads` | `{ source, vimeoId, title, courseId?, courseTitle?, chapterId?, chapterTitle?, chapterNo?, lessonId?, lessonTitle?, lessonNo?, durationSec?, height?, tracks: ["video","audio"], markers?: [{id,title,startSec,endSec}] }` → Status. Gibt es das Video schon: `alreadyExists: true, videoId`; gibt es einen offenen Upload derselben Quelle + Vimeo-Kennung: derselbe `uploadId` mit `received` je Spur (Fortsetzen) |
-| GET | `lookup?source=&vimeoId=` | `{ available, mine, durationSec?, height?, needsProof, videoId? }` (1.182.0). `mine` → schon verknüpft (`videoId`). `available && needsProof` → es gibt eine teilbare Datei (`.head` oder fester Nachweis); `height` = deren Spur. Keine fremden Metadaten, nie der Hochlader |
+| GET | `lookup?source=&vimeoId=` | `{ available, mine, durationSec?, height?, needsProof, videoId? }` (1.182.0). `mine` → schon verknüpft (`videoId`). `available && needsProof` → es gibt eine teilbare Datei (`.head` oder fester Nachweis); `height` = deren Spur (bei mehreren die älteste Datei). Keine fremden Metadaten, nie der Hochlader |
 | GET | `course?source=&courseId=` | Eigene Videos eines Kurses → `{ items: [{ vimeoId, chapterId, lessonId }] }` (1.185.0) — RepCheck markiert damit auf der Kursseite die schon gesicherten Kapitelvideos |
 | GET | `courses?source=` | Zahl der eigenen Videos je Kurs, alle Kurse der Quelle in EINER Anfrage → `{ items: [{ courseId, count, total? }] }` (1.188.0; Videos ohne Kurs-Kennung und Kurse ohne Video fehlen) — RepCheck (≥ 1.90.0) schreibt damit „🎬 1/5“ an die Kacheln der Chessable-Startseite; die Gesamtzahl kennt nur die Erweiterung. `total` (1.190.0) aus der vollständigen Video-Liste des Kurses (unten), auch für Kurse ohne gesichertes Video |
 | GET | `course-list?source=&courseId=[&fill=true]` | Gespeicherte Video-Liste des Kurses (1.190.0, Abschnitt „Video-Liste je Kurs“) → `{ found, complete, videoCount, courseTitle, updatedAt, chapters[], items[] }` |
 | PUT | `course-list` | Liste speichern/aktualisieren (≤ 4 MiB, ≤ 1000 Kapitel, ≤ 2000 Videos) → `{ complete, videoCount, updatedAt }` |
-| POST | `claim` | Rumpf wie `uploads` (eigene Kurs-/Lektionsangaben, Marken) + `proof: { firstSegmentSha256, firstSegmentBytes, durationSec }` → wie ein fertiger Upload `{ state: "done", videoId, alreadyExists, subtitles }`. Nachweis = SHA-256 der ersten `firstSegmentBytes` Bytes der Video-Spur (= ihr erster Teil: mit `#EXT-X-MAP` das Init-Segment, sonst das erste Segment), nachgerechnet über `.head`; Länge ±max(3 s, 2 %). Falsch, fehlend oder Video unbekannt → immer dasselbe 403 `video_proof_mismatch` (RepCheck lädt dann normal hoch). Gehört das Video schon dem Konto, ist kein Nachweis nötig: Titel, Kurs-/Kapitel-/Lektionsangaben und Marken werden aufgefrischt (1.184.2, RepCheck ≥ 1.88.3 schickt das beim erneuten Sichern), Antwort `alreadyExists: true` |
+| POST | `claim` | Rumpf wie `uploads` (eigene Kurs-/Lektionsangaben, Marken) + `proof: { firstSegmentSha256, firstSegmentBytes, durationSec }` → wie ein fertiger Upload `{ state: "done", videoId, alreadyExists, subtitles }`. Nachweis = SHA-256 der ersten `firstSegmentBytes` Bytes der Video-Spur (= ihr erster Teil: mit `#EXT-X-MAP` das Init-Segment, sonst das erste Segment), nachgerechnet über `.head`; er muss den ganzen Dateikopf abdecken (unten); Länge ±max(3 s, 2 %). Falsch, fehlend oder Video unbekannt → immer dasselbe 403 `video_proof_mismatch` (RepCheck lädt dann normal hoch). Gehört das Video schon dem Konto, ist kein Nachweis nötig: Titel, Kurs-/Kapitel-/Lektionsangaben und Marken werden aufgefrischt (1.184.2, RepCheck ≥ 1.88.3 schickt das beim erneuten Sichern), Antwort `alreadyExists: true` |
 | GET | `{videoId}/play-link` | (1.182.0) Abspielen/Herunterladen aus der Erweiterung, v. a. für Gastprofile ohne Web-Anmeldung: `{ videoUrl, subtitlesUrl?, downloadUrl, subtitlesDownloadUrl?, transcriptUrl?, expiresAt }` — relative Pfade unter `/api/user-videos/…` mit Ausweis `?t=` (12 h); fremdes Video 404 |
 | GET | `uploads/{id}` | Status `{ uploadId, state: uploading\|processing\|done\|failed, received: {video, audio}, subtitles[], videoId?, alreadyExists, error? }` — ein nach einem Neustart in `processing` hängender Upload wird hier neu eingereiht |
 | PUT | `uploads/{id}/tracks/{video\|audio}?offset=N` | Rumpf roh (≤ 8 MiB). `offset` = bisher empfangene Bytes; kleiner und schon vorhanden → 200 ohne Schreiben (Überlappung wird abgeschnitten), größer → 409 `{ code: "offset_mismatch", received }`, Spur zu groß → 413 `video_too_large` |
@@ -62,31 +92,43 @@ ffmpeg/ffprobe sind seit 1.178.0 im API-Image.
 | DELETE | `uploads/{id}` | verwerfen (409 während `processing`) |
 
 Eine Spur sind die Bytes eines abspielbaren Streams hintereinander: HLS-fMP4 = Init-Segment (`#EXT-X-MAP`) + Segmente,
-MPEG-TS = Segmente, oder eine fertige mp4 (Import-Werkzeug). `UserVideoFinalizer`: `ffmpeg -c copy -movflags +faststart`
+MPEG-TS = Segmente, AAC (ADTS, auch je Segment mit ID3-Feld) nur als Tonspur, oder eine fertige mp4 (Import-Werkzeug). Welches Format es
+ist, sagen die ersten Bytes (`UserVideoTrackFormat`); alles andere → `failed` („Format der Bildspur/Tonspur wird nicht unterstützt …“), ohne
+dass ffmpeg es sieht. Vor jedem `-i` von ffmpeg und ffprobe stehen `-protocol_whitelist file -format_whitelist mov,mpegts,aac` und das
+erkannte Format als `-f` (`FfmpegUserVideoMuxer.Input`). `UserVideoFinalizer`: `ffmpeg -c copy -movflags +faststart`
 (Bild aus `video`, Ton aus `audio` bzw. aus `video`), dann ffprobe; Länge muss zu `durationSec` passen (±max(3 s, 2 %)),
 sonst `failed` mit Grund. Danach Datei + Untertitel in den Ordner des Kontos, Transkript (`UserVideoVtt.ToText`) in die
 Zeile, Upload-Spuren gelöscht. Doppelt (eindeutiger Index UserId+Source+VimeoId) → die vorhandene Zeile gilt.
-Gibt es für Quelle + Vimeo-Kennung schon eine Datei mit gleichem Spur-Anfang (bzw. passendem festen Nachweis) und passender
-Länge, wird NICHT gemuxt, sondern nur verknüpft. Fester Nachweis `firstSegmentSha256` + `firstSegmentBytes` im
-`uploads`-Rumpf zählt nur von Admin-Konten (Import-Werkzeug, Spur = fertige mp4), sonst ignoriert.
+Gibt es für Quelle + Vimeo-Kennung schon eine Datei mit demselben Spur-Anfang (der ganze gespeicherte Anfang, eine kürzere Spur ganz;
+bzw. passendem festen Nachweis) und passender Länge, wird NICHT gemuxt, sondern nur verknüpft. Fester Nachweis `firstSegmentSha256` +
+`firstSegmentBytes` im `uploads`-Rumpf zählt nur von Admin-Konten (Import-Werkzeug, Spur = fertige mp4) und ab 512 Bytes, sonst ignoriert.
+
+**Mehrere Dateien zum selben Video:** `lookup`, `claim` und der Abgleich beim Upload nehmen die ÄLTESTE passende
+(`UserVideoFileStore.Candidates`). Ein weiterer Upload legt höchstens eine eigene Datei daneben; eine vorhandene Datei samt Untertiteln und
+Transkript ändert er nie.
+
+**Was der Nachweis abdecken muss** (`UserVideoTrackFormat.HeaderBytes`, `UserVideoFileStore.ProofMatchesAsync`): bei mp4/fMP4 die Boxen
+bis zum Ende von `moov` (mit `ftyp` davor; gelesen aus `.head`), bei MPEG-TS mindestens 64 KiB (kürzere Spur: ganz). Lässt sich der Kopf
+nicht bestimmen, taugt die Datei nicht für `claim`. Ein fester Nachweis passt nur bei genau gleicher Länge; der Server kennt dort nur Hash
+und Länge, deshalb die Untergrenze von 512 Bytes. Der erste Teil, den RepCheck hasht, erfüllt das: das Init-Segment besteht aus `ftyp` + `moov`.
 
 **Stärke des Nachweises:** Bei Vimeo ist der erste Teil das Init-Segment (`#EXT-X-MAP`, ~800 B). Stichprobe 20.12.2026
 (4 chessly-Videos gleicher Kodierung): je Video ein anderer Hash — es trägt also Video-Eigenes. Sollte das je kippen:
 Init + erstes Mediensegment hashen; der Server rechnet jede Länge bis 16 MiB nach, ohne Änderung.
 
-## Lesen (`/api/user-videos`, JWT, nur eigene)
+## Lesen (`/api/user-videos`, JWT, eigene + aus geteilten Kursen)
 
 | Methode | Endpoint | Zweck |
 |---|---|---|
-| GET | `?source=&courseId=` | Liste (Kurs, Kapitel, Lektion sortiert) |
-| GET | `summary` | `{ count, totalBytes }` — Menüpunkt „Meine Videos“ erscheint nur bei count > 0 (kein MenuRegistry-Eintrag) |
-| GET | `for-course/{bookId}` | Videos zum Kurs: Buchdatei `<quelle>-u<konto>-<kurs>.pgn` (chessly-Kurs mit Ziel Kurs, Chessable-Kursbuch) |
-| GET | `for-repertoire/{id}` | Videos zu einem EIGENEN Repertoire: Dateien `<quelle>-<kurs>.pgn` (chessly-Eröffnungskurse) |
+| GET | `?source=&courseId=` | Liste (Kurs, Kapitel, Lektion sortiert); `shared: true` = aus einem geteilten Kurs |
+| GET | `summary` | `{ count, totalBytes, sharedCount }` (die ersten beiden nur eigene) — Menüpunkt „Meine Videos“ erscheint nur bei count + sharedCount > 0 (kein MenuRegistry-Eintrag) |
+| GET | `for-course/{bookId}` | Videos zum Kurs: Buchdatei `<quelle>-u<konto>-<kurs>.pgn` (chessly-Kurs mit Ziel Kurs, Chessable-Kursbuch); eigene und bei einem geteilten Kurs die seines Besitzers |
+| GET | `for-repertoire/{id}` | Videos zu einem eigenen oder geteilten Repertoire: Dateien `<quelle>-<kurs>.pgn` (chessly-Eröffnungskurse) |
 | GET | `{id}` | `{ video, transcript, markers[] }` — `markers[].startSec` kann `null` sein (Abschnitt ohne bekannte Zeit, 1.184.2). Mehrere Marken, alle mit Start 0, gelten beim Speichern und Lesen als „ohne Zeit“ (`UserVideoMarkers.Untimed`; ältere RepCheck-Versionen schickten bei Chessable-Kapiteln ohne Zeitmarken lauter 0) |
 | GET | `access-token` | Ausweis `?t=` (12 h, DataProtection-Zweck `RookHub.UserVideos.Access.v1`) |
-| GET | `{id}/video?t=` | mp4 mit Bereichsanfragen, `[AllowAnonymous]` nur wegen `<video src>`, Besitz je Anfrage, Drossel `ebook-file`; `&download=1` (1.182.0) → Anhang „Kurs – 01 Kapitel – 03 Lektion.mp4“ aus den Angaben DES KONTOS (`UserVideoService.DownloadName`, bereinigt, ≤ 150 Zeichen), Bereichsanfragen bleiben |
+| GET | `{id}/video?t=` | mp4 mit Bereichsanfragen, `[AllowAnonymous]` nur wegen `<video src>`, Zugriff je Anfrage geprüft, Drossel `ebook-file`; `&download=1` (1.182.0, nur eigene) → Anhang „Kurs – 01 Kapitel – 03 Lektion.mp4“ aus den Angaben DES KONTOS (`UserVideoService.DownloadName`, bereinigt, ≤ 150 Zeichen), Bereichsanfragen bleiben |
 | GET | `{id}/subtitles?lang=&t=` | WebVTT für `<track>`; `&download=1` → Anhang `….vtt` |
-| GET | `{id}/transcript?t=` | (1.182.0) Transkript als Anhang `….txt` (CRLF), `[AllowAnonymous]` mit Ausweis wie Video |
+| GET | `{id}/transcript?t=` | (1.182.0, nur eigene) Transkript als Anhang `….txt` (CRLF), `[AllowAnonymous]` mit Ausweis wie Video |
 | DELETE | `{id}` | eigene Verknüpfung; Datei + `.head` + VTT erst mit der letzten |
 
 ## Oberfläche (1.180.0, `features/user-videos/`)
@@ -98,7 +140,9 @@ Init + erstes Mediensegment hashen; der Server rechnet jede Länge bis 16 MiB na
   Untertiteln) auf „Meine Videos“ und im Panel; „Alle herunterladen“ je Kurs bzw. im Panel → nach Rückfrage (Anzahl, Größe)
   NACHEINANDER Einzel-Downloads im Abstand von 1,5 s (`UserVideoDownloadService`). Bewusst kein ZIP: ein Kurs hat schnell
   viele GB, Einzeldateien lassen sich fortsetzen und kosten den Server nichts.
-- Menü: Trainings-Menü, nur wenn `summary.count > 0` (einmal je Anmeldung geladen).
+- Geteilte Videos: auf „Meine Videos“ mit „Geteilt“ statt Datum, im Panel mit Symbol `group`; ohne Lösch- und Download-Knopf, „Alle
+  herunterladen“ nimmt nur die eigenen (und fehlt ohne eigene). Die Summenzeile zählt eigene und geteilte getrennt.
+- Menü: Trainings-Menü, nur wenn `summary.count + sharedCount > 0` (einmal je Anmeldung geladen).
 - Panel „Videos zu diesem Kurs“ in Kurs-Detailseite (`for-course`) und Repertoire-Detailseite (`for-repertoire`) — nur
   mit Videos, Ladefehler still.
 
@@ -109,7 +153,7 @@ Init + erstes Mediensegment hashen; der Server rechnet jede Länge bis 16 MiB na
 damit gehören sie dem Konto des API-Tokens. Ohne `--apply` nur Probelauf. **Prod nur auf ausdrücklichen Zuruf.**
 Seit 1.182.0: vorher `lookup`; liegt das Video schon da, holt das Werkzeug den ersten Teil der Vimeo-Spur (Config mit
 Referer wie die Sicherungsskripte, gleiche Spurwahl wie RepCheck: höchste ≤ 1080p) und `claim`t; beim Hochladen schickt
-es denselben Hash als festen Nachweis mit (`--no-proof` schaltet das Holen bei Vimeo ab → Datei nicht teilbar).
+es denselben Hash als festen Nachweis mit, sofern er den Dateikopf ganz abdeckt (`--no-proof` schaltet das Holen bei Vimeo ab → Datei nicht teilbar).
 
 ## Unerwartete Anbieter-Antworten melden (1.186.0, RepCheck ≥ 1.88.6)
 
@@ -130,9 +174,13 @@ ich es gesehen habe.“ Tabelle `UserVideoProgress` — eine Zeile je Verknüpfu
 (`UserVideos.UserId`) — auch beim Übernehmen eines Gastprofils; bleibt eine Gast-Verknüpfung liegen (Konto hat das Video
 schon), übernimmt das Konto deren Stand, wenn es selbst keinen hat. Service: `UserVideoProgressService`.
 
+In Videos aus geteilten Kursen hat jedes Konto seinen eigenen Stand: Tabelle `UserVideoSharedProgress`, Schlüssel (`UserId`,
+`UserVideoId`), gleiche Spalten, beide FK Cascade. Der Besitzer sieht ihn nicht. Endet die Freigabe, bleibt die Zeile ungenutzt liegen (nach
+erneutem Teilen geht es dort weiter) und geht mit dem Video oder dem Konto. Beim Übernehmen eines Gastprofils zieht sie mit.
+
 | Methode | Endpoint | Zweck |
 |---|---|---|
-| POST | `/api/user-videos/{id}/progress` | `{ positionSec, durationSec?, ended? }` → `{ positionSec, durationSec, watched, watchedAt, updatedAt }`. Bearer ODER Ausweis `?t=` (`[AllowAnonymous]` wie Video: der Player meldet beim Verlassen der Seite per `fetch(…, { keepalive })`, die Erweiterung kann mit ihrem `play-link`-Ausweis melden, auch Gastprofile). Stelle wird auf die Länge begrenzt (Länge: aus dem Rumpf, sonst die der Datei); `ended` → Stelle = Länge. Gesehen ab `ended` oder ≥ 90 % (`WatchedFraction`); `WatchedAt` bleibt beim erneuten Ansehen. Negative/NaN/∞ → 400 `video_progress_invalid`; fremd → 404 |
+| POST | `/api/user-videos/{id}/progress` | `{ positionSec, durationSec?, ended? }` → `{ positionSec, durationSec, watched, watchedAt, updatedAt }`. Bearer ODER Ausweis `?t=` (`[AllowAnonymous]` wie Video: der Player meldet beim Verlassen der Seite per `fetch(…, { keepalive })`, die Erweiterung kann mit ihrem `play-link`-Ausweis melden, auch Gastprofile). Stelle wird auf die Länge begrenzt (Länge: aus dem Rumpf, sonst die der Datei); `ended` → Stelle = Länge. Gesehen ab `ended` oder ≥ 90 % (`WatchedFraction`); `WatchedAt` bleibt beim erneuten Ansehen. Negative/NaN/∞ → 400 `video_progress_invalid`; kein Zugriff → 404 |
 | DELETE | `/api/user-videos/{id}/progress` | als ungesehen markieren (Zeile weg, idempotent, 204) |
 
 Liste (`GET /api/user-videos`, `for-course`, `for-repertoire`) und Detail tragen je Video `progress` (oder `null`).

@@ -70,7 +70,16 @@ public sealed partial class AnalysisRoomService
 
     /// <summary>Nachweis für den Strom (EventSource kann keinen Header schicken): aus dem gespeicherten Hash abgeleitet — taugt nur
     /// zum Beitreten unter der eigenen Kennung, nicht für Operationen (die brauchen das Token selbst).</summary>
-    public static string Proof(string secretHash) => Hash("room-stream:" + secretHash)[..32];
+    public static string Proof(string secretHash) => Hash("room-stream:" + secretHash)[..ProofLength];
+
+    private const int ProofLength = 32;
+
+    /// <summary>Zusatz am Nachweis für Leute mit Bearbeitungsrecht: ihr Strom zählt nicht gegen die Obergrenze des Raums (der Strom
+    /// selbst trägt weder Konto noch Schlüssel). Aus dem nie ausgegebenen Hash des Bearbeitungsschlüssels abgeleitet.</summary>
+    private static string EditorMark(AnalysisRoom row, string proof) => Hash($"room-editor:{row.EditKeyHash}:{proof}")[..ProofLength];
+
+    internal static bool Same(string a, string b) =>
+        CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(a), Encoding.ASCII.GetBytes(b));
 
     /// <summary>Anzeigename eines Gasts: getrimmt, ohne Steuerzeichen, höchstens <see cref="MaxNameLength"/> Zeichen; leer = null.</summary>
     public static string? CleanName(string? name)
@@ -280,13 +289,8 @@ public sealed partial class AnalysisRoomService
         var participantsBefore = notes.ParticipantBytes;
         var contentBefore = sizeBefore - participantsBefore;
         // Phase 3: die öffentliche Kennung allein reicht nicht — das geheime Teilnehmer-Token muss dazu passen (bzw. bekommt sie).
-        var claim = notes.Claim(pid, secret);
-        if (claim is RoomNotes.ClaimResult.Missing or RoomNotes.ClaimResult.Mismatch) return (OpResult.ParticipantMismatch, null);
-        if (claim == RoomNotes.ClaimResult.Full) return (OpResult.TooLarge, null);
-        var (color, notesChanged) = notes.ColorOf(pid);
-        if (!MayGrow(row.OwnerUserId, address, notes.ParticipantBytes - participantsBefore)) return (OpResult.DailyGrowth, null);
-        AnalysisRoomHub.RememberSecret(room, pid, notes.Secrets[pid]);
-        notesChanged |= claim == RoomNotes.ClaimResult.Claimed;
+        if (!Owns(room, notes, pid, secret)) return (OpResult.ParticipantMismatch, null);
+        var (color, notesChanged) = TakeSeat(row, room, notes, pid, secret!, address);
         var engine = NormalizeEngine(row.EngineMode);
         var stopLines = false;
         int? eventColor = null;
@@ -474,6 +478,55 @@ public sealed partial class AnalysisRoomService
         return (OpResult.Ok, evt);
     }
 
+    /// <summary>
+    /// Gehört die Kennung diesem Teilnehmer-Token? Gespeicherte Beteiligte zählen zuerst, dann die im offenen Raum gemerkten
+    /// (Zuschauer); eine Kennung, die niemand hat, ist frei.
+    /// </summary>
+    private static bool Owns(AnalysisRoomHub.Room room, RoomNotes notes, string pid, string? secret)
+    {
+        if (!IsParticipantSecret(secret)) return false;
+        var hash = Hash(secret!);
+        if (notes.Secrets.TryGetValue(pid, out var stored)) return Same(stored, hash);
+        return AnalysisRoomHub.ProofOf(room, pid) is not { } known || Same(known, Proof(hash));
+    }
+
+    /// <summary>
+    /// Jemanden MIT Bearbeitungsrecht als Beteiligten in <paramref name="notes"/> eintragen (Token und Farbe). Er wird nie abgewiesen:
+    /// ist die Liste voll, gehen Kennungen ohne Beitrag (<see cref="RoomNotes.FreeSeat"/>); geht auch das nicht oder ist das Tagesmaß
+    /// des Anschlusses erreicht, steht er wie ein Zuschauer nur im Speicher. <c>Changed</c> = es gibt etwas zu speichern.
+    /// </summary>
+    private (int Color, bool Changed) TakeSeat(AnalysisRoom row, AnalysisRoomHub.Room room, RoomNotes notes, string pid, string secret, string? address)
+    {
+        var proof = Proof(Hash(secret));
+        var shown = AnalysisRoomHub.ColorOf(room, pid) ?? (notes.Colors.TryGetValue(pid, out var had) ? had
+            : notes.NextColor(AnalysisRoomHub.OtherColors(room, notes.Colors)));
+        var (color, changed) = (shown, false);
+        if (!notes.Secrets.ContainsKey(pid) || !notes.Colors.ContainsKey(pid))
+        {
+            // Erst an einer Kopie: was nicht gespeichert werden darf, soll auch nicht mit der nächsten Änderung hineinrutschen.
+            var trial = new RoomNotes
+            {
+                Comments = notes.Comments, Shapes = notes.Shapes,
+                Colors = new Dictionary<string, int>(notes.Colors, StringComparer.Ordinal),
+                Secrets = new Dictionary<string, string>(notes.Secrets, StringComparer.Ordinal),
+            };
+            var before = notes.ParticipantBytes;
+            if (trial.FreeSeat(p => p == pid || p == row.LeaderId || AnalysisRoomHub.IsPresent(room, p))
+                && trial.Claim(pid, secret) is RoomNotes.ClaimResult.Ok or RoomNotes.ClaimResult.Claimed)
+            {
+                (color, _) = trial.ColorOf(pid, shown);
+                if (MayGrow(row.OwnerUserId, address, trial.ParticipantBytes - before))
+                {
+                    (notes.Colors, notes.Secrets) = (trial.Colors, trial.Secrets);
+                    changed = true;
+                }
+            }
+        }
+        else color = notes.Colors[pid];
+        AnalysisRoomHub.Remember(room, pid, proof, color);
+        return (color, changed);
+    }
+
     /// <summary>Eigene Stelle im freien Modus melden (nur im Speicher, ohne Version). Nur wer gerade im Raum ist — und mit dem
     /// Teilnehmer-Token, das zur Kennung gehört (Phase 3).</summary>
     public bool SetCursor(string token, AnalysisRoomOpRequest req, string? secret = null)
@@ -486,11 +539,12 @@ public sealed partial class AnalysisRoomService
 
     /// <summary>
     /// Teilnehmer-Token anmelden (<c>join</c>, Phase 3) — der Browser tut das, BEVOR er den Strom öffnet und seine Kennung damit
-    /// für andere sichtbar wird. Kein Bearbeitungsrecht nötig (auch Zuschauer haben eine Kennung). Antwort = Nachweis für den
-    /// Strom (<see cref="Proof"/>); <c>null</c> + Ergebnis bei Fehler.
+    /// für andere sichtbar wird. Kein Bearbeitungsrecht nötig: Zuschauer stehen nur im Speicher des offenen Raums und belegen
+    /// keinen gespeicherten Platz; mit Bearbeitungsrecht (Besitzer-Konto oder <paramref name="key"/>) wird man eingetragen
+    /// (<see cref="TakeSeat"/>). Antwort = Nachweis für den Strom (<see cref="Proof"/>); <c>null</c> + Ergebnis bei Fehler.
     /// </summary>
     public async Task<(OpResult Result, string? Proof)> ClaimAsync(string token, string? pid, string? secret, CancellationToken ct,
-        int? userId = null, string? address = null)
+        int? userId = null, string? address = null, string? key = null)
     {
         if (!IsToken(token)) return (OpResult.NotFound, null);
         if (!IsParticipantId(pid) || !IsParticipantSecret(secret)) return (OpResult.BadRequest, null);
@@ -499,27 +553,15 @@ public sealed partial class AnalysisRoomService
         var row = await _db.AnalysisRooms.FirstOrDefaultAsync(r => r.Token == token, ct);
         if (row is null || Expired(row)) return (OpResult.NotFound, null);
         var notes = RoomNotes.Parse(row.NotesJson);
-        switch (notes.Claim(pid!, secret))
+        if (!Owns(handle.Room, notes, pid!, secret)) return (OpResult.ParticipantMismatch, null);
+        var proof = Proof(Hash(secret!));
+        var editor = CanEdit(row, userId, key);
+        if (!editor) AnalysisRoomHub.Remember(handle.Room, pid!, proof);
+        else if (TakeSeat(row, handle.Room, notes, pid!, secret!, address).Changed)
         {
-            case RoomNotes.ClaimResult.Mismatch:
-            case RoomNotes.ClaimResult.Missing:
-                return (OpResult.ParticipantMismatch, null);
-            case RoomNotes.ClaimResult.Full:
-                return (OpResult.TooLarge, null);
-            case RoomNotes.ClaimResult.Claimed:
-            {
-                // Die Teilnehmer haben ihren eigenen Anteil am Raum; nur ein Raum aus der Zeit vor den Obergrenzen kann schon
-                // darüber liegen — dem darf man weiter beitreten (höchstens RoomNotes.MaxColors Kennungen).
-                var limit = AnalysisRoomLimits.RoomBytes(row.OwnerUserId);
-                var before = AnalysisRoomLimits.SizeOf(row.TreeJson, row.NotesJson);
-                var claimed = notes.Serialize();
-                var size = AnalysisRoomLimits.SizeOf(row.TreeJson, claimed);
-                if (size > limit && before <= limit) return (OpResult.TooLarge, null);
-                if (!MayGrow(row.OwnerUserId, address, size - before)) return (OpResult.DailyGrowth, null);
-                (row.NotesJson, row.SizeBytes) = (claimed, size);
-                await _db.SaveChangesAsync(ct);
-                break;
-            }
+            row.NotesJson = notes.Serialize();
+            row.SizeBytes = AnalysisRoomLimits.SizeOf(row.TreeJson, row.NotesJson);
+            await _db.SaveChangesAsync(ct);
         }
         // „Meine Analyseräume“ (1.103.0): mit Konto beigetreten → der Raum steht auch in dessen Liste.
         if (userId is { } uid && row.OwnerUserId != uid
@@ -528,8 +570,7 @@ public sealed partial class AnalysisRoomService
             _db.AnalysisRoomMembers.Add(new AnalysisRoomMember { RoomId = row.Id, UserId = uid, JoinedAt = Clock() });
             await _db.SaveChangesAsync(ct);
         }
-        AnalysisRoomHub.RememberSecret(handle.Room, pid!, notes.Secrets[pid!]);
-        return (OpResult.Ok, Proof(notes.Secrets[pid!]));
+        return (OpResult.Ok, editor ? proof + EditorMark(row, proof) : proof);
     }
 
     /// <summary>
@@ -581,10 +622,12 @@ public sealed partial class AnalysisRoomService
 
     /// <summary>
     /// Beitritt eines Stroms unter der Schleuse: aktueller Stand, Platz im Raum, die ersten Rahmen (nichts, Nachschub ab
-    /// <paramref name="since"/> oder Vollstand) und „zuletzt aktiv“ höchstens stündlich. <c>null</c> = Raum weg oder voll.
+    /// <paramref name="since"/> oder Vollstand) und „zuletzt aktiv“ höchstens stündlich. Speichert
+    /// sonst nichts: wer nur zusieht, belegt keinen dauerhaften Platz. Voll (<see cref="AnalysisRoomHub.MaxConnectionsPerRoom"/>
+    /// Ströme) gilt nicht für Leute mit Bearbeitungsrecht (Nachweis aus <see cref="ClaimAsync"/>).
     /// </summary>
     public async Task<JoinResult> JoinAsync(string token, string participantId, string name, bool user, int? since, CancellationToken ct,
-        string? proof = null, string? address = null)
+        string? proof = null)
     {
         var handle = _hub.Acquire(token);
         try
@@ -593,36 +636,30 @@ public sealed partial class AnalysisRoomService
             {
                 var row = await _db.AnalysisRooms.FirstOrDefaultAsync(r => r.Token == token, ct);
                 if (row is null || Expired(row)) { handle.Dispose(); return new JoinResult(JoinStatus.NotFound, null, null); }
-                if (AnalysisRoomHub.Connections(handle.Room) >= AnalysisRoomHub.MaxConnectionsPerRoom)
+                var identity = proof is { Length: >= ProofLength } ? proof[..ProofLength] : null;
+                var editor = identity is not null && Same(proof![ProofLength..], EditorMark(row, identity));
+                if (!editor && AnalysisRoomHub.Connections(handle.Room) >= AnalysisRoomHub.MaxConnectionsPerRoom)
                 {
                     handle.Dispose();
                     return new JoinResult(JoinStatus.Full, null, null);
                 }
-                // Feste Farbe je Teilnehmer: wer zum ersten Mal kommt, bekommt die nächste (steht im Vollstand und in „presence“).
                 var notes = RoomNotes.Parse(row.NotesJson);
-                // Phase 3: gehört die Kennung einem Teilnehmer-Token, braucht der Strom dessen Nachweis (sonst könnte jemand unter
-                // fremder Kennung in der Anwesenheitsliste auftauchen und deren Namen überschreiben).
-                if (notes.Secrets.TryGetValue(participantId, out var secretHash))
+                // Phase 3: gehört die Kennung einem Teilnehmer-Token (gespeichert oder im offenen Raum gemerkt), braucht der Strom
+                // dessen Nachweis (sonst könnte jemand unter fremder Kennung in der Anwesenheitsliste auftauchen und deren Namen
+                // überschreiben).
+                var known = notes.Secrets.TryGetValue(participantId, out var secretHash) ? Proof(secretHash) : AnalysisRoomHub.ProofOf(handle.Room, participantId);
+                if (known is not null && (identity is null || !Same(known, identity)))
                 {
-                    if (proof is null || !CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(proof),
-                            Encoding.ASCII.GetBytes(Proof(secretHash))))
-                    {
-                        handle.Dispose();
-                        return new JoinResult(JoinStatus.Forbidden, null, null);
-                    }
-                    AnalysisRoomHub.RememberSecret(handle.Room, participantId, secretHash);
+                    handle.Dispose();
+                    return new JoinResult(JoinStatus.Forbidden, null, null);
                 }
-                var participantsBefore = notes.ParticipantBytes;
-                var (color, newColor) = notes.ColorOf(participantId);
-                // Ist das Tagesmaß des Anschlusses erreicht, gilt die Farbe nur für diesen Besuch.
-                newColor = newColor && MayGrow(row.OwnerUserId, address, notes.ParticipantBytes - participantsBefore);
-                if (newColor)
-                {
-                    row.NotesJson = notes.Serialize();
-                    row.SizeBytes = AnalysisRoomLimits.SizeOf(row.TreeJson, row.NotesJson);
-                }
+                // Farbe je Teilnehmer (steht in „presence“): die gespeicherte, sonst die, unter der er in diesem Raum schon war, sonst die
+                // nächste — für Zuschauer nur im Speicher.
+                var color = notes.Colors.TryGetValue(participantId, out var stored) ? stored
+                    : AnalysisRoomHub.ColorOf(handle.Room, participantId) ?? notes.NextColor(AnalysisRoomHub.OtherColors(handle.Room, notes.Colors));
+                AnalysisRoomHub.Remember(handle.Room, participantId, identity, color);
                 if (Clock() - row.LastActivityAt > TouchEvery) row.LastActivityAt = Clock();
-                if (newColor || _db.Entry(row).State == EntityState.Modified) await _db.SaveChangesAsync(ct);
+                if (_db.Entry(row).State == EntityState.Modified) await _db.SaveChangesAsync(ct);
                 var first = new List<string> { "retry: 3000\n\n" };
                 var replay = since is { } s ? AnalysisRoomHub.Replay(handle.Room, s, row.Version) : null;
                 if (replay is not null) first.AddRange(replay);
@@ -721,7 +758,7 @@ public sealed partial class AnalysisRoomService
                 var notes = RoomNotes.Parse(r.NotesJson);
                 var online = _hub.Find(r.Token) is { } live ? AnalysisRoomHub.PeopleCount(live) : 0;
                 return new AnalysisRoomListItemDto(r.Token, r.Title, r.StartFen, RoomTree.ParseKey(r.PositionPath), r.CreatedAt,
-                    r.LastActivityAt, notes.Colors.Keys.Union(notes.Secrets.Keys).Count(), online, r.OwnerUserId == userId, RoomTree.Parse(r.TreeJson).All().Count());
+                    r.LastActivityAt, Math.Max(notes.Colors.Keys.Union(notes.Secrets.Keys).Count(), online), online, r.OwnerUserId == userId, RoomTree.Parse(r.TreeJson).All().Count());
             }));
         }
         return items;

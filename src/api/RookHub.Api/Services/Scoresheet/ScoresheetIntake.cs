@@ -42,7 +42,7 @@ internal sealed class ScoresheetIntake
     private bool External { get; }
 
     /// <summary>Nimmt ein Foto an und reiht es ein. Absage als Grund-Code (<c>notConfigured</c>,
-    /// <c>unsupportedImage</c>, <c>tooLarge</c>, <c>dailyLimit</c>, <c>tooManyOpen</c>, <c>invalidLanguage</c>).</summary>
+    /// <c>unsupportedImage</c>, <c>tooLarge</c>, <c>dailyLimit</c>, <c>failedLimit</c>, <c>tooManyOpen</c>, <c>invalidLanguage</c>).</summary>
     public async Task<(ScoresheetScanDto? Scan, string? Reason)> CreateAsync(int userId, byte[] data, string? contentType,
         string? fileName, string? language, string? ownerSide = null, string? purpose = null) =>
         await CreateCoreAsync(userId, new[] { new ScoresheetUpload(data, contentType, fileName) }, language, ownerSide,
@@ -91,6 +91,7 @@ internal sealed class ScoresheetIntake
         {
             if (!admin && await _quota.CountingSince(uid, since, purpose).CountAsync() >= _quota.LimitFor(purpose))
                 return (null, "dailyLimit");
+            if (!admin && await _quota.FailedLimitUntilAsync(uid, since) != null) return (null, "failedLimit");
             // Verworfene zählen nicht (FileName = DiscardedMark, der Status bleibt „wartet“): sonst sperrten drei verworfene,
             // nie gelesene Einlesungen das Konto bzw. die Adresse für immer (UI-Sweep 2026-11-09, Seed „tooManyOpen“ auf Dev).
             if (await _db.ScoresheetScans.CountAsync(s => s.UserId == uid && s.FileName != DiscardedMark
@@ -285,7 +286,8 @@ internal sealed class ScoresheetIntake
 
     /// <summary>
     /// Foto OHNE Konto hochladen (LeagueHub-Teilen-Link, immer für die Vereins-Datenbank). Grenzen:
-    /// <see cref="ScoresheetScanService.AnonPerIpDailyLimit"/> je IP (<c>dailyLimit</c>), <see cref="ScoresheetScanService.AnonDailyLimit"/> für alle zusammen
+    /// <see cref="ScoresheetScanService.AnonPerIpDailyLimit"/> je IP (<c>dailyLimit</c>), <see cref="ScoresheetScanService.FailedPerDayLimit"/>
+    /// Fehlversuche je IP (<c>failedLimit</c>), <see cref="ScoresheetScanService.AnonDailyLimit"/> für alle zusammen
     /// (<c>anonDailyLimit</c>), drei gleichzeitig je IP, dazu das Tagesbudget der Einlesungen ohne Konto und das
     /// Gesamtbudget (<c>globalBudget</c>). Liefert den geheimen Schlüssel, unter dem der Browser die Einlesung
     /// wiederfindet — sonst niemand.
@@ -309,6 +311,7 @@ internal sealed class ScoresheetIntake
             {
                 if (await _quota.AnonCountingSince(since).CountAsync(s => s.AnonIpHash == ipHash) >= ScoresheetScanService.AnonPerIpDailyLimit)
                     return (null, null, "dailyLimit");
+                if (await _quota.AnonFailedLimitUntilAsync(ipHash, since) != null) return (null, null, "failedLimit");
                 if (await _quota.AnonCountingSince(since).CountAsync() >= ScoresheetScanService.AnonDailyLimit) return (null, null, "anonDailyLimit");
                 if (await _db.ScoresheetScans.CountAsync(s => s.UserId == null && s.AnonIpHash == ipHash && s.FileName != DiscardedMark
                         && (s.Status == ScoresheetScanStatus.Pending || s.Status == ScoresheetScanStatus.Running)) >= ScoresheetScanService.MaxOpenPerUser)

@@ -571,4 +571,41 @@ public class PublicCalculationAccessTests : IDisposable
         Assert.Equal(line.Id, dto.Id);
         Assert.Equal("e1g1 g8f6", dto.Moves);
     }
+
+    /// <summary>JEDES Feld des Puzzle-DTOs muss hier eingeordnet sein: entweder verrät es die Lösung nicht (Liste) oder es ist bei
+    /// einem Kalkulationsbuch leer. Ein neues Feld macht den Test rot, bis jemand entscheidet.</summary>
+    [Fact]
+    public async Task GetById_KalkulationsBuch_keinFeldTraegtDieLoesung()
+    {
+        var book = await SeedBookAsync(isCalculation: true, slug: "noel");
+        var line = await SeedLineAsync(book, "1", "KW46", infoOnly: false, moves: "e2e4 e7e5 g1f3 b8c6", startPly: 0, comment: "Rechnen!");
+        line.MoveComments = """{"0":"stark"}""";
+        line.MoveShapes = """{"0":[{"o":"d8"}]}""";
+        line.AltMoves = """{"1":["d7d5"]}""";
+        line.Quiz = """{"type":"choice"}""";
+        line.HintsJson = """{"de":["Motiv","Figur","Dame nach h8"]}""";
+        line.Why = PersonalTacticsWhy.Serialize(new BookPuzzleWhyDto { Ply = 4, White = true, Reason = "missedTactic", Match = "strict" });
+        await _db.SaveChangesAsync();
+
+        // was der Rechnende sehen darf: Stellung, Beschriftung, Herkunft, Verwaltung
+        var harmless = new HashSet<string>
+        {
+            nameof(BookPuzzleDto.Id), nameof(BookPuzzleDto.StartToken), nameof(BookPuzzleDto.LineId), nameof(BookPuzzleDto.BookFileName),
+            nameof(BookPuzzleDto.BookTitle), nameof(BookPuzzleDto.Round), nameof(BookPuzzleDto.Fen), nameof(BookPuzzleDto.StartPly),
+            nameof(BookPuzzleDto.Title), nameof(BookPuzzleDto.Chapter), nameof(BookPuzzleDto.Comment), nameof(BookPuzzleDto.Difficulty),
+            nameof(BookPuzzleDto.BookRating), nameof(BookPuzzleDto.Tags), nameof(BookPuzzleDto.HintsFlagged), nameof(BookPuzzleDto.IsInfoOnly),
+            nameof(BookPuzzleDto.SourceGame), nameof(BookPuzzleDto.TitleLabel), nameof(BookPuzzleDto.ChapterLabel),
+            nameof(BookPuzzleDto.CommentLanguage), nameof(BookPuzzleDto.CommentLanguages), nameof(BookPuzzleDto.CommentMachine),
+            "NeedsShareLink",
+        };
+        var full = BookPuzzleService.MapToDto(line);
+        var dto = (await new BookPuzzleService(_db, NullLogger<BookPuzzleService>.Instance, new NoOpTaskQueue()).GetByIdAsync(line.Id))!;
+        foreach (var field in typeof(BookPuzzleDto).GetProperties().Where(p => !harmless.Contains(p.Name)))
+        {
+            Assert.False(Empty(field.GetValue(full)), $"{field.Name}: der Test muss dieses Feld füllen");
+            Assert.True(Empty(field.GetValue(dto)), $"{field.Name} gehört zur Lösung und darf nicht ausgeliefert werden");
+        }
+
+        static bool Empty(object? v) => v is null or "";
+    }
 }

@@ -97,7 +97,7 @@ public class AnalysisRoomsController : BaseApiController
         }
         if (req.Op == "join")
         {
-            var (claim, proof) = await _rooms.ClaimAsync(token, req.ParticipantId, Secret, RequestCt, GetUserIdOrNull(), Address);
+            var (claim, proof) = await _rooms.ClaimAsync(token, req.ParticipantId, Secret, RequestCt, GetUserIdOrNull(), Address, Key);
             return claim == AnalysisRoomService.OpResult.Ok ? Ok(new { proof }) : Error(claim);
         }
         if (req.Op == "lines")
@@ -164,7 +164,7 @@ public class AnalysisRoomsController : BaseApiController
         }
         if (int.TryParse(Request.Headers["Last-Event-ID"].FirstOrDefault(), out var lastId)) since = lastId;
         var (display, user) = await _rooms.DisplayNameAsync(GetUserIdOrNull(), name, ct);
-        var join = await _rooms.JoinAsync(token, pid!, display, user, since, ct, proof, Address);
+        var join = await _rooms.JoinAsync(token, pid!, display, user, since, ct, proof);
         if (join.Status != AnalysisRoomService.JoinStatus.Ok)
         {
             if (join.Status == AnalysisRoomService.JoinStatus.Forbidden)

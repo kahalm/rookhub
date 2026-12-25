@@ -180,9 +180,9 @@ internal sealed class ClubGameReader
 
     /// <summary>
     /// UI-Sweep 2026-10-11 (r2-l-dup-game): „möglicherweise doppelt" — nur für Verwalter. Zwei Fassungen derselben Partie
-    /// (Regel wie <see cref="ClubGameWriter.ArchiveOlderVersionsAsync"/>) blieben stehen, wenn sie vor 0.691.0 eingegeben wurden (Anlass
-    /// 153/164, für die das Archivieren gebaut wurde, nur greift es erst beim NÄCHSTEN Formular) oder über den PGN-Import
-    /// kamen (dort bewusst kein automatisches Archivieren: viele Partien, kein Mensch schaut hin). Je Zeile die Ids der
+    /// (<see cref="ClubGameDuplicates.MayBeSame"/>, wie <see cref="ClubGameWriter.ArchiveOlderVersionsAsync"/>) bleiben stehen, wenn das
+    /// Formular die ältere nicht von selbst ersetzen darf (<see cref="ClubGameWriter.MayReplace"/>, z. B. über einen Teilen-Link), wenn sie
+    /// über den PGN-Import kamen (dort bewusst kein automatisches Archivieren: viele Partien, kein Mensch schaut hin) oder vor 0.691.0. Je Zeile die Ids der
     /// anderen lebenden Fassungen; der Verwalter entscheidet mit „ältere archivieren" (<see cref="ClubGameWriter.ArchiveOlderAsync"/>).
     /// </summary>
     private async Task FillDuplicatesAsync(LeagueClub club, List<LeagueClubGame> rows, List<LeagueClubGameDto> items, CancellationToken ct)
@@ -193,9 +193,24 @@ internal sealed class ClubGameReader
         var fides = rows.SelectMany(r => new[] { r.WhiteFide, r.WhiteRealFide, r.BlackFide, r.BlackRealFide })
             .Where(f => f != null).Distinct().ToList();
         var ids = rows.Select(r => r.Id).ToList();
+        var pairings = rows.Where(r => r.LeagueGameId != null).Select(r => r.LeagueGameId!.Value).Distinct().ToList();
+        var linked = rows.Where(r => LeagueGameLinks.KeyOf(r) != null).ToList();
+        var tnrs = linked.Select(r => r.LeagueTnr!.Value).Distinct().ToList();
+        var rounds = linked.Select(r => r.LeagueRound!.Value).Distinct().ToList();
+        var boards = linked.Select(r => r.LeagueBoard!.Value).Distinct().ToList();
+        var loose = rows.SelectMany(r => ClubGameDuplicates.LoosePlies(r.Plies)).Distinct().ToList();
+        var named = names.Where(n => !club.IsAnon(n)).ToList();
         var cands = await Games(club).AsNoTracking().Where(c => !ids.Contains(c.Id) && years.Contains(c.Year)
                 && (names.Contains(c.White) || fides.Contains(c.WhiteFide) || fides.Contains(c.WhiteRealFide))
-                && (names.Contains(c.Black) || fides.Contains(c.BlackFide) || fides.Contains(c.BlackRealFide)))
+                && (names.Contains(c.Black) || fides.Contains(c.BlackFide) || fides.Contains(c.BlackRealFide))
+                // dieselbe Ligapaarung mit anderen Spielern (die Kennung einer älteren Fassung kann überholt sein, daher auch der Schlüssel)
+                || !ids.Contains(c.Id) && (c.LeagueGameId != null && pairings.Contains(c.LeagueGameId.Value)
+                    || c.LeagueTnr != null && tnrs.Contains(c.LeagueTnr.Value) && c.LeagueRound != null && rounds.Contains(c.LeagueRound.Value)
+                        && c.LeagueBoard != null && boards.Contains(c.LeagueBoard.Value))
+                // „bis auf das Ende gleich“: Jahr, ±1 Halbzug und wenigstens eine gleiche Seite
+                || !ids.Contains(c.Id) && years.Contains(c.Year) && loose.Contains(c.Plies)
+                    && (named.Contains(c.White) || named.Contains(c.Black) || fides.Contains(c.WhiteFide) || fides.Contains(c.WhiteRealFide)
+                        || fides.Contains(c.BlackFide) || fides.Contains(c.BlackRealFide)))
             .ToListAsync(ct);
         var all = rows.Concat(cands).ToList();   // auch zwei Fassungen auf derselben Seite
         var live = await LeagueGameLinks.ResolveAsync(_db, all, ct, _log);
@@ -205,7 +220,7 @@ internal sealed class ClubGameReader
         foreach (var r in rows)
         {
             var mine = live.GetValueOrDefault(r.Id)?.Id;
-            var dups = all.Where(c => c.Id != r.Id && SameVersion(c, live.GetValueOrDefault(c.Id)?.Id, r, mine, Sans(c), Sans(r)))
+            var dups = all.Where(c => c.Id != r.Id && ClubGameDuplicates.MayBeSame(c, live.GetValueOrDefault(c.Id)?.Id, Sans(c), r, mine, Sans(r)))
                 .Select(c => c.Id).Distinct().OrderBy(x => x).ToList();
             if (dups.Count > 0 && byId.TryGetValue(r.Id, out var dto)) dto.DuplicateIds = dups;
         }

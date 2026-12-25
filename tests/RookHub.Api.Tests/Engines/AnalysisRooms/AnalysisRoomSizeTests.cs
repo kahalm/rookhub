@@ -254,7 +254,7 @@ public class AnalysisRoomSizeTests : IDisposable
     {
         var guard = new AnalysisRoomGuard();
         var svc = Service(guard);
-        var (_, room, _) = await svc.CreateAsync(Request(BigTree()), null, default, "ip1");
+        var (_, room, key) = await svc.CreateAsync(Request(BigTree()), null, default, "ip1");
         var used = (await _db.AnalysisRooms.AsNoTracking().SingleAsync()).SizeBytes;
         var rest = AnalysisRoomLimits.GuestBytesPerAddressAndDay - used;
         Assert.False(guard.TryGrow("ip:ip1", rest + 1, AnalysisRoomLimits.GuestBytesPerAddressAndDay, _now));
@@ -262,18 +262,16 @@ public class AnalysisRoomSizeTests : IDisposable
 
         const string b = "pidBBBBBBBB2";
         Assert.Equal(AnalysisRoomService.CreateResult.DailyLimit, (await svc.CreateAsync(Request(BigTree()), null, default, "ip1")).Result);
-        Assert.Equal(AnalysisRoomService.OpResult.DailyGrowth, (await svc.ClaimAsync(room!.Token, b, Sec(b), default, address: "ip1")).Result);
-        Assert.Equal(used, await StoredAsync(room.Id));
-        var (claimed, proof) = await svc.ClaimAsync(room.Token, b, Sec(b), default, address: "ip2");
+        // Mitmachen geht weiter, auch wenn für den Beteiligten nichts mehr gespeichert wird; mit Platz wird er eingetragen.
+        var (claimed, proof) = await svc.ClaimAsync(room!.Token, b, Sec(b), default, address: "ip1", key: key);
         Assert.Equal(AnalysisRoomService.OpResult.Ok, claimed);
-
-        // Zusehen geht weiter, auch wenn für die feste Farbe nichts mehr gespeichert wird.
-        Assert.True(guard.TryGrow("ip:ip1", 45, AnalysisRoomLimits.GuestBytesPerAddressAndDay, _now));
-        var size = await StoredAsync(room.Id);
-        var join = await svc.JoinAsync(room.Token, b, "Ben", false, null, default, proof, "ip1");
+        Assert.Equal(used, await StoredAsync(room.Id));
+        var join = await svc.JoinAsync(room.Token, b, "Ben", false, null, default, proof);
         Assert.Equal(AnalysisRoomService.JoinStatus.Ok, join.Status);
-        Assert.Equal(size, await StoredAsync(room.Id));
+        Assert.Equal(used, await StoredAsync(room.Id));
         AnalysisRoomService.Leave(join, b);
+        Assert.Equal(AnalysisRoomService.OpResult.Ok, (await svc.ClaimAsync(room.Token, b, Sec(b), default, address: "ip2", key: key)).Result);
+        Assert.True(await StoredAsync(room.Id) > used);
     }
 
     [Fact]

@@ -139,8 +139,8 @@ export const MAX_PAGES = 3;
                 <span class="quota need-photo">{{ 'scoresheet.needPhoto' | translate }}</span>
               }
             </div>
-            @if (nextTime(); as t) { <p class="error">{{ 'scoresheet.nextAt' | translate: { time: t } }}</p> }
             @if (st.blocked) { <p class="error">{{ 'scoresheet.error.' + st.blocked | translate }}</p> }
+            @if (nextTime(); as t) { <p class="error">{{ (st.blocked === 'failedLimit' ? 'scoresheet.againFrom' : 'scoresheet.nextAt') | translate: { time: t } }}</p> }
             @if (error(); as e) { <p class="error">{{ e }}</p> }
           </mat-card>
         }
@@ -294,10 +294,10 @@ export class ScoresheetUploadComponent implements OnInit, OnDestroy {
     return !!st.unlimited || st.usedToday < st.dailyLimit;
   });
 
-  /** Tageszahl erreicht: ab wann wieder („Mo., 20:14“ in der Sprache der Oberfläche) — sonst leer. */
+  /** Tageszahl oder Grenze der Fehlversuche erreicht: ab wann wieder („Mo., 20:14“ in der Sprache der Oberfläche) — sonst leer. */
   readonly nextTime = computed(() => {
     const st = this.status();
-    if (!st || st.unlimited || st.usedToday < st.dailyLimit) return '';
+    if (!st || st.unlimited || (st.usedToday < st.dailyLimit && st.blocked !== 'failedLimit')) return '';
     return formatQuietUntil(st.nextAllowedAt, this.translate.currentLang());
   });
 

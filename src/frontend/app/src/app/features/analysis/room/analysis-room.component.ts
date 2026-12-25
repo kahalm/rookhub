@@ -276,7 +276,7 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
   private join(): void {
     this.joined = true;
     if (this.proof) { this.openStream(); return; }
-    this.rooms.claim(this.token).subscribe({
+    this.rooms.claim(this.token, this.key).subscribe({
       next: proof => { this.proof = proof; this.openStream(); },
       error: (err: HttpErrorResponse) => {
         if (err.status === 403) this.snackbar.warn(apiErrorText(err, this.translate, 'analysisRoom.opFailed'));

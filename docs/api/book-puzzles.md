@@ -4,19 +4,20 @@
 
 | Methode | Endpoint | Auth | Zweck |
 |---------|----------|------|-------|
-| GET | `/api/book-puzzles/{id}` | AllowAnonymous | Puzzle by ID |
+| GET | `/api/book-puzzles/{id}?share=` | AllowAnonymous | Puzzle by ID. Aufgaben aus eigenen Partien nur mit Leserecht, Teilen-Token o. Ä., sonst **404** (siehe „Aufgaben aus eigenen Partien“) |
+| POST | `/api/book-puzzles/{id}/share-link` | Auth | Token für den Teilen-Link einer Aufgabe aus eigenen Partien → `{ token }`; nur mit Leserecht am Buch, sonst 404 |
 | GET | `/api/book-puzzles/{id}/next` | AllowAnonymous | Nächstes Puzzle im selben Buch (Loop am Ende) — **buch-gegatet** (`BookAccess`); **Kalkulationsbücher → 404** (Solver-Weg, liefert `Moves`) |
 | GET | `/api/book-puzzles/{id}/random` | AllowAnonymous | Zufälliges Puzzle aus demselben Buch — **buch-gegatet** (`BookAccess`); **Kalkulationsbücher → 404** |
-| POST | `/api/book-puzzles/{id}/attempt` | Auth | Lösungsversuch erfassen `{ solved, timeSeconds, hintsUsed, mode, startToken? }` (Tagespuzzle). Am HEUTIGEN Tagespuzzle zählt die Serverzeit, nicht `timeSeconds` (siehe „Tageswertung mit Serverzeit“) |
-| POST | `/api/book-puzzles/{id}/flag-hints` | Auth | Tipps als „dumm/schlecht" markieren/aufheben `{ flagged }` — jeder eingeloggte User (Review-Flag `BookPuzzle.HintsFlagged`; 404 wenn Puzzle fehlt) |
+| POST | `/api/book-puzzles/{id}/attempt` | Auth | Lösungsversuch erfassen `{ solved, timeSeconds, hintsUsed, mode, startToken? }` (Tagespuzzle); Sichtbarkeit wie `GET {id}` (`?share=`). Am HEUTIGEN Tagespuzzle zählt die Serverzeit, nicht `timeSeconds` (siehe „Tageswertung mit Serverzeit“) |
+| POST | `/api/book-puzzles/{id}/flag-hints` | Auth | Tipps als „dumm/schlecht" markieren/aufheben `{ flagged }` — jeder eingeloggte User (Review-Flag `BookPuzzle.HintsFlagged`; 404 wenn das Puzzle fehlt oder nicht sichtbar ist) |
 | POST | `/api/book-puzzles/{id}/attempt/anonymous` | Anon (`anonymous-write`) | Anonymer Versuch (Session-ID, je Session/Puzzle dedupliziert). Nur für Puzzles aus anonym lesbaren Büchern (`BookAccess`) oder je zugeordnete Tagespuzzles, sonst **404**. Der Bot-Webhook anonymer Solves ist entprellt (`AnonymousSolveNotifyThrottle`: höchstens einer je Puzzle und 30 s, der Rest als EINE Nachmeldung am Fensterende — sie liest die Löser frisch) — sonst trieb ein Skript mit frischen Session-Ids Zähler, Aggregationen und Discord-Edits hoch (A2-003) |
 | GET | `/api/book-puzzles/{id}/results?since=&date=` | AllowAnonymous | Solver-Liste (je User; Discord-ID/-Name NUR für den signierten Bot und Eingeloggte, siehe „Discord-Verknüpfung in den Ergebnis-Endpunkten“) + Versuchs-/Lösungszähler + `anonymousSolvedCount`. Löser-Status: nur wer im **ersten** Versuch löste, gilt als Löser. Ohne Bot-Signatur nur für Puzzles aus lesbaren Büchern (`BookAccess`) oder je zugeordnete Tagespuzzles, sonst **404** (auch unbekannte Id) — sonst waren die Löser privater Buchlinien per Id-Aufzählung abrufbar (A2-002) |
-| POST | `/api/book-puzzles/{id}/track` | AllowAnonymous (`anonymous-write`) | „Track solves" eines per Link geteilten Puzzles: erfasst den **Erstversuch** des Besuchers (eingeloggt via Token, sonst `{ solved, sessionId }`) in `SharedPuzzleAttempts` (Unique `(BookPuzzleId, IdentityKey)` → nur 1. Versuch zählt; `solved=false` = Fehlzug/Aufgeben/Reset) und liefert `{ solved, failed }` |
-| GET | `/api/book-puzzles/{id}/track-counts` | AllowAnonymous | Aktuelle „Track solves"-Zähler `{ solved, failed }` |
+| POST | `/api/book-puzzles/{id}/track?share=` | AllowAnonymous (`anonymous-write`) | „Track solves" eines per Link geteilten Puzzles: erfasst den **Erstversuch** des Besuchers (eingeloggt via Token, sonst `{ solved, sessionId }`) in `SharedPuzzleAttempts` (Unique `(BookPuzzleId, IdentityKey)` → nur 1. Versuch zählt; `solved=false` = Fehlzug/Aufgeben/Reset) und liefert `{ solved, failed }` |
+| GET | `/api/book-puzzles/{id}/track-counts?share=` | AllowAnonymous | Aktuelle „Track solves"-Zähler `{ solved, failed }`; 404, wenn die Aufgabe für den Aufrufer nicht sichtbar ist (wie `track`) |
 | GET | `/api/book-puzzles/daily/leaderboard?month=yyyy-MM` | AllowAnonymous (Discord-Felder nur Bot-signiert/eingeloggt) | Monats-Wertung des Tagespuzzles (für den Bot): je User Punkte (10 je Erstversuch-Lösung + Tages-Rang-Bonus 5/3/1), `solved`, `golds`; absteigend nach Punkten. Default = laufender UTC-Monat. Literal-Route **vor** `daily/{date}` |
 | GET | `/api/book-puzzles/daily/hall-of-fame?top=5` | AllowAnonymous (Discord-Felder nur Bot-signiert/eingeloggt) | All-time-Bestenlisten: meiste gelöste Dailies, meiste 🥇 (Tage als schnellster Erstversuch-Löser), schnellste je gelöste Lösung. `top` 1–25 |
 | GET | `/api/book-puzzles/daily/{date}` | AllowAnonymous | Tagespuzzle für UTC-Datum (`yyyyMMdd` oder `today`); für Angemeldete am heutigen Tag mit `startToken` (A2-014); legt on-demand eine persistierte Zuordnung in `DailyPuzzles` an — aber NUR für heute/gestern (ältere Daten: gespeicherte Zuordnung oder 404; verhindert anonyme Write-Amplification per Datums-Enumeration) |
-| GET | `/api/book-puzzles/by-line-id?lineId=xxx` | AllowAnonymous | Lookup für schach-bot |
+| GET | `/api/book-puzzles/by-line-id?lineId=xxx` | AllowAnonymous | Lookup für schach-bot; Aufgaben aus eigenen Partien nur mit Leserecht, sonst 404 |
 | GET | `/api/book-puzzles/books` | AllowAnonymous | Buch-Liste mit Counts — nur **lesbare** Bücher (`BookAccess`) |
 | POST | `/api/admin/book-puzzles/import` | Admin | Bulk-Import aus JSON |
 | POST | `/api/admin/book-puzzles/daily/{date}/regenerate` | Admin | Tagespuzzle eines UTC-Datums neu generieren: Datum/Link bleibt, bisheriges Puzzle wird `Retired=true` gesetzt (nie wieder in Daily/Random/Blind), neues aus dem forDaily-Pool zugeordnet |
@@ -42,10 +43,33 @@ es bewusst geöffnet hat — `Book.IsPublic` (öffentlicher Kurs) oder Mitglieds
 (`ForDaily`/`ForRandom`/`ForBlind`); eingeloggte sehen zusätzlich eigene (`OwnerUserId`), per `CourseShare`
 geteilte und über `BookGroupAccess` (inkl. „Everyone") freigegebene Bücher; Admins alles. Altbestand ohne
 `Book`-Zeile bleibt ungegatet (dort kann keine Freigabe hängen). **Bewusst weiter offen**: `GET
-/api/book-puzzles/{id}` (Einzel-Puzzle per Id) — Basis für Teilen-Links, Tagespuzzle, OG-Vorschau und den
-Bot-Lookup per LineId. Bewusst NICHT identisch mit `CourseService.CanAccessAsync`: die Pool-Flags öffnen nur
+/api/book-puzzles/{id}` (Einzel-Puzzle per Id) für Linien gewöhnlicher Bücher — Basis für Teilen-Links, Tagespuzzle, OG-Vorschau und
+den Bot-Lookup per LineId; Aufgaben aus eigenen Partien siehe nächster Abschnitt. Bewusst NICHT identisch mit `CourseService.CanAccessAsync`: die Pool-Flags öffnen nur
 Einzel-Puzzles/Zufallsziehungen, nicht den strukturierten Kurs (Kapitel/Fortschritt/Offline-Export). Folge für
 den schach-bot: sein `/kurs`-Katalog (`/books` + `?bookId=`) enthält nur noch Pool-/öffentliche Bücher.
+
+## Aufgaben aus eigenen Partien (`Services/Courses/OwnGamePuzzles.cs`)
+
+Der Kurs „Persönliche Taktiken“ und die Taktik-Ernte (`tactics-…`) tragen in Titel, Kapitel und Kommentar Spieler, Partie und
+gespielten Zug. `OwnGamePuzzles.ViewAsync` entscheidet je Aufrufer:
+
+| Sicht | Wann | Was kommt |
+|---|---|---|
+| `Full` | Leserecht am Buch (`BookAccess`) | alles |
+| `TaskOnly` | gültiges Teilen-Token, Challenge an den Aufrufer, angenommener Woodpecker-Satz, je zugeordnetes Tagespuzzle | Stellung, Züge, Wertung — ohne Titel, Kapitel, Runde, Kommentare, Tipps, Schlagworte, Buch-/Dateinamen, `sourceGame`, `why` |
+| `Linked` | Linie eines gewöhnlichen Buchs ohne Leserecht | wie immer, aber ohne `sourceGame`/`why`; `lineId`/`bookFileName` leer, wenn der interne Dateiname eine Kontonummer trägt |
+| `None` | sonst | 404, wie eine unbekannte Id |
+
+- **Teilen-Link:** `/puzzles/book/{id}-{token}`. Das Token (22 Zeichen) ist ein HMAC über die Id mit einem aus `Jwt:Key` abgeleiteten Schlüssel
+  (`BookPuzzleShareLinks`, `JwtTokens.DerivedKey`),
+  keine Tabelle: je Aufgabe immer derselbe Link, einzeln nicht widerrufbar, ungültig mit dem Löschen der Aufgabe oder einem neuen
+  `Jwt:Key`. Der Teilen-Dialog holt es über `POST {id}/share-link`, wenn die Aufgabe `needsShareLink` trägt; Linien gewöhnlicher Bücher
+  teilt er weiter über `/puzzles/book/{id}`. Im Browser zerlegt `features/puzzles/book-share-ref.ts` die Adresse und reicht das Token als
+  `?share=` weiter (Laden, Versuch, „Track solves“, Zähler). Die Link-Vorschau gilt ebenso nur mit Token.
+- **Dieselbe Pforte** nutzen Versuch, `track`, `track-counts`, `flag-hints`, Favoriten (`POST /api/favorites` 404, `GET` lässt nicht mehr
+  Lesbares weg) und Challenges (der Absender braucht Leserecht; der Empfänger sieht weder Titel noch Themen). Die Wochenpost zeigt
+  eine Aufgabe weiter, bei nicht öffentlichem Buch ohne Verweis auf die Partie.
+- Wer eine neue Stelle baut, die eine einzelne Linie ausliefert, fragt `ViewAsync` und schneidet mit `Apply` zu.
 
 ## Tagespuzzle im Löser (`/puzzles/daily/:date`)
 

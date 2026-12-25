@@ -47,9 +47,11 @@ public partial class WoodpeckerService
                 line = await BookPuzzleService.PuzzleWithBook(_db, id).FirstAsync(ct);
             }
         }
+        var puzzle = line == null ? null : await PlanPuzzleAsync(plan, line, isAdmin, ct);
+        if (line?.Book?.IsCalculation == true) BookPuzzleService.WithholdSolution(puzzle!);
         return new WoodpeckerNextDto
         {
-            Puzzle = line == null ? null : BookPuzzleService.MapToDto(line),
+            Puzzle = puzzle,
             SolvePoint = line == null ? null : await SolvePointAsync(userId, line, ct),
             Plan = await BuildDtoAsync(plan, utcOffsetMinutes, ct),
             Resting = recap.FinishedAt == null && line == null,
