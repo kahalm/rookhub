@@ -1347,8 +1347,17 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
 ### 5.14 Notation
 
 - Angezeigte Züge laufen durch **`SanPipe`** (`shared/chess/san.pipe.ts`): `{{ san | san }}` für einen Zug,
-  `{{ line | san:'text' }}` für eine Zugfolge — Figurenbuchstaben der Oberflächensprache (deutsch/kroatisch
-  „Sf3“, ungarisch „Hf3“).
+  `{{ line | san:'text' }}` für eine Zugfolge.
+- **Zugschreibweise** (Einstellung in „Brett & Figuren“ und im Profil, `app-move-notation-select` mit Beispiel je Wert):
+  „Wie die Sprache“ (Vorgabe: Figurenbuchstaben der Oberflächensprache, deutsch/kroatisch „Sf3“, ungarisch „Hf3“),
+  Figurensymbole („♘f3“, für Weiß und Schwarz dieselben Zeichen) oder Englisch („Nf3“). Zustand ist das Signal
+  `sanNotation` (`shared/chess/san-notation.ts`); Pipe, `localizeSan` und `localizeSanText` folgen ihm von selbst.
+- **Vorleser** hören bei Figurensymbolen Buchstaben: `aria-label` und Live-Bereiche nehmen `san:'spoken'` /
+  `san:'spokenText'` bzw. `spokenNotation()` (ein sichtbarer Live-Bereich zeigt dann auch Buchstaben). Knöpfe und
+  Links mit einem Zug bekommen nur in diesem Modus ein `aria-label` mit allem, was sie zeigen; sonst keines. Das macht
+  `appSpokenMoves` (`shared/chess/spoken-moves.directive.ts`) am Knopf.
+- **Fließtext mit Zügen** (Partie-Zusammenfassung) trägt schon die Buchstaben seiner Sprache: ein erkannter Zug wird aus dem
+  Zug selbst angezeigt (`summaryMoveText`), nie durch die Pipe über den Text (ungarisch „Bb8“ ist der Turm).
 - **Nie** für Eingabe, Speicherung, PGN-Export oder Schlüssel — dort bleibt Englisch.
 - Gilt für Zuglisten, Explorer, Repertoires, Punktepartie, Engine-Linien, Zugbaum, Analyse-Aufträge, Korrektur
   (0.750.0/0.750.1).
@@ -2377,6 +2386,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-23 | offen | Einstellung „Zugschreibweise“ (wie die Sprache, Figurensymbole, Englisch) in „Brett & Figuren“ und im Profil; Vorleser hören bei Figurensymbolen Buchstaben (`appSpokenMoves`); im Fließtext kommt die Anzeige aus dem erkannten Zug (5.14) | Figurensymbole bzw. englische Kürzel sind vielen vertrauter als die der Oberflächensprache | Issue #11 |
 | 2026-12-25 | offen | RookHub, Repertoire: Tooltip der Farbmarke nennt die Herkunft; Snackbar, wenn die Farbe ein Schreibziel wegnimmt oder eine Kapitelfarbe nicht gespeichert wurde (8.1). LeagueHub, „Interessante Stellung“: Blättern stellt das Brett zurück (5.12) | „Automatisch erkannt“ stimmte nicht immer; nichts still ändern oder verlieren | Prüfung PR #26/#41 |
 | 2026-12-23 | offen | Nächste Aufgabe oder Linie beginnt überall ungedreht, auch bei gleicher Farbe: Fehler nachspielen, Trainerstunden, Repertoire- und Abweichungs-Trainer, „Stellungen üben“ im Gesamtbaum, Aufgabenblatt, Durchblättern (5.12) | Bisher nur an den Puzzle-Seiten, sonst nur beim Farbwechsel | Rückmeldung zu PR #22 |
 | 2026-12-25 | offen | RookHub, Video-Archiv: Videos aus geteilten Kursen stehen in denselben Listen, erkennbar an „Geteilt“ bzw. Symbol `group`, ohne Löschen und Herunterladen (8.1) | Wer einen Kurs geteilt bekommt, soll auch dessen Videos sehen | Betreiber |

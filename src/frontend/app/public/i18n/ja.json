@@ -7066,6 +7066,12 @@
       "prev": "この発言の最初に戻る"
     }
   },
+  "moveNotation": {
+    "title": "指し手の表記",
+    "language": "言語に合わせる ({{example}})",
+    "figurine": "駒の記号 ({{example}})",
+    "english": "英語 ({{example}})"
+  },
   "boardLook": {
     "title": "盤と駒",
     "open": "盤と駒を選ぶ",

@@ -31,9 +31,14 @@ unbekannte Sprache → 400. Spalte `UserProfiles.SummaryLanguage`. Bestimmt, in 
 angefordert und über Teilen-Links gelesen werden (`docs/api/partie-zusammenfassung.md`, „Sprachen“). Profilkarte
 `features/profile/summary-language-card.component.ts`.
 
+**Zugschreibweise**: `moveNotation` an `GET/PUT /api/profile` — `figurine` (♘f3), `english` (Nf3) oder `null` (= Figurenbuchstaben
+der Oberflächensprache, Vorgabe); im PUT setzen `""` und `language` zurück, ein fehlendes Feld lässt sie stehen, anderes → 400.
+Spalte `UserProfiles.MoveNotation`. Wirkt nur auf die Anzeige (`docs/DESIGN.md` 5.14). Angemeldete
+Geräte übernehmen sie bei jedem Laden der Seite (`provideProfileOnStart`: RookHub, Turnierseite, LeagueHub).
+
 **Vorgaben gehören zu EINEM Konto** (`core/account-view.ts`): beim „Als Nutzer ansehen“ bekommt das angesehene Konto einen
 eigenen Speicherbereich — `localStorage` liefert für alle Schlüssel mit Kontobezug (`isAccountKey`: Klasse `user` in
-`local-storage-keys.ts`, `SYNCED_UI_PREF_KEYS`, Spielweise, Brett) die Werte unter `rookhub_view:…`; Sitzung, Sprache,
+`local-storage-keys.ts`, `SYNCED_UI_PREF_KEYS`, Spielweise, Brett, Zugschreibweise) die Werte unter `rookhub_view:…`; Sitzung, Sprache,
 Design und die konto-gestempelten Warteschlangen laufen durch. Der eigene Gerätestand bleibt liegen und gilt nach dem Ende
 wieder, der Bereich fällt weg. Einstieg in RookHub: Bereich im localStorage (alle Tabs), Ansicht aus einem Sprung: im
 sessionStorage (dieser Tab). Geschaltet wird allein in `SessionStore`, vor jedem Melden der Sitzung; `deviceStorage()` ist

@@ -18,6 +18,7 @@ import { nearestMaiaElo } from '../../analysis/analysis-route';
 import { Deviations, TRAINER_PASS_THROUGH, deviationText, deviationsUrl, plyLabel } from '../../../shared/player-card/training-lines';
 import { readChapterColorOverrides } from '../../../shared/repertoire/repertoire-color.util';
 import { cardLang, cardSan } from '../../../shared/player-card/card-lang';
+import { spokenNotation } from '../../../shared/chess/san-notation';
 import { localStore, readRaw, writeRaw } from '../../../core/local-json-store';
 import { isBoardHotkey } from '../../../shared/keyboard.util';
 import { IconLabelDirective } from '../../../shared/icon-label/icon-label.directive';
@@ -207,7 +208,7 @@ export class DeviationTrainerComponent implements OnInit, OnDestroy {
   /** „Hier spielt Maras 4…h6 (7×) — das steht nicht in deinem Repertoire." */
   get askText(): string {
     const ply = this.s.played.length - 1;
-    const move = plyLabel(this.s.played, null, ply, this.lang);
+    const move = plyLabel(this.s.played, null, ply, this.lang, spokenNotation());   // role="status"
     const line = this.s.current;
     const first = !!line && ply === line.path.length;   // der Abweichungszug selbst (nicht seine Fortsetzung)
     return this.translate.instant(first ? 'deviations.askDeviation' : 'deviations.askContinuation',
@@ -226,7 +227,7 @@ export class DeviationTrainerComponent implements OnInit, OnDestroy {
   get pathHintText(): string {
     const h = this.s.pathHint;
     if (!h) return '';
-    return this.translate.instant('deviations.pathHint', { move: plyLabel([...this.s.played, h], null, this.s.played.length, this.lang) });
+    return this.translate.instant('deviations.pathHint', { move: plyLabel([...this.s.played, h], null, this.s.played.length, this.lang, spokenNotation()) });
   }
 
   get verdictBest(): string {
@@ -234,7 +235,7 @@ export class DeviationTrainerComponent implements OnInit, OnDestroy {
   }
 
   /** Die eigene Antwort in der Notation der Sprache („Sxc6"). */
-  get answerLabel(): string { return cardSan(this.s.answerSan, this.lang); }
+  get answerLabel(): string { return cardSan(this.s.answerSan, this.lang, spokenNotation()); }
 
   get lossPawns(): string { return ((this.s.verdict?.lossCp ?? 0) / 100).toFixed(2); }
 

@@ -26,6 +26,7 @@ import { LatestRequest } from '../../shared/latest-request.util';
 import {
   TrainingGame, TrainingLesson, TrainingSegment, TrainingVideosService, trainingGameLabel, trainingPartKey,
 } from './training-videos.service';
+import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'endgame', 'tactic']);
@@ -43,7 +44,7 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-training-lesson',
   standalone: true,
-  imports: [DatePipe, RouterLink, MatButtonModule, MatIconModule, TranslatePipe, ClampMoreDirective, IconLabelDirective,
+  imports: [SpokenMovesDirective, DatePipe, RouterLink, MatButtonModule, MatIconModule, TranslatePipe, ClampMoreDirective, IconLabelDirective,
     LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, SanPipe, TrainingSharePanelComponent, ShareUnavailableComponent],
   template: `
     <div class="page">
@@ -150,10 +151,10 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
             </div>
             @if (current(); as s) {
               <div class="current" aria-live="polite">
-                @if (s.move) { <strong class="cur-move">{{ s.move | san }}</strong> }
+                @if (s.move) { <strong class="cur-move">{{ s.move | san:'spoken' }}</strong> }
                 @if (s.comment) { <p>{{ s.comment }}</p> }
                 @if (s.quote) { <p class="quote">{{ 'trainingVideos.quote' | translate: { text: s.quote } }}</p> }
-                @if (s.variations) { <p class="variations"><span class="lbl">{{ 'trainingVideos.drill.variations' | translate }}:</span> {{ s.variations | san: 'text' }}</p> }
+                @if (s.variations) { <p class="variations"><span class="lbl">{{ 'trainingVideos.drill.variations' | translate }}:</span> {{ s.variations | san: 'spokenText' }}</p> }
               </div>
             }
           </div>
@@ -163,7 +164,7 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
             <ol class="seg-list" #segList>
               @for (s of segments(); track s.id) {
                 <li>
-                  <button type="button" class="seg" [class.active]="s.id === selectedId()" [attr.aria-current]="s.id === selectedId() ? 'true' : null"
+                  <button type="button" class="seg" appSpokenMoves [class.active]="s.id === selectedId()" [attr.aria-current]="s.id === selectedId() ? 'true' : null"
                           [attr.data-seg]="s.id" (click)="select(s, true)">
                     <span class="seg-head">
                       <span class="time">{{ clock(s.startSec) }}</span>

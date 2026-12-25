@@ -268,13 +268,13 @@
             <div class="eb-gm-row" role="listitem">
               <span class="eb-gm-no">{{ r.no }}.</span>
               @if (r.white; as w) {
-                <button type="button" class="eb-gm" [class.eb-gm--on]="w.ply === gamePly()" [class.eb-gm--diagram]="w.ply === gameLine()?.game?.ply"
+                <button type="button" class="eb-gm" appSpokenMoves [class.eb-gm--on]="w.ply === gamePly()" [class.eb-gm--diagram]="w.ply === gameLine()?.game?.ply"
                         [attr.aria-current]="w.ply === gamePly() ? 'step' : null" (click)="gameGo(w.ply)">{{ w.san | san }}</button>
               } @else {
                 <span class="eb-gm eb-gm--empty" aria-hidden="true">…</span>
               }
               @if (r.black; as b) {
-                <button type="button" class="eb-gm" [class.eb-gm--on]="b.ply === gamePly()" [class.eb-gm--diagram]="b.ply === gameLine()?.game?.ply"
+                <button type="button" class="eb-gm" appSpokenMoves [class.eb-gm--on]="b.ply === gamePly()" [class.eb-gm--diagram]="b.ply === gameLine()?.game?.ply"
                         [attr.aria-current]="b.ply === gamePly() ? 'step' : null" (click)="gameGo(b.ply)">{{ b.san | san }}</button>
               }
             </div>

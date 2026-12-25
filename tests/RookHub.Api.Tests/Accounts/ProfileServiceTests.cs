@@ -642,6 +642,22 @@ public class ProfileServiceTests : IDisposable
         Assert.Null((await _profileService.UpdateProfileAsync(userId, new UpdateProfileDto { SummaryLanguage = "" })).SummaryLanguage);
     }
 
+    /// <summary>Zugschreibweise: null = wie die Sprache (Standard), "" und „language“ setzen zurück, unbekannt → 400.</summary>
+    [Fact]
+    public async Task UpdateProfile_MoveNotation_SetResetUnchangedAndRejected()
+    {
+        var userId = await CreateUserAsync();
+        async Task<string?> Put(UpdateProfileDto dto) => (await _profileService.UpdateProfileAsync(userId, dto)).MoveNotation;
+
+        Assert.Null(await Put(new UpdateProfileDto { FirstName = "A" }));
+        Assert.Equal("figurine", await Put(new UpdateProfileDto { MoveNotation = " Figurine " }));
+        Assert.Equal("figurine", await Put(new UpdateProfileDto { BoardTheme = "blue" }));
+        await Assert.ThrowsAsync<ArgumentException>(() => Put(new UpdateProfileDto { MoveNotation = "xx" }));
+        Assert.Null(await Put(new UpdateProfileDto { MoveNotation = "language" }));
+        Assert.Equal("english", await Put(new UpdateProfileDto { MoveNotation = "english" }));
+        Assert.Null(await Put(new UpdateProfileDto { MoveNotation = "" }));
+    }
+
     [Fact]
     public async Task UpdateProfile_PreferenceOnly_DoesNotTriggerAutoSubscription()
     {

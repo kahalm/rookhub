@@ -16,6 +16,7 @@ import { SheetEngineComponent } from './sheet-engine.component';
 import { cropView, CropView } from '../game-edit.util';
 import { frameView, roughBox, viewBoxFor } from './view-boxes';
 import { localizeSan } from '../../../shared/chess/keyboard-move.util';
+import { SpokenMovesDirective } from '../../../shared/chess/spoken-moves.directive';
 
 /** Der Ausschnitt im Prüfteil: aus welchem Foto, und woher die Markierung stammt (1.146.0). */
 export interface CheckCrop {
@@ -47,7 +48,7 @@ export interface CheckCrop {
   selector: 'app-sheet-workbench',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, TranslatePipe, SanPipe, ChessBoardComponent, EvalGraphComponent, SheetEngineComponent],
+  imports: [SpokenMovesDirective, NgClass, TranslatePipe, SanPipe, ChessBoardComponent, EvalGraphComponent, SheetEngineComponent],
   templateUrl: './sheet-workbench.component.html',
   styleUrl: './sheet-workbench.component.scss',
 })

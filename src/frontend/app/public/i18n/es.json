@@ -7066,6 +7066,12 @@
       "prev": "Volver al inicio de la intervención"
     }
   },
+  "moveNotation": {
+    "title": "Notación de jugadas",
+    "language": "Según el idioma ({{example}})",
+    "figurine": "Símbolos de piezas ({{example}})",
+    "english": "Inglés ({{example}})"
+  },
   "boardLook": {
     "title": "Tablero y piezas",
     "open": "Elegir tablero y piezas",

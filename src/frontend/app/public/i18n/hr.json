@@ -8636,6 +8636,12 @@
       "deleteFailed": "To nije uspjelo."
     }
   },
+  "moveNotation": {
+    "title": "Zapis poteza",
+    "language": "Prema jeziku ({{example}})",
+    "figurine": "Simboli figura ({{example}})",
+    "english": "Engleski ({{example}})"
+  },
   "boardLook": {
     "title": "Ploča i figure",
     "open": "Odaberi ploču i figure",

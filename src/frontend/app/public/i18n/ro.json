@@ -7066,6 +7066,12 @@
       "prev": "Înapoi la începutul intervenției"
     }
   },
+  "moveNotation": {
+    "title": "Notația mutărilor",
+    "language": "După limbă ({{example}})",
+    "figurine": "Simboluri de piese ({{example}})",
+    "english": "Engleză ({{example}})"
+  },
   "boardLook": {
     "title": "Tablă și piese",
     "open": "Alege tabla și piesele",

@@ -7066,6 +7066,12 @@
       "prev": "Retour au début de l’intervention"
     }
   },
+  "moveNotation": {
+    "title": "Notation des coups",
+    "language": "Selon la langue ({{example}})",
+    "figurine": "Symboles des pièces ({{example}})",
+    "english": "Anglais ({{example}})"
+  },
   "boardLook": {
     "title": "Échiquier et pièces",
     "open": "Choisir l’échiquier et les pièces",

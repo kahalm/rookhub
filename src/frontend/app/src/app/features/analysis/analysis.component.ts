@@ -73,6 +73,7 @@ import { EvalPeekComponent } from './eval-peek.component';
 import { StartRoomButtonComponent } from './room/start-room-button.component';
 import { parseCalCsl } from '../../shared/pgn-viewer/pgn-shapes';
 import { SanPipe } from '../../shared/chess/san.pipe';
+import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -81,7 +82,7 @@ const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
   selector: 'app-analysis',
   standalone: true,
   imports: [
-    CommonModule, FormsModule, MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule,
+    SpokenMovesDirective, CommonModule, FormsModule, MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule,
     MatTooltipModule, TranslatePipe, SanPipe, AnalysisBoardComponent, AnalysisEngineCardComponent, PositionSetupComponent,
     PositionLookupTabsComponent, OpeningExplorerComponent, PositionMenuComponent, MarkPositionButtonComponent, AnalysisMoveTreeComponent,
     IconLabelDirective, MaiaSparringCardComponent, TablebasePanelComponent, LineStudyCardComponent,

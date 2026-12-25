@@ -10,6 +10,7 @@ import { AnalysisHistoryEntry, AnalysisHistoryService } from './analysis-history
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 // UI-Sweep 2026-11-10 (d10-rk-sanpipe-dialoge-ebook-zugliste): Vorschau-Zugfolge in den Figurenbuchstaben der Oberflächensprache.
 import { SanPipe } from '../../shared/chess/san.pipe';
+import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 
 const START_BOARD = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
 
@@ -21,7 +22,7 @@ const START_BOARD = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
   selector: 'app-analysis-history-dialog',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconLabelDirective, DatePipe, MatDialogModule, MatButtonModule, MatIconModule, MatProgressBarModule, TranslatePipe, SanPipe],
+  imports: [SpokenMovesDirective, IconLabelDirective, DatePipe, MatDialogModule, MatButtonModule, MatIconModule, MatProgressBarModule, TranslatePipe, SanPipe],
   template: `
     <h2 mat-dialog-title>{{ 'analysis.history.title' | translate }}</h2>
     <mat-dialog-content>
@@ -33,7 +34,7 @@ const START_BOARD = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
         <div class="list">
           @for (e of entries(); track e.id) {
             <div class="row">
-              <button type="button" class="pick" (click)="choose(e)">
+              <button type="button" class="pick" appSpokenMoves (click)="choose(e)">
                 <span class="head">
                   <span class="name">{{ e.title || (fromStart(e) ? ('analysis.history.fromStart' | translate) : ('analysis.history.fromPosition' | translate)) }}</span>
                   @if (e.starCount > 0) { <span class="stars">★ {{ e.starCount }}</span> }

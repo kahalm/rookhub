@@ -28,6 +28,7 @@ import { injectOptional } from '../../core/inject-optional';
 import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { openTrainOrderDialog } from './train-order-dialog.component';
+import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 
 /** Ein Chapter-Bucket mit seinen Linien. Reihenfolge = erstes Auftreten im PGN (die Gruppierung
  *  selbst liegt in `shared/lines/chapter-groups.util`, geteilt mit der Kurs-Durchsicht). */
@@ -44,7 +45,7 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-repertoire-lines',
   standalone: true,
-  imports: [IconLabelDirective,
+  imports: [SpokenMovesDirective, IconLabelDirective,
     CommonModule, RouterLink, MatListModule, MatIconModule, MatButtonModule, MatMenuModule,
     MatTooltipModule, TranslatePipe, MoveListComponent, SanPipe,
   ],
@@ -167,7 +168,7 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
                              (click)="toggleMark(line, $event)"
                              [attr.aria-label]="'courses.flashcards.pick' | translate" />
                     </label>
-                    <div class="line-main" role="button" tabindex="0"
+                    <div class="line-main" appSpokenMoves role="button" tabindex="0"
                          (click)="lineSelected.emit(line.gameIndex)"
                          (keydown.enter)="lineSelected.emit(line.gameIndex)"
                          (keydown.space)="$event.preventDefault(); lineSelected.emit(line.gameIndex)">

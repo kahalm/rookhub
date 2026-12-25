@@ -68,7 +68,7 @@ describe('Browser-Speicher: jeder Schlüssel eingeordnet (F1-010)', () => {
       'rh-kids-endless-v1', 'rh-kids-progress-v1', 'rh-kids-stars-v1', 'rookhub_endless_history', 'rh.turnier.directoryView.7',
       'rookhub_daily_elapsed', 'rh.ebooks.calc.12', 'lh-club'])
       expect(clearedOnLogout(k)).withContext(k).toBeTrue();
-    for (const k of ['rookhub_lang', 'rookhub_board_theme', 'rookhub_piece_set', 'rookhub_theme', 'rookhub_theme_mode',
+    for (const k of ['rookhub_lang', 'rookhub_board_theme', 'rookhub_piece_set', 'rookhub_move_notation', 'rookhub_theme', 'rookhub_theme_mode',
       'rookhub_ui_scale', 'rookhub_eink', 'rh.ebooks.panelWidth', 'rookhub_analysis_engine', 'rh-kids-stars-free'])
       expect(clearedOnLogout(k)).withContext(k).toBeFalse();
     expect(classifyStorageKey('rookhub_user')?.cls).toBe('auth');

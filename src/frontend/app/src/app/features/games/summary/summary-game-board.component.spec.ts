@@ -409,7 +409,7 @@ describe('ClubGameSummaryComponent mit Seitenbrett', () => {
     const fixture = setup(PGN, '**2.Sf3** war gut, besser wäre 2.Sc3 Sf6 3.f4 gewesen.\n\n```diagram\nply: 1\ncaption: Nach 1.e4\n```\n');
     const host = fixture.nativeElement as HTMLElement;
     const buttons = Array.from(host.querySelectorAll<HTMLButtonElement>('button.mv'));
-    expect(buttons.map(b => b.textContent)).toEqual(['2.Sf3', '2.Sc3', 'Sf6', '3.f4', '1.e4']);
+    expect(buttons.map(b => b.textContent)).toEqual(['2.Nf3', '2.Nc3', 'Nf6', '3.f4', '1.e4']);
     expect(buttons[0].classList).toContain('mv-b');
     const board = fixture.componentInstance.sideBoard()!;
     buttons[0].click();

@@ -7066,6 +7066,12 @@
       "prev": "العودة إلى بداية مداخلة المتحدث"
     }
   },
+  "moveNotation": {
+    "title": "تدوين النقلات",
+    "language": "حسب اللغة ({{example}})",
+    "figurine": "رموز القطع ({{example}})",
+    "english": "الإنجليزية ({{example}})"
+  },
   "boardLook": {
     "title": "الرقعة والقطع",
     "open": "اختر الرقعة والقطع",

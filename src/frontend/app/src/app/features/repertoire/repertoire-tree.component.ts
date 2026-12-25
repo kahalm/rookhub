@@ -8,6 +8,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ExplorerPosition, formatPercent } from './repertoire-explorer.service';
 import { canonSan } from './repertoire-tree-arrows.util';
 import { SanPipe } from '../../shared/chess/san.pipe';
+import { figurineNotation } from '../../shared/chess/san-notation';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 
 /** Ein Zug der Liste. Nur `san` und `count` sind Pflicht; der Rest kommt vom Gesamtbaum über mehrere Repertoires. */
@@ -49,6 +50,7 @@ export interface TreeCrumb {
         @for (crumb of breadcrumbs; track crumb.depth) {
           <mat-icon class="crumb-sep">chevron_right</mat-icon>
           <span class="crumb" role="button" tabindex="0" [class.draft]="crumb.draft" (click)="goToDepth.emit(crumb.depth)"
+                [attr.aria-label]="figurine() ? (crumb.san | san:'spoken') : null"
                 (keydown.enter)="goToDepth.emit(crumb.depth)" (keydown.space)="$event.preventDefault(); goToDepth.emit(crumb.depth)">{{ crumb.san | san }}</span>
         }
       </div>
@@ -101,6 +103,7 @@ export interface TreeCrumb {
           <div class="child-item" role="button" tabindex="0" [class.variation-only]="child.variationOnly" [class.database-only]="child.databaseOnly"
                [class.displaced]="child.displaced"
                [class.has-origin]="child.sources?.length" (click)="nodeSelected.emit(child.san)"
+               [attr.aria-label]="figurine() ? (child.san | san:'spoken') + ' ' + (shareOf(child) ?? '') + ' ' + ((child.databaseOnly ? 'repertoire.tree.databaseOnly' : child.count === 1 ? 'repertoire.tree.lineCount' : 'repertoire.tree.lineCountPlural') | translate: { count: child.count }) : null"
                (keydown.enter)="nodeSelected.emit(child.san)" (keydown.space)="$event.preventDefault(); nodeSelected.emit(child.san)">
             <span class="child-san">{{ child.san | san }}</span>
             @if (shareOf(child); as share) {
@@ -236,6 +239,7 @@ export interface TreeCrumb {
   `]
 })
 export class RepertoireTreeComponent implements OnChanges {
+  readonly figurine = figurineNotation;
   @Input() children: readonly TreeMove[] = [];
   @Input() breadcrumbs: readonly TreeCrumb[] = [];
   /** Zugstatistik der aktuellen Stellung (Explorer); null = keine. */

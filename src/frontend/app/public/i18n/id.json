@@ -7066,6 +7066,12 @@
       "prev": "Kembali ke awal giliran bicara"
     }
   },
+  "moveNotation": {
+    "title": "Notasi langkah",
+    "language": "Sesuai bahasa ({{example}})",
+    "figurine": "Simbol bidak ({{example}})",
+    "english": "Inggris ({{example}})"
+  },
   "boardLook": {
     "title": "Papan & bidak",
     "open": "Pilih papan dan bidak",

@@ -7,6 +7,7 @@ import { SnackbarService } from '../../../core/snackbar.service';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { LatestRequest } from '../../../shared/latest-request.util';
 import { localizeSan } from '../../../shared/chess/keyboard-move.util';
+import { spokenNotation } from '../../../shared/chess/san-notation';
 import type { TrainColor } from '../../../shared/repertoire/repertoire-color.util';
 import { canonSan } from '../repertoire-tree-arrows.util';
 
@@ -73,7 +74,7 @@ export class OwnLineRemovalService {
       filter(stillThere),
       switchMap(({ removedLines }) => this.confirm.ask(
         removedLines === 1 ? 'repertoire.mergedTree.removeAskOne' : 'repertoire.mergedTree.removeAsk',
-        { count: removedLines, name: req.name, san: localizeSan(req.moves.at(-1)!, this.translate.currentLang()) },
+        { count: removedLines, name: req.name, san: localizeSan(req.moves.at(-1)!, this.translate.currentLang(), spokenNotation()) },
         { confirm: this.translate.instant('common.remove') },
       )),
       switchMap(ok => (ok && stillThere() ? this.api.removeOwnLine(req.targetId, body) : EMPTY)),

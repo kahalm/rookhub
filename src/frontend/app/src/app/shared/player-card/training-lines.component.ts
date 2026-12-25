@@ -10,6 +10,7 @@ import { readChapterColorOverrides } from '@rh/shared/repertoire/repertoire-colo
 import { PLAYER_CARD_API } from './player-card-api';
 import { cardDate, cardLang } from './card-lang';
 import { Deviations, deviationText } from './training-lines';
+import { spokenNotation } from '../chess/san-notation';
 import { ChapterColorOverrides, TRAINING_LINES_ALL, TRAINING_LINES_KEY, TRAINING_LINES_STEPS, TRAINING_LINES_TAKE_KEY, TrainingLine, TrainingRepertoireResult, chessableInfo, deviationLabel, plyLabel, TrainingLines, lineText, matchedUntil, percent, trainingFilterParams,
   nextTrainingLinesStep, trainingLinesTake, trainingRepertoireName } from './training-lines';
 
@@ -174,7 +175,7 @@ interface Want { repertoire: number | null; color: 'w' | 'b' | null }
                         <span class="muted small">{{ reachedText(l.reached, l.lastYear) }}</span>
                       }
                       <button type="button" class="btn-sec tl-train" [disabled]="busy()" (click)="train(d, l)"
-                              [attr.aria-label]="t('playerCard.lines.trainLine', { line: text(l) })">{{ t('playerCard.lines.train') }}</button>
+                              [attr.aria-label]="t('playerCard.lines.trainLine', { line: spokenText(l) })">{{ t('playerCard.lines.train') }}</button>
                     </div>
                   </li>
                 }
@@ -296,6 +297,8 @@ export class TrainingLinesComponent {
   /** Sprache für Züge und Prozent: die der Oberfläche, LeagueHub/ohne Sprache deutsch (e1-rk-prep-card-german). */
   private get lang(): string { return cardLang(this.translate); }
   readonly text = (l: TrainingLine) => lineText(l.moves, l.start, this.lang);
+  /** Für das `aria-label`: Buchstaben statt Figurensymbole. */
+  readonly spokenText = (l: TrainingLine) => lineText(l.moves, l.start, this.lang, spokenNotation());
   readonly until = (d: TrainingLines, l: TrainingLine) => matchedUntil(l, d.color ?? 'w', this.lang) ?? '?';
   /** Gibt es geschätzte Linien? */
   readonly estimated = (d: TrainingLines) => !!d.lichessBand && d.lines.some(l => l.source === 'lichess' || l.source === 'mixed');

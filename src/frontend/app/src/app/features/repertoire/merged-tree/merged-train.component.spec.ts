@@ -93,7 +93,9 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
   it('verdrängter Kurszug: eigener Hinweistext, nicht der für Varianten', fakeAsync(() => {
     ownD4 = true;
     open('?color=w');
+    const spoken = spyOn(page, 'spokenSan').and.callThrough();
     move('e2', 'e4');
+    expect(spoken).withContext('Vorleser hören Buchstaben').toHaveBeenCalledWith(['d4']);
     const hint = el().querySelector('.status.hint')!.textContent!;
     expect(hint).toContain('repertoire.mergedTree.train.displaced');
     expect(hint).not.toContain('variationOnly');

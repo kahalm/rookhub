@@ -7066,6 +7066,12 @@
       "prev": "Wróć do początku wypowiedzi"
     }
   },
+  "moveNotation": {
+    "title": "Zapis posunięć",
+    "language": "Zgodnie z językiem ({{example}})",
+    "figurine": "Symbole figur ({{example}})",
+    "english": "Angielski ({{example}})"
+  },
   "boardLook": {
     "title": "Szachownica i bierki",
     "open": "Wybierz szachownicę i bierki",

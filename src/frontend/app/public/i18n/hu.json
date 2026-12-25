@@ -8636,6 +8636,12 @@
       "deleteFailed": "Ez nem sikerült."
     }
   },
+  "moveNotation": {
+    "title": "Lépésjelölés",
+    "language": "A nyelv szerint ({{example}})",
+    "figurine": "Figurajelek ({{example}})",
+    "english": "Angol ({{example}})"
+  },
   "boardLook": {
     "title": "Tábla és figurák",
     "open": "Tábla és figurák kiválasztása",

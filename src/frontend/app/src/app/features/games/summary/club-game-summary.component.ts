@@ -38,7 +38,8 @@ import { SanPipe } from '../../../shared/chess/san.pipe';
 import type { LiveMove } from '../live-engine-session';
 import { MarkOrigin } from '../../../shared/mark-position/marked-positions.service';
 import { GameTextPart, gameHeadingIndex, mergeGameSection } from './summary-game-text.util';
-import { DiagramSpec, InlinePart, MASTER_GAME_PATH, SummaryBlock, gameMovePairs, gamePositions, moveLabel, linkSummaryMoves, parseInline, parseSummary, positionsOf, visibleSummaryBlocks, withGameBlock, withGameBlockUnder, withoutRedThread } from './summary-markdown.util';
+import { DiagramSpec, InlinePart, MASTER_GAME_PATH, SummaryBlock, gameMovePairs, gamePositions, moveLabel, linkSummaryMoves, summaryMoveText, parseInline, parseSummary, positionsOf, visibleSummaryBlocks, withGameBlock, withGameBlockUnder, withoutRedThread } from './summary-markdown.util';
+import { SpokenMovesDirective } from '../../../shared/chess/spoken-moves.directive';
 
 /** Unter dieser Breite steht das Seitenbrett unter dem Text (Spalten erst ab 900 px). */
 const NARROW = '(max-width: 899.98px)';
@@ -63,7 +64,7 @@ interface ResolvedDiagram {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [GameActionsService],
-  imports: [SummaryLanguageBarComponent, DatePipe, NgTemplateOutlet, RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatMenuModule, MatProgressSpinnerModule, TranslatePipe, IconLabelDirective,
+  imports: [SpokenMovesDirective, SummaryLanguageBarComponent, DatePipe, NgTemplateOutlet, RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatMenuModule, MatProgressSpinnerModule, TranslatePipe, IconLabelDirective,
     ChessBoardComponent, LoadErrorComponent, ShareUnavailableComponent, ClubSummaryLinkComponent, SummaryGameBoardComponent, SummaryInlineBoardComponent, SummaryEvalFrameComponent, MaximNoteComponent, SanPipe],
   template: `
     <div class="summary-page" [class.with-board]="hasBoard()">
@@ -173,7 +174,7 @@ interface ResolvedDiagram {
                     <!-- „Die Partie“ (Wunsch 2026-11-13): ganze Zugfolge aus dem PGN, jeder Halbzug ein Zug-Knopf; Paare brechen nie in sich um. -->
                     <section class="game-moves">
                       @if (!b.bare) { <h2>{{ 'games.summary.theGame' | translate }}</h2> }
-                      <p class="game-line">@for (pair of gameMoves(); track $index) {<span class="gm-pair"><span class="gm-no">{{ pair.number }}</span>@for (m of pair.moves; track m.ply) {<button type="button" class="gm" [class.gm-on]="m.ply === boardPly()" [attr.aria-current]="m.ply === boardPly() ? 'step' : null" (click)="showGamePly(m.ply)">{{ m.san | san }}</button>}</span>}@if (g.result && g.result !== '*') {<span class="gm-result">{{ g.result }}</span>}</p>
+                      <p class="game-line">@for (pair of gameMoves(); track $index) {<span class="gm-pair"><span class="gm-no">{{ pair.number }}</span>@for (m of pair.moves; track m.ply) {<button type="button" class="gm" appSpokenMoves [class.gm-on]="m.ply === boardPly()" [attr.aria-current]="m.ply === boardPly() ? 'step' : null" (click)="showGamePly(m.ply)">{{ m.san | san }}</button>}</span>}@if (g.result && g.result !== '*') {<span class="gm-result">{{ g.result }}</span>}</p>
                     </section>
                   }
                   @case ('gameText') {
@@ -284,7 +285,7 @@ interface ResolvedDiagram {
     <ng-template #inline let-parts let-block="block">
       @for (p of parts; track $index) {
         @if (p.link) { <ng-container *ngTemplateOutlet="textLink; context: { $implicit: p }" /> }
-        @else if (p.line) { <button type="button" class="mv" [class.mv-b]="p.bold" [class.mv-i]="p.italic" (click)="showMove(p, block)">{{ p.text | san:'text' }}</button> }
+        @else if (p.line) { <button type="button" class="mv" appSpokenMoves [class.mv-b]="p.bold" [class.mv-i]="p.italic" (click)="showMove(p, block)">{{ shownMove(p).lead }}{{ shownMove(p).san | san }}{{ shownMove(p).glyph }}</button> }
         @else if (p.bold) { <strong>{{ p.text }}</strong> }
         @else if (p.italic) { <em>{{ p.text }}</em> }
         @else if (p.code) { <code>{{ p.text }}</code> }
@@ -294,9 +295,9 @@ interface ResolvedDiagram {
 
     <ng-template #gameParts let-parts let-block="block">
       @for (p of parts; track $index) {
-        @if (p.move) { <button type="button" class="gt-mv" [class.gt-game]="p.move.ply !== undefined" [class.gt-good]="p.mark === 'good'" [class.gt-bad]="p.mark === 'bad'"
+        @if (p.move) { <button type="button" class="gt-mv" appSpokenMoves [class.gt-game]="p.move.ply !== undefined" [class.gt-good]="p.mark === 'good'" [class.gt-bad]="p.mark === 'bad'"
                                [class.gt-on]="p.move.ply !== undefined && p.move.ply === boardPly()" [attr.aria-current]="p.move.ply !== undefined && p.move.ply === boardPly() ? 'step' : null"
-                               (click)="showGameTextMove(p, block)">{{ p.text | san:'text' }}{{ p.glyph }}</button> }
+                               (click)="showGameTextMove(p, block)">{{ shownMove(p).lead }}{{ shownMove(p).san | san }}{{ p.glyph }}</button> }
         @else if (p.link) { <ng-container *ngTemplateOutlet="textLink; context: { $implicit: p }" /> }
         @else if (p.result) { @if (resultText(); as r) { <span class="gt-result">{{ r }}</span> } }
         @else if (p.bold) { <strong>{{ p.text }}</strong> }
@@ -776,6 +777,13 @@ export class ClubGameSummaryComponent implements OnInit {
   }
 
   /** Klick auf einen Zug im verschmolzenen Text: Partiezug als Halbzug (hebt ihn hervor), Variante als Zugfolge. */
+  /** Zug-Knopf im Text: Zugnummer wie geschrieben, der Zug aus dem ERKANNTEN Zug — der Text trägt die Buchstaben seiner
+   *  eigenen Sprache (ungarisch „Bb8" = Turm), die Pipe kennt nur englische. */
+  shownMove(p: InlinePart | GameTextPart): { lead: string; san: string; glyph: string } {
+    const move = 'move' in p && p.move ? p.move : p as InlinePart;
+    return summaryMoveText(p.text, move.line![move.at! - 1].san);
+  }
+
   showGameTextMove(p: GameTextPart, block?: number): void {
     if (!p.move) return;
     const { line, at, ply } = p.move;

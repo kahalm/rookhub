@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TranslationObject, provideTranslateService } from '@ngx-translate/core';
 import { applyTranslations, loadTranslations } from '@rh/testing/real-translations';
+import { setSanNotation } from '../chess/san-notation';
 import { GameReplayComponent } from './game-replay.component';
 
 const PGN = '[Event "TMM Landesliga"]\n[Date "2024.05.12"]\n[White "Oberschmid, Patrik"]\n[Black "Hengl, Philip"]\n[Result "1-0"]\n\n'
@@ -48,6 +49,16 @@ describe('GameReplayComponent', () => {
     expect(c.index()).toBe(-1);
     fixture.detectChanges();
     expect(el().textContent).toContain('1–0');
+  });
+
+  it('Figurensymbole: Zugknöpfe mit Buchstaben für Vorleser', () => {
+    create(PGN);
+    setSanNotation('figurine');   // danach: das Brett lädt beim Erzeugen die gespeicherte Wahl
+    fixture.detectChanges();
+    const mv = el().querySelectorAll('.mv')[2];
+    expect(mv.textContent).toBe('♘f3');
+    expect(mv.getAttribute('aria-label')).toBe('Sf3');
+    setSanNotation('language');
   });
 
   it('ohne Züge bzw. unlesbar: ein Satz statt eines leeren Bretts', () => {

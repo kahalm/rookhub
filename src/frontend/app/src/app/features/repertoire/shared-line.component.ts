@@ -19,6 +19,7 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
 import { loadErrorKind } from '../../shared/load-error/load-error-cause';
 import { AuthService } from '../../core/auth.service';
 import { localizeSan } from '../../shared/chess/keyboard-move.util';
+import { spokenNotation } from '../../shared/chess/san-notation';
 
 /**
  * Öffentliche Nur-Ansehen-Seite einer geteilten Repertoire-Linie (Route <c>/l/:token</c>, kein
@@ -227,7 +228,7 @@ export class SharedLineComponent implements OnInit {
       const parts = fen.split(' ');
       const fullmove = Number(parts[5]) || 0;
       // fens[i] = Stellung VOR Halbzug i → Zugnummer + wer zieht; Schwarz ⇒ „N…Sf6“.
-      const san = localizeSan(last.san, this.translate.currentLang());
+      const san = localizeSan(last.san, this.translate.currentLang(), spokenNotation());   // Eintrag der Auswahl: wird vorgelesen
       lastText = parts[1] === 'b' ? `${fullmove}…${san}` : `${fullmove}. ${san}`;
     }
     return [`${index + 1}.`, title, lastText ? `— ${lastText}` : ''].filter(Boolean).join(' ');

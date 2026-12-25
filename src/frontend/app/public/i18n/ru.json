@@ -7066,6 +7066,12 @@
       "prev": "К началу реплики"
     }
   },
+  "moveNotation": {
+    "title": "Запись ходов",
+    "language": "По языку ({{example}})",
+    "figurine": "Символы фигур ({{example}})",
+    "english": "Английская ({{example}})"
+  },
   "boardLook": {
     "title": "Доска и фигуры",
     "open": "Выбрать доску и фигуры",

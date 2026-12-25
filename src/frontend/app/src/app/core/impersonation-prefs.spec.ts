@@ -8,6 +8,7 @@ import { AuthResponse, AuthService } from './auth.service';
 import { LoginFollowUpService } from './login-follow-up.service';
 import { PreferencesService } from './preferences.service';
 import { SolveModeService } from './solve-mode.service';
+import { setSanNotation } from '../shared/chess/san-notation';
 
 /** Vorgaben und Einstellungen am Gerät gehören zu EINEM Konto: weder „Als Nutzer ansehen“ noch ein Kontowechsel am
  *  selben Gerät überträgt sie in ein anderes. */
@@ -46,7 +47,7 @@ describe('Geräte-Vorgaben beim Ansehen und beim Kontowechsel', () => {
   };
 
   beforeEach(() => { showAccountView(null); localStorage.clear(); sessionStorage.clear(); });
-  afterEach(() => { TestBed.resetTestingModule(); showAccountView(null); localStorage.clear(); sessionStorage.clear(); });
+  afterEach(() => { setSanNotation('language'); TestBed.resetTestingModule(); showAccountView(null); localStorage.clear(); sessionStorage.clear(); });
 
   it('Ansehen: nichts vom eigenen Gerätestand geht ins angesehene Konto, zurück ist alles wie vorher', () => {
     const modes = JSON.stringify({ puzzles: { mode: 'easy', at: 5 } });
@@ -137,6 +138,20 @@ describe('Geräte-Vorgaben beim Ansehen und beim Kontowechsel', () => {
     expect(localStorage.getItem('lh-club')).toBeNull();
     expect(TestBed.inject(SolveModeService).get('puzzles')).toBe('easy');
     expect(sessionStorage.length).toBe(0);
+  });
+
+  it('Ansehen: die Zugschreibweise des angesehenen Kontos gilt nur dort, die eigene steht danach wieder', () => {
+    localStorage.setItem('rookhub_move_notation', 'figurine');
+    setup(user(1));
+    expect(prefs.moveNotation).toBe('figurine');
+    auth.impersonate(user(9));
+    profileGets().forEach(r => r.flush({ moveNotation: 'english' }));
+    expect(prefs.moveNotation).toBe('english');
+    expect(deviceStorage()?.getItem('rookhub_move_notation')).toBe('figurine');
+    prefs.setMoveNotation('language');
+    expect(profilePuts().filter(b => 'moveNotation' in b)).toEqual([]);
+    auth.stopImpersonation();
+    expect(prefs.moveNotation).toBe('figurine');
   });
 
   it('Ansehen: Sprache und Design des Geräts gelten weiter, Aufzählen zeigt nur den Bereich der Ansicht', () => {

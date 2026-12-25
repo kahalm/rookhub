@@ -8636,6 +8636,12 @@
       "deleteFailed": "That did not work."
     }
   },
+  "moveNotation": {
+    "title": "Move notation",
+    "language": "Match the language ({{example}})",
+    "figurine": "Figurine symbols ({{example}})",
+    "english": "English ({{example}})"
+  },
   "boardLook": {
     "title": "Board & pieces",
     "open": "Choose board and pieces",

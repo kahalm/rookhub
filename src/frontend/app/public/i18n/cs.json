@@ -7066,6 +7066,12 @@
       "prev": "Zpět na začátek promluvy"
     }
   },
+  "moveNotation": {
+    "title": "Zápis tahů",
+    "language": "Podle jazyka ({{example}})",
+    "figurine": "Symboly figur ({{example}})",
+    "english": "Anglicky ({{example}})"
+  },
   "boardLook": {
     "title": "Šachovnice a figury",
     "open": "Vybrat šachovnici a figury",
