@@ -50,7 +50,7 @@
     @default {
       <div class="play" (click)="s.tap()">
         <app-puzzle-board
-          [fen]="fen" [orientation]="orientation" [turnColor]="turnColor"
+          [taskKey]="s.current" [fen]="fen" [orientation]="orientation" [turnColor]="turnColor"
           [dests]="dests" [lastMove]="lastMove" [viewOnly]="!s.playable"
           (moveMade)="onMove($event)">
         </app-puzzle-board>

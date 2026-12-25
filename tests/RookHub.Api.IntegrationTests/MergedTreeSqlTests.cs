@@ -87,6 +87,13 @@ public class MergedTreeSqlTests(MergedTreeSqlFixture fixture) : IAsyncLifetime, 
         Assert.Equal(1, (await LinesAsync("b", "e4", "e5")).TotalLines);
         Assert.Equal(0, (await LinesAsync("w", "e4", "e5")).TotalLines);
         Assert.Equal(b, Assert.Single((await LinesAsync("w", "d4")).Repertoires).RepertoireId);
+
+        // Festgelegte Farbe: B wird ganz Schwarz, der Hinweis zählt nur das nicht selbst gefärbte Kapitel („Caro“, nicht „caro“).
+        var repertoires = new RepertoireService(db, new RepertoireAnalyzeService(db, new MemoryCache(new MemoryCacheOptions())), null!, null!);
+        Assert.Equal(new DetectedColorsDto(1, 0), await repertoires.DetectedColorsAsync(b, user.Id));
+        await repertoires.UpdateAsync(b, user.Id, new UpdateRepertoireDto { Color = "b" });
+        Assert.Equal(new[] { ("d4", 2) }, (await TreeAsync(StartFen)).Moves.Select(m => (m.San, m.LineCount)));
+        Assert.Equal(new[] { "d4", "e4" }, (await TreeAsync(StartFen, "b")).Moves.Select(m => m.San).Order());
     }
 
     [MySqlFact]

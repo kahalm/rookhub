@@ -4,7 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { RepertoireService } from '../../core/repertoire.service';
 import type { LineOrder } from './repertoire-line-order';
-import { setChapterColorSink } from '../../shared/repertoire/repertoire-color.util';
+import { ChapterColorChoice, setChapterColorSink } from '../../shared/repertoire/repertoire-color.util';
 
 /** Ein Intervall-Eintrag der 9-Stufen-Leiter. */
 export interface SrLevel {
@@ -37,6 +37,8 @@ export interface SrConfigDto {
   hasOpponent?: boolean;
   /** Eigene Trainingsfarben je Kapitel im Konto (1.020.2); `null` = keine. */
   chapterColors?: Record<string, string> | null;
+  /** Vom Besitzer festgelegte Farbe des Repertoires, `null` = automatisch. */
+  repertoireColor?: 'w' | 'b' | null;
 }
 
 export interface LineReviewRequest {
@@ -71,7 +73,7 @@ export class RepertoireTrainingService {
   }
 
   /** Eigene Trainingsfarben je Kapitel ins Konto (zusammengeführt mit den gespeicherten). */
-  setChapterColors(repertoireId: number, colors: Record<string, 'w' | 'b'>): Observable<void> {
+  setChapterColors(repertoireId: number, colors: Record<string, ChapterColorChoice>): Observable<void> {
     return this.http.put<void>(`/api/repertoires/${repertoireId}/training/chapter-colors`, { colors });
   }
 

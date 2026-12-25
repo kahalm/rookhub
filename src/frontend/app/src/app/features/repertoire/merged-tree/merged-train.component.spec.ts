@@ -16,7 +16,7 @@ const narrow = signal(false);
 
 @Component({ selector: 'app-chess-board', standalone: true, template: '' })
 class FakeBoardComponent {
-  readonly fen = input(''); readonly lastMove = input<unknown>(); readonly flipped = input(false);
+  readonly taskKey = input<unknown>(); readonly fen = input(''); readonly lastMove = input<unknown>(); readonly flipped = input(false);
   readonly playable = input(false); readonly userMove = output<UserBoardMove>();
 }
 

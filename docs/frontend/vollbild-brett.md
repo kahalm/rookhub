@@ -37,7 +37,9 @@ der E2E-Stack hergibt. Neue Brett-Seite → dort eine Zeile in `PAGES`, Testdate
 
 `app-board-fullscreen-button` rendert mit `[fen]` und `[flippable]` ganz links `app-board-tools` (`shared/board-tools/`).
 `app-chess-board` und `app-puzzle-board` drehen selbst: ihr Zustand kommt zur Vorgabe der Seite dazu (`viewColor`),
-`flipped`/`orientation` bleiben unverändert. Am Puzzle-Brett bestimmt `orientation` weiter, wer zieht. Muss neben dem Brett etwas
+`flipped`/`orientation` bleiben unverändert. Am Puzzle-Brett bestimmt `orientation` weiter, wer zieht. Zeigt eine Seite
+nacheinander mehrere Aufgaben im selben Brett, bindet sie `[taskKey]` (Aufgabe oder deren Id): Bei jedem Wechsel steht das Brett
+wieder ungedreht, auch bei gleicher Farbe (`src/app/board-task-key.spec.ts` hält die Seiten fest). Muss neben dem Brett etwas
 mitdrehen (Bewertungsleiste), bindet die Seite `[(turned)]` von `app-chess-board` —
 auch, wenn das Brett neu gebaut wird und gedreht bleiben soll (Bericht-Aufgabe). Die Karteikarten (`app-flashcard-board`, SVG)
 drehen über `FlashcardsComponent.boardTurned`. Seiten mit eigenem Knopf setzen

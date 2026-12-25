@@ -7,7 +7,7 @@ namespace RookHub.Api.Services.Repertoires;
 /// <summary>
 /// Gehört eine Linie des Stellungsindex zur gewünschten Farbe? Die eigene Festlegung des ANFRAGENDEN Nutzers je Kapitel geht
 /// der erkannten Farbe aus dem Index (<see cref="Models.RepertoireIndexLine.Color"/>) vor — bei einem geteilten Repertoire also
-/// seine, nicht die des Besitzers. Kapitel nur aus Info-Linien haben keine eigene Farbe, sie folgen den übrigen Kapiteln.
+/// seine, nicht die des Besitzers. Dazwischen steht die Farbe des Repertoires, die der Besitzer für alle festlegt. Kapitel nur aus Info-Linien haben keine eigene Farbe, sie folgen den übrigen Kapiteln.
 /// </summary>
 internal sealed class RepertoireColorFilter
 {
@@ -15,10 +15,14 @@ internal sealed class RepertoireColorFilter
     private readonly Dictionary<int, Dictionary<string, char>> _own;
     /// <summary>Gemeinsame Farbe der Kapitel mit eigenen Linien, je Repertoire mit eigenen Festlegungen; fehlt = uneins.</summary>
     private readonly Dictionary<int, char> _common;
+    /// <summary>Festgelegte Farbe des Repertoires (<see cref="Models.Repertoire.Color"/>); fehlt = automatisch.</summary>
+    private readonly Dictionary<int, char> _fixed;
 
-    private RepertoireColorFilter(char color, Dictionary<int, Dictionary<string, char>> own, Dictionary<int, char> common)
+    private RepertoireColorFilter(char color, Dictionary<int, Dictionary<string, char>> own, Dictionary<int, char> common,
+        Dictionary<int, char> repertoires)
     {
         _color = color;
+        _fixed = repertoires;
         _own = own;
         _common = common;
         RepertoiresWithOwnColors = own.Keys.ToList();
@@ -42,7 +46,8 @@ internal sealed class RepertoireColorFilter
             var byChapter = own[id] = new Dictionary<string, char>(StringComparer.Ordinal);
             foreach (var (chapter, c) in colors) byChapter[RepertoirePositionIndexer.Clip(chapter)] = c;
         }
-        return new RepertoireColorFilter(color, own, await CommonAsync(db, own, ct));
+        return new RepertoireColorFilter(color, own, await CommonAsync(db, own, ct),
+            await RepertoireChapterColors.FixedAsync(RepertoireAccess.ReadableBy(db, userId), ct));
     }
 
     private static async Task<Dictionary<int, char>> CommonAsync(AppDbContext db, Dictionary<int, Dictionary<string, char>> own,
@@ -73,8 +78,9 @@ internal sealed class RepertoireColorFilter
         if (_own.TryGetValue(repertoireId, out var colors))
         {
             if (colors.TryGetValue(chapter, out var own)) return own == _color;
-            if (IsInherited(detected)) return !_common.TryGetValue(repertoireId, out var common) || common == _color;
+            if (!_fixed.ContainsKey(repertoireId) && IsInherited(detected)) return !_common.TryGetValue(repertoireId, out var common) || common == _color;
         }
+        if (_fixed.TryGetValue(repertoireId, out var all)) return all == _color;
         return string.IsNullOrEmpty(detected) || char.ToLowerInvariant(detected[0]) == _color;
     }
 }

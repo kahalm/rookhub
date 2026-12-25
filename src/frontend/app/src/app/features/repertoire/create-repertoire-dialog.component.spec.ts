@@ -33,6 +33,24 @@ describe('CreateRepertoireDialogComponent', () => {
     expect(c.useForExtension).toBeFalse();
   });
 
+  it('Farbe: Vorgabe Automatisch, beim Bearbeiten die gesetzte; Hinweis nur bei anders erkannten Kapiteln', () => {
+    expect(build(null).color).toBe('auto');
+    TestBed.resetTestingModule();
+    const c = build({ id: 1, name: 'R', description: null, isPublic: false, kind: 1, fileCount: 0, useForExtension: true,
+      createdAt: '', updatedAt: '', color: 'b' } as Repertoire);
+    expect(c.color).toBe('b');
+    expect(c.otherChapters()).toBe(0);   // noch keine Auskunft
+    c.detected.set({ white: 3, black: 5 });
+    expect(c.otherChapters()).toBe(3);
+    c.color = 'w';
+    expect(c.otherChapters()).toBe(5);
+    c.color = 'auto';
+    expect(c.otherChapters()).toBe(0);
+    const close = spyOn(c.dialogRef, 'close');
+    c.save();
+    expect(close.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ color: 'auto' }));
+  });
+
   describe('Layout (gemeldet 2026-10-07)', () => {
     function render(): HTMLElement {
       TestBed.configureTestingModule({

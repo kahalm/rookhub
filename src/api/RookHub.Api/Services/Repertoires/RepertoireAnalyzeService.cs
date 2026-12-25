@@ -422,6 +422,7 @@ public class RepertoireAnalyzeService
         }
         if (!large && bytes > SmallBuildBytes) return TooLarge();
         var ownColors = await RepertoireChapterColors.OwnAsync(_db, userId);
+        var fixedColors = await RepertoireChapterColors.FixedAsync(_db.Repertoires.Where(r => r.UserId == userId));
 
         // Portionsweise lesen und nachspielen — ist der Stellungsdeckel erreicht, bleibt der Rest in der Datenbank. Die Farbe eines
         // Kapitels steht erst fest, wenn ALLE Dateien des Repertoires gelesen sind: Repertoires bleiben deshalb zusammen, und eines,
@@ -444,7 +445,9 @@ public class RepertoireAnalyzeService
                     if (!large && units > SmallUnits) return TooLarge();
                 }
             }
-            var colors = tallies.ToDictionary(t => t.Key, t => SidesOf(t.Value, ownColors.GetValueOrDefault(t.Key) ?? NoColors));
+            var colors = tallies.ToDictionary(t => t.Key, t => new ChapterSides(
+                SidesOf(t.Value, ownColors.GetValueOrDefault(t.Key) ?? NoColors, fixedColors.TryGetValue(t.Key, out var all) ? all : null),
+                fixedColors.ContainsKey(t.Key) ? Side(all) : null));
             foreach (var batch in part)
             {
                 if (part.Count > 1) texts = await ReadAsync(files, batch);
@@ -477,15 +480,22 @@ public class RepertoireAnalyzeService
         }
     }
 
-    /// <summary>Für welche Farbe(n) die Stellungen je Kapitel zählen (Issue #2): gefiltert wird nur bei eigener Festlegung oder
+    /// <summary>Für welche Farbe(n) die Stellungen je Kapitel zählen (Issue #2): gefiltert wird nur bei eigener Festlegung, Farbe des Repertoires oder
     /// <c>[ChessableColor]</c>; eine geratene Farbe zählt für beide — eine übersehene Abweichung stört weniger als ein Kapitel, das in
     /// der Prüfung fehlt. Partien- und Übungskapitel ohne eigene Festlegung fehlen hier wie reine Info-Kapitel: ihre Stellungen
-    /// zählen für beide, aber sie sind kein Repertoire einer Farbe (<see cref="CachedPositionSet.Colors"/>).</summary>
-    private static Dictionary<string, LineColors> SidesOf(RepertoireChapterColors.Tally tally, IReadOnlyDictionary<string, char> own) =>
-        tally.Settled(own)
-            .Where(x => own.ContainsKey(x.Key) || !TrainingLinesService.IsGamesOrExercisesChapter(x.Key))
-            .ToDictionary(x => x.Key, x => x.Value switch { 'w' => LineColors.White, 'b' => LineColors.Black, _ => LineColors.Both },
-                StringComparer.Ordinal);
+    /// zählen für beide, aber sie sind kein Repertoire einer Farbe (<see cref="CachedPositionSet.Colors"/>).
+    /// Eine Farbe des Repertoires gilt für alle.</summary>
+    private static Dictionary<string, LineColors> SidesOf(RepertoireChapterColors.Tally tally, IReadOnlyDictionary<string, char> own,
+        char? repertoire = null) =>
+        tally.Settled(own, repertoire)
+            .Where(x => repertoire != null || own.ContainsKey(x.Key) || !TrainingLinesService.IsGamesOrExercisesChapter(x.Key))
+            .ToDictionary(x => x.Key, x => Side(x.Value), StringComparer.Ordinal);
+
+    private static LineColors Side(char? color) => color switch { 'w' => LineColors.White, 'b' => LineColors.Black, _ => LineColors.Both };
+
+    /// <param name="Rest">Kapitel ohne eigenen Eintrag (nur Info-Linien): Farbe des Repertoires, <c>null</c> = für beide, und
+    /// sie zählen nicht als Repertoire einer Farbe.</param>
+    private readonly record struct ChapterSides(IReadOnlyDictionary<string, LineColors> Chapters, LineColors? Rest);
 
     private static readonly IReadOnlyDictionary<string, char> NoColors = new Dictionary<string, char>();
 
@@ -576,7 +586,7 @@ public class RepertoireAnalyzeService
         var tally = new RepertoireChapterColors.Tally();
         Count(tally, lines);
         var builder = new PositionSetBuilder(maxPositions, new ReplayBudget());
-        capped = builder.Add(lines, SidesOf(tally, NoColors));
+        capped = builder.Add(lines, new ChapterSides(SidesOf(tally, NoColors), null));
         return builder.Positions.Keys.ToHashSet(StringComparer.Ordinal);
     }
 
@@ -600,7 +610,7 @@ public class RepertoireAnalyzeService
 
         /// <summary>Die Stellungen der Linien aufnehmen, jede in der Farbe ihres Kapitels (<see cref="SidesOf"/>).</summary>
         /// <returns><c>true</c> = beim Deckel abgebrochen, obwohl noch Züge kamen.</returns>
-        public bool Add(List<ParsedLine> lines, IReadOnlyDictionary<string, LineColors> chapterSides)
+        public bool Add(List<ParsedLine> lines, ChapterSides sides)
         {
             foreach (var line in lines)
             {
@@ -611,8 +621,9 @@ public class RepertoireAnalyzeService
                 if (line.Section.StartFen == null) board = new ChessBoard();
                 else { try { board = ChessBoard.LoadFromFen(line.Section.StartFen); } catch { continue; } }
                 // Fehlt das Kapitel (nur Info-Linien, Partien, Übungen), zählen seine Stellungen für beide.
-                if (chapterSides.TryGetValue(RepertoireChapterColors.Chapter(line.Section), out var color)) Colors |= color;
-                else color = LineColors.Both;
+                var known = sides.Chapters.TryGetValue(RepertoireChapterColors.Chapter(line.Section), out var color);
+                if (!known) color = sides.Rest ?? LineColors.Both;
+                if (known || sides.Rest != null) Colors |= color;
                 try
                 {
                     Mark(board, color);   // Startstellung der Linie zählt mit

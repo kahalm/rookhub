@@ -694,6 +694,17 @@ describe('RepertoireDetailComponent Brett-Ausrichtung (d3)', () => {
     expect(comp.boardFlipped).toBeFalse();
   });
 
+  it('Kapitel ohne eigene Farbe (nur Info-Linien) folgen der Farbe des Repertoires', async () => {
+    const comp = await make(BLACK);
+    comp.viewerService.selectLine(0);
+    comp.trainableGames = [];
+    comp.refreshChapterColors();
+    expect(comp.boardFlipped).toBeFalse();
+    localStorage.setItem('rookhub_rep_color_78', '"b"');
+    expect(comp.boardFlipped).toBeTrue();
+    localStorage.removeItem('rookhub_rep_color_78');
+  });
+
   it('eine eigene Farb-Festlegung im Linien-Panel dreht das Brett mit', async () => {
     const comp = await make(BLACK);
     localStorage.setItem('rookhub_rep_train_chaptercolor_78', JSON.stringify({ Najdorf: 'w' }));
@@ -746,6 +757,20 @@ describe('RepertoireDetailComponent Neues Repertoire aus Auswahl', () => {
     expect(text).toBe('[Event "Rep"]\n[White "A1"]\n[Black "Kapitel A"]\n[Result "*"]\n\n1. e4 e5 {[%alt c5]Offen} 2. Nf3 *\n\n'
       + '[Event "Rep"]\n[White "A2"]\n[Black "Kapitel A"]\n[Result "*"]\n\n1. e4 c5 2. Nf3 *\n');
     expect(text).not.toContain('d4');
+  });
+
+  it('übernimmt nur selbst gesetzte Kapitelfarben und die Farbe der Quelle, keine erkannten', async () => {
+    const keys = ['rookhub_rep_train_chaptercolor_13', 'rookhub_rep_train_chaptercolor_77'];
+    keys.forEach(k => localStorage.removeItem(k));
+    localStorage.setItem(keys[0], JSON.stringify({ 'Kapitel A': 'b' }));
+    const { comp, create } = await make({ name: 'Alles', gameIndices: [0, 1, 2] });
+    comp.repertoire = { ...comp.repertoire, color: 'w' } as any;
+
+    comp.onCreateSubset([]);
+
+    expect(create.calls.mostRecent().args[0].color).toBe('w');
+    expect(JSON.parse(localStorage.getItem(keys[1])!)).toEqual({ 'Kapitel A': 'b' });
+    keys.forEach(k => localStorage.removeItem(k));
   });
 
   it('abgebrochen: nichts angelegt', async () => {

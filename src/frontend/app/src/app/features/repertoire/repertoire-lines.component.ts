@@ -14,7 +14,10 @@ import { PgnVariationMap } from '../../shared/pgn-viewer/pgn-variations';
 import { buildCommentSegments } from '../puzzles/comment-variation.util';
 import { RepertoireLine } from './repertoire-viewer.service';
 import { RepertoireTrainingService, LineStateDto } from './repertoire-training.service';
-import { autoChapterColors, mergeChapterColorsFromServer, readChapterColorOverrides, rootSideOf, setChapterColorOverride, TrainColor } from '../../shared/repertoire/repertoire-color.util';
+import {
+  autoChapterColors, ChapterColorChoice, mergeChapterColorsFromServer, readChapterColorOverrides, readRepertoireColor, rootSideOf,
+  setChapterColorOverride, storeRepertoireColor, TrainColor,
+} from '../../shared/repertoire/repertoire-color.util';
 import { groupByChapter } from '../../shared/lines/chapter-groups.util';
 import { MarkSet } from '../../shared/lines/mark-set';
 import { SanPipe } from '../../shared/chess/san.pipe';
@@ -141,11 +144,14 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
                     <button mat-menu-item class="chapter-reset" (click)="resetChapter(group)"><mat-icon>restart_alt</mat-icon>{{ 'repertoire.lines.sr.resetChapter' | translate }}</button>
                     <button mat-menu-item (click)="shareChapter.emit({ chapter: group.chapter, lines: group.lines })"><mat-icon>share</mat-icon>{{ 'repertoire.shareLine.chapterAction' | translate }}</button>
                     <div class="menu-label">{{ 'repertoire.lines.color.title' | translate }}</div>
-                    <button mat-menu-item (click)="setChapterColor(group, 'w')">
-                      <mat-icon>{{ chapterColor(group) === 'w' ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>{{ 'repertoire.lines.color.white' | translate }}
+                    <button mat-menu-item role="menuitemradio" class="color-auto" [attr.aria-checked]="chapterChoice(group) === 'auto'" (click)="setChapterColor(group, 'auto')">
+                      <mat-icon>{{ chapterChoice(group) === 'auto' ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>{{ 'repertoire.lines.color.auto' | translate }}
                     </button>
-                    <button mat-menu-item (click)="setChapterColor(group, 'b')">
-                      <mat-icon>{{ chapterColor(group) === 'b' ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>{{ 'repertoire.lines.color.black' | translate }}
+                    <button mat-menu-item role="menuitemradio" [attr.aria-checked]="chapterChoice(group) === 'w'" (click)="setChapterColor(group, 'w')">
+                      <mat-icon>{{ chapterChoice(group) === 'w' ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>{{ 'repertoire.lines.color.white' | translate }}
+                    </button>
+                    <button mat-menu-item role="menuitemradio" [attr.aria-checked]="chapterChoice(group) === 'b'" (click)="setChapterColor(group, 'b')">
+                      <mat-icon>{{ chapterChoice(group) === 'b' ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>{{ 'repertoire.lines.color.black' | translate }}
                     </button>
                   </mat-menu>
                 }
@@ -384,12 +390,15 @@ export class RepertoireLinesComponent implements OnInit, OnChanges {
     if (this.repertoireId != null) {
       const repId = this.repertoireId;
       this.colorOverrides.set(readChapterColorOverrides(repId));
+      this.repertoireColor.set(readRepertoireColor(repId));
       // Kapitelfarben aus dem Konto (1.020.2) — nach dem Abmelden/auf neuem Gerät sonst wieder die Auto-Erkennung.
       // `?.`: Test-Doubles ohne die Methode; ein Fehler lässt den Gerätestand stehen.
       this.training.getConfig?.(repId)?.subscribe({
         next: cfg => {
-          if (mergeChapterColorsFromServer(repId, cfg?.chapterColors)) {
+          const recolored = storeRepertoireColor(repId, cfg?.repertoireColor);
+          if (mergeChapterColorsFromServer(repId, cfg?.chapterColors) || recolored) {
             this.colorOverrides.set(readChapterColorOverrides(repId));
+            this.repertoireColor.set(readRepertoireColor(repId));
             this.chapterColorChanged.emit();
           }
         },
@@ -476,16 +485,22 @@ export class RepertoireLinesComponent implements OnInit, OnChanges {
       chapter: l.chapter, side: l.lastMoveSide, rootSide: rootSideOf(l.startFen), header: l.headerColor,
     }))));
 
-  /** Effektive Trainingsfarbe eines Kapitels: manueller Override, sonst Auto-Erkennung. */
+  private readonly repertoireColor = signal<TrainColor | null>(null);
+
+  /** Eigene Wahl für dieses Kapitel, `auto` = keine. */
+  chapterChoice(group: ChapterGroup): ChapterColorChoice { return this.colorOverrides()[group.chapter] ?? 'auto'; }
+
+  /** Effektive Trainingsfarbe eines Kapitels: manueller Override, sonst Farbe des Repertoires, sonst Auto-Erkennung. */
   chapterColor(group: ChapterGroup): TrainColor {
-    return this.colorOverrides()[group.chapter] ?? this.autoColors().get(group.chapter) ?? 'w';
+    return this.colorOverrides()[group.chapter] ?? this.repertoireColor() ?? this.autoColors().get(group.chapter) ?? 'w';
   }
 
-  /** Trainingsfarbe eines Kapitels dauerhaft festlegen (überschreibt die Auto-Erkennung). */
-  setChapterColor(group: ChapterGroup, color: TrainColor): void {
+  /** Trainingsfarbe eines Kapitels dauerhaft festlegen, `auto` = Festlegung zurücknehmen. */
+  setChapterColor(group: ChapterGroup, color: ChapterColorChoice): void {
     if (this.repertoireId == null) return;
     setChapterColorOverride(this.repertoireId, group.chapter, color);
-    this.colorOverrides.set({ ...this.colorOverrides(), [group.chapter]: color });
+    const { [group.chapter]: _, ...rest } = this.colorOverrides();
+    this.colorOverrides.set(color === 'auto' ? rest : { ...rest, [group.chapter]: color });
     this.chapterColorChanged.emit();
   }
 

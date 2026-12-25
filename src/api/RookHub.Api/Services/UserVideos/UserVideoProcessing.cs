@@ -129,7 +129,7 @@ public sealed class UserVideoFinalizer
         {
             Source = req.Source!,
             VimeoId = req.VimeoId!,
-            FileName = Path.GetRelativePath(_paths.RequireRoot(), final),
+            FileName = Path.GetRelativePath(_paths.RequireRoot(), final).Replace(Path.DirectorySeparatorChar, '/'),
             DurationSec = Math.Round(result.DurationSec, 1),
             Height = result.Height ?? req.Height,
             SizeBytes = new FileInfo(final).Length,
