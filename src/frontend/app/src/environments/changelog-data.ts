@@ -11,6 +11,42 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.207.0', date: '2026-12-25', changes: [
+      {
+        en: 'Live boards: your own round appears immediately, even if another broadcast responds slowly. In a player’s tournament history, that player’s game always comes first.',
+        de: 'Live-Bretter: Die eigene Runde erscheint sofort, auch wenn eine andere Übertragung langsam antwortet. Im Turnierverlauf eines Spielers steht dessen Partie immer zuerst.',
+      },
+      {
+        en: 'Analysis room: comments and drawings by others no longer restart your engine. If the engine fails, the page says so and lets you try again.',
+        de: 'Analyseraum: Kommentare und Zeichnungen anderer starten deine Engine nicht mehr neu. Fällt sie aus, sagt die Seite das, und du kannst es erneut versuchen.',
+      },
+      {
+        en: 'Search in training lessons and game databases: phrases with very common words such as “and” or “the” find results again.',
+        de: 'Suche in Trainerstunden und Partienbestand: Eingaben mit sehr häufigen Wörtern wie „und“ oder „the“ finden wieder Treffer.',
+      },
+      {
+        en: 'My videos: a link to a video that no longer exists shows a message instead of loading forever.',
+        de: 'Meine Videos: Ein Link auf ein Video, das es nicht mehr gibt, zeigt eine Meldung, statt endlos zu laden.',
+      },
+      {
+        en: 'Comparing moves: a comparison that cannot start no longer holds up the others. After several attempts it ends and shows the reason.',
+        de: 'Züge vergleichen: Ein Vergleich, der nicht starten kann, hält die anderen nicht mehr auf. Nach mehreren Versuchen endet er und nennt den Grund.',
+      },
+      {
+        en: 'Tournament calendar: address and starting time from the detail page stay. Missing entries for Poland and France return over the next nights.',
+        de: 'Turnierkalender: Anschrift und Beginn von der Detailseite bleiben erhalten. Fehlende Angaben für Polen und Frankreich kommen in den nächsten Nächten zurück.',
+      },
+      {
+        en: 'Splitting variations into lines: games with extremely long lines are rejected with a clear message.',
+        de: 'Varianten in Linien aufteilen: Partien mit extrem langen Linien werden mit einer klaren Meldung abgelehnt.',
+      },
+      {
+        en: 'Taking over a guest profile: course progress is assigned by the line itself, not by its number.',
+        de: 'Gastprofil übernehmen: Der Kursfortschritt wird nach der Linie selbst zugeordnet, nicht nach ihrer Nummer.',
+      },
+    ],
+  },
+  {
     version: '1.206.1', date: '2026-12-25', changes: [
       {
         en: 'Internal: tests no longer influence each other when one of them views the page as another user.',
