@@ -11,6 +11,7 @@ using RookHub.Api.DTOs;
 using RookHub.Api.Models;
 using RookHub.Api.DTOs.Repertoires;
 using RookHub.Api.Services.Games;
+using RookHub.Api.Services.Prep;
 
 namespace RookHub.Api.Services.Repertoires;
 
@@ -443,7 +444,7 @@ public class RepertoireAnalyzeService
                     if (!large && units > SmallUnits) return TooLarge();
                 }
             }
-            var colors = tallies.ToDictionary(t => t.Key, t => t.Value.Resolve(ownColors.GetValueOrDefault(t.Key) ?? NoColors));
+            var colors = tallies.ToDictionary(t => t.Key, t => SidesOf(t.Value, ownColors.GetValueOrDefault(t.Key) ?? NoColors));
             foreach (var batch in part)
             {
                 if (part.Count > 1) texts = await ReadAsync(files, batch);
@@ -475,6 +476,16 @@ public class RepertoireAnalyzeService
             return null;
         }
     }
+
+    /// <summary>Für welche Farbe(n) die Stellungen je Kapitel zählen (Issue #2): gefiltert wird nur bei eigener Festlegung oder
+    /// <c>[ChessableColor]</c>; eine geratene Farbe zählt für beide — eine übersehene Abweichung stört weniger als ein Kapitel, das in
+    /// der Prüfung fehlt. Partien- und Übungskapitel ohne eigene Festlegung fehlen hier wie reine Info-Kapitel: ihre Stellungen
+    /// zählen für beide, aber sie sind kein Repertoire einer Farbe (<see cref="CachedPositionSet.Colors"/>).</summary>
+    private static Dictionary<string, LineColors> SidesOf(RepertoireChapterColors.Tally tally, IReadOnlyDictionary<string, char> own) =>
+        tally.Settled(own)
+            .Where(x => own.ContainsKey(x.Key) || !TrainingLinesService.IsGamesOrExercisesChapter(x.Key))
+            .ToDictionary(x => x.Key, x => x.Value switch { 'w' => LineColors.White, 'b' => LineColors.Black, _ => LineColors.Both },
+                StringComparer.Ordinal);
 
     private static readonly IReadOnlyDictionary<string, char> NoColors = new Dictionary<string, char>();
 
@@ -542,8 +553,8 @@ public class RepertoireAnalyzeService
     [Flags]
     private enum LineColors : byte { None = 0, White = 1, Black = 2, Both = White | Black }
 
-    /// <param name="Colors">Alle Farben, von denen es überhaupt Linien gibt. Kapitel ohne erkannte Farbe zählen nicht: eine
-    /// Einleitung macht aus einem Weiß-Repertoire keines für Schwarz.</param>
+    /// <param name="Colors">Alle Farben, von denen es überhaupt Linien gibt. Reine Info-, Partien- und Übungskapitel zählen nicht:
+    /// eine Einleitung oder Musterpartie macht aus einem Weiß-Repertoire keines für Schwarz.</param>
     private sealed record CachedPositionSet(Dictionary<string, LineColors> Positions, LineColors Colors, int FileCount, bool Truncated)
     {
         public bool Contains(string key, LineColors color) => (Positions.GetValueOrDefault(key) & color) != 0;
@@ -565,7 +576,7 @@ public class RepertoireAnalyzeService
         var tally = new RepertoireChapterColors.Tally();
         Count(tally, lines);
         var builder = new PositionSetBuilder(maxPositions, new ReplayBudget());
-        capped = builder.Add(lines, tally.Resolve(NoColors));
+        capped = builder.Add(lines, SidesOf(tally, NoColors));
         return builder.Positions.Keys.ToHashSet(StringComparer.Ordinal);
     }
 
@@ -587,9 +598,9 @@ public class RepertoireAnalyzeService
         };
         public LineColors Colors { get; private set; }
 
-        /// <summary>Die Stellungen der Linien aufnehmen, jede in der Farbe ihres Kapitels.</summary>
+        /// <summary>Die Stellungen der Linien aufnehmen, jede in der Farbe ihres Kapitels (<see cref="SidesOf"/>).</summary>
         /// <returns><c>true</c> = beim Deckel abgebrochen, obwohl noch Züge kamen.</returns>
-        public bool Add(List<ParsedLine> lines, IReadOnlyDictionary<string, char> chapterColors)
+        public bool Add(List<ParsedLine> lines, IReadOnlyDictionary<string, LineColors> chapterSides)
         {
             foreach (var line in lines)
             {
@@ -599,10 +610,9 @@ public class RepertoireAnalyzeService
                 ChessBoard board;
                 if (line.Section.StartFen == null) board = new ChessBoard();
                 else { try { board = ChessBoard.LoadFromFen(line.Section.StartFen); } catch { continue; } }
-                // Ein Kapitel nur aus Info-Linien hat keine erkannte Farbe: seine Stellungen zählen für beide.
-                var known = chapterColors.TryGetValue(RepertoireChapterColors.Chapter(line.Section), out var c);
-                var color = !known ? LineColors.Both : c == 'w' ? LineColors.White : LineColors.Black;
-                if (known) Colors |= color;
+                // Fehlt das Kapitel (nur Info-Linien, Partien, Übungen), zählen seine Stellungen für beide.
+                if (chapterSides.TryGetValue(RepertoireChapterColors.Chapter(line.Section), out var color)) Colors |= color;
+                else color = LineColors.Both;
                 try
                 {
                     Mark(board, color);   // Startstellung der Linie zählt mit
