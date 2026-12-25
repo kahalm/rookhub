@@ -108,7 +108,8 @@
   ddjvu, pdftoppm, pdfinfo & Co. startet `ExternalProcess.RunAsync` (bzw. `Run` für synchrone Aufrufer): Argumente nur
   über `ArgumentList`, Zeitschranke → Prozessbaum töten (`TimedOut`, Exit −2), Abbruch des äußeren Tokens → ebenfalls
   töten und `OperationCanceledException`, stdout/stderr ganz gelesen, aber auf 1 Mio. Zeichen gedeckelt, fehlendes Programm
-  → `NotFound` (Exit −1). Kein eigener `ProcessStartInfo`-Ablauf mehr je Dienst. Ausgenommen sind langlebige
+  → `NotFound` (Exit −1). Rendert das Werkzeug Dateien von Nutzern, bekommt es Obergrenzen für Adressraum und Dateigröße
+  (`ExternalProcessLimits`, unter Linux per `ulimit`; Werte für Buchseiten: `EbookToolLimits`). Kein eigener `ProcessStartInfo`-Ablauf mehr je Dienst. Ausgenommen sind langlebige
   UCI-Sitzungen (`UciEngineSession`, `ScoresheetPlausibility`, Engine-Analyse) mit eigenem Lebenszyklus.
 - **Serilog-Stufen je Quelle stehen in `Logging/SerilogLevels.cs`** (Codereview 2026-09-29, A10-014) – eine Liste für
   alle Overrides (Microsoft.AspNetCore, EF Core …); die HttpClient-Handler-Logs (`System.Net.Http.HttpClient`, je

@@ -20,8 +20,11 @@ public sealed class EbookTextSegment
     public string Suffix { get; init; } = "";
     public string ModelText { get; init; } = "";
     /// <summary>Platzhalter-Nummer → Original-HTML (bei Paaren: öffnendes Tag unter der Nummer, schließendes unter <see cref="Closers"/>).</summary>
-    public Dictionary<int, string> Raw { get; } = new();
-    public Dictionary<int, string> Closers { get; } = new();
+    public IReadOnlyDictionary<int, string> Raw { get; init; } = None;
+    public IReadOnlyDictionary<int, string> Closers { get; init; } = None;
+
+    /// <summary>Die meisten Blöcke haben keinen Platzhalter — EIN leeres Verzeichnis für alle statt zweier je Block.</summary>
+    internal static readonly IReadOnlyDictionary<int, string> None = new Dictionary<int, string>();
 }
 
 /// <summary>Ein EPUB-Dokument zerlegt: abwechselnd unverändertes HTML (string) und übersetzbare Blöcke.</summary>
@@ -29,6 +32,9 @@ public sealed class EbookTextDocument
 {
     public List<object> Parts { get; } = new();
     public IEnumerable<EbookTextSegment> Segments => Parts.OfType<EbookTextSegment>();
+
+    /// <summary>Bausteine: Textstücke, Blöcke und deren Platzhalter — jeder ist ein eigenes Objekt im Speicher.</summary>
+    public int Pieces { get; internal set; }
 
     /// <summary>Wieder zusammensetzen; <paramref name="translate"/> liefert die Übersetzung eines <see cref="EbookTextSegment.ModelText"/>
     /// (<c>null</c> = keine → Original). Eine Übersetzung, die nicht passt (Platzhalter, Verschachtelung), fällt ebenfalls aufs
@@ -68,10 +74,6 @@ public sealed class EbookTextDocument
 /// </summary>
 public static class EbookTextSegmenter
 {
-    private static readonly Regex Tag = new(
-        @"<!--.*?-->|<!\[CDATA\[.*?\]\]>|<[!?][^>]*>|<(/?)([a-zA-Z][a-zA-Z0-9:_\-.]*)((?:[^>""']|""[^""]*""|'[^']*')*)>",
-        RegexOptions.Compiled | RegexOptions.Singleline);
-
     private static readonly HashSet<string> BlockTags = new(StringComparer.OrdinalIgnoreCase)
     {
         "html", "body", "p", "div", "li", "ul", "ol", "dl", "dt", "dd", "tr", "td", "th", "table", "thead", "tbody", "tfoot",
@@ -100,24 +102,48 @@ public static class EbookTextSegmenter
     private const char PuaLast = '\uF8FF';
     private const int MaxTagsPerBlock = 3000;
 
+    /// <summary>So viele Platzhalter unterscheidet <see cref="Placeholder"/> (vier Stellen); ein Block mit mehr bleibt im Original.</summary>
+    internal const int MaxPlaceholders = 9999;
+
     private static bool IsPua(char c) => c >= PuaFirst && c <= PuaLast;
 
     private sealed record Item(bool IsTag, string Raw, string Name, bool Closing, bool SelfClosing);
 
     // ── Zerlegen ────────────────────────────────────────────────────────────────────────────────
 
-    /// <summary>Ein Dokument zerlegen (XHTML-Kapitel, Navigation oder NCX — dort steht der Text in <c>&lt;text&gt;</c>).</summary>
-    public static EbookTextDocument Parse(string html)
+    /// <summary>Ein Dokument zerlegen (XHTML-Kapitel, Navigation oder NCX — dort steht der Text in <c>&lt;text&gt;</c>). Mehr als
+    /// <paramref name="maxPieces"/> Bausteine (<see cref="EbookTextDocument.Pieces"/>) → <see cref="EpubTranslationException"/>.</summary>
+    public static EbookTextDocument Parse(string html, int maxPieces = int.MaxValue)
     {
         var doc = new EbookTextDocument();
         var literal = new StringBuilder();
         var block = new List<Item>();
+        var tags = 0;           // Inline-Tags im laufenden Block
+        var tooMany = false;    // mehr als MaxTagsPerBlock: der Rest des Blocks geht gleich ins unveränderte HTML
         var skip = 0;
         string? skipName = null;
         var pos = 0;
 
+        void Collect(Item item)
+        {
+            if (tooMany) { literal.Append(item.Raw); return; }
+            block.Add(item);
+            if (!item.IsTag || ++tags <= MaxTagsPerBlock) return;
+            tooMany = true;
+            foreach (var it in block) literal.Append(it.Raw);
+            block.Clear();
+        }
+
+        void Add(object part, int pieces)
+        {
+            doc.Parts.Add(part);
+            if ((doc.Pieces += pieces) > maxPieces) throw new EpubTranslationException("The EPUB has too many text blocks.");
+        }
+
         void Flush()
         {
+            tags = 0;
+            tooMany = false;
             if (block.Count == 0) return;
             var items = block.ToList();
             block.Clear();
@@ -127,31 +153,31 @@ public static class EbookTextSegmenter
                 foreach (var it in items) literal.Append(it.Raw);
                 return;
             }
-            if (literal.Length > 0) { doc.Parts.Add(literal.ToString()); literal.Clear(); }
-            doc.Parts.Add(seg);
+            if (literal.Length > 0) { Add(literal.ToString(), 1); literal.Clear(); }
+            Add(seg, 1 + seg.Raw.Count + seg.Closers.Count);
         }
 
-        foreach (Match m in Tag.Matches(html))
+        foreach (var m in EbookMarkup.Nodes(html))
         {
-            if (m.Index > pos)
+            if (m.Start > pos)
             {
-                var text = html.Substring(pos, m.Index - pos);
+                var text = html[pos..m.Start];
                 if (skip > 0) literal.Append(text);
-                else block.Add(new Item(false, text, "", false, false));
+                else Collect(new Item(false, text, "", false, false));
             }
-            pos = m.Index + m.Length;
-            var raw = m.Value;
-            if (!m.Groups[2].Success)
+            pos = m.End;
+            var raw = html[m.Start..m.End];
+            if (m.Name == null)
             {
                 // Kommentar, CDATA, Verarbeitungsanweisung, DOCTYPE: nie Teil eines Blocks.
                 if (skip == 0) Flush();
                 literal.Append(raw);
                 continue;
             }
-            var name = m.Groups[2].Value;
+            var name = m.Name;
             var local = name.Contains(':') ? name[(name.LastIndexOf(':') + 1)..] : name;
-            var closing = m.Groups[1].Value == "/";
-            var selfClosing = !closing && m.Groups[3].Value.TrimEnd().EndsWith('/');
+            var closing = m.Closing;
+            var selfClosing = !closing && m.Rest(html).TrimEnd().EndsWith('/');
             if (skip > 0)
             {
                 literal.Append(raw);
@@ -175,16 +201,16 @@ public static class EbookTextSegmenter
                 literal.Append(raw);
                 continue;
             }
-            block.Add(new Item(true, raw, local.ToLowerInvariant(), closing, selfClosing || VoidTags.Contains(local)));
+            Collect(new Item(true, raw, local.ToLowerInvariant(), closing, selfClosing || VoidTags.Contains(local)));
         }
         if (pos < html.Length)
         {
             var tail = html[pos..];
             if (skip > 0) literal.Append(tail);
-            else block.Add(new Item(false, tail, "", false, false));
+            else Collect(new Item(false, tail, "", false, false));
         }
         Flush();
-        if (literal.Length > 0) doc.Parts.Add(literal.ToString());
+        if (literal.Length > 0) Add(literal.ToString(), 1);
         return doc;
     }
 
@@ -192,7 +218,6 @@ public static class EbookTextSegmenter
     private static EbookTextSegment? BuildSegment(List<Item> items)
     {
         var tags = items.Where(i => i.IsTag).ToList();
-        if (tags.Count > MaxTagsPerBlock) return null;
         if (!items.Any(i => !i.IsTag && i.Raw.Any(char.IsLetter))) return null;
 
         // Eine Zeichenkette mit EINEM Zeichen je Tag (Privatbereich) und dem dekodierten Text dazwischen.
@@ -233,6 +258,11 @@ public static class EbookTextSegmenter
             }
         }
 
+        // Stelle jedes Tags in str (jedes kommt genau einmal vor) — nachschlagen statt je Tag zu suchen.
+        var at = new int[tagRaw.Count];
+        for (var i = 0; i < str.Length; i++) if (IsSentinel(str[i])) at[TagOf(str[i])] = i;
+        bool Within(int tag, int from, int to) => at[tag] >= from && at[tag] <= to;
+
         // Vorn und hinten: alles bis zum ersten / ab dem letzten echten Textzeichen bleibt draußen.
         var first = -1; var last = -1;
         for (var i = 0; i < str.Length; i++)
@@ -242,14 +272,13 @@ public static class EbookTextSegmenter
         // die den ganzen Text umschließen (und Tags ohne Partner im Text). Dasselbe hinten.
         var textFirst = first; var textLast = last;
         for (var k = 0; k < textFirst; k++)
-            if (IsSentinel(str[k]) && partner[TagOf(str[k])] is var pk && pk >= 0
-                && PositionOf(str, (char)(sb0 + pk), textFirst, textLast) != null) { first = k; break; }
+            if (IsSentinel(str[k]) && partner[TagOf(str[k])] is var pk && pk >= 0 && Within(pk, textFirst, textLast)) { first = k; break; }
         for (var k = str.Length - 1; k > textLast; k--)
-            if (IsSentinel(str[k]) && partner[TagOf(str[k])] is var pk && pk >= 0
-                && PositionOf(str, (char)(sb0 + pk), textFirst, textLast) != null) { last = k; break; }
+            if (IsSentinel(str[k]) && partner[TagOf(str[k])] is var pk && pk >= 0 && Within(pk, textFirst, textLast)) { last = k; break; }
 
         // Notation: Folgen von Notations-Wörtern (Leerraum dazwischen) werden EIN Platzhalter.
-        var runs = NotationRuns(str, first, last + 1, IsSentinel, c => partner[TagOf(c)], sb0);
+        var runs = NotationRuns(str, first, last + 1, IsSentinel, c => partner[TagOf(c)] is var p && p >= 0 ? at[p] : -1);
+        if (runs.Count > MaxPlaceholders) return null;
 
         var raw = new Dictionary<int, string>();
         var closers = new Dictionary<int, string>();
@@ -280,7 +309,7 @@ public static class EbookTextSegmenter
                 {
                     var ti = TagOf(str[gs]);
                     var p = partner[ti];
-                    var partnerInside = p >= 0 && PositionOf(str, (char)(sb0 + p), first, last) is int pp && IsLoneTag(str, pp, first, last, runs, IsSentinel);
+                    var partnerInside = p >= 0 && Within(p, first, last) && IsLoneTag(str, at[p], first, last, runs, IsSentinel);
                     if (partnerInside && !tagRaw[ti].Closing)
                     {
                         var id = next++;
@@ -312,35 +341,33 @@ public static class EbookTextSegmenter
         }
 
         var modelText = model.ToString();
-        if (!HasWords(modelText) || IsGameHeader(modelText)) return null;
+        if (next - 1 > MaxPlaceholders || !HasWords(modelText) || IsGameHeader(modelText)) return null;
+        var original = Encode(str, first, last + 1, tagRaw, sb0);
         return new EbookTextSegment
         {
             Prefix = Encode(str, 0, first, tagRaw, sb0),
-            Original = Encode(str, first, last + 1, tagRaw, sb0),
+            Original = original,
             Suffix = Encode(str, last + 1, str.Length, tagRaw, sb0),
-            ModelText = modelText,
-        }.With(raw, closers);
-    }
-
-    private static EbookTextSegment With(this EbookTextSegment seg, Dictionary<int, string> raw, Dictionary<int, string> closers)
-    {
-        foreach (var (k, v) in raw) seg.Raw[k] = v;
-        foreach (var (k, v) in closers) seg.Closers[k] = v;
-        return seg;
-    }
-
-    private static int? PositionOf(string str, char c, int from, int to)
-    {
-        for (var i = from; i <= to; i++) if (str[i] == c) return i;
-        return null;
+            ModelText = modelText == original ? original : modelText,   // schlichter Absatz: derselbe Text, nur einmal im Speicher
+            Raw = raw.Count > 0 ? raw : EbookTextSegment.None,
+            Closers = closers.Count > 0 ? closers : EbookTextSegment.None,
+        };
     }
 
     /// <summary>Steht das Tag an <paramref name="pos"/> allein (ohne direkt benachbarte Tags) und nicht in einer Notationsfolge?</summary>
     private static bool IsLoneTag(string str, int pos, int first, int last, List<(int Start, int End)> runs, Func<char, bool> isSentinel)
     {
-        if (runs.Any(r => pos >= r.Start && pos < r.End)) return false;
-        if (pos > first && isSentinel(str[pos - 1]) && !runs.Any(r => r.End == pos)) return false;
-        if (pos < last && isSentinel(str[pos + 1]) && !runs.Any(r => r.Start == pos + 1)) return false;
+        // Die Folgen stehen der Reihe nach und überschneiden sich nicht: next = die erste, die hinter pos beginnt.
+        int next = 0, hi = runs.Count;
+        while (next < hi)
+        {
+            var mid = (next + hi) / 2;
+            if (runs[mid].Start <= pos) next = mid + 1; else hi = mid;
+        }
+        var before = next > 0 ? runs[next - 1].End : -1;
+        if (before > pos) return false;
+        if (pos > first && isSentinel(str[pos - 1]) && before != pos) return false;
+        if (pos < last && isSentinel(str[pos + 1]) && !(next < runs.Count && runs[next].Start == pos + 1)) return false;
         return true;
     }
 
@@ -391,11 +418,11 @@ public static class EbookTextSegmenter
     private const string ClosePunct = ")]}\"'”’»«›,;:";
 
     private static List<(int Start, int End)> NotationRuns(string s, int from, int to, Func<char, bool> isSentinel,
-        Func<char, int> partnerOf, char sentinelBase)
+        Func<char, int> partnerAt)
     {
-        var tokens = new List<(int Start, int End, bool Notation)>();
+        var runs = new List<(int Start, int End)>();
         var i = from;
-        while (i < to)
+        while (i < to && runs.Count <= MaxPlaceholders)   // mehr: der Block bleibt im Original
         {
             if (char.IsWhiteSpace(s[i])) { i++; continue; }
             var ts = i;
@@ -413,32 +440,15 @@ public static class EbookTextSegmenter
                 // Figurinen einer Schachschrift im Privatbereich zählen wie ♘.
                 if (!isSentinel(s[k])) { core.Append(IsPua(s[k]) ? '♘' : s[k]); continue; }
                 // Ein Tag IN der Notation, dessen Partner außerhalb liegt, würde beim Zurücksetzen die Verschachtelung brechen.
-                var p = partnerOf(s[k]);
-                if (p >= 0)
-                {
-                    var pc = (char)(sentinelBase + p);
-                    var inside = false;
-                    for (var q = a; q < b; q++) if (s[q] == pc) { inside = true; break; }
-                    if (!inside) { ok = false; break; }
-                }
+                var p = partnerAt(s[k]);
+                if (p >= 0 && (p < a || p >= b)) { ok = false; break; }
             }
             if (!ok || !IsNotation(core.ToString())) continue;
             // Ein Punkt am Ende gehört zum Satz, außer bei der Zugnummer.
             if (s[b - 1] == '.' && !Regex.IsMatch(core.ToString(), @"^\d{1,3}\.$") && !core.ToString().EndsWith("..", StringComparison.Ordinal)) b--;
-            tokens.Add((a, b, true));
-        }
-        // Benachbarte Notations-Wörter (nur Leerraum dazwischen) zusammenfassen.
-        var runs = new List<(int Start, int End)>();
-        foreach (var t in tokens)
-        {
-            if (runs.Count > 0)
-            {
-                var (ps, pe) = runs[^1];
-                var gap = true;
-                for (var k = pe; k < t.Start; k++) if (!char.IsWhiteSpace(s[k])) { gap = false; break; }
-                if (gap) { runs[^1] = (ps, t.End); continue; }
-            }
-            runs.Add((t.Start, t.End));
+            // Benachbarte Notations-Wörter (nur Leerraum dazwischen) sind EINE Folge.
+            if (runs.Count > 0 && s.AsSpan(runs[^1].End, a - runs[^1].End).IsWhiteSpace()) runs[^1] = (runs[^1].Start, b);
+            else runs.Add((a, b));
         }
         return runs;
     }
@@ -538,12 +548,12 @@ public static class EbookTextSegmenter
     {
         var open = new List<string>();
         var dangling = new List<string>();   // schließende ohne öffnendes (gehören zu einem Tag vor dem Block)
-        foreach (Match m in Tag.Matches(html))
+        foreach (var m in EbookMarkup.Nodes(html))
         {
-            if (!m.Groups[2].Success) continue;
-            var name = m.Groups[2].Value.ToLowerInvariant();
-            var closing = m.Groups[1].Value == "/";
-            if (!closing && (m.Groups[3].Value.TrimEnd().EndsWith('/') || VoidTags.Contains(name))) continue;
+            if (m.Name == null) continue;
+            var name = m.Name.ToLowerInvariant();
+            var closing = m.Closing;
+            if (!closing && (m.Rest(html).TrimEnd().EndsWith('/') || VoidTags.Contains(name))) continue;
             if (!closing) { open.Add(name); continue; }
             if (open.Count == 0) { dangling.Add(name); continue; }
             if (open[^1] != name) return (false, open);

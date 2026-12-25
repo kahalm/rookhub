@@ -161,6 +161,73 @@ public class LinearTextScanTests
     public void EpubImage_OpenSource_StaysLinear(string unit)
         => AssertLinear(unit, n => EbookEpubContent.Parse(1, "", "<img " + Repeat(unit, n) + ">"));
 
+    // ── Übersetzen eines EPUB-Kapitels ────────────────────────────────────
+
+    [Theory]
+    [InlineData("<!--")]
+    [InlineData("<!--<b>")]
+    [InlineData("<![CDATA[<b>")]
+    [InlineData("<a \"")]
+    [InlineData("<a '\"")]
+    [InlineData("</")]
+    [InlineData("<?")]
+    public void TranslationBlocks_OpenMarkup_StaysLinear(string unit)
+        => AssertLinear(unit, n => EbookTextSegmenter.Parse("<p>Ein Satz.</p>" + Repeat(unit, n)));
+
+    /// <summary>Ein Absatz mit vielen Inline-Tags und sehr viel Text bzw. sehr vielen Zügen dazwischen. Mit mehr Zugfolgen, als es
+    /// Platzhalter gibt, bleibt er ganz im Original.</summary>
+    [Theory]
+    [InlineData("Ein langer Satz. ", 0, 1)]
+    [InlineData("12.Sf3 und ", 300, 1)]
+    [InlineData("12.Sf3 und ", 0, 0)]
+    [InlineData("wort", 0, 1)]
+    public void TranslationBlocks_ManyTagsInALongParagraph_StaysLinear(string unit, int padTo, int blocks)
+    {
+        if (padTo > 0) unit = unit.PadRight(padTo, 'x') + " ";
+        AssertLinear(unit, n =>
+        {
+            var tags = Math.Min(1400, n / 100);
+            var doc = EbookTextSegmenter.Parse("<p>" + string.Concat(Enumerable.Repeat("<b>", tags)) + "Text " + Repeat(unit, n)
+                + string.Concat(Enumerable.Repeat("x</b> ", tags)) + "</p>");
+            if (n == N) Assert.Equal(blocks, doc.Segments.Count());
+        });
+    }
+
+    [Theory]
+    [InlineData("<html ")]
+    [InlineData("<meta ")]
+    [InlineData("<meta charset")]
+    [InlineData("<dc:language>")]
+    [InlineData("<")]
+    public void TranslationLanguage_OpenMarkup_StaysLinear(string unit)
+        => AssertLinear(unit, n =>
+        {
+            var text = Repeat(unit, n);
+            Assert.Equal(text, EbookEpubTranslation.SetHtmlLanguage(text, "en"));
+            Assert.Equal(text, EbookEpubTranslation.SetOpfLanguage(text, "en"));
+            Assert.Null(EbookNotationLetters.For("de", "en", [text]));
+        });
+
+    // ── Textebene einer DjVu, Partiensuche in einem EPUB ──────────────────
+
+    [Fact]
+    public void DjvuText_ManyLevels_AndManyWordsInOneLine_StaysLinear()
+        => AssertLinear("DjVu-Textebene", n =>
+        {
+            Assert.Single(EbookDjvuText.Parse("(page 0 0 100 100 " + Repeat("(line 0 0 9 9 ", n) + "(word 0 0 9 9 \"a\")" + Repeat(")", n / 14) + ")")[0]!.Words);
+            var words = Enumerable.Range(0, n / 20).Select(i => new DjvuWord(i, 0, i + 1, 10, "a")).ToList();
+            Assert.NotEmpty(EbookDjvuText.Lines(new DjvuPage(1, n, 100, words), out _));
+        });
+
+    [Fact]
+    public void EpubGameStream_ManyGluedPieces_StaysLinear()
+        => AssertLinear("Figurenbilder", n =>
+        {
+            var blocks = Enumerable.Range(0, n / 10).Select(i => i % 2 == 0
+                ? new EpubBlock(1, i, null, "img/wn.gif", i > 0) : new EpubBlock(1, i, "f3 e5 ", null, true)).ToList();
+            EbookGameStreams.FromEpubBlocks(blocks, []);
+        });
+
     // ── Gleiche Treffer wie die einfachen Ausdrücke ───────────────────────
 
     /// <summary>Kommentare und Anmerkungen auf kurzen, bunt gemischten Texten: dasselbe Ergebnis wie der jeweilige Ausdruck

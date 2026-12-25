@@ -70,13 +70,23 @@ public static class EbookChapterIndex
             var byId = items.GroupBy(a => a["id"]).ToDictionary(g => g.Key, g => g.First());
             var spine = new Dictionary<string, int>(StringComparer.Ordinal);   // Pfad → erste Position (1-basiert)
             var position = 0;
+            var placed = new HashSet<string>(StringComparer.Ordinal);   // je Manifest-Id nur das erste Vorkommen
             foreach (Match x in ItemRef.Matches(opf))
             {
                 position++;
+                if (!placed.Add(x.Groups[1].Value)) continue;
                 if (byId.TryGetValue(x.Groups[1].Value, out var a) && a["href"].Length <= EbookEpubContent.MaxPathChars)
                     spine.TryAdd(Key(Join(opfDir, a["href"])), position);
             }
-            int SpineIndex(string baseDir, string href) => spine.GetValueOrDefault(Key(Join(baseDir, href.Split('#')[0])), -1);
+            // Viele Einträge zeigen auf dasselbe Kapitel (nur der Teil hinter „#“ ist ein anderer): je Datei einmal auflösen.
+            var known = new Dictionary<(string Dir, string File), int>();
+            int SpineIndex(string baseDir, string href)
+            {
+                var file = href.Split('#')[0];
+                if (file.Length > EbookEpubContent.MaxPathChars) return -1;
+                if (!known.TryGetValue((baseDir, file), out var at)) known[(baseDir, file)] = at = spine.GetValueOrDefault(Key(Join(baseDir, file)), -1);
+                return at;
+            }
             var nav = items.FirstOrDefault(a => a.TryGetValue("properties", out var p) && p.Split(' ').Contains("nav"));
             if (nav != null && nav["href"].Length <= EbookEpubContent.MaxPathChars && Text(zip, Join(opfDir, nav["href"])) is { } navDoc && NavToc.Match(navDoc) is { Success: true } toc)
             {

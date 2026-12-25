@@ -46,6 +46,69 @@ internal static partial class EbookMarkup
         }
     }
 
+    /// <summary>
+    /// Alle Tags, Kommentare, CDATA-Abschnitte und Anweisungen (<c>&lt;!…&gt;</c>, <c>&lt;?…&gt;</c>) in Lesereihenfolge; ein „&gt;“ in
+    /// Anführungszeichen beendet ein Tag nicht: <c>&lt;!--.*?--&gt;|&lt;!\[CDATA\[.*?\]\]&gt;|&lt;[!?][^&gt;]*&gt;|</c>
+    /// <c>&lt;(/?)([a-zA-Z][a-zA-Z0-9:_\-.]*)((?:[^&gt;"']|"[^"]*"|'[^']*')*)&gt;</c>. Nur Tags haben einen <see cref="MarkupTag.Name"/>.
+    /// </summary>
+    public static IEnumerable<MarkupTag> Nodes(string html)
+    {
+        bool noComment = false, noCData = false, noGt = false;
+        byte[]? endless = null;
+        for (var i = html.IndexOf('<'); i >= 0; i = i < html.Length ? html.IndexOf('<', i) : -1)
+        {
+            var next = i + 1 < html.Length ? html[i + 1] : ' ';
+            var end = -1;
+            if (next is '!' or '?')
+            {
+                if (!noComment && string.CompareOrdinal(html, i, "<!--", 0, 4) == 0 && (end = After("-->", i + 4)) < 0) noComment = true;
+                if (end < 0 && !noCData && string.CompareOrdinal(html, i, "<![CDATA[", 0, 9) == 0 && (end = After("]]>", i + 9)) < 0) noCData = true;
+                if (end < 0 && !noGt && (end = After(">", i + 2)) < 0) noGt = true;
+                if (end < 0) { i++; continue; }
+                yield return new MarkupTag(i, end, false, null, 0);
+                i = end;
+                continue;
+            }
+            var closing = next == '/';
+            var name = closing ? i + 2 : i + 1;
+            if (name >= html.Length || !char.IsAsciiLetter(html[name])) { i++; continue; }
+            var rest = name + 1;
+            while (rest < html.Length && (char.IsAsciiLetterOrDigit(html[rest]) || html[rest] is ':' or '_' or '-' or '.')) rest++;
+            end = TagEnd(html, rest, ref endless);
+            if (end < 0) { i++; continue; }
+            yield return new MarkupTag(i, end, closing, html[name..rest], rest);
+            i = end;
+        }
+
+        int After(string token, int from) => html.IndexOf(token, from, StringComparison.Ordinal) is var at && at >= 0 ? at + token.Length : -1;
+    }
+
+    /// <summary>Stelle hinter dem „&gt;“, das ein Tag beendet (nicht in Anführungszeichen), oder −1. <paramref name="endless"/> merkt je
+    /// Stelle, von welchem Zustand aus (außerhalb, in " oder in ') es bis zum Textende keines gibt; angelegt erst, wenn das vorkommt.</summary>
+    private static int TagEnd(string html, int from, ref byte[]? endless)
+    {
+        for (var pass = 0; pass < 2; pass++)
+        {
+            var quote = '\0';
+            for (var i = from; i < html.Length; i++)
+            {
+                if (endless != null)
+                {
+                    var state = (byte)(quote == '\0' ? 1 : quote == '"' ? 2 : 4);
+                    if ((endless[i] & state) != 0) return -1;
+                    endless[i] |= state;   // endet das Tag doch, geht es erst dahinter weiter: der Eintrag stört dann nicht
+                }
+                var c = html[i];
+                if (quote != '\0') { if (c == quote) quote = '\0'; }
+                else if (c == '>') return i + 1;
+                else if (c is '"' or '\'') quote = c;
+            }
+            if (endless != null) return -1;
+            endless = new byte[html.Length];
+        }
+        return -1;
+    }
+
     public enum TocKind { Open, Close, Text, Link }
 
     /// <summary>Ein Baustein eines Inhaltsverzeichnisses: Ebene auf/zu, Beschriftung (<see cref="Text"/>) oder Verweis

@@ -133,14 +133,16 @@ public class EbookCoverRenderer
     private async Task<CoverResult> FromDjvuAsync(string djvu, string output, CancellationToken ct)
     {
         var tmpPdf = output + ".head.pdf";
+        // ddjvu rendert hier in der Auflösung des Scans: vorher nachsehen, wie groß die Seiten sind.
+        if (EbookDjvuPages.Reject(djvu, null, MaxCoverPages) is { } reason) return CoverResult.Failed("djvu: " + reason);
         try
         {
             // Die ersten Seiten als ein PDF, dann wie beim PDF die erste nicht leere Seite.
-            var run = await RunAsync(_options.DdjvuPath, ["-format=pdf", $"-page=1-{MaxCoverPages}", djvu, tmpPdf], ct);
+            var run = await RunAsync(_options.DdjvuPath, ["-format=pdf", $"-quality={EbookDjvuConverter.DjvuQuality}", $"-page=1-{MaxCoverPages}", djvu, tmpPdf], ct);
             if (run.ExitCode != 0 || !File.Exists(tmpPdf))
             {
                 // Kürzere Bücher: „1-8“ gibt es nicht — nur Seite 1.
-                run = await RunAsync(_options.DdjvuPath, ["-format=pdf", "-page=1", djvu, tmpPdf], ct);
+                run = await RunAsync(_options.DdjvuPath, ["-format=pdf", $"-quality={EbookDjvuConverter.DjvuQuality}", "-page=1", djvu, tmpPdf], ct);
                 if (run.ExitCode != 0 || !File.Exists(tmpPdf))
                     return CoverResult.Failed($"ddjvu exit {run.ExitCode}: {Trim(run.StdErr)}");
             }
@@ -150,41 +152,49 @@ public class EbookCoverRenderer
         finally
         {
             if (File.Exists(tmpPdf)) File.Delete(tmpPdf);
+            EbookTempFiles.DeleteBeside(tmpPdf);
         }
     }
 
     /// <summary>„Pages:  312" aus der pdfinfo-Ausgabe.</summary>
     internal static int? ParsePdfinfoPages(string stdout)
     {
-        var m = Regex.Match(stdout, @"^Pages:\s+(\d+)", RegexOptions.Multiline);
-        return m.Success && int.TryParse(m.Groups[1].Value, out var n) ? n : null;
+        // Die letzte solche Zeile zählt: davor steht der freie Text der Metadaten (Titel, Thema), auch mehrzeilig.
+        return Regex.Matches(stdout, @"^Pages:\s+(\d+)", RegexOptions.Multiline).LastOrDefault() is { } m && int.TryParse(m.Groups[1].Value, out var n) ? n : null;
     }
 
     private static CoverResult FromEpub(string epub, string output)
     {
         using var zip = ZipFile.OpenRead(epub);
         var entry = FindEpubCoverEntry(zip);
-        if (entry == null) return CoverResult.Failed("epub without cover");
-        Extract(entry, output);
-        return new CoverResult(true, null, null);
+        return entry == null ? CoverResult.Failed("epub without cover") : Extract(entry, output);
     }
 
     private static CoverResult FromCbz(string cbz, string output)
     {
         using var zip = ZipFile.OpenRead(cbz);
         var entry = FindFirstImageEntry(zip);
-        if (entry == null) return CoverResult.Failed("cbz without images");
-        Extract(entry, output);
-        return new CoverResult(true, null, null);
+        return entry == null ? CoverResult.Failed("cbz without images") : Extract(entry, output);
     }
 
-    private static void Extract(ZipArchiveEntry entry, string output)
+    /// <summary>Größtes Titelbild aus einem EPUB oder CBZ, entpackt. Die größten echten liegen unter 2 MB, das größte Bild
+    /// überhaupt in einem EPUB der Bibliothek bei 30 MB.</summary>
+    public const long MaxCoverBytes = 40L * 1024 * 1024;
+
+    /// <summary>Bild aus dem Zip ablegen; gezählt wird beim Lesen, der Längenangabe im ZIP wird nicht vertraut.</summary>
+    private static CoverResult Extract(ZipArchiveEntry entry, string output)
     {
         var tmp = output + ".tmp";
-        using (var src = entry.Open())
-        using (var dst = File.Create(tmp))
-            src.CopyTo(dst);
-        File.Move(tmp, output, overwrite: true);
+        try
+        {
+            using (var src = new LimitedReadStream(entry.Open(), MaxCoverBytes))
+            using (var dst = File.Create(tmp))
+                src.CopyTo(dst);
+            File.Move(tmp, output, overwrite: true);
+            return new CoverResult(true, null, null);
+        }
+        catch (LimitedReadStream.LimitExceededException) { return CoverResult.Failed("cover image too large"); }
+        finally { File.Delete(tmp); }   // nach dem Umbenennen ist nichts mehr da
     }
 
     /// <summary>Erstes Bild (alphabetisch) — bei Comic-Archiven die erste Seite.</summary>
@@ -225,12 +235,16 @@ public class EbookCoverRenderer
         catch (InvalidDataException) { return null; }
     }
 
+    /// <summary>Größte Datei eines Werkzeugs: das PDF der ersten DJVU-Seiten in voller Auflösung.</summary>
+    private const long MaxToolFileBytes = 1L * 1024 * 1024 * 1024;
+
     private sealed record ProcessResult(int ExitCode, string StdOut, string StdErr);
 
     private async Task<ProcessResult> RunAsync(string exe, string[] args, CancellationToken ct)
     {
         // Gemeinsamer Starter (R3-006); Rückgabe wie bisher: −1 = nicht da, −2 = Zeitüberschreitung.
-        var run = await ExternalProcess.RunAsync(exe, args, TimeSpan.FromSeconds(Math.Max(5, _options.CoverTimeoutSeconds)), ct);
+        var run = await ExternalProcess.RunAsync(exe, args, TimeSpan.FromSeconds(Math.Max(5, _options.CoverTimeoutSeconds)), ct,
+            EbookToolLimits.For(MaxToolFileBytes));
         return new ProcessResult(run.ExitCode, run.StdOut, run.StdErr);
     }
 

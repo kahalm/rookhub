@@ -155,12 +155,10 @@ public class EbookScanDiagramTests
     }
 
     [Fact]
-    public void RenderDpi_CapsGiantPages_ParsesPdfinfoSizes()
+    public void RenderDpi_CapsGiantPages()
     {
-        var sizes = EbookScanDiagramExtractor.ParsePageSizes("Page    1 size: 595.276 x 841.89 pts (A4)\nPage    3 size: 4419 x 3272.25 pts\n");
-        Assert.Equal(2, sizes.Count);
-        Assert.Equal(300, EbookScanDiagramExtractor.RenderDpi(sizes[1]));            // A4: normal
-        var dpi = EbookScanDiagramExtractor.RenderDpi(sizes[3]);                      // 61 × 45 Zoll: gedrosselt
+        Assert.Equal(300, EbookScanDiagramExtractor.RenderDpi((595.276, 841.89)));   // A4: normal
+        var dpi = EbookScanDiagramExtractor.RenderDpi((4419, 3272.25));               // 61 × 45 Zoll: gedrosselt
         Assert.True(dpi < 300 && 4419 / 72.0 * dpi <= EbookScanDiagramExtractor.MaxPagePixels);
         Assert.Equal(300, EbookScanDiagramExtractor.RenderDpi(default));               // unbekannt: wie bisher
         Assert.Equal(300, EbookScanDiagramExtractor.RenderDpi((432, 648)));            // 6 × 9 Zoll: wie bisher

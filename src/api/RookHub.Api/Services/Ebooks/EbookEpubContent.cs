@@ -42,9 +42,15 @@ public static class EbookEpubContent
         var hrefs = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var i in package.Items)
             if (i.Id != null && i.Href != null) hrefs.TryAdd(i.Id, i.Href);
-        // Zu langer Pfad → leer: das Kapitel wird nicht gelesen, die Nummern der übrigen bleiben.
+        // Je Manifest-Eintrag einmal aufgelöst, auch wenn die Spine ihn oft nennt. Zu langer Pfad → leer: das Kapitel wird nicht
+        // gelesen, die Nummern der übrigen bleiben.
+        var paths = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var id in package.Spine)
-            if (hrefs.TryGetValue(id, out var href)) yield return href.Length > MaxPathChars ? "" : Resolve(dir, Uri.UnescapeDataString(href));
+        {
+            if (!hrefs.TryGetValue(id, out var href)) continue;
+            if (!paths.TryGetValue(id, out var path)) paths[id] = path = href.Length > MaxPathChars ? "" : Resolve(dir, Uri.UnescapeDataString(href));
+            yield return path;
+        }
     }
 
     /// <summary>Größtes Kapitel (entpackt), das gelesen wird; größere werden übersprungen (R3-009: ein Kapitel aus 1 GB

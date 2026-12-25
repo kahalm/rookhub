@@ -25,6 +25,18 @@ public class EbookCoverWorker : PeriodicWorker
     protected override void LogDisabled() => Logger.LogInformation("E-Book-Titelbilder: kein Ebooks:Root konfiguriert — Dienst aus");
     protected override void LogFailure(Exception ex) => Logger.LogError(ex, "E-Book-Titelbilder: Durchlauf fehlgeschlagen");
 
+    /// <summary>Vor dem ersten Durchlauf die Reste eines abgebrochenen Prozesses wegräumen (auch ohne <c>Ebooks:Root</c>).</summary>
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        await Task.Run(() => EbookTempFiles.CleanUp(_storage.Root, ProcessStart, Logger), CancellationToken.None);
+        await base.ExecuteAsync(stoppingToken);
+    }
+
+    private static DateTime ProcessStart
+    {
+        get { using var self = System.Diagnostics.Process.GetCurrentProcess(); return self.StartTime.ToUniversalTime(); }
+    }
+
     protected override async Task StepAsync(IServiceProvider services, CancellationToken ct)
     {
         var db = services.GetRequiredService<AppDbContext>();
@@ -38,7 +50,15 @@ public class EbookCoverWorker : PeriodicWorker
         foreach (var ebook in batch)
         {
             ct.ThrowIfCancellationRequested();
-            var result = await renderer.RenderAsync(ebook, ct);
+            // Ein Buch, das den Dienst schon mehrmals mitten im Titelbild beendet hat, nicht wieder anfassen.
+            var attempts = new EbookDiagramAttempts(_storage.Root, EbookDiagramAttempts.Cover);
+            EbookCoverRenderer.CoverResult result;
+            try
+            {
+                result = attempts.TryBegin(ebook.Id) ? await renderer.RenderAsync(ebook, ct)
+                    : EbookCoverRenderer.CoverResult.Failed($"interrupted {EbookDiagramAttempts.MaxAttempts} times");
+            }
+            finally { attempts.End(ebook.Id); }
             ebook.CoverState = result.Success ? EbookCoverState.Done : EbookCoverState.Failed;
             if (result.PageCount is > 0) ebook.PageCount = result.PageCount;
             // Erst jetzt ist die Seitenzahl bekannt: übergroße Scan-PDFs bekommen eine Lesefassung (0.775.4).
