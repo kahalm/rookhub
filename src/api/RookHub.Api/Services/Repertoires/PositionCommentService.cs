@@ -15,6 +15,10 @@ public class PositionCommentService(AppDbContext db, RepertoirePositionLookupSer
     /// <summary>So viele Linien liest eine Anfrage höchstens, danach <c>Truncated</c>. Die Grundstellung steht in jeder.</summary>
     public const int MaxLines = 300;
 
+    /// <summary>Arbeitsdeckel für das Nachspielen, damit auch eine einzelne riesige Linie endet; 300 übliche Linien brauchen einen
+    /// Bruchteil. Danach <c>Truncated</c>. Setzbar für Tests.</summary>
+    public long ReplayUnits { get; set; } = 500_000;
+
     /// <summary>Zeitbudget für das Lesen der Linien, danach <c>Truncated</c>. Setzbar für Tests.</summary>
     public TimeSpan Budget { get; set; } = TimeSpan.FromSeconds(3);
 
@@ -33,13 +37,14 @@ public class PositionCommentService(AppDbContext db, RepertoirePositionLookupSer
 
         var byId = found.Searched.ToDictionary(r => r.Id);
         var budget = new RepertoireLineSource.ScanBudget(Budget);
+        var replay = new ReplayBudget(ReplayUnits, ct);
         var read = new List<(int Rep, int Game, PositionCommentReader.Comment Comment, bool Info)>();
         var left = MaxLines;
         // Die kleinen Repertoires zuerst, jedes höchstens mit seinem Anteil am Rest: ein großes nimmt den anderen nichts weg.
         var groups = hits.GroupBy(h => h.RepertoireId).OrderBy(g => g.Count()).ThenBy(g => g.Key).ToList();
         for (var i = 0; i < groups.Count; i++)
         {
-            if (budget.Spent()) break;
+            if (budget.Spent() || replay.Exhausted) break;
             var share = (left + groups.Count - i - 1) / (groups.Count - i);
             var sections = await SectionsAsync(groups[i].Key, groups[i].Select(h => h.GameIndex).ToHashSet(), ct);
             // Hauptlinien zuerst, damit die Grenze nur Nebenvarianten kostet, solange es geht.
@@ -50,14 +55,14 @@ public class PositionCommentService(AppDbContext db, RepertoirePositionLookupSer
                 // Beginnt die Linie woanders, zählt sie für die Grundstellung nicht mit.
                 if (atStart && PgnMoveTree.StartFenOf(section) is { } fen && RepertoireReach.Key(fen) != key) continue;
                 if (share == 0) { result.Truncated = true; break; }
-                if (budget.Spent()) break;
+                if (budget.Spent() || replay.Exhausted) break;
                 share--;
                 left--;
                 var info = RepertoireChapterColors.IsInfo(section);
-                read.AddRange(PositionCommentReader.Read(section, key).Select(c => (hit.RepertoireId, hit.GameIndex, c, info)));
+                read.AddRange(PositionCommentReader.Read(section, key, replay).Select(c => (hit.RepertoireId, hit.GameIndex, c, info)));
             }
         }
-        result.Truncated |= budget.Exhausted;
+        result.Truncated |= budget.Exhausted || replay.Exhausted;
 
         var names = await NamesAsync(read.Select(r => (r.Rep, r.Game)).ToHashSet(), ct);
         var texts = new Collected();

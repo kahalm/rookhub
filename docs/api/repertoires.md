@@ -285,7 +285,7 @@ Linie vorkommt, egal über welche Zugfolge.
   einer vor dem ersten Zug zur Startstellung, einer am Anfang einer Variante zur Stellung, aus der sie abzweigt
   (dort ohne Buchstaben und Ziffern fällt er weg, etwa „•“). Reihenfolge: Kapitel, Einleitungen und Info-Linien, Nebenvarianten. Gleiche
   Texte stehen einmal mit allen Fundstellen, je Kapitel eine: die erste Linie der besten Art (`gameIndex`, `ply`) und `lineCount`. `[%…]` fällt weg,
-  `;`-Kommentare liest der Dienst nicht. Höchstens 300 Linien und 3 s je Anfrage, danach `truncated`; die Linien verteilen sich auf
+  `;`-Kommentare liest der Dienst nicht. Höchstens 300 Linien, 3 s und 500 000 Züge (`ReplayBudget`) je Anfrage, danach `truncated`; die Linien verteilen sich auf
   die Repertoires (kleine zuerst), Linien mit anderem Anfang zählen in der Grundstellung nicht mit.
 - Fehler: 400 `{ message, code }` mit `invalid_fen` bzw. `invalid_color`. Matt und Patt liefern eine leere Zugliste. Kein eigenes
   Rate-Limit, wie `position-lookup`.

@@ -46,7 +46,8 @@ internal static partial class PositionCommentReader
 
     /// <param name="section">Ein PGN-Abschnitt mit seinen Köpfen.</param>
     /// <param name="key">Gesuchte Stellung (<see cref="RepertoireReach.Key"/>).</param>
-    public static List<Comment> Read(string section, string key)
+    /// <param name="replay">Arbeitsdeckel über alle Linien der Anfrage; ist er erreicht, bleibt es bei den bisherigen Funden.</param>
+    public static List<Comment> Read(string section, string key, ReplayBudget? replay = null)
     {
         var found = new List<Comment>();
         var moveText = PgnMoveTree.ExtractMovetext(section);
@@ -104,6 +105,7 @@ internal static partial class PositionCommentReader
                     now = stack.Pop();
                     if (!now.Dead && now.Last != null)
                     {
+                        if (replay?.Take(ply) == false) return found;
                         board.Move(now.Last);
                         ply++;
                     }
@@ -113,6 +115,7 @@ internal static partial class PositionCommentReader
                     var san = value.TrimEnd('!', '?', '+', '#');
                     var isNull = san is "--" or "Z0" or "null";
                     if (isNull ? now.Last == null && stack.Count == 0 : !PgnMoveTree.IsMoveToken(san)) break;
+                    if (!isNull && replay?.Take(ply) == false) return found;
                     if (isNull || !TryMove(board, san)) { now.Dead = true; open = -1; break; }
                     now.Played++;
                     now.Last = san;

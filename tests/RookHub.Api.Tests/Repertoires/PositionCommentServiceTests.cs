@@ -305,6 +305,19 @@ public class PositionCommentServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Get_OneHugeLine_StopsAtTheReplayLimit()
+    {
+        var user = await CreateUserAsync("a");
+        await AddAsync(user, "Rep", Line("1. e4 {Früh.} 1... e5 2. Nf3 Nc6 3. Ng1 Nb8 4. Nf3 Nc6 5. Ng1 Nb8"));
+
+        Assert.False((await AskAsync(user, FenAfter("e4"))).Truncated);
+        _svc.ReplayUnits = 4;
+        var res = await AskAsync(user, FenAfter("e4"));
+        Assert.True(res.Truncated);
+        Assert.Equal(["Früh."], Texts(res));
+    }
+
+    [Fact]
     public async Task Get_MoreLinesThanTheLimitOrNoTimeLeft_IsTruncated()
     {
         var user = await CreateUserAsync("a");
