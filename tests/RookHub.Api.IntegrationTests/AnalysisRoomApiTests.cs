@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using RookHub.Api.Services;
 using RookHub.Api.Services.Engines.AnalysisRooms;
 using Xunit;
@@ -191,6 +192,9 @@ public class AnalysisRoomApiTests(AnalysisRoomFixture fixture) : IAsyncLifetime,
         // Anna teilt ihre Engine: Ben sieht die Linien im Strom; zu schnell nachgeschoben → 429; nichts davon in der Datenbank.
         var lines = new { path = new[] { "e2e4" }, depth = 18, lines = new object[] { new { cp = -25, pv = new[] { "c7c5", "g1f3" } } } };
         Assert.Equal(HttpStatusCode.NoContent, (await OpAsync(anna, token, key, new { op = "lines", participantId = A, lines })).StatusCode);
+        // Die Drossel misst echte Zeit (900 ms); auf einem ausgelasteten Rechner braucht die zweite Anfrage länger. Darum gilt die erste als eben erst gekommen.
+        var room = fixture.Factory.Services.GetRequiredService<AnalysisRoomHub>().Find(token)!;
+        lock (room.Secrets) room.LinesAt = DateTime.UtcNow.AddMinutes(5);
         Assert.Equal(HttpStatusCode.TooManyRequests, (await OpAsync(anna, token, key, new { op = "lines", participantId = A, lines })).StatusCode);
         var seen = await ReadUntilAsync(reader, s => s.Contains("c7c5"));
         Assert.Contains("event: lines", seen);
