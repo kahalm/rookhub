@@ -40,7 +40,7 @@ public partial class OgMetaService
     /// <summary>Brett der Trainingskarte: Endstellung aus der Sicht der trainierten Seite, Kurve, Fehler dieser Seite.</summary>
     internal static OgBoard TrainBoard(string pgn, string? white, string? black, GameEvalsDto? evals, string side)
     {
-        var who = side == "white" ? (string.IsNullOrWhiteSpace(white) ? "Weiß" : white!) : (string.IsNullOrWhiteSpace(black) ? "Schwarz" : black!);
+        var who = side == "white" ? (string.IsNullOrWhiteSpace(white) ? "White" : white!) : (string.IsNullOrWhiteSpace(black) ? "Black" : black!);
         return new OgBoard(EndFenFromPgn(pgn), Flip: side == "black", Curve: CurveOf(evals),
             Train: new OgImageService.TrainCard(TrainHeadline, TrainSubline, TrainMarks(evals, side == "white"), $"Mistakes by {who}"));
     }
@@ -61,7 +61,7 @@ public partial class OgMetaService
         // Roter Faden der Zusammenfassung (Wunsch 2026-11-25) — auf /cg/{token} und /cg/{token}/summary: derselbe Link liest den Text
         // ohnehin, und ClubGameLinks.SummaryAsync liefert ihn schon gefiltert (interner Name → kein Text, „Runde/Brett N“ entfernt).
         var desc = RedThreadDescription((await _clubGames.SummaryAsync(token, ct))?.RedThread)
-            ?? string.Join(" · ", new[] { g.Result is { Length: > 0 } r && r != "*" ? r : null, g.Event, "Partie auf RookHub nachspielen" }
+            ?? string.Join(" · ", new[] { g.Result is { Length: > 0 } r && r != "*" ? r : null, g.Event, "replay the game on RookHub" }
                 .Where(x => !string.IsNullOrWhiteSpace(x)));
         return new OgPage(GameTitle(white, g.WhiteElo, black, g.BlackElo), desc,
             $"{img}?c={CardVersion}{(version == null ? "" : $"&v={version}")}", canonical, "article");

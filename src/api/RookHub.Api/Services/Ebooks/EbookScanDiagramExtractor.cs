@@ -55,8 +55,7 @@ public class EbookScanDiagramExtractor
         var model = EbookBoardClassifier.Scan; var alt = EbookBoardClassifier.ScanAlt;
         // Stapel zu je 20 Seiten parallel rendern und lesen (0.797.0) — vorher lief ein Buch strikt Seite für Seite auf einem Kern.
         var found = new System.Collections.Concurrent.ConcurrentBag<ScanCandidate>();
-        var root = Path.Combine(Path.GetTempPath(), "rh-scan-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(root);
+        var root = EbookTempFiles.CreateDirectory("scan");
         try
         {
             var batches = Enumerable.Range(0, (pageCount + Batch - 1) / Batch).Select(i => 1 + i * Batch).ToList();
@@ -67,17 +66,21 @@ public class EbookScanDiagramExtractor
                 var last = Math.Min(pageCount, first + Batch - 1);
                 var dir = Path.Combine(root, first.ToString());
                 Directory.CreateDirectory(dir);
-                if (!Render(pdfPath, first, last, dir, ct)) { Interlocked.Exchange(ref failed, 1); return; }
-                foreach (var file in Directory.GetFiles(dir, "*.pgm").OrderBy(f => f, StringComparer.Ordinal))
+                // Ein Stapel ist EIN Aufruf, außer er hat übergroße Seiten: dann in Portionen, deren Bilder sofort wieder weg sind.
+                foreach (var run in RenderRuns(pdfPath, first, last, ct))
                 {
-                    ct.ThrowIfCancellationRequested();
-                    var page = PageOf(file);
-                    try
+                    if (!RunPdftoppm(pdfPath, run, dir, ct)) { Interlocked.Exchange(ref failed, 1); return; }
+                    foreach (var file in Directory.GetFiles(dir, "*.pgm").OrderBy(f => f, StringComparer.Ordinal))
                     {
-                        var g = ReadPgm(File.ReadAllBytes(file));
-                        if (g != null && page > 0) foreach (var c in ScanRenderedPage(g, page, model, alt, EbookBoardCnn.Instance)) found.Add(c);
+                        ct.ThrowIfCancellationRequested();
+                        var page = PageOf(file);
+                        try
+                        {
+                            var g = ReadPage(file);
+                            if (g != null && page > 0) foreach (var c in ScanRenderedPage(g, page, model, alt, EbookBoardCnn.Instance)) found.Add(c);
+                        }
+                        finally { File.Delete(file); }
                     }
-                    finally { File.Delete(file); }
                 }
             });
         }
@@ -347,19 +350,27 @@ public class EbookScanDiagramExtractor
         return list;
     }
 
-    /// <summary>Längste Seite einer gerenderten Seite in Pixeln; größere Seiten werden mit weniger dpi gerendert (0.802.3).
-    /// Ein Buch mit Scans, die als 61 × 45 Zoll ausgewiesen waren (Troitzky), schrieb 250 MB je Seite und füllte /tmp.</summary>
-    internal const int MaxPagePixels = 6000;
+    /// <summary>Siehe <see cref="EbookPdfRender.MaxPagePixels"/>.</summary>
+    internal const int MaxPagePixels = EbookPdfRender.MaxPagePixels;
 
-    private bool Render(string pdf, int first, int last, string dir, CancellationToken ct)
+    /// <summary>Die Aufrufe, in denen die Seiten <paramref name="first"/> … <paramref name="last"/> gerendert werden.</summary>
+    private List<RenderRun> RenderRuns(string pdf, int first, int last, CancellationToken ct)
     {
-        var sizes = PageSizes(pdf, first, last, ct);
-        var dpis = Enumerable.Range(first, last - first + 1).Select(p => RenderDpi(sizes.GetValueOrDefault(p))).ToList();
-        if (dpis.All(d => d == Dpi * 2)) return RunPdftoppm(pdf, first, last, Dpi * 2, dir, ct);
-        // Übergroße Seiten im Stapel: Seite für Seite, jede mit ihrer Auflösung.
-        var ok = true;
-        for (var i = 0; i < dpis.Count; i++) ok &= RunPdftoppm(pdf, first + i, first + i, dpis[i], dir, ct);
-        return ok;
+        var sizes = EbookPdfRender.PageSizes(_options.PdfinfoPath, pdf, first, last, ct);
+        return EbookPdfRender.Runs(first, last, p => PlanPage(sizes.TryGetValue(p, out var size) ? size : null));
+    }
+
+    /// <summary>Auflösung einer Seite für die Brettsuche (<see cref="RenderDpi"/>), mit der festen Obergrenze aus
+    /// <see cref="EbookPdfRender.Plan"/>.</summary>
+    internal static PageRender PlanPage(PdfPageSize? size) =>
+        EbookPdfRender.Plan(size, size is { } s ? RenderDpi((s.Width, s.Height)) : Dpi * 2);
+
+    /// <summary>Gerendertes Graubild einlesen; <c>null</c>, wenn es keins ist oder größer, als eine Seite sein darf.</summary>
+    private float[,]? ReadPage(string file)
+    {
+        if (new FileInfo(file).Length <= EbookPdfRender.MaxGrayPageBytes) return ReadPgm(File.ReadAllBytes(file));
+        _logger.LogWarning("Gerenderte Seite {File} ist zu groß — übersprungen", Path.GetFileName(file));
+        return null;
     }
 
     /// <summary>Kürzeste lange Seite in Pixeln (0.813.0): physisch winzige Seiten (Google-Vorschau-Auszüge, 2 × 3 Zoll mit einem
@@ -367,7 +378,8 @@ public class EbookScanDiagramExtractor
     internal const int MinPagePixels = 2400;
 
     /// <summary>dpi für eine Seite (Größe in Punkten): normal 300; kleine Seiten so fein, dass die lange Seite <see cref="MinPagePixels"/>
-    /// erreicht; höchstens so viel, dass sie <see cref="MaxPagePixels"/> nicht übersteigt.</summary>
+    /// erreicht; höchstens so viel, dass sie <see cref="MaxPagePixels"/> nicht übersteigt, aber nie unter 36. Die feste Grenze setzt
+    /// <see cref="PlanPage"/> durch.</summary>
     internal static int RenderDpi((double W, double H) size)
     {
         var longest = Math.Max(size.W, size.H);
@@ -376,40 +388,19 @@ public class EbookScanDiagramExtractor
         return Math.Max(36, Math.Min(dpi, (int)(MaxPagePixels * 72.0 / longest)));
     }
 
-    /// <summary>Seitengrößen (Punkte) aus <c>pdfinfo -f … -l …</c> („Page    3 size: 772.4 x 1210.35 pts“).</summary>
-    private Dictionary<int, (double W, double H)> PageSizes(string pdf, int first, int last, CancellationToken ct)
-    {
-        // Gemeinsamer Starter (R3-006); fehlt pdfinfo, läuft es zu lange oder scheitert es → keine Größen (300 dpi wie bisher).
-        var run = ExternalProcess.Run(_options.PdfinfoPath, ["-f", first.ToString(), "-l", last.ToString(), pdf], TimeSpan.FromSeconds(60), ct);
-        if (run.NotFound || run.TimedOut)
-        {
-            _logger.LogDebug("pdfinfo Seitengrößen nicht lesbar: {Err}", run.StdErr);
-            return [];
-        }
-        return ParsePageSizes(run.StdOut);
-    }
-
-    internal static Dictionary<int, (double W, double H)> ParsePageSizes(string pdfinfo)
-    {
-        var result = new Dictionary<int, (double W, double H)>();
-        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(pdfinfo,
-                     @"^Page\s+(\d+)\s+size:\s+([\d.]+)\s+x\s+([\d.]+)", System.Text.RegularExpressions.RegexOptions.Multiline))
-            result[int.Parse(m.Groups[1].Value)] = (double.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture),
-                double.Parse(m.Groups[3].Value, System.Globalization.CultureInfo.InvariantCulture));
-        return result;
-    }
-
-    /// <summary>Eine Seite als Graubild (0–1) in <paramref name="dpi"/> — für den Fließtext-Umwandler (Figurenzeichen, 0.818.0).
+    /// <summary>Eine Seite als Graubild (0–1) in <paramref name="dpi"/> — für den Fließtext-Umwandler (Figurenzeichen, 0.818.0),
+    /// der den Maßstab aus der Bildbreite nimmt (übergroße Seiten kommen kleiner, <see cref="EbookPdfRender.Plan"/>).
     /// <c>null</c>, wenn pdftoppm fehlt oder scheitert.</summary>
     public float[,]? RenderPage(string pdf, int page, int dpi, CancellationToken ct)
     {
-        var dir = Path.Combine(Path.GetTempPath(), "rh-page-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(dir);
+        var dir = EbookTempFiles.CreateDirectory("page");
         try
         {
-            if (!RunPdftoppm(pdf, page, page, dpi, dir, ct)) return null;
+            var sizes = EbookPdfRender.PageSizes(_options.PdfinfoPath, pdf, page, page, ct);
+            var render = EbookPdfRender.Plan(sizes.TryGetValue(page, out var size) ? size : null, dpi);
+            if (!RunPdftoppm(pdf, new RenderRun(page, page, render), dir, ct)) return null;
             var file = Directory.GetFiles(dir, "*.pgm").FirstOrDefault();
-            return file == null ? null : ReadPgm(File.ReadAllBytes(file));
+            return file == null ? null : ReadPage(file);
         }
         finally
         {
@@ -417,12 +408,13 @@ public class EbookScanDiagramExtractor
         }
     }
 
-    private bool RunPdftoppm(string pdf, int first, int last, int dpi, string dir, CancellationToken ct)
+    private bool RunPdftoppm(string pdf, RenderRun pages, string dir, CancellationToken ct)
     {
+        var (first, last, render) = pages;
         // Gemeinsamer Starter (R3-006): Kill bei Zeitüberschreitung UND beim Abbruch von außen.
         var run = ExternalProcess.Run(_options.PdftoppmPath,
-            ["-r", dpi.ToString(), "-gray", "-f", first.ToString(), "-l", last.ToString(), pdf, Path.Combine(dir, "p")],
-            TimeSpan.FromSeconds(Math.Max(60, _options.CoverTimeoutSeconds * 4)), ct);
+            [.. render.Args, "-gray", "-f", first.ToString(), "-l", last.ToString(), pdf, Path.Combine(dir, "p")],
+            TimeSpan.FromSeconds(Math.Max(60, _options.CoverTimeoutSeconds * 4)), ct, EbookToolLimits.For(EbookPdfRender.MaxGrayPageBytes));
         if (run.NotFound)
         {
             _logger.LogWarning("pdftoppm nicht verfügbar: {Message}", run.StdErr);

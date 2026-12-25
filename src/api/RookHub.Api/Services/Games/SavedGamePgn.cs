@@ -241,7 +241,7 @@ internal static class SavedGamePgn
     internal static List<string> StoredSans(string pgn)
     {
         var moveText = PgnParser.SplitGames(pgn ?? string.Empty).FirstOrDefault().MoveText ?? string.Empty;
-        moveText = Regex.Replace(moveText, @"\{[^}]*\}", " ");
+        moveText = PgnTokens.ReplaceComments(moveText);
         var sans = new List<string>();
         foreach (var token in moveText.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
         {
@@ -275,7 +275,7 @@ internal static class SavedGamePgn
         var idx = pgn.IndexOf("\n\n", StringComparison.Ordinal);
         var movetext = idx >= 0 ? pgn[(idx + 2)..] : pgn;
         // Kommentare zählen nicht mit — „{[%clk 1:12:00] sheet: Sf3}" waren sonst drei „Halbzüge" (1.015.0).
-        movetext = Regex.Replace(movetext, @"\{[^}]*\}", " ");
+        movetext = PgnTokens.ReplaceComments(movetext);
         var count = 0;
         foreach (var token in movetext.Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {

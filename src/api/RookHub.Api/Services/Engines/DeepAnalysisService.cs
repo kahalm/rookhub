@@ -46,6 +46,7 @@ public class DeepAnalysisService(AppDbContext db, AnalysisJobService jobs, IConf
     {
         if (analyses is null) throw new InvalidOperationException("Analyses unavailable");
         if (string.IsNullOrWhiteSpace(pgn)) throw new ArgumentException("PGN missing");
+        if (pgn.Length > GameAnalysisDefaults.MaxPgnChars) throw new ArgumentException("PGN too large");   // vor dem Vergleich in der Datenbank
         var name = Lc0EngineName ?? throw new InvalidOperationException("No Lc0 engine");
         var regs = await db.ExternalEngineRegistrations.AsNoTracking()
             .Where(r => r.Name == name).Select(r => new { r.Id, r.UserId }).ToListAsync(ct);

@@ -3,6 +3,7 @@ import type { Key } from 'chessground/types';
 import type { MergedTreeMove, MergedTreeResult } from '../../../core/repertoire.service';
 import { judgeMove, sameMove, SolverColor } from '../../../shared/chess/line-solver';
 import { normalizeFen } from '../position-filter.util';
+import { displacedMoves } from './merged-tree.util';
 import type { TrainerClock } from '../repertoire-trainer-state';
 import { ADVANCE_MS, browserClock, HINT_PLAYED_MS, OPP_MOVE_DELAY_MS } from '../repertoire-trainer-state';
 
@@ -25,7 +26,7 @@ interface Node { fen: string; lastMove?: [Key, Key]; }
 
 /**
  * „Stellungen üben" (C-004): Tiefensuche durch den Gesamtbaum. Der Nutzer zieht an seinen Stellungen (richtig ist jeder Zug
- * der Auswahl außer `variationOnly`), der Gegner wählt unter den noch nicht durchgespielten Folgestellungen die mit den
+ * der Auswahl außer `variationOnly` und den vom eigenen Zug verdrängten, {@link displacedMoves}), der Gegner wählt unter den noch nicht durchgespielten Folgestellungen die mit den
  * meisten Linien. Jede Stellung kommt einmal dran (`normalizeFen`); eine schon besuchte beendet den Weg, das fängt auch die
  * Zugwiederholung. Nach dem Wegende (`END`) führt {@link next} zur letzten Gegnerverzweigung zurück. Ohne Angular.
  *
@@ -46,6 +47,10 @@ export class MergedTrainSession {
   solutions: string[] = [];
   /** `GOOD`: der Zug ist nur über eine Zugumstellung bekannt. */
   transposition = false;
+  /** `HINT`: warum der Zug nicht zählt — nur in einer Variante, oder vom eigenen Zug verdrängt. */
+  hint: 'variationOnly' | 'displaced' = 'variationOnly';
+  /** `HINT` bei `displaced`: die eigenen Züge (SAN). */
+  ownMoves: string[] = [];
 
   private path: Node[] = [{ fen: this.fen }];
   private visited = new Set<string>();
@@ -94,8 +99,8 @@ export class MergedTrainSession {
     const answer = this.answer();
     if (!answer) return;
     const chess = new Chess(this.node.fen);
-    const solutions = this.solutionsOf(answer);
-    const accepted = [...solutions, ...this.acceptedOf(answer).filter(m => !solutions.includes(m))];
+    const solutions = this.solutionsOf(this.node.fen, answer);
+    const accepted = [...solutions, ...this.acceptedOf(this.node.fen, answer).filter(m => !solutions.includes(m))];
     const [main, ...others] = accepted.map(m => ({ uci: m.uci }));
     const verdict = judgeMove(chess, main, others, orig, dest, promotion);
     if (verdict === 'illegal' || verdict === 'not-your-turn') return;
@@ -117,7 +122,10 @@ export class MergedTrainSession {
     const mv = chess.move({ from: orig, to: dest, promotion: promotion ?? 'q' });
     this.show({ fen: chess.fen(), lastMove: [mv.from as Key, mv.to as Key] });
     this.moveShown = true;
-    if (answer.moves.some(m => m.variationOnly && sameMove(uci, m.uci))) {
+    const displaced = displacedMoves(answer.moves, this.color, this.node.fen).some(m => sameMove(uci, m.uci));
+    if (displaced || answer.moves.some(m => m.variationOnly && sameMove(uci, m.uci))) {
+      this.hint = displaced ? 'displaced' : 'variationOnly';
+      this.ownMoves = displaced ? solutions.map(m => m.san) : [];
       this.phase = 'HINT';
       this.later(HINT_PLAYED_MS, () => { this.takeBack(); this.changed(); });
     } else {
@@ -141,7 +149,7 @@ export class MergedTrainSession {
     if (!this.playable && this.phase !== 'WRONG') return;
     const answer = this.answer();
     if (!answer || this.solutions.length) return;
-    const solutions = this.solutionsOf(answer);
+    const solutions = this.solutionsOf(this.node.fen, answer);
     this.clearTimer();
     this.noteMistake(solutions);
     this.solutions = solutions.map(m => m.san);
@@ -155,7 +163,7 @@ export class MergedTrainSession {
   next(): void {
     if (this.phase === 'WRONG' && this.solutions.length) {
       const answer = this.answer()!;
-      this.path.push(this.after(this.node.fen, this.solutionsOf(answer)[0].uci));
+      this.path.push(this.after(this.node.fen, this.solutionsOf(this.node.fen, answer)[0].uci));
       this.show(this.node);
       this.advance();
     } else if (this.phase === 'END') {
@@ -222,7 +230,7 @@ export class MergedTrainSession {
   private arrive(answer: MergedTreeResult): void {
     this.visited.add(normalizeFen(this.node.fen));
     if (this.userTurn(this.node.fen)) {
-      if (!this.acceptedOf(answer).length) { this.end(); return; }
+      if (!this.acceptedOf(this.node.fen, answer).length) { this.end(); return; }
       this.mistakeNoted = false;
       this.questions++;
       this.phase = 'ASK';
@@ -246,7 +254,7 @@ export class MergedTrainSession {
 
   /** Nie nur-Varianten; unter den noch nicht durchgespielten Folgestellungen die mit den meisten Linien. */
   private opponentChoice(fen: string, answer: MergedTreeResult): MergedTreeMove | undefined {
-    return this.acceptedOf(answer)
+    return this.acceptedOf(fen, answer)
       .filter(m => !this.visited.has(normalizeFen(this.after(fen, m.uci).fen)))
       .reduce<MergedTreeMove | undefined>((best, m) => (best && best.lineCount >= m.lineCount ? best : m), undefined);
   }
@@ -281,11 +289,18 @@ export class MergedTrainSession {
     this.changed();
   }
 
-  private acceptedOf(answer: MergedTreeResult): MergedTreeMove[] { return answer.moves.filter(m => !m.variationOnly); }
+  /** Ohne nur-Varianten und ohne verdrängte Züge. Steht der eigene Zug nur in einer Variante, ist er trotzdem richtig:
+   *  verdrängen allein beendet keine eigene Stellung. */
+  private acceptedOf(fen: string, answer: MergedTreeResult): MergedTreeMove[] {
+    const displaced = displacedMoves(answer.moves, this.color, fen);
+    const kept = answer.moves.filter(m => !displaced.includes(m));
+    const main = kept.filter(m => !m.variationOnly);
+    return main.length || !displaced.length ? main : kept;
+  }
 
   /** Zugumstellungen sind nur dann die Lösung, wenn es nichts anderes gibt. */
-  private solutionsOf(answer: MergedTreeResult): MergedTreeMove[] {
-    const accepted = this.acceptedOf(answer);
+  private solutionsOf(fen: string, answer: MergedTreeResult): MergedTreeMove[] {
+    const accepted = this.acceptedOf(fen, answer);
     const written = accepted.filter(m => !m.transposition);
     return written.length ? written : accepted;
   }
@@ -332,7 +347,7 @@ export class MergedTrainSession {
   /** Was als Nächstes drankommen kann: alle richtigen eigenen Züge, beim Gegner nur seine Wahl. */
   private prefetch(fen: string, answer: MergedTreeResult, plies: number): void {
     const choice = this.userTurn(fen) ? undefined : this.opponentChoice(fen, answer);
-    const likely = this.userTurn(fen) ? this.acceptedOf(answer) : choice ? [choice] : [];
+    const likely = this.userTurn(fen) ? this.acceptedOf(fen, answer) : choice ? [choice] : [];
     const epoch = this.epoch;
     for (const move of likely) {
       const next = this.after(fen, move.uci).fen;

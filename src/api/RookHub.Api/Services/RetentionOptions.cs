@@ -12,7 +12,8 @@ public sealed record RetentionOptions
     /// <summary><c>Retention:AnonymousDays</c> — anonyme Puzzle-/Punktepartie-Versuche (vier Senken) verfallen danach.</summary>
     public int AnonymousDays { get; init; } = 90;
 
-    /// <summary><c>Retention:AnonymousCap</c> — höchstens so viele anonyme Zeilen je Senke; darüber gehen die ältesten.</summary>
+    /// <summary><c>Retention:AnonymousCap</c> — höchstens so viele anonyme Zeilen je Senke; darüber gehen die ältesten. Gilt
+    /// auch für die Rückmeldungen und Installations-Kennungen der RepCheck-Abschiedsseite und die Lesestände ohne Konto.</summary>
     public int AnonymousCap { get; init; } = 200_000;
 
     /// <summary><c>Retention:MessagesDays</c> — GELESENE Admin-/Direktnachrichten verfallen danach; ungelesene bleiben.</summary>
@@ -40,6 +41,25 @@ public sealed record RetentionOptions
     /// <summary><c>Retention:AnalysisRoomCap</c> — höchstens so viele Analyseräume; darüber gehen die am längsten unbenutzten.</summary>
     public int AnalysisRoomCap { get; init; } = 50_000;
 
+    /// <summary><c>Retention:AnalysisRoomGuestMegabytes</c> — Platz für alle Räume ohne Konto zusammen. Ist er vergeben, gibt es
+    /// keine neuen Gast-Räume; der Aufräumlauf schafft wieder Platz (große zuerst, darin die am längsten unbenutzten). 1 GB wie bei den
+    /// getReview-Linien ohne Konto: über 2 000 randvolle bzw. hunderttausende gewöhnliche Räume.</summary>
+    public int AnalysisRoomGuestMegabytes { get; init; } = 1024;
+
+    /// <summary><c>Retention:LeagueBatchOpenDays</c> — nicht abgeschlossene Stapel-Uploads (LeagueHub) werden danach gelöscht.</summary>
+    public int LeagueBatchOpenDays { get; init; } = 3;
+
+    /// <summary><c>Retention:LeagueBatchAnonymousDays</c> — Stapel ohne Konto (Teilen-Link) werden danach gelöscht, auch
+    /// abgeschlossene.</summary>
+    public int LeagueBatchAnonymousDays { get; init; } = 14;
+
+    /// <summary><c>Retention:LeagueBatchDoneArchivedDays</c> — erledigte Stapel mit Konto, deren Bilder im Archiv der
+    /// Einlesungen liegen, werden so lange nach „Erledigt“ gelöscht.</summary>
+    public int LeagueBatchDoneArchivedDays { get; init; } = 90;
+
+    /// <summary><c>Retention:LeagueBatchDoneDays</c> — erledigte Stapel mit Konto, deren Bilder sonst nirgends liegen.</summary>
+    public int LeagueBatchDoneDays { get; init; } = 365;
+
     /// <summary>Werte aus der Konfiguration (Vorgabe bei fehlend/≤ 0/unlesbar).</summary>
     public static RetentionOptions From(IConfiguration? config)
     {
@@ -58,6 +78,11 @@ public sealed record RetentionOptions
             LiveViewCap = Read(nameof(LiveViewCap), d.LiveViewCap),
             AnalysisRoomDays = Read(nameof(AnalysisRoomDays), d.AnalysisRoomDays),
             AnalysisRoomCap = Read(nameof(AnalysisRoomCap), d.AnalysisRoomCap),
+            AnalysisRoomGuestMegabytes = Read(nameof(AnalysisRoomGuestMegabytes), d.AnalysisRoomGuestMegabytes),
+            LeagueBatchOpenDays = Read(nameof(LeagueBatchOpenDays), d.LeagueBatchOpenDays),
+            LeagueBatchAnonymousDays = Read(nameof(LeagueBatchAnonymousDays), d.LeagueBatchAnonymousDays),
+            LeagueBatchDoneArchivedDays = Read(nameof(LeagueBatchDoneArchivedDays), d.LeagueBatchDoneArchivedDays),
+            LeagueBatchDoneDays = Read(nameof(LeagueBatchDoneDays), d.LeagueBatchDoneDays),
         };
     }
 }

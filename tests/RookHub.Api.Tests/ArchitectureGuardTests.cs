@@ -133,6 +133,38 @@ public class ArchitectureGuardTests
         Assert.True(treffer.Count == 0, "EF-Entitäten dürfen keine Dienste/Controller einbinden: " + string.Join(", ", treffer));
     }
 
+    /// <summary>Wörtliches Kommentar-Muster <c>\{[^}]*\}</c> samt dem Rest seines Aufrufs bzw. Attributs. Gruppe 1 = was nach
+    /// dem Muster bis zum Ende der Anweisung kommt (dort stehen die Optionen).</summary>
+    private static readonly Regex KommentarMuster = new(@"(?:GeneratedRegex\s*\(|new\s+(?:[\w.]+\.)?Regex\s*\(|Regex\s+\w+\s*=\s*new\s*\(|Regex\s*\.\s*\w+\s*\()"
+        + @"[^;]*?\\\{\[\^\\?\}\][*+]\??\\+\}([^;]*?)(?:\)\]|;)", RegexOptions.Compiled);
+
+    private static bool SuchtMitRueckverfolgung(string quelltext) =>
+        KommentarMuster.Matches(quelltext).Any(m => !m.Groups[1].Value.Contains("NonBacktracking"));
+
+    /// <summary>PGN-Kommentare werden nie mit Rückverfolgung gesucht: ohne schließende Klammer liefe jede „{“ erneut bis zum
+    /// Textende. <c>RegexOptions.NonBacktracking</c> angeben oder <c>PgnTokens.ReplaceComments</c> benutzen; steht das Muster
+    /// neben Alternativen, einen Zerleger schreiben (Laufzeit-Tests: <c>LinearTextScanTests</c>).</summary>
+    [Fact]
+    public void KommentarMuster_NurOhneRueckverfolgung()
+    {
+        var treffer = Quellen(ApiRoot()).Where(r => SuchtMitRueckverfolgung(File.ReadAllText(Path.Combine(ApiRoot(), r)))).ToList();
+        Assert.True(treffer.Count == 0, @"\{[^}]*\} ohne RegexOptions.NonBacktracking: " + string.Join(", ", treffer));
+    }
+
+    [Theory]
+    [InlineData("""[GeneratedRegex(@"\{[^}]*\}")]""", true)]
+    [InlineData("""[GeneratedRegex(@"\{[^}]*\}|\$\d+", RegexOptions.IgnoreCase)]""", true)]
+    [InlineData("""static readonly Regex A = new(@"\{[^}]*\}", RegexOptions.Compiled);""", true)]
+    [InlineData("""var a = new Regex("\\{[^}]*\\}");""", true)]
+    [InlineData("""s = Regex.Replace(s, @"\{[^}]*\}", " ");""", true)]
+    [InlineData("""var m = System.Text.RegularExpressions.Regex.Match(s, @"x\{[^}]+\}");""", true)]
+    [InlineData("""[GeneratedRegex(@"\{[^}]*\}", RegexOptions.NonBacktracking)]""", false)]
+    [InlineData("""static readonly Regex A = new(@"\{[^}]*\}", RegexOptions.NonBacktracking);""", false)]
+    [InlineData("""s = Regex.Replace(s, @"\{[^}]*\}", " ", RegexOptions.NonBacktracking);""", false)]
+    [InlineData("""/// Kommentare (<c>\{[^}]*\}</c>) fallen weg.""", false)]
+    public void KommentarMuster_ErkenntDieSchreibweisen(string quelltext, bool verboten)
+        => Assert.Equal(verboten, SuchtMitRueckverfolgung(quelltext));
+
     [Fact]
     public void DtoZugriffAufDienste_WaechstNicht()
     {

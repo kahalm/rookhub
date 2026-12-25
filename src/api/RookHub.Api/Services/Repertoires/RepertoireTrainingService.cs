@@ -239,9 +239,8 @@ public class RepertoireTrainingService
         var rep = await _db.Repertoires.FirstOrDefaultAsync(r => r.Id == repertoireId, ct);
         if (rep == null) return null;
 
-        var userLevels = ParseLevels((await GetSettingsAsync(userId, ct))?.IntervalsJson);
-        var hours = (ParseLevels(rep.SrIntervalsJson) ?? userLevels ?? DefaultLevels)
-            .Select(HoursOf).ToArray();
+        var settingsJson = (await GetSettingsAsync(userId, ct))?.IntervalsJson;
+        var hours = EffectiveHours(rep.SrIntervalsJson, settingsJson);
 
         var card = await _db.RepertoireCardStates
             .FirstOrDefaultAsync(c => c.UserId == userId && c.RepertoireId == repertoireId && c.CardKey == req.LineKey, ct);
@@ -339,6 +338,16 @@ public class RepertoireTrainingService
         return keys.Count;
     }
 
+    /// <summary>Geltende Intervalle in Stunden (Index 0 = Stufe 1): Repertoire vor Nutzer vor Vorgabe.</summary>
+    internal static double[] EffectiveHours(string? repertoireJson, string? userJson) =>
+        (ParseLevels(repertoireJson) ?? ParseLevels(userJson) ?? DefaultLevels).Select(HoursOf).ToArray();
+
+    private static double HoursAt(int level, double[] hoursByLevel) => hoursByLevel[Math.Clamp(level - 1, 0, hoursByLevel.Length - 1)];
+
+    /// <summary>Fälligkeit aus Stufe und letztem Training; <c>null</c>, solange die Linie nie bewertet wurde.</summary>
+    internal static DateTime? DueFromLastReview(RepertoireCardState card, double[] hoursByLevel) =>
+        card.Level > 0 ? card.LastReviewedAt?.AddHours(HoursAt(card.Level, hoursByLevel)) : null;
+
     /// <summary>9-Stufen-Leiter: richtig → +1 Stufe (max 9), falsch → Stufe 1. Fälligkeit aus dem
     /// Intervall der neuen Stufe. <paramref name="hoursByLevel"/> hat 9 Einträge (Index 0 = Stufe 1).</summary>
     internal static void ScheduleLevel(RepertoireCardState card, bool correct, double[] hoursByLevel, DateTime now, bool hinted = false)
@@ -346,8 +355,7 @@ public class RepertoireTrainingService
         if (correct && hinted) card.Level = Math.Clamp(card.Level, 1, 9);   // mit Tipp: bleibt stehen (kein Vorrücken, kein Fehler)
         else if (correct) { card.Level = Math.Min(Math.Max(card.Level, 0) + 1, 9); card.Reps++; }
         else { card.Level = 1; card.Lapses++; }
-        var idx = Math.Clamp(card.Level - 1, 0, hoursByLevel.Length - 1);
-        card.DueAt = now.AddHours(hoursByLevel[idx]);
+        card.DueAt = now.AddHours(HoursAt(card.Level, hoursByLevel));
         card.LastReviewedAt = now;
     }
 
@@ -358,6 +366,23 @@ public class RepertoireTrainingService
         if (!await CanTrainAsync(userId, repertoireId, ct)) return null;
         var cards = await _db.RepertoireCardStates
             .Where(c => c.UserId == userId && c.RepertoireId == repertoireId)
+            .ToListAsync(ct);
+        if (cards.Count == 0) return 0;
+        _db.RepertoireCardStates.RemoveRange(cards);
+        await _db.SaveChangesAsync(ct);
+        return cards.Count;
+    }
+
+    /// <summary>Löscht die SR-Zustände des Users NUR für die genannten Linien (Kapitel = alle seine Linien-Schlüssel).
+    /// Anders als bei <see cref="MakeDueAsync"/> heißt eine leere Liste hier nie „ganzer Kurs", sondern „nichts" (0) —
+    /// ein Aufruf ohne Schlüssel darf keinen Fortschritt löschen. Anzahl gelöschter Zeilen, null ohne Lesezugriff.</summary>
+    public async Task<int?> ResetLinesAsync(int userId, int repertoireId, List<string> lineKeys, CancellationToken ct = default)
+    {
+        if (!await CanTrainAsync(userId, repertoireId, ct)) return null;
+        var keys = lineKeys.Where(k => !string.IsNullOrWhiteSpace(k)).Distinct().ToList();
+        if (keys.Count == 0) return 0;
+        var cards = await _db.RepertoireCardStates
+            .Where(c => c.UserId == userId && c.RepertoireId == repertoireId && keys.Contains(c.CardKey))
             .ToListAsync(ct);
         if (cards.Count == 0) return 0;
         _db.RepertoireCardStates.RemoveRange(cards);

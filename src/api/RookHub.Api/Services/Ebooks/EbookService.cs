@@ -940,19 +940,15 @@ public class EbookService
     }
 
     /// <summary>Nie übernommene anonyme Uploads, älter als <paramref name="olderThan"/>, löschen (Dateien inklusive)
-    /// und verwaiste anonyme Lesestände gleich mit. Antwort = Zahl der gelöschten Bücher.</summary>
-    public async Task<int> CleanupAnonymousAsync(TimeSpan olderThan, CancellationToken ct = default)
+    /// und verwaiste anonyme Lesestände gleich mit (alle fälligen, dazu höchstens <paramref name="maxProgress"/> behalten).
+    /// Antwort = Zahl der gelöschten Bücher.</summary>
+    public async Task<int> CleanupAnonymousAsync(TimeSpan olderThan, CancellationToken ct = default, int? maxProgress = null)
     {
         var cutoff = DateTime.UtcNow - olderThan;
         var books = await _db.Ebooks.Where(b => b.OwnerUserId == null && b.AnonymousSessionId != null && b.CreatedAt < cutoff)
             .OrderBy(b => b.Id).Take(50).ToListAsync(ct);
         foreach (var b in books) await RemoveBookAsync(b, ct);
-        var stale = await _db.EbookAnonymousProgresses.Where(p => p.UpdatedAt < cutoff).Take(1000).ToListAsync(ct);
-        if (stale.Count > 0)
-        {
-            _db.EbookAnonymousProgresses.RemoveRange(stale);
-            await _db.SaveChangesAsync(ct);
-        }
+        await EbookAnonymousProgressRetention.PruneAsync(_db, cutoff, maxProgress ?? new RetentionOptions().AnonymousCap, ct: ct);
         if (books.Count > 0) _logger.LogInformation("E-Books ohne Anmeldung aufgeräumt: {Count} Bücher", books.Count);
         return books.Count;
     }

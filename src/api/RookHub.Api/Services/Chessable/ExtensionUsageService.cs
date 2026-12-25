@@ -220,8 +220,11 @@ public static partial class ExtensionUsage
     /// Installationen ohne Konto verfallen nach so vielen Tagen (Meilensteine gehen mit dem Konto).</summary>
     public const int RetentionDays = 400;
 
-    /// <summary>Täglicher Aufräumlauf (<c>AnonymousDataRetentionService</c>), Übersicht <c>docs/api/speicherdauer.md</c>.</summary>
-    public static async Task<int> PruneAsync(AppDbContext db, DateTime nowUtc, CancellationToken ct = default)
+    /// <summary>Täglicher Aufräumlauf (<c>AnonymousDataRetentionService</c>), Übersicht <c>docs/api/speicherdauer.md</c>: die Frist,
+    /// dazu höchstens <see cref="RetentionOptions.AnonymousCap"/> Rückmeldungen und ebenso viele Installationen ohne Konto
+    /// (älteste zuerst).</summary>
+    public static async Task<int> PruneAsync(AppDbContext db, DateTime nowUtc, RetentionOptions? options = null,
+        int chunkSize = RetentionDelete.ChunkSize, CancellationToken ct = default)
     {
         var cutoff = nowUtc.AddDays(-RetentionDays);
         var cutoffDay = DateOnly.FromDateTime(cutoff);
@@ -236,8 +239,12 @@ public static partial class ExtensionUsage
             n += chunk.Count;
             if (chunk.Count < RetentionDelete.ChunkSize) break;
         }
-        n += await RetentionDelete.AllAsync(db, db.ExtensionUninstallFeedbacks.Where(f => f.UpdatedAt < cutoff), RetentionDelete.ChunkSize, ct);
-        n += await RetentionDelete.AllAsync(db, db.ExtensionInstalls.Where(i => i.UserId == null && i.LastSeenAt < cutoff), RetentionDelete.ChunkSize, ct);
+        var cap = (options ?? new RetentionOptions()).AnonymousCap;
+        var installs = db.ExtensionInstalls.Where(i => i.UserId == null);
+        n += await RetentionDelete.AllAsync(db, db.ExtensionUninstallFeedbacks.Where(f => f.UpdatedAt < cutoff), chunkSize, ct);
+        n += await RetentionDelete.OverCapAsync(db, db.ExtensionUninstallFeedbacks, f => f.UpdatedAt, cap, chunkSize, ct);
+        n += await RetentionDelete.AllAsync(db, installs.Where(i => i.LastSeenAt < cutoff), chunkSize, ct);
+        n += await RetentionDelete.OverCapAsync(db, installs, i => i.LastSeenAt, cap, chunkSize, ct);
         return n;
     }
 

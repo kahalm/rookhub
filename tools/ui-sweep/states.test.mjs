@@ -100,7 +100,12 @@ test('erwartete Fehlantworten: nur Methode + Pfad + Status der Route, Zustände 
   assert.ok(!isExpectedFailure(ROUTES.find(r => routeId(r) === 'rookhub__ebooks'), 'GET /api/tournaments/1 → 404'));
   assert.ok(!isExpectedFailure(undefined, 'GET /api/x → 404'));
   const byId = new Map(ROUTES.map(r => [routeId(r), r]));
-  for (const d of withStates(ROUTES, routeId)) assert.equal(d.expectedFailures, byId.get(d.stateOf).expectedFailures);
+  // Zustände erben die Liste; nur wer einen Ausfall stellt (mock mit status ≥ 400), darf sie erweitern.
+  for (const d of withStates(ROUTES, routeId)) {
+    const base = byId.get(d.stateOf).expectedFailures;
+    if (d.mock.some(m => m.status >= 400)) assert.deepEqual(d.expectedFailures.slice(0, base.length), base);
+    else assert.equal(d.expectedFailures, base);
+  }
   for (const r of ROUTES) for (const re of r.expectedFailures) assert.ok(re instanceof RegExp, `${routeId(r)}: keine RegExp`);
 });
 
@@ -113,6 +118,15 @@ test('abgebrochene Schwester-Anfrage (forkJoin) nur dort erwartet, wo die Route 
   assert.ok(!isExpectedFailure(sum, 'GET /api/league/s-club-game/ungueltig — net::ERR_FAILED'), 'anderer Fehler bleibt Befund');
   const cg = ROUTES.find(r => routeId(r) === 'rookhub__cg-invalid');
   assert.ok(!isExpectedFailure(cg, 'GET /api/league/s-club-game/ungueltig — net::ERR_ABORTED'), 'ohne forkJoin kein Abbruch erwartet');
+});
+
+test('gestellter Ausfall: Repertoire-Liste offline mit Vorrat im Speicher, der Fehler ist erwartet', () => {
+  const d = withStates(ROUTES, routeId).find(x => routeId(x) === 'rookhub__repertoires--offline');
+  assert.equal(d.mock[0].status, 504);
+  assert.ok(isExpectedFailure(d, 'GET /api/repertoires → 504'));
+  assert.ok(!isExpectedFailure(ROUTES.find(r => routeId(r) === 'rookhub__repertoires'), 'GET /api/repertoires → 504'), 'die Route selbst nicht');
+  assert.equal(Object.keys(d.storage).length, 2);
+  for (const [k, v] of Object.entries(d.storage)) assert.equal(k, `rookhub_repertoire_offline_${JSON.parse(v).meta.id}`);
 });
 
 test('Rollen-Einschränkung (roles): Admin-Reiter nur für admin, Zustände erben sie', () => {
@@ -155,10 +169,10 @@ test('gestellte Lese-Antworten (mock): nur GET, nur der passende Pfad, fest oder
   const pm = mockFor(stale, 'GET', '/api/repertoires');
   assert.deepEqual(JSON.parse(mockBody(pm, '[{"id":1,"needsReimport":false},{"id":2,"needsReimport":false}]')),
     [{ id: 1, needsReimport: true }, { id: 2, needsReimport: false }]);
-  // Zustände ohne mock erben eine leere Liste; jeder Eintrag hat einen Pfad und genau eins von body/patch.
+  // Zustände ohne mock erben eine leere Liste; jeder Eintrag hat einen Pfad und genau eins von body/patch/status.
   for (const d of derived) for (const x of d.mock) {
     assert.ok(x.path instanceof RegExp, routeId(d));
-    assert.ok(('body' in x) !== ('patch' in x), `${routeId(d)}: body ODER patch`);
+    assert.equal(['body', 'patch', 'status'].filter(k => k in x).length, 1, `${routeId(d)}: genau eins von body, patch, status (Ausfall)`);
     assert.ok(!x.method || 'body' in x, `${routeId(d)}: schreibend nur mit festem body`);
   }
 });

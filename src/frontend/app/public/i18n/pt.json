@@ -373,6 +373,7 @@
     "maxims": "Regras práticas",
     "visitors": "RookHub no mundo",
     "leagueHub": "LeagueHub",
+    "clubHub": "ClubHub",
     "trainingVideos": "Aulas com o treinador",
     "myVideos": "Os meus vídeos"
   },
@@ -1081,6 +1082,10 @@
           "data": "Arquivo de folhas de partida das leituras da liga",
           "period": "365 dias"
         },
+        "scoresheetBatch": {
+          "data": "Carregamentos em lote de fotos de folhas de partida com conta",
+          "period": "até serem processados, depois 90 dias (365 dias se as fotos não estiverem no arquivo de folhas de partida); os não concluídos 3 dias"
+        },
         "sharedLogin": {
           "data": "Sessão partilhada para todos os sites RookHub",
           "period": "30 dias"
@@ -1108,6 +1113,10 @@
         "scoresheetAnon": {
           "data": "Fotos de folhas de partida através de um link de partilha, nunca aceites",
           "period": "14 dias"
+        },
+        "scoresheetBatchAnon": {
+          "data": "Carregamentos em lote de fotos de folhas de partida através de um link de partilha",
+          "period": "14 dias; os não concluídos 3 dias"
         },
         "ipHash": {
           "data": "Valor de verificação do endereço IP ao carregar folhas de partida",
@@ -1347,6 +1356,9 @@
         "resume": "Retomar",
         "pauseAll": "Pausar todas",
         "resumeAll": "Retomar todas",
+        "resetChapter": "Redefinir progresso",
+        "resetChapterConfirm": "Redefinir o progresso do capítulo “{{chapter}}”? Os dados de treino de {{count}} linhas serão excluídos e elas voltarão a ser consideradas novas.",
+        "resetChapterConfirmOne": "Redefinir o progresso do capítulo “{{chapter}}”? Os dados de treino desta linha serão excluídos e ela voltará a ser considerada nova.",
         "status": {
           "new": "Ainda não está no conjunto",
           "due": "Pendente agora",
@@ -4620,7 +4632,7 @@
     "title": "Trabalhos de análise",
     "toAnalysis": "Tabuleiro de análise",
     "intro": "Posições que o motor de segundo plano calcula para si.",
-    "introMore": "Um trabalho de cada vez, em pausa enquanto analisa ao vivo com um motor externo. Expanda um trabalho para ver as linhas guardadas.",
+    "introMore": "Um trabalho de cada vez, em pausa enquanto analisa ao vivo com um motor externo. Expanda um trabalho para ver as linhas guardadas. Para parar uma partida, elimine a análise dela, não os trabalhos individuais.",
     "empty": "Ainda sem trabalhos.",
     "emptyHint": "No tabuleiro de análise, abra ⋮ junto à posição e escolha “Analisar em segundo plano”.",
     "untitled": "Sem título",

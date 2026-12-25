@@ -150,6 +150,20 @@ public class PgnImportServiceTests : IDisposable
         Assert.Equal(2, p.MoveShapes![6].Count);   // Pfeil + Feld von 4.b4 bleiben beim Zug
     }
 
+    /// <summary>Mehrere Kommentare/Varianten an einem Zug: mit Leerzeichen verbunden, zusammen höchstens MaxCommentLength.</summary>
+    [Theory]
+    [InlineData(-2)]
+    [InlineData(-1)]
+    [InlineData(0)]
+    [InlineData(5)]
+    public void ExtractMoveComments_JoinsUpToTheCap(int offset)
+    {
+        var first = new string('a', PgnParser.MaxCommentLength + offset);
+        var expected = PgnParser.Truncate(PgnParser.Truncate(first, PgnParser.MaxCommentLength) + " bc 1. d4 de", PgnParser.MaxCommentLength);
+        Assert.Equal(expected, PgnParser.ExtractMoveComments("1. e4 {" + first + "} {bc} (1. d4) {de} e5", foldAllVariations: true)![0]);
+        Assert.Equal("bc 1. d4 de", PgnParser.ExtractMoveComments("1. e4 {bc} (1. d4) {de} e5", foldAllVariations: true)![0]);
+    }
+
     [Fact]
     public void ExtractMoveComments_WithoutFoldAll_KeepsOldBehaviourForMasterGames()
     {

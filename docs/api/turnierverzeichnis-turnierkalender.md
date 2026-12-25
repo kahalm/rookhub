@@ -90,7 +90,9 @@ dieselben Seiten wieder geholt werden. Von Hand: `POST /api/admin/tournament-dir
 
 **Mehrdeutige Namen bekommen KEINEN Pin.** Liegen die gleichnamigen Kandidaten weniger als 5 km
 auseinander (24 Wiener PLZ), ist die Wahl gleichgueltig und die Einwohnerzahl entscheidet wie
-bisher. Sonst entscheidet die **Turnierdichte**: wie viele Turniere mit VERLAESSLICHER Verortung
+bisher. Dasselbe gilt, wenn sie EINEN Haufen bilden, in dem es von einem zum naechsten weniger als 8 km sind: das ist eine
+Grossstadt mit vielen Postleitzahlen (Berlin, Muenchen, Hamburg, Bremen); ohne Einwohnerzahl kommt der Pin auf die Zeile
+in der Mitte. Mehrere Haufen (Muenster) bleiben mehrdeutig, auch wenn einer viel groesser ist. Sonst entscheidet die **Turnierdichte**: wie viele Turniere mit VERLAESSLICHER Verortung
 (PLZ oder von Hand) liegen im Umkreis von 12 km? Wo ein Schachklub Turniere austraegt, stehen
 mehrere. Bewusst nur verlaessliche Pins — zaehlte man alle mit, bestaetigten die falschen Pins sich
 selbst (an „Baernbach" nachgestellt: alle Pins waehlen den falschen Ort, verlaessliche den
@@ -140,7 +142,7 @@ Regeländerung zieht der nächste Start von selbst nach. Was dann noch getrennt 
 | POST | `/api/admin/tournament-directory/chess-scotland?details=` | SCHOTTLAND — 44 bis 2028, Bedenkzeit-Klasse strukturiert; Ort nur bei ~19 % |
 | POST | `/api/admin/tournament-directory/frsah` | RUMAENIEN — EIN Abruf, 31 kuenftige samt der Mannschaftsligen |
 | POST | `/api/admin/tournament-directory/wcu` | WALES — EIN Abruf, 38 Turniere, 30 mit Postleitzahl |
-| POST | `/api/admin/tournament-directory/knsb` | NIEDERLANDE — rund 200 kuenftige in einem Abruf; OHNE Spielort (siehe unten) |
+| POST | `/api/admin/tournament-directory/knsb` | NIEDERLANDE — rund 200 kuenftige in einem Abruf, mit Ort und Anschrift (siehe unten) |
 | POST | `/api/admin/tournament-directory/ecf` | Den Kalender des ENGLISCHEN Verbands lesen — 256 kuenftige Turniere, als einzige Quelle MIT Koordinaten (`Located` in der Antwort) |
 | POST | `/api/admin/tournament-directory/schachbund` | Die Turnierdatenbank des DEUTSCHEN Schachbunds lesen — zwei Abrufe je Region mit der Wartezeit aus ihrer robots.txt, dauert einige Minuten |
 | POST | `/api/admin/tournament-directory/chess-arbiter?details=` | Den Kalender des POLNISCHEN Verbands lesen — 611 kuenftige Turniere in einem Abruf; `details` deckelt die Detailseiten (ein Abruf je noch unbekanntem Turnier) |
@@ -267,7 +269,8 @@ Teilnehmer/Veranstalter/Hauptschiedsrichter nur in Luecken, Stadt + Land → `Lo
 Weg). **Widerspruchsregel bei Turnieren auf BEIDEN Quellen** (2026-11-09): chess-results gilt fuer Termin und Ort
 (ein verorteter Eintrag mit chess-results-Nummer wird nicht neu verortet), FIDE fuer die Bedenkzeit-Beschreibung
 (ersetzt den vorhandenen Text). Von Hand gesetzte (`Manual`), von der Quelle gelieferte (`SourceProvided`) und
-schon ueber die PLZ gefundene Standorte bleiben immer. Test: `FideEventDetailServiceTests`; Vertrag
+schon ueber die PLZ gefundene Standorte bleiben immer. Eine Region liefert FIDE nicht (nur Stadt, Land und die
+Anschrift), und die E-Mail-Adressen von Veranstalter und Schiedsrichtern uebernehmen wir bewusst nicht. Test: `FideEventDetailServiceTests`; Vertrag
 `Fixtures/CrawlerContract/fide-event.json`.
 
 **Die VERBANDSKALENDER sind die dritte Quellenart** (`Services/TournamentDirectory/ExternalDirectorySource.cs` traegt
@@ -335,7 +338,7 @@ eigenen Eintraege tragen nie eine Nummer.
 | Schottland (Chess Scotland) | `sc`+Hash | 1 + bis 43 | 44 kuenftige bis 2028, Bedenkzeit-Klasse STRUKTURIERT. Die Liste nennt keinen Ort; in den Ausschreibungen steht bei 8 von 43 eine Postleitzahl — **die Verortung bleibt schwach** **Vermerkt wird der KURZSCHLUESSEL, nicht der Slug** (seit 2026-09-15): ein Slug mit 71 Zeichen sprengte die 60-Zeichen-Spalte, und die Quelle brach vom 10. bis 15.09. jede Nacht komplett ab. Die 43/44 Altvermerke (Dev/Prod) mit rohem Slug stellt der Lauf selbst um (`MigrateLegacyNotesAsync`) — ohne das haette jeder Eintrag einen zweiten Vermerk bekommen und `HasOtherNoteOfSameKind` jede Zuordnung zu chess-results blockiert. |
 | Rumaenien (FRSah) | `ro<nr>` | 1 Abruf | Wie England „The Events Calendar" — aber die Spielstaette steckt schon IM Ereignis, der zweite Abruf entfaellt. Die 5 Eintraege OHNE Spielstaette sind genau die nationalen Mannschaftsligen, und genau die fehlen auf chess-results. `robots.txt` antwortet selbst mit 403 (siehe Doku) |
 | Wales (WCU) | `wl`+Hash | 1 Abruf | Die billigste Quelle. 30 von 38 mit vollstaendiger Postleitzahl. KEINE eigene Kennung — sie entsteht aus Termin + Anschrift, bewusst OHNE den Namen (derselbe Veranstaltungsort erscheint als „Best Western", „Bst Western", „Bet Western"; ein korrigierter Tippfehler im Namen darf keine Dublette erzeugen). Weil dieser Schluessel laenger ist als die 60 Zeichen von `TournamentDirectorySource.ExternalId`, vermerkt die Quelle ihren KURZSCHLUESSEL (`PublicIdOf`) — roh gab es jede Nacht „Data too long for column" |
-| Niederlande (KNSB) | `nl`+Hash | 1 Abruf | **Seit Dezember 2026 `schaakkalender.nl/events/list.json`** (207 kuenftige): der Verband bindet dort nur noch ein Widget ein, die alte WordPress-Liste auf `schaakbond.nl` antwortet weiter mit HTTP 200, aber leer. Die Kennung bleibt der Slug aus Name + Termin, den der Crawler nachbildet (`KnsbCalendarService.SlugOf`, 136 der 140 Bestands-Eintraege wiedergefunden); tote Links auf `schaakbond.nl/event/…` ersetzt `NoteSourceAsync`. Kontaktdaten in der Datei werden nicht gelesen. Bedenkzeit-Klasse kommt strukturiert. Enddatum und Ort stuenden in der Datei, werden noch nicht uebernommen — die Eintraege stehen in Liste und Kalender, nicht auf der Karte. |
+| Niederlande (KNSB) | `nl`+Hash | 1 Abruf | **Seit Dezember 2026 `schaakkalender.nl/events/list.json`** (207 kuenftige): der Verband bindet dort nur noch ein Widget ein, die alte WordPress-Liste auf `schaakbond.nl` antwortet weiter mit HTTP 200, aber leer. Die Kennung bleibt der Slug aus Name + Termin, den der Crawler nachbildet (`KnsbCalendarService.SlugOf`, 136 der 140 Bestands-Eintraege wiedergefunden); tote Links auf `schaakbond.nl/event/…` ersetzt `NoteSourceAsync`. Kontaktdaten in der Datei werden nicht gelesen. Bedenkzeit-Klasse kommt strukturiert. Ort und Anschrift gehen als Ortstext mit (`KnsbDirectorySweepService.LocationOf`): die Anschrift nur, wenn eine Postleitzahl darin steht, sonst allein der Ort; Online-Termine und leere Orte (Runden eines Turniers) bleiben ohne. Gefuellt wird nur eine Luecke, auch bei den Eintraegen von frueher — ein vorhandener Ortstext oder Pin bleibt. Das Enddatum bleibt bewusst weg: laufende Turniere fehlen in der Datei und saehen fuer die Verschwunden-Erkennung wie abgesagt aus. |
 | England (ECF) | `en<nr>` | 12 Seiten, **~200 s** | 278 kuenftige Turniere (gemessen 2026-09-09), **86 % nicht auf chess-results**. Die mit ABSTAND langsamste Quelle, und nicht wegen des Servers: ihre robots.txt verlangt „Crawl delay: 10", das Warten IST die Laufzeit. Sie ist der Grund, warum `TournamentDirectoryService.DefaultCrawlerTimeoutSeconds` 600 s betraegt — mit den frueheren 180 s lief sie in JEDER Nacht in den Timeout, ohne je ein Turnier zu liefern. Die EINZIGE Quelle mit Koordinaten (`geo_lat`/`geo_lng` im Spielstaetten-Endpunkt, 168 von 256) → `GeoSource.SourceProvided`, kein Geocoding. Ihre Schlagworte sind gepflegt: „Meeting" ist kein Turnier, „Online" hat keinen Ort, „Juniors Only" ist eine verlaessliche Jugend-Angabe |
 | Deutschland (schachbund) | `de`+Hash | 2 je Region (25) | Ein reines MELDE-System: hier stehen Vereins-Abendturniere, Jugend-Cups, Fernschach, Problemschach und Schach960 — Arten, die chess-results nie fuehrt. Die SEITE traegt die Anschrift (105 von 106), der FEED Rundenzahl und Bedenkzeit; beides wird gebraucht. „europa"/„welt" sind keine Laender und bekommen keine Foederation. Der Slug ist laenger als 60 Zeichen: vermerkt wird der Kurzschluessel (`PublicIdOf`) Vier Regionen der Uebersichtsseite haben KEINEN Feed (schach960, problemschach, blindenschachbund, fernschachbund — gemessen 2026-09-15, beide Adressvarianten 404); sie werden ohne Ausschreibung gelesen (`RegionsWithoutFeed`). Bewusst eine feste Liste: ein 404 auf einer gewoehnlichen Region bleibt eine Warnung. |
 | Polen (chessarbiter) | `pl<jahr>-<nr>` | 1 + je NEUEM Turnier 1 | Die ergiebigste Einzelquelle: 611 kuenftige Turniere in EINEM Abruf. Die Liste nennt kein Jahr (kommt aus der Sortierung); die Detailseite bringt Enddatum, Bedenkzeit, Rundenzahl, System — und als einzige Quelle die TEILNEHMERZAHL schon vor dem Turnier. **Nur ~20 % der Turniere haben ueberhaupt eine server-gerenderte Datenseite**, die uebrigen liefern eine JavaScript-Huelle: der Crawler antwortet dort mit **204** (gefragt, nichts da — endgueltig) statt 404 (nicht zu holen — wiederholen), und `ChessArbiterDetailVersion` vermerkt es. Die `Url` im Herkunftsvermerk heisst weiter GELESEN, nicht bloss gefragt |
@@ -357,11 +360,15 @@ Vollstaendige Messungen und die Rechtslage je Quelle: `docs/turnierquellen.md`.
 
 **Publikum und Format eines Turniers — was aus der Quelle kommt und was aus dem Namen.**
 `Kind` (Einzel/Mannschaft) ist QUELLENDATUM: die chess-results-Turniersuche hat ein Turnierart-Feld
-(`combo_art`), und die Arten **2** („Rundenturnier fuer Mannschaften") und **3** („Schweizer System
-fuer Mannschaften") sind genau die Mannschaftsturniere. Der Sweep fragt sie deshalb in **zwei
-zusaetzlichen Durchgaengen** je Foederation ab (`&art=2`, `&art=3`) — also drei Crawler-Requests
-statt einem. Faellt ein solcher Durchgang aus ODER laeuft er in die 2000-Zeilen-Grenze, bleibt die
-gespeicherte Art **unangetastet** (`Unknown` heisst „noch nicht geklaert"): ein Netzausfall darf
+(`combo_art`), und seine vier Arten sind das Kreuzprodukt aus Einzel/Mannschaft und Schweizer System/
+Rundenturnier (0 Einzel Schweizer, 1 Einzel Runden, 2 Mannschaft Runden, 3 Mannschaft Schweizer). Der Sweep fragt
+sie deshalb in **vier zusaetzlichen Durchgaengen** je Foederation ab (`&art=0` bis `&art=3`,
+`DirectoryArtPasses`) — also mindestens fuenf Crawler-Requests statt einem — und bekommt `Kind` und `System` zugleich.
+Erreicht ein Abruf die 2000-Zeilen-Grenze (Indien, Russland), halbiert `DirectorySearchWindows` sein Datumsfenster,
+notfalls bis auf einen Tag und hoechstens 32 Abrufe je Liste; das gilt fuer den Hauptabruf wie fuer die
+Turnierart-Durchgaenge. Erst wenn auch das nicht reicht, gilt die Liste als abgeschnitten (keine
+Verschwunden-Erkennung). Faellt einer der vier Durchgaenge aus ODER bleibt er abgeschnitten, bleiben gespeicherte Art
+und System **unangetastet** (`Unknown` heisst „noch nicht geklaert"): ein Netzausfall darf
 nicht den halben Bestand auf „Einzel" umschreiben.
 
 `AgeGroups`, `Gender` und `IsLeague` sind ABLEITUNGEN (`Services/Tournaments/TournamentClassifier.cs`, rein

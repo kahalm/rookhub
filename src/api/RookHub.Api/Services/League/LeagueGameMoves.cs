@@ -235,8 +235,32 @@ public sealed partial class LeagueGameMoves(AppDbContext db, Func<DateTime>? now
         await store.PatchViewCountsAsync(ids, ct);
     }
 
-    [GeneratedRegex(@"\{[^}]*\}|\([^)]*\)|\$\d+")]
-    private static partial Regex Annotations();
+    /// <summary>Kommentare „{…}", Klammern „(…)" (bis zur ersten schließenden) und NAGs „$1" je durch ein Leerzeichen ersetzen;
+    /// was nie schließt, bleibt stehen. Von Hand statt per Ausdruck: der liest neben einer offenen Klammer für jeden weiteren
+    /// Treffer erneut bis zum Textende.</summary>
+    internal static string StripAnnotations(string text)
+    {
+        var sb = new System.Text.StringBuilder(text.Length);
+        bool noBrace = false, noParen = false;   // hinter dieser Stelle schließt keine mehr
+        var i = 0;
+        while (i < text.Length)
+        {
+            var ch = text[i];
+            var end = -1;
+            if (ch == '{' && !noBrace) noBrace = (end = text.IndexOf('}', i)) < 0;
+            else if (ch == '(' && !noParen) noParen = (end = text.IndexOf(')', i)) < 0;
+            else if (ch == '$')
+            {
+                var j = i + 1;
+                while (j < text.Length && char.IsDigit(text[j])) j++;
+                if (j > i + 1) end = j - 1;
+            }
+            if (end < 0) { sb.Append(ch); i++; continue; }
+            sb.Append(' ');
+            i = end + 1;
+        }
+        return sb.ToString();
+    }
 
     [GeneratedRegex(@"\b\d+\s*(?:\.+|…)")]
     private static partial Regex MoveNumbers();
@@ -252,7 +276,7 @@ public sealed partial class LeagueGameMoves(AppDbContext db, Func<DateTime>? now
     public static Parsed Parse(string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return new(new());
-        var cleaned = MoveNumbers().Replace(Annotations().Replace(text, " "), " ");
+        var cleaned = MoveNumbers().Replace(StripAnnotations(text), " ");
         var tokens = cleaned.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
             .Where(t => !NotAMove().IsMatch(t)).ToList();
         if (tokens.Count == 0) return new(new());

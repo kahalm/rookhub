@@ -66,6 +66,13 @@ public class RepertoireService
         foreach (var rid in ids) _positionLookup.Invalidate(rid);
     }
 
+    /// <summary>Nach einer Änderung am Inhalt eines Repertoires von außerhalb: dieselben Caches wie nach einem Hochladen.</summary>
+    public async Task InvalidateContentCachesAsync(int userId, int repertoireId)
+    {
+        InvalidateCaches(userId);
+        await InvalidateRecipientPositionCachesAsync(repertoireId);
+    }
+
     /// <summary>Gehört das Repertoire dem User? (Schreib-/Verwaltungs-Rechte — nur der Besitzer.)</summary>
     public Task<bool> IsOwnerAsync(int repertoireId, int userId)
         => _db.Repertoires.AnyAsync(r => r.Id == repertoireId && r.UserId == userId);
@@ -82,6 +89,15 @@ public class RepertoireService
     public static bool LooksLikePgn(string content) =>
         PgnTagPair.IsMatch(content) || PgnFirstMove.IsMatch(content);
 
+    /// <summary>Varianten tiefer als <see cref="PgnMoveTree.MaxVariationDepth"/> ablehnen (400): der Parser schnitte sie ohnehin
+    /// ab — lieber gleich sagen als still Teile der Datei ignorieren. Aufrufen, BEVOR etwas angelegt ist, sonst bliebe ein
+    /// leeres Repertoire bzw. ein leerer Kurs.</summary>
+    public static void EnsureVariationDepth(string content)
+    {
+        if (PgnMoveTree.VariationDepthOf(content) > PgnMoveTree.MaxVariationDepth)
+            throw new DomainValidationException($"PGN variations are nested too deeply (maximum {PgnMoveTree.MaxVariationDepth} levels).");
+    }
+
     public async Task<List<RepertoireDto>> GetAllAsync(int userId)
     {
         var owned = await _db.Repertoires
@@ -97,7 +113,9 @@ public class RepertoireService
                 UpdatedAt = r.UpdatedAt,
                 FileCount = r.Files.Count,
                 UseForExtension = r.UseForExtension,
-                ChessableCourseId = r.ChessableCourseId
+                ChessableCourseId = r.ChessableCourseId,
+                OwnEditsLocked = r.OwnEditsLocked,
+                WriteTarget = r.WriteTarget
             })
             .ToListAsync();
 
@@ -153,6 +171,7 @@ public class RepertoireService
         var stale = await _db.Repertoires
             .Where(r => ids.Contains(r.Id))
             .Where(StaleContentRule.IsStaleRepertoire)
+            .Where(StaleContentRule.RepertoireCanBeStale)
             .Select(r => new
             {
                 r.Id,
@@ -208,6 +227,8 @@ public class RepertoireService
             UseForExtension = rep.UseForExtension,
             ChessableCourseId = rep.ChessableCourseId,
             IsOwner = rep.UserId == userId,
+            OwnEditsLocked = rep.UserId == userId && rep.OwnEditsLocked,
+            WriteTarget = rep.UserId == userId ? rep.WriteTarget : RepertoireWriteTarget.None,
             Opponent = RepertoireOpponentDto.Parse(rep.OpponentJson),
         };
     }
@@ -257,6 +278,7 @@ public class RepertoireService
     {
         if (string.IsNullOrWhiteSpace(pgn) || !LooksLikePgn(pgn))
             throw new DomainValidationException("The content does not look like a valid PGN.");
+        EnsureVariationDepth(pgn);
         var trimmed = string.IsNullOrWhiteSpace(name) ? "Repertoire" : name.Trim();
         if (trimmed.Length > 200) trimmed = trimmed[..200];
 
@@ -290,7 +312,18 @@ public class RepertoireService
                 rep.ImportVersion = 0;
             rep.ChessableCourseId = courseId;
         }
-        rep.UpdatedAt = DateTime.UtcNow;
+        if (dto.OwnEditsLocked.HasValue) rep.OwnEditsLocked = dto.OwnEditsLocked.Value;
+        if (dto.OwnEditsLocked == true)
+        {
+            // Gesperrt ist kein Schreibziel. Immer mitschreiben, auch unverändert: eine gleichzeitige Wahl des Ziels
+            // (RepertoireWriteTargetService) hätte sonst nach dem Laden hier Bestand.
+            rep.WriteTarget = RepertoireWriteTarget.None;
+            _db.Entry(rep).Property(r => r.WriteTarget).IsModified = true;
+        }
+        // Sperre und Schreibziel ändern den Inhalt nicht: an UpdatedAt hängt der Stellungsindex.
+        if (dto.OwnEditsLocked is null || _db.Entry(rep).Properties.Any(p => p.IsModified
+                && p.Metadata.Name is not (nameof(Repertoire.OwnEditsLocked) or nameof(Repertoire.WriteTarget))))
+            rep.UpdatedAt = DateTime.UtcNow;
 
         await _db.SaveChangesAsync();
         if (kindChanged || extChanged) _analyzeCache.Invalidate(userId);
@@ -315,8 +348,21 @@ public class RepertoireService
             UpdatedAt = rep.UpdatedAt,
             FileCount = fileCount,
             UseForExtension = rep.UseForExtension,
-            ChessableCourseId = rep.ChessableCourseId
+            ChessableCourseId = rep.ChessableCourseId,
+            OwnEditsLocked = rep.OwnEditsLocked,
+            WriteTarget = rep.WriteTarget
         };
+    }
+
+    /// <summary>
+    /// „Eigene Änderungen sperren“: wirft 409 <c>own_edits_locked</c>, wenn das EIGENE Repertoire gesperrt ist. Nur an den
+    /// Wegen des NUTZERS aufrufen — <see cref="UploadFileAsync"/>/<see cref="DeleteFileAsync"/> bedienen auch Kurs-Import und
+    /// Prep und prüfen deshalb nicht. Fremde oder unbekannte Ids gehen durch; ihr 404 kommt vom Aufgerufenen.
+    /// </summary>
+    public async Task EnsureOwnEditsAllowedAsync(int repertoireId, int userId)
+    {
+        if (await _db.Repertoires.AnyAsync(r => r.Id == repertoireId && r.UserId == userId && r.OwnEditsLocked))
+            throw new ConflictException("Your own changes are locked for this repertoire.") { Code = ApiErrorCodes.OwnEditsLocked };
     }
 
     public async Task DeleteAsync(int id, int userId)
@@ -420,6 +466,9 @@ public class RepertoireService
         _positionLookup?.Invalidate(recipientId);
     }
 
+    /// <summary>Schranke für „in Linien aufteilen“ — Tests setzen eine eigene.</summary>
+    internal PgnConversionGate ConversionGate { get; init; } = PgnConversionGate.Shared;
+
     /// <param name="splitLines">„Varianten in einzelne Linien aufteilen" (1.174.0): jede Partie mit Varianten wird in ihre
     /// Linien zerlegt (<see cref="PgnTreeMerger.ToLines"/>), Standard aus.</param>
     /// <param name="maxSize">Größte Datei; Standard <see cref="MaxFileSize"/>. Nur der Kurs-Import der Erweiterung nimmt mehr
@@ -458,17 +507,13 @@ public class RepertoireService
         if (!LooksLikePgn(content))
             throw new DomainValidationException("File does not appear to be valid PGN content.");
 
-        // A6-001: tiefer geschachtelte Varianten würde der Server-Parser ohnehin abschneiden (Stack-Schutz,
-        // siehe PgnMoveTree.MaxVariationDepth) — lieber gleich sagen als still Teile der Datei ignorieren.
-        if (PgnMoveTree.VariationDepthOf(content) > PgnMoveTree.MaxVariationDepth)
-            throw new DomainValidationException($"PGN variations are nested too deeply (maximum {PgnMoveTree.MaxVariationDepth} levels).");
+        EnsureVariationDepth(content);
 
         PgnTreeMerger.LinesResult? split = null;
         if (splitLines)
         {
-            split = PgnTreeMerger.ToLines(content);
-            if (split.Pgn.Length > MaxFileSize)
-                throw new DomainValidationException($"Split into lines, the file exceeds the maximum of {MaxFileSize / 1024 / 1024} MB.");
+            var whole = content;
+            split = await ConversionGate.RunAsync(() => PgnTreeMerger.ToLines(whole, maxChars: (int)MaxFileSize));
             content = split.Pgn;
         }
 
@@ -537,7 +582,8 @@ public class RepertoireService
         await InvalidateRecipientPositionCachesAsync(repertoireId);
     }
 
-    public async Task<string> GetCombinedPgnAsync(int repertoireId, int userId)
+    /// <param name="withoutOwnLines">Ohne die eigene Datei (<see cref="RepertoireFile.IsOwnLines"/>).</param>
+    public async Task<string> GetCombinedPgnAsync(int repertoireId, int userId, bool withoutOwnLines = false)
     {
         // Lesend: Besitzer ODER Empfänger einer Freigabe (Recipient braucht das PGN zum Trainieren).
         // ZUERST prüfen, dann laden: sonst las jede Anfrage auf eine FREMDE Id den ganzen Dateibestand samt
@@ -545,7 +591,7 @@ public class RepertoireService
         if (!await CanAccessAsync(repertoireId, userId))
             throw new NotFoundException("Repertoire not found.");
         var pgns = await _db.RepertoireFiles.AsNoTracking()
-            .Where(f => f.RepertoireId == repertoireId)
+            .Where(f => f.RepertoireId == repertoireId && !(withoutOwnLines && f.IsOwnLines))
             .OrderBy(f => f.Id)
             .Select(f => f.PgnContent)
             .ToListAsync();

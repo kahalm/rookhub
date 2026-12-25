@@ -352,15 +352,14 @@ internal sealed class GameAnalysisPump
                 pos.AnalysisJobId = job.Id;
                 changed = true;
             }
-            catch (InvalidOperationException ex)
+            catch (NoBackgroundEngineException)
             {
-                // Kein Platz mehr (globaler Deckel) oder keine Hintergrund-Engine.
-                if (ex.Message.Contains("engine", StringComparison.OrdinalIgnoreCase))
-                {
-                    analysis.Status = GameAnalysisStatus.Failed;
-                    analysis.LastError = "Keine Hintergrund-Engine konfiguriert";
-                    return true;
-                }
+                analysis.Status = GameAnalysisStatus.Failed;
+                analysis.LastError = "Keine Hintergrund-Engine konfiguriert";
+                return true;
+            }
+            catch (InvalidOperationException)
+            {
                 break;   // Deckel erreicht → beim nächsten Pump-Lauf weiter
             }
             catch (ArgumentException ex)

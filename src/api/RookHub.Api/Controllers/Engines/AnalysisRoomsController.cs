@@ -33,20 +33,33 @@ public class AnalysisRoomsController : BaseApiController
 
     private CancellationToken RequestCt => HttpContext?.RequestAborted ?? default;
     private string? Key => Request.Headers.TryGetValue(KeyHeader, out var v) ? v.ToString() : null;
+    /// <summary>Anschluss des Aufrufers — Gast-Räume haben Tagesgrenzen je Anschluss.</summary>
+    private string Address => IpBucket.Key(HttpContext?.Connection.RemoteIpAddress);
     private string? Secret => Request.Headers.TryGetValue(ParticipantHeader, out var v) ? v.ToString() : null;
 
-    /// <summary>Raum anlegen (auch ohne Konto). Die Antwort trägt EINMAL den Bearbeitungsschlüssel.</summary>
+    /// <summary>Raum anlegen (auch ohne Konto). Die Antwort trägt EINMAL den Bearbeitungsschlüssel. Grenzen
+    /// (<see cref="AnalysisRoomLimits"/>): 413 <c>room_too_large</c>, 429 <c>room_daily_limit</c>, 409 <c>room_storage_full</c>
+    /// (Gast-Räume insgesamt) bzw. <c>room_account_full</c>.</summary>
     [HttpPost]
+    [RequestSizeLimit(AnalysisRoomLimits.MaxCreateBodyBytes)]
     [EnableRateLimiting(RateLimitPartitions.AnalysisRoomCreatePolicy)]
     public async Task<IActionResult> Create([FromBody] CreateAnalysisRoomRequest? req)
     {
         if (req is null) return BadRequest(new { message = "Missing body.", code = "room_bad_request" });
         var userId = GetUserIdOrNull();
-        var (result, row, key) = await _rooms.CreateAsync(req, userId, RequestCt);
+        var (result, row, key) = await _rooms.CreateAsync(req, userId, RequestCt, Address);
         return result switch
         {
             AnalysisRoomService.CreateResult.InvalidFen => BadRequest(new { message = "Invalid position.", code = "room_invalid_fen" }),
             AnalysisRoomService.CreateResult.InvalidParticipant => BadRequest(new { message = "Invalid participant.", code = "room_bad_request" }),
+            AnalysisRoomService.CreateResult.TooLarge => StatusCode(StatusCodes.Status413PayloadTooLarge,
+                new { message = "Too many moves and comments for one room.", code = "room_too_large" }),
+            AnalysisRoomService.CreateResult.DailyLimit => StatusCode(StatusCodes.Status429TooManyRequests,
+                new { message = "Too many new rooms today.", code = "room_daily_limit" }),
+            AnalysisRoomService.CreateResult.StorageFull => Conflict(
+                new { message = "There is no space for new guest rooms right now.", code = "room_storage_full" }),
+            AnalysisRoomService.CreateResult.AccountFull => Conflict(
+                new { message = "This account has too many rooms.", code = "room_account_full" }),
             _ => Ok(AnalysisRoomService.ToDto(row!, true, userId is not null, key)),
         };
     }
@@ -66,11 +79,13 @@ public class AnalysisRoomsController : BaseApiController
 
     /// <summary>
     /// Eine Operation. 403 <c>room_forbidden</c> ohne Bearbeitungsrecht, 409 <c>room_not_leader</c> (goto im freien Modus bzw.
-    /// Modus umstellen ohne Leiter/Besitzer), 422 <c>room_illegal_move</c>, 404 <c>room_node_not_found</c>, 413 <c>room_too_large</c>.
+    /// Modus umstellen ohne Leiter/Besitzer), 422 <c>room_illegal_move</c>, 404 <c>room_node_not_found</c>, 413 <c>room_too_large</c>,
+    /// 429 <c>room_daily_growth</c> (Gast-Räume wachsen je Anschluss und Tag nur begrenzt).
     /// <c>cursor</c> braucht kein Recht und keine Version: 204. Phase 2: 404 <c>room_comment_not_found</c>, 403
     /// <c>room_not_author</c> (fremden Kommentar ändern ohne Leitung/Besitz), 400 <c>room_comment_too_long</c>.
     /// </summary>
     [HttpPost("{token}/ops")]
+    [RequestSizeLimit(AnalysisRoomLimits.MaxOpBodyBytes)]
     [EnableRateLimiting(RateLimitPartitions.AnalysisRoomOpPolicy)]
     public async Task<IActionResult> Op(string token, [FromBody] AnalysisRoomOpRequest? req)
     {
@@ -82,7 +97,7 @@ public class AnalysisRoomsController : BaseApiController
         }
         if (req.Op == "join")
         {
-            var (claim, proof) = await _rooms.ClaimAsync(token, req.ParticipantId, Secret, RequestCt, GetUserIdOrNull());
+            var (claim, proof) = await _rooms.ClaimAsync(token, req.ParticipantId, Secret, RequestCt, GetUserIdOrNull(), Address);
             return claim == AnalysisRoomService.OpResult.Ok ? Ok(new { proof }) : Error(claim);
         }
         if (req.Op == "lines")
@@ -90,7 +105,7 @@ public class AnalysisRoomsController : BaseApiController
             var shared = _rooms.PublishLines(token, req, Secret);
             return shared == AnalysisRoomService.OpResult.Ok ? NoContent() : Error(shared);
         }
-        var (result, evt) = await _rooms.ApplyAsync(token, req, GetUserIdOrNull(), Key, RequestCt, Secret);
+        var (result, evt) = await _rooms.ApplyAsync(token, req, GetUserIdOrNull(), Key, RequestCt, Secret, Address);
         return result == AnalysisRoomService.OpResult.Ok ? Ok(evt) : Error(result);
     }
 
@@ -104,7 +119,7 @@ public class AnalysisRoomsController : BaseApiController
             AnalysisRoomService.OpResult.IllegalMove => UnprocessableEntity(new { message = "Illegal move.", code = "room_illegal_move" }),
             AnalysisRoomService.OpResult.NodeNotFound => NotFound(new { message = "Move not found.", code = "room_node_not_found" }),
             AnalysisRoomService.OpResult.TooLarge => StatusCode(StatusCodes.Status413PayloadTooLarge,
-                new { message = "The move tree is full.", code = "room_too_large" }),
+                new { message = "The room is full.", code = "room_too_large" }),
             AnalysisRoomService.OpResult.CommentNotFound => NotFound(new { message = "Comment not found.", code = "room_comment_not_found" }),
             AnalysisRoomService.OpResult.NotAuthor => StatusCode(StatusCodes.Status403Forbidden,
                 new { message = "Only the author or the leader can change this comment.", code = "room_not_author" }),
@@ -113,6 +128,8 @@ public class AnalysisRoomsController : BaseApiController
                 new { message = "This participant belongs to another browser.", code = "room_participant_mismatch" }),
             AnalysisRoomService.OpResult.Throttled => StatusCode(StatusCodes.Status429TooManyRequests,
                 new { message = "Engine lines are sent too often.", code = "room_lines_throttled" }),
+            AnalysisRoomService.OpResult.DailyGrowth => StatusCode(StatusCodes.Status429TooManyRequests,
+                new { message = "Too much has been added to guest rooms from this network today.", code = "room_daily_growth" }),
             _ => BadRequest(new { message = "Invalid operation.", code = "room_bad_request" }),
         };
 
@@ -147,7 +164,7 @@ public class AnalysisRoomsController : BaseApiController
         }
         if (int.TryParse(Request.Headers["Last-Event-ID"].FirstOrDefault(), out var lastId)) since = lastId;
         var (display, user) = await _rooms.DisplayNameAsync(GetUserIdOrNull(), name, ct);
-        var join = await _rooms.JoinAsync(token, pid!, display, user, since, ct, proof);
+        var join = await _rooms.JoinAsync(token, pid!, display, user, since, ct, proof, Address);
         if (join.Status != AnalysisRoomService.JoinStatus.Ok)
         {
             if (join.Status == AnalysisRoomService.JoinStatus.Forbidden)

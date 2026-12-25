@@ -47,6 +47,11 @@ public static partial class StaleContentRule
     /// echten Abruf.</summary>
     public const string ModernMarker = Models.RepertoireFile.ChessableOidMarker;
 
+    /// <summary>Als Abfrage-Filter: ein Repertoire, das NUR aus der Datei mit den eigenen Zügen besteht, gilt nie als
+    /// veraltet (<see cref="Models.RepertoireFile.IsOwnLines"/>).</summary>
+    public static readonly Expression<Func<Models.Repertoire, bool>> RepertoireCanBeStale =
+        r => !r.Files.Any(f => f.IsOwnLines) || r.Files.Any(f => !f.IsOwnLines);
+
     public static bool HasModernMarkers(string? pgn) =>
         pgn != null && pgn.Contains(ModernMarker, StringComparison.Ordinal);
 

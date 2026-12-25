@@ -119,6 +119,12 @@
     }
   },
   "apiErrors": {
+    "write_target_prep": "Vorbereitungen auf Gegner können kein Schreibziel sein.",
+    "not_write_target": "Dieses Repertoire ist nicht (mehr) das Schreibziel für diese Farbe. Bitte das Ziel neu wählen.",
+    "invalid_moves": "Diese Zugfolge lässt sich nicht speichern (ungültig oder länger als 200 Halbzüge).",
+    "not_own_line": "Dieser Zug lässt sich nicht entfernen: In deiner eigenen Datei beginnt keine Linie mit dieser Zugfolge. Er stammt aus einer hochgeladenen Datei oder wurde über eine andere Zugfolge gespeichert.",
+    "changed_since": "Das Repertoire wurde inzwischen geändert. Rückgängig ist nicht mehr möglich.",
+    "own_edits_locked": "Eigene Änderungen an diesem Repertoire sind gesperrt.",
     "rate_limited": "Zu viele Anfragen. Bitte kurz warten und erneut versuchen.",
     "login_invalid": "Benutzername oder Passwort ist falsch.",
     "login_throttled": "Zu viele Anmeldeversuche für dieses Konto. Bitte ein paar Sekunden warten und erneut versuchen.",
@@ -142,6 +148,7 @@
     "course_no_lines": "In diesem PGN steckt keine spielbare Kurs-Linie. Ein Kurs braucht Aufgaben im Chessable-Stil (Stellung + Lösung).",
     "course_too_large": "Der Kurs ist zu groß. Bitte RepCheck auf 1.84.0 oder neuer aktualisieren — es schickt große Kurse in Teilen.",
     "course_upload_busy": "Gerade laufen zu viele Kurs-Uploads — bitte in ein paar Minuten erneut versuchen.",
+    "pgn_conversion_busy": "Gerade werden andere große PGN-Dateien umgewandelt — bitte gleich noch einmal versuchen.",
     "woodpecker_active_exists": "Du hast schon ein Woodpecker-Training. Archiviere es, um ein neues zu beginnen.",
     "woodpecker_archived": "Dieses Training ist archiviert und kann nur noch angesehen werden.",
     "ebooks_not_configured": "Die E-Book-Bibliothek ist auf diesem Server noch nicht eingerichtet.",
@@ -171,7 +178,11 @@
     "room_not_leader": "Das darf nur die Leitung.",
     "room_illegal_move": "Dieser Zug ist hier nicht erlaubt.",
     "room_node_not_found": "Dieser Zug wurde gerade gelöscht.",
-    "room_too_large": "Der Zugbaum ist voll.",
+    "room_too_large": "Der Raum ist voll — keine weiteren Züge und Kommentare möglich.",
+    "room_daily_limit": "Heute wurden schon zu viele Räume angelegt. Morgen geht es weiter.",
+    "room_daily_growth": "Aus diesem Netz ist in Räumen ohne Konto heute schon sehr viel dazugekommen. Morgen geht es weiter.",
+    "room_storage_full": "Für neue Räume ohne Konto ist gerade kein Platz. Melde dich an oder versuche es morgen wieder.",
+    "room_account_full": "Du hast die Höchstmenge an Räumen erreicht. Lösche unter „Meine Analyseräume“ einen alten.",
     "room_too_many_streams": "Zu viele Verbindungen aus diesem Netz.",
     "room_invalid_fen": "Diese Stellung lässt sich nicht teilen.",
     "room_bad_request": "Ungültige Anfrage.",
@@ -414,6 +425,7 @@
     "maxims": "Merksätze",
     "visitors": "RookHub weltweit",
     "leagueHub": "LeagueHub",
+    "clubHub": "ClubHub",
     "trainingVideos": "Trainerstunden",
     "analysisRooms": "Meine Analyseräume",
     "myVideos": "Meine Videos"
@@ -1086,7 +1098,7 @@
     "privacy": {
       "title": "Datenschutzerklärung",
       "link": "Datenschutzerklärung",
-      "updated": "Stand: 16. Dezember 2026",
+      "updated": "Stand: 24. Dezember 2026",
       "tocTitle": "Inhalt",
       "intro": "RookHub ist eine Schach-Trainingsplattform (Puzzles, Endlosmodus, Kurse, Repertoires). Diese Erklärung informiert über die Verarbeitung personenbezogener Daten gemäß DSGVO.",
       "introLeagueHub": "LeagueHub (Teil von RookHub) erstellt Aufstellungs-Prognosen für Mannschaftskämpfe und führt die Partiedatenbank teilnehmender Vereine. Das Konto ist dasselbe wie bei RookHub. Diese Erklärung informiert über die Verarbeitung personenbezogener Daten gemäß DSGVO.",
@@ -1212,6 +1224,10 @@
           "data": "Formular-Archiv der Liga-Einlesungen",
           "period": "365 Tage"
         },
+        "scoresheetBatch": {
+          "data": "Stapel-Uploads von Formular-Fotos mit Konto",
+          "period": "bis zur Erledigung, dann 90 Tage (365 Tage, wenn die Fotos nicht im Formular-Archiv liegen); nicht abgeschlossene 3 Tage"
+        },
         "sharedLogin": {
           "data": "Gemeinsame Anmeldung für alle RookHub-Seiten",
           "period": "30 Tage"
@@ -1239,6 +1255,10 @@
         "scoresheetAnon": {
           "data": "Formular-Fotos über einen Teilen-Link, nie übernommen",
           "period": "14 Tage"
+        },
+        "scoresheetBatchAnon": {
+          "data": "Stapel-Uploads von Formular-Fotos über einen Teilen-Link",
+          "period": "14 Tage; nicht abgeschlossene 3 Tage"
         },
         "ipHash": {
           "data": "Prüfwert der IP-Adresse beim Hochladen von Formularen",
@@ -1371,6 +1391,14 @@
     }
   },
   "repertoire": {
+    "lock": {
+      "toggle": "Eigene Änderungen sperren",
+      "badge": "Eigene Änderungen gesperrt",
+      "chessableHint": "Chessable-Aktualisierungen kommen weiter an.",
+      "dialogHint": "Kein Hochladen oder Löschen einzelner Dateien, nicht als Schreibziel wählbar.",
+      "filesLocked": "Eigene Änderungen sind gesperrt: Dateien lassen sich weder hochladen noch löschen. Aufheben im ⋮-Menü der Karte in der Repertoire-Übersicht.",
+      "lostTarget": "„{{name}}“ ist gesperrt und deshalb nicht mehr dein Schreibziel."
+    },
     "positionFilter": {
       "hint": "Züge auf dem Brett ausführen, um die Linien nach Stellung zu filtern.",
       "matches": "{{count}} Linien enthalten diese Stellung",
@@ -1395,7 +1423,8 @@
       "deleteFailed": "Repertoire konnte nicht gelöscht werden",
       "convertToCourse": "In Kurs",
       "convertedToCourse": "Repertoire in einen Kurs verschoben: {{name}}",
-      "convertMoveConfirm": "Repertoire „{{name}}“ in einen Kurs umwandeln? Das Repertoire wird verschoben, nicht kopiert: Es wird danach gelöscht, samt Trainingsstand und Freigaben ALLER Nutzer.",
+      "convertedToCourseKept": "Kurs angelegt: {{name}}. Das Repertoire bleibt wegen deiner eigenen Züge erhalten, sie stehen nicht im Kurs.",
+      "convertMoveConfirm": "Repertoire „{{name}}“ in einen Kurs umwandeln? Das Repertoire wird verschoben, nicht kopiert: Es wird danach gelöscht, samt Trainingsstand und Freigaben ALLER Nutzer. Hat es eigene Züge aus dem Gesamtbaum, bleibt es erhalten.",
       "convertToCourseNoPuzzles": "Dieses Repertoire enthält keine Puzzle-Linien (Chessable-Stil: FEN + Trainingsmarker) und kann daher nicht in einen Kurs umgewandelt werden.",
       "convertToCourseEmpty": "Dieses Repertoire ist noch leer – es wurde noch kein PGN importiert. Lade eine PGN-Datei hoch oder hole den Chessable-Kurs mit der RepCheck-Erweiterung, dann kannst du es in einen Kurs umwandeln.",
       "convertToCourseFailed": "Repertoire konnte nicht in einen Kurs umgewandelt werden",
@@ -1483,6 +1512,9 @@
         "resume": "Fortsetzen",
         "pauseAll": "Alle pausieren",
         "resumeAll": "Alle fortsetzen",
+        "resetChapter": "Fortschritt zurücksetzen",
+        "resetChapterConfirm": "Fortschritt im Kapitel „{{chapter}}“ zurücksetzen? Die Trainingsdaten von {{count}} Linien werden gelöscht, sie gelten danach wieder als neu.",
+        "resetChapterConfirmOne": "Fortschritt im Kapitel „{{chapter}}“ zurücksetzen? Die Trainingsdaten der Linie werden gelöscht, sie gilt danach wieder als neu.",
         "status": {
           "new": "Noch nicht im Pool",
           "due": "Jetzt fällig",
@@ -1521,6 +1553,9 @@
       "uploadHint": "PGN-Dateien hierher ziehen oder zum Hochladen klicken",
       "files": "Dateien ({{count}})",
       "empty": "Noch keine Dateien. Lade PGN-Dateien hoch, um loszulegen!",
+      "chessableEmpty": "Dieses Repertoire ist mit einem Chessable-Kurs verknüpft, hat aber noch keine Züge. Es gibt zwei Wege:",
+      "chessableUpload": "Oder lade eine PGN-Datei des Kurses hoch.",
+      "choosePgn": "PGN hochladen",
       "filesSkipped": "{{count}} Dateien übersprungen (nur .pgn bis 10 MB)",
       "filesSkippedOne": "{{count}} Datei übersprungen (nur .pgn bis 10 MB)",
       "uploadSuccess": "{{count}} Dateien hochgeladen",
@@ -1679,6 +1714,39 @@
       "unreadable": "Hier gibt es noch nichts zu teilen."
     },
     "mergedTree": {
+      "writeIn": "Schreiben in: {{name}}",
+      "writeNone": "Schreiben in: noch nichts",
+      "writeTitle": "Wohin neue Züge speichern?",
+      "writeHint": "Neue Züge stehen in einer eigenen Datei. Hochgeladene Dateien und Kurse bleiben unverändert.",
+      "writeEmpty": "Du hast noch kein Repertoire, in das du schreiben kannst.",
+      "writeNew": "Neues anlegen",
+      "writeStop": "Nicht mehr schreiben",
+      "writeBadge": "Schreibziel",
+      "draftOne": "1 neuer Zug",
+      "draftMany": "{{count}} neue Züge",
+      "replyMissing": "Deine Antwort fehlt noch",
+      "saveTo": "In „{{name}}“ speichern",
+      "saveChoose": "Ziel wählen und speichern",
+      "discard": "Verwerfen",
+      "saved": "Gespeichert in „{{name}}“.",
+      "alreadyThere": "Steht schon in „{{name}}“.",
+      "savedWaiting": "Gespeichert, der Baum wird aktualisiert …",
+      "savedStale": "Gespeichert. Der Baum zeigt die Züge noch nicht.",
+      "savedNotShown": "In „{{name}}“ gespeichert, der Baum kann den Zug aber nicht anzeigen.",
+      "saveFailed": "Die Züge konnten nicht gespeichert werden.",
+      "remove": "Aus meinem Repertoire entfernen",
+      "playAlso": "Auch spielen",
+      "playAlsoTip": "Diesen Zug zusätzlich in dein Schreibziel übernehmen",
+      "uploadedOnly": "Dieser Zug stammt aus einer hochgeladenen Datei oder dem Kurs und lässt sich hier nicht entfernen.",
+      "otherOrderOnly": "Dein Schreibziel erreicht diesen Zug nur über eine andere Zugfolge, deshalb lässt er sich hier nicht entfernen.",
+      "removeAskOne": "{{san}} aus „{{name}}“ entfernen? Das betrifft 1 Linie.",
+      "removeAsk": "{{san}} aus „{{name}}“ entfernen? Das betrifft {{count}} Linien.",
+      "removed": "Aus „{{name}}“ entfernt.",
+      "restored": "Wiederhergestellt.",
+      "removeFailed": "Der Zug konnte nicht entfernt werden.",
+      "restoreFailed": "Das Entfernen konnte nicht rückgängig gemacht werden.",
+      "leaveAsk": "Die neuen Züge sind nicht gespeichert. Seite trotzdem verlassen?",
+      "targetFailed": "Das Schreibziel konnte nicht geändert werden.",
       "title": "Gesamtbaum",
       "help": "Alle gewählten Repertoires einer Farbe als ein Baum. Es zählt die Stellung, nicht die Zugfolge: Gleiche Stellungen aus verschiedenen Repertoires fallen zusammen, und an jedem Zug steht, woher er kommt.",
       "button": "Repertoires ({{selected}} von {{total}})",
@@ -1723,6 +1791,7 @@
         "transposition": "Richtig. Der Zug führt in eine bekannte Stellung.",
         "wrong": "Dieser Zug steht nicht in deiner Auswahl.",
         "variationOnly": "Dieser Zug steht nur in einer Variante. Spiele einen anderen.",
+        "displaced": "Kurszug, du spielst hier {{moves}}.",
         "solution": "Richtig ist: {{moves}}",
         "retry": "Nochmal",
         "showSolution": "Lösung zeigen",
@@ -3530,7 +3599,7 @@
         "notFinished": "Der Upload dieses Stapels ist noch nicht abgeschlossen"
       },
       "title": "Formular-Uploads aus LeagueHub",
-      "introHelp": "Die Bilder kommen aus LeagueHub-Stapel-Uploads, die nur abgelegt wurden. „Einlesen“ macht daraus normale wartende Einlesungen; der Formular-Leser holt sie automatisch ab."
+      "introHelp": "Die Bilder kommen aus LeagueHub-Stapel-Uploads, die nur abgelegt wurden. „Einlesen“ macht daraus normale wartende Einlesungen; der Formular-Leser holt sie automatisch ab. Nicht abgeschlossene Stapel werden nach 3 Tagen gelöscht, Stapel ohne Konto nach 14 Tagen, erledigte nach 90 Tagen (365, wenn die Bilder nicht im Formular-Archiv liegen)."
     },
     "jobs": {
       "title": "Hintergrundjobs",
@@ -4270,7 +4339,8 @@
         "best": "Bester Zug",
         "open": "Ganzen Vergleich öffnen"
       },
-      "dismissFailed": "Ausblenden fehlgeschlagen — der Fehler kommt beim nächsten Durchgang wieder."
+      "dismissFailed": "Ausblenden fehlgeschlagen — der Fehler kommt beim nächsten Durchgang wieder.",
+      "restoreFailed": "Wieder einblenden fehlgeschlagen – bitte erneut versuchen."
     },
     "engineLine": {
       "label": "Variante: Engine-Linie",
@@ -5416,7 +5486,7 @@
     "title": "Analyse-Aufträge",
     "toAnalysis": "Zum Analysebrett",
     "intro": "Stellungen, die die Hintergrund-Engine für dich durchrechnet.",
-    "introMore": "Ein Auftrag nach dem anderen; pausiert, solange du live extern analysierst. Aufklappen zeigt die gespeicherten Linien.",
+    "introMore": "Ein Auftrag nach dem anderen; pausiert, solange du live extern analysierst. Aufklappen zeigt die gespeicherten Linien. Eine Partie stoppst du, indem du ihre Analyse löschst, nicht die einzelnen Aufträge.",
     "empty": "Noch keine Aufträge.",
     "emptyHint": "Im Analysebrett im ⋮ neben der Stellung „Im Hintergrund analysieren“ wählen.",
     "untitled": "Ohne Titel",

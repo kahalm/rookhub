@@ -7,6 +7,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { QrCodeComponent } from '../../shared/qr-code/qr-code.component';
 import { SnackbarService } from '../../core/snackbar.service';
 import { copyText } from '../../shared/clipboard.util';
+import { SanPipe } from '../../shared/chess/san.pipe';
 
 /**
  * Zeigt den öffentlichen Nur-Ansehen-Link (<c>/l/{token}</c>) einer geteilten Repertoire-Linie:
@@ -16,10 +17,10 @@ import { copyText } from '../../shared/clipboard.util';
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-share-line-dialog',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatIconModule, MatDialogModule, TranslatePipe, QrCodeComponent],
+  imports: [CommonModule, MatButtonModule, MatIconModule, MatDialogModule, TranslatePipe, SanPipe, QrCodeComponent],
   template: `
     <h2 class="dialog-title">{{ (data.chapter ? 'repertoire.shareLine.chapterTitle' : 'repertoire.shareLine.title') | translate }}</h2>
-    @if (data.lineTitle) { <div class="line-name">{{ data.lineTitle }}</div> }
+    @if (data.lineTitle) { <div class="line-name">{{ data.lineTitle | san:'text' }}</div> }
     <div class="qr-container">
       <app-qr-code [data]="data.url" [width]="220" />
     </div>

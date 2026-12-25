@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using RookHub.Api.Models;
 
 namespace RookHub.Api.DTOs.Repertoires;
 
@@ -45,6 +46,11 @@ public class MergedTreeMoveDto
     public bool Transposition { get; set; }
     /// <summary>Die Folgestellung steht nur in Varianten, in keiner Hauptlinie.</summary>
     public bool VariationOnly { get; set; }
+    /// <summary>Mindestens eine Linie des Schreibziels der Farbe hat den Zug. Ist das Ziel ein Kurs, zählen nur Linien der
+    /// eigenen Datei. Ohne Ziel immer <c>false</c>.</summary>
+    public bool Own { get; set; }
+    /// <summary>Mindestens eine Linie der eigenen Datei des Schreibziels hat den Zug (nur die lässt sich entfernen).</summary>
+    public bool OwnFile { get; set; }
     /// <summary>Herkunft, die meisten Linien zuerst.</summary>
     public List<MergedTreeMoveSourceDto> Repertoires { get; set; } = new();
 }
@@ -65,6 +71,9 @@ public class MergedTreeRepertoireDto
     public bool Shared { get; set; }
     /// <summary><c>true</c> = Vorbereitung auf einen Gegner („Prep: …").</summary>
     public bool Prep { get; set; }
+    /// <summary>Schreibziel (<see cref="Repertoire.WriteTarget"/>); bei geteilten immer <c>none</c>.</summary>
+    public RepertoireWriteTarget WriteTarget { get; set; }
+    /// <summary>Gewählt; das Schreibziel der angefragten Farbe ist es immer.</summary>
     public bool Selected { get; set; }
     /// <summary>Gewählt, aber noch nicht durchsucht: der Stellungsindex wird erst aufgebaut.</summary>
     public bool Pending { get; set; }

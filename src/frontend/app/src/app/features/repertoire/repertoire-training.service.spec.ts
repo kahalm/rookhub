@@ -100,4 +100,12 @@ describe('RepertoireTrainingService', () => {
     expect(req.request.method).toBe('DELETE');
     req.flush({ deleted: 3 });
   });
+
+  it('resetLines schickt genau die Linien des Kapitels', () => {
+    service.resetLines(12, ['a', 'b']).subscribe();
+    const req = httpMock.expectOne('/api/repertoires/12/training/reset-lines');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ lineKeys: ['a', 'b'] });
+    req.flush({ deleted: 2 });
+  });
 });

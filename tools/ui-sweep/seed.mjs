@@ -1,5 +1,5 @@
 // Parameter für die Routen mit Platzhaltern ({gameId}, {bookId} …) — über die API gesucht, und wo das Konto
-// noch nichts hat, angelegt. Angelegtes trägt „ui-sweep" im Namen und wird beim nächsten Lauf wiedergefunden,
+// noch nichts hat, angelegt. Angelegtes trägt „ui-sweep" im Namen (das „Prep: …“-Repertoire in der Beschreibung) und wird beim nächsten Lauf wiedergefunden,
 // es wächst also nichts nach (Ausnahme: der LeagueHub-Teilen-Link, Teilen-Links lassen sich nicht auflisten).
 //
 // Jeder Resolver ist für sich: scheitert einer, fehlt nur sein Parameter, und die betroffenen Routen werden
@@ -91,6 +91,20 @@ const SWEEP_TREE = [[0, 'e4'], [1, 'e5'], [2, 'Nf3'], [3, 'Nc6'], [4, 'Bb5'], [5
 
 const list = x => Array.isArray(x) ? x : (x?.items ?? []);
 
+/** Vorbereitung auf einen Gegner („Prep: <Gegner> <Jahr>“, PrepHistoryService) — kein gewöhnliches Repertoire. */
+export const isPrepRepertoire = r => /^Prep: /.test(r?.name ?? '');
+
+/**
+ * Das Repertoire für /repertoires/{repertoireId}: eine Vorbereitung nie (die Liste beginnt mit dem zuletzt geänderten, ein
+ * frisch angelegtes „Prep: …“ stünde sonst auf allen Bildern). Das vom letzten Lauf bleibt, solange es noch da ist;
+ * sonst ein Eröffnungsrepertoire für Weiß, sonst das erste.
+ */
+export function pickRepertoire(reps, previousId) {
+  const own = reps.filter(r => !isPrepRepertoire(r));
+  return own.find(r => String(r.id) === String(previousId))
+    ?? own.find(r => r.kind === 'Opening' && /weiß|white/i.test(r.name)) ?? own[0];
+}
+
 /** Sucht/legt alle Parameter an. `log(name, wert | Fehler | null, grund?)` meldet jeden Resolver. Mit `only` (Menge von
  *  Namen) laufen nur die Resolver, die mindestens einen davon liefern — für das normale Konto die konto-eigenen.
  *  `viewers` (Rolle → Token, `anon` = null): mit diesen Ausweisen prüfen Resolver geteilter Inhalte (E-Books), dass
@@ -148,11 +162,11 @@ export async function resolveParams(base, token, log = () => {}, previous = {}, 
     };
   });
 
-  await step(['repertoireId'], async () => ({ repertoireId: list(await a.get('/api/repertoires'))[0]?.id }));
+  await step(['repertoireId'], async () => ({ repertoireId: pickRepertoire(list(await a.get('/api/repertoires')), previous.repertoireId)?.id }));
   // Repertoire-Varianten: ein Schwarz-Repertoire (Brett gedreht) und ein Endspiel-Repertoire — seed-user.mjs legt beide an.
   // Das Admin-Konto bekommt beide hier selbst (kleine PGNs, „ui-sweep" im Namen) — sonst fehlten 4 Routen beim Admin.
   await step(['repertoireBlackId', 'repertoireEndgameId'], async () => {
-    let reps = list(await a.get('/api/repertoires'));
+    let reps = list(await a.get('/api/repertoires')).filter(r => !isPrepRepertoire(r));
     const black = reps.find(r => r.kind === 'Opening' && /schwarz|black/i.test(r.name));
     const endgame = reps.find(r => r.kind === 'Endgame');
     if ((!black || !endgame) && only === null) {
@@ -165,7 +179,7 @@ export async function resolveParams(base, token, log = () => {}, previous = {}, 
           await a.post(`/api/repertoires/${rep.id}/files`, fd);
         } catch { /* anlegen gescheitert: Route bleibt „nicht auflösbar" */ }
       }
-      reps = list(await a.get('/api/repertoires'));
+      reps = list(await a.get('/api/repertoires')).filter(r => !isPrepRepertoire(r));
     }
     return {
       repertoireBlackId: reps.find(r => r.kind === 'Opening' && /schwarz|black/i.test(r.name))?.id,
@@ -176,7 +190,7 @@ export async function resolveParams(base, token, log = () => {}, previous = {}, 
   // Geteilte Linie (/l/{token}): eine Zugfolge aus einem EIGENEN Repertoire teilen. Dieselbe Linie erneut geteilt gibt
   // denselben Link (die API entdoppelt je Besitzer) — es wächst also nichts nach.
   await step(['lineToken'], async () => {
-    for (const rep of list(await a.get('/api/repertoires')).slice(0, 5)) {
+    for (const rep of list(await a.get('/api/repertoires')).filter(r => !isPrepRepertoire(r)).slice(0, 5)) {
       try {
         const r = await a.post(`/api/repertoires/${rep.id}/share-line`, { pgn: LINE_PGN, title: SWEEP_TAG });
         if (r?.shareToken) return { lineToken: r.shareToken };
@@ -419,7 +433,22 @@ export async function resolveParams(base, token, log = () => {}, previous = {}, 
     const done = all.find(x => x.status === 'done');
     return { comparisonId: done?.id, _why: done ? undefined : `Vergleich läuft noch (${all[0]?.status})` };
   });
-  await step(['prepId'], async () => ({ prepId: list(await a.get('/api/prep/players?q=Carlsen'))[0]?.id }));
+  await step(['prepId'], async () => {
+    const player = list(await a.get('/api/prep/players?q=Carlsen'))[0];
+    // „Frühere Vorbereitungen“ auf /prep: ohne ein „Prep: …“-Repertoire fehlte der Abschnitt auf jedem Bild. Nur beim
+    // Admin (prep.view); der Name muss dem des Bestands gleichen, daran erkennt ihn der Server.
+    if (player && only === null) {
+      try {
+        if (!list(await a.get('/api/repertoires')).some(isPrepRepertoire)) {
+          const rep = await a.post('/api/repertoires', { name: `Prep: ${player.name} 2026`, description: SWEEP_TAG, isPublic: false, kind: 'Opening' });
+          const fd = new FormData();
+          fd.append('file', new Blob([BLACK_PGN], { type: 'application/x-chess-pgn' }), `${SWEEP_TAG}.pgn`);
+          await a.post(`/api/repertoires/${rep.id}/files`, fd);
+        }
+      } catch (e) { log('prepHistory', e); }
+    }
+    return { prepId: player?.id };
+  });
   await step(['friendId'], async () => {
     const f = list(await a.get('/api/friends'))[0];
     return { friendId: f?.userId ?? f?.friendId ?? f?.id };

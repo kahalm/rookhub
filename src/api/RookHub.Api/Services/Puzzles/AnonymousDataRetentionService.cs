@@ -30,7 +30,7 @@ namespace RookHub.Api.Services.Puzzles;
 ///
 /// <para>Und gelesene Admin-/Direktnachrichten nach <c>Retention:MessagesDays</c> (<see cref="Social.AdminMessageRetention"/>),
 /// Formular-Fotos (<see cref="Scoresheet.ScoresheetPhotoRetention"/>: gescheiterte nach 30, offene ohne Konto nach 14 Tagen,
-/// Archiv nach Ablauf), erledigte Passwort-Reset- und Übergabe-Codes nach 7 Tagen (<see cref="Accounts.OneTimeCodeRetention"/>),
+/// Archiv nach Ablauf), Stapel-Uploads der LeagueHub-Formulare (<see cref="League.LeagueBatchRetention"/>), erledigte Passwort-Reset- und Übergabe-Codes nach 7 Tagen (<see cref="Accounts.OneTimeCodeRetention"/>),
 /// Tageszeilen der Besucher-Herkunft nach <c>Retention:VisitorDays</c> (<see cref="Accounts.VisitorOriginRetention"/>),
 /// geteilte Live-Ansichten ohne Aufruf nach <c>Retention:LiveViewDays</c> (<see cref="Tournaments.Live.SharedLiveViews.PruneAsync"/>),
 /// Analyseräume ohne Aktivität nach <c>Retention:AnalysisRoomDays</c> (<see cref="Engines.AnalysisRooms.AnalysisRoomService.PruneAsync"/>).</para>
@@ -126,6 +126,14 @@ public class AnonymousDataRetentionService : PeriodicWorker
                     cleared, archive);
             return cleared + archive;
         }, ct);
+        removed += await TryAsync("Stapel-Upload-Retention fehlgeschlagen", async sp =>
+        {
+            var (batches, hashes) = await League.LeagueBatchRetention.PruneAsync(sp.GetRequiredService<AppDbContext>(), now,
+                RetentionOptions.From(sp.GetService<IConfiguration>()), ct);
+            if (batches > 0 || hashes > 0)
+                _logger.LogInformation("Stapel-Upload-Retention: {Batches} Stapel gelöscht, {Hashes} IP-Prüfwerte geleert", batches, hashes);
+            return batches;
+        }, ct);
         removed += await TryAsync("Einmalcode-Retention fehlgeschlagen", async sp =>
         {
             var pruned = await Accounts.OneTimeCodeRetention.PruneAsync(sp.GetRequiredService<AppDbContext>(), now, ct: ct);
@@ -143,7 +151,8 @@ public class AnonymousDataRetentionService : PeriodicWorker
         }, ct);
         removed += await TryAsync("RepCheck-Trichter-Retention fehlgeschlagen", async sp =>
         {
-            var pruned = await Chessable.ExtensionUsage.PruneAsync(sp.GetRequiredService<AppDbContext>(), now, ct);
+            var pruned = await Chessable.ExtensionUsage.PruneAsync(sp.GetRequiredService<AppDbContext>(), now,
+                RetentionOptions.From(sp.GetService<IConfiguration>()), ct: ct);
             if (pruned > 0)
                 _logger.LogInformation("RepCheck-Trichter-Retention: {Count} Tageszeilen/Rückmeldungen/Installationen gelöscht", pruned);
             return pruned;

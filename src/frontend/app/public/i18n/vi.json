@@ -373,6 +373,7 @@
     "maxims": "Kinh nghiệm thực hành",
     "visitors": "RookHub trên thế giới",
     "leagueHub": "LeagueHub",
+    "clubHub": "ClubHub",
     "trainingVideos": "Buổi học với huấn luyện viên",
     "myVideos": "Video của tôi"
   },
@@ -1081,6 +1082,10 @@
           "data": "Kho lưu biên bản của các lần đọc cho giải",
           "period": "365 ngày"
         },
+        "scoresheetBatch": {
+          "data": "Các lần tải lên hàng loạt ảnh biên bản bằng tài khoản",
+          "period": "đến khi được xử lý, sau đó 90 ngày (365 ngày nếu ảnh không có trong kho lưu biên bản); các lần chưa hoàn tất 3 ngày"
+        },
         "sharedLogin": {
           "data": "Đăng nhập chung cho mọi trang RookHub",
           "period": "30 ngày"
@@ -1108,6 +1113,10 @@
         "scoresheetAnon": {
           "data": "Ảnh biên bản qua liên kết chia sẻ, không bao giờ được chấp nhận",
           "period": "14 ngày"
+        },
+        "scoresheetBatchAnon": {
+          "data": "Các lần tải lên hàng loạt ảnh biên bản qua liên kết chia sẻ",
+          "period": "14 ngày; các lần chưa hoàn tất 3 ngày"
         },
         "ipHash": {
           "data": "Giá trị kiểm tra của địa chỉ IP khi tải biên bản lên",
@@ -1347,6 +1356,9 @@
         "resume": "Tiếp tục",
         "pauseAll": "Tạm dừng tất cả",
         "resumeAll": "Tiếp tục tất cả",
+        "resetChapter": "Đặt lại tiến độ",
+        "resetChapterConfirm": "Đặt lại tiến độ trong chương “{{chapter}}”? Dữ liệu luyện tập của {{count}} đường nước sẽ bị xóa và chúng lại được coi là mới.",
+        "resetChapterConfirmOne": "Đặt lại tiến độ trong chương “{{chapter}}”? Dữ liệu luyện tập của đường nước này sẽ bị xóa và nó lại được coi là mới.",
         "status": {
           "new": "Chưa có trong kho",
           "due": "Đến hạn",
@@ -4620,7 +4632,7 @@
     "title": "Tác vụ phân tích",
     "toAnalysis": "Bàn phân tích",
     "intro": "Các thế cờ mà công cụ nền tính cho bạn.",
-    "introMore": "Mỗi lần một tác vụ, tạm dừng khi bạn phân tích trực tiếp bằng công cụ bên ngoài. Mở rộng một tác vụ để xem các biến đã lưu.",
+    "introMore": "Mỗi lần một tác vụ, tạm dừng khi bạn phân tích trực tiếp bằng công cụ bên ngoài. Mở rộng một tác vụ để xem các biến đã lưu. Để dừng một ván cờ, hãy xóa phân tích của ván đó, không phải từng tác vụ.",
     "empty": "Chưa có tác vụ nào.",
     "emptyHint": "Trên bàn phân tích, mở ⋮ cạnh thế cờ và chọn “Phân tích ở chế độ nền”.",
     "untitled": "Không tiêu đề",

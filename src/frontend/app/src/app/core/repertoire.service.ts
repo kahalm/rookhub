@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map, tap } from 'rxjs/operators';
-import { Repertoire } from './models';
+import { Repertoire, RepertoireWriteTarget } from './models';
 import { SessionStore } from './session-store';
 import { UserListSnapshot } from './user-list-snapshot';
 
@@ -78,7 +78,19 @@ export interface MergedTreeRepertoire {
   pending: boolean;
   /** Linien, deren HAUPTLINIE die angefragte Stellung enthält — eine Obergrenze: pausierte und Info-Linien zählen mit. */
   mainlineCount: number;
+  /** Schreibziel für diese Farbe(n); nur bei eigenen. */
+  writeTarget?: RepertoireWriteTarget;
 }
+
+/** Antwort auf `POST /api/repertoires/{id}/convert-to-course`. `repertoireKept`: das Repertoire hat eigene Züge und wurde
+ *  deshalb nicht gelöscht; diese stehen nicht im Kurs. */
+export interface ConvertedCourse { bookId: number; displayName: string; repertoireKept?: boolean; }
+
+/** Antwort auf `POST /api/repertoires/{id}/own-lines`. */
+export interface OwnLineResult { result: 'added' | 'extended' | 'unchanged'; lineKey: string; }
+
+/** So stellt `POST …/own-lines/restore` die eigene Datei wieder her; geht unverändert an den Server zurück. */
+export interface OwnLinesUndo { pgn: string; updatedAt: string; }
 
 export interface MergedTreeMove {
   /** SAN mit Schach- und Mattzeichen. */
@@ -88,6 +100,10 @@ export interface MergedTreeMove {
   lineCount: number;
   transposition: boolean;
   variationOnly: boolean;
+  /** Der Zug steht im Schreibziel der Farbe (bei einem Kurs: in dessen eigener Datei). Verdrängt die anderen Züge. */
+  own: boolean;
+  /** Der Zug steht in der eigenen Datei des Schreibziels: nur dann lässt er sich entfernen. */
+  ownFile: boolean;
   repertoires: { id: number; lineCount: number; transposition: boolean }[];
 }
 
@@ -397,8 +413,8 @@ export class RepertoireService {
   }
 
   /** Wandelt ein Repertoire in einen persönlichen Kurs um (nur Puzzle-PGN im Chessable-Stil). */
-  convertToCourse(id: number): Observable<{ bookId: number; displayName: string }> {
-    return this.http.post<{ bookId: number; displayName: string }>(`${this.apiUrl}/${id}/convert-to-course`, {});
+  convertToCourse(id: number): Observable<ConvertedCourse> {
+    return this.http.post<ConvertedCourse>(`${this.apiUrl}/${id}/convert-to-course`, {});
   }
 
   /** Repertoire-Detail (inkl. Dateien); Form feature-lokal → generisch. */
@@ -425,6 +441,26 @@ export class RepertoireService {
   /** Gesamtbaum: alle Fortsetzungen einer Stellung über die gewählten Repertoires einer Farbe, mit Herkunft je Zug. */
   mergedTree(fen: string, scope: RepertoireScope): Observable<MergedTreeResult> {
     return this.http.post<MergedTreeResult>(`${this.apiUrl}/merged-tree`, { fen, ...scope });
+  }
+
+  /** Schreibziel im Gesamtbaum: die Farbe(n), für die neue Züge hierhin gehen. */
+  setWriteTarget(id: number, color: RepertoireWriteTarget): Observable<unknown> {
+    return this.http.put(`${this.apiUrl}/${id}/write-target`, { color });
+  }
+
+  /** Speichert eine eigene Linie ab der Grundstellung im Schreibziel der Farbe. */
+  saveOwnLine(id: number, body: { moves: readonly string[]; color: 'w' | 'b'; chapter?: string }): Observable<OwnLineResult> {
+    return this.http.post<OwnLineResult>(`${this.apiUrl}/${id}/own-lines`, body);
+  }
+
+  /** Entfernt den letzten Zug von `moves` und alles dahinter aus der eigenen Datei. `dryRun` zählt nur die Linien. */
+  removeOwnLine(id: number, body: { moves: readonly string[]; color: 'w' | 'b' }, dryRun = false): Observable<{ removedLines: number; undo: OwnLinesUndo }> {
+    return this.http.delete<{ removedLines: number; undo: OwnLinesUndo }>(`${this.apiUrl}/${id}/own-lines`,
+      { body, ...(dryRun && { params: { dryRun: true } }) });
+  }
+
+  restoreOwnLines(id: number, undo: OwnLinesUndo): Observable<unknown> {
+    return this.http.post(`${this.apiUrl}/${id}/own-lines/restore`, undo);
   }
 
   /** Baummodus derselben Suche: „wie geht mein Repertoire ab dieser Stellung weiter?"

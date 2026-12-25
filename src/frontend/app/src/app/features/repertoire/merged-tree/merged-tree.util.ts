@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js';
 import type { MergedTreeRepertoire, RepertoireScope } from '../../../core/repertoire.service';
+import type { RepertoireWriteTarget } from '../../../core/models';
 import { TrainColor } from '../../../shared/repertoire/repertoire-color.util';
 import { localStore, readRaw, writeRaw } from '../../../core/local-json-store';
 import type { ExplorerPosition } from '../repertoire-explorer.service';
@@ -110,4 +111,27 @@ export function missingDatabaseMoves(known: readonly { san: string }[], populari
 export function requestKey(fen: string, scope: RepertoireScope): string {
   const ids = (list: readonly number[]) => [...list].sort((a, b) => a - b).join(',');
   return `${fen.split(' ').slice(0, 4).join(' ')}|${scope.color}|${ids(scope.include)}|${ids(scope.exclude)}`;
+}
+
+/** Ist das Repertoire mit diesem Wert Schreibziel der Farbe? */
+export function writesColor(target: RepertoireWriteTarget | undefined, color: TrainColor): boolean {
+  return target === color || target === 'both';
+}
+
+/** Die Alternativen der Stellung: ist die eigene Farbe am Zug und gibt es einen Zug mit `own`, sind das alle ohne `own`.
+ *  Gegnerzüge nie. Baum und „Stellungen üben“ nutzen beide diese Regel. */
+export function displacedMoves<T extends { own: boolean }>(moves: readonly T[], color: TrainColor, fen: string): readonly T[] {
+  if (fen.split(' ')[1] !== color || !moves.some(m => m.own)) return [];
+  return moves.filter(m => !m.own);
+}
+
+/** Neuer Wert, wenn das Repertoire zusätzlich Schreibziel dieser Farbe wird. */
+export function addWriteColor(current: RepertoireWriteTarget | undefined, color: TrainColor): RepertoireWriteTarget {
+  return writesColor(current, color === 'w' ? 'b' : 'w') ? 'both' : color;
+}
+
+/** Neuer Wert, wenn das Repertoire diese Farbe abgibt: die andere bleibt. */
+export function removeWriteColor(current: RepertoireWriteTarget | undefined, color: TrainColor): RepertoireWriteTarget {
+  const other = color === 'w' ? 'b' : 'w';
+  return writesColor(current, other) ? other : 'none';
 }

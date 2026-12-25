@@ -175,7 +175,7 @@
           <td mat-cell *matCellDef="let p" [attr.title]="p.teamName || p.club || null">
             <span class="cell-clip">
               @if (p.teamName && hasTeamPairings) {
-                <span class="team-link" (click)="showTeamPlayers.emit(p.teamName)">{{ p.teamName }}</span>
+                <button type="button" class="team-link" (click)="showTeamPlayers.emit(p.teamName)">{{ p.teamName }}</button>
               } @else if (p.teamName) {
                 {{ p.teamName }}
               } @else if (p.club && !hasTeamPairings) {
@@ -225,7 +225,7 @@
           <!-- Mobil war der Verein reiner Text: die Aufstellung liess sich auf dem Handy nicht oeffnen, jeder Tipp
                toggelte stattdessen den Favoriten (Snackbar + Server-Write). stopPropagation, weil die Karte selbst klickt. -->
           @if (p.teamName && hasTeamPairings) {
-            <div class="player-club"><span class="team-link" (click)="$event.stopPropagation(); showTeamPlayers.emit(p.teamName)">{{ p.teamName }}</span></div>
+            <div class="player-club"><button type="button" class="team-link" (click)="$event.stopPropagation(); showTeamPlayers.emit(p.teamName)" (keydown)="$event.stopPropagation()">{{ p.teamName }}</button></div>
           } @else if (p.teamName) {
             <div class="player-club">{{ p.teamName }}</div>
           } @else if (p.club && !hasTeamPairings) {
@@ -279,7 +279,7 @@
           <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'tournaments.teams.team' | translate }}</th>
           <!-- Am Handy einzeilig mit „…", voller Name im title (b1-t-teams-punkte-leer). -->
           <td mat-cell *matCellDef="let t" [attr.title]="t.name">
-            <span class="team-link" (click)="showTeamPlayers.emit(t.name)">{{ t.name }}</span>
+            <button type="button" class="team-link" (click)="showTeamPlayers.emit(t.name)">{{ t.name }}</button>
           </td>
         </ng-container>
         <ng-container matColumnDef="points">
@@ -348,7 +348,7 @@
           <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ (hasTeamPairings ? 'tournaments.pairings.home' : 'tournaments.pairings.white') | translate }}</th>
           <td mat-cell *matCellDef="let p">
             @if (hasTeamPairings) {
-              <span class="team-link" (click)="showTeamPlayers.emit(p.white)">{{ p.white }}</span>
+              <button type="button" class="team-link" (click)="showTeamPlayers.emit(p.white)">{{ p.white }}</button>
             } @else if (playerByName(p.white); as pl) {
               <button type="button" class="player-link" (click)="showPlayer.emit(pl)">{{ p.white }}</button>
             } @else {
@@ -365,7 +365,7 @@
           <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ (hasTeamPairings ? 'tournaments.pairings.away' : 'tournaments.pairings.black') | translate }}</th>
           <td mat-cell *matCellDef="let p">
             @if (hasTeamPairings) {
-              <span class="team-link" (click)="showTeamPlayers.emit(p.black)">{{ p.black }}</span>
+              <button type="button" class="team-link" (click)="showTeamPlayers.emit(p.black)">{{ p.black }}</button>
             } @else if (playerByName(p.black); as pl) {
               <button type="button" class="player-link" (click)="showPlayer.emit(pl)">{{ p.black }}</button>
             } @else {
@@ -386,7 +386,7 @@
           <div class="pairing-teams">
             <div class="pairing-team">
               @if (hasTeamPairings) {
-                <span class="team-link" (click)="showTeamPlayers.emit(p.white)">{{ p.white }}</span>
+                <button type="button" class="team-link" (click)="showTeamPlayers.emit(p.white)">{{ p.white }}</button>
               } @else if (playerByName(p.white); as pl) {
                 <button type="button" class="player-link" (click)="showPlayer.emit(pl)">{{ p.white }}</button>
               } @else {
@@ -396,7 +396,7 @@
             <span class="pairing-result">{{ p.result | localScore }}</span>
             <div class="pairing-team">
               @if (hasTeamPairings) {
-                <span class="team-link" (click)="showTeamPlayers.emit(p.black)">{{ p.black }}</span>
+                <button type="button" class="team-link" (click)="showTeamPlayers.emit(p.black)">{{ p.black }}</button>
               } @else if (playerByName(p.black); as pl) {
                 <button type="button" class="player-link" (click)="showPlayer.emit(pl)">{{ p.black }}</button>
               } @else {

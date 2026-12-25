@@ -64,7 +64,15 @@
               {{ (session.transposition ? 'repertoire.mergedTree.train.transposition' : 'repertoire.mergedTree.train.good') | translate }}
             </p>
           }
-          @case ('HINT') { <p class="status hint" role="status">{{ 'repertoire.mergedTree.train.variationOnly' | translate }}</p> }
+          @case ('HINT') {
+            <p class="status hint" role="status">
+              @if (session.hint === 'displaced') {
+                {{ 'repertoire.mergedTree.train.displaced' | translate: { moves: san(session.ownMoves) } }}
+              } @else {
+                {{ 'repertoire.mergedTree.train.variationOnly' | translate }}
+              }
+            </p>
+          }
           @case ('WRONG') {
             @if (session.solutions.length) {
               <p class="status solution" role="status">

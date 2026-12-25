@@ -22,6 +22,7 @@
 //              { blur: sel }            Fokus weg (Pflichtfeld-Fehler erscheinen erst danach)
 //              { waitFor: sel }         warten, bis sichtbar (höchstens 8 s)
 //              { wait: ms }
+//              { canvasTap: sel, until: sel }  Gezeichnetes auf einer Zeichenfläche antippen (Karten-Pin), bis `until` da ist
 //              { move: 'e2e4', board?: sel }  Zug auf dem Brett (chessground: Klick Feld → Feld, Ausrichtung beachtet)
 //            Selektoren sind Playwright-Selektoren (CSS, `:has-text("…")`, `>> nth=1` …).
 //   expect — Selektor, der danach sichtbar sein muss; fehlt er, steht „Zustand nicht erreicht" im Bericht (die Aufnahme
@@ -36,6 +37,8 @@
 //            den Server; [{ path, patch: json => json }] holt die echte Antwort und gibt die geänderte Kopie weiter
 //            (Antwort ≠ 200 bleibt unverändert). Gestellte Antworten tragen `x-ui-sweep: mock`. Mit `method: 'POST'` + `body`
 //            auch eine schreibende Anfrage, deren Antwort die Seite auswertet (sonst käme nur der gesendete Körper zurück).
+//            [{ path, status: 504 }] stellt einen Ausfall; die Fehlerzeile dazu gehört in `expectedFailures` des Zustands.
+//   storage — Vorrat im localStorage { schlüssel: text }, bevor die Seite lädt (heruntergeladenes Repertoire …).
 //   main   — Hauptsache für die Falz-Prüfung (Vorgabe: keine; Zustände sind von der Falz-Prüfung ausgenommen).
 //
 // Ein Schritt, der scheitert (Selektor fehlt), bricht die Schritte ab; die Aufnahme zeigt den Stand bis dahin.
@@ -110,7 +113,50 @@ const LEAGUE_STANDINGS = [
   { path: /^\/api\/league\/club\/overview$/, patch: o => ({ ...o, leagues: o.leagues.map(l => ({ ...l, standings: l.standings ?? STANDINGS })) }) },
 ];
 
+/** Woodpecker-Training in einem gestellten Stand (GET /api/woodpecker) — „Pause“ und „bereit“ kommen auf Dev nur alle paar Wochen vor. */
+const woodpecker = status => [{ path: /^\/api\/woodpecker$/, body: [{ id: 1, name: 'Mate in 2: Train Your Creativity', createdAt: '2026-11-01T08:00:00Z',
+  completedAt: null, archivedAt: null, books: [{ bookId: 1, displayName: 'Mate in 2: Train Your Creativity', puzzleCount: 200 }], mode: 'fixed',
+  nextTargetDays: 14, setSize: 200, availableCount: 200, currentCycle: 1, maxCycles: 7, status, nextCycleAt: '2026-12-05T08:00:00Z',
+  todayAttempted: 0, cycles: [{ number: 1, targetDays: 28, startedAt: '2026-11-01T08:00:00Z', deadline: '2026-11-29T08:00:00Z',
+    finishedAt: '2026-11-28T18:00:00Z', attempted: 200, solved: 171, timeSeconds: 14400, hinted: 6, solvedWithHint: 4 }] }] }];
+
+/** Heruntergeladenes Repertoire im Speicher des Browsers (repertoire-offline.util.ts), dazu ein Server, der nicht antwortet. */
+const OFFLINE_REP = (id, name, kind) => [`rookhub_repertoire_offline_${id}`, JSON.stringify({ meta: { id, name, description: null, isPublic: false, kind, fileCount: 1,
+  useForExtension: false, createdAt: '2026-10-01T08:00:00Z', updatedAt: '2026-10-01T08:00:00Z', chessableCourseId: null },
+  pgn: '1. e4 e5 *', states: [], config: null, lineOrder: null, savedAt: '2026-12-01T08:00:00Z' })];
+
+const weeklyPlayer = (userId, name, solvedCount, totalSeconds) => ({ userId, name, discordId: null, discordUsername: null, playedCount: 10,
+  solvedCount, totalSeconds, completed: true, trainingCount: 10, easyCount: 0 });
+
 export const STATES = [
+  // ---------------------------------------------------------------- Kacheln in seltenen Zuständen (Trefferflächen, DESIGN 5.2)
+  { of: 'rookhub__dashboard', name: 'woodpecker-bereit', auth: LOGGED_IN, mock: woodpecker('ready'),
+    steps: [{ waitFor: 'app-woodpecker-tile .wp-start' }], expect: 'app-woodpecker-tile .wp-start' },
+  { of: 'rookhub__dashboard', name: 'woodpecker-pause', auth: LOGGED_IN, mock: woodpecker('break'),
+    steps: [{ waitFor: 'app-woodpecker-tile .wp-overview' }], expect: 'app-woodpecker-tile .wp-overview' },
+  { of: 'rookhub__repertoires', name: 'offline', auth: LOGGED_IN,
+    storage: Object.fromEntries([OFFLINE_REP(900001, 'Weiß: Italienisch + Alapin', 'Opening'), OFFLINE_REP(900002, 'Grundendspiele', 'Endgame')]),
+    // 504 = so antwortet der Service Worker, wenn der Server weg ist; die App versucht es viermal, dann kommt die Liste.
+    mock: [{ path: /^\/api\/repertoires$/, status: 504 }], expectedFailures: [/^GET \/api\/repertoires → 504$/],
+    steps: [{ waitFor: '.offline-banner' }], expect: '.rep-card .rh-tile-target' },
+  { of: 'rookhub__ebooks', name: 'sammlungskarte', auth: LOGGED_IN,
+    mock: [{ path: /^\/api\/ebooks$/, patch: j => ({ ...j, items: (j.items ?? []).map((b, i) => i === 0
+      ? { ...b, collectionStub: true, collection: { id: 1, name: 'Eröffnungen (Sammlung)', bookCount: 7 } } : b) }) }],
+    steps: [{ waitFor: '.eb-card--folder' }], expect: '.eb-card--folder .rh-tile-target' },
+  { of: 'rookhub__weekly', name: 'bestenliste', auth: LOGGED_IN,
+    mock: [{ path: /^\/api\/weekly-posts\/\d+\/results$/, body: { weeklyPostId: 1, total: 10, completedCount: 3,
+      players: [weeklyPlayer(1, 'Testdorf', 10, 412), weeklyPlayer(2, 'Musterstadt', 9, 530), weeklyPlayer(3, 'Beispielheim', 7, 611)] } }],
+    steps: [{ click: '.wp-card .wp-actions button[aria-expanded]' }], expect: '.wp-card .lb table' },
+  // Karten-Popup: die Pins stehen auf einer Zeichenfläche, es gibt kein Element zum Anklicken.
+  { of: 'turnier__tournaments-calendar', name: 'karte-popup',
+    steps: [{ click: '.mat-mdc-tab-labels > [role="tab"]:nth-child(2)' }, { waitFor: 'app-tournament-map canvas' },
+      { canvasTap: 'app-tournament-map canvas', until: '.leaflet-popup' }], expect: '.leaflet-popup' },
+  // An den festen Orten (stable.mjs) liegen mehrere Turniere: aus der Liste das erste öffnen, dann steht die Turnierkarte im Popup.
+  { of: 'turnier__tournaments-calendar', name: 'karte-popup-turnier',
+    steps: [{ click: '.mat-mdc-tab-labels > [role="tab"]:nth-child(2)' }, { waitFor: 'app-tournament-map canvas' },
+      { canvasTap: 'app-tournament-map canvas', until: '.leaflet-popup' }, { clickIf: '.leaflet-popup .tm-group-row' },
+      { waitFor: '.leaflet-popup .rh-tile' }], expect: '.leaflet-popup .rh-tile' },
+
   // ---------------------------------------------------------------- RookHub: Kopfleiste
   { of: 'rookhub__dashboard', name: 'menue', steps: [{ click: 'mat-toolbar button.msg-mail' }], expect: MENU },
   { of: 'rookhub__dashboard', name: 'menue-konto', auth: LOGGED_IN,
@@ -642,7 +688,8 @@ export function withStates(routes, routeId) {
     if (!base) throw new Error(`states.mjs: Zustand „${s.name}" hängt an unbekannter Route ${s.of}`);
     const baseLabel = s.of.slice(base.app.length + 2);
     out.push({ ...base, label: `${baseLabel}--${s.name}`, state: s.name, stateOf: s.of, steps: s.steps,
-      stateAuth: s.auth ?? null, fresh: !!s.fresh, once: s.once ?? [], mock: s.mock ?? [], expect: s.expect ?? null, main: s.main ?? null,
+      stateAuth: s.auth ?? null, fresh: !!s.fresh, once: s.once ?? [], mock: s.mock ?? [], storage: s.storage ?? {},
+      ...(s.expectedFailures ? { expectedFailures: [...(base.expectedFailures ?? []), ...s.expectedFailures] } : {}), expect: s.expect ?? null, main: s.main ?? null,
       foldExempt: s.main == null });
   }
   return out;
@@ -668,6 +715,7 @@ export async function runSteps(page, steps, settle) {
       else if (st.blur) await page.locator(st.blur).first().evaluate(el => el.blur());
       else if (st.waitFor) await page.locator(st.waitFor).first().waitFor({ state: 'visible', timeout: 8000 });
       else if (st.wait) await page.waitForTimeout(st.wait);
+      else if (st.canvasTap) await canvasTap(page, st.canvasTap, st.until);
       else if (st.move) await boardMove(page, st.move, st.board, st.drag);
       else throw new Error('unbekannter Schritt');
       await settle();
@@ -677,6 +725,32 @@ export async function runSteps(page, steps, settle) {
     }
   }
   return null;
+}
+
+/** Etwas Gezeichnetes auf einer Zeichenfläche antippen (Karten-Pins): deckende Bildpunkte von der Mitte nach außen, bis `until` da ist. */
+async function canvasTap(page, sel, until) {
+  const spots = await page.locator(sel).first().evaluate(c => {
+    c.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const box = c.getBoundingClientRect(); const host = c.closest('.leaflet-container')?.getBoundingClientRect() ?? box;
+    const data = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    const k = box.width / c.width; const out = [];
+    for (let y = 0; y < c.height; y += 3) for (let x = 0; x < c.width; x += 3) {
+      if (data[(y * c.width + x) * 4 + 3] < 250) continue;
+      const px = box.left + x * k, py = box.top + y * k;
+      // Rand der Karte frei lassen: dort liegen Zoomknöpfe, Legende und Quellenangabe.
+      if (px < host.left + 60 || px > host.right - 60 || py < host.top + 80 || py > host.bottom - 80 || py < 70 || py > innerHeight - 10) continue;
+      if (document.elementFromPoint(px, py)?.closest('.leaflet-control')) continue;
+      out.push({ x: px, y: py, d: Math.hypot(px - host.left - host.width / 2, py - host.top - host.height / 2) });
+    }
+    const near = [];
+    for (const p of out.sort((a, b) => a.d - b.d)) if (near.every(q => Math.hypot(p.x - q.x, p.y - q.y) > 14)) { near.push(p); if (near.length === 8) break; }
+    return near;
+  });
+  for (const p of spots) {
+    await page.mouse.click(p.x, p.y);
+    if (await page.locator(until).first().waitFor({ state: 'visible', timeout: 1200 }).then(() => true, () => false)) return;
+  }
+  throw new Error(`auf der Zeichenfläche nichts getroffen (${spots.length} Stellen)`);
 }
 
 /** Zug auf einem chessground-Brett: Feld anklicken, Zielfeld anklicken („f3" allein = nur antippen). Schwarz unten = `.orientation-black`. */

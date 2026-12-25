@@ -135,9 +135,13 @@ public class RepCheckFunnelService(AppDbContext db)
         };
 
         // Rückmeldungen der Abschiedsseite im Zeitraum (nach Eingang, nicht nach Kohorte).
-        var feedback = await db.ExtensionUninstallFeedbacks.AsNoTracking()
-            .Where(f => f.CreatedAt >= start && f.CreatedAt < end).OrderByDescending(f => f.Id).ToListAsync(ct);
-        if (browserFilter != "all") feedback = feedback.Where(f => (f.Browser ?? "other") == browserFilter).ToList();
+        // Gezählt wird in der Datenbank, geladen nur, was die Seite zeigt.
+        var feedbackRows = db.ExtensionUninstallFeedbacks.AsNoTracking().Where(f => f.CreatedAt >= start && f.CreatedAt < end);
+        if (browserFilter == "other") feedbackRows = feedbackRows.Where(f => f.Browser == null || f.Browser == "other");
+        else if (browserFilter != "all") feedbackRows = feedbackRows.Where(f => f.Browser == browserFilter);
+        var reasons = await feedbackRows.GroupBy(f => f.Reason).Select(g => new { Reason = g.Key, Count = g.Count() }).ToListAsync(ct);
+        var feedback = await feedbackRows.Where(f => f.Text != null || f.Reason != null).OrderByDescending(f => f.Id)
+            .Take(MaxFeedbackRows).ToListAsync(ct);
         var feedbackIds = feedback.Where(f => f.InstallId != null).Select(f => f.InstallId!).Distinct().ToList();
         var linked = (await db.ExtensionInstalls.AsNoTracking().Where(i => feedbackIds.Contains(i.InstallId) && i.UserId != null)
             .Select(i => i.InstallId).ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
@@ -149,9 +153,9 @@ public class RepCheckFunnelService(AppDbContext db)
             Total = users.Count,
             Stages = stages,
             Users = users,
-            Reasons = feedback.GroupBy(f => f.Reason).Select(g => new RepCheckReasonCountDto { Reason = g.Key, Count = g.Count() })
+            Reasons = reasons.Select(g => new RepCheckReasonCountDto { Reason = g.Reason, Count = g.Count })
                 .OrderByDescending(x => x.Count).ToList(),
-            Feedback = feedback.Where(f => f.Text != null || f.Reason != null).Take(MaxFeedbackRows).Select(f => new RepCheckFeedbackDto
+            Feedback = feedback.Select(f => new RepCheckFeedbackDto
             {
                 CreatedAt = f.CreatedAt, Reason = f.Reason, Text = f.Text, Version = f.Version, Browser = f.Browser, Lang = f.Lang,
                 Linked = f.InstallId != null && linked.Contains(f.InstallId),

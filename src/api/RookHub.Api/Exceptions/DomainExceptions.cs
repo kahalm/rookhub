@@ -71,3 +71,10 @@ public class ForbiddenException : UnauthorizedAccessException, IApiErrorCode
     public ForbiddenException(string userMessage, Exception? inner) : base(userMessage, inner) { }
     public string? Code { get; init; }
 }
+
+/// <summary>Alle Plätze einer rechen- oder speicherintensiven Arbeit sind belegt, gleich noch einmal versuchen → 429.</summary>
+public class ServerBusyException : InvalidOperationException, IApiErrorCode
+{
+    public ServerBusyException(string userMessage) : base(userMessage) { }
+    public string? Code { get; init; }
+}

@@ -143,4 +143,30 @@ public class EbookAnonymousTests : IDisposable
         Assert.Equal(1, removed);
         Assert.Equal(["Neu"], _kit.Db.Ebooks.Select(b => b.Title).ToArray());
     }
+
+    [Fact]
+    public async Task Cleanup_RemovesAllExpiredReadingPositions_InOneRun()
+    {
+        var book = await _kit.BookAsync("Offen", null);
+        for (var i = 0; i < 1500; i++)
+            _kit.Db.EbookAnonymousProgresses.Add(new EbookAnonymousProgress
+            { EbookId = book.Id, SessionId = $"besucher-{i}", Page = 1, UpdatedAt = DateTime.UtcNow.AddDays(-40) });
+        _kit.Db.EbookAnonymousProgresses.Add(new EbookAnonymousProgress { EbookId = book.Id, SessionId = "frisch", Page = 1 });
+        await _kit.Db.SaveChangesAsync();
+        await _kit.Service.CleanupAnonymousAsync(TimeSpan.FromDays(30));
+        Assert.Equal("frisch", (await _kit.Db.EbookAnonymousProgresses.AsNoTracking().SingleAsync()).SessionId);
+    }
+
+    [Fact]
+    public async Task Cleanup_KeepsAtMostTheGivenNumberOfReadingPositions_OldestFirst()
+    {
+        var book = await _kit.BookAsync("Offen", null);
+        for (var i = 0; i < 12; i++)
+            _kit.Db.EbookAnonymousProgresses.Add(new EbookAnonymousProgress
+            { EbookId = book.Id, SessionId = $"besucher-{i:00}", Page = 1, UpdatedAt = DateTime.UtcNow.AddHours(-i) });
+        await _kit.Db.SaveChangesAsync();
+        await _kit.Service.CleanupAnonymousAsync(TimeSpan.FromDays(30), maxProgress: 3);
+        Assert.Equal(["besucher-00", "besucher-01", "besucher-02"],
+            await _kit.Db.EbookAnonymousProgresses.OrderBy(p => p.SessionId).Select(p => p.SessionId).ToListAsync());
+    }
 }

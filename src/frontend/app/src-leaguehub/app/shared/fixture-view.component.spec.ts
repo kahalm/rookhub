@@ -529,6 +529,35 @@ describe('FixtureViewComponent', () => {
     expect(el.querySelector('.linkrow')).toBeNull();
   });
 
+  it('Teilen-Link: während der Anfrage gesperrt, ein Doppeltipp legt nur EINEN Link an (G1-006)', async () => {
+    let answer!: (r: { token: string; expires: string }) => void;
+    api.createShare.and.returnValue(new Promise(r => { answer = r; }));
+    render(OPEN, { tnr: 42 });
+    const el = fixture.nativeElement as HTMLElement;
+    const button = Array.from(el.querySelectorAll<HTMLButtonElement>('.share button')).find(b => b.textContent?.trim() === 'Link teilen')!;
+    button.click();
+    const second = fixture.componentInstance.shareLink();   // vor dem nächsten Zeichnen: der Knopf ist noch nicht gesperrt
+    fixture.detectChanges();
+    expect(button.disabled).toBeTrue();
+    expect(button.getAttribute('aria-busy')).toBe('true');
+    expect(api.createShare).toHaveBeenCalledTimes(1);
+
+    answer({ token: 'TOKEN123', expires: '2026-10-10' });
+    await second;
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(button.disabled).toBeFalse();
+    expect(button.hasAttribute('aria-busy')).toBeFalse();
+    expect(el.querySelector('.linkrow')).not.toBeNull();
+  });
+
+  it('Teilen-Link: nach einer Absage ist der Knopf wieder frei', async () => {
+    api.createShare.and.rejectWith({ error: { message: 'Runde ist gesperrt' } });
+    render(OPEN, { tnr: 42 });
+    await fixture.componentInstance.shareLink();
+    expect(fixture.componentInstance.sharing()).toBeFalse();
+  });
+
   it('Wechsel auf eine andere Begegnung räumt den Teilen-Kasten weg', async () => {
     api.createShare.and.resolveTo({ token: 'TOKEN123', expires: '2026-10-10' });
     render(OPEN, { tnr: 42 });
