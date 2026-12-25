@@ -3393,6 +3393,12 @@
       "addFenHint": "Collez une FEN, puis ajoutez-la",
       "addRejected": "Non ajoutée : la position est déjà sur la fiche, ou la FEN est inutilisable.",
       "saveError": "La modification n'a pas pu être enregistrée.",
+      "conflictKept": "Quelqu'un d'autre a modifié la fiche. Votre texte est conservé – choisissez la version ci-dessous.",
+      "otherVersion": "Quelqu'un d'autre a modifié cet exercice en même temps. L'autre version :",
+      "otherValue": "Entre-temps, ceci a aussi été modifié ailleurs. L'autre version :",
+      "takeOther": "Prendre l'autre version",
+      "keepMine": "Garder la mienne",
+      "itemRemoved": "Cet exercice n'est plus sur la fiche. Votre texte n'est pas encore enregistré.",
       "rename": "Renommer"
     },
     "send": {

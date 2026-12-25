@@ -31,6 +31,18 @@ unbekannte Sprache → 400. Spalte `UserProfiles.SummaryLanguage`. Bestimmt, in 
 angefordert und über Teilen-Links gelesen werden (`docs/api/partie-zusammenfassung.md`, „Sprachen“). Profilkarte
 `features/profile/summary-language-card.component.ts`.
 
+**Vorgaben gehören zu EINEM Konto** (`core/account-view.ts`): beim „Als Nutzer ansehen“ bekommt das angesehene Konto einen
+eigenen Speicherbereich — `localStorage` liefert für alle Schlüssel mit Kontobezug (`isAccountKey`: Klasse `user` in
+`local-storage-keys.ts`, `SYNCED_UI_PREF_KEYS`, Spielweise, Brett) die Werte unter `rookhub_view:…`; Sitzung, Sprache,
+Design und die konto-gestempelten Warteschlangen laufen durch. Der eigene Gerätestand bleibt liegen und gilt nach dem Ende
+wieder, der Bereich fällt weg. Einstieg in RookHub: Bereich im localStorage (alle Tabs), Ansicht aus einem Sprung: im
+sessionStorage (dieser Tab). Geschaltet wird allein in `SessionStore`, vor jedem Melden der Sitzung; `deviceStorage()` ist
+der Gerätespeicher auch während der Ansicht. Währenddessen schickt `PreferencesService` nichts ins Profil, und der Server
+übergeht `uiPrefs`, `solveModes` und `courseLanguages` bei einem Impersonations-Token (die übrigen Felder gehen weiter).
+Beim normalen Kontowechsel merkt `rookhub_prefs_owner`, wem die abgeglichenen Vorgaben am Gerät gehören: meldet sich ein
+anderes Konto an, fallen sie weg und kommen aus dessen Profil; als Gast Gewähltes übernimmt das erste Konto. Eine
+Profil-Antwort, die erst nach einem Wechsel eintrifft, wird verworfen.
+
 **Anzeige-Vorlieben im Profil** (1.018.0): `uiPrefs` an `GET/PUT /api/profile` = `{ "<Speicher-Schlüssel>": { v: "<roher
 localStorage-Wert>", at } }`, nur Schlüssel aus der Whitelist `Services/Accounts/UiPrefKeys.cs` (handgespiegelt von
 `SYNCED_UI_PREF_KEYS` in `core/ui-prefs-sync.ts`, beide Seiten mit Literal-Test), Wert ≤ 2 000 Zeichen, sonst 400;

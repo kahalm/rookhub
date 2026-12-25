@@ -3393,6 +3393,12 @@
       "addFenHint": "Wklej FEN, a potem go dodaj",
       "addRejected": "Nie dodano: pozycja jest już na arkuszu albo FEN jest nieużyteczny.",
       "saveError": "Nie udało się zapisać zmiany.",
+      "conflictKept": "Ktoś inny zmienił arkusz. Twój tekst pozostaje – wybierz wersję poniżej.",
+      "otherVersion": "Ktoś inny zmienił to zadanie w tym samym czasie. Druga wersja:",
+      "otherValue": "W międzyczasie zmieniono to także w innym miejscu. Druga wersja:",
+      "takeOther": "Użyj drugiej wersji",
+      "keepMine": "Zachowaj moją",
+      "itemRemoved": "Tego zadania nie ma już na arkuszu. Twój tekst nie jest jeszcze zapisany.",
       "rename": "Zmień nazwę"
     },
     "send": {

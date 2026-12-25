@@ -3393,6 +3393,12 @@
       "addFenHint": "Tempel FEN, lalu tambahkan",
       "addRejected": "Tidak ditambahkan: posisi sudah ada di lembar, atau FEN tidak dapat dipakai.",
       "saveError": "Perubahan tidak dapat disimpan.",
+      "conflictKept": "Orang lain telah mengubah lembar ini. Teksmu tetap ada – silakan pilih versinya di bawah.",
+      "otherVersion": "Orang lain mengubah soal ini pada saat yang sama. Versi lainnya:",
+      "otherValue": "Sementara itu, ini juga diubah di tempat lain. Versi lainnya:",
+      "takeOther": "Pakai versi lainnya",
+      "keepMine": "Pertahankan milikku",
+      "itemRemoved": "Soal ini sudah tidak ada di lembar. Teksmu belum disimpan.",
       "rename": "Ganti nama"
     },
     "send": {

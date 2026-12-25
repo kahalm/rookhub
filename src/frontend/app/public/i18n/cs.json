@@ -3393,6 +3393,12 @@
       "addFenHint": "Vložte FEN a pak jej přidejte",
       "addRejected": "Nepřidáno: pozice už na listu je, nebo je FEN nepoužitelný.",
       "saveError": "Změnu se nepodařilo uložit.",
+      "conflictKept": "List mezitím změnil někdo jiný. Tvůj text zůstává – vyber prosím níže verzi.",
+      "otherVersion": "Tuto úlohu současně změnil někdo jiný. Druhá verze:",
+      "otherValue": "Mezitím to bylo změněno i jinde. Druhá verze:",
+      "takeOther": "Použít druhou verzi",
+      "keepMine": "Ponechat moji",
+      "itemRemoved": "Tato úloha už na listu není. Tvůj text ještě není uložen.",
       "rename": "Přejmenovat"
     },
     "send": {

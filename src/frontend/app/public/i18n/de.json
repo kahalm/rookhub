@@ -4046,6 +4046,12 @@
       "addFenHint": "FEN einfügen, dann hinzufügen",
       "addRejected": "Nicht übernommen: Die Stellung steht schon auf dem Blatt, oder die FEN ist unbrauchbar.",
       "saveError": "Die Änderung konnte nicht gespeichert werden.",
+      "conflictKept": "Jemand anderes hat das Blatt geändert. Dein Text bleibt stehen – bitte wähle unten die Fassung.",
+      "otherVersion": "Jemand anderes hat diese Aufgabe gleichzeitig geändert. Die andere Fassung:",
+      "otherValue": "Das wurde inzwischen auch an anderer Stelle geändert. Die andere Fassung:",
+      "takeOther": "Andere Fassung nehmen",
+      "keepMine": "Meine behalten",
+      "itemRemoved": "Diese Aufgabe steht nicht mehr auf dem Blatt. Dein Text ist noch nicht gespeichert.",
       "rename": "Umbenennen"
     },
     "send": {

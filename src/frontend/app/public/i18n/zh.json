@@ -3393,6 +3393,12 @@
       "addFenHint": "粘贴 FEN，然后添加",
       "addRejected": "未添加：该局面已在练习单上，或 FEN 不可用。",
       "saveError": "无法保存更改。",
+      "conflictKept": "其他人更改了此练习单。你的文字已保留，请在下方选择版本。",
+      "otherVersion": "其他人同时更改了这道题。另一个版本：",
+      "otherValue": "在此期间，这里在别处也被更改过。另一个版本：",
+      "takeOther": "使用另一个版本",
+      "keepMine": "保留我的版本",
+      "itemRemoved": "这道题已不在练习单上。你的文字尚未保存。",
       "rename": "重命名"
     },
     "send": {

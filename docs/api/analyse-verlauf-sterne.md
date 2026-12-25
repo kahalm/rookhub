@@ -10,9 +10,13 @@ springen kann". `Services/Engines/AnalysisHistoryService.cs`, Tabelle `AnalysisH
   `MaxPerUser` 20 je Nutzer, die zuletzt angefassten bleiben; Konto löschen räumt ab.
 * **Die Oberfläche führt die Kennung ihrer Analyse** (`AnalysisComponent.historyId`) und schickt sie bei jedem Speichern mit
   — sonst entstünde je Zug ein Eintrag. Ohne Kennung nimmt der Server einen Eintrag mit GLEICHER Stellung und GLEICHEN Zügen
-  wieder (dieselbe Partie zweimal aus „Meine Partien" geöffnet). Eine neue Analyse beginnt bei Zurücksetzen, FEN laden,
+  wieder (dieselbe Partie zweimal aus „Meine Partien" geöffnet), aber nur, wenn der neue Baum alles enthält, was dort steht
+  (`AnalysisHistoryService.Contains`: Varianten, Sterne, Symbole, Kommentare; Bewertungen zählen nicht). Hat der gespeicherte
+  mehr, bleibt er unverändert und die neue Analyse bekommt einen eigenen Eintrag. Mit Kennung gilt der geschickte Baum, auch
+  nach dem Löschen einer Variante; eine andere Ausgangsstellung unter derselben Kennung wird ein neuer Eintrag. Eine neue Analyse beginnt bei Zurücksetzen, FEN laden,
   Stellung aufbauen, PGN laden und beim Öffnen eines Verlauf-Eintrags (dann mit dessen Kennung); der bisherige Stand geht
-  dabei noch raus (`flushHistory`), eine verspätete Antwort gehört über `historySession` nicht mehr zur neuen.
+  dabei noch raus (`flushHistory`) — läuft gerade ein Speichern, gleich danach unter SEINER Kennung (`AnalysisHistorySaver.waiting`);
+  eine verspätete Antwort gehört nicht mehr zur neuen.
 * Gespeichert wird gedrosselt (`HISTORY_SAVE_MS` 1,5 s nach der letzten Änderung, beim Verlassen sofort), nur angemeldet und
   nicht die leere Grundstellung; nie zwei Anfragen gleichzeitig (die zweite hätte noch keine Kennung).
 * Sterne: Knopf neben den Zugpfeilen bzw. Taste S, Sprungliste über der Zugliste („12...Nf6"), ★ in der Zugliste. Seit 0.604.0

@@ -3393,6 +3393,12 @@
       "addFenHint": "Pega un FEN y luego añádelo",
       "addRejected": "No añadida: la posición ya está en la hoja o el FEN no es utilizable.",
       "saveError": "No se pudo guardar el cambio.",
+      "conflictKept": "Otra persona ha cambiado la hoja. Tu texto se conserva: elige abajo la versión.",
+      "otherVersion": "Otra persona ha cambiado este ejercicio al mismo tiempo. La otra versión:",
+      "otherValue": "Mientras tanto, esto también se ha cambiado en otro lugar. La otra versión:",
+      "takeOther": "Usar la otra versión",
+      "keepMine": "Conservar la mía",
+      "itemRemoved": "Este ejercicio ya no está en la hoja. Tu texto todavía no se ha guardado.",
       "rename": "Renombrar"
     },
     "send": {

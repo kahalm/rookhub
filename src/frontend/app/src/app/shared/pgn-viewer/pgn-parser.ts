@@ -2,7 +2,7 @@ import { Chess, Move } from 'chess.js';
 import type { DrawShape } from 'chessground/draw';
 import { parseCalCsl } from './pgn-shapes';
 import { clockOf } from './clock.util';
-import { extractVariations, PgnVariationMap } from './pgn-variations';
+import { extractVariations, fixLabelVariations, PgnVariationMap } from './pgn-variations';
 
 export interface ParsedGame {
   headers: Record<string, string>;
@@ -24,14 +24,10 @@ export const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0
  * Removes parenthesized variations like (6.a3 Bxc3+ 7.bxc3) while
  * preserving comments in curly braces.
  *
- * Handles Chessbase label pattern: ({A)} or ({B)} where a comment-only
- * variation prematurely closes with ). These are merged into the next
- * real variation.
+ * Comment-only variations ({A}) and ChessBase labels: see {@link fixLabelVariations}.
  */
 function stripVariations(pgn: string): string {
-  // Fix Chessbase label pattern: ({A}) is a label-only variation where )
-  // prematurely closes. Replace ({...}) with ( to keep variation open.
-  let fixed = pgn.replace(/\(\s*\{[^}]*\}\s*\)/g, '(');
+  const fixed = fixLabelVariations(pgn);
 
   let result = '';
   let depth = 0;

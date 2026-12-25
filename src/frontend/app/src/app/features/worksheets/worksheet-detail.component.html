@@ -57,6 +57,18 @@
     }
   </div>
 
+  @for (f of openFields; track f.field) {
+    <!-- Name bzw. Beschreibung wurden auch anderswo geändert: die eigene Eingabe steht im Feld, die andere Fassung hier. -->
+    <div class="wd-conflict wd-conflict--sheet" role="status" data-testid="wd-field-conflict">
+      <p><strong>{{ f.label | translate }}</strong>: {{ 'worksheets.detail.otherValue' | translate }}</p>
+      <blockquote>{{ f.other || '–' }}</blockquote>
+      <div class="wd-conflict-actions">
+        <button mat-stroked-button (click)="keepField(f.field)">{{ 'worksheets.detail.keepMine' | translate }}</button>
+        <button mat-button (click)="takeField(f.field)">{{ 'worksheets.detail.takeOther' | translate }}</button>
+      </div>
+    </div>
+  }
+
   @if (loading) {
     <div class="wd-center"><mat-spinner diameter="40"></mat-spinner></div>
   } @else if (error || !sheet) {
@@ -297,6 +309,22 @@
                 <mat-label>{{ 'worksheets.detail.text' | translate }}</mat-label>
                 <textarea matInput rows="3" maxlength="2000" [(ngModel)]="item.text" (blur)="saveItem(item)"></textarea>
               </mat-form-field>
+              @if (conflicts.get(item.id); as other) {
+                <!-- Beide Seiten haben dieselbe Aufgabe geändert: der eigene Text steht im Feld, die andere Fassung hier. -->
+                <div class="wd-conflict" role="status" data-testid="wd-conflict">
+                  @if (other.removed) {
+                    <p>{{ 'worksheets.detail.itemRemoved' | translate }}</p>
+                  } @else {
+                    <p>{{ 'worksheets.detail.otherVersion' | translate }}</p>
+                    @if (other.heading !== undefined) { <blockquote><strong>{{ other.heading || '–' }}</strong></blockquote> }
+                    @if (other.text !== undefined) { <blockquote>{{ other.text || '–' }}</blockquote> }
+                  }
+                  <div class="wd-conflict-actions">
+                    <button mat-stroked-button (click)="keepMine(item)">{{ 'worksheets.detail.keepMine' | translate }}</button>
+                    <button mat-button (click)="takeOther(item)">{{ (other.removed ? 'worksheets.detail.removeItem' : 'worksheets.detail.takeOther') | translate }}</button>
+                  </div>
+                </div>
+              }
             </div>
 
             <div class="wd-item-actions">

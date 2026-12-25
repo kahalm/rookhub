@@ -299,9 +299,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     const p = readAnalysisParams(map, fen => this.isValidFen(fen));
     this.historySaver.flush();
     this.historySaver.newSession();
-    this.study?.destroy();
-    this.study = null;
-    if (this.studyEngineHidden) { this.studyEngineHidden = false; this.engineOn = this.engineOnBeforeBlind; }
+    this.endStudy();
     this.setNoEngine(false);
     this.pgnInput = '';
     this.heading = null;
@@ -432,6 +430,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
    * Partie am letzten Zug zählt nicht als gemerkt). Mit Engine bleibt es beim Partieende bzw. der gespeicherten Stellung.
    */
   private startStudy(blind: boolean): void {
+    this.endStudy();
     this.studyEngineHidden = blind;
     if (blind) { this.engineOnBeforeBlind = this.engineOn; this.engineOn = false; }
     const parsed = parsePgnTree(this.pgnInput.trim());
@@ -450,6 +449,14 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     this.loadPgn(true, blind);
     this.study.open();
     if (!blind) this.study.revealWhenReady();
+  }
+
+  /** Linien-Sitzung beenden: ihr letzter Stand geht noch hinaus, danach wird wieder im Analyse-Verlauf gespeichert. */
+  private endStudy(): void {
+    if (!this.study) return;
+    this.study.destroy();
+    this.study = null;
+    if (this.studyEngineHidden) { this.studyEngineHidden = false; this.engineOn = this.engineOnBeforeBlind; }
   }
 
   /** „Engine einschalten" (Karte bzw. Kopf-Knopf): sofort mit Live-Engine, beim ersten Mal den Baum aufdecken. */
@@ -568,8 +575,14 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     this.refresh();
   }
 
-  /** Einen neuen Baum aufs Brett (Laden, Zurücksetzen) und dort auf `current` stehen. */
+  /** Einen neuen Baum aufs Brett (Laden, Zurücksetzen) und dort auf `current` stehen. Der EINE Weg dafür: gehört der Baum
+   *  nicht zur offenen Linien-Sitzung, endet sie hier — solange ihr eigener noch auf dem Brett steht. */
   private setTree(root: AnalysisNode, current: AnalysisNode = root): void {
+    if (this.study && !this.study.takes(root)) {
+      this.endStudy();
+      this.gamePage = null;   // die Partieseite gehörte zur Partie davor
+      this.startPly = null;
+    }
     this.spar.onNewTree();   // beendet ein Sparring (Maia-Regel 9), „Partie analysieren" verfällt
     this.pgnHeaders = null;
     this.model.setRoot(root);

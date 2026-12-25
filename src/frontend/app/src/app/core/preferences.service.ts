@@ -1,7 +1,8 @@
 import { DestroyRef, Injectable, Signal, inject, signal } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from './auth.service';
-import { Observable, Subject, catchError, of, shareReplay, tap } from 'rxjs';
+import { Observable, Subject, catchError, distinctUntilChanged, map, of, shareReplay, skip, tap } from 'rxjs';
 
 import { ThemeMode } from './theme-mode';
 import {
@@ -81,11 +82,17 @@ export class PreferencesService {
    */
   readonly profileLoaded$ = new Subject<LoadedProfile>();
 
+  /** Es gilt ein anderes Konto (oder keins): im Speicher Gehaltenes neu vom Gerät lesen. */
+  readonly accountChanged$ = new Subject<void>();
+
   /** Eine Anfrage je Konto, geteilt — auch die gerade laufende (siehe {@link serverProfile}). */
   private profileCache: { userId: number; profile$: Observable<ProfilePreferences | null> } | null = null;
 
   constructor(private http: HttpClient, private authService: AuthService) {
     this.loadFromLocalStorage();
+    // Optional: Specs ersetzen den AuthService oft durch ein schlichtes Objekt.
+    this.authService.currentUser$?.pipe(map(u => u?.userId ?? null), distinctUntilChanged(), skip(1),
+      takeUntilDestroyed()).subscribe(() => { this.loadFromLocalStorage(); this.accountChanged$.next(); });
     // Anzeige-Vorlieben: geänderte hochladen, wenn der Tab in den Hintergrund geht (Gerätewechsel, App zu) und beim
     // Abmelden (mit dem Token der endenden Sitzung, vor dem Räumen).
     if (typeof document !== 'undefined') {
@@ -97,14 +104,17 @@ export class PreferencesService {
     inject(DestroyRef).onDestroy(unregister);
   }
 
-  /** Geänderte Anzeige-Vorlieben ins Profil (nur angemeldet bzw. mit dem übergebenen Token). */
+  /** Geänderte Anzeige-Vorlieben ins Profil (nur angemeldet bzw. mit dem übergebenen Token; nie beim Ansehen eines
+   *  anderen Kontos). */
   flushUiPrefs(token?: string): void {
+    if (this.authService.isImpersonating) return;
     if (!token && !this.authService.isLoggedIn) return;
     const changes = collectUiPrefChanges();
     if (!Object.keys(changes).length) return;
     const options = token ? { headers: new HttpHeaders({ Authorization: `Bearer ${token}` }) } : {};
+    const userId = this.accountId();
     this.http.put('/api/profile', { uiPrefs: changes }, options).pipe(catchError(() => of(null)))
-      .subscribe(r => { if (r !== null) commitUiPrefChanges(changes); });
+      .subscribe(r => { if (r !== null && this.accountId() === userId) commitUiPrefChanges(changes); });
   }
 
   /** Anzeige-Vorlieben aus dem Profil einarbeiten (Profil gewinnt, jüngerer gewinnt), Fehlendes hochladen. */
@@ -116,6 +126,17 @@ export class PreferencesService {
 
   /** Read all preferences from localStorage (synchronous, instant). */
   private loadFromLocalStorage(): void {
+    // Erst die Vorgaben: was am Gerät nicht (mehr) steht, darf nicht vom vorigen Konto stehen bleiben.
+    this.themeMode = 'fixed';
+    this.stockfishDepth = 16;
+    this.puzzleDifficulty = 'normal';
+    this.puzzleWorstTags = false;
+    this.puzzleExcludeSolved = false;
+    this.bookStockfishDepth = 16;
+    this.visualization = 1;
+    this.vizArrow = true;
+    this.offPathWarnMoves = 3;
+    this.enPassantForced = true;
     try { this.boardTheme = localStorage.getItem(BOARD_THEME_KEY) || 'brown'; } catch {}
     try { this.pieceSet = localStorage.getItem(PIECE_SET_KEY) || 'cburnett'; } catch {}
     try {
@@ -197,6 +218,8 @@ export class PreferencesService {
     if (!force && this.profileCache?.userId === userId) return this.profileCache.profile$;
     const profile$ = this.http.get<ProfilePreferences>('/api/profile').pipe(
       catchError(() => of(null)),
+      // Kam die Antwort erst nach einem Kontowechsel, gehört sie zu niemandem mehr.
+      map(profile => (this.accountId() ?? 0) === userId ? profile : null),
       tap(profile => {
         if (profile) {
           this.mergeUiPrefs(profile);
@@ -302,10 +325,10 @@ export class PreferencesService {
     } catch {}
   }
 
-  /** Fire-and-forget PUT to server (only when logged in). Auch für die Dienste mit Wahl im Profil (Spielweise,
+  /** Fire-and-forget PUT to server (only when logged in, never while viewing another account). Auch für die Dienste mit Wahl im Profil (Spielweise,
    *  Kurs-Sprache) — der Server führt deren Einträge je Schlüssel zusammen. */
   saveToServer(partial: Partial<ProfilePreferences>): void {
-    if (!this.authService.isLoggedIn) return;
+    if (!this.authService.isLoggedIn || this.authService.isImpersonating) return;
     this.http.put('/api/profile', partial).pipe(
       catchError(() => of(null))
     ).subscribe();

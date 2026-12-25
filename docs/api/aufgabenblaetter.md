@@ -72,8 +72,21 @@ hoch. `PUT /{id}`, `PUT /{id}/items/{itemId}`, `PUT /{id}/order` (je `baseVersio
 (`?baseVersion=`) prüfen den mitgeschickten Stand; passt er nicht, kommt **409 `worksheet_conflict`** und nichts wird
 geschrieben. Ohne `baseVersion` gibt es keine Prüfung (ältere Clients). Die Bearbeitungsseite schickt den Stand bei allem
 mit, was fremde Arbeit überschreiben könnte (Texte, Name, Notiz, Themen, Reihenfolge, Leeren), zählt bei JEDER Änderung
-schon beim Absenden lokal hoch (zwei schnell verlassene Felder melden sich nicht gegenseitig als Fremdänderung) und lädt
-nach einem 409 mit Hinweis neu. `PUT /{id}/items/{itemId}` antwortet mit `sheetVersion`, `POST /items` mit `version`.
+schon beim Absenden lokal hoch (zwei schnell verlassene Felder melden sich nicht gegenseitig als Fremdänderung).
+`PUT /{id}/items/{itemId}` antwortet mit `sheetVersion`, `POST /items` mit `version`.
+
+**Getippter Text bleibt** (`worksheet-detail.component.ts` `write`/`resync`, reine Regeln in `worksheet-merge.ts`): jede
+Änderung geht durch `write`. Scheitert eine, antwortet der Server mit 409 oder springt der Stand in der Antwort, gilt die
+Seite als nicht mehr abgeglichen: vor der nächsten Änderung (nach einem 409 sofort) holt sie das Blatt und arbeitet es je
+Feld ein. Ungespeicherter eigener Text bleibt stehen und geht danach mit frischem Stand hinaus. Haben beide Seiten dasselbe
+Feld geändert, steht die andere Fassung neben dem Feld, und erst „Meine behalten“ bzw. „Andere Fassung nehmen“ entscheidet;
+eine inzwischen entfernte Aufgabe mit eigenem Text bleibt sichtbar und kann neu aufs Blatt. Der Hinweis auf einen
+Mitbearbeiter kommt nur, wenn der Konflikt nicht die Folge eines eigenen gescheiterten Speicherns ist. Dafür merkt sich die
+Seite abgeschickte Texte, zu denen keine Antwort kam: steht einer davon auf dem Server, ist er dort angekommen und gilt als
+eigener Stand. Name und Beschreibung laufen genauso (`mergeField`, Wahl in der Leiste unter dem Titel, `fieldConflicts`).
+Was auf den Abgleich gewartet hat, setzt auf dem frischen Blatt auf: ein Thema wird einzeln hinzugefügt bzw. entfernt, fremde
+Themen bleiben; geleert wird nur, wenn seit der Rückfrage keine Aufgabe und kein fremder Text dazukam (`hasUnseen`) — sonst
+bleibt das Blatt stehen, der Hinweis kommt, und „Leeren“ fragt neu.
 
 **„Alle Stellungen: Weiß am Zug“** (1.143.0, Spalte `Worksheets.AllWhiteToMove`, `PUT /api/worksheets/{id}` mit
 `allWhiteToMove`, im Übersichts-, Blatt- und geteilten DTO): eine DARSTELLUNG je Blatt. Ist sie an, zeigen Bearbeitung,

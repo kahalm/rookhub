@@ -4046,6 +4046,12 @@
       "addFenHint": "Paste a FEN, then add it",
       "addRejected": "Not added: the position is already on the sheet, or the FEN is unusable.",
       "saveError": "The change could not be saved.",
+      "conflictKept": "Someone else changed this worksheet. Your text is kept – please choose the version below.",
+      "otherVersion": "Someone else changed this exercise at the same time. The other version:",
+      "otherValue": "This was also changed elsewhere in the meantime. The other version:",
+      "takeOther": "Use the other version",
+      "keepMine": "Keep mine",
+      "itemRemoved": "This exercise is no longer on the worksheet. Your text has not been saved yet.",
       "rename": "Rename"
     },
     "send": {

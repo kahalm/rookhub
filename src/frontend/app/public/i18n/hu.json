@@ -4558,6 +4558,12 @@
       "addFenHint": "Illessz be egy FEN-t, majd add hozzá",
       "addRejected": "Nem került fel: az állás már a lapon van, vagy a FEN használhatatlan.",
       "saveError": "A módosítást nem sikerült menteni.",
+      "conflictKept": "Valaki más módosította a lapot. A szöveged megmarad – válaszd ki lent a változatot.",
+      "otherVersion": "Valaki más egyidejűleg módosította ezt a feladatot. A másik változat:",
+      "otherValue": "Közben ez máshol is módosult. A másik változat:",
+      "takeOther": "A másik változat átvétele",
+      "keepMine": "Az enyém megtartása",
+      "itemRemoved": "Ez a feladat már nincs a lapon. A szöveged még nincs elmentve.",
       "rename": "Átnevezés"
     },
     "send": {

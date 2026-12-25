@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Observable } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -24,14 +25,35 @@ import { FlashcardBoardComponent } from '../courses/flashcards/flashcard-board.c
 import { QrCodeComponent } from '../../shared/qr-code/qr-code.component';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import {
-  WORKSHEET_BOARD_THEMES, WORKSHEET_PER_PAGE, Worksheet, WorksheetItem, WorksheetService, isWorksheetConflict,
+  WORKSHEET_BOARD_THEMES, WORKSHEET_CONFLICT, WORKSHEET_PER_PAGE, Worksheet, WorksheetItem, WorksheetService, isWorksheetConflict,
   worksheetBoardTheme,
 } from './worksheet.service';
+import { ItemConflict, ItemTexts, hasUnsavedText, hasUnseen, mergeField, mergeWorksheet, sameTheme, textsOf } from './worksheet-merge';
 import { WorksheetCollaboratorsDialogComponent, WorksheetCollaboratorsDialogData } from './worksheet-collaborators-dialog.component';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { whiteToMove as fenWhiteToMove } from '../../shared/chess/fen-side';
 import { whiteToMoveView } from '../../shared/chess/color-mirror';
 import { copyText } from '../../shared/clipboard.util';
+
+/** Eine Änderung am Blatt (siehe `WorksheetDetailComponent.write`). */
+interface SheetWrite<T> {
+  /** Gilt die Änderung nach einem Abgleich noch? Ein Text = nein, sie geht nicht hinaus und dieser Hinweis erscheint. */
+  refuse?: (sheet: Worksheet) => string | null;
+  request: (sheet: Worksheet, base: number | undefined) => Observable<T>;
+  done?: (res: T) => void;
+  fail?: (err?: unknown) => void;
+  version?: (res: T) => number | undefined;
+  /** Überschrift/Begleittext: scheitert es, bleibt der Text stehen und geht beim nächsten Abgleich erneut hinaus. */
+  texts?: boolean;
+  /** Selbsttätig wiederholter Text: scheitert auch der, wartet er auf die nächste Eingabe. */
+  retry?: boolean;
+}
+
+/** Einzelne Textfelder des Blatts selbst. */
+type SheetField = 'name' | 'description';
+
+/** Der Server hat die Änderung sicher NICHT übernommen (Ablehnung); bei Status 0 und 5xx ist das offen. */
+const rejected = (err: unknown) => { const s = (err as { status?: number } | null)?.status ?? 0; return s >= 400 && s < 500; };
 
 /**
  * Das AUFGABENBLATT in Arbeit (`/worksheets/:id`) — Zwischenablage wie benanntes Blatt.
@@ -119,6 +141,17 @@ export class WorksheetDetailComponent implements OnInit {
   /** Beim Blattwechsel darf nichts vom vorigen stehen bleiben — Name, Thema, FEN, Umbenennen. */
   private resetDrafts(): void {
     this.sheet = null;
+    this.confirmed = new Map();
+    this.conflicts = new Map();
+    this.sentTexts = new Map();
+    this.sentFields = { name: [], description: [] };
+    this.fieldConflicts = {};
+    this.inFlight = 0;
+    this.stale = false;
+    this.syncing = false;
+    this.waiting = [];
+    this.resyncWanted = false;
+    this.visit++;
     this.settingsOpen.set(false);
     this.saveName = '';
     this.newTheme = '';
@@ -133,6 +166,7 @@ export class WorksheetDetailComponent implements OnInit {
     this.worksheets.get(this.id).subscribe({
       next: sheet => {
         this.sheet = sheet;
+        this.confirmed = new Map(sheet.items.map(i => [i.id, textsOf(i)]));
         this.descriptionDraft = sheet.description ?? '';
         this.loading = false;
         this.error = false;
@@ -155,8 +189,33 @@ export class WorksheetDetailComponent implements OnInit {
   //
   // Jede Änderung zählt `version` am Server um eins hoch. Wer überschreiben würde (Texte, Name, Themen, Reihenfolge,
   // Leeren), schickt den Stand mit, auf dem er gearbeitet hat; hat ein Mitbearbeiter dazwischen geändert, kommt 409
-  // `worksheet_conflict`, die Seite sagt es und lädt neu. Lokal wird schon beim Absenden hochgezählt, damit zwei
-  // schnell hintereinander verlassene Felder sich nicht gegenseitig als „fremde Änderung“ melden.
+  // `worksheet_conflict`. Lokal wird schon beim Absenden hochgezählt, damit zwei schnell hintereinander verlassene Felder
+  // sich nicht gegenseitig als „fremde Änderung“ melden.
+  //
+  // Stimmt der mitgezählte Stand nicht mehr sicher (Speichern gescheitert, Konflikt, Sprung in der Antwort), ist die Seite
+  // `stale`: vor der nächsten Änderung holt sie das Blatt und arbeitet es ein (`worksheet-merge.ts`). Eigener Text, der
+  // noch nicht gespeichert ist, bleibt dabei IMMER stehen und geht danach hinaus; haben beide Seiten dasselbe Feld
+  // geändert, steht die andere Fassung daneben (`conflicts`, für Name und Beschreibung `fieldConflicts`), und erst die Wahl
+  // speichert. Was auf den Abgleich gewartet hat, setzt danach auf dem frischen Blatt auf: Themen als einzelnes Hinzufügen
+  // oder Entfernen, Leeren nur, wenn nichts dazukam, das bei der Rückfrage nicht zu sehen war (`refuse`).
+
+  /** Zuletzt bestätigte Texte je Aufgabe. */
+  private confirmed = new Map<number, ItemTexts>();
+  /** Aufgaben, bei denen die eigene und die gespeicherte Fassung auseinandergehen — wartet auf die Wahl. */
+  conflicts = new Map<number, ItemConflict>();
+  /** Abgeschickte Texte, zu denen (noch) keine Antwort kam — ihr Speichern kann trotzdem gelungen sein. */
+  private sentTexts = new Map<number, ItemTexts[]>();
+  private sentFields: Record<SheetField, string[]> = { name: [], description: [] };
+  /** Name bzw. Beschreibung, wenn beide Seiten sie geändert haben: die andere Fassung, wartet auf die Wahl. */
+  fieldConflicts: Partial<Record<SheetField, string>> = {};
+  private inFlight = 0;
+  private stale = false;
+  private syncing = false;
+  /** Änderungen, die auf den Abgleich warten. */
+  private waiting: { run: () => void; fail: () => void }[] = [];
+  private resyncWanted = false;
+  /** Zählt die geöffneten Blätter dieser Seite — Antworten zum vorigen verfallen. */
+  private visit = 0;
 
   /** Stand für die nächste Änderung reservieren: gibt den mitzuschickenden Stand zurück und zählt lokal weiter. */
   private claim(): number | undefined {
@@ -164,15 +223,188 @@ export class WorksheetDetailComponent implements OnInit {
     return this.sheet.version++;
   }
 
-  /** Patch samt reserviertem Stand (ohne bekannten Stand bleibt der Rumpf wie bisher). */
-  private withBase<T extends object>(patch: T): T & { baseVersion?: number } {
-    const baseVersion = this.claim();
-    return baseVersion === undefined ? patch : { ...patch, baseVersion };
+  /**
+   * Eine Änderung schicken — der EINE Weg für alles, was den Stand hochzählt. `request` bekommt den Stand, auf dem die
+   * Änderung aufsetzt, und läuft erst, wenn die Seite abgeglichen ist; optimistische Anzeigen gehören deshalb hinein.
+   * `fail` nimmt die Anzeige zurück (Eingaben bleiben). `version` liest den neuen Stand aus der Antwort.
+   */
+  private write<T>(o: SheetWrite<T>): void {
+    if (!this.sheet) return;
+    if (this.stale || this.syncing) {
+      this.waiting.push({ run: () => this.dispatch(o), fail: () => o.fail?.() });
+      this.resync();
+      return;
+    }
+    this.dispatch(o);
   }
 
-  /** Antwort des Servers übernehmen (nie zurück: lokal kann schon weiter reserviert sein). */
-  private settle(version: number | undefined): void {
-    if (this.sheet && version !== undefined) this.sheet.version = Math.max(this.sheet.version ?? 0, version);
+  private dispatch<T>(o: SheetWrite<T>): void {
+    if (!this.sheet) return;
+    const refused = o.refuse?.(this.sheet);
+    if (refused) { this.snackbar.warn(refused); o.fail?.(); this.cdr.markForCheck(); return; }
+    const visit = this.visit;
+    const base = this.claim();
+    this.inFlight++;
+    o.request(this.sheet, base).subscribe({
+      next: res => {
+        if (visit !== this.visit) return;
+        this.inFlight--;
+        const version = o.version?.(res);
+        // Der Server ist weiter, als hier gezählt wurde: es kam etwas dazu, das diese Seite noch nicht zeigt.
+        if (version !== undefined && base !== undefined && version !== base + 1) this.stale = true;
+        o.done?.(res);
+        this.runWaiting();
+        this.cdr.markForCheck();
+      },
+      error: err => {
+        if (visit !== this.visit) return;
+        this.inFlight--;
+        const known = this.stale;   // schon als unsicher bekannt: eine Ablehnung ist die Folge davon, kein Mitbearbeiter
+        this.stale = true;
+        o.fail?.(err);
+        if (!isWorksheetConflict(err)) this.failed();
+        else {
+          if (!known) this.conflictNotice(err);
+          else if (!o.texts) this.failed();   // Texte bleiben stehen und gehen gleich erneut hinaus, anderes nicht
+          if (!o.retry) this.resync();
+        }
+        this.runWaiting();
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  private runWaiting(): void {
+    if (this.waiting.length || this.resyncWanted) this.resync();
+  }
+
+  /** Blatt neu holen und einarbeiten, sobald nichts mehr unterwegs ist; danach gehen die wartenden Änderungen hinaus. */
+  private resync(): void {
+    this.resyncWanted = true;
+    if (this.syncing || this.inFlight > 0) return;
+    this.resyncWanted = false;
+    this.syncing = true;
+    const visit = this.visit;
+    this.worksheets.get(this.id).subscribe({
+      next: fresh => {
+        if (visit !== this.visit) return;
+        this.syncing = false;
+        this.stale = false;
+        const unsaved = this.adopt(fresh);
+        const waiting = this.waiting;
+        this.waiting = [];
+        for (const item of unsaved) this.sendTexts(item, true);
+        for (const w of waiting) w.run();
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        if (visit !== this.visit) return;
+        this.syncing = false;
+        const waiting = this.waiting;
+        this.waiting = [];
+        for (const w of waiting) w.fail();
+        if (this.sheet) this.failed(); else this.error = true;
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  /** Einen Serverstand übernehmen, ohne eigene Eingaben zu verlieren. Gibt die Aufgaben zurück, deren Text noch hinausmuss. */
+  private adopt(fresh: Worksheet): WorksheetItem[] {
+    const shown = this.sheet;
+    if (!shown) return [];
+    const merge = mergeWorksheet(shown.items, this.confirmed, this.conflicts, fresh, this.sentTexts);
+    this.descriptionDraft = this.adoptField('description', this.descriptionDraft, shown.description, fresh.description);
+    if (this.renaming) this.renameDraft = this.adoptField('name', this.renameDraft, shown.name, fresh.name);
+    this.confirmed = merge.confirmed;
+    this.conflicts = merge.conflicts;
+    this.sheet = { ...fresh, items: merge.items, itemCount: merge.items.length };
+    return merge.unsaved;
+  }
+
+  /** Name/Beschreibung abgleichen: gibt zurück, was in der Eingabe steht, und merkt eine abweichende andere Fassung. */
+  private adoptField(field: SheetField, draft: string, before: string | null | undefined, theirs: string | null | undefined): string {
+    const result = mergeField(draft, before, theirs, this.sentFields[field]);
+    if (result === 'conflict' || (result === 'own' && this.fieldConflicts[field] !== undefined)) this.fieldConflicts[field] = theirs ?? '';
+    else delete this.fieldConflicts[field];
+    return result === 'theirs' ? theirs ?? '' : draft;
+  }
+
+  /** Name/Beschreibung, bei denen zwei Fassungen zur Wahl stehen. */
+  get openFields(): { field: SheetField; label: string; other: string }[] {
+    const out: { field: SheetField; label: string; other: string }[] = [];
+    if (this.renaming && this.fieldConflicts.name !== undefined)
+      out.push({ field: 'name', label: 'worksheets.list.nameLabel', other: this.fieldConflicts.name });
+    if (this.fieldConflicts.description !== undefined)
+      out.push({ field: 'description', label: 'worksheets.description.label', other: this.fieldConflicts.description });
+    return out;
+  }
+
+  keepField(field: SheetField): void {
+    delete this.fieldConflicts[field];
+    if (field === 'name') this.applyRename(); else this.saveDescription();
+  }
+
+  takeField(field: SheetField): void {
+    delete this.fieldConflicts[field];
+    if (field === 'name') this.renaming = false; else this.descriptionDraft = this.sheet?.description ?? '';
+  }
+
+  /** Name oder Beschreibung speichern — nur, solange auf dem Server nicht inzwischen etwas anderes steht. */
+  private saveField(field: SheetField, value: string, done: (sheet: Worksheet) => void): void {
+    const sent = this.sentFields[field];
+    this.write({
+      refuse: () => (this.fieldConflicts[field] === undefined ? null : this.translate.instant('worksheets.detail.conflictKept')),
+      request: (sheet, base) => {
+        sent.push(value);
+        return this.worksheets.update(sheet.id, base === undefined ? { [field]: value } : { [field]: value, baseVersion: base });
+      },
+      done: sheet => { sent.length = 0; done(sheet); },
+      fail: err => { if (rejected(err)) sent.pop(); },   // sonst kann er trotzdem angekommen sein
+      version: sheet => sheet.version,
+    });
+  }
+
+  /** Eigene Fassung behalten und speichern; eine inzwischen entfernte Aufgabe kommt neu aufs Blatt. */
+  keepMine(item: WorksheetItem): void {
+    const conflict = this.conflicts.get(item.id);
+    if (!conflict || !this.sheet) return;
+    if (!conflict.removed) {
+      this.conflicts.delete(item.id);
+      this.sendTexts(item);
+      return;
+    }
+    this.write({
+      request: sheet => this.worksheets.addItems(sheet.id, [{
+        fen: item.fen, orientation: item.orientation, heading: item.heading, text: item.text, solutionMoves: item.solutionMoves,
+        sourceThemes: item.sourceThemes, source: item.source, sourceId: item.sourceId, bookId: item.bookId, isInfoLine: item.isInfoLine,
+      }]),
+      done: res => {
+        if (res.added === 0) this.snackbar.info(this.translate.instant('worksheets.detail.addRejected'));
+        else this.dropItem(item);
+        this.resync();
+      },
+    });
+  }
+
+  /** Die gespeicherte Fassung nehmen — der eigene Text dieser Felder fällt weg. */
+  takeOther(item: WorksheetItem): void {
+    const conflict = this.conflicts.get(item.id);
+    if (!conflict) return;
+    this.conflicts.delete(item.id);
+    if (conflict.removed) { this.dropItem(item); return; }
+    if (conflict.heading !== undefined) item.heading = conflict.heading;
+    if (conflict.text !== undefined) item.text = conflict.text;
+    // Das andere Feld kann noch eigenen Text tragen, an dem niemand sonst etwas geändert hat.
+    if (hasUnsavedText(item, this.confirmed.get(item.id))) this.sendTexts(item);
+  }
+
+  private dropItem(item: WorksheetItem): void {
+    this.conflicts.delete(item.id);
+    this.confirmed.delete(item.id);
+    if (!this.sheet) return;
+    this.sheet.items = this.sheet.items.filter(i => i.id !== item.id);
+    this.sheet.itemCount = this.sheet.items.length;
   }
 
   /** Wer ist am Zug? Steht in der FEN — auf dem Blatt (und hier in der Vorschau) die halbe Aufgabe. */
@@ -188,12 +420,15 @@ export class WorksheetDetailComponent implements OnInit {
   /** Schalter „Alle Stellungen: Weiß am Zug“ — nur Darstellung (Ansicht, Druck, Löseseite), die FENs bleiben. */
   setAllWhiteToMove(on: boolean): void {
     if (!this.sheet || !!this.sheet.allWhiteToMove === on) return;
-    const before = !!this.sheet.allWhiteToMove;
-    this.sheet.allWhiteToMove = on;   // optimistisch
-    this.claim();
-    this.worksheets.update(this.sheet.id, { allWhiteToMove: on }).subscribe({
-      next: sheet => this.settle(sheet.version),
-      error: err => { if (this.sheet) this.sheet.allWhiteToMove = before; this.failed(err); this.cdr.markForCheck(); },
+    this.patchSheet('allWhiteToMove', on, !!this.sheet.allWhiteToMove);
+  }
+
+  /** Eine Blatt-Einstellung sofort zeigen und speichern; scheitert es, steht wieder der vorige Wert da. */
+  private patchSheet<K extends 'allWhiteToMove' | 'perPage' | 'boardTheme'>(key: K, value: Worksheet[K], before: Worksheet[K]): void {
+    this.write({
+      request: sheet => { sheet[key] = value; return this.worksheets.update(sheet.id, { [key]: value } as Partial<Record<K, never>>); },
+      fail: () => { if (this.sheet) this.sheet[key] = before; },
+      version: sheet => sheet.version,
     });
   }
 
@@ -217,44 +452,62 @@ export class WorksheetDetailComponent implements OnInit {
 
   private persistOrder(): void {
     if (!this.sheet) return;
-    this.worksheets.reorder(this.sheet.id, this.sheet.items.map(i => i.id), this.claim()).subscribe({
-      next: sheet => { this.sheet = sheet; this.cdr.markForCheck(); },
-      error: err => { this.failed(err); this.load(); },
+    const wanted = this.sheet.items.map(i => i.id);
+    const place = (i: WorksheetItem) => { const at = wanted.indexOf(i.id); return at < 0 ? wanted.length : at; };
+    this.write({
+      request: (sheet, base) => {
+        sheet.items.sort((a, b) => place(a) - place(b));   // nach einem Abgleich steht wieder die Reihenfolge des Servers da
+        return this.worksheets.reorder(sheet.id, sheet.items.filter(i => !this.conflicts.get(i.id)?.removed).map(i => i.id), base);
+      },
+      done: sheet => this.adoptKeepingUnsaved(sheet),
+      fail: () => this.resync(),
+      version: sheet => sheet.version,
     });
+  }
+
+  /** Antwort mit dem ganzen Blatt übernehmen; gerade getippter Text bleibt stehen (er geht beim Verlassen des Felds hinaus),
+   *  ein lokal schon weiter gezählter Stand ebenso. */
+  private adoptKeepingUnsaved(sheet: Worksheet): void {
+    const version = Math.max(this.sheet?.version ?? 0, sheet.version ?? 0);
+    this.adopt({ ...sheet, version: sheet.version === undefined ? undefined : version });
   }
 
   // ===== Einzelne Aufgabe =====
 
   /** Überschrift/Begleittext sichern, sobald das Feld den Fokus verlässt (kein „Speichern"-Knopf). */
   saveItem(item: WorksheetItem): void {
-    if (!this.sheet) return;
-    this.worksheets.updateItem(this.sheet.id, item.id, this.withBase({ heading: item.heading, text: item.text }))
-      .subscribe({ next: res => this.settle(res.sheetVersion), error: err => this.failed(err) });
+    if (!this.sheet || this.conflicts.has(item.id)) return;   // zwei Fassungen: erst wählen, dann speichern
+    if (this.stale || this.syncing) { this.resync(); return; }   // der Abgleich schickt alles Ungespeicherte mit
+    this.sendTexts(item);
+  }
+
+  private sendTexts(item: WorksheetItem, retry = false): void {
+    const sent = textsOf(item);
+    this.sentTexts.set(item.id, [...(this.sentTexts.get(item.id) ?? []), sent]);
+    this.dispatch({
+      retry, texts: true,
+      request: (sheet, base) => this.worksheets.updateItem(sheet.id, item.id, base === undefined ? sent : { ...sent, baseVersion: base }),
+      done: () => { this.confirmed.set(item.id, sent); this.sentTexts.delete(item.id); },
+      fail: err => { if (rejected(err)) this.sentTexts.set(item.id, (this.sentTexts.get(item.id) ?? []).filter(t => t !== sent)); },
+      version: res => res.sheetVersion,
+    });
   }
 
   /** Brett drehen — die Aufgabe steht oft für die andere Seite („Schwarz am Zug, was nun?"). */
   flip(item: WorksheetItem): void {
-    if (!this.sheet) return;
-    const orientation = item.orientation === 'white' ? 'black' : 'white';
-    const before = item.orientation;
-    item.orientation = orientation;   // optimistisch
-    this.claim();
-    this.worksheets.updateItem(this.sheet.id, item.id, { orientation }).subscribe({
-      next: res => this.settle(res.sheetVersion),
-      error: err => { item.orientation = before; this.failed(err); },
-    });
+    this.patchItem(item, 'orientation', item.orientation === 'white' ? 'black' : 'white', item.orientation);
   }
 
   /** Aufgabe aus-/einschalten: ausgeschaltet bleibt sie hier (ausgegraut), fehlt aber im Druck und am Link. */
   toggleItem(item: WorksheetItem): void {
-    if (!this.sheet) return;
-    const isDisabled = !item.isDisabled;
-    const before = !!item.isDisabled;
-    item.isDisabled = isDisabled;   // optimistisch
-    this.claim();
-    this.worksheets.updateItem(this.sheet.id, item.id, { isDisabled }).subscribe({
-      next: res => this.settle(res.sheetVersion),
-      error: err => { item.isDisabled = before; this.failed(err); },
+    this.patchItem(item, 'isDisabled', !item.isDisabled, !!item.isDisabled);
+  }
+
+  private patchItem<K extends 'orientation' | 'isDisabled'>(item: WorksheetItem, key: K, value: WorksheetItem[K], before: WorksheetItem[K]): void {
+    this.write({
+      request: sheet => { item[key] = value; return this.worksheets.updateItem(sheet.id, item.id, { [key]: value } as Partial<Record<K, never>>); },
+      fail: () => { item[key] = before; },
+      version: res => res.sheetVersion,
     });
   }
 
@@ -269,28 +522,23 @@ export class WorksheetDetailComponent implements OnInit {
 
   setInfoLines(on: boolean): void {
     if (!this.sheet) return;
-    const info = this.sheet.items.filter(i => i.isInfoLine);
-    const before = info.map(i => !!i.isDisabled);
-    info.forEach(i => (i.isDisabled = !on));   // optimistisch
-    this.claim();
-    this.worksheets.update(this.sheet.id, { infoLinesEnabled: on }).subscribe({
-      next: sheet => this.settle(sheet.version),
-      error: err => { info.forEach((i, k) => (i.isDisabled = before[k])); this.failed(err); },
+    const infoLines = () => this.sheet?.items.filter(i => i.isInfoLine) ?? [];
+    const before = new Map(infoLines().map(i => [i.id, !!i.isDisabled]));
+    this.write({
+      request: sheet => {
+        infoLines().forEach(i => (i.isDisabled = !on));
+        return this.worksheets.update(sheet.id, { infoLinesEnabled: on });
+      },
+      fail: () => infoLines().forEach(i => (i.isDisabled = before.get(i.id) ?? i.isDisabled)),
+      version: sheet => sheet.version,
     });
   }
 
   removeItem(item: WorksheetItem): void {
-    if (!this.sheet) return;
-    const sheetId = this.sheet.id;
-    this.claim();
-    this.worksheets.removeItem(sheetId, item.id).subscribe({
-      next: () => {
-        if (!this.sheet) return;
-        this.sheet.items = this.sheet.items.filter(i => i.id !== item.id);
-        this.sheet.itemCount = this.sheet.items.length;
-        this.cdr.markForCheck();
-      },
-      error: err => this.failed(err),
+    if (this.conflicts.get(item.id)?.removed) { this.dropItem(item); return; }
+    this.write({
+      request: sheet => this.worksheets.removeItem(sheet.id, item.id),
+      done: () => this.dropItem(item),
     });
   }
 
@@ -305,9 +553,10 @@ export class WorksheetDetailComponent implements OnInit {
         this.busy = false;
         this.newFen = '';
         if (res.added === 0) this.snackbar.info(this.translate.instant('worksheets.detail.addRejected'));
-        this.load();
+        this.resync();
+        this.cdr.markForCheck();
       },
-      error: () => { this.busy = false; this.failed(); },
+      error: () => { this.busy = false; this.stale = true; this.failed(); },
     });
   }
 
@@ -315,62 +564,35 @@ export class WorksheetDetailComponent implements OnInit {
 
   setPerPage(perPage: number): void {
     if (!this.sheet || this.sheet.perPage === perPage) return;
-    const before = this.sheet.perPage;
-    this.sheet.perPage = perPage;   // optimistisch
-    this.claim();
-    this.worksheets.update(this.sheet.id, { perPage }).subscribe({
-      next: sheet => this.settle(sheet.version),
-      error: err => { if (this.sheet) this.sheet.perPage = before; this.failed(err); },
-    });
+    this.patchSheet('perPage', perPage, this.sheet.perPage);
   }
 
-  /** Beschreibung speichern, wenn sie sich geändert hat (leer = löschen). */
+  /** Beschreibung speichern, wenn sie sich geändert hat (leer = löschen). Scheitert es, bleibt die Eingabe stehen. */
   saveDescription(): void {
     if (!this.sheet || this.sheet.isClipboard) return;
     const next = this.descriptionDraft.trim();
-    const before = this.sheet.description ?? null;
-    if (next === (before ?? '')) return;
-    this.sheet.description = next || null;   // optimistisch
-    this.worksheets.update(this.sheet.id, this.withBase({ description: next })).subscribe({
-      next: sheet => this.settle(sheet.version),
-      error: err => {
-        if (this.sheet) this.sheet.description = before;
-        this.descriptionDraft = before ?? '';
-        this.failed(err);
-      },
-    });
+    if (next === (this.sheet.description ?? '') || this.fieldConflicts.description !== undefined) return;   // erst wählen
+    this.saveField('description', next, () => { if (this.sheet) this.sheet.description = next || null; });
   }
 
   setBoardTheme(boardTheme: string): void {
     if (!this.sheet || this.boardTheme === boardTheme) return;
-    const before = this.sheet.boardTheme ?? null;
-    this.sheet.boardTheme = boardTheme;   // optimistisch
-    this.claim();
-    this.worksheets.update(this.sheet.id, { boardTheme }).subscribe({
-      next: sheet => this.settle(sheet.version),
-      error: err => { if (this.sheet) this.sheet.boardTheme = before; this.failed(err); },
-    });
+    this.patchSheet('boardTheme', boardTheme, this.sheet.boardTheme ?? null);
   }
 
   startRename(): void {
     if (!this.sheet || this.sheet.isClipboard) return;
     this.renameDraft = this.sheet.name;
+    delete this.fieldConflicts.name;
     this.renaming = true;
   }
 
   applyRename(): void {
     const name = this.renameDraft.trim();
     if (!this.sheet || !name) { this.renaming = false; return; }
-    this.worksheets.update(this.sheet.id, this.withBase({ name })).subscribe({
-      next: sheet => {
-        // Nur die Blattfelder übernehmen; Aufgaben und ein lokal schon weiter reservierter Stand bleiben.
-        const version = Math.max(this.sheet?.version ?? 0, sheet.version ?? 0);
-        this.sheet = { ...sheet, items: this.sheet?.items ?? [], version };
-        this.renaming = false;
-        this.cdr.markForCheck();
-      },
-      error: err => { this.renaming = false; this.failed(err); },
-    });
+    if (this.fieldConflicts.name !== undefined) return;   // erst wählen
+    // Scheitert es, bleibt das Feld mit dem neuen Namen offen.
+    this.saveField('name', name, sheet => { if (this.sheet) this.sheet.name = sheet.name; this.renaming = false; });
   }
 
   /** Zwischenablage → benanntes Blatt: die Stellungen wandern mit, die Ablage bleibt leer zurück. */
@@ -386,11 +608,16 @@ export class WorksheetDetailComponent implements OnInit {
 
   clearSheet(): void {
     if (!this.sheet || this.sheet.items.length === 0) return;
+    // Bestätigt wird, was JETZT dasteht. Kommt bis zum Leeren etwas dazu, bleibt das Blatt stehen und es ist neu zu fragen.
+    const seen = new Map(this.sheet.items.map(i => [i.id, [textsOf(i), ...(this.sentTexts.get(i.id) ?? []),
+      ...(this.confirmed.has(i.id) ? [this.confirmed.get(i.id)!] : [])]]));
     this.confirm.ask(this.sheet.items.length === 1 ? 'worksheets.list.clearConfirmOne' : 'worksheets.list.clearConfirm', { n: this.sheet.items.length }).subscribe(ok => {
       if (!ok || !this.sheet) return;
-      this.worksheets.clear(this.sheet.id, this.claim()).subscribe({
-        next: sheet => { this.sheet = sheet; this.cdr.markForCheck(); },
-        error: err => this.failed(err),
+      this.write({
+        refuse: sheet => (hasUnseen(sheet.items, this.confirmed, seen) ? this.translate.instant('apiErrors.' + WORKSHEET_CONFLICT) : null),
+        request: (sheet, base) => this.worksheets.clear(sheet.id, base),
+        done: sheet => { this.sheet = sheet; this.confirmed = new Map(); this.conflicts = new Map(); },
+        version: sheet => sheet.version,
       });
     });
   }
@@ -439,22 +666,32 @@ export class WorksheetDetailComponent implements OnInit {
   addTheme(theme: string): void {
     const cleaned = (theme || '').replace(',', ' ').trim();
     if (!this.sheet || !cleaned) return;
-    if (this.themes.some(t => t.toLowerCase() === cleaned.toLowerCase())) { this.newTheme = ''; return; }
-    this.saveThemes([...this.themes, cleaned]);
+    if (this.themes.some(t => sameTheme(t, cleaned))) { this.newTheme = ''; return; }
     this.newTheme = '';
+    const added = (themes: string[]) => (themes.some(t => sameTheme(t, cleaned)) ? themes : [...themes, cleaned]);
+    this.saveThemes(added, themes => themes.filter(t => t !== cleaned), () => { if (!this.newTheme) this.newTheme = cleaned; });
   }
 
   removeTheme(theme: string): void {
-    this.saveThemes(this.themes.filter(t => t !== theme));
+    const at = this.themes.indexOf(theme);
+    if (at < 0) return;
+    this.saveThemes(themes => themes.filter(t => t !== theme),
+      themes => (themes.includes(theme) ? themes : [...themes.slice(0, at), theme, ...themes.slice(at)]));
   }
 
-  private saveThemes(themes: string[]): void {
-    if (!this.sheet) return;
-    const before = this.sheet.themes;
-    this.sheet.themes = themes;   // optimistisch
-    this.worksheets.update(this.sheet.id, this.withBase({ themes })).subscribe({
-      next: sheet => { if (this.sheet) this.sheet.themes = sheet.themes; this.settle(sheet.version); this.cdr.markForCheck(); },
-      error: err => { if (this.sheet) this.sheet.themes = before; this.failed(err); },
+  /** EIN Thema ändern: `apply` auf die Liste, die beim Absenden gilt (nach einem Abgleich die frische), `undo` nach einem Fehler. */
+  private saveThemes(apply: (themes: string[]) => string[], undo: (themes: string[]) => string[], undoInput?: () => void): void {
+    let shown = false;
+    this.write({
+      request: (sheet, base) => {
+        const themes = apply(sheet.themes);
+        sheet.themes = themes;   // optimistisch
+        shown = true;
+        return this.worksheets.update(sheet.id, base === undefined ? { themes } : { themes, baseVersion: base });
+      },
+      done: sheet => { if (this.sheet) this.sheet.themes = sheet.themes; },
+      fail: () => { if (shown && this.sheet) this.sheet.themes = undo(this.sheet.themes); undoInput?.(); },
+      version: sheet => sheet.version,
     });
   }
 
@@ -487,7 +724,7 @@ export class WorksheetDetailComponent implements OnInit {
           if (this.sheet) this.sheet.shareToken = token;
           this.cdr.markForCheck();
         },
-        error: () => { this.busy = false; revert(); this.failed(); },
+        error: () => { this.busy = false; this.stale = true; revert(); this.failed(); },
       });
       return;
     }
@@ -503,7 +740,7 @@ export class WorksheetDetailComponent implements OnInit {
           if (this.sheet) this.sheet.shareToken = null;
           this.cdr.markForCheck();
         },
-        error: () => { this.busy = false; revert(); this.failed(); },
+        error: () => { this.busy = false; this.stale = true; revert(); this.failed(); },
       });
     });
   }
@@ -541,19 +778,20 @@ export class WorksheetDetailComponent implements OnInit {
       if (!ok || !this.sheet) return;
       this.worksheets.leave(this.sheet.id).subscribe({
         next: () => this.router.navigate(['/worksheets']),
-        error: err => this.failed(err),
+        error: () => this.failed(),
       });
     });
   }
 
-  /** Fehler beim Speichern; hat ein Mitbearbeiter dazwischen geändert (409), sagt das die Meldung und die Seite lädt neu. */
-  private failed(err?: unknown): void {
-    if (isWorksheetConflict(err)) {
-      this.snackbar.warn(apiErrorText(err, this.translate, 'worksheets.detail.saveError'));
-      this.load();
-    } else {
-      this.snackbar.warn(this.translate.instant('worksheets.detail.saveError'));
-    }
+  /** Speichern gescheitert: Eingaben bleiben stehen und gehen mit der nächsten Änderung erneut hinaus. */
+  private failed(): void {
+    this.snackbar.warn(this.translate.instant('worksheets.detail.saveError'));
     this.cdr.markForCheck();
+  }
+
+  /** Ein Mitbearbeiter hat dazwischen geändert (409); steht hier noch eigener Text, sagt die Meldung, dass er bleibt. */
+  private conflictNotice(err: unknown): void {
+    const own = this.sheet?.items.some(i => hasUnsavedText(i, this.confirmed.get(i.id)));
+    this.snackbar.warn(own ? this.translate.instant('worksheets.detail.conflictKept') : apiErrorText(err, this.translate, 'worksheets.detail.saveError'));
   }
 }

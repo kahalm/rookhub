@@ -2,6 +2,7 @@ import { Injectable, Injector, inject } from '@angular/core';
 import { AuthResponse } from './auth-response';
 import { OfflineService } from './offline.service';
 import { SessionStore } from './session-store';
+import { dropAccountView, prepareAccountView } from './account-view';
 import { localStore, readRaw, removeKey, writeJson } from './local-json-store';
 
 /** Ausgang von {@link ImpersonationService.stop}: Admin-Sitzung zurück, ohne brauchbare Sicherung abmelden — oder
@@ -11,7 +12,8 @@ export type ImpersonationStop = 'restored' | 'logout' | 'tabEnded';
 
 /**
  * Admin-„Als Nutzer einsteigen": Admin-Sitzung sichern (`rookhub_admin_user`), fremdes Token übernehmen und zurück.
- * Aus `AuthService` herausgelöst (Zerlegung Z34); Verhalten unverändert. Aufrufer gehen über die Fassade
+ * Das angesehene Konto bekommt seinen eigenen Speicherbereich (`account-view.ts`), der eigene Gerätestand bleibt unberührt.
+ * Aus `AuthService` herausgelöst (Zerlegung Z34). Aufrufer gehen über die Fassade
  * (`AuthService.impersonate`/`stopImpersonation`) — sie lädt danach die Präferenzen bzw. meldet ab, damit dieser
  * Dienst nicht vom `AuthService` abhängt.
  */
@@ -42,6 +44,10 @@ export class ImpersonationService {
     const admin = this.session.value;
     // Nur sichern, wenn wir nicht ohnehin schon in einer Impersonation stecken.
     if (admin && !admin.impersonating && !this.writeAdminBackup(admin)) return false;
+    if (!prepareAccountView('device')) {
+      if (!admin?.impersonating) removeKey(localStore(), SessionStore.AdminBackupKey);
+      return false;
+    }
     const user: AuthResponse = { ...target, impersonating: true };
     this.session.persist(user);
     this.session.set(user);
@@ -85,9 +91,11 @@ export class ImpersonationService {
     // umgekehrt — warf `setItem` (voller/gesperrter Speicher), war das Backup unwiederbringlich weg,
     // `rookhub_user` trug weiter das Impersonation-Token und das rote Banner verschwand: der Admin
     // arbeitete unbemerkt im fremden Konto weiter, ohne Rücksprung.
+    dropAccountView('device');   // der Stand des angesehenen Kontos — macht zugleich Platz
     try { localStorage.setItem(SessionStore.UserKey, stored); }
     catch {
       this.session.storageFull = true;
+      prepareAccountView('device');
       // Backup NICHT löschen — der Rücksprung bleibt so nach einem Neuladen möglich.
       this.session.set(admin);
       return 'restored';

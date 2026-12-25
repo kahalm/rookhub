@@ -4046,6 +4046,12 @@
       "addFenHint": "Zalijepi FEN, zatim dodaj",
       "addRejected": "Nije dodano: pozicija je već na listu ili je FEN neupotrebljiv.",
       "saveError": "Promjena se nije mogla spremiti.",
+      "conflictKept": "Netko drugi je promijenio list. Tvoj tekst ostaje – odaberi verziju dolje.",
+      "otherVersion": "Netko drugi je istodobno promijenio ovaj zadatak. Druga verzija:",
+      "otherValue": "U međuvremenu je to promijenjeno i na drugom mjestu. Druga verzija:",
+      "takeOther": "Uzmi drugu verziju",
+      "keepMine": "Zadrži moju",
+      "itemRemoved": "Ovaj zadatak više nije na listu. Tvoj tekst još nije spremljen.",
       "rename": "Preimenuj"
     },
     "send": {

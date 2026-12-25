@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { BehaviorSubject, of, throwError } from 'rxjs';
+import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { WorksheetDetailComponent } from './worksheet-detail.component';
@@ -389,6 +389,308 @@ describe('WorksheetDetailComponent', () => {
     c.saveItem(c.sheet!.items[0]);
     expect(snackbar.warn).toHaveBeenCalledWith('x');   // Rückfall auf message (Übersetzung im Test = Schlüssel)
     expect(worksheets.get).toHaveBeenCalledWith(4);
+  });
+
+  // ===== Texte bleiben erhalten =====
+
+  const failing = (status: number) => throwError(() => status === 409
+    ? { status, error: { code: 'worksheet_conflict', message: 'x' } } : { status });
+  /** Der Server-Stand, den das nächste `get` liefert — immer als eigene Kopie. */
+  const serve = (s: Worksheet) => worksheets.get.and.callFake(() => of(structuredClone(s)));
+  const saved = (version: number) => of({ ...item(1), sheetVersion: version });
+
+  it('gescheitertes Speichern: der Text bleibt, der nächste Speichervorgang holt den Stand und schickt beide Texte', () => {
+    const c = make(sheet({ version: 7 }));
+    serve(sheet({ version: 7 }));
+    const [first, second] = c.sheet!.items;
+    worksheets.updateItem.and.returnValue(failing(500));
+    first.text = 'Lange Erklärung';
+    c.saveItem(first);
+    expect(first.text).toBe('Lange Erklärung');
+    expect(snackbar.warn).toHaveBeenCalledOnceWith('worksheets.detail.saveError');
+
+    snackbar.warn.calls.reset();
+    worksheets.updateItem.calls.reset();
+    worksheets.updateItem.and.callFake((_s: number, _i: number, p: any) => saved(p.baseVersion + 1));
+    second.text = 'Zweiter Text';
+    c.saveItem(second);
+    expect(worksheets.updateItem.calls.allArgs().map((x: any[]) => [x[1], x[2].text, x[2].baseVersion]))
+      .toEqual([[1, 'Lange Erklärung', 7], [2, 'Zweiter Text', 8]]);
+    expect(snackbar.warn).not.toHaveBeenCalled();
+    expect(c.sheet!.items.map(i => i.text)).toEqual(['Lange Erklärung', 'Zweiter Text', '']);
+    expect(c.sheet!.version).toBe(9);
+  });
+
+  it('zwei Felder unterwegs, das erste scheitert: kein Hinweis auf einen Mitbearbeiter, beide Texte kommen an', () => {
+    const c = make(sheet({ version: 7 }));
+    serve(sheet({ version: 7 }));
+    const [first, second] = c.sheet!.items;
+    const answers: Subject<any>[] = [];
+    worksheets.updateItem.and.callFake(() => { const a = new Subject<any>(); answers.push(a); return a; });
+    first.text = 'A'; c.saveItem(first);
+    second.text = 'B'; c.saveItem(second);
+    answers[0].error({ status: 0 });
+    answers[1].error({ status: 409, error: { code: 'worksheet_conflict', message: 'x' } });   // der erste Text fehlte
+    expect(snackbar.warn.calls.allArgs()).toEqual([['worksheets.detail.saveError']]);
+    expect(c.sheet!.items.map(i => i.text)).toEqual(['A', 'B', '']);
+    expect(worksheets.updateItem.calls.allArgs().slice(2).map((x: any[]) => [x[1], x[2].text, x[2].baseVersion]))
+      .toEqual([[1, 'A', 7], [2, 'B', 8]]);
+  });
+
+  it('Konflikt ohne Überschneidung: fremde Änderung kommt dazu, der eigene Text bleibt und geht einmal erneut hinaus', () => {
+    const c = make(sheet({ version: 2 }));
+    serve(sheet({ version: 5, items: [item(1), { ...item(2), text: 'von der anderen Seite' }, item(3)] }));
+    const first = c.sheet!.items[0];
+    let n = 0;
+    worksheets.updateItem.and.callFake((_s: number, _i: number, p: any) => (++n === 1 ? failing(409) : saved(p.baseVersion + 1)));
+    first.text = 'Meiner';
+    c.saveItem(first);
+    expect(c.sheet!.items[0]).withContext('dasselbe Objekt, das Feld bleibt gebunden').toBe(first);
+    expect(c.sheet!.items.map(i => i.text)).toEqual(['Meiner', 'von der anderen Seite', '']);
+    expect(worksheets.updateItem.calls.mostRecent().args[2]).toEqual({ heading: '', text: 'Meiner', baseVersion: 5 });
+    expect(snackbar.warn).toHaveBeenCalledOnceWith('worksheets.detail.conflictKept');
+  });
+
+  it('echter Konflikt am selben Text: der eigene bleibt, der andere steht daneben, erst die Wahl speichert', () => {
+    const c: any = make(sheet({ version: 2 }));
+    serve(sheet({ version: 5, items: [{ ...item(1), text: 'Andere Fassung' }, item(2), item(3)] }));
+    const first = c.sheet!.items[0];
+    worksheets.updateItem.and.returnValue(failing(409));
+    first.text = 'Meiner';
+    c.saveItem(first);
+    expect(first.text).toBe('Meiner');
+    expect(c.conflicts.get(1)).toEqual({ text: 'Andere Fassung' });
+    expect(worksheets.updateItem).toHaveBeenCalledTimes(1);
+    c.saveItem(first);                                        // Feld verlassen: noch nichts entschieden
+    expect(worksheets.updateItem).toHaveBeenCalledTimes(1);
+
+    worksheets.updateItem.and.callFake((_s: number, _i: number, p: any) => saved(p.baseVersion + 1));
+    c.keepMine(first);
+    expect(worksheets.updateItem.calls.mostRecent().args[2]).toEqual({ heading: '', text: 'Meiner', baseVersion: 5 });
+    expect(c.conflicts.size).toBe(0);
+  });
+
+  it('echter Konflikt: „andere Fassung nehmen“ übernimmt sie, ohne zu speichern', () => {
+    const c: any = make(sheet({ version: 2 }));
+    serve(sheet({ version: 5, items: [{ ...item(1), text: 'Andere Fassung' }, item(2), item(3)] }));
+    const first = c.sheet!.items[0];
+    worksheets.updateItem.and.returnValue(failing(409));
+    first.text = 'Meiner';
+    c.saveItem(first);
+    c.takeOther(first);
+    expect(first.text).toBe('Andere Fassung');
+    expect(c.conflicts.size).toBe(0);
+    expect(worksheets.updateItem).toHaveBeenCalledTimes(1);
+  });
+
+  it('Aufgabe inzwischen entfernt: mit eigenem, ungespeichertem Text bleibt sie stehen; behalten legt sie neu an', () => {
+    const c: any = make(sheet({ version: 2 }));
+    serve(sheet({ version: 5, items: [item(2), item(3)] }));
+    const first = c.sheet!.items[0];
+    worksheets.updateItem.and.returnValue(failing(409));
+    first.text = 'Meiner';
+    c.saveItem(first);
+    expect(c.sheet!.items.map((i: any) => i.id)).toEqual([2, 3, 1]);
+    expect(c.conflicts.get(1)).toEqual({ removed: true });
+    serve(sheet({ version: 6, items: [item(2), item(3), { ...item(8), text: 'Meiner' }] }));
+    c.keepMine(first);
+    expect(worksheets.addItems).toHaveBeenCalledWith(4, [jasmine.objectContaining({ fen: first.fen, text: 'Meiner', orientation: 'white' })]);
+    expect(c.sheet!.items.map((i: any) => i.id)).toEqual([2, 3, 8]);
+  });
+
+  it('Umsortieren lässt gerade getippten, noch nicht gespeicherten Text stehen', () => {
+    const c = make(sheet({ version: 7 }));
+    const third = c.sheet!.items[2];
+    third.text = 'gerade getippt';
+    c.move(0, 1);
+    expect(c.sheet!.items.map(i => i.id)).toEqual([2, 1, 3]);
+    expect(c.sheet!.items[2].text).toBe('gerade getippt');
+  });
+
+  it('kam eine fremde Änderung dazwischen (Stand springt), wird vor dem nächsten Text erst abgeglichen', () => {
+    const c = make(sheet({ version: 7 }));
+    worksheets.updateItem.and.returnValue(saved(12));         // erwartet: 8
+    c.flip(c.sheet!.items[1]);
+    serve(sheet({ version: 12, items: [{ ...item(1), text: 'Andere Fassung' }, item(2), item(3)] }));
+    worksheets.updateItem.calls.reset();
+    worksheets.updateItem.and.callFake((_s: number, _i: number, p: any) => saved(p.baseVersion + 1));
+    const first = c.sheet!.items[0];
+    first.heading = 'Matt in 2';
+    c.saveItem(first);
+    expect(worksheets.updateItem.calls.mostRecent().args[2]).toEqual({ heading: 'Matt in 2', text: 'Andere Fassung', baseVersion: 12 });
+  });
+
+  it('Beschreibung, Name und Thema: nach einem Fehler bleibt die Eingabe stehen', () => {
+    const c = make(sheet({ version: 7, description: 'alt' }));
+    serve(sheet({ version: 7, description: 'alt' }));
+    worksheets.update.and.returnValue(failing(500));
+    c.descriptionDraft = 'lange Notiz';
+    c.saveDescription();
+    expect(c.descriptionDraft).toBe('lange Notiz');
+    c.startRename();
+    c.renameDraft = 'Donnerstag';
+    c.applyRename();
+    expect(c.renaming).toBeTrue();
+    expect(c.renameDraft).toBe('Donnerstag');
+    c.newTheme = 'Gabel';
+    c.addTheme(c.newTheme);
+    expect(c.newTheme).toBe('Gabel');
+    expect(c.themes).toEqual([]);
+
+    worksheets.update.calls.reset();
+    worksheets.update.and.callFake((_id: number, patch: any) => of(sheet({ ...patch, version: patch.baseVersion + 1 })));
+    c.saveDescription();
+    expect(worksheets.update).toHaveBeenCalledOnceWith(4, { description: 'lange Notiz', baseVersion: 7 });
+  });
+
+  // ===== Was auf den Abgleich wartet, setzt auf dem frischen Blatt auf =====
+
+  /** Blatt laden und einen Text scheitern lassen — die Seite ist danach nicht mehr abgeglichen. */
+  function outOfSync(loaded: Partial<Worksheet> = {}, status = 500): any {
+    const c: any = make(sheet({ version: 7, ...loaded }));
+    worksheets.updateItem.and.returnValue(failing(status));
+    c.sheet.items[0].text = 'Satz eins.';
+    c.saveItem(c.sheet.items[0]);
+    snackbar.warn.calls.reset();
+    worksheets.updateItem.calls.reset();
+    worksheets.updateItem.and.callFake((_s: number, _i: number, p: any) => saved(p.baseVersion + 1));
+    return c;
+  }
+
+  it('Leeren: kam eine fremde Aufgabe oder ein fremder Text dazu, bleibt das Blatt stehen und es wird gemeldet', () => {
+    for (const items of [[item(1), item(2), item(3), item(10)], [item(1), { ...item(2), text: 'Fremd' }, item(3)]]) {
+      const c = outOfSync();
+      serve(sheet({ version: 9, items }));
+      c.clearSheet();
+      expect(worksheets.clear).not.toHaveBeenCalled();
+      expect(snackbar.warn).toHaveBeenCalledOnceWith('apiErrors.worksheet_conflict');
+      expect(c.sheet.items.map((i: any) => i.id)).toEqual(items.map(i => i.id));
+
+      // Neu gefragt, jetzt mit allem im Blick: es wird geleert.
+      c.clearSheet();
+      expect(worksheets.clear).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('Leeren: eigene, noch nicht bestätigte Texte halten es nicht auf', () => {
+    const c = outOfSync({}, 0);
+    serve(sheet({ version: 8, items: [{ ...item(1), text: 'Satz eins.' }, item(2), item(3)] }));
+    c.clearSheet();
+    expect(worksheets.clear).toHaveBeenCalledOnceWith(4, 8);
+    expect(snackbar.warn).not.toHaveBeenCalled();
+  });
+
+  it('Leeren: was während der Rückfrage dazukommt, zählt als ungesehen', () => {
+    const c: any = make(sheet({ version: 7 }));
+    const answer = new Subject<boolean>();
+    (TestBed.inject(ConfirmService) as any).ask = () => answer;
+    c.clearSheet();
+    serve(sheet({ version: 8, items: [item(1), item(2), item(3), item(10)] }));
+    c.resync();
+    answer.next(true);
+    expect(worksheets.clear).not.toHaveBeenCalled();
+  });
+
+  it('Themen: Hinzufügen und Entfernen gelten für die frische Liste, fremde Themen bleiben', () => {
+    const c = outOfSync({ themes: ['Alt', 'Weg'] });
+    serve(sheet({ version: 9, themes: ['Alt', 'Weg', 'Fremd'] }));
+    c.addTheme('Gabel');
+    expect(worksheets.update.calls.mostRecent().args[1]).toEqual({ themes: ['Alt', 'Weg', 'Fremd', 'Gabel'], baseVersion: 10 });
+
+    const d = outOfSync({ themes: ['Alt', 'Weg'] });
+    serve(sheet({ version: 9, themes: ['Alt', 'Weg', 'Fremd'] }));
+    d.removeTheme('Weg');
+    expect(worksheets.update.calls.mostRecent().args[1]).toEqual({ themes: ['Alt', 'Fremd'], baseVersion: 10 });
+  });
+
+  it('Thema entfernen scheitert: es steht wieder an seiner Stelle', () => {
+    const c = make(sheet({ version: 7, themes: ['A', 'B', 'C'] }));
+    worksheets.update.and.returnValue(failing(500));
+    c.removeTheme('B');
+    expect(c.themes).toEqual(['A', 'B', 'C']);
+  });
+
+  it('Beschreibung: auch anderswo geändert → beide Fassungen stehen da, erst die Wahl speichert', () => {
+    const c = outOfSync({ description: 'alt' });
+    serve(sheet({ version: 9, description: 'anderswo' }));
+    c.descriptionDraft = 'meine';
+    c.saveDescription();
+    expect(worksheets.update).not.toHaveBeenCalled();
+    expect(c.descriptionDraft).toBe('meine');
+    expect(c.openFields).toEqual([{ field: 'description', label: 'worksheets.description.label', other: 'anderswo' }]);
+    c.saveDescription();                                      // Feld erneut verlassen: noch nichts entschieden
+    expect(worksheets.update).not.toHaveBeenCalled();
+
+    c.keepField('description');
+    expect(worksheets.update).toHaveBeenCalledOnceWith(4, { description: 'meine', baseVersion: 10 });
+    expect(c.openFields).toEqual([]);
+  });
+
+  it('Name: auch anderswo geändert → die andere Fassung nehmen schließt das Feld ohne zu speichern', () => {
+    const c = outOfSync();
+    serve(sheet({ version: 9, name: 'Freitag' }));
+    c.startRename();
+    c.renameDraft = 'Donnerstag';
+    c.applyRename();
+    expect(worksheets.update).not.toHaveBeenCalled();
+    expect(c.renaming).toBeTrue();
+    expect(c.openFields.map((f: any) => f.other)).toEqual(['Freitag']);
+    c.takeField('name');
+    expect(c.renaming).toBeFalse();
+    expect(c.title).toBe('Freitag');
+    expect(worksheets.update).not.toHaveBeenCalled();
+  });
+
+  it('Beschreibung und Name nach 409: die andere Fassung wird nicht mit dem nächsten Verlassen überschrieben', () => {
+    const c: any = make(sheet({ version: 7, description: 'alt' }));
+    serve(sheet({ version: 8, description: 'anderswo' }));
+    worksheets.update.and.returnValue(failing(409));
+    c.descriptionDraft = 'meine';
+    c.saveDescription();
+    c.saveDescription();
+    expect(worksheets.update).toHaveBeenCalledTimes(1);
+    expect(c.fieldConflicts).toEqual({ description: 'anderswo' });
+  });
+
+  it('nur die Antwort ging verloren, danach weitergeschrieben: kein Konflikt, der neue Text geht hinaus', () => {
+    const c = outOfSync({}, 0);
+    serve(sheet({ version: 8, items: [{ ...item(1), text: 'Satz eins.' }, item(2), item(3)] }));
+    const first = c.sheet.items[0];
+    first.text = 'Satz eins. Satz zwei.';
+    c.saveItem(first);
+    expect(c.conflicts.size).toBe(0);
+    expect(snackbar.warn).not.toHaveBeenCalled();
+    expect(worksheets.updateItem.calls.allArgs()).toEqual([[4, 1, { heading: '', text: 'Satz eins. Satz zwei.', baseVersion: 8 }]]);
+
+    // Auf den Anfangsstand zurückgenommen: auch das ist eine eigene Änderung.
+    const d = outOfSync({}, 0);
+    serve(sheet({ version: 8, items: [{ ...item(1), text: 'Satz eins.' }, item(2), item(3)] }));
+    d.sheet.items[0].text = '';
+    d.saveItem(d.sheet.items[0]);
+    expect(worksheets.updateItem.calls.mostRecent().args[2].text).toBe('');
+  });
+
+  it('nur die Antwort ging verloren, danach hat jemand anderes geschrieben: das bleibt ein Konflikt', () => {
+    const c = outOfSync({}, 0);
+    serve(sheet({ version: 9, items: [{ ...item(1), text: 'Fremd' }, item(2), item(3)] }));
+    c.sheet.items[0].text = 'Satz eins. Satz zwei.';
+    c.saveItem(c.sheet.items[0]);
+    expect(c.conflicts.get(1)).toEqual({ text: 'Fremd' });
+    expect(worksheets.updateItem).not.toHaveBeenCalled();
+  });
+
+  it('Beschreibung: nur die Antwort ging verloren, danach weitergeschrieben → kein Konflikt', () => {
+    const c: any = make(sheet({ version: 7, description: 'alt' }));
+    worksheets.update.and.returnValue(failing(0));
+    c.descriptionDraft = 'Teil eins';
+    c.saveDescription();
+    serve(sheet({ version: 8, description: 'Teil eins' }));
+    worksheets.update.and.callFake((_id: number, patch: any) => of(sheet({ ...patch, version: patch.baseVersion + 1 })));
+    c.descriptionDraft = 'Teil eins und zwei';
+    c.saveDescription();
+    expect(worksheets.update.calls.mostRecent().args[1]).toEqual({ description: 'Teil eins und zwei', baseVersion: 8 });
+    expect(c.openFields).toEqual([]);
+    expect(c.sheet.description).toBe('Teil eins und zwei');
   });
 
   it('Mitbearbeiter: kein Besitzer, Verlassen nimmt ihn heraus und führt zur Übersicht', () => {
