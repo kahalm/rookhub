@@ -98,7 +98,7 @@ const LOAD_CONCURRENCY = 4;
         @let t = training()!;
         <div class="body">
           <div class="board-wrap">
-            <app-chess-board [fen]="t.boardFen()" [lastMove]="t.lastMove()" [flipped]="t.flipped()"
+            <app-chess-board [taskKey]="t.current()" [fen]="t.boardFen()" [lastMove]="t.lastMove()" [flipped]="t.flipped()"
                              [playable]="t.playable()" (userMove)="t.onMove($event)" />
           </div>
           <app-mistakes-trainer class="trainer" [session]="t" [analyzable]="false"

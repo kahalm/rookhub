@@ -50,7 +50,7 @@
   } @else {
     <div class="play">
       <div class="board">
-        <app-chess-board [fen]="session.fen" [lastMove]="session.lastMove" [flipped]="session.color === 'b'"
+        <app-chess-board [taskKey]="session.task" [fen]="session.fen" [lastMove]="session.lastMove" [flipped]="session.color === 'b'"
                          [playable]="session.playable" (userMove)="onBoardMove($event)" />
       </div>
       <div class="side">

@@ -225,6 +225,8 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   get currentCommentParagraphs(): string[] { return this.s.currentCommentParagraphs; }
   get currentMovePrettyLabel(): string { return this.s.currentMovePrettyLabel; }
   get userColorName(): 'white' | 'black' { return this.s.userColorName; }
+  /** Die laufende Linie — zugleich die Kennung der Aufgabe fürs Brett (`[taskKey]`). */
+  get currentLine() { return this.s.currentLine; }
   get boardTurn(): 'white' | 'black' { return this.s.boardTurn; }
   /** Kompakte Restzeit bis zur nächsten Fälligkeit, z. B. „4 h", „3 d", „2 w". */
   get nextDueLabel(): string { return relDueLabel(this.nextDueAt); }
