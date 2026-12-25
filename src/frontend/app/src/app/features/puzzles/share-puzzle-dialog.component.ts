@@ -1,4 +1,4 @@
-import { Component, Inject, Injector, OnInit, Optional, ChangeDetectionStrategy, signal } from '@angular/core';
+import { Component, Inject, Injector, OnInit, ChangeDetectionStrategy, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -75,6 +75,7 @@ export class SharePuzzleDialogComponent implements OnInit {
   /** Aufgaben aus eigenen Partien: Token je Aufgabe, vom Server geholt, sobald ihr Link gezeigt wird. */
   private readonly tokens = signal<Record<number, string>>({});
   readonly linkError = signal<unknown>(null);
+  private readonly injector = inject(Injector);
 
   constructor(
     @Inject(MAT_DIALOG_DATA) public data: {
@@ -92,7 +93,6 @@ export class SharePuzzleDialogComponent implements OnInit {
     },
     private snackbar: SnackbarService,
     private translate: TranslateService,
-    @Optional() private injector?: Injector,
   ) {}
 
   ngOnInit(): void { this.fetchLink(); }
@@ -117,7 +117,7 @@ export class SharePuzzleDialogComponent implements OnInit {
     this.linkError.set(null);
     const id = this.activePuzzleId;
     if (!this.needsToken || id == null || this.tokens()[id]) return;
-    this.injector?.get(PuzzleService).createBookShareToken(id).subscribe({
+    this.injector.get(PuzzleService).createBookShareToken(id).subscribe({
       next: token => this.tokens.update(t => ({ ...t, [id]: token })),
       error: (e: unknown) => { if (id === this.activePuzzleId) this.linkError.set(e); },
     });

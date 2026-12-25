@@ -9,11 +9,11 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { SharePuzzleDialogComponent } from './share-puzzle-dialog.component';
 
-/** Direkter Konstruktor-Test (ohne TestBed) der Link-Auswahl. */
+/** Direkter Konstruktor-Test der Link-Auswahl. */
 function make(data: any): SharePuzzleDialogComponent {
   const snackbar: any = { copy: () => {} };
   const translate: any = { instant: (k: string) => k };
-  return new SharePuzzleDialogComponent(data, snackbar, translate);
+  return TestBed.runInInjectionContext(() => new SharePuzzleDialogComponent(data, snackbar, translate));
 }
 
 describe('SharePuzzleDialogComponent', () => {
@@ -26,8 +26,8 @@ describe('SharePuzzleDialogComponent', () => {
   // synchron im Klick, kein execCommand-Ersatz mit verstecktem Textfeld.
   it('Kopieren schreibt den Link synchron und nur als Text — kein execCommand, kein verstecktes Textfeld', async () => {
     const copied: string[] = [];
-    const c = new SharePuzzleDialogComponent({ url: 'http://x/puzzles/book/35225?single=1' },
-      { copy: (m: string) => copied.push(m) } as any, { instant: (k: string) => k } as any);
+    const c = TestBed.runInInjectionContext(() => new SharePuzzleDialogComponent({ url: 'http://x/puzzles/book/35225?single=1' },
+      { copy: (m: string) => copied.push(m) } as any, { instant: (k: string) => k } as any));
     const write = spyOn(navigator.clipboard, 'writeText').and.resolveTo();
     const exec = spyOn(document, 'execCommand');
     const textareas = document.querySelectorAll('textarea').length;
