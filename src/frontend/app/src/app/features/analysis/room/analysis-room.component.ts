@@ -57,6 +57,8 @@ export const ROOM_CURSOR_MS = 1500;
 export const ROOM_LINES_MS = 1000;
 /** Sprünge in der Navigation werden so lange gesammelt, bevor die gemeinsame Stellung umgestellt wird (Pfeiltasten). */
 export const ROOM_GOTO_MS = 250;
+/** Pause vor dem einen automatischen Neustart der ausgefallenen eigenen Engine. */
+export const ROOM_ENGINE_RETRY_MS = 10_000;
 /** PGN kennt nur vier Pfeilfarben: je Teilnehmerfarbe die nächste ([%cal]/[%csl]). */
 export const ROOM_PGN_COLORS: readonly PgnShape['color'][] = ['B', 'R', 'G', 'Y', 'B', 'G', 'R', 'Y'];
 /** Pinsel der Teilnehmerfarben (`p0`…`p7`) fürs Brett, dazu die Engine-Pinsel unter eigenem Namen (`eng-green` …): die
@@ -168,6 +170,7 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
 
   private streamSub?: Subscription;
   private engineSub?: Subscription;
+  private engineErrorSub?: Subscription;
   private cursorTimer?: ReturnType<typeof setTimeout>;
   private cursorSentAt = 0;
   private lastCursor = '';
@@ -180,6 +183,13 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
   private linesSentAt = 0;
   private linesSentKey = '';
   private linesTimer?: ReturnType<typeof setTimeout>;
+  /** Wofür die eigene Engine gerade rechnet (Stellung + Einstellungen, bzw. „aus“) — siehe {@link syncEngine}. */
+  private engineKey: string | null = null;
+  /** Die eigene Engine ist ausgefallen (startet nicht oder abgestürzt) — Hinweis mit „Erneut versuchen“. */
+  engineFailed = false;
+  /** Der eine automatische Neustart je Stellung und Einstellung ist verbraucht. */
+  private engineRetried = false;
+  private engineRetryTimer?: ReturnType<typeof setTimeout>;
   private lastLines: { path: string[]; depth: number; lines: AnalysisLine[] } | null = null;
   /** Nachweis des Teilnehmer-Tokens für den Strom (aus `join`). */
   private proof: string | null = null;
@@ -226,6 +236,7 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
     this.engine.setDepth(this.depthSetting);
     this.engine.setMultiPv(this.linesCount);
     this.engineSub = this.engine.analysis$.subscribe(s => this.onEngine(s.fen, s.depth, s.lines));
+    this.engineErrorSub = this.engine.engineFatalError$.subscribe(e => { if (e !== null) this.onEngineFailed(); });
     this.load();
   }
 
@@ -324,6 +335,7 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
         this.connection = e.state === 'live' ? 'live' : e.state === 'offline' ? 'offline' : 'reconnecting';
         break;
     }
+    this.syncEngine();   // auch ohne Zug: die Leitung (und damit die Erlaubnis) kann allein mit der Anwesenheit wechseln
     this.updateRoomView();
     this.cdr.markForCheck();
   }
@@ -812,6 +824,7 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
 
   private onEngine(fen: string, depth: number, lines: AnalysisLine[]): void {
     if (!this.engineActive || fen !== this.current.fen) return;
+    if (lines.length > 0) this.engineFailed = false;
     this.lastLines = { path: this.currentPath, depth, lines };
     if (this.sharing) this.scheduleLines();
     this.depth = depth;
@@ -838,18 +851,78 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
     const lm = this.current.uci;
     this.lastMove = lm ? [lm.substring(0, 2) as Key, lm.substring(2, 4) as Key] : undefined;
     this.terminal = c.moves().length > 0 ? null : terminalStateOf(c);
+    this.syncEngine();
+    this.updateRoomView();
+    this.cdr.markForCheck();
+  }
+
+  /**
+   * Eigene Engine dem Brett nachziehen. Neu gerechnet wird nur, wenn sich etwas ändert, das die Suche betrifft: Stellung,
+   * Erlaubnis (an/aus, Engine-Stufe, Leitung) oder Tiefe/Linienzahl. Alles andere im Raum (Kommentare, Formen, Symbole, Züge
+   * anderswo im Baum, Neuverbinden) lässt Suche, Linien und Balken stehen — sonst käme sie in einem lebhaften Raum nie in die Tiefe.
+   */
+  private syncEngine(): void {
+    // Engine-Sperre (Phase 3): ein Nicht-Leiter rechnet dann gar nicht (keine Karte, keine Pfeile, kein Balken).
+    if (this.sharing && !this.state.canShareEngine) this.stopSharing(false);
+    const run = this.engineActive && !this.terminal;
+    const key = `${this.boardFen}|${run ? `${this.depthSetting}|${this.linesCount}` : 'aus'}`;
+    if (key === this.engineKey) {
+      // Dieselbe Stellung über einen anderen Weg (Zugumstellung): geteilte Linien tragen den Weg.
+      if (this.lastLines) this.lastLines = { ...this.lastLines, path: this.currentPath };
+      return;
+    }
+    this.engineKey = key;
+    this.engineRetried = false;
+    this.clearEngineOutput();
+    if (run) this.startEngine(); else { this.clearEngineFailure(); this.engine.stop(); }
+  }
+
+  private clearEngineOutput(): void {
     this.engineShapes = [];
     this.lastLines = null;
-    this.updateRoomView();
     this.displayLines = [];
     this.depth = 0;
     const bar = evalBar(null, this.terminal);
     this.evalText = bar.evalText;
     this.whiteHeight = bar.whiteHeight;
-    // Engine-Sperre (Phase 3): ein Nicht-Leiter rechnet dann gar nicht (keine Karte, keine Pfeile, kein Balken).
-    if (this.sharing && !this.state.canShareEngine) this.stopSharing(false);
-    if (this.engineActive && !this.terminal) void this.engine.analyze(fen);
-    else this.engine.stop();
+  }
+
+  private clearEngineFailure(): void {
+    clearTimeout(this.engineRetryTimer);
+    this.engineRetryTimer = undefined;
+    this.engineFailed = false;
+  }
+
+  private startEngine(): void {
+    this.clearEngineFailure();
+    // Ein Fehlschlag kommt über engineFatalError$ (onEngineFailed), nicht über das Promise.
+    this.engine.analyze(this.boardFen).catch(() => { /* gemeldet über engineFatalError$ */ });
+  }
+
+  /**
+   * Die Engine startet nicht oder hat nach einem Absturz aufgegeben: sagen statt „Berechne…“ stehen zu lassen und nach
+   * {@link ROOM_ENGINE_RETRY_MS} genau einmal je Stellung und Einstellung neu versuchen. Danach geht es mit dem Knopf, einer
+   * anderen Stellung oder anderen Einstellungen weiter.
+   */
+  private onEngineFailed(): void {
+    // Ohne Schlüssel lief hier noch nichts: der Dienst meldet beim Anmelden auch einen alten Fehler einer anderen Seite.
+    if (this.engineKey === null || !this.engineActive || this.terminal) return;
+    this.clearEngineOutput();
+    this.engineFailed = true;
+    if (!this.engineRetried && !this.engineRetryTimer) {
+      this.engineRetryTimer = setTimeout(() => {
+        this.engineRetried = true;
+        this.startEngine();
+        this.cdr.markForCheck();
+      }, ROOM_ENGINE_RETRY_MS);
+    }
+    this.updateRoomView();
+    this.cdr.markForCheck();
+  }
+
+  /** „Erneut versuchen“ am Hinweis. */
+  retryEngine(): void {
+    if (this.engineActive && !this.terminal) this.startEngine();
     this.cdr.markForCheck();
   }
 
@@ -867,6 +940,8 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.streamSub?.unsubscribe();
     this.engineSub?.unsubscribe();
+    this.engineErrorSub?.unsubscribe();
+    clearTimeout(this.engineRetryTimer);
     clearTimeout(this.cursorTimer);
     clearTimeout(this.gotoTimer);
     clearTimeout(this.linesTimer);

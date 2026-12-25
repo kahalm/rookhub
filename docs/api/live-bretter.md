@@ -62,7 +62,8 @@ ansehen und daneben die WM-Partie live“.
 - **Strom**: `…/stream?extra=roundId.gameId,…` — EINE EventSource je Seite. Der Server meldet sich für jede fremde Runde am selben
   `BroadcastLiveHub` an (ein Lichess-Strom je Runde für alle Zuschauer, Leerlauf-Schließen wie gehabt) und reicht ihre Ereignisse im
   selben SSE-Strom weiter: `ext-snapshot { round, tourName, roundName, url, state, games }`, `ext-game { round, game }`,
-  `ext-state { round, state }`, `ext-error { round, code }` (`live_ext_not_found` | `live_ext_limit`). Das Abo trägt einen
+  `ext-state { round, state }`, `ext-error { round, code }` (`live_ext_not_found` | `live_ext_limit` | `live_lichess_busy` |
+  `live_chesscom_unavailable`). Das Abo trägt einen
   **Partiefilter** (`Subscribe(…, only)`): nur die gewählten Partien gehen hinaus, und NUR für sie wird bewertet (Cloud/Engine) — eine
   Runde mit 100 Brettern rechnet für ein hinzugefügtes Brett nicht alle.
 - **Missbrauchsschutz** (`ExternalRoundRegistry`, Singleton, keine DB): Runde muss Lichess bekannt sein (`/api/broadcast/-/-/{roundId}`,
@@ -70,6 +71,13 @@ ansehen und daneben die WM-Partie live“.
   Runden gleichzeitig (Zählung je Runde, eine schon beobachtete kostet keinen Platz); dazu wie bisher `SseConnectionLimiter` und das
   Rate-Limit `directory-read`. Link-Prüfung `LichessBroadcasts.BoardLinkOf` (nur Wirt lichess.org, Kennungen `[A-Za-z0-9]{8}`), im
   Browser gespiegelt `parseBroadcastLink`.
+- **Fremde Runden halten nichts auf** (`ExternalBoardsFeed`): die eigene Runde ist abonniert, bevor eine fremde aufgelöst wird, und
+  jede fremde läuft für sich. Prüfung einer Runde höchstens 30 s (`ExternalRoundRegistry.ResolveTimeout`, samt Warten auf einen
+  Abruf-Platz), gleichzeitige Prüfungen derselben Runde teilen sich einen Abruf. Antwortet die Quelle nicht, kommt einmal
+  `ext-error` mit `live_lichess_busy`/`live_chesscom_unavailable`; danach versucht es der offene Strom noch viermal (nach 10, 30, 60,
+  120 s, `RetryDelays`) und gibt dann auf. Klappt es, folgt `ext-snapshot`, und die Seite nimmt den Hinweis weg (`extErrorKey`;
+  auch „Verfolgte Spieler live“ zeigt ihn am Platzhalter). `live_ext_not_found` heißt nur „die Quelle kennt die Runde nicht“.
+  Platz je Runde und Abo im Hub werden bei JEDEM Ausgang frei — Ende, Abbruch oder Fehler, auch mitten im Auflösen.
 - **Oberfläche**: Rahmenknopf „Brett hinzufügen“ (`add`) in der Werkzeugzeile → Dialog (`LiveAddBoardDialogComponent`, 560 px): oben
   „Aus dieser Runde“ mit Suche (nur mit Filter), darunter „Aus einer anderen Lichess-Übertragung“ mit Link-Feld + „Laden“; ein
   Partie-Link wählt seine Partie gleich aus. Zeilen schalten um (☑), „Fertig“ schreibt `add`/`ext`. Hinzugefügte Bretter stehen hinter
@@ -190,8 +198,10 @@ ein chess-results-Turnier). Jetzt öffnet `/live/lichess/:roundId` (Turnierseite
 - **Oberfläche** (`lichess-live.component.ts`): Titel = Turnier, Rundenwahl (`mat-select`, laufende mit „läuft“), roter
   „Live“-Punkt, Schalter „Engine-Balken“ (Gerätevorliebe), Knopf „Zur laufenden Runde“, wenn eine andere Runde läuft; Link
   „Übertragung bei Lichess“; Raster der Live-Brettkarten (Vollbild, Analysieren, Drehen wie dort). `?fide=` (aus dem
-  Turnierverlauf): die Partie dieses Spielers zuerst und sein Brett aus seiner Sicht. Fragt alle 2 min nach Runden/Partien,
-  verbindet nur neu, wenn sich die Bretter ändern; mehr als 12 Partien → Hinweis „nur bei Lichess“.
+  Turnierverlauf): die Partie dieses Spielers zuerst und sein Brett aus seiner Sicht — auch wenn sie in der Runde hinter Brett 12
+  liegt: `games[]` trägt je Partie `whiteFideId`/`blackFideId`, die Seite reiht zuerst und schneidet danach. Karten, Strom und
+  „weitere“ kommen aus EINER Liste (`shown`). Fragt alle 2 min nach Runden/Partien, verbindet nur neu, wenn sich die Auswahl
+  der Bretter ändert (auch durch einen anderen Spieler in `?fide=`); mehr als 12 Partien → Hinweis „nur bei Lichess“.
 - Verlinkt aus dem Turnierverlauf (`docs/api/turnierverlauf.md`, Abschnitt „Lichess-Übertragungen“).
 
 ## Feste Engine je Brett (1.119.0, Wunsch 2026-12-07)

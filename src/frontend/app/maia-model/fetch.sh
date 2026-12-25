@@ -58,13 +58,24 @@ rm -f "$PART"
 
 echo "maia-model: lade $NAME ($BYTES Bytes) von Commit $COMMIT ..."
 if command -v curl >/dev/null 2>&1; then
-  curl -fsSL --retry 3 -o "$PART" "$URL"
+  download() { curl -fsSL --connect-timeout 20 --max-time 300 -o "$PART" "$URL"; }
 elif command -v wget >/dev/null 2>&1; then
-  wget -q -O "$PART" "$URL"
+  download() { wget -q -T 60 -O "$PART" "$URL"; }
 else
   echo "maia-model: weder curl noch wget gefunden" >&2
   exit 1
 fi
+# Hoechstens fuenf Versuche mit wachsender Pause — als Schleife, weil busybox-wget nicht selbst wiederholt.
+try=1
+until download; do
+  if [ "$try" -ge 5 ]; then
+    echo "maia-model: $NAME nach $try Versuchen nicht ladbar." >&2
+    exit 1
+  fi
+  echo "maia-model: Versuch $try gescheitert, neuer Versuch folgt." >&2
+  sleep $((try * ${MAIA_FETCH_RETRY_SECONDS:-5}))
+  try=$((try + 1))
+done
 
 GOT_BYTES=$(size_of "$PART")
 GOT_SHA=$(sha256_of "$PART")

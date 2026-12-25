@@ -122,15 +122,18 @@ public class TrainingVideoService
     }
 
     /// <summary>Volltext über Kommentar + Zitat der Segmente und Text + Zitat der Notizen (MariaDB FULLTEXT, Boolean-Modus,
-    /// jedes Wort Pflicht und als Wortanfang: „Läufer“ findet „Läuferpaar“).</summary>
+    /// jedes Wort Pflicht und als Wortanfang: „Läufer“ findet „Läuferpaar“). Stoppwörter („und“, „was“, „the“) stehen nicht im
+    /// Volltext-Index: neben anderen Wörtern fallen sie weg, allein werden sie als Teilzeichenkette gesucht.</summary>
     public async Task<TrainingSearchResultDto> SearchTextAsync(int userId, bool isAdmin, string? query, CancellationToken ct)
     {
         // Mindestlänge wie im Frontend: zusammen mindestens drei Buchstaben/Ziffern. Wörter ab drei Zeichen laufen über den
         // Volltext-Index (InnoDB indiziert kürzere nicht), kürzere als Teilzeichenkette (LIKE) — „Sf 3“ findet trotzdem.
         if (LetterCount(query) < 3) throw new DomainValidationException("Suchbegriff zu kurz (mindestens drei Buchstaben).");
         var all = Words(query, minLength: 1);
-        var words = all.Where(w => w.Length >= 3).ToList();
-        var shortWords = all.Where(w => w.Length < 3).ToList();
+        var telling = all.Where(w => !FulltextQuery.Stopwords.Contains(w)).ToList();
+        if (telling.Count == 0) telling = all;   // nur Stoppwörter
+        var words = telling.Where(FulltextQuery.IsIndexed).ToList();
+        var shortWords = telling.Except(words).ToList();
         var lessons = Visible(userId, isAdmin);
         var segments = _db.TrainingSegments.Where(s => s.SearchText != null && lessons.Any(l => l.Id == s.LessonId));
         var notes = _db.TrainingNotes.Where(n => n.SearchText != null && lessons.Any(l => l.Id == n.LessonId));
@@ -139,7 +142,7 @@ public class TrainingVideoService
             segments = segments.Where(s => s.SearchText!.ToLower().Contains(w));
             notes = notes.Where(n => n.SearchText!.ToLower().Contains(w));
         }
-        if (words.Count == 0) { /* nur kurze Wörter: die LIKE-Bedingungen oben reichen */ }
+        if (words.Count == 0) { /* nur kurze Wörter bzw. Stoppwörter: die LIKE-Bedingungen oben reichen */ }
         else if (_db.Database.IsRelational())
         {
             var term = string.Join(' ', words.Select(w => "+" + w + "*"));
@@ -165,7 +168,7 @@ public class TrainingVideoService
         // Notizen liegen im privaten Teil, ihre Partie kann im allgemeinen Teil desselben Datums liegen.
         var noteGames = await SessionGamesAsync(noteRows.Select(r => (r.UserId, r.Date)).Distinct().ToList(), ct);
         var hits = segRows.Take(MaxHits).Select(r => new TrainingSearchHitDto("segment", r.LessonId, Iso(r.Date), r.Id, r.StartSec, r.Fen,
-                r.Move, PickText(r.Comment, r.Quote, words), Label(labels, r.LessonId, r.GameKey), null, null, null, r.Part))
+                r.Move, PickText(r.Comment, r.Quote, telling), Label(labels, r.LessonId, r.GameKey), null, null, null, r.Part))
             .Concat(noteRows.Take(MaxHits).Select(r => new TrainingSearchHitDto("note", r.LessonId, Iso(r.Date), null, r.StartSec, null,
                 null, r.Text, r.GameKey != null && noteGames.TryGetValue((r.UserId, r.Date, r.GameKey), out var g) ? g.Label : null,
                 r.Category, null, r.Id, r.Part)))

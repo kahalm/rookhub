@@ -4923,6 +4923,7 @@
       "fromPlies": "dari {{plies}} setengah langkah",
       "found": "{{total}} partai",
       "none": "Tidak ada yang cocok.",
+      "onlyCommonWords": "Hanya kata yang sangat umum ({{words}}) – tambahkan nama atau turnamen.",
       "empty": "Belum ada koleksi di sini.",
       "commented": "{{plies}} dikomentari",
       "request": "Minta",

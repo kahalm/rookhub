@@ -136,6 +136,8 @@ Init + erstes Mediensegment hashen; der Server rechnet jede Länge bis 16 MiB na
 - `/my-videos` „Meine Videos“ (`authGuard`, `?v=<id>` öffnet ein Video, `/my-videos/:id` leitet dorthin um): Liste nach
   Quelle → Kurs → Kapitel, Player oben (`<video>` + `<track>` der Hauptspur, Ausweis `?t=`, Sprungmarken, Transkript),
   Löschen mit Rückfrage. Gestaltung: DESIGN 8.1.
+- Link auf ein Video, das es nicht (mehr) gibt: Hinweis „Dieses Video gibt es nicht mehr.“ über der Liste, `?v=` geht aus der
+  Adresse (`replaceUrl`), und die Liste wird höchstens einmal je Seitenaufruf aufgefrischt — nur, wenn sie das Video noch führte.
 - Herunterladen (1.182.0): Download-Knopf je Video (Menü mp4 / Untertitel .vtt / Transkript .txt, die beiden letzten nur mit
   Untertiteln) auf „Meine Videos“ und im Panel; „Alle herunterladen“ je Kurs bzw. im Panel → nach Rückfrage (Anzahl, Größe)
   NACHEINANDER Einzel-Downloads im Abstand von 1,5 s (`UserVideoDownloadService`). Bewusst kein ZIP: ein Kurs hat schnell

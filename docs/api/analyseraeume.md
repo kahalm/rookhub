@@ -139,6 +139,16 @@ gegen Schummeln**: wer will, öffnet das Analysebrett in einem anderen Tab. Dami
 übernehmen“ zurückholt, darf unter Sperre nur das Besitzer-Konto die Leitung übernehmen — oder jeder, wenn der Leiter
 gerade nicht im Raum ist (sonst bliebe der Raum ohne Leitung).
 
+### Eigene Engine: wann sie neu rechnet
+
+Nur bei anderer Stellung, geänderter Erlaubnis (an/aus, Engine-Stufe, Leitung) oder geänderter Tiefe/Linienzahl
+(`AnalysisRoomComponent.syncEngine`). Kommentare, Formen, Symbole, Züge anderswo im Baum und ein Neuverbinden lassen Suche,
+Linien und Balken stehen. Fällt die Erlaubnis weg — auch nur durch einen Leitungswechsel in der Anwesenheit —, hält sie sofort.
+
+Fällt sie aus (startet nicht oder gibt nach Abstürzen auf, `engineFatalError$`), steht über der Karte „Analyse-Engine abgestürzt“ mit
+„Erneut versuchen“. Von selbst startet sie nach 10 s (`ROOM_ENGINE_RETRY_MS`) genau einmal je Stellung und Einstellung neu; danach
+mit dem Knopf, einer anderen Stellung oder anderen Einstellungen.
+
 ### Engine-Linien teilen („Meine Engine zeigen“)
 
 Der Leiter schaltet „Meine Engine zeigen“ ein (eigene Engine muss laufen): sein Browser schickt die Linien als `lines`,

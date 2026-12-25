@@ -5,10 +5,10 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { BehaviorSubject } from 'rxjs';
-import { LICHESS_PAGE_POLL_MS, LichessLiveComponent } from './lichess-live.component';
+import { LICHESS_MAX_BOARDS, LICHESS_PAGE_POLL_MS, LichessLiveComponent } from './lichess-live.component';
 import { EVENT_SOURCE_FACTORY } from './live-boards.service';
 import { FakeEventSource } from './fake-event-source';
-import { LichessRoundPage, LiveGame } from './live-boards.models';
+import { ExternalGameRow, LichessRoundPage, LiveGame } from './live-boards.models';
 import { LIVE_EVAL_KEY } from './live-boards.util';
 
 /** Die WM 2026 bei Lichess (30.11.2026): Partie 6 läuft, Gukesh Weiß, Sindarov Schwarz. */
@@ -84,6 +84,70 @@ describe('LichessLiveComponent (Lichess-Übertragung live, 1.068.0)', () => {
     discardPeriodicTasks();
   }));
 
+  /** Offenes Turnier: mehr Partien als Bretter; Partie Nr. i hat die FIDE-Ids 1000+i (Weiß) und 2000+i (Schwarz). */
+  function openPage(count: number): LichessRoundPage {
+    const games = Array.from({ length: count }, (_, i): ExternalGameRow => ({
+      id: `game${String(i + 1).padStart(4, '0')}`, white: `W${i + 1}`, black: `S${i + 1}`, whiteTitle: null, blackTitle: null,
+      whiteElo: null, blackElo: null, result: '*', whiteFideId: `${1001 + i}`, blackFideId: `${2001 + i}`,
+    }));
+    return { ...PAGE, games };
+  }
+  /** Partien der Strom-Adresse, in ihrer Reihenfolge. */
+  const streamed = (es: FakeEventSource) => (new URL(es.url, 'http://x').searchParams.getAll('extra').join(',')).split(',').map(r => r.split('.')[1]);
+  const names = () => [...el().querySelectorAll('.ll-wait-names')].map(n => n.textContent!.trim());
+
+  it('Partie des Spielers auf Brett 13: erste Karte und im Strom; „weitere“ zählt die übrigen', fakeAsync(async () => {
+    await setup('b0ACq4LF', '2013');
+    tick();
+    http.expectOne('/api/live-boards/lichess/b0ACq4LF').flush(openPage(14));
+    tick();
+    const es = FakeEventSource.last();
+    expect(streamed(es).length).toBe(LICHESS_MAX_BOARDS);
+    expect(streamed(es)[0]).toBe('game0013');
+    expect(names()[0]).toBe('W13 – S13');
+    expect(names().length).toBe(LICHESS_MAX_BOARDS);
+    expect(names()).not.toContain('W12 – S12');
+    expect(fixture.componentInstance.hidden()).toBe(2);
+    fixture.destroy();
+    discardPeriodicTasks();
+  }));
+
+  it('anderer Spieler in der Adresse verbindet neu, derselbe Stand nicht', fakeAsync(async () => {
+    await setup('b0ACq4LF', '1013');
+    tick();
+    http.expectOne('/api/live-boards/lichess/b0ACq4LF').flush(openPage(14));
+    tick();
+    const first = FakeEventSource.last();
+    query.next(convertToParamMap({ fide: '1013', main: 'x' }));
+    tick();
+    expect(FakeEventSource.all.length).toBe(1);
+    query.next(convertToParamMap({ fide: '1014' }));
+    tick();
+    fixture.detectChanges();
+    expect(first.closed).toBeTrue();
+    expect(FakeEventSource.all.length).toBe(2);
+    expect(streamed(FakeEventSource.last())[0]).toBe('game0014');
+    expect(names()[0]).toBe('W14 – S14');
+    fixture.destroy();
+    discardPeriodicTasks();
+  }));
+
+  it('Spieler unter den ersten 12: die Partien im Strom bleiben dieselben, kein Neuverbinden beim ersten Stand', fakeAsync(async () => {
+    await setup('b0ACq4LF', '1002');
+    tick();
+    http.expectOne('/api/live-boards/lichess/b0ACq4LF').flush(openPage(13));
+    tick();
+    const es = FakeEventSource.last();
+    expect(streamed(es)[0]).toBe('game0002');
+    es.emit('ext-snapshot', { round: 'b0ACq4LF', tourName: 'WM', roundName: 'Game 6', url: '', state: 'live',
+      games: [{ ...GAME, id: 'game0002', white: { ...GAME.white, fideId: '1002' } }] });
+    tick(LICHESS_PAGE_POLL_MS);
+    http.expectOne('/api/live-boards/lichess/b0ACq4LF').flush(openPage(13));
+    expect(FakeEventSource.all.length).toBe(1);
+    fixture.destroy();
+    discardPeriodicTasks();
+  }));
+
   it('andere Runde läuft → Knopf dorthin; Rundenwechsel lädt neu', fakeAsync(async () => {
     await setup('ueVpeXxW', null);
     tick();
@@ -147,6 +211,13 @@ describe('LichessLiveComponent (Lichess-Übertragung live, 1.068.0)', () => {
     FakeEventSource.last().emit('ext-error', { round: 'b0ACq4LF', code: 'live_ext_limit' });
     fixture.detectChanges();
     expect(el().querySelector('.ll-error')?.textContent).toContain('tournaments.live.extError.limit');
+    // Quelle gerade gestört: der Server holt nach — kommt der Stand, ist der Hinweis weg.
+    FakeEventSource.last().emit('ext-error', { round: 'b0ACq4LF', code: 'live_lichess_busy' });
+    fixture.detectChanges();
+    expect(el().querySelector('.ll-error')?.textContent).toContain('apiErrors.live_lichess_busy');
+    FakeEventSource.last().emit('ext-snapshot', { round: 'b0ACq4LF', tourName: 'WM', roundName: 'Game 6', url: '', state: 'live', games: [] });
+    fixture.detectChanges();
+    expect(el().querySelector('.ll-error')).toBeNull();
     fixture.destroy();
     discardPeriodicTasks();
   }));

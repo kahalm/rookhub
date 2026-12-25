@@ -9,7 +9,7 @@ Punktepartie-Seite oeffnet den Bestand: suchen, und einzelne Partien in die Wart
 
 | Methode | Endpoint | Auth | Zweck |
 |---|---|---|---|
-| GET | `/api/library-games?q=&language=&minCommentedPlies=&page=&pageSize=&line=` | **AllowAnonymous** + RL | Eine Seite der Bestandssuche, nach Eignungsnote sortiert; je Zeile `inPool`/`requested`/`gameAnalysisId`. **Ohne die Zuege** |
+| GET | `/api/library-games?q=&language=&minCommentedPlies=&page=&pageSize=&line=` | **AllowAnonymous** + RL | Eine Seite der Bestandssuche, nach Eignungsnote sortiert; je Zeile `inPool`/`requested`/`gameAnalysisId`, dazu `ignored[]` = Woerter, die nicht gefiltert haben. **Ohne die Zuege** |
 | GET | `/api/library-games/search?…` | **AllowAnonymous** + RL | Meisterpartien-Suche mit Spieler-/Jahr-/ECO-Filtern (1.038.0) → `meisterpartien-suche.md` |
 | POST | `/api/library-games/{id}/request` | Auth | Diese Partie rechnen lassen — derselbe Weg wie ein eingeworfenes PGN (feste Tiefe 20, Haus-Engine, Deckel 5). Liegt sie schon spielbar da, kommt die vorhandene Analyse zurueck (`alreadyPlayable`), es wird NICHTS doppelt gerechnet. 400 mit `reason` ∈ `not-found`/`too-many-open`/`no-engine`/`invalid-pgn` |
 
@@ -35,8 +35,12 @@ Der Preis ist, dass WORTANFAENGE gesucht werden: „Capa" findet „Capablanca",
 Namen ist das die Suche, die Leute ohnehin tippen. Der Ausdruck wird in
 `LibraryGameService.BooleanTerm` gebaut (jedes Wort Pflicht, das letzte mit Stern); die Operatoren
 der Boolean-Syntax werden WEGGEWORFEN, sonst waere ein Bindestrich in einem Doppelnamen eine Suche,
-die das Gegenteil meint. Woerter unter `MinQueryLength` (3) filtern gar nicht, weil MariaDBs
-Volltext-Index sie nicht aufnimmt. **Der Index steht als SQL in der Migration** — EF kann diese
+die das Gegenteil meint. Woerter unter drei Zeichen und Stoppwoerter („und", „was", „the" …) filtern
+nicht, weil MariaDBs Volltext-Index sie nicht aufnimmt (`Services/FulltextQuery.cs`, Regeln in
+`meisterpartien-suche.md`); hoechstens sechs Woerter filtern. Was nicht gefiltert hat, steht in
+`ignored`, und der Dialog nennt es ueber der Liste. Besteht die Eingabe NUR aus Stoppwoertern, ist die
+Seite leer (`total` 0, `onlyCommonWords` true) statt den ganzen Bestand zu zeigen, und der Dialog bittet
+um einen Namen oder ein Turnier dazu. **Der Index steht als SQL in der Migration** — EF kann diese
 Indexart nicht ausdruecken; `Down()` raeumt ihn wieder weg.
 
 **Die Zuordnung ist VIELE Analysen zu EINER Bibliothekspartie** (`GameAnalysis.LibraryGameId`, kein

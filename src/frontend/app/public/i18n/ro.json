@@ -4923,6 +4923,7 @@
       "fromPlies": "de la {{plies}} semimutări",
       "found": "{{total}} partide",
       "none": "Nimic nu corespunde.",
+      "onlyCommonWords": "Doar cuvinte foarte frecvente ({{words}}) – adaugă un nume sau un turneu.",
       "empty": "Încă nu există o colecție aici.",
       "commented": "{{plies}} comentate",
       "request": "Solicită",

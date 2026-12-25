@@ -4923,6 +4923,7 @@
       "fromPlies": "från {{plies}} halvdrag",
       "found": "{{total}} partier",
       "none": "Inget matchar.",
+      "onlyCommonWords": "Bara mycket vanliga ord ({{words}}) – lägg till ett namn eller en turnering.",
       "empty": "Det finns ingen samling här än.",
       "commented": "{{plies}} kommenterade",
       "request": "Begär",

@@ -4923,6 +4923,7 @@
       "fromPlies": "a partir de {{plies}} meios-lances",
       "found": "{{total}} partidas",
       "none": "Nada corresponde a isso.",
+      "onlyCommonWords": "Apenas palavras muito comuns ({{words}}) – acrescenta um nome ou um torneio.",
       "empty": "Ainda não há aqui nenhuma coleção.",
       "commented": "{{plies}} comentados",
       "request": "Pedir",

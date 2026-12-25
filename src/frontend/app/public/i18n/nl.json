@@ -4923,6 +4923,7 @@
       "fromPlies": "vanaf {{plies}} halve zetten",
       "found": "{{total}} partijen",
       "none": "Niets komt overeen.",
+      "onlyCommonWords": "Alleen zeer gangbare woorden ({{words}}) – voeg een naam of toernooi toe.",
       "empty": "Er is hier nog geen verzameling.",
       "commented": "{{plies}} becommentarieerd",
       "request": "Aanvragen",

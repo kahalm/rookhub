@@ -247,6 +247,21 @@ public sealed class TrainingVideoTests : IDisposable
         await Assert.ThrowsAsync<DomainValidationException>(() => _service.SearchTextAsync(u.Id, false, "ab", default));   // zwei Zeichen
     }
 
+    /// <summary>Stoppwörter des Volltext-Index sind keine Pflichtwörter („the“ steht nirgends im Testtext); allein gesucht zählen
+    /// sie als Teilzeichenkette.</summary>
+    [Fact]
+    public async Task SearchText_Stopwords_AreOptional_AloneTheySearchAsSubstring()
+    {
+        var u = await UserAsync("patrik");
+        await _importer.ImportAsync(u.Id, _fixture, false, default);
+
+        Assert.Equal(370, Assert.Single((await _service.SearchTextAsync(u.Id, false, "Plan the Mittelspiel", default)).Hits).StartSec);
+        Assert.Empty((await _service.SearchTextAsync(u.Id, false, "the", default)).Hits);
+        var und = (await _service.SearchTextAsync(u.Id, false, "und", default)).Hits;
+        Assert.NotEmpty(und);
+        Assert.All(und, h => Assert.Contains("und", h.Text!, StringComparison.OrdinalIgnoreCase));
+    }
+
     [Fact]
     public async Task GameComments_MapSegmentsToPositionsOfTheGame()
     {

@@ -4923,6 +4923,7 @@
       "fromPlies": "từ {{plies}} nửa nước",
       "found": "{{total}} ván",
       "none": "Không có gì khớp.",
+      "onlyCommonWords": "Chỉ có các từ rất phổ biến ({{words}}) – hãy thêm tên hoặc giải đấu.",
       "empty": "Ở đây chưa có bộ sưu tập nào.",
       "commented": "{{plies}} có bình luận",
       "request": "Yêu cầu",

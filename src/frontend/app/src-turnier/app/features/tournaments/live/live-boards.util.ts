@@ -347,3 +347,16 @@ export function flipDeltas(prev: CardPositions, next: CardPositions, wasFinished
   }
   return out;
 }
+
+/**
+ * Hinweis zu einem `ext-error`: Runde unbekannt, Serverliste voll oder die Quelle antwortet gerade nicht. Im letzten Fall versucht
+ * es der Server noch einige Male — kommt ein `ext-snapshot`, ist der Hinweis erledigt.
+ */
+export function extErrorKey(code: string): string {
+  switch (code) {
+    case 'live_ext_limit': return 'tournaments.live.extError.limit';
+    case 'live_lichess_busy':
+    case 'live_chesscom_unavailable': return `apiErrors.${code}`;
+    default: return 'tournaments.live.extError.notFound';
+  }
+}

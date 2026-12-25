@@ -4923,6 +4923,7 @@
       "fromPlies": "desde {{plies}} medias jugadas",
       "found": "{{total}} partidas",
       "none": "Nada coincide.",
+      "onlyCommonWords": "Solo palabras muy frecuentes ({{words}}): añade un nombre o un torneo.",
       "empty": "Aún no hay ninguna colección aquí.",
       "commented": "{{plies}} comentadas",
       "request": "Solicitar",

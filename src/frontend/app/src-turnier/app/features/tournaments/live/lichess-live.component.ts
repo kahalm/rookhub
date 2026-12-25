@@ -15,8 +15,8 @@ import { LoadErrorComponent } from '@rh/shared/load-error/load-error.component';
 import { LiveBoardCardComponent } from './live-board-card.component';
 import { LiveBoardsService } from './live-boards.service';
 import { LiveMainBoard } from './live-main-board';
-import { LichessRoundPage, LiveGame, LiveStreamEvent } from './live-boards.models';
-import { finishedLast, isLiveGameIdFor, isLiveRoundId, readLiveBest, readLiveEval, readTurned, writeLiveEval, writeTurned } from './live-boards.util';
+import { ExternalGameRow, LichessRoundPage, LiveGame, LiveStreamEvent } from './live-boards.models';
+import { extErrorKey, finishedLast, isLiveGameIdFor, isLiveRoundId, readLiveBest, readLiveEval, readTurned, writeLiveEval, writeTurned } from './live-boards.util';
 import { boardNumber } from './followed-live.component';
 
 /** So oft fragt die Seite nach Runden und Partien (der Server cacht sie ohnehin) — neue Partien einer gerade beginnenden Runde. */
@@ -163,7 +163,7 @@ export class LichessLiveComponent {
   readonly evalOn = signal(readLiveEval());
   readonly bestOn = signal(readLiveBest());
   readonly turnedIds = signal<ReadonlySet<string>>(readTurned());
-  /** Der Server lehnt die Runde ab (`ext-error`: unbekannt oder Serverliste voll) — Schlüssel des Hinweises. */
+  /** Der Server lehnt die Runde ab (`ext-error`: unbekannt, Serverliste voll) oder kommt gerade nicht an sie heran — Schlüssel des Hinweises. */
   readonly streamError = signal<string | null>(null);
 
   private roundId = '';
@@ -172,17 +172,20 @@ export class LichessLiveComponent {
   private streamKey = '';
   private ticker: ReturnType<typeof setInterval> | null = null;
 
-  /** Partien der Runde (höchstens {@link LICHESS_MAX_BOARDS}), die des Spielers aus dem Verlauf zuerst, fertige hinten. */
+  /**
+   * Die Partien der Runde, die diese Seite zeigt UND streamt: die des Spielers aus `?fide=` zuerst, dann nach Brett, höchstens
+   * {@link LICHESS_MAX_BOARDS}. Erst reihen, dann schneiden — sonst fehlte ein Spieler ab Brett 13. Die FIDE-Ids stehen in der
+   * Partiezeile; nennt die Quelle dort keine, zählt der Stand aus dem Strom.
+   */
   private readonly shown = computed(() => {
-    const p = this.page();
-    if (!p) return [];
     const fide = this.fide();
     const live = this.games();
-    const own = (id: string) => {
-      const g = live[id];
-      return !!fide && !!g && (g.white.fideId === fide || g.black.fideId === fide);
+    const own = (r: ExternalGameRow) => {
+      const g = live[r.id];
+      return !!fide && [r.whiteFideId, r.blackFideId, g?.white.fideId, g?.black.fideId].includes(fide);
     };
-    return p.games.slice(0, LICHESS_MAX_BOARDS).sort((a, b) => Number(own(b.id)) - Number(own(a.id)));
+    const games = this.page()?.games ?? [];
+    return [...games.filter(own), ...games.filter(r => !own(r))].slice(0, LICHESS_MAX_BOARDS);
   });
 
   readonly boards = computed<LichessBoard[]>(() => {
@@ -199,7 +202,7 @@ export class LichessLiveComponent {
   readonly main = new LiveMainBoard(this.boards, g => !!this.followFide(g));
 
   /** Partien über der Strom-Grenze — die stehen bei Lichess. */
-  readonly hidden = computed(() => Math.max(0, (this.page()?.games.length ?? 0) - LICHESS_MAX_BOARDS));
+  readonly hidden = computed(() => (this.page()?.games.length ?? 0) - this.shown().length);
 
   /** Läuft gerade eine ANDERE Runde dieses Turniers? Dann ein Knopf dorthin. */
   readonly ongoingOther = computed(() => {
@@ -215,6 +218,7 @@ export class LichessLiveComponent {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(q => {
       const f = q.get('fide');
       this.fide.set(f && /^\d{1,12}$/.test(f) ? f : null);
+      this.connect();   // anderer Spieler → andere Bretter (ohne geladene Seite oder bei gleichen Brettern passiert nichts)
     });
     this.route.paramMap.pipe(map(m => m.get('roundId') ?? ''), takeUntilDestroyed(this.destroyRef)).subscribe(id => this.open(id));
     this.destroyRef.onDestroy(() => { this.pollSub?.unsubscribe(); this.disconnect(); });
@@ -257,8 +261,9 @@ export class LichessLiveComponent {
   /** Strom zu den gezeigten Brettern; gleiche Bretter + gleicher Balken → die Verbindung bleibt. */
   private connect(): void {
     const p = this.page();
-    const refs = (p?.games ?? []).slice(0, LICHESS_MAX_BOARDS).map(g => `${p!.roundId}.${g.id}`);
-    const key = `${this.evalOn()}|${refs.join(',')}`;
+    const refs = this.shown().map(g => `${p!.roundId}.${g.id}`);
+    // Der Schlüssel kennt keine Reihenfolge: rückt ein Brett nur nach vorn, bleibt die Verbindung.
+    const key = `${this.evalOn()}|${[...refs].sort().join(',')}`;
     if (key === this.streamKey) return;
     this.disconnect();
     if (!refs.length) return;
@@ -278,6 +283,7 @@ export class LichessLiveComponent {
     const now = Date.now();
     switch (e.type) {
       case 'ext-snapshot':
+        this.streamError.set(null);
         this.games.update(m => ({ ...m, ...Object.fromEntries(e.games.map(g => [g.id, g])) }));
         this.received.update(m => ({ ...m, ...Object.fromEntries(e.games.map(g => [g.id, now])) }));
         break;
@@ -286,7 +292,7 @@ export class LichessLiveComponent {
         this.received.update(m => ({ ...m, [e.game.id]: now }));
         break;
       case 'ext-error':
-        this.streamError.set(`tournaments.live.extError.${e.code === 'live_ext_limit' ? 'limit' : 'notFound'}`);
+        this.streamError.set(extErrorKey(e.code));
         break;
     }
   }

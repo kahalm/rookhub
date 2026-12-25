@@ -91,6 +91,22 @@ describe('FollowedLiveComponent', () => {
     discardPeriodicTasks();
   }));
 
+  it('Runde gerade nicht zu haben: der Platzhalter sagt warum, mit dem Stand ist der Hinweis weg', fakeAsync(async () => {
+    await setup();
+    tick();
+    http.expectOne('/api/live-boards/followed').flush(WM);
+    tick();
+    const es = FakeEventSource.last();
+    es.emit('ext-error', { round: 'b0ACq4LF', code: 'live_lichess_busy' });
+    fixture.detectChanges();
+    expect(el().querySelector('.fl-wait')?.textContent).toContain('apiErrors.live_lichess_busy');
+    es.emit('ext-snapshot', { round: 'b0ACq4LF', tourName: 'WM', roundName: 'Game 6', url: '', state: 'live', games: [] });
+    fixture.detectChanges();
+    expect(el().querySelector('.fl-wait')?.textContent).toContain('tournaments.live.followed.connecting');
+    fixture.destroy();
+    discardPeriodicTasks();
+  }));
+
   it('ohne Treffer bleibt der Abschnitt weg; die eigene Seite sagt es leise', fakeAsync(async () => {
     await setup();
     tick();

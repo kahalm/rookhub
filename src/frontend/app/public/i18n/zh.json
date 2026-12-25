@@ -4923,6 +4923,7 @@
       "fromPlies": "从 {{plies}} 个半回合起",
       "found": "{{total}} 局",
       "none": "没有匹配的结果。",
+      "onlyCommonWords": "只有非常常见的词({{words}}) – 请补充姓名或赛事。",
       "empty": "这里还没有收藏。",
       "commented": "{{plies}} 个已评注",
       "request": "申请",

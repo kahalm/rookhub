@@ -13,9 +13,10 @@ public sealed record ExternalBoardRef(string RoundId, string GameId)
     public override string ToString() => $"{RoundId}.{GameId}";
 }
 
-/// <summary>Zeile der Partieauswahl im Dialog „Brett hinzufügen“.</summary>
+/// <summary>Zeile der Partieauswahl im Dialog „Brett hinzufügen“ und der Seite „Lichess-Übertragung live“. Die FIDE-Ids (wie die
+/// Quelle sie nennt, sonst <c>null</c>) lassen die Seite die Partie eines Spielers finden, bevor der Strom sie geliefert hat.</summary>
 public sealed record ExternalGameRow(string Id, string White, string Black, string? WhiteTitle, string? BlackTitle,
-    int? WhiteElo, int? BlackElo, string Result);
+    int? WhiteElo, int? BlackElo, string Result, string? WhiteFideId = null, string? BlackFideId = null);
 
 /// <summary>Antwort von <c>GET /api/live-boards/external?url=</c>.</summary>
 public sealed record ExternalRoundView(string RoundId, string RoundName, string TourName, string Url, bool Ongoing, bool Finished,
@@ -53,6 +54,8 @@ public sealed partial class ExternalRoundRegistry
     private readonly IMemoryCache _cache;
     private readonly ILogger<ExternalRoundRegistry> _logger;
     private readonly Dictionary<string, int> _watched = new(StringComparer.Ordinal);
+    /// <summary>Laufende Prüfungen je Runde: wer dieselbe Runde braucht, wartet auf denselben Abruf.</summary>
+    private readonly Dictionary<string, Task<ExternalRoundInfo?>> _resolving = new(StringComparer.Ordinal);
     private readonly Lock _lock = new();
 
     public ExternalRoundRegistry(ILichessLiveSource source, IMemoryCache cache, ILogger<ExternalRoundRegistry> logger, int maxRounds = 10,
@@ -66,6 +69,14 @@ public sealed partial class ExternalRoundRegistry
     }
 
     public int MaxRounds { get; }
+
+    /// <summary>So lange darf die Prüfung einer Runde höchstens dauern, samt Warten auf einen freien Abruf-Platz der Quelle.</summary>
+    public TimeSpan ResolveTimeout { get; init; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>Pausen vor den weiteren Versuchen eines offenen Stroms, wenn die Quelle gerade nicht antwortet; danach gibt er
+    /// auf. Zusammen länger als die Ruhe nach einem 429 (<see cref="HttpLichessLiveSource.RateLimitPause"/>).</summary>
+    public IReadOnlyList<TimeSpan> RetryDelays { get; init; } =
+        [TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(120)];
 
     /// <summary>Fremde Runden, die gerade jemand ansieht (Tests, Diagnose).</summary>
     public int WatchedRounds { get { lock (_lock) return _watched.Count; } }
@@ -104,12 +115,27 @@ public sealed partial class ExternalRoundRegistry
     public static bool IsGameIdFor(string roundId, string? gameId) =>
         ChessComEvents.IsChessCom(roundId) ? ChessComEvents.IsGameId(gameId) : LichessBroadcasts.IsId(gameId);
 
-    /// <summary>Kennt Lichess diese Runde? <c>null</c> = nein (oder Lichess gerade nicht erreichbar — dann ungecacht). Für Strom und
-    /// PGN; wer „unbekannt“ und „gerade nicht erreichbar“ unterscheiden muss, nimmt <see cref="FetchRoundAsync"/>.</summary>
+    /// <summary>Kennt Lichess diese Runde? <c>null</c> = nein (oder Lichess gerade nicht erreichbar — dann ungecacht). Fürs
+    /// PGN; wer „unbekannt“ und „gerade nicht erreichbar“ unterscheiden muss, nimmt <see cref="TryResolveAsync"/>.</summary>
     public async Task<ExternalRoundInfo?> ResolveAsync(string roundId, CancellationToken ct)
     {
         try { return await FetchRoundAsync(roundId, ct); }
         catch (Exception e) when (IsSourceBusy(e, ct)) { return null; }
+    }
+
+    /// <summary>
+    /// Für den Strom: Runde, oder <c>(null, null)</c> = die Quelle kennt sie nicht, oder <c>(null, Code)</c> = gerade nicht zu
+    /// bekommen (gedrosselt, Netz, Zeitgrenze, unerwarteter Fehler) — später noch einmal versuchen. Wirft nur beim Abbruch durch
+    /// den Aufrufer.
+    /// </summary>
+    public async Task<(ExternalRoundInfo? Info, string? BusyCode)> TryResolveAsync(string roundId, CancellationToken ct)
+    {
+        try { return (await FetchRoundAsync(roundId, ct), null); }
+        catch (Exception e) when (!ct.IsCancellationRequested)
+        {
+            if (!IsSourceBusy(e, ct)) _logger.LogWarning(e, "Live-Bretter: fremde Runde {Round} nicht aufzulösen", roundId);
+            return (null, ChessComEvents.IsChessCom(roundId) ? "live_chesscom_unavailable" : "live_lichess_busy");
+        }
     }
 
     /// <summary>
@@ -120,22 +146,36 @@ public sealed partial class ExternalRoundRegistry
     private async Task<ExternalRoundInfo?> FetchRoundAsync(string roundId, CancellationToken ct)
     {
         if (!IsRoundId(roundId)) return null;
-        var key = "live-ext-round:" + roundId;
-        if (_cache.TryGetValue(key, out ExternalRoundInfo? hit)) return hit;
-        ExternalRoundInfo? info = null;
+        if (_cache.TryGetValue(RoundKey(roundId), out ExternalRoundInfo? hit)) return hit;
+        Task<ExternalRoundInfo?>? load;
+        lock (_lock)
+            if (!_resolving.TryGetValue(roundId, out load)) _resolving[roundId] = load = Task.Run(() => LoadRoundAsync(roundId), CancellationToken.None);
+        return await load.WaitAsync(ct);   // geht der Aufrufer, läuft der Abruf für die anderen (und den Cache) zu Ende
+    }
+
+    private static string RoundKey(string roundId) => "live-ext-round:" + roundId;
+
+    private async Task<ExternalRoundInfo?> LoadRoundAsync(string roundId)
+    {
+        using var timeout = new CancellationTokenSource(ResolveTimeout);
         try
         {
-            var json = await _source.GetTourOfRoundAsync(roundId, ct);
+            ExternalRoundInfo? info = null;
+            var json = await _source.GetTourOfRoundAsync(roundId, timeout.Token);
             if (json is not null && LichessBroadcasts.ParseTourDetail(json) is { } d && d.Rounds.FirstOrDefault(r => r.Id == roundId) is { } round)
                 info = Info(d, round);
+            _cache.Set(RoundKey(roundId), info, info is null ? MissTtl : HitTtl);
+            return info;
         }
-        catch (Exception e) when (IsSourceBusy(e, ct))
+        catch (Exception e) when (IsSourceBusy(e, CancellationToken.None))
         {
             _logger.LogInformation("Live-Bretter: fremde Runde {Round} nicht gelesen ({Error})", roundId, e.Message);
             throw;
         }
-        _cache.Set(key, info, info is null ? MissTtl : HitTtl);
-        return info;
+        finally
+        {
+            lock (_lock) _resolving.Remove(roundId);
+        }
     }
 
     /// <summary>Vorübergehender Fehler der Quelle: gedrosselt (429), Netz/5xx, unlesbare Antwort oder Zeitüberschreitung — nicht,
@@ -172,15 +212,14 @@ public sealed partial class ExternalRoundRegistry
             if (json is null || LichessBroadcasts.ParseTourDetail(json) is not { Rounds.Count: > 0 } d) return (null, "notFound");
             var r = PickRound(d);
             info = Info(d, r);
-            _cache.Set("live-ext-round:" + r.Id, info, HitTtl);
+            _cache.Set(RoundKey(r.Id), info, HitTtl);
         }
         else info = await FetchRoundAsync(ids.RoundId!, ct);
         if (info is null) return (null, "notFound");
         var games = await GamesAsync(info.RoundId, hub, ct);
         if (ids.GameId is { } g && games.Count > 0 && games.All(x => x.Id != g)) return (null, "gameNotFound");
         return (new ExternalRoundView(info.RoundId, info.RoundName, info.TourName, info.Url, info.Ongoing, info.Finished, ids.GameId,
-            games.Select(x => new ExternalGameRow(x.Id, x.White.Name, x.Black.Name, x.White.Title, x.Black.Title, x.White.Elo, x.Black.Elo, x.Result))
-                .ToList()), null);
+            games.Select(Row).ToList()), null);
     }
 
     /// <summary>
@@ -204,8 +243,7 @@ public sealed partial class ExternalRoundRegistry
         var games = await GamesAsync(info.RoundId, hub, ct);
         return new LichessRoundPage(info.TourId, info.TourName, info.RoundId, info.RoundName, info.Url, info.Ongoing, info.Finished,
             rounds.Select(r => new LichessRoundRow(r.Id, r.Name, r.StartsAt, r.Ongoing, r.Finished)).ToList(),
-            games.Select(x => new ExternalGameRow(x.Id, x.White.Name, x.Black.Name, x.White.Title, x.Black.Title, x.White.Elo, x.Black.Elo, x.Result))
-                .ToList());
+            games.Select(Row).ToList());
     }
 
     /// <summary>
@@ -229,14 +267,18 @@ public sealed partial class ExternalRoundRegistry
         }
         else r = PickRound(d);
         var info = Info(d, r);
-        _cache.Set("live-ext-round:" + r.Id, info, HitTtl);
+        _cache.Set(RoundKey(r.Id), info, HitTtl);
         var round = room.RoundBySlug(ChessComEvents.SplitRound(r.Id)!.Value.Round)!;
         var games = room.GamesOf(round).OrderBy(g => g.Board ?? int.MaxValue).ToList();
         if (link.Game is { } g && games.All(x => x.Slug != g)) return (null, "gameNotFound");
         return (new ExternalRoundView(info.RoundId, info.RoundName, info.TourName, info.Url, info.Ongoing, info.Finished, link.Game,
-            games.Select(x => new ExternalGameRow(x.Slug, x.White.Name, x.Black.Name, x.White.Title, x.Black.Title, x.White.Elo, x.Black.Elo, x.Result))
+            games.Select(x => new ExternalGameRow(x.Slug, x.White.Name, x.Black.Name, x.White.Title, x.Black.Title, x.White.Elo, x.Black.Elo, x.Result,
+                x.White.FideId, x.Black.FideId))
                 .ToList()), null);
     }
+
+    private static ExternalGameRow Row(LiveGame x) => new(x.Id, x.White.Name, x.Black.Name, x.White.Title, x.Black.Title,
+        x.White.Elo, x.Black.Elo, x.Result, x.White.FideId, x.Black.FideId);
 
     /// <summary>Partien einer Runde für die Auswahl: was der Hub ohnehin hat, sonst einmal das Runden-PGN (60 s gecacht).</summary>
     private async Task<IReadOnlyList<LiveGame>> GamesAsync(string roundId, BroadcastLiveHub hub, CancellationToken ct)

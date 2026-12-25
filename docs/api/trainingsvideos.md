@@ -63,7 +63,8 @@ Re-Import.
 - **Volltext** über `SearchText` (Kommentar + Zitat bzw. Text + Zitat) mit MariaDB-`FULLTEXT` (Migration per SQL, Muster
   `LibrarySearchText`), Boolean-Modus, jedes Wort Pflicht und als **Wortanfang** (`+läufer*`). Mindestlänge wie im
   Frontend: zusammen mindestens drei Buchstaben/Ziffern; Wörter unter drei Zeichen (InnoDB indiziert sie nicht) laufen
-  zusätzlich als Teilzeichenkette (LIKE). MariaDB
+  zusätzlich als Teilzeichenkette (LIKE). Stoppwörter („und“, „was“, „the“ …, `FulltextQuery`) stehen nicht im Index: neben anderen
+  Wörtern fallen sie weg, allein gesucht laufen sie als Teilzeichenkette. MariaDB
   hat keinen deutschen Stemmer — Groß/Klein und Umlaute vergleicht die Sortierung, Beugungen fängt nur der Wortanfang.
   InMemory-Tests nehmen eine Contains-Krücke; die echte Abfrage prüft `TrainingVideoSqlTests` (IntegrationTests).
 - **Übungsstand** (`TrainingSegmentProgress`) hängt NICHT an der Segment-Id (die ein Re-Import neu vergibt), sondern an

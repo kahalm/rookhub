@@ -4923,6 +4923,7 @@
       "fromPlies": "{{plies}}반수부터",
       "found": "{{total}}개 게임",
       "none": "일치하는 항목이 없습니다.",
+      "onlyCommonWords": "매우 흔한 단어만 있습니다({{words}}) – 이름이나 대회를 추가하세요.",
       "empty": "아직 여기에 컬렉션이 없습니다.",
       "commented": "{{plies}}개 코멘트",
       "request": "요청",

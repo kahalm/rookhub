@@ -1,15 +1,15 @@
-import { ComponentFixture, TestBed, fakeAsync, tick, flush } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick, flush, flushMicrotasks } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { Subject } from 'rxjs';
+import { BehaviorSubject, Subject } from 'rxjs';
 import { AuthService } from '../../../core/auth.service';
 import { EVENT_SOURCE_FACTORY } from '../../../core/event-source';
 import { FakeEventSource } from '../../../testing/fake-event-source';
 import { AnalysisEngineService } from '../analysis-engine.service';
-import { AnalysisRoomComponent, ROOM_GOTO_MS, participantLabels } from './analysis-room.component';
+import { AnalysisRoomComponent, ROOM_ENGINE_RETRY_MS, ROOM_GOTO_MS, participantLabels } from './analysis-room.component';
 import { AnalysisRoomDto, RoomOpEvent } from './analysis-room.models';
 import { ROOM_KEYS_KEY, ROOM_NAME_KEY } from './analysis-room.service';
 import { uciPath } from './analysis-room-state';
@@ -29,7 +29,7 @@ describe('AnalysisRoomComponent', () => {
   let http: HttpTestingController;
   let fragment: string | null;
   const engine = {
-    analysis$: new Subject(), setDepth: () => {}, setMultiPv: () => {}, analyze: () => Promise.resolve(), stop: () => {},
+    analysis$: new Subject(), engineFatalError$: new BehaviorSubject<string | null>(null), setDepth: () => {}, setMultiPv: () => {}, analyze: (_fen: string) => Promise.resolve(), stop: () => {},
   };
 
   async function setup(opts: { loggedIn?: boolean; guestName?: string | null; frag?: string | null } = {}): Promise<void> {
@@ -55,6 +55,7 @@ describe('AnalysisRoomComponent', () => {
   }
 
   afterEach(() => {
+    engine.engineFatalError$.next(null);
     localStorage.removeItem(ROOM_KEYS_KEY);
     localStorage.removeItem(ROOM_NAME_KEY);
   });
@@ -293,6 +294,172 @@ describe('AnalysisRoomComponent', () => {
     const board = el.querySelector('cg-board')!.getBoundingClientRect();
     expect(Math.abs(bar.top - board.top)).toBeLessThanOrEqual(1);
     expect(Math.abs(bar.bottom - board.bottom)).toBeLessThanOrEqual(1);
+  });
+
+  describe('eigene Engine startet nur bei Änderung von Stellung, Erlaubnis oder Einstellung', () => {
+    const line = (depth: number) => ({ multipv: 1, depth, scoreType: 'cp' as const, score: 30, evalText: '+0.30', pvUci: ['e7e5', 'g1f3'] });
+
+    /** Raum auf 1.e4 mit laufender Engine, die schon eine Zeile geliefert hat. */
+    async function running(over: Partial<AnalysisRoomDto> = {}) {
+      await setup({ guestName: 'Ben', frag: `key=${KEY}` });
+      load(dto({ tree: { n: [{ p: -1, u: 'e2e4' }] }, pos: ['e2e4'], ...over }));
+      c.onEngineToggle(false);
+      const analyze = spyOn(engine, 'analyze').and.callThrough();
+      const stop = spyOn(engine, 'stop').and.callThrough();
+      c.onEngineToggle(true);
+      expect(analyze).toHaveBeenCalledTimes(1);
+      engine.analysis$.next({ fen: c.current.fen, depth: 18, lines: [line(18)] });
+      expect(c.displayLines.length).toBe(1);
+      analyze.calls.reset();
+      stop.calls.reset();
+      return { analyze, stop, es: FakeEventSource.last() };
+    }
+
+    it('Kommentar, Formen und Züge anderswo im Baum: kein Neustart, Linien und Tiefe bleiben stehen', async () => {
+      const { analyze, stop, es } = await running();
+      es.emit('op', op(1, { kind: 'comment', path: ['e2e4'], pos: ['e2e4'],
+        comment: { id: 'c1', path: ['e2e4'], text: 'gut', by: 'leaderLead01', name: 'Anna', at: '2026-12-01T10:00:00Z' } }), 1);
+      es.emit('op', op(2, { kind: 'shapes', path: ['e2e4'], pos: ['e2e4'], shapes: [{ o: 'e7', d: 'e5' }], color: 0 }), 2);
+      es.emit('op', op(3, { path: [], uci: 'd2d4', pos: ['e2e4'] }), 3);
+      expect(c.state.version).toBe(3);
+      expect(c.currentComments.length).toBe(1);
+      expect(c.shapes.some(x => x.orig === 'e7' && x.dest === 'e5' && x.brush === 'p0')).toBeTrue();
+      expect(analyze).not.toHaveBeenCalled();
+      expect(stop).not.toHaveBeenCalled();
+      expect(c.depth).toBe(18);
+      expect(c.displayLines.length).toBe(1);
+      expect(c.evalText).toBe('+0.30');
+    });
+
+    it('andere Stellung, andere Tiefe und andere Linienzahl starten je einmal neu', async () => {
+      const { analyze } = await running();
+      c.goToNode(c.root);
+      expect(analyze).toHaveBeenCalledOnceWith(START);
+      expect(c.displayLines).toEqual([]);
+      analyze.calls.reset();
+      c.onDepthChange(c.depthSetting + 2);
+      expect(analyze).toHaveBeenCalledTimes(1);
+      c.onLinesChange(c.linesCount === 1 ? 2 : 1);
+      expect(analyze).toHaveBeenCalledTimes(2);
+    });
+
+    it('Erlaubnis weg: die Engine hält sofort und die Linien verschwinden; wieder erlaubt: sie startet neu', async () => {
+      const { analyze, stop, es } = await running();
+      es.emit('op', op(1, { kind: 'engine', engine: 'off', pos: ['e2e4'] }), 1);
+      expect(stop).toHaveBeenCalled();
+      expect(c.displayLines).toEqual([]);
+      expect(analyze).not.toHaveBeenCalled();
+      es.emit('op', op(2, { kind: 'engine', engine: 'free', pos: ['e2e4'] }), 2);
+      expect(analyze).toHaveBeenCalledTimes(1);
+    });
+
+    it('Leitung unter Sperre geht an jemand anderen (nur Anwesenheit): die eigene Engine hält', async () => {
+      const { analyze, stop, es } = await running();
+      const people = [
+        { id: c.state.me, name: 'Ben', user: false, cursor: [], color: 1 }, { id: 'leaderLead01', name: 'Anna', user: false, cursor: [], color: 0 }];
+      es.emit('presence', { participants: people, leader: c.state.me });
+      es.emit('op', op(1, { kind: 'engine', engine: 'off', leader: c.state.me, pos: ['e2e4'] }), 1);
+      expect(c.engineActive).toBeTrue();
+      expect(stop).not.toHaveBeenCalled();
+      es.emit('presence', { participants: people, leader: 'leaderLead01' });
+      expect(c.engineActive).toBeFalse();
+      expect(stop).toHaveBeenCalled();
+      expect(analyze).not.toHaveBeenCalled();
+    });
+
+    it('geteilte Engine: nach einem Kommentar geht der letzte Stand weiter an alle', fakeAsync(() => {
+      void setup({ guestName: 'Anna', frag: `key=${KEY}` });
+      flush();
+      load(dto({ tree: { n: [{ p: -1, u: 'e2e4' }] }, pos: ['e2e4'] }));
+      c.state.leader = c.state.me;
+      c.onEngineToggle(true);
+      engine.analysis$.next({ fen: c.current.fen, depth: 20, lines: [line(20)] });
+      c.setSharing(true);
+      FakeEventSource.last().emit('op', op(1, { kind: 'comment', path: ['e2e4'], pos: ['e2e4'], leader: c.state.me,
+        comment: { id: 'c1', path: ['e2e4'], text: 'gut', by: 'x', name: 'Ben', at: '2026-12-01T10:00:00Z' } }), 1);
+      tick(0);
+      const sent = http.expectOne(r => r.body?.op === 'lines');
+      expect(sent.request.body.lines.depth).toBe(20);
+      sent.flush(null);
+      flush();
+    }));
+  });
+
+  describe('eigene Engine fällt aus', () => {
+    /** Raum auf 1.e4; `analyze` scheitert wie im Dienst (Meldung + abgelehntes Promise), solange `broken.on` gilt. */
+    function broken() {
+      const state = { on: true };
+      void setup({ guestName: 'Ben', frag: `key=${KEY}` });
+      flush();
+      load(dto({ tree: { n: [{ p: -1, u: 'e2e4' }] }, pos: ['e2e4'] }));
+      c.onEngineToggle(false);
+      const analyze = spyOn(engine, 'analyze').and.callFake(() => {
+        if (!state.on) return Promise.resolve();
+        engine.engineFatalError$.next('Stockfish init timeout');
+        return Promise.reject(new Error('Stockfish init timeout'));
+      });
+      return { state, analyze, es: FakeEventSource.last() };
+    }
+    const comment = (v: number) => op(v, { kind: 'comment', path: ['e2e4'], pos: ['e2e4'],
+      comment: { id: 'c' + v, path: ['e2e4'], text: 'gut', by: 'leaderLead01', name: 'Anna', at: '2026-12-01T10:00:00Z' } });
+    const notice = () => (fixture.nativeElement as HTMLElement).querySelector('app-load-error');
+
+    it('Hinweis statt „Berechne…“, genau ein neuer Versuch nach der Pause; Kommentare stoßen keinen an', fakeAsync(() => {
+      const { analyze, es } = broken();
+      c.onEngineToggle(true);
+      flushMicrotasks();
+      fixture.detectChanges();
+      expect(analyze).toHaveBeenCalledTimes(1);
+      expect(notice()?.textContent).toContain('analysis.engineCrashed');
+      es.emit('op', comment(1), 1);
+      tick(ROOM_ENGINE_RETRY_MS - 1);
+      expect(analyze).toHaveBeenCalledTimes(1);
+      tick(1);
+      expect(analyze).toHaveBeenCalledTimes(2);
+      es.emit('op', comment(2), 2);
+      tick(ROOM_ENGINE_RETRY_MS * 10);
+      fixture.detectChanges();
+      expect(analyze).toHaveBeenCalledTimes(2);
+      expect(notice()).not.toBeNull();                     // aufgegeben, aber nicht still
+      flush();
+    }));
+
+    it('der neue Versuch gelingt: Hinweis weg, Linien da', fakeAsync(() => {
+      const { state, analyze } = broken();
+      c.onEngineToggle(true);
+      state.on = false;
+      tick(ROOM_ENGINE_RETRY_MS);
+      expect(analyze).toHaveBeenCalledTimes(2);
+      engine.analysis$.next({ fen: c.current.fen, depth: 9,
+        lines: [{ multipv: 1, depth: 9, scoreType: 'cp', score: 30, evalText: '+0.30', pvUci: ['e7e5'] }] });
+      fixture.detectChanges();
+      expect(notice()).toBeNull();
+      expect(c.displayLines.length).toBe(1);
+      flush();
+    }));
+
+    it('andere Stellung und „Erneut versuchen“ starten sofort; aus nimmt Hinweis und Wartezeit weg', fakeAsync(() => {
+      const { analyze } = broken();
+      c.onEngineToggle(true);
+      c.goToNode(c.root);
+      expect(analyze).toHaveBeenCalledTimes(2);
+      c.retryEngine();
+      expect(analyze).toHaveBeenCalledTimes(3);
+      expect(c.engineFailed).toBeTrue();
+      c.onEngineToggle(false);
+      expect(c.engineFailed).toBeFalse();
+      tick(ROOM_ENGINE_RETRY_MS);
+      expect(analyze).toHaveBeenCalledTimes(3);
+      flush();
+    }));
+
+    it('ein alter Fehler von einer anderen Seite löst beim Betreten nichts aus', fakeAsync(() => {
+      engine.engineFatalError$.next('crash');
+      void setup({ guestName: 'Ben', frag: `key=${KEY}` });
+      flush();
+      expect(c.engineFailed).toBeFalse();
+      flush();
+    }));
   });
 
   it('der Leiter behält seine Engine unter Sperre und stellt die Stufe um', async () => {

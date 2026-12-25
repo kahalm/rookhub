@@ -338,6 +338,24 @@ public class PlayerBroadcastTests : IDisposable
     }
 
     [Fact]
+    public async Task RoundPage_And_Lookup_CarryFideIdsPerGame()
+    {
+        _src.ToursOfRound[WmRound] = """{"tour":{"id":"qfkdt8mn","name":"Open"},"rounds":[{"id":"b0ACq4LF","name":"Round 6","ongoing":true}]}""";
+        _src.Tours[WmTour] = _src.ToursOfRound[WmRound];
+        _src.RoundPgn[WmRound] = LivePgn.Game("q6Dz7E8d", "Gukesh D", "Sindarov, Javokhir", "1. e4 { [%clk 1:59:00] }", whiteFide: "46616543", blackFide: "14205483")
+                                 + LivePgn.Game("NoFide01", "A", "B", "1. d4");
+        var reg = new ExternalRoundRegistry(_src, _cache, NullLogger<ExternalRoundRegistry>.Instance);
+        await using var hub = new BroadcastLiveHub(_src, null, NullLogger<BroadcastLiveHub>.Instance);
+
+        var page = await reg.RoundPageAsync(WmRound, hub, default);
+        Assert.Equal([("46616543", "14205483"), (null, null)], page!.Games.Select(g => (g.WhiteFideId, g.BlackFideId)));
+        var (view, _) = await reg.LookupAsync($"https://lichess.org/broadcast/x/y/{WmRound}", hub, default);
+        Assert.Equal([("46616543", "14205483"), (null, null)], view!.Games.Select(g => (g.WhiteFideId, g.BlackFideId)));
+        // Feldname im JSON = das, was die Seite liest
+        Assert.Contains("\"whiteFideId\":\"46616543\"", System.Text.Json.JsonSerializer.Serialize(page.Games[0], LiveBoardsController.Json));
+    }
+
+    [Fact]
     public async Task LichessRound_Endpoint_BadIdAndNotFound()
     {
         var reg = new ExternalRoundRegistry(_src, _cache, NullLogger<ExternalRoundRegistry>.Instance);

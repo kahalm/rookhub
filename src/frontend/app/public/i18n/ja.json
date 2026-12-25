@@ -4923,6 +4923,7 @@
       "fromPlies": "{{plies}} 半手から",
       "found": "{{total}} 局",
       "none": "一致するものはありません。",
+      "onlyCommonWords": "ごく一般的な単語のみです({{words}})。名前または大会名を追加してください。",
       "empty": "ここにはまだコレクションがありません。",
       "commented": "{{plies}} 件のコメント",
       "request": "リクエスト",

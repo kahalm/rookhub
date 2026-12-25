@@ -29,7 +29,16 @@ Alle Wörter der drei Textfelder gehen in EINEN Volltext-Ausdruck (`+wort*` je W
 `MaxFieldLength` 100 Zeichen je Feld, `MaxTerms` 8 Wörter, `pageSize` ≤ 50 (Vorgabe 25), geblättert höchstens bis
 Zeile `MaxOffset` 5 000 (`maxPage`; `total` zählt trotzdem alles). Nicht gefiltert — und in `ignored` gemeldet — wird
 mit Wörtern unter drei Zeichen (`innodb_ft_min_token_size`), InnoDB-Stoppwörtern („the“, „for“, „und“ … stehen nicht im
-Index; ein Pflicht-Wort `+the` fände NIE etwas), Wörtern über dem Deckel, unlesbarem ECO-Code und unbekanntem Ergebnis.
+Index; ein Pflicht-Wort `+the` fände NIE etwas — gemeinsame Liste `Services/FulltextQuery.cs`, siehe unten), Wörtern über dem Deckel, unlesbarem ECO-Code und unbekanntem Ergebnis.
+
+### Stoppwörter — eine Liste für alle Volltext-Suchen
+
+`Services/FulltextQuery.cs` zerlegt die Eingabe wie der Index und kennt dessen Regeln: Wörter ab drei Zeichen und die
+InnoDB-Standardliste (`INFORMATION_SCHEMA.INNODB_FT_DEFAULT_STOPWORD`, 35 Wörter, darunter „und“, „was“, „the“, „com“,
+„www“). Alle Tabellen mit `FULLTEXT` (`LibraryGames`, `TrainingSegments`, `TrainingNotes`) sind InnoDB, eine eigene Liste ist
+nicht gesetzt; `FulltextStopwordSqlTests` vergleicht Liste, Tabellentyp und Mindestlänge mit der Datenbank. **Ein Stoppwort ist
+nie Pflichtbedingung.** Was der Rest macht, entscheidet die Suche: Meisterpartien und Partienbestand melden es in `ignored`, die
+Trainerstunden suchen es allein als Teilzeichenkette (`trainingsvideos.md`). Eine neue Volltext-Suche nimmt diese Klasse.
 
 ## `PlayedYear` (Migration `LibraryPlayedYear`)
 

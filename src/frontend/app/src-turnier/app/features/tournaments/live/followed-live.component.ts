@@ -13,7 +13,7 @@ import { LiveBoardCardComponent } from './live-board-card.component';
 import { LiveMainBoard } from './live-main-board';
 import { LiveBoardsService } from './live-boards.service';
 import { FollowedLiveGame, LiveGame, LiveStreamEvent } from './live-boards.models';
-import { finishedLast, isLiveGameIdFor, isLiveRoundId, readLiveBest, readLiveEval, readTurned, writeLiveEval, writeTurned } from './live-boards.util';
+import { extErrorKey, finishedLast, isLiveGameIdFor, isLiveRoundId, readLiveBest, readLiveEval, readTurned, writeLiveEval, writeTurned } from './live-boards.util';
 
 /** So oft fragt die Seite, wer gerade spielt (der Server frischt seinen Index ohnehin höchstens alle 3 min auf). */
 export const FOLLOWED_POLL_MS = 120_000;
@@ -75,7 +75,7 @@ interface FollowedBoard {
             } @else {
               <div class="fl-wait">
                 <span class="fl-wait-names">{{ b.info.white }} – {{ b.info.black }}</span>
-                <span class="fl-muted">{{ b.caption }} · {{ 'tournaments.live.followed.connecting' | translate }}</span>
+                <span class="fl-muted">{{ b.caption }} · {{ (errors()[b.info.roundId] ?? 'tournaments.live.followed.connecting') | translate }}</span>
               </div>
             }
           }
@@ -130,6 +130,8 @@ export class FollowedLiveComponent {
   readonly loaded = signal(false);
   readonly games = signal<Record<string, LiveGame>>({});
   readonly received = signal<Partial<Record<string, number>>>({});
+  /** Runden, die der Server gerade nicht liefert (`ext-error`) — Schlüssel des Hinweises je Runde. */
+  readonly errors = signal<Partial<Record<string, string>>>({});
   readonly now = signal(Date.now());
   readonly evalOn = signal(readLiveEval());
   readonly bestOn = signal(readLiveBest());
@@ -192,13 +194,18 @@ export class FollowedLiveComponent {
     this.streamSub?.unsubscribe();
     this.streamSub = null;
     this.streamKey = '';
+    this.errors.set({});
     if (this.ticker) { clearInterval(this.ticker); this.ticker = null; }
   }
 
   private onEvent(e: LiveStreamEvent): void {
     const now = Date.now();
     switch (e.type) {
+      case 'ext-error':
+        this.errors.update(m => ({ ...m, [e.round]: extErrorKey(e.code) }));
+        break;
       case 'ext-snapshot':
+        this.errors.update(m => ({ ...m, [e.round]: undefined }));
         this.games.update(m => ({ ...m, ...Object.fromEntries(e.games.map(g => [g.id, g])) }));
         this.received.update(m => ({ ...m, ...Object.fromEntries(e.games.map(g => [g.id, now])) }));
         break;

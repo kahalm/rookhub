@@ -85,6 +85,31 @@ describe('LibraryDialogComponent', () => {
     expect(closed).toBe(70);
   }));
 
+  it('nennt Wörter, die nicht filtern — auch wenn dadurch nichts gefunden wird; ohne solche keine Zeile', () => {
+    const fixture = open();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.ignored')).toBeNull();
+    const c = fixture.componentInstance;
+    const search = (q: string, items: LibraryGame[], ignored: string[], onlyCommonWords = false) => {
+      c.query = q;
+      c.reload(1);
+      http.expectOne(r => r.url === '/api/library-games').flush({ items, total: items.length, page: 1, pageSize: 50, ignored, onlyCommonWords });
+      fixture.detectChanges();
+    };
+    search('Fischer und Spassky', [game()], ['und']);
+    expect(el.querySelector('.ignored')?.textContent).toContain('masterGames.ignored');
+    search('und Niemand', [], ['und']);
+    expect(el.querySelector('.ignored')).not.toBeNull();
+    expect(el.querySelector('.empty-state')?.textContent).toContain('guess.library.none');
+    // Nur sehr häufige Wörter: EIN Hinweis, der sagt, was fehlt — nicht „nichts gefunden“.
+    search('was', [], ['was'], true);
+    expect(c.ignored).toEqual(['was']);
+    expect(el.querySelector('.ignored')).toBeNull();
+    expect(el.querySelector('.empty-state')?.textContent).toContain('guess.library.onlyCommonWords');
+    search('Fischer', [game()], []);
+    expect(el.querySelector('.ignored')).toBeNull();
+  });
+
   it('sucht am Server und blaettert dort', () => {
     const fixture = open([game()], 120);
     expect(fixture.componentInstance.pages).toBe(3);

@@ -31,7 +31,7 @@ import { LiveBoardsService } from './live-boards.service';
 import { LiveMainBoard } from './live-main-board';
 import { LiveCardFlip } from './live-card-flip';
 import { LiveMatchSection, LiveMatchSections, matchGroup } from './live-match-sections';
-import { broadcastHost, broadcastRoundUrl, finishedLast, isLiveGameIdFor, isLiveRoundId, LIVE_LOST_GRACE_MS, LIVE_VIEW_SAVE_MS, joinParam, parseAddParam, parseExtParam, points, readLiveBest, readTurned, readLiveEval, readViewKey, samePlayer, scoreText, writeLiveEval,
+import { broadcastHost, broadcastRoundUrl, extErrorKey, finishedLast, isLiveGameIdFor, isLiveRoundId, LIVE_LOST_GRACE_MS, LIVE_VIEW_SAVE_MS, joinParam, parseAddParam, parseExtParam, points, readLiveBest, readTurned, readLiveEval, readViewKey, samePlayer, scoreText, writeLiveEval,
   writeLiveBest, writeTurned, writeViewKey } from './live-boards.util';
 import { LiveAlertEvent, LiveAlertTracker, VIBRATE_CONFIRM, VIBRATE_RESULT, VIBRATE_SWING, canVibrate, readLiveVibrate, vibrate,
   writeLiveVibrate } from './live-vibrate';
@@ -780,7 +780,7 @@ export class LiveBoardsComponent implements OnInit {
         this.extState.update(m => m[e.round] ? { ...m, [e.round]: { ...m[e.round], state: e.state } } : m);
         break;
       case 'ext-error': {
-        const text = this.translate.instant(`tournaments.live.extError.${e.code === 'live_ext_limit' ? 'limit' : 'notFound'}`);
+        const text = this.translate.instant(extErrorKey(e.code));
         const empty: ExtRound = { tourName: '', roundName: '', url: '', state: 'offline', games: {}, error: null };
         this.extState.update(m => ({ ...m, [e.round]: { ...(m[e.round] ?? empty), error: text } }));
         break;

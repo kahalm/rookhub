@@ -4923,6 +4923,7 @@
       "fromPlies": "od {{plies}} půltahů",
       "found": "Partie: {{total}}",
       "none": "Nic neodpovídá.",
+      "onlyCommonWords": "Pouze velmi častá slova ({{words}}) – přidejte prosím jméno nebo turnaj.",
       "empty": "Zatím zde není žádná sbírka.",
       "commented": "Komentované půltahy: {{plies}}",
       "request": "Vyžádat",

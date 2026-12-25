@@ -696,6 +696,11 @@ describe('LiveBoardsComponent', () => {
     FakeEventSource.last().emit('ext-error', { round: 'Unknown1', code: 'live_ext_not_found' });
     await fixture.whenStable();
     expect(fixture.componentInstance.extRounds()[0].error).toBe('tournaments.live.extError.notFound');
+    // Quelle gestört ist nicht „unbekannt“; kommt der Stand nach, ist der Hinweis weg.
+    FakeEventSource.last().emit('ext-error', { round: 'Unknown1', code: 'live_chesscom_unavailable' });
+    expect(fixture.componentInstance.extRounds()[0].error).toBe('apiErrors.live_chesscom_unavailable');
+    FakeEventSource.last().emit('ext-snapshot', { round: 'Unknown1', tourName: 'T', roundName: 'R', url: '', state: 'live', games: [] });
+    expect(fixture.componentInstance.extRounds()[0].error).toBeNull();
   });
 
   it('Elo-Schnitt im Kopf der Begegnung, Tooltip mit Bretterzahl', async () => {

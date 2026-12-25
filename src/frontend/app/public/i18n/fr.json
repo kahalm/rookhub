@@ -4923,6 +4923,7 @@
       "fromPlies": "à partir de {{plies}} demi-coups",
       "found": "{{total}} parties",
       "none": "Rien ne correspond.",
+      "onlyCommonWords": "Uniquement des mots très courants ({{words}}) – ajoutez un nom ou un tournoi.",
       "empty": "Il n'y a pas encore de collection ici.",
       "commented": "{{plies}} commentés",
       "request": "Demander",

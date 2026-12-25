@@ -4923,6 +4923,7 @@
       "fromPlies": "od {{plies}} półruchów",
       "found": "Partie: {{total}}",
       "none": "Nic nie pasuje.",
+      "onlyCommonWords": "Tylko bardzo częste słowa ({{words}}) – dodaj nazwisko lub turniej.",
       "empty": "Nie ma tu jeszcze kolekcji.",
       "commented": "Skomentowane półruchy: {{plies}}",
       "request": "Zamów",

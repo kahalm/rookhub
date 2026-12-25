@@ -4923,6 +4923,7 @@
       "fromPlies": "{{plies}} yarım hamleden itibaren",
       "found": "{{total}} oyun",
       "none": "Eşleşen bir şey yok.",
+      "onlyCommonWords": "Yalnızca çok yaygın kelimeler ({{words}}) – lütfen bir isim veya turnuva ekle.",
       "empty": "Burada henüz koleksiyon yok.",
       "commented": "{{plies}} yorumlu",
       "request": "Talep et",

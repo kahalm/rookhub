@@ -4923,6 +4923,7 @@
       "fromPlies": "da {{plies}} semimosse",
       "found": "{{total}} partite",
       "none": "Nessun risultato.",
+      "onlyCommonWords": "Solo parole molto comuni ({{words}}) – aggiungi un nome o un torneo.",
       "empty": "Qui non c'è ancora nessuna raccolta.",
       "commented": "{{plies}} commentate",
       "request": "Richiedi",
