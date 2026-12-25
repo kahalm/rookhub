@@ -189,6 +189,80 @@ public class FfeDirectorySweepServiceTests : IDisposable
         Assert.Equal(0, _routes.DetailCalls);
     }
 
+    /// <summary>Anschrift und Beginn der Turnierseite bleiben stehen, solange die Liste dasselbe sagt; aendert sie sich, wird die
+    /// Seite neu geholt.</summary>
+    [Fact]
+    public async Task RunAsync_LaterNights_KeepTheDetailPage_UntilTheListChanges()
+    {
+        const string name = "Open international du Morvan";
+        var detail = Detail(endOffsetDays: 3).Replace($"\"startDate\":\"{Soon:yyyy-MM-dd}\"", $"\"startDate\":\"{Soon.AddDays(1):yyyy-MM-dd}\"");
+        await CreateService($"[{Row(name)}]", detail).RunAsync();
+        await CreateService($"[{Row(name)}]", detail, db: NewContext()).RunAsync();
+
+        Assert.Equal(0, _routes.DetailCalls);
+        var entry = Assert.Single(NewContext().TournamentDirectoryEntries.ToList());
+        Assert.Equal(Soon.AddDays(1), entry.StartDate);
+        Assert.Contains("58230", entry.LocationText);
+
+        await CreateService($"[{Row(name, city: "NEVERS")}]", Detail(address: "Palais Ducal 58000 Nevers"), db: NewContext()).RunAsync();
+        Assert.Equal(1, _routes.DetailCalls);
+        Assert.Contains("58000", Assert.Single(NewContext().TournamentDirectoryEntries.ToList()).LocationText);
+    }
+
+    /// <summary>Bestand ohne Vermerk, zu welchem Listenstand die Seite gelesen wurde, wird einmal neu geholt.</summary>
+    [Fact]
+    public async Task RunAsync_ExistingEntryWithoutAListState_IsReadAgainOnce()
+    {
+        var json = $"[{Row("Open international du Morvan")}]";
+        await CreateService(json, Detail()).RunAsync();
+        var old = _db.TournamentDirectoryEntries.Single();
+        old.ChangeHash = null;
+        old.LocationText = "SAINT BRISSON (58)";
+        await _db.SaveChangesAsync();
+
+        await CreateService(json, Detail(), db: NewContext()).RunAsync();
+        Assert.Equal(1, _routes.DetailCalls);
+        Assert.Contains("58230", Assert.Single(NewContext().TournamentDirectoryEntries.ToList()).LocationText);
+        await CreateService(json, Detail(), db: NewContext()).RunAsync();
+        Assert.Equal(0, _routes.DetailCalls);
+    }
+
+    /// <summary>Nicht lesbare Turnierseiten am Anfang der Liste halten die uebrigen nicht auf — weder beim Nachholen des Bestands
+    /// noch bei neuen Turnieren — und werden mit wachsendem Abstand erneut versucht.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RunAsync_UnreadablePagesAtTheTopOfTheList_DoNotHoldUpTheOthers(bool existing)
+    {
+        var json = "[" + string.Join(",", Enumerable.Range(1, 6).Select(i => Row($"Open Nummer {i}", eventId: $"7268{i}"))) + "]";
+        if (existing)
+        {
+            await CreateService(json, Detail()).RunAsync();
+            foreach (var e in _db.TournamentDirectoryEntries) { e.ChangeHash = null; e.LocationText = "SAINT BRISSON (58)"; }
+            await _db.SaveChangesAsync();
+        }
+
+        var badCalls = 0;
+        for (var night = 0; night < 8; night++)
+        {
+            var service = CreateService(json, Detail(), batchSize: existing ? 4 : 2, db: NewContext());
+            _routes.Unavailable = q => q.Contains("id=72681") || q.Contains("id=72682");
+            await service.RunAsync();
+            badCalls += _routes.UnavailableCalls;
+            await DirectoryNights.PassAsync(NewContext());
+        }
+
+        var entries = NewContext().TournamentDirectoryEntries.OrderBy(e => e.PublicId).ToList();
+        Assert.Equal(["SAINT BRISSON (58)", "SAINT BRISSON (58)"], entries.Take(2).Select(e => e.LocationText));
+        Assert.All(entries.Skip(2), e => Assert.Contains("58230", e.LocationText));
+        Assert.InRange(badCalls, 4, 8);   // Tage 0, 1, 3, 7 — nicht jede Nacht
+
+        // Ist die Seite wieder da, kommen die Angaben von selbst.
+        await DirectoryNights.PassAsync(NewContext(), 32);
+        await CreateService(json, Detail(), db: NewContext()).RunAsync();
+        Assert.All(NewContext().TournamentDirectoryEntries.ToList(), e => Assert.Contains("58230", e.LocationText));
+    }
+
     /// <summary>
     /// Und er darf auch keinen zweiten Herkunftsvermerk anlegen — die Kennung ist im Bestand
     /// eindeutig (Index ueber Kind + ExternalId), eine zweite Zeile waere ein Schreibfehler gegen
@@ -413,6 +487,10 @@ public class FfeDirectorySweepServiceTests : IDisposable
 
         public int DetailCalls { get; private set; }
 
+        /// <summary>Detailseiten, die mit 404 antworten (nach der Abfrage), und wie oft das war.</summary>
+        public Func<string, bool> Unavailable { get; set; } = _ => false;
+        public int UnavailableCalls { get; private set; }
+
         protected override Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request, CancellationToken ct)
         {
@@ -420,6 +498,11 @@ public class FfeDirectorySweepServiceTests : IDisposable
             if (path.EndsWith("/detail", StringComparison.Ordinal))
             {
                 DetailCalls++;
+                if (Unavailable(request.RequestUri?.Query ?? ""))
+                {
+                    UnavailableCalls++;
+                    return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+                }
                 // Zeitlimit des HttpClient: eine OperationCanceledException, ohne dass der Lauf abgebrochen ist (A5-008).
                 if (_detail == DetailTimeout) throw new TaskCanceledException("detail timeout");
                 return Task.FromResult(_detail is null

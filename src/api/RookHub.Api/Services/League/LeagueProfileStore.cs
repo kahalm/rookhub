@@ -199,8 +199,40 @@ public sealed class LeagueProfileStore
             : LeagueNames.IsNoFideKey(fide) ? (await LeagueNoFidePlayers.PlayerAsync(_db, fide, ct))?.Name ?? ""
             : await _db.LeaguePlayers.Where(x => x.FideId == fide).OrderByDescending(x => x.Tnr).Select(x => x.Name).FirstOrDefaultAsync(ct) ?? "";
 
+    private static readonly SemaphoreSlim CardWrites = new(1, 1);
+
+    /// <summary>
+    /// Der Riegel für alles, was Karten schreibt: <see cref="LeaguePlayerProfile.Pgn"/> wird gelesen, gemischt und als Ganzes
+    /// zurückgeschrieben — zwei Schreiber zugleich (Übertragung, Aktualisierung, Zugkorrektur) laufen darum nacheinander, vom
+    /// Lesen bis zum Speichern. Vorher gelesene Karten werden unter dem Riegel neu geladen, damit der aktuelle Stand gilt.
+    /// Nicht verschachteln. Im Speicher: die API läuft als EINE Instanz.
+    /// </summary>
+    public async Task<IDisposable> LockCardsAsync(CancellationToken ct)
+    {
+        await CardWrites.WaitAsync(ct);
+        var held = new CardLock();
+        try
+        {
+            foreach (var e in _db.ChangeTracker.Entries<LeaguePlayerProfile>().Where(e => e.State == EntityState.Unchanged).ToList())
+                await e.ReloadAsync(ct);
+            return held;
+        }
+        catch
+        {
+            held.Dispose();
+            throw;
+        }
+    }
+
+    private sealed class CardLock : IDisposable
+    {
+        private int _released;
+        public void Dispose() { if (Interlocked.Exchange(ref _released, 1) == 0) CardWrites.Release(); }
+    }
+
     /// <summary>Karte eines Spielers neu rechnen: fremde Partien (optional um <paramref name="fresh"/> ergänzt, dann auch
-    /// gespeichert) + Vereinspartien. Legt die Zeile an, wenn es noch keine gibt. Speichert NICHT — der Aufrufer tut es.</summary>
+    /// gespeichert) + Vereinspartien. Legt die Zeile an, wenn es noch keine gibt. Speichert NICHT — der Aufrufer tut es, unter
+    /// <see cref="LockCardsAsync"/>.</summary>
     public async Task RebuildAsync(string fide, CancellationToken ct, IEnumerable<LeagueProfileBuilder.Game>? fresh = null,
         DateTime? crFetchedAt = null, DateTime? now = null)
     {
@@ -240,7 +272,7 @@ public sealed class LeagueProfileStore
     /// deckt die Vereinspartie sie wieder (<see cref="MovesKey(IReadOnlyDictionary{string, string}, string)"/>), und ein
     /// späterer Abruf derselben Übertragung ändert nichts mehr (<see cref="LeagueProfileBuilder.Merge"/> behält die
     /// gespeicherte Fassung, <c>skipSameMoves</c> überspringt sie). Speichert NICHT; die Karte rechnet danach
-    /// <see cref="RebuildAsync"/>. → so viele fremde Partien wurden umgeschrieben.
+    /// <see cref="RebuildAsync"/>. Unter <see cref="LockCardsAsync"/> aufrufen. → so viele fremde Partien wurden umgeschrieben.
     /// </summary>
     public async Task<int> ApplyClubCorrectionAsync(string fide, LeagueClubGame game, IReadOnlyList<string> oldSans,
         IReadOnlyList<string> newSans, CancellationToken ct)
@@ -361,25 +393,27 @@ public sealed class LeagueProfileStore
             }
             games++;
         }
-        var i = 0;
-        foreach (var (fide, all) in byFide)
+        foreach (var block in byFide.Chunk(20))
         {
-            var list = all;
-            if (skipSameMoves)
+            using var _ = await LockCardsAsync(ct);
+            foreach (var (fide, all) in block)
             {
-                // Dieselbe Partie aus einer anderen Quelle MIT anderem Datum (Lichess-Übertragungen tragen es gelegentlich
-                // falsch — Kufstein 2026: 30.05. statt 31.07.) fiele durch die Datums-Regel von Merge und stünde doppelt da.
-                var row = await _db.LeaguePlayerProfiles.AsNoTracking().FirstOrDefaultAsync(p => p.FideId == fide, ct);
-                var have = WithClub(Stored(row?.Pgn), await ClubGamesAsync(fide, ct))
-                    .Select(SameGameKey).Where(k => k is not null).ToHashSet(StringComparer.Ordinal);
-                list = all.Where(g => SameGameKey(g) is not { } k || !have.Contains(k)).ToList();
-                if (list.Count == 0) continue;
+                var list = all;
+                if (skipSameMoves)
+                {
+                    // Dieselbe Partie aus einer anderen Quelle MIT anderem Datum (Lichess-Übertragungen tragen es gelegentlich
+                    // falsch — Kufstein 2026: 30.05. statt 31.07.) fiele durch die Datums-Regel von Merge und stünde doppelt da.
+                    var row = await _db.LeaguePlayerProfiles.AsNoTracking().FirstOrDefaultAsync(p => p.FideId == fide, ct);
+                    var have = WithClub(Stored(row?.Pgn), await ClubGamesAsync(fide, ct))
+                        .Select(SameGameKey).Where(k => k is not null).ToHashSet(StringComparer.Ordinal);
+                    list = all.Where(g => SameGameKey(g) is not { } k || !have.Contains(k)).ToList();
+                    if (list.Count == 0) continue;
+                }
+                await RebuildAsync(fide, ct, list);
             }
-            await RebuildAsync(fide, ct, list);
-            if (++i % 20 == 0) { await _db.SaveChangesAsync(ct); _db.ChangeTracker.Clear(); }
+            await _db.SaveChangesAsync(ct);
+            _db.ChangeTracker.Clear();
         }
-        await _db.SaveChangesAsync(ct);
-        _db.ChangeTracker.Clear();
         await PatchViewCountsAsync(byFide.Keys.ToList(), ct);
         return (games, byFide.Count);
     }

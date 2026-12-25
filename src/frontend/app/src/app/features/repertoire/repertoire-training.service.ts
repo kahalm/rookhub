@@ -1,12 +1,13 @@
 import type { ChessableMisses } from './repertoire-trainer-misses.util';
 import { DestroyRef, Injectable, Injector, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { TranslateService } from '@ngx-translate/core';
 import { Observable, map } from 'rxjs';
+import { isTransientHttpStatus, OfflineQueueService } from '../../core/offline-queue.service';
 import { SnackbarService } from '../../core/snackbar.service';
 import { RepertoireService } from '../../core/repertoire.service';
 import type { LineOrder } from './repertoire-line-order';
-import { ChapterColorChoice, setChapterColorSink } from '../../shared/repertoire/repertoire-color.util';
+import { ChapterColorChoice, readChapterChoices, setChapterColorSink } from '../../shared/repertoire/repertoire-color.util';
 
 /** Ein Intervall-Eintrag der 9-Stufen-Leiter. */
 export interface SrLevel {
@@ -65,18 +66,34 @@ export interface RepertoireMeta {
   opponent: RepertoireOpponent | null;
 }
 
+const chapterColorsUrl = (repertoireId: number) => `/api/repertoires/${repertoireId}/training/chapter-colors`;
+
 @Injectable({ providedIn: 'root' })
 export class RepertoireTrainingService {
   private readonly repertoires = inject(RepertoireService);
   private readonly injector = inject(Injector);
 
   constructor(private http: HttpClient) {
-    // Kapitelfarben (1.020.2): jede Festlegung am Gerät geht auch ins Konto. Im Hintergrund still (nächstes Öffnen lädt hoch);
-    // eine eigene Wahl meldet den Fehlschlag, denn der alte Stand im Konto gewinnt beim nächsten Öffnen.
-    setChapterColorSink((repId, colors, byUser) => this.setChapterColors(repId, colors)
-      .subscribe({ error: () => { if (byUser) this.reportColorNotSaved(); } }));
+    // Kapitelfarben (1.020.2): jede Festlegung am Gerät geht auch ins Konto; ist der Server gerade nicht erreichbar, über die
+    // Offline-Warteschlange (jeder PUT trägt nur seine Kapitel, also alle behalten). Lehnt er ab, erfährt es, wer selbst gewählt hat.
+    setChapterColorSink((repId, colors, byUser) => this.saveChapterColors(repId, colors, byUser),
+      repId => this.injector.get(OfflineQueueService).has('PUT', chapterColorsUrl(repId)));
     // Der Empfänger ist modulweit: ohne Abmelden riefe er nach dem Abbau (Specs) einen zerstörten Injector.
     inject(DestroyRef).onDestroy(() => setChapterColorSink(null));
+  }
+
+  private saveChapterColors(repId: number, colors: Record<string, ChapterColorChoice>, byUser: boolean): void {
+    const queue = this.injector.get(OfflineQueueService), url = chapterColorsUrl(repId);
+    // Wartet schon etwas, dahinter anstellen — sonst überschriebe die ältere Wahl beim Nachsenden die neue.
+    if (queue.has('PUT', url)) { queue.enqueue('PUT', url, { colors }); return; }
+    this.setChapterColors(repId, colors).subscribe({
+      error: (err: HttpErrorResponse) => {
+        if (!isTransientHttpStatus(err.status)) { if (byUser) this.reportColorNotSaved(); return; }
+        // Bis zur Antwort kann neu gewählt worden sein: nachgesendet wird die jetzige Wahl dieser Kapitel.
+        const now = readChapterChoices(repId);
+        queue.enqueue('PUT', url, { colors: Object.fromEntries(Object.entries(colors).map(([k, v]) => [k, now[k] ?? v])) });
+      },
+    });
   }
 
   private reportColorNotSaved(): void {
@@ -86,7 +103,7 @@ export class RepertoireTrainingService {
 
   /** Eigene Trainingsfarben je Kapitel ins Konto (zusammengeführt mit den gespeicherten). */
   setChapterColors(repertoireId: number, colors: Record<string, ChapterColorChoice>): Observable<void> {
-    return this.http.put<void>(`/api/repertoires/${repertoireId}/training/chapter-colors`, { colors });
+    return this.http.put<void>(chapterColorsUrl(repertoireId), { colors });
   }
 
   /** Kombiniertes Repertoire-PGN (alle Dateien) — derselbe Abruf wie `RepertoireService.getPgnText` (Codereview F3-024). */

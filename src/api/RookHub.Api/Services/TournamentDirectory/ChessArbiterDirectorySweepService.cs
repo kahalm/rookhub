@@ -62,6 +62,10 @@ public class ChessArbiterDirectorySweepService : IDirectorySourceAdapter<ChessAr
     /// <summary>Wie viele Detailseiten dieser Lauf noch holen darf.</summary>
     private int _detailBudget;
 
+    /// <summary>Davon fuer Wiederholungen: Bestand, bei dem nicht vermerkt ist, zu welchem Listenstand die Seite gelesen wurde,
+    /// und Seiten, die beim letzten Mal nicht zu holen waren.</summary>
+    private int _refreshBudget;
+
     public ChessArbiterDirectorySweepService(AppDbContext db, IHttpClientFactory httpClientFactory,
         GeocodingService geocoding, IConfiguration configuration,
         ILogger<ChessArbiterDirectorySweepService> log)
@@ -78,6 +82,7 @@ public class ChessArbiterDirectorySweepService : IDirectorySourceAdapter<ChessAr
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var events = await FetchListAsync(today, ct);
         _detailBudget = Math.Max(0, detailLimit ?? _detailBatchSize);
+        _refreshBudget = (_detailBudget + 1) / 2;
         return await ExternalSweepRunner.RunAsync(_db, _log, this, events, ct);
     }
 
@@ -100,40 +105,53 @@ public class ChessArbiterDirectorySweepService : IDirectorySourceAdapter<ChessAr
         TournamentDirectoryEntry own, CrawlerChessArbiterEvent row, DateOnly start, DateTime now, CancellationToken ct)
     {
         var location = row.Place?.Trim();
-        var locationChanged = own.LocationText != location;
+        var list = DirectoryListState.Of(own, start, row.Place, row.SpeedText);
+        // Traegt der Vermerk eine Adresse, wurde die Seite frueher GELESEN (nicht bloss gefragt). Sagt die Liste noch
+        // dasselbe wie damals, bleiben Beginn, Ende, Anschrift und Bedenkzeit-Klasse der Seite stehen.
+        var detailRead = HasReadDetail(own, row.Key);
+        var keepDetail = detailRead && list.Same;
+        var locationChanged = !keepDetail && own.LocationText != location;
 
         own.Name = ExternalDirectorySource.Truncate(row.Name, 500)!;
-        own.StartDate = start;
-        // Ein schon geholtes Ende bleibt stehen — es kam von der Detailseite. (Ein neuer Eintrag
-        // hat noch kein Ende; vorher stand hier zusaetzlich „und nicht neu", was dasselbe sagt.)
-        own.EndDate = own.EndDate is { } end && end > start ? end : start;
-        own.StartsOnWeekend = start.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
         own.State = ExternalDirectorySource.Truncate(row.Region, 100);
-        own.LocationText = ExternalDirectorySource.Truncate(location, 300);
-        own.Speed = SpeedOf(row.SpeedText);
+        if (!keepDetail)
+        {
+            own.StartDate = start;
+            // Ein schon geholtes Ende bleibt stehen — es kam von der Detailseite. (Ein neuer Eintrag
+            // hat noch kein Ende.)
+            own.EndDate = own.EndDate is { } end && end > start ? end : start;
+            own.StartsOnWeekend = start.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
+            own.LocationText = ExternalDirectorySource.Truncate(location, 300);
+            own.Speed = SpeedOf(row.SpeedText);
+        }
         ExternalSweepRunner.MarkSeen(own, now);
         ExternalDirectorySource.ApplyClassification(own);
 
-        // Der Detailabruf lohnt nur einmal je Turnier — und „schon gefragt" heisst hier
+        // Der Detailabruf lohnt nur einmal je Turnier und Listenstand — und „schon gefragt" heisst hier
         // ausdruecklich AUCH „gefragt, die Seite traegt nichts". Vorher stand das nur in
         // der Adresse des Herkunftsvermerks, und die wird ausschliesslich bei ERFOLG
         // gesetzt: die rund 480 polnischen Turniere ohne Datenseite blieben damit fuer
         // immer Kandidat und verbrauchten jede Nacht das ganze Budget an sich selbst.
         var hasDetail = HasDetail(own, row.Key);
-        // Traegt der Vermerk schon eine Adresse, wurde die Seite frueher GELESEN (nicht
-        // bloss gefragt) — dann bleibt sie stehen.
-        var detailRead = HasReadDetail(own, row.Key);
+        // Gelesen, aber ohne Vermerk zum Listenstand (Bestand): einmal neu holen, je Lauf fuer hoechstens das halbe Budget.
+        // Wurde die Seite gefragt und trug nichts, gibt es nichts zu holen — nur den Listenstand festhalten.
+        // Aus derselben Haelfte kommen die Seiten, die schon einmal nicht zu holen waren — mit wachsendem Abstand.
+        var refresh = (detailRead && list.Unknown) || list.Misses > 0;
+        if (hasDetail && !detailRead && list.Unknown) own.ChangeHash = list.Hash;
         // „Aktualisiert" heisst hier: die Detailseite war lesbar.
         var parsed = false;
-        if (!hasDetail && _detailBudget > 0)
+        if (_detailBudget > 0 && list.Due(now) && (refresh ? _refreshBudget > 0 : !hasDetail || list.Changed))
         {
             _detailBudget--;
+            if (refresh) _refreshBudget--;
             var outcome = await LoadDetailAsync(own, row, ct);
             if (outcome != ChessArbiterDetailOutcome.Unavailable)
             {
                 // Auch die leere Seite ist eine Auskunft: Fassung setzen, nicht wiederholen.
                 own.ChessArbiterDetailVersion = CurrentDetailVersion;
+                own.ChangeHash = list.Hash;
             }
+            else own.ChangeHash = list.Missed(now);
             if (outcome == ChessArbiterDetailOutcome.Parsed)
             {
                 parsed = true;
@@ -251,12 +269,12 @@ public class ChessArbiterDirectorySweepService : IDirectorySourceAdapter<ChessAr
 
     /// <summary>
     /// Die Detailseite EINES Turniers. Ein Fehlschlag ist kein Grund, den Durchgang abzubrechen —
-    /// der Eintrag steht dann eben nur mit dem, was die Liste hergibt, und wird beim naechsten
-    /// Durchgang erneut versucht.
+    /// der Eintrag steht dann eben nur mit dem, was die Liste hergibt, und wird spaeter erneut
+    /// versucht (<see cref="DirectoryListState.Due"/>).
     ///
     /// <para><b>204 ist nicht 404.</b> Der Crawler antwortet mit 204, wenn er die Seite geholt hat
     /// und sie keine Angaben traegt — eine endgueltige Auskunft, die der Aufrufer sich merken darf.
-    /// 404 heisst „nicht zu holen" und wird wiederholt. Vorher war beides <c>null</c>, und die rund
+    /// 404 heisst „nicht zu holen" und wird mit Abstand wiederholt. Vorher war beides <c>null</c>, und die rund
     /// 480 polnischen Turniere ohne Datenseite wurden jede Nacht erneut gefragt.</para>
     /// </summary>
     private async Task<(ChessArbiterDetailOutcome Outcome, CrawlerChessArbiterDetail? Detail)>

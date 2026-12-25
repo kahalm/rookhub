@@ -177,6 +177,27 @@ describe('i18n Sprachdateien', () => {
     }
   });
 
+  it('Hinweis der RepCheck-Abschiedsseite nennt die Zuordnung zum Konto und beide Fristen', async () => {
+    const account: Record<string, string> = { de: 'Konto', en: 'account', hr: 'račun', hu: 'fiók' };
+    for (const lang of Object.keys(account)) {
+      const text = (await load(lang))['repcheckBye.anonymous'];
+      for (const part of [account[lang], '400', '90', 'IP']) expect(text).withContext(lang).toContain(part);
+      expect(text).withContext(lang).not.toMatch(/anonym|anoniman|névtelen/i);
+      // Zwei Fristen: die Angabe 400 Tage, die Kennung mit Konto bis zur Kontolöschung und danach 400 Tage.
+      expect(text.split('400').length - 1).withContext(lang).toBe(2);
+    }
+  });
+
+  it('Datenschutz: der Absatz zu Analyseräumen nennt Kommentare und Zeichnungen', async () => {
+    const words: Record<string, string[]> = {
+      de: ['Kommentare', 'Zeichnungen'], en: ['comments', 'drawings'], hr: ['komentare', 'crteže'], hu: ['megjegyzéseket', 'rajzokat'],
+    };
+    for (const [lang, parts] of Object.entries(words)) {
+      const text = (await load(lang))['legal.privacy.dataAnalysisRooms'];
+      for (const part of parts) expect(text).withContext(lang).toContain(part);
+    }
+  });
+
   /**
    * Die Seite `/visitors` heißt für Nutzer „RookHub weltweit“ (vorher „Besucher-Herkunft“): Menü, Seitentitel,
    * Menü-Verwaltung und Hilfe-Überschrift tragen je Sprache denselben Namen, „RookHub“ bleibt als Eigenname stehen,

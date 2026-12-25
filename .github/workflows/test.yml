@@ -8,6 +8,12 @@ on:
         type: string
         required: false
         default: ''
+      # Nur vom master-Lauf gesetzt (docker.yml, Schritt `base`): womit der Pfadfilter vergleicht, damit die Tests
+      # dieselben Bereiche pruefen, die dort gebaut werden. `all` = alles pruefen; leer = Vorgabe des Filters.
+      filter-base:
+        type: string
+        required: false
+        default: ''
   pull_request:
     branches: [master]
 
@@ -28,14 +34,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      api: ${{ steps.filter.outputs.api }}
-      frontend: ${{ steps.filter.outputs.frontend }}
-      turnier: ${{ steps.filter.outputs.turnier }}
-      kidhub: ${{ steps.filter.outputs.kidhub }}
-      leaguehub: ${{ steps.filter.outputs.leaguehub }}
-      clubhub: ${{ steps.filter.outputs.clubhub }}
-      crawler: ${{ steps.filter.outputs.crawler }}
-      engine-provider: ${{ steps.filter.outputs.engine-provider }}
+      api: ${{ inputs.filter-base == 'all' || steps.filter.outputs.api }}
+      frontend: ${{ inputs.filter-base == 'all' || steps.filter.outputs.frontend }}
+      turnier: ${{ inputs.filter-base == 'all' || steps.filter.outputs.turnier }}
+      kidhub: ${{ inputs.filter-base == 'all' || steps.filter.outputs.kidhub }}
+      leaguehub: ${{ inputs.filter-base == 'all' || steps.filter.outputs.leaguehub }}
+      clubhub: ${{ inputs.filter-base == 'all' || steps.filter.outputs.clubhub }}
+      crawler: ${{ inputs.filter-base == 'all' || steps.filter.outputs.crawler }}
+      engine-provider: ${{ inputs.filter-base == 'all' || steps.filter.outputs.engine-provider }}
     permissions:
       contents: read
       pull-requests: read
@@ -47,9 +53,10 @@ jobs:
       # einziger Test gesehen hat.
       - uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3.0.4
         id: filter
-        if: github.event_name != 'workflow_dispatch'
+        if: github.event_name != 'workflow_dispatch' && inputs.filter-base != 'all'
         with:
           filters: .github/filters.yml
+          base: ${{ inputs.filter-base }}
 
   test-rookhub:
     needs: changes
@@ -218,7 +225,8 @@ jobs:
           sha=$(grep -oP 'ARG PROVIDER_SHA=\K\S+' Dockerfile)
           sum=$(grep -oP 'ARG PROVIDER_SHA256=\K\S+' Dockerfile)
           test -n "$sha" && test -n "$sum"
-          curl -fsSL "https://raw.githubusercontent.com/lichess-org/external-engine/$sha/example-provider.py" -o /tmp/provider.py
+          curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 --max-time 300 \
+            "https://raw.githubusercontent.com/lichess-org/external-engine/$sha/example-provider.py" -o /tmp/provider.py
           echo "$sum  /tmp/provider.py" | sha256sum -c -
       # Dieselbe aiohttp-Fassung wie im Image (requirements.txt) — Provider UND Test-Broker brauchen sie.
       - name: aiohttp wie im Image
@@ -285,6 +293,8 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - run: bash scripts/tests/test_backup_db.sh
+      - run: bash scripts/tests/test_ci_filter_base.sh
+      - run: bash scripts/tests/test_maia_fetch.sh
       - run: bash scripts/tests/test_directory_runs.sh
       - run: bash scripts/tests/test_init_db.sh
       - run: python3 scripts/tests/test_es_log_retention.py

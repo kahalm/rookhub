@@ -6,6 +6,7 @@ using RookHub.Api.Data;
 using RookHub.Api.DTOs.UserVideos;
 using RookHub.Api.Filters;
 using RookHub.Api.Services;
+using RookHub.Api.Services.Accounts;
 using RookHub.Api.Services.UserVideos;
 
 namespace RookHub.Api.Controllers.UserVideos;
@@ -63,9 +64,9 @@ public class UserVideosController : BaseApiController
 
     /// <summary>Ausweis für Video und Untertitel (<c>?t=</c>), 12 h gültig.</summary>
     [HttpGet("access-token")]
-    public ActionResult<UserVideoAccessTokenDto> AccessToken()
+    public async Task<ActionResult<UserVideoAccessTokenDto>> AccessToken(CancellationToken ct = default)
     {
-        var (token, expires) = _tokens.Issue(GetUserId());
+        var (token, expires) = _tokens.Issue(await FileAccessTickets.HolderAsync(_db, User, GetUserId(), ct));
         Response.Headers.CacheControl = "no-store";
         return Ok(new UserVideoAccessTokenDto(token, expires));
     }
@@ -159,9 +160,7 @@ public class UserVideosController : BaseApiController
     private async Task<int?> CallerAsync(string? token, CancellationToken ct)
     {
         if (User?.Identity?.IsAuthenticated == true) return GetUserId();
-        if (!_tokens.TryRead(token, out var userId)) return null;
-        var exists = await _db.AppUsers.AnyAsync(u => u.Id == userId && u.DeletedAt == null, ct);
-        return exists ? userId : null;
+        return _tokens.TryRead(token, out var holder) ? (await FileAccessTickets.FindAsync(_db, holder, ct))?.UserId : null;
     }
 
     /// <summary>`?download=1` bzw. `=true` (1.182.1): als bool gebunden lehnte ASP.NET „1“ mit 400 ab.</summary>

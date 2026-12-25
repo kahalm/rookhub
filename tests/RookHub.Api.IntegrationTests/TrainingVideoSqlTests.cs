@@ -83,6 +83,33 @@ public class TrainingVideoSqlTests(TrainingVideoSqlFixture fixture) : IAsyncLife
         }
     }
 
+    /// <summary>„und“, „was“, „the“ stehen nicht im Volltext-Index: neben anderen Wörtern zählen sie nicht, allein sucht LIKE.</summary>
+    [MySqlFact]
+    public async Task TextSearch_WithStopwords_FindsLikeWithout()
+    {
+        int userId;
+        await using (var db = fixture.Schema.NewContext())
+        {
+            var u = new AppUser { Username = "tv-stop", Email = "w@test.invalid", PasswordHash = "x" };
+            db.AppUsers.Add(u);
+            await db.SaveChangesAsync();
+            userId = u.Id;
+        }
+        var json = Lesson.Replace("\"rookhubGameId\": GAMEID, ", "").Replace("\"ja passt\"", "\"und was jetzt\"");
+        Assert.Contains("und was jetzt", json);
+        var options = Options.Create(new TrainingVideoOptions());
+        await using (var db = fixture.Schema.NewContext()) await new TrainingVideoImporter(db, options).ImportAsync(userId, json, false, default);
+
+        await using var read = fixture.Schema.NewContext();
+        var service = new TrainingVideoService(read, options);
+        async Task<int?[]> StartsAsync(string q) => (await service.SearchTextAsync(userId, false, q, default)).Hits.Select(h => (int?)h.StartSec).ToArray();
+        Assert.Equal(new int?[] { 272 }, await StartsAsync("Läuferzug und Springer"));
+        Assert.Equal(new int?[] { 370 }, await StartsAsync("what the Plan"));
+        Assert.Equal(new int?[] { 272 }, await StartsAsync("was"));
+        Assert.Equal(new int?[] { 272 }, await StartsAsync("was und"));
+        Assert.Empty(await StartsAsync("the"));
+    }
+
     [MySqlFact]
     public async Task SplitLegacyLesson_MovesProgress_OnMariaDb()
     {

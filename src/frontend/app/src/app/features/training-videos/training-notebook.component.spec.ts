@@ -2,11 +2,11 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { RepertoireService } from '../../core/repertoire.service';
 import { TrainingNotebookComponent } from './training-notebook.component';
 import { nbNote } from './training-notebook.util.spec';
-import { TrainingNotebook, TrainingVideosService } from './training-videos.service';
+import { TrainingNotebook, TrainingSearchHit, TrainingVideosService } from './training-videos.service';
 
 const FRENCH = 'rnbqkbnr/ppp2ppp/4p3/3p4/3PP3/8/PPP2PPP/RNBQKBNR w KQkq - 0 3';
 
@@ -64,6 +64,19 @@ describe('TrainingNotebookComponent', () => {
     // erster Reiter = Eröffnung; Partie-Link der Lehrpartie führt zur Stunde an der Notizzeit
     const link = el.querySelector('.all .nb-game')!.getAttribute('href')!;
     expect(link).toBe('/training-videos/1?t=600');
+  });
+
+  it('Suche geleert, während sie noch läuft: ihre Treffer erscheinen nicht mehr', async () => {
+    const hits$ = new Subject<{ hits: TrainingSearchHit[]; truncated: boolean }>();
+    const fixture = await render({ notebook: () => of(notebook()), searchText: () => hits$ });
+    const c = fixture.componentInstance;
+    c.query.set('halbieren');
+    c.submitSearch();
+    expect(c.searching()).toBeTrue();
+    c.clearSearch();
+    expect(c.searching()).toBeFalse();
+    hits$.next({ hits: [], truncated: false });
+    expect(c.search()).toBeNull();
   });
 
   // d13-rk-notizbuch-zu-lang: zuerst 6 Themen und 15 Notizen je Kategorie, der Rest auf Zuruf.

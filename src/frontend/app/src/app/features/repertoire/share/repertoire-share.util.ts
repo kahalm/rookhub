@@ -28,6 +28,8 @@ export interface RepertoireShareTarget {
   canPublish?: boolean;
   /** Mehrere Linien (Baum): als Kapitel teilen — je Linie eine Partie, mit Linienwahl im Betrachter. */
   chapterPgn?: string | null;
+  /** So viele der passenden Linien stehen nicht (ganz) im Baum {@link root}: er ist auf die Größe eines Raums begrenzt. */
+  missingLines?: number;
 }
 
 /** Höchstzahl Knoten für einen Raum (Server `RoomTree.MaxNodes` = 3000, etwas Luft für eigene Züge im Raum). */
@@ -86,40 +88,51 @@ function fenKey(fen: string): string {
   return fen.split(' ').slice(0, 4).join(' ');
 }
 
-/** `src` (samt Kommentaren) in `into` einhängen; vorhandene Züge werden geteilt. Zählt neue Knoten in `budget`. */
-function mergeTree(into: AnalysisNode, src: AnalysisNode, budget: { left: number }): void {
+/** `src` (samt Kommentaren) in `into` einhängen; vorhandene Züge werden geteilt. Zählt neue Knoten in `budget`.
+ *  → ob alles hineinpasste. */
+function mergeTree(into: AnalysisNode, src: AnalysisNode, budget: { left: number }): boolean {
+  let whole = true;
   const stack: [AnalysisNode, AnalysisNode][] = [[into, src]];
   while (stack.length) {
     const [to, from] = stack.pop()!;
     if (from.comment) appendComment(to, from.comment);
     for (const child of from.children) {
       const had = to.children.some(c => c.uci === child.uci);
-      if (!had && budget.left <= 0) continue;
+      if (!had && budget.left <= 0) { whole = false; continue; }
       const node = addMove(to, child);
       if (!had) budget.left--;
       stack.push([node, child]);
     }
   }
+  return whole;
 }
 
 /**
  * Baum-Ansicht: alle Linien, die den Weg `sans` (SAN ab der Ausgangsstellung) gehen, zu EINEM Baum zusammengeführt —
  * mit Varianten und Kommentaren; die Stelle ist das Ende des Wegs. Höchstens {@link SHARE_MAX_NODES} Knoten (große
- * Repertoires an der Wurzel); Linien aus einer anderen Ausgangsstellung fallen weg. `null` = keine passende Linie.
+ * Repertoires an der Wurzel); Linien aus einer anderen Ausgangsstellung fallen weg. `gameIndices` nennt ALLE passenden
+ * Linien, `missing`, wie viele davon nicht (ganz) in den Baum passten. `null` = keine passende Linie.
  */
 export function positionTree(games: readonly ParsedGame[], raws: readonly (string | undefined)[], sans: readonly string[],
-  maxNodes = SHARE_MAX_NODES): { root: AnalysisNode; current: AnalysisNode; gameIndices: number[] } | null {
+  maxNodes = SHARE_MAX_NODES): { root: AnalysisNode; current: AnalysisNode; gameIndices: number[]; missing: number } | null {
   let root: AnalysisNode | null = null;
   const budget = { left: maxNodes };
   const gameIndices: number[] = [];
-  for (let i = 0; i < games.length && budget.left > 0; i++) {
+  let missing = 0;
+  for (let i = 0; i < games.length; i++) {
     const g = games[i];
     if (g.moves.length < sans.length || sans.some((s, k) => g.moves[k].san !== s)) continue;
+    if (root && budget.left <= 0) {   // Baum voll: den Baum der Linie nicht mehr rechnen, der Zugvergleich genügt
+      if (fenKey(root.fen) !== fenKey(g.fens[0])) continue;
+      gameIndices.push(i);
+      missing++;
+      continue;
+    }
     const tree = lineTree(g, raws[i]);
     if (!tree) continue;
     if (!root) root = createRoot(tree.fen);
     else if (fenKey(root.fen) !== fenKey(tree.fen)) continue;
-    mergeTree(root, tree, budget);
+    if (!mergeTree(root, tree, budget)) missing++;
     gameIndices.push(i);
   }
   if (!root) return null;
@@ -129,7 +142,7 @@ export function positionTree(games: readonly ParsedGame[], raws: readonly (strin
     if (!next) break;
     current = next;
   }
-  return { root, current, gameIndices };
+  return { root, current, gameIndices, missing };
 }
 
 /** „12.Nf3“ der Stelle, an der man steht (Ausgangsstellung: nichts). */
@@ -173,9 +186,9 @@ export function analysisShareUrl(origin: string, t: Pick<RepertoireShareTarget, 
  */
 export function treeShareTarget(args: {
   repertoireId: number; repertoireName: string | null; games: readonly ParsedGame[]; raws: readonly (string | undefined)[];
-  sans: readonly string[]; flipped: boolean; canPublish?: boolean;
+  sans: readonly string[]; flipped: boolean; canPublish?: boolean; maxNodes?: number;
 }): RepertoireShareTarget | null {
-  const res = positionTree(args.games, args.raws, args.sans);
+  const res = positionTree(args.games, args.raws, args.sans, args.maxNodes);
   if (!res) return null;
   const lines = res.gameIndices.map(i => args.games[i]);
   const chapterPgn = lines.length > 1
@@ -185,5 +198,6 @@ export function treeShareTarget(args: {
     repertoireId: args.repertoireId, repertoireName: args.repertoireName,
     lineName: lines.length === 1 ? shareLineName(lines[0].headers) : null,
     root: res.root, current: res.current, flipped: args.flipped, canPublish: args.canPublish, chapterPgn,
+    missingLines: res.missing,
   };
 }

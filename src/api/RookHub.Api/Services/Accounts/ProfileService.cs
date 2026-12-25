@@ -1,7 +1,9 @@
 using System.ComponentModel.DataAnnotations;
 using System.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using RookHub.Api.Data;
+using RookHub.Api.Exceptions;
 using RookHub.Api.DTOs;
 using RookHub.Api.Models;
 using RookHub.Api.Services.Accounts.Erasure;
@@ -20,12 +22,15 @@ public class ProfileService
     private readonly BookAdminService _bookAdmin;
     private readonly IEmailSender _email;
     private readonly DiscordLinkService _discordLink;
+    private readonly IMemoryCache? _cache;
+    private readonly IConfiguration? _config;
 
     // bookAdmin verpflichtend (siehe CourseService): sonst baut der Dienst an der DI vorbei.
     // email: Hinweis an die BISHERIGE Adresse, wenn der Reset-Anker wechselt.
     // discordLink: vermerkt eine frei gewordene Discord-ID samt bisherigem Konto (A1-011, Tabelle DiscordLinkReleases).
+    // cache: Bremse der Passwortabfragen je Konto (AuthService.VerifyOwnPasswordAsync); config: eingetragenes Haus-Konto.
     public ProfileService(AppDbContext db, IBackgroundTaskQueue taskQueue, ILogger<ProfileService> logger, BookAdminService bookAdmin,
-        IEmailSender email, DiscordLinkService discordLink)
+        IEmailSender email, DiscordLinkService discordLink, IMemoryCache? cache = null, IConfiguration? config = null)
     {
         _db = db;
         _taskQueue = taskQueue;
@@ -33,6 +38,8 @@ public class ProfileService
         _bookAdmin = bookAdmin;
         _email = email;
         _discordLink = discordLink;
+        _cache = cache;
+        _config = config;
     }
 
     public async Task<ProfileDto> GetProfileAsync(int userId)
@@ -100,7 +107,7 @@ public class ProfileService
             {
                 if (string.IsNullOrEmpty(dto.CurrentPassword))
                     throw new UnauthorizedAccessException("Current password is required to change the email address.");
-                if (!BCrypt.Net.BCrypt.Verify(dto.CurrentPassword, user.PasswordHash))
+                if (!await AuthService.VerifyOwnPasswordAsync(_cache, user, dto.CurrentPassword))
                     throw new UnauthorizedAccessException("Current password is incorrect.");
             }
 
@@ -133,6 +140,14 @@ public class ProfileService
         if (dto.SummaryLanguage != null)
             profile.SummaryLanguage = dto.SummaryLanguage.Trim().Length == 0 ? null
                 : SummaryLanguages.Normalize(dto.SummaryLanguage) ?? throw new ArgumentException("Unsupported summary language.");
+        if (dto.MoveNotation != null)
+            profile.MoveNotation = dto.MoveNotation.Trim().ToLowerInvariant() switch
+            {
+                "" or "language" => null,
+                "figurine" => "figurine",
+                "english" => "english",
+                _ => throw new ArgumentException("Unsupported move notation."),
+            };
         // Spielweise / Kurs-Sprache: je Schlüssel zusammenführen statt ersetzen (wirft ArgumentException → 400).
         var nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         if (dto.SolveModes != null)
@@ -341,6 +356,7 @@ public class ProfileService
     /// </summary>
     /// <exception cref="KeyNotFoundException">User existiert nicht.</exception>
     /// <exception cref="UnauthorizedAccessException">Passwort falsch.</exception>
+    /// <exception cref="ConflictException">Das Konto ist als Haus-Konto eingetragen.</exception>
     public async Task DeleteAccountAsync(int userId, string password)
     {
         var user = await _db.AppUsers
@@ -351,10 +367,24 @@ public class ProfileService
         if (user.DeletedAt != null)
             return; // bereits gelöscht -> idempotent
 
-        if (string.IsNullOrEmpty(password) || !BCrypt.Net.BCrypt.Verify(password, user.PasswordHash))
+        if (!await AuthService.VerifyOwnPasswordAsync(_cache, user, password))
             throw new UnauthorizedAccessException("Password is incorrect.");
 
+        await EnsureNotHouseAccountAsync(userId);
         await EraseAsync(user);
+    }
+
+    /// <summary>
+    /// Das Haus-Konto (Freigabe der Haus-Engine oder <c>MasterAnalysis:OwnerUserId</c>/<c>TacticHarvest:OwnerUserId</c>) lässt sich
+    /// nicht löschen, solange es eingetragen ist: an ihm hängen die gemeinsamen Hintergrundanalysen.
+    /// </summary>
+    /// <exception cref="ConflictException"><see cref="ApiErrorCodes.HouseAccountDelete"/>.</exception>
+    private async Task EnsureNotHouseAccountAsync(int userId)
+    {
+        if (_config?.GetValue<int?>("MasterAnalysis:OwnerUserId") == userId || _config?.GetValue<int?>("TacticHarvest:OwnerUserId") == userId
+            || await Engines.EngineOwnerResolver.IsHouseEngineSharedAsync(_db, userId, CancellationToken.None))
+            throw new ConflictException("This account runs the shared background analyses. Choose another house account first, then delete it.")
+                { Code = ApiErrorCodes.HouseAccountDelete };
     }
 
     /// <summary>
@@ -375,6 +405,7 @@ public class ProfileService
         if (user.DeletedAt != null)
             return; // bereits gelöscht -> idempotent
 
+        await EnsureNotHouseAccountAsync(userId);
         await EraseAsync(user);
     }
 
@@ -456,6 +487,7 @@ public class ProfileService
         PuzzleDifficulty = user.Profile?.PuzzleDifficulty,
         BookStockfishDepth = user.Profile?.BookStockfishDepth,
         SummaryLanguage = user.Profile?.SummaryLanguage,
+        MoveNotation = user.Profile?.MoveNotation,
         SolveModes = ProfileChoiceMaps.Read<SolveModeEntryDto>(user.Profile?.SolveModesJson),
         CourseLanguages = ProfileChoiceMaps.Read<CourseLanguageEntryDto>(user.Profile?.CourseLanguagesJson),
         UiPrefs = ProfileChoiceMaps.Read<UiPrefEntryDto>(user.Profile?.UiPrefsJson)

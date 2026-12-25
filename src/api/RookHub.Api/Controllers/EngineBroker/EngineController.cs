@@ -160,13 +160,13 @@ public class EngineController : BaseApiController
             return StatusCode(429, new { message = "Too many concurrent analysis streams" });
         }
 
-        // Absolute Laufzeitschranke ZUSÄTZLICH zum Browser-Abbruch (RequestAborted).
-        using var streamCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        streamCts.CancelAfter(EngineStreamProxy.MaxStreamDuration);
-        var streamCt = streamCts.Token;
-
-        try
+        try   // direkt nach Begin(): ab hier gibt JEDER Ausgang den Platz zurück
         {
+            // Absolute Laufzeitschranke ZUSÄTZLICH zum Browser-Abbruch (RequestAborted).
+            using var streamCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            streamCts.CancelAfter(EngineStreamProxy.MaxStreamDuration);
+            var streamCt = streamCts.Token;
+
             EngineAnalysisSession upstream = null!;
             if (await TryUpstreamAsync(async () => upstream = await _broker.AnalyseAsync(engine, work, streamCt),
                     ex => _logger.LogWarning(ex, "External-Engine-Analyse nicht erreichbar (Engine {EngineId})", id), ct,

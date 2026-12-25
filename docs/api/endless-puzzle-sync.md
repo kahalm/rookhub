@@ -33,7 +33,8 @@ der seit seinem Schnappschuss verworfen wurde. Vorgemerkt wird nur bei vorüberg
 einer Impersonation geht der PUT ohnehin nicht hinaus (F3-007). Beim Abgleich
 (`EndlessRunStore.syncFromServer`) ersetzt der Server-`activeGameState` den lokalen nur, wenn KEIN Stand mehr in der
 Warteschlange wartet (`EndlessStorageService.hasPendingProgress`) — sonst ist der lokale jünger (offline weitergespielt
-oder beendet), und der Nachlauf bringt ihn hinauf. Ohne vorgemerkten Stand gilt wie bisher der Server (Gerätewechsel).
+oder beendet), und der Nachlauf bringt ihn hinauf. Wird die Seite verlassen, während ein PUT noch zurückgehalten ist oder
+läuft, merkt `pagehide` den letzten Stand in der Warteschlange vor. Ohne vorgemerkten Stand gilt wie bisher der Server (Gerätewechsel).
 
 ## „Uhr auf 0 setzen“ (1.129.0)
 

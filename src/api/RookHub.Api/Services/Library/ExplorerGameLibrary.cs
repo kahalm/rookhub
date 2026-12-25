@@ -20,6 +20,8 @@ public class ExplorerGameLibrary
     public const string Lichess = "lichess";
     public static readonly TimeSpan PgnMemoryTtl = TimeSpan.FromDays(1);
     public static readonly TimeSpan UserGamesMemoryTtl = TimeSpan.FromMinutes(10);
+    /// <summary>So lange gilt „diese Partie gibt es nicht“ ohne neue Anfrage bei Lichess.</summary>
+    public static readonly TimeSpan UnknownMemoryTtl = TimeSpan.FromMinutes(5);
 
     private readonly AppDbContext _db;
     private readonly LocalExplorerClient _local;
@@ -45,7 +47,7 @@ public class ExplorerGameLibrary
         _ => null,
     };
 
-    /// <summary>Das PGN der Partie, einen Tag im Arbeitsspeicher.</summary>
+    /// <summary>Das PGN der Partie, einen Tag im Arbeitsspeicher; „gibt es nicht“ <see cref="UnknownMemoryTtl"/> lang.</summary>
     public virtual async Task<LichessFetch<string>> PgnAsync(string source, string id, CancellationToken ct)
     {
         if (source == Masters)
@@ -55,8 +57,10 @@ public class ExplorerGameLibrary
         }
         var key = "explorer-game:lichess:" + id;
         if (_memory.TryGetValue<string>(key, out var cached) && cached is not null) return new LichessFetch<string>(true, cached);
+        if (_memory.TryGetValue(key + ":none", out _)) return new LichessFetch<string>(true, null);
         var r = await _lichess.PgnAsync(id, ct);
         if (r.Value is not null) _memory.Set(key, r.Value, PgnMemoryTtl);
+        else if (r is { Reachable: true, Denied: false }) _memory.Set(key + ":none", true, UnknownMemoryTtl);
         return r;
     }
 
@@ -139,6 +143,7 @@ public class ExplorerGameLibrary
         if (pgn.Value is null) return (true, null, null);
 
         var row = MovesHashOf(pgn.Value) is { } hash ? await FindAsync(hash, ct) : null;
+        var isNew = row is null;
         if (row is null)
         {
             var game = PgnParser.SplitGames(pgn.Value).FirstOrDefault();
@@ -151,6 +156,22 @@ public class ExplorerGameLibrary
             row = created;
         }
         var result = await _library.RequestAsync(userId, row.Id, ct);
+        // Abgelehnt (Kontingent, keine Engine …): die eben eingelesene Partie kommt nicht in den Bestand.
+        if (isNew && result?.Analysis is null && await RemoveUnusedAsync(row)) return (true, null, result);
         return (true, row.Id, result);
+    }
+
+    /// <summary>Eine eben eingelesene Zeile wieder entfernen, solange keine Analyse auf sie verweist.</summary>
+    private async Task<bool> RemoveUnusedAsync(LibraryGame row)
+    {
+        if (await _db.GameAnalyses.AnyAsync(a => a.LibraryGameId == row.Id)) return false;
+        _db.LibraryGames.Remove(row);
+        try { await _db.SaveChangesAsync(CancellationToken.None); }
+        catch (DbUpdateException)
+        {
+            _db.Entry(row).State = EntityState.Detached;   // inzwischen von jemand anderem gebraucht
+            return false;
+        }
+        return true;
     }
 }

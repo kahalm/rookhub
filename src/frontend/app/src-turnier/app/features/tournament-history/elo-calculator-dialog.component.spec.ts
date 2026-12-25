@@ -35,6 +35,20 @@ describe('deriveRatings', () => {
     expect(r.source?.name).toBe('Neu');
   });
 
+  it('nur Turnierschach zählt: Blitz, Schnellschach und unbekannte Bedenkzeit füllen nichts vor', () => {
+    const quick = (['blitz', 'rapid', 'unknown'] as const).map((speed, i) =>
+      entry({ name: speed, speed, endDate: `2026-0${i + 1}-01`, ratingBefore: 1750, ratingNational: 1700 }));
+    const r = deriveRatings(history({ entries: [...quick, entry({ name: 'Standard' })] }));
+    expect(r.international).toBe(1923);
+    expect(r.national).toBe(1958);
+    expect(r.source?.name).toBe('Standard');
+    const none = deriveRatings(history({ birthYear: 1982, entries: quick }));
+    expect(none.international).toBeNull();
+    expect(none.national).toBeNull();
+    expect(none.source).toBeNull();
+    expect(none.birthYear).toBe(1982);
+  });
+
   it('ohne Wertung bleibt das Feld leer (0 heisst „ohne")', () => {
     const r = deriveRatings(history({ entries: [entry({ ratingBefore: 0, ratingNational: null })] }));
     expect(r.international).toBeNull();

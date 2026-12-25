@@ -182,6 +182,72 @@ public class AccountErasureSqlTests(AccountErasureSqlFixture fixture) : IAsyncLi
         }
     }
 
+    /// <summary>Zeilen anderer Konten, die auf das gelöschte zeigen: Herausforderungen, Mitarbeit an Blättern und Räumen gehen, die Blätter
+    /// und Räume der anderen bleiben; ebenso die Lösungskorrekturen in Büchern.</summary>
+    [MySqlFact]
+    public async Task ReferencesFromOthers_DoNotBlock_AndTheirOwnersKeepTheirData()
+    {
+        int gone, other;
+        await using (var db = Context())
+        {
+            gone = await UserAsync(db, "konto");
+            other = await UserAsync(db, "anderer");
+            db.PuzzleChallenges.AddRange(new PuzzleChallenge { FromUserId = other, ToUserId = gone, PuzzleId = 1 },
+                new PuzzleChallenge { FromUserId = gone, ToUserId = other, PuzzleId = 2 });
+            db.Worksheets.Add(new Worksheet { UserId = other, Name = "Blatt", Collaborators = [new() { UserId = gone }] });
+            db.Worksheets.Add(new Worksheet { UserId = gone, Name = "Eigenes", Collaborators = [new() { UserId = other }] });
+            var foreign = new AnalysisRoom { Token = "raum-fremd", OwnerUserId = other };
+            var own = new AnalysisRoom { Token = "raum-eigen", OwnerUserId = gone };
+            db.AnalysisRooms.AddRange(foreign, own);
+            await db.SaveChangesAsync();
+            db.AnalysisRoomMembers.AddRange(new AnalysisRoomMember { RoomId = foreign.Id, UserId = gone },
+                new AnalysisRoomMember { RoomId = foreign.Id, UserId = other }, new AnalysisRoomMember { RoomId = own.Id, UserId = other });
+            db.EbookSolutionCorrections.Add(new EbookSolutionCorrection { UserId = gone, Fen = "f", Ebook = new Ebook { Title = "Buch" } });
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = Context()) await Profile(db).EraseUserAsync(gone);
+
+        await using (var db = Context())
+        {
+            Assert.False(await db.PuzzleChallenges.AnyAsync());
+            Assert.Equal("Blatt", Assert.Single(await db.Worksheets.ToListAsync()).Name);
+            Assert.False(await db.WorksheetCollaborators.AnyAsync());
+            Assert.Equal("raum-fremd", Assert.Single(await db.AnalysisRooms.ToListAsync()).Token);
+            Assert.Equal([other], await db.AnalysisRoomMembers.Select(m => m.UserId).ToListAsync());
+            Assert.Equal(1, await db.EbookSolutionCorrections.CountAsync());
+        }
+    }
+
+    /// <summary>Das Haus-Konto wird abgelehnt, bevor irgendetwas gelöscht ist; ohne Freigabe der Haus-Engine geht es.</summary>
+    [MySqlFact]
+    public async Task HouseAccount_IsRefused_UntilTheHouseEngineIsNoLongerShared()
+    {
+        int house;
+        await using (var db = Context())
+        {
+            house = await UserAsync(db, "haus");
+            await db.AppUsers.Where(u => u.Id == house).ExecuteUpdateAsync(u => u.SetProperty(x => x.IsAdmin, true));
+            db.LichessEngineCredentials.Add(new LichessEngineCredential
+                { UserId = house, EncryptedToken = "enc", BackgroundEngineIds = "eei_test", ShareAsHouseEngine = true });
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = Context())
+        {
+            var ex = await Assert.ThrowsAsync<RookHub.Api.Exceptions.ConflictException>(() => Profile(db).EraseUserAsync(house));
+            Assert.Equal(RookHub.Api.Exceptions.ApiErrorCodes.HouseAccountDelete, ex.Code);
+        }
+        await using (var db = Context())
+        {
+            Assert.False(await db.AppUsers.AnyAsync(u => u.DeletedAt != null));
+            Assert.Equal(1, await db.Repertoires.CountAsync());
+            await db.LichessEngineCredentials.ExecuteUpdateAsync(c => c.SetProperty(x => x.ShareAsHouseEngine, false));
+            await Profile(db).EraseUserAsync(house);
+        }
+        await using (var db = Context()) Assert.True(await db.AppUsers.AnyAsync(u => u.Id == house && u.DeletedAt != null));
+    }
+
     /// <summary>Ein Fehler ganz am Schluss: Bücher und Gastprofile (die unterwegs schon gespeichert wurden) sind noch da, und
     /// ein zweiter Versuch läuft durch.</summary>
     [MySqlFact]

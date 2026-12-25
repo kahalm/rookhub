@@ -69,6 +69,7 @@ public sealed class LeagueAnalysisQueue
     private Task _building = Task.CompletedTask;
     private ParsedGames _parsed = new();              // nur der laufende Aufbau fasst ihn an, und es läuft höchstens einer
     private readonly HashSet<string> _done = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _retry = new(StringComparer.Ordinal);   // Einreihen gescheitert: mit der nächsten Liste wieder offen
 
     public LeagueAnalysisQueue(IServiceScopeFactory scopes, ILogger<LeagueAnalysisQueue> logger)
     {
@@ -108,7 +109,7 @@ public sealed class LeagueAnalysisQueue
             var (items, parsed, fresh) = await BuildAsync(db, now, _parsed, stopping);
             _parsed = parsed;
             // Leer kostet nichts und heißt meist „noch keine Liga eingespielt" — dann wie bisher beim nächsten Takt wieder nachsehen.
-            lock (_gate) { _done.UnionWith(analyzed); _items = items; _nextBuild = items.Count == 0 ? now : now + Refresh; }
+            lock (_gate) { _done.UnionWith(analyzed); _done.ExceptWith(_retry); _retry.Clear(); _items = items; _nextBuild = items.Count == 0 ? now : now + Refresh; }
             _logger.Log(items.Count == 0 ? LogLevel.Debug : LogLevel.Information,
                 "Liga-Warteschlange aufgebaut in {ElapsedMs} ms: {Games} Partien, {Parsed} neu zerlegt, {Cached} aus dem Zwischenspeicher",
                 watch.ElapsedMilliseconds, items.Count, fresh, items.Count - fresh);
@@ -123,6 +124,10 @@ public sealed class LeagueAnalysisQueue
 
     /// <summary>Eine Partie, die sich nicht rechnen ließ (unspielbares PGN), nicht noch einmal anbieten.</summary>
     public void Skip(string key) { lock (_gate) _done.Add(key); }
+
+    /// <summary>Das Einreihen ist gescheitert (Datenbank o. Ä.): die Partie steht mit dem nächsten Aufbau der Liste wieder an. Nicht
+    /// sofort — eine, die immer scheitert, hielte sonst alle dahinter auf.</summary>
+    public void Retry(string key) { lock (_gate) _retry.Add(key); }
 
     /// <summary>Die nächste noch nicht gerechnete Liga-Partie der vorhandenen Liste (<see cref="RefreshIfDue"/>) samt ihrem
     /// Zug-Schlüssel (kanonische SAN) — oder <c>null</c>.</summary>

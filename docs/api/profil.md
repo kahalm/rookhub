@@ -6,7 +6,7 @@
 |---------|----------|-------|
 | GET | `/api/profile` | Eigenes Profil |
 | PUT | `/api/profile` | Profil bearbeiten. E-Mail (= Reset-Anker) wechselt nur mit `currentPassword` (auch Erst-Setzen/Entfernen; sonst 403), danach Hinweis-Mail an die bisherige Adresse. Eine neue E-Mail darf weder fremde E-Mail noch fremder Benutzername sein → 409 (nur bei echtem Wechsel, Bestandskollisionen blockieren das Speichern nicht; Codereview A1-010) |
-| DELETE | `/api/profile/account` | Konto löschen (DSGVO: anonymisiert Identität+PII, behält Statistik) |
+| DELETE | `/api/profile/account` | Konto löschen (DSGVO: anonymisiert Identität+PII, behält Statistik). Passwort falsch → 401, gebremst → 429 `login_throttled` (`auth.md`). Das **Haus-Konto** → 409 `house_account_delete` (ebenso beim Löschen durch einen Admin), solange es seine Engines als Haus-Engine freigibt oder in `MasterAnalysis:OwnerUserId`/`TacticHarvest:OwnerUserId` steht: ihm gehören die gemeinsamen Hintergrundanalysen |
 | GET | `/api/profile/player-search?lastName=&firstName=` | Spielersuche (ChessResults + FIDE) |
 | POST | `/api/profile/discord/link` | Discord verknüpfen via bot-signiertem Token `{ token }` (400 ungültig/abgelaufen oder vor dem Freiwerden der Discord-ID für ein anderes Konto ausgestellt: Vermerk je ID in Tabelle `DiscordLinkReleases` bis frei + `Discord:LinkTokenMaxAgeDays` (Standard 30 = Bot-TTL), gesetzt bei Trennen/ID-Wechsel/Kontolöschung im selben Speichern, überlebt Neustarts — `DiscordLinkService`, Codereview A1-011; 409 Discord-ID schon vergeben) |
 | DELETE | `/api/profile/discord` | Discord-Verknüpfung trennen — alte Bot-Links dieser ID löst danach nur noch dieses Konto ein (A1-011) |
@@ -31,9 +31,14 @@ unbekannte Sprache → 400. Spalte `UserProfiles.SummaryLanguage`. Bestimmt, in 
 angefordert und über Teilen-Links gelesen werden (`docs/api/partie-zusammenfassung.md`, „Sprachen“). Profilkarte
 `features/profile/summary-language-card.component.ts`.
 
+**Zugschreibweise**: `moveNotation` an `GET/PUT /api/profile` — `figurine` (♘f3), `english` (Nf3) oder `null` (= Figurenbuchstaben
+der Oberflächensprache, Vorgabe); im PUT setzen `""` und `language` zurück, ein fehlendes Feld lässt sie stehen, anderes → 400.
+Spalte `UserProfiles.MoveNotation`. Wirkt nur auf die Anzeige (`docs/DESIGN.md` 5.14). Angemeldete
+Geräte übernehmen sie bei jedem Laden der Seite (`provideProfileOnStart`: RookHub, Turnierseite, LeagueHub).
+
 **Vorgaben gehören zu EINEM Konto** (`core/account-view.ts`): beim „Als Nutzer ansehen“ bekommt das angesehene Konto einen
 eigenen Speicherbereich — `localStorage` liefert für alle Schlüssel mit Kontobezug (`isAccountKey`: Klasse `user` in
-`local-storage-keys.ts`, `SYNCED_UI_PREF_KEYS`, Spielweise, Brett) die Werte unter `rookhub_view:…`; Sitzung, Sprache,
+`local-storage-keys.ts`, `SYNCED_UI_PREF_KEYS`, Spielweise, Brett, Zugschreibweise) die Werte unter `rookhub_view:…`; Sitzung, Sprache,
 Design und die konto-gestempelten Warteschlangen laufen durch. Der eigene Gerätestand bleibt liegen und gilt nach dem Ende
 wieder, der Bereich fällt weg. Einstieg in RookHub: Bereich im localStorage (alle Tabs), Ansicht aus einem Sprung: im
 sessionStorage (dieser Tab). Geschaltet wird allein in `SessionStore`, vor jedem Melden der Sitzung; `deviceStorage()` ist

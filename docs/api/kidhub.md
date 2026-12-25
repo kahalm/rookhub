@@ -58,9 +58,12 @@ Geräte gleichzeitig → eindeutiger Index schlägt an → neu laden, einmal wie
 bewusst keinen FK; Buch löschen räumt beides ausdrücklich ab (`BookAdminService`, InMemory kaskadiert nicht).
 Browser: `KidsProgressSync` (hinauf beim Anmelden, 800 ms nach jeder Änderung, bei sichtbarem Tab und zurückkehrendem
 Netz). Abmelden LEERT den Stand im Browser (er liegt im Konto; auf einem geteilten Tablet soll das nächste Kind nicht
-mit fremden Sternen anfangen), und ein Stand mit fremdem `owner` wird beim Anmelden verworfen statt übernommen.
-Seit F7-013 (2026-10-26) leert das Abmelden auch, was nur auf dem Gerät liegt: Endlos-Läufe samt Rekord und Kurve
-(`KidsEndlessStore.clear`) und die Sternenjagd (`KidsStarsStore.clear`); ohne Anmeldung gespielt bleibt beides liegen.
+mit fremden Sternen anfangen), samt Endlos-Läufen, Rekord und Kurve (`KidsEndlessStore.clear`) und Sternenjagd
+(`KidsStarsStore.clear`); ohne Anmeldung gespielt bleibt alles liegen. Was beim Abmelden **noch nicht im Konto liegt** (kein
+Netz, Abgleich noch nicht gelaufen), geht mit dem letzten Token der Sitzung hinauf und wartet außerdem im Browser unter
+`rh-kids-unsynced-v1` (je Konto-Id; Klasse `queue`, bleibt beim Abmelden liegen). Beim nächsten Anmelden **desselben**
+Kontos wird es übernommen und hinaufgeschickt und erst nach der Bestätigung des Servers gelöscht; ein anderes Konto sieht
+und übernimmt es nie. Ebenso ein Stand mit fremdem `owner`, der beim Anmelden noch im Browser liegt.
 
 **Kindertitel + „erst, wenn Deutsch"** (0.565.0, Wunsch 2026-09-27: „benenne alle Kurse für die Kinder um, blende sie
 vorerst aus, bis sie deutsch sind"): `Book.KidsTitles` (JSON `{"de":"…","en":"…","hr":"…","hu":"…"}`, `Services/Kids/KidsTitles.cs`)

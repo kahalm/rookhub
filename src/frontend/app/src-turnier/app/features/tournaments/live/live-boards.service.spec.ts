@@ -88,4 +88,18 @@ describe('LiveBoardsService', () => {
     sub.unsubscribe();
     expect(FakeEventSource.last().closed).toBeTrue();
   }));
+
+  it('externalStream: der Vollstand fremder Bretter setzt die Wartezeit zurück', fakeAsync(() => {
+    const sub = service.externalStream(['Round001.game0001'], false).subscribe();
+    FakeEventSource.last().fail(true);
+    tick(LIVE_RETRY_MS[0]);
+    FakeEventSource.last().fail(true);
+    tick(LIVE_RETRY_MS[1]);
+    expect(FakeEventSource.all.length).toBe(3);
+    FakeEventSource.last().emit('ext-snapshot', { round: 'Round001', tourName: '', roundName: '', url: '', state: 'live', games: [] });
+    FakeEventSource.last().fail(true);
+    tick(LIVE_RETRY_MS[0]);
+    expect(FakeEventSource.all.length).toBe(4);
+    sub.unsubscribe();
+  }));
 });

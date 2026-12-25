@@ -40,6 +40,9 @@ import {
         <h1>{{ 'userVideos.title' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'userVideos.intro' | translate" /></span></h1>
       </div>
 
+      @if (missing()) {
+        <p class="missing" role="alert"><mat-icon aria-hidden="true">error_outline</mat-icon>{{ 'userVideos.notFound' | translate }}</p>
+      }
       @if (loading()) {
         <app-loading-spinner />
       } @else if (error() !== null) {
@@ -68,7 +71,7 @@ import {
                   <mat-icon>close</mat-icon>
                 </a>
               </div>
-              <app-user-video-player [videoId]="id" (notFound)="load()" />
+              <app-user-video-player [videoId]="id" (notFound)="onMissing(id)" />
             </mat-card-content>
           </mat-card>
         }
@@ -150,6 +153,8 @@ import {
     .empty-state p { margin: 0 0 .5rem; }
     .empty-hint { font-size: .9em; }
     .empty-icon { font-size: 40px; width: 40px; height: 40px; }
+    .missing { display: flex; align-items: center; gap: 8px; margin: 0 0 1rem; color: var(--rh-error, var(--mat-sys-error)); }
+    .missing mat-icon { flex: none; }
     .player-card { margin-bottom: 1.5rem; scroll-margin-top: 72px; }
     .player-head { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
     .player-title { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 1.125rem; overflow-wrap: anywhere; }
@@ -197,6 +202,10 @@ export class UserVideosPageComponent {
   readonly notConfigured = computed(() => isNotConfigured(this.error()));
   readonly videos = signal<UserVideoListItem[]>([]);
   readonly deleting = signal<number | null>(null);
+  /** Der Link zeigte auf ein Video, das es nicht (mehr) gibt — bis ein anderes gewählt wird. */
+  readonly missing = signal(false);
+  /** Hat ein toter Link die Liste schon einmal aufgefrischt? Mehr als ein Mal je Seitenaufruf bringt nichts. */
+  private refreshed = false;
   readonly groups = computed(() => groupVideos(this.videos()));
   readonly own = computed(() => this.videos().filter(v => !v.shared));
   readonly sharedCount = computed(() => this.videos().length - this.own().length);
@@ -228,6 +237,7 @@ export class UserVideosPageComponent {
     effect(() => {
       const el = this.playerCard()?.nativeElement as HTMLElement | undefined;
       if (!this.selectedId() || !el) return;
+      untracked(() => this.missing.set(false));
       untracked(() => el.scrollIntoView?.({ block: 'start', behavior: 'smooth' }));
     });
   }
@@ -236,8 +246,29 @@ export class UserVideosPageComponent {
     this.loading.set(true);
     this.error.set(null);
     this.svc.list().subscribe({
-      next: list => { this.videos.set(list ?? []); this.loading.set(false); },
+      next: list => {
+        this.videos.set(list ?? []);
+        this.loading.set(false);
+        // Ohne Videos gibt es keinen Player, der das gewählte vermissen könnte.
+        const id = this.selectedId();
+        if (id && !list?.length) this.onMissing(id);
+      },
       error: err => { this.error.set(err ?? true); this.loading.set(false); },
+    });
+  }
+
+  /**
+   * Das Video gibt es nicht (mehr): sagen, die Auswahl aus der Adresse nehmen (damit Player und Abruf wegfallen) und die Liste
+   * höchstens einmal auffrischen — nur, wenn sie das Video noch führt.
+   */
+  onMissing(id: number): void {
+    this.missing.set(true);
+    void this.router.navigate(['/my-videos'], { queryParams: { v: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    if (this.refreshed || !this.videos().some(v => v.id === id)) return;
+    this.refreshed = true;
+    this.svc.list().subscribe({
+      next: list => this.videos.set(list ?? []),
+      error: () => { /* still: die geladene Liste bleibt stehen */ },
     });
   }
 

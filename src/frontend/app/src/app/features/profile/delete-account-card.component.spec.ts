@@ -32,6 +32,18 @@ describe('DeleteAccountCardComponent', () => {
     expect(c.deleting).toBeFalse();
   });
 
+  it('nennt bei 409/429 den Grund aus dem Fehlercode', () => {
+    for (const [status, code] of [[409, 'house_account_delete'], [429, 'login_throttled']] as const) {
+      const auth = { deleteAccount: () => throwError(() => ({ status, error: { code } })) };
+      const snackbar = { success: jasmine.createSpy('success'), info: jasmine.createSpy('info') };
+      const translate = { instant: (k: string) => k === `apiErrors.${code}` ? `Text ${code}` : k };
+      const c = new DeleteAccountCardComponent(auth as any, snackbar as any, translate as any);
+      c.deletePassword = 'pw';
+      c.deleteAccount();
+      expect(snackbar.info).toHaveBeenCalledOnceWith(`Text ${code}`);
+    }
+  });
+
   it('cancelDelete resets the confirm state', () => {
     const { c } = make();
     c.showDelete = true;

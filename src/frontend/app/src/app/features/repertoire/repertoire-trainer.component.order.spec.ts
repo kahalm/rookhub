@@ -348,6 +348,20 @@ describe('RepertoireTrainerComponent — Reihenfolge der Linien (0.996.0)', () =
       expect(c.freqRunning).toBeTrue();
     });
 
+    it('während die Häufigkeiten laden auf „Lernen“: gemerkt, aufgebaut wird einmal, wenn sie da sind', () => {
+      const answer = new Subject<ExplorerAnalysisResult>();
+      const run = jasmine.createSpy('run').and.returnValue(answer);
+      const { c } = make({ states: [due('A', 2)], config: config('frequency'), explorer: { run, effectiveSettings: () => of(DEFAULT_EXPLORER_SETTINGS) } });
+      expect(c.phase).toBe('LOADING');
+      c.setMode('learn');
+      expect(c.mode).toBe('learn');
+      expect(c.phase).toBe('LOADING');
+      expect(c.freqRunning).toBeTrue();
+      c.finishFrequencies();
+      expect(c.phase).not.toBe('LOADING');
+      expect(names(c).length).toBe(3);   // B, C, D sind noch nicht gelernt
+    });
+
     it('während die Häufigkeiten laden auf eine andere Reihenfolge: Abruf abbrechen — kein zweiter Neuaufbau hinterher', () => {
       fixShuffle();
       const runs = new Subject<ExplorerAnalysisResult>();

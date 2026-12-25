@@ -331,7 +331,7 @@
               <div class="engine-line-bar" role="group" [attr.aria-label]="'games.engineLine.label' | translate">
                 <span class="el-label"><mat-icon aria-hidden="true">alt_route</mat-icon>{{ 'games.engineLine.label' | translate }}</span>
                 @for (m of engineLineMoves(el); track $index) {
-                  <button type="button" class="el-move" [class.on]="$index + 1 === el.at()" [attr.aria-current]="$index + 1 === el.at() ? 'step' : null"
+                  <button type="button" class="el-move" appSpokenMoves [class.on]="$index + 1 === el.at()" [attr.aria-current]="$index + 1 === el.at() ? 'step' : null"
                           (click)="el.goTo($index + 1, service.currentFen)">{{ m.number }}{{ m.san | san }}</button>
                 }
                 <button mat-button type="button" class="el-back" (click)="backToGame()" [attr.title]="'Esc'">

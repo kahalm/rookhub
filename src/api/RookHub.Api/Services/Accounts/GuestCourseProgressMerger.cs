@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
 using RookHub.Api.Models;
+using RookHub.Api.Services.Courses;
 
 namespace RookHub.Api.Services.Accounts;
 
@@ -8,7 +9,7 @@ namespace RookHub.Api.Services.Accounts;
 /// Gast-Übernahme (1.183.0): der Lernstand in den persönlichen Kursbüchern des Gasts — Chessable-Kursbücher
 /// (<c>chessable-u{gast}-{bid}.pgn</c>) und Kurse anderer Lernseiten mit Ziel Kurs (<c>&lt;quelle&gt;-u{gast}-&lt;kurs&gt;.pgn</c>) —
 /// wandert in die gleichnamigen Kurse des Kontos, die die Übernahme vorher per Import angelegt/aktualisiert hat. Jede
-/// Fortschrittszeile wird auf die Aufgabe des ZIEL-Kurses umgehängt (Zuordnung <see cref="MapLines"/>), als KOPIE: die
+/// Fortschrittszeile wird auf die Aufgabe des ZIEL-Kurses umgehängt (Zuordnung <see cref="CourseLineIdentity.MapRows"/>), als KOPIE: die
 /// Gast-Zeilen bleiben am Gast wie der Rest der Übernahme.
 /// <list type="bullet">
 /// <item>Gelöste Linien (<c>CoursePuzzleResults</c>), gesehene Info-Linien, Karteikarten-Merker, Woodpecker-Lösepunkte,
@@ -43,33 +44,28 @@ public static class GuestCourseProgressMerger
         return pairs;
     }
 
-    internal sealed record LineKey(int Id, string Round, string Fen, string Moves, int StartPly, string? ChessableOid);
-
-    /// <summary>
-    /// Gast-Linie → Konto-Linie. Reihenfolge: gleiche Chessable-Oid; gleiche Stellung + Züge + Vorspiel (eindeutig);
-    /// gleiche Runde (<c>[Round]</c>, daraus entsteht die LineId des Imports). Was nicht zugeordnet werden kann, bleibt nur am Gast.
-    /// </summary>
-    internal static Dictionary<int, int> MapLines(IReadOnlyList<LineKey> guest, IReadOnlyList<LineKey> target)
+    /// <summary>Die Linien eines Kurses mit dem, woran <see cref="CourseLineIdentity"/> sie erkennt, und sein Roh-PGN.</summary>
+    private static async Task<(string File, List<BookPuzzle> Lines, string? Source)> CourseAsync(AppDbContext db, int bookId, CancellationToken ct)
     {
-        var byOid = target.Where(t => !string.IsNullOrEmpty(t.ChessableOid)).GroupBy(t => t.ChessableOid!)
-            .Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.Single().Id, StringComparer.Ordinal);
-        var byContent = target.GroupBy(t => (t.Fen, t.Moves, t.StartPly)).Where(g => g.Count() == 1)
-            .ToDictionary(g => g.Key, g => g.Single().Id);
-        var byRound = target.Where(t => t.Round.Length > 0).GroupBy(t => t.Round).Where(g => g.Count() == 1)
-            .ToDictionary(g => g.Key, g => g.Single().Id, StringComparer.Ordinal);
-        var map = new Dictionary<int, int>();
-        foreach (var g in guest)
-        {
-            if (!string.IsNullOrEmpty(g.ChessableOid) && byOid.TryGetValue(g.ChessableOid, out var a)) map[g.Id] = a;
-            else if (byContent.TryGetValue((g.Fen, g.Moves, g.StartPly), out var b)) map[g.Id] = b;
-            else if (g.Round.Length > 0 && byRound.TryGetValue(g.Round, out var c)) map[g.Id] = c;
-        }
-        return map;
+        var lines = await db.BookPuzzles.AsNoTracking().Where(p => p.BookId == bookId)
+            .Select(p => new { p.Id, p.LineId, p.Round, p.Fen, p.Moves, p.StartPly, p.Title, p.Chapter, p.Comment, p.Quiz, p.ChessableOid })
+            .ToListAsync(ct);
+        return (await db.Books.AsNoTracking().Where(b => b.Id == bookId).Select(b => b.FileName).FirstAsync(ct),
+            lines.Select(p => new BookPuzzle
+            {
+                Id = p.Id, LineId = p.LineId, Round = p.Round, Fen = p.Fen, Moves = p.Moves, StartPly = p.StartPly, Title = p.Title,
+                Chapter = p.Chapter, Comment = p.Comment, Quiz = p.Quiz, ChessableOid = p.ChessableOid,
+            }).ToList(),
+            await db.BookSources.AsNoTracking().Where(b => b.Id == bookId).Select(b => b.SourcePgn).FirstOrDefaultAsync(ct));
     }
 
-    private static Task<List<LineKey>> LinesAsync(AppDbContext db, int bookId, CancellationToken ct) =>
-        db.BookPuzzles.AsNoTracking().Where(p => p.BookId == bookId)
-            .Select(p => new LineKey(p.Id, p.Round, p.Fen, p.Moves, p.StartPly, p.ChessableOid)).ToListAsync(ct);
+    /// <summary>Gast-Linie → Konto-Linie (<see cref="CourseLineIdentity.MapRows"/>). Was dort keine Entsprechung hat, bleibt nur am Gast.</summary>
+    internal static async Task<Dictionary<int, int>> MapLinesAsync(AppDbContext db, int guestBook, int targetBook, CancellationToken ct)
+    {
+        var (guestFile, guest, guestSource) = await CourseAsync(db, guestBook, ct);
+        var (targetFile, target, targetSource) = await CourseAsync(db, targetBook, ct);
+        return CourseLineIdentity.MapRows(guestFile, guest, guestSource, targetFile, target, targetSource);
+    }
 
     /// <summary>Kopiert den Lernstand aller Kurs-Paare; Rückgabe = übernommene bzw. aktualisierte Zeilen.</summary>
     public static async Task<int> MergeAsync(AppDbContext db, int guestId, int targetId, CancellationToken ct = default)
@@ -77,7 +73,7 @@ public static class GuestCourseProgressMerger
         var n = 0;
         foreach (var (guestBook, targetBook) in await BookPairsAsync(db, guestId, targetId, ct))
         {
-            var map = MapLines(await LinesAsync(db, guestBook, ct), await LinesAsync(db, targetBook, ct));
+            var map = await MapLinesAsync(db, guestBook, targetBook, ct);
             n += await BookLevelAsync(db, guestId, targetId, guestBook, targetBook, ct);
             if (map.Count > 0) n += await LineLevelAsync(db, guestId, targetId, guestBook, targetBook, map, ct);
             await db.SaveChangesAsync(ct);

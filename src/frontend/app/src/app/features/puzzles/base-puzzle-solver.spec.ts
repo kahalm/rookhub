@@ -1160,3 +1160,68 @@ describe('BasePuzzleSolver boardTaskKey (eigene Markierungen beim Puzzlewechsel 
     expect(s.boardTaskKey).not.toBe(first);
   }));
 });
+
+describe('BasePuzzleSolver: nichts aus der vorigen Aufgabe', () => {
+  it('„Startstellung“-Bewertung: eine späte Antwort zur vorigen Aufgabe landet nicht in der neuen', fakeAsync(() => {
+    const open: { fen: string; done: (e: string) => void }[] = [];
+    const stockfish = {
+      getBestMove: () => Promise.reject('x'),
+      getEval: (fen: string) => new Promise<string>(done => open.push({ fen, done })),
+    } as unknown as StockfishService;
+    class EvalSolver extends TestSolver { refresh(): void { void this.refreshEval(); } }
+    const solver = new EvalSolver(stockfish);
+    solver.setup(START, 'e2e4 e7e5 g1f3 b8c6');
+    tick(600);
+    solver.refresh();
+    expect(open.length).toBe(1);
+
+    solver.setup(START, 'd2d4 d7d5 g1f3 b8c6');
+    expect(solver.initialEval).toBe('');
+    tick(600);
+    open[0].done('+9.9');
+    tick();
+    expect(solver.initialEval).toBe('');
+    expect(solver.evalLoading).toBeFalse();
+
+    solver.refresh();
+    const now = open.at(-1)!;
+    expect(now.fen).toBe(solver.fen);
+    now.done('+0.3');
+    tick();
+    open.at(-1)!.done('+0.4');
+    tick();
+    expect(solver.initialEval).toBe('+0.3');
+    expect(solver.currentEval).toBe('+0.4');
+    discardPeriodicTasks();
+  }));
+
+  it('Brett-Epoche: jede neue Aufgabe und jede Rücknahme zählt weiter, ein gewöhnlicher Zug nicht', fakeAsync(() => {
+    const solver = new TestSolver({ getBestMove: () => Promise.reject('x') } as unknown as StockfishService);
+    solver.setup(START, 'e2e4 e7e5 g1f3 b8c6');
+    tick(600);
+    const first = solver.boardEpoch;
+    solver.onMoveMade({ orig: 'e7' as Key, dest: 'e5' as Key });
+    tick(1000);
+    expect(solver.boardEpoch).toBe(first);
+    solver.mouseslip();
+    expect(solver.boardEpoch).not.toBe(first);
+    const second = solver.boardEpoch;
+    solver.setup(START, 'e2e4 e7e5 g1f3 b8c6');
+    expect(solver.boardEpoch).not.toBe(second);
+    tick(600);
+    discardPeriodicTasks();
+  }));
+
+  it('abgebrochen, während ein Alternativzug gezeigt wird: der Zeitgeber stellt nichts mehr um', fakeAsync(() => {
+    class AbortSolver extends TestSolver { abort(): void { this.abortSolver(); this.state = 'LOADING'; this.aborted = false; } }
+    const solver = new AbortSolver({ getBestMove: () => Promise.reject('x') } as unknown as StockfishService);
+    solver.setup(START, 'e2e4 e7e5 g1f3 b8c6');
+    tick(600);
+    solver.setAlts({ 1: ['d7d5'] });
+    solver.onMoveMade({ orig: 'd7' as Key, dest: 'd5' as Key });
+    solver.abort();
+    tick(1500);
+    expect(solver.state).toBe('LOADING');
+    discardPeriodicTasks();
+  }));
+});

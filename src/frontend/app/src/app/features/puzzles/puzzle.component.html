@@ -63,7 +63,7 @@
       <div class="puzzle-layout">
         <div class="board-section" [class.viz-hidden]="vizPiecesHidden && !vizShowPressed">
           <app-puzzle-board
-            [taskKey]="boardTaskKey"
+            [taskKey]="boardTaskKey" [premoveKey]="boardEpoch"
             [fen]="boardFen"
             [actualFen]="actualFen"
             [orientation]="orientation"

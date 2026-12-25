@@ -152,3 +152,18 @@ schützt anonyme Puzzle-/Endlos-/E-Book-Stände; im Klartext stand sie in jedem 
 bleibt die rohe Id, weil die E-Book-Bibliothek ohne Konto (`EbookCaller.Anonymous`, Übernahme ins Konto) und die
 Rate-Limit-Partition `UserVisitorOrIp` sie so brauchen. Unique Visits zählen weiter (stabil je Besucher); am Umstellungstag
 erscheinen bestehende Besucher einmal unter neuem Wert.
+
+## Freigabe-Schlüssel in Adressen
+
+Teilen-Links und Ausweise tragen ihren Schlüssel in der Adresse. In den Protokollen steht er nur als Kennzeichen:
+
+- **API** (Konsole und Elasticsearch): `Logging/SecretPathEnricher` kürzt die Eigenschaften `RequestPath`, `Path`, `ClientLogUrl` und
+  `ClientLogDetail` am Wurzel-Logger, also im Anfrage-Protokoll und in jeder eigenen Meldung. Aus `/api/games/shared/<Schlüssel>/evals`
+  wird `/api/games/shared/~1a2b3c4d/evals` (acht Hexziffern SHA-256). Derselbe Link bleibt zählbar, Anfang und Form des Pfads bleiben —
+  Filter auf `url.path` mit Präfix oder Platzhalter gelten weiter; wer einen bestimmten Link sucht, filtert auf das Kennzeichen.
+- **nginx** (Zugriffsprotokoll aller Oberflächen): `log_format rookhub` mit `~` statt des Schlüssels in Pfad, Abfrage (`t=`, `token=`, `share=`,
+  `scanKey=`) und Referer. Rücksprungziele (`returnUrl=`, `from=`, `game=`) tragen eine ganze Adresse und werden als Ganzes gekürzt
+  (`returnUrl=%2F~`); dieselben Regeln gelten in der API. Das Fehlerprotokoll von nginx hat keine einstellbare Form und nennt bei Störungen weiter die ganze Anfragezeile.
+- Ein neuer Endpunkt mit Schlüssel im Pfad gehört in `Logging/SecretPathMask.cs` UND in die `map`-Blöcke der
+  `src/frontend/nginx.conf`; `SecretPathMaskTests` und `DeploymentConfigTests` prüfen alle `{token}`-Routen.
+- Bestehende Einträge ändern sich nicht, sie gehen mit der Löschfrist oben.

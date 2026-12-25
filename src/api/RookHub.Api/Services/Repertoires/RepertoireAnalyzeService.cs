@@ -132,6 +132,7 @@ public class RepertoireAnalyzeService
     /// von <see cref="RepertoireKind"/>, die das Konto gecacht hat.</summary>
     public void Invalidate(int userId)
     {
+        CacheGenerations.Invalidated(_cache, userId);
         foreach (var k in Enum.GetValues<RepertoireKind>())
             _cache.Remove(CacheKey(userId, k));
         if (Book.Kinds.TryGetValue(userId, out var kinds))
@@ -303,6 +304,7 @@ public class RepertoireAnalyzeService
             if (!rebuild && cached != null) return cached;
 
             CachedPositionSet? entry = null;
+            int generation;
             bool large;
             TimeSpan took;
             do   // höchstens zweimal: klein begonnen, dabei als groß erkannt
@@ -312,6 +314,7 @@ public class RepertoireAnalyzeService
                 if (!await _buildGate.TryEnterAsync(large))
                     return cached ?? throw new PositionSetBusyException();
                 var clock = Stopwatch.StartNew();
+                generation = CacheGenerations.Current(_cache, userId);
                 try
                 {
                     if (BuildEntered is not null) await BuildEntered(large);
@@ -334,7 +337,9 @@ public class RepertoireAnalyzeService
                     Size = 1,
                 });
             }
-            Store(userId, kind, entry);
+            // Wurde das Repertoire inzwischen geändert, gilt das Set nur für diese Antwort.
+            if (CacheGenerations.Current(_cache, userId) == generation) Store(userId, kind, entry);
+            if (CacheGenerations.Current(_cache, userId) != generation) _cache.Remove(key);
             return entry;
         }
         finally

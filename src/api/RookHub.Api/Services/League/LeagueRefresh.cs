@@ -294,7 +294,9 @@ public sealed class LeagueRefresh
     public async Task MergeGamesAsync(string fide, string crPgn, CancellationToken ct)
     {
         var now = _now();
-        await new LeagueProfileStore(_db).RebuildAsync(fide, ct, LeagueProfileBuilder.Parse(crPgn, "chess-results"), now, now);
+        var store = new LeagueProfileStore(_db);
+        using var _ = await store.LockCardsAsync(ct);
+        await store.RebuildAsync(fide, ct, LeagueProfileBuilder.Parse(crPgn, "chess-results"), now, now);
         await _db.SaveChangesAsync(ct);
     }
 }

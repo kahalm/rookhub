@@ -11,6 +11,138 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.209.0', date: '2026-12-25', changes: [
+      {
+        en: 'Live boards: if the connection or a broadcast drops for more than ten seconds, the page says so. Rounds continue by themselves after a disruption and also show games added later.',
+        de: 'Live-Bretter: Reißt die Verbindung oder eine Übertragung länger als zehn Sekunden ab, sagt die Seite das. Runden laufen nach einer Störung von selbst weiter und zeigen auch später ergänzte Partien.',
+      },
+      {
+        en: 'Tournaments: players with the same name are no longer mixed up in game lists and tournament histories. The calendar says when a month has more tournaments than it shows.',
+        de: 'Turniere: Namensvettern werden in Partielisten und im Turnierverlauf nicht mehr verwechselt. Der Kalender sagt es, wenn ein Monat mehr Turniere hat, als er zeigt.',
+      },
+      {
+        en: 'Elo calculator: only classical tournaments are used to prefill the fields.',
+        de: 'Elo-Rechner: Vorbelegt wird nur noch aus Turnieren im Turnierschach.',
+      },
+      {
+        en: 'KidHub: progress made offline survives signing out and is saved the next time the same account signs in.',
+        de: 'KidHub: Fortschritt ohne Netz übersteht das Abmelden und wird beim nächsten Anmelden desselben Kontos gespeichert.',
+      },
+      {
+        en: 'LeagueHub: the season report counts double forfeits correctly, and after a move correction the summary is written for the corrected game.',
+        de: 'LeagueHub: Der Saisonbericht zählt beidseitig kampflose Bretter richtig, und nach einer Zugkorrektur entsteht die Zusammenfassung zur berichtigten Partie.',
+      },
+      {
+        en: 'LeagueHub: resumed line-ups are only deleted after confirmation.',
+        de: 'LeagueHub: Wieder aufgenommene Listen werden nur nach Rückfrage gelöscht.',
+      },
+      {
+        en: 'Lichess import: correspondence games that finish later are picked up as well.',
+        de: 'Lichess-Import: Auch Fernpartien, die erst später enden, kommen herein.',
+      },
+      {
+        en: 'My videos: longer pauses no longer interrupt playback.',
+        de: 'Meine Videos: Längere Pausen unterbrechen die Wiedergabe nicht mehr.',
+      },
+      {
+        en: 'Share links appear in the server logs only in shortened form.',
+        de: 'Teilen-Links stehen in den Server-Protokollen nur noch gekürzt.',
+      },
+    ],
+  },
+  {
+    version: '1.208.0', date: '2026-12-25', changes: [
+      {
+        en: 'Account: after several wrong passwords in the profile there is a short waiting time. Links to e-books and videos end when you change your password or revoke access.',
+        de: 'Konto: Nach mehreren falschen Passwörtern im Profil gibt es eine kurze Wartezeit. Links auf E-Books und Videos enden, sobald du dein Passwort änderst oder einen Zugang widerrufst.',
+      },
+      {
+        en: 'Analysis room: going back while following keeps you on your own line until you return. Taking over the lead starts from the last shared move, and a deleted room says so immediately.',
+        de: 'Analyseraum: Wer folgt und zurückblättert, bleibt auf der eigenen Linie, bis er zurückkehrt. Wer die Leitung übernimmt, beginnt beim letzten gemeinsamen Zug, und ein gelöschter Raum meldet das sofort.',
+      },
+      {
+        en: 'Puzzles and courses: premoves, evaluations and “show solution” no longer carry over to the next puzzle. A puzzle counts as solved with a stumble if you looked at the solution first.',
+        de: 'Aufgaben und Kurse: Vorgemerkte Züge, Bewertungen und „Lösung zeigen“ wirken nicht mehr in die nächste Aufgabe hinein. Wer zuerst die Lösung ansieht, löst die Aufgabe mit Stolperer.',
+      },
+      {
+        en: 'Offline: queued solutions are sent from one tab only and always under the account they belong to.',
+        de: 'Offline: Vorgemerkte Lösungen gehen nur aus einem Tab hinaus und immer unter dem Konto, zu dem sie gehören.',
+      },
+      {
+        en: 'E-books: the reading position is saved immediately when you leave the reader.',
+        de: 'E-Books: Der Lesestand wird beim Verlassen des Lesers sofort gespeichert.',
+      },
+      {
+        en: 'Repertoires: renaming a repertoire or changing its visibility keeps it in the position search. If saving a new file fails, the previous version stays.',
+        de: 'Repertoires: Umbenennen oder eine andere Freigabe nimmt ein Repertoire nicht mehr aus der Stellungssuche. Scheitert das Speichern einer neuen Datei, bleibt die bisherige Fassung.',
+      },
+      {
+        en: 'Worksheets: simultaneous changes in two windows no longer overwrite each other.',
+        de: 'Aufgabenblätter: Gleichzeitige Änderungen in zwei Fenstern überschreiben einander nicht mehr.',
+      },
+      {
+        en: 'Repertoire training: link and PGN contain all matching lines, and chapter colours survive short connection problems.',
+        de: 'Repertoire-Training: Link und PGN enthalten alle passenden Linien, und Kapitelfarben überstehen kurze Verbindungsprobleme.',
+      },
+      {
+        en: 'Notifications: at most ten devices per account; devices that can no longer be reached are removed.',
+        de: 'Benachrichtigungen: Höchstens zehn Geräte je Konto; nicht mehr erreichbare werden entfernt.',
+      },
+      {
+        en: 'Tournament calendar: events of a German regional federation stay listed when its page is temporarily unreadable.',
+        de: 'Turnierkalender: Termine eines deutschen Landesverbands bleiben stehen, wenn seine Seite vorübergehend nicht lesbar ist.',
+      },
+      {
+        en: 'Privacy policy: added RepCheck, course videos, analysis rooms and shared live views, with their retention periods.',
+        de: 'Datenschutzseite: RepCheck, Kursvideos, Analyseräume und geteilte Live-Ansichten samt Fristen ergänzt.',
+      },
+    ],
+  },
+  {
+    version: '1.207.0', date: '2026-12-25', changes: [
+      {
+        en: 'Live boards: your own round appears immediately, even if another broadcast responds slowly. In a player’s tournament history, that player’s game always comes first.',
+        de: 'Live-Bretter: Die eigene Runde erscheint sofort, auch wenn eine andere Übertragung langsam antwortet. Im Turnierverlauf eines Spielers steht dessen Partie immer zuerst.',
+      },
+      {
+        en: 'Analysis room: comments and drawings by others no longer restart your engine. If the engine fails, the page says so and lets you try again.',
+        de: 'Analyseraum: Kommentare und Zeichnungen anderer starten deine Engine nicht mehr neu. Fällt sie aus, sagt die Seite das, und du kannst es erneut versuchen.',
+      },
+      {
+        en: 'Search in training lessons and game databases: phrases with very common words such as “and” or “the” find results again.',
+        de: 'Suche in Trainerstunden und Partienbestand: Eingaben mit sehr häufigen Wörtern wie „und“ oder „the“ finden wieder Treffer.',
+      },
+      {
+        en: 'My videos: a link to a video that no longer exists shows a message instead of loading forever.',
+        de: 'Meine Videos: Ein Link auf ein Video, das es nicht mehr gibt, zeigt eine Meldung, statt endlos zu laden.',
+      },
+      {
+        en: 'Comparing moves: a comparison that cannot start no longer holds up the others. After several attempts it ends and shows the reason.',
+        de: 'Züge vergleichen: Ein Vergleich, der nicht starten kann, hält die anderen nicht mehr auf. Nach mehreren Versuchen endet er und nennt den Grund.',
+      },
+      {
+        en: 'Tournament calendar: address and starting time from the detail page stay. Missing entries for Poland and France return over the next nights.',
+        de: 'Turnierkalender: Anschrift und Beginn von der Detailseite bleiben erhalten. Fehlende Angaben für Polen und Frankreich kommen in den nächsten Nächten zurück.',
+      },
+      {
+        en: 'Splitting variations into lines: games with extremely long lines are rejected with a clear message.',
+        de: 'Varianten in Linien aufteilen: Partien mit extrem langen Linien werden mit einer klaren Meldung abgelehnt.',
+      },
+      {
+        en: 'Taking over a guest profile: course progress is assigned by the line itself, not by its number.',
+        de: 'Gastprofil übernehmen: Der Kursfortschritt wird nach der Linie selbst zugeordnet, nicht nach ihrer Nummer.',
+      },
+    ],
+  },
+  {
+    version: '1.206.1', date: '2026-12-25', changes: [
+      {
+        en: 'Internal: tests no longer influence each other when one of them views the page as another user.',
+        de: 'Intern: Tests beeinflussen sich nicht mehr, wenn einer davon die Seite als anderer Nutzer ansieht.',
+      },
+    ],
+  },
+  {
     version: '1.206.0', date: '2026-12-25', changes: [
       {
         en: 'Repertoires: you can now set the training color of a whole repertoire, either when you create it or later under “Edit”: Automatic, White or Black. It applies to the trainer, the check in RepCheck, the book moves, the opponent preparation and the merged tree. A color you chose for a single chapter still comes first, and a chapter can be set back to “Automatic”.',

@@ -30,6 +30,14 @@ public abstract class BaseApiController : ControllerBase
     /// </summary>
     protected bool IsImpersonating() => DenyWhileImpersonatingAttribute.IsImpersonating(User);
 
+    /// <summary>429 der Passwort-Bremse je Konto (<see cref="Services.Accounts.AuthService"/>, nicht der IP-Limiter): für dieses Konto
+    /// läuft gerade schon eine gebremste Prüfung.</summary>
+    protected ObjectResult PasswordThrottled(Services.Accounts.LoginThrottledException ex)
+    {
+        Response.Headers.RetryAfter = "5";
+        return StatusCode(StatusCodes.Status429TooManyRequests, new { message = ex.Message, code = Exceptions.ApiErrorCodes.LoginThrottled });
+    }
+
     /// <summary>Ob der aktuelle Nutzer die Admin-Rolle trägt. Zentral hier, damit alle Controller
     /// dieselbe Prüfung nutzen (statt sie je Controller zu duplizieren).</summary>
     protected bool IsAdmin => User.IsInRole("Admin");

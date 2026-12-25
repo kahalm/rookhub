@@ -330,11 +330,16 @@ export function positionsOf(pgn: string): { fens: string[]; lastMoves: ([string,
   return { fens, lastMoves, sans: history.map(m => m.san) };
 }
 
-/** Halbzug → „23.“ bzw. „23…“ (Zugnummer der Stellung NACH diesem Halbzug, für die Bildunterschrift). */
-export function moveLabel(ply: number, san?: string): string {
+/** Halbzug → „23.Td6“ bzw. „23…c5“ für die Bildunterschrift; Nummer und Seite aus der FEN vor dem Zug (wie {@link gameMovePairs}). */
+export function moveLabel({ fens, sans }: Pick<Positions, 'fens' | 'sans'>, ply: number): string {
   if (ply <= 0) return '';
-  const n = Math.ceil(ply / 2);
-  return ply % 2 === 1 ? `${n}.${san ?? ''}` : `${n}…${san ?? ''}`;
+  const [, turn, , , , full] = fens[ply - 1].split(' ');
+  return `${full}${turn === 'w' ? '.' : '…'}${sans[ply - 1] ?? ''}`;
+}
+
+/** Text eines erkannten Zugs („12...Sc3!!") zerlegt: Zugnummer und Zugzeichen wie geschrieben, dazwischen der englische SAN. */
+export function summaryMoveText(text: string, san: string): { lead: string; san: string; glyph: string } {
+  return { lead: /^\d{1,3}(?:\.{3}|…|\.)\s?/.exec(text)?.[0] ?? '', san, glyph: /[!?]+$/.exec(text)?.[0] ?? '' };
 }
 
 /** Ein Zugpaar der ganzen Partie: Nummer („12.“ bzw. „12…“, wenn Schwarz die Zeile beginnt) und seine Halbzüge (`ply` = Stellung danach). */

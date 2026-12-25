@@ -583,4 +583,41 @@ public class RepertoireAnalyzeLimitTests : IDisposable
         var text = string.Join(' ', moves.Select((m, i) => i % 2 == 0 ? $"{i / 2 + 1}. {m}" : m));
         return $"[Event \"{first}\"]\n\n{text} *";
     }
+
+    /// <summary>Ändert sich das Repertoire, während das Set gebaut wird, gilt das fertige Set nur für diese Antwort.</summary>
+    [Fact]
+    public async Task Invalidate_WhileBuilding_TheNextRequestBuildsAgain()
+    {
+        var (userId, repId) = await SeedAsync(Pgn13);
+        await Request(buildEntered: _ => { Request().Invalidate(userId); return Task.CompletedTask; })
+            .AnalyzeAsync(userId, Moves(false, "e4", "e5"));
+
+        await AddFileAsync(repId, Other13);   // ohne Invalidate: das gemeldete Verwerfen von eben muss genügen
+        Assert.Equal(2, (await Request().AnalyzeAsync(userId, Moves(false, "c4", "e5"))).RepertoireFileCount);
+    }
+
+    /// <summary>Dasselbe für die geparsten Linien (Stellungssuche, Baummodus).</summary>
+    [Fact]
+    public async Task LineSource_InvalidateWhileLoading_TheNextRequestLoadsAgain()
+    {
+        var (userId, repId) = await SeedAsync(Pgn13);
+        using var cache = new HookedCache();
+        cache.BeforeEntry = () => new RepertoireLineSource(_db, cache).Invalidate(userId);
+        Assert.Single(await new RepertoireLineSource(_db, cache).GetGamesAsync(userId, CancellationToken.None));
+        cache.BeforeEntry = null;
+
+        await AddFileAsync(repId, Other13);
+        Assert.Equal(2, (await new RepertoireLineSource(NewContext(), cache).GetGamesAsync(userId, CancellationToken.None)).Count);
+    }
+
+    /// <summary>Speicher-Cache mit einem Eingriff unmittelbar vor dem Ablegen.</summary>
+    private sealed class HookedCache : IMemoryCache
+    {
+        private readonly MemoryCache _inner = new(new MemoryCacheOptions());
+        public Action? BeforeEntry { get; set; }
+        public ICacheEntry CreateEntry(object key) { BeforeEntry?.Invoke(); return _inner.CreateEntry(key); }
+        public void Remove(object key) => _inner.Remove(key);
+        public bool TryGetValue(object key, out object? value) => _inner.TryGetValue(key, out value);
+        public void Dispose() => _inner.Dispose();
+    }
 }

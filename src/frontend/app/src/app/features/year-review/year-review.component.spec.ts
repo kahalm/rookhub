@@ -10,7 +10,7 @@ import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.compo
 import { SharedYearReviewComponent } from './shared-year-review.component';
 import { SlideDeckComponent, bestFormat } from './slides/slide-deck.component';
 import { YearReviewOwnDialogComponent } from './year-review-own-dialog.component';
-import { YearReviewComponent } from './year-review.component';
+import { POLL_MS, YearReviewComponent } from './year-review.component';
 import { defaultReviewYear, reviewSeasonYear } from './year-review.service';
 import { emptyReview, sampleOwn, sampleReview } from './year-review.testing';
 
@@ -57,6 +57,43 @@ describe('Jahresrückblick: Seiten', () => {
     expect(reviewSeasonYear(new Date(2026, 11, 1))).toBe(2026);
     expect(reviewSeasonYear(new Date(2027, 0, 31))).toBe(2026);
     expect(reviewSeasonYear(new Date(2027, 1, 1))).toBeNull();
+  });
+
+  it('Speichern, während noch nachgefragt wird: die ältere Antwort überschreibt es nicht, nachgefragt wird weiter', async () => {
+    const pending = sampleOwn({ externalPending: true });
+    const f = await own(pending);
+    jasmine.clock().install();
+    try {
+      f.componentInstance['stop']();
+      f.componentInstance['show'](pending);
+      jasmine.clock().tick(POLL_MS);
+      const poll = http.expectOne('/api/year-review/2026');
+      toggle(f, 'name-toggle');
+      const saved = { ...pending, settings: { ...pending.settings, hideOpponent: !pending.settings.hideOpponent } };
+      http.expectOne(r => r.method === 'PUT').flush(saved);
+      if (!poll.cancelled) poll.flush(pending);
+      expect(f.componentInstance.own()!.settings.hideOpponent).toBe(saved.settings.hideOpponent);
+      jasmine.clock().tick(POLL_MS);
+      http.expectOne('/api/year-review/2026').flush({ ...saved, externalPending: false });
+      expect(f.componentInstance.polling()).toBeFalse();
+    } finally { jasmine.clock().uninstall(); }
+  });
+
+  it('Link einschalten, während noch nachgefragt wird: der Link bleibt stehen', async () => {
+    const pending = sampleOwn({ externalPending: true, shareToken: null });
+    const f = await own(pending);
+    jasmine.clock().install();
+    try {
+      f.componentInstance['stop']();
+      f.componentInstance['show'](pending);
+      jasmine.clock().tick(POLL_MS);
+      const poll = http.expectOne('/api/year-review/2026');
+      toggle(f, 'link-toggle');
+      http.expectOne(r => r.method !== 'GET').flush({ token: 'Ab12' });
+      if (!poll.cancelled) poll.flush(pending);
+      expect(f.componentInstance.own()!.shareToken).toBe('Ab12');
+      f.componentInstance['stop']();
+    } finally { jasmine.clock().uninstall(); }
   });
 
   it('zeigt Folien und Bilder; Pfeiltasten blättern', async () => {

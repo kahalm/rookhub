@@ -391,6 +391,42 @@ public class LibraryGameServiceTests : IDisposable
         Assert.Equal("+saint +john*", LibraryGameService.BooleanTerm("Saint-John"));
     }
 
+    /// <summary>Stoppwörter stehen nicht im Volltext-Index: sie sind nie Pflicht, der Rest sucht wie gehabt.</summary>
+    [Fact]
+    public void BooleanTerm_Stopwords_AreNeverRequired()
+    {
+        Assert.Equal("+fischer +spassky*", LibraryGameService.BooleanTerm("Fischer und Spassky"));
+        Assert.Equal("+match +century*", LibraryGameService.BooleanTerm("The Match of the Century"));
+        Assert.Equal("+fischer*", LibraryGameService.BooleanTerm("fischer und"));
+        Assert.Null(LibraryGameService.BooleanTerm("the"));
+    }
+
+    [Fact]
+    public async Task Search_Stopwords_AreReported_AndDoNotFilter()
+    {
+        await AddGameAsync("Fischer", "Spassky", annotator: "Aagaard,Jacob", evt: "Reykjavik");
+        await AddGameAsync("Tal", "Botwinnik", annotator: "Stohl,Igor", evt: "Moskau");
+
+        var both = await _svc.SearchAsync(0, "Fischer und Spassky", null, null, 1, 25);
+        Assert.Equal("Fischer", Assert.Single(both.Items).White);
+        Assert.Equal(["und"], both.Ignored);
+
+        // Nur Stoppwörter: kein Treffer und der Grund — nicht der ganze Bestand.
+        var only = await _svc.SearchAsync(0, "Was the", null, null, 1, 25);
+        Assert.Empty(only.Items);
+        Assert.Equal(0, only.Total);
+        Assert.Equal(["was", "the"], only.Ignored);
+        Assert.True(only.OnlyCommonWords);
+        Assert.False(both.OnlyCommonWords);
+
+        // Zu kurz: wie bisher ungefiltert, aber gemeldet.
+        var tooShort = await _svc.SearchAsync(0, "ta", null, null, 1, 25);
+        Assert.Equal(2, tooShort.Total);
+        Assert.Equal(["ta"], tooShort.Ignored);
+        Assert.False(tooShort.OnlyCommonWords);
+        Assert.Empty((await _svc.SearchAsync(0, null, null, null, 1, 25)).Ignored);
+    }
+
     /// <summary>Zu kurze Woerter nimmt der Volltext-Index gar nicht auf — dann wird nicht
     /// gefiltert, statt verlaesslich nichts zu finden.</summary>
     [Fact]

@@ -28,7 +28,7 @@ namespace RookHub.Api.Services.Engines;
 /// sammelt fertige Aufträge ein, kopiert das Ergebnis in die Zeile und LÖSCHT den Auftrag — in der Auftragsliste haben
 /// die Teilrechnungen nichts verloren, und der Trimmer der Auftragsliste nähme sie sonst irgendwann mit.</para>
 /// </summary>
-public sealed class MoveComparisonService
+public sealed partial class MoveComparisonService
 {
     public const int MinCandidates = 2;
     public const int MaxCandidates = 4;
@@ -153,23 +153,14 @@ public sealed class MoveComparisonService
         await TrimAsync(userId, ct);
         await _db.SaveChangesAsync(ct);
 
-        var created = new List<int>();
-        try
+        try { await QueueLinesAsync(comparison, comparison.Lines.Where(l => l.State == MoveComparisonLineState.Pending), ct); }
+        catch (Exception ex)
         {
-            foreach (var line in comparison.Lines.Where(l => l.State == MoveComparisonLineState.Pending))
-            {
-                line.AnalysisJobId = await CreateJobAsync(comparison, line.Fen, CandidateLines, ct);
-                created.Add(line.AnalysisJobId.Value);
-            }
-            await _db.SaveChangesAsync(ct);
-        }
-        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
-        {
-            // Kein halber Vergleich: was schon angelegt ist, kommt wieder weg.
-            foreach (var jobId in created) await _jobs.DeleteAsync(userId, jobId, CancellationToken.None);
-            _db.MoveComparisons.Remove(comparison);
-            await _db.SaveChangesAsync(CancellationToken.None);
-            throw new MoveComparisonException(ex.Message.StartsWith("Too many", StringComparison.Ordinal) ? "too-many-jobs" : "no-engine", ex.Message);
+            // Kein halber Vergleich: die Aufträge sind schon weg (QueueLinesAsync), jetzt auch die Zeile.
+            await RemoveUnstartedAsync(comparison.Id);
+            if (ex is InvalidOperationException or ArgumentException)
+                throw new MoveComparisonException(ex.Message.StartsWith("Too many", StringComparison.Ordinal) ? "too-many-jobs" : "no-engine", ex.Message);
+            throw;
         }
         _logger.LogInformation("Zugvergleich {Id} angelegt: {Moves} in {Fen}, Tiefe {Depth}", comparison.Id,
             string.Join(' ', ucis), fen, depth);
@@ -252,32 +243,20 @@ public sealed class MoveComparisonService
 
     /// <summary>
     /// Einen wartenden Vergleich (<see cref="MoveComparisonStatus.Waiting"/>, Vereinspartien) starten: je offenem Kandidaten
-    /// ein Auftrag, Status <see cref="MoveComparisonStatus.Candidates"/>. Scheitert ein Auftrag (Deckel, keine Engine), kommen
-    /// die schon angelegten wieder weg, der Vergleich bleibt wartend und die Ausnahme geht an den Aufrufer.
+    /// ein Auftrag, Status <see cref="MoveComparisonStatus.Candidates"/>. Scheitert ein Auftrag (Deckel, keine Engine, Abbruch,
+    /// Datenbankfehler), kommen die schon angelegten wieder weg, der Vergleich bleibt wartend und die Ausnahme geht an den
+    /// Aufrufer — der lädt danach neu (<see cref="QueueLinesAsync"/> leert den Kontext).
     /// </summary>
     internal async Task StartWaitingAsync(MoveComparison c, CancellationToken ct)
     {
         // Aus der Analyse vorbefüllt (MoveComparisonFromAnalysis): Kandidaten fertig, die Antwort-Tests stehen schon da — nur
         // die offenen davon rechnen (eine Linie je Test), weiter ab „Antworten".
         var replies = c.Lines.Any(l => l.Kind == MoveComparisonLineKind.Reply);
-        var created = new List<int>();
-        try
-        {
-            foreach (var line in c.Lines.Where(l => l.Kind == (replies ? MoveComparisonLineKind.Reply : MoveComparisonLineKind.Candidate)
-                && l.State == MoveComparisonLineState.Pending && l.AnalysisJobId == null))
-            {
-                line.AnalysisJobId = await CreateJobAsync(c, line.Fen, replies ? 1 : CandidateLines, ct);
-                created.Add(line.AnalysisJobId.Value);
-            }
-        }
-        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
-        {
-            foreach (var jobId in created) await _jobs.DeleteAsync(c.UserId, jobId, CancellationToken.None);
-            foreach (var line in c.Lines) line.AnalysisJobId = null;
-            throw;
-        }
+        await QueueLinesAsync(c, c.Lines.Where(l => l.Kind == (replies ? MoveComparisonLineKind.Reply : MoveComparisonLineKind.Candidate)
+            && l.State == MoveComparisonLineState.Pending && l.AnalysisJobId == null), ct);
         c.Status = replies ? MoveComparisonStatus.Replies : MoveComparisonStatus.Candidates;
         c.Source ??= MoveComparisonSource.Engine;
+        MoveComparisonAttempts.Clear(c);
         c.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync(ct);
         await PumpOneAsync(c.Id, ct);   // eine Stellung, die matt setzt, braucht keinen Auftrag
@@ -334,20 +313,31 @@ public sealed class MoveComparisonService
 
     // ── Pumpe ──────────────────────────────────────────────────────────────────────────────────────
 
-    /// <summary>Alle offenen Vergleiche einen Schritt weiterbringen.</summary>
+    /// <summary>Alle offenen Vergleiche einen Schritt weiterbringen. Scheitert einer, laufen die übrigen weiter; er selbst kommt
+    /// nach einer Pause wieder dran und endet nach <see cref="MoveComparisonAttempts.MaxPump"/> Versuchen (<see cref="NoteFailureAsync"/>).</summary>
     public async Task<int> PumpAllAsync(CancellationToken ct = default)
     {
+        var retryBefore = DateTime.UtcNow - MoveComparisonAttempts.Pause;
+        var paused = Retries.Paused(MoveComparisonRetries.Step.Pump);
         var ids = await _db.MoveComparisons
-            .Where(c => c.Status == MoveComparisonStatus.Candidates || c.Status == MoveComparisonStatus.Replies
-                || c.Status == MoveComparisonStatus.Explaining)
+            .Where(c => !paused.Contains(c.Id) && (c.Status == MoveComparisonStatus.Candidates || c.Status == MoveComparisonStatus.Replies
+                || c.Status == MoveComparisonStatus.Explaining) && (c.Error == null || c.UpdatedAt <= retryBefore))
             .OrderBy(c => c.Id).Select(c => c.Id).ToListAsync(ct);
         var moved = 0;
         foreach (var id in ids)
         {
             ct.ThrowIfCancellationRequested();
-            try { if (await PumpOneAsync(id, ct)) moved++; }
+            try
+            {
+                if (await PumpOneAsync(id, ct)) moved++;
+                Retries.Done(MoveComparisonRetries.Step.Pump, id);
+            }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-            catch (Exception ex) { _logger.LogWarning(ex, "Zugvergleich {Id}: Durchlauf uebersprungen", id); }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Zugvergleich {Id}: Durchlauf uebersprungen", id);
+                await NoteFailureAsync(id, ex);
+            }
         }
         return moved;
     }
@@ -358,7 +348,9 @@ public sealed class MoveComparisonService
     {
         var c = await _db.MoveComparisons.Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == id, ct);
         if (c is null) return false;
+        var before = c.Status;
         var changed = await CollectAsync(c, ct);
+        if (await RequeueAsync(c, ct)) changed = true;
 
         if (c.Status == MoveComparisonStatus.Candidates
             && c.Lines.Where(l => l.Kind == MoveComparisonLineKind.Candidate).All(l => l.State != MoveComparisonLineState.Pending))
@@ -379,13 +371,21 @@ public sealed class MoveComparisonService
             c.Status = MoveComparisonStatus.Done;
             changed = true;
         }
-        if (c.Status == MoveComparisonStatus.Explaining && await StartExtraLinesAsync(c, ct)) changed = true;
+        // Wartet er nur noch auf die Antwort von außen, sind die Zusatzlinien längst geplant (MaiaNaturalMoves rechnet je Takt neu).
+        var onlyWaiting = c.Status == MoveComparisonStatus.Explaining && _fable is { External: true } && await _fable.OnlyWaitingAsync(_db, c.Id, ct);
+        if (c.Status == MoveComparisonStatus.Explaining && !onlyWaiting && await StartExtraLinesAsync(c, ct)) changed = true;
         if (changed)
         {
             c.UpdatedAt = DateTime.UtcNow;
+            if (c.Status != before && c.Status != MoveComparisonStatus.Failed) MoveComparisonAttempts.Clear(c);
             if (c.Status is MoveComparisonStatus.Done or MoveComparisonStatus.Failed) c.FinishedAt ??= c.UpdatedAt;
-            await _db.SaveChangesAsync(ct);
         }
+        // Der Durchlauf ging gut: gezählt wird nur, was in Folge scheitert. Bei „wird erklärt" entscheidet das ExplainAsync; fehlt
+        // einer Zeile noch ihr Auftrag, steht das Nachreihen aus.
+        var recovered = MoveComparisonAttempts.Count(c) > 0 && c.Status is MoveComparisonStatus.Candidates or MoveComparisonStatus.Replies
+            && LinesWithoutJob(c).Count == 0;
+        if (recovered) MoveComparisonAttempts.Clear(c);
+        if (changed || recovered) await _db.SaveChangesAsync(ct);
         if (c.Status == MoveComparisonStatus.Explaining) StartExplaining(c.Id);
         return changed;
     }
@@ -428,15 +428,7 @@ public sealed class MoveComparisonService
         if (c.GameAnalysisId != null) MoveComparisonFromAnalysis.DeriveRepliesFromBest(c);
         c.Status = MoveComparisonStatus.Replies;
         await _db.SaveChangesAsync(ct);
-        foreach (var line in c.Lines.Where(l => l.Kind == MoveComparisonLineKind.Reply && l.State == MoveComparisonLineState.Pending))
-        {
-            try { line.AnalysisJobId = await CreateJobAsync(c, line.Fen, 1, ct); }
-            catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
-            {
-                _logger.LogWarning("Zugvergleich {Id}: Antwort {Reply} nicht eingereiht: {Message}", c.Id, line.ReplyUci, ex.Message);
-                line.State = MoveComparisonLineState.Failed;
-            }
-        }
+        await QueueEachAsync(c, c.Lines.Where(l => l.Kind == MoveComparisonLineKind.Reply && l.State == MoveComparisonLineState.Pending), ct);
     }
 
     /// <summary>
@@ -484,21 +476,14 @@ public sealed class MoveComparisonService
         lines.AddRange(missingTries);
         if (lines.Count == 0) return false;
         foreach (var line in lines) c.Lines.Add(line);
-        foreach (var line in lines.Where(l => l.State == MoveComparisonLineState.Pending))
+        if (lines.Any(l => l.State == MoveComparisonLineState.Pending))
         {
-            var flat = line.Kind == MoveComparisonLineKind.BestMoveGlance;
-            try
-            {
-                line.AnalysisJobId = await CreateJobAsync(c, line.Fen, flat ? MoveComparisonBestMoveTries.GlanceLines : 1, ct,
-                    flat ? _fable.Tries.ShallowDepth : null);
-            }
-            catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
-            {
-                _logger.LogWarning("Zugvergleich {Id}: Zusatzlinie {Kind} {Move} nicht eingereiht: {Message}", c.Id, line.Kind, line.ReplyUci, ex.Message);
-                line.State = MoveComparisonLineState.Failed;
-            }
+            // Der Status steht VOR den Aufträgen: bleibt eine Zeile ohne Auftrag liegen, reiht die Pumpe sie nach (RequeueAsync).
+            c.Status = MoveComparisonStatus.Replies;
+            await _db.SaveChangesAsync(ct);
+            await QueueEachAsync(c, lines.Where(l => l.State == MoveComparisonLineState.Pending), ct);
+            if (lines.All(l => l.State != MoveComparisonLineState.Pending)) c.Status = MoveComparisonStatus.Explaining;
         }
-        if (lines.Any(l => l.State == MoveComparisonLineState.Pending)) c.Status = MoveComparisonStatus.Replies;
         string Moves(MoveComparisonLineKind kind) => string.Join(' ', lines.Where(l => l.Kind == kind).Select(l => l.ReplyUci));
         _logger.LogInformation("Zugvergleich {Id}: Zusatzlinien eingereiht — andere Verteidigungen [{Defences}], flache Sicht nach dem besten Zug {Glance}, verlockende Antworten [{Tries}]",
             c.Id, Moves(MoveComparisonLineKind.Defence), lines.Any(l => l.Kind == MoveComparisonLineKind.BestMoveGlance) ? "ja" : "nein",
@@ -526,6 +511,7 @@ public sealed class MoveComparisonService
             _db.Remove(failed);
         }
         c.Status = MoveComparisonStatus.Explaining;
+        c.Error = null;
         c.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync(ct);
         _logger.LogInformation("Zugvergleich {Id}: Begruendung neu angefordert", id);
@@ -547,6 +533,7 @@ public sealed class MoveComparisonService
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Zugvergleich {Id}: Begruendungen gescheitert", id);
+                await NoteExplainFailureAsync(id, ex);
             }
             finally
             {
@@ -559,10 +546,16 @@ public sealed class MoveComparisonService
     public async Task ExplainAsync(int id, CancellationToken ct)
     {
         // 1.052.0: wartet der Vergleich nur auf den Watcher, ist in diesem Takt nichts zu tun.
-        if (_fable is { External: true } && await _fable.OnlyWaitingAsync(_db, id, ct)) return;
+        if (_fable is { External: true } && await _fable.OnlyWaitingAsync(_db, id, ct))
+        {
+            if (await _db.MoveComparisons.FirstOrDefaultAsync(x => x.Id == id && x.Status == MoveComparisonStatus.Explaining && x.Error != null, ct) is { } noted)
+                await ClearNoteAsync(noted, ct);
+            return;
+        }
         var c = await _db.MoveComparisons.Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == id, ct);
         if (c is null || c.Status != MoveComparisonStatus.Explaining) return;
         await _explainer.ExplainAsync(_db, c, ct);
+        if (c.Status == MoveComparisonStatus.Explaining) await ClearNoteAsync(c, ct);   // wartet noch, aber ohne Fehler
     }
 
     // ── DTO ────────────────────────────────────────────────────────────────────────────────────────

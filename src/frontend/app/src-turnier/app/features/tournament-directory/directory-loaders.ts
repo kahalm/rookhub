@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  DirectoryCalendarDay, DirectoryEntry, DirectoryFilter, DirectoryMapResponse, DirectoryPage,
+  DirectoryCalendarDay, DirectoryCalendarMonth, DirectoryEntry, DirectoryFilter, DirectoryMapResponse, DirectoryPage,
 } from './tournament-directory.model';
 
 /*
@@ -151,6 +151,8 @@ export class DirectoryPinsLoader {
 export class DirectoryCalendarLoader {
   readonly days = signal<DirectoryCalendarDay[]>([]);
   readonly loading = signal(false);
+  /** Der Monat hat mehr Turniere, als der Server auf einmal liefert — es fehlen welche. */
+  readonly truncated = signal(false);
   /** Der Monat kam nicht — sonst stuende in der Handy-Agenda „In diesem Monat kein Turnier". */
   readonly failed = signal(false);
   readonly error = signal<unknown>(null);
@@ -164,7 +166,7 @@ export class DirectoryCalendarLoader {
   private generation = 0;
 
   constructor(
-    private readonly fetch: (filter: DirectoryFilter, year: number, month: number) => Observable<DirectoryCalendarDay[]>,
+    private readonly fetch: (filter: DirectoryFilter, year: number, month: number) => Observable<DirectoryCalendarMonth>,
   ) {}
 
   load(filter: DirectoryFilter, year: number, month: number): void {
@@ -172,9 +174,10 @@ export class DirectoryCalendarLoader {
     this.failed.set(false);
     const generation = ++this.generation;
     this.fetch(filter, year, month).subscribe({
-      next: days => {
+      next: res => {
         if (generation !== this.generation) return;
-        this.days.set(days);
+        this.days.set(res.days);
+        this.truncated.set(res.truncated);
         this.loading.set(false);
         this.failed.set(false);
       },
@@ -184,6 +187,7 @@ export class DirectoryCalendarLoader {
         this.error.set(err);
         // Die Tage gehoeren zu einem anderen Monat oder Filter — die Fehlerzeile sagt, was los ist.
         this.days.set([]);
+        this.truncated.set(false);
         this.failed.set(true);
       },
     });

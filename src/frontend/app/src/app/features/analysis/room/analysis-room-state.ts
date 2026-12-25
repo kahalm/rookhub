@@ -252,10 +252,7 @@ export class AnalysisRoomState {
     this.localNodes.clear();
     for (const { path, node } of graft) {
       const parent = nodeAtUciPath(root, path);
-      if (!parent || parent.children.some(c => c.uci === node.uci)) continue;
-      node.parent = parent;
-      parent.children.push(node);
-      this.localNodes.add(node);
+      if (parent) this.graftLocal(parent, node);
     }
     if ('canEdit' in s) { this.canEdit = s.canEdit; this.isOwner = s.isOwner; }
     this.loadNotes(s.notes ?? null);
@@ -264,6 +261,23 @@ export class AnalysisRoomState {
     this.settlePrivate();
     const target = keep && !this.follows ? deepestOnPath(root, keep) : deepestOnPath(root, this.roomPos);
     this.model.goToNode(target);
+  }
+
+  /** Eigenen Zug samt Folgezügen unter `parent` einhängen. Kennt der neue Stand ihn schon, ist er gemeinsam und nur seine
+   *  Folgezüge wandern hinüber. */
+  private graftLocal(parent: AnalysisNode, node: AnalysisNode): void {
+    const known = parent.children.find(c => c.uci === node.uci);
+    if (known) {
+      for (const child of [...node.children]) this.graftLocal(known, child);
+      return;
+    }
+    node.parent = parent;
+    parent.children.push(node);
+    const stack = [node];
+    for (let n = stack.pop(); n; n = stack.pop()) {
+      this.localNodes.add(n);
+      stack.push(...n.children);
+    }
   }
 
   /** Ein `op`-Ereignis (SSE oder Antwort des eigenen POST). */

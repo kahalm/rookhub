@@ -42,7 +42,7 @@ Mitgliederzeilen), Kursserien, Pool-Merker und das Admin-Recht. Videos ohne Kurs
 - **Umfang:** ansehen (Video, Untertitel, Marken, Transkript im Player) mit eigenem Abspielstand. Löschen und jeder Download
   (`?download=1`, `transcript`) sind 404. Die Einträge tragen `shared: true` und `createdAt: null`; Name und Abspielstand des
   Besitzers stehen nirgends. Hat das Konto dasselbe Video (Quelle + Vimeo-Kennung) selbst gesichert, erscheint nur das eigene.
-- **Ende der Freigabe:** ab der nächsten Anfrage 404, auch mit einem noch gültigen Ausweis `?t=` — der trägt nur das Konto (12 h), der
+- **Ende der Freigabe:** ab der nächsten Anfrage 404, auch mit einem noch gültigen Ausweis `?t=` — der trägt nur Konto und Anmeldestand (12 h), der
   Zugriff wird je Anfrage geprüft. Deshalb `Cache-Control: private, no-cache` an Video und Untertiteln: der Browser fragt vor jeder
   Verwendung nach. Was der Player schon geladen hat, kann zu Ende laufen.
 - **Löscht der Besitzer** das Video, den Kurs oder sein Konto, ist es auch für die anderen weg.
@@ -68,7 +68,8 @@ Compose-Änderung. Ist beides leer, antworten alle Endpunkte 503 `{ code: "video
   `subs.<lang>.vtt`. Keine Tabelle: `UserVideoUploadMeta`. Verwaist nach `UploadTtlDays` (7) ohne neues Stück → beim
   nächsten Anlegen desselben Kontos gelöscht; erledigte nach einem Tag.
 
-Grenzen (`UserVideoOptions`/`UserVideoLimits`): Spur ≤ 4 GB, Stück ≤ 8 MiB (generische nginx-`/api/`-Grenze 15 MB reicht),
+Grenzen (`UserVideoOptions`/`UserVideoLimits`): Spur ≤ 4 GB, Stück ≤ 8 MiB (die Grenze von 15 MB im nginx reicht; die
+`location ^~ /api/user-videos` liefert ungepuffert mit 3600 s Zeitschranke aus),
 Untertitel ≤ 2 MB und ≤ 5 Sprachen, ≥ 20 GB frei auf dem Datenträger des Ordners (sonst 409 `video_disk_full`).
 ffmpeg/ffprobe sind seit 1.178.0 im API-Image.
 
@@ -84,7 +85,7 @@ ffmpeg/ffprobe sind seit 1.178.0 im API-Image.
 | GET | `course-list?source=&courseId=[&fill=true]` | Gespeicherte Video-Liste des Kurses (1.190.0, Abschnitt „Video-Liste je Kurs“) → `{ found, complete, videoCount, courseTitle, updatedAt, chapters[], items[] }` |
 | PUT | `course-list` | Liste speichern/aktualisieren (≤ 4 MiB, ≤ 1000 Kapitel, ≤ 2000 Videos) → `{ complete, videoCount, updatedAt }` |
 | POST | `claim` | Rumpf wie `uploads` (eigene Kurs-/Lektionsangaben, Marken) + `proof: { firstSegmentSha256, firstSegmentBytes, durationSec }` → wie ein fertiger Upload `{ state: "done", videoId, alreadyExists, subtitles }`. Nachweis = SHA-256 der ersten `firstSegmentBytes` Bytes der Video-Spur (= ihr erster Teil: mit `#EXT-X-MAP` das Init-Segment, sonst das erste Segment), nachgerechnet über `.head`; er muss den ganzen Dateikopf abdecken (unten); Länge ±max(3 s, 2 %). Falsch, fehlend oder Video unbekannt → immer dasselbe 403 `video_proof_mismatch` (RepCheck lädt dann normal hoch). Gehört das Video schon dem Konto, ist kein Nachweis nötig: Titel, Kurs-/Kapitel-/Lektionsangaben und Marken werden aufgefrischt (1.184.2, RepCheck ≥ 1.88.3 schickt das beim erneuten Sichern), Antwort `alreadyExists: true` |
-| GET | `{videoId}/play-link` | (1.182.0) Abspielen/Herunterladen aus der Erweiterung, v. a. für Gastprofile ohne Web-Anmeldung: `{ videoUrl, subtitlesUrl?, downloadUrl, subtitlesDownloadUrl?, transcriptUrl?, expiresAt }` — relative Pfade unter `/api/user-videos/…` mit Ausweis `?t=` (12 h); fremdes Video 404 |
+| GET | `{videoId}/play-link` | (1.182.0) Abspielen/Herunterladen aus der Erweiterung, v. a. für Gastprofile ohne Web-Anmeldung: `{ videoUrl, subtitlesUrl?, downloadUrl, subtitlesDownloadUrl?, transcriptUrl?, expiresAt }` — relative Pfade unter `/api/user-videos/…` mit Ausweis `?t=` (12 h, endet mit dem Widerruf des Tokens, der ihn geholt hat); fremdes Video 404 |
 | GET | `uploads/{id}` | Status `{ uploadId, state: uploading\|processing\|done\|failed, received: {video, audio}, subtitles[], videoId?, alreadyExists, error? }` — ein nach einem Neustart in `processing` hängender Upload wird hier neu eingereiht |
 | PUT | `uploads/{id}/tracks/{video\|audio}?offset=N` | Rumpf roh (≤ 8 MiB). `offset` = bisher empfangene Bytes; kleiner und schon vorhanden → 200 ohne Schreiben (Überlappung wird abgeschnitten), größer → 409 `{ code: "offset_mismatch", received }`, Spur zu groß → 413 `video_too_large` |
 | PUT | `uploads/{id}/subtitles?lang=` | WebVTT; die erste Sprache ist die Hauptspur (Transkript) |
@@ -125,7 +126,7 @@ Init + erstes Mediensegment hashen; der Server rechnet jede Länge bis 16 MiB na
 | GET | `for-course/{bookId}` | Videos zum Kurs: Buchdatei `<quelle>-u<konto>-<kurs>.pgn` (chessly-Kurs mit Ziel Kurs, Chessable-Kursbuch); eigene und bei einem geteilten Kurs die seines Besitzers |
 | GET | `for-repertoire/{id}` | Videos zu einem eigenen oder geteilten Repertoire: Dateien `<quelle>-<kurs>.pgn` (chessly-Eröffnungskurse) |
 | GET | `{id}` | `{ video, transcript, markers[] }` — `markers[].startSec` kann `null` sein (Abschnitt ohne bekannte Zeit, 1.184.2). Mehrere Marken, alle mit Start 0, gelten beim Speichern und Lesen als „ohne Zeit“ (`UserVideoMarkers.Untimed`; ältere RepCheck-Versionen schickten bei Chessable-Kapiteln ohne Zeitmarken lauter 0) |
-| GET | `access-token` | Ausweis `?t=` (12 h, DataProtection-Zweck `RookHub.UserVideos.Access.v1`) |
+| GET | `access-token` | Ausweis `?t=` (12 h, DataProtection-Zweck `RookHub.UserVideos.Access.v1`; endet mit Sperre, Passwortwechsel und Widerruf, `auth.md` „Datei-Ausweise“) |
 | GET | `{id}/video?t=` | mp4 mit Bereichsanfragen, `[AllowAnonymous]` nur wegen `<video src>`, Zugriff je Anfrage geprüft, Drossel `ebook-file`; `&download=1` (1.182.0, nur eigene) → Anhang „Kurs – 01 Kapitel – 03 Lektion.mp4“ aus den Angaben DES KONTOS (`UserVideoService.DownloadName`, bereinigt, ≤ 150 Zeichen), Bereichsanfragen bleiben |
 | GET | `{id}/subtitles?lang=&t=` | WebVTT für `<track>`; `&download=1` → Anhang `….vtt` |
 | GET | `{id}/transcript?t=` | (1.182.0, nur eigene) Transkript als Anhang `….txt` (CRLF), `[AllowAnonymous]` mit Ausweis wie Video |
@@ -136,6 +137,8 @@ Init + erstes Mediensegment hashen; der Server rechnet jede Länge bis 16 MiB na
 - `/my-videos` „Meine Videos“ (`authGuard`, `?v=<id>` öffnet ein Video, `/my-videos/:id` leitet dorthin um): Liste nach
   Quelle → Kurs → Kapitel, Player oben (`<video>` + `<track>` der Hauptspur, Ausweis `?t=`, Sprungmarken, Transkript),
   Löschen mit Rückfrage. Gestaltung: DESIGN 8.1.
+- Link auf ein Video, das es nicht (mehr) gibt: Hinweis „Dieses Video gibt es nicht mehr.“ über der Liste, `?v=` geht aus der
+  Adresse (`replaceUrl`), und die Liste wird höchstens einmal je Seitenaufruf aufgefrischt — nur, wenn sie das Video noch führte.
 - Herunterladen (1.182.0): Download-Knopf je Video (Menü mp4 / Untertitel .vtt / Transkript .txt, die beiden letzten nur mit
   Untertiteln) auf „Meine Videos“ und im Panel; „Alle herunterladen“ je Kurs bzw. im Panel → nach Rückfrage (Anzahl, Größe)
   NACHEINANDER Einzel-Downloads im Abstand von 1,5 s (`UserVideoDownloadService`). Bewusst kein ZIP: ein Kurs hat schnell

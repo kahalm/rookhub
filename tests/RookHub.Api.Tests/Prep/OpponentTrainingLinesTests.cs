@@ -248,9 +248,9 @@ public class OpponentTrainingLinesTests
 
     // ── Dienst: Repertoire-Auswahl, Farben, Grenze ───────────────────────────────────────────────
 
-    private sealed class Db : IDisposable
+    private sealed class Db(DbContextOptions<AppDbContext>? options = null) : IDisposable
     {
-        public readonly AppDbContext Ctx = new(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        public readonly AppDbContext Ctx = new(options ?? new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
         public TrainingLinesService Service(Dictionary<string, string?>? cfg = null)
         {
             var notifications = new NotificationService(Ctx);
@@ -835,5 +835,29 @@ public class OpponentTrainingLinesTests
         Assert.Equal('b', both.For(7, single: false)["A"]);
         Assert.Equal('w', both.For(9, single: true)["A"]);
         Assert.Empty(both.For(9, single: false));
+    }
+
+    /// <summary>Scheitert das Speichern der neuen Linien, bleibt beim Ersetzen das alte Repertoire ganz — und beim Anlegen kein leeres zurück.</summary>
+    [Fact]
+    public async Task CreateRepertoire_WhenTheUploadFails_KeepsTheOldOne_AndLeavesNoEmptyOne()
+    {
+        var fail = true;
+        var options = new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .AddInterceptors(new RejectAddedInterceptor(e => fail && e is RepertoireFile { FileName: "prep-training.pgn" })).Options;
+        using var db = new Db(options);
+        var source = await db.RepertoireAsync(1, "Quelle", Section("Sizilianisch", "1. e4 c5 2. Nf3 d6"));
+
+        await Assert.ThrowsAnyAsync<Exception>(() => db.Service().CreateRepertoireAsync(1, "Huber, Franz", Q(source), NoGames, default));
+        db.Ctx.ChangeTracker.Clear();
+        Assert.Equal([source], await db.Ctx.Repertoires.Select(r => r.Id).ToListAsync());
+
+        fail = false;
+        var created = (await db.Service().CreateRepertoireAsync(1, "Huber, Franz", Q(source), NoGames, default))!;
+        var old = await db.Ctx.RepertoireFiles.AsNoTracking().SingleAsync(f => f.RepertoireId == created.Id);
+        db.Ctx.ChangeTracker.Clear();
+        fail = true;
+        await Assert.ThrowsAnyAsync<Exception>(() => db.Service().CreateRepertoireAsync(1, "Huber, Franz", Q(source), NoGames, default, replace: true));
+        db.Ctx.ChangeTracker.Clear();
+        Assert.Equal(old.Id, (await db.Ctx.RepertoireFiles.AsNoTracking().SingleAsync(f => f.RepertoireId == created.Id)).Id);
     }
 }

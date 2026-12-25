@@ -58,6 +58,7 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
 import { loadErrorKind } from '../../shared/load-error/load-error-cause';
 import { joinTitleParts, titleHintQuery } from '../analysis/analysis-title.util';
 import { SanPipe } from '../../shared/chess/san.pipe';
+import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 
 const NO_COMMENTS: PlayedComment[] = [];
 
@@ -89,7 +90,7 @@ function saveShowComments(on: boolean): void {
   selector: 'app-repertoire-trainer',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconLabelDirective,
+  imports: [SpokenMovesDirective, IconLabelDirective,
     CommonModule, RouterLink, MatCardModule, MatButtonModule, MatButtonToggleModule,
     MatIconModule, MatProgressBarModule, MatTooltipModule, MatDialogModule, MatMenuModule, TranslatePipe, SanPipe, PuzzleBoardComponent,
     LoadErrorComponent, RepertoireShareButtonComponent,
@@ -732,6 +733,8 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
     this.s.mode = m;
     this.singleLineKey = null;   // Moduswechsel hebt die Einzellinien-Beschränkung auf
     this.practiceAll = false;    // … und die ausdrückliche Wiederholung gegen den gespeicherten Gegner
+    // Repertoire, Reihung des Gegners oder Häufigkeiten laden noch: nur merken — aufgebaut wird EINMAL, wenn sie da sind.
+    if (this.s.phase === 'LOADING') { this.cdr.markForCheck(); return; }
     this.buildQueue();
   }
 

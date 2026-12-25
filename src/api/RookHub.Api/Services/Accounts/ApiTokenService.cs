@@ -90,7 +90,11 @@ public class ApiTokenService
         await _db.SaveChangesAsync();
         // RepCheck-Nutzungstrichter (1.180.0): erster RepCheck-Token = „verbunden“ (Gäste: „RepCheck-Gast (…)“).
         if (effectiveScope == DefaultScope && Chessable.ExtensionUsage.IsRepCheckTokenName(entity.Name))
-            await Chessable.ExtensionUsage.MarkConnectedAsync(_db, userId, entity.Name, entity.CreatedAt);
+        {
+            // Nur Statistik: der Token ist gespeichert und muss beim Aufrufer ankommen.
+            try { await Chessable.ExtensionUsage.MarkConnectedAsync(_db, userId, entity.Name, entity.CreatedAt); }
+            catch (Exception ex) { _logger.LogWarning(ex, "ApiToken: Nutzungstrichter für User {UserId} nicht vermerkt", userId); }
+        }
 
         _logger.LogInformation("ApiToken: created user={UserId} id={Id} scope={Scope} expires={Expires}",
             userId, entity.Id, entity.Scope, entity.ExpiresAt);

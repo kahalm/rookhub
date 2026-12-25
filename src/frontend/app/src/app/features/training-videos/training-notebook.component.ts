@@ -333,7 +333,7 @@ export class TrainingNotebookComponent implements OnInit {
   readonly allThemes = signal(false);
   readonly busy = signal<number | null>(null);
 
-  private readonly searches = new Subject<string>();
+  private readonly searches = new Subject<string | null>();
 
   private readonly byId = computed(() => new Map((this.data()?.notes ?? []).map(n => [n.id, n] as const)));
 
@@ -395,6 +395,7 @@ export class TrainingNotebookComponent implements OnInit {
     this.load();
     this.searches.pipe(
       switchMap(q => {
+        if (q === null) return of(null);
         this.searching.set(true);
         return this.svc.searchText(q).pipe(
           map(r => ({
@@ -429,7 +430,7 @@ export class TrainingNotebookComponent implements OnInit {
   clearSearch(): void {
     this.query.set('');
     this.hint.set(null);
-    this.search.set(null);
+    this.searches.next(null);   // auch eine noch laufende Suche
   }
 
   toggleNote(id: number): void { this.openNote.set(this.openNote() === id ? null : id); }

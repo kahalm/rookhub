@@ -131,14 +131,21 @@ public class ChessScotlandDirectorySweepService : IDirectorySourceAdapter<ChessS
         // „Aktualisiert" heisst hier: die Detailseite war lesbar (Spielort).
         var loaded = false;
         var hasDetail = HasDetail(own, row.Slug);
-        if (!isOnline && !hasDetail && _detailBudget > 0)
+        // Neu geholt wird sie, wenn sich der Termin der Liste aendert. Bestand ohne Vermerk: die Liste nimmt der
+        // Detailseite hier nichts weg, also nur den Stand festhalten.
+        var list = DirectoryListState.Of(own, start, DirectoryKeys.FormatRange(start, row.End));
+        if (hasDetail && list.Unknown) own.ChangeHash = list.Hash;
+        // War sie beim letzten Mal nicht zu holen, kommt der naechste Versuch mit wachsendem Abstand.
+        if (!isOnline && (!hasDetail || list.Changed || list.Misses > 0) && list.Due(now) && _detailBudget > 0)
         {
             _detailBudget--;
             if (await LoadDetailAsync(own, row.Slug, ct))
             {
                 loaded = true;
                 hasDetail = true;
+                own.ChangeHash = list.Hash;
             }
+            else own.ChangeHash = list.Missed(now);
             await Task.Delay(DetailDelay, ct);
         }
 

@@ -1271,6 +1271,117 @@ public class DeploymentConfigTests
     }
 
     [Fact]
+    public void UserVideosLocation_StreamsUnbuffered_LongTimeout()
+    {
+        // Eigene Videos: wie die Trainingsvideos in Bereichsanfragen; eine angehaltene Wiedergabe hält die Verbindung offen.
+        var body = LocationBody("/api/user-videos");
+        Assert.Contains("proxy_buffering off;", body);
+        Assert.Contains("proxy_read_timeout 3600s;", body);
+        Assert.Contains("proxy_send_timeout 3600s;", body);
+        Assert.Contains("client_max_body_size 15M;", body);
+        Assert.DoesNotContain("add_header", body);
+        Assert.DoesNotContain("Range", body.Split('\n').Where(l => l.TrimStart().StartsWith("proxy_set_header")).Aggregate("", (a, b) => a + b));
+    }
+
+    [Fact]
+    public void BoardWorkerLocation_AllowsTheResultLimit_AndStreamsUnbuffered()
+    {
+        // Brett-Worker: ein Ergebnis (alle Bretter eines Bands) darf so groß sein, wie die API es annimmt.
+        var body = LocationBody("/api/board-worker");
+        var size = Regex.Match(body, @"client_max_body_size (?<n>\d+)M;");
+        Assert.True(size.Success, "client_max_body_size (in M) fehlt in der Brett-Worker-Location");
+        Assert.True(long.Parse(size.Groups["n"].Value) * 1024 * 1024 > RookHub.Api.Controllers.Ebooks.BoardWorkerController.MaxResultBytes);
+        Assert.Contains("proxy_request_buffering off;", body);
+        Assert.Contains("proxy_buffering off;", body);
+        Assert.Contains("proxy_read_timeout 3600s;", body);
+    }
+
+    private static string LocationBody(string prefix)
+    {
+        var nginx = ReadRepoFile("src/frontend/nginx.conf");
+        var loc = Regex.Match(nginx, $@"location \^~ {Regex.Escape(prefix)} \{{(?<body>.*?)\n    \}}", RegexOptions.Singleline);
+        Assert.True(loc.Success, $"location ^~ {prefix} fehlt in nginx.conf");
+        Assert.True(loc.Index < nginx.IndexOf("location ^~ /api/ {", StringComparison.Ordinal), "eigene Location vor der generischen /api/-Regel");
+        return loc.Groups["body"].Value;
+    }
+
+    /// <summary>Zugriffsprotokoll: Freigabe-Schlüssel in Pfad, Abfrage und Referer erscheinen als „~“, alles andere bleibt lesbar.</summary>
+    [Theory]
+    [InlineData("/s/GEHEIM/formular/GEHEIM2", "/s/~/formular/~")]
+    [InlineData("/g/GEHEIM", "/g/~")]
+    [InlineData("/tl/GEHEIM/drill?x=1", "/tl/~/drill?x=1")]
+    [InlineData("/analysis/room/GEHEIM", "/analysis/room/~")]
+    [InlineData("/api/ebooks/12/epub/GEHEIM/OEBPS/epub/a.css", "/api/ebooks/12/epub/~/OEBPS/epub/a.css")]
+    [InlineData("/api/ebooks/12/file?fileId=3&t=GEHEIM", "/api/ebooks/12/file?fileId=3&t=~")]
+    [InlineData("/api/user-videos/7/video?t=GEHEIM&download=1", "/api/user-videos/7/video?t=~&download=1")]
+    [InlineData("/reset-password?token=GEHEIM", "/reset-password?token=~")]
+    [InlineData("/login?returnUrl=%2Fg%2FGEHEIM", "/login?returnUrl=%2F~")]
+    [InlineData("/register?returnUrl=%2Ftl%2FGEHEIM%2Fdrill&x=1", "/register?returnUrl=%2F~&x=1")]
+    [InlineData("/login?returnUrl=/analysis/room/GEHEIM", "/login?returnUrl=/~")]
+    [InlineData("/analysis?blind=1&game=%2Fg%2FGEHEIM", "/analysis?blind=1&game=%2F~")]
+    [InlineData("/login?token=GEHEIM&authRequired=1&returnUrl=%2Fs%2FGEHEIM%2Fformular%2FGEHEIM2", "/login?token=~&authRequired=1&returnUrl=%2F~")]
+    [InlineData("/puzzles/book/42-GEHEIM?single=1", "/puzzles/book/42-~?single=1")]
+    [InlineData("/api/book-puzzles/42/track?share=GEHEIM", "/api/book-puzzles/42/track?share=~")]
+    [InlineData("/api/league/s/GEHEIM/club/games?scanKey=GEHEIM2", "/api/league/s/~/club/games?scanKey=~")]
+    [InlineData("/login?returnUrl=%2F", "/login?returnUrl=%2F")]
+    [InlineData("/games?game=4711&from=2026-01-01", "/games?game=4711&from=2026-01-01")]
+    [InlineData("/api/games/4711/evals", "/api/games/4711/evals")]
+    [InlineData("/api/league/club/scans/17/photo", "/api/league/club/scans/17/photo")]
+    [InlineData("/tournaments/123/live?tab=2", "/tournaments/123/live?tab=2")]
+    [InlineData("/", "/")]
+    public void AccessLog_MasksShareSecrets(string uri, string expected)
+    {
+        Assert.Equal(expected, NginxMap("$rookhub_log_path", "$rookhub_log_uri", uri));
+        Assert.Equal("https://rookhub.example" + expected, NginxMap("$rookhub_log_ref_path", "$rookhub_log_referer", "https://rookhub.example" + uri));
+    }
+
+    [Fact]
+    public void AccessLog_UsesTheMaskedValues_AndCoversEveryRouteWithASecretSegment()
+    {
+        var nginx = ReadRepoFile("src/frontend/nginx.conf");
+        var format = Regex.Match(nginx, @"log_format rookhub (?<body>[^;]*);").Groups["body"].Value;
+        Assert.Contains("\"$request_method $rookhub_log_uri $server_protocol\"", format);
+        Assert.Contains("\"$rookhub_log_referer\"", format);
+        Assert.DoesNotMatch(@"\$(request|request_uri|uri|args|http_referer)\b", format);
+        Assert.Contains("access_log /var/log/nginx/access.log rookhub;", nginx);
+        Assert.Contains("map $request_uri $rookhub_log_path {", nginx);
+        Assert.Contains("map $http_referer $rookhub_log_ref_path {", nginx);
+        foreach (var route in SecretPathMaskTests.SecretRoutes())
+            Assert.DoesNotContain("geheim", NginxMap("$rookhub_log_path", "$rookhub_log_uri", route));
+    }
+
+    /// <summary>Zwei verkettete map-Blöcke der nginx.conf wie nginx auswerten: der erste passende Regex-Eintrag gewinnt, sonst default.</summary>
+    private static string NginxMap(string first, string second, string value) => NginxMap(second, NginxMap(first, value));
+
+    private static string NginxMap(string name, string value)
+    {
+        var nginx = ReadRepoFile("src/frontend/nginx.conf");
+        var map = Regex.Match(nginx, $@"map \$\w+ {Regex.Escape(name)} \{{\n(?<body>.*?)\n\}}", RegexOptions.Singleline);
+        Assert.True(map.Success, $"map {name} fehlt in nginx.conf");
+        foreach (Match entry in Regex.Matches(map.Groups["body"].Value, "\"~\\*(?<re>[^\"]+)\"\\s+\"(?<to>[^\"]+)\";"))
+        {
+            var hit = Regex.Match(value, entry.Groups["re"].Value, RegexOptions.IgnoreCase);
+            if (hit.Success) return Regex.Replace(entry.Groups["to"].Value, @"\$(\w+)", m => hit.Groups[m.Groups[1].Value].Value);
+        }
+        return value;
+    }
+
+    /// <summary>Beide Engine-Images benutzen dasselbe entrypoint.sh: jede Datei unter /opt, die es aufruft, muss im Image liegen.</summary>
+    [Theory]
+    [InlineData("engine-provider/Dockerfile")]
+    [InlineData("engine-provider/lc0/Dockerfile")]
+    public void EngineProviderImage_ContainsEveryFileTheEntrypointCalls(string dockerfile)
+    {
+        var called = Regex.Matches(ReadRepoFile("engine-provider/entrypoint.sh"), @"/opt/(?<f>[a-z0-9_]+\.(py|sh))\b")
+            .Select(m => m.Groups["f"].Value).Distinct().ToList();
+        Assert.Contains("cpu_pressure.py", called);
+        var docker = ReadRepoFile(dockerfile);
+        var present = Regex.Matches(docker, @"(?m)^COPY (?<files>.+) /opt/$").SelectMany(m => m.Groups["files"].Value.Split(' '))
+            .Concat(Regex.Matches(docker, @"-o /opt/(?<f>\S+)").Select(m => m.Groups["f"].Value)).ToHashSet();
+        Assert.Empty(called.Where(f => !present.Contains(f)));
+    }
+
+    [Fact]
     public void DiagramWorkerLocation_AllowsTheResultLimit_AndStreamsUnbuffered()
     {
         // Externe Diagramm-Worker (0.870.0): das Ergebnis eines Riesenbands ist EIN JSON-Rumpf mit mehreren 10 MB — die

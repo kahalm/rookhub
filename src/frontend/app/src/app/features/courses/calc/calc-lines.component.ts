@@ -10,6 +10,7 @@ import {
   CalcEval, CalcGlyph, CalcLine, CalcNode, CalcTree, evalNameKey, glyphNameKey, lines, plyPrefix,
 } from './calc-tree.util';
 import { SanPipe } from '../../../shared/chess/san.pipe';
+import { SpokenMovesDirective } from '../../../shared/chess/spoken-moves.directive';
 
 /**
  * Die „Visualisierung" des Kalkulations-Modus: die eingeklickten Linien als Notation.
@@ -24,7 +25,7 @@ import { SanPipe } from '../../../shared/chess/san.pipe';
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-calc-lines',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, IconLabelDirective, TranslatePipe, SanPipe],
+  imports: [SpokenMovesDirective, CommonModule, FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, IconLabelDirective, TranslatePipe, SanPipe],
   template: `
     <div class="calc-lines">
       <div class="cl-head">
@@ -62,7 +63,7 @@ import { SanPipe } from '../../../shared/chess/san.pipe';
                   </button>
                 }
                 @for (move of line.moves; track move.id) {
-                  <button type="button" class="cl-move"
+                  <button type="button" class="cl-move" appSpokenMoves
                           [class.cl-move--shared]="$index < line.sharedPrefix"
                           [class.cl-move--cursor]="move.id === cursorId" [disabled]="readOnly()"
                           (click)="selectNode.emit(move.id)">

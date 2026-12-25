@@ -149,7 +149,8 @@ Nutzers, jüngste zuerst, je Gegner eine, höchstens 50 (`MaxItems`; angesehen w
   mit `take` Linien (Rumpf, 1…5000 — die auf der Karte gewählte Linienzahl, 2026-11-25; ohne `take` min(`Prep:TrainingLines`, 50))
   in der gereihten Reihenfolge, je Linie der UNVERÄNDERTE
   PGN-Abschnitt der Quelle; `UseForExtension=false`, `Kind` wie die Quelle. Gleichnamiges eigenes wird ersetzt
-  (gleiche Id; Dateien über `RepertoireService.DeleteFileAsync`, neue per `UploadFileAsync` — SR-Stand je lineKey bleibt).
+  (gleiche Id; erst die neue Datei per `UploadFileAsync`, dann die alten über `RepertoireService.DeleteFileAsync` — SR-Stand je lineKey bleibt).
+  Lässt sich die neue Datei nicht speichern, bleibt das bisherige Repertoire unverändert; ein neu angelegtes wird wieder entfernt.
 - Alle markierten statt Auswahl (0.709.0, Wunsch: „nicht ein repertoir auswählen sondern die markierten verwenden"): ohne
   `repertoire` sind die Quellen ALLE eigenen Repertoires mit `UseForExtension`, nach Name sortiert; je Repertoire die
   Kapitel der gewählten Farbe (Kapitelfarbe wie im Trainer: `[ChessableColor]` vor letztem Halbzug), alle Linien in EINER Reihung mit der Auffüllregel. Gleicher

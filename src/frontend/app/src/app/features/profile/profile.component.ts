@@ -7,6 +7,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
+import { apiErrorCodeText } from '../../core/api-error';
 import { SnackbarService } from '../../core/snackbar.service';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatListModule } from '@angular/material/list';
@@ -24,6 +25,7 @@ import { SharedLinksCardComponent } from './shared-links-card.component';
 import { EngineCardComponent } from './engine-card.component';
 import { AnalyzeChoiceCardComponent } from './analyze-choice-card.component';
 import { SummaryLanguageCardComponent } from './summary-language-card.component';
+import { MoveNotationCardComponent } from './move-notation-card.component';
 import { OfflineSettingsCardComponent } from './offline-settings-card.component';
 import { ThemeCardComponent } from './theme-card.component';
 import { ChangePasswordCardComponent } from './change-password-card.component';
@@ -57,7 +59,7 @@ interface Profile {
   imports: [CommonModule, FormsModule, MatCardModule, MatFormFieldModule, MatInputModule,
     MatButtonModule, MatProgressSpinnerModule, MatListModule,
     MatIconModule, MatDividerModule, TranslatePipe, LoadingSpinnerComponent,
-    ApiTokensComponent, SharedLinksCardComponent, EngineCardComponent, AnalyzeChoiceCardComponent, SummaryLanguageCardComponent, OfflineSettingsCardComponent, ThemeCardComponent,
+    ApiTokensComponent, SharedLinksCardComponent, EngineCardComponent, AnalyzeChoiceCardComponent, SummaryLanguageCardComponent, MoveNotationCardComponent, OfflineSettingsCardComponent, ThemeCardComponent,
     ChangePasswordCardComponent, DeleteAccountCardComponent, ProfileIdentityFormComponent],
   template: `
     @if (loading) {
@@ -126,6 +128,9 @@ interface Profile {
 
             <mat-divider class="discord-divider"></mat-divider>
             <app-summary-language-card></app-summary-language-card>
+
+            <mat-divider class="discord-divider"></mat-divider>
+            <app-move-notation-card></app-move-notation-card>
 
             <mat-divider class="discord-divider"></mat-divider>
             <app-offline-settings-card></app-offline-settings-card>
@@ -289,7 +294,7 @@ export class ProfileComponent implements OnInit {
           : err?.status === 409 ? 'profile.emailTaken'
           : err?.status === 400 ? 'profile.emailInvalid'
           : 'profile.saveFailed';
-        this.snackbar.info(this.translate.instant(key));
+        this.snackbar.info((err?.status === 429 && apiErrorCodeText(err, this.translate)) || this.translate.instant(key));
       }
     });
   }

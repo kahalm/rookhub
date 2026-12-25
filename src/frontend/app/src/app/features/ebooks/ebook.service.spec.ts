@@ -9,10 +9,10 @@ import { READER_TOKEN_MIN_MS, coarseCfi, epubPageAt } from './ebook.service';
 describe('EbookService', () => {
   let service: EbookService;
   let http: HttpTestingController;
-  let user$: BehaviorSubject<{ userId: number } | null>;
+  let user$: BehaviorSubject<{ userId: number; token?: string } | null>;
 
   beforeEach(() => {
-    user$ = new BehaviorSubject<{ userId: number } | null>(null);
+    user$ = new BehaviorSubject<{ userId: number; token?: string } | null>(null);
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(),
       { provide: AuthService, useValue: { currentUser$: user$ } }] });
     service = TestBed.inject(EbookService);
@@ -20,6 +20,21 @@ describe('EbookService', () => {
   });
 
   afterEach(() => http.verify());
+
+  it('nach einem neuen Anmelde-Token (Passwortwechsel) wird ein neuer Datei-Ausweis geholt', () => {
+    const flush = (token: string) => http.expectOne('/api/ebooks/access-token')
+      .flush({ token, expiresAt: new Date(Date.now() + 12 * 3600_000).toISOString() });
+    const got: string[] = [];
+    user$.next({ userId: 7, token: 'alt' });
+    service.accessToken().subscribe(t => got.push(t));
+    flush('a');
+    user$.next({ userId: 7, token: 'alt' });
+    service.accessToken().subscribe(t => got.push(t));
+    user$.next({ userId: 7, token: 'neu' });
+    service.accessToken().subscribe(t => got.push(t));
+    flush('b');
+    expect(got).toEqual(['a', 'a', 'b']);
+  });
 
   it('„Nicht erkanntes Diagramm?“ schickt Stelle und Antwort an /api/ebooks/{id}/missed-diagram', () => {
     service.reportMissedDiagram(42, 12, 0.25, 0.5, true).subscribe();

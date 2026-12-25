@@ -172,6 +172,21 @@ public class LeagueSeasonReportTests : IDisposable
         Assert.Equal(0, only1.Standings.Single(x => x.Own).MatchPoints);
     }
 
+    /// <summary>Ohne Mannschaftspunkte zählen die Bretter: ein beidseitig kampfloses („- -“) gibt keiner Seite etwas.</summary>
+    [Fact]
+    public async Task Build_BeidseitigKampflos_KeineSeiteBekommtPunkte()
+    {
+        await SeedAsync();
+        var match = await _db.LeagueMatches.SingleAsync(m => m.Round == 1 && m.MatchNo == 1);
+        match.HomePts = match.AwayPts = null;
+        var b1 = await _db.LeagueGames.SingleAsync(g => g.Id == 990401);
+        (b1.Result, b1.HomeScore, b1.AwayScore, b1.Forfeit) = ("- - -", 0, 0, 2);
+        await _db.SaveChangesAsync();
+        var r1 = (await Service().BuildAsync(Schwaz, Tnr, null, null))!.Matches.Single(m => m.Round == 1);
+        Assert.Equal((0.0, 1.0), (r1.OwnPoints!.Value, r1.OppPoints!.Value));                  // Brett 2 verloren
+        Assert.False(r1.Provisional);
+    }
+
     [Fact]
     public async Task Build_MomentAufgabeUndAusblick()
     {

@@ -1,8 +1,11 @@
 using Chess;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using RookHub.Api.Data;
+using RookHub.Api.DTOs.Repertoires;
 using RookHub.Api.Models;
 using RookHub.Api.Services.Repertoires;
+using RookHub.Api.Services.Social;
 using Xunit;
 
 namespace RookHub.Api.IntegrationTests;
@@ -76,6 +79,64 @@ public class RepertoirePositionIndexSqlTests(RepertoirePositionIndexSqlFixture f
             Assert.Equal(0, await db.RepertoireIndexLines.CountAsync());
             Assert.Equal(0, await db.RepertoireIndexStates.CountAsync());
         }
+    }
+
+    /// <summary>Mit <c>EnableRetryOnFailure</c> wie in der Anwendung.</summary>
+    private AppDbContext NewAppContext() => new(new DbContextOptionsBuilder<AppDbContext>()
+        .UseMySql(fixture.Schema.ConnectionString, DbServerVersion.Current, o => o.EnableRetryOnFailure()).Options);
+
+    private static RepertoireService Service(AppDbContext db)
+    {
+        var notifications = new NotificationService(db);
+        return new RepertoireService(db, new RepertoireAnalyzeService(db, new MemoryCache(new MemoryCacheOptions())),
+            new FriendService(db, notifications), notifications);
+    }
+
+    [MySqlFact]
+    public Task Rename_KeepsTheIndexFresh_OnMariaDb() => RenameAsync(upload: false);
+
+    /// <summary>Wird während der Umbenennung eine Datei gespeichert, gilt der Index danach als veraltet.</summary>
+    [MySqlFact]
+    public Task Rename_WhileAnUploadIsSaving_LeavesTheIndexStale_OnMariaDb() => RenameAsync(upload: true);
+
+    private async Task RenameAsync(bool upload)
+    {
+        const string pgn = "[Event \"R\"]\n[White \"L\"]\n[Black \"Sicilian\"]\n\n1. e4 c5 2. Nf3 d6 *\n";
+        int userId, repId;
+        await using (var db = fixture.Schema.NewContext())
+        {
+            var rep = new Repertoire { User = new AppUser { Username = "rename", PasswordHash = "x" }, Name = "Alt", Kind = RepertoireKind.Opening };
+            rep.Files.Add(new RepertoireFile { FileName = "a.pgn", PgnContent = pgn, FileSize = pgn.Length });
+            db.Repertoires.Add(rep);
+            await db.SaveChangesAsync();
+            (userId, repId) = (rep.UserId, rep.Id);
+        }
+        await using (var db = fixture.Schema.NewContext())
+            await new RepertoirePositionIndexer(db).IndexAsync(repId, CancellationToken.None);
+
+        // Der Upload hält die Zeile, während die Umbenennung den Stand davor schon geladen hat.
+        await using var uploader = fixture.Schema.NewContext();
+        await using var tx = await uploader.Database.BeginTransactionAsync();
+        if (upload)
+        {
+            using var file = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(pgn));
+            await Service(uploader).UploadFileAsync(repId, userId, "zwei.pgn", file);
+        }
+        await using var renamer = NewAppContext();
+        var rename = Service(renamer).UpdateAsync(repId, userId, new UpdateRepertoireDto { Name = "Neu" });
+        if (upload)
+        {
+            await Task.WhenAny(rename, Task.Delay(TimeSpan.FromSeconds(2)));
+            Assert.False(rename.IsCompleted);   // wartet auf den Upload
+        }
+        await tx.CommitAsync();
+        await rename;
+
+        await using var check = fixture.Schema.NewContext();
+        Assert.Equal("Neu", await check.Repertoires.Where(r => r.Id == repId).Select(r => r.Name).SingleAsync());
+        Assert.Equal(upload ? 2 : 1, await check.RepertoireFiles.CountAsync(f => f.RepertoireId == repId));
+        var (stale, _) = await new RepertoirePositionIndexer(check).PendingWorkAsync(Array.Empty<int>(), CancellationToken.None);
+        Assert.Equal(upload ? new[] { repId } : Array.Empty<int>(), stale);
     }
 }
 

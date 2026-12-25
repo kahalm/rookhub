@@ -6,6 +6,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { SimilarityPreset, SimilarPositionMatch } from '../../core/repertoire.service';
 import { longMoveLabel } from './similar-move.util';
 import { SanPipe } from '../../shared/chess/san.pipe';
+import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 
 /** Ein auswählbares Repertoire im Filter (nur, was die Auswahl braucht). */
 export interface SimilarRepertoireOption { id: number; name: string; }
@@ -39,7 +40,7 @@ export const SIMILAR_PRESETS: SimilarityPreset[] = ['struktur', 'ausgewogen', 's
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-similar-positions',
   standalone: true,
-  imports: [CommonModule, MatIconModule, MatTooltipModule, TranslatePipe, SanPipe],
+  imports: [SpokenMovesDirective, CommonModule, MatIconModule, MatTooltipModule, TranslatePipe, SanPipe],
   template: `
     <div class="sp-filters">
       <div class="sp-row">
@@ -84,7 +85,7 @@ export const SIMILAR_PRESETS: SimilarityPreset[] = ['struktur', 'ausgewogen', 's
         </button>
         <!-- Der Zwang ergibt nur Sinn, solange es einen gültigen Zug gibt. -->
         @if (moveSan) {
-          <button type="button" class="sp-chip" [class.sp-chip-on]="onlyWithMove"
+          <button type="button" class="sp-chip" appSpokenMoves [class.sp-chip-on]="onlyWithMove"
                   (click)="onlyWithMoveChange.emit(!onlyWithMove)"
                   [matTooltip]="'positionInReps.similar.onlyWithMoveHint' | translate">
             <mat-icon>filter_alt</mat-icon>{{ 'positionInReps.similar.onlyWithMove' | translate:{ move: (moveSan | san) } }}
@@ -121,7 +122,7 @@ export const SIMILAR_PRESETS: SimilarityPreset[] = ['struktur', 'ausgewogen', 's
       <div class="sp-count">{{ (matches.length === 1 ? 'positionInReps.similar.foundCountOne' : 'positionInReps.similar.foundCount') | translate:{ count: matches.length } }}</div>
       <!-- $index im Schlüssel: zwei Treffer derselben Linie/Stellung dürfen die Liste nicht sprengen. -->
       @for (m of matches; track m.repertoireId + ':' + m.gameIndex + ':' + m.ply + ':' + $index) {
-        <button type="button" class="sp-match" (click)="open.emit(m)"
+        <button type="button" class="sp-match" appSpokenMoves (click)="open.emit(m)"
                 [matTooltip]="'positionInReps.similar.openHint' | translate">
           <span class="sp-scores">
             <span class="sp-score" [class.sp-score-hi]="round(m.score) >= 80">{{ round(m.score) }}</span>

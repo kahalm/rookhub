@@ -31,6 +31,9 @@ public sealed class BoardPhotoService(IBoardPhotoVisionClient vision, BoardPhoto
         };
     }
 
+    /// <summary>So viele Bilder werden im ganzen Prozess zugleich dekodiert.</summary>
+    private static readonly SemaphoreSlim Decoding = new(2, 2);
+
     /// <summary>Liest den Ausschnitt. <paramref name="corners"/>: a1, a8, h8, h1 in Pixeln des Ausschnitts (dürfen außerhalb
     /// liegen, wenn das Brett abgeschnitten ist). Absage-Gründe: <c>notAvailable</c>, <c>unsupportedImage</c>,
     /// <c>invalidCorners</c>, <c>monthlyBudget</c>, <c>dailyLimit</c>, <c>refused</c>, <c>failed</c>.</summary>
@@ -38,10 +41,19 @@ public sealed class BoardPhotoService(IBoardPhotoVisionClient vision, BoardPhoto
         IReadOnlyList<PhotoPoint> corners, CancellationToken ct = default)
     {
         if (!Available) return (null, "notAvailable");
-        // Auch die erste Fassung läuft durch Prepare: das wirft EXIF/GPS weg und liefert sicher ein JPEG.
-        if (ScoresheetImage.Size(image) is not { } size || Math.Max(size.Width, size.Height) < MinEdge
-            || ScoresheetImage.Prepare(image, FullEdge) is not { } full || ScoresheetImage.Prepare(image, SecondEdge) is not { } small
-            || ScoresheetImage.Size(full) is not { } fullSize || ScoresheetImage.Size(small) is not { } smallSize)
+        // Erst das Kontingent (gebucht wird es unten), dann das Dekodieren — das kostet viel Speicher, darum nur wenige zugleich.
+        if ((await budget.StateAsync(userId, ct)).Blocked is { } spent) return (null, spent);
+        if (ScoresheetImage.Size(image) is not { } size || Math.Max(size.Width, size.Height) < MinEdge) return (null, "unsupportedImage");
+        byte[]? full, small;
+        await Decoding.WaitAsync(ct);
+        try
+        {
+            // Auch die erste Fassung läuft durch Prepare: das wirft EXIF/GPS weg und liefert sicher ein JPEG.
+            full = ScoresheetImage.Prepare(image, FullEdge);
+            small = full is null ? null : ScoresheetImage.Prepare(image, SecondEdge);
+        }
+        finally { Decoding.Release(); }
+        if (full is null || small is null || ScoresheetImage.Size(full) is not { } fullSize || ScoresheetImage.Size(small) is not { } smallSize)
             return (null, "unsupportedImage");
         var limit = 4d * Math.Max(size.Width, size.Height);
         if (corners.Any(p => Math.Abs(p.X) > limit || Math.Abs(p.Y) > limit) || BoardHomography.FromCorners(corners) is not { } board)

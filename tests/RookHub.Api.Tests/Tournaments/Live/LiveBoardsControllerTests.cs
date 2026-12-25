@@ -157,6 +157,25 @@ public class LiveBoardsControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task Link_LichessNotAnswering_503WithCode()
+    {
+        var req = new LiveBoardLinkRequest { Url = $"https://lichess.org/broadcast/1-bundesliga-austria-20262027/round-1/{RoundId}" };
+        _src.TourOfRoundRateLimited = true;
+        await AssertBusy();
+        _src.TourOfRoundRateLimited = false;
+        _src.TourOfRoundError = new HttpRequestException("Netz");
+        await AssertBusy();
+        Assert.False(await _db.TournamentBroadcastLinks.AnyAsync(l => l.CrawlerTournamentId == Unlinked));
+
+        async Task AssertBusy()
+        {
+            var res = Assert.IsType<ObjectResult>(await Controller().Link(Unlinked, req));
+            Assert.Equal(503, res.StatusCode);
+            Assert.Contains("live_lichess_busy", System.Text.Json.JsonSerializer.Serialize(res.Value));
+        }
+    }
+
+    [Fact]
     public void Attributes_ReadAnonymous_LinkNeedsAccount()
     {
         static bool Anon(string m) => typeof(LiveBoardsController).GetMethod(m)!.GetCustomAttribute<AllowAnonymousAttribute>() is not null;

@@ -272,6 +272,24 @@ describe('WorksheetSolveComponent', () => {
     expect(c.solvedCount).toBe(1);
   });
 
+  it('Lösung gezeigt, Stellung zurückgesetzt und nachgespielt: zählt nicht auf Anhieb', () => {
+    const c = make();
+    c.giveUp();
+    c.resetBoard();
+    c.onMove({ orig: 'e2', dest: 'e4' });
+    c.onMove({ orig: 'g1', dest: 'f3' });
+    expect(c.task!.state).toBe('solved');
+    expect(c.solvedCount).toBe(0);
+  });
+
+  it('„Lösung zeigen“ an einer fertigen Aufgabe ändert nichts, auch nicht nach erneutem Lösen', () => {
+    const c = make();
+    c.onMove({ orig: 'e2', dest: 'e4' });
+    c.onMove({ orig: 'g1', dest: 'f3' });
+    c.giveUp();
+    expect(c.solvedCount).toBe(1);
+  });
+
   it('„Alle Stellungen: Weiß am Zug“ am Blatt: Stellung und Lösung gespiegelt, lösbar mit dem gespiegelten Zug', () => {
     const c = make(sheet({
       allWhiteToMove: true,

@@ -116,6 +116,7 @@
     "friendship_exists": "Zaten arkadaşsınız ya da bekleyen bir istek var.",
     "token_limit_reached": "Azami API token sayısına ulaştınız. Artık ihtiyacınız olmayan birini iptal edin.",
     "admin_self_delete": "Kendi hesabınızı burada silemezsiniz.",
+    "house_account_delete": "Bu hesap sistem hesabı olarak ayarlı ve arka plan analizleri ona ait. Ancak yapılandırmada başka bir hesap belirtildikten sonra silinebilir.",
     "admin_self_change": "Kendi yönetici durumunuzu değiştiremezsiniz.",
     "user_delete_references": "Kullanıcı silinemedi: başka kayıtlar hâlâ bu hesaba başvuruyor.",
     "role_key_taken": "Bu anahtara sahip bir rol zaten var.",
@@ -764,6 +765,7 @@
       "create": "Token Oluştur",
       "revoke": "Tokeni iptal et",
       "revokeConfirm": "\"{{name}}\" tokeni iptal edilsin mi? İstemci artık bağlanamayacak.",
+      "revokeConfirmEngine": "\"{{name}}\" tokeni iptal edilsin mi? Bilgisayar artık motorunu bununla kaydedemez. Hâlihazırda çalışan bir motor, “Harici motor” altındaki kaydını kaldırana kadar çalışmaya devam eder.",
       "revokeFailed": "İptal başarısız",
       "loadFailed": "Tokenlar yüklenemedi",
       "createFailed": "Token oluşturulamadı",
@@ -4923,6 +4925,7 @@
       "fromPlies": "{{plies}} yarım hamleden itibaren",
       "found": "{{total}} oyun",
       "none": "Eşleşen bir şey yok.",
+      "onlyCommonWords": "Yalnızca çok yaygın kelimeler ({{words}}) – lütfen bir isim veya turnuva ekle.",
       "empty": "Burada henüz koleksiyon yok.",
       "commented": "{{plies}} yorumlu",
       "request": "Talep et",
@@ -4976,6 +4979,7 @@
     "pins": "Görünümdeki turnuvalar: {{count}}",
     "pinsLocatedOnly": "yalnızca mekânı bilinen turnuvalar — diğerleri listede",
     "mapTruncated": "Bu kesitte çok fazla turnuva var — en son olanlar eksik. Hepsini görmek için yakınlaştırın veya dönemi kısaltın.",
+    "calendarTruncated": "Bu ayda takvimin tek seferde gösterebileceğinden fazla turnuva var — bazıları eksik. Hepsini görmek için filtreyi daraltın.",
     "bookmark": "Yer imine ekle",
     "bookmarkRemove": "Yer imini kaldır",
     "bookmarkRemoved": "Yer imi kaldırıldı. Turnuvanın kendisi kalır.",
@@ -7061,6 +7065,12 @@
       "nextTo": "Sonraki konuşmacı: {{name}}, {{time}}",
       "prev": "Konuşmanın başına dön"
     }
+  },
+  "moveNotation": {
+    "title": "Hamle yazımı",
+    "language": "Dile göre ({{example}})",
+    "figurine": "Taş sembolleri ({{example}})",
+    "english": "İngilizce ({{example}})"
   },
   "boardLook": {
     "title": "Tahta ve taşlar",

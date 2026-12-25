@@ -101,9 +101,11 @@ export class UserVideosService {
   readonly count$ = this.countSubject.asObservable();
 
   constructor() {
-    // Ausweis und Zähler gehören zu genau einem Konto: bei An-/Abmelden oder Kontowechsel vergessen.
-    inject(AuthService).currentUser$?.pipe(map(u => u?.userId ?? null), distinctUntilChanged(), skip(1))
-      .subscribe(() => { this.forgetToken(); this.countSubject.next(null); });
+    // Der Zähler gehört zu genau einem Konto, der Ausweis zu genau einer Anmeldung: nach einem Passwortwechsel (neues
+    // Anmelde-Token) gilt der alte Ausweis beim Server nicht mehr.
+    const user$ = inject(AuthService).currentUser$;
+    user$?.pipe(map(u => u?.userId ?? null), distinctUntilChanged(), skip(1)).subscribe(() => this.countSubject.next(null));
+    user$?.pipe(map(u => u ? `${u.userId} ${u.token}` : null), distinctUntilChanged(), skip(1)).subscribe(() => this.forgetToken());
   }
 
   list(filter: { source?: string | null; courseId?: string | null } = {}): Observable<UserVideoListItem[]> {

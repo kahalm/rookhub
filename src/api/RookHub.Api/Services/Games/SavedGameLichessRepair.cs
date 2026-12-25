@@ -11,7 +11,8 @@ namespace RookHub.Api.Services.Games;
 public sealed record LichessRepairItem(int SavedGameId, int UserId, string? GameId, string Action,
     string? OldResult, string? NewResult, string? OldWhite, string? NewWhite, int? NewWhiteElo, int? NewBlackElo);
 
-public sealed record LichessRepairReport(bool Applied, int Candidates, int Heal, List<LichessRepairItem> Items);
+/// <summary><c>LastId</c>: letzte angesehene Partie — mit <c>afterId</c> geht der nächste Lauf dahinter weiter; <c>null</c> = nichts mehr offen.</summary>
+public sealed record LichessRepairReport(bool Applied, int Candidates, int Heal, List<LichessRepairItem> Items, int? LastId = null);
 
 /// <summary>
 /// Gespeicherte Lichess-Partien mit Lücken (Ergebnis „*", fehlende Wertungen, Seitentitel als Name) aus dem Lichess-Export
@@ -23,10 +24,10 @@ public sealed class SavedGameLichessRepair(AppDbContext db, ILichessGameHeaders 
     /// <summary>Pause zwischen zwei Lichess-Abrufen (höflich; Tests setzen 0).</summary>
     public TimeSpan Pause { get; init; } = TimeSpan.FromSeconds(1);
 
-    public async Task<LichessRepairReport> RunAsync(bool apply, int max = 200, CancellationToken ct = default)
+    public async Task<LichessRepairReport> RunAsync(bool apply, int max = 200, CancellationToken ct = default, int afterId = 0)
     {
         var candidates = await db.SavedGames
-            .Where(g => g.Source == "lichess" && (g.Result == null || g.Result == "*" || g.WhiteElo == null || g.BlackElo == null
+            .Where(g => g.Id > afterId && g.Source == "lichess" && (g.Result == null || g.Result == "*" || g.WhiteElo == null || g.BlackElo == null
                 || (g.White != null && g.White.Contains("•")) || (g.Black != null && g.Black.Contains("•"))))
             .OrderBy(g => g.Id).Take(Math.Clamp(max, 1, 1000)).ToListAsync(ct);
         var items = new List<LichessRepairItem>();
@@ -68,7 +69,7 @@ public sealed class SavedGameLichessRepair(AppDbContext db, ILichessGameHeaders 
             SavedGameHealing.Apply(g, moves, dto, result);
         }
         if (apply) await db.SaveChangesAsync(ct);
-        return new LichessRepairReport(apply, candidates.Count, items.Count(i => i.Action == "heal"), items);
+        return new LichessRepairReport(apply, candidates.Count, items.Count(i => i.Action == "heal"), items, candidates.LastOrDefault()?.Id);
     }
 
     private static LichessRepairItem Item(SavedGame g, string? gameId, string action)

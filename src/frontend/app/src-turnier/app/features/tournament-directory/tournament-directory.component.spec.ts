@@ -563,6 +563,29 @@ describe('TournamentDirectoryComponent', () => {
     http.verify();
   });
 
+  it('Kalender: ein gekappter Monat sagt es, der nächste vollständige nicht mehr', async () => {
+    await setup();
+    flushProfiles([]);
+    flushList([]);
+    // Der Reiterwechsel lädt, und die Reitergruppe meldet ihn beim Zeichnen noch einmal.
+    const month = (truncated: boolean) => http.match(r => r.url === '/api/tournament-directory/calendar')
+      .filter(r => !r.cancelled).forEach(r => r.flush({ tournaments: [], days: [], truncated }));
+    component.onTabChange(2);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    month(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const hint = () => fixture.nativeElement.querySelector('.calendar-truncated');
+    expect(hint()?.textContent).toContain('tournamentDirectory.calendarTruncated');
+    component.onMonthChanged({ year: 2027, month: 1 });
+    month(false);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(hint()).toBeNull();
+    http.verify();
+  });
+
   it('lädt beim Monatswechsel den Kalender neu', async () => {
     await setup();
     flushProfiles([]);

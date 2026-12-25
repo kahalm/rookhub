@@ -17,7 +17,7 @@ import { publicOrigin } from '../../../core/partner-site';
  *   Baum der Linie (Varianten, Kommentare), Leiter steht am aktuellen Zug, Name „Repertoire · Linie · Zug“;
  * - **Link kopieren**: als Besitzer der öffentliche Nur-Ansehen-Link `/l/…` (wie „Linie teilen“ in der Linienliste), sonst
  *   bzw. wenn der Server ablehnt ein Analysebrett-Link mit Ausgangsstellung + Zügen bis hierher;
- * - **PGN kopieren**: der Baum als PGN.
+ * - **PGN kopieren**: der Baum als PGN; passten nicht alle Linien hinein, je Linie eine Partie.
  * Kopieren läuft synchron im Klick (`shared/clipboard.util.ts`); ein Link, den erst der Server liefert, geht am Handy ins
  * Teilen-Blatt, am PC in den Link-Dialog (QR-Code + Kopieren) bzw. als Snackbar mit Knopf „Kopieren“.
  */
@@ -31,10 +31,11 @@ export class RepertoireShareService {
 
   openRoom(t: RepertoireShareTarget): void {
     this.rooms.open({ title: shareTitle(t), root: t.root, current: t.current });
+    if (t.missingLines) this.snackbar.info(this.translate.instant('repertoire.shareMenu.missingInRoom', { n: t.missingLines }), { duration: 8000 });
   }
 
   copyPgn(t: RepertoireShareTarget): void {
-    const pgn = sharePgn(t);
+    const pgn = (t.missingLines && t.chapterPgn) || sharePgn(t);
     void copyText(pgn).then(ok => ok
       ? this.snackbar.copy(this.translate.instant('repertoire.shareMenu.pgnCopied'))
       : this.snackbar.warn(this.translate.instant('puzzles.share.copyFailed')));
@@ -59,7 +60,10 @@ export class RepertoireShareService {
       error: (err: unknown) => {
         // 404 = nicht der Besitzer (geteiltes Repertoire), 400 = zu groß: dann das Analysebrett.
         const status = err instanceof HttpErrorResponse ? err.status : (err as { status?: number } | null)?.status;
-        if (status === 404 || status === 400) this.shareCreated(analysisShareUrl(origin, t), shareTitle(t));
+        if (status === 404) this.shareCreated(analysisShareUrl(origin, t), shareTitle(t));
+        else if (status === 400) {
+          this.shareCreated(analysisShareUrl(origin, t), shareTitle(t), this.translate.instant('repertoire.shareMenu.linkTooLarge'));
+        }
         else this.snackbar.info(this.translate.instant('repertoire.shareLine.error'));
       },
     });
@@ -76,9 +80,14 @@ export class RepertoireShareService {
   }
 
   /** Link kam vom Server (nach dem Klick): am PC NICHT ungefragt schreiben, sondern Knopf „Kopieren“ anbieten. */
-  private shareCreated(url: string, title: string | null): void {
-    if (this.mobileShare()) { this.shareNow(url, title); return; }
-    this.snackbar.offerCopy(url, this.translate.instant('puzzles.share.copied'));
+  private shareCreated(url: string, title: string | null, note?: string): void {
+    const copied = this.translate.instant('puzzles.share.copied');
+    if (!this.mobileShare()) {
+      if (note) this.snackbar.offerCopy(url, copied, note); else this.snackbar.offerCopy(url, copied);
+      return;
+    }
+    if (note) this.snackbar.info(note, { duration: 8000 });
+    this.shareNow(url, title);
   }
 
   private report(r: string, url: string): void {

@@ -116,6 +116,7 @@
     "friendship_exists": "Jesteście już znajomymi albo zaproszenie już czeka.",
     "token_limit_reached": "Osiągnięto maksymalną liczbę tokenów API. Unieważnij taki, którego już nie potrzebujesz.",
     "admin_self_delete": "Nie możesz tu usunąć własnego konta.",
+    "house_account_delete": "To konto jest ustawione jako konto systemowe i należą do niego analizy w tle. Można je usunąć dopiero po wpisaniu innego konta w konfiguracji.",
     "admin_self_change": "Nie możesz zmienić własnego statusu admina.",
     "user_delete_references": "Nie udało się usunąć użytkownika: inne rekordy wciąż odwołują się do tego konta.",
     "role_key_taken": "Rola z tym kluczem już istnieje.",
@@ -764,6 +765,7 @@
       "create": "Utwórz token",
       "revoke": "Unieważnij token",
       "revokeConfirm": "Unieważnić token \"{{name}}\"? Klient nie będzie już mógł się połączyć.",
+      "revokeConfirmEngine": "Unieważnić token \"{{name}}\"? Komputer nie zarejestruje już nim swojego silnika. Silnik, który już działa, pracuje dalej, dopóki nie usuniesz jego rejestracji w sekcji „Zewnętrzny silnik”.",
       "revokeFailed": "Unieważnienie nie powiodło się",
       "loadFailed": "Nie udało się załadować tokenów",
       "createFailed": "Nie udało się utworzyć tokenu",
@@ -4923,6 +4925,7 @@
       "fromPlies": "od {{plies}} półruchów",
       "found": "Partie: {{total}}",
       "none": "Nic nie pasuje.",
+      "onlyCommonWords": "Tylko bardzo częste słowa ({{words}}) – dodaj nazwisko lub turniej.",
       "empty": "Nie ma tu jeszcze kolekcji.",
       "commented": "Skomentowane półruchy: {{plies}}",
       "request": "Zamów",
@@ -4976,6 +4979,7 @@
     "pins": "Turnieje w widoku: {{count}}",
     "pinsLocatedOnly": "tylko turnieje ze znanym miejscem — pozostałe są na liście",
     "mapTruncated": "Zbyt wiele turniejów w tym wycinku — brakuje najpóźniejszych. Przybliż lub skróć okres, aby zobaczyć wszystkie.",
+    "calendarTruncated": "W tym miesiącu jest więcej turniejów, niż kalendarz może pokazać naraz — części brakuje. Zawęź filtr, aby zobaczyć wszystkie.",
     "bookmark": "Zapisz",
     "bookmarkRemove": "Usuń zakładkę",
     "bookmarkRemoved": "Zakładka usunięta. Sam turniej zostaje.",
@@ -7061,6 +7065,12 @@
       "nextTo": "Następny mówca: {{name}} od {{time}}",
       "prev": "Wróć do początku wypowiedzi"
     }
+  },
+  "moveNotation": {
+    "title": "Zapis posunięć",
+    "language": "Zgodnie z językiem ({{example}})",
+    "figurine": "Symbole figur ({{example}})",
+    "english": "Angielski ({{example}})"
   },
   "boardLook": {
     "title": "Szachownica i bierki",

@@ -651,7 +651,7 @@ describe('Datenschutz R-2 a: neue Abschnitte in allen Fassungen', () => {
       expect(table.querySelectorAll('tbody tr:not(.group)').length).toBe(rows);
       expect(table.querySelectorAll('tbody tr.group').length).toBe(PRIVACY_PERIODS.length);
       const text = el.textContent ?? '';
-      for (const k of ['thirdChesstools', 'thirdPush', 'storageLogout', 'logsEmail', 'logsRetention', 'visibilitySearch'])
+      for (const k of ['dataRepcheck', 'dataCourseVideos', 'dataAnalysisRooms', 'thirdChesstools', 'thirdPush', 'storageLogout', 'logsEmail', 'logsRetention', 'visibilitySearch'])
         expect(text).withContext(`${kind}: ${k}`).toContain(`legal.privacy.${k}`);
       for (const k of ['kidVisibility', 'kidLogs', 'kidPeriods']) {
         if (kind === 'kidhub') expect(text).withContext(k).toContain(`legal.privacy.${k}`);

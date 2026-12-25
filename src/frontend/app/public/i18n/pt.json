@@ -116,6 +116,7 @@
     "friendship_exists": "Já são amigos, ou já existe um pedido pendente.",
     "token_limit_reached": "Atingiu o número máximo de tokens de API. Revogue um de que já não precise.",
     "admin_self_delete": "Não pode eliminar a sua própria conta aqui.",
+    "house_account_delete": "Esta conta está definida como conta do sistema e é dona das análises em segundo plano. Só pode ser eliminada depois de definir outra conta na configuração.",
     "admin_self_change": "Não pode alterar o seu próprio estatuto de administrador.",
     "user_delete_references": "Não foi possível eliminar o utilizador: outros registos ainda fazem referência a esta conta.",
     "role_key_taken": "Já existe uma função com esta chave.",
@@ -764,6 +765,7 @@
       "create": "Criar token",
       "revoke": "Revogar token",
       "revokeConfirm": "Revogar o token \"{{name}}\"? O cliente deixará de conseguir ligar-se.",
+      "revokeConfirmEngine": "Revogar o token \"{{name}}\"? O computador deixará de conseguir registar o seu motor com ele. Um motor já em execução continua a trabalhar até remover o seu registo em “Motor externo”.",
       "revokeFailed": "Falha ao revogar",
       "loadFailed": "Falha ao carregar tokens",
       "createFailed": "Falha ao criar token",
@@ -4923,6 +4925,7 @@
       "fromPlies": "a partir de {{plies}} meios-lances",
       "found": "{{total}} partidas",
       "none": "Nada corresponde a isso.",
+      "onlyCommonWords": "Apenas palavras muito comuns ({{words}}) – acrescenta um nome ou um torneio.",
       "empty": "Ainda não há aqui nenhuma coleção.",
       "commented": "{{plies}} comentados",
       "request": "Pedir",
@@ -4976,6 +4979,7 @@
     "pins": "{{count}} torneios à vista",
     "pinsLocatedOnly": "apenas torneios com local conhecido — os outros estão na lista",
     "mapTruncated": "Demasiados torneios nesta secção — faltam os mais tardios. Aproxime o mapa ou encurte o período para ver todos.",
+    "calendarTruncated": "Este mês tem mais torneios do que o calendário consegue mostrar de uma vez — faltam alguns. Restrinja o filtro para ver todos.",
     "bookmark": "Marcar",
     "bookmarkRemove": "Remover marcador",
     "bookmarkRemoved": "Marcador removido. O torneio em si mantém-se.",
@@ -7061,6 +7065,12 @@
       "nextTo": "Próximo orador: {{name}} a partir de {{time}}",
       "prev": "Voltar ao início da intervenção"
     }
+  },
+  "moveNotation": {
+    "title": "Notação dos lances",
+    "language": "Conforme o idioma ({{example}})",
+    "figurine": "Símbolos das peças ({{example}})",
+    "english": "Inglês ({{example}})"
   },
   "boardLook": {
     "title": "Tabuleiro e peças",

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using RookHub.Api.Services;
 using RookHub.Api.DTOs.Library;
 using RookHub.Api.Services.Library;
 
@@ -40,7 +41,7 @@ public class ExplorerGameController(ExplorerGameLibrary games) : BaseApiControll
     /// <summary>Die Partie (PGN) mit ihrem Stand als Punktepartie. <c>source</c> = <c>masters</c> oder <c>lichess</c>.</summary>
     [HttpGet("{source}/{id}")]
     [AllowAnonymous]
-    [EnableRateLimiting("anonymous-tournament")]
+    [EnableRateLimiting(RateLimitPartitions.ExplorerGamePolicy)]
     public async Task<ActionResult<ExplorerGameDto>> Get(string source, string id, CancellationToken ct)
     {
         if (ExplorerGameLibrary.NormalizeId(source, id) is not { } key) return BadRequest(new { message = "Keine gültige Partie-Kennung." });

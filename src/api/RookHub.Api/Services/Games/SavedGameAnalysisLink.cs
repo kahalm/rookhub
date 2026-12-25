@@ -274,7 +274,7 @@ internal sealed class SavedGameAnalysisLink
 
     /// <summary>
     /// Kopien von Vereinspartien von vor 0.660.0 nachträglich verbinden: gleiche Züge ab der Grundstellung (über den
-    /// Dubletten-Schlüssel der Vereins-Datenbank). Höchstens <paramref name="take"/> Kopien je Lauf. → Zahl der verbundenen.
+    /// Dubletten-Schlüssel der Vereins-Datenbank). Ein Lauf sieht alle offenen Kopien an, <paramref name="take"/> je Portion. → Zahl der verbundenen.
     /// </summary>
     public async Task<int> LinkClubCopiesAsync(int take = 500, CancellationToken ct = default)
     {
@@ -284,28 +284,35 @@ internal sealed class SavedGameAnalysisLink
             .GroupBy(g => g.MovesHash).ToDictionary(x => x.Key, x => x.OrderByDescending(g => g.Id).Select(g => (g.Id, g.ClubId)).ToList());
         if (hashes.Count == 0) return 0;
         var memberships = new Dictionary<int, HashSet<int>>();
-        var candidates = await _db.SavedGames.Where(g => g.LeagueClubGameId == null && g.Source == "pgn")
-            .OrderBy(g => g.Id).Take(take).ToListAsync(ct);
         var linked = 0;
-        foreach (var g in candidates)
+        for (var after = 0; ;)
         {
-            var parsed = PgnParser.SplitGames(g.Pgn).FirstOrDefault();
-            if (parsed.Headers is { } h && h.TryGetValue("FEN", out var fen) && !string.IsNullOrWhiteSpace(fen) && !IsStandardStart(fen)) continue;
-            var sans = PgnParser.ExtractMainlineSans(parsed.MoveText ?? string.Empty);
-            if (sans.Count == 0 || !hashes.TryGetValue(League.LeagueClubService.HashOf(sans), out var sources)) continue;
-            if (!memberships.TryGetValue(g.UserId, out var mine))
-                memberships[g.UserId] = mine = await League.LeagueClubResolver.ClubIdsOfAsync(_db, g.UserId, ct);
-            var (clubId, _) = sources.FirstOrDefault(x => mine.Contains(x.ClubId));
-            if (clubId == 0) continue;
-            g.LeagueClubGameId = clubId;
-            g.FromScoresheet |= await IsFromSheetAsync(_db, clubId, ct);
-            // Liga + Jahrgang nachtragen, soweit der Nutzer nichts eingetragen hat (0.666.0).
-            var (c1, c2) = await ClubClassifiersAsync(clubId, ct);
-            g.Classifier1 ??= c1;
-            g.Classifier2 ??= c2;
-            linked++;
+            var candidates = await _db.SavedGames.Where(g => g.Id > after && g.LeagueClubGameId == null && g.Source == "pgn")
+                .OrderBy(g => g.Id).Take(take).ToListAsync(ct);
+            if (candidates.Count == 0) break;
+            after = candidates[^1].Id;
+            var before = linked;
+            foreach (var g in candidates)
+            {
+                var parsed = PgnParser.SplitGames(g.Pgn).FirstOrDefault();
+                if (parsed.Headers is { } h && h.TryGetValue("FEN", out var fen) && !string.IsNullOrWhiteSpace(fen) && !IsStandardStart(fen)) continue;
+                var sans = PgnParser.ExtractMainlineSans(parsed.MoveText ?? string.Empty);
+                if (sans.Count == 0 || !hashes.TryGetValue(League.LeagueClubService.HashOf(sans), out var sources)) continue;
+                if (!memberships.TryGetValue(g.UserId, out var mine))
+                    memberships[g.UserId] = mine = await League.LeagueClubResolver.ClubIdsOfAsync(_db, g.UserId, ct);
+                var (clubId, _) = sources.FirstOrDefault(x => mine.Contains(x.ClubId));
+                if (clubId == 0) continue;
+                g.LeagueClubGameId = clubId;
+                g.FromScoresheet |= await IsFromSheetAsync(_db, clubId, ct);
+                // Liga + Jahrgang nachtragen, soweit der Nutzer nichts eingetragen hat (0.666.0).
+                var (c1, c2) = await ClubClassifiersAsync(clubId, ct);
+                g.Classifier1 ??= c1;
+                g.Classifier2 ??= c2;
+                linked++;
+            }
+            if (linked > before) await _db.SaveChangesAsync(ct);
+            foreach (var g in candidates) _db.Entry(g).State = EntityState.Detached;   // die nächste Portion braucht sie nicht mehr
         }
-        if (linked > 0) await _db.SaveChangesAsync(ct);
         return linked;
     }
 

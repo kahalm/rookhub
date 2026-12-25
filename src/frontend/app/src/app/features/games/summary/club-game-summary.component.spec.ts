@@ -12,6 +12,7 @@ import { AuthService } from '../../../core/auth.service';
 import { MenuService } from '../../../core/menu.service';
 import { SnackbarService } from '../../../core/snackbar.service';
 import { PreferencesService } from '../../../core/preferences.service';
+import { setSanNotation } from '../../../shared/chess/san-notation';
 
 /**
  * UI-Sweep 10.11.2026: `/cg/<ungültig>/summary` zeigte „konnte nicht geladen werden“ + „Wiederholen“. Ein 404 heißt
@@ -127,6 +128,8 @@ describe('ClubGameSummaryComponent — Zug-Knöpfe im Text', () => {
     '## Empfohlene Literatur', '', '```book', 'id: 7', 'why: Mit 2.Nf3 und 2...Sc6 sofort entwickelt.', '```',
   ].join('\n');
 
+  afterEach(() => setSanNotation('language'));
+
   function render() {
     TestBed.configureTestingModule({
       imports: [ClubGameSummaryComponent],
@@ -149,8 +152,8 @@ describe('ClubGameSummaryComponent — Zug-Knöpfe im Text', () => {
 
   it('Listenpunkt: Text klebt am Knopf, der Zug ohne Nummer bleibt Text', () => {
     const li = render().querySelector('li')!;
-    expect(Array.from(li.querySelectorAll('button.mv')).map(b => b.textContent)).toEqual(['2.Nf3', '2...Sc6']);
-    expect(li.textContent).toBe('Erst den Turm aktivieren (2.Nf3 vor Lxd5). Danach 2...Sc6.');
+    expect(Array.from(li.querySelectorAll('button.mv')).map(b => b.textContent)).toEqual(['2.Nf3', '2...Nc6']);
+    expect(li.textContent).toBe('Erst den Turm aktivieren (2.Nf3 vor Lxd5). Danach 2...Nc6.');
   });
 
   // d12-rk-zusammenfassung-englische-notation: der Text kommt mit englischer SAN (Verlinkung hängt daran), angezeigt wird
@@ -165,10 +168,21 @@ describe('ClubGameSummaryComponent — Zug-Knöpfe im Text', () => {
     expect(Array.from(de.querySelectorAll('li button.mv')).map(b => b.textContent)).toEqual(['2.Sf3', '2...Sc6']);
   });
 
+  it('Figurensymbole: auch deutsch geschriebene Züge, für Vorleser mit Buchstaben', () => {
+    setSanNotation('figurine');
+    render();
+    TestBed.inject(TranslateService).use('de');
+    const f = TestBed.createComponent(ClubGameSummaryComponent);
+    f.detectChanges();
+    const moves = Array.from((f.nativeElement as HTMLElement).querySelectorAll('li button.mv'));
+    expect(moves.map(b => b.textContent)).toEqual(['2.♘f3', '2...♘c6']);
+    expect(moves.map(b => b.getAttribute('aria-label'))).toEqual(['2.Sf3', '2...Sc6']);
+  });
+
   it('Begründung des Buchs mit Zug-Knöpfen', () => {
     const why = render().querySelector('.book-why')!;
-    expect(Array.from(why.querySelectorAll('button.mv')).map(b => b.textContent)).toEqual(['2.Nf3', '2...Sc6']);
-    expect(why.textContent).toBe('Mit 2.Nf3 und 2...Sc6 sofort entwickelt.');
+    expect(Array.from(why.querySelectorAll('button.mv')).map(b => b.textContent)).toEqual(['2.Nf3', '2...Nc6']);
+    expect(why.textContent).toBe('Mit 2.Nf3 und 2...Nc6 sofort entwickelt.');
   });
 });
 
@@ -204,16 +218,16 @@ describe('ClubGameSummaryComponent — verschmolzener Abschnitt „Die Partie“
     expect(el.querySelector('.game-moves')).toBeNull();
     expect(Array.from(el.querySelectorAll('h2')).map(h => h.textContent)).toEqual(['Die Partie', 'Was man mitnehmen kann']);
     const p = el.querySelector('p.game-text')!;
-    expect(p.textContent).toBe('Die Partie begann spanisch: 1.e4 e5 2.Sf3 Sc6 3.Lb5 a6!½–½ (statt 3...Sf6 4.0-0 mit der Berliner Mauer, 0,0) und Schluss (0,0).');
-    expect(Array.from(p.querySelectorAll('button.gt-mv.gt-game')).map(b => b.textContent)).toEqual(['1.e4', 'e5', '2.Sf3', 'Sc6', '3.Lb5', 'a6!']);
+    expect(p.textContent).toBe('Die Partie begann spanisch: 1.e4 e5 2.Nf3 Nc6 3.Bb5 a6!½–½ (statt 3...Nf6 4.O-O mit der Berliner Mauer, 0,0) und Schluss (0,0).');
+    expect(Array.from(p.querySelectorAll('button.gt-mv.gt-game')).map(b => b.textContent)).toEqual(['1.e4', 'e5', '2.Nf3', 'Nc6', '3.Bb5', 'a6!']);
     const variation = p.querySelector('.gt-var')!;
-    expect(variation.textContent).toBe('(statt 3...Sf6 4.0-0 mit der Berliner Mauer, 0,0)');
+    expect(variation.textContent).toBe('(statt 3...Nf6 4.O-O mit der Berliner Mauer, 0,0)');
     expect(Array.from(variation.querySelectorAll('button.gt-mv')).map(b => b.className.includes('gt-game'))).toEqual([false, false]);
     expect(p.querySelectorAll('.gt-var').length).toBe(1);
     expect(p.querySelector('button.gt-good')!.textContent).toBe('a6!');
     expect(p.querySelector('.gt-result')!.textContent).toBe('½–½');
     // übrige Abschnitte wie bisher: Zug-Knopf im Listenpunkt
-    expect(el.querySelector('li button.mv')!.textContent).toBe('2.Sf3');
+    expect(el.querySelector('li button.mv')!.textContent).toBe('2.Nf3');
   });
 
   it('Klick: Partiezug springt als Halbzug (und wird hervorgehoben), Variantenzug als Zugfolge', () => {
@@ -586,7 +600,7 @@ describe('ClubGameSummaryComponent — Links auf Meisterpartien', () => {
     expect(links.some(a => (a.getAttribute('href') ?? '').includes('geheimesToken'))).toBeFalse();
     // Züge daneben bleiben klickbar, im verschmolzenen Abschnitt ebenso.
     expect(Array.from(el.querySelectorAll('.summary-text p:not(.game-text) button.mv')).map(b => b.textContent)).toEqual(['1.e4']);
-    expect(Array.from(el.querySelectorAll('.game-text button.gt-mv')).map(b => b.textContent)).toEqual(['1.e4', 'e5', '2.Sf3', 'Sc6']);
+    expect(Array.from(el.querySelectorAll('.game-text button.gt-mv')).map(b => b.textContent)).toEqual(['1.e4', 'e5', '2.Nf3', 'Nc6']);
     expect(el.querySelector('.game-text a.lnk')).not.toBeNull();
   });
 
@@ -894,5 +908,53 @@ describe('ClubGameSummaryComponent — Elo im Kopf', () => {
   it('anonymisierte Vereinspartie: Elo auch der „Schwaz“-Seite', () => {
     const el = render({ white: 'Schwaz', black: 'Huber, Benedikt', whiteElo: 1850, blackElo: 2308, anonymized: true, ownerSide: 'white' });
     expect(players(el)).toContain('Schwaz (1850) – Huber, Benedikt (2308)');
+  });
+});
+
+/** Figurensymbole im verschmolzenen Text: jeder erkannte Zug kommt aus dem Zug selbst, nicht aus den Buchstaben des Texts. */
+describe('ClubGameSummaryComponent — Zugschreibweise im Text (deutsch, ungarisch)', () => {
+  afterEach(() => setSanNotation('language'));
+
+  const PGN = '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Ke7 5. Ke2 Rb8';
+  const DE = '## Die Partie\n\n1.e4 e5 2.Sf3 Sc6 3.Lb5 a6 4.La4 Ke7 5.Ke2 Tb8!?';
+  const HU = '## A játszma\n\n1.e4 e5 2.Hf3 Hc6 3.Fb5 a6 4.Fa4 Ke7 5.Ke2 Bb8!?';
+
+  function moves(lang: string, markdown: string): Element[] {
+    TestBed.configureTestingModule({
+      imports: [ClubGameSummaryComponent],
+      providers: [
+        provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+        provideHttpClient(), provideHttpClientTesting(),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '243' }), data: {} } } },
+        { provide: GamesService, useValue: { clubGame: () => of({ pgn: PGN, ownerSide: 'white' }) } },
+        { provide: ClubGameSummaryService, useValue: { evals: () => EMPTY,
+          get: () => of({ markdown, lang }), suggestions: () => of([]), exercises: () => of([]) } },
+        { provide: AuthService, useValue: { isLoggedIn: false, currentUser$: of(null) } },
+        { provide: PreferencesService, useValue: { boardTheme: 'brown', pieceSet: 'cburnett' } },
+      ],
+    });
+    TestBed.inject(TranslateService).use(lang);
+    const f = TestBed.createComponent(ClubGameSummaryComponent);
+    f.detectChanges();
+    return Array.from((f.nativeElement as HTMLElement).querySelectorAll('.game-text button.gt-mv'));
+  }
+
+  const FIGURINES = ['1.e4', 'e5', '2.♘f3', '♘c6', '3.♗b5', 'a6', '4.♗a4', '♔e7', '5.♔e2', '♖b8!?'];
+
+  it('deutsch', () => {
+    setSanNotation('figurine');
+    const de = moves('de', DE);
+    expect(de.map(b => b.textContent)).toEqual(FIGURINES);
+    expect(de.at(-1)!.getAttribute('aria-label')).toBe('Tb8!?');
+  });
+
+  it('ungarisch: „Bb8“ ist der Turm', () => {
+    setSanNotation('figurine');
+    const hu = moves('hu', HU);
+    expect(hu.map(b => b.textContent)).toEqual(FIGURINES);
+    expect(hu.at(-1)!.getAttribute('aria-label')).toBe('Bb8!?');
+    TestBed.resetTestingModule();
+    setSanNotation('language');
+    expect(moves('hu', HU).at(-1)!.textContent).toBe('Bb8!?');
   });
 });

@@ -369,6 +369,35 @@ public class ClubFableExplanationsTests : IDisposable
     }
 
     [Fact]
+    public async Task Extern_Warten_ohneFehler_loeschtDenVermerk_derTaktDerPumpeNicht()
+    {
+        SeedGame(new DateOnly(2026, 11, 8), null, _now);
+        var svc = Service(FableExternal());
+        var c = await ExplainClubComparisonAsync(svc);
+        async Task NoteAsync()
+        {
+            (await _db.MoveComparisons.SingleAsync()).Error = "Attempt 4: DbUpdateException";
+            await _db.SaveChangesAsync();
+            _db.ChangeTracker.Clear();
+        }
+
+        // Nur die Begründung selbst entscheidet, ob sie wieder läuft.
+        await NoteAsync();
+        await svc.PumpOneAsync(c.Id);
+        Assert.Equal("Attempt 4: DbUpdateException", (await _db.MoveComparisons.AsNoTracking().SingleAsync()).Error);
+
+        c = await ExplainAgainAsync(svc, c.Id);
+        Assert.Equal((MoveComparisonStatus.Explaining, null), (c.Status, c.Error));
+
+        // Ebenso, wenn dieser Takt den Auftrag erst anlegt.
+        _db.ClubFableRequests.RemoveRange(_db.ClubFableRequests);
+        await NoteAsync();
+        c = await ExplainAgainAsync(svc, c.Id);
+        Assert.Equal((MoveComparisonStatus.Explaining, null), (c.Status, c.Error));
+        Assert.Equal(1, await _db.ClubFableRequests.CountAsync());
+    }
+
+    [Fact]
     public async Task Extern_gueltigeAntwort_wirdUebernommen_AuftraegeWeg()
     {
         SeedGame(new DateOnly(2026, 11, 8), null, _now);
@@ -501,4 +530,24 @@ public class ClubFableExplanationsTests : IDisposable
     [InlineData("Kein Zug: Dame, Turm, Lehrer, S-Bahn", "Kein Zug: Dame, Turm, Lehrer, S-Bahn")]
     public void EnglishSan_ersetztNurFigurenzuege(string german, string english)
         => Assert.Equal(english, ClubFableExplanations.EnglishSan(german));
+
+    /// <summary>Wartet der Vergleich nur noch auf die Antwort von außen, plant der Takt keine Zusatzlinien neu (Maia rechnet nicht mit).</summary>
+    [Fact]
+    public async Task Extern_Warten_rechnetDieNatuerlichenZuegeNichtJedenTakt()
+    {
+        SeedGame(new DateOnly(2026, 11, 8), null, _now);
+        var maia = new FakeMaia([]);
+        var svc = new MoveComparisonService(_db, _jobs, _local, new MoveComparisonExplainJobs(),
+            new ServiceCollection().BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
+            NullLogger<MoveComparisonService>.Instance, FableExternal(), maia);
+        var c = await ExplainClubComparisonAsync(svc);
+        Assert.Equal(ClubFableRequestStatus.Pending, (await _db.ClubFableRequests.SingleAsync()).Status);
+        Assert.NotEmpty(maia.Calls);
+        maia.Calls.Clear();
+
+        await svc.PumpOneAsync(c.Id);
+        await svc.PumpOneAsync(c.Id);
+
+        Assert.Empty(maia.Calls);
+    }
 }

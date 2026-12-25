@@ -54,7 +54,9 @@ public class BookPuzzleService
     /// der Kalkulations-Invariante vorbei: die anonyme Slug-/Public-Ansicht liefert je Stellung
     /// die BookPuzzle-Id, mit der man hier sonst die vollen Züge zöge (Review-Fund 2026-08-09).
     /// Anders als die Solver-Geschwister (die 404 werfen) bleibt der Endpunkt hier NUTZBAR —
-    /// OG-Vorschau/Teilen einer Stellung brauchen FEN + Metadaten, nur eben nicht die Lösung.</para></summary>
+    /// OG-Vorschau/Teilen einer Stellung brauchen FEN + Metadaten, nur eben nicht die Lösung. Liegt die Aufgabe in einer
+    /// Woche, deren Termin noch kommt, gibt es sie nur für Besitzer, Admin und (ab der Vorschau) Tester
+    /// (<see cref="CalcVisibility"/>), sonst <c>null</c> → 404.</para></summary>
     public async Task<BookPuzzleDto?> GetByIdAsync(int id, int? userId = null, bool isAdmin = false, string? share = null)
     {
         var puzzle = await PuzzleWithBook(_db, id).FirstOrDefaultAsync();
@@ -66,8 +68,14 @@ public class BookPuzzleService
         return dto;
     }
 
-    private Task<BookPuzzleView> ViewAsync(BookPuzzle puzzle, int? userId, bool isAdmin, string? share) =>
-        OwnGamePuzzles.ViewAsync(_db, puzzle, userId, isAdmin, _shareLinks?.IsValid(puzzle.Id, share) == true);
+    private async Task<BookPuzzleView> ViewAsync(BookPuzzle puzzle, int? userId, bool isAdmin, string? share)
+    {
+        // Kalkulations-Serie: eine Woche vor ihrem Termin gibt es auch einzeln nicht (dieselbe Regel wie die Kapitelliste).
+        if (puzzle.BookId is int bookId && puzzle.Book?.IsCalculation != false
+            && CalcVisibility.IsHidden(await CalcVisibility.HiddenChaptersAsync(_db, bookId, userId, isAdmin), puzzle.Chapter))
+            return BookPuzzleView.None;
+        return await OwnGamePuzzles.ViewAsync(_db, puzzle, userId, isAdmin, _shareLinks?.IsValid(puzzle.Id, share) == true);
+    }
 
     /// <summary>Die Linie, wenn der Aufrufer sie einzeln sehen darf; sonst <see cref="KeyNotFoundException"/> (→ 404).</summary>
     public async Task<BookPuzzle> RequireVisibleAsync(int id, int? userId, bool isAdmin, string? share = null)

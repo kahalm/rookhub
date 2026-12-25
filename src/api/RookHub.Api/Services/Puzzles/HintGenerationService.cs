@@ -27,6 +27,9 @@ public class HintGenerationService
     /// neuen Versuch mit Rückmeldung aus.</summary>
     internal const int MaxAttempts = 3;
 
+    /// <summary>So viele Läufe bekommt ein Puzzle, dem noch eine Sprache fehlt; danach gilt es mit dem, was da ist, als fertig.</summary>
+    internal const int MaxRuns = 3;
+
     // Konkrete Felder/Rochade — in Stufe 1 + 2 NICHT erlaubt (Anti-Leak).
     private static readonly Regex CoordinatePattern = new(@"[a-h][1-8]|O-O", RegexOptions.Compiled);
 
@@ -106,7 +109,9 @@ public class HintGenerationService
     }
 
     /// <summary>Generiert Tipps für ein Puzzle. Idempotent: überspringt aktuelle Tipps, außer
-    /// <paramref name="force"/>. Liefert true, wenn neue Tipps gespeichert wurden.</summary>
+    /// <paramref name="force"/>. Fehlt danach noch eine Sprache, bleibt das Puzzle offen (<c>HintsVersion</c> negativ = Zahl der
+    /// Läufe) und der nächste Lauf holt nur sie nach, höchstens <see cref="MaxRuns"/>-mal. Eine vorhandene Sprache geht nie verloren.
+    /// Liefert true, wenn neue Tipps gespeichert wurden.</summary>
     public async Task<bool> GenerateForPuzzleAsync(int bookPuzzleId, bool force = false, CancellationToken ct = default)
     {
         if (!_claude.IsConfigured) return false;
@@ -115,6 +120,11 @@ public class HintGenerationService
         if (bp == null) return false;
         if (!force && bp.HintsVersion >= CurrentHintsVersion && !string.IsNullOrWhiteSpace(bp.HintsJson))
             return false;   // schon aktuell
+
+        var existing = ReadHints(bp.HintsJson);
+        // Ein angefangener Lauf (negativ) wird fortgesetzt; sonst — neu, ältere Fassung oder erzwungen — sind alle Sprachen dran.
+        var runs = !force && bp.HintsVersion < 0 ? -bp.HintsVersion : 0;
+        var wanted = runs > 0 ? Languages.Where(l => !existing.ContainsKey(l)).ToArray() : Languages;
 
         var setup = SetupMovesUci(bp.Moves, bp.StartPly);
         var solution = SolutionUci(bp.Moves, bp.StartPly);
@@ -128,7 +138,7 @@ public class HintGenerationService
         var userPrompt = BuildUserPrompt(bp, setup, solution, engine, board);
 
         var result = new Dictionary<string, List<string>>();
-        foreach (var lang in Languages)
+        foreach (var lang in wanted)
         {
             if (ct.IsCancellationRequested) break;
             List<string>? hints = null;
@@ -149,11 +159,22 @@ public class HintGenerationService
             else _logger.LogWarning("Tipp-Generierung: keine validen Tipps ({Lang}) für Puzzle {Id}.", lang, bp.Id);
         }
 
-        if (result.Count == 0) return false;
-        bp.HintsJson = JsonSerializer.Serialize(result);
-        bp.HintsVersion = CurrentHintsVersion;
+        if (result.Count == 0 && (runs == 0 || ct.IsCancellationRequested)) return false;
+        var merged = Languages.Where(l => result.ContainsKey(l) || existing.ContainsKey(l))
+            .ToDictionary(l => l, l => result.GetValueOrDefault(l) ?? existing[l]);
+        var complete = Languages.All(merged.ContainsKey);
+        bp.HintsJson = JsonSerializer.Serialize(merged);
+        bp.HintsVersion = complete || runs + 1 >= MaxRuns ? CurrentHintsVersion : -(runs + 1);
         await _db.SaveChangesAsync(ct);
-        return true;
+        return result.Count > 0;
+    }
+
+    /// <summary>Gespeicherte Tipps je Sprache; leer, wenn es keine oder nur unlesbare gibt.</summary>
+    private static Dictionary<string, List<string>> ReadHints(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return new();
+        try { return JsonSerializer.Deserialize<Dictionary<string, List<string>>>(json) ?? new(); }
+        catch (JsonException) { return new(); }
     }
 
     // ---- Lösungslinie zerlegen --------------------------------------------------------------------

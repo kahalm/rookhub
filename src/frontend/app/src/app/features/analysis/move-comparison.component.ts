@@ -26,6 +26,7 @@ import { SanPipe } from '../../shared/chess/san.pipe';
 import { localizeSanText } from '../../shared/chess/keyboard-move.util';
 import { MaximNoteComponent } from '../../shared/maxims/maxim-note.component';
 import { splitMaxim } from '../../shared/maxims/chess-maxims.service';
+import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 
 /** Was das Brett gerade zeigt: eine Stellung des Vergleichs samt Pfeil für den nächsten Zug. */
 interface BoardView { key: string; fen: string; arrows: BoardArrow[]; lastMove?: [string, string]; caption: string; }
@@ -42,7 +43,7 @@ const POLL_MS = 3_000;
   selector: 'app-move-comparison',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconLabelDirective, DatePipe, RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatProgressBarModule, TranslatePipe, ChessBoardComponent, SanPipe, LoadErrorComponent, LoadingSpinnerComponent, MaximNoteComponent],
+  imports: [SpokenMovesDirective, IconLabelDirective, DatePipe, RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatProgressBarModule, TranslatePipe, ChessBoardComponent, SanPipe, LoadErrorComponent, LoadingSpinnerComponent, MaximNoteComponent],
   template: `
     <div class="cmp-page">
       <!-- b1-rk-zuege-vergleichen-zwei-knoepfe: „Zum Analysebrett" ist ein Rücklink über dem Titel (Textknopf), nicht ein
@@ -200,7 +201,7 @@ const POLL_MS = 3_000;
             <h3>{{ 'moveCompare.page.history' | translate }}</h3>
             @for (h of history(); track h.id) {
               <div class="hist-row" [class.current]="h.id === currentId()">
-                <a [routerLink]="['/analysis/compare', h.id]">{{ h.moves.join(' · ') | san:'text' }}</a>
+                <a appSpokenMoves [routerLink]="['/analysis/compare', h.id]">{{ h.moves.join(' · ') | san:'text' }}</a>
                 <span class="muted small">{{ h.createdAt | date:'short' }}</span>
                 @if (h.bestSan) { <span class="best">{{ h.bestSan | san }}</span> }
                 <span class="spacer"></span>

@@ -116,6 +116,7 @@
     "friendship_exists": "Ni är redan vänner, eller så väntar redan en förfrågan.",
     "token_limit_reached": "Du har nått maximalt antal API-tokens. Återkalla en som du inte längre behöver.",
     "admin_self_delete": "Du kan inte ta bort ditt eget konto här.",
+    "house_account_delete": "Det här kontot är inställt som systemkonto och äger bakgrundsanalyserna. Det kan tas bort först när ett annat konto har angetts i konfigurationen.",
     "admin_self_change": "Du kan inte ändra din egen administratörsstatus.",
     "user_delete_references": "Användaren kunde inte tas bort: andra poster hänvisar fortfarande till det här kontot.",
     "role_key_taken": "Det finns redan en roll med den här nyckeln.",
@@ -764,6 +765,7 @@
       "create": "Skapa token",
       "revoke": "Återkalla token",
       "revokeConfirm": "Återkalla token \"{{name}}\"? Klienten kan inte längre ansluta.",
+      "revokeConfirmEngine": "Återkalla token \"{{name}}\"? Datorn kan inte längre registrera sin motor med den. En motor som redan körs fortsätter tills du tar bort dess registrering under ”Extern motor”.",
       "revokeFailed": "Återkallningen misslyckades",
       "loadFailed": "Det gick inte att läsa in tokens",
       "createFailed": "Det gick inte att skapa token",
@@ -4923,6 +4925,7 @@
       "fromPlies": "från {{plies}} halvdrag",
       "found": "{{total}} partier",
       "none": "Inget matchar.",
+      "onlyCommonWords": "Bara mycket vanliga ord ({{words}}) – lägg till ett namn eller en turnering.",
       "empty": "Det finns ingen samling här än.",
       "commented": "{{plies}} kommenterade",
       "request": "Begär",
@@ -4976,6 +4979,7 @@
     "pins": "{{count}} turneringar i vyn",
     "pinsLocatedOnly": "bara turneringar med känd plats — de andra finns i listan",
     "mapTruncated": "För många turneringar i det här utsnittet — de senaste saknas. Zooma in eller korta perioden för att se alla.",
+    "calendarTruncated": "Den här månaden har fler turneringar än kalendern kan visa på en gång — några saknas. Begränsa filtret för att se alla.",
     "bookmark": "Bokmärk",
     "bookmarkRemove": "Ta bort bokmärke",
     "bookmarkRemoved": "Bokmärket borttaget. Själva turneringen finns kvar.",
@@ -7061,6 +7065,12 @@
       "nextTo": "Nästa talare: {{name}} från {{time}}",
       "prev": "Tillbaka till början av inlägget"
     }
+  },
+  "moveNotation": {
+    "title": "Dragnotation",
+    "language": "Enligt språket ({{example}})",
+    "figurine": "Pjässymboler ({{example}})",
+    "english": "Engelska ({{example}})"
   },
   "boardLook": {
     "title": "Bräde och pjäser",

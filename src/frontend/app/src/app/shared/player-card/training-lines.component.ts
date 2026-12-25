@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, NgZone, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, NgZone, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { TranslateService } from '@ngx-translate/core';
 import { ConfirmService } from '@rh/shared/confirm-dialog/confirm-dialog.component';
@@ -10,6 +10,7 @@ import { readChapterColorOverrides } from '@rh/shared/repertoire/repertoire-colo
 import { PLAYER_CARD_API } from './player-card-api';
 import { cardDate, cardLang } from './card-lang';
 import { Deviations, deviationText } from './training-lines';
+import { spokenNotation } from '../chess/san-notation';
 import { ChapterColorOverrides, TRAINING_LINES_ALL, TRAINING_LINES_KEY, TRAINING_LINES_STEPS, TRAINING_LINES_TAKE_KEY, TrainingLine, TrainingRepertoireResult, chessableInfo, deviationLabel, plyLabel, TrainingLines, lineText, matchedUntil, percent, trainingFilterParams,
   nextTrainingLinesStep, trainingLinesTake, trainingRepertoireName } from './training-lines';
 
@@ -95,7 +96,7 @@ interface Want { repertoire: number | null; color: 'w' | 'b' | null }
               }
               <div class="tl-actions">
                 @if (canCreate) {
-                  <button type="button" class="btn-pri tl-create" [disabled]="busy()" [title]="t('hint')" (click)="createRepertoire(d)">
+                  <button type="button" class="btn-pri tl-create" [disabled]="busy() || stale()" [title]="t('hint')" (click)="createRepertoire(d)">
                     {{ creating() ? t('busy') : t('button', { side: side(d) }) }}</button>
                 }
                 @if (d.repertoire !== null) {
@@ -174,7 +175,7 @@ interface Want { repertoire: number | null; color: 'w' | 'b' | null }
                         <span class="muted small">{{ reachedText(l.reached, l.lastYear) }}</span>
                       }
                       <button type="button" class="btn-sec tl-train" [disabled]="busy()" (click)="train(d, l)"
-                              [attr.aria-label]="t('playerCard.lines.trainLine', { line: text(l) })">{{ t('playerCard.lines.train') }}</button>
+                              [attr.aria-label]="t('playerCard.lines.trainLine', { line: spokenText(l) })">{{ t('playerCard.lines.train') }}</button>
                     </div>
                   </li>
                 }
@@ -264,7 +265,25 @@ export class TrainingLinesComponent {
   }
   readonly who = computed(() => (this.name() || '').split(',')[0].trim() || this.t('playerCard.lines.thisOpponent'));
   private seq = 0;
-  private loadedFor = '';
+  /** Gegner und Filter, für die die Liste gilt bzw. zuletzt geladen wird. */
+  private readonly selection = computed(() => `${this.key()}|${JSON.stringify(this.filter())}`);
+  private readonly loadedFor = signal('');
+  private requestedFor = '';
+  /** Die gezeigten Linien gehören noch zum vorigen Filter: bis zum Nachladen kein Trainings-Repertoire anlegen. */
+  readonly stale = computed(() => this.loadedFor() !== this.selection());
+
+  constructor() {
+    // Offen und der Filter der Karte (oder der Gegner) ändert sich: Profil und Baum rechnen neu, die Linien auch.
+    effect(() => {
+      const want = this.selection();
+      untracked(() => {
+        if (!this.open() || want === this.requestedFor) return;
+        this.clearAuto();
+        this.pendingStart.set(0);
+        void this.load({ repertoire: this.data()?.repertoire ?? null, color: this.data()?.color ?? this.wanted() });
+      });
+    });
+  }
 
   /** Wählbare Linienzahlen; die letzte = „Alle“. */
   readonly steps = TRAINING_LINES_STEPS;
@@ -278,6 +297,8 @@ export class TrainingLinesComponent {
   /** Sprache für Züge und Prozent: die der Oberfläche, LeagueHub/ohne Sprache deutsch (e1-rk-prep-card-german). */
   private get lang(): string { return cardLang(this.translate); }
   readonly text = (l: TrainingLine) => lineText(l.moves, l.start, this.lang);
+  /** Für das `aria-label`: Buchstaben statt Figurensymbole. */
+  readonly spokenText = (l: TrainingLine) => lineText(l.moves, l.start, this.lang, spokenNotation());
   readonly until = (d: TrainingLines, l: TrainingLine) => matchedUntil(l, d.color ?? 'w', this.lang) ?? '?';
   /** Gibt es geschätzte Linien? */
   readonly estimated = (d: TrainingLines) => !!d.lichessBand && d.lines.some(l => l.source === 'lichess' || l.source === 'mixed');
@@ -438,8 +459,7 @@ export class TrainingLinesComponent {
     this.pendingStart.set(0);
     this.open.update(o => !o);
     if (this.open()) {
-      const want = `${this.key()}|${JSON.stringify(this.filter())}`;
-      if (want !== this.loadedFor) void this.load({ repertoire: this.rememberedRepertoire(), color: this.wanted() });
+      if (this.stale()) void this.load({ repertoire: this.rememberedRepertoire(), color: this.wanted() });
     }
   }
 
@@ -480,7 +500,7 @@ export class TrainingLinesComponent {
     const my = ++this.seq;
     this.loading.set(true);
     this.error.set(null);
-    const key = this.key(), filter = this.filter();
+    const key = this.key(), filter = this.filter(), selection = this.requestedFor = this.selection();
     try {
       const d = await fetch.call(this.api, key, {
         repertoire: want.repertoire, color: want.color, filter, take: this.take(),
@@ -495,7 +515,7 @@ export class TrainingLinesComponent {
         return;
       }
       this.data.set(d);
-      this.loadedFor = `${key}|${JSON.stringify(filter)}`;
+      this.loadedFor.set(selection);
       if (!d.explorerRunning) void this.loadDeviations(d);
       // rechnet der Server noch: in 3 s wieder fragen (bis er fertig ist oder die Seite zu)
       this.clearAuto();

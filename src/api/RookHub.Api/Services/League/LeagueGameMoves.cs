@@ -230,8 +230,11 @@ public sealed partial class LeagueGameMoves(AppDbContext db, Func<DateTime>? now
         if (ids.Count == 0) return;
         var store = new LeagueProfileStore(db);
         var now = _now();
-        foreach (var f in ids) await store.RebuildAsync(f, ct, now: now);
-        await db.SaveChangesAsync(ct);
+        using (await store.LockCardsAsync(ct))
+        {
+            foreach (var f in ids) await store.RebuildAsync(f, ct, now: now);
+            await db.SaveChangesAsync(ct);
+        }
         await store.PatchViewCountsAsync(ids, ct);
     }
 

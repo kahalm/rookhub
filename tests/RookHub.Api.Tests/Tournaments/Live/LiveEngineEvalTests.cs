@@ -292,6 +292,60 @@ public class LiveEngineEvalTests
         Assert.Equal(TimeSpan.MaxValue, tracker.EngineIdleFor("rhe_bg0001"));   // keine Ruhephase: der Worker darf sofort wieder
     }
 
+    private static async Task<LiveEval?> EvaluateLines(string lines)
+    {
+        var sp = new ServiceCollection().AddTransient<IEngineBroker>(_ => new FakeBroker(lines)).BuildServiceProvider();
+        return await new BrokerLiveEngineEvaluator(sp.GetRequiredService<IServiceScopeFactory>(), new LiveEngineOptions(),
+            NullLogger<BrokerLiveEngineEvaluator>.Instance).EvaluateAsync(E("rhe_bg0001"), 5, WhiteFen, _ => { }, default);
+    }
+
+    [Fact]
+    public async Task Evaluator_StreamEndsEarlyWithoutBestMove_NoResult_WithBestMove_Result()
+    {
+        const string shallow = "{\"depth\":8,\"pvs\":[{\"moves\":[\"e2e4\"],\"cp\":10,\"depth\":8}]}\n";
+        Assert.Null(await EvaluateLines(shallow));                               // Anbieter weg: nur ein Zwischenstand
+        var own = await EvaluateLines(shallow + "{\"depth\":9,\"bestmove\":\"e2e4\",\"pvs\":[{\"moves\":[\"e2e4\"],\"cp\":11,\"depth\":9}]}\n");
+        Assert.Equal((11, 9), (own!.Cp, own.Depth));                             // die Engine hat selbst beendet
+    }
+
+    [Fact]
+    public async Task Queue_NoFinalResult_NotSettled()
+    {
+        var ev = new BrokerEvaluatorWithoutResult();
+        await using var q = Queue(ev, pool: new LiveEnginePool(5, [E("rhe_bg0001")]));
+        q.Enqueue("A", WhiteFen, _ => true, (_, _) => { });
+        await Until(() => ev.Calls == 1 && q.RunningCount == 0);
+        Assert.False(q.IsSettled(WhiteFen));
+        Assert.Equal(1, q.Pending);                                              // bleibt vorgemerkt
+    }
+
+    private sealed class BrokerEvaluatorWithoutResult : ILiveEngineEvaluator
+    {
+        public int Calls;
+        public Task<LiveEval?> EvaluateAsync(EngineRef engine, int owner, string fen, Action<LiveEval> progress, CancellationToken ct)
+        {
+            Interlocked.Increment(ref Calls);
+            progress(new LiveEval(10, null, "engine", 8));
+            return Task.FromResult<LiveEval?>(null);
+        }
+    }
+
+    [Fact]
+    public async Task Hub_PositionWithoutLegalMoves_NotEvaluated()
+    {
+        var src = new FakeLichessLiveSource();
+        src.RoundPgn[Round] = LivePgn.Game("g1", "A", "B", "1. f3 e5 2. g4 Qh4#") + LivePgn.Game("g2", "C", "D", "1. c4");
+        var ev = new GatedEvaluator { Gate = false };
+        await using var q = Queue(ev);
+        await using var hub = Hub(src, q);
+        var sub = hub.Subscribe(Round, false, wantsEval: true);
+        await Evals(sub, g => g.ContainsKey("g2"));
+        await Task.Delay(100);
+        lock (ev.Calls) Assert.Equal([LiveGameParser.Parse(LivePgn.Game("g2", "C", "D", "1. c4"))!.Fen], ev.Calls.Select(c => c.Fen));
+        Assert.Equal(1, src.CloudEvalCalls);
+        await sub.DisposeAsync();
+    }
+
     [Fact]
     public void Pick_BackgroundListInOrder_OnlineOnly_NoExplicitOnly_ConfiguredWins()
     {

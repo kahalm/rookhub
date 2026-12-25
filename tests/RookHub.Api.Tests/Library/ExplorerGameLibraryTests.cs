@@ -188,4 +188,79 @@ kaputt
     [InlineData("Bacrot Etienne", false)]
     [InlineData("x/../y", false)]
     public void Kontoname(string name, bool ok) => Assert.Equal(ok, LichessGameClient.IsUserName(name));
+
+    /// <summary>Eine abgelehnte Anforderung hinterlässt keine eben erst eingelesene Partie; eine vorhandene bleibt.</summary>
+    [Fact]
+    public async Task Abgelehnt_eingeleseneZeile_verschwindetWieder_vorhandeneBleibt()
+    {
+        var user = new AppUser { Username = "ohne-engine", PasswordHash = "h" };
+        _db.AppUsers.Add(user);
+        await _db.SaveChangesAsync();
+
+        var (reachable, libId, result) = await _games.RequestAsync(user.Id, "lichess", "NqQzxGhB", default);
+        Assert.True(reachable);
+        Assert.Null(result!.Analysis);
+        Assert.NotNull(result.Reason);
+        Assert.Null(libId);
+        Assert.Equal(0, await _db.LibraryGames.CountAsync());
+
+        var row = await LibraryAsync(Bacrot);
+        (_, libId, result) = await _games.RequestAsync(user.Id, "lichess", "NqQzxGhB", default);
+        Assert.Null(result!.Analysis);
+        Assert.Equal(row.Id, libId);
+        Assert.Equal(1, await _db.LibraryGames.CountAsync());
+    }
+
+    private sealed class Answering(Func<HttpRequestMessage, Task<HttpResponseMessage>> answer) : HttpMessageHandler
+    {
+        public int Calls;
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Interlocked.Increment(ref Calls);
+            return answer(request);
+        }
+    }
+
+    private static LichessGameClient Lichess(HttpMessageHandler handler, TimeSpan? wait = null) =>
+        new(new HttpClient(handler), new ConfigurationBuilder().Build(), NullLogger<LichessGameClient>.Instance)
+        { MaxQueueWait = wait ?? TimeSpan.FromSeconds(10) };
+
+    /// <summary>Die Abrufe bei Lichess laufen nacheinander; wer zu lange anstünde, bekommt „gerade nicht erreichbar“ statt zu warten.</summary>
+    [Fact]
+    public async Task Lichess_warteschlangeIstZeitlichBegrenzt()
+    {
+        var release = new TaskCompletionSource<HttpResponseMessage>();
+        var started = new TaskCompletionSource();
+        var slow = Lichess(new Answering(_ => { started.TrySetResult(); return release.Task; })).PgnAsync("NqQzxGhB", default);
+        await started.Task;
+        try
+        {
+            var waiting = Lichess(new Answering(_ => release.Task), TimeSpan.FromMilliseconds(50)).PgnAsync("AAAAAAAA", default);
+            Assert.Same(waiting, await Task.WhenAny(waiting, Task.Delay(TimeSpan.FromSeconds(5))));
+            var r = await waiting;
+            Assert.Equal((false, true), (r.Reachable, r.RateLimited));
+        }
+        finally
+        {
+            release.SetResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent(Bacrot) });
+        }
+        Assert.Equal(Bacrot, (await slow).Value);
+    }
+
+    /// <summary>„Gibt es nicht“ wird kurz gemerkt, eine verweigerte Antwort (Zugang) nicht.</summary>
+    [Theory]
+    [InlineData(System.Net.HttpStatusCode.NotFound, 1)]
+    [InlineData(System.Net.HttpStatusCode.Unauthorized, 2)]
+    public async Task Lichess_unbekanntePartie_wirdGemerkt(System.Net.HttpStatusCode code, int rounds)
+    {
+        var handler = new Answering(_ => Task.FromResult(new HttpResponseMessage(code)));
+        var sut = new ExplorerGameLibrary(_db, new LocalExplorerClient(new HttpClient(), NullLogger<LocalExplorerClient>.Instance),
+            Lichess(handler), TestServices.LibraryGames(_db), new MemoryCache(new MemoryCacheOptions()));
+
+        Assert.Null((await sut.PgnAsync("lichess", "ZZZZZZZZ", default)).Value);
+        var perRound = handler.Calls;
+        Assert.Null((await sut.PgnAsync("lichess", "ZZZZZZZZ", default)).Value);
+
+        Assert.Equal(perRound * rounds, handler.Calls);
+    }
 }

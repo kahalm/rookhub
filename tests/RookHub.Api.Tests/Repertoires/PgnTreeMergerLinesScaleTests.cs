@@ -24,7 +24,19 @@ public class PgnTreeMergerLinesScaleTests
     public void LongLine_MemoryGrowsWithTheFile(string variation)
     {
         var pgn = "[Event \"x\"]\n\n" + Moves(5000) + variation + " *\n";
-        Assert.InRange(Allocated(() => PgnTreeMerger.ToLines(pgn)), 0, 40_000_000);
+        Assert.InRange(Allocated(() => PgnTreeMerger.ToLines(pgn, maxPlies: 5001)), 0, 40_000_000);
+    }
+
+    /// <summary>Zerlegt werden nur Partien, deren Linien RookHub ganz nachspielt; ohne Varianten bleibt auch eine lange Partie wörtlich.</summary>
+    [Fact]
+    public void PliesPerLine_AreLimited_OnlyWhereAGameIsSplit()
+    {
+        string Pgn(int plies, string variation) => "[Event \"kurz\"]\n\n1. e4 e5 *\n\n[Event \"x\"]\n\n" + Moves(plies) + variation + " *\n";
+        Assert.Equal(3, PgnTreeMerger.ToLines(Pgn(PgnTreeMerger.MaxSplitPlies, " (b1)")).Lines);
+        var e = Assert.Throws<DomainValidationException>(() => PgnTreeMerger.ToLines(Pgn(PgnTreeMerger.MaxSplitPlies + 1, " (b1)")));
+        Assert.Contains("Game 2", e.Message);
+        Assert.Contains("1000", e.Message);
+        Assert.Equal(2, PgnTreeMerger.ToLines(Pgn(PgnTreeMerger.MaxSplitPlies + 1, "")).Lines);
     }
 
     [Fact]
@@ -46,7 +58,7 @@ public class PgnTreeMergerLinesScaleTests
 
         PgnTreeMerger.ToLines("[Event \"x\"]\n\n1. e4 (1. d4) *\n");
         var before = GC.GetAllocatedBytesForCurrentThread();
-        var e = Assert.Throws<DomainValidationException>(() => PgnTreeMerger.ToLines(pgn, maxChars: 1024 * 1024));
+        var e = Assert.Throws<DomainValidationException>(() => PgnTreeMerger.ToLines(pgn, maxChars: 1024 * 1024, maxPlies: 4000));
         Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 60_000_000);
         Assert.Equal("Split into lines, the file exceeds the maximum of 1 MB.", e.Message);
     }

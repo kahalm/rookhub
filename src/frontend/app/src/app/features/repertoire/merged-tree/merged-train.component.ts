@@ -8,6 +8,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom, timeout } from 'rxjs';
 import { MergedTreeResult, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
 import { localizeSan } from '../../../shared/chess/keyboard-move.util';
+import { spokenNotation } from '../../../shared/chess/san-notation';
 import { IconLabelDirective } from '../../../shared/icon-label/icon-label.directive';
 import { AdvanceKey, isBoardHotkey } from '../../../shared/keyboard.util';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
@@ -92,6 +93,11 @@ export class MergedTrainComponent implements OnInit {
 
   san(moves: readonly string[]): string {
     return moves.map(m => localizeSan(m, this.translate.currentLang())).join(', ');
+  }
+
+  /** Wie {@link san}, für die Lösung unter `role="status"`. */
+  spokenSan(moves: readonly string[]): string {
+    return moves.map(m => localizeSan(m, this.translate.currentLang(), spokenNotation())).join(', ');
   }
 
   moveLabel(mistake: MergedTrainMistake): string {

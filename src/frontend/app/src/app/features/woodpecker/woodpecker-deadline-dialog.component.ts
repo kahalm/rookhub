@@ -9,6 +9,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { map, Observable, of } from 'rxjs';
 import { apiErrorText } from '../../core/api-error';
 import { SnackbarService } from '../../core/snackbar.service';
+import { WoodpeckerFinishService } from './woodpecker-finish.service';
 import { nextCycleDays, WOODPECKER_MAX_EXTENSION_DAYS, WoodpeckerCycle, WoodpeckerPlan, WoodpeckerService } from './woodpecker.service';
 
 export interface WoodpeckerDeadlineDialogData { plan: WoodpeckerPlan; }
@@ -91,6 +92,7 @@ export class WoodpeckerDeadlineDialogComponent {
   private readonly data = inject<WoodpeckerDeadlineDialogData>(MAT_DIALOG_DATA);
   readonly ref = inject<MatDialogRef<WoodpeckerDeadlineDialogComponent, WoodpeckerPlan | undefined>>(MatDialogRef);
   private readonly service = inject(WoodpeckerService);
+  private readonly finishing = inject(WoodpeckerFinishService);
   private readonly snackbar = inject(SnackbarService);
   private readonly translate = inject(TranslateService);
 
@@ -116,7 +118,15 @@ export class WoodpeckerDeadlineDialogComponent {
     this.save(() => this.service.extendCycle(this.plan.id, Number(this.days())), 'woodpecker.deadline.extended');
   }
 
-  finish(): void { this.save(() => this.service.finishCycle(this.plan.id), 'woodpecker.deadline.finished'); }
+  async finish(): Promise<void> {
+    if (navigator.onLine !== false) {
+      this.busy.set(true);
+      const sent = await this.finishing.sendPending(`/api/woodpecker/${this.plan.id}/attempts`);
+      this.busy.set(false);
+      if (!sent) return;
+    }
+    this.save(() => this.service.finishCycle(this.plan.id), 'woodpecker.deadline.finished');
+  }
 
   private save(call: () => Observable<WoodpeckerPlan>, doneKey: string): void {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {

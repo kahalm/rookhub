@@ -252,6 +252,38 @@ public class LeagueOnlineTests : IDisposable
         Assert.Equal(("222", "e4 e5 Nf3 Nc6", 4, true), (g.FideId, g.Line, g.Plies, g.White));
     }
 
+    /// <summary>Fernpartien enden oft lange nach dem Beginn jüngerer Partien: einmal am Tag kommt ein eigener Abruf mit Rückblick dazu,
+    /// der den Merker nicht verschiebt.</summary>
+    [Fact]
+    public async Task Lichess_CorrespondenceFinishedLater_IsFetchedOncePerDay_CursorStays()
+    {
+        await SeedPlayerAsync();
+        var cursor = Ms(Recent.AddDays(10));
+        var acc = new LeagueOnlineAccount { FideId = "222", Site = "lichess", UserName = "Max_Muster", Url = "u", Confidence = "sicher",
+            SyncCursor = cursor, SyncedAt = DateTime.UtcNow.AddDays(-1) };
+        _db.LeagueOnlineAccounts.Add(acc);
+        await _db.SaveChangesAsync();
+        var http = new FakeHttp(r => Ok(r.RequestUri!.Query.Contains("perfType=correspondence")
+            ? LichessLine("fern1", Recent, "correspondence", "Max_Muster", "O", "white") : ""));
+        var sync = Sync(http);
+
+        Assert.False(await sync.SyncAccountAsync(acc, default));
+        Assert.Equal("fern1", (await _db.LeagueOnlineGames.AsNoTracking().SingleAsync()).ExternalId);
+        Assert.Equal((cursor, 1, (string?)null), (acc.SyncCursor, acc.GameCount, acc.SyncError));
+        var url = Assert.Single(http.Urls, u => u.Contains("perfType=correspondence"));
+        var since = long.Parse(System.Text.RegularExpressions.Regex.Match(url, @"since=(\d+)").Groups[1].Value);
+        var expected = Ms(DateTime.UtcNow.AddDays(-LeagueOnlineSync.CorrespondenceLookbackDays));
+        Assert.InRange(since, expected - 60_000, expected);
+
+        http.Urls.Clear();
+        await sync.SyncAccountAsync(acc, default);                                // am selben Tag noch einmal
+        Assert.DoesNotContain(http.Urls, u => u.Contains("perfType"));
+        acc.SyncedAt = DateTime.UtcNow.AddDays(-1);
+        await sync.SyncAccountAsync(acc, default);                                // nächster Tag: bekannt, kein Doppel
+        Assert.Contains(http.Urls, u => u.Contains("perfType"));
+        Assert.Equal(1, await _db.LeagueOnlineGames.CountAsync());
+    }
+
     [Fact]
     public async Task Lichess_FullPage_LeavesARest_UnknownAccountIsNamed()
     {

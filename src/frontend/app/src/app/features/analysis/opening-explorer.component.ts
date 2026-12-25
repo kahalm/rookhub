@@ -17,6 +17,7 @@ import {
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { GuessPositionLinkComponent } from '../guess/guess-position-link.component';
 import { plyOfFen } from '../explorer/explorer-game.util';
+import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 
 const OPEN_KEY = 'rookhub_analysis_explorer_open';
 /** So lange ruht die Abfrage nach einem Zug — wer mit den Pfeiltasten durch eine Partie läuft,
@@ -52,7 +53,7 @@ function readOpen(): boolean {
   selector: 'app-opening-explorer',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconLabelDirective,
+  imports: [SpokenMovesDirective, IconLabelDirective,
     CommonModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatIconModule, MatProgressBarModule,
     MatTooltipModule, TranslatePipe, SanPipe, GuessPositionLinkComponent,
   ],
@@ -142,7 +143,7 @@ function readOpen(): boolean {
                 <tbody>
                   @for (row of rows(); track row.move.uci) {
                     <tr (click)="play(row.move)" [matTooltip]="row.move.opening ? (row.move.eco + ' ' + row.move.opening) : ''">
-                      <td class="san"><button type="button" class="san-btn" (click)="$event.stopPropagation(); play(row.move)">{{ row.move.san | san }}</button></td>
+                      <td class="san"><button type="button" class="san-btn" appSpokenMoves (click)="$event.stopPropagation(); play(row.move)">{{ row.move.san | san }}</button></td>
                       <td class="num share-col">{{ pct(row.share) }}</td>
                       <td class="num count-col count">{{ compact(row.move.games) }}</td>
                       <td>

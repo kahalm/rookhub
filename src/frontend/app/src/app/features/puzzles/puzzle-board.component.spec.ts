@@ -1548,3 +1548,29 @@ describe('PuzzleBoardComponent Auflagen liegen auf dem gezeichneten Brett', () =
     expect(keyAt(cg.width + 3, 20)).toBeNull();
   });
 });
+
+describe('PuzzleBoardComponent: Vorzug und Brett-Epoche', () => {
+  function premoved() {
+    const comp = newBoard();
+    const cancelPremove = jasmine.createSpy('cancelPremove');
+    (comp as unknown as { ground: unknown }).ground = {
+      set: () => {}, setAutoShapes: () => {}, setShapes: () => {}, selectSquare: () => {}, cancelPremove,
+      state: { premovable: {}, pieces: new Map(), drawable: { autoShapes: [] }, selected: undefined },
+    };
+    return { comp, cancelPremove };
+  }
+
+  it('neue Epoche verwirft den vorgemerkten Zug, bevor das Brett wieder Züge annimmt', () => {
+    const { comp, cancelPremove } = premoved();
+    comp.premovable = false;
+    comp.ngOnChanges({ premoveKey: new SimpleChange(1, 2, false), premovable: new SimpleChange(true, false, false) });
+    expect(cancelPremove).toHaveBeenCalled();
+  });
+
+  it('gleiche Epoche und erstes Binden lassen ihn stehen', () => {
+    const { comp, cancelPremove } = premoved();
+    comp.ngOnChanges({ premoveKey: new SimpleChange(undefined, 1, true) });
+    comp.ngOnChanges({ fen: new SimpleChange(undefined, comp.fen, false) });
+    expect(cancelPremove).not.toHaveBeenCalled();
+  });
+});

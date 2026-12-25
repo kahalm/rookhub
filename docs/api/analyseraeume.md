@@ -20,7 +20,7 @@ eigener Engine. Auch ohne Konto (Gäste geben nur einen Namen ein). Muster wie d
 |---|---|---|
 | GET | `/api/analysis-rooms/mine` | Eigene Räume (Besitzer) + Räume, denen man **mit Konto** beigetreten ist (`AnalysisRoomMembers`, beim `join` eingetragen), neueste Aktivität zuerst, höchstens 200: `{ token, title, startFen, pos, createdAt, lastActivityAt, participants, online, isOwner, moves }` |
 | PUT | `/api/analysis-rooms/{token}/title` | Umbenennen `{ title }` (≤ 120, Steuerzeichen raus), nur Besitzer; Ereignis `op` mit `kind: "title"` an alle. 403 `room_not_owner`, 404 `room_not_found` |
-| DELETE | `/api/analysis-rooms/{token}` | Besitzer: Raum löschen (samt Mitgliedschaften). Mitglied: nur aus der eigenen Liste nehmen (204). Sonst 403 `room_not_owner` |
+| DELETE | `/api/analysis-rooms/{token}` | Besitzer: Raum löschen (samt Mitgliedschaften); offene Ströme bekommen `event: gone` und enden, der Client zeigt dann dieselbe Karte wie bei einem unbekannten Link. Mitglied: nur aus der eigenen Liste nehmen (204). Sonst 403 `room_not_owner` |
 
 `POST /api/analysis-rooms` nimmt zusätzlich `title` (Raumname, ≤ 120); `GET` und der Schnappschuss liefern ihn mit.
 
@@ -139,6 +139,16 @@ gegen Schummeln**: wer will, öffnet das Analysebrett in einem anderen Tab. Dami
 übernehmen“ zurückholt, darf unter Sperre nur das Besitzer-Konto die Leitung übernehmen — oder jeder, wenn der Leiter
 gerade nicht im Raum ist (sonst bliebe der Raum ohne Leitung).
 
+### Eigene Engine: wann sie neu rechnet
+
+Nur bei anderer Stellung, geänderter Erlaubnis (an/aus, Engine-Stufe, Leitung) oder geänderter Tiefe/Linienzahl
+(`AnalysisRoomComponent.syncEngine`). Kommentare, Formen, Symbole, Züge anderswo im Baum und ein Neuverbinden lassen Suche,
+Linien und Balken stehen. Fällt die Erlaubnis weg — auch nur durch einen Leitungswechsel in der Anwesenheit —, hält sie sofort.
+
+Fällt sie aus (startet nicht oder gibt nach Abstürzen auf, `engineFatalError$`), steht über der Karte „Analyse-Engine abgestürzt“ mit
+„Erneut versuchen“. Von selbst startet sie nach 10 s (`ROOM_ENGINE_RETRY_MS`) genau einmal je Stellung und Einstellung neu; danach
+mit dem Knopf, einer anderen Stellung oder anderen Einstellungen.
+
 ### Engine-Linien teilen („Meine Engine zeigen“)
 
 Der Leiter schaltet „Meine Engine zeigen“ ein (eigene Engine muss laufen): sein Browser schickt die Linien als `lines`,
@@ -196,6 +206,15 @@ einmal blättern, und wer folgte, zog in den gemeinsamen Baum und verlor das Fol
 - **Ohne Schreibrecht**: Züge immer lokal, Leiste „Nur bei dir — die anderen sehen diesen Zug nicht“.
 Lokale Knoten zeigen weder Formen noch Kommentare (die gehören dem Raum); gemeldet wird als eigene Stelle der nächste
 gemeinsame Vorgänger. Zieht jemand denselben Zug gemeinsam, wird der lokale Knoten gemeinsam.
+
+### Reihenfolge der eigenen Operationen
+
+Der Client schickt seine Operationen nacheinander (`AnalysisRoomComponent`, `concatMap`): ein Folgezug geht erst hinaus, wenn
+sein Vorgänger beantwortet ist. Scheitert eine, holt er den Vollstand; gelingt auch das nicht, beim nächsten Ereignis des Stroms.
+Gemeldete Sprünge (`goto`) gehen immer auf einen gemeinsamen Knoten (sonst auf den letzten gemeinsamen Vorgänger). „Leitung
+übernehmen“ nimmt die eigene Stellung mit: die Folgenden springen dorthin. Steht der Übernehmende auf einem lokalen Zug, springen
+sie auf den letzten gemeinsamen Zug davor; er selbst bleibt auf seiner Linie, die Leiste „Nur bei dir …“ bietet ihm „Zurück zur
+geteilten Stellung“ an (`rejoin`), und von dort gehen seine Züge wieder an alle.
 
 ### Privat ausprobieren (1.104.0)
 

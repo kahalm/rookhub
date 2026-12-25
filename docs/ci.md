@@ -17,10 +17,20 @@
   **Handstart** (seit 0.453.3): `gh workflow run docker.yml` baut ALLE Images und lässt vorher ALLE
   Tests laufen — bei `workflow_dispatch` bleibt der Filter-Schritt aus (dorny hielte master gegen master
   und setzte jeden Filter auf `false`), die Job-Bedingungen fangen den Fall über `github.event_name` ab.
-  Gebraucht für den Fall, den die Pfadfilter selbst erzeugen: master ist rot (hier fremdverschuldet
-  geerbt), der reparierende Push berührt nur Frontend-Pfade, und damit hat `build-api` zwei Versionen
-  lang nicht gebaut — master grün, Code gepusht, und auf Dev läuft trotzdem der Stand von vorgestern
-  (2026-09-09, Dev hing auf 0.452.1). Der Handstart auf master schiebt `:dev`, nicht `:latest`.
+  Gebraucht, wenn ein Image ohne Änderung im Repo neu entstehen soll (neues Basis-Image, verlorenes `:dev`). Der Handstart auf
+  master schiebt `:dev`, nicht `:latest`.
+  **Vergleichsstand des Pfadfilters**: Auf master vergleicht der Filter mit dem Commit des letzten GRÜNEN master-Laufs von
+  `docker.yml` (Push oder Handstart) — dort sind die Images wirklich entstanden —, nicht mit dem Vorgänger des Pushes. Nach einem
+  roten oder ersetzten Lauf baut der nächste Push also dessen Bereiche mit. `scripts/ci-filter-base.sh` (Schritt `base` im Job
+  `changes`, vorhandenes Recht `actions: read`) fragt höchstens dreimal nach; ist kein Stand sicher zu bestimmen (kein grüner Lauf,
+  API gestört, Commit nicht holbar), gibt es `all` aus, und der Lauf baut und testet alles. `test.yml` bekommt denselben Stand als
+  Eingabe `filter-base`, damit kein Image ohne seine Tests entsteht. Tag und Handstart vergleichen nichts, Pull Requests wie bisher
+  mit ihrer Basis. Wächter: `CiFilterBaseTests`, `scripts/tests/test_ci_filter_base.sh`. `diagram-worker.yml` und `board-train.yml`
+  filtern mit `on.push.paths` (GitHub vergleicht nur den Push): dort nach einem roten Lauf „Re-run“ oder Handstart.
+  **Downloads beim Bauen**: jeder `curl` in Dockerfiles, Workflows und Actions trägt `--retry 5 --retry-delay 5
+  --retry-all-errors --connect-timeout … --max-time …`; `git clone`, `gh release download` und die `maia-model/fetch.sh`
+  (busybox-`wget` wiederholt nicht selbst) laufen in einer Schleife mit höchstens fünf Versuchen. Prüfsummen bleiben Pflicht. Wächter:
+  `CiDownloadTests`, `scripts/tests/test_maia_fetch.sh`. Der Ausroll-Webhook wird bewusst nicht wiederholt.
   **Vorbau + Umhaengen** (seit 0.494.1): `prebuild-api`/`-frontend`/`-turnier`/`-kidhub`/`-leaguehub`/`-clubhub` in `docker.yml` bauen die
   Images schon parallel zu den Tests und pushen sie unter einem Hilfs-Tag `ci-<run_id>`. Die Jobs hinter
   dem Gate bauen GAR NICHT mehr — sie haengen per `docker buildx imagetools create` nur die echten Tags
@@ -64,7 +74,7 @@
   zuletzt fertige Lauf, ein älterer Stand konnte einen neueren überschreiben. Gruppe am
   `ref_type`, weil zwei Tags kurz nacheinander verschiedene Refs haben, aber beide `:latest` schreiben. Laufende Läufe
   werden nie abgebrochen; GitHub hält je Gruppe höchstens einen wartenden Lauf und ersetzt ihn durch einen neueren —
-  wird so ein master-Lauf ersetzt, baut der neuere nur die Pfade seines Pushes, dann hilft der Handstart.
+  wird so ein master-Lauf ersetzt, baut der neuere dessen Bereiche mit (Vergleichsstand oben).
   `CiWorkflowTests.DockerWorkflow_SerializesRunsPerRefType` hält es fest.
   **Ausrollen per Webhook** (`deploy.yml`): startet per `workflow_run` nach einem GRÜNEN Lauf von `docker.yml` und ruft einen
   Arcane-Webhook auf (Secrets `DEPLOY_WEBHOOK_DEV`/`DEPLOY_WEBHOOK_PROD`, jeweils die ganze Adresse). master → Dev sofort,

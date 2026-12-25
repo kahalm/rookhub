@@ -220,7 +220,7 @@ public class JwtTokenGateTests : IDisposable
         _db.AppUsers.AddRange(admin, locked, deleted, demoted);
         await _db.SaveChangesAsync();
 
-        Task<string?> Of(int id) => JwtTokenGate.ImpersonatorRejectionAsync(_db, _cache, id, _log, default);
+        Task<string?> Of(int id) => JwtTokenGate.ImpersonatorRejectionAsync(_db, _cache, id, demoted.Id, _log, default);
         Assert.Null(await Of(admin.Id));
         Assert.Equal("impersonator-inactive", await Of(locked.Id));
         Assert.Equal("impersonator-inactive", await Of(deleted.Id));
@@ -242,6 +242,21 @@ public class JwtTokenGateTests : IDisposable
         _db.UserRoles.Add(new UserRole { UserId = mod.Id, RoleId = role.Id });
         await _db.SaveChangesAsync();
 
-        Assert.Null(await JwtTokenGate.ImpersonatorRejectionAsync(_db, _cache, mod.Id, _log, default));
+        var member = new AppUser { Username = "mitglied", Email = "mi@t.com", PasswordHash = "h" };
+        _db.AppUsers.Add(member);
+        await _db.SaveChangesAsync();
+
+        Assert.Null(await JwtTokenGate.ImpersonatorRejectionAsync(_db, _cache, mod.Id, member.Id, _log, default));
+
+        // Wird das Zielkonto Admin, darf nur noch ein Admin darin sein.
+        member.IsAdmin = true;
+        await _db.SaveChangesAsync();
+        PermissionResolver.InvalidateAll();
+        Assert.Equal("impersonator-revoked",
+            await JwtTokenGate.ImpersonatorRejectionAsync(_db, _cache, mod.Id, member.Id, _log, default));
+        mod.IsAdmin = true;
+        await _db.SaveChangesAsync();
+        PermissionResolver.InvalidateAll();
+        Assert.Null(await JwtTokenGate.ImpersonatorRejectionAsync(_db, _cache, mod.Id, member.Id, _log, default));
     }
 }

@@ -1,11 +1,28 @@
+import { NgZone } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { TranslateService } from '@ngx-translate/core';
 import {
   OfflineQueueService, OFFLINE_QUEUE_KEY, OFFLINE_QUEUE_THROTTLE_MS, OFFLINE_QUEUE_MAX, OFFLINE_QUEUE_RETRY_BACKOFF_MS,
-  isTransientHttpStatus,
+  OFFLINE_SEND_LOCK, OfflineSendLock, isTransientHttpStatus,
 } from './offline-queue.service';
+import { SEND_AS_USER } from './send-as-user';
 import { SnackbarService } from './snackbar.service';
+
+/** Eine Sperre wie die des Browsers, nur ohne Warten auf Promises: wer sie bekommt, läuft sofort. */
+function fakeLock(): OfflineSendLock {
+  let held = false;
+  const waiting: ((release: () => void) => void)[] = [];
+  const next = (): void => {
+    const run = held ? undefined : waiting.shift();
+    if (!run) return;
+    held = true;
+    let released = false;
+    run(() => { if (released) return; released = true; held = false; next(); });
+  };
+  return run => { waiting.push(run); next(); };
+}
 
 describe('OfflineQueueService', () => {
   let svc: OfflineQueueService;
@@ -19,6 +36,7 @@ describe('OfflineQueueService', () => {
       imports: [HttpClientTestingModule],
       providers: [
         { provide: SnackbarService, useValue: { warn } },
+        { provide: OFFLINE_SEND_LOCK, useValue: fakeLock() },
         { provide: TranslateService, useValue: { instant: (k: string) => k } },
       ],
     });
@@ -365,4 +383,86 @@ describe('OfflineQueueService', () => {
   }));
 
   afterEach(() => http.verify());
+
+  /** Ein zweiter Tab: eigener Dienst über demselben Speicher und derselben Sperre. */
+  function otherTab(): OfflineQueueService {
+    return TestBed.runInInjectionContext(() => new OfflineQueueService(TestBed.inject(HttpClient), TestBed.inject(NgZone),
+      TestBed.inject(SnackbarService), TestBed.inject(TranslateService)));
+  }
+  const drain = (): string[] => {
+    const sent: string[] = [];
+    for (let i = 0; i < 10; i++) {
+      for (const r of http.match(() => true)) { sent.push(r.request.url); r.flush({}); }
+      tick(OFFLINE_QUEUE_THROTTLE_MS);
+    }
+    return sent;
+  };
+
+  it('zwei Tabs senden gleichzeitig: jeder Eintrag geht genau einmal hinaus, nie zwei zugleich', fakeAsync(() => {
+    const second = otherTab();
+    svc.enqueue('POST', '/api/a', {});
+    svc.enqueue('POST', '/api/b', {});
+    svc.enqueue('POST', '/api/c', {});
+    svc.flush();
+    second.flush();
+    const first = http.match(() => true);
+    expect(first.map(r => r.request.url)).toEqual(['/api/a']);
+    first[0].flush({});
+    expect(drain().sort()).toEqual(['/api/b', '/api/c']);
+    expect(svc.pendingCount()).toBe(0);
+    let idle = 0;
+    void svc.flushAndWait(1000).then(() => idle++);
+    void second.flushAndWait(1000).then(() => idle++);
+    tick();
+    expect(idle).withContext('beide Durchläufe sind zu Ende').toBe(2);
+    second.ngOnDestroy();
+    svc.ngOnDestroy();
+  }));
+
+  it('das Konto wechselt mitten im Durchlauf: unter dem neuen gehen nur dessen Einträge hinaus', fakeAsync(() => {
+    login(1);
+    svc.enqueue('POST', '/api/mine/1', {});
+    svc.enqueue('POST', '/api/mine/2', {});
+    login(2);
+    svc.enqueue('POST', '/api/theirs', {});
+    login(1);
+    svc.flush();
+    const first = http.expectOne('/api/mine/1');
+    login(2);
+    first.flush({});
+    expect(drain()).toEqual(['/api/theirs']);
+    expect(svc.pendingCount()).toBe(1);
+    login(1);
+    svc.flush();
+    expect(drain()).toEqual(['/api/mine/2']);
+    svc.ngOnDestroy();
+  }));
+
+  it('gesendet wird die Fassung, die beim Senden gespeichert ist', fakeAsync(() => {
+    const locks: ((release: () => void) => void)[] = [];
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [HttpClientTestingModule],
+      providers: [
+        { provide: SnackbarService, useValue: { warn } }, { provide: TranslateService, useValue: { instant: (k: string) => k } },
+        { provide: OFFLINE_SEND_LOCK, useValue: ((run: (release: () => void) => void) => { locks.push(run); }) as OfflineSendLock },
+      ],
+    });
+    svc = TestBed.inject(OfflineQueueService);
+    http = TestBed.inject(HttpTestingController);
+    const [id] = svc.defer(() => { svc.enqueue('POST', '/api/a', { timeSeconds: 900 }); });
+    svc.flush();
+    http.expectNone('/api/a');
+    svc.release([id], 20);
+    locks[0](() => undefined);
+    expect(http.expectOne('/api/a').request.body).toEqual({ timeSeconds: 20 });
+    svc.ngOnDestroy();
+  }));
+
+  it('der Eintrag nennt dem Interceptor sein Konto; anonyme tragen keins', () => {
+    login(7);
+    svc.enqueue('POST', '/api/a', {});
+    svc.flush();
+    expect(http.expectOne('/api/a').request.context.get(SEND_AS_USER)).toBe(7);
+  });
 });

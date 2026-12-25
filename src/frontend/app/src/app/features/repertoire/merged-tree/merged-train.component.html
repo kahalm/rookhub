@@ -62,7 +62,7 @@
           @case ('HINT') {
             <p class="status hint" role="status">
               @if (session.hint === 'displaced') {
-                {{ 'repertoire.mergedTree.train.displaced' | translate: { moves: san(session.ownMoves) } }}
+                {{ 'repertoire.mergedTree.train.displaced' | translate: { moves: spokenSan(session.ownMoves) } }}
               } @else {
                 {{ 'repertoire.mergedTree.train.variationOnly' | translate }}
               }
@@ -71,7 +71,7 @@
           @case ('WRONG') {
             @if (session.solutions.length) {
               <p class="status solution" role="status">
-                {{ 'repertoire.mergedTree.train.solution' | translate: { moves: san(session.solutions) } }}
+                {{ 'repertoire.mergedTree.train.solution' | translate: { moves: spokenSan(session.solutions) } }}
               </p>
             } @else {
               <p class="status wrong" role="status"><mat-icon>cancel</mat-icon>{{ 'repertoire.mergedTree.train.wrong' | translate }}</p>

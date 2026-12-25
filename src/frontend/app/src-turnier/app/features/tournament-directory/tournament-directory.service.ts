@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import {
-  DirectoryCalendarDay, DirectoryCalendarResponse, DirectoryEntry, DirectoryFilter, DirectoryMapResponse,
+  DirectoryCalendarDay, DirectoryCalendarMonth, DirectoryCalendarResponse, DirectoryEntry, DirectoryFilter, DirectoryMapResponse,
   DirectoryPage, DirectoryReport, GeoPlaceSuggestion,
 } from './tournament-directory.model';
 
@@ -38,12 +38,12 @@ export class TournamentDirectoryService {
         : { items: res?.items ?? [], truncated: res?.truncated === true }));
   }
 
-  calendar(filter: DirectoryFilter, year: number, month: number): Observable<DirectoryCalendarDay[]> {
+  calendar(filter: DirectoryFilter, year: number, month: number): Observable<DirectoryCalendarMonth> {
     // Jahr und Monat bestimmen den Zeitraum — from/to aus der Filterleiste wären hier widersprüchlich.
     const { from, to, ...rest } = filter;
     const params = this.toParams(rest as DirectoryFilter).set('year', year).set('month', month);
     return this.http.get<DirectoryCalendarResponse>('/api/tournament-directory/calendar', { params })
-      .pipe(map(res => expandCalendar(res)));
+      .pipe(map(res => ({ days: expandCalendar(res), truncated: res.truncated === true })));
   }
 
   get(id: string): Observable<DirectoryEntry> {

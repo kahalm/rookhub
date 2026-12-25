@@ -112,6 +112,39 @@ public static partial class CourseLineIdentity
         return result;
     }
 
+    /// <summary>
+    /// Linien ZWEIER Kurse einander zuordnen (derselbe Kurs in zwei Konten): Zeilen-Id aus <paramref name="from"/> → Zeilen-Id aus
+    /// <paramref name="to"/>. Gleiche Chessable-oid zuerst, dann dieselben Regeln wie beim erneuten Import (<see cref="Match"/>),
+    /// zuletzt derselbe Inhalt, wenn er im Ziel nur einmal vorkommt. Die Rundennummer allein ordnet nichts zu: sie verschiebt sich,
+    /// sobald einer der beiden Kurse eine Lektion mehr hat. Was übrig bleibt, hat im Ziel keine Entsprechung.
+    /// </summary>
+    public static Dictionary<int, int> MapRows(string fromFile, IReadOnlyList<BookPuzzle> from, string? fromSource,
+        string toFile, IReadOnlyList<BookPuzzle> to, string? toSource)
+    {
+        var map = new Dictionary<int, int>();
+        var byOid = to.Where(r => !string.IsNullOrEmpty(r.ChessableOid)).ToLookup(r => r.ChessableOid!, StringComparer.Ordinal);
+        foreach (var r in from)
+            if (!string.IsNullOrEmpty(r.ChessableOid) && byOid[r.ChessableOid].Take(2).ToList() is [var only]) map[r.Id] = only.Id;
+
+        var open = from.Where(r => !map.ContainsKey(r.Id)).ToList();
+        if (open.Count == 0) return map;
+        var known = string.IsNullOrEmpty(fromSource) ? []
+            : Assign(fromFile, from.Where(r => string.IsNullOrEmpty(r.ChessableOid)).OrderBy(r => r.Id).ToList(), Games(fromSource))
+                .ToDictionary(g => g.Row.Id, g => g.Line);
+        var lines = open.Select(r => new PgnImportService.ParsedPuzzle(r.LineId, r.Round, r.Fen, r.Moves, r.StartPly, r.Title, r.Chapter,
+            r.Comment, Quiz: r.Quiz, LessonKey: known.GetValueOrDefault(r.Id)?.LessonKey, AlsoIn: known.GetValueOrDefault(r.Id)?.AlsoIn)).ToList();
+        var taken = map.Values.ToHashSet();
+        var rows = Match(toFile, lines, to.Where(r => !taken.Contains(r.Id)), toSource).Rows;
+
+        var byContent = to.ToLookup(r => ContentOf(r) + "|" + r.StartPly, StringComparer.Ordinal);
+        for (var i = 0; i < open.Count; i++)
+        {
+            if (rows[i] is { } row) map[open[i].Id] = row.Id;
+            else if (byContent[ContentOf(open[i]) + "|" + open[i].StartPly].Take(2).ToList() is [var same]) map[open[i].Id] = same.Id;
+        }
+        return map;
+    }
+
     private sealed record SourceGame(BookPuzzle Row, string Text, PgnImportService.ParsedPuzzle Line);
 
     /// <summary>Partien des gespeicherten Roh-PGN den Zeilen zuordnen, in der Reihenfolge des Texts.</summary>

@@ -428,8 +428,12 @@ internal sealed class GameAnalysisPump
 
             pos.AnalysisJobId = null;
             pos.FailedAttempts = 0;
+            // Auch die Vertiefung beginnt für sie von vorn (wie in GameAnalysisRepair).
+            pos.Refined = false;
+            pos.NodeStepsJson = null;
             reopened++;
         }
+        if (reopened > 0 && analysis.RefineDepth != null) analysis.RefinedAt = null;
 
         analysis.Status = GameAnalysisStatus.Pending;
         analysis.LastError = null;

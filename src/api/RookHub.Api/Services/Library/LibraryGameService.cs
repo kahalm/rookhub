@@ -132,6 +132,12 @@ public class LibraryGameService
     {
         (page, pageSize) = Paging.Normalize(page, pageSize <= 0 ? DefaultPageSize : pageSize, MaxPageSize);
 
+        var (words, ignored) = SearchWords(query);
+        // Nur Stoppwörter („was“, „the“): die stehen nicht im Index, es gibt also nichts zu suchen. Leere Seite mit den Wörtern in
+        // `Ignored` statt des ganzen Bestands, der wie ein Treffer aussähe.
+        if (words.Count == 0 && ignored.Any(FulltextQuery.Stopwords.Contains))
+            return new LibraryGamePageDto { Total = 0, Page = page, PageSize = pageSize, Ignored = ignored, OnlyCommonWords = true };
+
         var rows = _db.LibraryGames.AsNoTracking()
             .Where(g => g.Status != LibraryGameStatus.Duplicate && g.Status != LibraryGameStatus.Rejected);
 
@@ -155,9 +161,9 @@ public class LibraryGameService
             }
         }
 
-        var term = BooleanTerm(query);
-        if (term is not null)
+        if (words.Count > 0)
         {
+            var term = BooleanTerm(words);
             // Ein einziges Feld fuer alle vier Spalten: wer „Capablanca" tippt, meint den Spieler,
             // wer „Aagaard" tippt, meint den Kommentator — und wer es weiss, tippt beides.
             //
@@ -170,11 +176,12 @@ public class LibraryGameService
             // Die InMemory-Datenbank der Tests kennt kein MATCH. Dort wird auf die einfache Suche
             // zurueckgefallen; das ist ausdruecklich eine Test-Kruecke, die echte Abfrage wird gegen
             // MariaDB geprueft (siehe CLAUDE.md zur InMemory-Luecke).
-            rows = _db.Database.IsRelational()
+            if (_db.Database.IsRelational())
                 // Match liefert die RELEVANZ, nicht ein Ja/Nein — im Boolean-Modus ist alles ueber
                 // null ein Treffer.
-                ? rows.Where(g => EF.Functions.Match(g.SearchText!, term, MySqlMatchSearchMode.Boolean) > 0)
-                : rows.Where(g => g.SearchText != null && g.SearchText.Contains(query!.Trim().ToLower()));
+                rows = rows.Where(g => EF.Functions.Match(g.SearchText!, term, MySqlMatchSearchMode.Boolean) > 0);
+            else
+                foreach (var w in words) rows = rows.Where(g => g.SearchText != null && g.SearchText.ToLower().Contains(w));
         }
 
         var lang = language?.Trim();
@@ -206,7 +213,7 @@ public class LibraryGameService
             .ToListAsync(ct);
 
         await MarkKnownAsync(userId, items, ct);
-        return new LibraryGamePageDto { Items = items, Total = total, Page = page, PageSize = pageSize };
+        return new LibraryGamePageDto { Items = items, Total = total, Page = page, PageSize = pageSize, Ignored = ignored };
     }
 
     /// <summary>
@@ -289,39 +296,31 @@ public class LibraryGameService
             : new LibraryRequestResult(result.Analysis, null, false);
     }
 
-    /// <summary>Kuerzer als so viele Zeichen wird nicht gesucht — der Volltext-Index von MariaDB
-    /// nimmt Woerter erst ab drei Buchstaben auf (<c>innodb_ft_min_token_size</c>), und eine Suche,
-    /// die verlaesslich nichts findet, ist schlimmer als keine.</summary>
-    public const int MinQueryLength = 3;
+    /// <summary>Höchstens so viele Wörter filtern; weitere stehen in <c>Ignored</c>.</summary>
+    private const int MaxWords = 6;
+
+    /// <summary>Die Eingabe in Wörter, die filtern, und solche, die es nicht können (zu kurz, Stoppwort, zu viele) — siehe
+    /// <see cref="FulltextQuery"/>.</summary>
+    private static (List<string> Words, List<string> Ignored) SearchWords(string? query)
+    {
+        var words = new List<string>();
+        var ignored = new List<string>();
+        foreach (var w in FulltextQuery.Words(query))
+            (FulltextQuery.IsIndexed(w) && words.Count < MaxWords ? words : ignored).Add(w);
+        return (words, ignored);
+    }
 
     /// <summary>
-    /// Die Eingabe als Volltext-Ausdruck: jedes Wort ein Pflicht-Treffer, das letzte mit Stern
-    /// (wer tippt, ist mitten im Wort).
-    ///
-    /// <para>Die Sonderzeichen der Boolean-Syntax (<c>+ - &gt; &lt; ( ) ~ * " @</c>) werden
-    /// WEGGEWORFEN, nicht durchgereicht: sie sind Operatoren, und ein Nutzer, der einen Bindestrich
-    /// in einen Doppelnamen tippt, bekaeme sonst eine Suche, die das Gegenteil meint.</para>
-    ///
-    /// <para><c>null</c>, wenn nichts Brauchbares uebrigbleibt — dann wird gar nicht gefiltert.</para>
+    /// Die Eingabe als Volltext-Ausdruck: jedes Wort ein Pflicht-Treffer, das letzte mit Stern (wer tippt, ist mitten im Wort).
+    /// Stoppwörter und zu kurze Wörter werden nie zur Bedingung. <c>null</c>, wenn nichts Suchbares übrigbleibt.
     /// </summary>
     internal static string? BooleanTerm(string? query)
     {
-        // Getrennt wird an ALLEM, was kein Buchstabe und keine Ziffer ist — auch mitten im Wort:
-        // „Saint-John" sind zwei Woerter, und der Volltext-Index fuehrt sie auch als zwei.
-        var words = new List<string>();
-        var word = new System.Text.StringBuilder();
-        foreach (var c in (query ?? string.Empty) + " ")
-        {
-            if (char.IsLetterOrDigit(c)) { word.Append(char.ToLowerInvariant(c)); continue; }
-            if (word.Length >= MinQueryLength) words.Add(word.ToString());
-            word.Clear();
-            if (words.Count >= 6) break;
-        }
-        if (words.Count == 0) return null;
-
-        var terms = words.Select((w, i) => i == words.Count - 1 ? $"+{w}*" : $"+{w}");
-        return string.Join(' ', terms);
+        var words = SearchWords(query).Words;
+        return words.Count == 0 ? null : BooleanTerm(words);
     }
+
+    private static string BooleanTerm(List<string> words) => string.Join(' ', words.Select(w => "+" + w)) + "*";
 
     /// <summary>„Aljechin – Bogoljubow, Hastings 1922" — der Titel, unter dem die Partie danach in
     /// der Punktepartie-Liste steht. Ohne Namen bleibt das Turnier, ohne beides der Kommentator.</summary>

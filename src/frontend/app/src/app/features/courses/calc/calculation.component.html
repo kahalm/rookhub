@@ -46,7 +46,7 @@
       </button>
       <mat-menu #posMenu="matMenu">
         @for (item of chapterPositions; track item.id) {
-          <button mat-menu-item (click)="jumpToPosition(item.id)">
+          <button mat-menu-item appSpokenMoves (click)="jumpToPosition(item.id)">
             {{ item.hasTree ? '✓ ' : '' }}{{ labels.positionLabel(item) }}
             <span class="calc-opt-meta">
               @if (item.chosenSan) {

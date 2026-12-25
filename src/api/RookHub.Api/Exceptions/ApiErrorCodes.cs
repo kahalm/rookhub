@@ -32,6 +32,8 @@ public static class ApiErrorCodes
     public const string TokenLimitReached = "token_limit_reached";
 
     public const string AdminSelfDelete = "admin_self_delete";
+    /// <summary>Das Konto ist als Haus-Konto eingetragen (ihm gehören gemeinsame Hintergrundanalysen) und lässt sich so lange nicht löschen → 409.</summary>
+    public const string HouseAccountDelete = "house_account_delete";
 
     // E-Book-Bibliothek (0.764.0)
     public const string EbooksNotConfigured = "ebooks_not_configured";

@@ -200,6 +200,118 @@ public class BroadcastLiveHubTests
         await b.DisposeAsync();
     }
 
+    private static BroadcastLiveHub RecheckHub(FakeLichessLiveSource src, int recheckMs) =>
+        new(src, null, NullLogger<BroadcastLiveHub>.Instance, new BroadcastLiveHub.HubOptions
+        {
+            IdleClose = TimeSpan.FromMilliseconds(80), ReconnectMin = TimeSpan.FromMilliseconds(20), ReconnectMax = TimeSpan.FromMilliseconds(40),
+            FinishedRecheck = TimeSpan.FromMilliseconds(recheckMs),
+        });
+
+    [Fact]
+    public async Task AllGamesFinished_SourceSaysOpen_LaterGameArrives_RoundIsLiveAgain()
+    {
+        var src = new FakeLichessLiveSource();
+        var done = LivePgn.Game("g1", "A", "B", "1. e4 e5", "1-0");
+        src.RoundPgn[Round] = done;
+        await using var hub = RecheckHub(src, 60);
+        var a = hub.Subscribe(Round, finished: false, wantsEval: false);
+        Assert.Equal("finished", (await Next<LiveSnapshot>(a)).State);
+        await Until(() => src.RoundPgnCalls >= 3);                          // sieht nach, meldet Unverändertes aber nicht
+        Assert.False(a.Events.TryPeek(out _));
+        Assert.Equal(0, src.StreamsOpened);
+
+        src.RoundPgn[Round] = done + LivePgn.Game("g2", "A", "B", "1. d4");   // Stichpartie
+        var snap = await Next<LiveSnapshot>(a);
+        Assert.Equal(("live", 2), (snap.State, snap.Games.Count));
+        await src.StreamOpenedAsync(Round);
+        await a.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task AllGamesFinished_SourceSaysOpen_NextViewerGetsKeptGamesAndFreshLook()
+    {
+        var src = new FakeLichessLiveSource();
+        var done = LivePgn.Game("g1", "A", "B", "1. e4 e5", "1-0");
+        src.RoundPgn[Round] = done;
+        await using var hub = RecheckHub(src, 60_000);
+        var a = hub.Subscribe(Round, finished: false, wantsEval: false);
+        await Next<LiveSnapshot>(a);
+        await a.DisposeAsync();
+        await Until(() => hub.OpenFeeds == 0);
+        src.RoundPgn[Round] = done + LivePgn.Game("g2", "A", "B", "1. d4");
+        var b = hub.Subscribe(Round, finished: false, wantsEval: false);
+        Assert.Single((await Next<LiveSnapshot>(b)).Games);                 // sofort das Gemerkte
+        Assert.Equal(2, (await Next<LiveSnapshot>(b)).Games.Count);         // dann der frische Stand
+        await b.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task KeptRound_GamesCreatedAnew_FreshLookReplacesTheKeptOnes()
+    {
+        var src = new FakeLichessLiveSource();
+        src.RoundPgn[Round] = LivePgn.Game("old1", "A", "B", "1. e4 e5", "1-0") + LivePgn.Game("old2", "C", "D", "1. d4", "0-1");
+        await using var hub = RecheckHub(src, 60_000);
+        var a = hub.Subscribe(Round, finished: false, wantsEval: false);
+        await Next<LiveSnapshot>(a);
+        await a.DisposeAsync();
+        await Until(() => hub.OpenFeeds == 0);
+        src.RoundPgn[Round] = LivePgn.Game("new1", "A", "B", "1. e4 e5", "1-0") + LivePgn.Game("new2", "C", "D", "1. d4", "0-1");
+        var b = hub.Subscribe(Round, finished: false, wantsEval: false);
+        Assert.Equal(["old1", "old2"], (await Next<LiveSnapshot>(b)).Games.Select(g => g.Id).Order());   // sofort das Gemerkte
+        Assert.Equal(["new1", "new2"], (await Next<LiveSnapshot>(b)).Games.Select(g => g.Id).Order());   // dann nur der frische Stand
+        await b.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task SourceReportsFinishedLater_NoMoreLooks()
+    {
+        var src = new FakeLichessLiveSource();
+        src.RoundPgn[Round] = LivePgn.Game("g1", "A", "B", "1. e4 e5", "1-0");
+        await using var hub = RecheckHub(src, 60);
+        var a = hub.Subscribe(Round, finished: false, wantsEval: false);
+        await Next<LiveSnapshot>(a);
+        var b = hub.Subscribe(Round, finished: true, wantsEval: false);     // die Quelle meldet die Runde inzwischen fertig
+        await Next<LiveSnapshot>(b);
+        await Task.Delay(100);
+        var calls = src.RoundPgnCalls;
+        await Task.Delay(200);
+        Assert.Equal(calls, src.RoundPgnCalls);
+        await a.DisposeAsync();
+        await b.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task UnexpectedError_ExistingViewerIsServedAfterRetry()
+    {
+        var src = new FakeLichessLiveSource();
+        src.RoundPgn[Round] = Game1;
+        src.BeforeRoundPgn = call => { if (call <= 2) throw new InvalidOperationException("unerwartet"); };
+        await using var hub = Hub(src);
+        var a = hub.Subscribe(Round, finished: false, wantsEval: false);
+        Assert.Equal("live", (await Next<LiveSnapshot>(a)).State);          // ohne neuen Zuschauer
+        await src.StreamOpenedAsync(Round);
+        await a.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task UnexpectedErrorInResync_NextResyncStillRuns()
+    {
+        var src = new FakeLichessLiveSource();
+        src.RoundPgn[Round] = Gen("old1", "3.1", "A", "B") + Gen("old2", "3.2", "C", "D");
+        src.BeforeRoundPgn = call => { if (call == 2) throw new InvalidOperationException("unerwartet"); };
+        await using var hub = new BroadcastLiveHub(src, null, NullLogger<BroadcastLiveHub>.Instance, new BroadcastLiveHub.HubOptions
+        {
+            IdleClose = TimeSpan.FromSeconds(5), ResyncEvery = TimeSpan.FromMilliseconds(60), ResyncMinGap = TimeSpan.FromMilliseconds(30),
+        });
+        var a = hub.Subscribe(Round, finished: false, wantsEval: false);
+        await Next<LiveSnapshot>(a);
+        await Until(() => src.RoundPgnCalls >= 2);
+        src.RoundPgn[Round] = Gen("old1", "3.1", "A", "B");
+        Assert.Equal("old1", Assert.Single((await Next<LiveSnapshot>(a)).Games).Id);
+        Assert.Equal(1, src.StreamsOpened);
+        await a.DisposeAsync();
+    }
+
     [Fact]
     public async Task StreamEnds_Reconnects()
     {
@@ -315,7 +427,7 @@ public class BroadcastLiveHubTests
     {
         // Was der Strom NACH dem Start des Export-Abrufs brachte, fehlt im Export nur wegen der Laufzeit — nicht entfernen.
         var hub = Hub(new FakeLichessLiveSource());
-        var feed = new BroadcastLiveHub.Feed(hub, Round, finished: false);
+        var feed = new BroadcastLiveHub.Feed(hub, Round);
         var mark = feed.Mark();
         feed.Replace(Gen("a", "3.1", "A", "B") + Gen("b", "3.2", "C", "D"), mark);
         Assert.Empty(feed.Replace(Gen("a", "3.1", "A", "B"), mark).Removed);          // b kam nach „mark“

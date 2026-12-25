@@ -116,6 +116,7 @@
     "friendship_exists": "Siete già amici, oppure una richiesta è già in sospeso.",
     "token_limit_reached": "Hai raggiunto il numero massimo di token API. Revoca uno che non ti serve più.",
     "admin_self_delete": "Non puoi eliminare qui il tuo account.",
+    "house_account_delete": "Questo account è impostato come account di sistema e possiede le analisi in background. Si può eliminare solo dopo aver impostato un altro account nella configurazione.",
     "admin_self_change": "Non puoi modificare il tuo stato di amministratore.",
     "user_delete_references": "Impossibile eliminare l'utente: altri dati fanno ancora riferimento a questo account.",
     "role_key_taken": "Esiste già un ruolo con questa chiave.",
@@ -764,6 +765,7 @@
       "create": "Crea token",
       "revoke": "Revoca token",
       "revokeConfirm": "Revocare il token \"{{name}}\"? Il client non potrà più connettersi.",
+      "revokeConfirmEngine": "Revocare il token \"{{name}}\"? Il computer non potrà più registrare il suo motore con questo token. Un motore già in esecuzione continua a lavorare finché non rimuovi la sua registrazione in “Motore esterno”.",
       "revokeFailed": "Revoca non riuscita",
       "loadFailed": "Impossibile caricare i token",
       "createFailed": "Impossibile creare il token",
@@ -4923,6 +4925,7 @@
       "fromPlies": "da {{plies}} semimosse",
       "found": "{{total}} partite",
       "none": "Nessun risultato.",
+      "onlyCommonWords": "Solo parole molto comuni ({{words}}) – aggiungi un nome o un torneo.",
       "empty": "Qui non c'è ancora nessuna raccolta.",
       "commented": "{{plies}} commentate",
       "request": "Richiedi",
@@ -4976,6 +4979,7 @@
     "pins": "{{count}} tornei in vista",
     "pinsLocatedOnly": "solo tornei con sede nota — gli altri sono nell'elenco",
     "mapTruncated": "Troppi tornei in questa sezione — mancano i più lontani nel tempo. Ingrandisci o accorcia il periodo per vederli tutti.",
+    "calendarTruncated": "Questo mese ha più tornei di quanti il calendario possa mostrarne insieme — alcuni mancano. Restringi il filtro per vederli tutti.",
     "bookmark": "Segna",
     "bookmarkRemove": "Rimuovi segnalibro",
     "bookmarkRemoved": "Segnalibro rimosso. Il torneo resta.",
@@ -7061,6 +7065,12 @@
       "nextTo": "Prossimo interlocutore: {{name}} da {{time}}",
       "prev": "Torna all’inizio dell’intervento"
     }
+  },
+  "moveNotation": {
+    "title": "Notazione delle mosse",
+    "language": "Secondo la lingua ({{example}})",
+    "figurine": "Simboli dei pezzi ({{example}})",
+    "english": "Inglese ({{example}})"
   },
   "boardLook": {
     "title": "Scacchiera e pezzi",

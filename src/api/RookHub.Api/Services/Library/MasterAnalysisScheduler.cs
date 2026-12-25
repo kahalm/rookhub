@@ -172,6 +172,11 @@ public class MasterAnalysisScheduler : BackgroundService, IBackgroundJobInfo
                 _logger.LogWarning("Liga-Partie übersprungen: {Reason}", ex.Message);
                 return null;
             }
+            catch
+            {
+                _league.Retry(next.Item.Key);
+                throw;
+            }
         }
 
         var game = await NextGameAsync(db, ct);

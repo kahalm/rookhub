@@ -82,6 +82,7 @@ public class AdminController : BaseApiController
             await _admin.DeleteUserAsync(id, GetUserId(), IsAdmin);
             return NoContent();
         }
+        catch (ConflictException ex) { return Conflict(ApiErrorResponses.Body(ex)); }   // Haus-Konto
         catch (InvalidOperationException ex) { return BadRequest(ApiErrorResponses.Body(ex)); }
         catch (UnauthorizedAccessException ex) { return StatusCode(403, new { message = ex.Message }); }
         catch (KeyNotFoundException) { return NotFound(); }

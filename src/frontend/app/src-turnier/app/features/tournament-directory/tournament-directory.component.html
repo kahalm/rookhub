@@ -182,6 +182,9 @@
           @if (calendarFailed()) {
             <ng-container *ngTemplateOutlet="loadFailed; context: { $implicit: calendarError() }" />
           }
+          @if (calendarTruncated()) {
+            <p class="hint calendar-truncated">{{ 'tournamentDirectory.calendarTruncated' | translate }}</p>
+          }
           <app-tournament-calendar [days]="calendarDays()" [year]="calendarYear" [month]="calendarMonth"
                                    [locale]="calendarLocale" [loading]="calendarLoading()"
                                    [failed]="calendarFailed()"

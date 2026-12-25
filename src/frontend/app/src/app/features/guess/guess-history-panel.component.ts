@@ -3,6 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SanPipe } from '../../shared/chess/san.pipe';
+import { figurineNotation } from '../../shared/chess/san-notation';
 import { GuessHistoryMove } from './guess.service';
 import { guessHistoryRows, skipReason } from './guess-history.util';
 
@@ -62,12 +63,14 @@ export interface GuessNote { move: string; text: string; language?: string | nul
               <button type="button" class="mv" [class.on]="browseIndex() === row.wIdx"
                       [class.noted]="row.wNoted" [class.skipped]="row.wSkipped"
                       [attr.title]="hintFor(row.wNoted, row.wSkipped)"
+                      [attr.aria-label]="figurine() ? (row.w | san:'spoken') : null"
                       (click)="browse.emit(row.wIdx)">{{ row.w | san }}</button>
             } @else { <span class="mv muted">…</span> }
             @if (row.b !== null) {
               <button type="button" class="mv" [class.on]="browseIndex() === row.bIdx"
                       [class.noted]="row.bNoted" [class.skipped]="row.bSkipped"
                       [attr.title]="hintFor(row.bNoted, row.bSkipped)"
+                      [attr.aria-label]="figurine() ? (row.b | san:'spoken') : null"
                       (click)="browse.emit(row.bIdx)">{{ row.b | san }}</button>
             } @else { <span></span> }
           </div>
@@ -115,6 +118,7 @@ export interface GuessNote { move: string; text: string; language?: string | nul
 })
 export class GuessHistoryPanelComponent {
   private translate = inject(TranslateService);
+  readonly figurine = figurineNotation;
 
   readonly history = input.required<GuessHistoryMove[]>();
   /** `null` = die Aufgabe selbst, `-1` = Grundstellung, sonst Index in `history`. */

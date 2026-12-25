@@ -247,7 +247,15 @@ export class WorksheetSolveComponent implements OnInit {
     if (task?.state === 'wrong') { task.state = 'solving'; this.cdr.markForCheck(); }
   }
 
-  giveUp(): void { this.task?.giveUp(); this.cdr.markForCheck(); }
+  giveUp(): void {
+    const task = this.task;
+    if (!task) return;
+    const before = task.state;
+    task.giveUp();
+    // Wer die Lösung gesehen hat, löst danach nicht mehr auf Anhieb; ein schon gelöstes Blatt bleibt gelöst.
+    if (task.state === 'given-up' && before !== 'given-up') this.stumbled.add(this.current);
+    this.cdr.markForCheck();
+  }
   resetBoard(): void { this.task?.reset(); this.cdr.markForCheck(); }
 
   next(): void {

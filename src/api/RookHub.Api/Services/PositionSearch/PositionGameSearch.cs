@@ -25,13 +25,16 @@ public class PositionGameSearch(AppDbContext db)
     public const int MaxPage = 50;
     public const int CountCap = 10_000;
 
+    /// <summary>Weiter als bis zum Zähldeckel (<see cref="CountCap"/>) wird nicht geblättert.</summary>
+    internal static int ClampSkip(int skip) => Math.Clamp(skip, 0, CountCap);
+
     public sealed record Filter(int? MinElo, int? MaxElo, int? FromYear, int? ToYear);
 
     public async Task<PositionGamesResultDto> LibraryAsync(string fen, Filter f, int skip, int take, CancellationToken ct)
     {
         var key = GuessPositionSearch.KeyOrThrow(fen);
         var hash = GuessPositionKey.HashKey(key);
-        skip = Math.Max(0, skip);
+        skip = ClampSkip(skip);
         take = Math.Clamp(take <= 0 ? 20 : take, 1, MaxPage);
 
         var games = db.LibraryGames.AsNoTracking()
@@ -70,7 +73,7 @@ public class PositionGameSearch(AppDbContext db)
             Source = "library",
             Total = Math.Min(total, CountCap),
             TotalCapped = total > CountCap,
-            HasMore = firstHit.Count > skip + take || (total > skip + take),
+            HasMore = skip < CountCap && (firstHit.Count > skip + take || total > skip + take),
             Games = page.Where(p => meta.ContainsKey(p.LibraryGameId)).Select(p =>
             {
                 var m = meta[p.LibraryGameId];
@@ -90,7 +93,7 @@ public class PositionGameSearch(AppDbContext db)
     public async Task<PositionGamesResultDto> MineAsync(int userId, string fen, int skip, int take, CancellationToken ct)
     {
         var key = GuessPositionSearch.KeyOrThrow(fen);
-        skip = Math.Max(0, skip);
+        skip = ClampSkip(skip);
         take = Math.Clamp(take <= 0 ? 20 : take, 1, MaxPage);
         var parts = key.Split(' ');
         var pattern = OpeningLines.EscapeLike(parts[0] + " " + parts[1] + " ") + "%";
@@ -116,7 +119,7 @@ public class PositionGameSearch(AppDbContext db)
         var hits = own.Where(o => firstByAnalysis.ContainsKey(o.AnalysisId))
             .OrderByDescending(o => o.PlayedAt ?? DateTime.MinValue).ThenByDescending(o => o.Id).ToList();
         result.Total = hits.Count;
-        result.HasMore = hits.Count > skip + take;
+        result.HasMore = skip < CountCap && hits.Count > skip + take;
         result.Games = hits.Skip(skip).Take(take).Select(o =>
         {
             var p = firstByAnalysis[o.AnalysisId];

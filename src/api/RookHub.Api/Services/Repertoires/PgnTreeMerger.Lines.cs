@@ -80,12 +80,17 @@ public static partial class PgnTreeMerger
         }
     }
 
+    /// <summary>Halbzüge je erzeugter Linie — so tief spielt RookHub eine Linie nach (<see cref="PgnMoveTree.MaxLinePlies"/>).</summary>
+    public const int MaxSplitPlies = PgnMoveTree.MaxLinePlies;
+
     /// <summary>Baum-PGN → Linien-PGN (siehe Beschreibung oben).</summary>
     /// <param name="maxChars">Größte Ausgabe in Zeichen; geprüft wird schon während des Schreibens. Viele Linien mit langem
     /// gemeinsamem Anfang werden sonst ein Vielfaches der Datei groß.</param>
-    /// <exception cref="DomainValidationException">Ausgabe über <paramref name="maxChars"/> oder mehr als
-    /// <paramref name="maxMoves"/> Züge.</exception>
-    public static LinesResult ToLines(string pgn, int maxChars = int.MaxValue, int maxMoves = MaxTreeMoves)
+    /// <param name="maxPlies">Halbzüge je Linie einer Partie mit Varianten; Partien ohne Varianten bleiben wörtlich, wie lang
+    /// sie auch sind.</param>
+    /// <exception cref="DomainValidationException">Ausgabe über <paramref name="maxChars"/>, mehr als <paramref name="maxMoves"/>
+    /// Züge oder eine Linie über <paramref name="maxPlies"/>.</exception>
+    public static LinesResult ToLines(string pgn, int maxChars = int.MaxValue, int maxMoves = MaxTreeMoves, int maxPlies = MaxSplitPlies)
     {
         var budget = new TreeBudget(maxMoves);
         var trie = new LineTrie();
@@ -103,10 +108,12 @@ public static partial class PgnTreeMerger
             var root = new Node("", null);
             MergeInto(root, g.MoveText, budget);
             var first = cands.Count;
-            AddLeaves(cands, trie, gameNo, g, root);
+            var plies = AddLeaves(cands, trie, gameNo, g, root);
             // ohne Varianten: wörtlich übernehmen, aber an der Doppelprüfung teilnehmen
             if (cands.Count == first) cands.Add(new Candidate(gameNo, g, null, null, -1));
             else if (cands.Count == first + 1) cands[first] = cands[first] with { Root = null, Leaf = null };
+            else if (plies > maxPlies)
+                throw new DomainValidationException($"Game {gameNo} has a line of more than {maxPlies} moves (counting White and Black) and cannot be split.");
             else split++;
         }
 
@@ -187,19 +194,23 @@ public static partial class PgnTreeMerger
     }
 
     /// <summary>Alle Wege Wurzel → Blatt, Hauptlinie zuerst (Reihenfolge der Kinder), und dieselben Züge in den
-    /// <paramref name="trie"/>. Ohne Rekursion; je Zug ein Eintrag, der Weg selbst steht in den Elternzeigern.</summary>
-    private static void AddLeaves(List<Candidate> cands, LineTrie trie, int gameNo, Game source, Node root)
+    /// <paramref name="trie"/>. Ohne Rekursion; je Zug ein Eintrag, der Weg selbst steht in den Elternzeigern.
+    /// → Halbzüge der längsten Linie.</summary>
+    private static int AddLeaves(List<Candidate> cands, LineTrie trie, int gameNo, Game source, Node root)
     {
-        if (root.Children.Count == 0) return;
-        var stack = new Stack<(Node Node, int End)>();
-        stack.Push((root, trie.Start(StartKey(source))));
+        var longest = 0;
+        if (root.Children.Count == 0) return longest;
+        var stack = new Stack<(Node Node, int End, int Plies)>();
+        stack.Push((root, trie.Start(StartKey(source)), 0));
         while (stack.Count > 0)
         {
-            var (node, end) = stack.Pop();
+            var (node, end, plies) = stack.Pop();
+            longest = Math.Max(longest, plies);
             if (node.Children.Count == 0) cands.Add(new Candidate(gameNo, source, root, node, end));
             for (var i = node.Children.Count - 1; i >= 0; i--)
-                stack.Push((node.Children[i], trie.Move(end, node.Children[i].San)));
+                stack.Push((node.Children[i], trie.Move(end, node.Children[i].San), plies + 1));
         }
+        return longest;
     }
 
     /// <summary>Linienname: die Abzweigungen von der jeweils ersten Fortsetzung, z. B. „3. Qf3 4... d6"; die Hauptlinie

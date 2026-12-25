@@ -171,38 +171,20 @@ internal sealed class LibraryGameSearchInput
     }
 
     /// <summary>
-    /// Wörter wie im Volltext-Index: getrennt an allem, was kein Buchstabe und keine Ziffer ist („Saint-Amant“ sind zwei),
-    /// kleingeschrieben. Unter <see cref="LibraryGameService.MinQueryLength"/> Zeichen nimmt der Index ein Wort gar nicht
-    /// auf, Stoppwörter (<see cref="Stopwords"/>) auch nicht — sie würden nie etwas finden und werden gemeldet statt still
-    /// verschluckt.
+    /// Wörter wie im Volltext-Index (<see cref="FulltextQuery"/>). Zu kurze Wörter und Stoppwörter stehen nicht im Index — sie
+    /// filtern nicht und werden gemeldet statt still verschluckt.
     /// </summary>
     private void AddWords(string? text, List<string> into)
     {
         if (string.IsNullOrWhiteSpace(text)) return;
-        var word = new StringBuilder();
-        foreach (var c in Cut(text) + " ")
+        foreach (var w in FulltextQuery.Words(Cut(text)))
         {
-            if (char.IsLetterOrDigit(c)) { word.Append(char.ToLowerInvariant(c)); continue; }
-            if (word.Length == 0) continue;
-            var w = word.ToString();
-            word.Clear();
-            if (w.Length < LibraryGameService.MinQueryLength || Stopwords.Contains(w) || _terms >= MaxTerms) { Ignored.Add(w); continue; }
+            if (!FulltextQuery.IsIndexed(w) || _terms >= MaxTerms) { Ignored.Add(w); continue; }
             if (into.Contains(w)) continue;
             into.Add(w);
             _terms++;
         }
     }
-
-    /// <summary>
-    /// Die Stoppwörter des InnoDB-Volltext-Index ab drei Buchstaben (<c>INFORMATION_SCHEMA.INNODB_FT_DEFAULT_STOPWORD</c>).
-    /// Sie stehen NICHT im Index: ein Pflicht-Wort <c>+the</c> fände gar nichts, <c>+the*</c> nur „Theodor“. Deshalb filtern
-    /// sie nicht und werden gemeldet wie zu kurze Wörter.
-    /// </summary>
-    internal static readonly HashSet<string> Stopwords = new(StringComparer.Ordinal)
-    {
-        "about", "are", "com", "for", "from", "how", "that", "the", "this", "was", "what", "when", "where", "who", "will",
-        "with", "und", "www",
-    };
 
     /// <summary>
     /// Der Volltext-Ausdruck: jedes Wort Pflicht und als WORTANFANG (<c>+capa*</c>). Die Operatoren der Boolean-Syntax kommen

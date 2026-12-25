@@ -18,6 +18,7 @@ import { SanPipe } from '../../shared/chess/san.pipe';
 import { localizeSan } from '../../shared/chess/keyboard-move.util';
 import { analysisTitle } from './analysis-title.util';
 import { PctPipe } from '../../shared/format/pct';
+import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 
 /**
  * Eine Partie-Analyse durchblättern (`/analysis/games/:id`): Brett links, Zugliste rechts, je Zug
@@ -31,7 +32,7 @@ import { PctPipe } from '../../shared/format/pct';
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-game-analysis-detail',
   standalone: true,
-  imports: [IconLabelDirective, CommonModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatProgressBarModule, TranslatePipe, ChessBoardComponent, LoadingSpinnerComponent, SanPipe, PctPipe],
+  imports: [SpokenMovesDirective, IconLabelDirective, CommonModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatProgressBarModule, TranslatePipe, ChessBoardComponent, LoadingSpinnerComponent, SanPipe, PctPipe],
   template: `
     <div class="gad-container">
       @if (loading) {
@@ -99,7 +100,7 @@ import { PctPipe } from '../../shared/format/pct';
               </div>
               <ng-template #cell let-p>
                 @if (p) {
-                  <button class="move" type="button" [class.current]="p.ply === index" [class.pending]="!p.analyzed"
+                  <button class="move" type="button" appSpokenMoves [class.current]="p.ply === index" [class.pending]="!p.analyzed"
                           (click)="select(p.ply)">
                     <span class="san">{{ p.san | san }}</span>
                     <span class="ev">{{ p.analyzed ? (p.evalText || '') : '…' }}</span>

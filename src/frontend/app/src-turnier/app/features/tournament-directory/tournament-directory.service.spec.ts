@@ -153,7 +153,7 @@ describe('TournamentDirectoryService', () => {
     // Der Server schickt jedes Turnier EINMAL. Voll ausgeschrieben waren das auf dem Dev-Server
     // 5962 Einträge für 200 verschiedene Turniere — 3 MB je Monat, 97 % davon Wiederholung.
     let days: DirectoryCalendarDay[] = [];
-    service.calendar(filter({}), 2026, 10).subscribe(d => (days = d));
+    service.calendar(filter({}), 2026, 10).subscribe(d => (days = d.days));
 
     http.expectOne(r => r.url === '/api/tournament-directory/calendar').flush({
       tournaments: [{ id: '1', name: 'Dreitäger' }, { id: '2', name: 'Eintäger' }],
@@ -172,7 +172,7 @@ describe('TournamentDirectoryService', () => {
 
   it('übergeht eine Tagesnummer ohne Beschreibung, statt eine Lücke zu rendern', () => {
     let days: DirectoryCalendarDay[] = [];
-    service.calendar(filter({}), 2026, 10).subscribe(d => (days = d));
+    service.calendar(filter({}), 2026, 10).subscribe(d => (days = d.days));
 
     http.expectOne(r => r.url === '/api/tournament-directory/calendar').flush({
       tournaments: [{ id: '1', name: 'Da' }],

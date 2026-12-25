@@ -10,10 +10,10 @@ eine Mannschaft zeigt deren sechs Bretter auf einer Seite.
 |---|---|---|---|
 | GET | `/api/live-boards/{id}` | **AllowAnonymous** (`directory-read`) | Verknüpfung + Runden (`LiveStatus`); ohne Verknüpfung sucht der Server einmal automatisch. 404 = Turnier nicht geholt |
 | GET | `/api/live-boards/{id}/rounds/{round}/stream?eval=1` | **AllowAnonymous** (`directory-read`) + höchstens 6 gleichzeitige Ströme je IP (`SseConnectionLimiter`, `LiveBoards:MaxStreamsPerIp`, gesamt `LiveBoards:MaxStreams` 2000) | Server-Sent Events der Runde. 404 `live_not_linked` ohne Verknüpfung, 429 `live_too_many_streams` |
-| PUT | `/api/live-boards/{id}/link` `{ url }` | Konto (`user-crawl`) | Von Hand verknüpfen: Turnier-, Runden- oder Partie-Link von `lichess.org/broadcast/…` oder (1.040.0) ein chess.com-Event-Link (siehe unten). 400 `live_invalid_url`, 404 `live_broadcast_not_found` / `live_tournament_not_found`, 503 `live_chesscom_unavailable` |
+| PUT | `/api/live-boards/{id}/link` `{ url }` | Konto (`user-crawl`) | Von Hand verknüpfen: Turnier-, Runden- oder Partie-Link von `lichess.org/broadcast/…` oder (1.040.0) ein chess.com-Event-Link (siehe unten). 400 `live_invalid_url`, 404 `live_broadcast_not_found` / `live_tournament_not_found`, 503 `live_chesscom_unavailable`, 503 `live_lichess_busy` (Lichess drosselt gerade) |
 | DELETE | `/api/live-boards/{id}/link` | `tournaments.manage` | Verknüpfung lösen (falsch zugeordnet); danach sucht das nächste Lesen wieder |
 | GET | `/api/live-boards/pgn/{roundId}/{gameId}` | **AllowAnonymous** (`directory-read`) | PGN einer Live-Partie (Kopfzeilen, alle bisherigen Züge, `[%clk]`; `application/x-chess-pgn`) für „Analysieren“ (1.026.0). Aus dem Hub (offener Strom bzw. 30 min gemerkte fertige Runde), sonst nur für Runden, die Lichess kennt, aus dem 60 s gecachten Runden-PGN. 404 `live_game_not_found` |
-| POST | `/api/live-boards/views` `{ tournamentId, view }` | **AllowAnonymous** (`live-view-write`, 30/min) | Geteilte Ansicht anlegen (1.029.0) → `{ token, tournamentId, view, canEdit, editKey }`; `editKey` nur hier. 404 `live_not_linked` |
+| POST | `/api/live-boards/views` `{ tournamentId, view }` | **AllowAnonymous** (`live-view-write`, 30/min) | Geteilte Ansicht anlegen (1.029.0) → `{ token, tournamentId, view, canEdit, editKey }`; `editKey` nur hier. 404 `live_not_linked`, 429 `live_view_daily_limit` (je Tag höchstens 100 Ansichten ohne Konto je Adresse bzw. 300 je Konto; die Seite teilt dann die lange Adresse) |
 | GET | `/api/live-boards/views/{token}` | **AllowAnonymous** (`directory-read`) | Ansicht lesen; `canEdit` für diesen Aufrufer (Konto des Erstellers oder Header `X-Live-View-Key`). 404 `live_view_not_found` |
 | PUT | `/api/live-boards/views/{token}` `{ view }` | **AllowAnonymous** (`live-view-write`), nur Besitzer | Ansicht ändern; alle offenen Ströme folgen. 403 `live_view_forbidden` |
 | GET | `/api/live-boards/views/{token}/stream?eval=` | **AllowAnonymous** (`directory-read`) + Stromgrenzen wie oben | SSE der Ansicht: `view`, dann wie der Runden-Strom; bei Änderung erneut `view` + `snapshot`, `view-gone` wenn gelöscht. `eval` = Balken DIESES Zuschauers (ohne Angabe aus; seit 1.039.0 nicht mehr Teil der Ansicht) |
@@ -62,7 +62,8 @@ ansehen und daneben die WM-Partie live“.
 - **Strom**: `…/stream?extra=roundId.gameId,…` — EINE EventSource je Seite. Der Server meldet sich für jede fremde Runde am selben
   `BroadcastLiveHub` an (ein Lichess-Strom je Runde für alle Zuschauer, Leerlauf-Schließen wie gehabt) und reicht ihre Ereignisse im
   selben SSE-Strom weiter: `ext-snapshot { round, tourName, roundName, url, state, games }`, `ext-game { round, game }`,
-  `ext-state { round, state }`, `ext-error { round, code }` (`live_ext_not_found` | `live_ext_limit`). Das Abo trägt einen
+  `ext-state { round, state }`, `ext-error { round, code }` (`live_ext_not_found` | `live_ext_limit` | `live_lichess_busy` |
+  `live_chesscom_unavailable`). Das Abo trägt einen
   **Partiefilter** (`Subscribe(…, only)`): nur die gewählten Partien gehen hinaus, und NUR für sie wird bewertet (Cloud/Engine) — eine
   Runde mit 100 Brettern rechnet für ein hinzugefügtes Brett nicht alle.
 - **Missbrauchsschutz** (`ExternalRoundRegistry`, Singleton, keine DB): Runde muss Lichess bekannt sein (`/api/broadcast/-/-/{roundId}`,
@@ -70,6 +71,13 @@ ansehen und daneben die WM-Partie live“.
   Runden gleichzeitig (Zählung je Runde, eine schon beobachtete kostet keinen Platz); dazu wie bisher `SseConnectionLimiter` und das
   Rate-Limit `directory-read`. Link-Prüfung `LichessBroadcasts.BoardLinkOf` (nur Wirt lichess.org, Kennungen `[A-Za-z0-9]{8}`), im
   Browser gespiegelt `parseBroadcastLink`.
+- **Fremde Runden halten nichts auf** (`ExternalBoardsFeed`): die eigene Runde ist abonniert, bevor eine fremde aufgelöst wird, und
+  jede fremde läuft für sich. Prüfung einer Runde höchstens 30 s (`ExternalRoundRegistry.ResolveTimeout`, samt Warten auf einen
+  Abruf-Platz), gleichzeitige Prüfungen derselben Runde teilen sich einen Abruf. Antwortet die Quelle nicht, kommt einmal
+  `ext-error` mit `live_lichess_busy`/`live_chesscom_unavailable`; danach versucht es der offene Strom noch viermal (nach 10, 30, 60,
+  120 s, `RetryDelays`) und gibt dann auf. Klappt es, folgt `ext-snapshot`, und die Seite nimmt den Hinweis weg (`extErrorKey`;
+  auch „Verfolgte Spieler live“ zeigt ihn am Platzhalter). `live_ext_not_found` heißt nur „die Quelle kennt die Runde nicht“.
+  Platz je Runde und Abo im Hub werden bei JEDEM Ausgang frei — Ende, Abbruch oder Fehler, auch mitten im Auflösen.
 - **Oberfläche**: Rahmenknopf „Brett hinzufügen“ (`add`) in der Werkzeugzeile → Dialog (`LiveAddBoardDialogComponent`, 560 px): oben
   „Aus dieser Runde“ mit Suche (nur mit Filter), darunter „Aus einer anderen Lichess-Übertragung“ mit Link-Feld + „Laden“; ein
   Partie-Link wählt seine Partie gleich aus. Zeilen schalten um (☑), „Fertig“ schreibt `add`/`ext`. Hinzugefügte Bretter stehen hinter
@@ -171,7 +179,10 @@ Profil) wirkte bis dahin nur auf chess-results-Turniere.
   `LiveBoards:MaxExternalRounds`; mehr Treffer zählen als `more`.
 - **Oberfläche** (`followed-live.component.ts`): Abschnitt „Live: Spieler, denen du folgst“ oben im Kalender (Startseite), nur
   angemeldet und nur mit Treffern (`@defer (on idle)`, eigenes Bündel); eigene Seite `/live/followed` (mit Konto, ohne Treffer ein
-  leiser Hinweis). Fragt alle 2 min `…/followed`, verbindet nur neu, wenn sich die Bretter oder der Balken ändern. Je Runde ein Link
+  leiser Hinweis, erst nach einer Antwort des Servers; scheitert schon die erste Abfrage, Fehlermeldung mit „Erneut versuchen“). Reißt
+  die Verbindung oder eine Runde ab, steht nach der Schonfrist (`LIVE_LOST_GRACE_MS`) ein Hinweis über den Brettern
+  (`LiveLostHint`, ebenso auf `/live/lichess/:roundId`); den Zustand der Runde nennen `ext-state` und der Vollstand
+  (`ext-snapshot`), ein einzelnes `ext-game` (auch eine Engine-Bewertung) hebt den Hinweis nicht auf. Fragt alle 2 min `…/followed`, verbindet nur neu, wenn sich die Bretter oder der Balken ändern. Je Runde ein Link
   zur Übertragung, Bretter als dieselbe `app-live-board-card` (Uhren, letzter Zug, Engine-Balken nach Gerätevorliebe
   `rookhub_live_eval`, Vollbild, Analysieren, Drehen); die verfolgte Person unten (spielt nur sie Schwarz: gedreht).
 - **Nicht gemacht**: chess.com-Events (es gibt dort keine Liste laufender Übertragungen; ein Event-Link geht weiter über „Brett
@@ -190,8 +201,10 @@ ein chess-results-Turnier). Jetzt öffnet `/live/lichess/:roundId` (Turnierseite
 - **Oberfläche** (`lichess-live.component.ts`): Titel = Turnier, Rundenwahl (`mat-select`, laufende mit „läuft“), roter
   „Live“-Punkt, Schalter „Engine-Balken“ (Gerätevorliebe), Knopf „Zur laufenden Runde“, wenn eine andere Runde läuft; Link
   „Übertragung bei Lichess“; Raster der Live-Brettkarten (Vollbild, Analysieren, Drehen wie dort). `?fide=` (aus dem
-  Turnierverlauf): die Partie dieses Spielers zuerst und sein Brett aus seiner Sicht. Fragt alle 2 min nach Runden/Partien,
-  verbindet nur neu, wenn sich die Bretter ändern; mehr als 12 Partien → Hinweis „nur bei Lichess“.
+  Turnierverlauf): die Partie dieses Spielers zuerst und sein Brett aus seiner Sicht — auch wenn sie in der Runde hinter Brett 12
+  liegt: `games[]` trägt je Partie `whiteFideId`/`blackFideId`, die Seite reiht zuerst und schneidet danach. Karten, Strom und
+  „weitere“ kommen aus EINER Liste (`shown`). Fragt alle 2 min nach Runden/Partien, verbindet nur neu, wenn sich die Auswahl
+  der Bretter ändert (auch durch einen anderen Spieler in `?fide=`); mehr als 12 Partien → Hinweis „nur bei Lichess“.
 - Verlinkt aus dem Turnierverlauf (`docs/api/turnierverlauf.md`, Abschnitt „Lichess-Übertragungen“).
 
 ## Feste Engine je Brett (1.119.0, Wunsch 2026-12-07)
@@ -243,7 +256,8 @@ auf seinem Rechner), auch für Gäste im privaten Fenster; vorher bekamen sie St
   Zuschauer derselben Stellung hängen an ihr, eine andere Stellung bekommt 429 (Browser fragt nach 8 s wieder). Der Besitzer hat
   Vorrang: rechnet er selbst auf der Engine (`EngineActivityTracker`) oder läuft dort ein Hintergrund-Auftrag, startet nichts;
   beginnt er während einer geteilten Suche, bricht sie ab. Ziel wie die feste Engine: Lc0 500 000 Knoten, sonst Tiefe 30, höchstens
-  3 min; fertige Ergebnisse 6 h je Engine/Stellung/Linienzahl gecacht (spätere Gäste kosten nichts). Ohne Zuschauer endet die Suche
+  3 min; Ergebnisse, die dieses Ziel erreicht haben, 6 h je Engine/Stellung/Linienzahl gecacht (spätere Gäste kosten nichts; eine
+  abgebrochene Suche wird nicht gemerkt). Ohne Zuschauer endet die Suche
   sofort; serverweit höchstens 8 geteilte Suchen. Die Suche zählt als Live-Rechnung des Besitzers (Admin-Seite „Engines“).
 - **Browser** (`LiveBoardEnginesService`): Kennung `share:<Marke>` (nie in `rookhub_live_engines`), eine Suche je Link, zählt nicht
   gegen die drei eigenen Ströme. Varianten am großen Brett → Hinweis „rechnet nur Stellungen der Partie“, abgelaufen → Hinweis.
@@ -281,7 +295,8 @@ entferne oder etwas umstelle, sollen alle mit dem Link das auch sehen.“
   übergeht es (keine Migration), beim nächsten Speichern fällt es weg; ein `eval` im `PUT`/`POST` alter Browser wird ebenso übergangen.
 - **Besitzer** (`canEdit`): Runde, Mannschaft/Spieler, Bretter hinzufügen/entfernen wirken sofort lokal und gehen
   entprellt (`LIVE_VIEW_SAVE_MS` 400 ms, mehrere Klicks = ein PUT) als `PUT …/views/{token}` mit Header `X-Live-View-Key`. Bis dahin
-  überschreibt ein `view`-Ereignis die eigene Änderung nicht. Balken/Pfeil des Besitzers: kein `PUT`, nur sein Strom. Hinweiszeile
+  überschreibt ein `view`-Ereignis die eigene Änderung nicht. Steht nach dem Speichern dieselbe Ansicht wie vorher auf dem Server
+  (Runde hin und zurück) oder scheiterte es, verbindet die Seite neu, solange sie noch keinen Stand der Runde hat. Balken/Pfeil des Besitzers: kein `PUT`, nur sein Strom. Hinweiszeile
   „Geteilte Ansicht — die Bretter sind für alle mit dem Link gleich, deine Änderungen daran sehen alle. Engine und besten Zug schaltet
   jeder selbst.“
 - **Zuschauer** (schlank entschieden): sie folgen der Brettauswahl. Balken und Pfeil sind ihre eigenen (Strom mit `eval=`, das
@@ -293,7 +308,8 @@ entferne oder etwas umstelle, sollen alle mit dem Link das auch sehen.“
   um (neuer `view` + `snapshot`, ggf. `ext-snapshot`). KEIN zusätzlicher Lichess-Strom: der `BroadcastLiveHub` hält je Runde einen,
   ein Rundenwechsel nutzt dessen 90-s-Nachlauf. Runde ohne Übertragung: `state offline`, dann Warten auf die nächste Änderung mit
   Lebenszeichen. Gelöscht/abgelaufen: `view-gone` → Hinweis „Diese geteilte Ansicht gibt es nicht mehr.“
-- **Speicherdauer**: 30 Tage ohne Aufruf (`Retention:LiveViewDays`), Deckel 50 000 (`Retention:LiveViewCap`), Aufräumlauf
+- **Speicherdauer**: 30 Tage ohne Aufruf (`Retention:LiveViewDays`), Deckel 50 000 (`Retention:LiveViewCap`; darüber gehen zuerst Ansichten
+  ohne Konto, die am längsten nicht gesehenen voran), Aufräumlauf
   `AnonymousDataRetentionService`; „zuletzt gesehen“ wird höchstens stündlich nachgeführt (`SharedLiveViews.TouchEvery`). Konto
   gelöscht → seine Ansichten auch (`TournamentDataEraser`). Vorschau: `docs/api/link-vorschau.md`.
 
@@ -310,7 +326,10 @@ entferne oder etwas umstelle, sollen alle mit dem Link das auch sehen.“
   Abriss → neu verbinden, Pause 2 s … 60 s, nach 429 90 s für alle Abrufe. Letzter Zuschauer weg → Strom nach 90 s zu (ein
   Neuladen reißt ihn nicht ab). Schließen und Entfernen des Feeds geschehen atomar unter dem Hub-Lock, Anmelden
   ebenso (Sperrreihenfolge Hub → Feed) — ein Zuschauer gerät nie an einen sterbenden Feed (1.014.1). Fertige Runden (Lichess `finished` oder alle Partien mit Ergebnis): kein Strom, die
-  Endstellungen bleiben 30 min im Speicher.
+  Endstellungen bleiben 30 min im Speicher. Meldet Lichess die Runde selbst noch nicht als fertig (nur alle vorhandenen Partien
+  haben ein Ergebnis), sieht der Hub gleich nach dem Laden und dann alle 10 min (`HubOptions.FinishedRecheck`) nach, ob Partien
+  dazugekommen sind. Ein unerwarteter Fehler beim Laden, Lesen oder Abgleichen steht als Warnung im Protokoll und führt zu einem
+  neuen Versuch mit wachsender Pause (Zustand `reconnecting`), solange Zuschauer da sind.
 - **Bestand = Runden-Export** (1.035.1). Der Strom meldet nie, dass eine Partie verschwunden ist; der Hub sammelte deshalb
   jede je gesehene Game-Id. Prod 27.11.2026 (1. BL, Runde 3, Lichess-Runde `AE2OT3gp`): der Veranstalter legte die Runde
   zweimal neu an — vorbelegte Partien mit den Paarungen aus Runde 1 ohne Zug (z. B. `5mv2r87i`), dann eine zweite (`WmuQuGE5`,
@@ -333,7 +352,8 @@ entferne oder etwas umstelle, sollen alle mit dem Link das auch sehen.“
   Sicherheitsnetz (1.035.1, `LiveBoardAssembler.Current`): mehrere Partien auf DEMSELBEN Tag „r.n“ → jede ältere (kleineres
   `Seen`, die Laufnummer des Feeds beim letzten Empfang) fällt weg, wenn sie dieselben Spieler hat (neu angelegt) oder keinen
   Zug (vorbelegt). Zwei verschiedene Partien mit Zügen auf einem Tag bleiben beide; Tags ohne Punkt („3“) greifen nicht.
-- **Engine-Balken** — Rückfallkette je Stellung, nur solange ein Zuschauer der Runde ihn an hat (`?eval=1`):
+- **Engine-Balken** — Rückfallkette je Stellung, nur solange ein Zuschauer der Runde ihn an hat (`?eval=1`); Matt- und
+  Pattstellungen werden nicht gerechnet:
   1. `[%eval]` aus dem Strom (die Bundesliga schickt KEINS, gemessen 25.11.2026, nur `[%clk]`);
   2. Lichess Cloud-Eval (`LichessCloudEval`: je Stellung gecacht, Treffer 6 h, Fehltreffer 15 min, ein Abruf je Sekunde,
      nach 429 Pause) — kennt Mittelspielstellungen meist nicht;

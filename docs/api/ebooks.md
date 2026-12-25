@@ -37,7 +37,7 @@ auf `CoverState = Failed` (kein weiterer Versuch) und die Karte zeigt den Titel 
 
 **Datei-Endpunkte sind `[AllowAnonymous]` mit Ausweis**: `<img>`, Download-Links und der PDF-Leser (Bereichsanfragen) können
 keinen Bearer schicken. `GET /api/ebooks/access-token` gibt einen 12-h-Ausweis (`EbookAccessTokens`: DataProtection-
-versiegelte Nutzer-Id), der als `?t=` mitgeht; jede Anfrage prüft die Sichtbarkeit des Buchs für genau diesen Nutzer gegen
+versiegelt, Konto und Anmeldestand; endet mit Sperre, Passwortwechsel und Widerruf, `auth.md` „Datei-Ausweise“), der als `?t=` mitgeht; jede Anfrage prüft die Sichtbarkeit des Buchs für genau diesen Nutzer gegen
 die Datenbank (Admin-Flag ebenfalls aus der DB, nicht aus dem Ausweis). Ohne Ausweis UND ohne Bearer: 401. Eingetragen in
 `EndpointAuthInventoryTests.ExpectedAnonymous`.
 
@@ -74,7 +74,7 @@ Vorab-Cache des Service Workers. Legacy, weil der Standard-Build von pdf.js 6 `P
 nutzt: in Browsern ohne diese (Chrome < 128, Safari < 18.2) hing der Leser still am Ladebalken (0.764.1). Gezeichnet
 werden nur sichtbare Seiten ± eine Sichtfeldhöhe (Leinwände weiter weg werden geleert), Bereichsanfragen à 256 KB
 (`disableAutoFetch`), „Breite füllen" als Vorgabe, Zoomstufen in `reader-progress.util.ts`; der Lesestand geht 1,5 s nach dem
-letzten Seitenwechsel an den Server und wird beim nächsten Öffnen angesprungen. EPUB hat einen eigenen Leser und DJVU
+letzten Seitenwechsel an den Server, beim Verlassen des Lesers oder der Seite sofort, und wird beim nächsten Öffnen angesprungen. EPUB hat einen eigenen Leser und DJVU
 eine PDF-Fassung (siehe unten), CBZ und andere Formate zeigen eine Download-Karte.
 
 ## Sicherheit der Auslieferung und Verarbeitung (Fixwelle B8)
@@ -711,7 +711,7 @@ Diagramm-Erkennung; das Ausschneiden ist wörtlich der Laptop-Code (`boardcut/`,
 | POST | `/api/board-worker/claim` | Worker: `{ worker? }` → `{ jobId, ebookId, title, payload, file: { url, … }, leaseUntil, heartbeatSeconds }`, 204 = nichts |
 | GET | `/api/board-worker/jobs/{jobId}/file` | das PDF (Original vor abgeleitetem, wie `prep.book_file`) |
 | POST | `/api/board-worker/jobs/{jobId}/heartbeat` · `…/release` | Leihe verlängern · zurückgeben (`{ error }` = fehlgeschlagen). Ohne Fehler wieder frei — aber höchstens `BoardCutJobService.MaxAttempts` (3) Leihen ohne Ergebnis, die nächste markiert den Auftrag `Failed` („Gave up after 3 attempts …“; zählt auch abgelaufene Leihen nach einem Absturz des Workers, G2-002). Der Container-Worker gibt nur Netzfehler und 5xx/429 beim Hochladen ohne Text zurück, jeden anderen Fehler mit Text |
-| POST | `/api/board-worker/jobs/{jobId}/result` | multipart `cells` (npz), `prep` (JSON), `crops` (ZIP nur `<Diagramm-Id>.png`) |
+| POST | `/api/board-worker/jobs/{jobId}/result` | multipart `cells` (npz), `prep` (JSON), `crops` (ZIP nur `<Diagramm-Id>.png`); bis 1 GB (`BoardWorkerController.MaxResultBytes`, nginx `location ^~ /api/board-worker` 1100M, ungepuffert) |
 
 Ablage: **`<Ebooks:Root>/board-cells/<EbookId>/`** (Prod-Host `/srv/media/rookhub-ebooks/prod/board-cells/<EbookId>`),
 dieselben Dateien wie bisher unter `ebook-board-cells/b<id>`. Überschrieben wird, gelöscht nie („Bretter nie löschen“);
@@ -974,7 +974,7 @@ im Backend `EbookCaller` (ein `int` wird implizit zum angemeldeten Aufrufer):
 - **Lesestand**: eigene Tabelle `EbookAnonymousProgresses` (EbookId + SessionId).
 - **Ausweis** für Datei/Titelbild: `GET access-token` gibt anonym einen Ausweis mit „a:“ + Kennung aus
   (`EbookAccessTokens`); die Sichtbarkeit wird je Anfrage neu geprüft. Das Frontend vergisst den Ausweis bei jedem
-  Wechsel des Nutzers (An-/Abmelden), sonst sähe ein Abgemeldeter am selben Gerät noch die Bücher des Kontos.
+  Wechsel des Nutzers (An-/Abmelden) und bei jedem neuen Anmelde-Token (Passwortwechsel), sonst sähe ein Abgemeldeter am selben Gerät noch die Bücher des Kontos.
   Der Leser verlangt beim Öffnen 2 h Restlaufzeit (`accessToken(READER_TOKEN_MIN_MS)`, sonst neuer Ausweis); scheitert
   danach eine Seite bzw. ein Kapitel (`pageFailed` von pdf-/epub-viewer, meist 401 nach Ablauf), holt er höchstens einmal
   je Minute einen frischen Ausweis und baut an derselben Stelle neu auf, sonst Hinweis `ebooks.reader.pageFailed` (F2-005).
@@ -1207,7 +1207,8 @@ des Korrigierenden steht nur in der Prüfliste, nie in den Diagramm-Antworten.
 - Das Buch bleibt nach dem Zurücksetzen kuratiert. Eine von Hand gesetzte Buchlösung (`SolutionFixed`) stellt das Zurücksetzen
   nicht wieder her — sie wird wie bei jeder neuen Stellung aus dem Lösungstext neu gelesen (alter Wert: `EbookSolutionCorrections`).
 - Eine zurückgesetzte Korrektur erledigt keine „Diagramm falsch“-Meldung (`BookExercises`).
-- Kontolöschung: die Zeile bleibt, `UserId`/`ReviewedByUserId` werden `null` (`EbookDataEraser`).
+- Kontolöschung: die Zeile bleibt, `UserId`/`ReviewedByUserId` werden `null` (`EbookDataEraser`). Ebenso bleiben die Sicherungen der
+  Lösungskorrekturen (`EbookSolutionCorrections`), sie tragen nur die Id des anonymisierten Kontos.
 
 ## Mehrere Formate eines Buchs: EPUB bevorzugt, ein Diagrammsatz (0.793.0)
 

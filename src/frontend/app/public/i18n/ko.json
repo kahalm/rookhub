@@ -116,6 +116,7 @@
     "friendship_exists": "이미 친구이거나 요청이 대기 중입니다.",
     "token_limit_reached": "API 토큰 최대 개수에 도달했습니다. 더 이상 필요 없는 토큰을 취소하세요.",
     "admin_self_delete": "여기서는 자신의 계정을 삭제할 수 없습니다.",
+    "house_account_delete": "이 계정은 시스템 계정으로 설정되어 있으며 백그라운드 분석을 소유하고 있습니다. 구성에서 다른 계정을 지정한 후에만 삭제할 수 있습니다.",
     "admin_self_change": "자신의 관리자 상태는 변경할 수 없습니다.",
     "user_delete_references": "사용자를 삭제할 수 없습니다: 다른 레코드가 아직 이 계정을 참조합니다.",
     "role_key_taken": "이 키를 가진 역할이 이미 있습니다.",
@@ -764,6 +765,7 @@
       "create": "토큰 생성",
       "revoke": "토큰 취소",
       "revokeConfirm": "토큰 \"{{name}}\"을 취소할까요? 클라이언트가 더 이상 연결할 수 없게 됩니다.",
+      "revokeConfirmEngine": "토큰 \"{{name}}\"을 취소할까요? 컴퓨터는 이 토큰으로 엔진을 다시 등록할 수 없게 됩니다. 이미 실행 중인 엔진은 \"외부 엔진\"에서 등록을 제거할 때까지 계속 작동합니다.",
       "revokeFailed": "취소 실패",
       "loadFailed": "토큰 로드 실패",
       "createFailed": "토큰 생성 실패",
@@ -4923,6 +4925,7 @@
       "fromPlies": "{{plies}}반수부터",
       "found": "{{total}}개 게임",
       "none": "일치하는 항목이 없습니다.",
+      "onlyCommonWords": "매우 흔한 단어만 있습니다({{words}}) – 이름이나 대회를 추가하세요.",
       "empty": "아직 여기에 컬렉션이 없습니다.",
       "commented": "{{plies}}개 코멘트",
       "request": "요청",
@@ -4976,6 +4979,7 @@
     "pins": "화면 안의 대회 {{count}}개",
     "pinsLocatedOnly": "장소가 알려진 대회만 표시. 나머지는 목록에 있습니다",
     "mapTruncated": "이 구역에 대회가 너무 많아 최근 대회가 빠져 있습니다. 모두 보려면 확대하거나 기간을 줄이세요.",
+    "calendarTruncated": "이 달의 대회가 캘린더에 한 번에 표시할 수 있는 수보다 많아 일부가 빠져 있습니다. 모두 보려면 필터를 좁히세요.",
     "bookmark": "북마크",
     "bookmarkRemove": "북마크 해제",
     "bookmarkRemoved": "북마크를 해제했습니다. 대회 자체는 그대로 남습니다.",
@@ -7061,6 +7065,12 @@
       "nextTo": "다음 화자: {{name}} ({{time}}부터)",
       "prev": "이 발언의 처음으로"
     }
+  },
+  "moveNotation": {
+    "title": "수 표기법",
+    "language": "언어에 따름 ({{example}})",
+    "figurine": "기물 기호 ({{example}})",
+    "english": "영어 ({{example}})"
   },
   "boardLook": {
     "title": "보드와 기물",

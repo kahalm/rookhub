@@ -226,6 +226,19 @@ public sealed class AnalysisRoomHub
         s.Channel.Writer.TryComplete();
     }
 
+    /// <summary>Den Raum gibt es nicht mehr: allen Strömen <c>gone</c> schicken und sie beenden (der Browser verbindet dann nicht
+    /// neu, siehe <c>analyseraeume.md</c>).</summary>
+    public static void Close(Room room)
+    {
+        var frame = Frame("gone", new { });
+        lock (room.Subscribers)
+            foreach (var s in room.Subscribers)
+            {
+                s.Push(frame);
+                s.Channel.Writer.TryComplete();
+            }
+    }
+
     public static void Join(Room room, string id, string name, bool user, string? leader, int color = 0)
     {
         lock (room.People)

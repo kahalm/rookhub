@@ -26,7 +26,8 @@ const SOLVE_MODES_KEY = 'rookhub_solve_modes';
 
 /** Vorgaben des Kontos, die als Gerätevorliebe das Abmelden überstehen, aber mit dem Profil abgeglichen werden. */
 const PROFILE_KEYS = new Set<string>([
-  ...SYNCED_UI_PREF_KEYS, SOLVE_MODES_KEY, 'rookhub_board_theme', 'rookhub_piece_set', 'rookhub_book_puzzle_config',
+  ...SYNCED_UI_PREF_KEYS, SOLVE_MODES_KEY, 'rookhub_board_theme', 'rookhub_piece_set', 'rookhub_move_notation',
+  'rookhub_book_puzzle_config',
 ]);
 
 /** Hat der Schlüssel Kontobezug? */

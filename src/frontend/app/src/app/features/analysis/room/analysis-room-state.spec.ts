@@ -304,6 +304,33 @@ describe('AnalysisRoomState', () => {
       expect(uciPath(s.current)).toEqual(['e2e4', 'e7e5', 'g1f3']);
     });
 
+    it('Vollstand kennt den privaten Zug inzwischen: seine privaten Folgezüge hängen dort weiter', () => {
+      const s = new AnalysisRoomState(ME);
+      s.load(room({ leader: ME }));
+      s.startPrivate();
+      const a = s.playLocal(s.current, 'c7c5')!;
+      s.playLocal(a, 'g1f3');
+      s.load(room({ leader: ME, version: 6, tree: { n: [{ p: -1, u: 'e2e4' }, { p: 0, u: 'e7e5' }, { p: 0, u: 'c7c5' }] } }));
+      const shared = nodeAtUciPath(s.root, ['e2e4', 'c7c5'])!;
+      const mine = nodeAtUciPath(s.root, ['e2e4', 'c7c5', 'g1f3'])!;
+      expect(mine).not.toBeNull();
+      expect(s.isLocal(shared)).toBeFalse();
+      expect(s.isLocal(mine)).toBeTrue();
+      expect(s.current).toBe(mine);
+    });
+
+    it('nach einem Vollstand wird nur der gemeinsam gewordene Zug geteilt, die Folgezüge bleiben privat', () => {
+      const s = new AnalysisRoomState(ME);
+      s.load(room({ leader: ME }));
+      s.startPrivate();
+      const a = s.playLocal(s.current, 'c7c5')!;
+      s.playLocal(a, 'g1f3');
+      s.load(room({ leader: ME }));
+      s.apply(op(4, { path: ['e2e4'], uci: 'c7c5', leader: ME }));
+      expect(s.isLocal(nodeAtUciPath(s.root, ['e2e4', 'c7c5'])!)).toBeFalse();
+      expect(s.isLocal(nodeAtUciPath(s.root, ['e2e4', 'c7c5', 'g1f3'])!)).toBeTrue();
+    });
+
     it('Vollstand (Neuverbinden) behält die privaten Züge und die eigene Stelle', () => {
       const s = new AnalysisRoomState(ME);
       s.load(room({ leader: ME }));

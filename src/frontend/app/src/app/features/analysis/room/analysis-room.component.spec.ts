@@ -1,15 +1,15 @@
-import { ComponentFixture, TestBed, fakeAsync, tick, flush } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick, flush, flushMicrotasks } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { Subject } from 'rxjs';
+import { BehaviorSubject, Subject } from 'rxjs';
 import { AuthService } from '../../../core/auth.service';
 import { EVENT_SOURCE_FACTORY } from '../../../core/event-source';
 import { FakeEventSource } from '../../../testing/fake-event-source';
 import { AnalysisEngineService } from '../analysis-engine.service';
-import { AnalysisRoomComponent, ROOM_GOTO_MS, participantLabels } from './analysis-room.component';
+import { AnalysisRoomComponent, ROOM_ENGINE_RETRY_MS, ROOM_GOTO_MS, ROOM_OP_TIMEOUT_MS, participantLabels } from './analysis-room.component';
 import { AnalysisRoomDto, RoomOpEvent } from './analysis-room.models';
 import { ROOM_KEYS_KEY, ROOM_NAME_KEY } from './analysis-room.service';
 import { uciPath } from './analysis-room-state';
@@ -29,7 +29,7 @@ describe('AnalysisRoomComponent', () => {
   let http: HttpTestingController;
   let fragment: string | null;
   const engine = {
-    analysis$: new Subject(), setDepth: () => {}, setMultiPv: () => {}, analyze: () => Promise.resolve(), stop: () => {},
+    analysis$: new Subject(), engineFatalError$: new BehaviorSubject<string | null>(null), setDepth: () => {}, setMultiPv: () => {}, analyze: (_fen: string) => Promise.resolve(), stop: () => {},
   };
 
   async function setup(opts: { loggedIn?: boolean; guestName?: string | null; frag?: string | null } = {}): Promise<void> {
@@ -55,6 +55,7 @@ describe('AnalysisRoomComponent', () => {
   }
 
   afterEach(() => {
+    engine.engineFatalError$.next(null);
     localStorage.removeItem(ROOM_KEYS_KEY);
     localStorage.removeItem(ROOM_NAME_KEY);
   });
@@ -295,6 +296,172 @@ describe('AnalysisRoomComponent', () => {
     expect(Math.abs(bar.bottom - board.bottom)).toBeLessThanOrEqual(1);
   });
 
+  describe('eigene Engine startet nur bei Änderung von Stellung, Erlaubnis oder Einstellung', () => {
+    const line = (depth: number) => ({ multipv: 1, depth, scoreType: 'cp' as const, score: 30, evalText: '+0.30', pvUci: ['e7e5', 'g1f3'] });
+
+    /** Raum auf 1.e4 mit laufender Engine, die schon eine Zeile geliefert hat. */
+    async function running(over: Partial<AnalysisRoomDto> = {}) {
+      await setup({ guestName: 'Ben', frag: `key=${KEY}` });
+      load(dto({ tree: { n: [{ p: -1, u: 'e2e4' }] }, pos: ['e2e4'], ...over }));
+      c.onEngineToggle(false);
+      const analyze = spyOn(engine, 'analyze').and.callThrough();
+      const stop = spyOn(engine, 'stop').and.callThrough();
+      c.onEngineToggle(true);
+      expect(analyze).toHaveBeenCalledTimes(1);
+      engine.analysis$.next({ fen: c.current.fen, depth: 18, lines: [line(18)] });
+      expect(c.displayLines.length).toBe(1);
+      analyze.calls.reset();
+      stop.calls.reset();
+      return { analyze, stop, es: FakeEventSource.last() };
+    }
+
+    it('Kommentar, Formen und Züge anderswo im Baum: kein Neustart, Linien und Tiefe bleiben stehen', async () => {
+      const { analyze, stop, es } = await running();
+      es.emit('op', op(1, { kind: 'comment', path: ['e2e4'], pos: ['e2e4'],
+        comment: { id: 'c1', path: ['e2e4'], text: 'gut', by: 'leaderLead01', name: 'Anna', at: '2026-12-01T10:00:00Z' } }), 1);
+      es.emit('op', op(2, { kind: 'shapes', path: ['e2e4'], pos: ['e2e4'], shapes: [{ o: 'e7', d: 'e5' }], color: 0 }), 2);
+      es.emit('op', op(3, { path: [], uci: 'd2d4', pos: ['e2e4'] }), 3);
+      expect(c.state.version).toBe(3);
+      expect(c.currentComments.length).toBe(1);
+      expect(c.shapes.some(x => x.orig === 'e7' && x.dest === 'e5' && x.brush === 'p0')).toBeTrue();
+      expect(analyze).not.toHaveBeenCalled();
+      expect(stop).not.toHaveBeenCalled();
+      expect(c.depth).toBe(18);
+      expect(c.displayLines.length).toBe(1);
+      expect(c.evalText).toBe('+0.30');
+    });
+
+    it('andere Stellung, andere Tiefe und andere Linienzahl starten je einmal neu', async () => {
+      const { analyze } = await running();
+      c.goToNode(c.root);
+      expect(analyze).toHaveBeenCalledOnceWith(START);
+      expect(c.displayLines).toEqual([]);
+      analyze.calls.reset();
+      c.onDepthChange(c.depthSetting + 2);
+      expect(analyze).toHaveBeenCalledTimes(1);
+      c.onLinesChange(c.linesCount === 1 ? 2 : 1);
+      expect(analyze).toHaveBeenCalledTimes(2);
+    });
+
+    it('Erlaubnis weg: die Engine hält sofort und die Linien verschwinden; wieder erlaubt: sie startet neu', async () => {
+      const { analyze, stop, es } = await running();
+      es.emit('op', op(1, { kind: 'engine', engine: 'off', pos: ['e2e4'] }), 1);
+      expect(stop).toHaveBeenCalled();
+      expect(c.displayLines).toEqual([]);
+      expect(analyze).not.toHaveBeenCalled();
+      es.emit('op', op(2, { kind: 'engine', engine: 'free', pos: ['e2e4'] }), 2);
+      expect(analyze).toHaveBeenCalledTimes(1);
+    });
+
+    it('Leitung unter Sperre geht an jemand anderen (nur Anwesenheit): die eigene Engine hält', async () => {
+      const { analyze, stop, es } = await running();
+      const people = [
+        { id: c.state.me, name: 'Ben', user: false, cursor: [], color: 1 }, { id: 'leaderLead01', name: 'Anna', user: false, cursor: [], color: 0 }];
+      es.emit('presence', { participants: people, leader: c.state.me });
+      es.emit('op', op(1, { kind: 'engine', engine: 'off', leader: c.state.me, pos: ['e2e4'] }), 1);
+      expect(c.engineActive).toBeTrue();
+      expect(stop).not.toHaveBeenCalled();
+      es.emit('presence', { participants: people, leader: 'leaderLead01' });
+      expect(c.engineActive).toBeFalse();
+      expect(stop).toHaveBeenCalled();
+      expect(analyze).not.toHaveBeenCalled();
+    });
+
+    it('geteilte Engine: nach einem Kommentar geht der letzte Stand weiter an alle', fakeAsync(() => {
+      void setup({ guestName: 'Anna', frag: `key=${KEY}` });
+      flush();
+      load(dto({ tree: { n: [{ p: -1, u: 'e2e4' }] }, pos: ['e2e4'] }));
+      c.state.leader = c.state.me;
+      c.onEngineToggle(true);
+      engine.analysis$.next({ fen: c.current.fen, depth: 20, lines: [line(20)] });
+      c.setSharing(true);
+      FakeEventSource.last().emit('op', op(1, { kind: 'comment', path: ['e2e4'], pos: ['e2e4'], leader: c.state.me,
+        comment: { id: 'c1', path: ['e2e4'], text: 'gut', by: 'x', name: 'Ben', at: '2026-12-01T10:00:00Z' } }), 1);
+      tick(0);
+      const sent = http.expectOne(r => r.body?.op === 'lines');
+      expect(sent.request.body.lines.depth).toBe(20);
+      sent.flush(null);
+      flush();
+    }));
+  });
+
+  describe('eigene Engine fällt aus', () => {
+    /** Raum auf 1.e4; `analyze` scheitert wie im Dienst (Meldung + abgelehntes Promise), solange `broken.on` gilt. */
+    function broken() {
+      const state = { on: true };
+      void setup({ guestName: 'Ben', frag: `key=${KEY}` });
+      flush();
+      load(dto({ tree: { n: [{ p: -1, u: 'e2e4' }] }, pos: ['e2e4'] }));
+      c.onEngineToggle(false);
+      const analyze = spyOn(engine, 'analyze').and.callFake(() => {
+        if (!state.on) return Promise.resolve();
+        engine.engineFatalError$.next('Stockfish init timeout');
+        return Promise.reject(new Error('Stockfish init timeout'));
+      });
+      return { state, analyze, es: FakeEventSource.last() };
+    }
+    const comment = (v: number) => op(v, { kind: 'comment', path: ['e2e4'], pos: ['e2e4'],
+      comment: { id: 'c' + v, path: ['e2e4'], text: 'gut', by: 'leaderLead01', name: 'Anna', at: '2026-12-01T10:00:00Z' } });
+    const notice = () => (fixture.nativeElement as HTMLElement).querySelector('app-load-error');
+
+    it('Hinweis statt „Berechne…“, genau ein neuer Versuch nach der Pause; Kommentare stoßen keinen an', fakeAsync(() => {
+      const { analyze, es } = broken();
+      c.onEngineToggle(true);
+      flushMicrotasks();
+      fixture.detectChanges();
+      expect(analyze).toHaveBeenCalledTimes(1);
+      expect(notice()?.textContent).toContain('analysis.engineCrashed');
+      es.emit('op', comment(1), 1);
+      tick(ROOM_ENGINE_RETRY_MS - 1);
+      expect(analyze).toHaveBeenCalledTimes(1);
+      tick(1);
+      expect(analyze).toHaveBeenCalledTimes(2);
+      es.emit('op', comment(2), 2);
+      tick(ROOM_ENGINE_RETRY_MS * 10);
+      fixture.detectChanges();
+      expect(analyze).toHaveBeenCalledTimes(2);
+      expect(notice()).not.toBeNull();                     // aufgegeben, aber nicht still
+      flush();
+    }));
+
+    it('der neue Versuch gelingt: Hinweis weg, Linien da', fakeAsync(() => {
+      const { state, analyze } = broken();
+      c.onEngineToggle(true);
+      state.on = false;
+      tick(ROOM_ENGINE_RETRY_MS);
+      expect(analyze).toHaveBeenCalledTimes(2);
+      engine.analysis$.next({ fen: c.current.fen, depth: 9,
+        lines: [{ multipv: 1, depth: 9, scoreType: 'cp', score: 30, evalText: '+0.30', pvUci: ['e7e5'] }] });
+      fixture.detectChanges();
+      expect(notice()).toBeNull();
+      expect(c.displayLines.length).toBe(1);
+      flush();
+    }));
+
+    it('andere Stellung und „Erneut versuchen“ starten sofort; aus nimmt Hinweis und Wartezeit weg', fakeAsync(() => {
+      const { analyze } = broken();
+      c.onEngineToggle(true);
+      c.goToNode(c.root);
+      expect(analyze).toHaveBeenCalledTimes(2);
+      c.retryEngine();
+      expect(analyze).toHaveBeenCalledTimes(3);
+      expect(c.engineFailed).toBeTrue();
+      c.onEngineToggle(false);
+      expect(c.engineFailed).toBeFalse();
+      tick(ROOM_ENGINE_RETRY_MS);
+      expect(analyze).toHaveBeenCalledTimes(3);
+      flush();
+    }));
+
+    it('ein alter Fehler von einer anderen Seite löst beim Betreten nichts aus', fakeAsync(() => {
+      engine.engineFatalError$.next('crash');
+      void setup({ guestName: 'Ben', frag: `key=${KEY}` });
+      flush();
+      expect(c.engineFailed).toBeFalse();
+      flush();
+    }));
+  });
+
   it('der Leiter behält seine Engine unter Sperre und stellt die Stufe um', async () => {
     await setup({ guestName: 'Anna', frag: `key=${KEY}` });
     load(dto({ engine: 'off' }));
@@ -375,6 +542,162 @@ describe('AnalysisRoomComponent', () => {
     fixture.detectChanges();
     expect(btn.disabled).toBeFalse();
   });
+  describe('eigene Operationen: der Reihe nach, im richtigen Bezug', () => {
+    const OPS = `/api/analysis-rooms/${TOKEN}/ops`;
+    const ROOM = `/api/analysis-rooms/${TOKEN}`;
+    const isOp = (kind: string) => (r: { url: string; body: unknown }) => r.url === OPS && (r.body as { op?: string } | null)?.op === kind;
+
+    it('Folgen: auch nach dem Blättern bleibt ein eigener Zug nur bei einem selbst', async () => {
+      await setup({ loggedIn: true, frag: `key=${KEY}` });
+      load(dto({ tree: { n: [{ p: -1, u: 'e2e4' }] }, pos: ['e2e4'] }));
+      c.setFollow(true);
+      c.prev();
+      expect(c.state.detached).toBeTrue();
+      c.onMove({ orig: 'd2', dest: 'd4' });
+      http.expectNone(isOp('addMove'));
+      expect(c.onLocal).toBeTrue();
+      fixture.destroy();
+    });
+
+    it('Brett übernehmen aus einer eigenen Erkundung: goto auf den letzten gemeinsamen Zug, nicht mehr gelöst', async () => {
+      await setup({ loggedIn: true, frag: `key=${KEY}` });
+      load(dto({ tree: { n: [{ p: -1, u: 'e2e4' }] }, pos: ['e2e4'] }));
+      c.setFollow(true);
+      c.onMove({ orig: 'e7', dest: 'e5' });
+      expect(c.onLocal).toBeTrue();
+      c.takeLead();
+      http.expectOne(isOp('lead')).flush(op(1, { kind: 'lead', leader: c.state.me, byId: c.state.me, pos: ['e2e4'] }));
+      expect(http.expectOne(isOp('goto')).request.body.path).toEqual(['e2e4']);
+      expect(c.state.detached).toBeFalse();
+      expect(uciPath(c.current)).withContext('die eigene Linie bleibt auf dem Brett').toEqual(['e2e4', 'e7e5']);
+      fixture.destroy();
+    });
+
+    it('nach dem Übernehmen aus einer eigenen Linie: Knopf zurück zur geteilten Stellung, der nächste Zug geht an alle', async () => {
+      await setup({ loggedIn: true, frag: `key=${KEY}` });
+      load(dto({ tree: { n: [{ p: -1, u: 'e2e4' }] }, pos: ['e2e4'] }));
+      c.setFollow(true);
+      c.onMove({ orig: 'e7', dest: 'e5' });
+      c.takeLead();
+      http.expectOne(isOp('lead')).flush(op(1, { kind: 'lead', leader: c.state.me, byId: c.state.me, pos: ['e2e4'] }));
+      const go = http.expectOne(isOp('goto'));
+      go.flush(op(2, { kind: 'goto', leader: c.state.me, byId: c.state.me, pos: ['e2e4'], clientOpId: go.request.body.clientOpId }));
+      fixture.detectChanges();
+      const btn = fixture.nativeElement.querySelector('.local-bar .rejoin-btn') as HTMLButtonElement;
+      expect(btn.textContent).toContain('analysisRoom.private.back');
+      btn.click();
+      fixture.detectChanges();
+      expect(uciPath(c.current)).toEqual(['e2e4']);
+      expect(fixture.nativeElement.querySelector('.local-bar')).toBeNull();
+      c.onMove({ orig: 'c7', dest: 'c5' });
+      expect(http.expectOne(isOp('addMove')).request.body).toEqual(jasmine.objectContaining({ path: ['e2e4'], uci: 'c7c5' }));
+      fixture.destroy();
+    });
+
+    it('zwei schnelle Züge: der zweite geht erst hinaus, wenn der erste beantwortet ist', async () => {
+      await setup({ loggedIn: true, frag: `key=${KEY}` });
+      load(dto());
+      c.onMove({ orig: 'e2', dest: 'e4' });
+      c.onMove({ orig: 'e7', dest: 'e5' });
+      const first = http.expectOne(isOp('addMove'));
+      expect(first.request.body.uci).toBe('e2e4');
+      first.flush(op(1, { uci: 'e2e4', byId: c.state.me, clientOpId: first.request.body.clientOpId }));
+      const second = http.expectOne(isOp('addMove'));
+      expect(second.request.body).toEqual(jasmine.objectContaining({ path: ['e2e4'], uci: 'e7e5' }));
+      fixture.destroy();
+    });
+
+    it('scheitert ein Zug, fallen die wartenden Folgezüge mit ihm weg', async () => {
+      await setup({ loggedIn: true, frag: `key=${KEY}` });
+      load(dto());
+      c.onMove({ orig: 'e2', dest: 'e4' });
+      c.onMove({ orig: 'e7', dest: 'e5' });
+      http.expectOne(isOp('addMove')).flush(null, { status: 503, statusText: 'x' });
+      http.expectNone(isOp('addMove'));
+      http.expectOne(ROOM).flush(dto());
+      http.expectNone(isOp('addMove'));
+      expect(c.root.children.length).toBe(0);
+      expect(c.state.pending).toBe(0);
+      fixture.destroy();
+    });
+
+    it('eine Operation ohne Antwort hält die nächsten nicht auf', fakeAsync(() => {
+      void setup({ loggedIn: true, frag: `key=${KEY}` });
+      flush();
+      load(dto({ tree: { n: [{ p: -1, u: 'e2e4' }] }, pos: [] }));
+      c.addComment('eins');
+      c.addComment('zwei');
+      expect(http.expectOne(isOp('comment')).request.body.text).toBe('eins');
+      tick(ROOM_OP_TIMEOUT_MS);
+      http.expectOne(ROOM).flush(dto({ tree: { n: [{ p: -1, u: 'e2e4' }] }, pos: [] }));
+      expect(http.expectOne(isOp('comment')).request.body.text).toBe('zwei');
+      fixture.destroy();
+      flush();
+    }));
+
+    it('scheitern Zug und Neuladen, holt das nächste Lebenszeichen des Stroms den Vollstand', async () => {
+      await setup({ loggedIn: true, frag: `key=${KEY}` });
+      load(dto());
+      c.onMove({ orig: 'e2', dest: 'e4' });
+      http.expectOne(isOp('addMove')).flush(null, { status: 503, statusText: 'x' });
+      http.expectOne(ROOM).flush(null, { status: 503, statusText: 'x' });
+      expect(c.root.children.length).toBe(1);
+      FakeEventSource.last().emit('presence', { participants: [], leader: null });
+      http.expectOne(ROOM).flush(dto());
+      expect(c.root.children.length).toBe(0);
+      FakeEventSource.last().emit('presence', { participants: [], leader: null });
+      http.expectNone(ROOM);
+      fixture.destroy();
+    });
+
+    it('Privat ausprobieren gleich nach dem Blättern: geteilt wird die Stelle vor dem Einschalten', fakeAsync(() => {
+      void setup({ loggedIn: true, frag: `key=${KEY}` });
+      flush();
+      load(dto({ mode: 'shared', tree: { n: [{ p: -1, u: 'e2e4' }, { p: 0, u: 'e7e5' }] }, pos: ['e2e4', 'e7e5'] }));
+      c.prev();
+      c.setPrivate(true);
+      expect(http.expectOne(isOp('goto')).request.body.path).toEqual(['e2e4']);
+      c.onMove({ orig: 'c7', dest: 'c5' });
+      tick(ROOM_GOTO_MS + 100);
+      http.expectNone(isOp('goto'));
+      fixture.destroy();
+      flush();
+    }));
+
+    it('nach dem Verlassen: die späte Antwort eines Zugs startet die Engine nicht', async () => {
+      await setup({ loggedIn: true, frag: `key=${KEY}` });
+      load(dto());
+      c.onEngineToggle(true);
+      c.onMove({ orig: 'e2', dest: 'e4' });
+      const req = http.expectOne(isOp('addMove'));
+      fixture.destroy();
+      const analyze = spyOn(engine, 'analyze').and.callThrough();
+      req.flush(op(1, { uci: 'e2e4', byId: c.state.me, clientOpId: req.request.body.clientOpId }));
+      expect(analyze).not.toHaveBeenCalled();
+    });
+
+    it('nach dem Verlassen: weder die Antwort des Ladens noch die des Beitritts öffnet einen Strom', async () => {
+      await setup({ loggedIn: true, frag: `key=${KEY}` });
+      http.expectOne(ROOM).flush(dto());
+      expect(FakeEventSource.all.length).toBe(0);
+      fixture.destroy();
+      joinOk();
+      expect(FakeEventSource.all.length).toBe(0);
+    });
+
+    it('Raum gelöscht: die Karte erscheint, der Strom ist zu und die Engine hält', async () => {
+      await setup({ guestName: 'Ben' });
+      load(dto());
+      const stop = spyOn(engine, 'stop').and.callThrough();
+      FakeEventSource.last().emit('gone', {});
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('app-share-unavailable.gone-card')?.textContent).toContain('analysisRoom.notFound');
+      expect(FakeEventSource.last().closed).toBeTrue();
+      expect(stop).toHaveBeenCalled();
+      fixture.destroy();
+    });
+  });
+
   describe('Privat ausprobieren (1.104.0)', () => {
     const OPS = `/api/analysis-rooms/${TOKEN}/ops`;
 

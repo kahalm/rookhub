@@ -554,16 +554,76 @@ public class GuestAccountServiceTests : IDisposable
         Assert.Equal(tLine.Id, (await _db.BookPuzzleAttempts.SingleAsync(a => a.UserId == target.Id)).BookPuzzleId);
     }
 
-    [Fact]
-    public void MapLines_OidThenContentThenRound()
+    /// <summary>Kapitel eines Kurses mit Lektionskennungen; je Linie (Lektion, Runde, Titel, Züge).</summary>
+    private static string Course(params (int Lesson, string Round, string Title, string Moves)[] lines) => string.Join("\n", lines.Select(l =>
+        $"[Event \"Kurs\"]\n[Round \"{l.Round}\"]\n[White \"{l.Title}\"]\n[Black \"Kapitel 1\"]\n[Result \"*\"]\n"
+        + $"[ChesslyLessonId \"0b5c4d1e-3333-4f9b-9a51-{l.Lesson:d12}\"]\n[ChesslyLine \"1\"]\n\n{l.Moves} *\n"));
+
+    private async Task<Dictionary<string, int>> CourseAsync(int userId, string pgn)
     {
-        GuestCourseProgressMerger.LineKey L(int id, string round, string moves, string? oid = null) => new(id, round, "fen", moves, 0, oid);
-        var map = GuestCourseProgressMerger.MapLines(
-            [L(1, "1", "e4", "A"), L(2, "9", "d4"), L(3, "3", "c4"), L(4, "4", "zz")],
-            [L(10, "7", "xx", "A"), L(20, "2", "d4"), L(30, "3", "Nf3"), L(40, "5", "yy")]);
+        var imported = await _external.ImportAsync(userId, new RookHub.Api.DTOs.Repertoires.ExternalCourseImportInputDto
+        {
+            Source = "chessly", CourseId = "kurs-1", CourseName = "Kurs", Kind = "tactics", Target = "course", Pgn = pgn,
+        });
+        return await _db.BookPuzzles.Where(p => p.BookId == imported.CourseId).ToDictionaryAsync(p => p.Title!, p => p.Id);
+    }
+
+    /// <summary>Beide Kurse sind verschieden alt: im Konto kam vorne eine Lektion dazu, die Rundennummern sind verschoben, und eine
+    /// Linie ist überarbeitet. Zugeordnet wird nach Lektion und Inhalt; die Nummer allein ordnet nichts zu.</summary>
+    [Fact]
+    public async Task Merge_CourseWithShiftedRounds_MapsByLessonAndContent_NeverByRoundAlone()
+    {
+        const string a = "1. e4 e5 2. Nf3 Nc6 3. Bb5", b = "1. d4 d5 2. c4 e6 3. Nc3", bLonger = "1. d4 d5 2. c4 e6 3. Nc3 Nf6",
+            c = "1. c4 e5 2. Nc3 Nf6 3. g3", neu = "1. Nf3 d5 2. g3 Nf6 3. Bg2";
+        var target = await RealUserAsync();
+        var guestId = (await _tokens.FindValidAsync((await _sut.CreateAsync(null)).Token))!.UserId;
+        var guest = await CourseAsync(guestId, Course((1, "1.1", "A", a), (2, "2.1", "B", b), (4, "4.1", "C", c)));
+        var mine = await CourseAsync(target.Id, Course((3, "1.1", "Neu", neu), (1, "2.1", "A", a), (2, "3.1", "B", bLonger), (5, "4.1", "D", "1. f4 d5 2. Nf3 g6")));
+        var guestBook = await _db.Books.SingleAsync(x => x.OwnerUserId == guestId);
+        foreach (var id in guest.Values)
+            _db.CoursePuzzleResults.Add(new CoursePuzzleResult { UserId = guestId, BookId = guestBook.Id, BookPuzzleId = id, SolvedAt = DateTime.UtcNow });
+        await _db.SaveChangesAsync();
+
+        await GuestCourseProgressMerger.MergeAsync(_db, guestId, target.Id);
+
+        var solved = await _db.CoursePuzzleResults.Where(r => r.UserId == target.Id).Select(r => r.BookPuzzleId).ToListAsync();
+        Assert.Equal(new[] { mine["A"], mine["B"] }.Order(), solved.Order());   // C gibt es im Konto nicht, D und Neu bleiben offen
+    }
+
+    [Fact]
+    public void MapRows_OidThenIdentityThenContent_TheRoundAloneMapsNothing()
+    {
+        BookPuzzle L(int id, string round, string moves, string? oid = null) => new() { Id = id, Round = round, Fen = "fen", Moves = moves, ChessableOid = oid };
+        var map = CourseLineIdentity.MapRows("a.pgn",
+            [L(1, "1", "e2e4", "A"), L(2, "9", "d2d4"), L(3, "3", "c2c4"), L(4, "4", "b2b4 b7b5", "B"), L(5, "5", "g2g3 g7g6"), L(6, "6", "a2a4 a7a5")], null,
+            "b.pgn",
+            [L(10, "7", "h2h4", "A"), L(20, "2", "d2d4"), L(30, "3", "g1f3"), L(40, "8", "b2b4 b7b5", "C"), L(50, "5", "g2g3 g7g6 f1g2")], null);
         Assert.Equal(10, map[1]);   // Oid
         Assert.Equal(20, map[2]);   // gleicher Inhalt, andere Runde
-        Assert.Equal(30, map[3]);   // nur die Runde passt
-        Assert.False(map.ContainsKey(4));
+        Assert.False(map.ContainsKey(3));   // gleiche Runde, andere Linie
+        Assert.Equal(40, map[4]);   // andere Oid, aber dieselbe Aufgabe
+        Assert.Equal(50, map[5]);   // gleiche Runde und erkennbar dieselbe Linie, verlängert
+        Assert.False(map.ContainsKey(6));
+    }
+
+    /// <summary>Zwei gleichzeitige Übernahmen desselben Gastprofils: genau eine gelingt, die Partien ziehen einmal um.</summary>
+    [Fact]
+    public async Task Merge_TwiceAtOnce_OnlyOneTakesTheProfileOver()
+    {
+        var first = await RealUserAsync("eins");
+        var second = await RealUserAsync("zwei");
+        var guest = await _sut.CreateAsync("Chrome");
+        var merges = new TaskCompletionSource();
+        var entered = 0;
+        _sut.MergeEntered = async () => { if (Interlocked.Increment(ref entered) == 1) await merges.Task; };
+
+        var a = _sut.MergeAsync(first.Id, guest.Token);
+        var b = _sut.MergeAsync(second.Id, guest.Token);
+        merges.SetResult();
+
+        Assert.True((await a).Merged);
+        var ex = await Assert.ThrowsAsync<GuestMergeException>(() => b);
+        Assert.Equal(GuestAccountService.ErrGuestTokenInvalid, ex.Code);
+        Assert.Equal(first.Id, (await _db.AppUsers.AsNoTracking().SingleAsync(u => u.IsGuest)).GuestMergedIntoUserId);
     }
 }

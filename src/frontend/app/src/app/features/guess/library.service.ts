@@ -41,6 +41,10 @@ export interface LibraryGamePage {
   total: number;
   page: number;
   pageSize: number;
+  /** Wörter der Eingabe, die nicht gefiltert haben (zu kurz oder Stoppwort des Volltext-Index). */
+  ignored?: string[];
+  /** Nur Stoppwörter eingegeben: es wurde nicht gesucht, `items` ist leer. */
+  onlyCommonWords?: boolean;
 }
 
 export interface LibraryQuery {

@@ -9,7 +9,7 @@ Punktepartie-Seite oeffnet den Bestand: suchen, und einzelne Partien in die Wart
 
 | Methode | Endpoint | Auth | Zweck |
 |---|---|---|---|
-| GET | `/api/library-games?q=&language=&minCommentedPlies=&page=&pageSize=&line=` | **AllowAnonymous** + RL | Eine Seite der Bestandssuche, nach Eignungsnote sortiert; je Zeile `inPool`/`requested`/`gameAnalysisId`. **Ohne die Zuege** |
+| GET | `/api/library-games?q=&language=&minCommentedPlies=&page=&pageSize=&line=` | **AllowAnonymous** + RL | Eine Seite der Bestandssuche, nach Eignungsnote sortiert; je Zeile `inPool`/`requested`/`gameAnalysisId`, dazu `ignored[]` = Woerter, die nicht gefiltert haben. **Ohne die Zuege** |
 | GET | `/api/library-games/search?…` | **AllowAnonymous** + RL | Meisterpartien-Suche mit Spieler-/Jahr-/ECO-Filtern (1.038.0) → `meisterpartien-suche.md` |
 | POST | `/api/library-games/{id}/request` | Auth | Diese Partie rechnen lassen — derselbe Weg wie ein eingeworfenes PGN (feste Tiefe 20, Haus-Engine, Deckel 5). Liegt sie schon spielbar da, kommt die vorhandene Analyse zurueck (`alreadyPlayable`), es wird NICHTS doppelt gerechnet. 400 mit `reason` ∈ `not-found`/`too-many-open`/`no-engine`/`invalid-pgn` |
 
@@ -35,8 +35,12 @@ Der Preis ist, dass WORTANFAENGE gesucht werden: „Capa" findet „Capablanca",
 Namen ist das die Suche, die Leute ohnehin tippen. Der Ausdruck wird in
 `LibraryGameService.BooleanTerm` gebaut (jedes Wort Pflicht, das letzte mit Stern); die Operatoren
 der Boolean-Syntax werden WEGGEWORFEN, sonst waere ein Bindestrich in einem Doppelnamen eine Suche,
-die das Gegenteil meint. Woerter unter `MinQueryLength` (3) filtern gar nicht, weil MariaDBs
-Volltext-Index sie nicht aufnimmt. **Der Index steht als SQL in der Migration** — EF kann diese
+die das Gegenteil meint. Woerter unter drei Zeichen und Stoppwoerter („und", „was", „the" …) filtern
+nicht, weil MariaDBs Volltext-Index sie nicht aufnimmt (`Services/FulltextQuery.cs`, Regeln in
+`meisterpartien-suche.md`); hoechstens sechs Woerter filtern. Was nicht gefiltert hat, steht in
+`ignored`, und der Dialog nennt es ueber der Liste. Besteht die Eingabe NUR aus Stoppwoertern, ist die
+Seite leer (`total` 0, `onlyCommonWords` true) statt den ganzen Bestand zu zeigen, und der Dialog bittet
+um einen Namen oder ein Turnier dazu. **Der Index steht als SQL in der Migration** — EF kann diese
 Indexart nicht ausdruecken; `Down()` raeumt ihn wieder weg.
 
 **Die Zuordnung ist VIELE Analysen zu EINER Bibliothekspartie** (`GameAnalysis.LibraryGameId`, kein
@@ -82,21 +86,23 @@ Rohbestand, 28 davon spielbar). Seither hat jede Partieseite des Explorers oben 
 
 | Methode | Endpoint | Auth | Zweck |
 |---|---|---|---|
-| GET | `/api/explorer-games/{source}/{id}` | **AllowAnonymous** + RL `anonymous-tournament` | PGN + `guess` (Rohbestand-Id, kommentiert?, Analyse-Id + Stand `pending/running/done/failed`); anonym nur freigegebene, fertige Analysen |
+| GET | `/api/explorer-games/{source}/{id}` | **AllowAnonymous** + RL `explorer-game` (60/min je Konto bzw. IP; ohne Konto höchstens 15/min für `lichess`) | PGN + `guess` (Rohbestand-Id, kommentiert?, Analyse-Id + Stand `pending/running/done/failed`); anonym nur freigegebene, fertige Analysen |
 | POST | `/api/explorer-games/{source}/{id}/request` | angemeldet | holen, nötigenfalls in den Rohbestand einlesen, anfordern — Antwort wie `POST /api/library-games/{id}/request` + `libraryGameId` |
 | GET | `/api/explorer-games/lichess-search?user=` | angemeldet, RL `user-search` | letzte 30 Partien eines Lichess-KONTOS (`found=false` = kein Konto) |
 
 `source` = `masters` (lokaler Meister-Explorer, Lumbra-Kennung, 8 Zeichen) oder `lichess` (lichess.org, 8 Zeichen, die
 12-stellige Spieler-Adresse wird gekürzt). Lichess: erst `lichess.org/game/export/{id}`, sonst
 `explorer.lichess.ovh/masters/pgn/{id}` (mit `LichessExplorer:Token`, falls gesetzt) — die Meisterpartien des
-Online-Explorers. `LichessGameClient`: alle Aufrufe hintereinander, ≥ 1 s Abstand, nach 429 eine Minute Pause; PGN einen
-Tag, Kontosuche zehn Minuten im Arbeitsspeicher (`ExplorerGameLibrary`).
+Online-Explorers. `LichessGameClient`: alle Aufrufe hintereinander, ≥ 1 s Abstand, nach 429 eine Minute Pause; wer
+länger als 10 s auf seinen Platz wartet, bekommt „gerade nicht erreichbar“. PGN einen Tag, „gibt es nicht“ fünf Minuten,
+Kontosuche zehn Minuten im Arbeitsspeicher (`ExplorerGameLibrary`).
 
 **Zuordnung zum Rohbestand über den Zughash** (`LibraryGameReader.Analyse(...).MovesHash`), nicht über die Kennung: die
 Lumbra-/Lichess-Kennung steht in keiner Sammlung, dieselben Züge schon. Unter mehreren Zeilen gewinnt: nicht aussortiert,
 Original statt Dublette (`DuplicateOfId` wird aufgelöst), höchste Eignungsnote — also die kommentierte Fassung, wenn es
 eine gibt. Fehlt die Partie, legt das Anfordern sie an (`SourceFile = explorer:<quelle>`, `ExternalGameId = id`); das
 zweite Anfordern findet sie über den Hash und rechnet nichts doppelt (`LibraryGameService.RequestAsync`).
+Kommt keine Analyse zustande (Kontingent, keine Engine), wird die eben angelegte Zeile wieder entfernt (`libraryGameId` null).
 
 **Was Lichess NICHT kann** (Suche in `/guess`, Schalter „Auch auf Lichess suchen“, Vorgabe aus): eine Namenssuche über
 Partien gibt es nicht, und der Meister-Explorer sucht nur nach Stellung. Gesucht wird deshalb ein Lichess-Konto mit genau

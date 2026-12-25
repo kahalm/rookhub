@@ -231,8 +231,9 @@ Bibliothekszeile und Analyse, eindeutig `(BookPuzzleId, Language)`, Cascade). Wa
   Prod bekommt `de,en`, sonst uebersetzte Dev dieselben Kurse ein zweites Mal auf der Spark): wartet nichts, legt der
   Dienst EINEN Auftrag fuer den naechsten Kurs an, dem die Sprache fehlt — zuletzt benutzte Kurse zuerst (juengster
   `CourseAttempt`), ueber die Sprachen hinweg (der frischeste Kurs bekommt de UND en vor dem naechsten), Kurse in der
-  Quellsprache nicht. Vorauswahl in SQL („Linie mit Text ohne Satz in der Sprache"), den Fingerabdruck prueft der
-  Lauf. **Sperrfrist `AutoCooldown` (7 Tage)** nach einem fertigen Auftrag der Sprache — sonst holte eine Linie, die nie
+  Quellsprache nicht. Vorauswahl in Etappen (`PickAutomaticAsync`: Kurse, vorhandene
+  Auftraege, letzte Benutzung, danach je 20 Paare aus Kurs und Sprache auf „Linie ohne Satz in der Sprache" und nur bei
+  Treffern der Text, in Seiten zu 500 Linien) statt einer Abfrage ueber alle Tabellen; den Fingerabdruck prueft der Lauf. **Sperrfrist `AutoCooldown` (7 Tage)** nach einem fertigen Auftrag der Sprache — sonst holte eine Linie, die nie
   einen Satz bekommt, die Automatik in eine Schleife. **Modell nicht erreichbar (0.624.1):** scheitert eine Linie,
   während `IsUnreachable` wahr ist, bricht `TranslateCourseAsync` den Lauf ab (`CourseTranslationRunStatus.Unreachable`),
   der Auftrag geht mit `LastError = "model unreachable"` und OHNE gescheiterte Linien zurück auf `Queued`, und der Dienst

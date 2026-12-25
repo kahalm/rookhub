@@ -44,10 +44,10 @@ public class CiWorkflowTests
 
     /// <summary>
     /// Outputs des <c>changes</c>-Jobs, die aus einem ANDEREN Schritt als dem Filter stammen
-    /// (heute nur <c>release</c> in docker.yml) — sie sind ausdruecklich deklariert, kein Filtername.
+    /// (in docker.yml z. B. <c>release</c>) — sie sind ausdruecklich deklariert, kein Filtername.
     /// </summary>
     private static HashSet<string> NonFilterOutputs(string workflow) =>
-        Regex.Matches(ReadRepoFile(workflow), @"(?m)^      ([a-z][a-z0-9-]*): \$\{\{ steps\.(?!filter\.)[a-z0-9_-]+\.outputs\.")
+        Regex.Matches(ReadRepoFile(workflow), @"(?m)^      ([a-z][a-z0-9-]*): \$\{\{ steps\.(?!filter\.)[a-z0-9_-]+\.outputs\.[a-z0-9_-]+ \}\}")
             .Select(m => m.Groups[1].Value)
             .ToHashSet(StringComparer.Ordinal);
 

@@ -116,6 +116,7 @@
     "friendship_exists": "Jullie zijn al vrienden, of er staat al een verzoek open.",
     "token_limit_reached": "Je hebt het maximale aantal API-tokens bereikt. Trek er een in die je niet meer nodig hebt.",
     "admin_self_delete": "Je kunt je eigen account hier niet verwijderen.",
+    "house_account_delete": "Dit account is ingesteld als systeemaccount en bezit de achtergrondanalyses. Het kan pas worden verwijderd als er in de configuratie een ander account staat.",
     "admin_self_change": "Je kunt je eigen beheerdersstatus niet wijzigen.",
     "user_delete_references": "De gebruiker kon niet worden verwijderd: andere records verwijzen nog naar dit account.",
     "role_key_taken": "Er bestaat al een rol met deze sleutel.",
@@ -764,6 +765,7 @@
       "create": "Token aanmaken",
       "revoke": "Token intrekken",
       "revokeConfirm": "Token \"{{name}}\" intrekken? De client kan dan niet meer verbinden.",
+      "revokeConfirmEngine": "Token \"{{name}}\" intrekken? De computer kan zijn engine er niet meer mee registreren. Een engine die al draait, werkt door tot je de registratie onder \"Externe engine\" verwijdert.",
       "revokeFailed": "Intrekken mislukt",
       "loadFailed": "Tokens laden mislukt",
       "createFailed": "Token aanmaken mislukt",
@@ -4923,6 +4925,7 @@
       "fromPlies": "vanaf {{plies}} halve zetten",
       "found": "{{total}} partijen",
       "none": "Niets komt overeen.",
+      "onlyCommonWords": "Alleen zeer gangbare woorden ({{words}}) – voeg een naam of toernooi toe.",
       "empty": "Er is hier nog geen verzameling.",
       "commented": "{{plies}} becommentarieerd",
       "request": "Aanvragen",
@@ -4976,6 +4979,7 @@
     "pins": "{{count}} toernooien in beeld",
     "pinsLocatedOnly": "alleen toernooien met bekende locatie — de rest staat in de lijst",
     "mapTruncated": "Te veel toernooien in dit gebied — de laatste ontbreken. Zoom in of verkort de periode om ze allemaal te zien.",
+    "calendarTruncated": "Deze maand telt meer toernooien dan de kalender in één keer kan tonen — er ontbreken er een paar. Beperk het filter om ze allemaal te zien.",
     "bookmark": "Markeren",
     "bookmarkRemove": "Markering verwijderen",
     "bookmarkRemoved": "Markering verwijderd. Het toernooi zelf blijft.",
@@ -7061,6 +7065,12 @@
       "nextTo": "Volgende spreker: {{name}} vanaf {{time}}",
       "prev": "Terug naar het begin van de beurt"
     }
+  },
+  "moveNotation": {
+    "title": "Zettennotatie",
+    "language": "Volgens de taal ({{example}})",
+    "figurine": "Stuksymbolen ({{example}})",
+    "english": "Engels ({{example}})"
   },
   "boardLook": {
     "title": "Bord en stukken",

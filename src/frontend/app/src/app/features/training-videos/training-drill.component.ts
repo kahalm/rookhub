@@ -14,6 +14,7 @@ import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-sp
 import { BoardArrow, ChessBoardComponent, UserBoardMove } from '../../shared/pgn-viewer/chess-board.component';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { localizeSan } from '../../shared/chess/keyboard-move.util';
+import { spokenNotation } from '../../shared/chess/san-notation';
 import { whiteToMove } from '../../shared/chess/fen-side';
 import { TrainingClipPlayerComponent } from './training-clip-player.component';
 import { ShareUnavailableComponent } from '../../shared/share-unavailable/share-unavailable.component';
@@ -393,7 +394,8 @@ export class TrainingDrillComponent implements OnInit {
   }
 
   private sanText(san: string): string {
-    return localizeSan(san, this.translate.currentLang() ?? null);
+    // Landet in der Meldung unter `role="status"`: Buchstaben statt Figurensymbole.
+    return localizeSan(san, this.translate.currentLang() ?? null, spokenNotation());
   }
 
   private clearTimer(): void {

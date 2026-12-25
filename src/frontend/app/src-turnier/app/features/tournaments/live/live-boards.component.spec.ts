@@ -532,6 +532,46 @@ describe('LiveBoardsComponent', () => {
     flush();
   }));
 
+  it('/live/<token> Besitzer: Runde hin und zurück innerhalb der Entprellung → neuer Vollstand statt Ladekreis', fakeAsync(() => {
+    writeViewKey(TOKEN, KEY);
+    void openView(viewOf(), true);
+    flush();
+    const c = fixture.componentInstance;
+    FakeEventSource.last().emit('view', { token: TOKEN, tournamentId: '1404438', view: viewOf() });
+    FakeEventSource.last().emit('snapshot', TWO_MATCHES);
+    c.setRound(2);
+    c.setRound(1);
+    tick(LIVE_VIEW_SAVE_MS);
+    http.expectOne(`/api/live-boards/views/${TOKEN}`)
+      .flush({ token: TOKEN, tournamentId: '1404438', view: viewOf(), canEdit: true });
+    expect(FakeEventSource.all.length).toBe(2);                                  // der Server schickt von selbst nichts
+    FakeEventSource.last().emit('snapshot', TWO_MATCHES);
+    expect(c.layout()).not.toBeNull();
+    expect(c.round()).toBe(1);
+    fixture.destroy();
+    discardPeriodicTasks();
+    flush();
+  }));
+
+  it('/live/<token> Besitzer: scheitert das Speichern eines Rundenwechsels, gilt wieder die gespeicherte Ansicht', fakeAsync(() => {
+    writeViewKey(TOKEN, KEY);
+    void openView(viewOf(), true);
+    flush();
+    const c = fixture.componentInstance;
+    FakeEventSource.last().emit('snapshot', TWO_MATCHES);
+    c.setRound(2);
+    tick(LIVE_VIEW_SAVE_MS);
+    http.expectOne(`/api/live-boards/views/${TOKEN}`).flush({}, { status: 500, statusText: 'Error' });
+    expect(FakeEventSource.all.length).toBe(2);
+    FakeEventSource.last().emit('view', { token: TOKEN, tournamentId: '1404438', view: viewOf() });
+    FakeEventSource.last().emit('snapshot', TWO_MATCHES);
+    expect(c.round()).toBe(1);
+    expect(c.layout()).not.toBeNull();
+    fixture.destroy();
+    discardPeriodicTasks();
+    flush();
+  }));
+
   it('/live/<token> unbekannt: leiser Hinweis statt Ladefehler', async () => {
     await setup({}, { token: TOKEN });
     http.expectOne(`/api/live-boards/views/${TOKEN}`).flush({}, { status: 404, statusText: 'Not Found' });
@@ -696,6 +736,11 @@ describe('LiveBoardsComponent', () => {
     FakeEventSource.last().emit('ext-error', { round: 'Unknown1', code: 'live_ext_not_found' });
     await fixture.whenStable();
     expect(fixture.componentInstance.extRounds()[0].error).toBe('tournaments.live.extError.notFound');
+    // Quelle gestört ist nicht „unbekannt“; kommt der Stand nach, ist der Hinweis weg.
+    FakeEventSource.last().emit('ext-error', { round: 'Unknown1', code: 'live_chesscom_unavailable' });
+    expect(fixture.componentInstance.extRounds()[0].error).toBe('apiErrors.live_chesscom_unavailable');
+    FakeEventSource.last().emit('ext-snapshot', { round: 'Unknown1', tourName: 'T', roundName: 'R', url: '', state: 'live', games: [] });
+    expect(fixture.componentInstance.extRounds()[0].error).toBeNull();
   });
 
   it('Elo-Schnitt im Kopf der Begegnung, Tooltip mit Bretterzahl', async () => {

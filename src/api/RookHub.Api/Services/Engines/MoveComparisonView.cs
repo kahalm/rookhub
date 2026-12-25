@@ -48,7 +48,9 @@ internal static class MoveComparisonView
         var ordered = c.BestUci is null
             ? candidates.OrderBy(x => x.Ordinal)
             : candidates.OrderByDescending(x => x.Ranked).ThenByDescending(x => x.Score).ThenBy(x => x.Ordinal);
-        return new MoveComparisonDto(c.Id, c.Fen, c.Title, c.Depth, StatusText(c.Status), c.Error, moverWhite, c.BestUci,
+        return new MoveComparisonDto(c.Id, c.Fen, c.Title, c.Depth, StatusText(c.Status),
+            c.Status is MoveComparisonStatus.Done or MoveComparisonStatus.Failed ? c.Error : null,   // davor steht dort nur der Vermerk über Anläufe
+            moverWhite, c.BestUci,
             c.Language, explanationsAvailable, c.Lines.Count(l => l.State == MoveComparisonLineState.Pending), c.Lines.Count,
             c.CreatedAt, c.FinishedAt, ordered.Select(x => x.Dto).ToList(), SourceText(c.Source));
     }

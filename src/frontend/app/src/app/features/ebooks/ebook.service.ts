@@ -387,8 +387,9 @@ export class EbookService {
 
   constructor() {
     // Der Ausweis gehört zu genau einem Aufrufer (Konto oder anonyme Kennung, 0.778.0): bei An-/Abmelden oder
-    // Kontowechsel vergessen, sonst sähe ein Abgemeldeter am selben Gerät noch die Bücher des Kontos.
-    inject(AuthService).currentUser$.pipe(map(u => u?.userId ?? null), distinctUntilChanged(), skip(1))
+    // Kontowechsel vergessen, sonst sähe ein Abgemeldeter am selben Gerät noch die Bücher des Kontos. Auch ein neues
+    // Anmelde-Token zählt: nach einem Passwortwechsel gilt der alte Ausweis beim Server nicht mehr.
+    inject(AuthService).currentUser$.pipe(map(u => u ? `${u.userId} ${u.token}` : null), distinctUntilChanged(), skip(1))
       .subscribe(() => this.forgetToken());
   }
 
@@ -519,7 +520,9 @@ export class EbookService {
   }
 
   setProgress(id: number, page: number, pageCount: number | null, locator?: string | null): Observable<EbookProgress> {
-    return this.http.put<EbookProgress>(`/api/ebooks/${id}/progress`, { page, pageCount, locator: locator ?? null });
+    // keepalive + am Service Worker vorbei: auch beim Schließen der Seite kommt der Lesestand noch an.
+    return this.http.put<EbookProgress>(`/api/ebooks/${id}/progress`, { page, pageCount, locator: locator ?? null },
+      { keepalive: true, headers: { 'ngsw-bypass': 'true' } });
   }
 
   translationStatus(): Observable<EbookTranslationStatus> {

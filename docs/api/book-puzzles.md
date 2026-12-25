@@ -22,7 +22,7 @@
 | POST | `/api/admin/book-puzzles/import` | Admin | Bulk-Import aus JSON |
 | POST | `/api/admin/book-puzzles/daily/{date}/regenerate` | Admin | Tagespuzzle eines UTC-Datums neu generieren: Datum/Link bleibt, bisheriges Puzzle wird `Retired=true` gesetzt (nie wieder in Daily/Random/Blind), neues aus dem forDaily-Pool zugeordnet |
 | POST | `/api/admin/book-puzzles/{id}/regenerate-hints` | Admin | Tipps eines einzelnen Buch-Puzzles synchron (neu) generieren (force). 400 ohne `Anthropic:TextApiKey`, 404 wenn Puzzle/keine Tipps; sonst die generierten Tipps |
-| POST | `/api/admin/books/{bookId}/generate-hints?force=` | Admin | Tipps für ein ganzes Buch im Hintergrund erzeugen (eigene Tipp-Queue `HintTaskQueue`, ungedeckelt); `force` regeneriert auch vorhandene, sonst nur fehlende/veraltete. Antwort `{ queued }` |
+| POST | `/api/admin/books/{bookId}/generate-hints?force=` | Admin | Tipps für ein ganzes Buch im Hintergrund erzeugen (eigene Tipp-Queue `HintTaskQueue`, ungedeckelt); `force` regeneriert auch vorhandene, sonst nur fehlende/veraltete. Fehlt nach einem Lauf eine Sprache, bleibt das Puzzle offen (`HintsVersion` negativ = Zahl der Läufe) und der nächste holt nur sie nach, höchstens dreimal; eine vorhandene Sprache geht nie verloren. Antwort `{ queued }` |
 
 **Discord-Verknüpfung in den Ergebnis-Endpunkten (S4-001, `Authorization/BotRequestSignature.cs`)**: die vier
 anonym erreichbaren Ergebnis-Endpunkte (`/api/book-puzzles/{id}/results`, `daily/leaderboard`, `daily/hall-of-fame`,

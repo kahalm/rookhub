@@ -135,6 +135,7 @@
     "friendship_exists": "You are already friends, or a request is already pending.",
     "token_limit_reached": "You have reached the maximum number of API tokens. Revoke one you no longer need.",
     "admin_self_delete": "You cannot delete your own account here.",
+    "house_account_delete": "This account is set as the house account and owns the background analyses. It can only be deleted once another account is set in the configuration.",
     "admin_self_change": "You cannot change your own admin status.",
     "user_delete_references": "The user could not be deleted: other records still refer to this account.",
     "role_key_taken": "A role with this key already exists.",
@@ -899,6 +900,7 @@
       "create": "Create token",
       "revoke": "Revoke token",
       "revokeConfirm": "Revoke token “{{name}}”? The client will no longer be able to connect.",
+      "revokeConfirmEngine": "Revoke token “{{name}}”? The computer can no longer register its engine with it. An engine that is already running keeps working until you remove its registration under “External engine”.",
       "revokeFailed": "Revoke failed",
       "loadFailed": "Failed to load tokens",
       "createFailed": "Failed to create token",
@@ -1099,7 +1101,7 @@
     "privacy": {
       "title": "Privacy Policy",
       "link": "Privacy policy",
-      "updated": "Last updated: 24 December 2026",
+      "updated": "Last updated: 25 December 2026",
       "tocTitle": "Contents",
       "intro": "RookHub is a chess training platform (puzzles, endless mode, courses, repertoires). This policy explains how personal data is processed under the GDPR.",
       "introLeagueHub": "LeagueHub (part of RookHub) prepares lineup forecasts for team matches and keeps the game database of participating clubs. The account is the same as on RookHub. This statement explains how personal data is processed under the GDPR.",
@@ -1284,6 +1286,38 @@
         "visitorCountry": {
           "data": "Daily counter of visitor origins (pseudonymous identifier, country, page requests)",
           "period": "400 days"
+        },
+        "repcheckUsage": {
+          "data": "RepCheck: installation ID and first use of each feature",
+          "period": "until you delete the account; after that the ID is kept for 400 days without a link to the account"
+        },
+        "repcheckDays": {
+          "data": "RepCheck: days on which you used it",
+          "period": "400 days"
+        },
+        "courseVideos": {
+          "data": "Video lists of your courses",
+          "period": "until you delete the account"
+        },
+        "analysisRooms": {
+          "data": "Analysis rooms of an account",
+          "period": "until the owner deletes the room or their account"
+        },
+        "marksAnon": {
+          "data": "Marked positions including notes",
+          "period": "90 days"
+        },
+        "analysisRoomsAnon": {
+          "data": "Analysis rooms including guest names",
+          "period": "7 days without activity"
+        },
+        "liveViews": {
+          "data": "Shared live views (also with an account)",
+          "period": "30 days without a visit"
+        },
+        "repcheckBye": {
+          "data": "RepCheck farewell page and installation IDs",
+          "period": "400 days"
         }
       },
       "rightsTitle": "Your rights",
@@ -1294,7 +1328,10 @@
       "introTurnier": "The tournament site of RookHub shows public tournament data from chess-results.com and the tournaments you bookmark. It uses the same account as RookHub.",
       "dataVisitorCountry": "Visitor origins: for the map “RookHub worldwide” we determine the country from the IP address, locally on our server with the country list of DB-IP (IP Geolocation by DB-IP, CC BY 4.0). Per day we store only a counter with a pseudonymous identifier, the country and the number of page requests; the IP address is not stored. Signed-in accounts only see how many users came from which country.",
       "kidVisitorCountry": "We count which countries visitors come from. Your internet address is not stored for this.",
-      "dataRct": "Real Chess Training: if you have connected your RookHub account there, Real Chess Training (run by the same operator) tells us how many seconds you spent calculating each day, together with the number of your account. We count this as training time. Positions, moves and ratings are not transferred. Once you disconnect the accounts, nothing more is added."
+      "dataRct": "Real Chess Training: if you have connected your RookHub account there, Real Chess Training (run by the same operator) tells us how many seconds you spent calculating each day, together with the number of your account. We count this as training time. Positions, moves and ratings are not transferred. Once you disconnect the accounts, nothing more is added.",
+      "dataRepcheck": "RepCheck (browser extension): if RepCheck is connected to your account or to a guest profile, we store an installation ID with browser and version, the days on which you use RepCheck, and when you first used a feature (such as checking a game or fetching a course). Administrators see this per username. After uninstalling, a farewell page opens; we then store the ID, version, browser and language and, if you enter anything, the reason and text. If RepCheck was connected, this answer can be linked to your account through the ID.",
+      "dataAnalysisRooms": "Analysis rooms and shared live views: for an analysis room we store the position, the moves and the name shown with the last move, comments with name and time (when you are logged in, also the number of your account), drawings and, for each participant with edit rights, a random device ID with a check value and a colour, even if you take part as a guest; if the room belongs to an account, also its title and its members. What you write or draw in someone else's room stays there until it or the room is deleted, even if you delete your account. Who is currently in the room is kept in memory only. For a shared live view we store the tournament and the selection, and with an account also the number of your account.",
+      "dataCourseVideos": "Course videos: if RepCheck transfers the video list of a course, we store Vimeo IDs, titles and chapters with your account. Vimeo IDs, durations and the number of reports also go into a shared list without any link to your account; that list remains after you delete the account."
     },
     "impressum": {
       "title": "Imprint",
@@ -1722,7 +1759,9 @@
       "pgn": "Copy PGN",
       "pgnCopied": "PGN copied",
       "offline": "Needs a connection",
-      "unreadable": "Nothing to share here yet."
+      "unreadable": "Nothing to share here yet.",
+      "missingInRoom": "Lines that no longer fit in the room: {{n}}",
+      "linkTooLarge": "Too large for a view-only link. This link opens the analysis board with the position."
     },
     "mergedTree": {
       "writeIn": "Write to: {{name}}",
@@ -1949,6 +1988,7 @@
     "encounters": {
       "points": "{{points}} from {{games}} games",
       "none": "No encounters for this player yet.",
+      "sameName": "Several participants in this tournament are called “{{name}}”. The pairings only give the name, so the games cannot be assigned to one of them with certainty.",
       "roundShort": "R{{round}}",
       "homeVs": "Home vs",
       "awayAt": "Away at",
@@ -5825,6 +5865,7 @@
       "fromPlies": "from {{plies}} half-moves",
       "found": "{{total}} games",
       "none": "Nothing matches that.",
+      "onlyCommonWords": "Only very common words ({{words}}) – please add a name or a tournament.",
       "empty": "There is no collection here yet.",
       "commented": "{{plies}} commented",
       "request": "Request",
@@ -5908,7 +5949,7 @@
     "reset": "Reset filters",
     "loginToView": "Sign in to replay the games with their moves.",
     "found": "Games found: {{count}}",
-    "ignored": "Not used for filtering (too short or not understood): {{words}}",
+    "ignored": "Not used for filtering (too short, too common or not understood): {{words}}",
     "capped": "Only the first {{count}} can be browsed — narrow the search to see more.",
     "empty": "No game matches these filters.",
     "unknownPlayer": "Unknown",
@@ -5961,6 +6002,7 @@
     "pins": "{{count}} tournaments in view",
     "pinsLocatedOnly": "only tournaments with a known venue — the others are in the list",
     "mapTruncated": "Too many tournaments in this section — the latest ones are missing. Zoom in or shorten the period to see all of them.",
+    "calendarTruncated": "This month has more tournaments than the calendar can show at once — some are missing. Narrow the filter to see all of them.",
     "bookmark": "Bookmark",
     "bookmarkRemove": "Remove bookmark",
     "bookmarkRemoved": "Bookmark removed. The tournament itself stays.",
@@ -8605,6 +8647,12 @@
       "deleteFailed": "That did not work."
     }
   },
+  "moveNotation": {
+    "title": "Move notation",
+    "language": "Match the language ({{example}})",
+    "figurine": "Figurine symbols ({{example}})",
+    "english": "English ({{example}})"
+  },
   "boardLook": {
     "title": "Board & pieces",
     "open": "Choose board and pieces",
@@ -8848,7 +8896,7 @@
     "sendFailed": "Sending failed. Please try again.",
     "thanksTitle": "Thank you!",
     "thanksText": "Your feedback has arrived. You can reinstall RepCheck any time.",
-    "anonymous": "Your answer is anonymous. We don’t store your IP address.",
+    "anonymous": "We store your answer, the version, browser, language and the installation ID of RepCheck for up to 400 days. If RepCheck was connected to RookHub, the answer can be linked to your account; the installation ID with the time of uninstalling is then kept until you delete the account, and after that for up to 400 days without a link to the account. The server log keeps the IP address of the request for 90 days.",
     "home": "Go to RookHub"
   }
 }

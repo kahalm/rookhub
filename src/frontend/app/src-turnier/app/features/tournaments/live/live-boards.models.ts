@@ -96,6 +96,8 @@ export type LiveState = 'connecting' | 'live' | 'reconnecting' | 'finished' | 'o
 export interface ExternalGameRow {
   id: string; white: string; black: string; whiteTitle: string | null; blackTitle: string | null;
   whiteElo: number | null; blackElo: number | null; result: string;
+  /** FIDE-Ids aus der Übertragung (ohne Angabe null) — so findet die Seite die Partie eines Spielers schon vor dem ersten Stand. */
+  whiteFideId?: string | null; blackFideId?: string | null;
 }
 
 /** Eine fremde Lichess-Runde mit ihren Partien; `gameId` = die Partie des eingefügten Partie-Links. */

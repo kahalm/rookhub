@@ -1197,4 +1197,26 @@ public class SavedGameAnalysisTests : IDisposable
         Assert.Empty(await _svc.KnownAsync(owner.Id, null, new[] { "184299739920" }));
         Assert.Empty(await _svc.KnownAsync(owner.Id, "lichess", null));
     }
+
+    /// <summary>Kopien ohne passende Vereinspartie halten die späteren nicht auf: ein Lauf sieht alle an, <c>take</c> je Portion.</summary>
+    [Fact]
+    public async Task Kopien_werdenAuchHinterVielenOhneTrefferVerbunden()
+    {
+        var owner = await UserAsync("owner");
+        await MemberAsync(owner.Id);
+        _db.LeagueClubGames.Add(new LeagueClubGame
+        {
+            ClubId = TestClubs.HomeId, White = "Schwaz", Black = "Gegner", Pgn = "1. e4 c5 2. Nf3 d6 *", Plies = 4, Year = 2025,
+            MovesHash = RookHub.Api.Services.League.LeagueClubService.HashOf(new[] { "e4", "c5", "Nf3", "d6" }),
+        });
+        for (var i = 0; i < 5; i++)
+            _db.SavedGames.Add(new SavedGame { UserId = owner.Id, Source = "pgn", Pgn = $"[White \"A{i}\"]\n\n1. d4 d5 *" });
+        _db.SavedGames.Add(new SavedGame { UserId = owner.Id, Source = "pgn", Pgn = "1. e4 c5 2. Nf3 d6 *" });
+        await _db.SaveChangesAsync();
+        _db.ChangeTracker.Clear();
+
+        Assert.Equal(1, await _svc.LinkClubCopiesAsync(take: 2));
+        Assert.NotNull((await _db.SavedGames.AsNoTracking().OrderBy(g => g.Id).LastAsync()).LeagueClubGameId);
+        Assert.Equal(0, await _svc.LinkClubCopiesAsync(take: 2));
+    }
 }

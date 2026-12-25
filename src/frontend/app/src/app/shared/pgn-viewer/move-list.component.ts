@@ -5,6 +5,8 @@ import { CommonModule } from '@angular/common';
 import { Move } from 'chess.js';
 import { TranslateService } from '@ngx-translate/core';
 import { SanPipe } from '../chess/san.pipe';
+import { localizeSan } from '../chess/keyboard-move.util';
+import { figurineNotation, spokenNotation } from '../chess/san-notation';
 import { contrastText } from '../contrast-text.util';
 import { shortClock } from './clock.util';
 import { MoveTime, moveTimeTitle, moveTimes, pliesFrom, spentText } from './move-time.util';
@@ -47,6 +49,7 @@ export interface MoveListMark {
           @for (it of line; track $index) {
             @if (it.kind === 'move') {
               <button type="button" class="var-move" [class.active]="it === activeVariationMove && variationPreviewActive()"
+                      [attr.aria-label]="figurine() ? (it.label | san:'spokenText') : null"
                       (click)="onVariationMove(it)">{{ it.label | san:'text' }}</button>
             } @else if (it.kind === 'comment') {
               <span class="var-cmt">{{ it.text }}</span>
@@ -89,6 +92,7 @@ export interface MoveListMark {
                     [attr.data-index]="pair.whiteIndex" [attr.tabindex]="pair.whiteIndex === tabStop() ? 0 : -1"
                     [attr.aria-selected]="pair.whiteIndex === currentMoveIndex"
                     [attr.aria-current]="pair.whiteIndex === currentMoveIndex ? 'true' : null"
+                    [attr.aria-label]="figurine() ? spokenMove(pair.white!, pair.whiteIndex) : null"
                     (click)="onMoveClick(pair.whiteIndex, $event)">{{ pair.white | san }}<ng-container *ngTemplateOutlet="markTpl; context: { $implicit: pair.whiteIndex }"></ng-container><ng-container *ngTemplateOutlet="clkTpl; context: { $implicit: pair.whiteIndex }"></ng-container></button>
           } @else {
             <span class="move-empty" role="none"></span>
@@ -98,6 +102,7 @@ export interface MoveListMark {
                     [attr.data-index]="pair.blackIndex" [attr.tabindex]="pair.blackIndex === tabStop() ? 0 : -1"
                     [attr.aria-selected]="pair.blackIndex === currentMoveIndex"
                     [attr.aria-current]="pair.blackIndex === currentMoveIndex ? 'true' : null"
+                    [attr.aria-label]="figurine() ? spokenMove(pair.black!, pair.blackIndex!) : null"
                     (click)="onMoveClick(pair.blackIndex!, $event)">{{ pair.black | san }}<ng-container *ngTemplateOutlet="markTpl; context: { $implicit: pair.blackIndex }"></ng-container><ng-container *ngTemplateOutlet="clkTpl; context: { $implicit: pair.blackIndex }"></ng-container></button>
           } @else {
             <span class="move-empty" role="none"></span>
@@ -288,6 +293,14 @@ export class MoveListComponent implements OnChanges {
   }
 
   movePairs: { number: number; white?: string; whiteIndex: number; black?: string; blackIndex?: number }[] = [];
+
+  readonly figurine = figurineNotation;
+  /** `aria-label` eines Zugknopfs bei Figurensymbolen: Zug in Buchstaben, dazu alles, was der Knopf sonst zeigt. */
+  spokenMove(san: string, index: number): string {
+    const move = localizeSan(san, this.translate?.currentLang(), spokenNotation()) + (this.marks()?.[index]?.symbol ?? '');
+    const time = this.times[index];
+    return time ? `${move} ${this.clockLabel(time) ?? ''}` : move;
+  }
 
   clockText(t: MoveTime): string { return spentText(t.spent); }
   clockLabel(t: MoveTime): string | null {

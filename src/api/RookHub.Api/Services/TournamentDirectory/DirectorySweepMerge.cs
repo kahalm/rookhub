@@ -92,7 +92,8 @@ internal sealed class DirectorySweepMerge
         {
             if (byId.TryGetValue(row.ChessResultsId, out var entry))
             {
-                var oldHash = entry.ChangeHash;
+                // Der Fingerabdruck einer Verbandsliste ist kein frueherer Stand der Turniersuche — nichts zu melden.
+                var oldHash = DirectoryListState.IsListHash(entry.ChangeHash) ? null : entry.ChangeHash;
                 var oldDate = DirectoryKeys.FormatRange(entry.StartDate, entry.EndDate);
                 var oldLocation = entry.LocationText;
                 var oldLocationText = entry.LocationText;

@@ -116,6 +116,7 @@
     "friendship_exists": "Hai bạn đã là bạn bè, hoặc đã có một lời mời đang chờ.",
     "token_limit_reached": "Bạn đã đạt số lượng token API tối đa. Hãy thu hồi token không còn cần.",
     "admin_self_delete": "Bạn không thể xóa tài khoản của chính mình ở đây.",
+    "house_account_delete": "Tài khoản này được đặt làm tài khoản hệ thống và sở hữu các phân tích chạy nền. Chỉ có thể xóa sau khi một tài khoản khác được đặt trong cấu hình.",
     "admin_self_change": "Bạn không thể thay đổi quyền quản trị của chính mình.",
     "user_delete_references": "Không thể xóa người dùng: các bản ghi khác vẫn tham chiếu đến tài khoản này.",
     "role_key_taken": "Đã có vai trò với khóa này.",
@@ -764,6 +765,7 @@
       "create": "Tạo Token",
       "revoke": "Thu hồi token",
       "revokeConfirm": "Thu hồi token \"{{name}}\"? Máy khách sẽ không còn kết nối được nữa.",
+      "revokeConfirmEngine": "Thu hồi token \"{{name}}\"? Máy tính sẽ không thể đăng ký công cụ của mình bằng token này nữa. Công cụ đang chạy vẫn tiếp tục hoạt động cho đến khi bạn gỡ đăng ký của nó trong “Công cụ bên ngoài”.",
       "revokeFailed": "Thu hồi thất bại",
       "loadFailed": "Không thể tải token",
       "createFailed": "Không thể tạo token",
@@ -4923,6 +4925,7 @@
       "fromPlies": "từ {{plies}} nửa nước",
       "found": "{{total}} ván",
       "none": "Không có gì khớp.",
+      "onlyCommonWords": "Chỉ có các từ rất phổ biến ({{words}}) – hãy thêm tên hoặc giải đấu.",
       "empty": "Ở đây chưa có bộ sưu tập nào.",
       "commented": "{{plies}} có bình luận",
       "request": "Yêu cầu",
@@ -4976,6 +4979,7 @@
     "pins": "{{count}} giải trong khung nhìn",
     "pinsLocatedOnly": "chỉ giải có địa điểm đã biết — các giải khác có trong danh sách",
     "mapTruncated": "Quá nhiều giải trong phần này — các giải mới nhất bị thiếu. Hãy phóng to hoặc rút ngắn khoảng thời gian để thấy tất cả.",
+    "calendarTruncated": "Tháng này có nhiều giải hơn số lịch có thể hiển thị cùng lúc — một số giải bị thiếu. Hãy thu hẹp bộ lọc để thấy tất cả.",
     "bookmark": "Đánh dấu",
     "bookmarkRemove": "Bỏ đánh dấu",
     "bookmarkRemoved": "Đã bỏ đánh dấu. Bản thân giải vẫn còn.",
@@ -7061,6 +7065,12 @@
       "nextTo": "Người nói tiếp theo: {{name}} từ {{time}}",
       "prev": "Về đầu lượt nói"
     }
+  },
+  "moveNotation": {
+    "title": "Cách ghi nước đi",
+    "language": "Theo ngôn ngữ ({{example}})",
+    "figurine": "Ký hiệu quân cờ ({{example}})",
+    "english": "Tiếng Anh ({{example}})"
   },
   "boardLook": {
     "title": "Bàn cờ & quân cờ",

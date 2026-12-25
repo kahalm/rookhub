@@ -144,7 +144,9 @@ Gegner zeigen sie mit (Quelle „Verein"). Regeln (`Services/League/LeagueClubSe
   Kontolöschen. Deckel: 20 offene je Konto, 5 je IP ohne Konto (HMAC wie bei den Formularen); ohne Konto gehört der
   Entwurf dem Browser mit dem Schlüssel (`lh-anon-drafts`). „Schließen" in der Übersicht lässt den Entwurf liegen;
   endgültig verwerfen nur aus „Deine offenen Listen“/„Offene Listen anderer“ mit Rückfrage (bei fremder Liste mit dem
-  Namen des Einreichers; Codereview F7-004).
+  Namen des Einreichers; Codereview F7-004). Eine neue Liste löst nur einen Entwurf ab, den dieselbe Seite eben selbst
+  angelegt hat, und erst, wenn der neue abgelegt ist — eine wieder aufgenommene Liste bleibt liegen. Scheitert das Öffnen
+  nach dem Laden (Übersicht nicht lesbar), lässt die Seite Entwurf und Text wieder los.
 * **ChessBase-Datenbanken** (0.598.0, Wunsch „ein Import für 2cbh und cbh zusätzlich zu PGN — bau es selbst in C#
   nach"; `Services/ChessBase/`): `POST …/club/games/chessbase` (angemeldet und über den Teilen-Link) nimmt die Dateien EINER
   Datenbank (einzeln, einzeln gepackt als `name.2cbg.gz` oder als ZIP) und antwortet mit einem PGN — gespeichert wird dabei
@@ -354,7 +356,9 @@ Seite, gesichert oder unsicher + Kommentare; im Hintergrund holst du die Spiele 
   `online` = Summe der Partien; über einen Teilen-Link nur gesicherte Konten und nur `site/user/url/conf`. Pflegen nur
   `league.manage`, nie über einen Teilen-Link (`shared/online-accounts.component.ts`, in der Spielerkarte).
 * **Abruf** (`Services/League/LeagueOnlineSync.cs`, HttpClient `LeagueOnline`, eigener User-Agent): Lichess über
-  `/api/games/user/{name}?since=…&sort=dateAsc&max=500` (ndjson, höchstens 4 Seiten je Lauf), chess.com über die
+  `/api/games/user/{name}?since=…&sort=dateAsc&max=500` (ndjson, höchstens 4 Seiten je Lauf), dazu beim ersten Lauf des Tages (UTC)
+  die Fernpartien der letzten 180 Tage (`CorrespondenceLookbackDays`, eine Seite; Lichess ordnet nach dem Beginn, eine lange Partie
+  läge sonst vor dem Merker; der Merker bleibt, wo er ist), chess.com über die
   Monatsarchive (höchstens 12 je Lauf). Nur Standardschach ab der Grundstellung, höchstens `LeagueOnline:MaxYears` (5) zurück;
   gespeichert je Partie Tempo (ultraBullet → bullet, daily → correspondence), Farbe, Ergebnis aus SEINER Sicht, Gegner + Wertungen,
   alle Züge und die ersten 30 Halbzüge als `Line` (für den Baum) — beide in derselben SAN wie die Brettpartien, OHNE
@@ -661,6 +665,8 @@ da; der Gewinn ist vor allem, dass die Partien schon WÄHREND des Turniers da si
 * **Takt**: im `LeagueOnlineSyncScheduler` nach Abruf und Konto-Suche, je Runde höchstens 5 min; `LeagueBroadcasts:Enabled=false`
   schaltet es ab. Oberfläche: Reiter „Übertragungen" (`/uebertragungen`, `features/broadcasts/`, nur Verwalter) mit Liste und
   „Hinzufügen und einspielen".
+* **Fehler**: scheitert EINE Übertragung (gleich woran), steht der Grund an ihr (`LeagueBroadcasts.Error`), der Lauf geht mit der
+  nächsten weiter und sie kommt beim nächsten Takt wieder dran. Nur eine Ratengrenze (429) und das Beenden brechen den Lauf ab.
 * **Schneller Takt für laufende Runden** (1.017.0, Wunsch 2026-11-25: „laufende Übertragungen alle ~10 min statt alle 6 h“):
   jedes Einspielen merkt sich aus den Runden laut Lichess (`LeagueBroadcastImport.LiveOf`) `LeagueBroadcasts.LiveUntil` — eine Runde
   ist `ongoing` (jetzt + 1 h, jedes Einlesen verlängert) oder hat vor weniger als 12 h begonnen und ist nicht `finished` (Beginn +

@@ -320,12 +320,17 @@ export class TrainingVideosListComponent implements OnInit {
   /** Hinweis unter dem Suchfeld (zu kurz / keine gültige Stellung) — erst nach einem Absenden. */
   readonly hint = signal<string | null>(null);
 
-  private readonly searches = new Subject<{ kind: 'text' | 'position'; value: string }>();
+  /** `null` = keine Suche (bricht auch eine laufende ab). */
+  private readonly searches = new Subject<{ kind: 'text' | 'position'; value: string } | null>();
+  /** Stellung in der Adresse, wie zuletzt gesehen. */
+  private urlFen: string | null = null;
 
   ngOnInit(): void {
     this.load();
     this.searches.pipe(
-      switchMap(({ kind, value }) => {
+      switchMap(wanted => {
+        if (!wanted) return of(null);
+        const { kind, value } = wanted;
         this.searching.set(true);
         const req: Observable<SearchState> = (kind === 'text' ? this.svc.searchText(value) : this.svc.searchPosition(value)).pipe(
           map(r => ({
@@ -344,11 +349,17 @@ export class TrainingVideosListComponent implements OnInit {
 
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(p => {
       this.requestedPart.set(p.get('part'));
-      const fen = p.get('fen');
+      const fen = p.get('fen'), before = this.urlFen;
+      if (fen === before) return;   // nur der Teil hat gewechselt
+      this.urlFen = fen;
       if (fen && looksLikeFen(fen)) {
         this.query.set(fen);
         this.hint.set(null);
         this.searches.next({ kind: 'position', value: fen.trim() });
+      } else if (this.query() === before) {
+        // Zurück zur Adresse ohne Stellung (nach einer Textsuche steht im Feld schon etwas anderes)
+        this.query.set('');
+        this.searches.next(null);
       }
     });
   }
@@ -369,6 +380,7 @@ export class TrainingVideosListComponent implements OnInit {
     if (letters.length < 3) { this.hint.set('trainingVideos.search.tooShort'); return; }
     this.hint.set(null);
     this.searches.next({ kind: 'text', value: q });
+    this.dropUrlFen(false);
   }
 
   /** Stellungssuche — über die Adresse (`?fen=`), damit Zurück und Teilen dieselbe Suche zeigen. */
@@ -376,7 +388,7 @@ export class TrainingVideosListComponent implements OnInit {
     this.hint.set(null);
     const current = this.route.snapshot.queryParamMap.get('fen');
     if (current === fen) { this.searches.next({ kind: 'position', value: fen }); return; }
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { fen }, replaceUrl: false });
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { fen }, queryParamsHandling: 'merge', replaceUrl: false });
   }
 
   openSetup(): void {
@@ -392,11 +404,15 @@ export class TrainingVideosListComponent implements OnInit {
   }
 
   clear(): void {
-    this.search.set(null);
     this.query.set('');
-    if (this.route.snapshot.queryParamMap.has('fen')) {
-      void this.router.navigate([], { relativeTo: this.route, queryParams: { fen: null }, replaceUrl: true });
-    }
+    this.searches.next(null);
+    this.dropUrlFen(true);
+  }
+
+  /** Die Adresse nennt eine Stellung, nach der nicht mehr gesucht wird: herausnehmen, der Teil bleibt. */
+  private dropUrlFen(replaceUrl: boolean): void {
+    if (!this.route.snapshot.queryParamMap.has('fen')) return;
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { fen: null }, queryParamsHandling: 'merge', replaceUrl });
   }
 
   /** Teil wählen — über die Adresse, damit Zurück aus einer Stunde in derselben Gruppe landet. */

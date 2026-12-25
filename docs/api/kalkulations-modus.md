@@ -34,7 +34,8 @@ seine Kurz-URL `/{slug}` — und genau dieses Flag ist auch das einzige Tor dies
 ohne die Sperre erzwänge das Freischalten die Preisgabe der Lösung. Wer die Zugfolgen wieder über die
 Kurs-Pfade braucht, schaltet den Kalkulations-Modus aus (Besitzer/Admin, `PUT
 /api/courses/{bookId}/calculation`). `GET /api/book-puzzles/{id}` (Einzel-Puzzle per Id, siehe
-`BookAccess`) antwortet auch hier, aber OHNE Lösung: `BookPuzzleService.WithholdSolution` leert Züge, Zugkommentare, **Tipps**, „Warum“
+`BookAccess`) antwortet auch hier — bei einer Aufgabe aus einer Woche vor ihrem Termin nur Besitzer, Admin und ab der Vorschau
+Testern (`CalcVisibility`), sonst 404 —, aber OHNE Lösung: `BookPuzzleService.WithholdSolution` leert Züge, Zugkommentare, **Tipps**, „Warum“
 und jedes andere Feld, das die Lösung trägt. Ein Test geht dafür per Reflection über ALLE Felder des DTO
 (`PublicCalculationAccessTests`) — wer ein Feld ergänzt, muss es dort einordnen. Dieselbe Regel gilt für Wochenpost und
 Woodpecker-Rückblicke. Tipps zu Kalkulationsbüchern erzeugt kein automatischer Lauf; die Admin-Wege (`regenerate-hints`,
@@ -139,7 +140,9 @@ nichts mehr, legt Offenes als Kopie des alten Kontos ab und lädt neu.
 **Kapitel-Uhr im Konto** (1.020.1): `GET/PUT /api/calculations/books/{bookId}/chapter-times` — `{ Kapitel: Sekunden }`
 (`""` = ohne Kapitel), je Nutzer+Buch+Kapitel in `CalcChapterTimes` (`CalcChapterTimeService`; Zugriff wie die
 Stellungen, sonst 404). Der PUT behält je Kapitel den HÖHEREN Wert (zwei Geräte zählen nicht gegeneinander zurück);
-≤ 500 Kapitel je Anfrage, Name ≤ 200 Zeichen, negative Werte → 400, gekappt bei 1000 h. Client: `CalcTrainingTimer`
+≤ 500 Kapitel je Anfrage, Name ≤ 200 Zeichen, negative Werte → 400, gekappt bei 1000 h. Kapitelnamen, die für die Datenbank derselbe Schlüssel sind (Groß-/Kleinschreibung,
+Akzente, Leerzeichen am Ende), teilen sich eine Uhr; legen zwei Geräte ein Kapitel gleichzeitig an, gibt es genau einen zweiten
+Anlauf. Client: `CalcTrainingTimer`
 zählt weiter lokal (`rookhub_calc_timer_<bookId>`, Konto-Spur), arbeitet beim Öffnen den Konto-Stand ein
 (`mergeRemote`, je Kapitel das Maximum, Höheres vom Gerät geht hoch) und schickt beim Stellungs- und Kapitelwechsel, beim
 Anhalten und beim Verlassen (`endLap`). Die Zeit an der offenen Stellung bleibt bis dahin am Gerät (1.129.0): „Laufende Zeit

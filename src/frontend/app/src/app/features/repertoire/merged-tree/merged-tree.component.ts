@@ -29,6 +29,7 @@ import { START_FEN } from '../../../shared/pgn-viewer/pgn-parser';
 import { TrainColor } from '../../../shared/repertoire/repertoire-color.util';
 import { whiteToMove } from '../../../shared/chess/fen-side';
 import { localizeSan } from '../../../shared/chess/keyboard-move.util';
+import { spokenNotation } from '../../../shared/chess/san-notation';
 import { ExplorerPosition, RepertoireExplorerService, readExplorerSettings, saveExplorerSettings } from '../repertoire-explorer.service';
 import { explorerSummary } from '../explorer-rating-range';
 import { openExplorerSettingsDialog } from '../explorer-settings-dialog.component';
@@ -380,7 +381,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     if (san || this.canDraft()) { this.play(san ?? move.san); return; }
     // Unbekannte Stellung allein aus der Adresse: wo sie den Baum verlassen hat, ist offen — kein Entwurf.
     this.board()?.resync();
-    this.snackbar.quick(this.translate.instant('repertoire.mergedTree.notHere', { san: localizeSan(move.san, this.translate.currentLang()) }));
+    this.snackbar.quick(this.translate.instant('repertoire.mergedTree.notHere', { san: localizeSan(move.san, this.translate.currentLang(), spokenNotation()) }));
   }
 
   /** Neue Züge zählen ab einer bekannten Stellung oder als Fortsetzung eigener neuer Züge. Solange Repertoires fehlen, ist

@@ -43,6 +43,7 @@ import { UserVideosPanelComponent } from '../user-videos/user-videos-panel.compo
 import { publicOrigin } from '../../core/partner-site';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { localizeSan } from '../../shared/chess/keyboard-move.util';
+import { spokenNotation } from '../../shared/chess/san-notation';
 
 type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
 
@@ -598,7 +599,7 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
     const child = this.treeService.children.find(c => canonSan(c.san) === san);
     if (!child) {
       this.board()?.resync();
-      this.snackbar.quick(this.translate.instant('repertoire.tree.notInRepertoire', { san: localizeSan(move.san, this.translate.currentLang()) }));
+      this.snackbar.quick(this.translate.instant('repertoire.tree.notInRepertoire', { san: localizeSan(move.san, this.translate.currentLang(), spokenNotation()) }));
       return;
     }
     this.treeService.selectChild(child.san);

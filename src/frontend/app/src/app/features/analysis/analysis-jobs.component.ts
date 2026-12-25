@@ -17,6 +17,7 @@ import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-sp
 import { AuthService } from '../../core/auth.service';
 import { PreferencesService } from '../../core/preferences.service';
 import { SnackbarService } from '../../core/snackbar.service';
+import { LatestRequest } from '../../shared/latest-request.util';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { AnalysisJob, AnalysisJobLive, AnalysisJobsService } from './analysis-jobs.service';
 import { EngineDisplayLine, formatElapsed, formatKiloNodes, formatKiloNps, mapBrokerLine, toDisplayLines } from './engine-lines.util';
@@ -332,24 +333,37 @@ export class AnalysisJobsComponent implements OnInit, OnDestroy {
           error: () => {},
         });
       } else if (this.liveById.size) { this.liveById.clear(); this.cdr.markForCheck(); }
+      if (this.listBusy) return;   // eine langsame Antwort nicht durch die nächste Nachfrage abbrechen
       if (running) { if (this.tick % 5 === 0) this.load(true); return; }
       if (this.tick % 10 === 0 && this.jobs.some(j => j.status === 'queued' || j.status === 'paused')) this.load(true);
     });
   }
 
-  ngOnDestroy(): void { this.pollSub?.unsubscribe(); this.querySub?.unsubscribe(); }
+  ngOnDestroy(): void { this.pollSub?.unsubscribe(); this.querySub?.unsubscribe(); this.listRequest.cancel(); }
+
+  private readonly listRequest = new LatestRequest();
+  private listBusy = false;
 
   load(silent = false): void {
+    if (this.loading) silent = false;   // löst ein sichtbares Laden ab: dann gilt dessen Fehlermeldung
     if (!silent) this.loading = true;
+    this.listBusy = true;
     const list$ = this.analysisFilter !== null ? this.jobsApi.listForAnalysis(this.analysisFilter) : this.jobsApi.list(this.showHidden);
-    list$.subscribe({
-      next: jobs => { this.jobs = jobs; this.loading = false; this.cdr.markForCheck(); },
+    this.listRequest.run(list$, {
+      next: jobs => { this.jobs = jobs; this.loading = this.listBusy = false; this.cdr.markForCheck(); },
       error: () => {
-        this.loading = false;
+        this.loading = this.listBusy = false;
         if (!silent) this.snackbar.warn(this.translate.instant('analysisJobs.loadFailed'));
         this.cdr.markForCheck();
       },
     });
+  }
+
+  /** Nach einer eigenen Änderung: eine noch offene Nachfrage kennt sie womöglich nicht. */
+  private dropPoll(): void {
+    if (this.loading) return;
+    this.listRequest.cancel();
+    this.listBusy = false;
   }
 
   setShowHidden(on: boolean): void {
@@ -461,6 +475,7 @@ export class AnalysisJobsComponent implements OnInit, OnDestroy {
 
   /** Antwort von PUT/Neustart einsetzen — sie trägt kein `hidden` (nur die Liste kennt den Bezug), das alte bleibt. */
   private replaced(updated: AnalysisJob): AnalysisJob[] {
+    this.dropPoll();
     return this.jobs.map(j => j.id === updated.id ? { ...updated, hidden: updated.hidden ?? j.hidden } : j);
   }
 
@@ -470,7 +485,7 @@ export class AnalysisJobsComponent implements OnInit, OnDestroy {
     this.confirm.ask('analysisJobs.deleteConfirm').subscribe(ok => {
       if (!ok) return;
       this.jobsApi.delete(job.id).subscribe({
-        next: () => { this.jobs = this.jobs.filter(j => j.id !== job.id); if (this.expandedId === job.id) this.expandedId = null; this.cdr.markForCheck(); },
+        next: () => { this.dropPoll(); this.jobs = this.jobs.filter(j => j.id !== job.id); if (this.expandedId === job.id) this.expandedId = null; this.cdr.markForCheck(); },
         error: () => this.snackbar.warn(this.translate.instant('analysisJobs.deleteFailed')),
       });
     });
