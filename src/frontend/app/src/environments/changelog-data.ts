@@ -11,6 +11,30 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.211.0', date: '2026-12-25', changes: [
+      {
+        en: 'Analysis room: while trying things out privately you can no longer delete or reorder the shared moves by accident; your own moves can be rearranged just for you.',
+        de: 'Analyseraum: Beim privaten Ausprobieren lassen sich gemeinsame Züge nicht mehr aus Versehen löschen oder umordnen. Eigene Züge kannst du nur für dich umstellen.',
+      },
+      {
+        en: 'Deleting an account: in other people’s analysis rooms the comments stay, but the name is replaced by “Deleted account”.',
+        de: 'Kontolöschung: In Analyseräumen anderer bleiben die Kommentare stehen, statt des Namens steht dort „Gelöschtes Konto“.',
+      },
+      {
+        en: 'Requested Lichess games: ordinary games you request no longer show up among the master games for everyone. You can still replay and guess them as before.',
+        de: 'Angeforderte Lichess-Partien: Gewöhnliche Partien, die du anforderst, erscheinen nicht mehr für alle unter den Meisterpartien. Nachspielen und Raten geht wie bisher.',
+      },
+      {
+        en: 'Your own engine: revoking its token now stops the engine at once. With a new token it works again.',
+        de: 'Eigene Engine: Wer ihr Token widerruft, hält sie jetzt sofort an. Mit einem neuen Token arbeitet sie wieder.',
+      },
+      {
+        en: 'Public courses without an account and offline copies: corrected and new puzzles arrive within a day, and your progress is kept.',
+        de: 'Öffentliche Kurse ohne Konto und Offline-Kopien: Berichtigte und neue Aufgaben kommen innerhalb eines Tages an, der Fortschritt bleibt erhalten.',
+      },
+    ],
+  },
+  {
     version: '1.210.1', date: '2026-12-25', changes: [
       {
         en: '“RookHub worldwide”: visitors using iCloud Private Relay or Cloudflare WARP now count as VPN instead of a wrong country, and requests from cloud data centres (mostly bots) are no longer counted.',

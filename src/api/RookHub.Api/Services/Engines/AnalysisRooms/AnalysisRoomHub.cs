@@ -349,11 +349,12 @@ public sealed class AnalysisRoomHub
         return _erased.ContainsKey(id) ? null : id;
     }
 
-    /// <summary>Die (geprüfte) Kennung gehört zu diesem Konto.</summary>
+    /// <summary>Die (geprüfte) Kennung gehört zu diesem Konto (<paramref name="userId"/> aus <see cref="Enter"/>, also nicht gelöscht).
+    /// Sein Name gilt wieder, auch wenn ihn vorher ein gelöschtes Konto desselben Browsers trug.</summary>
     public static void Link(Room room, string pid, int? userId)
     {
         if (userId is null) return;
-        lock (room.Secrets) if (room.Secrets.TryGetValue(pid, out var k)) k.UserId = userId;
+        lock (room.Secrets) if (room.Secrets.TryGetValue(pid, out var k)) (k.UserId, k.Withheld) = (userId, null);
     }
 
     /// <summary>Räume im Speicher, in denen das Konto vorkommt (offen oder eben verlassen).</summary>
@@ -399,8 +400,10 @@ public sealed class AnalysisRoomHub
             foreach (var (pid, k) in room.Secrets) if (k.UserId == userId) mine.Add(pid);
             stop = room.LinesBy is { } by && mine.Contains(by);
         }
+        // Wer an der Kennung des Kontos gerade als Gast mit einem anderen Namen dabei ist, behält ihn.
         lock (room.People)
-            foreach (var p in room.People.Values.Where(p => mine.Contains(p.Id) || (guests.Contains(p.Id) && gone.Contains(p.Name))))
+            foreach (var p in room.People.Values.Where(p => (p.User && mine.Contains(p.Id))
+                || ((mine.Contains(p.Id) || guests.Contains(p.Id)) && gone.Contains(p.Name))).ToList())
             {
                 if (p.Name.Length > 0) gone.Add(p.Name);
                 p.Name = string.Empty;

@@ -188,6 +188,41 @@ public class AnalysisRoomErasureTests : IDisposable
         AnalysisRoomService.Leave(anna, A);
     }
 
+    /// <summary>Meldet sich im selben Browser ein anderes Konto an, gilt dessen Name, auch wenn er gleich lautet.</summary>
+    [Fact]
+    public async Task NewAccountInTheSameBrowser_ShowsItsOwnName()
+    {
+        const int newId = 9977;
+        var (token, key) = await CreateAsync();
+        var old = await JoinAsync(token, B, "Paula", LeaverId);
+        await EraseAsync(LeaverId);
+        AnalysisRoomService.Leave(old, B);
+        _db.AppUsers.Add(User(newId, "Paula"));
+        await _db.SaveChangesAsync();
+
+        var join = await JoinAsync(token, B, "Paula", newId);
+        await OpAsync(token, key, Comment("neu hier"), B, "Paula", newId);
+
+        var comment = Assert.Single(RoomNotes.Parse((await RowAsync(token)).NotesJson).Comments);
+        Assert.Equal(("Paula", newId), (comment.Name, comment.Uid));
+        AnalysisRoomService.Leave(join, B);
+    }
+
+    /// <summary>Abgemeldet und als Gast unter anderem Namen am selben Gerät: dieser Name bleibt.</summary>
+    [Fact]
+    public async Task GuestUnderAnotherName_InTheSameBrowser_KeepsIt()
+    {
+        var (token, key) = await CreateAsync();
+        AnalysisRoomService.Leave(await JoinAsync(token, B, "Paula", LeaverId), B);
+        var guest = await JoinAsync(token, B, "Karl");
+
+        await EraseAsync(LeaverId);
+        await OpAsync(token, key, Comment("von Karl"), B, "Karl");
+
+        Assert.Equal("Karl", Assert.Single(RoomNotes.Parse((await RowAsync(token)).NotesJson).Comments).Name);
+        AnalysisRoomService.Leave(guest, B);
+    }
+
     /// <summary>Ist die Datenbank nach dem Commit nicht erreichbar, sind trotzdem alle offenen Räume bereinigt: keine spätere
     /// Operation bringt den Namen zurück, und die Ströme enden, damit jeder Browser den neuen Stand holt.</summary>
     [Fact]
