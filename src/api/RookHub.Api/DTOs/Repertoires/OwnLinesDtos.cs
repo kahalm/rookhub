@@ -19,6 +19,38 @@ public class SaveOwnLineDto : OwnLineDto
 {
     [MaxLength(120)]
     public string? Chapter { get; set; }
+
+    /// <summary>Zeichen und Kommentare an Zügen dieser Linie. Sie ersetzen, was dort schon steht; andere Züge behalten ihre.</summary>
+    [MaxLength(200)]
+    public List<OwnLineNoteAtDto>? Notes { get; set; }
+}
+
+/// <summary>Zeichen und Kommentar an einem eigenen Zug; alles leer = keine Notiz.</summary>
+public class OwnLineNoteDto
+{
+    /// <summary>„!“, „?“, „!!“, „??“, „!?“ oder „?!“.</summary>
+    [MaxLength(2)]
+    public string? Sign { get; set; }
+    /// <summary>„=“, „∞“, „⩲“, „⩱“, „±“, „∓“, „+−“ oder „−+“, wie in <see cref="PositionMarkDto.Evaluation"/>.</summary>
+    [MaxLength(2)]
+    public string? Evaluation { get; set; }
+    /// <summary>Eine Zeile; Umbrüche werden zu Leerzeichen, eckige und geschweifte Klammern zu runden.</summary>
+    [MaxLength(2000)]
+    public string? Comment { get; set; }
+}
+
+/// <summary>Notiz an einem Zug einer Linie.</summary>
+public class OwnLineNoteAtDto : OwnLineNoteDto
+{
+    /// <summary>Der wievielte Halbzug der Linie, ab 1.</summary>
+    public int Ply { get; set; }
+}
+
+/// <summary>Eingabe von <c>PUT /api/repertoires/{id}/own-lines/note</c>: Notiz am letzten Zug von <c>moves</c>.</summary>
+public class SetOwnLineNoteDto : OwnLineDto
+{
+    [Required]
+    public OwnLineNoteDto Note { get; set; } = new();
 }
 
 /// <param name="Result"><c>added</c>, <c>extended</c> oder <c>unchanged</c>.</param>

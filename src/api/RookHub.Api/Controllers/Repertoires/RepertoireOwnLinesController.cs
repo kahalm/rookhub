@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RookHub.Api.DTOs.Repertoires;
@@ -14,7 +15,7 @@ public class RepertoireOwnLinesController(RepertoireOwnLinesService ownLines) : 
     /// <summary>Speichert eine Linie ab der Grundstellung. Nur der Besitzer (sonst 404), nicht gesperrt (409
     /// <c>own_edits_locked</c>), Schreibziel der Farbe (409 <c>not_write_target</c>), legale Züge (400 <c>invalid_moves</c>).</summary>
     [HttpPost]
-    [RequestSizeLimit(64 * 1024)]
+    [RequestSizeLimit(512 * 1024)]
     public async Task<ActionResult<OwnLineResultDto>> Save(int id, [FromBody] SaveOwnLineDto dto, CancellationToken ct)
         => Ok(await ownLines.SaveAsync(GetUserId(), id, dto, ct));
 
@@ -25,6 +26,19 @@ public class RepertoireOwnLinesController(RepertoireOwnLinesService ownLines) : 
     public async Task<ActionResult<OwnLineRemovalDto>> Remove(int id, [FromBody] OwnLineDto dto,
         [FromQuery] bool dryRun = false, CancellationToken ct = default)
         => Ok(await ownLines.RemoveAsync(GetUserId(), id, dto, dryRun, ct));
+
+    /// <summary>Zeichen und Kommentar am letzten Zug von <c>moves</c> (SAN, mit Komma getrennt). Nur an eigenen Zügen, sonst 409
+    /// <c>not_own_line</c>.</summary>
+    [HttpGet("note")]
+    public async Task<ActionResult<OwnLineNoteDto>> Note(int id, [FromQuery, MaxLength(2000)] string moves,
+        [FromQuery, RegularExpression("^[wb]$")] string color, CancellationToken ct)
+        => Ok(await ownLines.NoteAsync(GetUserId(), id, new OwnLineDto { Moves = [.. moves.Split(',')], Color = color }, null, ct));
+
+    /// <summary>Setzt sie in allen eigenen Linien, die den Zug enthalten; Prüfungen wie beim Entfernen.</summary>
+    [HttpPut("note")]
+    [RequestSizeLimit(64 * 1024)]
+    public async Task<ActionResult<OwnLineNoteDto>> SetNote(int id, [FromBody] SetOwnLineNoteDto dto, CancellationToken ct)
+        => Ok(await ownLines.NoteAsync(GetUserId(), id, dto, dto.Note, ct));
 
     /// <summary>„Rückgängig“ nach dem Entfernen: <c>undo</c> der Antwort. 409 <c>changed_since</c>, wenn das Repertoire
     /// seither geändert wurde.</summary>
