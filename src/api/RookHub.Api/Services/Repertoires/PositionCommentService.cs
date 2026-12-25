@@ -5,9 +5,10 @@ using RookHub.Api.DTOs.Repertoires;
 namespace RookHub.Api.Services.Repertoires;
 
 /// <summary>
-/// „Kommentare zur Stellung“ im Gesamtbaum: was die gewählten Repertoires einer Farbe zu dieser Stellung schreiben, mit Herkunft.
+/// „Kommentare zur Stellung“ im Gesamtbaum: was die gewählten Repertoires einer Farbe zu dieser Stellung schreiben, mit Herkunft,
+/// dazu die Zeichen an den Zügen aus dieser Stellung („7. Qc2!“).
 ///
-/// <para>Die Linien nennt der Stellungsindex (dieselbe Suche wie <c>position-lookup</c>), er kennt aber keine Kommentare. Gelesen
+/// <para>Die Linien nennt der Stellungsindex (dieselbe Suche wie <c>position-lookup</c>), er kennt aber weder Kommentare noch Zeichen. Gelesen
 /// wird deshalb das PGN der betroffenen Repertoires und darin nur die gefundenen Linien (<see cref="PositionCommentReader"/>).</para>
 /// </summary>
 public class PositionCommentService(AppDbContext db, RepertoirePositionLookupService lookup)
@@ -39,6 +40,7 @@ public class PositionCommentService(AppDbContext db, RepertoirePositionLookupSer
         var budget = new RepertoireLineSource.ScanBudget(Budget);
         var replay = new ReplayBudget(ReplayUnits, ct);
         var read = new List<(int Rep, int Game, PositionCommentReader.Comment Comment, bool Info)>();
+        var marks = new List<(int Rep, PositionCommentReader.Mark Mark)>();
         var left = MaxLines;
         // Die kleinen Repertoires zuerst, jedes höchstens mit seinem Anteil am Rest: ein großes nimmt den anderen nichts weg.
         var groups = hits.GroupBy(h => h.RepertoireId).OrderBy(g => g.Count()).ThenBy(g => g.Key).ToList();
@@ -59,7 +61,9 @@ public class PositionCommentService(AppDbContext db, RepertoirePositionLookupSer
                 share--;
                 left--;
                 var info = RepertoireChapterColors.IsInfo(section);
-                read.AddRange(PositionCommentReader.Read(section, key, replay).Select(c => (hit.RepertoireId, hit.GameIndex, c, info)));
+                var (comments, signs) = PositionCommentReader.Read(section, key, replay);
+                read.AddRange(comments.Select(c => (hit.RepertoireId, hit.GameIndex, c, info)));
+                marks.AddRange(signs.Select(m => (hit.RepertoireId, m)));
             }
         }
         result.Truncated |= budget.Exhausted || replay.Exhausted;
@@ -70,6 +74,14 @@ public class PositionCommentService(AppDbContext db, RepertoirePositionLookupSer
             texts.Add(r.Comment, byId[r.Rep], r.Game, names.GetValueOrDefault((r.Rep, r.Game), ("", "")),
                 r.Comment.IsVariation ? PositionCommentKind.Variation : r.Info ? PositionCommentKind.Info : PositionCommentKind.Chapter);
         result.Comments = texts.ToDtos();
+        result.Marks = marks.GroupBy(m => m.Mark)
+            .Select(g => new PositionMarkDto
+            {
+                San = g.Key.San, Sign = g.Key.Sign, Evaluation = g.Key.Evaluation,
+                Repertoires = g.Select(m => byId[m.Rep].Name).Distinct().Order(StringComparer.OrdinalIgnoreCase).ToList(),
+            })
+            .OrderBy(m => m.San, StringComparer.Ordinal).ThenBy(m => m.Repertoires[0], StringComparer.OrdinalIgnoreCase)
+            .ThenBy(m => m.Sign, StringComparer.Ordinal).ThenBy(m => m.Evaluation, StringComparer.Ordinal).ToList();
         return result;
     }
 

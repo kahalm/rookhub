@@ -146,6 +146,16 @@ export interface PositionCommentsResult {
   /** Nicht alle Linien gelesen. */
   truncated: boolean;
   comments: PositionComment[];
+  marks: PositionMark[];
+}
+
+/** Ein Urteil über einen Zug aus der Stellung („!“, „±“) und die Repertoires, die es so schreiben. */
+export interface PositionMark {
+  /** Englisch, ohne Zeichen und ohne Schach. */
+  san: string;
+  sign?: string | null;
+  evaluation?: string | null;
+  repertoires: string[];
 }
 
 /** Ein Zug im Baummodus; `children` sind die im Repertoire folgenden Antworten. */
@@ -482,7 +492,7 @@ export class RepertoireService {
     return this.http.get<DetectedColors>(`${this.apiUrl}/${id}/detected-colors`);
   }
 
-  /** Gesamtbaum: was die gewählten Repertoires einer Farbe zu dieser Stellung schreiben. */
+  /** Gesamtbaum: was die gewählten Repertoires einer Farbe zu dieser Stellung schreiben, samt Zeichen an ihren Zügen. */
   positionComments(fen: string, scope: RepertoireScope): Observable<PositionCommentsResult> {
     return this.http.post<PositionCommentsResult>(`${this.apiUrl}/position-comments`, { fen, ...scope });
   }

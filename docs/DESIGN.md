@@ -1814,6 +1814,9 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   **Bewertung** (Vorgabe aus): hinter dem Zug ein Feld (48 × 20 px, 12 px), immer aus Sicht von Weiß,
   „+0,34“ bzw. „#3“; ab +0,70 hell, ab −0,70 dunkel (Farben des Ergebnisbalkens), „…“ mit gestricheltem Rand, solange gerechnet wird.
   Antippen (44 px hoch) zeigt darunter Herkunft und Tiefe, ohne den Zug zu spielen. Züge ohne Wert haben kein Feld, die Spalte bleibt.
+  **Zeichen aus den Repertoires**: das Zugzeichen direkt am Zug („Dc2!“), die Bewertung („±“) halbfett vorn in der zweiten Zeile.
+  Schreiben die Repertoires Verschiedenes, steht keins davon; „Verschieden beurteilt“ (Knopf in der zweiten Zeile) klappt auf, wer was
+  schreibt. Ohne eigene Farbe, ohne Schalter; nicht in der Grundstellung.
   **Schalter der Anzeige** stehen ab 600 px als EINE Zeile Symbolknöpfe unter dem Brett (Name als Tooltip und `aria-label`,
   `aria-pressed`, an = `secondary-container`): Pfeile (`north_east`), Datenbankzüge (`storage`), Siege und Remis
   (`stacked_bar_chart`), Trend (`trending_up`), Bewertung (`exposure`); jeder mit eigenem Symbol statt des Auges. Am Handy stehen sie mit Text im Reiter „Optionen“.
@@ -2441,6 +2444,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-25 | offen | RookHub, Repertoire: Tooltip der Farbmarke nennt die Herkunft; Snackbar, wenn die Farbe ein Schreibziel wegnimmt oder eine Kapitelfarbe nicht gespeichert wurde (8.1). LeagueHub, „Interessante Stellung“: Blättern stellt das Brett zurück (5.12) | „Automatisch erkannt“ stimmte nicht immer; nichts still ändern oder verlieren | Prüfung PR #26/#41 |
 | 2026-12-23 | offen | Nächste Aufgabe oder Linie beginnt überall ungedreht, auch bei gleicher Farbe: Fehler nachspielen, Trainerstunden, Repertoire- und Abweichungs-Trainer, „Stellungen üben“ im Gesamtbaum, Aufgabenblatt, Durchblättern (5.12) | Bisher nur an den Puzzle-Seiten, sonst nur beim Farbwechsel | Rückmeldung zu PR #22 |
 | 2026-12-25 | offen | RookHub, Video-Archiv: Videos aus geteilten Kursen stehen in denselben Listen, erkennbar an „Geteilt“ bzw. Symbol `group`, ohne Löschen und Herunterladen (8.1) | Wer einen Kurs geteilt bekommt, soll auch dessen Videos sehen | Betreiber |
+| 2026-12-25 | offen | RookHub, Gesamtbaum: Zeichen aus den Repertoires (!, ?!, ±) am Zug; bei verschiedenen Urteilen keins, sondern „Verschieden beurteilt“ zum Aufklappen (8.1) | Sehen, was der Kurs empfiehlt oder für einen Fehler hält, ohne ein falsches Einvernehmen zu zeigen | Issue #39 |
 | 2026-12-24 | offen | RookHub, Gesamtbaum: Kommentare zur Stellung als aufklappbare Zeile, am Handy im Reiter „Linien“ (8.1) | Lesen, was die eigenen Repertoires zu einer Stellung sagen, ohne jede Linie zu öffnen | Nutzerwunsch 2026-12-24 |
 | 2026-12-25 | offen | RookHub, Gesamtbaum: Kommentare, die um die Züge herum geschrieben sind, zeigen den Zug davor und danach halbfett (8.1) | Das Satzstück allein war nicht zu verstehen | Nutzerbefund 2026-12-25 |
 | 2026-12-25 | offen | RookHub, Gesamtbaum: eine Kommentar-Fundstelle nennt ihre Linie und öffnet sie (8.1) | Ein Kapitel hat viele Linien, der Text war dort nicht zu finden | Nutzerbefund 2026-12-25 |

@@ -6,6 +6,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslatePipe } from '@ngx-translate/core';
 import type { PositionEvaluation } from '../../core/position-evaluation.service';
+import type { MoveMark } from './merged-tree/move-mark.util';
 import type { MoveTrend } from './move-trend.util';
 import { ExplorerPosition, ExplorerPositionMove, formatPercent } from './repertoire-explorer.service';
 import { canonSan } from './repertoire-tree-arrows.util';
@@ -111,13 +112,14 @@ export interface TreeCrumb {
       <div class="children-list">
         @for (child of children; track child.san) {
           @let evaluation = evaluationOf(child);
+          @let mark = markOf(child);
           <div class="child-row" [class.two-lines]="twoLines()" [class.with-eval]="evaluations()">
           <div class="child-item" role="button" tabindex="0" [class.variation-only]="child.variationOnly" [class.database-only]="child.databaseOnly"
                [class.displaced]="child.displaced"
                [class.has-origin]="child.sources?.length" (click)="nodeSelected.emit(child.san)"
                [attr.aria-label]="figurine() ? (child.san | san:'spoken') + ' ' + (shareOf(child) ?? '') + ' ' + ((child.databaseOnly ? 'repertoire.tree.databaseOnly' : child.count === 1 ? 'repertoire.tree.lineCount' : 'repertoire.tree.lineCountPlural') | translate: { count: child.count }) : null"
                (keydown.enter)="nodeSelected.emit(child.san)" (keydown.space)="$event.preventDefault(); nodeSelected.emit(child.san)">
-            <span class="child-san">{{ child.san | san }}</span>
+            <span class="child-san">{{ child.san | san }}{{ mark?.sign }}</span>
             @if (evaluation; as e) {
               <span class="child-eval" [class.white]="e.side > 0" [class.black]="e.side < 0" aria-hidden="true">{{ e.text }}</span>
             } @else if (evaluation === null) {
@@ -146,7 +148,15 @@ export interface TreeCrumb {
           @if (child.sources ?? (twoLines() ? [] : null); as sources) {
             <!-- Herkunft: eigene Zeile unter dem Zug, nicht darin — ein Knopf im Knopf wäre per Tastatur nicht erreichbar. -->
             <div class="child-origin">
+              @if (mark?.evaluation; as judgement) { <span class="child-judgement" [matTooltip]="'repertoire.tree.judgementTip' | translate">{{ judgement }}</span> }
               @if (twoLines()) { <ng-container [ngTemplateOutlet]="lineCount" [ngTemplateOutletContext]="{ $implicit: child }" /> }
+              @if (mark?.split?.length) {
+                <button type="button" class="origin-toggle split-toggle" [attr.aria-expanded]="openSplit === child.san"
+                        (click)="openSplit = openSplit === child.san ? null : child.san">
+                  {{ 'repertoire.tree.judgedDifferently' | translate }}
+                  <mat-icon>{{ openSplit === child.san ? 'expand_less' : 'expand_more' }}</mat-icon>
+                </button>
+              }
               @if (child.transposition) {
                 <span class="mark" [matTooltip]="'repertoire.tree.transpositionTip' | translate">
                   <mat-icon>shuffle</mat-icon>{{ 'repertoire.tree.transposition' | translate }}
@@ -172,6 +182,13 @@ export interface TreeCrumb {
                 } @else if (statOf(child); as g) {
                   <span class="child-games">{{ (g.games === 1 ? 'repertoire.tree.gamesOne' : 'repertoire.tree.games') | translate: { count: compact(g.games) } }}@if (g.lastYear) { · {{ 'repertoire.tree.lastPlayed' | translate: { year: g.lastYear } }}}</span>
                 }
+              }
+              @if (openSplit === child.san && mark?.split?.length) {
+                <ul class="origin-list split-list">
+                  @for (s of mark!.split; track $index) {
+                    <li><span class="split-sign">{{ s.text }}</span><span class="origin-name">{{ s.repertoires }}</span></li>
+                  }
+                </ul>
               }
               @if (sources.length > 1 && openOrigin === child.san) {
                 <ul class="origin-list">
@@ -320,6 +337,8 @@ export interface TreeCrumb {
     .origin-list { flex: 1 0 100%; list-style: none; margin: 0; padding: 0; }
     .origin-list li { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
     .origin-count { margin-left: auto; white-space: nowrap; }
+    .child-judgement, .split-sign { font-weight: 600; color: var(--rh-ink); }
+    .split-sign { min-width: 32px; }
     .empty-state { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); }
   `]
 })
@@ -365,6 +384,9 @@ export class RepertoireTreeComponent implements OnChanges {
   /** Engine-Bewertung je Zug (`canonSan`), `null` darin = kommt noch; ohne Angabe keine Spalte. */
   readonly evaluations = input<ReadonlyMap<string, PositionEvaluation | null> | null>(null);
 
+  /** Zeichen aus den Repertoires je Zug (`canonSan`). */
+  readonly marks = input<ReadonlyMap<string, MoveMark>>(new Map());
+
   /** Solange gespeichert wird, ist „Auch spielen“ gesperrt. */
   readonly playAlsoBusy = input(false);
 
@@ -372,6 +394,8 @@ export class RepertoireTreeComponent implements OnChanges {
   openOrigin: string | null = null;
   /** Zug, dessen Engine und Tiefe aufgeklappt sind. */
   openEval: string | null = null;
+  /** Zug, dessen verschiedene Urteile aufgeklappt sind. */
+  openSplit: string | null = null;
 
   @Output() nodeSelected = new EventEmitter<string>();
   @Output() goUp = new EventEmitter<void>();
@@ -384,7 +408,7 @@ export class RepertoireTreeComponent implements OnChanges {
   readonly playAlso = output<string>();
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['breadcrumbs']) this.openOrigin = this.openEval = null;   // derselbe Zug an einer anderen Stellung hat andere Herkunft
+    if (changes['breadcrumbs']) this.openOrigin = this.openEval = this.openSplit = null;   // derselbe Zug an einer anderen Stellung hat andere Herkunft
   }
 
   /** Wie oft dieser Zug in der aktuellen Stellung gespielt wird — „—", wenn der Explorer ihn nicht
@@ -401,6 +425,8 @@ export class RepertoireTreeComponent implements OnChanges {
     const t = this.trends().get(canonSan(child.san));
     return t ? { up: t.to > t.from, from: t.from.toFixed(0), to: t.to.toFixed(0) } : null;
   }
+
+  markOf(child: TreeMove): MoveMark | undefined { return this.marks().get(canonSan(child.san)); }
 
   /** Bewertung für die Anzeige, `side` = wer deutlich besser steht (ab 0,7 Bauern); null = kommt noch, undefined = keine. */
   evaluationOf(child: TreeMove): { text: string; side: -1 | 0 | 1; depth: number; source: string; engine: string } | null | undefined {

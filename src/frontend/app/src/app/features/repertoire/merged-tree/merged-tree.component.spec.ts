@@ -7,7 +7,7 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { Subject, of, throwError } from 'rxjs';
-import { MergedTreeMove, MergedTreeRepertoire, MergedTreeResult, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
+import { MergedTreeMove, MergedTreeRepertoire, MergedTreeResult, PositionMark, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
 import { PositionEvaluationService } from '../../../core/position-evaluation.service';
 import { AuthService } from '../../../core/auth.service';
 import { SnackbarService } from '../../../core/snackbar.service';
@@ -21,6 +21,7 @@ import { PositionCommentsComponent } from './position-comments.component';
 import { RepertoireExplorerService } from '../repertoire-explorer.service';
 import { setSanNotation } from '../../../shared/chess/san-notation';
 import { MergedTreeComponent } from './merged-tree.component';
+import { PositionNotesService } from './position-notes.service';
 import { TreeBottomBarComponent } from './tree-bottom-bar.component';
 import { TREE_BAR_HEIGHT, TREE_FRAME, TREE_NARROW, TreeFrameBarDirective } from './tree-frame';
 
@@ -67,6 +68,8 @@ describe('MergedTreeComponent', () => {
   const answer = (fen: string): MergedTreeResult =>
     fen.includes('PPPPPPPP') ? res([mv('e4', 'e2e4'), mv('d4', 'd2d4')]) : fen.includes(' b ') ? res([mv('c5', 'c7c5')]) : res([]);
 
+  const marks = signal<readonly PositionMark[]>([]);
+  let showMarks: jasmine.Spy, clearNotes: jasmine.Spy;
   let position: () => unknown;
   let recentPosition: jasmine.Spy;
   let settings: () => object;
@@ -78,6 +81,9 @@ describe('MergedTreeComponent', () => {
     recentPosition = jasmine.createSpy('recentPosition').and.returnValue(of({ status: 'rateLimited', total: 0, moves: [] }));
     settings = () => ({ source: 'local', database: 'masters', ratings: [], speeds: [], thresholdPercent: 1 });
     lookup = jasmine.createSpy('lookup').and.callFake((fens: string[]) => of(fens.map(fen => ({ fen, cp: 20, depth: 30, source: 'analysis' }))));
+    marks.set([]);
+    showMarks = jasmine.createSpy('showMarks');
+    clearNotes = jasmine.createSpy('clear');
     mayPrep = false;
     playerTree = jasmine.createSpy('tree$').and.callFake((_id: number, _o: unknown, color: string) =>
       of({ color, total: 4, moves: [{ san: 'e4', n: 4, w: 1, d: 1, l: 2 }] }));
@@ -123,7 +129,8 @@ describe('MergedTreeComponent', () => {
     });
     TestBed.overrideComponent(MergedTreeComponent, {
       remove: { imports: [ChessBoardComponent, PositionRepertoiresComponent, PositionCommentsComponent] },
-      add: { imports: [FakeBoardComponent, FakeLinesComponent, FakeCommentsComponent], providers: [{ provide: MatDialog, useValue: { open: dialogOpen } }] },
+      add: { imports: [FakeBoardComponent, FakeLinesComponent, FakeCommentsComponent], providers: [
+        { provide: MatDialog, useValue: { open: dialogOpen } }, { provide: PositionNotesService, useValue: { marks, showMarks, clear: clearNotes } }] },
     });
   }
 
@@ -796,6 +803,19 @@ describe('MergedTreeComponent', () => {
     page.onBoardMove({ from: 'e2', to: 'e4', san: 'e4' } as UserBoardMove); settle(); tick(1000);
     expect(recentPosition).not.toHaveBeenCalled();
     localStorage.removeItem('rh.repertoire.treeTrend');
+  }));
+
+  it('Zeichen aus den Repertoires stehen am Zug, in der Grundstellung wird nicht danach gefragt', fakeAsync(() => {
+    setup(); open();
+    expect(showMarks.calls.allArgs().every(a => a[1] === null)).toBeTrue();
+    items()[0].click(); settle();
+    expect(showMarks.calls.mostRecent().args[0]).toContain(' b ');
+    expect(showMarks.calls.mostRecent().args[1]).toEqual(page.scope());
+    marks.set([{ san: 'c5', sign: '!', evaluation: '=', repertoires: ['Rep 1'] }]); settle();
+    expect(items()[0].querySelector('.child-san')!.textContent).toBe('c5!');
+    expect(el().querySelector('.child-judgement')!.textContent).toBe('=');
+    page.reload(); settle();
+    expect(clearNotes).toHaveBeenCalledTimes(1);
   }));
 
   it('Bewertung: Vorgabe aus, fragt je Stellung einmal, abschaltbar und gemerkt', fakeAsync(() => {

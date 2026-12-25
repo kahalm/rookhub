@@ -56,6 +56,8 @@ import {
 } from './merged-tree.util';
 import { PositionCommentsComponent } from './position-comments.component';
 import { TreeBottomBarComponent, TreeTab } from './tree-bottom-bar.component';
+import { moveMarks } from './move-mark.util';
+import { PositionNotesService } from './position-notes.service';
 import { TreeEvaluationService } from './tree-evaluation.service';
 import { TREE_NARROW, TreeFrameBarDirective, useTreeFrame } from './tree-frame';
 import { TreeMoveRowComponent } from './tree-move-row.component';
@@ -95,7 +97,7 @@ type View = 'loading' | 'error' | 'noRepertoires' | 'noneSelected' | 'noLines' |
     NgTemplateOutlet, TreeBottomBarComponent, TreeFrameBarDirective, TreeMoveRowComponent, TreeOptionsComponent, TreePlayerRowComponent,
     TreePlayerGamesComponent, TreeGameReplayComponent,
   ],
-  providers: [TreePopularityService, MergedTreePrefsService, OwnLineRemovalService, TreePlayerGamesService, TreeEvaluationService, StockfishService],
+  providers: [TreePopularityService, MergedTreePrefsService, OwnLineRemovalService, TreePlayerGamesService, TreeEvaluationService, StockfishService, PositionNotesService],
   templateUrl: './merged-tree.component.html',
   styleUrls: ['./merged-tree.component.scss'],
   host: { '[class.frame]': 'mobile()' },
@@ -117,6 +119,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   readonly popularity = inject(TreePopularityService);
   readonly playerGames = inject(TreePlayerGamesService);
   private readonly evaluation = inject(TreeEvaluationService);
+  private readonly notes = inject(PositionNotesService);
   private readonly explorer = inject(RepertoireExplorerService);
   private readonly auth = inject(AuthService);
   private readonly sources = toSignal(this.explorer.sources(), { initialValue: null });
@@ -237,6 +240,9 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
 
   /** Bewertung je Zug der Liste; `null` = ausgeschaltet. */
   readonly evaluations = computed(() => (this.evaluationOn() ? this.evaluation.evaluations() : null));
+
+  /** Zeichen aus den Repertoires je Zug der Liste („Qc2!“). */
+  readonly marks = computed(() => moveMarks(this.notes.marks()));
 
   private readonly databaseMoves = computed((): TreeMove[] => {
     const settings = this.popularity.settings();
@@ -435,6 +441,12 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
       const show = this.evaluationOn() && !this.stale() && !this.gamesShown();
       const fen = show ? this.answer()!.fen : '', sans = show ? this.shownMoves().map(m => m.san) : [];
       untracked(() => this.evaluation.show(fen, sans));
+    });
+    effect(() => {
+      const a = this.answer(), scope = this.scope();
+      // In der Grundstellung läse der Server jede Linie; Zeichen am ersten Zug gibt es praktisch nicht.
+      const show = scope !== null && a !== null && !this.stale() && !this.gamesShown() && !isStart(a.fen) && a.result.moves.length > 0;
+      untracked(() => this.notes.showMarks(a?.fen ?? '', show ? scope : null));
     });
     let wasOpen = false;
     afterRenderEffect(() => {
@@ -763,6 +775,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   /** Schreibziel oder eigene Linien haben sich geändert: alle gemerkten Antworten sind überholt. */
   reload(): void {
     this.cache.clear();
+    this.notes.clear();
     this.removal.clear();
     this.scope.update(s => s && { ...s });   // „Linien dieser Stellung“ sucht bei neuem Objekt neu
     this.refresh();

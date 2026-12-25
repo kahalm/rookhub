@@ -24,6 +24,20 @@ public class PositionCommentsResultDto
     /// <summary>Nicht alle Linien gelesen (Zahl der Linien oder Zeit).</summary>
     public bool Truncated { get; set; }
     public List<PositionCommentDto> Comments { get; set; } = [];
+    /// <summary>Zeichen an den Zügen aus dieser Stellung, je Zug und Urteil ein Eintrag.</summary>
+    public List<PositionMarkDto> Marks { get; set; } = [];
+}
+
+/// <summary>Ein Urteil über einen Zug und die Repertoires, die es so schreiben.</summary>
+public class PositionMarkDto
+{
+    /// <summary>Zug aus der Stellung, englisch, ohne Zeichen und ohne Schach.</summary>
+    public string San { get; set; } = string.Empty;
+    /// <summary>„!“, „?“, „!!“, „??“, „!?“ oder „?!“; sonst <c>null</c>.</summary>
+    public string? Sign { get; set; }
+    /// <summary>„=“, „∞“, „⩲“, „⩱“, „±“, „∓“, „+−“ oder „−+“; sonst <c>null</c>.</summary>
+    public string? Evaluation { get; set; }
+    public List<string> Repertoires { get; set; } = [];
 }
 
 /// <summary>Woher ein Kommentar stammt; die Reihenfolge ist die der Anzeige.</summary>

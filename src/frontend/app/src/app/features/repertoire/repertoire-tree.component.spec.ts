@@ -224,6 +224,19 @@ describe('RepertoireTreeComponent Herkunft (Gesamtbaum)', () => {
     expect(el.querySelector('.origin-list')).withContext('andere Stellung, gleicher Zug').toBeNull();
   });
 
+  it('verschiedene Urteile: kein Zeichen am Zug, der Knopf nennt, wer was schreibt', async () => {
+    const mark = { sign: null, evaluation: null, split: [{ text: '!', repertoires: 'A, C' }, { text: '?!', repertoires: 'B' }] };
+    const { fixture, el } = await render([{ san: 'Qc2+', count: 3, sources: [src(1, 2)] }], { marks: new Map([['Qc2', mark]]) });
+    const selected = jasmine.createSpy('nodeSelected');
+    fixture.componentInstance.nodeSelected.subscribe(selected);
+    expect(el.querySelector('.child-san')!.textContent).toBe('Qc2+');
+    expect(el.querySelector('.child-judgement')).toBeNull();
+    (el.querySelector('.split-toggle') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(Array.from(el.querySelectorAll('.split-list li')).map(li => li.textContent)).toEqual(['!A, C', '?!B']);
+    expect(selected).not.toHaveBeenCalled();
+  });
+
   it('⚙ an der Statistikzeile nur auf Wunsch, auch neben einem Hinweis', async () => {
     await TestBed.configureTestingModule({
       imports: [RepertoireTreeComponent],

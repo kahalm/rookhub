@@ -1588,6 +1588,8 @@
       "trendLabel": "Trend: from {{from}} to {{to}} percent",
       "evalLabel": "Evaluation {{value}}, show engine and depth",
       "evalRunning": "Calculating the evaluation",
+      "judgedDifferently": "Judged differently",
+      "judgementTip": "Judgement from your repertoires",
       "evalAnalysis": "{{value}} from White’s point of view · game analysis, depth {{depth}}",
       "evalBrowser": "{{value}} from White’s point of view · {{engine}} in the browser, depth {{depth}}",
       "popToken": "lichess.org needs a Lichess token (profile) – or choose the source “RookHub server” in the hole finder.",

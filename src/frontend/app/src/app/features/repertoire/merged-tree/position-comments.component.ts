@@ -4,13 +4,14 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { catchError, of, timeout } from 'rxjs';
+import { catchError, of } from 'rxjs';
 import { PositionComment, PositionCommentPlace, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
 import { SanPipe } from '../../../shared/chess/san.pipe';
 import { LatestRequest } from '../../../shared/latest-request.util';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
-import { LIST_TIMEOUT_MS, PENDING_POLL_MAX, PENDING_POLL_MS } from '../position-repertoires.component';
+import { PENDING_POLL_MAX, PENDING_POLL_MS } from '../position-repertoires.component';
 import { LineKeyResolver } from '../repertoire-line-link';
+import { PositionNotesService } from './position-notes.service';
 
 /** So viele Kommentare stehen ohne „Alle anzeigen“ da, so viele Fundstellen ohne „mehr“. */
 export const COMMENTS_SHOWN = 3;
@@ -117,6 +118,7 @@ export const PLACES_SHOWN = 3;
 })
 export class PositionCommentsComponent {
   private readonly api = inject(RepertoireService);
+  private readonly notes = inject(PositionNotesService);
   private readonly router = inject(Router);
   private readonly lineKeys = new LineKeyResolver(() => this.api);
   private readonly openRequest = new LatestRequest();
@@ -181,7 +183,7 @@ export class PositionCommentsComponent {
       this.pending.set(0);
     }
     this.error.set(null);
-    this.request.run(this.api.positionComments(this.fen(), scope).pipe(timeout(LIST_TIMEOUT_MS)), {
+    this.request.run(this.notes.get(this.fen(), scope), {
       next: r => {
         this.loading.set(false);
         this.comments.set(r.comments);

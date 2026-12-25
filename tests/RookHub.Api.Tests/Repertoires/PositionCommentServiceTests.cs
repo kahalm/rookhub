@@ -74,6 +74,36 @@ public class PositionCommentServiceTests : IDisposable
         Assert.Empty((await AskAsync(user, FenAfter("e4", "e5"))).Comments);
     }
 
+    [Theory]
+    [InlineData("1. e4 e5 2. Nf3! Nc6", "Nf3|!|")]
+    [InlineData("1. e4 e5 2. Nf3 $1 $16 Nc6", "Nf3|!|±")]
+    [InlineData("1. e4 e5 2. Nf3 ?! +/- {Text.} Nc6 $4", "Nf3|?!|±")]
+    [InlineData("1. e4 e5 2. Nf3 {Text.} Nc6!", "")]
+    [InlineData("1. e4! e5 $2 2. Nf3 $146 Nc6", "")]
+    [InlineData("1. e4 e5 2. Nf3 (2. Bc4 $5 = Nf6!) 2... Nc6 $6", "Bc4|!?|=")]
+    [InlineData("1. e4 c5 (1... e5 2. Nc3 -+) 2. Nf3!", "Nc3||−+")]
+    public void Read_MarksOfTheMovesFromThePosition(string moves, string expected)
+    {
+        var marks = PositionCommentReader.Read(Line(moves), RepertoireReach.Key(FenAfter("e4", "e5"))).Marks;
+
+        Assert.Equal(expected, string.Join(" ", marks.Select(m => $"{m.San}|{m.Sign}|{m.Evaluation}")));
+    }
+
+    [Fact]
+    public async Task Get_Marks_OneEntryPerJudgementWithItsRepertoires()
+    {
+        var user = await CreateUserAsync("a");
+        await AddAsync(user, "B", Line("1. e4 e5 2. Nf3! Nc6"), Line("1. e4 e5 2. Nf3! Nf6"));
+        await AddAsync(user, "A", Line("1. e4 e5 2. Nf3 $1 Nc6"));
+        await AddAsync(user, "C", Line("1. e4 e5 2. Nf3 $6 Nc6"));
+        await AddAsync(user, "Schwarz", Line("1. e4 e5 2. Nf3?? Nc6", color: "black"));
+
+        var marks = (await AskAsync(user, FenAfter("e4", "e5"))).Marks;
+
+        Assert.Equal(["Nf3 ! A,B", "Nf3 ?! C"], marks.Select(m => $"{m.San} {m.Sign} {string.Join(",", m.Repertoires)}"));
+        Assert.Empty((await AskAsync(user, FenAfter("e4", "e5", "Nf3"))).Marks);
+    }
+
     [Fact]
     public async Task Get_Transposition_FindsTheCommentOfTheOtherMoveOrder()
     {
@@ -358,14 +388,14 @@ public class PositionCommentServiceTests : IDisposable
     [InlineData("1. Nf3 Nf6 2. Ng1 Ng8 {Wieder hier.} 3. Nf3 {Zweites Mal.} (3. e4 {Oder so.})", "Nf3", "Zweites Mal.")]
     public void Read_AssignsCommentsToPositions(string moves, string position, string expected)
     {
-        var found = PositionCommentReader.Read(Line(moves), RepertoireReach.Key(FenAfter(position.Split(' '))));
+        var found = PositionCommentReader.Read(Line(moves), RepertoireReach.Key(FenAfter(position.Split(' ')))).Comments;
 
         Assert.Equal(expected, string.Join('|', found.Select(c => (c.IsVariation ? "V:" : "") + c.Text)));
     }
 
     [Fact]
     public void Read_VeryDeepBrackets_DoNotOverflow() =>
-        Assert.Empty(PositionCommentReader.Read(Line("1. e4 " + new string('(', 200_000) + " {x}"), "nichts"));
+        Assert.Empty(PositionCommentReader.Read(Line("1. e4 " + new string('(', 200_000) + " {x}"), "nichts").Comments);
 
     [Fact]
     public void Kind_IsLowercaseInJson() =>

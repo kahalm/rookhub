@@ -7,6 +7,7 @@ import { PositionComment, PositionCommentPlace, PositionCommentsResult, Repertoi
 import { PENDING_POLL_MS } from '../position-repertoires.component';
 import { lineKeyFromSans } from '../repertoire-line-key.util';
 import { PositionCommentsComponent } from './position-comments.component';
+import { PositionNotesService } from './position-notes.service';
 
 const SCOPE: RepertoireScope = { color: 'w', include: [], exclude: [] };
 const K = 'repertoire.mergedTree.comments.';
@@ -18,7 +19,7 @@ function comment(text: string, over: Partial<PositionComment> = {}): PositionCom
   return { text, kind: 'chapter', places: [place()], ...over };
 }
 const result = (comments: PositionComment[], over: Partial<PositionCommentsResult> = {}): PositionCommentsResult =>
-  ({ comments, truncated: false, pendingRepertoires: 0, ...over });
+  ({ comments, marks: [], truncated: false, pendingRepertoires: 0, ...over });
 
 describe('PositionCommentsComponent', () => {
   let fixture: ComponentFixture<PositionCommentsComponent>;
@@ -36,7 +37,7 @@ describe('PositionCommentsComponent', () => {
     api.positionComments.and.callFake(() => { const s = new Subject<PositionCommentsResult>(); answers.push(s); return s; });
     TestBed.configureTestingModule({
       imports: [PositionCommentsComponent, NoopAnimationsModule],
-      providers: [provideTranslateService(), { provide: RepertoireService, useValue: api }, { provide: Router, useValue: router }],
+      providers: [provideTranslateService(), PositionNotesService, { provide: RepertoireService, useValue: api }, { provide: Router, useValue: router }],
     });
     fixture = TestBed.createComponent(PositionCommentsComponent);
     el().style.width = '300px';

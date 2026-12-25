@@ -1588,6 +1588,8 @@
       "trendLabel": "Trend: s {{from}} na {{to}} posto",
       "evalLabel": "Procjena {{value}}, prikaži motor i dubinu",
       "evalRunning": "Procjena se računa",
+      "judgedDifferently": "Različito ocijenjeno",
+      "judgementTip": "Ocjena iz tvojih repertoara",
       "evalAnalysis": "{{value}} iz perspektive bijeloga · analiza partije, dubina {{depth}}",
       "evalBrowser": "{{value}} iz perspektive bijeloga · {{engine}} u pregledniku, dubina {{depth}}",
       "popToken": "Za lichess.org potreban je Lichess token (profil) – ili u traženju rupa odaberi izvor „RookHub poslužitelj“.",
