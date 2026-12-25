@@ -63,8 +63,8 @@ public sealed class CommentSearchService
             .Select(g => (GameId: g.Key, Best: g.Min(h => h.Distance), Hits: g.OrderBy(h => h.Distance).Take(2).ToList()))
             .OrderBy(g => g.Best).Take(take).ToList();
         var ids = byGame.Select(g => g.GameId).ToList();
-        var games = await _db.LibraryGames.AsNoTracking()
-            .Where(g => ids.Contains(g.Id) && g.Status != LibraryGameStatus.Duplicate && g.Status != LibraryGameStatus.Rejected)
+        var games = await _db.LibraryGames.AsNoTracking().Listed()
+            .Where(g => ids.Contains(g.Id))
             .Select(g => new LibraryGameDto
             {
                 Id = g.Id, White = g.White, Black = g.Black, WhiteElo = g.WhiteElo, BlackElo = g.BlackElo,
@@ -143,8 +143,8 @@ public sealed class CommentSearchService
     /// <see cref="EmbedGamesAsync"/> ab, statt je Portion von vorn zu suchen.
     /// </summary>
     public Task<List<int>> PendingGameIdsAsync(int maxGames, CancellationToken ct)
-        => _db.LibraryGames.AsNoTracking()
-            .Where(g => g.CommentedPlies > 0 && g.Status != LibraryGameStatus.Duplicate && g.Status != LibraryGameStatus.Rejected
+        => _db.LibraryGames.AsNoTracking().Listed()
+            .Where(g => g.CommentedPlies > 0
                 && !_db.CommentEmbeddings.Any(e => e.LibraryGameId == g.Id))
             .OrderByDescending(g => g.Score).ThenBy(g => g.Id)
             .Select(g => g.Id).Take(maxGames).ToListAsync(ct);

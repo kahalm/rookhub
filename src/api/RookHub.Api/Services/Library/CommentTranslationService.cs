@@ -85,9 +85,8 @@ public class CommentTranslationService
         bool includeUndetermined = false, CancellationToken ct = default)
     {
         target = target.Trim().ToLowerInvariant();
-        return db.LibraryGames.AsNoTracking()
-            .Where(g => g.CommentedPlies > 0
-                        && g.Status != LibraryGameStatus.Rejected && g.Status != LibraryGameStatus.Duplicate)
+        return db.LibraryGames.AsNoTracking().Listed()
+            .Where(g => g.CommentedPlies > 0)
             // `Languages == null` gehoert ausdruecklich dazu: in SQL ist `NULL <> 'und'` nicht wahr,
             // sondern NULL — ohne die erste Haelfte fielen Partien ohne Sprachangabe lautlos heraus.
             .Where(g => includeUndetermined || g.Languages == null || g.Languages != "und")

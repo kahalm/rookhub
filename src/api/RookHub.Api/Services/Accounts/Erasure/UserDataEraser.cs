@@ -2,12 +2,15 @@ using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
 using RookHub.Api.Models;
 using RookHub.Api.Services.Courses;
+using RookHub.Api.Services.Engines.AnalysisRooms;
 using RookHub.Api.Services.Social;
 
 namespace RookHub.Api.Services.Accounts.Erasure;
 
-/// <summary>Was jeder Schritt der Kontolöschung braucht: der Kontext, das Konto und der Admin-Löschpfad für Bücher.</summary>
-internal sealed record UserErasureContext(AppDbContext Db, int UserId, BookAdminService BookAdmin);
+/// <summary>Was jeder Schritt der Kontolöschung braucht: der Kontext, das Konto, der Admin-Löschpfad für Bücher, der (noch nicht
+/// anonymisierte) Nutzername und die angehaltenen Analyseräume, in denen das Konto geschrieben hat.</summary>
+internal sealed record UserErasureContext(AppDbContext Db, int UserId, BookAdminService BookAdmin, string Username = "",
+    AnalysisRoomErasure? Rooms = null);
 
 /// <summary>
 /// Der Löschkern der Kontolöschung (aus <see cref="ProfileService"/> gezogen, Zerlegung Z15, A9-006) — Selbst- UND
@@ -52,6 +55,7 @@ internal sealed class UserDataEraser
         SocialDataEraser.MessagesAndNotificationsAsync,
         AccountDataEraser.RolesAsync,
         AnalysisDataEraser.JobsAndHistoryAsync,
+        AnalysisDataEraser.ForeignRoomsAsync,
         ChessableDataEraser.RawDataAsync,
         AnalysisDataEraser.CalculationAndAnalysesAsync,
         TournamentDataEraser.MonitorsAsync,
@@ -67,16 +71,17 @@ internal sealed class UserDataEraser
     private readonly AppDbContext _db;
     private readonly BookAdminService _bookAdmin;
     private readonly DiscordLinkService _discordLink;
+    private readonly AnalysisRoomErasure? _rooms;
 
-    public UserDataEraser(AppDbContext db, BookAdminService bookAdmin, DiscordLinkService discordLink)
+    public UserDataEraser(AppDbContext db, BookAdminService bookAdmin, DiscordLinkService discordLink, AnalysisRoomErasure? rooms = null)
     {
-        _db = db; _bookAdmin = bookAdmin; _discordLink = discordLink;
+        _db = db; _bookAdmin = bookAdmin; _discordLink = discordLink; _rooms = rooms;
     }
 
     /// <summary>Löscht und anonymisiert das Konto (Aufrufer haben Existenz, Idempotenz und ggf. das Passwort geprüft).</summary>
     public async Task EraseAsync(AppUser user)
     {
-        var ctx = new UserErasureContext(_db, user.Id, _bookAdmin);
+        var ctx = new UserErasureContext(_db, user.Id, _bookAdmin, user.Username, _rooms);
         foreach (var step in Steps) await step(ctx);
         await AnonymizeAsync(user);
     }

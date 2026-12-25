@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.Extensions.Caching.Memory;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs.Library;
@@ -13,6 +14,10 @@ namespace RookHub.Api.Services.Library;
 /// egal aus welcher Sammlung (eine kommentierte Fassung gewinnt) — und auf Wunsch zum Rechnen anfordern. Fehlt die
 /// Partie im Rohbestand, wird sie beim Anfordern aus dem PGN eingelesen (<c>SourceFile</c> = <c>explorer:&lt;quelle&gt;</c>,
 /// <c>ExternalGameId</c> = Kennung); ein zweites Anfordern findet dieselbe Zeile über den Hash und legt nichts doppelt an.
+///
+/// <para>Kommt das PGN aus einer Meister-Datenbank, zählt die neue Zeile zu den Meisterpartien; eine gewöhnliche Lichess-Partie
+/// bekommt <see cref="LibraryGameStatus.OnDemand"/> und erscheint nur bei dem, der sie anfordert. Woher das PGN kam, stellt der
+/// Server beim Holen fest (<see cref="LichessFetch{T}.Master"/>) — unter der Quelle „lichess“ liefert Lichess beides.</para>
 /// </summary>
 public class ExplorerGameLibrary
 {
@@ -53,13 +58,13 @@ public class ExplorerGameLibrary
         if (source == Masters)
         {
             var m = await _local.CachedMasterPgnAsync(_memory, id, ct);
-            return new LichessFetch<string>(m.Reachable, m.Pgn);
+            return new LichessFetch<string>(m.Reachable, m.Pgn, Master: true);
         }
         var key = "explorer-game:lichess:" + id;
-        if (_memory.TryGetValue<string>(key, out var cached) && cached is not null) return new LichessFetch<string>(true, cached);
+        if (_memory.TryGetValue<LichessFetch<string>>(key, out var cached) && cached.Value is not null) return cached;
         if (_memory.TryGetValue(key + ":none", out _)) return new LichessFetch<string>(true, null);
         var r = await _lichess.PgnAsync(id, ct);
-        if (r.Value is not null) _memory.Set(key, r.Value, PgnMemoryTtl);
+        if (r.Value is not null) _memory.Set(key, r, PgnMemoryTtl);
         else if (r is { Reachable: true, Denied: false }) _memory.Set(key + ":none", true, UnknownMemoryTtl);
         return r;
     }
@@ -84,8 +89,8 @@ public class ExplorerGameLibrary
         return stats.PlyCount == 0 ? null : stats.MovesHash;
     }
 
-    /// <summary>Die beste Zeile des Rohbestands mit diesen Zügen: nicht aussortiert vor aussortiert, Original vor
-    /// Dublette, dann die mit der höchsten Eignungsnote (kommentiert).</summary>
+    /// <summary>Die beste Zeile des Rohbestands mit diesen Zügen: nicht aussortiert vor aussortiert, Meisterpartie vor
+    /// gewöhnlicher Lichess-Partie, Original vor Dublette, dann die mit der höchsten Eignungsnote (kommentiert).</summary>
     public async Task<LibraryGame?> FindAsync(string movesHash, CancellationToken ct)
     {
         var rows = await _db.LibraryGames.AsNoTracking()
@@ -95,6 +100,7 @@ public class ExplorerGameLibrary
             .ToListAsync(ct);
         var best = rows
             .OrderBy(g => g.Status == LibraryGameStatus.Rejected)
+            .ThenBy(g => g.Status == LibraryGameStatus.OnDemand)
             .ThenBy(g => g.DuplicateOfId is not null)
             .ThenByDescending(g => g.Score ?? -1)
             .ThenBy(g => g.Id)
@@ -142,22 +148,38 @@ public class ExplorerGameLibrary
         if (!pgn.Reachable) return (false, null, null);
         if (pgn.Value is null) return (true, null, null);
 
+        var master = source == Masters || pgn.Master;
         var row = MovesHashOf(pgn.Value) is { } hash ? await FindAsync(hash, ct) : null;
         var isNew = row is null;
-        if (row is null)
+        PropertyValues? before = null;
+        // Neu, oder dieselben Züge lagen bisher nur als gewöhnliche Lichess-Partie da: die Zeile wird dann zur Meisterpartie.
+        if (row is null || (master && row.Status == LibraryGameStatus.OnDemand))
         {
             var game = PgnParser.SplitGames(pgn.Value).FirstOrDefault();
             if (game.MoveText is null) return (true, null, null);
             var created = LibraryGameReader.From(pgn.Value, game.Headers, game.MoveText, "explorer:" + source);
             if (created is null) return (true, null, null);
             created.ExternalGameId = id;
-            _db.LibraryGames.Add(created);
+            created.Status = master ? LibraryGameStatus.New : LibraryGameStatus.OnDemand;
+            if (row is null) _db.LibraryGames.Add(row = created);
+            else
+            {
+                (created.Id, created.ImportedAt, created.GameAnalysisId) = (row.Id, row.ImportedAt, row.GameAnalysisId);
+                row = await _db.LibraryGames.FirstAsync(g => g.Id == created.Id, ct);
+                var entry = _db.Entry(row);
+                before = entry.CurrentValues.Clone();
+                entry.CurrentValues.SetValues(created);
+            }
             await _db.SaveChangesAsync(ct);
-            row = created;
         }
         var result = await _library.RequestAsync(userId, row.Id, ct);
         // Abgelehnt (Kontingent, keine Engine …): die eben eingelesene Partie kommt nicht in den Bestand.
         if (isNew && result?.Analysis is null && await RemoveUnusedAsync(row)) return (true, null, result);
+        if (before is not null && result?.Analysis is null)
+        {
+            _db.Entry(row).CurrentValues.SetValues(before);
+            await _db.SaveChangesAsync(CancellationToken.None);
+        }
         return (true, row.Id, result);
     }
 

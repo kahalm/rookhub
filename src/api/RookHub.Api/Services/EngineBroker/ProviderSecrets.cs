@@ -18,6 +18,15 @@ public static class ProviderSecrets
         return Convert.ToHexStringLower(hash);
     }
 
+    /// <summary>So steht der Selector in einer Registrierung, deren Engine-Token widerrufen wurde
+    /// (<see cref="EngineTokenRevocation"/>): kein Provider kann ihn erzeugen, und er bleibt dem alten zuzuordnen.</summary>
+    public const string RevokedPrefix = "revoked:";
+
+    /// <summary>Der stillgelegte Selector — genau 64 Zeichen, wie die Spalte.</summary>
+    public static string Revoked(string selector) => RevokedPrefix + selector[..Math.Min(selector.Length, 64 - RevokedPrefix.Length)];
+
+    public static bool IsRevoked(string selector) => selector.StartsWith(RevokedPrefix, StringComparison.Ordinal);
+
     /// <summary><c>rhe_</c> + 12 Zeichen <c>[A-Za-z0-9]</c>.</summary>
     public static string NewEngineId() =>
         ExternalEngineRegistration.IdPrefix

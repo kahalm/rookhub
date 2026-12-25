@@ -217,6 +217,17 @@ describe('AnalysisRoomState', () => {
     expect(s.mayEditComment(comment('a', [], 'x', ME))).toBeFalse();
   });
 
+  it('Kommentar ohne Namen (Konto gelöscht): neutrale Angabe im Zugbaum, ändern nur Leitung und Besitz', () => {
+    const s = new AnalysisRoomState(ME);
+    s.deletedName = () => 'Gelöschtes Konto';
+    const nameless = { ...comment('a', ['e2e4'], 'Mein Plan', ME), name: '' };
+    s.load(room({ notes: { comments: [nameless] } as never }));
+    expect(nodeAtUciPath(s.root, ['e2e4'])!.comment).toBe('Gelöschtes Konto: Mein Plan');
+    expect(s.mayEditComment(nameless)).toBeFalse();
+    s.load(room({ leader: ME }));
+    expect(s.mayEditComment(nameless)).toBeTrue();
+  });
+
   it('Anwesende tragen ihre Farbe in die Farbtabelle', () => {
     const s = new AnalysisRoomState(ME);
     s.setParticipants([{ id: OTHER, name: 'Ben', user: false, cursor: [], color: 5 }], null);

@@ -78,9 +78,10 @@ RUN curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20
       "https://raw.githubusercontent.com/lichess-org/external-engine/${PROVIDER_SHA}/example-provider.py" \
       -o /opt/provider.py \
  && echo "${PROVIDER_SHA256}  /opt/provider.py" | sha256sum -c -
-COPY patch_force_close.py patch_search_owner.py /opt/
+COPY patch_force_close.py patch_search_owner.py patch_token_revoked.py /opt/
 RUN python3 /opt/patch_force_close.py /opt/provider.py \
- && python3 /opt/patch_search_owner.py /opt/provider.py
+ && python3 /opt/patch_search_owner.py /opt/provider.py \
+ && python3 /opt/patch_token_revoked.py /opt/provider.py
 COPY entrypoint.sh preflight.py cpu_pressure.py /opt/
 COPY lc0/lc0-uci.py /opt/lc0/lc0-uci
 RUN chmod +x /opt/entrypoint.sh /opt/lc0/lc0-uci

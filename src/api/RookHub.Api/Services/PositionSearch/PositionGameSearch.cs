@@ -37,8 +37,7 @@ public class PositionGameSearch(AppDbContext db)
         skip = ClampSkip(skip);
         take = Math.Clamp(take <= 0 ? 20 : take, 1, MaxPage);
 
-        var games = db.LibraryGames.AsNoTracking()
-            .Where(g => g.Status != LibraryGameStatus.Rejected && g.Status != LibraryGameStatus.Duplicate);
+        var games = db.LibraryGames.AsNoTracking().Listed();
         if (f.MinElo is int min) games = games.Where(g => g.WhiteElo >= min && g.BlackElo >= min);
         if (f.MaxElo is int max) games = games.Where(g => g.WhiteElo <= max && g.BlackElo <= max);
         if (f.FromYear is int from) games = games.Where(g => g.PlayedYear >= from);

@@ -765,7 +765,7 @@
       "create": "Token aanmaken",
       "revoke": "Token intrekken",
       "revokeConfirm": "Token \"{{name}}\" intrekken? De client kan dan niet meer verbinden.",
-      "revokeConfirmEngine": "Token \"{{name}}\" intrekken? De computer kan zijn engine er niet meer mee registreren. Een engine die al draait, werkt door tot je de registratie onder \"Externe engine\" verwijdert.",
+      "revokeConfirmEngine": "Token \"{{name}}\" intrekken? Een engine die zich ermee heeft aangemeld, krijgt vanaf nu geen werk meer; wat hij op dit moment berekent, wordt afgebroken en aan een andere engine doorgegeven als die er is. De registratie onder \"Externe engine\" blijft staan. Zodra de computer zich met een nieuw token aanmeldt, werkt de engine weer.",
       "revokeFailed": "Intrekken mislukt",
       "loadFailed": "Tokens laden mislukt",
       "createFailed": "Token aanmaken mislukt",

@@ -765,7 +765,7 @@
       "create": "Token Oluştur",
       "revoke": "Tokeni iptal et",
       "revokeConfirm": "\"{{name}}\" tokeni iptal edilsin mi? İstemci artık bağlanamayacak.",
-      "revokeConfirmEngine": "\"{{name}}\" tokeni iptal edilsin mi? Bilgisayar artık motorunu bununla kaydedemez. Hâlihazırda çalışan bir motor, “Harici motor” altındaki kaydını kaldırana kadar çalışmaya devam eder.",
+      "revokeConfirmEngine": "\"{{name}}\" tokeni iptal edilsin mi? Bu token ile oturum açmış bir motor bundan sonra iş almaz; o anda hesapladığı iş durdurulur ve varsa başka bir motora verilir. “Harici motor” altındaki kaydı kalır. Bilgisayar yeni bir token ile oturum açınca motor yeniden çalışır.",
       "revokeFailed": "İptal başarısız",
       "loadFailed": "Tokenlar yüklenemedi",
       "createFailed": "Token oluşturulamadı",

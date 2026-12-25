@@ -129,13 +129,14 @@ public class MasterAnalysisSchedulerTests : IDisposable
         Library(1, status: LibraryGameStatus.Rejected);
         Library(2, status: LibraryGameStatus.Duplicate);
         Library(3);
-        Library(4, commented: 0);
+        Library(4, status: LibraryGameStatus.OnDemand);
+        Library(5, commented: 0);
         _db.GameAnalyses.Add(new GameAnalysis { UserId = Viewer, Title = "schon da", Pgn = Short, LibraryGameId = 3,
             Status = GameAnalysisStatus.Done });
         await _db.SaveChangesAsync();
 
         var id = await Scheduler(Never).TickOnceAsync(_db, Analyses(), default);
-        Assert.Equal(4, (await _db.GameAnalyses.SingleAsync(g => g.Id == id)).LibraryGameId);
+        Assert.Equal(5, (await _db.GameAnalyses.SingleAsync(g => g.Id == id)).LibraryGameId);
     }
 
     [Fact]

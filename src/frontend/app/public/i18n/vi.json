@@ -765,7 +765,7 @@
       "create": "Tạo Token",
       "revoke": "Thu hồi token",
       "revokeConfirm": "Thu hồi token \"{{name}}\"? Máy khách sẽ không còn kết nối được nữa.",
-      "revokeConfirmEngine": "Thu hồi token \"{{name}}\"? Máy tính sẽ không thể đăng ký công cụ của mình bằng token này nữa. Công cụ đang chạy vẫn tiếp tục hoạt động cho đến khi bạn gỡ đăng ký của nó trong “Công cụ bên ngoài”.",
+      "revokeConfirmEngine": "Thu hồi token \"{{name}}\"? Công cụ đã đăng nhập bằng token này từ bây giờ sẽ không nhận thêm việc nữa; phần đang tính sẽ bị dừng và chuyển cho công cụ khác nếu có. Đăng ký của nó trong “Công cụ bên ngoài” vẫn được giữ lại. Khi máy tính đăng nhập bằng token mới, công cụ sẽ hoạt động trở lại.",
       "revokeFailed": "Thu hồi thất bại",
       "loadFailed": "Không thể tải token",
       "createFailed": "Không thể tạo token",

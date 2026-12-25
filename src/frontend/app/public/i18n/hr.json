@@ -900,7 +900,7 @@
       "create": "Stvori token",
       "revoke": "Opozovi token",
       "revokeConfirm": "Opozvati token „{{name}}“? Klijent se više neće moći povezati.",
-      "revokeConfirmEngine": "Opozvati token „{{name}}“? Računalo njime više neće moći prijaviti svoj engine. Engine koji već radi nastavlja raditi dok ne ukloniš njegovu registraciju pod „Vanjski engine“.",
+      "revokeConfirmEngine": "Opozvati token „{{name}}“? Engine koji se njime prijavio od sada više ne dobiva posao; ono što upravo računa prekida se i predaje drugom engineu ako postoji. Njegov unos pod „Vanjski engine“ ostaje. Kad se računalo prijavi novim tokenom, engine opet radi.",
       "revokeFailed": "Opoziv nije uspio",
       "loadFailed": "Učitavanje tokena nije uspjelo",
       "createFailed": "Stvaranje tokena nije uspjelo",
@@ -1330,7 +1330,7 @@
       "kidVisitorCountry": "Brojimo iz kojih zemalja dolaze posjetitelji. Tvoju internetsku adresu pritom ne spremamo.",
       "dataRct": "Real Chess Training: ako si ondje povezao/la svoj RookHub račun, Real Chess Training (istog operatora) javlja nam koliko si sekundi dnevno računao/la, zajedno s brojem tvog računa. To brojimo kao vrijeme treninga. Pozicije, potezi i ocjene ne prenose se. Kad prekineš vezu između računa, više se ništa ne dodaje.",
       "dataRepcheck": "RepCheck (proširenje preglednika): ako je RepCheck povezan s tvojim računom ili gostujućim profilom, spremamo oznaku instalacije s preglednikom i verzijom, dane kad koristiš RepCheck i kad si neku funkciju prvi put upotrijebio/la (na primjer provjerio/la partiju ili preuzeo/la tečaj). Administratori to vide po korisničkom imenu. Nakon deinstalacije otvara se oproštajna stranica; tada spremamo oznaku, verziju, preglednik i jezik te, ako nešto upišeš, razlog i tekst. Ako je RepCheck bio povezan, taj se odgovor preko oznake može povezati s tvojim računom.",
-      "dataAnalysisRooms": "Sobe za analizu i podijeljeni prikazi uživo: za sobu za analizu spremamo poziciju, poteze i ime uz posljednji potez, komentare s imenom i vremenom (uz prijavu i s brojem tvog računa), crteže te za svakog sudionika s pravom uređivanja nasumičnu oznaku uređaja s kontrolnom vrijednošću i bojom, i kad sudjeluješ kao gost; ako soba pripada računu, i njezin naslov i članove. Ono što napišeš ili nacrtaš u tuđoj sobi ostaje ondje dok se to ili soba ne izbriše, i kad izbrišeš svoj račun. Tko je trenutačno u sobi, stoji samo u radnoj memoriji. Za podijeljeni prikaz uživo spremamo turnir i odabir, a uz račun i broj tvog računa.",
+      "dataAnalysisRooms": "Sobe za analizu i podijeljeni prikazi uživo: za sobu za analizu spremamo poziciju, poteze i ime uz posljednji potez, komentare s imenom i vremenom (uz prijavu i s brojem tvog računa), crteže te za svakog sudionika s pravom uređivanja nasumičnu oznaku uređaja s kontrolnom vrijednošću i bojom, i kad sudjeluješ kao gost; ako soba pripada računu, i njezin naslov i članove. Ako izbrišeš svoj račun, ono što si napisao ili nacrtao u tuđoj sobi ostaje ondje dok se to ili soba ne izbriše, ali se tvoje ime i broj tvog računa uklanjaju iz te sobe – umjesto njih stoji „Izbrisan račun“. Komentare i poteze bez prijave možemo povezati s tvojim računom samo ako potječu iz istog preglednika i pod istim imenom. Tvoje vlastite sobe brišu se zajedno s računom. Tko je trenutačno u sobi, stoji samo u radnoj memoriji. Za podijeljeni prikaz uživo spremamo turnir i odabir, a uz račun i broj tvog računa.",
       "dataCourseVideos": "Videozapisi tečajeva: ako RepCheck prenese popis videozapisa tečaja, uz tvoj račun spremamo Vimeo oznake, naslove i poglavlja. Vimeo oznake, trajanje i broj dojava ulaze i u zajednički popis bez veze s tvojim računom, koji ostaje i nakon brisanja računa."
     },
     "impressum": {
@@ -8505,6 +8505,7 @@
     }
   },
   "analysisRoom": {
+    "deletedAccount": "Izbrisan račun",
     "start": "Analiziraj zajedno",
     "title": "Zajednička analiza",
     "createFailed": "Soba se nije mogla stvoriti.",

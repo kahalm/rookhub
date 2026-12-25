@@ -66,6 +66,34 @@ public sealed class EngineSelectorDirectory
         _stale = true;
     }
 
+    /// <summary>
+    /// Der Engine-Token dieses Selectors ist widerrufen: seine Polls bekommen eine Absage statt Arbeit. Steht in der Tabelle
+    /// (<see cref="ProviderSecrets.Revoked"/>) und kommt von dort in dieselbe Liste wie die gültigen Selectors — der Poll fragt
+    /// also auch dafür die Datenbank nicht.
+    /// </summary>
+    public bool IsRevoked(string selector) =>
+        ProviderSecrets.IsRevoked(selector)
+        || (_known is { } known && !known.Contains(selector) && known.Contains(ProviderSecrets.Revoked(selector)));
+
+    /// <summary>Nach einem Widerruf: diese Selectors sofort stilllegen, den Rest beim nächsten Zugriff neu lesen.</summary>
+    public void Revoke(IReadOnlyCollection<string> selectors)
+    {
+        if (_known is { } known)
+        {
+            var copy = new HashSet<string>(known, StringComparer.Ordinal);
+            foreach (var s in selectors)
+            {
+                copy.Remove(s);
+                copy.Add(ProviderSecrets.Revoked(s));
+            }
+            _known = copy;
+        }
+        _stale = true;
+    }
+
+    /// <summary>Mit welchem Token hat dieser Selector zuletzt abgefragt (seit dem Start der API)?</summary>
+    public EngineTokenSighting? TokenOf(string selector) => _tokenNoted.TryGetValue(selector, out var t) ? t : null;
+
     /// <summary>Nach dem Löschen einer Registrierung: beim nächsten Zugriff neu lesen.</summary>
     public void Invalidate() => _stale = true;
 
@@ -92,6 +120,15 @@ public sealed class EngineSelectorDirectory
         if (_tokenNoted.TryGetValue(selector, out var known) && known == sighting) return;
         _tokenNoted[selector] = sighting;
         _tokenUnflushed[selector] = sighting;
+    }
+
+    /// <summary>Der Token ist widerrufen: er sagt nichts mehr darüber, womit eine Engine angemeldet ist — auch nicht über eine
+    /// zweite Registrierung mit demselben Secret.</summary>
+    public void ForgetToken(int tokenId)
+    {
+        foreach (var map in new[] { _tokenNoted, _tokenUnflushed })
+            foreach (var pair in map)
+                if (pair.Value.TokenId == tokenId) map.TryRemove(pair);
     }
 
     /// <summary>Die seit dem letzten Abholen vorgemerkten Token-Zuordnungen (für das minütliche Nachtragen).</summary>

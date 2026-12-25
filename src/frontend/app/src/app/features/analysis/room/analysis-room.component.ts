@@ -205,6 +205,7 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
   constructor() {
     this.outbox.pipe(concatMap(run => run())).subscribe();
     this.state = new AnalysisRoomState(this.rooms.participantId());
+    this.state.deletedName = () => this.translate.instant('analysisRoom.deletedAccount');
     ({ linesCount: this.linesCount, engineOn: this.engineOn, depthSetting: this.depthSetting } =
       this.settings.load({ linesCount: this.linesCount, engineOn: this.engineOn, depthSetting: this.depthSetting }));
   }
@@ -335,7 +336,7 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
         break;
       case 'presence': {
         const wasPrivate = this.state.privateTry;
-        this.state.setParticipants(e.participants, e.leader);
+        this.state.setParticipants(e.participants.map(p => p.name ? p : { ...p, name: this.state.deletedName() }), e.leader);
         if (wasPrivate && !this.state.privateTry) this.privateEnded();
         // Der Server merkt sich „privat“ je Kennung: nach Neuladen oder Abbruch den eigenen Stand wieder angleichen.
         const mine = e.participants.find(p => p.id === this.state.me);

@@ -80,6 +80,7 @@ public class LibraryGameSearchServiceTests : IDisposable
         var keep = await AddAsync("Morphy, Paul", "Anderssen, Adolf");
         await AddAsync("Morphy, Paul", "Anderssen, Adolf", status: LibraryGameStatus.Duplicate);
         await AddAsync("Morphy, Paul", "Anderssen, Adolf", status: LibraryGameStatus.Rejected);
+        await AddAsync("Morphy, Paul", "Anderssen, Adolf", status: LibraryGameStatus.OnDemand);
         Assert.Equal(new[] { keep }, await IdsAsync(new() { Player = "morphy" }));
         Assert.Equal(1, (await _svc.SearchAsync(new())).Total);
     }

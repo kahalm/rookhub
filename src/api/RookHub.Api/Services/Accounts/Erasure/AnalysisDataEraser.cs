@@ -43,6 +43,11 @@ internal static class AnalysisDataEraser
         db.MoveComparisons.RemoveRange(comparisons);
     }
 
+    /// <summary>Fremde Analyseräume, in denen das Konto geschrieben hat: der Text bleibt, Name und Kontonummer gehen
+    /// (<see cref="Engines.AnalysisRooms.AnalysisRoomErasure"/>).</summary>
+    internal static Task ForeignRoomsAsync(UserErasureContext ctx) =>
+        ctx.Rooms?.ClearNamesAsync(ctx.Db, ctx.UserId, ctx.Username) ?? Task.CompletedTask;
+
     /// <summary>Kalk-Bäume, Punktepartien (vor den Analysen — Restrict), Partie-Analysen.</summary>
     internal static async Task CalculationAndAnalysesAsync(UserErasureContext ctx)
     {

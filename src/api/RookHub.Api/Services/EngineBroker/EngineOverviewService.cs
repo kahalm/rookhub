@@ -213,7 +213,7 @@ public sealed class EngineOverviewService(
             if (reg is not null)
             {
                 lastSeen = directory.LastSeen(reg.ProviderSelector) ?? reg.LastSeenAt;
-                online = lastSeen is { } t && now - t <= brokerOptions.OnlineWindow;
+                online = !ProviderSecrets.IsRevoked(reg.ProviderSelector) && lastSeen is { } t && now - t <= brokerOptions.OnlineWindow;
                 if (queues.TryGetValue(reg.ProviderSelector, out var q)) { brokerQueued = q.Queued; polling = q.Polling; }
             }
             else if (source == "rookhub") online = false;   // Registrierung weg: niemand kann mehr abholen

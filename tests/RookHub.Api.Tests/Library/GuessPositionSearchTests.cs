@@ -162,6 +162,7 @@ public class GuessPositionSearchTests : IDisposable
         await LibraryAsync(MaroczyB);
         await LibraryAsync("e4 e5 Nf3 Nc6");                                   // geht nicht durch
         await LibraryAsync(MaroczyA, LibraryGameStatus.Duplicate);             // zählt nicht
+        await LibraryAsync(MaroczyA, LibraryGameStatus.OnDemand);              // zählt nicht
         await IndexAllAsync();
 
         // Nach 17 Halbzügen stehen beide in der Beispielstellung (Schwarz am Zug, Weiß hat rochiert).

@@ -765,7 +765,7 @@
       "create": "Skapa token",
       "revoke": "Återkalla token",
       "revokeConfirm": "Återkalla token \"{{name}}\"? Klienten kan inte längre ansluta.",
-      "revokeConfirmEngine": "Återkalla token \"{{name}}\"? Datorn kan inte längre registrera sin motor med den. En motor som redan körs fortsätter tills du tar bort dess registrering under ”Extern motor”.",
+      "revokeConfirmEngine": "Återkalla token \"{{name}}\"? En motor som har loggat in med den får från och med nu inget mer arbete; det den räknar på avbryts och lämnas över till en annan motor om det finns någon. Dess registrering under ”Extern motor” finns kvar. När datorn loggar in med en ny token arbetar motorn igen.",
       "revokeFailed": "Återkallningen misslyckades",
       "loadFailed": "Det gick inte att läsa in tokens",
       "createFailed": "Det gick inte att skapa token",

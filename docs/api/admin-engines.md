@@ -106,7 +106,7 @@ steckt in derselben Antwort (`GET /api/admin/engines/overview`, 10-s-Cache):
 
 - **Token ↔ Registrierung** war bisher NICHT verknüpft. Schlankste Lösung: `ExternalEngineRegistrations.ApiTokenId`
   (Migration `EngineRegistrationApiTokenId`, nullable, bewusst ohne Fremdschlüssel — ein gelöschter Token soll die
-  Registrierung nicht anfassen). Gesetzt beim An-/Ummelden des Providers (`POST`/`PUT /api/external-engine`) aus dem
+  Registrierung nicht löschen; der ausdrückliche Widerruf nimmt ihr nur die Arbeit, siehe `eigener-engine-broker.md`). Gesetzt beim An-/Ummelden des Providers (`POST`/`PUT /api/external-engine`) aus dem
   Claim `api_token_id` des PAT-Handlers; ohne Claim bleibt der Wert stehen.
 - **Nachtragen beim Poll (0.955.2)**: Prod 10.11.: nur die neun Gross-Engines, die nach dem Deploy nach Zeitplan neu
   starteten, trugen den Token; alle anderen (seit vorher angemeldet) `null`. Der offizielle Provider (`example-provider.py`
@@ -117,7 +117,8 @@ steckt in derselben Antwort (`GET /api/admin/engines/overview`, 10-s-Cache):
   Selector in `EngineSelectorDirectory.NoteToken` — nur im Speicher, vorgemerkt nur bei Änderung (nach einem API-Start
   einmal je Selector). `EngineBrokerMaintenanceService.FlushLastSeenAsync` schreibt es im minütlichen Lauf mit
   `LastSeenAt` (dieselbe Abfrage, ein `SaveChanges`), nur wenn die Zeile einen anderen Wert trägt UND dem Konto des Tokens
-  gehört; Log `EngineBroker: Engine-Token zugeordnet engine=… token=… (vorher …)`. Scheitert das Schreiben, gehen die
+  gehört (nicht, wenn mehrere Registrierungen des Kontos dasselbe Secret tragen — dort gilt der Token der Anmeldung);
+  Log `EngineBroker: Engine-Token zugeordnet engine=… token=… (vorher …)`. Scheitert das Schreiben, gehen die
   Vormerkungen beim nächsten Lauf mit. Protokoll, Antwortzeiten, `[DisableRateLimiting]` und Scope-Zaun unverändert. Die
   Zeitplan-Meldung (`PUT …/schedule`, mit Token und Engine-Namen) kommt nur beim Start und alle 6 h — taugt nicht.
 - **Token-Tabelle**: ohne zugeordnete Engine, aber in den letzten 30 Minuten benutzt (`TOKEN_RECENT_MS`, gemessen am

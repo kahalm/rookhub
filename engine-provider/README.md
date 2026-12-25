@@ -244,6 +244,16 @@ und das `finally` eines verlassenen Generators tut nichts mehr, sobald ein neuer
 und Lc0) neu bauen, unter Windows und ohne Docker `patch_search_owner.py` neben das Provider-Skript legen
 (Schritt 3 unten) und den Provider neu starten — `run_provider.ps1` wendet ihn beim Start selbst an.
 
+**Dritter Eingriff: Token widerrufen** (`patch_token_revoked.py`). Wird der Engine-Token im RookHub-Profil widerrufen,
+beantwortet RookHub die Abfragen der damit angemeldeten Engine mit `410` (`engine_token_revoked`). Der Provider schreibt
+dann, was zu tun ist (neuen Token mit Bereich „Engine“ anlegen, eintragen, neu starten), beendet die Engine und fragt nur
+noch alle fünf Minuten nach. Ein Provider ohne den Eingriff bekommt ebenfalls keine Arbeit; er schreibt die Antwort von
+RookHub als Fehler ins Protokoll und fragt etwa alle 20 Sekunden wieder (RookHub hält jede Abfrage zehn Sekunden, der
+Provider wartet danach bis zu zehn). In den Docker-Abbildern ist der Eingriff nach dem nächsten Neubau enthalten; unter
+Windows und ohne Docker liegt die Datei im geklonten Repo in diesem Ordner — neben das Provider-Skript kopieren und
+`python patch_token_revoked.py example-provider.py` ausführen (`run_provider.ps1` wendet sie beim Start selbst an, wenn sie
+dort liegt). `test/token_revoked.test.py` prüft ihn gegen einen nachgebauten Broker.
+
 ### Zeitplan (`ENGINE_SCHEDULE`)
 
 Ohne Zeitplan rechnen alle Engines rund um die Uhr. Oft soll das nicht sein: tagsüber gehört der
@@ -787,6 +797,7 @@ zwei Namen) ist der bequemste Fall: Du wählst im Analysebrett, was gerade läuf
 | Symptom | Ursache |
 |---|---|
 | `RookHub kennt diesen Token nicht` | Token vertippt, widerrufen, abgelaufen — oder mit Bereich „Extension" statt „Engine" angelegt. Im RookHub-Profil einen Token mit Bereich „Engine" anlegen |
+| `The API token of this engine was revoked in RookHub` bzw. `engine_token_revoked` im Protokoll | Der Token dieser Engine wurde im RookHub-Profil widerrufen; sie bekommt keine Arbeit mehr. Neuen Token mit Bereich „Engine" anlegen, in die `.env` eintragen und den Provider neu starten — die Engine behält ihre Registrierung |
 | `ROOKHUB_API_TOKEN ist nicht gesetzt` | `ROOKHUB_URL` steht in der `.env`, der Token fehlt |
 | `ROOKHUB_API_TOKEN ist gesetzt, aber ROOKHUB_URL fehlt` | Ein RookHub-Token in einer Lichess-Konfiguration (`.env.lichess`) — dort gehört `LICHESS_API_TOKEN` hin; oder in der `.env` fehlt die Zeile `ROOKHUB_URL` |
 | `env file …/.env.lichess not found` | Profil `lichess` aktiv (Aufruf oder `COMPOSE_PROFILES`), aber die Datei fehlt: `cp .env.lichess.example .env.lichess` |

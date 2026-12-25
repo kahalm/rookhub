@@ -104,6 +104,20 @@ eine gibt. Fehlt die Partie, legt das Anfordern sie an (`SourceFile = explorer:<
 zweite Anfordern findet sie über den Hash und rechnet nichts doppelt (`LibraryGameService.RequestAsync`).
 Kommt keine Analyse zustande (Kontingent, keine Engine), wird die eben angelegte Zeile wieder entfernt (`libraryGameId` null).
 
+**Meisterpartie oder gewöhnliche Lichess-Partie:** unter `source = lichess` liefert Lichess beides. Woher das PGN tatsächlich
+kam, stellt der Server beim Holen fest (`LichessFetch.Master`: `explorer.lichess.ovh/masters` bzw. der lokale Meister-Explorer
+= Meisterpartie, `lichess.org/game/export` = gewöhnliche Partie; bleibt mit dem PGN im Zwischenspeicher). Der Aufruf ist
+unverändert, ältere Clients müssen nichts mitschicken. Eine neue Meisterpartie bekommt wie bisher `Status = New`, eine neue
+gewöhnliche Partie `Status = OnDemand`:
+
+- `OnDemand` steht in keiner Suche, keinem Baum, keiner Zählung, keinem Vergleich mit Meisterpartien und nicht im
+  Rechenstapel. Die eine Regel dafür ist `LibraryGameQueries.Listed()` (roh: `UnlistedSql`).
+- Wer die Partie anfordert, bekommt sie wie jede andere: Raten, Ansehen, erneutes Anfordern (über den Zughash gefunden).
+- Steht eine Meisterpartie mit denselben Zügen im Bestand, gewinnt sie. Wird die Meisterpartie erst später angefordert, wird
+  die `OnDemand`-Zeile zu ihr (Kopfdaten, Herkunft, `Status = New`), Analysen bleiben daran hängen; kommt keine Analyse
+  zustande, bleibt die Zeile, wie sie war.
+- Zeilen aus der Zeit davor sind unverändert (`explorer:lichess` mit `Status = New`, darunter auch echte Meisterpartien).
+
 **Was Lichess NICHT kann** (Suche in `/guess`, Schalter „Auch auf Lichess suchen“, Vorgabe aus): eine Namenssuche über
 Partien gibt es nicht, und der Meister-Explorer sucht nur nach Stellung. Gesucht wird deshalb ein Lichess-Konto mit genau
 diesem Namen; für Meisterpartien verweist der Hinweis auf die Meisterpartien-Suche (`/master-games`, eigener Rohbestand)

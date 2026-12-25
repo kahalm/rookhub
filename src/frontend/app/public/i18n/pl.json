@@ -765,7 +765,7 @@
       "create": "Utwórz token",
       "revoke": "Unieważnij token",
       "revokeConfirm": "Unieważnić token \"{{name}}\"? Klient nie będzie już mógł się połączyć.",
-      "revokeConfirmEngine": "Unieważnić token \"{{name}}\"? Komputer nie zarejestruje już nim swojego silnika. Silnik, który już działa, pracuje dalej, dopóki nie usuniesz jego rejestracji w sekcji „Zewnętrzny silnik”.",
+      "revokeConfirmEngine": "Unieważnić token \"{{name}}\"? Silnik, który się nim zalogował, od tej chwili nie dostaje już pracy; to, co właśnie liczy, zostaje przerwane i przekazane innemu silnikowi, jeśli jakiś jest. Jego rejestracja w sekcji „Zewnętrzny silnik” pozostaje. Gdy komputer zaloguje się nowym tokenem, silnik znów pracuje.",
       "revokeFailed": "Unieważnienie nie powiodło się",
       "loadFailed": "Nie udało się załadować tokenów",
       "createFailed": "Nie udało się utworzyć tokenu",

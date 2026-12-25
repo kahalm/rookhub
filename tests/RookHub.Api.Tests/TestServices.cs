@@ -103,9 +103,10 @@ internal static class TestServices
     public static ProfileService Profile(
         AppDbContext db, IBackgroundTaskQueue queue, ILogger<ProfileService>? logger = null,
         IEmailSender? email = null, DiscordLinkService? discordLink = null,
-        IMemoryCache? cache = null, IConfiguration? config = null)
+        IMemoryCache? cache = null, IConfiguration? config = null,
+        Services.Engines.AnalysisRooms.AnalysisRoomHub? rooms = null)
         => new(db, queue, logger ?? NullLogger<ProfileService>.Instance, new BookAdminService(db),
-            email ?? new RecordingEmailSender(), discordLink ?? DiscordTokenTestHelper.Service(db: db), cache, config);
+            email ?? new RecordingEmailSender(), discordLink ?? DiscordTokenTestHelper.Service(db: db), cache, config, rooms);
 
     /// <summary>Admin-Dienst mit dem echten Löschkern (<see cref="ProfileService.EraseUserAsync"/>).</summary>
     public static AdminService Admin(AppDbContext db, IMemoryCache? authCache = null)

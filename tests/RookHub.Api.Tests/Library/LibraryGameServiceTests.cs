@@ -178,6 +178,7 @@ public class LibraryGameServiceTests : IDisposable
         await AddGameAsync("Sichtbar", "Gegner");
         await AddGameAsync("Dublette", "Gegner", status: LibraryGameStatus.Duplicate);
         await AddGameAsync("Aussortiert", "Gegner", status: LibraryGameStatus.Rejected);
+        await AddGameAsync("Angefordert", "Gegner", status: LibraryGameStatus.OnDemand);
 
         var page = await _svc.SearchAsync(user.Id, null, null, null, 1, 25);
 
@@ -463,6 +464,7 @@ public class LibraryGameServiceTests : IDisposable
         _db.LibraryGames.Add(new LibraryGame { Pgn = "x", OpeningLine = null });
         // Dublette: von beiden ausgeschlossen.
         _db.LibraryGames.Add(new LibraryGame { Pgn = "x", OpeningLine = "e4 e5", Status = LibraryGameStatus.Duplicate });
+        _db.LibraryGames.Add(new LibraryGame { Pgn = "x", OpeningLine = "e4 e5", Status = LibraryGameStatus.OnDemand });
         await _db.SaveChangesAsync();
 
         var ast = await new GuessOpeningTree(_db).BranchAsync(null, onlyPlayable: false);

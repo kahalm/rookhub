@@ -13,6 +13,10 @@ internal static class LeagueDataEraser
         // wer sie hochgeladen hat, geht — bei anonymisierten gibt es ihn ohnehin nicht.
         foreach (var g in await db.LeagueClubGames.IgnoreQueryFilters().Where(g => g.UploadedByUserId == userId).ToListAsync())
             g.UploadedByUserId = null;
+        // Online-Konten von Spielern (0.630.0): „hinzugefügt von“ trägt den Nutzernamen (höchstens 60 Zeichen) — der Eintrag bleibt.
+        var addedBy = ctx.Username.Length > 60 ? ctx.Username[..60] : ctx.Username;
+        if (addedBy.Length > 0)
+            foreach (var a in await db.LeagueOnlineAccounts.Where(a => a.AddedBy == addedBy).ToListAsync()) a.AddedBy = null;
         // Offene Entwürfe von PGN-Importen (0.595.0) gehen ganz — sie tragen den Rohtext samt Klarnamen.
         db.LeagueClubDrafts.RemoveRange(await db.LeagueClubDrafts.Where(d => d.UserId == userId).ToListAsync());
         // Stapel-Uploads (0.651.0): die Bilder gehören dem Hochladenden — mit dem Konto weg (Bilder per Cascade).

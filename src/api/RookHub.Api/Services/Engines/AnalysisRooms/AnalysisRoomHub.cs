@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Channels;
@@ -51,6 +52,10 @@ public sealed class AnalysisRoomHub
     {
         public string? Proof { get; set; }
         public int? Color { get; set; }
+        /// <summary>Konto, mit dem diese Kennung zuletzt angemeldet war (für die Kontolöschung).</summary>
+        public int? UserId { get; set; }
+        /// <summary>Namen, die unter dieser Kennung nicht mehr erscheinen (ihr Konto ist gelöscht).</summary>
+        public HashSet<string>? Withheld { get; set; }
     }
 
     public sealed class Subscriber
@@ -82,6 +87,8 @@ public sealed class AnalysisRoomHub
         internal string? LinesFrame;
         internal string? LinesBy;
         internal DateTime LinesAt;
+        /// <summary>Konten, die in diesem offenen Raum etwas getan haben (Schloss: <see cref="Secrets"/>).</summary>
+        internal readonly HashSet<int> Accounts = [];
     }
 
     /// <summary>Platz im Raum belegen (anlegen, falls nötig); Dispose gibt ihn frei.</summary>
@@ -325,6 +332,101 @@ public sealed class AnalysisRoomHub
     /// <summary>Passt das Token (als Hash) zur Kennung? Unbekannte Kennung = nein (wer meldet, hat sich vorher angemeldet).</summary>
     public static bool SecretMatches(Room room, string id, string hash) =>
         ProofOf(room, id) is { } known && AnalysisRoomService.Same(known, AnalysisRoomService.Proof(hash));
+
+    // ── Kontolöschung (docs/api/analyseraeume.md, „Kontolöschung“) ─────────────────────────────────────────────────
+
+    /// <summary>Konten, die seit dem Start gelöscht wurden: eine Anfrage, die noch an einer Schleuse wartet, gilt als Gast.</summary>
+    private readonly ConcurrentDictionary<int, byte> _erased = new();
+
+    public void MarkErased(int userId) => _erased[userId] = 0;
+
+    /// <summary>Konto einer Anfrage im Raum vermerken (unter der Schleuse, vor allem anderen); <c>null</c> = Gast oder inzwischen
+    /// gelöscht. Erst vermerken, dann nachsehen: so sieht entweder die Anfrage die Löschung oder die Löschung den Raum.</summary>
+    public int? Enter(Room room, int? userId)
+    {
+        if (userId is not { } id) return null;
+        lock (room.Secrets) room.Accounts.Add(id);
+        return _erased.ContainsKey(id) ? null : id;
+    }
+
+    /// <summary>Die (geprüfte) Kennung gehört zu diesem Konto.</summary>
+    public static void Link(Room room, string pid, int? userId)
+    {
+        if (userId is null) return;
+        lock (room.Secrets) if (room.Secrets.TryGetValue(pid, out var k)) k.UserId = userId;
+    }
+
+    /// <summary>Räume im Speicher, in denen das Konto vorkommt (offen oder eben verlassen).</summary>
+    public List<string> RoomsOf(int userId)
+    {
+        bool In(Dictionary<string, Known> known) => known.Values.Any(k => k.UserId == userId);
+        lock (_rooms)
+        {
+            var tokens = _left.Where(l => In(l.Known)).Select(l => l.Token).ToHashSet(StringComparer.Ordinal);
+            foreach (var (token, room) in _rooms)
+                lock (room.Secrets) if (room.Accounts.Contains(userId) || In(room.Secrets)) tokens.Add(token);
+            return [.. tokens];
+        }
+    }
+
+    /// <summary>Name, wie ihn die anderen sehen: leer, wenn er zu einem gelöschten Konto dieser Kennung gehört.</summary>
+    public static string Shown(Room room, string pid, string name)
+    {
+        lock (room.Secrets) return room.Secrets.GetValueOrDefault(pid)?.Withheld?.Contains(name) == true ? string.Empty : name;
+    }
+
+    /// <summary>
+    /// Den Namen eines gelöschten Kontos aus dem Speicher des Raums nehmen (unter der Schleuse): gemerkte Ereignisse weg (wer neu
+    /// verbindet, bekommt den Vollstand), Anwesende dieses Kontos ohne Namen, und keine Kennung bringt den Namen zurück.
+    /// <paramref name="pids"/> = Kennungen, unter denen das Konto laut Kommentaren geschrieben hat. Kommt ohne Datenbank aus; den
+    /// neuen Vollstand schickt danach <see cref="Resend"/>.
+    /// </summary>
+    public static void Forget(Room room, int userId, IEnumerable<string> names, IEnumerable<string> pids)
+    {
+        var gone = new HashSet<string>(names, StringComparer.OrdinalIgnoreCase);
+        var mine = new HashSet<string>(StringComparer.Ordinal);
+        var guests = new HashSet<string>(StringComparer.Ordinal);
+        bool stop;
+        lock (room.Ring) room.Ring.Clear();
+        lock (room.Secrets)
+        {
+            foreach (var pid in pids)
+            {
+                if (!room.Secrets.TryGetValue(pid, out var k)) room.Secrets[pid] = k = new Known();
+                // Derselbe Browser, gerade ohne Anmeldung: nur der alte Name geht. Mit einem anderen Konto: nichts.
+                if (k.UserId is null) guests.Add(pid);
+            }
+            foreach (var (pid, k) in room.Secrets) if (k.UserId == userId) mine.Add(pid);
+            stop = room.LinesBy is { } by && mine.Contains(by);
+        }
+        lock (room.People)
+            foreach (var p in room.People.Values.Where(p => mine.Contains(p.Id) || (guests.Contains(p.Id) && gone.Contains(p.Name))))
+            {
+                if (p.Name.Length > 0) gone.Add(p.Name);
+                p.Name = string.Empty;
+                p.User = false;
+            }
+        lock (room.Secrets)
+        {
+            foreach (var pid in mine.Union(guests))
+                if (room.Secrets.TryGetValue(pid, out var k))
+                {
+                    (k.Withheld ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase)).UnionWith(gone);
+                    k.UserId = null;
+                }
+            room.Accounts.Remove(userId);
+        }
+        if (stop) StopLines(room);
+        Broadcast(room, PresenceFrame(room));
+    }
+
+    /// <summary>Neuer Vollstand an alle Ströme (unter der Schleuse); <c>null</c> = er ließ sich nicht laden: die Ströme enden, und
+    /// jeder Browser holt ihn beim Wiederverbinden.</summary>
+    public static void Resend(Room room, string? snapshot)
+    {
+        if (snapshot is not null) Broadcast(room, snapshot);
+        else lock (room.Subscribers) foreach (var s in room.Subscribers) s.Channel.Writer.TryComplete();
+    }
 
     // ── Geteilte Engine-Linien (Phase 3, nur im Speicher) ──────────────────────────────────────────────────────────
 

@@ -19,6 +19,11 @@ describe('RoomNotesCardComponent', () => {
     return { fixture, c: fixture.componentInstance, el: fixture.nativeElement as HTMLElement };
   }
 
+  it('Kommentar ohne Namen: neutrale Angabe statt des Namens', () => {
+    const { el } = make({ label: '1.e4', glyph: '', comments: [{ ...mine, name: '' }], canEdit: false, mayEdit: () => false });
+    expect(el.querySelector('.author')!.textContent).toBe('analysisRoom.deletedAccount');
+  });
+
   it('Bearbeiter: Symbol umschalten (nochmal = löschen), Kommentar schicken, nur eigene ändern', () => {
     const { fixture, c, el } = make({
       label: '1.e4', glyph: '!', comments: [mine, theirs], canEdit: true, mayEdit: (x: RoomComment) => x.by === 'me',

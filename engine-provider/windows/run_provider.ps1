@@ -337,6 +337,19 @@ if (-not (Select-String -Path $script -SimpleMatch "# patch_search_owner:" -Quie
     }
 }
 
+# Dritter Eingriff (README, "Token widerrufen"), freiwillig: liegt der gepinnte Patch neben dem Provider-Skript, meldet der
+# Provider einen widerrufenen Engine-Token klar und fragt nur noch alle fuenf Minuten nach.
+$revokedSha256 = "01CEDA8D231B56366063233BA9E90CDC71C77F9596457830D3F7FEDB2E636FD0"
+$revokedPatch = Join-Path (Split-Path -Parent $script) "patch_token_revoked.py"
+if ((Test-Path $revokedPatch) -and -not (Select-String -Path $script -SimpleMatch "# patch_token_revoked:" -Quiet -ErrorAction SilentlyContinue)) {
+    if ((Get-FileHash $revokedPatch -Algorithm SHA256).Hash -ne $revokedSha256) {
+        Write-WrapperLog "WARNUNG: $revokedPatch hat nicht die gepinnte Pruefsumme - nicht ausgefuehrt"
+    } else {
+        $patchOut = & $pythonExe $revokedPatch $script 2>&1 | Out-String
+        Write-WrapperLog "patch_token_revoked: $($patchOut.Trim())"
+    }
+}
+
 # Die Engines dieses Rechners. NAMENSREGEL: Der Name IST die Registrierung - die erste
 # Hintergrund-Engine heisst genau $bgName, die zweite "$bgName 2", die dritte "$bgName 3" (so wie
 # im Docker-Image). Wird ein Name geaendert, entsteht eine NEUE Engine mit neuer Kennung, und die

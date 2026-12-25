@@ -240,6 +240,9 @@ jobs:
       # test/search_owner.test.py und test/provider_offset.test.py ganz unten, ungepatcht sind beide rot.
       - run: python3 patch_search_owner.py /tmp/provider.py
         working-directory: engine-provider
+      # … und der dritte (widerrufener Engine-Token) — geprueft von test/token_revoked.test.py.
+      - run: python3 patch_token_revoked.py /tmp/provider.py
+        working-directory: engine-provider
       # Argument-Aufbau + Vorprüfungen (Dry-Run) …
       - run: bash test/entrypoint.test.sh
         working-directory: engine-provider
@@ -265,6 +268,9 @@ jobs:
         working-directory: engine-provider
       # Abgerissener Upload: der verlassene Generator Schritt fuer Schritt (Versatz, fremdes stop, Stillstand) …
       - run: python3 test/search_owner.test.py /tmp/provider.py
+        working-directory: engine-provider
+      # Widerrufener Token: klare Meldung, Engine beendet, keine Nachfrage im Sekundentakt …
+      - run: python3 test/token_revoked.test.py /tmp/provider.py
         working-directory: engine-provider
       # … und ueber echte Verbindungen: Abriss, 502 mitten im Upload, Broker weg, spaete Finalisierung (~30 s).
       - run: python3 test/provider_offset.test.py /tmp/provider.py

@@ -12,7 +12,7 @@
 | DELETE | `/api/profile/discord` | Discord-Verknüpfung trennen — alte Bot-Links dieser ID löst danach nur noch dieses Konto ein (A1-011) |
 | GET | `/api/profile/tokens` | Eigene API-Tokens (ohne Raw-Token) |
 | POST | `/api/profile/tokens` | Neuen Token anlegen `{ name, expiresInDays?, scope? }` — `scope` ∈ `extension` (Vorgabe, nur `/api/extension/*`) / `engine` (nur `/api/external-engine/*`, der Engine-Provider, seit 0.537.0) / `diagrams` (nur `/api/diagram-worker/*`, externe Diagramm-Worker, 0.870.0 — anlegen nur mit `ebooks.manage`, sonst 403); Raw-Token nur einmalig im Response. Höchstens 20 Tokens je Konto — abgelaufene zählen nicht mit (Codereview S1-007). `expiresInDays` fehlt/`null` oder > `Auth:PatMaxDays` (Vorgabe 365) → genau diese Höchstdauer; kein Token läuft mehr nie ab (P-14, siehe `auth.md`) |
-| DELETE | `/api/profile/tokens/{id}` | Token widerrufen |
+| DELETE | `/api/profile/tokens/{id}` | Token widerrufen. Bei `engine`: die damit angemeldeten Engines bekommen keine Arbeit mehr, bis sie sich neu anmelden; ihre Registrierung bleibt (`eigener-engine-broker.md`, „Widerruf des Engine-Tokens“) |
 
 **Gemerkte Wahlen im Profil** (1.015.1): `GET/PUT /api/profile` tragen zusätzlich `solveModes` (Spielweise je
 Puzzle-Bereich: `{ "<bereich>": { mode: "training"|"easy", at: <ms> } }`, Bereiche `*`, `course:*`, `puzzles`, `daily`,

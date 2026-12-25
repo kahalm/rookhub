@@ -232,10 +232,11 @@ public class CommentTranslationServiceTests : IDisposable
         var imported = Game(70, 3, status: LibraryGameStatus.Imported);
         var rejected = Game(99, 50, status: LibraryGameStatus.Rejected);
         var duplicate = Game(99, 50, status: LibraryGameStatus.Duplicate);
+        var onDemand = Game(99, 50, status: LibraryGameStatus.OnDemand);
         var silent = Game(99, 0);
         var sourceIsGerman = Game(98, 20);
         _db.LibraryGames.AddRange(best, morePlies, fewerPlies, translated, imported, rejected, duplicate, silent,
-            sourceIsGerman);
+            sourceIsGerman, onDemand);
         await _db.SaveChangesAsync();
         _db.CommentSets.AddRange(
             new CommentSet { LibraryGameId = translated.Id, Language = "de", Origin = CommentOrigin.Machine },

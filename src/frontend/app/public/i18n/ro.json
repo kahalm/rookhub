@@ -765,7 +765,7 @@
       "create": "Creează token",
       "revoke": "Revocă token",
       "revokeConfirm": "Revoci token-ul „{{name}}”? Clientul nu va mai putea să se conecteze.",
-      "revokeConfirmEngine": "Revoci token-ul „{{name}}”? Calculatorul nu își va mai putea înregistra motorul cu el. Un motor care rulează deja continuă să lucreze până îi elimini înregistrarea din „Motor extern”.",
+      "revokeConfirmEngine": "Revoci token-ul „{{name}}”? Un motor care s-a conectat cu el nu mai primește de acum nimic de lucru; ce calculează în acest moment se întrerupe și este dat altui motor, dacă există unul. Înregistrarea lui din „Motor extern” rămâne. Când calculatorul se conectează cu un token nou, motorul lucrează din nou.",
       "revokeFailed": "Revocarea a eșuat",
       "loadFailed": "Încărcarea token-urilor a eșuat",
       "createFailed": "Crearea token-ului a eșuat",

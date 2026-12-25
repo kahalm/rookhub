@@ -15,6 +15,24 @@ public enum LibraryGameStatus
     Imported = 3,
     /// <summary>Dieselben Zuege stehen schon unter einer anderen Id (<see cref="LibraryGame.DuplicateOfId"/>).</summary>
     Duplicate = 4,
+    /// <summary>
+    /// Gewöhnliche Lichess-Partie, die jemand zum Raten angefordert hat (<c>ExplorerGameLibrary</c>). Die Zeile gibt es nur, damit
+    /// die Analyse daran hängt und ein erneutes Anfordern sie wiederfindet; sie ist KEINE Meisterpartie und steht deshalb in
+    /// keiner Suche, keiner Zählung und nicht im Rechenstapel (<see cref="LibraryGameQueries.Listed"/>).
+    /// </summary>
+    OnDemand = 5,
+}
+
+/// <summary>Welche Zeilen des Rohbestands zu den Meisterpartien zählen — EINE Regel für Suche, Baum, Stellungsfilter, Stapel.</summary>
+public static class LibraryGameQueries
+{
+    /// <summary>Ohne Aussortierte, Dubletten und nur auf Anforderung eingelesene Partien.</summary>
+    public static IQueryable<LibraryGame> Listed(this IQueryable<LibraryGame> games) => games.Where(g =>
+        g.Status != LibraryGameStatus.Rejected && g.Status != LibraryGameStatus.Duplicate && g.Status != LibraryGameStatus.OnDemand);
+
+    /// <summary>Dieselben Status als SQL-Liste für <c>NOT IN (…)</c>.</summary>
+    public static readonly string UnlistedSql =
+        $"{(int)LibraryGameStatus.Rejected}, {(int)LibraryGameStatus.Duplicate}, {(int)LibraryGameStatus.OnDemand}";
 }
 
 /// <summary>

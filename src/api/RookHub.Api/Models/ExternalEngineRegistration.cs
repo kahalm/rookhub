@@ -41,7 +41,8 @@ public class ExternalEngineRegistration
     [Required, MaxLength(64)]
     public string ClientSecret { get; set; } = string.Empty;
 
-    /// <summary><c>sha256("providerSecret:" + secret)</c>, 64 Hex-Zeichen (Index).</summary>
+    /// <summary><c>sha256("providerSecret:" + secret)</c>, 64 Hex-Zeichen (Index). Nach dem Widerruf des Engine-Tokens
+    /// <c>revoked:</c> + die ersten 56 davon (<c>EngineTokenRevocation</c>), bis sich der Provider neu anmeldet.</summary>
     [Required, MaxLength(64)]
     public string ProviderSelector { get; set; } = string.Empty;
 
@@ -66,8 +67,8 @@ public class ExternalEngineRegistration
 
     /// <summary>Der Engine-Token (<see cref="UserApiToken"/>, Bereich <c>engine</c>), mit dem sich der Provider zuletzt
     /// angemeldet bzw. die Registrierung geändert hat (0.953.0, Admin-Reiter „Engines“: welche Maschine hängt an welchem
-    /// Token). <c>null</c> = vor 0.953.0 angemeldet und seither nicht neu gemeldet. Bewusst KEIN Fremdschlüssel: ein
-    /// gelöschter Token soll die Registrierung nicht anfassen (die Übersicht zeigt dann „Token gelöscht“), und der Wert
+    /// Token). <c>null</c> = vor 0.953.0 angemeldet und seither nicht neu gemeldet. Bewusst KEIN Fremdschlüssel: die
+    /// Registrierung bleibt auch ohne den Token stehen (die Übersicht zeigt dann „Token gelöscht“), und der Wert
     /// wird nur beim Anmelden geschrieben — kein Schreiben je Poll.</summary>
     public int? ApiTokenId { get; set; }
 

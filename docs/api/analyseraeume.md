@@ -45,7 +45,7 @@ erhöht `Version` um 1 und verteilt das Ereignis an alle.
 | `cursor` | `path` | eigene Stelle im freien Modus (nur im Speicher, ohne Version, kein Recht nötig; nur wer gerade im Strom ist) |
 | `glyph` | `path`, `glyph` | Zug-Symbol `!` `?` `!!` `??` `!?` `?!` setzen, leer = löschen (Phase 2; nicht an der Ausgangsstellung). Steht im Baum (`g`) |
 | `comment` | `path`, `text` | Kommentar anlegen (auch an der Ausgangsstellung). Ereignis trägt `comment` `{ id, path, text, by, name, at, edited }` |
-| `editComment` / `deleteComment` | `commentId` (+ `text`) | nur Autor (Konto: dasselbe Konto, sonst dieselbe Teilnehmer-Kennung), Leiter oder Besitzer-Konto — sonst 403 `room_not_author`; unbekannt 404 `room_comment_not_found` |
+| `editComment` / `deleteComment` | `commentId` (+ `text`) | nur Autor (Konto: dasselbe Konto, sonst dieselbe Teilnehmer-Kennung; bei einem Kommentar ohne Namen niemand mehr, siehe „Kontolöschung“), Leiter oder Besitzer-Konto — sonst 403 `room_not_author`; unbekannt 404 `room_comment_not_found` |
 | `shapes` | `path`, `shapes: [{ o, d? }]` | die EIGENEN Pfeile (`o`→`d`)/Kreise (`o`) an diesem Knoten ersetzen, leer = eigene löschen. Ereignis trägt `shapes` + `color` |
 | `clearShapes` | `path` | alle Formen an diesem Knoten löschen — nur Leiter oder Besitzer (sonst 409 `room_not_leader`) |
 | `engine` | `engine` = `free` \| `eval` \| `off` | Engine-Stufe des Raums (Phase 3) — nur Leiter oder Besitzer (409). Beendet geteilte Linien. Steht in jedem `op`-Ereignis (`engine`), im Vollstand und im GET |
@@ -327,7 +327,39 @@ darin die am längsten unbenutzten. Rumpf der Anfrage: Anlegen 1 MB (wie nginx),
 Besitzer sie löscht oder sein Konto gelöscht wird. Nur **Gast-Räume** (ohne Konto angelegt) verfallen nach 7 Tagen ohne
 Aktivität (Operation oder Beitritt, höchstens stündlich nachgeführt) — danach 404, der tägliche Aufräumlauf löscht
 (`Retention:AnalysisRoomDays` 7, `Retention:AnalysisRoomCap` 50 000, `Retention:AnalysisRoomGuestMegabytes` 1024, alle nur für Gast-Räume). Kontolöschung räumt die
-Räume und Mitgliedschaften des Kontos (`AnalysisDataEraser`).
+Räume und Mitgliedschaften des Kontos (`AnalysisDataEraser`), offene Ströme der gelöschten Räume enden mit `gone`.
+
+### Kontolöschung in fremden Räumen (`AnalysisRoomErasure`)
+
+Was jemand in einem fremden Raum geschrieben hat, bleibt; wer es war, geht mit dem Konto:
+
+- **Sicher zugeordnet:** jeder Kommentar mit der Kontonummer (`uid`) verliert Nummer und Name (`name` leer).
+- **Ohne Nummer** (als Gast geschrieben): der Name geht nur, wenn der Kommentar von derselben Teilnehmer-Kennung stammt wie
+  ein sicher zugeordneter dieses Raums **und** denselben Namen trägt. Sonst bliebe offen, ob er jemand anderem gehört.
+- **`LastMoveBy`** trägt nie eine Kontonummer. Es wird geleert, sobald es den Nutzernamen oder einen Namen trägt, unter dem das
+  Konto in diesem Raum kommentiert hat. Trifft das einen Namensvetter, fehlt nur eine Angabe, die der nächste Zug ersetzt.
+- Text, Züge, Zeichnungen, Farbe und Zufallskennung bleiben; `LastActivityAt` ändert sich nicht. Übernommene Gastkonten
+  (`GuestMergedIntoUserId`) werden mit dem Konto bereinigt; die Übernahme selbst fasst keinen Raum an.
+
+**Gleichzeitiges Schreiben:** eine Raum-Operation liest den ganzen Stand, ändert ihn und schreibt ihn zurück. Die Löschung
+belegt deshalb VOR ihrer Transaktion die Schleusen aller Räume, in denen das Konto vorkommt (`HoldAsync`, feste Reihenfolge),
+bereinigt sie in der Transaktion (`Version` + 1) und bringt nach dem Commit den Speicher nach (`FinishAsync` →
+`AnalysisRoomHub.Forget`): Ereignispuffer leer, neuer `snapshot` und `presence` an alle Ströme, geteilte Linien des Kontos
+beendet. Der Speicher ALLER offenen Räume ist dabei bereinigt, bevor wieder aus der Datenbank gelesen wird; lässt sich ein
+Stand nicht lesen, enden die Ströme dieses Raums, und die Browser holen ihn beim Wiederverbinden. Meldet sich der noch offene Browser unter seinem alten Namen, zeigt der Server ihn nicht mehr. Danach folgt ein
+zweiter Durchgang für Räume, die währenddessen dazukamen. Scheitert die Löschung, bleibt alles, wie es war.
+
+**Anzeige:** ein leerer Name erscheint als „Gelöschtes Konto“ (`analysisRoom.deletedAccount`) — in der Anmerkungskarte, im
+Zugbaum, im PGN und in der Teilnehmerliste. Solche Kommentare ändern oder löschen nur noch Leiter und Besitzer-Konto.
+
+**Prüfen, ob von früher gelöschten Konten etwas steht** (nur Lesen; `LastMoveBy` ist nach der Anonymisierung keinem Konto mehr
+zuzuordnen):
+
+```sql
+SELECT r.Id, r.Token, u.Id AS UserId, u.DeletedAt
+FROM AnalysisRooms r JOIN AppUsers u ON u.DeletedAt IS NOT NULL
+WHERE r.NotesJson LIKE CONCAT('%"uid":', u.Id, ',%');
+```
 
 **Seite „Meine Analyseräume“** (`/analysis/rooms`, `MyRoomsPageComponent`, Guard: Konto; im Menü unter „Analyse“ und
 auf der Raumseite oben): je Raum Mini-Brett der gemeinsamen Stellung, Name, angelegt/zuletzt aktiv, Teilnehmer/online,

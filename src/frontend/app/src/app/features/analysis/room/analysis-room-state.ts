@@ -13,9 +13,10 @@ function under(key: string, top: string): boolean {
   return key === top || (key.startsWith(top) && key[top.length] === ' ');
 }
 
-/** Die Kommentare eines Knotens als EIN Text („Anna: … | Ben: …“) — so landen sie im Zugbaum, im PGN und im Verlauf. */
-export function joinComments(comments: readonly RoomComment[]): string | undefined {
-  const t = comments.map(c => `${c.name}: ${c.text}`).join(' | ');
+/** Die Kommentare eines Knotens als EIN Text („Anna: … | Ben: …“) — so landen sie im Zugbaum, im PGN und im Verlauf.
+ *  `deleted` = Angabe für einen Kommentar ohne Namen (Konto gelöscht). */
+export function joinComments(comments: readonly RoomComment[], deleted: string): string | undefined {
+  const t = comments.map(c => `${c.name || deleted}: ${c.text}`).join(' | ');
   return t || undefined;
 }
 
@@ -97,6 +98,9 @@ export class AnalysisRoomState {
   private readonly pendingShapes = new Set<string>();
   /** Eigene, noch unbestätigte Operationen (clientOpId) bzw. angekündigte Sprünge. */
   private readonly pendingIds = new Set<string>();
+
+  /** Angabe für jemanden ohne Namen (Konto gelöscht); der Aufrufer setzt den Text in der Sprache der Oberfläche. */
+  deletedName: () => string = () => '?';
 
   constructor(readonly me: string, startFen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1') {
     this.model = new AnalysisLineModel(startFen);
@@ -388,7 +392,7 @@ export class AnalysisRoomState {
     const node = nodeAtUciPath(this.root, path);
     if (!node) return;
     const k = pathKey(path);
-    node.comment = joinComments(this.comments.filter(c => pathKey(c.path) === k));
+    node.comment = joinComments(this.comments.filter(c => pathKey(c.path) === k), this.deletedName());
     this.model.treeVersion++;
   }
 
@@ -425,9 +429,10 @@ export class AnalysisRoomState {
     return this.shapeSets.filter(x => pathKey(x.path) === k);
   }
 
-  /** Darf man diesen Kommentar ändern/löschen? Autor (diese Kennung), Leitung oder Besitzer — der Server prüft genauer. */
+  /** Darf man diesen Kommentar ändern/löschen? Autor (diese Kennung), Leitung oder Besitzer — der Server prüft genauer.
+   *  Ohne Namen (Konto des Autors gelöscht) nur noch Leitung und Besitzer. */
   mayEditComment(c: RoomComment): boolean {
-    return this.canEdit && (c.by === this.me || this.isLeader || this.isOwner);
+    return this.canEdit && ((c.by === this.me && !!c.name) || this.isLeader || this.isOwner);
   }
 
   /** Alle Formen an einem Knoten löschen: nur Leitung oder Besitzer. */

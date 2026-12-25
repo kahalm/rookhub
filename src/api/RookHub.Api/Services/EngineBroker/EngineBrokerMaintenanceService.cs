@@ -91,9 +91,9 @@ public sealed class EngineBrokerMaintenanceService(
     }
 
     /// <summary>Schreibt die seit dem letzten Lauf gesehenen Selectors in <c>LastSeenAt</c> und die beim Poll gesehenen
-    /// Engine-Tokens in <c>ApiTokenId</c> (nur wenn die Zeile einen ANDEREN Wert trägt und dem Konto des Tokens gehört) —
-    /// dieselbe Abfrage, ein <c>SaveChanges</c> (öffentlich für Tests). Scheitert das Schreiben, gehen die Tokens beim
-    /// nächsten Mal mit.</summary>
+    /// Engine-Tokens in <c>ApiTokenId</c> (nur wenn die Zeile einen ANDEREN Wert trägt und dem Konto des Tokens gehört; nicht bei
+    /// mehreren Registrierungen des Kontos mit demselben Secret — dort gilt der Token der Anmeldung) — dieselbe Abfrage, ein
+    /// <c>SaveChanges</c> (öffentlich für Tests). Scheitert das Schreiben, gehen die Tokens beim nächsten Mal mit.</summary>
     public async Task FlushLastSeenAsync(CancellationToken ct)
     {
         var seen = directory.DrainSeen();
@@ -105,12 +105,14 @@ public sealed class EngineBrokerMaintenanceService(
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var selectors = seen.Keys.Union(tokens.Keys, StringComparer.Ordinal).ToList();
             var rows = await db.ExternalEngineRegistrations.Where(r => selectors.Contains(r.ProviderSelector)).ToListAsync(ct);
+            var shared = EngineTokenRevocation.SharedSelectors(rows);
             var assigned = new List<(string EngineId, int? From, int To)>();
             foreach (var r in rows)
             {
                 if (seen.TryGetValue(r.ProviderSelector, out var t) && (r.LastSeenAt is null || r.LastSeenAt < t))
                     r.LastSeenAt = t;
-                if (tokens.TryGetValue(r.ProviderSelector, out var token) && token.UserId == r.UserId && r.ApiTokenId != token.TokenId)
+                if (tokens.TryGetValue(r.ProviderSelector, out var token) && token.UserId == r.UserId && r.ApiTokenId != token.TokenId
+                    && !shared.Contains((r.UserId, r.ProviderSelector)))
                 {
                     assigned.Add((r.Id, r.ApiTokenId, token.TokenId));
                     r.ApiTokenId = token.TokenId;

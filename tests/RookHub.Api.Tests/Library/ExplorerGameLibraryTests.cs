@@ -47,11 +47,12 @@ public class ExplorerGameLibraryTests : IDisposable
             library, new MemoryCache(new MemoryCacheOptions()))
     {
         public string? Pgn { get; set; } = pgn;
+        public bool Master { get; set; }
         public int Fetches { get; private set; }
         public override Task<LichessFetch<string>> PgnAsync(string source, string id, CancellationToken ct)
         {
             Fetches++;
-            return Task.FromResult(new LichessFetch<string>(true, Pgn));
+            return Task.FromResult(new LichessFetch<string>(true, Pgn, Master: Master));
         }
     }
 
@@ -209,6 +210,100 @@ kaputt
         Assert.Null(result!.Analysis);
         Assert.Equal(row.Id, libId);
         Assert.Equal(1, await _db.LibraryGames.CountAsync());
+    }
+
+    private async Task<int> SearchTotalAsync() => (await new LibraryGameSearchService(_db).SearchAsync(new())).Total;
+
+    /// <summary>Eine gewöhnliche Lichess-Partie bekommt, wer sie anfordert — zu den Meisterpartien zählt sie nicht.</summary>
+    [Fact]
+    public async Task GewoehnlicheLichessPartie_stehtNichtUnterDenMeisterpartien_bleibtAberSpielbar()
+    {
+        var user = await UserAsync();
+        var (_, libId, result) = await _games.RequestAsync(user.Id, "lichess", "NqQzxGhB", default);
+
+        Assert.Equal(LibraryGameStatus.OnDemand, (await _db.LibraryGames.SingleAsync()).Status);
+        Assert.Equal(0, await SearchTotalAsync());
+        Assert.Equal(0, (await new GuessOpeningTree(_db).BranchAsync(null, onlyPlayable: false)).Total);
+        Assert.Equal(result!.Analysis!.Id, (await _games.StateAsync(user.Id, Bacrot, default)).GameAnalysisId);
+        Assert.NotNull(await TestServices.LibraryGames(_db).ViewAsync(libId!.Value, null));
+        var again = await _games.RequestAsync(user.Id, "lichess", "NqQzxGhB", default);
+        Assert.Equal((libId, true), (again.LibraryGameId, again.Result!.AlreadyPlayable));
+    }
+
+    [Theory]
+    [InlineData("masters", false)]
+    [InlineData("lichess", true)]   // Lichess lieferte die Partie aus seiner Meister-Datenbank
+    public async Task Meisterpartie_bleibtSichtbar(string source, bool master)
+    {
+        var user = await UserAsync();
+        _games.Master = master;
+        await _games.RequestAsync(user.Id, source, "NqQzxGhB", default);
+
+        Assert.Equal(LibraryGameStatus.New, (await _db.LibraryGames.SingleAsync()).Status);
+        Assert.Equal(1, await SearchTotalAsync());
+    }
+
+    /// <summary>Dieselben Züge erst als gewöhnliche, dann als Meisterpartie: eine Zeile, jetzt mit den Kopfdaten der Meisterpartie;
+    /// die vorhandene Analyse bleibt daran hängen.</summary>
+    [Fact]
+    public async Task GewoehnlicheZeile_wirdZurMeisterpartie_wennDieseAngefordertWird()
+    {
+        var user = await UserAsync();
+        _games.Pgn = Bacrot.Replace("Bacrot, Etienne", "blitzer1");
+        var first = await _games.RequestAsync(user.Id, "lichess", "NqQzxGhB", default);
+        _games.Pgn = Bacrot;
+        var second = await _games.RequestAsync(user.Id, "masters", "n16zQTOA", default);
+
+        var row = await _db.LibraryGames.AsNoTracking().SingleAsync();
+        Assert.Equal((LibraryGameStatus.New, "Bacrot, Etienne", "explorer:masters", "n16zQTOA"), (row.Status, row.White, row.SourceFile, row.ExternalGameId));
+        Assert.Equal((row.Id, first.Result!.Analysis!.Id), (second.LibraryGameId, second.Result!.Analysis!.Id));
+        Assert.Equal(1, await SearchTotalAsync());
+    }
+
+    /// <summary>Abgelehnt: die Zeile bleibt, was sie war.</summary>
+    [Fact]
+    public async Task GewoehnlicheZeile_bleibtBeiAblehnungUnveraendert()
+    {
+        var row = await LibraryAsync(Bacrot.Replace("Bacrot, Etienne", "blitzer1"), LibraryGameStatus.OnDemand);
+        var user = new AppUser { Username = "ohne-engine", PasswordHash = "h" };
+        _db.AppUsers.Add(user);
+        await _db.SaveChangesAsync();
+
+        var (_, libId, result) = await _games.RequestAsync(user.Id, "masters", "n16zQTOA", default);
+
+        Assert.Null(result!.Analysis);
+        Assert.Equal(row.Id, libId);
+        var after = await _db.LibraryGames.AsNoTracking().SingleAsync();
+        Assert.Equal((LibraryGameStatus.OnDemand, "blitzer1", "sammlung.pgn"), (after.Status, after.White, after.SourceFile));
+    }
+
+    /// <summary>Steht die Meisterpartie schon im Bestand, gewinnt sie vor der gewöhnlichen mit denselben Zügen.</summary>
+    [Fact]
+    public async Task Meisterpartie_gewinntVorGewoehnlicher()
+    {
+        await LibraryAsync(Bacrot, LibraryGameStatus.OnDemand);
+        var master = await LibraryAsync(Bacrot);
+        Assert.Equal(master.Id, (await _games.FindAsync(ExplorerGameLibrary.MovesHashOf(Bacrot)!, default))!.Id);
+    }
+
+    /// <summary>Woher das PGN kommt, stellt der Abruf fest — auch noch, wenn es aus dem Zwischenspeicher kommt.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Lichess_sagtObDiePartieAusDerMeisterDatenbankStammt(bool master)
+    {
+        var handler = new Answering(r => Task.FromResult(r.RequestUri!.Host == "explorer.lichess.ovh" || !master
+            ? new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent(Bacrot) }
+            : new HttpResponseMessage(System.Net.HttpStatusCode.NotFound)));
+        var sut = new ExplorerGameLibrary(_db, new LocalExplorerClient(new HttpClient(), NullLogger<LocalExplorerClient>.Instance),
+            Lichess(handler), TestServices.LibraryGames(_db), new MemoryCache(new MemoryCacheOptions()));
+
+        for (var i = 0; i < 2; i++)
+        {
+            var r = await sut.PgnAsync("lichess", "NqQzxGhB", default);
+            Assert.Equal((Bacrot, master), (r.Value, r.Master));
+        }
+        Assert.Equal(master ? 2 : 1, handler.Calls);
     }
 
     private sealed class Answering(Func<HttpRequestMessage, Task<HttpResponseMessage>> answer) : HttpMessageHandler

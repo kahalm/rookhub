@@ -15,9 +15,10 @@ internal static class DedupeCommand
         // jemand anderem kommentiert. Behalten wird die Fassung mit den MEISTEN kommentierten
         // Halbzuegen — das ist die, die fuer die Punktepartie etwas hergibt. Die anderen bleiben
         // stehen und zeigen auf sie; geloescht wird nichts, die zweite Meinung kann die bessere sein.
+        // Nur auf Anforderung eingelesene Lichess-Partien (OnDemand) zaehlen nicht mit: sie sind keine Fassung des Bestands.
         await using var db = ctx.Db.New();
         var groups = await db.LibraryGames
-            .Where(g => g.MovesHash != null && g.Status != LibraryGameStatus.Imported)
+            .Where(g => g.MovesHash != null && g.Status != LibraryGameStatus.Imported && g.Status != LibraryGameStatus.OnDemand)
             .GroupBy(g => g.MovesHash)
             .Where(x => x.Count() > 1)
             .Select(x => x.Key)
@@ -29,7 +30,7 @@ internal static class DedupeCommand
         {
             await using var scope = ctx.Db.New();
             var rows = await scope.LibraryGames
-                .Where(g => chunk.Contains(g.MovesHash) && g.Status != LibraryGameStatus.Imported)
+                .Where(g => chunk.Contains(g.MovesHash) && g.Status != LibraryGameStatus.Imported && g.Status != LibraryGameStatus.OnDemand)
                 .ToListAsync();
 
             foreach (var group in rows.GroupBy(r => r.MovesHash))

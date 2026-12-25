@@ -765,7 +765,7 @@
       "create": "Vytvořit token",
       "revoke": "Odvolat token",
       "revokeConfirm": "Odvolat token \"{{name}}\"? Klient se již nebude moci připojit.",
-      "revokeConfirmEngine": "Odvolat token „{{name}}“? Počítač s ním už svůj engine znovu nezaregistruje. Právě běžící engine pracuje dál, dokud jeho registraci neodeberete v části „Externí engine“.",
+      "revokeConfirmEngine": "Odvolat token „{{name}}“? Engine, který se jím přihlásil, od této chvíle nedostane žádnou další práci; co právě počítá, se přeruší a předá jinému enginu, pokud nějaký je. Jeho záznam v části „Externí engine“ zůstane. Jakmile se počítač přihlásí novým tokenem, engine zase pracuje.",
       "revokeFailed": "Odvolání se nezdařilo",
       "loadFailed": "Načtení tokenů se nezdařilo",
       "createFailed": "Vytvoření tokenu se nezdařilo",

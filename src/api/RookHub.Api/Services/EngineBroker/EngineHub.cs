@@ -58,6 +58,20 @@ public sealed class PendingJob
     /// <summary>lila-engine <c>is_valid</c>: ein Auftrag, dessen Anfragender weg ist, wird beim Abholen übersprungen.</summary>
     public bool IsValid => !_requesterGone.IsCancellationRequested;
 
+    private readonly CancellationTokenSource _providerDropped = new();
+
+    /// <summary>Dem Provider ist der Auftrag entzogen (<see cref="EngineTokenRevocation"/>): ein laufender Upload endet mit dem
+    /// letzten Stand, wie bei einer abgerissenen Verbindung.</summary>
+    public CancellationToken ProviderDropped => _providerDropped.Token;
+
+    /// <summary>Den Auftrag seinem Provider entziehen: wer auf den Beginn wartet, bekommt sofort „nicht erreichbar“, ein laufender
+    /// Upload endet mit seinem letzten Stand — der Auftrags-Dienst gibt ihn dann weiter.</summary>
+    public void DropProvider()
+    {
+        _providerDropped.Cancel();
+        Accepted.TrySetCanceled();
+    }
+
     public void CancelRequester()
     {
         if (Interlocked.Exchange(ref _cancelled, 1) == 1) return;
@@ -93,6 +107,7 @@ public sealed class EngineHub : IDisposable
 
     private readonly ConcurrentDictionary<string, SelectorQueue> _queues = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, PendingJob> _ongoing = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<PendingJob, byte> _running = new();
     private readonly ConcurrentDictionary<string, int> _uploads = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, DateTime> _pickups = new(StringComparer.Ordinal);
     private readonly LocalBrokerOptions _options;
@@ -202,6 +217,40 @@ public sealed class EngineHub : IDisposable
     {
         _uploads.AddOrUpdate(selector, 1, (_, n) => n + 1);
         return new UploadLease(this, selector);
+    }
+
+    /// <summary>Wie <see cref="TrackUpload(string)"/>, dazu ist der Auftrag selbst erreichbar (<see cref="DropEngines"/>).</summary>
+    public IDisposable TrackUpload(PendingJob job)
+    {
+        _running[job] = 0;
+        return new RunningLease(this, job, TrackUpload(job.Selector));
+    }
+
+    /// <summary>Alle Aufträge dieser Engines ihrem Provider entziehen: wartende, abgeholte und laufende. → Zahl.</summary>
+    public int DropEngines(IReadOnlyCollection<string> engineIds)
+    {
+        var jobs = new HashSet<PendingJob>();
+        foreach (var (_, q) in _queues)
+            lock (q)
+                foreach (var job in q.Items.Where(j => engineIds.Contains(j.EngineId)).ToList())
+                {
+                    q.Items.Remove(job);
+                    jobs.Add(job);
+                }
+        foreach (var (id, job) in _ongoing)
+            if (engineIds.Contains(job.EngineId) && _ongoing.TryRemove(new KeyValuePair<string, PendingJob>(id, job))) jobs.Add(job);
+        jobs.UnionWith(_running.Keys.Where(j => engineIds.Contains(j.EngineId)));
+        foreach (var job in jobs) job.DropProvider();
+        return jobs.Count(j => j.IsValid);
+    }
+
+    private sealed class RunningLease(EngineHub hub, PendingJob job, IDisposable upload) : IDisposable
+    {
+        public void Dispose()
+        {
+            hub._running.TryRemove(job, out _);
+            upload.Dispose();
+        }
     }
 
     private sealed class UploadLease(EngineHub hub, string selector) : IDisposable

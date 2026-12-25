@@ -522,7 +522,7 @@
       "create": "Token létrehozása",
       "revoke": "Token visszavonása",
       "revokeConfirm": "Visszavonja a(z) \"{{name}}\" tokent? A kliens többé nem tud csatlakozni.",
-      "revokeConfirmEngine": "Visszavonja a(z) \"{{name}}\" tokent? A számítógép ezzel többé nem tudja regisztrálni a motorját. A már futó motor tovább dolgozik, amíg a regisztrációját nem törli itt: „Külső motor”.",
+      "revokeConfirmEngine": "Visszavonja a(z) \"{{name}}\" tokent? Az a motor, amely ezzel jelentkezett be, mostantól nem kap több munkát; amit éppen számol, megszakad, és egy másik motor kapja meg, ha van ilyen. A bejegyzése itt megmarad: „Külső motor”. Ha a számítógép új tokennel jelentkezik be, a motor újra dolgozik.",
       "revokeFailed": "Sikertelen visszavonás",
       "loadFailed": "Nem sikerült betölteni a tokeneket",
       "createFailed": "Nem sikerült létrehozni a tokent",
@@ -952,7 +952,7 @@
       "kidVisitorCountry": "Megszámoljuk, mely országokból jönnek a látogatók. Az internetcímedet ehhez nem tároljuk.",
       "dataRct": "Real Chess Training: ha ott összekapcsoltad a RookHub-fiókodat, a Real Chess Training (ugyanaz az üzemeltető) naponta közli velünk, hány másodpercet számoltál, a fiókod számával együtt. Ezt edzésidőként számoljuk. Állásokat, lépéseket és értékeléseket nem továbbít. Ha megszünteted a kapcsolatot, semmi sem adódik hozzá többé.",
       "dataRepcheck": "RepCheck (böngészőbővítmény): ha a RepCheck össze van kapcsolva a fiókoddal vagy egy vendégprofillal, tárolunk egy telepítési azonosítót a böngészővel és a verzióval, a napokat, amelyeken a RepChecket használod, és hogy mikor használtál először egy funkciót (például játszmát ellenőriztél vagy kurzust töltöttél le). Az adminisztrátorok ezt felhasználónevenként látják. Eltávolítás után megnyílik egy búcsúoldal; ekkor az azonosítót, a verziót, a böngészőt és a nyelvet tároljuk, és ha megadsz valamit, az okot és a szöveget is. Ha a RepCheck össze volt kapcsolva, ez a válasz az azonosítón keresztül a fiókodhoz rendelhető.",
-      "dataAnalysisRooms": "Elemzőszobák és megosztott élő nézetek: egy elemzőszobához az állást, a lépéseket és az utolsó lépésnél szereplő nevet, a megjegyzéseket névvel és időponttal (bejelentkezve a fiókod számával is), a rajzokat, valamint minden szerkesztési joggal rendelkező résztvevőhöz egy véletlenszerű eszközazonosítót ellenőrző értékkel és színnel tároljuk, akkor is, ha vendégként veszel részt; ha a szoba egy fiókhoz tartozik, a címét és a tagjait is. Amit valaki más szobájában írsz vagy rajzolsz, ott marad, amíg azt vagy a szobát nem törlik, akkor is, ha törlöd a fiókodat. Hogy éppen ki van a szobában, csak a memóriában szerepel. Egy megosztott élő nézethez a versenyt és a kiválasztást tároljuk, fiókkal a fiókod számát is.",
+      "dataAnalysisRooms": "Elemzőszobák és megosztott élő nézetek: egy elemzőszobához az állást, a lépéseket és az utolsó lépésnél szereplő nevet, a megjegyzéseket névvel és időponttal (bejelentkezve a fiókod számával is), a rajzokat, valamint minden szerkesztési joggal rendelkező résztvevőhöz egy véletlenszerű eszközazonosítót ellenőrző értékkel és színnel tároljuk, akkor is, ha vendégként veszel részt; ha a szoba egy fiókhoz tartozik, a címét és a tagjait is. Ha törlöd a fiókodat, amit valaki más szobájában írtál vagy rajzoltál, ott marad, amíg azt vagy a szobát nem törlik, de a nevedet és a fiókod számát eltávolítjuk abból a szobából – helyettük „Törölt fiók” áll. A bejelentkezés nélkül írt megjegyzéseket és lépéseket csak akkor tudjuk a fiókodhoz kötni, ha ugyanabból a böngészőből, ugyanazon a néven származnak. A saját szobáid a fiókkal együtt törlődnek. Hogy éppen ki van a szobában, csak a memóriában szerepel. Egy megosztott élő nézethez a versenyt és a kiválasztást tároljuk, fiókkal a fiókod számát is.",
       "dataCourseVideos": "Kurzusvideók: ha a RepCheck átküldi egy kurzus videólistáját, a fiókodhoz Vimeo-azonosítókat, címeket és fejezeteket tárolunk. A Vimeo-azonosítók, a hossz és a bejelentések száma a fiókodhoz való kapcsolat nélkül egy közös listába is bekerül, amely a fiók törlése után is megmarad."
     },
     "impressum": {
@@ -8505,6 +8505,7 @@
     }
   },
   "analysisRoom": {
+    "deletedAccount": "Törölt fiók",
     "start": "Közös elemzés",
     "title": "Közös elemzés",
     "createFailed": "Nem sikerült létrehozni a szobát.",

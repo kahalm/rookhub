@@ -217,6 +217,10 @@ describe('AnalysisRoomComponent', () => {
     expect(el.querySelector('.person .swatch')!.textContent).toBeTruthy();
     c.jumpToId('cleoCleo0003');
     expect(uciPath(c.current)).toEqual(['e2e4', 'e7e5']);
+    // Ohne Namen = Konto gelöscht: neutrale Angabe in der Liste.
+    es.emit('presence', { participants: [{ id: 'cleoCleo0003', name: '', user: false, cursor: [], color: 2 }], leader: null });
+    fixture.detectChanges();
+    expect(el.querySelector('.person .name')!.textContent).toContain('analysisRoom.deletedAccount');
     es.emit('op', op(1, { kind: 'mode', mode: 'shared', pos: ['e2e4'] }), 1);
     expect(c.markers.size).toBe(0);
   });

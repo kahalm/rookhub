@@ -36,6 +36,8 @@ public class OpeningLinePrefixSqlTests(OpeningLinePrefixSqlFixture fixture)
             db.AppUsers.Add(user);
             foreach (var line in new[] { "e4 e5 Nf3", "e4 c5", "d4 d5 c4" })
                 db.LibraryGames.Add(new LibraryGame { SourceFile = "t.pgn", MovesHash = line, Pgn = "x", OpeningLine = line });
+            // Zählt nicht zu den Meisterpartien — weder im Baum noch in seiner Summe.
+            db.LibraryGames.Add(new LibraryGame { SourceFile = "t.pgn", MovesHash = "b", Pgn = "x", OpeningLine = "e4 b6", Status = LibraryGameStatus.OnDemand });
             await db.SaveChangesAsync();
             foreach (var line in new[] { "e4 e5 Nf3", "d4 d5 c4" })
             {

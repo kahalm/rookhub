@@ -84,7 +84,7 @@ Zuege sichtbar.
 `byPosition=true` mit, die Namenssuche nicht. An diesem Schalter haengt, wer mitgezaehlt wird: eine Partie ohne `OpeningLine` (eigene
 Ausgangsstellung) erreicht keine Stellung des Baums und darf in seiner Liste nicht auftauchen —
 in der Namenssuche schon, denn dort ist sie zu finden und anzufordern. Und die Statusregel ist
-in `GuessOpeningTree` dieselbe wie in `LibraryGameService` (weder `Rejected` noch `Duplicate`).
+in `GuessOpeningTree` dieselbe wie in `LibraryGameService` (`LibraryGameQueries.Listed()`: weder `Rejected` noch `Duplicate` noch `OnDemand`).
 Ohne beides stand auf Prod „130 028 Partien erreichen diese Stellung“ ueber einer Liste mit
 der Ueberschrift „Partien (130 544)“ — die 516 Partien ohne Zeile.
 

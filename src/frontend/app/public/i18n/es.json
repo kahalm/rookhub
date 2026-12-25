@@ -765,7 +765,7 @@
       "create": "Crear token",
       "revoke": "Revocar token",
       "revokeConfirm": "¿Revocar el token \"{{name}}\"? El cliente ya no podrá conectarse.",
-      "revokeConfirmEngine": "¿Revocar el token \"{{name}}\"? El ordenador ya no podrá registrar su motor con él. Un motor que ya esté en marcha seguirá funcionando hasta que quites su registro en “Motor externo”.",
+      "revokeConfirmEngine": "¿Revocar el token \"{{name}}\"? Un motor que haya iniciado sesión con él deja de recibir trabajo desde ahora; lo que esté calculando se interrumpe y pasa a otro motor, si lo hay. Su registro en “Motor externo” se conserva. Cuando el ordenador inicie sesión con un token nuevo, el motor volverá a trabajar.",
       "revokeFailed": "Error al revocar",
       "loadFailed": "Error al cargar los tokens",
       "createFailed": "Error al crear el token",

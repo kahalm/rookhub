@@ -198,6 +198,14 @@ describe('i18n Sprachdateien', () => {
     }
   });
 
+  it('Datenschutz: der Absatz zu Analyseräumen nennt die Angabe, die nach einer Kontolöschung im Raum steht', async () => {
+    for (const lang of ['de', 'en', 'hr', 'hu']) {
+      const dict = await load(lang);
+      expect(dict['analysisRoom.deletedAccount']).withContext(lang).toBeTruthy();
+      expect(dict['legal.privacy.dataAnalysisRooms']).withContext(lang).toContain(dict['analysisRoom.deletedAccount']);
+    }
+  });
+
   /**
    * Die Seite `/visitors` heißt für Nutzer „RookHub weltweit“ (vorher „Besucher-Herkunft“): Menü, Seitentitel,
    * Menü-Verwaltung und Hilfe-Überschrift tragen je Sprache denselben Namen, „RookHub“ bleibt als Eigenname stehen,
@@ -257,6 +265,16 @@ describe('i18n Sprachdateien', () => {
         expect(l[k]).withContext(`${lang}: ${k} auf Englisch`).not.toBe(en[k]);
         expect(placeholders(l[k] ?? '')).withContext(`${lang}: ${k} Platzhalter`).toBe(placeholders(en[k]));
       }
+    }
+  });
+
+  it('Rückfrage beim Widerruf eines Engine-Tokens: in allen Sprachen übersetzt, nennt Token und „Externe Engine“', async () => {
+    const key = 'profile.tokens.revokeConfirmEngine';
+    for (const lang of SUPPORTED_LANGS) {
+      const l = await load(lang);
+      expect(l[key]).withContext(lang).toContain('{{name}}');
+      expect(l[key]).withContext(lang).toContain(l['profile.engine.title']);
+      if (lang !== 'en') expect(l[key]).withContext(`${lang}: auf Englisch`).not.toBe(en[key]);
     }
   });
 

@@ -4,6 +4,7 @@ using RookHub.Api.DTOs;
 using RookHub.Api.Exceptions;
 using RookHub.Api.Models;
 using RookHub.Api.DTOs.Accounts;
+using RookHub.Api.Services.EngineBroker;
 
 namespace RookHub.Api.Services.Accounts;
 
@@ -36,9 +37,12 @@ public class ApiTokenService
     private readonly AppDbContext _db;
     private readonly ILogger<ApiTokenService> _logger;
     private readonly int _maxDays;
+    private readonly EngineTokenRevocation? _engines;
 
-    public ApiTokenService(AppDbContext db, ILogger<ApiTokenService> logger, IConfiguration? config = null)
+    public ApiTokenService(AppDbContext db, ILogger<ApiTokenService> logger, IConfiguration? config = null,
+        EngineTokenRevocation? engines = null)
     {
+        _engines = engines;
         _db = db;
         _logger = logger;
         _maxDays = MaxDays(config);
@@ -130,13 +134,17 @@ public class ApiTokenService
             .ToListAsync();
     }
 
-    /// <summary>Loescht einen Token. Wirft <see cref="KeyNotFoundException"/> wenn der Token nicht zum User gehoert.</summary>
+    /// <summary>Widerruft einen Token: er wird geloescht; Engines, die damit angemeldet sind, bekommen keine Arbeit mehr
+    /// (<see cref="EngineTokenRevocation"/>). Wirft <see cref="KeyNotFoundException"/> wenn der Token nicht zum User gehoert.</summary>
     public async Task RevokeAsync(int userId, int id)
     {
         var token = await _db.UserApiTokens.FirstOrDefaultAsync(t => t.Id == id && t.UserId == userId)
             ?? throw new KeyNotFoundException("Token not found.");
         _db.UserApiTokens.Remove(token);
+        var revocation = token.Scope == EngineScope ? _engines : null;
+        var engines = revocation is null ? [] : await revocation.MarkAsync(_db, userId, id);
         await _db.SaveChangesAsync();
+        if (revocation is not null) await revocation.ApplyAsync(_db, id, engines);
         _logger.LogInformation("ApiToken: revoked user={UserId} id={Id}", userId, id);
     }
 

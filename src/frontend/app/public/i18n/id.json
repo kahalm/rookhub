@@ -765,7 +765,7 @@
       "create": "Buat Token",
       "revoke": "Cabut token",
       "revokeConfirm": "Cabut token \"{{name}}\"? Klien tidak akan bisa terhubung lagi.",
-      "revokeConfirmEngine": "Cabut token \"{{name}}\"? Komputer tidak dapat lagi mendaftarkan mesinnya dengan token ini. Mesin yang sedang berjalan tetap bekerja sampai Anda menghapus pendaftarannya di “Mesin eksternal”.",
+      "revokeConfirmEngine": "Cabut token \"{{name}}\"? Mesin yang masuk dengan token ini mulai sekarang tidak mendapat pekerjaan lagi; yang sedang dihitungnya dihentikan dan diteruskan ke mesin lain jika ada. Pendaftarannya di “Mesin eksternal” tetap ada. Setelah komputer masuk dengan token baru, mesin bekerja lagi.",
       "revokeFailed": "Pencabutan gagal",
       "loadFailed": "Gagal memuat token",
       "createFailed": "Gagal membuat token",
