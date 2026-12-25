@@ -11,6 +11,54 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.208.0', date: '2026-12-25', changes: [
+      {
+        en: 'Account: after several wrong passwords in the profile there is a short waiting time. Links to e-books and videos end when you change your password or revoke access.',
+        de: 'Konto: Nach mehreren falschen Passwörtern im Profil gibt es eine kurze Wartezeit. Links auf E-Books und Videos enden, sobald du dein Passwort änderst oder einen Zugang widerrufst.',
+      },
+      {
+        en: 'Analysis room: going back while following keeps you on your own line until you return. Taking over the lead starts from the last shared move, and a deleted room says so immediately.',
+        de: 'Analyseraum: Wer folgt und zurückblättert, bleibt auf der eigenen Linie, bis er zurückkehrt. Wer die Leitung übernimmt, beginnt beim letzten gemeinsamen Zug, und ein gelöschter Raum meldet das sofort.',
+      },
+      {
+        en: 'Puzzles and courses: premoves, evaluations and “show solution” no longer carry over to the next puzzle. A puzzle counts as solved with a stumble if you looked at the solution first.',
+        de: 'Aufgaben und Kurse: Vorgemerkte Züge, Bewertungen und „Lösung zeigen“ wirken nicht mehr in die nächste Aufgabe hinein. Wer zuerst die Lösung ansieht, löst die Aufgabe mit Stolperer.',
+      },
+      {
+        en: 'Offline: queued solutions are sent from one tab only and always under the account they belong to.',
+        de: 'Offline: Vorgemerkte Lösungen gehen nur aus einem Tab hinaus und immer unter dem Konto, zu dem sie gehören.',
+      },
+      {
+        en: 'E-books: the reading position is saved immediately when you leave the reader.',
+        de: 'E-Books: Der Lesestand wird beim Verlassen des Lesers sofort gespeichert.',
+      },
+      {
+        en: 'Repertoires: renaming a repertoire or changing its visibility keeps it in the position search. If saving a new file fails, the previous version stays.',
+        de: 'Repertoires: Umbenennen oder eine andere Freigabe nimmt ein Repertoire nicht mehr aus der Stellungssuche. Scheitert das Speichern einer neuen Datei, bleibt die bisherige Fassung.',
+      },
+      {
+        en: 'Worksheets: simultaneous changes in two windows no longer overwrite each other.',
+        de: 'Aufgabenblätter: Gleichzeitige Änderungen in zwei Fenstern überschreiben einander nicht mehr.',
+      },
+      {
+        en: 'Repertoire training: link and PGN contain all matching lines, and chapter colours survive short connection problems.',
+        de: 'Repertoire-Training: Link und PGN enthalten alle passenden Linien, und Kapitelfarben überstehen kurze Verbindungsprobleme.',
+      },
+      {
+        en: 'Notifications: at most ten devices per account; devices that can no longer be reached are removed.',
+        de: 'Benachrichtigungen: Höchstens zehn Geräte je Konto; nicht mehr erreichbare werden entfernt.',
+      },
+      {
+        en: 'Tournament calendar: events of a German regional federation stay listed when its page is temporarily unreadable.',
+        de: 'Turnierkalender: Termine eines deutschen Landesverbands bleiben stehen, wenn seine Seite vorübergehend nicht lesbar ist.',
+      },
+      {
+        en: 'Privacy policy: added RepCheck, course videos, analysis rooms and shared live views, with their retention periods.',
+        de: 'Datenschutzseite: RepCheck, Kursvideos, Analyseräume und geteilte Live-Ansichten samt Fristen ergänzt.',
+      },
+    ],
+  },
+  {
     version: '1.207.0', date: '2026-12-25', changes: [
       {
         en: 'Live boards: your own round appears immediately, even if another broadcast responds slowly. In a player’s tournament history, that player’s game always comes first.',
