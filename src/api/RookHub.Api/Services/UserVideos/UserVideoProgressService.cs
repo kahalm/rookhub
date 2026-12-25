@@ -7,8 +7,9 @@ using RookHub.Api.Models;
 namespace RookHub.Api.Services.UserVideos;
 
 /// <summary>
-/// Abspielstand der eigenen Videos (1.187.0): Stelle merken, „gesehen“ ab Ende bzw. 90 %, als ungesehen markieren. Nur
-/// eigene Verknüpfungen (fremd → 404). Gilt für Gastprofile genauso (kein eigenes Recht).
+/// Abspielstand (1.187.0): Stelle merken, „gesehen“ ab Ende bzw. 90 %, als ungesehen markieren. Für jedes Video, das das Konto sehen
+/// darf (<see cref="UserVideoAccess"/>, sonst 404): beim eigenen in <c>UserVideoProgress</c>, bei einem geteilten je ansehendem Konto in
+/// <c>UserVideoSharedProgress</c> — der Stand des Besitzers bleibt unberührt und unsichtbar. Gilt für Gastprofile genauso.
 /// </summary>
 public sealed class UserVideoProgressService
 {
@@ -27,21 +28,21 @@ public sealed class UserVideoProgressService
         if (!double.IsFinite(input.PositionSec) || input.PositionSec < 0
             || (input.DurationSec is { } d && (!double.IsFinite(d) || d < 0)))
             throw new DomainValidationException("Ungültige Abspielstelle.") { Code = "video_progress_invalid" };
-        var link = await _db.UserVideos.Where(v => v.Id == videoId && v.UserId == userId)
-            .Select(v => new { v.Id, FileDuration = v.File!.DurationSec }).FirstOrDefaultAsync(ct)
-            ?? throw new NotFoundException("Video nicht gefunden.");
-
-        var duration = input.DurationSec is > 0 ? input.DurationSec.Value : link.FileDuration;
+        var grant = await UserVideoAccess.RequireAsync(_db, userId, videoId, ct);
+        var duration = input.DurationSec is > 0 ? input.DurationSec.Value
+            : await _db.UserVideos.Where(v => v.Id == videoId).Select(v => v.File!.DurationSec).FirstOrDefaultAsync(ct);
         var position = duration > 0 ? Math.Min(input.PositionSec, duration) : input.PositionSec;
         if (input.Ended && duration > 0) position = duration;
         var watched = input.Ended || (duration > 0 && position >= WatchedFraction * duration);
         var now = DateTime.UtcNow;
 
-        var row = await _db.UserVideoProgress.FirstOrDefaultAsync(p => p.UserVideoId == link.Id, ct);
+        var row = await RowAsync(_db, userId, grant, ct);
         if (row == null)
         {
-            row = new UserVideoProgress { UserVideoId = link.Id };
-            _db.UserVideoProgress.Add(row);
+            row = grant.Shared
+                ? new UserVideoSharedProgress { UserId = userId, UserVideoId = videoId }
+                : new UserVideoProgress { UserVideoId = videoId };
+            _db.Add(row);
         }
         row.PositionSec = Math.Round(position, 1);
         row.DurationSec = Math.Round(duration, 1);
@@ -59,24 +60,30 @@ public sealed class UserVideoProgressService
     /// <summary>Als ungesehen markieren: Stand und Häkchen weg (idempotent).</summary>
     public async Task ClearAsync(int userId, int videoId, CancellationToken ct)
     {
-        if (!await _db.UserVideos.AnyAsync(v => v.Id == videoId && v.UserId == userId, ct))
-            throw new NotFoundException("Video nicht gefunden.");
-        var row = await _db.UserVideoProgress.FirstOrDefaultAsync(p => p.UserVideoId == videoId, ct);
+        var row = await RowAsync(_db, userId, await UserVideoAccess.RequireAsync(_db, userId, videoId, ct), ct);
         if (row == null) return;
-        _db.UserVideoProgress.Remove(row);
+        _db.Remove(row);
         await _db.SaveChangesAsync(ct);
     }
 
-    /// <summary>Stände der genannten eigenen Videos (für Listen).</summary>
-    public async Task<Dictionary<int, UserVideoProgressDto>> ForVideosAsync(int userId, IReadOnlyCollection<int> videoIds, CancellationToken ct)
+    /// <summary>Alle Stände des Kontos nach Video (für Listen): eigene Videos und solche aus geteilten Kursen.</summary>
+    internal static async Task<Dictionary<int, UserVideoProgressDto>> StatesAsync(AppDbContext db, int userId, CancellationToken ct)
     {
-        if (videoIds.Count == 0) return [];
-        var rows = await _db.UserVideoProgress.AsNoTracking()
-            .Where(p => videoIds.Contains(p.UserVideoId) && p.UserVideo!.UserId == userId)
-            .ToListAsync(ct);
-        return rows.ToDictionary(p => p.UserVideoId, ToDto);
+        var states = await db.UserVideoSharedProgress.AsNoTracking().Where(p => p.UserId == userId)
+            .ToDictionaryAsync(p => p.UserVideoId, ToDto, ct);
+        foreach (var p in await db.UserVideoProgress.AsNoTracking().Where(p => p.UserVideo!.UserId == userId).ToListAsync(ct))
+            states[p.UserVideoId] = ToDto(p);
+        return states;
     }
 
-    internal static UserVideoProgressDto ToDto(UserVideoProgress p) =>
+    /// <summary>Der Stand des Kontos in EINEM Video, das es sehen darf.</summary>
+    internal static async Task<UserVideoProgressDto?> StateAsync(AppDbContext db, int userId, UserVideoGrant grant, CancellationToken ct) =>
+        await RowAsync(db, userId, grant, ct) is { } row ? ToDto(row) : null;
+
+    private static async Task<IUserVideoPlaybackState?> RowAsync(AppDbContext db, int userId, UserVideoGrant grant, CancellationToken ct) => grant.Shared
+        ? await db.UserVideoSharedProgress.FirstOrDefaultAsync(p => p.UserId == userId && p.UserVideoId == grant.VideoId, ct)
+        : await db.UserVideoProgress.FirstOrDefaultAsync(p => p.UserVideoId == grant.VideoId, ct);
+
+    internal static UserVideoProgressDto ToDto(IUserVideoPlaybackState p) =>
         new(p.PositionSec, p.DurationSec, p.WatchedAt != null, p.WatchedAt, p.UpdatedAt);
 }

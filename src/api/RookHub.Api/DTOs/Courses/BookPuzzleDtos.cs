@@ -220,6 +220,10 @@ public class BookPuzzleDto
     /// <summary>„Warum diese Aufgabe“ (persönliche Taktik-Kurse, siehe <c>BookPuzzle.Why</c>); <c>null</c> = kein Vermerk.</summary>
     public BookPuzzleWhyDto? Why { get; set; }
 
+    /// <summary>Aufgabe aus einer eigenen Partie: zum Teilen erst den Token holen (<c>POST /api/book-puzzles/{id}/share-link</c>) —
+    /// die blanke Nummer öffnet sie nur mit Leserecht am Buch.</summary>
+    public bool NeedsShareLink { get; set; }
+
     // --- Kurs-Übersetzung (0.547.0, nur mit ?lang= an den Kurs-Endpunkten, siehe CourseCommentLocalizer) ---
 
     /// <summary>Übersetzter Linien-Titel; <c>null</c> = keine (aktuelle) Übersetzung. <see cref="Title"/> bleibt

@@ -56,7 +56,8 @@ ich mit anderenen personen teilen und sie herausfordern“). Code: `WoodpeckerSe
   Kursnamen enthalten.
 - **Weiterteilen nur aus eigenem Recht:** Der Absender braucht beim Einladen Kurszugang zu JEDER Aufgabe (`canShare`, sonst 400); bei der
   Annahme zählt nur, was er dann noch öffnen darf. Aussteigen oder das Ende der Freundschaft nehmen ein begonnenes Training nicht weg.
-- Unverändert offen ist `GET /api/book-puzzles/{id}` (einzelne Linie per Id, siehe `BookAccess`).
+- `GET /api/book-puzzles/{id}` (einzelne Linie per Id) bleibt für gewöhnliche Bücher offen (`BookAccess`); Aufgaben aus eigenen Partien öffnen sich
+  dem Empfänger mit der Annahme, ohne Spieler und Herkunft (`OwnGamePuzzles`), auch in den Rückblicken und in der Statistik (`label` leer).
 - **Nichts startet ungefragt:** aktives Training ohne `archiveCurrent` → 409 `woodpecker_active_exists`.
 - **Vergleich** nur für angenommene Teilnehmer, nur Zyklen: „140 von 500“, Quote, Zeit, dazu gegen mich auf den im selben Zyklus von
   beiden bearbeiteten Aufgaben. Der Absender tritt mit seinem Training aus der Sammlung an (auch einem früheren) oder mit dem nächsten.
@@ -273,7 +274,7 @@ einer Abfrage und die Satz-Ids; gerechnet wird rein und statisch in `Services/Co
 | `timeBuckets` | laufender Zyklus: schnell < 30 s, mittel 30–120 s, lang > 120 s |
 | `hints` | laufender Zyklus, NUR Versuche ab Stichtag (`tracked`; ältere = `untracked`): gelöst mit 0/1/2/3 Tipps, verfehlt ohne/mit Tipp |
 | `hintChanges` (gegen N−1) | nur gemeinsame Aufgaben, deren BEIDE Versuche ab Stichtag liegen: `more`/`fewer`/`same` Tipps, `sumNow`/`sumThen` (Summe der Stufen); sonst `null` |
-| `slowest[]` | die 10 langsamsten Aufgaben von N (Zeit jetzt + in N−1), nur Bezeichnung (Titel, sonst Kapitel) — nie Stellung/Lösung |
+| `slowest[]` | die 10 langsamsten Aufgaben von N (Zeit jetzt + in N−1), nur Bezeichnung (Titel, sonst Kapitel; leer bei Aufgaben aus eigenen Partien des Absenders eines geteilten Satzes) — nie Stellung/Lösung |
 | `alwaysMissedCount` / `alwaysMissed[]` | Aufgaben mit Versuchen in ≥ 2 Zyklen, in keinem gelöst (Liste höchstens 10) |
 
 **Tipp-Stichtag** (`hintsTrackedSince`, Konstante `WoodpeckerStatsCalculator.HintsTrackedSince` = 10.11.2026 17:34 UTC,

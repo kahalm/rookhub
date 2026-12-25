@@ -100,6 +100,29 @@ describe('UserVideosPageComponent', () => {
     expect((fixture.nativeElement as HTMLElement).querySelectorAll('a.lesson-link').length).toBe(1);
   });
 
+  it('Geteilte Videos: „Geteilt“ statt Datum, kein Löschen und kein Herunterladen, eigene Summe', async () => {
+    const fixture = await make();
+    http.expectOne('/api/user-videos').flush([
+      uvItem({ id: 1, courseTitle: 'Najdorf', lessonNo: 1, lessonTitle: 'A', sizeBytes: 5_000_000, shared: true, createdAt: null }),
+      uvItem({ id: 2, courseTitle: 'Najdorf', lessonNo: 2, lessonTitle: 'B', sizeBytes: 2_000_000 }),
+      uvItem({ id: 3, courseId: 'c2', courseTitle: 'Endspiele', lessonTitle: 'C', shared: true, createdAt: null }),
+    ]);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const row = (id: number) => el.querySelector(`a.lesson-link[href="/my-videos?v=${id}"]`)!.closest('li')!;
+    expect(row(1).querySelector('.lesson-shared')?.textContent).toContain('userVideos.shared');
+    expect(row(1).querySelector('.lesson-delete, app-user-video-download-menu')).toBeNull();
+    expect(row(2).querySelector('.lesson-shared')).toBeNull();
+    expect(row(2).querySelectorAll('.lesson-delete, app-user-video-download-menu').length).toBe(2);
+    expect(el.querySelectorAll('button.course-download-all').length).toBe(1);   // nur der Kurs mit eigenem Video
+    const c = fixture.componentInstance;
+    expect([c.own().length, c.sharedCount(), c.totalBytes()]).toEqual([1, 2, 2_000_000]);
+    expect(el.querySelector('.summary')?.textContent).toContain('userVideos.summaryShared');
+    const spy = spyOn(TestBed.inject(UserVideoDownloadService), 'downloadAll');
+    c.downloadAll(c.groups()[0].courses.find(x => x.courseTitle === 'Najdorf')!);
+    expect(spy.calls.mostRecent().args[0].map(v => v.id)).toEqual([2]);
+  });
+
   it('Löschen abgelehnt: keine Anfrage', async () => {
     const fixture = await make();
     http.expectOne('/api/user-videos').flush([uvItem({ id: 1 })]);

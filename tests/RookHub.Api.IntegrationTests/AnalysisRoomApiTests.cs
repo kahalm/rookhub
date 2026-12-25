@@ -113,7 +113,7 @@ public class AnalysisRoomApiTests(AnalysisRoomFixture fixture) : IAsyncLifetime,
         var streamReq = new HttpRequestMessage(HttpMethod.Get, $"/api/analysis-rooms/{token}/stream?pid={B}&name=Ben");
         using var stream = await ben.SendAsync(streamReq, HttpCompletionOption.ResponseHeadersRead);
         using var reader = new StreamReader(await stream.Content.ReadAsStreamAsync());
-        var head = await ReadUntilAsync(reader, s => s.Contains("event: presence"));
+        var head = await ReadUntilAsync(reader, s => s.Contains("\"color\":1"));   // presence-Daten mit Bens Farbe
         Assert.Contains("\"notes\"", head);
 
         var c = await OpAsync(anna, token, key, new { op = "comment", path = new[] { "e2e4" }, text = "Zentrum!", participantId = A });
@@ -139,7 +139,9 @@ public class AnalysisRoomApiTests(AnalysisRoomFixture fixture) : IAsyncLifetime,
         Assert.Equal("Zentrum!", room["notes"]!["comments"]![0]!["text"]!.GetValue<string>());
         Assert.Equal(2, room["notes"]!["shapes"]![0]!["shapes"]!.AsArray().Count);
         Assert.Equal("!", room["tree"]!["n"]![0]!["g"]!.GetValue<string>());
-        Assert.Equal(1, room["notes"]!["colors"]![B]!.GetValue<int>());
+        // Ben sieht nur zu: seine Farbe steht in der Teilnehmerliste, nicht in der Datenbank.
+        Assert.Contains("\"color\":1", head[head.IndexOf("event: presence", StringComparison.Ordinal)..]);
+        Assert.Null(room["notes"]!["colors"]![B]);
         await using var db = fixture.Schema.NewContext();
         Assert.Contains("Zentrum!", (await db.AnalysisRooms.SingleAsync(r => r.Token == token)).NotesJson);
     }

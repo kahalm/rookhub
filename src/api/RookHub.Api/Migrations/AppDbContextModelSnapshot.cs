@@ -10876,6 +10876,33 @@ namespace RookHub.Api.Migrations
                     b.ToTable("UserVideoProgress");
                 });
 
+            modelBuilder.Entity("RookHub.Api.Models.UserVideoSharedProgress", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserVideoId")
+                        .HasColumnType("int");
+
+                    b.Property<double>("DurationSec")
+                        .HasColumnType("double");
+
+                    b.Property<double>("PositionSec")
+                        .HasColumnType("double");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("WatchedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("UserId", "UserVideoId");
+
+                    b.HasIndex("UserVideoId");
+
+                    b.ToTable("UserVideoSharedProgress");
+                });
+
             modelBuilder.Entity("RookHub.Api.Models.UserViewState", b =>
                 {
                     b.Property<int>("Id")
@@ -14190,6 +14217,25 @@ namespace RookHub.Api.Migrations
                         .HasForeignKey("RookHub.Api.Models.UserVideoProgress", "UserVideoId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("UserVideo");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.UserVideoSharedProgress", b =>
+                {
+                    b.HasOne("RookHub.Api.Models.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RookHub.Api.Models.UserVideo", "UserVideo")
+                        .WithMany()
+                        .HasForeignKey("UserVideoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
 
                     b.Navigation("UserVideo");
                 });

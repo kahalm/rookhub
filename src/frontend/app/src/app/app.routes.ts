@@ -129,7 +129,7 @@ export const routes: Routes = [
   { path: 'woodpecker/:planId/recap/:recapId', loadComponent: () => import('./features/puzzles/book-puzzle.component').then(m => m.BookPuzzleComponent), canActivate: [authGuard, menuGuard('woodpecker'), courseLanguageReadyGuard] },
   { path: 'woodpecker/:planId/solve', loadComponent: () => import('./features/puzzles/book-puzzle.component').then(m => m.BookPuzzleComponent), canActivate: [authGuard, menuGuard('woodpecker'), courseLanguageReadyGuard] },
   // Trainerstunden (privat je Konto, docs/frontend/trainerstunden.md): literale Wege vor :id.
-  // Video-Archiv „Meine Videos“ (1.180.0): privat je Konto, kein MenuRegistry-Eintrag (Menü nur, wenn es Videos gibt).
+  // Video-Archiv „Meine Videos“ (1.180.0): eigene und mit dem Konto geteilte, kein MenuRegistry-Eintrag (Menü nur, wenn es Videos gibt).
   { path: 'my-videos', loadComponent: () => import('./features/user-videos/user-videos-page.component').then(m => m.UserVideosPageComponent), canActivate: [authGuard] },
   // Deep-Link /my-videos/:id → ?v= (gleiche Route, die Seite bleibt beim Wechsel des Videos stehen).
   { path: 'my-videos/:id', redirectTo: ({ params }) => `/my-videos?v=${encodeURIComponent(params['id'] ?? '')}` },

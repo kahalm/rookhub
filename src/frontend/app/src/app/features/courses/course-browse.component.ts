@@ -13,6 +13,7 @@ import { Key } from 'chessground/types';
 import { DrawShape } from 'chessground/draw';
 import { CourseService } from './course.service';
 import { BookPuzzleDto } from '../puzzles/puzzle.service';
+import { bookShareUrl } from '../puzzles/book-share-ref';
 import { PuzzleBoardComponent } from '../puzzles/puzzle-board.component';
 import { ReviewNavComponent } from '../puzzles/review-nav.component';
 import { parseMoveShapes } from '../puzzles/move-shapes.util';
@@ -784,12 +785,13 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
   /** Teilen-Dialog für eine Linie (Deep-Link auf das einzelne Buch-Puzzle + „An Freund schicken"). */
   shareLine(line: BookPuzzleDto, ev: Event): void {
     ev.stopPropagation();
-    const url = `${publicOrigin()}/puzzles/book/${line.id}?single=1`;
+    const url = bookShareUrl(publicOrigin(), line.id);
     this.dialog.open(SharePuzzleDialogComponent, {
       data: {
         url,
         puzzleId: line.id,
         source: 'book',
+        needsShareLink: this.isLoggedIn && !!line.needsShareLink,
         canChallenge: this.isLoggedIn && !line.isInfoOnly,
       },
       width: '400px',

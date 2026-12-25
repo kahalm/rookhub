@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs;
 using RookHub.Api.Models;
+using RookHub.Api.Services.Courses;
 using RookHub.Api.Services.Social;
 using RookHub.Api.DTOs.Puzzles;
 
@@ -49,6 +50,10 @@ public class ChallengeService
     public async Task<ChallengeBatchResultDto> CreateBatchAsync(int fromUserId, IEnumerable<int> toUserIds, int puzzleId, PuzzleSource source = PuzzleSource.Standard)
     {
         if (!await PuzzleExistsAsync(source, puzzleId))
+            throw new KeyNotFoundException("Puzzle not found.");
+        // Eine Aufgabe aus eigenen Partien schickt nur weiter, wer ihr Buch lesen darf; der Empfänger sieht sie ohne Herkunft.
+        if (source == PuzzleSource.Book && await _db.BookPuzzles.AsNoTracking().FirstAsync(p => p.Id == puzzleId) is var line
+            && OwnGamePuzzles.Is(line) && !await OwnGamePuzzles.CanReadAsync(_db, line, fromUserId))
             throw new KeyNotFoundException("Puzzle not found.");
 
         var result = new ChallengeBatchResultDto();
@@ -126,7 +131,7 @@ public class ChallengeService
             .ToListAsync();
 
         await FillPuzzleMetadataAsync(rows, r => r.PuzzleId, r => r.Source,
-            (r, rating, themes, title) => { r.Rating = rating; r.Themes = themes; r.Title = title; });
+            (r, rating, themes, title) => { r.Rating = rating; r.Themes = themes; r.Title = title; }, forRecipient: true);
         return rows;
     }
 
@@ -293,7 +298,8 @@ public class ChallengeService
         List<T> rows,
         Func<T, int> puzzleId,
         Func<T, string> sourceName,
-        Action<T, int, string?, string?> assign)
+        Action<T, int, string?, string?> assign,
+        bool forRecipient = false)
     {
         if (rows.Count == 0) return;
 
@@ -309,8 +315,10 @@ public class ChallengeService
         var book = bookIds.Count == 0
             ? new Dictionary<int, (int Rating, string? Themes, string? Title)>()
             : await _db.BookPuzzles.Where(p => bookIds.Contains(p.Id))
-                .Select(p => new { p.Id, p.BookRating, p.Tags, p.Title })
-                .ToDictionaryAsync(p => p.Id, p => (Rating: p.BookRating ?? 0, Themes: p.Tags, Title: p.Title));
+                .Select(p => new { p.Id, p.BookRating, p.Tags, p.Title, p.Source, p.SourceGame, p.BookFileName })
+                .ToDictionaryAsync(p => p.Id, p => forRecipient && OwnGamePuzzles.Is(p.Source, p.SourceGame, p.BookFileName)
+                    ? (Rating: p.BookRating ?? 0, Themes: null, Title: null)
+                    : (Rating: p.BookRating ?? 0, Themes: p.Tags, Title: p.Title));
 
         foreach (var r in rows)
         {

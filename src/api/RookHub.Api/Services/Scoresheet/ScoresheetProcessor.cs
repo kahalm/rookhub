@@ -148,7 +148,7 @@ internal sealed class ScoresheetProcessor
             {
                 scan.TranscriptionJson = scan.ExternalReadingJson;
                 scan.ExternalReadingJson = null;
-                await FailAsync(scan, "failed", ct);
+                await FailAsync(scan, ScoresheetScanService.ProcessingFailed, ct);
                 continue;
             }
             scan.Attempts++;
@@ -167,7 +167,7 @@ internal sealed class ScoresheetProcessor
         {
             // Beim Annehmen ging sie auf; kommt jetzt doch nichts heraus, scheitert die Einlesung mit der Lesung an der Zeile.
             scan.ExternalReadingJson = null;
-            await FailAsync(scan, reason == "invalidTranscription" ? "failed" : reason, ct, json);
+            await FailAsync(scan, reason == "invalidTranscription" ? ScoresheetScanService.ProcessingFailed : reason, ct, json);
         }
     }
 
@@ -249,10 +249,10 @@ internal sealed class ScoresheetProcessor
 
     /// <summary>Eine wartende Einlesung von außen als gescheitert abschließen (Foto unbrauchbar, keine Partie darauf,
     /// verdächtiger Inhalt) — mit Glocke wie ein gescheitertes Lesen. Erlaubte Gründe: <c>unreadable</c>, <c>noMoves</c>,
-    /// <c>failed</c>.</summary>
+    /// <c>failed</c>, <c>readerFailed</c> (der Leser selbst ist ausgefallen, es liegt nicht am Foto — kein Fehlversuch).</summary>
     public async Task<string?> FailExternalAsync(int scanId, string? reason, CancellationToken ct = default)
     {
-        if (reason is not ("unreadable" or "noMoves" or "failed")) return "invalidReason";
+        if (reason is not ("unreadable" or "noMoves" or "failed" or ScoresheetScanService.ReaderFailed)) return "invalidReason";
         var scan = await _db.ScoresheetScans.FirstOrDefaultAsync(s => s.Id == scanId, ct);
         if (scan == null) return "notFound";
         // Schon eine Lesung angenommen (sie wird gerade verarbeitet): nicht mehr von außen scheitern lassen.
@@ -292,7 +292,7 @@ internal sealed class ScoresheetProcessor
             {
                 // Dreimal mittendrin gestorben — ein viertes Mal wäre eine Endlosschleife auf Kosten des Kontos.
                 scan.Status = ScoresheetScanStatus.Failed;
-                scan.Error = "failed";
+                scan.Error = ScoresheetScanService.ProcessingFailed;
                 scan.FinishedAt = DateTime.UtcNow;
                 await _db.SaveChangesAsync(ct);
                 continue;
@@ -424,7 +424,7 @@ internal sealed class ScoresheetProcessor
         }
 
         var comments = ScoresheetComments.For(r);
-        if (scan.UserId is not int owner) { await FailAsync(scan, "failed", ct, outcome.Json); return; }   // ohne Konto nur Liga
+        if (scan.UserId is not int owner) { await FailAsync(scan, ScoresheetScanService.ProcessingFailed, ct, outcome.Json); return; }   // ohne Konto nur Liga
         var side = scan.OwnerSide is "white" or "black" ? scan.OwnerSide : await ScoresheetOwnerSide.GuessOwnerSideAsync(_db, owner, t, ct);
         var game = await _games.CreateGeneratedAsync(owner, SavedGameService.ScoresheetSource,
             r.Plies.Select(p => p.San).ToList(), comments,
@@ -524,7 +524,7 @@ internal sealed class ScoresheetProcessor
         _logger.LogWarning("Formular-Einlesung {ScanId} gescheitert: {Reason}", scan.Id, reason);
         if (scan.Purpose == ScoresheetScan.PurposeLeague || scan.UserId is not int owner) return;   // LeagueHub fragt selbst nach
         await NotifyAsync(owner, NotificationType.ScoresheetFailed,
-            new Dictionary<string, string> { ["reason"] = reason }, "/games/scoresheet");
+            new Dictionary<string, string> { ["reason"] = ScoresheetScanService.PublicError(reason)! }, "/games/scoresheet");
     }
 
     /// <summary>Benachrichtigen, ohne dass ein Fehler dabei die Einlesung scheitern lässt.</summary>

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using RookHub.Api.Authorization;
 using RookHub.Api.DTOs.UserVideos;
+using RookHub.Api.Exceptions;
 using RookHub.Api.Filters;
 using RookHub.Api.Services;
 using RookHub.Api.Services.Accounts;
@@ -46,6 +47,7 @@ public class ExtensionVideosController : BaseApiController
     {
         var userId = GetUserId();
         var detail = await _videos.GetAsync(userId, videoId, ct);
+        if (detail.Video.Shared) throw new NotFoundException("Video nicht gefunden.");   // die Erweiterung kennt nur eigene Videos
         var (token, expires) = _access.Issue(userId);
         var t = Uri.EscapeDataString(token);
         Response.Headers.CacheControl = "no-store";

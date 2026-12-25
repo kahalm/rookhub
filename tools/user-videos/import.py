@@ -47,8 +47,34 @@ def _byterange(s):
     return int(n), (int(o) if o else None)
 
 
+MIN_TS_PROOF = 64 * 1024   # wie UserVideoTrackFormat.MinTransportStreamProofBytes
+MIN_PROOF = 512            # wie UserVideoTrackFormat.MinFixedProofBytes
+
+
+def covers_header(data):
+    """Deckt der erste Teil der Spur den ganzen Dateikopf ab (ftyp + moov bzw. bei MPEG-TS die Mindestlänge)?"""
+    if len(data) < MIN_PROOF:
+        return False
+    if data[0] == 0x47 and data[188:189] == b'\x47' and data[376:377] == b'\x47':
+        return len(data) >= MIN_TS_PROOF
+    pos, ftyp = 0, False
+    while pos + 8 <= len(data):
+        size, typ = int.from_bytes(data[pos:pos + 4], 'big'), data[pos + 4:pos + 8]
+        if size == 1:
+            size = int.from_bytes(data[pos + 8:pos + 16], 'big')
+        if size < 8 or pos + size > len(data):
+            return False
+        pos += size
+        if typ == b'ftyp':
+            ftyp = True
+        elif typ == b'moov':
+            return ftyp
+    return False
+
+
 def first_part_proof(source, vimeo_id):
-    """(sha256, bytes) des ersten Teils der Video-Spur — genau wie RepCheck (extension/lib/vimeo-hls.js) ihn wählt."""
+    """(sha256, bytes) des ersten Teils der Video-Spur — genau wie RepCheck (extension/lib/vimeo-hls.js) ihn wählt.
+    None, wenn er den Dateikopf nicht ganz abdeckt (der Server nähme ihn nicht an)."""
     ref = REFERER[source]
     cfg = json.loads(vimeo_get('https://player.vimeo.com/video/%s/config' % vimeo_id, ref))
     hls = cfg['request']['files']['hls']
@@ -89,6 +115,8 @@ def first_part_proof(source, vimeo_id):
     data = vimeo_get(url, ref, rng)
     if rng and len(data) > rng[1]:
         data = data[:rng[1]]
+    if not covers_header(data):
+        return None
     return hashlib.sha256(data).hexdigest(), len(data)
 
 

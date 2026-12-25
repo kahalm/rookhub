@@ -1,3 +1,4 @@
+using RookHub.Api.Services.Courses;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -150,8 +151,8 @@ public partial class OgMetaService
             }
             case "book":
             {
-                if (!int.TryParse(id, out var bid)) return null;
-                var b = await _bookPuzzles.GetByIdAsync(bid);
+                if (BookPuzzleShareLinks.ParseRef(id) is not { } shared) return null;
+                var b = await _bookPuzzles.GetByIdAsync(shared.Id, share: shared.Token);
                 if (b is null) return null;
                 var (pos, _) = SolverPosition(b.Fen, b.Moves, b.StartPly);
                 var title = !string.IsNullOrWhiteSpace(b.BookTitle) ? b.BookTitle! : "Chess puzzle";
@@ -198,8 +199,8 @@ public partial class OgMetaService
             }
             case "book":
             {
-                if (!int.TryParse(id, out var bid)) return null;
-                var b = await _bookPuzzles.GetByIdAsync(bid);
+                if (BookPuzzleShareLinks.ParseRef(id) is not { } shared) return null;
+                var b = await _bookPuzzles.GetByIdAsync(shared.Id, share: shared.Token);
                 if (b is null) return null;
                 var card = PuzzleCard(b.Fen, b.Moves, b.StartPly, string.IsNullOrWhiteSpace(b.BookTitle) ? "Chess puzzle" : b.BookTitle!, null,
                     [b.BookRating is int r ? $"Rating {r}" : null]);

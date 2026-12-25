@@ -242,7 +242,7 @@
               [reviewIndex]="reviewIndex"
               [reviewTotal]="reviewTotal"
               [fullGameReview]="reviewMode && !solutionReview"
-              [canFavorite]="isLoggedIn && !inWeekly && !!puzzle"
+              [canFavorite]="isLoggedIn && !inWeekly && !!puzzle && !foreignOwnGame"
               [isFavorite]="favoriteTracker.currentIsFavorite"
               (favoriteToggled)="favoriteTracker.toggleCurrent()"
               (evalToggled)="toggleEval()"
@@ -298,7 +298,7 @@
           @if (puzzle) {
             <app-puzzle-action-bar
               [hasLast]="lastSolved.has"
-              [canLoveLast]="isLoggedIn && !inWeekly"
+              [canLoveLast]="isLoggedIn && !inWeekly && !foreignOwnGame"
               [lastLoved]="favoriteTracker.lastIsFavorite"
               shareLabelKey="solver.actions.share"
               reviewLastKey="solver.actions.reviewLast"

@@ -42,11 +42,15 @@ public sealed class UserVideoUploadTests : IDisposable
 
         public async Task<UserVideoMuxResult> MuxAsync(string videoPath, string? audioPath, string outPath, CancellationToken ct)
         {
-            Calls.Add((File.ReadAllText(videoPath), audioPath == null ? null : File.ReadAllText(audioPath)));
+            Calls.Add((Sha(videoPath), audioPath == null ? null : Sha(audioPath)));
             await File.WriteAllTextAsync(outPath, "mp4", ct);
             return new UserVideoMuxResult(Duration, 1080);
         }
     }
+
+    private static readonly byte[] VideoTrack = UserVideoTestTracks.Fmp4("bild");
+    private static readonly byte[] AudioTrack = UserVideoTestTracks.Fmp4("ton");
+    private static string Sha(string path) => UserVideoTestTracks.Sha(File.ReadAllBytes(path));
 
     private UserVideoUploadService Uploads() => new(_db, _paths, _queue, NullLogger<UserVideoUploadService>.Instance);
     private UserVideoFinalizer Finalizer() => new(_db, _paths, _muxer, NullLogger<UserVideoFinalizer>.Instance);
@@ -161,8 +165,8 @@ public sealed class UserVideoUploadTests : IDisposable
         var req = Request();
         req.Markers = [new UserVideoMarkerDto { Id = "12", Title = "Line A", StartSec = 30, EndSec = 90 }];
         var up = await Uploads().CreateAsync(u.Id, req, default);
-        await Uploads().AppendAsync(u.Id, up.UploadId, "video", 0, Bytes("VID"), default);
-        await Uploads().AppendAsync(u.Id, up.UploadId, "audio", 0, Bytes("AUD"), default);
+        await Uploads().AppendAsync(u.Id, up.UploadId, "video", 0, new MemoryStream(VideoTrack), default);
+        await Uploads().AppendAsync(u.Id, up.UploadId, "audio", 0, new MemoryStream(AudioTrack), default);
         await Uploads().PutSubtitlesAsync(u.Id, up.UploadId, "en-x-autogen",
             Bytes("WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nHello there.\n\n00:00:02.000 --> 00:00:03.000\nHello there.\n"), default);
 
@@ -175,13 +179,13 @@ public sealed class UserVideoUploadTests : IDisposable
 
         Assert.Equal("done", status.State);
         Assert.NotNull(status.VideoId);
-        Assert.Equal(("VID", "AUD"), _muxer.Calls.Single());
+        Assert.Equal((UserVideoTestTracks.Sha(VideoTrack), UserVideoTestTracks.Sha(AudioTrack)), _muxer.Calls.Single());
         var row = await _db.UserVideos.Include(v => v.File).SingleAsync();
         Assert.Equal("Hello there.", row.File!.Transcript);
         Assert.Equal("en-x-autogen", row.File.SubtitleLangs);
         Assert.True(File.Exists(_paths.Resolve(row.File.FileName)));
         Assert.StartsWith("files/chessly/", row.File.FileName);
-        Assert.Equal(3, row.File.HeadBytes);   // Spur-Anfang für den Nachweis weiterer Konten
+        Assert.Equal(VideoTrack.Length, row.File.HeadBytes);   // Spur-Anfang für den Nachweis weiterer Konten
 
         var detail = await Videos().GetAsync(u.Id, row.Id, default);
         Assert.Equal("Line A", detail.Markers.Single().Title);
@@ -206,13 +210,51 @@ public sealed class UserVideoUploadTests : IDisposable
         Assert.Single(listed);
     }
 
+    private async Task<UserVideoUploadStatusDto> FinishAsync(byte[] video, byte[]? audio = null)
+    {
+        var u = await UserAsync("u" + Guid.NewGuid().ToString("N")[..8]);
+        var up = await Uploads().CreateAsync(u.Id, Request(tracks: audio == null ? ["video"] : ["video", "audio"]), default);
+        await Uploads().AppendAsync(u.Id, up.UploadId, "video", 0, new MemoryStream(video), default);
+        if (audio != null) await Uploads().AppendAsync(u.Id, up.UploadId, "audio", 0, new MemoryStream(audio), default);
+        await Uploads().CompleteAsync(u.Id, up.UploadId, default);
+        await Finalizer().RunAsync(u.Id, up.UploadId, default);
+        return await Uploads().StatusAsync(u.Id, up.UploadId);
+    }
+
+    /// <summary>Nur mp4 und MPEG-TS (Ton auch AAC) gehen an ffmpeg; alles andere wird vorher abgelehnt.</summary>
+    [Theory]
+    [InlineData("kein video")]
+    [InlineData("<html></html>")]
+    [InlineData("RIFF....AVI LIST")]
+    public async Task Finalize_UnknownTrackFormat_Failed_WithoutMuxing(string content)
+    {
+        var bytes = Encoding.ASCII.GetBytes(content);
+        var asVideo = await FinishAsync(bytes);
+        var asAudio = await FinishAsync(VideoTrack, bytes);
+
+        Assert.Empty(_muxer.Calls);
+        Assert.All(new[] { asVideo, asAudio }, s => Assert.Equal("failed", s.State));
+        Assert.Contains("Format", asVideo.Error);
+        Assert.Empty(_db.VideoFiles);
+    }
+
+    [Fact]
+    public async Task Finalize_KnownTrackFormats_Accepted()
+    {
+        Assert.Equal("done", (await FinishAsync(UserVideoTestTracks.Fmp4("a"), UserVideoTestTracks.Adts())).State);
+        Assert.Equal("done", (await FinishAsync(UserVideoTestTracks.Fmp4("b"), UserVideoTestTracks.Adts(id3: true))).State);
+        Assert.Equal("done", (await FinishAsync(UserVideoTestTracks.Ts("c", 20), UserVideoTestTracks.Ts("d", 20))).State);
+        Assert.Equal(3, _muxer.Calls.Count);
+        Assert.Equal("failed", (await FinishAsync(UserVideoTestTracks.Adts())).State);   // Ton allein ist keine Bildspur
+    }
+
     [Fact]
     public async Task Finalize_WrongDuration_Failed()
     {
         _muxer.Duration = 200;
         var u = await UserAsync("jana");
         var up = await Uploads().CreateAsync(u.Id, Request(tracks: ["video"]), default);
-        await Uploads().AppendAsync(u.Id, up.UploadId, "video", 0, Bytes("V"), default);
+        await Uploads().AppendAsync(u.Id, up.UploadId, "video", 0, new MemoryStream(VideoTrack), default);
         await Uploads().CompleteAsync(u.Id, up.UploadId, default);
         await Finalizer().RunAsync(u.Id, up.UploadId, default);
 
@@ -227,7 +269,7 @@ public sealed class UserVideoUploadTests : IDisposable
     {
         var u = await UserAsync("karl");
         var up = await Uploads().CreateAsync(u.Id, Request(tracks: ["video"]), default);
-        await Uploads().AppendAsync(u.Id, up.UploadId, "video", 0, Bytes("V"), default);
+        await Uploads().AppendAsync(u.Id, up.UploadId, "video", 0, new MemoryStream(VideoTrack), default);
         await Uploads().CompleteAsync(u.Id, up.UploadId, default);
         await Finalizer().RunAsync(u.Id, up.UploadId, default);
         var row = await _db.UserVideos.Include(v => v.File).SingleAsync();
@@ -260,7 +302,7 @@ public sealed class UserVideoUploadTests : IDisposable
     {
         var u = await UserAsync("lena");
         var up = await Uploads().CreateAsync(u.Id, Request(tracks: ["video"]), default);
-        await Uploads().AppendAsync(u.Id, up.UploadId, "video", 0, Bytes("V"), default);
+        await Uploads().AppendAsync(u.Id, up.UploadId, "video", 0, new MemoryStream(VideoTrack), default);
         await Uploads().CompleteAsync(u.Id, up.UploadId, default);
         await Finalizer().RunAsync(u.Id, up.UploadId, default);
         var kept = _paths.Resolve((await _db.VideoFiles.SingleAsync()).FileName)!;

@@ -31,6 +31,8 @@ public static partial class DomainServicesSetup
         services.AddSingleton<AnonymousSolveNotifyThrottle>();
         // Signierte Startmarke des Tagespuzzles: Wertung nach Serverzeit, ohne Tabelle (A2-014).
         services.AddSingleton<DailyStartTokens>();
+        // Teilen-Links einzelner Aufgaben aus eigenen Partien (HMAC, ohne Tabelle).
+        services.AddSingleton<BookPuzzleShareLinks>();
     }
 
     /// <summary>Kurse, Aufgabenblätter, Kalkulation, Woodpecker, Kurs-Übersetzung, Katalog.</summary>

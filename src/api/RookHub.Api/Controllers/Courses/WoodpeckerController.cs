@@ -91,7 +91,7 @@ public class WoodpeckerController : BaseApiController
     /// Hochrechnung, Verlauf, Tipps, Sorgenkinder (0.957.0). <c>?utcOffsetMinutes=</c> = Zeitzone der Tageszeilen.</summary>
     [HttpGet("{planId:int}/stats")]
     public async Task<IActionResult> Stats(int planId, [FromQuery] int utcOffsetMinutes = 0, CancellationToken ct = default) =>
-        Ok(await _service.GetStatsAsync(GetUserId(), planId, utcOffsetMinutes, ct));
+        Ok(await _service.GetStatsAsync(GetUserId(), planId, utcOffsetMinutes, ct, IsAdmin));
 
     /// <summary>Nächste Aufgabe: Zyklus 1 in Kursreihenfolge, danach in der je Zyklus gemischten, festen Reihenfolge des Satzes (gleiche Antwort bis zum nächsten Versuch). <c>?lang=</c> liefert die
     /// Kommentare übersetzt, wo der Kurs aktuelle Übersetzungen hat (seit 0.882.0 läuft Woodpecker im Kurs-Löser).</summary>

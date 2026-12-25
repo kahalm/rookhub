@@ -199,7 +199,7 @@ internal static class ScoresheetScanRows
         {
             Id = s.Id,
             Status = s.Status.ToString().ToLowerInvariant(),
-            Error = s.Error,
+            Error = ScoresheetScanService.PublicError(s.Error),
             SavedGameId = s.SavedGameId,
             NotationLanguage = s.NotationLanguage,
             OwnerSide = s.OwnerSide,

@@ -571,10 +571,10 @@ public class AuthServiceTests : IDisposable
                 () => sut.LoginAsync(new LoginDto { Username = "BOB", Password = "wrong" }));
 
         // Zählung ist konto-, nicht schreibweisen-bezogen (sonst umgeht „BoB" die Bremse).
-        Assert.Equal(6, AuthService.RecentLoginFailures(cache, "bob"));
+        Assert.Equal(6, AuthService.RecentLoginFailures(cache, "bob", _db.AppUsers.Single().Id));
 
         await sut.LoginAsync(new LoginDto { Username = "bob", Password = "correct-horse" });
-        Assert.Equal(0, AuthService.RecentLoginFailures(cache, "bob"));
+        Assert.Equal(0, AuthService.RecentLoginFailures(cache, "bob", _db.AppUsers.Single().Id));
     }
 
     [Fact]
@@ -603,7 +603,7 @@ public class AuthServiceTests : IDisposable
         // 5 freie Vertipper + der 6. (noch ungebremst) + genau EINE gebremste Prüfung.
         Assert.Equal(7, outcomes.Count(o => o == "checked"));
         Assert.Equal(burst - 7, outcomes.Count(o => o == "throttled"));
-        Assert.Equal(burst, AuthService.RecentLoginFailures(cache, "alice"));   // nichts verloren
+        Assert.Equal(burst, AuthService.RecentLoginFailures(cache, "alice", _db.AppUsers.Single().Id));   // nichts verloren
     }
 
     [Fact]
@@ -621,7 +621,7 @@ public class AuthServiceTests : IDisposable
 
         var result = await sut.LoginAsync(new LoginDto { Username = "carol", Password = "correct-horse" });
         Assert.NotEmpty(result.Token);
-        Assert.Equal(0, AuthService.RecentLoginFailures(cache, "carol"));
+        Assert.Equal(0, AuthService.RecentLoginFailures(cache, "carol", _db.AppUsers.Single().Id));
     }
 
     [Theory]

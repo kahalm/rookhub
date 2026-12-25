@@ -48,10 +48,7 @@ public class DeepAnalysisService(AppDbContext db, AnalysisJobService jobs, IConf
         if (string.IsNullOrWhiteSpace(pgn)) throw new ArgumentException("PGN missing");
         if (pgn.Length > GameAnalysisDefaults.MaxPgnChars) throw new ArgumentException("PGN too large");   // vor dem Vergleich in der Datenbank
         var name = Lc0EngineName ?? throw new InvalidOperationException("No Lc0 engine");
-        var regs = await db.ExternalEngineRegistrations.AsNoTracking()
-            .Where(r => r.Name == name).Select(r => new { r.Id, r.UserId }).ToListAsync(ct);
-        if (regs.Count != 1) throw new InvalidOperationException("No Lc0 engine");
-        var reg = regs[0];
+        var reg = await EngineOwnerResolver.HouseByNameAsync(db, name, ct) ?? throw new InvalidOperationException("No Lc0 engine");
 
         var existing = await db.GameAnalyses.AsNoTracking()
             // Über den Namen (R4-001, E6): eine neu angemeldete Lc0 hat eine neue Kennung, die alte Analyse gilt trotzdem.
@@ -108,17 +105,12 @@ public class DeepAnalysisService(AppDbContext db, AnalysisJobService jobs, IConf
         }
 
         AnalysisJobDto? lc0Dto = lc0 is null ? null : AnalysisJobService.ToDto(lc0);
-        if (lc0Dto is null && Lc0EngineName is { } name)
-        {
-            var regs = await db.ExternalEngineRegistrations.AsNoTracking()
-                .Where(r => r.Name == name).Select(r => new { r.Id, r.UserId }).ToListAsync(ct);
-            if (regs.Count == 1)
-                lc0Dto = await jobs.CreateAsync(userId, new CreateAnalysisJobRequest
-                {
-                    Fen = fen, TargetDepth = StockfishDepth, TargetNodes = Lc0Nodes, MultiPv = MultiPv,
-                    EngineId = regs[0].Id, Title = Lc0Title,
-                }, ct, remember: false, engineOwnerUserId: regs[0].UserId);
-        }
+        if (lc0Dto is null && await EngineOwnerResolver.HouseByNameAsync(db, Lc0EngineName, ct) is { } house)
+            lc0Dto = await jobs.CreateAsync(userId, new CreateAnalysisJobRequest
+            {
+                Fen = fen, TargetDepth = StockfishDepth, TargetNodes = Lc0Nodes, MultiPv = MultiPv,
+                EngineId = house.Id, Title = Lc0Title,
+            }, ct, remember: false, engineOwnerUserId: house.UserId);
         return new DeepAnalysisDto(sfDto, lc0Dto, StockfishDepth, Lc0Nodes);
     }
 }

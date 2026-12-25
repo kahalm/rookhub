@@ -13,8 +13,8 @@ import { UserVideoListItem, UserVideosService } from './user-videos.service';
 import { applyProgressChange, chapterHeading, formatDuration, groupByChapter, lessonTitle, progressPercent } from './user-videos.util';
 
 /**
- * „Videos zu diesem Kurs/Repertoire“ (Video-Archiv): eigene gesicherte Videos, die zum RookHub-Kurs bzw. Repertoire
- * gehören — kompakt nach Kapitel/Lektion, ein Klick klappt den Player im Panel auf. Ohne Videos (oder wenn das Laden
+ * „Videos zu diesem Kurs/Repertoire“ (Video-Archiv): die gesicherten Videos, die zum RookHub-Kurs bzw. Repertoire
+ * gehören — eigene und bei einem geteilten Kurs die seines Besitzers (Symbol „Geteilt“, ohne Herunterladen) — kompakt nach Kapitel/Lektion, ein Klick klappt den Player im Panel auf. Ohne Videos (oder wenn das Laden
  * scheitert: Nebeninfo der Seite, kein eigener Fehlerzustand) erscheint gar nichts.
  */
 @Component({
@@ -32,9 +32,11 @@ import { applyProgressChange, chapterHeading, formatDuration, groupByChapter, le
               <span class="uv-count">{{ videos().length }}</span>
             </h2>
             <span class="uv-head-actions">
-              <button mat-button type="button" class="uv-download-all" (click)="downloadAll()">
-                <mat-icon>download</mat-icon>{{ 'userVideos.download.all' | translate }}
-              </button>
+              @if (hasOwn()) {
+                <button mat-button type="button" class="uv-download-all" (click)="downloadAll()">
+                  <mat-icon>download</mat-icon>{{ 'userVideos.download.all' | translate }}
+                </button>
+              }
               <a mat-button routerLink="/my-videos" class="uv-all">{{ 'userVideos.panel.all' | translate }}</a>
             </span>
           </div>
@@ -68,13 +70,17 @@ import { applyProgressChange, chapterHeading, formatDuration, groupByChapter, le
                         </span>
                       }
                     </span>
+                    @if (v.shared) {
+                      <mat-icon class="uv-shared-icon" role="img" [attr.aria-label]="'userVideos.shared' | translate"
+                                [attr.title]="'userVideos.shared' | translate">group</mat-icon>
+                    }
                     @if (v.progress?.watched) {
                       <mat-icon class="uv-watched-icon" role="img" [attr.aria-label]="'userVideos.progress.watched' | translate"
                                 [attr.title]="'userVideos.progress.watched' | translate">check_circle</mat-icon>
                     }
                     @if (duration(v.durationSec); as d) { <span class="uv-lesson-time">{{ d }}</span> }
                   </button>
-                  <app-user-video-download-menu [video]="v" [label]="label(v)" />
+                  @if (!v.shared) { <app-user-video-download-menu [video]="v" [label]="label(v)" /> }
                 </li>
               }
             </ul>
@@ -109,6 +115,7 @@ import { applyProgressChange, chapterHeading, formatDuration, groupByChapter, le
     .uv-lesson.open { font-weight: 600; background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent); }
     .uv-lesson-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
     .uv-lesson .uv-watched-icon { color: var(--rh-success); font-size: 20px; width: 20px; height: 20px; }
+    .uv-lesson .uv-shared-icon { color: var(--mat-sys-on-surface-variant); font-size: 18px; width: 18px; height: 18px; }
     .uv-bar {
       display: block; height: 4px; margin-top: 4px; max-width: 240px; border-radius: 2px; overflow: hidden;
       background: color-mix(in srgb, currentcolor 14%, transparent); outline: 1px solid color-mix(in srgb, currentcolor 22%, transparent);
@@ -129,6 +136,7 @@ export class UserVideosPanelComponent {
 
   readonly videos = signal<UserVideoListItem[]>([]);
   readonly openId = signal<number | null>(null);
+  readonly hasOwn = computed(() => this.videos().some(v => !v.shared));
   readonly chapters = computed(() => groupByChapter(this.videos()));
   readonly openTitle = computed(() => {
     const v = this.videos().find(x => x.id === this.openId());
@@ -156,9 +164,9 @@ export class UserVideosPanelComponent {
     });
   }
 
-  /** Alle Videos des Kurses/Repertoires nacheinander herunterladen (Reihenfolge wie angezeigt). */
+  /** Die eigenen Videos des Kurses/Repertoires nacheinander herunterladen (Reihenfolge wie angezeigt). */
   downloadAll(): void {
-    this.downloads.downloadAll(this.chapters().flatMap(ch => ch.videos));
+    this.downloads.downloadAll(this.chapters().flatMap(ch => ch.videos).filter(v => !v.shared));
   }
 
   toggle(id: number): void {

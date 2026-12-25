@@ -47,7 +47,7 @@ Basis-URL für `og:url`/`og:image`: `App:BaseUrl`; Turnierseite `App:TurnierBase
 | `/w/{token}` | Aufgabenblatt zum Lösen (Link liefert auch Lösungen!) | keine | Raster aus ≤ 6 Mini-Diagrammen, Name, Anzahl — ohne Text/Lösung (`worksheet`) |
 | `/year/{token}` | Jahresrückblick, solange der Nutzer den Link eingeschaltet hat (1.158.0) | — | Eigene Karte im Stil der Folien (`year`, ohne Brett, 1.163.0, unten „Rückblick-Karte“); Gegnername nur, wenn er nicht abgeschaltet ist |
 | `/puzzles/{id}` | Lichess-Puzzle (auch Puzzle-Challenges verlinken hierher) | Titel „Schachpuzzle #id", Bild = Stellung VOR dem Setup-Zug aus Sicht des GEGNERS | Löser-Sicht nach dem Setup-Zug mit Zugmarke, „White/Black to move", Rating, Themen (`puzzle`) |
-| `/puzzles/book/{id}` (`?single=1`) | Buch-/Kurs-Puzzle | Buchtitel, Bild wie oben (falsch bei `startPly ≥ 0`) | Löser-Sicht (`startPly` wie `setupSolver`), Buchtitel, Buch-Rating (`book`) |
+| `/puzzles/book/{id}` bzw. `{id}-{token}` (`?single=1`) | Buch-/Kurs-Puzzle; Aufgaben aus eigenen Partien nur mit gültigem Token, dann ohne Buchtitel (sonst keine Tags, Bild 404) | Buchtitel, Bild wie oben (falsch bei `startPly ≥ 0`) | Löser-Sicht (`startPly` wie `setupSolver`), Buchtitel, Buch-Rating (`book`) |
 | `/puzzles/daily/{yyyyMMdd\|today}` | Tagespuzzle | Bild unter `daily/today.png` eine Woche „immutable" → am nächsten Tag falsch | Adresse trägt das Datum; `today` 1 h (`daily`) |
 | `/puzzles/endless`, `/puzzles` | wechselnde Puzzles | keine | keine (keine feste Stellung) |
 | `/weekly/{id}` | Wochenpost (öffentlich lesbar) | keine | Karte: erstes Puzzle (Löser-Sicht), Titel, Anzahl, Datum; nur veröffentlichte (`weekly`) |

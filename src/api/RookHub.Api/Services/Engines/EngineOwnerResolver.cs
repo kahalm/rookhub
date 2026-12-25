@@ -55,4 +55,22 @@ public static class EngineOwnerResolver
             .FirstOrDefaultAsync(ct);
         return cred is not null && cred.BackgroundEngines.Count > 0;
     }
+
+    /// <summary>Eine Haus-Engine, die am Namen erkannt wird (<see cref="HouseByNameAsync"/>): Kennung und Besitzer.</summary>
+    public sealed record NamedHouseEngine(string Id, int UserId);
+
+    /// <summary>
+    /// Die Haus-Engine mit diesem NAMEN (Lc0 der Zweitanalyse, <c>ClubSecondEngine:EngineName</c>; die Kennung wechselt beim
+    /// Neuanmelden). Es zählen nur Registrierungen von Admin-Konten — den Namen wählt jedes Konto für seine Engines frei.
+    /// Mehr als eine davon: nicht eindeutig, dann keine (<paramref name="logger"/> bekommt eine Warnung). Die eine Stelle für
+    /// alle, die eine Haus-Engine über ihren Namen suchen.
+    /// </summary>
+    public static async Task<NamedHouseEngine?> HouseByNameAsync(AppDbContext db, string? name, CancellationToken ct, ILogger? logger = null)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return null;
+        var regs = await db.ExternalEngineRegistrations.AsNoTracking()
+            .Where(r => r.Name == name && r.User!.IsAdmin).Select(r => new { r.Id, r.UserId }).Take(2).ToListAsync(ct);
+        if (regs.Count > 1) logger?.LogWarning("Haus-Engine {Engine}: mehrere Registrierungen von Admin-Konten — keine wird benutzt", name);
+        return regs.Count == 1 ? new NamedHouseEngine(regs[0].Id, regs[0].UserId) : null;
+    }
 }

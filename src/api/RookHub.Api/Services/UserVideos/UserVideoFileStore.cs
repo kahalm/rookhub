@@ -72,19 +72,53 @@ public static class UserVideoFileStore
     public static bool Shareable(VideoFile f) => f.HeadBytes > 0 || f.ProofSha256 != null;
 
     /// <summary>
-    /// Passt der Nachweis (SHA-256 der ersten <paramref name="bytes"/> Bytes der Spur) zu dieser Datei? Über den
-    /// gespeicherten Spur-Anfang nachgerechnet, sonst gegen den festen Nachweis gleicher Länge.
+    /// Die Dateien eines Videos, an die sich ein weiteres Konto hängen darf — die ÄLTESTE zuerst. Alle Wege (nachsehen, mit
+    /// Nachweis übernehmen, gleicher Upload) nehmen dieselbe Reihenfolge; eine später dazugekommene Datei gilt nur, wenn die
+    /// ältere nicht passt.
+    /// </summary>
+    public static IQueryable<VideoFile> Candidates(AppDbContext db, string source, string vimeoId) =>
+        db.VideoFiles.AsNoTracking()
+            .Where(f => f.Source == source && f.VimeoId == vimeoId && (f.HeadBytes > 0 || f.ProofSha256 != null))
+            .OrderBy(f => f.Id);
+
+    /// <summary>
+    /// Passt der Nachweis (SHA-256 der ersten <paramref name="bytes"/> Bytes der Spur) zu dieser Datei? Er muss den ganzen
+    /// Dateikopf abdecken (<see cref="UserVideoTrackFormat.HeaderBytes"/>). Nachgerechnet am gespeicherten Spur-Anfang, sonst
+    /// gegen den festen Nachweis genau gleicher Länge.
     /// </summary>
     public static async Task<bool> ProofMatchesAsync(UserVideoPaths paths, VideoFile file, string sha, long bytes, CancellationToken ct)
     {
-        if (bytes <= 0) return false;
+        if (bytes is <= 0 or > MaxHeadBytes) return false;
         if (file.HeadBytes >= bytes && HeadPath(paths, file) is { } head
-            && await HashPrefixAsync(head, bytes, ct) is { } h && CryptographicOperations.FixedTimeEquals(
-                System.Text.Encoding.ASCII.GetBytes(h), System.Text.Encoding.ASCII.GetBytes(sha)))
+            && UserVideoTrackFormat.HeaderBytes(head) is { } header && bytes >= header
+            && SameHash(await HashPrefixAsync(head, bytes, ct), sha))
             return true;
-        return file.ProofSha256 != null && file.ProofBytes == bytes && CryptographicOperations.FixedTimeEquals(
-            System.Text.Encoding.ASCII.GetBytes(file.ProofSha256), System.Text.Encoding.ASCII.GetBytes(sha));
+        return FixedProofCoversHeader(file.ProofBytes) && file.ProofBytes == bytes && SameHash(file.ProofSha256, sha);
     }
+
+    /// <summary>
+    /// Ist die hochgeladene Spur dieselbe wie die gespeicherte? Entweder stimmt der ganze gespeicherte Anfang (bis
+    /// <see cref="MaxHeadBytes"/>, eine kürzere Spur ganz) überein, oder der feste Nachweis passt, deckt den Kopf der Spur ab und die
+    /// angegebene Länge stimmt.
+    /// </summary>
+    public static async Task<bool> SameTrackAsync(UserVideoPaths paths, VideoFile file, string trackPath, double? durationSec, CancellationToken ct)
+    {
+        if (!File.Exists(trackPath)) return false;
+        if (durationSec is > 0 && !UserVideoLimits.DurationMatches(file.DurationSec, durationSec)) return false;
+        var start = Math.Min(MaxHeadBytes, new FileInfo(trackPath).Length);
+        if (file.HeadBytes == start && HeadPath(paths, file) is { } head
+            && await HashPrefixAsync(trackPath, start, ct) is { } h && SameHash(await HashPrefixAsync(head, start, ct), h))
+            return true;
+        return durationSec is > 0 && FixedProofCoversHeader(file.ProofBytes)
+            && UserVideoTrackFormat.HeaderBytes(trackPath) is { } header && file.ProofBytes >= header
+            && SameHash(await HashPrefixAsync(trackPath, file.ProofBytes!.Value, ct), file.ProofSha256);
+    }
+
+    /// <summary>Ist ein fester Nachweis lang genug für einen Dateikopf? (Beim Speichern und beim Prüfen.)</summary>
+    public static bool FixedProofCoversHeader(long? bytes) => bytes is >= UserVideoTrackFormat.MinFixedProofBytes and <= MaxHeadBytes;
+
+    private static bool SameHash(string? a, string? b) => a != null && b != null && CryptographicOperations.FixedTimeEquals(
+        System.Text.Encoding.ASCII.GetBytes(a), System.Text.Encoding.ASCII.GetBytes(b));
 
     /// <summary>
     /// Nach dem Entfernen einer Verknüpfung: hängt niemand mehr an der Datei, gehen Zeile und Dateien. Kommt gleichzeitig

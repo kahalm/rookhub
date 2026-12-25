@@ -294,6 +294,99 @@ public class AnalysisRoomPhase3Tests : IDisposable
         Assert.Equal(AnalysisRoomService.MaxSharedPv, cut!.Value.Lines[0].Pv.Count);
     }
 
+    // ── Plätze: nur wer mitarbeitet, steht dauerhaft im Raum ────────────────────────────────────────────────────────
+
+    private static string Pid(int i) => $"pidViewer{i:D4}";
+
+    private async Task<RoomNotes> StoredNotesAsync(string token) =>
+        RoomNotes.Parse((await _db.AnalysisRooms.AsNoTracking().SingleAsync(r => r.Token == token)).NotesJson);
+
+    [Fact]
+    public async Task Zuschauer_belegenKeinenGespeichertenPlatz_behaltenKennungUndFarbeImOffenenRaum()
+    {
+        var (token, key) = await CreateAsync();
+        var a = await JoinAsync(token, A, "Anna");
+        var before = (await _db.AnalysisRooms.AsNoTracking().SingleAsync(r => r.Token == token)).NotesJson;
+        var b = await JoinAsync(token, B, "Ben");
+        Assert.Equal(before, (await _db.AnalysisRooms.AsNoTracking().SingleAsync(r => r.Token == token)).NotesJson);
+        Assert.Equal(1, AnalysisRoomHub.Participants(b.Handle!.Room).Single(p => p.Id == B).Color);
+
+        // Solange der Raum offen ist, gehört die Kennung ihrem Token.
+        Assert.Equal(AnalysisRoomService.OpResult.ParticipantMismatch, (await Service().ClaimAsync(token, B, Sec(C), default)).Result);
+        Assert.Equal(AnalysisRoomService.JoinStatus.Forbidden, (await Service().JoinAsync(token, B, "X", false, null, default)).Status);
+        Assert.True(Service().SetCursor(token, new AnalysisRoomOpRequest { Op = "cursor", ParticipantId = B, Path = [] }, Sec(B)));
+
+        // Auch wenn zwischendurch niemand im Raum war, kommt er unter Kennung und Farbe zurück — und kein anderer.
+        AnalysisRoomService.Leave(a, A);
+        AnalysisRoomService.Leave(b, B);
+        Assert.Equal(0, _hub.RoomCount);
+        Assert.Equal(AnalysisRoomService.JoinStatus.Forbidden, (await Service().JoinAsync(token, B, "X", false, null, default)).Status);
+        a = await JoinAsync(token, A, "Anna");
+        b = await JoinAsync(token, B, "Ben");
+        Assert.Equal(1, AnalysisRoomHub.Participants(b.Handle!.Room).Single(p => p.Id == B).Color);
+
+        // Bekommt er den Schlüssel und trägt bei, wird er eingetragen — unter der Farbe, die alle schon kennen.
+        Assert.Equal(AnalysisRoomService.OpResult.Ok, (await Service().ApplyAsync(token,
+            new AnalysisRoomOpRequest { Op = "comment", Path = [], Text = "gut", ParticipantId = B }, null, key, default, Sec(B))).Result);
+        var notes = await StoredNotesAsync(token);
+        Assert.Equal(1, notes.Colors[B]);
+        Assert.True(notes.Secrets.ContainsKey(B));
+        AnalysisRoomService.Leave(a, A);
+        AnalysisRoomService.Leave(b, B);
+    }
+
+    [Fact]
+    public async Task VieleZuschauer_BesitzerUndSchluesselinhaberKommenImmerHinein()
+    {
+        var (token, key) = await CreateAsync();
+        for (var i = 0; i < RoomNotes.MaxColors + 5; i++)
+            Assert.Equal(AnalysisRoomService.OpResult.Ok, (await Service().ClaimAsync(token, Pid(i), Sec(Pid(i)), default)).Result);
+        Assert.Equal(1, (await StoredNotesAsync(token)).Secrets.Count);
+        Assert.Equal(AnalysisRoomService.OpResult.Ok, (await Service().ClaimAsync(token, B, Sec(B), default, key: key)).Result);
+        Assert.True((await StoredNotesAsync(token)).Secrets.ContainsKey(B));
+    }
+
+    [Fact]
+    public async Task VolleTeilnehmerliste_KennungenOhneBeitragMachenPlatz()
+    {
+        var (token, key) = await CreateAsync();
+        var row = await _db.AnalysisRooms.SingleAsync(r => r.Token == token);
+        var notes = RoomNotes.Parse(row.NotesJson);
+        for (var i = 0; notes.Secrets.Count < RoomNotes.MaxColors; i++)
+        {
+            notes.Claim(Pid(i), Sec(Pid(i)));
+            notes.ColorOf(Pid(i));
+        }
+        notes.Comments.Add(new RoomComment { Id = "c1", Path = "", Text = "x", By = Pid(0), Name = "P", At = _now });
+        row.NotesJson = notes.Serialize();
+        await _db.SaveChangesAsync();
+
+        Assert.Equal(AnalysisRoomService.OpResult.Ok, (await Service().ApplyAsync(token,
+            new AnalysisRoomOpRequest { Op = "comment", Path = [], Text = "gut", ParticipantId = B }, null, key, default, Sec(B))).Result);
+        Assert.Equal(AnalysisRoomService.OpResult.Ok, (await Service().ClaimAsync(token, C, Sec(C), default, key: key)).Result);
+        var after = await StoredNotesAsync(token);
+        Assert.True(after.Secrets.ContainsKey(B) && after.Secrets.ContainsKey(C) && after.Secrets.ContainsKey(A) && after.Secrets.ContainsKey(Pid(0)));
+        Assert.True(after.Secrets.Count <= RoomNotes.MaxColors);
+    }
+
+    [Fact]
+    public async Task VollerRaum_nurZuschauerWerdenAbgewiesen()
+    {
+        var (token, key) = await CreateAsync();
+        var joined = new List<(string Pid, AnalysisRoomService.JoinResult Join)>();
+        for (var i = 0; i < AnalysisRoomHub.MaxConnectionsPerRoom; i++) joined.Add((Pid(i), await JoinAsync(token, Pid(i), "Z")));
+        var s = Service();
+        var (_, viewer) = await s.ClaimAsync(token, C, Sec(C), default);
+        Assert.Equal(AnalysisRoomService.JoinStatus.Full, (await s.JoinAsync(token, C, "Cleo", false, null, default, viewer)).Status);
+        // Den Zusatz für Leute mit Bearbeitungsrecht gibt nur der Server aus.
+        Assert.Equal(AnalysisRoomService.JoinStatus.Full, (await s.JoinAsync(token, C, "Cleo", false, null, default, viewer + viewer)).Status);
+        var (_, editor) = await s.ClaimAsync(token, B, Sec(B), default, key: key);
+        var join = await s.JoinAsync(token, B, "Ben", false, null, default, editor);
+        Assert.Equal(AnalysisRoomService.JoinStatus.Ok, join.Status);
+        AnalysisRoomService.Leave(join, B);
+        foreach (var (pid, j) in joined) AnalysisRoomService.Leave(j, pid);
+    }
+
     // ── Controller ──────────────────────────────────────────────────────────────────────────────────────────────────
 
     private AnalysisRoomsController Controller(string? key, string? secret, int? userId = null)

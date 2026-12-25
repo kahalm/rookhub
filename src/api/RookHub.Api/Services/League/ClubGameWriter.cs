@@ -249,20 +249,25 @@ internal sealed class ClubGameWriter
     /// die schon eingegeben ist, das alte archivieren, damit es nicht mehr aufscheint" — Anlass: Gruber–Schöler zweimal
     /// eingelesen, Partien 153 und 164). Dieselbe Partie heißt: dieselbe feste Ligapaarung, oder dasselbe Jahr, dieselben
     /// Spieler (FIDE-ID, auch die interne hinter „Schwaz", sonst der Name) und dieselben ersten
-    /// <see cref="ClubSideResolver.SameGamePrefixPlies"/> Halbzüge. Die Analyse der alten Fassung geht (die neue wird gerechnet). Liefert die
-    /// Zahl der archivierten.
+    /// <see cref="ClubSideResolver.SameGamePrefixPlies"/> Halbzüge; dazu dieselben Züge bis auf das Ende (<see cref="ClubGameDuplicates"/>,
+    /// z. B. mit „Schwaz“ auf der einen und echtem Namen auf der anderen Seite). Die Analyse der alten Fassung geht (die neue wird
+    /// gerechnet).
+    /// <para>Was davon von selbst ins Archiv geht, entscheidet <paramref name="mayReplace"/>; der Rest bleibt als mögliche Dublette
+    /// stehen (<see cref="ClubGameReader.ListAsync"/> zeigt sie dem Verwalter, er bestätigt mit <see cref="ArchiveOlderAsync"/>).</para>
     /// </summary>
-    /// <param name="alsoId">Diese Partie gilt in jedem Fall als ältere Fassung (1.033.1: dieselben Züge bis auf das Ende laut
-    /// <see cref="ClubGameDuplicates"/>, z. B. mit „Schwaz“ auf der einen und echtem Namen auf der anderen Seite).</param>
-    internal async Task<int> ArchiveOlderVersionsAsync(LeagueClubGame game, IReadOnlyList<string> sans, DateTime now, CancellationToken ct,
-        int? alsoId = null)
+    /// <param name="mayReplace">Darf die neue Partie DIESE ältere Fassung (samt ihrer Zugfolge) ersetzen? <c>null</c> = jede.</param>
+    /// <returns>Wie viele archiviert wurden und wie viele als mögliche Dublette stehen bleiben.</returns>
+    internal async Task<(int Archived, int Open)> ArchiveOlderVersionsAsync(LeagueClubGame game, IReadOnlyList<string> sans, DateTime now,
+        CancellationToken ct, Func<LeagueClubGame, IReadOnlyList<string>, bool>? mayReplace = null)
     {
+        var loose = ClubGameDuplicates.LoosePlies(game.Plies).ToList();   // „bis auf das Ende gleich“ braucht gleiches Jahr und ±1 Halbzug
         // Gleiche Paarung = gleiche Id ODER gleicher Schlüssel (Tnr, Runde, Begegnung, Brett) — eine ältere Fassung kann noch eine
         // Id von vor dem letzten Aktualisieren tragen (0.716.1).
         var (kt, kr, km, kb) = (game.LeagueTnr, game.LeagueRound, game.LeagueMatchNo, game.LeagueBoard);
         var cands = await _db.LeagueClubGames
             .Where(c => c.ClubId == game.ClubId)   // nur im eigenen Verein
-            .Where(c => c.Id != game.Id && (alsoId != null && c.Id == alsoId || game.LeagueGameId != null && c.LeagueGameId == game.LeagueGameId
+            .Where(c => c.Id != game.Id && (c.Year == game.Year && loose.Contains(c.Plies)
+                || game.LeagueGameId != null && c.LeagueGameId == game.LeagueGameId
                 || kt != null && c.LeagueTnr == kt && c.LeagueRound == kr && c.LeagueMatchNo == km && c.LeagueBoard == kb
                 || c.Year == game.Year && (c.White == game.White || game.WhiteFide != null && c.WhiteFide == game.WhiteFide)
                                        && (c.Black == game.Black || game.BlackFide != null && c.BlackFide == game.BlackFide)))
@@ -273,8 +278,18 @@ internal sealed class ClubGameWriter
         // Regel steht in SameVersion und gilt gleich für den Hinweis „möglicherweise doppelt" in der Liste.
         var live = await LeagueGameLinks.ResolveAsync(_db, cands.Append(game), ct, _log);
         var mine = live.GetValueOrDefault(game.Id)?.Id;
-        var old = cands.Where(c => c.Id == alsoId || SameVersion(c, live.GetValueOrDefault(c.Id)?.Id, game, mine, SansOf(c.Pgn), sans)).ToList();
-        if (old.Count == 0) return 0;
+        var old = new List<LeagueClubGame>();
+        var open = 0;
+        foreach (var c in cands)
+        {
+            var cSans = SansOf(c.Pgn);
+            if (!ClubGameDuplicates.MayBeSame(c, live.GetValueOrDefault(c.Id)?.Id, cSans, game, mine, sans)) continue;
+            if (mayReplace?.Invoke(c, cSans) ?? true) old.Add(c);
+            else open++;
+        }
+        if (open > 0)
+            _log.LogInformation("Vereins-Datenbank: Partie {Id} ist möglicherweise doppelt ({Open} vorhandene Fassung(en) bleiben stehen)", game.Id, open);
+        if (old.Count == 0) return (0, open);
         foreach (var c in old)
         {
             c.ArchivedAt = now;
@@ -285,7 +300,59 @@ internal sealed class ClubGameWriter
         await RefreshCardsAsync(old.SelectMany(c => new[] { c.WhiteFide, c.BlackFide }), ct);
         _log.LogInformation("Vereins-Datenbank: Partie {Id} ersetzt ältere Fassung(en) {Old} — archiviert", game.Id,
             string.Join(",", old.Select(c => c.Id)));
-        return old.Count;
+        return (old.Count, open);
+    }
+
+    /// <summary>
+    /// Ersetzt eine neue Formular-Partie die ältere Fassung <paramref name="old"/> von selbst? (Entscheidung des Betreibers, 24.12.2026)
+    /// <list type="bullet">
+    /// <item>Ohne Konto (Teilen-Link): nie.</item>
+    /// <item>Wer die alte Partie bearbeiten darf (<see cref="CanDelete"/>): ja.</item>
+    /// <item>Ein anderes Konto: nur dieselbe Partie in anderer Lesung — gleiches Jahr, gleiche Spieler, gleicher Zuganfang.</item>
+    /// <item>In jedem Fall nicht, wenn die neue Lesung deutlich kürzer ist (<see cref="ClubGameDuplicates.MuchShorter"/>).</item>
+    /// </list>
+    /// </summary>
+    internal static bool MayReplace(LeagueClubGame old, IReadOnlyList<string> oldSans, LeagueClubGame game, IReadOnlyList<string> sans,
+        int? userId, bool canManage) =>
+        userId is int uid && !ClubGameDuplicates.MuchShorter(old, game)
+        && (CanDelete(old, uid, canManage) || SamePlayersAndStart(old, game, oldSans, sans));
+
+    /// <summary>
+    /// Fassungen, die von gerade ENTFERNTEN Partien ersetzt worden waren, wieder einblenden (nach <c>SaveChanges</c>, vor dem Neurechnen
+    /// der Karten). Hatte die entfernte Partie selbst schon eine Nachfolgerin, die noch steht, bleibt die ältere archiviert und zeigt
+    /// auf diese. Die Analyse einer zurückgeholten Partie rechnet der Stapel neu — sie fehlt ihr dann wie einer neu hochgeladenen.
+    /// → die wieder sichtbaren Partien.
+    /// </summary>
+    private async Task<List<LeagueClubGame>> RestoreReplacedAsync(IReadOnlyCollection<LeagueClubGame> removed, CancellationToken ct)
+    {
+        var next = removed.ToDictionary(g => g.Id, g => g.ReplacedById);
+        var ids = next.Keys.ToList();
+        var olds = await _db.LeagueClubGames.IgnoreQueryFilters()
+            .Where(g => g.ArchivedAt != null && g.ReplacedById != null && ids.Contains(g.ReplacedById.Value)).ToListAsync(ct);
+        if (olds.Count == 0) return olds;
+        int? Successor(int? id)
+        {
+            for (var i = 0; i <= next.Count && id is { } cur; i++)
+            {
+                if (!next.TryGetValue(cur, out var n)) return cur;
+                id = n;
+            }
+            return null;
+        }
+        var successors = olds.Select(g => Successor(g.ReplacedById)).OfType<int>().Distinct().ToList();
+        var standing = (await _db.LeagueClubGames.IgnoreQueryFilters().Where(g => successors.Contains(g.Id)).Select(g => g.Id).ToListAsync(ct)).ToHashSet();
+        var back = new List<LeagueClubGame>();
+        foreach (var g in olds)
+        {
+            if (Successor(g.ReplacedById) is { } s && standing.Contains(s)) { g.ReplacedById = s; continue; }
+            g.ArchivedAt = null;
+            g.ReplacedById = null;
+            back.Add(g);
+        }
+        await _db.SaveChangesAsync(ct);
+        if (back.Count > 0)
+            _log.LogInformation("Vereins-Datenbank: ersetzte Fassung(en) {Ids} wieder aktiv", string.Join(",", back.Select(g => g.Id)));
+        return back;
     }
 
     /// <summary>UI-Sweep 2026-10-11 (r2-l-dup-game): Verwalter archiviert die anderen Fassungen dieser Partie (die behält er) —
@@ -294,7 +361,7 @@ internal sealed class ClubGameWriter
     {
         var g = await Games(club).FirstOrDefaultAsync(x => x.Id == id, ct);
         if (g == null) return null;
-        return await ArchiveOlderVersionsAsync(g, SansOf(g.Pgn), _now(), ct);
+        return (await ArchiveOlderVersionsAsync(g, SansOf(g.Pgn), _now(), ct)).Archived;
     }
 
     // ── Korrigieren ─────────────────────────────────────────────────
@@ -511,14 +578,16 @@ internal sealed class ClubGameWriter
         if (_analyses != null) await _analyses.DeleteForClubGameAsync(g.Id, ct);
         _db.LeagueClubGames.Remove(g);
         await _db.SaveChangesAsync(ct);
-        await RefreshCardsAsync(new[] { g.WhiteFide, g.BlackFide }, ct);
+        var back = await RestoreReplacedAsync(new[] { g }, ct);
+        await RefreshCardsAsync(back.Append(g).SelectMany(x => new[] { x.WhiteFide, x.BlackFide }), ct);
         return LeagueClubService.DeleteResult.Deleted;
     }
 
     /// <summary>
     /// „Alle Partien dieses Links entfernen" (Verwalter, Codereview 2026-09-29, A2-009): jede Partie, die über den
     /// Teilen-Link <paramref name="shareToken"/> hochgeladen wurde — auch anonymisierte und auch nach Ablauf des Links —,
-    /// samt Analyse; die Spielerkarten werden neu gerechnet. <paramref name="dryRun"/> zählt nur. → Anzahl.
+    /// samt Analyse; Fassungen, die sie ersetzt hatten, sind danach wieder sichtbar (<see cref="RestoreReplacedAsync"/>); die
+    /// Spielerkarten werden neu gerechnet. <paramref name="dryRun"/> zählt nur. → Anzahl.
     /// <para>Der Hash kommt aus dem Token der Link-ZEILE, so wie beim Hochladen (<see cref="ClubPgnReader.ImportViaShareAsync"/>): die
     /// Spalte vergleicht groß/klein- und akzent-blind, jede Schreibweise des Links trifft also dieselben Partien. Ohne
     /// Ablauf-Filter; ist die Zeile schon aufgeräumt, zählt der Wert, wie er kommt.</para>
@@ -537,7 +606,8 @@ internal sealed class ClubGameWriter
             foreach (var g in games) await _analyses.DeleteForClubGameAsync(g.Id, ct);
         _db.LeagueClubGames.RemoveRange(games);
         await _db.SaveChangesAsync(ct);
-        await RefreshCardsAsync(games.SelectMany(g => new[] { g.WhiteFide, g.BlackFide }), ct);
+        var back = await RestoreReplacedAsync(games, ct);
+        await RefreshCardsAsync(games.Concat(back).SelectMany(g => new[] { g.WhiteFide, g.BlackFide }), ct);
         _log.LogInformation("Vereins-Datenbank: {Count} Partien des Teilen-Links {Link} entfernt", games.Count, hash[..8]);
         return games.Count;
     }

@@ -98,7 +98,7 @@ public class AnalysisRoomListTests : IDisposable
         Assert.Equal(["e2e4"], mine.Pos);
         var other = list.Single(r => r.Token == joined);
         Assert.False(other.IsOwner);
-        Assert.Equal(2, other.Participants);   // Ersteller + Beigetretener
+        Assert.Equal(1, other.Participants);   // Ersteller; wer nur zusieht, zählt nicht dauerhaft
     }
 
     [Fact]

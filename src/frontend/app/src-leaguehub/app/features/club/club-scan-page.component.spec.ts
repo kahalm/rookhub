@@ -489,6 +489,12 @@ describe('ClubScanPageComponent', () => {
     void c.save();
     flushMicrotasks();
     expect(api.addGame).toHaveBeenCalledWith(jasmine.objectContaining({ black: 'Hengl, Peter', blackFide: '777' }), '7');
+    // Eine ältere Fassung blieb stehen: die Seite sagt, dass ein Verwalter entscheidet.
+    const text = () => (fixture.nativeElement as HTMLElement).querySelector('.ok-text')?.textContent ?? '';
+    expect(text()).not.toContain('Verwalter');
+    fixture.componentInstance.possibleDuplicates.set(1);
+    fixture.detectChanges();
+    expect(text()).toContain('bis ein Verwalter');
     tick(1000);
   }));
 

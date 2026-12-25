@@ -60,4 +60,56 @@ public class AuthInputLimitTests : IDisposable
         Assert.NotNull(limit);
         Assert.Equal(16 * 1024, AuthController.AuthBodyLimit);
     }
+
+    /// <summary>Die Bremse gilt je KONTO: Benutzername und E-Mail-Adresse desselben Kontos zählen zusammen, ein Erfolg setzt beides zurück.</summary>
+    [Fact]
+    public async Task Login_bremstJeKonto_nichtJeSchreibweise()
+    {
+        var cache = new MemoryCache(new MemoryCacheOptions());
+        var sut = new AuthService(_db, _config, new CapturingLogger<AuthService>(), null, cache);
+        await sut.RegisterAsync(new RegisterDto { Username = "Ömer", Email = "oemer@test.invalid", Password = "correct-horse" });
+        var user = await _db.AppUsers.SingleAsync();
+
+        foreach (var name in new[] { "ömer", "ÖMER", "oemer@test.invalid", " Oemer@Test.Invalid " })
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => sut.LoginAsync(new LoginDto { Username = name, Password = "x" }));
+
+        Assert.Equal(1, cache.Count);
+        Assert.Equal(4, AuthService.RecentLoginFailures(cache, "ömer", user.Id));
+        await sut.LoginAsync(new LoginDto { Username = "oemer@test.invalid", Password = "correct-horse" });
+        Assert.Equal(0, AuthService.RecentLoginFailures(cache, "ömer", user.Id));
+    }
+
+    /// <summary>Unbekannte Namen zählen nach denselben Regeln, nach denen die Datenbank Namen gleichsetzt (Akzente, Groß/Klein,
+    /// Leerzeichen am Ende) — die Bremse verhält sich für vorhandene und unbekannte Namen gleich.</summary>
+    [Theory]
+    [InlineData("müller", "MULLER")]
+    [InlineData("müller", "mu\u0308ller ")]
+    [InlineData("José", "jose")]
+    [InlineData("strauß", "STRAUSS")]
+    [InlineData("Ａnna", "anna")]
+    [InlineData("a\u00ADnna", "anna")]
+    public async Task Login_unbekannterName_andereSchreibweiseZaehltZusammen(string first, string second)
+    {
+        var cache = new MemoryCache(new MemoryCacheOptions());
+        var sut = new AuthService(_db, _config, new CapturingLogger<AuthService>(), null, cache);
+        foreach (var name in new[] { first, second })
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => sut.LoginAsync(new LoginDto { Username = name, Password = "x" }));
+        Assert.Equal(1, cache.Count);
+        Assert.Equal(2, AuthService.RecentLoginFailures(cache, first));
+        Assert.Equal(2, AuthService.RecentLoginFailures(cache, second));
+    }
+
+    [Theory]
+    [InlineData("anna", "anne")]
+    [InlineData("anna", " anna")]       // führende Leerzeichen unterscheidet auch die Datenbank
+    [InlineData("иван", "ivan")]
+    public async Task Login_andererName_zaehltFuerSich(string first, string second)
+    {
+        var cache = new MemoryCache(new MemoryCacheOptions());
+        var sut = new AuthService(_db, _config, new CapturingLogger<AuthService>(), null, cache);
+        foreach (var name in new[] { first, second })
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => sut.LoginAsync(new LoginDto { Username = name, Password = "x" }));
+        Assert.Equal(1, AuthService.RecentLoginFailures(cache, first));
+        Assert.Equal(1, AuthService.RecentLoginFailures(cache, second));
+    }
 }

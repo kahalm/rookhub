@@ -11,6 +11,42 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.204.0', date: '2026-12-25', changes: [
+      {
+        en: 'Videos: if a course or a repertoire is shared with you, also through a group, you now see the owner’s videos for it. They are marked as shared and keep your own playback position.',
+        de: 'Videos: Ist ein Kurs oder ein Repertoire mit dir geteilt, auch über eine Gruppe, siehst du jetzt die Videos des Besitzers dazu. Sie sind als geteilt markiert und merken sich deine eigene Abspielstelle.',
+      },
+      {
+        en: 'Puzzles from your own games are now shared through a share link. Anyone who opens the link sees the puzzle without player names. Older links that contain only the number no longer open them.',
+        de: 'Aufgaben aus eigenen Partien werden jetzt über einen Teilen-Link weitergegeben. Wer den Link öffnet, sieht die Aufgabe ohne Spielernamen. Ältere Links, die nur die Nummer enthalten, öffnen sie nicht mehr.',
+      },
+      {
+        en: 'LeagueHub: a new reading replaces a club game only if it is the same game. Otherwise it appears as a possible duplicate, and a manager decides.',
+        de: 'LeagueHub: Eine neue Einlesung ersetzt eine Vereinspartie nur noch, wenn es dieselbe Partie ist. Sonst erscheint sie als mögliche Dublette, und ein Verwalter entscheidet.',
+      },
+      {
+        en: 'Scoresheets: after five unreadable photos within 24 hours, the next upload has to wait. The message says when it is possible again. Errors on our side do not count.',
+        de: 'Partieformulare: Nach fünf unlesbaren Fotos in 24 Stunden ist der nächste Upload erst später möglich. Die Meldung nennt den Zeitpunkt. Fehler auf unserer Seite zählen nicht mit.',
+      },
+      {
+        en: 'Analysis rooms: the owner and anyone with the edit key can always enter, even if the room is full of spectators.',
+        de: 'Analyseräume: Der Besitzer und alle mit Bearbeitungsschlüssel kommen immer hinein, auch wenn der Raum voller Zuschauer ist.',
+      },
+    ],
+  },
+  {
+    version: '1.203.1', date: '2026-12-25', changes: [
+      {
+        en: 'RepCheck: chapters without a fixed colour are no longer left out when a game is checked. They now count for White and Black. The same applies to the book moves in the game review.',
+        de: 'RepCheck: Kapitel ohne festgelegte Farbe fallen bei der Prüfung einer Partie nicht mehr weg. Sie zählen jetzt für Weiß und Schwarz. Dasselbe gilt für die Buchzüge im Partie-Rückblick.',
+      },
+      {
+        en: 'RepCheck: chapters with model games or exercises no longer turn a White repertoire into a Black one. If you set the colour of a chapter in the trainer, that colour applies.',
+        de: 'RepCheck: Kapitel mit Musterpartien oder Übungen machen aus einem Weiß-Repertoire kein Schwarz-Repertoire mehr. Legst du die Farbe eines Kapitels im Trainer fest, gilt diese.',
+      },
+    ],
+  },
+  {
     version: '1.203.0', date: '2026-12-25', changes: [
       {
         en: 'Repertoire search: a very long line no longer hides the lines after it. Splitting a tree into lines handles much larger files.',

@@ -290,8 +290,9 @@ internal sealed class ClubPgnReader
 
     /// <summary>Eine Partie aus der Korrektur eines Partieformulars. <c>Reason</c> ≠ null = abgelehnt
     /// (<c>illegal</c> samt Meldung, sonst wie beim Import, dazu <c>duplicate</c>).</summary>
+    /// <param name="canManage">Verwalter des Vereins — darf jede vorhandene Fassung ersetzen (<see cref="ClubGameWriter.MayReplace"/>).</param>
     public Task<(LeagueClubGame? Game, string? Reason, string? Message)> AddGameAsync(LeagueClub club, int? userId, LeagueClubGameRequest req,
-        CancellationToken ct = default) => AddAsync(club, userId, null, req, ct);
+        CancellationToken ct = default, bool canManage = false) => AddAsync(club, userId, null, req, ct, canManage: canManage);
 
     /// <summary>Dasselbe ohne Konto über den Teilen-Link <paramref name="shareToken"/> (das Token der Link-Zeile, wie bei
     /// <see cref="ImportViaShareAsync"/>) — zählt gegen denselben Deckel wie der PGN-Import (dieser Weg braucht kein Foto),
@@ -303,7 +304,7 @@ internal sealed class ClubPgnReader
         AddAsync(club, null, ClubGameWriter.ShareHashOf(shareToken), req, ct, claimKey is null ? null : ClubGameWriter.ClaimHashOf(claimKey));
 
     internal async Task<(LeagueClubGame? Game, string? Reason, string? Message)> AddAsync(LeagueClub club, int? userId, string? shareHash,
-        LeagueClubGameRequest req, CancellationToken ct, string? claimHash = null)
+        LeagueClubGameRequest req, CancellationToken ct, string? claimHash = null, bool canManage = false)
     {
         var moves = (req.Moves ?? new()).Where(m => !string.IsNullOrWhiteSpace(m)).Select(m => m.Trim()).ToList();
         if (moves.Count == 0) return (null, "noMoves", null);
@@ -323,13 +324,12 @@ internal sealed class ClubPgnReader
         // Doppelt → Absage „duplicate“, die Nummer der vorhandenen Partie als Meldung (der Controller gibt sie als duplicateId aus).
         // Gleiche Züge (auch „bis auf das Ende gleich“, 1.033.1 — z. B. mit Signal-Königszug oder ohne letzten Zug):
         // Ausnahme nach der Regel „Formular ersetzt die ältere Fassung“ (ArchiveOlderVersionsAsync): ist das Formular BESSER als eine
-        // hochgeladene Fassung mit anderem Hash (mehr Halbzüge, oder ein Ergebnis, wo dort „*“ steht), wird es angelegt und die alte archiviert.
-        int? replaceId = null;
+        // hochgeladene Fassung mit anderem Hash (mehr Halbzüge, oder ein Ergebnis, wo dort „*“ steht), wird es angelegt; ob die alte
+        // damit ins Archiv geht oder daneben stehen bleibt, entscheidet MayReplace.
         if (DuplicateOf(game, sans, new(), await StoredLikeAsync(club, new[] { game }, ct)) is { } dup)
         {
             if (dup.Source != null || dup.MovesHash == game.MovesHash || !ClubGameDuplicates.Better(dup, game))
                 return (null, "duplicate", dup.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            replaceId = dup.Id;
         }
         // Dieselbe Partie steht schon aus der Lichess-Übertragung da (1.017.0) — auch mit abweichend abgeschriebenem Ende: das
         // Formular archiviert sie nicht und wird keine zweite Fassung (keine zweite Zusammenfassung).
@@ -346,7 +346,8 @@ internal sealed class ClubPgnReader
         await _writer.ApplyPairingsAsync(club, new[] { (game, req.LeagueGameId, FullDateOf(req.Date), (IReadOnlyList<string>)sans) }, ct);
         await _writer.SaveAsync(new List<LeagueClubGame> { game }, ct, userId, _ => FullDateOf(req.Date), club);
         await _writer.RebalanceAsync(club, new[] { game }, ct);
-        game.Replaced = await _writer.ArchiveOlderVersionsAsync(game, sans, now, ct, replaceId);
+        (game.Replaced, game.PossibleDuplicates) = await _writer.ArchiveOlderVersionsAsync(game, sans, now, ct,
+            (old, oldSans) => ClubGameWriter.MayReplace(old, oldSans, game, sans, userId, canManage));
         _log.LogInformation("Vereins-Datenbank {Club}: eine Partie aus einem Partieformular ({Anon}{Via})",
             club.Id, game.Anonymized ? $"mit „{club.AnonName}“" : "mit Namen", userId == null ? ", Teilen-Link" : "");
         return (game, null, null);

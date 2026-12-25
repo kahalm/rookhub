@@ -36,6 +36,14 @@ describe('UserVideosService', () => {
     del.flush(null, { status: 204, statusText: 'No Content' });
   });
 
+  it('Zähler: geteilte Videos zählen mit (Menüeintrag auch ohne eigene)', () => {
+    let count: number | null = null;
+    svc.count$.subscribe(c => (count = c));
+    svc.refreshCount();
+    http.expectOne('/api/user-videos/summary').flush({ count: 0, totalBytes: 0, sharedCount: 3 });
+    expect(count as number | null).toBe(3);
+  });
+
   it('Zähler: summary setzt ihn, Löschen zählt herunter, Fehler bleiben still', () => {
     const seen: (number | null)[] = [];
     svc.count$.subscribe(c => seen.push(c));
