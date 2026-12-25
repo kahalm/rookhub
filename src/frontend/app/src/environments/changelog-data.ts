@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.206.1', date: '2026-12-25', changes: [
+      {
+        en: 'Internal: tests no longer influence each other when one of them views the page as another user.',
+        de: 'Intern: Tests beeinflussen sich nicht mehr, wenn einer davon die Seite als anderer Nutzer ansieht.',
+      },
+    ],
+  },
+  {
     version: '1.206.0', date: '2026-12-25', changes: [
       {
         en: 'Repertoires: you can now set the training color of a whole repertoire, either when you create it or later under “Edit”: Automatic, White or Black. It applies to the trainer, the check in RepCheck, the book moves, the opponent preparation and the merged tree. A color you chose for a single chapter still comes first, and a chapter can be set back to “Automatic”.',
