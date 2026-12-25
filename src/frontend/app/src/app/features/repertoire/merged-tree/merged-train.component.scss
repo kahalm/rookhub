@@ -42,5 +42,11 @@
 .mobile .side, .mobile .summary { flex: 1 1 0; min-height: 96px; overflow-y: auto; overscroll-behavior: contain; padding: 8px 12px; }
 .mobile .bar { flex: none; padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
   background: var(--mat-sys-surface-container); border-top: 1px solid var(--mat-sys-outline-variant); }
-.mobile .bar .actions { align-items: center; margin: 0; }
-.mobile .bar .actions button { flex: 1 1 auto; }
+/* Feste Plätze: weiter (Nochmal/Nächste) | Lösung zeigen | Beenden. Fehlt einer, bleibt seine Spalte leer. */
+.mobile .bar .actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.mobile .bar .actions button { grid-row: 1; height: auto; min-width: 0; min-height: 44px; padding: 4px 8px; white-space: normal;
+  overflow-wrap: anywhere; line-height: 1.25; }
+.mobile .bar .actions mat-icon { display: none; }
+.mobile .bar .retry-move, .mobile .bar .next { grid-column: 1; }
+.mobile .bar .show-solution { grid-column: 2; }
+.mobile .bar .finish { grid-column: 3; }

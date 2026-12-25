@@ -201,6 +201,22 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
     expect(el().querySelector('.summary .note.pending')).not.toBeNull();
   }));
 
+  it('am Handy: „Lösung zeigen“ und „Beenden“ behalten nach einem Fehlzug ihren Platz', fakeAsync(() => {
+    narrow.set(true);
+    open('?color=w');
+    el().style.width = '320px';
+    const place = (selector: string) => {
+      const r = el().querySelector(`.bar ${selector}`)!.getBoundingClientRect();
+      return [Math.round(r.left), Math.round(r.top)];
+    };
+    const before = ['.show-solution', '.finish'].map(place);
+    move('d2', 'd4');
+    expect(['.show-solution', '.finish'].map(place)).toEqual(before);
+    const retry = place('.retry-move');
+    click('.bar .show-solution');
+    expect([place('.next'), place('.finish')]).toEqual([retry, before[1]]);
+  }));
+
   it('die Body-Klasse gilt nur schmal; breit stehen die Aktionen wieder neben dem Brett', fakeAsync(() => {
     const framed = () => document.body.classList.contains(TREE_FRAME);
     narrow.set(true);

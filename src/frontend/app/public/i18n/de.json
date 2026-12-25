@@ -1779,6 +1779,7 @@
       "sortBy": "Sortieren nach",
       "sortLines": "Linien",
       "sortPopularity": "Beliebtheit",
+      "tabsLabel": "Bereiche des Gesamtbaums",
       "tabs": {"moves": "Züge", "lines": "Linien", "train": "Trainieren", "options": "Optionen"},
       "boardRow": "Brett",
       "repertoiresRow": "Repertoires",

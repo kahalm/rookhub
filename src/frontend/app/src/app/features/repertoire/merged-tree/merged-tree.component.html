@@ -107,14 +107,18 @@
             <p class="draft-text" role="status">
               {{ (d.newMoves.length === 1 ? 'repertoire.mergedTree.draftOne' : 'repertoire.mergedTree.draftMany') | translate: { count: d.newMoves.length } }}
               @if (d.replyMissing) { <span class="reply-missing">{{ 'repertoire.mergedTree.replyMissing' | translate }}</span> }
-              <span class="draft-target">
+            </p>
+            <button type="button" class="draft-target" [disabled]="saving() !== null" (click)="chooseTarget()">
+              <mat-icon>edit_note</mat-icon>
+              <span>
                 @if (writeTarget(); as t) {
                   {{ 'repertoire.mergedTree.writeIn' | translate: { name: t.name } }}
                 } @else {
                   {{ 'repertoire.mergedTree.writeNone' | translate }}
                 }
               </span>
-            </p>
+              <mat-icon>chevron_right</mat-icon>
+            </button>
           </div>
         } @else if (savedWaiting()) {
           <ng-container [ngTemplateOutlet]="savedBox" />
@@ -145,12 +149,7 @@
             (goUp)="back()"
             (goToRoot)="goTo(0)"
             (goToDepth)="goTo($event)">
-            @if (pendingCount(); as n) {
-              <p class="note pending" role="status">
-                <mat-icon>hourglass_top</mat-icon>
-                {{ (n === 1 ? 'repertoire.mergedTree.pendingOne' : 'repertoire.mergedTree.pending') | translate: { count: n } }}
-              </p>
-            }
+            <ng-container [ngTemplateOutlet]="pendingNote" />
             @switch (view()) {
               @case ('loading') { <app-loading-spinner /> }
               @case ('error') {
@@ -185,11 +184,14 @@
         @case ('lines') {
           @if (canShowLines()) {
             <app-position-repertoires class="lines-tab" [embedded]="true" [fen]="fen()" [scope]="scope()" />
+          } @else if (tabState()) {
+            <ng-container [ngTemplateOutlet]="stateBlock" />
           } @else {
             <p class="tab-empty">{{ 'repertoire.mergedTree.noLinesHere' | translate }}</p>
           }
         }
         @case ('train') {
+          <ng-container [ngTemplateOutlet]="stateBlock" />
           <div class="train-tab">
             @for (mode of trainModes(); track mode) {
               <button type="button" [class]="'train-mode train-' + mode" (click)="train(mode)">
@@ -200,11 +202,12 @@
                 </span>
               </button>
             } @empty {
-              <p class="tab-empty">{{ 'repertoire.mergedTree.noTraining' | translate }}</p>
+              @if (!tabState()) { <p class="tab-empty">{{ 'repertoire.mergedTree.noTraining' | translate }}</p> }
             }
           </div>
         }
         @case ('options') {
+          <ng-container [ngTemplateOutlet]="notSavedNote" />
           <app-tree-options
             [fen]="fen()"
             [selected]="selectedIds().size"
@@ -253,7 +256,7 @@
   </div>
 
   @if (mobile()) {
-    <app-tree-bottom-bar
+    <app-tree-bottom-bar appTreeFrameBar
       [tab]="shownTab()"
       [draft]="draft() !== null"
       [saveDisabled]="saveBusy() || loading()"
@@ -268,6 +271,24 @@
 <ng-template #notSavedNote>
   @if (prefs.notSaved()) {
     <p class="note" role="status"><mat-icon>cloud_off</mat-icon>{{ 'repertoire.mergedTree.notSaved' | translate }}</p>
+  }
+</ng-template>
+
+<ng-template #pendingNote>
+  @if (pendingCount(); as n) {
+    <p class="note pending" role="status">
+      <mat-icon>hourglass_top</mat-icon>
+      {{ (n === 1 ? 'repertoire.mergedTree.pendingOne' : 'repertoire.mergedTree.pending') | translate: { count: n } }}
+    </p>
+  }
+</ng-template>
+
+<!-- Warum ein Reiter (noch) nichts sagen kann. „Gespeichert …“ steht schon oben im Inhaltsbereich. -->
+<ng-template #stateBlock>
+  @switch (tabState()) {
+    @case ('loading') { <app-loading-spinner /> }
+    @case ('error') { <app-load-error class="state" [error]="error()" messageKey="repertoire.mergedTree.loadFailed" (retry)="retry()" /> }
+    @case ('pending') { <ng-container [ngTemplateOutlet]="pendingNote" /> }
   }
 </ng-template>
 

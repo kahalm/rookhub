@@ -1401,6 +1401,7 @@
       "sortBy": "Rendezés",
       "sortLines": "Vonalak",
       "sortPopularity": "Népszerűség",
+      "tabsLabel": "Az összesített fa részei",
       "tabs": {"moves": "Lépések", "lines": "Vonalak", "train": "Edzés", "options": "Beállítások"},
       "boardRow": "Tábla",
       "repertoiresRow": "Repertoárok",

@@ -1779,6 +1779,7 @@
       "sortBy": "Poredaj po",
       "sortLines": "Linije",
       "sortPopularity": "Popularnost",
+      "tabsLabel": "Odjeljci zajedničkog stabla",
       "tabs": {"moves": "Potezi", "lines": "Linije", "train": "Trening", "options": "Opcije"},
       "boardRow": "Ploča",
       "repertoiresRow": "Repertoari",

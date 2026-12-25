@@ -15,7 +15,8 @@ import { ChessBoardComponent, UserBoardMove } from '../../../shared/pgn-viewer/c
 import { PENDING_POLL_MAX, PENDING_POLL_MS, PositionRepertoiresComponent } from '../position-repertoires.component';
 import { RepertoireExplorerService } from '../repertoire-explorer.service';
 import { MergedTreeComponent } from './merged-tree.component';
-import { TREE_FRAME, TREE_NARROW } from './tree-frame';
+import { TreeBottomBarComponent } from './tree-bottom-bar.component';
+import { TREE_BAR_HEIGHT, TREE_FRAME, TREE_NARROW, TreeFrameBarDirective } from './tree-frame';
 
 let resyncs = 0, turns = 0, fullscreens = 0;
 /** Handybreite; steht für die bisherigen Tests auf breit, egal wie groß das Karma-Fenster ist. */
@@ -1110,6 +1111,97 @@ describe('MergedTreeComponent', () => {
       expect(el().querySelector('.train-mode')).toBeNull();
       expect(el().querySelector('.tab-empty')!.textContent).toContain('repertoire.mergedTree.noTraining');
     }));
+
+    it('„Linien“ und „Trainieren“ zeigen beim Laden, nach einem Fehler und beim Index-Aufbau den Zustand statt einer Auskunft', fakeAsync(() => {
+      setup();
+      const first = new Subject<MergedTreeResult>();
+      mergedTree.and.returnValue(first);
+      openNarrow();
+      const states = (selector: string) => ['lines', 'train'].map(id => {
+        tab(id);
+        expect(el().querySelector('.tab-empty')).withContext(`${id} ${selector}`).toBeNull();
+        return el().querySelectorAll(`.side ${selector}`).length;
+      });
+      expect(states('app-loading-spinner')).withContext('Laden').toEqual([1, 1]);
+      first.error({ status: 500 }); settle();
+      expect(states('app-load-error')).withContext('Fehler').toEqual([1, 1]);
+      mergedTree.and.returnValue(of(res([], { repertoires: [rep(1, { pending: true })] })));
+      click('app-load-error button');
+      expect(states('.note.pending')).withContext('Index').toEqual([1, 1]);
+      mergedTree.and.callFake((fen: string) => of(answer(fen)));
+      tick(PENDING_POLL_MS); settle();
+      expect(el().querySelector('.note.pending')).toBeNull();
+      expect(el().querySelector('.train-mode')).not.toBeNull();
+    }));
+
+    it('nach dem Speichern behauptet „Trainieren“ nichts, bis der Baum die Züge zeigt', fakeAsync(() => {
+      setup(); withTarget(); openNarrow();
+      page.onBoardMove(board('a2', 'a3', 'a3')); settle();
+      mergedTree.and.callFake((fen: string) => of({ ...answer(fen), repertoires: [rep(1, { writeTarget: 'w', pending: true })] }));
+      click('app-tree-bottom-bar .draft-save');
+      tab('train');
+      expect(page.savedWaiting()).toBeTrue();
+      expect(bar()!.textContent).toContain('repertoire.mergedTree.savedWaiting');
+      expect(el().querySelector('.tab-empty')).toBeNull();
+      fixture.destroy();
+    }));
+
+    it('Entwurf: die Zeile „Schreiben in“ öffnet die Wahl des Ziels', fakeAsync(() => {
+      setup(); withTarget(); openNarrow();
+      page.onBoardMove(board('a2', 'a3', 'a3')); settle();
+      dialogOpen.and.returnValue({ afterClosed: () => of(undefined) });
+      const row = el().querySelector<HTMLElement>('.draft-target')!;
+      expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+      click('.draft-target');
+      expect(dialogOpen).toHaveBeenCalledTimes(1);
+      expect(page.draft()).not.toBeNull();
+    }));
+
+    it('„nicht gespeichert“ steht auch in „Optionen“', fakeAsync(() => {
+      setup(); openNarrow();
+      page.prefs.notSaved.set(true);
+      tab('options');
+      expect(el().querySelector('.side .note')!.textContent).toContain('repertoire.mergedTree.notSaved');
+    }));
+
+    it('schmal bei 320 px und großer Schrift: der Kopf bricht um, „Speichern“ bleibt lesbar', fakeAsync(() => {
+      setup(); withTarget(); openNarrow();
+      page.onBoardMove(board('a2', 'a3', 'a3')); settle();
+      el().style.width = '320px';
+      const rect = (selector: string) => el().querySelector(selector)!.getBoundingClientRect();
+      const save = el().querySelector<HTMLElement>('app-tree-bottom-bar .draft-save')!;
+      const label = save.querySelector<HTMLElement>('.mdc-button__label')!;
+      el().querySelectorAll<HTMLElement>('.draft-actions button, .header h1, .header .color').forEach(e => e.style.fontSize = '28px');
+      expect(rect('.header .color').top).toBeGreaterThanOrEqual(rect('.title-wrap').bottom - 1);
+      expect(save.clientWidth).toBeGreaterThanOrEqual(label.scrollWidth);
+      expect(rect('app-tree-bottom-bar .draft-save').right).toBeLessThanOrEqual(rect('app-tree-bottom-bar').right);
+    }));
+
+    it('der Tastaturfokus geht am Linienende und mit der Entwurfsleiste nicht verloren', fakeAsync(() => {
+      setup(); withTarget(); openNarrow();
+      el().querySelector<HTMLElement>('.child-item')!.focus();
+      page.play('e4'); settle();
+      expect(items().length).toBe(0);
+      expect(document.activeElement).withContext('Linienende').toBe(el().querySelector('.row-back'));
+      page.onBoardMove(board('a7', 'a6', 'a6')); settle();
+      el().querySelector<HTMLElement>('app-tree-bottom-bar .draft-discard')!.focus();
+      click('app-tree-bottom-bar .draft-discard');
+      expect(document.activeElement).withContext('Leiste').toBe(el().querySelector('.tab-moves'));
+    }));
+
+    it('die Leiste hat einen Namen und meldet ihre Höhe für die Meldungen', async () => {
+      narrow.set(true);
+      const bar = TestBed.configureTestingModule({
+        imports: [TreeBottomBarComponent, TreeFrameBarDirective], providers: [provideTranslateService()],
+      }).overrideComponent(TreeBottomBarComponent, { add: { hostDirectives: [TreeFrameBarDirective] } }).createComponent(TreeBottomBarComponent);
+      bar.detectChanges();
+      expect(bar.nativeElement.querySelector('nav').getAttribute('aria-label')).toBe('repertoire.mergedTree.tabsLabel');
+      const height = () => document.body.style.getPropertyValue(TREE_BAR_HEIGHT);
+      await new Promise(resolve => setTimeout(resolve, 100));
+      expect(parseFloat(height())).toBeGreaterThanOrEqual(56);
+      bar.destroy();
+      expect(height()).toBe('');
+    });
 
     it('„Optionen“ rufen die Aktionen der Seite auf', fakeAsync(() => {
       setup(); withTarget(); openNarrow();

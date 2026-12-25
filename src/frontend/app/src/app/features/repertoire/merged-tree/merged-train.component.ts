@@ -18,7 +18,7 @@ import { LIST_TIMEOUT_MS } from '../position-repertoires.component';
 import { MergedTrainMistake, MergedTrainSession } from './merged-train-session';
 import { MergedTreePrefsService } from './merged-tree-prefs.service';
 import { DEFAULT_SCOPE, movesParam, parseColor, replayMoves } from './merged-tree.util';
-import { TREE_NARROW, useTreeFrame } from './tree-frame';
+import { TREE_NARROW, TreeFrameBarDirective, useTreeFrame } from './tree-frame';
 
 /**
  * „Stellungen üben“ `/repertoires/tree/train?moves=…&color=…` (C-005): ab der Stellung des Gesamtbaums quer durch alle
@@ -31,7 +31,7 @@ import { TREE_NARROW, useTreeFrame } from './tree-frame';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink, MatButtonModule, MatIconModule, TranslatePipe, IconLabelDirective, LoadErrorComponent, LoadingSpinnerComponent,
-    ChessBoardComponent, NgTemplateOutlet,
+    ChessBoardComponent, NgTemplateOutlet, TreeFrameBarDirective,
   ],
   providers: [MergedTreePrefsService],
   templateUrl: './merged-train.component.html',

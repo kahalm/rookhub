@@ -17,7 +17,7 @@ import type { TreeCrumb } from '../repertoire-tree.component';
             [appIconLabel]="'repertoire.tree.back' | translate">
       <mat-icon>undo</mat-icon>
     </button>
-    <div #scroller class="moves">
+    <div #scroller class="moves rh-scroll-hint-x">
       <button type="button" class="move" (click)="depth.emit(0)">{{ 'repertoire.tree.start' | translate }}</button>
       @for (crumb of crumbs(); track crumb.depth) {
         <mat-icon class="sep">chevron_right</mat-icon>

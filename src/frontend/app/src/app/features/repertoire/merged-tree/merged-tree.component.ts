@@ -51,7 +51,7 @@ import {
   writesColor, displacedMoves,
 } from './merged-tree.util';
 import { TreeBottomBarComponent, TreeTab } from './tree-bottom-bar.component';
-import { TREE_NARROW, useTreeFrame } from './tree-frame';
+import { TREE_NARROW, TreeFrameBarDirective, useTreeFrame } from './tree-frame';
 import { TreeMoveRowComponent } from './tree-move-row.component';
 import { TreeOptionsComponent } from './tree-options.component';
 
@@ -80,7 +80,7 @@ type View = 'loading' | 'error' | 'noRepertoires' | 'noneSelected' | 'noLines' |
   imports: [
     RouterLink, MatButtonModule, MatButtonToggleModule, MatIconModule, MatMenuModule, MatTooltipModule, TranslatePipe, HelpHintComponent, IconLabelDirective,
     LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, RepertoireTreeComponent, PositionRepertoiresComponent,
-    NgTemplateOutlet, TreeBottomBarComponent, TreeMoveRowComponent, TreeOptionsComponent,
+    NgTemplateOutlet, TreeBottomBarComponent, TreeFrameBarDirective, TreeMoveRowComponent, TreeOptionsComponent,
   ],
   providers: [TreePopularityService, MergedTreePrefsService, OwnLineRemovalService],
   templateUrl: './merged-tree.component.html',
@@ -286,6 +286,9 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   readonly tab = signal<TreeTab>('moves');
   /** Breit gibt es keine Reiter, und ein Entwurf zeigt immer die Züge. */
   readonly shownTab = computed((): TreeTab => !this.mobile() || this.draft() ? 'moves' : this.tab());
+  /** Solange die Antwort zur Stellung fehlt oder unvollständig ist, behaupten „Linien“ und „Trainieren“ nichts. */
+  readonly tabState = computed((): 'error' | 'loading' | 'saved' | 'pending' | null =>
+    this.error() !== null ? 'error' : this.stale() ? 'loading' : this.savedWaiting() ? 'saved' : this.pendingCount() > 0 ? 'pending' : null);
   private readonly side = viewChild<ElementRef<HTMLElement>>('side');
 
   constructor() {
@@ -743,7 +746,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     this.refocusList = false;
     afterNextRender(() => {
       if (document.activeElement !== document.body) return;   // steht noch auf einem Zug, oder jemand hat weitergeklickt
-      this.host.nativeElement.querySelector<HTMLElement>('.child-item, .tree-actions .back-btn')?.focus({ preventScroll: true });
+      this.host.nativeElement.querySelector<HTMLElement>('.child-item, .tree-actions .back-btn, .row-back')?.focus({ preventScroll: true });
     }, { injector: this.injector });
   }
 }

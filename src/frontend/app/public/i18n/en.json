@@ -1779,6 +1779,7 @@
       "sortBy": "Sort by",
       "sortLines": "Lines",
       "sortPopularity": "Popularity",
+      "tabsLabel": "Sections of the merged tree",
       "tabs": {"moves": "Moves", "lines": "Lines", "train": "Train", "options": "Options"},
       "boardRow": "Board",
       "repertoiresRow": "Repertoires",
