@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
@@ -34,7 +35,8 @@ namespace RookHub.Api.Services.Repertoires;
 /// mehrfach gleichzeitig, und der Cache hatte keine Größengrenze. Jetzt: <c>refresh</c> baut höchstens einmal je Konto
 /// und <see cref="RefreshCooldown"/> neu (sonst gilt der Cache); je Konto läuft höchstens EIN Neuaufbau, weitere Anfragen
 /// warten darauf und lesen dann den Cache; im ganzen Prozess laufen höchstens <see cref="PositionSetBuildGate"/>-viele
-/// Neuaufbauten gleichzeitig (sonst <see cref="PositionSetBusyException"/>); ein Set liest höchstens
+/// Neuaufbauten gleichzeitig, große (<see cref="SmallBuildUnits"/>) nie auf allen Plätzen (sonst
+/// <see cref="PositionSetBusyException"/>); ein Set liest höchstens
 /// <see cref="MaxPgnBytesPerSet"/> PGN, und ein KONTO hält über alle Arten zusammen höchstens
 /// <see cref="MaxPositionsPerAccount"/> Stellungen (darüber: Teil-Set, <c>RepertoireTruncated</c> in der Antwort);
 /// der Cache ist ein eigener (<see cref="CacheServiceKey"/>) mit <see cref="CacheSizeLimit"/> Stellungen, und ein Set,
@@ -68,6 +70,15 @@ public class RepertoireAnalyzeService
     /// <summary><c>refresh</c> baut je Konto höchstens einmal in diesem Zeitraum neu; der Knopf „Aktualisieren" der
     /// Erweiterung braucht nicht mehr — Upload, Löschen und Ändern verwerfen den Cache ohnehin.</summary>
     public static readonly TimeSpan RefreshCooldown = TimeSpan.FromMinutes(1);
+    /// <summary>Die Pause bis zum nächsten <c>refresh</c> dauert mindestens so viele Mal so lange wie der Aufbau selbst: ein Konto
+    /// hält den Platz für große Aufbauten so höchstens ein Sechstel der Zeit. Gezählt wird ab dem Ende des Aufbaus.</summary>
+    public const int RefreshPauseFactor = 5;
+    /// <summary>Bis hierhin ist ein Aufbau „klein“ (Einheiten von <see cref="ReplayBudget"/>, rund 3500 Linien zu 28 Halbzügen; ein
+    /// bis zwei Sekunden). Gezählt wird nach dem Zerlegen des PGN, vor dem Nachspielen; darüber beginnt der Aufbau auf dem Platz für
+    /// große neu — verworfen statt angehalten, damit Wartende keinen Speicher halten. Beim nächsten Mal geht das Set gleich dorthin.</summary>
+    public const long SmallBuildUnits = 100_000;
+    /// <summary>Mehr PGN als das ist auch ohne Nachspielen groß (Lesen und Zerlegen).</summary>
+    public const long SmallBuildBytes = 8L * 1024 * 1024;
 
     private readonly AppDbContext _db;
     private readonly IMemoryCache _cache;
@@ -82,6 +93,8 @@ public class RepertoireAnalyzeService
         /// <summary>Welche Arten ein Konto je in den Cache gestellt hat — auch Zahlen außerhalb von
         /// <see cref="RepertoireKind"/> (der Enum-Konverter nimmt sie an). Aufgeräumt wird beim Nachsehen.</summary>
         public readonly ConcurrentDictionary<int, ConcurrentDictionary<int, byte>> Kinds = new();
+        /// <summary>Sets, deren letzter Aufbau groß war (<see cref="SmallBuildUnits"/>).</summary>
+        public readonly ConcurrentDictionary<(int UserId, RepertoireKind Kind), byte> Large = new();
     }
 
     private static readonly ConditionalWeakTable<IMemoryCache, CacheBook> Books = new();
@@ -102,6 +115,12 @@ public class RepertoireAnalyzeService
 
     /// <summary>Stellungsdeckel je Konto (<see cref="MaxPositionsPerAccount"/>) — Tests setzen ihn klein.</summary>
     internal int PositionsPerAccount { get; init; } = MaxPositionsPerAccount;
+
+    /// <summary>Grenze kleiner Aufbauten (<see cref="SmallBuildUnits"/>) — Tests setzen sie klein.</summary>
+    internal long SmallUnits { get; init; } = SmallBuildUnits;
+
+    /// <summary>Läuft, sobald ein Aufbau seinen Platz hat (<c>true</c> = großer) — nur Tests setzen es.</summary>
+    internal Func<bool, Task>? BuildEntered { get; init; }
 
     private static string CacheKey(int userId, RepertoireKind kind) =>
         $"ext:posset:{userId}:{(int)kind}";
@@ -138,8 +157,10 @@ public class RepertoireAnalyzeService
 
         // Walk the game with Gera.Chess, collect per-ply in-rep flags.
         var board = new ChessBoard();
-        var inRep = new List<bool>(dto.Moves.Count);
-        for (int i = 0; i < dto.Moves.Count; i++)
+        // Tiefer als PgnMoveTree.MaxLinePlies reicht auch keine Repertoire-Linie: dahinter gibt es nichts zu vergleichen.
+        var plies = Math.Min(dto.Moves.Count, PgnMoveTree.MaxLinePlies);
+        var inRep = new List<bool>(plies);
+        for (int i = 0; i < plies; i++)
         {
             var san = dto.Moves[i];
             bool moved;
@@ -260,8 +281,8 @@ public class RepertoireAnalyzeService
         return result;
     }
 
-    /// <param name="refresh">Cache verwerfen und neu bauen — höchstens einmal je Konto und <see cref="RefreshCooldown"/>,
-    /// sonst gilt der Cache.</param>
+    /// <param name="refresh">Cache verwerfen und neu bauen — höchstens einmal je Konto und <see cref="RefreshCooldown"/>
+    /// (nach langen Aufbauten seltener, <see cref="RefreshPauseFactor"/>), sonst gilt der Cache.</param>
     /// <exception cref="PositionSetBusyException">Es muss gebaut werden, aber alle Plätze der
     /// <see cref="PositionSetBuildGate"/> bleiben belegt (bei <paramref name="refresh"/> gilt dann der alte Eintrag, falls
     /// es einen gibt).</exception>
@@ -280,35 +301,50 @@ public class RepertoireAnalyzeService
             _cache.TryGetValue(key, out cached);
             if (!rebuild && cached != null) return cached;
 
-            // Im ganzen Prozess nur wenige Neuaufbauten zugleich (Reihenfolge immer Konto → Prozess, also kein Deadlock).
-            if (!await _buildGate.TryEnterAsync())
-                return cached ?? throw new PositionSetBusyException();
-            try
+            CachedPositionSet? entry = null;
+            bool large;
+            TimeSpan took;
+            do   // höchstens zweimal: klein begonnen, dabei als groß erkannt
             {
-                if (rebuild)
+                large = Book.Large.ContainsKey((userId, kind));
+                // Im ganzen Prozess nur wenige Neuaufbauten zugleich (Reihenfolge immer Konto → Prozess, also kein Deadlock).
+                if (!await _buildGate.TryEnterAsync(large))
+                    return cached ?? throw new PositionSetBusyException();
+                var clock = Stopwatch.StartNew();
+                try
                 {
-                    _cache.Remove(key);   // zuerst: macht Platz für die Sperrmarke, auch in einem randvollen Cache
-                    Put(RefreshKey(userId), true, new MemoryCacheEntryOptions
-                    {
-                        AbsoluteExpirationRelativeToNow = RefreshCooldown,
-                        Priority = CacheItemPriority.NeverRemove,   // eine Verdichtung (Put) gibt den Refresh nicht frei
-                        Size = 1,
-                    });
+                    if (BuildEntered is not null) await BuildEntered(large);
+                    entry = await BuildAsync(userId, kind, AccountBudget(userId, kind), large);
                 }
-                var entry = await BuildAsync(userId, kind, AccountBudget(userId, kind));
-                Store(userId, kind, entry);
-                return entry;
-            }
-            finally
+                finally
+                {
+                    _buildGate.Exit(large);
+                }
+                took = clock.Elapsed;
+            } while (entry is null);
+
+            if (rebuild || large)
             {
-                _buildGate.Exit();
+                _cache.Remove(key);   // zuerst: macht Platz für die Sperrmarke, auch in einem randvollen Cache
+                Put(RefreshKey(userId), true, new MemoryCacheEntryOptions
+                {
+                    AbsoluteExpirationRelativeToNow = RefreshPause(took),
+                    Priority = CacheItemPriority.NeverRemove,   // eine Verdichtung (Put) gibt den Refresh nicht frei
+                    Size = 1,
+                });
             }
+            Store(userId, kind, entry);
+            return entry;
         }
         finally
         {
             gate.Release();
         }
     }
+
+    /// <summary>So lange gilt nach einem Aufbau der Cache, auch mit <c>refresh</c>.</summary>
+    internal static TimeSpan RefreshPause(TimeSpan took) =>
+        took * RefreshPauseFactor > RefreshCooldown ? took * RefreshPauseFactor : RefreshCooldown;
 
     /// <summary>Wie viele Stellungen das Set der Art <paramref name="kind"/> noch haben darf: der Deckel je Konto minus
     /// die gecachten Sets seiner ANDEREN Arten. Läuft unter der Sperre des Kontos.</summary>
@@ -365,9 +401,10 @@ public class RepertoireAnalyzeService
         return false;
     }
 
-    private async Task<CachedPositionSet> BuildAsync(int userId, RepertoireKind kind, int maxPositions)
+    /// <param name="large">Auf dem Platz für große Aufbauten: ohne die Grenze <see cref="SmallBuildUnits"/>.</param>
+    /// <returns><c>null</c> = zu groß für einen kleinen Aufbau; das Set ist jetzt als groß vermerkt.</returns>
+    private async Task<CachedPositionSet?> BuildAsync(int userId, RepertoireKind kind, int maxPositions, bool large)
     {
-        SetsBuilt++;
         var files = _db.RepertoireFiles
             .Where(f => f.Repertoire.UserId == userId && f.Repertoire.Kind == kind && f.Repertoire.UseForExtension);
 
@@ -382,12 +419,14 @@ public class RepertoireAnalyzeService
             bytes += size;
             picked.Add(new PickedFile(s.Id, s.RepertoireId, size));
         }
+        if (!large && bytes > SmallBuildBytes) return TooLarge();
         var ownColors = await RepertoireChapterColors.OwnAsync(_db, userId);
 
         // Portionsweise lesen und nachspielen — ist der Stellungsdeckel erreicht, bleibt der Rest in der Datenbank. Die Farbe eines
         // Kapitels steht erst fest, wenn ALLE Dateien des Repertoires gelesen sind: Repertoires bleiben deshalb zusammen, und eines,
         // das nicht in eine Portion passt, wird zweimal gelesen (Farben, dann Züge) statt ganz im Speicher gehalten.
-        var positions = new PositionSetBuilder(maxPositions);
+        var positions = new PositionSetBuilder(maxPositions, new ReplayBudget());
+        long units = 0;
         var capped = false;
         foreach (var part in Parts(picked))
         {
@@ -400,6 +439,8 @@ public class RepertoireAnalyzeService
                 {
                     if (!tallies.TryGetValue(file.RepertoireId, out var tally)) tallies[file.RepertoireId] = tally = new();
                     Count(tally, file.Lines);
+                    units += file.Lines.Sum(l => Units(l.Section.Moves, ply: 0));
+                    if (!large && units > SmallUnits) return TooLarge();
                 }
             }
             var colors = tallies.ToDictionary(t => t.Key, t => t.Value.Resolve(ownColors.GetValueOrDefault(t.Key) ?? NoColors));
@@ -416,6 +457,9 @@ public class RepertoireAnalyzeService
             if (capped) break;
         }
 
+        SetsBuilt++;
+        if (large && bytes <= SmallBuildBytes && units <= SmallUnits) Book.Large.TryRemove((userId, kind), out _);   // geschrumpft
+
         var truncated = capped || picked.Count < sizes.Count;
         if (truncated)
             _logger?.LogWarning(
@@ -424,6 +468,12 @@ public class RepertoireAnalyzeService
         // FileCount = alle markierten Dateien der Art (wie vor dem Deckel): „verbunden, aber keine Eröffnungen" meldet
         // die Erweiterung nur, wenn es wirklich keine gibt — ein Teil-Set sagt RepertoireTruncated.
         return new CachedPositionSet(positions.Positions, positions.Colors, sizes.Count, truncated);
+
+        CachedPositionSet? TooLarge()
+        {
+            Book.Large[(userId, kind)] = 0;
+            return null;
+        }
     }
 
     private static readonly IReadOnlyDictionary<string, char> NoColors = new Dictionary<string, char>();
@@ -434,6 +484,18 @@ public class RepertoireAnalyzeService
             .Select(f => new { f.RepertoireId, f.PgnContent }).ToListAsync();
         return texts.Select(t => new FileLines(t.RepertoireId, ParsePgn(RepertoirePgnCleanup.WithoutHidden(t.PgnContent))))   // ohne ausgeblendete Altlasten
             .ToList();
+    }
+
+    /// <summary>Was das Nachspielen einer Linie samt Varianten höchstens kostet (<see cref="ReplayBudget"/>).</summary>
+    private static long Units(List<PgnMove> moves, int ply)
+    {
+        long units = 0;
+        foreach (var move in moves)
+        {
+            foreach (var variation in move.Variations) units += Units(variation, ply);
+            units += ReplayBudget.Cost(ply++);
+        }
+        return units;
     }
 
     private readonly record struct PickedFile(int Id, int RepertoireId, long Bytes);
@@ -502,7 +564,7 @@ public class RepertoireAnalyzeService
         var lines = pgnTexts.SelectMany(ParsePgn).ToList();
         var tally = new RepertoireChapterColors.Tally();
         Count(tally, lines);
-        var builder = new PositionSetBuilder(maxPositions);
+        var builder = new PositionSetBuilder(maxPositions, new ReplayBudget());
         capped = builder.Add(lines, tally.Resolve(NoColors));
         return builder.Positions.Keys.ToHashSet(StringComparer.Ordinal);
     }
@@ -515,7 +577,9 @@ public class RepertoireAnalyzeService
     }
 
     /// <summary>Sammelt Stellungen samt Farbe bis zum Deckel. Am Anfang steht nur die Ausgangsstellung, für beide Farben.</summary>
-    private sealed class PositionSetBuilder(int maxPositions)
+    /// <remarks>Bewusst ohne Abbruch-Token der Anfrage: das Ergebnis landet im Cache, und bei einem großen Bestand käme es sonst
+    /// nie zustande, wenn der Aufrufer nicht wartet. Begrenzt ist der Aufbau durch <see cref="ReplayBudget"/>.</remarks>
+    private sealed class PositionSetBuilder(int maxPositions, ReplayBudget budget)
     {
         public Dictionary<string, LineColors> Positions { get; } = new(StringComparer.Ordinal)
         {
@@ -529,7 +593,7 @@ public class RepertoireAnalyzeService
         {
             foreach (var line in lines)
             {
-                if (Positions.Count >= maxPositions) return true;
+                if (Positions.Count >= maxPositions || budget.Exhausted) return true;
                 // Unbrauchbare [FEN] → Linie überspringen statt aus der Grundstellung zu spielen
                 // (das würde falsche Stellungen als „im Repertoire" markieren).
                 ChessBoard board;
@@ -542,7 +606,7 @@ public class RepertoireAnalyzeService
                 try
                 {
                     Mark(board, color);   // Startstellung der Linie zählt mit
-                    if (Walk(board, line.Section.Moves, color)) return true;
+                    if (Walk(board, line.Section.Moves, color, ply: 0)) return true;
                 }
                 catch
                 {
@@ -556,7 +620,7 @@ public class RepertoireAnalyzeService
             CollectionsMarshal.GetValueRefOrAddDefault(Positions, PositionKey(board.ToFen()), out _) |= color;
 
         /// <returns><c>true</c> = beim Deckel abgebrochen.</returns>
-        private bool Walk(ChessBoard board, List<PgnMove> moves, LineColors color)
+        private bool Walk(ChessBoard board, List<PgnMove> moves, LineColors color, int ply)
         {
             int movesMade = 0;
             var full = false;
@@ -564,9 +628,9 @@ public class RepertoireAnalyzeService
             {
                 // Varianten zweigen VOR diesem Zug ab.
                 foreach (var variation in move.Variations)
-                    if (Walk(board, variation, color)) { full = true; break; }
+                    if (Walk(board, variation, color, ply + movesMade)) { full = true; break; }
 
-                if (full || Positions.Count >= maxPositions) { full = true; break; }
+                if (full || Positions.Count >= maxPositions || !budget.Take(ply + movesMade)) { full = true; break; }
                 bool ok;
                 try { ok = board.Move(move.San); }
                 catch { ok = false; }

@@ -417,13 +417,16 @@ public class RepertoireController : BaseApiController
     /// ohne <c>format</c> bzw. <c>lines</c> unverändert (Viewer/Trainer brauchen die Marker). <c>scope=chapter</c> (1.175.0):
     /// je Kapitel (<c>[Black]</c>) ein eigener Baum statt eines für das ganze Repertoire.</summary>
     [HttpGet("{id}/pgn")]
-    public async Task<IActionResult> GetCombinedPgn(int id, [FromQuery] string? format = null, [FromQuery] string? scope = null)
+    public async Task<IActionResult> GetCombinedPgn(int id, [FromQuery] string? format = null, [FromQuery] string? scope = null,
+        CancellationToken ct = default)
     {
         var fmt = string.IsNullOrWhiteSpace(format) ? "lines" : format.Trim().ToLowerInvariant();
         if (fmt is not ("lines" or "tree")) return BadRequest(new { message = "Invalid format. Allowed: lines, tree." });
         if (!PgnTreeMerger.TryParseScope(scope, out var perChapter)) return BadRequest(new { message = PgnTreeMerger.InvalidScopeMessage });
         var pgn = await _repertoireService.GetCombinedPgnAsync(id, GetUserId());
-        if (fmt == "tree") pgn = PgnTreeMerger.ToTree(PgnParser.ForDownload(pgn), null, perChapter);
+        if (fmt == "tree")
+            return Content(await PgnConversionGate.Shared.RunAsync(
+                () => PgnTreeMerger.ToTree(PgnParser.ForDownload(pgn), null, perChapter), ct), "text/plain");
         return Content(pgn, "text/plain");
     }
 

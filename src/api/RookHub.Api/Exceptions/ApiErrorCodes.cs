@@ -71,6 +71,8 @@ public static class ApiErrorCodes
     public const string CourseTooLarge = "course_too_large";
     /// <summary>Zu viele offene Teil-Uploads von course-import (je Konto bzw. insgesamt, 1.177.0) — später erneut versuchen.</summary>
     public const string CourseUploadBusy = "course_upload_busy";
+    /// <summary>Gerade werden andere große PGN umgewandelt („Als Baum herunterladen“, „in Linien aufteilen“) → 429.</summary>
+    public const string PgnConversionBusy = "pgn_conversion_busy";
 
     /// <summary>Neues Woodpecker-Training, obwohl ein nicht archiviertes existiert (ohne <c>archiveCurrent</c>), bzw.
     /// Wiederherstellen neben einem aktiven (0.958.0).</summary>

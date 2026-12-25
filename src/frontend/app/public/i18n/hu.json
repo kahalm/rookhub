@@ -29,6 +29,7 @@
     "course_no_lines": "Ez a PGN nem tartalmaz játszható kurzusvonalat. Egy kurzushoz Chessable-stílusú feladatok kellenek (állás + megoldás).",
     "course_too_large": "A kurzus túl nagy. Frissítsd a RepChecket 1.84.0-ra vagy újabbra — a nagy kurzusokat részletekben küldi.",
     "course_upload_busy": "Túl sok kurzusfeltöltés fut egyszerre — próbáld újra néhány perc múlva.",
+    "pgn_conversion_busy": "Éppen más nagy PGN-fájlok átalakítása folyik — próbáld újra egy pillanat múlva.",
     "woodpecker_active_exists": "Már van Woodpecker-edzésed. Archiváld, hogy újat kezdhess.",
     "woodpecker_archived": "Ez az edzés archiválva van, csak megtekinthető.",
     "ebooks_not_configured": "Az e-könyvtár ezen a szerveren még nincs beállítva.",

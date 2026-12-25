@@ -12,9 +12,10 @@ public sealed record PgnMove(string San, List<List<PgnMove>> Variations);
 /// die HAUPTLINIE der trainierte Zugweg; Klammer-Varianten sind Erklärungen des Autors („der andere Hauptzug wäre 5…Db6“) und
 /// gehören nicht zum Repertoire (siehe <see cref="Repertoires.RepertoireReach.Build"/>).</para>
 /// <para><see cref="ChessableColor"/>: trainierte Seite aus dem Kopf <c>[ChessableColor]</c> (<c>'w'</c>/<c>'b'</c>);
-/// <c>null</c> = Kopf fehlt oder ist unlesbar.</para></summary>
+/// <c>null</c> = Kopf fehlt oder ist unlesbar.</para>
+/// <para><see cref="Shortened"/>: mindestens eine Zugfolge war länger als <see cref="PgnMoveTree.MaxLinePlies"/> und endet dort.</para></summary>
 public sealed record ParsedSection(string? White, string? Black, string? StartFen, List<PgnMove> Moves, bool IsChessableLine = false,
-    char? ChessableColor = null);
+    char? ChessableColor = null, bool Shortened = false);
 
 /// <summary>
 /// DER PGN-Baumparser des Servers: Abschnitte trennen, Movetext herausschneiden, tokenisieren,
@@ -71,6 +72,14 @@ public static class PgnMoveTree
     public const int MaxVariationDepth = 64;
 
     /// <summary>
+    /// So tief wird eine Zugfolge gelesen, in Halbzügen ab der Startstellung (eine Variante zählt ab ihrer Abzweigung weiter); der
+    /// Rest dieser Folge fällt weg, der Abschnitt selbst bleibt. Die längste bekannte Turnierpartie hat 538 Halbzüge, dieselbe
+    /// Höhe gilt beim Kurs-Import (<c>PgnImportService.MaxMainlinePlies</c>). Nötig, weil jeder Leser des Baums die Züge
+    /// nachspielt und ein Zug umso mehr kostet, je länger die Partie auf dem Brett schon ist.
+    /// </summary>
+    public const int MaxLinePlies = 1000;
+
+    /// <summary>
     /// Zerlegt ein PGN in seine Abschnitte (Trenner: der nächste <c>[Event </c>-Header) und parst
     /// jeden davon.
     /// <para>ZUG-LOSE Abschnitte bleiben in der Liste (könnten Kapitel-Intros sein): an der
@@ -86,7 +95,8 @@ public static class PgnMoveTree
         {
             if (string.IsNullOrWhiteSpace(section)) continue;
             var movetext = ExtractMovetext(section);
-            var moves = movetext.Length == 0 ? new List<PgnMove>() : ParseMoveTokens(Tokenize(movetext), 0).Moves;
+            var shortened = false;
+            var moves = movetext.Length == 0 ? new List<PgnMove>() : ParseMoveTokens(Tokenize(movetext), 0, 0, 0, ref shortened).Moves;
             var white = WhiteHeaderRegex.Match(section);
             var black = BlackHeaderRegex.Match(section);
             sections.Add(new ParsedSection(
@@ -95,7 +105,8 @@ public static class PgnMoveTree
                 StartFenOf(section),
                 moves,
                 ChessableOidHeaderRegex.IsMatch(section),
-                ChessableColorOf(section)));
+                ChessableColorOf(section),
+                shortened));
         }
         return sections;
     }
@@ -176,8 +187,16 @@ public static class PgnMoveTree
     /// <summary>Tokens → Zugbaum ab <paramref name="pos"/>; eine Klammer hängt ihre Züge als
     /// Variante an den zuletzt gelesenen Zug. <paramref name="depth"/> = Schachtelungstiefe der
     /// gerade gelesenen Zugfolge (0 = Hauptlinie); Varianten tiefer als <see cref="MaxVariationDepth"/>
-    /// fallen weg.</summary>
+    /// fallen weg, ebenso alles hinter <see cref="MaxLinePlies"/>.</summary>
     internal static (List<PgnMove> Moves, int EndPos) ParseMoveTokens(List<string> tokens, int pos, int depth = 0)
+    {
+        var shortened = false;
+        return ParseMoveTokens(tokens, pos, depth, 0, ref shortened);
+    }
+
+    /// <param name="ply">Halbzüge von der Startstellung bis vor den ersten Zug dieser Zugfolge.</param>
+    /// <param name="shortened">Wird <c>true</c>, wenn hier oder in einer Variante Züge weggefallen sind.</param>
+    private static (List<PgnMove> Moves, int EndPos) ParseMoveTokens(List<string> tokens, int pos, int depth, int ply, ref bool shortened)
     {
         var moves = new List<PgnMove>();
         while (pos < tokens.Count)
@@ -192,7 +211,7 @@ public static class PgnMoveTree
                     pos = SkipVariation(tokens, pos) + 1; // samt allem darin, OHNE Rekursion
                     continue;
                 }
-                var (varMoves, endPos) = ParseMoveTokens(tokens, pos, depth + 1);
+                var (varMoves, endPos) = ParseMoveTokens(tokens, pos, depth + 1, ply + Math.Max(0, moves.Count - 1), ref shortened);
                 pos = endPos + 1; // skip ')'
                 if (moves.Count > 0) moves[^1].Variations.Add(varMoves);
                 continue;
@@ -202,7 +221,14 @@ public static class PgnMoveTree
                 // Suffix-Annotationen am SAN entfernen, damit chess-lib parsen kann.
                 var clean = token.TrimEnd('!', '?', '+', '#');
                 if (clean.Length > 0)
+                {
+                    if (ply + moves.Count >= MaxLinePlies)
+                    {
+                        shortened = true;
+                        return (moves, SkipVariation(tokens, pos));
+                    }
                     moves.Add(new PgnMove(clean, new List<List<PgnMove>>()));
+                }
             }
             pos++;
         }

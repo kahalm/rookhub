@@ -82,11 +82,12 @@ public class RepertoireLineSource
 
     /// <summary>Eine geparste Repertoire-Linie samt Herkunft — gemeinsame Basis von Stellungs-Index,
     /// Baummodus und Ähnlichkeitssuche, damit alle dieselben Linien/gameIndex-Zuordnungen sehen.
-    /// <c>ChessableColor</c>/<c>IsInfo</c> = Merkmale für die Kapitelfarbe (<see cref="RepertoireChapterColors"/>).</summary>
+    /// <c>ChessableColor</c>/<c>IsInfo</c> = Merkmale für die Kapitelfarbe (<see cref="RepertoireChapterColors"/>),
+    /// <c>Shortened</c> = Züge hinter <see cref="PgnMoveTree.MaxLinePlies"/> fehlen.</summary>
     public sealed record RepGame(
         int RepertoireId, string RepertoireName, string Kind, bool Shared,
         string Chapter, string LineName, int GameIndex, string? StartFen, List<PgnMove> Moves,
-        char? ChessableColor = null, bool IsInfo = false, int FileIndex = 0);
+        char? ChessableColor = null, bool IsInfo = false, int FileIndex = 0, bool Shortened = false);
 
     private static MemoryCacheEntryOptions CacheOptions() => new()
     {
@@ -152,7 +153,7 @@ public class RepertoireLineSource
             {
                 if (result.Count >= maxGames) return result;
                 result.Add(new RepGame(repertoireId, name, kind, shared,
-                    game.Chapter, game.LineName, gameIndex, game.StartFen, game.Moves, game.ChessableColor, game.IsInfo, fileIndex));
+                    game.Chapter, game.LineName, gameIndex, game.StartFen, game.Moves, game.ChessableColor, game.IsInfo, fileIndex, game.Shortened));
                 gameIndex++;
             }
         }
@@ -180,18 +181,20 @@ public class RepertoireLineSource
     /// gemeldet und auch keine Züge mehr gespielt — die schon gespielten nimmt jede Ebene zurück
     /// (<c>Cancel()</c>-Bilanz). Das Brett steht danach wieder auf der Ausgangsstellung.
     /// </summary>
-    public static void WalkPositions(ChessBoard board, List<PgnMove> moves, int startPly, Func<string, int, bool> visit)
-        => WalkPositions(board, moves, startPly, v => visit(v.Fen, v.Ply), withContinuations: false);
+    public static void WalkPositions(ChessBoard board, List<PgnMove> moves, int startPly, Func<string, int, bool> visit,
+        ReplayBudget? budget = null)
+        => WalkPositions(board, moves, startPly, v => visit(v.Fen, v.Ply), withContinuations: false, budget);
 
     /// <summary>
     /// Wie oben, meldet aber je Stellung zusätzlich die dort im Repertoire gespielten Fortsetzungen
     /// (<see cref="LineContinuation"/>) — Hauptzug plus die an dieser Stelle abzweigenden Varianten.
     /// <paramref name="withContinuations"/> steuert das bewusst: die Auflösung SAN → from/to kostet
     /// je Stellung einen Zuggenerator-Lauf und wird nur bezahlt, wenn die Anfrage einen Zug enthält.
+    /// Ist <paramref name="budget"/> aufgebraucht, endet der Walk wie nach <c>false</c>.
     /// </summary>
     public static void WalkPositions(ChessBoard board, List<PgnMove> moves, int startPly,
-        Func<PositionVisit, bool> visit, bool withContinuations)
-        => new Walker(visit, withContinuations).Walk(board, moves, startPly, isMainline: true);
+        Func<PositionVisit, bool> visit, bool withContinuations, ReplayBudget? budget = null)
+        => new Walker(visit, withContinuations, budget).Walk(board, moves, startPly, isMainline: true);
 
     /// <summary>
     /// Die Fortsetzungen an der Stellung, die das Brett GERADE zeigt: <c>moves[index]</c> (Hauptzug)
@@ -246,12 +249,14 @@ public class RepertoireLineSource
     {
         private readonly Func<PositionVisit, bool> _visit;
         private readonly bool _withContinuations;
+        private readonly ReplayBudget? _budget;
         private bool _collecting = true;
 
-        public Walker(Func<PositionVisit, bool> visit, bool withContinuations)
+        public Walker(Func<PositionVisit, bool> visit, bool withContinuations, ReplayBudget? budget)
         {
             _visit = visit;
             _withContinuations = withContinuations;
+            _budget = budget;
         }
 
         public void Walk(ChessBoard board, List<PgnMove> moves, int startPly, bool isMainline)
@@ -271,6 +276,7 @@ public class RepertoireLineSource
                     if (!_collecting) break;
                     Walk(board, variation, ply, isMainline: false);
                 }
+                if (_budget is not null && !_budget.Take(ply)) _collecting = false;
                 if (!_collecting) break;
 
                 bool ok;
@@ -291,7 +297,7 @@ public class RepertoireLineSource
     /// <summary>Eine Partie in der Lesart dieses Dienstes: Kapitel = <c>[Black]</c>,
     /// Linienname = <c>[White]</c> (so schreibt piratechess die Chessable-Kurse).</summary>
     private sealed record ParsedGame(string Chapter, string LineName, string? StartFen, List<PgnMove> Moves,
-        char? ChessableColor, bool IsInfo);
+        char? ChessableColor, bool IsInfo, bool Shortened);
 
     /// <summary>Alle Abschnitte des PGN — auch die ZUG-LOSEN (könnten Kapitel-Intros sein). Sie
     /// tragen keine Positionen bei und würden nie matchen; wir nehmen sie nur mit, damit der
@@ -302,7 +308,7 @@ public class RepertoireLineSource
             {
                 var info = RepertoireChapterColors.IsInfo(raw);
                 return PgnMoveTree.ParseSections(raw)
-                    .Select(s => new ParsedGame(s.Black ?? "", s.White ?? "", s.StartFen, s.Moves, s.ChessableColor, info));
+                    .Select(s => new ParsedGame(s.Black ?? "", s.White ?? "", s.StartFen, s.Moves, s.ChessableColor, info, s.Shortened));
             })
             .ToList();
 }

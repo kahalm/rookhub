@@ -32,7 +32,9 @@ public class RepertoirePositionIndexer
     /// baut der Hintergrunddienst jeden Index neu auf. 2 = Farbe je Linie (<see cref="RepertoireIndexLine.Color"/>),
     /// 3 = Kapitel nur aus Info-Linien übernehmen die Farbe eines einfarbigen Repertoires,
     /// 4 = diese geerbte Farbe ist als solche erkennbar,
-    /// 5 = Linien der eigenen Datei (<see cref="RepertoireIndexLine.IsOwn"/>); eine gekappte Linie beendet nur sich selbst.</summary>
+    /// 5 = Linien der eigenen Datei (<see cref="RepertoireIndexLine.IsOwn"/>); eine übergroße Linie kürzt nur sich selbst, nicht
+    /// die folgenden. Stände der Fassung 4 kennen keine eigene Datei (sie kam mit Fassung 5) und gelten weiter, wenn sie nicht
+    /// gekürzt waren (<see cref="IsFresh"/>).</summary>
     public const int CurrentVersion = 5;
 
     /// <summary>Höchstens so viele Stellungen je Linie (Kapitel-PGN samt Varianten) — wie zuvor im Speicher-Index.</summary>
@@ -83,11 +85,18 @@ public class RepertoirePositionIndexer
     /// Speicher-Index: Startstellung nur bei eigener <c>[FEN]</c>, je Linie der früheste Hauptlinien-Ply, <c>-1</c> =
     /// nur in einer Variante; eine unbrauchbare <c>[FEN]</c> überspringt die Linie. Die Farbe gilt je Kapitel über alle
     /// Dateien; Info-Linien und Abschnitte ohne Züge bestimmen sie nicht mit, bekommen sie aber. Ein Kapitel nur aus Info-Linien (Einleitung,
-    /// Modellpartien) übernimmt die Farbe der übrigen Kapitel, wenn die sich einig sind, sonst bleibt es ohne Farbe.</summary>
+    /// Modellpartien) übernimmt die Farbe der übrigen Kapitel, wenn die sich einig sind, sonst bleibt es ohne Farbe.
+    /// <para>Eine übergroße Linie (<see cref="MaxPositionsPerLine"/>, <see cref="PgnMoveTree.MaxLinePlies"/>) verliert nur ihre
+    /// eigenen überzähligen Stellungen. Erst wenn das ganze Repertoire am Deckel ist (<see cref="MaxPositionsPerRepertoire"/>
+    /// oder <paramref name="replayUnits"/>), fehlen auch die Stellungen der Linien danach.</para></summary>
     /// <param name="ownFile">Stelle der eigenen Datei in <paramref name="pgns"/>; <c>-1</c> = keine.</param>
+    /// <param name="replayUnits">Arbeitsdeckel, siehe <see cref="ReplayBudget"/>.</param>
+    /// <exception cref="OperationCanceledException">Der Token wurde während des Nachspielens ausgelöst.</exception>
     public static BuiltIndex Build(int repertoireId, IEnumerable<string> pgns, int ownFile = -1,
-        int maxPerLine = MaxPositionsPerLine, int maxTotal = MaxPositionsPerRepertoire)
+        int maxPerLine = MaxPositionsPerLine, int maxTotal = MaxPositionsPerRepertoire,
+        long replayUnits = ReplayBudget.Default, CancellationToken ct = default)
     {
+        var budget = new ReplayBudget(replayUnits, ct);
         var games = ParseRepertoire(repertoireId, string.Empty, string.Empty, shared: false, pgns);
         var tally = new RepertoireChapterColors.Tally();
         foreach (var g in games)
@@ -110,14 +119,13 @@ public class RepertoirePositionIndexer
             });
         }
 
-        // Die eigene Datei zuerst: den Deckel des Repertoires bekommen so nur hochgeladene Linien zu spüren (sie selbst ist auf
-        // eine Dateigröße begrenzt). Der gameIndex steht schon fest. Eine gekappte Linie beendet nur sich selbst, und die Namen
-        // aller Linien bleiben vollständig.
+        // Die eigene Datei zuerst: die Deckel des Repertoires bekommen so nur hochgeladene Linien zu spüren (sie selbst ist auf
+        // eine Dateigröße begrenzt). Der gameIndex steht schon fest, die Namen aller Linien bleiben vollständig.
         foreach (var game in games.OrderBy(g => g.FileIndex == ownFile ? 0 : 1))
         {
-            if (positions.Count >= maxTotal) { truncated = true; break; }
-            var perLine = PositionsOfLine(game, out var lineTruncated, maxPerLine);
-            truncated |= lineTruncated;
+            if (positions.Count >= maxTotal || budget.Exhausted) { truncated = true; break; }
+            var perLine = PositionsOfLine(game, out var lineTruncated, maxPerLine, budget);
+            truncated |= lineTruncated || game.Shortened || budget.Exhausted;
             foreach (var (hash, ply) in perLine)
             {
                 if (positions.Count >= maxTotal) { truncated = true; break; }
@@ -132,7 +140,7 @@ public class RepertoirePositionIndexer
 
     /// <summary>Je Stellung der Linie (samt Varianten) der beste Ply: früheste Hauptlinien-Stelle, sonst <c>-1</c>.</summary>
     internal static Dictionary<long, int> PositionsOfLine(RepGame game, out bool truncated,
-        int maxPerLine = MaxPositionsPerLine)
+        int maxPerLine = MaxPositionsPerLine, ReplayBudget? budget = null)
     {
         truncated = false;
         var perLine = new Dictionary<long, int>();
@@ -156,9 +164,9 @@ public class RepertoirePositionIndexer
                 if (perLine.Count < maxPerLine) return true;
                 hitCap = true;
                 return false;
-            });
+            }, budget);
         }
-        catch { /* defensiv: eine einzelne Linie nie den Index kippen lassen */ }
+        catch (Exception ex) when (ex is not OperationCanceledException) { /* defensiv: eine einzelne Linie nie den Index kippen lassen */ }
         truncated = hitCap;
         return perLine;
     }
@@ -172,13 +180,15 @@ public class RepertoirePositionIndexer
 
     // ─── Gültigkeit ─────────────────────────────────────────────────────
 
-    /// <summary>Ist der Index-Stand für ein Repertoire mit diesem <c>UpdatedAt</c> gültig?</summary>
+    /// <summary>Ist der Index-Stand für ein Repertoire mit diesem <c>UpdatedAt</c> gültig? Fassung 4 bleibt es, solange der Stand
+    /// nicht gekürzt war: nur solche unterscheiden sich von Fassung 5, und ein Neuaufbau des ganzen Bestands liest jedes PGN neu.</summary>
     public static bool IsFresh(RepertoireIndexState? state, DateTime repertoireUpdatedAt) =>
-        state is { Complete: true, Version: CurrentVersion } && state.SourceUpdatedAt == repertoireUpdatedAt;
+        state is { Complete: true, Version: CurrentVersion } or { Complete: true, Version: 4, Truncated: false } && state.SourceUpdatedAt == repertoireUpdatedAt;
 
     // ─── Bauen und Schreiben ────────────────────────────────────────────
 
-    public enum IndexOutcome { Indexed, Removed, Busy }
+    /// <summary><c>Postponed</c> = der Aufbau hat das Zeitlimit des Aufrufers überschritten; geschrieben wurde nichts.</summary>
+    public enum IndexOutcome { Indexed, Removed, Busy, Postponed }
 
     public sealed record IndexResult(IndexOutcome Outcome, int Lines, int Positions, bool Truncated, long ElapsedMs);
 
@@ -188,7 +198,8 @@ public class RepertoirePositionIndexer
     /// das Repertoire währenddessen, passt <c>UpdatedAt</c> danach nicht mehr zum Stand → der nächste Lauf baut neu.
     /// Gibt es das Repertoire nicht mehr, werden seine Reste entfernt.
     /// </summary>
-    public async Task<IndexResult> IndexAsync(int repertoireId, CancellationToken ct)
+    /// <param name="buildLimit">Höchstdauer des Nachspielens (<see cref="IndexOutcome.Postponed"/>); <c>null</c> = ohne Limit.</param>
+    public async Task<IndexResult> IndexAsync(int repertoireId, CancellationToken ct, TimeSpan? buildLimit = null)
     {
         if (!Queue.TryBeginBuild(repertoireId)) return new IndexResult(IndexOutcome.Busy, 0, 0, false, 0);
         try
@@ -204,7 +215,18 @@ public class RepertoirePositionIndexer
                 return new IndexResult(IndexOutcome.Removed, 0, 0, false, clock.ElapsedMilliseconds);
             }
 
-            var built = Build(repertoireId, rep.Files.Select(f => f.PgnContent), rep.Files.FindIndex(f => f.IsOwnLines));
+            BuiltIndex built;
+            using (var limited = CancellationTokenSource.CreateLinkedTokenSource(ct))
+            {
+                if (buildLimit <= TimeSpan.Zero) limited.Cancel();
+                else if (buildLimit is { } limit) limited.CancelAfter(limit);
+                try { built = Build(repertoireId, rep.Files.Select(f => f.PgnContent),
+                        rep.Files.FindIndex(f => f.IsOwnLines), ct: limited.Token); }
+                catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                {
+                    return new IndexResult(IndexOutcome.Postponed, 0, 0, false, clock.ElapsedMilliseconds);
+                }
+            }
             ct.ThrowIfCancellationRequested();
 
             var state = await _db.RepertoireIndexStates.FirstOrDefaultAsync(s => s.RepertoireId == repertoireId, ct);
@@ -328,9 +350,10 @@ public class RepertoirePositionIndexer
         var reps = await _db.Repertoires.AsNoTracking().Select(r => new { r.Id, r.UpdatedAt }).ToListAsync(ct);
         var states = await _db.RepertoireIndexStates.AsNoTracking().ToDictionaryAsync(s => s.RepertoireId, ct);
         var repIds = new HashSet<int>(reps.Select(r => r.Id));
+        var waiting = preferred.ToHashSet();
         var stale = reps
             .Where(r => !IsFresh(states.GetValueOrDefault(r.Id), r.UpdatedAt))
-            .OrderBy(r => preferred.Contains(r.Id) ? 0 : states.ContainsKey(r.Id) ? 2 : 1)
+            .OrderBy(r => waiting.Contains(r.Id) ? 0 : states.ContainsKey(r.Id) ? 2 : 1)
             .ThenBy(r => r.Id)
             .Select(r => r.Id)
             .ToList();

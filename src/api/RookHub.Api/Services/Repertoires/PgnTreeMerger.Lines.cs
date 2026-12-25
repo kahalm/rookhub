@@ -1,4 +1,5 @@
 using System.Text;
+using RookHub.Api.Exceptions;
 
 namespace RookHub.Api.Services.Repertoires;
 
@@ -30,100 +31,137 @@ public static partial class PgnTreeMerger
     /// <param name="Dropped">weggelassene Linien (doppelt oder Präfix einer anderen).</param>
     public sealed record LinesResult(string Pgn, int SplitGames, int Lines, int Dropped);
 
-    private sealed class Candidate
+    /// <summary>Eine Partie im Ergebnis: ein Weg des Baums (bis <see cref="Leaf"/>) oder die Quellpartie wörtlich.</summary>
+    /// <param name="Root">Baum der Quellpartie; <c>null</c> = Partie unverändert übernehmen.</param>
+    /// <param name="Leaf">Letzter Zug des Wegs, die übrigen stehen über <see cref="Node.Parent"/>.</param>
+    /// <param name="End">Ende des Wegs im <see cref="LineTrie"/>; -1 = nimmt nicht an der Doppel-/Präfix-Prüfung teil.</param>
+    private readonly record struct Candidate(int GameNo, Game Source, Node? Root, Node? Leaf, int End);
+
+    /// <summary>Alle Linien der Datei als EIN Baum je Startstellung, Züge ohne Schach-/Mattzeichen. Eine Linie ist genau dann
+    /// Anfang einer anderen, wenn es an ihrem Ende weitergeht — so braucht die Prüfung einen Eintrag je Zug statt einer
+    /// Zeichenkette je Anfang jeder Linie (der Speicher wuchs damit im Quadrat der Linienlänge).</summary>
+    private sealed class LineTrie
     {
-        public required int GameNo;
-        public required Game Source;
-        public required string StartKey;
-        public required List<string> Sans;
-        public Node? Root;                  // null = Partie unverändert übernehmen
-        public List<Node>? Path;
-        public bool Dedupe;                  // nimmt an Doppel-/Präfix-Prüfung teil
-        public string Key => StartKey + "|" + string.Join(' ', Sans);
+        private readonly Dictionary<string, int> _ids = new(StringComparer.Ordinal);      // Startstellung bzw. Zug → Nummer
+        private readonly Dictionary<(int Parent, int Move), int> _children = new();
+        private readonly List<State> _states = new();
+
+        [Flags]
+        private enum State : byte { None = 0, Continues = 1, Taken = 2 }
+
+        private int Id(string text)
+        {
+            if (!_ids.TryGetValue(text, out var id)) _ids[text] = id = _ids.Count;
+            return id;
+        }
+
+        private int Step(int parent, string text)
+        {
+            var key = (parent, Id(text));
+            if (_children.TryGetValue(key, out var node)) return node;
+            _children[key] = node = _states.Count;
+            _states.Add(State.None);
+            return node;
+        }
+
+        public int Start(string startKey) => Step(-1, startKey);
+
+        public int Move(int parent, string san)
+        {
+            _states[parent] |= State.Continues;
+            return Step(parent, SanKey(san));
+        }
+
+        /// <summary>Linie, die hier endet, behalten? Nicht, wenn sie Anfang einer anderen ist oder schon eine hier endete.</summary>
+        public bool Keep(int end)
+        {
+            if (_states[end] != State.None) return false;
+            _states[end] = State.Taken;
+            return true;
+        }
     }
 
     /// <summary>Baum-PGN → Linien-PGN (siehe Beschreibung oben).</summary>
-    public static LinesResult ToLines(string pgn)
+    /// <param name="maxChars">Größte Ausgabe in Zeichen; geprüft wird schon während des Schreibens. Viele Linien mit langem
+    /// gemeinsamem Anfang werden sonst ein Vielfaches der Datei groß.</param>
+    /// <exception cref="DomainValidationException">Ausgabe über <paramref name="maxChars"/> oder mehr als
+    /// <paramref name="maxMoves"/> Züge.</exception>
+    public static LinesResult ToLines(string pgn, int maxChars = int.MaxValue, int maxMoves = MaxTreeMoves)
     {
-        var games = SplitGames(pgn);
+        var budget = new TreeBudget(maxMoves);
+        var trie = new LineTrie();
         var cands = new List<Candidate>();
         var split = 0;
         var gameNo = 0;
-        foreach (var g in games)
+        foreach (var g in SplitGames(pgn))
         {
             gameNo++;
-            var key = StartKey(g);
             if (IsModelGame(g))
             {
-                cands.Add(new Candidate { GameNo = gameNo, Source = g, StartKey = key, Sans = new() });
+                cands.Add(new Candidate(gameNo, g, null, null, -1));
                 continue;
             }
-            var root = new Node();
-            MergeInto(root, g.MoveText);
-            var paths = Leaves(root);
-            if (paths.Count <= 1)
-            {
-                // ohne Varianten: wörtlich übernehmen, aber an der Doppelprüfung teilnehmen
-                var sans = paths.Count == 1 ? paths[0].Select(n => SanKey(n.San)).ToList() : new List<string>();
-                cands.Add(new Candidate { GameNo = gameNo, Source = g, StartKey = key, Sans = sans, Dedupe = sans.Count > 0 });
-                continue;
-            }
-            split++;
-            foreach (var p in paths)
-                cands.Add(new Candidate
-                {
-                    GameNo = gameNo, Source = g, StartKey = key, Root = root, Path = p, Dedupe = true,
-                    Sans = p.Select(n => SanKey(n.San)).ToList(),
-                });
+            var root = new Node("", null);
+            MergeInto(root, g.MoveText, budget);
+            var first = cands.Count;
+            AddLeaves(cands, trie, gameNo, g, root);
+            // ohne Varianten: wörtlich übernehmen, aber an der Doppelprüfung teilnehmen
+            if (cands.Count == first) cands.Add(new Candidate(gameNo, g, null, null, -1));
+            else if (cands.Count == first + 1) cands[first] = cands[first] with { Root = null, Leaf = null };
+            else split++;
         }
 
         // Doppelte Linien und Linien, die reines Präfix einer anderen (gleiche Startstellung) sind, weglassen.
-        var prefixes = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var c in cands.Where(c => c.Dedupe))
-            for (var len = 1; len < c.Sans.Count; len++)
-                prefixes.Add(c.StartKey + "|" + string.Join(' ', c.Sans.Take(len)));
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        var kept = new List<Candidate>();
-        var dropped = 0;
-        foreach (var c in cands)
-        {
-            if (c.Dedupe)
-            {
-                var k = c.Key;
-                if (prefixes.Contains(k) || !seen.Add(k)) { dropped++; continue; }
-            }
-            kept.Add(c);
-        }
+        var kept = cands.Where(c => c.End < 0 || trie.Keep(c.End)).ToList();
 
         var sb = new StringBuilder();
-        var lineNo = new Dictionary<int, int>();
-        var introDone = new HashSet<int>();
+        var path = new List<Node>();
+        var (lastGame, lineNo) = (0, 0);
         foreach (var c in kept)
         {
-            if (c.Root is null || c.Path is null)
+            if (c.Root is null || c.Leaf is null)
             {
                 foreach (var (k, v) in c.Source.Headers) sb.Append(PgnWriter.Tag(k, v));
                 sb.Append('\n').Append(c.Source.MoveText.Trim()).Append("\n\n");
-                continue;
             }
-            var n = lineNo[c.GameNo] = lineNo.GetValueOrDefault(c.GameNo) + 1;
-            var first = introDone.Add(c.GameNo);
-            var fen = StartKey(c.Source).Length == 0 ? null : c.Source.Header("FEN")!.Trim();
-            var (chapter, mainName) = Names(c.Source, c.GameNo);
-            var headers = new List<KeyValuePair<string, string>>(c.Source.Headers);
-            Set(headers, "Round", $"{c.GameNo}.{n}");
-            Set(headers, "White", LineName(c.Root, c.Path, fen, mainName));
-            Set(headers, "Black", chapter);
-            Set(headers, "Result", "*");
-            foreach (var (k, v) in headers) sb.Append(PgnWriter.Tag(k, v));
-            sb.Append('\n');
-            var text = new StringBuilder();
-            if (first && !c.Root.Pre.IsEmpty) text.Append('{').Append(c.Root.Pre.Render()).Append('}');
-            RenderPath(text, c.Path, fen);
-            if (first && !c.Root.Post.IsEmpty) text.Append(" {").Append(c.Root.Post.Render()).Append('}');
-            sb.Append(Wrap(text.ToString().Trim())).Append(" *\n\n");
+            else
+            {
+                if (c.GameNo != lastGame) (lastGame, lineNo) = (c.GameNo, 0);
+                path.Clear();
+                for (var n = c.Leaf; n.Parent is not null; n = n.Parent) path.Add(n);
+                path.Reverse();
+                AppendLine(sb, c, path, ++lineNo);
+            }
+            // Zwei Zeichen Luft: der Leerraum am Ende fällt unten weg.
+            if (sb.Length - 2 > maxChars) throw TooLarge(maxChars);
         }
-        return new LinesResult(sb.ToString().TrimEnd() + "\n", split, kept.Count, dropped);
+        var text = sb.ToString().TrimEnd() + "\n";
+        if (text.Length > maxChars) throw TooLarge(maxChars);
+        return new LinesResult(text, split, kept.Count, cands.Count - kept.Count);
+    }
+
+    private static DomainValidationException TooLarge(int maxChars) =>
+        new($"Split into lines, the file exceeds the maximum of {maxChars / 1024 / 1024} MB.");
+
+    /// <summary>Eine Linie schreiben; die Linien einer Partie stehen im Ergebnis hintereinander.</summary>
+    private static void AppendLine(StringBuilder sb, Candidate c, List<Node> path, int lineNo)
+    {
+        var first = lineNo == 1;
+        var root = c.Root!;
+        var fen = StartKey(c.Source).Length == 0 ? null : c.Source.Header("FEN")!.Trim();
+        var (chapter, mainName) = Names(c.Source, c.GameNo);
+        var headers = new List<KeyValuePair<string, string>>(c.Source.Headers);
+        Set(headers, "Round", $"{c.GameNo}.{lineNo}");
+        Set(headers, "White", LineName(root, path, fen, mainName));
+        Set(headers, "Black", chapter);
+        Set(headers, "Result", "*");
+        foreach (var (k, v) in headers) sb.Append(PgnWriter.Tag(k, v));
+        sb.Append('\n');
+        var text = new StringBuilder();
+        if (first && !Annotations.None(root.Pre)) text.Append('{').Append(root.Pre.Render()).Append('}');
+        RenderPath(text, path, fen);
+        if (first && !Annotations.None(root.Post)) text.Append(" {").Append(root.Post.Render()).Append('}');
+        sb.Append(Wrap(text.ToString().Trim())).Append(" *\n\n");
     }
 
     private static string SanKey(string san) => san.TrimEnd('+', '#');
@@ -149,24 +187,20 @@ public static partial class PgnTreeMerger
         else headers.Add(new(name, value));
     }
 
-    /// <summary>Alle Wege Wurzel → Blatt, Hauptlinie zuerst (Reihenfolge der Kinder). Ohne Rekursion.</summary>
-    private static List<List<Node>> Leaves(Node root)
+    /// <summary>Alle Wege Wurzel → Blatt, Hauptlinie zuerst (Reihenfolge der Kinder), und dieselben Züge in den
+    /// <paramref name="trie"/>. Ohne Rekursion; je Zug ein Eintrag, der Weg selbst steht in den Elternzeigern.</summary>
+    private static void AddLeaves(List<Candidate> cands, LineTrie trie, int gameNo, Game source, Node root)
     {
-        var result = new List<List<Node>>();
-        var stack = new Stack<(Node Node, List<Node> Path)>();
-        stack.Push((root, new List<Node>()));
+        if (root.Children.Count == 0) return;
+        var stack = new Stack<(Node Node, int End)>();
+        stack.Push((root, trie.Start(StartKey(source))));
         while (stack.Count > 0)
         {
-            var (node, path) = stack.Pop();
-            if (node.Children.Count == 0)
-            {
-                if (path.Count > 0) result.Add(path);
-                continue;
-            }
+            var (node, end) = stack.Pop();
+            if (node.Children.Count == 0) cands.Add(new Candidate(gameNo, source, root, node, end));
             for (var i = node.Children.Count - 1; i >= 0; i--)
-                stack.Push((node.Children[i], new List<Node>(path) { node.Children[i] }));
+                stack.Push((node.Children[i], trie.Move(end, node.Children[i].San)));
         }
-        return result;
     }
 
     /// <summary>Linienname: die Abzweigungen von der jeweils ersten Fortsetzung, z. B. „3. Qf3 4... d6"; die Hauptlinie
@@ -196,7 +230,7 @@ public static partial class PgnTreeMerger
         foreach (var n in path)
         {
             AppendMove(sb, n, ply, force);
-            force = !n.Post.IsEmpty;
+            force = !Annotations.None(n.Post);
             ply++;
         }
     }

@@ -18,6 +18,10 @@ public sealed class RepertoireIndexReadiness(AppDbContext db, RepertoirePosition
     /// <summary>Zeitbudget der Anfrage für das Nachbauen kleiner Repertoires; danach bleiben sie „ausstehend".</summary>
     public TimeSpan InlineBudget { get; set; } = TimeSpan.FromSeconds(1.5);
 
+    /// <summary>Höchstdauer für EIN Repertoire in der Anfrage. Üblich sind bei <see cref="InlineMaxBytes"/> unter 2 s; was länger
+    /// braucht (sehr lange Zugfolgen), übernimmt der Hintergrunddienst.</summary>
+    public TimeSpan InlineBuildLimit { get; set; } = TimeSpan.FromSeconds(10);
+
     /// <param name="UpdatedAt"><c>Repertoire.UpdatedAt</c>, wie die Anfrage es gelesen hat.</param>
     /// <param name="Bytes">Summe der Dateigrößen.</param>
     public sealed record Source(int Id, DateTime UpdatedAt, long Bytes);
@@ -45,7 +49,7 @@ public sealed class RepertoireIndexReadiness(AppDbContext db, RepertoirePosition
         foreach (var r in pending.Where(p => p.Bytes <= InlineMaxBytes).OrderBy(p => p.Bytes).ToList())
         {
             if (clock.Elapsed >= InlineBudget) break;
-            var built = await indexer.IndexAsync(r.Id, ct);
+            var built = await indexer.IndexAsync(r.Id, ct, InlineBuildLimit);
             if (built.Outcome != RepertoirePositionIndexer.IndexOutcome.Indexed) continue;
             // Nur gültig, wenn sich das Repertoire nicht zwischen Lesen und Bauen geändert hat.
             var state = await db.RepertoireIndexStates.AsNoTracking().FirstOrDefaultAsync(s => s.RepertoireId == r.Id, ct);

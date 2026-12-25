@@ -466,6 +466,9 @@ public class RepertoireService
         _positionLookup?.Invalidate(recipientId);
     }
 
+    /// <summary>Schranke für „in Linien aufteilen“ — Tests setzen eine eigene.</summary>
+    internal PgnConversionGate ConversionGate { get; init; } = PgnConversionGate.Shared;
+
     /// <param name="splitLines">„Varianten in einzelne Linien aufteilen" (1.174.0): jede Partie mit Varianten wird in ihre
     /// Linien zerlegt (<see cref="PgnTreeMerger.ToLines"/>), Standard aus.</param>
     /// <param name="maxSize">Größte Datei; Standard <see cref="MaxFileSize"/>. Nur der Kurs-Import der Erweiterung nimmt mehr
@@ -509,9 +512,8 @@ public class RepertoireService
         PgnTreeMerger.LinesResult? split = null;
         if (splitLines)
         {
-            split = PgnTreeMerger.ToLines(content);
-            if (split.Pgn.Length > MaxFileSize)
-                throw new DomainValidationException($"Split into lines, the file exceeds the maximum of {MaxFileSize / 1024 / 1024} MB.");
+            var whole = content;
+            split = await ConversionGate.RunAsync(() => PgnTreeMerger.ToLines(whole, maxChars: (int)MaxFileSize));
             content = split.Pgn;
         }
 

@@ -405,7 +405,10 @@ public static partial class PgnParser
     // ---- Hauptvariante als UCI --------------------------------------------
     /// <summary>Extrahiert die Hauptvariante als UCI-Zugliste (Kommentare/Varianten/NAGs/Zugnummern/
     /// Ergebnis entfernt, SAN→UCI via Gera.Chess). <c>null</c> bei ungültiger FEN / nicht spielbarem SAN.</summary>
-    public static List<string>? TryExtractUciMainline(string fen, string moveText)
+    /// <param name="maxPlies">So viele Halbzüge werden höchstens nachgespielt, der Rest fällt weg (auch ungeprüft). Ein Zug kostet
+    /// umso mehr, je länger die Partie schon ist; wer lange Partien ABWEISEN statt kürzen will, zählt vorher mit
+    /// <see cref="ExtractMainlineSans"/>.</param>
+    public static List<string>? TryExtractUciMainline(string fen, string moveText, int maxPlies = PgnMoveTree.MaxLinePlies)
     {
         var sanMoves = ExtractMainlineSans(moveText);
         if (sanMoves.Count == 0) return null;
@@ -413,7 +416,7 @@ public static partial class PgnParser
         try
         {
             var board = ChessBoard.LoadFromFen(fen);
-            foreach (var san in sanMoves)
+            foreach (var san in sanMoves.Take(maxPlies))
             {
                 if (!board.Move(san)) return null;
             }

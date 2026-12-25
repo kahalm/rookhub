@@ -89,7 +89,7 @@ public sealed class AnonGameShares(AppDbContext db)
                         club?.White, club?.Black, Header("WhiteTeam"), Header("BlackTeam") });
     }
 
-    private static readonly Regex PairingMention = new(@"[\s,·–-]*\b(?:Runde|Round|Rd\.?|Brett|Board)\s*\d+\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    private static readonly Regex PairingMention = new(@"(?<![\s,·–-])[\s,·–-]*\b(?:Runde|Round|Rd\.?|Brett|Board)\s*\d+\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     private static readonly Regex HeadingLine = new(@"^#{1,6}[ \t].*$", RegexOptions.Multiline | RegexOptions.CultureInvariant);
 
     private static IEnumerable<string> Tokens(string? name) =>
@@ -111,7 +111,11 @@ public sealed class AnonGameShares(AppDbContext db)
     private const string Genitive = @"(?:['’]?s)?";
 
     /// <summary>Titel vor oder hinter dem Namen („Kobold, Jonathan Dr.", „GM …") gehen mit weg.</summary>
-    private const string Title = @"(?:Dr|Prof|Mag|Ing|DI|GM|IM|FM|CM|NM|WGM|WIM|WFM|WCM)\.?";
+    private static readonly string[] Titles = ["Dr", "Prof", "Mag", "Ing", "DI", "GM", "IM", "FM", "CM", "NM", "WGM", "WIM", "WFM", "WCM"];
+
+    /// <summary>Längster Name, nach dem gesucht wird; die Spalten fassen 120 Zeichen, Mannschaftsnamen kommen aus dem PGN-Kopf.
+    /// Darüber gibt es keinen Text, statt den Namen halb zu prüfen.</summary>
+    private const int MaxNameChars = 300;
 
     /// <summary>Eine Folge von Namensteilen („Nachname, Vorname Dr.") als EIN Treffer. Kurze Teile desselben Namens („De Vreugt",
     /// „Chen, Yan Xi") gehen nur mit weg, wenn sie an einem langen hängen — allein wären „De" oder „An" gewöhnliche Wörter.</summary>
@@ -120,10 +124,19 @@ public sealed class AnonGameShares(AppDbContext db)
         var parts = NameParts(names);
         if (parts.Count == 0) return null;
         string Alt(IEnumerable<string> xs) => $"(?:{string.Join('|', xs.OrderByDescending(p => p.Length).Select(Regex.Escape))})";
+        // Jedes Wort in genau EINER Gruppe und jeder Punkt an genau EINER Stelle des Ausdrucks (vor dem Namen gehört er zum
+        // Trenner, dahinter zum Titel): sonst passt eine Folge von Titeln auf 2^n Arten.
         var shorts = names.SelectMany(Tokens).Where(t => !parts.Contains(t, StringComparer.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var any = Alt(parts);
-        var filler = shorts.Count == 0 ? Title : $"(?:{Title}|{Alt(shorts)}\\.?)";
-        return new Regex($@"(?:{Before}{filler}[\s,.\-]+)*{Before}{any}(?:[\s,.\-]+(?:{any}|{filler}(?![\p{{L}}\p{{N}}_])))*{Genitive}{After}",
+        var words = Titles.Where(t => !parts.Contains(t, StringComparer.OrdinalIgnoreCase)).Concat(shorts)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var (before, after) = ("", "");
+        if (words.Count > 0)
+        {
+            before = $@"(?>(?:{Before}{Alt(words)}[\s,.\-]+){{0,20}})";
+            after = $@"|(?>{Alt(words)}{After}(?:\.{After})?)";
+        }
+        return new Regex($@"{before}{Before}{any}(?:[\s,.\-]+(?:{any}{after}))*{Genitive}{After}",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     }
 
@@ -138,6 +151,7 @@ public sealed class AnonGameShares(AppDbContext db)
     /// </summary>
     internal static string? SafeSummary(string markdown, (string?[] White, string?[] Black, string?[] Other) names, bool german)
     {
+        if (names.White.Concat(names.Black).Concat(names.Other).Any(n => n?.Length > MaxNameChars)) return null;
         var (whiteRun, blackRun) = (RunOf(names.White), RunOf(names.Black));
         var text = HeadingLine.Replace(markdown, m =>
         {

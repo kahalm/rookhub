@@ -175,4 +175,38 @@ public class AnonGameSharesTests : IDisposable
         // Neu teilen vergibt ein neues Token.
         Assert.NotEqual(token, (await Svc().CreateAsync(7, g.Id))!.Token);
     }
+
+    /// <summary>Viele Titel vor einem Namen: die Zeit wächst mit der Länge der Überschrift, nicht mit der Zahl der Schreibweisen.</summary>
+    [Theory]
+    [InlineData("Dr. ")]
+    [InlineData("Dr ")]
+    [InlineData("De. ")]
+    public void SafeSummary_VieleTitel_bleibtSchnell(string title)
+    {
+        var names = (new string?[] { "Kobold, De Jonathan" }, new string?[] { "Monz, Dieter" }, Array.Empty<string?>());
+        var heading = "# " + string.Concat(Enumerable.Repeat(title, 19)) + "Schmied – Monz, Dieter";
+        AnonGameShares.SafeSummary(heading, names, german: true);
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+
+        Assert.EndsWith("Schmied – Schwarz", AnonGameShares.SafeSummary(heading, names, german: true));
+
+        Assert.True(clock.ElapsedMilliseconds < 500, $"{clock.ElapsedMilliseconds} ms");
+    }
+
+    [Theory]
+    [InlineData("# Dr. Kobold, Jonathan – GM Monz, Dieter Dr. (1-0)", "# Weiß – Schwarz (1-0)")]
+    [InlineData("# Prof.Dr.Kobold – Monz Dr", "# Weiß – Schwarz")]
+    [InlineData("# Kobold, De Jonathan Mag. Dr., Runde 3 , Brett 5", "# Weiß,")]
+    public void SafeSummary_TitelGehenMitWeg(string heading, string expected)
+    {
+        var names = (new string?[] { "Kobold, De Jonathan" }, new string?[] { "Monz, Dieter" }, Array.Empty<string?>());
+        Assert.Equal(expected.TrimEnd(','), AnonGameShares.SafeSummary(heading, names, german: true)!.TrimEnd(','));
+    }
+
+    [Fact]
+    public void SafeSummary_ueberlangerName_keinText()
+    {
+        var names = (new string?[] { new string('x', 301) }, new string?[] { "Monz, Dieter" }, Array.Empty<string?>());
+        Assert.Null(AnonGameShares.SafeSummary("# Partie", names, german: true));
+    }
 }
