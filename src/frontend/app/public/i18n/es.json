@@ -1082,6 +1082,10 @@
           "data": "Archivo de planillas de lecturas de liga",
           "period": "365 días"
         },
+        "scoresheetBatch": {
+          "data": "Subidas en lote de fotos de planillas con cuenta",
+          "period": "hasta que se procesan, después 90 días (365 días si las fotos no están en el archivo de planillas); las no terminadas, 3 días"
+        },
         "sharedLogin": {
           "data": "Inicio de sesión compartido para todos los sitios de RookHub",
           "period": "30 días"
@@ -1109,6 +1113,10 @@
         "scoresheetAnon": {
           "data": "Fotos de planillas mediante enlace compartido, nunca aceptadas",
           "period": "14 días"
+        },
+        "scoresheetBatchAnon": {
+          "data": "Subidas en lote de fotos de planillas mediante enlace compartido",
+          "period": "14 días; las no terminadas, 3 días"
         },
         "ipHash": {
           "data": "Valor de control de la dirección IP al subir planillas",

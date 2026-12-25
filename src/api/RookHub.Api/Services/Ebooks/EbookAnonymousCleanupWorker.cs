@@ -5,7 +5,7 @@ namespace RookHub.Api.Services.Ebooks;
 /// <summary>
 /// Räumt Bücher weg, die ein Besucher OHNE Anmeldung hochgeladen und nie in ein Konto übernommen hat (0.778.0), samt
 /// Dateien, Titelbild und alten anonymen Leseständen — nach <see cref="EbookOptions.AnonymousRetentionDays"/> Tagen.
-/// Stündlich, höchstens 50 Bücher je Durchlauf.
+/// Stündlich, höchstens 50 Bücher je Durchlauf; Lesestände alle fälligen, dazu höchstens <c>Retention:AnonymousCap</c>.
 /// </summary>
 public class EbookAnonymousCleanupWorker : PeriodicWorker
 {
@@ -26,6 +26,7 @@ public class EbookAnonymousCleanupWorker : PeriodicWorker
     protected override async Task StepAsync(IServiceProvider services, CancellationToken ct)
     {
         var days = Math.Max(1, services.GetRequiredService<IOptions<EbookOptions>>().Value.AnonymousRetentionDays);
-        await services.GetRequiredService<EbookService>().CleanupAnonymousAsync(TimeSpan.FromDays(days), ct);
+        await services.GetRequiredService<EbookService>().CleanupAnonymousAsync(TimeSpan.FromDays(days), ct,
+            RetentionOptions.From(services.GetService<IConfiguration>()).AnonymousCap);
     }
 }

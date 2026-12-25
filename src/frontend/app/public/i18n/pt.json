@@ -1082,6 +1082,10 @@
           "data": "Arquivo de folhas de partida das leituras da liga",
           "period": "365 dias"
         },
+        "scoresheetBatch": {
+          "data": "Carregamentos em lote de fotos de folhas de partida com conta",
+          "period": "até serem processados, depois 90 dias (365 dias se as fotos não estiverem no arquivo de folhas de partida); os não concluídos 3 dias"
+        },
         "sharedLogin": {
           "data": "Sessão partilhada para todos os sites RookHub",
           "period": "30 dias"
@@ -1109,6 +1113,10 @@
         "scoresheetAnon": {
           "data": "Fotos de folhas de partida através de um link de partilha, nunca aceites",
           "period": "14 dias"
+        },
+        "scoresheetBatchAnon": {
+          "data": "Carregamentos em lote de fotos de folhas de partida através de um link de partilha",
+          "period": "14 dias; os não concluídos 3 dias"
         },
         "ipHash": {
           "data": "Valor de verificação do endereço IP ao carregar folhas de partida",

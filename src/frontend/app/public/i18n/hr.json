@@ -178,7 +178,11 @@
     "room_not_leader": "To smije samo voditelj.",
     "room_illegal_move": "Taj potez ovdje nije dopušten.",
     "room_node_not_found": "Taj je potez upravo obrisan.",
-    "room_too_large": "Stablo poteza je puno.",
+    "room_too_large": "Soba je puna — nije moguće dodati više poteza ni komentara.",
+    "room_daily_limit": "Danas je već stvoreno previše soba. Sutra možeš nastaviti.",
+    "room_daily_growth": "S ove je mreže danas već dodano vrlo mnogo u sobe bez računa. Sutra možeš nastaviti.",
+    "room_storage_full": "Trenutačno nema mjesta za nove sobe bez računa. Prijavi se ili pokušaj ponovno sutra.",
+    "room_account_full": "Dosegnut je najveći broj soba. Izbriši staru u odjeljku „Moje sobe za analizu“.",
     "room_too_many_streams": "Previše veza iz ove mreže.",
     "room_invalid_fen": "Ova se pozicija ne može podijeliti.",
     "room_bad_request": "Neispravan zahtjev.",
@@ -1094,7 +1098,7 @@
     "privacy": {
       "title": "Pravila o privatnosti",
       "link": "Pravila o privatnosti",
-      "updated": "Zadnja izmjena: 16. prosinca 2026.",
+      "updated": "Zadnja izmjena: 24. prosinca 2026.",
       "tocTitle": "Sadržaj",
       "intro": "RookHub je platforma za šahovsku obuku (zagonetke, beskonačni način, tečajevi, repertoari). Ova pravila objašnjavaju kako se osobni podaci obrađuju prema GDPR-u.",
       "introLeagueHub": "LeagueHub (dio RookHuba) izrađuje prognoze postava za ekipne mečeve i vodi bazu partija klubova sudionika. Račun je isti kao na RookHubu. Ova izjava objašnjava obradu osobnih podataka prema GDPR-u.",
@@ -1220,6 +1224,10 @@
           "data": "Arhiva zapisnika ligaških učitavanja",
           "period": "365 dana"
         },
+        "scoresheetBatch": {
+          "data": "Skupni prijenosi fotografija zapisnika s računom",
+          "period": "do obrade, zatim 90 dana (365 dana ako fotografije nisu u arhivi zapisnika); nedovršeni 3 dana"
+        },
         "sharedLogin": {
           "data": "Zajednička prijava za sve RookHub stranice",
           "period": "30 dana"
@@ -1247,6 +1255,10 @@
         "scoresheetAnon": {
           "data": "Fotografije zapisnika putem poveznice za dijeljenje, nikad preuzete",
           "period": "14 dana"
+        },
+        "scoresheetBatchAnon": {
+          "data": "Skupni prijenosi fotografija zapisnika putem poveznice za dijeljenje",
+          "period": "14 dana; nedovršeni 3 dana"
         },
         "ipHash": {
           "data": "Kontrolna vrijednost IP adrese pri prijenosu zapisnika",
@@ -3587,7 +3599,7 @@
         "notFinished": "Prijenos ovog skupa još nije završen"
       },
       "title": "Prijenosi zapisnika iz LeagueHuba",
-      "introHelp": "Slike dolaze iz skupnih prijenosa u LeagueHubu koji su samo spremljeni. „Očitaj“ od njih stvara obična očitanja na čekanju; čitač zapisnika ih automatski preuzima."
+      "introHelp": "Slike dolaze iz skupnih prijenosa u LeagueHubu koji su samo spremljeni. „Očitaj“ od njih stvara obična očitanja na čekanju; čitač zapisnika ih automatski preuzima. Nedovršeni skupovi brišu se nakon 3 dana, skupovi bez računa nakon 14 dana, a obrađeni nakon 90 dana (365 ako slike nisu u arhivi zapisnika)."
     },
     "jobs": {
       "title": "Pozadinski poslovi",

@@ -1082,6 +1082,10 @@
           "data": "Archive des feuilles de partie des lectures de ligue",
           "period": "365 jours"
         },
+        "scoresheetBatch": {
+          "data": "Envois groupés de photos de feuilles de partie avec un compte",
+          "period": "jusqu’au traitement, puis 90 jours (365 jours si les photos ne sont pas dans l’archive des feuilles de partie) ; envois inachevés : 3 jours"
+        },
         "sharedLogin": {
           "data": "Connexion partagée pour tous les sites RookHub",
           "period": "30 jours"
@@ -1109,6 +1113,10 @@
         "scoresheetAnon": {
           "data": "Photos de feuilles de partie via un lien de partage, jamais acceptées",
           "period": "14 jours"
+        },
+        "scoresheetBatchAnon": {
+          "data": "Envois groupés de photos de feuilles de partie via un lien de partage",
+          "period": "14 jours ; envois inachevés : 3 jours"
         },
         "ipHash": {
           "data": "Valeur de contrôle de l'adresse IP lors du téléversement de feuilles de partie",

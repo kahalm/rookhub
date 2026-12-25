@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
@@ -55,6 +56,7 @@ public sealed partial class RoomNotes
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,   // nur Ablage: Umlaute bleiben zwei Bytes statt sechs
     };
 
     public List<RoomComment> Comments { get; set; } = [];
@@ -83,6 +85,12 @@ public sealed partial class RoomNotes
     }
 
     public string Serialize() => JsonSerializer.Serialize(this, Json);
+
+    /// <summary>Bytes, die Farben und Hashes der Teilnehmer in der Ablage belegen (<c>"kennung":3,</c> bzw.
+    /// <c>"kennung":"hash",</c>) — sie zählen gegen <see cref="AnalysisRoomLimits.ParticipantReserveBytes"/>, nicht gegen den
+    /// Platz für Züge und Kommentare.</summary>
+    [JsonIgnore]
+    public int ParticipantBytes => Colors.Sum(c => c.Key.Length + 4 + (c.Value < 10 ? 1 : c.Value < 100 ? 2 : 3)) + Secrets.Sum(s => s.Key.Length + s.Value.Length + 6);
 
     /// <summary>Feste Farbe eines Teilnehmers (Index in die Palette); neue bekommen die nächste. <c>Changed</c> = neu vergeben.</summary>
     public (int Color, bool Changed) ColorOf(string pid)
@@ -141,9 +149,10 @@ public sealed partial class RoomNotes
             var d = string.IsNullOrEmpty(s.D) || s.D == s.O ? null : s.D;
             if (d is not null && !IsSquare(d)) return null;
             if (list.Any(x => x.O == s.O && x.D == d)) continue;
+            if (list.Count >= MaxShapesPerSet) return null;   // gleich aufhören: der Vergleich oben läuft über die ganze Liste
             list.Add(new RoomShapeDto { O = s.O, D = d });
         }
-        return list.Count > MaxShapesPerSet ? null : list;
+        return list;
     }
 
     private static bool IsSquare(string? s) => s is not null && SquareRegex().IsMatch(s);

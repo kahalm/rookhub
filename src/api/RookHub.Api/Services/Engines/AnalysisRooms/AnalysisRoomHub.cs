@@ -8,8 +8,7 @@ namespace RookHub.Api.Services.Engines.AnalysisRooms;
 /// <summary>
 /// Laufzeit der Analyseräume (Singleton, im Speicher — die API läuft als EINE Instanz, wie bei <c>LiveViewChanges</c>): je
 /// offenem Raum eine Schleuse, durch die Operationen und Beitritte nacheinander gehen, die offenen Ströme, die letzten
-/// <see cref="RingSize"/> Ereignisse zum Nachschicken beim Wiederverbinden, wer gerade da ist, und ein Zwischenspeicher der
-/// Stellungen. Ein Raum lebt hier nur, solange ihn jemand benutzt (Zählung); danach bekommt ein Wiederverbinder den Vollstand.
+/// <see cref="RingSize"/> Ereignisse zum Nachschicken beim Wiederverbinden, und wer gerade da ist. Ein Raum lebt hier nur, solange ihn jemand benutzt (Zählung); danach bekommt ein Wiederverbinder den Vollstand.
 /// </summary>
 public sealed class AnalysisRoomHub
 {
@@ -59,8 +58,6 @@ public sealed class AnalysisRoomHub
         internal readonly LinkedList<(int V, string Frame)> Ring = new();
         internal readonly List<Subscriber> Subscribers = [];
         internal readonly Dictionary<string, Participant> People = new(StringComparer.Ordinal);
-        /// <summary>Stellung je Weg (Schlüssel <see cref="RoomTree.Key"/>), gefüllt beim Ziehen.</summary>
-        public Dictionary<string, string> Fens { get; } = new(StringComparer.Ordinal);
         /// <summary>Leiter laut letztem bekannten Stand (für die Teilnehmerliste).</summary>
         internal string? Leader;
         /// <summary>Hash des Teilnehmer-Tokens je Kennung, soweit bekannt (Phase 3: cursor/lines ohne Datenbank prüfen).</summary>

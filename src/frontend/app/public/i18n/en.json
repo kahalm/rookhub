@@ -178,7 +178,11 @@
     "room_not_leader": "Only the leader can do that.",
     "room_illegal_move": "That move is not legal here.",
     "room_node_not_found": "That move has just been removed.",
-    "room_too_large": "The move tree is full.",
+    "room_too_large": "The room is full — no more moves or comments can be added.",
+    "room_daily_limit": "Too many rooms have been created today. You can continue tomorrow.",
+    "room_daily_growth": "A lot has already been added to rooms without an account from this network today. You can continue tomorrow.",
+    "room_storage_full": "There is no space for new rooms without an account right now. Log in or try again tomorrow.",
+    "room_account_full": "You have reached the maximum number of rooms. Delete an old one under “My analysis rooms”.",
     "room_too_many_streams": "Too many connections from this network.",
     "room_invalid_fen": "This position cannot be shared.",
     "room_bad_request": "Invalid request.",
@@ -1094,7 +1098,7 @@
     "privacy": {
       "title": "Privacy Policy",
       "link": "Privacy policy",
-      "updated": "Last updated: 16 December 2026",
+      "updated": "Last updated: 24 December 2026",
       "tocTitle": "Contents",
       "intro": "RookHub is a chess training platform (puzzles, endless mode, courses, repertoires). This policy explains how personal data is processed under the GDPR.",
       "introLeagueHub": "LeagueHub (part of RookHub) prepares lineup forecasts for team matches and keeps the game database of participating clubs. The account is the same as on RookHub. This statement explains how personal data is processed under the GDPR.",
@@ -1220,6 +1224,10 @@
           "data": "Scoresheet archive of league readings",
           "period": "365 days"
         },
+        "scoresheetBatch": {
+          "data": "Batch uploads of scoresheet photos with an account",
+          "period": "until processed, then 90 days (365 days if the photos are not in the scoresheet archive); unfinished ones 3 days"
+        },
         "sharedLogin": {
           "data": "Shared login for all RookHub sites",
           "period": "30 days"
@@ -1247,6 +1255,10 @@
         "scoresheetAnon": {
           "data": "Scoresheet photos via a share link, never accepted",
           "period": "14 days"
+        },
+        "scoresheetBatchAnon": {
+          "data": "Batch uploads of scoresheet photos via a share link",
+          "period": "14 days; unfinished ones 3 days"
         },
         "ipHash": {
           "data": "Check value of the IP address when uploading scoresheets",
@@ -3587,7 +3599,7 @@
         "notFinished": "The upload of this batch is not finished yet"
       },
       "title": "Scoresheet uploads from LeagueHub",
-      "introHelp": "The images come from LeagueHub batch uploads that were only stored. “Read” turns them into normal pending reads; the scoresheet reader picks them up automatically."
+      "introHelp": "The images come from LeagueHub batch uploads that were only stored. “Read” turns them into normal pending reads; the scoresheet reader picks them up automatically. Unfinished batches are deleted after 3 days, batches without an account after 14 days, completed ones after 90 days (365 if the images are not in the scoresheet archive)."
     },
     "jobs": {
       "title": "Background jobs",

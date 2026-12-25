@@ -1082,6 +1082,10 @@
           "data": "Archiv zápisů ze soutěžních přečtení",
           "period": "365 dní"
         },
+        "scoresheetBatch": {
+          "data": "Hromadná nahrání fotek zápisů s účtem",
+          "period": "do zpracování, poté 90 dní (365 dní, pokud fotky nejsou v archivu zápisů); nedokončená 3 dny"
+        },
         "sharedLogin": {
           "data": "Společné přihlášení pro všechny weby RookHub",
           "period": "30 dní"
@@ -1109,6 +1113,10 @@
         "scoresheetAnon": {
           "data": "Fotky zápisů přes odkaz ke sdílení, nikdy nepřijaté",
           "period": "14 dní"
+        },
+        "scoresheetBatchAnon": {
+          "data": "Hromadná nahrání fotek zápisů přes odkaz ke sdílení",
+          "period": "14 dní; nedokončená 3 dny"
         },
         "ipHash": {
           "data": "Kontrolní hodnota IP adresy při nahrávání zápisů",

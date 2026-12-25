@@ -1082,6 +1082,10 @@
           "data": "Arsip lembar skor dari pembacaan liga",
           "period": "365 hari"
         },
+        "scoresheetBatch": {
+          "data": "Unggahan massal foto lembar skor dengan akun",
+          "period": "sampai diproses, lalu 90 hari (365 hari jika foto tidak ada di arsip lembar skor); yang belum selesai 3 hari"
+        },
         "sharedLogin": {
           "data": "Login bersama untuk semua situs RookHub",
           "period": "30 hari"
@@ -1109,6 +1113,10 @@
         "scoresheetAnon": {
           "data": "Foto lembar skor melalui tautan berbagi, tidak pernah diterima",
           "period": "14 hari"
+        },
+        "scoresheetBatchAnon": {
+          "data": "Unggahan massal foto lembar skor melalui tautan berbagi",
+          "period": "14 hari; yang belum selesai 3 hari"
         },
         "ipHash": {
           "data": "Nilai cek alamat IP saat mengunggah lembar skor",

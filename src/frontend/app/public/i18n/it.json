@@ -1082,6 +1082,10 @@
           "data": "Archivio dei formulari delle letture di lega",
           "period": "365 giorni"
         },
+        "scoresheetBatch": {
+          "data": "Caricamenti in blocco di foto di formulari con un account",
+          "period": "fino all’elaborazione, poi 90 giorni (365 giorni se le foto non sono nell’archivio dei formulari); quelli non completati 3 giorni"
+        },
         "sharedLogin": {
           "data": "Accesso condiviso per tutti i siti RookHub",
           "period": "30 giorni"
@@ -1109,6 +1113,10 @@
         "scoresheetAnon": {
           "data": "Foto di formulari tramite link di condivisione, mai accettate",
           "period": "14 giorni"
+        },
+        "scoresheetBatchAnon": {
+          "data": "Caricamenti in blocco di foto di formulari tramite link di condivisione",
+          "period": "14 giorni; quelli non completati 3 giorni"
         },
         "ipHash": {
           "data": "Valore di controllo dell'indirizzo IP al caricamento di formulari",

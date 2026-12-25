@@ -406,7 +406,7 @@ public class LeagueClubController : BaseApiController
     [HasPermission(Permissions.LeagueContribute)]
     public Task<IActionResult> BatchStart([FromBody] BatchStartRequest? req, [FromServices] LeagueBatchUploadService batches,
         CancellationToken ct) => WithClubAsync(ct, async club =>
-        Ok(await batches.StartAsync(LeagueBatchUploadService.Uploader.User(GetUserId(), club.Id), req?.Comment, ct)));
+        ClubUpload.BatchResult(this, await batches.StartAsync(LeagueBatchUploadService.Uploader.User(GetUserId(), club.Id), req?.Comment, ct)));
 
     [HttpPost("batches/{key}/files")]
     [HasPermission(Permissions.LeagueContribute)]
@@ -723,7 +723,8 @@ public class LeagueShareClubController : BaseApiController
         [FromServices] LeagueBatchUploadService batches, CancellationToken ct)
     {
         if (await LinkAsync(token, ct) is not { } link) return NotFound();
-        return Ok(await batches.StartAsync(LeagueBatchUploadService.Uploader.Share(link.Token, IpHash, link.Club.Id), req?.Comment, ct));
+        return ClubUpload.BatchResult(this,
+            await batches.StartAsync(LeagueBatchUploadService.Uploader.Share(link.Token, IpHash, link.Club.Id), req?.Comment, ct));
     }
 
     [HttpPost("batches/{key}/files")]

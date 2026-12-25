@@ -104,6 +104,13 @@ Rollenverwaltung an).
   Stapel, anonym 1 GB je IP und 3 GB gesamt je Tag. Admin: `GET/DELETE /api/admin/league-uploads[/{id}]`,
   `GET …/{id}/zip` (über Zwischendatei, DeleteOnClose), Tab „Uploads" (`admin-league-uploads.component.ts`, Key `uploads`).
   Oberfläche: `shared/batch-upload.component.ts` im Bereich „Partieformular" der Upload-Seite.
+  **Grenzen und Fristen** (24.12.2026): Die Tagessummen zählen die BILDER der letzten 24 h (`Size`/`CreatedAt` der Dateien),
+  nicht das Alter des Stapels. Alle Stapel zusammen höchstens 8 GB, davon ohne Konto 5 GB (`storageFull`). Ohne Konto nimmt
+  ein Stapel 24 h lang Bilder an (`expired`); offen sein dürfen 20 je Adresse und 50 je Link (`tooManyOpen` beim Anlegen).
+  Zähler des Stapels und Bild werden in einer Transaktion gespeichert, gleichzeitige Uploads zählen alle. Gelöscht wird im
+  täglichen Lauf (`LeagueBatchRetention`): nicht abgeschlossen nach 3 Tagen, ohne Konto nach 14, erledigt mit Konto nach 90
+  (alle Bilder unverändert im Formular-Archiv) bzw. 365 Tagen; abgeschlossen und noch nicht erledigt bleibt. Übersicht
+  [speicherdauer.md](speicherdauer.md).
   **Lesen ohne Modell** (0.684.0, Wunsch 2026-10-06, Skill `/formulare` in `~/.claude/skills/formulare/`): `POST
   /api/admin/league-uploads/manual-scan` `{ userId, fileIds[] (Seitenreihenfolge), transcription (Form der Modell-Antwort,
   Kästen in Pixeln des aufrechten, auf 2000 px verkleinerten Fotos), clubGameId? }` → `ScoresheetScanService.CreateManualAsync`:

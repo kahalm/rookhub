@@ -338,6 +338,9 @@ namespace RookHub.Api.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("SizeBytes")
+                        .HasColumnType("int");
+
                     b.Property<string>("StartFen")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -363,10 +366,10 @@ namespace RookHub.Api.Migrations
 
                     b.HasIndex("LastActivityAt");
 
-                    b.HasIndex("OwnerUserId");
-
                     b.HasIndex("Token")
                         .IsUnique();
+
+                    b.HasIndex("OwnerUserId", "SizeBytes");
 
                     b.ToTable("AnalysisRooms");
                 });
@@ -2917,6 +2920,8 @@ namespace RookHub.Api.Migrations
 
                     b.HasKey("EbookId", "SessionId");
 
+                    b.HasIndex("UpdatedAt");
+
                     b.HasIndex("SessionId", "UpdatedAt");
 
                     b.ToTable("EbookAnonymousProgresses");
@@ -5452,6 +5457,8 @@ namespace RookHub.Api.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("BatchId");
+
+                    b.HasIndex("CreatedAt", "BatchId", "Size");
 
                     b.ToTable("LeagueBatchUploadFiles");
                 });

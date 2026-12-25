@@ -178,7 +178,11 @@
     "room_not_leader": "Das darf nur die Leitung.",
     "room_illegal_move": "Dieser Zug ist hier nicht erlaubt.",
     "room_node_not_found": "Dieser Zug wurde gerade gelöscht.",
-    "room_too_large": "Der Zugbaum ist voll.",
+    "room_too_large": "Der Raum ist voll — keine weiteren Züge und Kommentare möglich.",
+    "room_daily_limit": "Heute wurden schon zu viele Räume angelegt. Morgen geht es weiter.",
+    "room_daily_growth": "Aus diesem Netz ist in Räumen ohne Konto heute schon sehr viel dazugekommen. Morgen geht es weiter.",
+    "room_storage_full": "Für neue Räume ohne Konto ist gerade kein Platz. Melde dich an oder versuche es morgen wieder.",
+    "room_account_full": "Du hast die Höchstmenge an Räumen erreicht. Lösche unter „Meine Analyseräume“ einen alten.",
     "room_too_many_streams": "Zu viele Verbindungen aus diesem Netz.",
     "room_invalid_fen": "Diese Stellung lässt sich nicht teilen.",
     "room_bad_request": "Ungültige Anfrage.",
@@ -1094,7 +1098,7 @@
     "privacy": {
       "title": "Datenschutzerklärung",
       "link": "Datenschutzerklärung",
-      "updated": "Stand: 16. Dezember 2026",
+      "updated": "Stand: 24. Dezember 2026",
       "tocTitle": "Inhalt",
       "intro": "RookHub ist eine Schach-Trainingsplattform (Puzzles, Endlosmodus, Kurse, Repertoires). Diese Erklärung informiert über die Verarbeitung personenbezogener Daten gemäß DSGVO.",
       "introLeagueHub": "LeagueHub (Teil von RookHub) erstellt Aufstellungs-Prognosen für Mannschaftskämpfe und führt die Partiedatenbank teilnehmender Vereine. Das Konto ist dasselbe wie bei RookHub. Diese Erklärung informiert über die Verarbeitung personenbezogener Daten gemäß DSGVO.",
@@ -1220,6 +1224,10 @@
           "data": "Formular-Archiv der Liga-Einlesungen",
           "period": "365 Tage"
         },
+        "scoresheetBatch": {
+          "data": "Stapel-Uploads von Formular-Fotos mit Konto",
+          "period": "bis zur Erledigung, dann 90 Tage (365 Tage, wenn die Fotos nicht im Formular-Archiv liegen); nicht abgeschlossene 3 Tage"
+        },
         "sharedLogin": {
           "data": "Gemeinsame Anmeldung für alle RookHub-Seiten",
           "period": "30 Tage"
@@ -1247,6 +1255,10 @@
         "scoresheetAnon": {
           "data": "Formular-Fotos über einen Teilen-Link, nie übernommen",
           "period": "14 Tage"
+        },
+        "scoresheetBatchAnon": {
+          "data": "Stapel-Uploads von Formular-Fotos über einen Teilen-Link",
+          "period": "14 Tage; nicht abgeschlossene 3 Tage"
         },
         "ipHash": {
           "data": "Prüfwert der IP-Adresse beim Hochladen von Formularen",
@@ -3587,7 +3599,7 @@
         "notFinished": "Der Upload dieses Stapels ist noch nicht abgeschlossen"
       },
       "title": "Formular-Uploads aus LeagueHub",
-      "introHelp": "Die Bilder kommen aus LeagueHub-Stapel-Uploads, die nur abgelegt wurden. „Einlesen“ macht daraus normale wartende Einlesungen; der Formular-Leser holt sie automatisch ab."
+      "introHelp": "Die Bilder kommen aus LeagueHub-Stapel-Uploads, die nur abgelegt wurden. „Einlesen“ macht daraus normale wartende Einlesungen; der Formular-Leser holt sie automatisch ab. Nicht abgeschlossene Stapel werden nach 3 Tagen gelöscht, Stapel ohne Konto nach 14 Tagen, erledigte nach 90 Tagen (365, wenn die Bilder nicht im Formular-Archiv liegen)."
     },
     "jobs": {
       "title": "Hintergrundjobs",

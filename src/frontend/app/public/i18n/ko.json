@@ -1082,6 +1082,10 @@
           "data": "리그 읽기의 기보 용지 보관함",
           "period": "365일"
         },
+        "scoresheetBatch": {
+          "data": "계정으로 일괄 업로드한 기보 용지 사진",
+          "period": "처리될 때까지, 그 후 90일(사진이 기보 용지 보관함에 없으면 365일); 완료되지 않은 업로드는 3일"
+        },
         "sharedLogin": {
           "data": "모든 RookHub 사이트 공통 로그인",
           "period": "30일"
@@ -1109,6 +1113,10 @@
         "scoresheetAnon": {
           "data": "공유 링크로 받은, 끝내 승인되지 않은 기보 용지 사진",
           "period": "14일"
+        },
+        "scoresheetBatchAnon": {
+          "data": "공유 링크로 일괄 업로드한 기보 용지 사진",
+          "period": "14일; 완료되지 않은 업로드는 3일"
         },
         "ipHash": {
           "data": "기보 용지 업로드 시 IP 주소의 확인 값",

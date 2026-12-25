@@ -1082,6 +1082,10 @@
           "data": "Protokollarkiv för ligaläsningar",
           "period": "365 dagar"
         },
+        "scoresheetBatch": {
+          "data": "Gruppuppladdningar av protokollfoton med konto",
+          "period": "tills de har behandlats, sedan 90 dagar (365 dagar om fotona inte finns i protokollarkivet); oavslutade 3 dagar"
+        },
         "sharedLogin": {
           "data": "Gemensam inloggning för alla RookHub-webbplatser",
           "period": "30 dagar"
@@ -1109,6 +1113,10 @@
         "scoresheetAnon": {
           "data": "Protokollfoton via en delningslänk, aldrig godkända",
           "period": "14 dagar"
+        },
+        "scoresheetBatchAnon": {
+          "data": "Gruppuppladdningar av protokollfoton via en delningslänk",
+          "period": "14 dagar; oavslutade 3 dagar"
         },
         "ipHash": {
           "data": "Kontrollvärde för IP-adressen vid uppladdning av protokoll",

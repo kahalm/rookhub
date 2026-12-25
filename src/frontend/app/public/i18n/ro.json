@@ -1082,6 +1082,10 @@
           "data": "Arhiva foilor de joc din citirile de ligă",
           "period": "365 de zile"
         },
+        "scoresheetBatch": {
+          "data": "Încărcări în lot de fotografii ale foilor de joc cu cont",
+          "period": "până la procesare, apoi 90 de zile (365 de zile dacă fotografiile nu sunt în arhiva foilor de joc); cele nefinalizate 3 zile"
+        },
         "sharedLogin": {
           "data": "Conectare comună pentru toate site-urile RookHub",
           "period": "30 de zile"
@@ -1109,6 +1113,10 @@
         "scoresheetAnon": {
           "data": "Fotografii ale foilor de joc prin link de partajare, niciodată acceptate",
           "period": "14 zile"
+        },
+        "scoresheetBatchAnon": {
+          "data": "Încărcări în lot de fotografii ale foilor de joc prin link de partajare",
+          "period": "14 zile; cele nefinalizate 3 zile"
         },
         "ipHash": {
           "data": "Valoarea de control a adresei IP la încărcarea foilor de joc",

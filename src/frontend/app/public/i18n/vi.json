@@ -1082,6 +1082,10 @@
           "data": "Kho lưu biên bản của các lần đọc cho giải",
           "period": "365 ngày"
         },
+        "scoresheetBatch": {
+          "data": "Các lần tải lên hàng loạt ảnh biên bản bằng tài khoản",
+          "period": "đến khi được xử lý, sau đó 90 ngày (365 ngày nếu ảnh không có trong kho lưu biên bản); các lần chưa hoàn tất 3 ngày"
+        },
         "sharedLogin": {
           "data": "Đăng nhập chung cho mọi trang RookHub",
           "period": "30 ngày"
@@ -1109,6 +1113,10 @@
         "scoresheetAnon": {
           "data": "Ảnh biên bản qua liên kết chia sẻ, không bao giờ được chấp nhận",
           "period": "14 ngày"
+        },
+        "scoresheetBatchAnon": {
+          "data": "Các lần tải lên hàng loạt ảnh biên bản qua liên kết chia sẻ",
+          "period": "14 ngày; các lần chưa hoàn tất 3 ngày"
         },
         "ipHash": {
           "data": "Giá trị kiểm tra của địa chỉ IP khi tải biên bản lên",

@@ -1082,6 +1082,10 @@
           "data": "Lig okumalarının skor kâğıdı arşivi",
           "period": "365 gün"
         },
+        "scoresheetBatch": {
+          "data": "Hesapla yapılan toplu skor kâğıdı fotoğrafı yüklemeleri",
+          "period": "işlenene kadar, sonra 90 gün (fotoğraflar skor kâğıdı arşivinde değilse 365 gün); tamamlanmayanlar 3 gün"
+        },
         "sharedLogin": {
           "data": "Tüm RookHub siteleri için ortak giriş",
           "period": "30 gün"
@@ -1109,6 +1113,10 @@
         "scoresheetAnon": {
           "data": "Paylaşım bağlantısıyla gelen, hiç kabul edilmemiş skor kâğıdı fotoğrafları",
           "period": "14 gün"
+        },
+        "scoresheetBatchAnon": {
+          "data": "Paylaşım bağlantısıyla yapılan toplu skor kâğıdı fotoğrafı yüklemeleri",
+          "period": "14 gün; tamamlanmayanlar 3 gün"
         },
         "ipHash": {
           "data": "Skor kâğıdı yüklerken IP adresinin kontrol değeri",

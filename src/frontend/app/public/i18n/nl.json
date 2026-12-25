@@ -1082,6 +1082,10 @@
           "data": "Archief van notatieformulieren uit competitielezingen",
           "period": "365 dagen"
         },
+        "scoresheetBatch": {
+          "data": "Bulkuploads van foto's van notatieformulieren met een account",
+          "period": "tot ze verwerkt zijn, daarna 90 dagen (365 dagen als de foto's niet in het archief van notatieformulieren staan); niet-afgeronde 3 dagen"
+        },
         "sharedLogin": {
           "data": "Gedeelde login voor alle RookHub-sites",
           "period": "30 dagen"
@@ -1109,6 +1113,10 @@
         "scoresheetAnon": {
           "data": "Foto's van notatieformulieren via een deellink, nooit geaccepteerd",
           "period": "14 dagen"
+        },
+        "scoresheetBatchAnon": {
+          "data": "Bulkuploads van foto's van notatieformulieren via een deellink",
+          "period": "14 dagen; niet-afgeronde 3 dagen"
         },
         "ipHash": {
           "data": "Controlewaarde van het IP-adres bij het uploaden van notatieformulieren",

@@ -364,6 +364,7 @@ describe('i18n Sprachdateien', () => {
       // in denselben Commit in allen Teilsprachen nachgezogen (hi nennt den Namen dort nicht), daher neuer Fingerabdruck.
       // 2026-12-23: kidPeriods, dataScoresheet, purposes auf Englisch nur anders formuliert (gleicher Sinn), Übersetzungen
       // geprüft (kidPeriods in ru/uk berichtigt) — daher neue Fingerabdrücke.
+      // 2026-12-24 (Stapel-Uploads): vier neue Schlüssel (scoresheetBatch, scoresheetBatchAnon), in allen Sprachen übersetzt.
       'legal.privacy.dataVisitorCountry': 'e782aab2', 'legal.privacy.kidVisitorCountry': 'dcc419d3',
       'legal.privacy.periods.visitorCountry.data': 'e7946ec8', 'legal.privacy.periods.visitorCountry.period': '371f0e5e',
       'legal.privacy.title': '2526541f', 'legal.privacy.link': '37cb16ff',
@@ -422,6 +423,8 @@ describe('i18n Sprachdateien', () => {
       'legal.privacy.periods.scoresheetFailed.data': '1d884a32', 'legal.privacy.periods.scoresheetFailed.period': '7a572af9',
       'legal.privacy.periods.scoresheetSaved.data': '49a256c2', 'legal.privacy.periods.scoresheetSaved.period': '02fbb9d6',
       'legal.privacy.periods.scoresheetArchive.data': 'be545519', 'legal.privacy.periods.scoresheetArchive.period': '4a1b0b6e',
+      'legal.privacy.periods.scoresheetBatch.data': '40d2c430', 'legal.privacy.periods.scoresheetBatch.period': '423a2eac',
+      'legal.privacy.periods.scoresheetBatchAnon.data': '521aca80', 'legal.privacy.periods.scoresheetBatchAnon.period': 'ba8c28ca',
       'legal.privacy.periods.sharedLogin.data': '2e7e883d', 'legal.privacy.periods.sharedLogin.period': '7a572af9',
       'legal.privacy.periods.linkCodes.data': 'c4fbf630', 'legal.privacy.periods.linkCodes.period': '05080cfb',
       'legal.privacy.periods.endless.data': '9239a72b', 'legal.privacy.periods.endless.period': '1a856dd9',

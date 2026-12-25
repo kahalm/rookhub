@@ -47,4 +47,4 @@ Seite: Admin → „RepCheck-Trichter“.
 ## Speicherdauer
 
 Meilensteine bis zur Kontolöschung (Cascade). Aktivitätstage, Rückmeldungen der Abschiedsseite und Installationen ohne
-Konto: 400 Tage (`ExtensionUsage.RetentionDays`, täglicher Aufräumlauf) — siehe [speicherdauer.md](speicherdauer.md).
+Konto: 400 Tage (`ExtensionUsage.RetentionDays`, täglicher Aufräumlauf), je Tabelle höchstens `Retention:AnonymousCap` Zeilen — siehe [speicherdauer.md](speicherdauer.md).
