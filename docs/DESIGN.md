@@ -977,7 +977,9 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   **Privat ausprobieren** (1.104.0): wer fährt, hat in der Modus-Karte unter den Modus-Schaltern einen `mat-slide-toggle`
   „Privat ausprobieren“ + ? (Kürzel P nur in der Hilfe). An: dieselbe Hinweisleiste „Privat — nur du siehst diese Züge …“
   mit zwei Rahmenknöpfen „Diese Linie teilen“ (`publish`; auf einer gemeinsamen Stellung „Von hier weiterführen“) und
-  „Zurück zur geteilten Stellung“ (`undo`; mit privaten Zügen Rückfrage „Verwerfen“). Die anderen sehen eine leise Zeile
+  „Zurück zur geteilten Stellung“ (`undo`; mit privaten Zügen Rückfrage „Verwerfen“). Löschen, Hochstufen und Hauptlinie im
+  Zugbaum gehen dann nur auf eigenen Zügen; auf gemeinsamen sagt eine Snackbar, dass man erst zurückgehen muss (Menüeinträge
+  bleiben sichtbar), ebenso für Folgende, die sich gelöst haben. Die anderen sehen eine leise Zeile
   „X probiert gerade privat aus …“ in der Modus-Karte und in der Anwesenheitsliste die Pille „privat“ (wie „Leitung“).
   **Meine Analyseräume** (`/analysis/rooms`): Liste wie die Analyse-Verläufe — Mini-Brett links (Link), Name als Link,
   zwei leise `rh-dots`-Zeilen (angelegt · zuletzt aktiv; Teilnehmer · **online** · Züge), rechts Hauptknopf „Öffnen“ +
@@ -2406,6 +2408,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-25 | offen | RookHub, Analyseraum: beim privaten Ausprobieren (und gelöst vom Leiter) wirken Löschen, Hochstufen, Hauptlinie nur auf eigene Züge, auf gemeinsamen kommt ein Hinweis (5.12) | „Privat“ gilt für alles, was man im Zugbaum tut | Betreiber |
 | 2026-12-25 | offen | RookHub, Gesamtbaum und „Stellungen üben“ am Handy: Reiter „Linien“ und „Trainieren“ zeigen Laden, Fehler und Index-Aufbau statt einer Auskunft; Meldungen über der Leiste; „Schreiben in“ im Entwurfskasten antippbar; Kopf und Entwurfsleiste brechen um; feste Plätze für die Aktionen beim Üben (8.1) | Nichts behaupten, was noch offen ist; Knöpfe weder verdecken noch unter dem Finger wegschieben | Durchsicht PR #42 |
 | 2026-12-23 | offen | Einstellung „Zugschreibweise“ (wie die Sprache, Figurensymbole, Englisch) in „Brett & Figuren“ und im Profil; Vorleser hören bei Figurensymbolen Buchstaben (`appSpokenMoves`); im Fließtext kommt die Anzeige aus dem erkannten Zug (5.14) | Figurensymbole bzw. englische Kürzel sind vielen vertrauter als die der Oberflächensprache | Issue #11 |
 | 2026-12-25 | offen | RookHub, Repertoire: Tooltip der Farbmarke nennt die Herkunft; Snackbar, wenn die Farbe ein Schreibziel wegnimmt oder eine Kapitelfarbe nicht gespeichert wurde (8.1). LeagueHub, „Interessante Stellung“: Blättern stellt das Brett zurück (5.12) | „Automatisch erkannt“ stimmte nicht immer; nichts still ändern oder verlieren | Prüfung PR #26/#41 |

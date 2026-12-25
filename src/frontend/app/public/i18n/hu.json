@@ -8611,7 +8611,7 @@
       "detached": "Most magad nézelődsz, és már nem követsz.",
       "backLeader": "Vissza a vezetőhöz",
       "backShared": "Vissza a közös táblához",
-      "notShared": "Ez a lépés csak nálad van – senki más nem látja."
+      "treeLocked": "A közös lépések változatlanok maradnak, amíg magadban próbálkozol. Előbb térj vissza a közös álláshoz."
     },
     "private": {
       "toggle": "Kipróbálás egyedül",

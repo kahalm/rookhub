@@ -34,7 +34,7 @@ import { AnalysisMoveTreeComponent, MoveTreeAction, MoveTreeMarker } from '../an
 import { NodeShapes, PgnShape, shapeTags } from '../analysis-game-pgn';
 import { engineArrows, evalBar, legalDests, TerminalState, terminalStateOf } from '../analysis-readout';
 import { AnalysisSettings, DEPTH_OPTIONS } from '../analysis-settings';
-import { AnalysisNode, isWithin, numberedSan, playUci, removeNode, toDto } from '../analysis-tree';
+import { AnalysisNode, numberedSan, playUci, toDto } from '../analysis-tree';
 import { PromptService } from '../../../shared/prompt-dialog/prompt-dialog.component';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { boardMove } from '../analysis-line-model';
@@ -433,7 +433,7 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
     const parent = this.current;
     // Auch, wenn man sich schon gelöst hat (Blättern): bis „Zurück zum Leiter“ bleiben eigene Züge bei einem selbst.
     const following = this.state.followsByMode && !this.state.drives;
-    if (!this.state.canEdit || following || this.state.privateTry || this.state.isLocal(parent)) {
+    if (!this.state.canEdit || following || this.state.apart || this.state.isLocal(parent)) {
       if (following) this.state.detached = true;
       if (!this.state.playLocal(parent, r.move.uci)) { this.refresh(); return; }
       this.afterNavigate(false);
@@ -509,14 +509,16 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
 
   onTreeAction(e: { kind: MoveTreeAction; node: AnalysisNode }): void {
     if (e.kind === 'star') return;
+    let locked = this.state.apart;
     if (this.state.isLocal(e.node)) {
-      // Eigene Züge kennt der Server nicht: Löschen geht hier, alles andere teilt erst „Zurück zum Leiter“ bzw. ein Zug im Baum.
-      if (e.kind === 'delete' && e.node.parent) { const parent = e.node.parent; removeNode(e.node); this.state.model.treeVersion++;
-        if (isWithin(this.current, e.node)) this.state.model.goToNode(parent); this.refresh(); }
-      else this.snackbar.info(this.translate.instant('analysisRoom.local.notShared'));
-      return;
+      // Eigene Züge kennt der Server nicht: alles geschieht nur hier.
+      if (e.kind === 'delete') { this.state.removeLocal(e.node); locked = false; }
+      else locked = !this.state.arrangeLocal(e.node, e.kind);
+      this.refresh();
+      if (!locked) return;
     }
     if (!this.state.canEdit) { this.snackbar.info(this.translate.instant('analysisRoom.viewOnly')); return; }
+    if (locked) { this.snackbar.info(this.translate.instant('analysisRoom.local.treeLocked')); return; }
     const op = e.kind === 'delete' ? 'remove' : e.kind;
     this.send({ op, path: uciPath(e.node) });
   }
@@ -531,8 +533,9 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
   /** Steht man gerade auf einem Zug, den nur dieser Browser kennt? */
   get onLocal(): boolean { return this.state.isLocal(this.current); }
 
-  /** Weg zurück anbieten: wer sich gelöst hat, und wer leitet, aber noch auf eigenen Zügen steht (Leitung von dort übernommen). */
-  get canRejoin(): boolean { return this.state.detached || (this.onLocal && this.state.drives); }
+  /** Weg zurück anbieten: wer sich gelöst hat, und wer teilen darf, aber noch auf eigenen Zügen steht (von dort die Leitung
+   *  übernommen oder auf „Frei“ gestellt). */
+  get canRejoin(): boolean { return this.state.detached || (this.onLocal && this.state.canEdit); }
   get rejoinLabel(): string {
     if (this.state.shared) return 'analysisRoom.local.backShared';
     return this.state.isLeader ? 'analysisRoom.private.back' : 'analysisRoom.local.backLeader';
@@ -541,6 +544,8 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
   setFollow(on: boolean): void {
     if (on && this.state.detached) { this.state.follow = true; this.rejoin(); return; }
     this.state.follow = on;
+    // „Frei“ heißt: im gemeinsamen Baum weiterarbeiten. Nur hier stehende Züge bleiben trotzdem örtlich (isLocal).
+    if (!on && this.state.canEdit) this.state.detached = false;
     if (this.state.syncPosition()) this.refresh();
     this.scheduleCursor();
     this.cdr.markForCheck();

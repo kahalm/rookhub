@@ -8611,7 +8611,7 @@
       "detached": "Du schaust gerade selbst und folgst nicht mehr.",
       "backLeader": "Zurück zur Leitung",
       "backShared": "Zurück zum gemeinsamen Brett",
-      "notShared": "Dieser Zug steht nur bei dir — niemand sonst sieht ihn."
+      "treeLocked": "Gemeinsame Züge bleiben, wie sie sind, solange du für dich ausprobierst. Geh zuerst zurück zur geteilten Stellung."
     },
     "private": {
       "toggle": "Privat ausprobieren",

@@ -62,6 +62,17 @@ hat gut ein Dutzend davon. Nach einem Neustart kostete der erste Kursaufruf auf 
 einmal lesend mit Nutzer 0 durch (`CourseSolverService.PickNextAsync` = lesender Teil von `/next`). Das Frontend holt das
 ganze Buch fürs Offline-Speichern (`/puzzles`) und die E-Book-Verweise erst NACH der ersten `/next`-Antwort.
 
+**Gerätekopie im Löser** (`features/puzzles/book-course-mode.ts`, `book-offline.util.ts`): Gäste spielen einen öffentlichen Kurs aus
+einer Kopie im localStorage (`GET /{bookId}/public`, seitenweise), für Angemeldete ist sie der Offline-Vorrat (`/{bookId}/puzzles`).
+- **Erneuert** wird sie beim Öffnen bzw. bei der nächsten Aufgabe, wenn sie älter als 24 Stunden ist, nur online und im
+  Hintergrund. Zeitpunkt (`at`) und letzter Anlauf (`tryAt`) stehen im Vermerk `rookhub_book_lang_<Datei>` und gelten für alle Tabs;
+  nach einem Anlauf ohne Ergebnis frühestens nach einer Stunde wieder. Geschrieben wird erst die ganze neue Fassung an die Stelle
+  der alten (nie zwei Kopien); passt sie nicht in den Speicher, gilt die alte einen Tag weiter.
+- Die gezeigte Aufgabe bleibt stehen, die neue Fassung gilt ab der nächsten. Ein Netz- oder Serverfehler lässt die alte Kopie
+  liegen, **404/403** (kein Zugriff mehr) verwirft sie.
+- **Fortschritt der Gäste** (`rookhub_course_local_solved_<bookId>`, Linien-Ids) bleibt in jedem Fall. Ein erneuter Import behält die
+  Ids; bekommen Linien doch neue (gelöscht und wieder angelegt), überträgt ihn `renumberedLines` über Inhalt und `lineId`.
+
 **Kapitelnamen** (Entscheidung User 25.10.): EINE Normalisierung `ChapterOrder.NormalizeChapter` (außen getrimmt,
 leer/Whitespace → „ohne Kapitel" = `null`), SQL-Gegenstück `ChapterOrder.WhereChapter` (`TRIM(Chapter)`). Gilt für
 Kapitelliste/Solver-Index (`/chapters`, `chapterIndex`), Kapitel-Modus und -Statistik, Detailseite, Kapitel im

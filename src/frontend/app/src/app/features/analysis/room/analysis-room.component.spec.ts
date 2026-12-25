@@ -6,6 +6,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { provideTranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { AuthService } from '../../../core/auth.service';
+import { SnackbarService } from '../../../core/snackbar.service';
 import { EVENT_SOURCE_FACTORY } from '../../../core/event-source';
 import { FakeEventSource } from '../../../testing/fake-event-source';
 import { AnalysisEngineService } from '../analysis-engine.service';
@@ -796,6 +797,111 @@ describe('AnalysisRoomComponent', () => {
       flush();
       http.match(OPS).forEach(r => r.flush(null));
     }));
+
+    it('Baumaktionen auf gemeinsamen Zügen: nur ein Hinweis, der gemeinsame Baum bleibt', fakeAsync(() => {
+      void setup({ loggedIn: true, frag: `key=${KEY}` });
+      flush();
+      load(dto({ tree: { n: [{ p: -1, u: 'e2e4' }, { p: -1, u: 'd2d4' }] }, pos: ['e2e4'] }));
+      c.state.leader = c.state.me;
+      c.setPrivate(true);
+      http.expectOne(r => r.body?.op === 'cursor').flush(null);
+      const info = spyOn(TestBed.inject(SnackbarService), 'info');
+      const d4 = c.root.children[1];
+      for (const kind of ['delete', 'promote', 'mainline'] as const) c.onTreeAction({ kind, node: d4 });
+      http.expectNone(OPS);
+      expect(info.calls.allArgs().map(a => a[0])).toEqual(Array(3).fill('analysisRoom.local.treeLocked'));
+      expect(c.root.children.map(n => n.uci)).toEqual(['e2e4', 'd2d4']);
+      flush();
+    }));
+
+    it('Baumaktionen auf eigenen Zügen: wie gewohnt, nur örtlich', fakeAsync(() => {
+      void asLeader();
+      flush();
+      c.setPrivate(true);
+      http.expectOne(r => r.body?.op === 'cursor').flush(null);
+      const info = spyOn(TestBed.inject(SnackbarService), 'info');
+      const e4 = c.root.children[0];
+      c.onMove({ orig: 'e7', dest: 'e5' });
+      c.prev();
+      c.onMove({ orig: 'c7', dest: 'c5' });
+      c.prev();
+      c.onMove({ orig: 'e7', dest: 'e6' });
+      c.onTreeAction({ kind: 'promote', node: e4.children[1] });
+      expect(e4.children.map(n => n.uci)).toEqual(['c7c5', 'e7e5', 'e7e6']);
+      c.onTreeAction({ kind: 'mainline', node: e4.children[2] });
+      expect(e4.children.map(n => n.uci)).toEqual(['e7e6', 'c7c5', 'e7e5']);
+      for (const n of [...e4.children]) c.onTreeAction({ kind: 'delete', node: n });
+      expect(e4.children).toEqual([]);
+      expect(c.current).toBe(e4);
+      expect(c.state.hasLocal).toBeFalse();   // nichts mehr zu verwerfen: „Zurück“ fragt nicht nach
+      expect(info).not.toHaveBeenCalled();
+      http.expectNone(OPS);
+      flush();
+    }));
+
+    it('wer sich vom Leiter gelöst hat, ändert den gemeinsamen Baum erst nach dem Zurück wieder', async () => {
+      await setup({ loggedIn: true, frag: `key=${KEY}` });
+      load(dto({ tree: { n: [{ p: -1, u: 'e2e4' }] }, pos: ['e2e4'] }));
+      c.setFollow(true);
+      c.prev();
+      expect(c.state.detached).toBeTrue();
+      const info = spyOn(TestBed.inject(SnackbarService), 'info');
+      c.onTreeAction({ kind: 'delete', node: c.root.children[0] });
+      expect(info).toHaveBeenCalledOnceWith('analysisRoom.local.treeLocked');
+      expect(http.match(r => r.body?.op === 'remove').length).toBe(0);
+      c.rejoin();
+      c.onTreeAction({ kind: 'delete', node: c.root.children[0] });
+      expect(http.match(r => r.body?.op === 'remove').length).toBe(1);
+    });
+
+    it('Folgen, blättern, dann „Frei“: Züge und Baumaktionen gelten wieder für alle', async () => {
+      await setup({ loggedIn: true, frag: `key=${KEY}` });
+      load(dto({ tree: { n: [{ p: -1, u: 'e2e4' }] }, pos: ['e2e4'] }));
+      c.setFollow(true);
+      c.prev();
+      expect(c.state.detached).toBeTrue();
+      c.setFollow(false);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.local-bar')).toBeNull();
+      c.onMove({ orig: 'd2', dest: 'd4' });
+      expect(c.onLocal).toBeFalse();
+      const move = http.expectOne(r => r.body?.op === 'addMove');
+      expect(move.request.body).toEqual(jasmine.objectContaining({ path: [], uci: 'd2d4' }));
+      move.flush(null);
+      const info = spyOn(TestBed.inject(SnackbarService), 'info');
+      c.onTreeAction({ kind: 'delete', node: c.root.children[0] });
+      expect(http.expectOne(r => r.body?.op === 'remove').request.body.path).toEqual(['e2e4']);
+      expect(info).not.toHaveBeenCalled();
+    });
+
+    it('Folgen, eigener Zug, dann „Frei“: die eigene Linie bleibt örtlich, der Weg zurück steht da, daneben wird geteilt', async () => {
+      await setup({ loggedIn: true, frag: `key=${KEY}` });
+      load(dto({ tree: { n: [{ p: -1, u: 'e2e4' }] }, pos: ['e2e4'] }));
+      c.setFollow(true);
+      c.onMove({ orig: 'e7', dest: 'e5' });
+      c.setFollow(false);
+      c.onMove({ orig: 'g1', dest: 'f3' });
+      expect(c.onLocal).toBeTrue();
+      expect(http.match(r => r.body?.op === 'addMove').length).toBe(0);
+      fixture.detectChanges();
+      (fixture.nativeElement.querySelector('.local-bar .rejoin-btn') as HTMLButtonElement).click();
+      expect(c.state.hasLocal).toBeFalse();
+      expect(c.currentPath).toEqual(['e2e4']);
+      c.onMove({ orig: 'c7', dest: 'c5' });
+      expect(http.expectOne(r => r.body?.op === 'addMove').request.body.uci).toBe('c7c5');
+    });
+
+    it('Leitung beim privaten Ausprobieren abgegeben: eigene Züge bleiben bis zum Zurück örtlich', async () => {
+      await setup({ loggedIn: true, frag: `key=${KEY}` });
+      load(dto({ tree: { n: [{ p: -1, u: 'e2e4' }] }, pos: ['e2e4'] }));
+      c.state.leader = c.state.me;
+      c.setPrivate(true);
+      FakeEventSource.last().emit('op', op(1, { kind: 'lead', pos: ['e2e4'] }), 1);
+      expect(c.state.detached).toBeTrue();
+      c.onMove({ orig: 'e7', dest: 'e5' });
+      expect(c.onLocal).toBeTrue();
+      expect(http.match(r => r.body?.op === 'addMove').length).toBe(0);
+    });
 
     it('Folgende: Hinweis „probiert privat“, Kennzeichen in der Liste', async () => {
       await setup({ guestName: 'Ben' });

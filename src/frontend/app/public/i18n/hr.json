@@ -8611,7 +8611,7 @@
       "detached": "Trenutno istražuješ sam i više ne pratiš.",
       "backLeader": "Natrag na voditelja",
       "backShared": "Natrag na zajedničku ploču",
-      "notShared": "Ovaj potez je samo kod tebe — nitko drugi ga ne vidi."
+      "treeLocked": "Zajednički potezi ostaju kakvi jesu dok istražuješ za sebe. Prvo se vrati na zajedničku poziciju."
     },
     "private": {
       "toggle": "Isprobaj privatno",

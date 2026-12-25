@@ -202,8 +202,17 @@ einmal blättern, und wer folgte, zog in den gemeinsamen Baum und verlor das Fol
 - **Frei** (mit Schlüssel): der Zug geht wie bisher in den gemeinsamen Baum.
 - **Folgen / Gemeinsames Brett** ohne selbst zu leiten: ein eigener Zug oder Klick in den Baum **löst** vom Leiter
   (`state.detached`); eigene Züge sind dann lokal (`state.playLocal`, nicht geteilt). Leiste „Nur bei dir …“ mit
-  „Zurück zum Leiter“ bzw. „Zurück zum gemeinsamen Brett“ (`rejoin`: lokale Züge weg, wieder folgen).
+  „Zurück zum Leiter“ bzw. „Zurück zum gemeinsamen Brett“ (`rejoin`: lokale Züge weg, wieder folgen). Wer mit Schlüssel auf
+  „Frei“ umstellt, ist nicht mehr gelöst: Züge und Baumaktionen gehen wieder in den gemeinsamen Baum, die schon lokal gezogenen
+  Linien bleiben lokal, und solange man auf einer steht, bietet die Leiste den Rückweg an.
 - **Ohne Schreibrecht**: Züge immer lokal, Leiste „Nur bei dir — die anderen sehen diesen Zug nicht“.
+
+**Baumaktionen** (Löschen, Hochstufen, Hauptlinie im Zugbaum, `onTreeAction`): auf eigenen Zügen gehen sie nur hier
+(`state.removeLocal`/`arrangeLocal`). Umgeordnet werden dabei nur eigene Züge, die gemeinsamen behalten untereinander ihre
+Reihenfolge; wird ein eigener Zug gemeinsam, steht er wie beim Server hinter den schon gemeinsamen. Wer gelöst ist oder privat
+ausprobiert (`state.apart`), bekommt auf gemeinsamen Zügen statt der Aktion einen Hinweis (`analysisRoom.local.treeLocked`), ebenso,
+wenn für „Hauptlinie“ ein gemeinsamer Zug mitrücken müsste. Nach „Zurück …“ (oder auf „Frei“) wirken sie wieder für alle.
+
 Lokale Knoten zeigen weder Formen noch Kommentare (die gehören dem Raum); gemeldet wird als eigene Stelle der nächste
 gemeinsame Vorgänger. Zieht jemand denselben Zug gemeinsam, wird der lokale Knoten gemeinsam.
 
@@ -222,7 +231,7 @@ Wer fährt (Leiter im freien Modus, im gemeinsamen Brett jeder Bearbeiter), hat 
 „Privat ausprobieren“ (Kürzel **P**). An: Züge und Blättern bleiben lokal (`state.privateTry`, dieselbe Mechanik wie
 `playLocal`/`isLocal`), kein `addMove`/`goto`, keine `cursor`-Stelle; die anderen bleiben an der letzten geteilten
 Stellung (`roomPos`), im gemeinsamen Brett folgt man ihr selbst nicht (`follows` = false), Züge der anderen kommen trotzdem
-in den Baum. Zeichnen und Kommentieren ruhen. Leiste oben in der Seitenspalte mit „Diese Linie teilen“ (auf einer
+in den Baum. Zeichnen und Kommentieren ruhen; Löschen und Umordnen im Zugbaum gilt nur für die eigenen Züge (siehe oben). Leiste oben in der Seitenspalte mit „Diese Linie teilen“ (auf einer
 gemeinsamen Stellung „Von hier weiterführen“) und „Zurück zur geteilten Stellung“ (mit privaten Zügen: Rückfrage).
 - **Teilen:** `state.privateLine(node)` liefert die lokalen Züge ab dem geteilten Ausgangsknoten; sie gehen nacheinander
   (`concatMap`) als `addMove`, danach `goto` auf den Endknoten; übrige private Seitenwege fallen weg.
@@ -233,7 +242,7 @@ gemeinsamen Stellung „Von hier weiterführen“) und „Zurück zur geteilten 
   der Anwesenheit (`participants[].private`). Folgende sehen „X probiert gerade privat aus …“, die Liste die Pille „privat“.
   Nach Neuladen gleicht der Browser das Flag über die Anwesenheit wieder an.
 - Endet die Fahrt (Leitung abgegeben, Modus gewechselt), endet „privat“; die eigenen Züge bleiben als eigene Erkundung
-  (`detached`). Ein Vollstand (Neuverbinden) hängt lokale Teilbäume wieder in den neuen Baum (vorher gingen sie verloren).
+  (`detached`), auch neue bleiben bis zum „Zurück“ örtlich. Ein Vollstand (Neuverbinden) hängt lokale Teilbäume wieder in den neuen Baum (vorher gingen sie verloren).
 
 - **`/analysis/room/new`** (Route vor `:token`, ohne Guard): seit 1.103.0 erst eine Karte „Name des Raums“ (`?title=`,
   sonst aus dem Live-PGN, sonst „Analyse <Datum>“), dann legt „Raum eröffnen“ den Raum auf RookHubs Domain an und öffnet

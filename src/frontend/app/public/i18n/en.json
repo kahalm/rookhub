@@ -8611,7 +8611,7 @@
       "detached": "You are exploring on your own and no longer following.",
       "backLeader": "Back to the leader",
       "backShared": "Back to the shared board",
-      "notShared": "This move is only on your board — nobody else can see it."
+      "treeLocked": "Shared moves stay as they are while you explore on your own. Go back to the shared position first."
     },
     "private": {
       "toggle": "Try privately",
