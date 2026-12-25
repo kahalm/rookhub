@@ -33,7 +33,8 @@ angefordert und über Teilen-Links gelesen werden (`docs/api/partie-zusammenfass
 
 **Zugschreibweise**: `moveNotation` an `GET/PUT /api/profile` — `figurine` (♘f3), `english` (Nf3) oder `null` (= Figurenbuchstaben
 der Oberflächensprache, Vorgabe); im PUT setzen `""` und `language` zurück, ein fehlendes Feld lässt sie stehen, anderes → 400.
-Spalte `UserProfiles.MoveNotation`. Wirkt nur auf die Anzeige (`docs/DESIGN.md` 5.14).
+Spalte `UserProfiles.MoveNotation`. Wirkt nur auf die Anzeige (`docs/DESIGN.md` 5.14). Angemeldete
+Geräte übernehmen sie bei jedem Laden der Seite (`provideProfileOnStart`: RookHub, Turnierseite, LeagueHub).
 
 **Anzeige-Vorlieben im Profil** (1.018.0): `uiPrefs` an `GET/PUT /api/profile` = `{ "<Speicher-Schlüssel>": { v: "<roher
 localStorage-Wert>", at } }`, nur Schlüssel aus der Whitelist `Services/Accounts/UiPrefKeys.cs` (handgespiegelt von

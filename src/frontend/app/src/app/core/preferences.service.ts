@@ -204,11 +204,17 @@ export class PreferencesService {
     if (!this.authService.isLoggedIn) return of(null);
     const userId = this.accountId() ?? 0;
     if (!force && this.profileCache?.userId === userId) return this.profileCache.profile$;
+    const notation = this.moveNotation;
     const profile$ = this.http.get<ProfilePreferences>('/api/profile').pipe(
       catchError(() => of(null)),
       tap(profile => {
         if (profile) {
           this.mergeUiPrefs(profile);
+          // `null` heißt „wie die Sprache" und überschreibt auch einen alten Gerätewert; wer während der Anfrage
+          // umgestellt hat, behält seine Wahl.
+          if (profile.moveNotation !== undefined && this.moveNotation === notation) {
+            this.storeMoveNotation(isMoveNotation(profile.moveNotation) ? profile.moveNotation : 'language');
+          }
           this.profileLoaded$.next({ userId, profile });
         }
         else if (this.profileCache?.profile$ === profile$) this.profileCache = null;
@@ -231,10 +237,6 @@ export class PreferencesService {
       if (profile.pieceSet) {
         this.pieceSet = profile.pieceSet;
         try { localStorage.setItem(PIECE_SET_KEY, profile.pieceSet); } catch {}
-      }
-      // `null` heißt „wie die Sprache" und überschreibt deshalb auch einen alten Gerätewert.
-      if (profile.moveNotation !== undefined) {
-        this.storeMoveNotation(isMoveNotation(profile.moveNotation) ? profile.moveNotation : 'language');
       }
       if (profile.stockfishDepth != null) {
         this.stockfishDepth = this.clampDepth(profile.stockfishDepth);

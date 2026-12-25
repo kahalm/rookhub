@@ -65,6 +65,27 @@ describe('PreferencesService', () => {
     expect(localStorage.getItem('rookhub_move_notation')).toBe('language');
   });
 
+  it('Neuladen (serverProfile ohne Anmelden) übernimmt die Zugschreibweise des Kontos', () => {
+    auth.isLoggedIn = true;
+    localStorage.setItem('rookhub_move_notation', 'english');
+    const svc = make();
+    svc.serverProfile().subscribe();
+    httpMock.expectOne('/api/profile').flush({ moveNotation: 'figurine' });
+    expect(sanNotation()).toBe('figurine');
+    expect(localStorage.getItem('rookhub_move_notation')).toBe('figurine');
+  });
+
+  it('wer während der Anfrage umstellt, behält seine Wahl', () => {
+    auth.isLoggedIn = true;
+    const svc = make();
+    svc.serverProfile().subscribe();
+    const get = httpMock.expectOne(r => r.method === 'GET');
+    svc.setMoveNotation('english');
+    httpMock.expectOne(r => r.method === 'PUT').flush({});
+    get.flush({ moveNotation: 'figurine' });
+    expect(sanNotation()).toBe('english');
+  });
+
   it('uses defaults when localStorage is empty', () => {
     const svc = make();
     expect(svc.boardTheme).toBe('brown');
