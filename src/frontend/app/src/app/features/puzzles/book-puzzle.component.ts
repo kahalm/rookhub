@@ -44,6 +44,7 @@ import { OfflineQueueService } from '../../core/offline-queue.service';
 import { FavoritesService } from '../../core/favorites.service';
 import { WorksheetService } from '../worksheets/worksheet.service';
 import { FavoriteTracker } from './favorite-tracker';
+import { openBookRef } from './book-share-ref';
 import { WeeklyService } from '../weekly/weekly.service';
 import { SolveMode, SolveModeService } from '../../core/solve-mode.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -233,7 +234,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     this.favoriteTracker = new FavoriteTracker(
       this.favorites, 'book',
       () => this.puzzle?.id, () => this.lastSolved.id,
-      () => this.isLoggedIn && !this.inWeekly,
+      () => this.isLoggedIn && !this.inWeekly && !this.foreignOwnGame,
     );
     this.settings = new BookSettingsController(this);
     this.settings.load();
@@ -256,11 +257,14 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   get titleDisplay(): string | null { return labelOr(this.puzzle?.titleLabel, this.puzzle?.title); }
   get chapterDisplay(): string | null { return labelOr(this.puzzle?.chapterLabel, this.puzzle?.chapter); }
 
+  /** Aufgabe aus der Partie eines anderen (Teilen-Link, Challenge) — kommt ohne ihre Herkunft: spielen ja, favorisieren nein. */
+  get foreignOwnGame(): boolean { return !!this.puzzle?.needsShareLink && !this.puzzle.bookFileName; }
+
   sharePuzzle(): void {
     if (!this.puzzle) return;
     this.dialog.open(SharePuzzleDialogComponent, {
       data: bookShareData(publicOrigin(), this.puzzle.id, this.lastSolved.id, this.weekly.id,
-        this.inWeekly, this.isLoggedIn),
+        this.inWeekly, this.isLoggedIn, { current: this.puzzle.needsShareLink, previous: this.lastSolved.needsShareLink }),
       width: '400px',
       maxWidth: '95vw',
     });
@@ -587,8 +591,9 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
       this.book.trackSolves = this.singlePuzzle;
       // Direkt geteiltes Einzel-Puzzle: kein Trainingsbereich → keine Spielweisen-Abfrage.
       if (this.singlePuzzle) this.solveModes.suppressed = true;
-      if (this.book.trackSolves) this.book.loadSharedCounts(Number(idParam));
-      this.book.load(Number(idParam));
+      const id = openBookRef(idParam);
+      if (this.book.trackSolves) this.book.loadSharedCounts(id);
+      this.book.load(id);
     }
   }
 

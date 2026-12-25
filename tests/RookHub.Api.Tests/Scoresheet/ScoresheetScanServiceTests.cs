@@ -882,7 +882,8 @@ public class ScoresheetScanServiceTests : IDisposable
         Assert.Null(await _service.ClaimAcceptedReadingAsync(CancellationToken.None));
 
         row = await _db.ScoresheetScans.SingleAsync();
-        Assert.Equal((ScoresheetScanStatus.Failed, "failed", null), (row.Status, row.Error, row.ExternalReadingJson));
+        Assert.Equal((ScoresheetScanStatus.Failed, "processing", null), (row.Status, row.Error, row.ExternalReadingJson));
+        Assert.Equal("failed", (await _service.GetAsync(u.Id, row.Id))!.Error);   // nach außen
         Assert.Equal(Answer(Written), row.TranscriptionJson);
         Assert.Equal(NotificationType.ScoresheetFailed, (await _db.Notifications.SingleAsync()).Type);
     }
@@ -2041,5 +2042,127 @@ public class ScoresheetScanServiceTests : IDisposable
         var game = await _db.SavedGames.SingleAsync(g => g.Id == scan.SavedGameId);
         Assert.Contains("10. Re1", game.Pgn);
         Assert.Equal(0, engine.Lines);
+    }
+
+    // ── Fehlversuche: eigene Tagesgrenze ────────────────────────────────────────────────────────────────────────────
+
+    private ScoresheetScan FailedScan(int? userId, string error, string? model = null, string? purpose = null, string? ipHash = null, double hoursAgo = 1) => new()
+    {
+        UserId = userId, AnonIpHash = ipHash, Purpose = purpose, Photo = new byte[] { 1 }, Status = ScoresheetScanStatus.Failed, Error = error,
+        Model = model, CreatedAt = DateTime.UtcNow.AddHours(-hoursAgo),
+    };
+
+    [Fact]
+    public async Task Fehlversuche_fuenfJeKontoUndTag_danachGesperrt_mitZeitpunkt()
+    {
+        WithExternalReader();
+        var u = await UserAsync();
+        const string manual = ScoresheetScanService.ManualModel;
+        _db.ScoresheetScans.AddRange(
+            FailedScan(u.Id, "unreadable", manual, hoursAgo: 5), FailedScan(u.Id, "noMoves", manual, hoursAgo: 4),
+            // beide Wege zählen zusammen
+            FailedScan(u.Id, "failed", manual, ScoresheetScan.PurposeLeague), FailedScan(u.Id, "unreadable", manual));
+        await _db.SaveChangesAsync();
+        var fourth = await _service.StatusAsync(u.Id);
+        Assert.Null(fourth.Blocked);
+        Assert.Equal(0, fourth.UsedToday);                                       // die gewöhnliche Tageszahl bleibt unberührt
+
+        var fifth = FailedScan(u.Id, "noMoves", manual);
+        _db.ScoresheetScans.Add(fifth);
+        await _db.SaveChangesAsync();
+        Assert.Equal("failedLimit", (await _service.CreateAsync(u.Id, Jpeg(), "image/jpeg", "a.jpg", "de")).Reason);
+        Assert.Equal("failedLimit", (await _service.CreateAsync(u.Id, Jpeg(), "image/jpeg", "a.jpg", "de", purpose: ScoresheetScan.PurposeLeague)).Reason);
+        var status = await _service.StatusAsync(u.Id);
+        Assert.Equal("failedLimit", status.Blocked);
+        var oldest = await _db.ScoresheetScans.MinAsync(s => s.CreatedAt);
+        Assert.Equal(oldest.AddDays(1), status.NextAllowedAt);
+
+        u.IsAdmin = true;
+        await _db.SaveChangesAsync();
+        Assert.Null((await _service.StatusAsync(u.Id)).Blocked);
+        Assert.Null((await _service.CreateAsync(u.Id, Jpeg(), "image/jpeg", "a.jpg", "de")).Reason);
+    }
+
+    [Fact]
+    public async Task Fehlversuche_FehlerDesDienstesUndAlteZaehlenNicht()
+    {
+        WithExternalReader();
+        var u = await UserAsync();
+        for (var i = 0; i < 3; i++)
+            _db.ScoresheetScans.AddRange(
+                FailedScan(u.Id, "failed"),                                      // beim Verarbeiten gescheitert, keine Lesung von außen
+                FailedScan(u.Id, "timeout", ScoresheetScanService.ManualModel),
+                FailedScan(u.Id, "unreadable", ScoresheetScanService.ManualModel, hoursAgo: 25));
+        await _db.SaveChangesAsync();
+        Assert.Null((await _service.StatusAsync(u.Id)).Blocked);
+        Assert.Null((await _service.CreateAsync(u.Id, Jpeg(), "image/jpeg", "a.jpg", "de")).Reason);
+    }
+
+    /// <summary>Scheitert die Verarbeitung oder fällt der Leser aus, zählt das nicht — auch nicht, nachdem die Einlesungen gelöscht sind.</summary>
+    [Theory]
+    [InlineData("processing")]
+    [InlineData("readerFailed")]
+    public async Task Fehlversuche_FehlerDesDienstes_zaehlenAuchNachDemLoeschenNicht(string cause)
+    {
+        WithExternalReader();
+        var u = await UserAsync();
+        for (var i = 0; i < ScoresheetScanService.FailedPerDayLimit; i++)
+        {
+            var (scan, reason) = await _service.CreateAsync(u.Id, Jpeg(), "image/jpeg", "a.jpg", "de");
+            Assert.Null(reason);
+            if (cause == "readerFailed") Assert.Null(await _service.FailExternalAsync(scan!.Id, cause));
+            else
+            {
+                await _service.AcceptReadingAsync(scan!.Id, Answer(Written));
+                (await _db.ScoresheetScans.SingleAsync(s => s.Id == scan.Id)).Attempts = ScoresheetScanService.MaxAttempts;
+                await _db.SaveChangesAsync();
+                Assert.Null(await _service.ClaimAcceptedReadingAsync(default));
+            }
+            Assert.Equal(cause, (await _db.ScoresheetScans.AsNoTracking().SingleAsync(s => s.Id == scan.Id)).Error);
+            Assert.Equal("failed", (await _service.GetAsync(u.Id, scan.Id))!.Error);
+        }
+        Assert.All(await _db.Notifications.ToListAsync(), n => Assert.Contains("\"failed\"", n.DataJson));
+        Assert.Null((await _service.StatusAsync(u.Id)).Blocked);
+
+        foreach (var id in await _db.ScoresheetScans.Select(s => s.Id).ToListAsync())
+            Assert.Null(await ScoresheetPhotoRetention.DeleteOwnAsync(_db, u.Id, id));
+        Assert.Null((await _service.StatusAsync(u.Id)).Blocked);
+        Assert.Null((await _service.CreateAsync(u.Id, Jpeg(), "image/jpeg", "a.jpg", "de")).Reason);
+    }
+
+    /// <summary>Was am Foto lag, zählt weiter, wenn die Einlesung gelöscht ist; über eine verworfene Liga-Einlesung ebenso.</summary>
+    [Fact]
+    public async Task Fehlversuche_bleibenNachLoeschenUndVerwerfenGezaehlt()
+    {
+        WithExternalReader();
+        var u = await UserAsync();
+        for (var i = 0; i < ScoresheetScanService.FailedPerDayLimit; i++)
+        {
+            var league = i % 2 == 1;
+            var row = FailedScan(u.Id, "failed", ScoresheetScanService.ManualModel, league ? ScoresheetScan.PurposeLeague : null);
+            var service = FailedScan(u.Id, "processing", ScoresheetScanService.ManualModel, row.Purpose);
+            _db.ScoresheetScans.AddRange(row, service);
+            await _db.SaveChangesAsync();
+            foreach (var id in new[] { row.Id, service.Id })
+                if (league) Assert.True(await _service.CloseLeagueScanAsync(ScoresheetScanService.ScanActor.User(u.Id), id));
+                else Assert.Null(await ScoresheetPhotoRetention.DeleteOwnAsync(_db, u.Id, id));
+            Assert.Equal(i == ScoresheetScanService.FailedPerDayLimit - 1 ? "failedLimit" : null, (await _service.StatusAsync(u.Id)).Blocked);
+        }
+    }
+
+    [Fact]
+    public async Task Fehlversuche_ohneKonto_jeAdresse()
+    {
+        WithExternalReader();
+        var ip = _service.AnonIpHash(System.Net.IPAddress.Parse("203.0.113.7"));
+        var other = _service.AnonIpHash(System.Net.IPAddress.Parse("198.51.100.1"));
+        for (var i = 0; i < 5; i++) _db.ScoresheetScans.Add(FailedScan(null, "unreadable", ScoresheetScanService.ManualModel, ScoresheetScan.PurposeLeague, ip));
+        await _db.SaveChangesAsync();
+        Assert.Equal("failedLimit", (await _service.CreateAnonymousAsync(Jpeg(), "image/jpeg", "b.jpg", "de", null, ip)).Reason);
+        var status = await _service.AnonStatusAsync(ip);
+        Assert.Equal("failedLimit", status.Blocked);
+        Assert.NotNull(status.NextAllowedAt);
+        Assert.Null((await _service.AnonStatusAsync(other)).Blocked);
+        Assert.Null((await _service.CreateAnonymousAsync(Jpeg(), "image/jpeg", "b.jpg", "de", null, other)).Reason);
     }
 }

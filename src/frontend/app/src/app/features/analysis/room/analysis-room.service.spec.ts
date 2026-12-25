@@ -99,8 +99,9 @@ describe('AnalysisRoomService', () => {
 
   it('claim meldet das Token an und liefert den Nachweis; der Strom trägt ihn in der Adresse', () => {
     let proof = '';
-    service.claim('AbCdEfGhIj').subscribe(p => proof = p);
+    service.claim('AbCdEfGhIj', 'edit-key').subscribe(p => proof = p);
     const req = http.expectOne('/api/analysis-rooms/AbCdEfGhIj/ops');
+    expect(req.request.headers.get('X-Analysis-Room-Key')).toBe('edit-key');
     expect(req.request.body).toEqual({ op: 'join', participantId: service.participantId() });
     expect(req.request.headers.get('X-Analysis-Room-Participant')).toBe(service.participantSecret());
     req.flush({ proof: 'p'.repeat(32) });

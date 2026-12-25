@@ -16,12 +16,20 @@ public sealed class AnalysisRoomHub
     public const int RingSize = 256;
     /// <summary>Ströme je Raum (ein Vereinsabend mit 15 Kindern + Trainer passt weit hinein).</summary>
     public const int MaxConnectionsPerRoom = 60;
+    /// <summary>So viele Kennungen merkt sich ein offener Raum (weit mehr als gleichzeitig hineinpassen); danach gehen die, die
+    /// gerade nicht da sind.</summary>
+    public const int MaxKnown = 500;
     /// <summary>Puffer je Strom; wer so weit zurückliegt, wird getrennt und verbindet mit Last-Event-ID neu.</summary>
     public const int SubscriberBuffer = 512;
 
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     private readonly Dictionary<string, Room> _rooms = new(StringComparer.Ordinal);
+    /// <summary>Gemerkte Kennungen der zuletzt verlassenen Räume (älteste zuerst): wer nach einem Verbindungsabbruch zurückkommt,
+    /// behält Kennung und Farbe, auch wenn er der Einzige war.</summary>
+    private readonly LinkedList<(string Token, Dictionary<string, Known> Known)> _left = new();
+    /// <summary>So viele verlassene Räume merkt sich der Server.</summary>
+    internal const int MaxLeft = 200;
 
     /// <summary>Wie viele Räume gerade im Speicher sind (Tests, Diagnose).</summary>
     public int RoomCount { get { lock (_rooms) return _rooms.Count; } }
@@ -37,6 +45,12 @@ public sealed class AnalysisRoomHub
         public List<string> Cursor { get; set; } = [];
         /// <summary>Probiert gerade privat aus (1.104.0): die anderen sehen nur den Hinweis, keine Züge.</summary>
         public bool Private { get; set; }
+    }
+
+    internal sealed class Known
+    {
+        public string? Proof { get; set; }
+        public int? Color { get; set; }
     }
 
     public sealed class Subscriber
@@ -60,8 +74,10 @@ public sealed class AnalysisRoomHub
         internal readonly Dictionary<string, Participant> People = new(StringComparer.Ordinal);
         /// <summary>Leiter laut letztem bekannten Stand (für die Teilnehmerliste).</summary>
         internal string? Leader;
-        /// <summary>Hash des Teilnehmer-Tokens je Kennung, soweit bekannt (Phase 3: cursor/lines ohne Datenbank prüfen).</summary>
-        internal readonly Dictionary<string, string> Secrets = new(StringComparer.Ordinal);
+        /// <summary>Wem eine Kennung gehört (<see cref="AnalysisRoomService.Proof"/> ihres Teilnehmer-Tokens) und ihre Farbe, soweit
+        /// bekannt: prüft cursor/lines ohne Datenbank und ist für Zuschauer der EINZIGE Ort — sie belegen keinen gespeicherten Platz.
+        /// Höchstens <see cref="MaxKnown"/>; bleibt nach dem Letzten, der geht, noch eine Weile (<see cref="MaxLeft"/>).</summary>
+        internal Dictionary<string, Known> Secrets { get; init; } = new(StringComparer.Ordinal);
         /// <summary>Gerade geteilte Engine-Ausgabe (Rahmen <c>lines</c>), wer sie teilt und wann zuletzt.</summary>
         internal string? LinesFrame;
         internal string? LinesBy;
@@ -73,7 +89,7 @@ public sealed class AnalysisRoomHub
     {
         lock (_rooms)
         {
-            if (!_rooms.TryGetValue(token, out var r)) _rooms[token] = r = new Room();
+            if (!_rooms.TryGetValue(token, out var r)) _rooms[token] = r = Reopen(token);
             r.Refs++;
             return new Handle(this, token, r);
         }
@@ -85,7 +101,21 @@ public sealed class AnalysisRoomHub
         {
             if (--r.Refs > 0) return;
             _rooms.Remove(token);
+            if (r.Secrets.Count == 0) return;
+            _left.AddLast((token, r.Secrets));
+            if (_left.Count > MaxLeft) _left.RemoveFirst();
         }
+    }
+
+    private Room Reopen(string token)
+    {
+        for (var n = _left.First; n != null; n = n.Next)
+        {
+            if (n.Value.Token != token) continue;
+            _left.Remove(n);
+            return new Room { Secrets = n.Value.Known };
+        }
+        return new Room();
     }
 
     /// <summary>Raum, falls gerade im Speicher (geteilte Linien: wer teilt, ist im Strom — der Raum lebt also).</summary>
@@ -244,19 +274,44 @@ public sealed class AnalysisRoomHub
 
     // ── Teilnehmer-Token (Phase 3) ──────────────────────────────────────────────────────────────────────────────────
 
-    public static void RememberSecret(Room room, string id, string hash)
+    /// <summary>Kennung merken: ihr Nachweis und/oder ihre Farbe (<c>null</c> = unverändert).</summary>
+    public static void Remember(Room room, string id, string? proof, int? color = null)
     {
-        lock (room.Secrets) room.Secrets[id] = hash;
+        lock (room.Secrets)
+        {
+            if (!room.Secrets.TryGetValue(id, out var k))
+            {
+                if (room.Secrets.Count >= MaxKnown)
+                    foreach (var away in room.Secrets.Keys.Where(x => !IsPresent(room, x)).ToList()) room.Secrets.Remove(away);
+                room.Secrets[id] = k = new Known();
+            }
+            k.Proof = proof ?? k.Proof;
+            k.Color = color ?? k.Color;
+        }
+    }
+
+    /// <summary>Gemerkter Nachweis einer Kennung; <c>null</c> = im offenen Raum nicht bekannt.</summary>
+    public static string? ProofOf(Room room, string id)
+    {
+        lock (room.Secrets) return room.Secrets.GetValueOrDefault(id)?.Proof;
+    }
+
+    /// <summary>Farbe, unter der eine Kennung im offenen Raum zu sehen ist.</summary>
+    public static int? ColorOf(Room room, string id)
+    {
+        lock (room.Secrets) return room.Secrets.GetValueOrDefault(id)?.Color;
+    }
+
+    /// <summary>Farben der gemerkten Kennungen, die <paramref name="stored"/> nicht enthält (Zuschauer).</summary>
+    public static List<int> OtherColors(Room room, IReadOnlyDictionary<string, int> stored)
+    {
+        lock (room.Secrets)
+            return [.. room.Secrets.Where(k => k.Value.Color is not null && !stored.ContainsKey(k.Key)).Select(k => k.Value.Color!.Value)];
     }
 
     /// <summary>Passt das Token (als Hash) zur Kennung? Unbekannte Kennung = nein (wer meldet, hat sich vorher angemeldet).</summary>
-    public static bool SecretMatches(Room room, string id, string hash)
-    {
-        string? known;
-        lock (room.Secrets) known = room.Secrets.GetValueOrDefault(id);
-        return known is not null && System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
-            Encoding.ASCII.GetBytes(known), Encoding.ASCII.GetBytes(hash));
-    }
+    public static bool SecretMatches(Room room, string id, string hash) =>
+        ProofOf(room, id) is { } known && AnalysisRoomService.Same(known, AnalysisRoomService.Proof(hash));
 
     // ── Geteilte Engine-Linien (Phase 3, nur im Speicher) ──────────────────────────────────────────────────────────
 

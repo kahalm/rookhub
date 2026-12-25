@@ -204,7 +204,11 @@ internal static class ClubSideResolver
     /// gleiches Jahr, gleiche Spieler und gleicher Anfang (<see cref="SameGamePrefixPlies"/>).</summary>
     internal static bool SameVersion(LeagueClubGame c, int? cLive, LeagueClubGame game, int? mine,
         IReadOnlyList<string> cSans, IReadOnlyList<string> sans) =>
-        cLive is { } cid && mine is { } m ? cid == m : SamePlayers(c, game) && SamePrefix(cSans, sans);
+        cLive is { } cid && mine is { } m ? cid == m : SamePlayersAndStart(c, game, cSans, sans);
+
+    /// <summary>Gleiches Jahr, gleiche Spieler und gleicher Anfang (<see cref="SameGamePrefixPlies"/>).</summary>
+    internal static bool SamePlayersAndStart(LeagueClubGame a, LeagueClubGame b, IReadOnlyList<string> aSans, IReadOnlyList<string> bSans) =>
+        SamePlayers(a, b) && SamePrefix(aSans, bSans);
 
     private static bool SamePlayers(LeagueClubGame a, LeagueClubGame b)
     {

@@ -139,7 +139,9 @@ public class AnalysisRoomApiTests(AnalysisRoomFixture fixture) : IAsyncLifetime,
         Assert.Equal("Zentrum!", room["notes"]!["comments"]![0]!["text"]!.GetValue<string>());
         Assert.Equal(2, room["notes"]!["shapes"]![0]!["shapes"]!.AsArray().Count);
         Assert.Equal("!", room["tree"]!["n"]![0]!["g"]!.GetValue<string>());
-        Assert.Equal(1, room["notes"]!["colors"]![B]!.GetValue<int>());
+        // Ben sieht nur zu: seine Farbe steht in der Teilnehmerliste, nicht in der Datenbank.
+        Assert.Contains("\"color\":1", head);
+        Assert.Null(room["notes"]!["colors"]![B]);
         await using var db = fixture.Schema.NewContext();
         Assert.Contains("Zentrum!", (await db.AnalysisRooms.SingleAsync(r => r.Token == token)).NotesJson);
     }

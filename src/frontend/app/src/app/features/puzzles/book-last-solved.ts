@@ -1,4 +1,5 @@
 import { BookPuzzleDto } from './puzzle.service';
+import { bookShareToken, bookShareUrl } from './book-share-ref';
 import { loadLastSolved, saveLastSolved } from './last-solved-store';
 import { preMoveComment, taskItemFromPuzzle } from '../worksheets/worksheet-items.util';
 import { NewWorksheetItem } from '../worksheets/worksheet.service';
@@ -19,6 +20,8 @@ export class BookLastSolved {
   themes = '';
   /** Kommentar vor dem ersten eigenen Zug (ohne Lösung) — Begleittext der Aufgabe auf dem Blatt. */
   text = '';
+  /** Aufgabe aus einer eigenen Partie — zum Teilen braucht sie einen eigenen Link. */
+  needsShareLink = false;
 
   /** Gibt es ein „letztes Puzzle" (⋮-Menü: ansehen/♥/Blatt)? Hängt an der Stellung, nicht an der Id:
    *  im Wochenpost bleibt `id` leer (Index statt BookPuzzle-Id), ansehen geht trotzdem. */
@@ -34,9 +37,11 @@ export class BookLastSolved {
     this.startPly = startPly;
     this.themes = p.tags ?? '';
     this.text = preMoveComment({ comment: p.comment, moveComments: p.moveComments, startPly });
+    this.needsShareLink = !weekly && !!p.needsShareLink;
     if (!weekly) {
       saveLastSolved('book', {
         id: p.id, fen: p.fen, moves: p.moves ?? '', orientation, startPly, themes: p.tags ?? '', text: this.text,
+        ...(this.needsShareLink ? { needsShareLink: true } : {}),
       });
     }
   }
@@ -52,6 +57,7 @@ export class BookLastSolved {
     this.startPly = restored.startPly ?? 0;
     this.themes = restored.themes ?? '';
     this.text = restored.text ?? '';
+    this.needsShareLink = !!restored.needsShareLink;
     return true;
   }
 
@@ -78,19 +84,24 @@ export class BookLastSolved {
  * /puzzles/book/<index> zeigte ein fremdes Puzzle; geteilt wird deshalb der Post selbst, ohne „vorheriges Puzzle“
  * und ohne Challenge. „single=1“ markiert den Link als direkt geteiltes Einzel-Puzzle → der Empfänger bleibt nach
  * dem Lösen stehen (kein Auto-Advance, keine Buch-Navigation).
+ * `needsLink`: Aufgaben aus eigenen Partien — den Link dazu holt der Dialog erst beim Server (Token), außer die Aufgabe ist
+ * selbst über einen solchen Link offen.
  */
 export function bookShareData(origin: string, puzzleId: number, lastSolvedId: number | null,
-  weeklyId: number | null, weekly: boolean, loggedIn: boolean) {
-  const url = weekly ? `${origin}/weekly/${weeklyId}` : `${origin}/puzzles/book/${puzzleId}?single=1`;
+  weeklyId: number | null, weekly: boolean, loggedIn: boolean, needsLink: { current?: boolean; previous?: boolean } = {}) {
+  const url = weekly ? `${origin}/weekly/${weeklyId}` : bookShareUrl(origin, puzzleId);
   // Nach dem Auto-Advance kann zusätzlich das zuletzt gelöste Puzzle geteilt werden.
   const hasPrevious = !weekly && lastSolvedId != null && lastSolvedId !== puzzleId;
   return {
     url,
-    previousUrl: hasPrevious ? `${origin}/puzzles/book/${lastSolvedId}?single=1` : undefined,
+    previousUrl: hasPrevious ? bookShareUrl(origin, lastSolvedId) : undefined,
     puzzleId: weekly ? undefined : puzzleId,
     previousPuzzleId: hasPrevious ? (lastSolvedId ?? undefined) : undefined,
+    needsShareLink: !weekly && loggedIn && !!needsLink.current && !bookShareToken(puzzleId),
+    previousNeedsShareLink: hasPrevious && loggedIn && !!needsLink.previous && !bookShareToken(lastSolvedId),
     source: 'book' as const,
-    // Wochenpost-Puzzles haben keine dauerhafte ID → dort keine Challenge.
-    canChallenge: loggedIn && !weekly,
+    // Wochenpost-Puzzles haben keine dauerhafte ID → dort keine Challenge; eine über Teilen-Link offene Aufgabe gibt man als
+    // Link weiter.
+    canChallenge: loggedIn && !weekly && !bookShareToken(puzzleId),
   };
 }

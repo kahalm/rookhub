@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs;
 using RookHub.Api.Models;
+using RookHub.Api.Services.Courses;
 using RookHub.Api.DTOs.Puzzles;
 
 namespace RookHub.Api.Services.Puzzles;
@@ -19,12 +20,15 @@ public class FavoriteService
 
     /// <summary>Favorisiert ein Puzzle (idempotent). Wirft <see cref="KeyNotFoundException"/>, wenn das
     /// Puzzle in der zur Quelle passenden Tabelle fehlt — oder eine Linie eines KALKULATIONSBUCHS ist
-    /// (siehe <see cref="CalculationLines(AppDbContext)"/>; gleiche Meldung, kein Existenz-Orakel).</summary>
+    /// (siehe <see cref="CalculationLines(AppDbContext)"/>) oder eine Aufgabe aus eigenen Partien, die das Konto nicht lesen darf
+    /// (gleiche Meldung, kein Existenz-Orakel).</summary>
     public async Task<bool> AddAsync(int userId, PuzzleSource source, int puzzleId)
     {
         if (!await PuzzleExistsAsync(source, puzzleId))
             throw new KeyNotFoundException("Puzzle not found.");
         if (source == PuzzleSource.Book && await CalculationLines(_db).AnyAsync(p => p.Id == puzzleId))
+            throw new KeyNotFoundException("Puzzle not found.");
+        if (source == PuzzleSource.Book && (await HiddenAsync(userId, [puzzleId])).Count > 0)
             throw new KeyNotFoundException("Puzzle not found.");
 
         var exists = await _db.FavoritePuzzles
@@ -100,12 +104,14 @@ public class FavoriteService
             ? new HashSet<int>()
             : (await CalculationLines(_db).Where(p => bookIds.Contains(p.Id)).Select(p => p.Id).ToListAsync()).ToHashSet();
 
+        var hidden = await HiddenAsync(userId, bookIds);
+
         var enriched = new List<FavoritePuzzleDto>(rows.Count);
         foreach (var r in rows)
         {
             if (r.Source == nameof(PuzzleSource.Book))
             {
-                if (book.TryGetValue(r.PuzzleId, out var b))
+                if (!hidden.Contains(r.PuzzleId) && book.TryGetValue(r.PuzzleId, out var b))
                 {
                     r.Rating = b.Item1; r.Themes = b.Item2; r.Title = b.Item3; r.Fen = b.Item4;
                     r.Moves = calcIds.Contains(r.PuzzleId) ? string.Empty : b.Item5;
@@ -122,6 +128,21 @@ public class FavoriteService
             }
         }
         return enriched;
+    }
+
+    /// <summary>Aufgaben aus eigenen Partien (<see cref="OwnGamePuzzles"/>), deren Buch das Konto nicht (mehr) lesen darf.</summary>
+    private async Task<HashSet<int>> HiddenAsync(int userId, IReadOnlyCollection<int> bookPuzzleIds)
+    {
+        if (bookPuzzleIds.Count == 0) return [];
+        var own = (await _db.BookPuzzles.AsNoTracking().Where(p => bookPuzzleIds.Contains(p.Id))
+                .Select(p => new { p.Id, p.BookId, p.BookFileName, p.Source, p.SourceGame }).ToListAsync())
+            .Where(p => OwnGamePuzzles.Is(p.Source, p.SourceGame, p.BookFileName)).ToList();
+        if (own.Count == 0) return [];
+        var files = own.Select(p => p.BookFileName).Distinct().ToList();
+        var admin = await _db.AppUsers.AnyAsync(u => u.Id == userId && u.IsAdmin);
+        var readable = await BookAccess.ReadableBy(_db, userId, admin).Where(b => files.Contains(b.FileName))
+            .Select(b => b.FileName).ToListAsync();
+        return own.Where(p => !readable.Contains(p.BookFileName)).Select(p => p.Id).ToHashSet();
     }
 
     private Task<bool> PuzzleExistsAsync(PuzzleSource source, int puzzleId) => source switch

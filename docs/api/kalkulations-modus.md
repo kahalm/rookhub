@@ -33,8 +33,12 @@ Kalkulationsbüchern mit 404 ab, `GET /api/favorites` liefert bei solchen Linien
 seine Kurz-URL `/{slug}` — und genau dieses Flag ist auch das einzige Tor dieser Nachbar-Endpoints;
 ohne die Sperre erzwänge das Freischalten die Preisgabe der Lösung. Wer die Zugfolgen wieder über die
 Kurs-Pfade braucht, schaltet den Kalkulations-Modus aus (Besitzer/Admin, `PUT
-/api/courses/{bookId}/calculation`). Unberührt bleibt `GET /api/book-puzzles/{id}` (Einzel-Puzzle per Id) —
-bewusst ungegatet für Teilen-Links/Tagespuzzle/OG-Vorschau/Bot-Lookup (siehe `BookAccess`).
+/api/courses/{bookId}/calculation`). `GET /api/book-puzzles/{id}` (Einzel-Puzzle per Id, siehe
+`BookAccess`) antwortet auch hier, aber OHNE Lösung: `BookPuzzleService.WithholdSolution` leert Züge, Zugkommentare, **Tipps**, „Warum“
+und jedes andere Feld, das die Lösung trägt. Ein Test geht dafür per Reflection über ALLE Felder des DTO
+(`PublicCalculationAccessTests`) — wer ein Feld ergänzt, muss es dort einordnen. Dieselbe Regel gilt für Wochenpost und
+Woodpecker-Rückblicke. Tipps zu Kalkulationsbüchern erzeugt kein automatischer Lauf; die Admin-Wege (`regenerate-hints`,
+`generate-hints`) arbeiten weiter, `regenerate-hints` antwortet mit den gespeicherten Tipps.
 
 | Methode | Endpoint | Auth | Zweck |
 |---------|----------|------|-------|

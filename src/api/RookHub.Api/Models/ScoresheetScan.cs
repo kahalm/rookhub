@@ -86,7 +86,8 @@ public class ScoresheetScan
     public int? ClubId { get; set; }
 
     /// <summary>Grund des Scheiterns als Code (<c>notConfigured</c>, <c>unreadable</c>, <c>noMoves</c>,
-    /// <c>refused</c>, <c>failed</c>) — die Seite formuliert ihn in der Sprache des Nutzers.</summary>
+    /// <c>refused</c>, <c>failed</c>; <c>processing</c>/<c>readerFailed</c> = Fehler des Dienstes, nach außen <c>failed</c>) — die Seite
+    /// formuliert ihn in der Sprache des Nutzers.</summary>
     public string? Error { get; set; }
 
     /// <summary>Letzte Antwort des Modells (JSON), zur Nachvollziehbarkeit.</summary>

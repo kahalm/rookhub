@@ -353,7 +353,7 @@ public partial class WoodpeckerService
         if (puzzleId is { } id)
         {
             var bp = await BookPuzzleService.PuzzleWithBook(_db, id).FirstAsync(ct);
-            puzzle = BookPuzzleService.MapToDto(bp);
+            puzzle = await PlanPuzzleAsync(plan, bp, isAdmin, ct);
             if (bp.Book?.IsCalculation == true) BookPuzzleService.WithholdSolution(puzzle);
             else solvePoint = await SolvePointAsync(userId, bp, ct);
         }
@@ -363,6 +363,20 @@ public partial class WoodpeckerService
             Resting = solving && puzzle == null,
         };
     }
+
+    /// <summary>Eine Aufgabe des Trainings. Kommt sie nur über einen angenommenen Satz und nicht über den Kurs, ohne ihre Herkunft;
+    /// Aufgaben aus eigenen Partien des Absenders ohne alles, was die Partie nennt (<see cref="OwnGamePuzzles"/>).</summary>
+    private async Task<BookPuzzleDto> PlanPuzzleAsync(WoodpeckerPlan plan, BookPuzzle bp, bool isAdmin, CancellationToken ct)
+    {
+        var dto = BookPuzzleService.MapToDto(bp);
+        if (await OnlySharedAsync(plan, bp.BookId, isAdmin, ct))
+            OwnGamePuzzles.Apply(dto, OwnGamePuzzles.Is(bp) ? BookPuzzleView.TaskOnly : BookPuzzleView.Linked);
+        return dto;
+    }
+
+    /// <summary>Kommen die Aufgaben dieses Kurses nur über den angenommenen Satz, nicht über den Kurs selbst?</summary>
+    private async Task<bool> OnlySharedAsync(WoodpeckerPlan plan, int? bookId, bool isAdmin, CancellationToken ct) =>
+        plan.IsShared && !(bookId is int id && await CourseAccess.CanAccessAsync(_db, plan.UserId, id, isAdmin, ct));
 
     public async Task<WoodpeckerPlanDto> RecordAttemptAsync(int userId, int planId, RecordWoodpeckerAttemptDto dto,
         CancellationToken ct = default, bool isAdmin = false, int utcOffsetMinutes = 0)
@@ -416,7 +430,8 @@ public partial class WoodpeckerService
     /// <summary>Ausführliche Statistik (Vergleich auf denselben Aufgaben, Hochrechnung, Verlauf, Sorgenkinder) — eigener
     /// Abruf, damit <see cref="BuildDtoAsync"/> (läuft bei jedem Versuch, in Liste und Dashboard) schlank bleibt. Lädt die
     /// Versuche des Plans in EINER Abfrage und verbindet im Speicher (<see cref="WoodpeckerStatsCalculator"/>).</summary>
-    public async Task<WoodpeckerStatsDto> GetStatsAsync(int userId, int planId, int utcOffsetMinutes = 0, CancellationToken ct = default)
+    public async Task<WoodpeckerStatsDto> GetStatsAsync(int userId, int planId, int utcOffsetMinutes = 0, CancellationToken ct = default,
+        bool isAdmin = false)
     {
         var plan = await LoadAsync(userId, planId, ct);
         await RefreshAsync(plan, userId, ct);
@@ -429,17 +444,21 @@ public partial class WoodpeckerService
             TargetDays(plan, c.Number), TargetDays(plan, c.Number) == null, TimeSpan.FromSeconds(c.PausedSeconds))).ToList();
         var dto = WoodpeckerStatsCalculator.Compute(plan.Id, cycles, attempts, setIds, Now, utcOffsetMinutes);
 
-        // Bezeichnungen der Sorgenkinder: nur Titel bzw. Kapitel — nie Stellung oder Lösung (DESIGN 2.7).
+        // Bezeichnungen der Sorgenkinder: nur Titel bzw. Kapitel — nie Stellung oder Lösung (DESIGN 2.7). Aufgaben aus eigenen
+        // Partien des Absenders bleiben ohne Bezeichnung (wie in PlanPuzzleAsync), die Oberfläche zeigt dann einen neutralen Text.
         var trouble = dto.Slowest.Concat(dto.AlwaysMissed).ToList();
         if (trouble.Count > 0)
         {
             var ids = trouble.Select(t => t.BookPuzzleId).Distinct().ToList();
             var labels = await _db.BookPuzzles.AsNoTracking().Where(bp => ids.Contains(bp.Id))
-                .Select(bp => new { bp.Id, bp.Title, bp.Chapter })
+                .Select(bp => new { bp.Id, bp.BookId, bp.Title, bp.Chapter, bp.Source, bp.SourceGame, bp.BookFileName })
                 .ToListAsync(ct);
+            var nameless = new HashSet<int>();
+            foreach (var g in labels.Where(l => OwnGamePuzzles.Is(l.Source, l.SourceGame, l.BookFileName)).GroupBy(l => l.BookId))
+                if (await OnlySharedAsync(plan, g.Key, isAdmin, ct)) nameless.UnionWith(g.Select(l => l.Id));
             foreach (var t in trouble)
             {
-                var l = labels.FirstOrDefault(x => x.Id == t.BookPuzzleId);
+                var l = labels.FirstOrDefault(x => x.Id == t.BookPuzzleId && !nameless.Contains(x.Id));
                 t.Label = !string.IsNullOrWhiteSpace(l?.Title) ? l.Title.Trim()
                     : !string.IsNullOrWhiteSpace(l?.Chapter) ? l.Chapter.Trim() : "";
             }

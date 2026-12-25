@@ -303,6 +303,19 @@ Rollenverwaltung an).
   `SameGamePrefixPlies` (16) Halbzüge. Die Analyse der alten geht. **Globaler Query-Filter** `ArchivedAt == null` auf `LeagueClubGame`:
   archivierte sind überall unsichtbar; `IgnoreQueryFilters()` nur in Konto löschen (`ProfileService`), Rückbau eines Teilen-Links
   (`DeleteByShareAsync`) und Zuordnen nach dem Anmelden (Claims). Antwort von `POST …/club/games`: `replaced` = Zahl archivierter.
+  **Wer ersetzt** (`ClubGameWriter.MayReplace`, gilt auch für ein ausdrücklich genanntes `replaceId`/`alsoId`):
+
+  | Wer lädt hoch | Was geschieht mit der vorhandenen Fassung |
+  |---|---|
+  | darf sie bearbeiten (eigene Partie, `league.manage`) | wird archiviert |
+  | anderes Konto | wird nur archiviert, wenn Jahr, beide Spieler und der Zuganfang übereinstimmen |
+  | ohne Konto (Teilen-Link) | bleibt immer stehen |
+
+  Eine deutlich kürzere Lesung (mehr als 6 Halbzüge und mehr als ein Zehntel weniger) ersetzt eine längere nie von selbst. Was nicht
+  ersetzt wird, bleibt als **mögliche Dublette** neben der neuen Partie stehen: die Antwort nennt ihre Zahl in `possibleDuplicates`,
+  die Scan-Seite weist darauf hin, die Vereinsliste zeigt sie an beiden Fassungen (`duplicateIds`), und ein Verwalter bestätigt mit
+  „ältere archivieren“ (`POST …/club/games/{id}/archive-older`). Wird die neue Fassung gelöscht (einzeln oder beim Rückbau eines
+  Teilen-Links), kommen die von ihr ersetzten Fassungen zurück (`RestoreReplacedAsync`, `ArchivedAt`/`ReplacedById` leer).
 - **Endpunkte** (`Controllers/League/LeagueController.cs`): `GET /api/league/index`, `GET /api/league/sources`, `GET /api/league/{tnr}`,
   `GET /api/league/player/{fide}` (+`/pgn`), `POST/DELETE /api/league/share`, `GET /api/league/share/{token}` (0.846.4, `league.view`:
   Ziel eines Links AUCH nach Ablauf → `{ tnr, round, team, expires, expired }`, 404 nie vergeben/widerrufen — die Teilen-Seite leitet

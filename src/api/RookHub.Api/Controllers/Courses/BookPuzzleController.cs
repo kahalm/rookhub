@@ -48,15 +48,24 @@ public class BookPuzzleController : BaseApiController
         _logger = logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger<BookPuzzleController>.Instance;
     }
 
-    /// <summary>Einzelne Linie per Id. <c>?lang=</c> = Kurs-Übersetzung, wo aktuell (sonst Original).</summary>
+    /// <summary>Einzelne Linie per Id. <c>?lang=</c> = Kurs-Übersetzung, wo aktuell (sonst Original). <c>?share=</c> = Token des
+    /// Teilen-Links; Aufgaben aus eigenen Partien gibt es ohne Leserecht am Buch nur damit (<see cref="OwnGamePuzzles"/>), sonst 404.</summary>
     [AllowAnonymous]
     [HttpGet("{id:int}")]
-    public async Task<IActionResult> GetById(int id, [FromQuery] string? lang = null, CancellationToken ct = default)
+    public async Task<IActionResult> GetById(int id, [FromQuery] string? lang = null, CancellationToken ct = default, [FromQuery] string? share = null)
     {
-        var dto = await _service.GetByIdAsync(id);
+        var dto = await _service.GetByIdAsync(id, GetUserIdOrNull(), IsAdmin, share);
         if (dto == null) return NotFound(new { message = "Book puzzle not found." });
         await LocalizeAsync(dto, lang, ct);
         return Ok(dto);
+    }
+
+    /// <summary>Token für den Teilen-Link (<c>/puzzles/book/{id}-{token}</c>); 404 ohne Leserecht am Buch.</summary>
+    [HttpPost("{id:int}/share-link")]
+    public async Task<IActionResult> CreateShareLink(int id)
+    {
+        try { return Ok(new { token = await _service.CreateShareTokenAsync(id, GetUserId(), IsAdmin) }); }
+        catch (KeyNotFoundException ex) { return NotFound(new { message = ex.Message }); }
     }
 
     [AllowAnonymous]
@@ -90,9 +99,9 @@ public class BookPuzzleController : BaseApiController
 
     [Authorize]
     [HttpPost("{id:int}/attempt")]
-    public async Task<IActionResult> RecordAttempt(int id, [FromBody] RecordBookAttemptDto dto)
+    public async Task<IActionResult> RecordAttempt(int id, [FromBody] RecordBookAttemptDto dto, [FromQuery] string? share = null)
     {
-        try { await _service.RecordAttemptAsync(id, GetUserId(), dto); return Ok(); }
+        try { await _service.RecordAttemptAsync(id, GetUserId(), dto, IsAdmin, share); return Ok(); }
         catch (KeyNotFoundException ex) { return NotFound(new { message = ex.Message }); }
     }
 
@@ -151,7 +160,7 @@ public class BookPuzzleController : BaseApiController
     [AllowAnonymous]
     [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("anonymous-write")]
     [HttpPost("{id:int}/track")]
-    public async Task<ActionResult<SharedPuzzleCountsDto>> Track(int id, [FromBody] RecordSharedAttemptDto dto)
+    public async Task<ActionResult<SharedPuzzleCountsDto>> Track(int id, [FromBody] RecordSharedAttemptDto dto, [FromQuery] string? share = null)
     {
         var userId = GetUserIdOrNull();
         string identityKey;
@@ -165,15 +174,18 @@ public class BookPuzzleController : BaseApiController
                 return BadRequest(new { message = "Invalid sessionId." });
             identityKey = $"s:{dto.SessionId}";
         }
-        try { return Ok(await _service.RecordSharedAttemptAsync(id, identityKey, dto.Solved, dto.HintsUsed)); }
+        try { return Ok(await _service.RecordSharedAttemptAsync(id, identityKey, dto.Solved, dto.HintsUsed, userId, IsAdmin, share)); }
         catch (KeyNotFoundException ex) { return NotFound(new { message = ex.Message }); }
     }
 
     /// <summary>Aktuelle „Track solves"-Zähler (solved/failed, Erstversuch je Besucher) eines geteilten Puzzles.</summary>
     [AllowAnonymous]
     [HttpGet("{id:int}/track-counts")]
-    public async Task<ActionResult<SharedPuzzleCountsDto>> TrackCounts(int id)
-        => Ok(await _service.GetSharedCountsAsync(id));
+    public async Task<ActionResult<SharedPuzzleCountsDto>> TrackCounts(int id, [FromQuery] string? share = null)
+    {
+        try { return Ok(await _service.GetSharedCountsAsync(id, GetUserIdOrNull(), IsAdmin, share)); }
+        catch (KeyNotFoundException ex) { return NotFound(new { message = ex.Message }); }
+    }
 
     /// <summary>
     /// Monats-Wertung des Tagespuzzles. <paramref name="month"/> als <c>yyyy-MM</c> (Default:
@@ -285,7 +297,7 @@ public class BookPuzzleController : BaseApiController
     [HttpGet("by-line-id")]
     public async Task<IActionResult> GetByLineId([FromQuery] string lineId)
     {
-        try { return Ok(new { id = await _service.GetIdByLineIdAsync(lineId) }); }
+        try { return Ok(new { id = await _service.GetIdByLineIdAsync(lineId, GetUserIdOrNull(), IsAdmin) }); }
         catch (InvalidOperationException ex) { return BadRequest(new { message = ex.Message }); }
         catch (KeyNotFoundException ex) { return NotFound(new { message = ex.Message }); }
     }
@@ -343,8 +355,7 @@ public class BookPuzzleController : BaseApiController
         if (!_hints.IsAvailable) return BadRequest(new { message = "Anthropic:TextApiKey not configured (the account key serves the scoresheet reader only)." });
         var ok = await _hints.GenerateForPuzzleAsync(id, force: true, HttpContext.RequestAborted);
         if (!ok) return NotFound(new { message = "Puzzle not found or no hints generated." });
-        var dto = await _service.GetByIdAsync(id);
-        return Ok(new { hints = dto?.Hints });
+        return Ok(new { hints = await _service.StoredHintsAsync(id) });
     }
 
     /// <summary>Markiert die Tipps eines Buch-Puzzles als „dumm/schlecht" (oder hebt das auf) —
@@ -356,8 +367,9 @@ public class BookPuzzleController : BaseApiController
     [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("user-flag")]
     public async Task<IActionResult> FlagHints(int id, [FromBody] FlagHintsDto body)
     {
-        var bp = await _db.BookPuzzles.FindAsync(id);
-        if (bp == null) return NotFound(new { message = "Puzzle not found." });
+        BookPuzzle bp;
+        try { bp = await _service.RequireVisibleAsync(id, GetUserId(), IsAdmin); }
+        catch (KeyNotFoundException) { return NotFound(new { message = "Puzzle not found." }); }
         bp.HintsFlagged = body.Flagged;
         await _db.SaveChangesAsync();
         _logger.LogInformation("HintsFlagged: BookPuzzle {PuzzleId} → {Flagged} durch User {UserId}",

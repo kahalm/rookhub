@@ -1,3 +1,4 @@
+import { forgetBookShareTokens, openBookRef } from './book-share-ref';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -154,4 +155,21 @@ describe('PuzzleService', () => {
     }
   });
 
+
+  it('Teilen-Token: holen und danach bei Laden, Versuch und Zählern mitschicken', () => {
+    let token = '';
+    service.createBookShareToken(7).subscribe(t => token = t);
+    httpMock.expectOne(r => r.method === 'POST' && r.url === '/api/book-puzzles/7/share-link').flush({ token: 'tok' });
+    expect(token).toBe('tok');
+    openBookRef('7-tok');
+    service.getBookPuzzleById(7, 'de').subscribe();
+    httpMock.expectOne('/api/book-puzzles/7?share=tok&lang=de').flush({});
+    service.recordBookAttempt(7, true, 3).subscribe();
+    httpMock.expectOne('/api/book-puzzles/7/attempt?share=tok').flush({});
+    service.trackSharedAttempt(7, true).subscribe();
+    httpMock.expectOne('/api/book-puzzles/7/track?share=tok').flush({});
+    service.getSharedCounts(7).subscribe();
+    httpMock.expectOne('/api/book-puzzles/7/track-counts?share=tok').flush({});
+    forgetBookShareTokens();
+  });
 });

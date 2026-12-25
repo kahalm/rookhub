@@ -239,7 +239,7 @@ public class AnalysisRoomNotesTests : IDisposable
         Assert.Equal(1, AnalysisRoomHub.Participants(again.Handle!.Room).Single(p => p.Id == B).Color);
         var frames = new List<string>();
         while (again.Subscriber!.Frames.TryRead(out var f)) frames.Add(f);
-        Assert.Contains(frames, f => f.Contains("event: snapshot") && f.Contains("\"colors\"") && f.Contains(C));
+        Assert.Contains(frames, f => f.Contains("event: presence") && f.Contains(C) && f.Contains("\"color\":2"));
         AnalysisRoomService.Leave(again, B);
         AnalysisRoomService.Leave(c, C);
     }

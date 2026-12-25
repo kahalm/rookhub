@@ -5,8 +5,8 @@
 Wunsch 2026-10-06: Vereinsmitglieder (`league.view`, live; sonst 403) rechnen über das ⋮-Menü der Partieseite die
 Stellung auf dem Brett tiefer: `{ fen }` → `{ stockfish, lc0, stockfishDepth: 40, lc0Nodes: 500000 }` = zwei gewöhnliche
 Aufträge DES NUTZERS (`AnalysisJobService.CreateAsync`, `remember: false`, MultiPv 3): Stockfish auf der Engine aus
-`EngineOwnerResolver` (eigene, sonst Haus-Engine), Lc0 auf der Registrierung namens `ClubSecondEngine:EngineName` (fehlt sie:
-`lc0: null`). Normale Aufträge → verdrängen die Stapelarbeit ihrer Engine. Erkannt am Titel (`DeepAnalysisService.StockfishTitle`
+`EngineOwnerResolver` (eigene, sonst Haus-Engine), Lc0 auf der Registrierung namens `ClubSecondEngine:EngineName` eines Admin-Kontos
+(`EngineOwnerResolver.HouseByNameAsync`; fehlt sie: `lc0: null`). Normale Aufträge → verdrängen die Stapelarbeit ihrer Engine. Erkannt am Titel (`DeepAnalysisService.StockfishTitle`
 /`Lc0Title`): dieselbe Stellung = dieselben Aufträge (auch fertige), eine andere löscht die noch offenen der vorigen — eine
 tiefe Analyse je Nutzer. `/api/analysis-jobs/live` trägt dafür `nodes`. Oberfläche: `features/games/deep-analysis-dialog.component.ts`
 (Regeln rein in `deep-analysis.util.ts`): je Engine ein Balken (Tiefe bzw. Knoten), Linien = die HINTERLEGTEN der Partie-Analyse

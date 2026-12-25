@@ -80,8 +80,8 @@ public class HintGenerationService
     public async Task<int> GenerateForBookAsync(int bookId, int? ownerUserId, IHintTaskQueue budget, CancellationToken ct = default)
     {
         if (!_claude.IsConfigured) return 0;
-        var book = await _db.Books.Where(b => b.Id == bookId).Select(b => new { b.OwnerUserId }).FirstOrDefaultAsync(ct);
-        if (book is null) return 0;
+        var book = await _db.Books.Where(b => b.Id == bookId).Select(b => new { b.OwnerUserId, b.IsCalculation }).FirstOrDefaultAsync(ct);
+        if (book is null || book.IsCalculation) return 0;   // Kalkulationsbücher liefern keine Tipps aus
         var owner = ownerUserId ?? book.OwnerUserId;
 
         var pending = _db.BookPuzzles

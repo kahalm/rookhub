@@ -100,6 +100,7 @@ lines }` — `chapterIndex` ist der Solver-Index für `courses/:bookId/chapter/:
 abfragbare Linie mehr hat), `created = false` = das Kapitel gab es schon. 400 `{ message }` bei unbekanntem `kind` und bei einer
 Partie ohne lösbare Aufgabe (dann entsteht auch kein Kurs).
 
+- **Einzelne Aufgaben teilen**: nur über den Teilen-Link mit Token; der Empfänger sieht die Aufgabe ohne Spieler und Herkunft (`book-puzzles.md`, „Aufgaben aus eigenen Partien“).
 - **Ein Kurs je Konto**: das Buch heißt intern `personal-tactics-u{userId}.pgn` (`Book.FileName`, eindeutiger Index) — erkannt am
   Dateinamen, nie am Anzeigenamen; Umbenennen verdoppelt nichts. `OwnerUserId` = das Konto (nur für es sichtbar, wie jeder
   persönliche Kurs — teilen, umbenennen, löschen wie dort), `Kind = Puzzle`, `Themes = tactics`, `Tags = personal,tactics`, kein

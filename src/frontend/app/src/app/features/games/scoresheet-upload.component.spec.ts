@@ -173,6 +173,19 @@ describe('ScoresheetUploadComponent', () => {
     expect(el.querySelector('.upload .error')?.textContent).toContain('scoresheet.nextAt');
   });
 
+  it('Grenze der Fehlversuche: gesperrt mit eigenem Grund und dem Zeitpunkt, ab dem es wieder geht', async () => {
+    const { fixture, http } = await setup();
+    fixture.detectChanges();
+    http.expectOne('/api/scoresheets/status').flush({ ...status(), usedToday: 0, blocked: 'failedLimit', nextAllowedAt: '2026-09-28T18:14:00Z' });
+    http.expectOne(r => r.url.startsWith('/api/scoresheets?')).flush([]);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.canRead()).toBeFalse();
+    const errors = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.upload .error')].map(e => e.textContent);
+    expect(errors.length).toBe(2);
+    expect(errors[0]).toContain('scoresheet.error.failedLimit');
+    expect(errors[1]).toContain('scoresheet.againFrom');
+  });
+
   // Wunsch 2026-09-29: ein Formular über mehrere Blätter — bis zu drei Fotos, in Seitenreihenfolge, als EIN Upload.
   it('takes up to three photos as pages of one scoresheet and sends them in order', async () => {
     const { fixture, http } = await setup();

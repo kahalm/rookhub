@@ -135,11 +135,12 @@ export class AnalysisRoomService {
 
   /**
    * Teilnehmer-Token im Raum anmelden (Phase 3) — VOR dem Strom, damit niemand die dann sichtbare Kennung vorher an sich
-   * binden kann. Antwort = Nachweis für den Strom (EventSource schickt keine Header).
+   * binden kann. Mit Bearbeitungsschlüssel wird man eingetragen, sonst sieht man nur zu. Antwort = Nachweis für den Strom
+   * (EventSource schickt keine Header).
    */
-  claim(token: string): Observable<string> {
+  claim(token: string, key: string | null = null): Observable<string> {
     return this.http.post<{ proof: string }>(`/api/analysis-rooms/${encodeURIComponent(token)}/ops`,
-      { op: 'join', participantId: this.participantId() }, this.opHeaders(null)).pipe(map(r => r.proof));
+      { op: 'join', participantId: this.participantId() }, this.opHeaders(key)).pipe(map(r => r.proof));
   }
 
   /** Eigene Engine-Ausgabe an alle (nur der Leiter; `null` = Teilen beenden). Der Aufrufer drosselt selbst. */

@@ -362,7 +362,8 @@ public class WoodpeckerTroubleDto
 {
     public int BookPuzzleId { get; set; }
     public int BookId { get; set; }
-    /// <summary>Titel der Aufgabe, sonst Kapitel; leer, wenn beides fehlt.</summary>
+    /// <summary>Titel der Aufgabe, sonst Kapitel; leer, wenn beides fehlt oder die Aufgabe aus eigenen Partien des Absenders
+    /// eines geteilten Satzes stammt.</summary>
     public string Label { get; set; } = "";
     /// <summary>Zeit im laufenden Zyklus; <c>null</c>, wenn dort noch nicht bearbeitet.</summary>
     public int? SecondsNow { get; set; }

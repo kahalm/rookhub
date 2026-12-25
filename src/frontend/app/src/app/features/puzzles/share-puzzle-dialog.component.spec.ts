@@ -1,4 +1,8 @@
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { of, throwError } from 'rxjs';
+import { PuzzleService } from './puzzle.service';
 import { MAT_DIALOG_DATA, MatDialog } from '@angular/material/dialog';
 import { SnackbarService } from '../../core/snackbar.service';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -90,6 +94,35 @@ describe('SharePuzzleDialogComponent', () => {
     expect(input.scrollLeft).toBe(0);
     expect(getComputedStyle(input).textOverflow).toBe('ellipsis');
     dialog.closeAll();
+    TestBed.resetTestingModule();
+  });
+
+  it('Aufgabe aus einer eigenen Partie: holt erst den Token, vorher weder Link noch QR; Fehler mit Wiederholen', () => {
+    const answers = [throwError(() => new HttpErrorResponse({ status: 500 })), of('tok_1'), of('tok-2')];
+    const create = jasmine.createSpy('create').and.callFake(() => answers.shift());
+    TestBed.configureTestingModule({
+      imports: [SharePuzzleDialogComponent],
+      providers: [
+        provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }), provideHttpClient(), provideHttpClientTesting(),
+        { provide: PuzzleService, useValue: { createBookShareToken: create } },
+        { provide: MAT_DIALOG_DATA, useValue: {
+          url: 'http://x/puzzles/book/5?single=1', puzzleId: 5, needsShareLink: true,
+          previousUrl: 'http://x/puzzles/book/4?single=1', previousPuzzleId: 4, previousNeedsShareLink: true, source: 'book' } },
+      ],
+    });
+    const f = TestBed.createComponent(SharePuzzleDialogComponent);
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('.link-input')).toBeNull();
+    expect(el.querySelector('app-qr-code')).toBeNull();
+    (el.querySelector('app-load-error button') as HTMLButtonElement).click();
+    f.detectChanges();
+    expect(el.querySelector<HTMLInputElement>('.link-input')!.value).toBe('http://x/puzzles/book/5-tok_1?single=1');
+    f.componentInstance.toggle();
+    expect(f.componentInstance.activeUrl).toBe('http://x/puzzles/book/4-tok-2?single=1');
+    f.componentInstance.toggle();
+    expect(f.componentInstance.activeUrl).toBe('http://x/puzzles/book/5-tok_1?single=1');
+    expect(create.calls.allArgs()).toEqual([[5], [5], [4]]);
     TestBed.resetTestingModule();
   });
 });
