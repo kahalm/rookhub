@@ -41,6 +41,31 @@ public class PuzzleRandomPickerTests : IDisposable
         return list;
     }
 
+    /// <summary>Gemerkte Bereiche und Themen gelten nur bis zum nächsten Import — vorher blieb ein eben gefüllter Bestand bis zu 5 min leer.</summary>
+    [Fact]
+    public async Task Random_AfterImport_SeesNewPuzzlesAtOnce()
+    {
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var service = new PuzzleService(_db, cache, NullLogger<PuzzleService>.Instance,
+            new PuzzleTaggingService(_db, NullLogger<PuzzleTaggingService>.Instance));
+        var stats = new PuzzleStatsService(_db, cache);
+        const string fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+        Task ImportAsync(string id, int rating, string theme) => service.ImportFromCsvAsync(new MemoryStream(
+            System.Text.Encoding.UTF8.GetBytes($"{id},{fen},e2e4 d7d5,{rating},75,90,1000,{theme},https://lichess.org/{id},\n")), null, null, null);
+
+        Assert.Empty(await service.GetRandomBatchAsync(null, new[] { (1400, 1600) }, null, false));
+        Assert.Empty(await stats.GetAllThemesAsync());
+
+        await ImportAsync("abc01", 1500, "fork");
+        Assert.Equal(1500, Assert.Single(await service.GetRandomBatchAsync(null, new[] { (1400, 1600) }, "fork", false)).Rating);
+        Assert.Equal(new[] { "fork" }, await stats.GetAllThemesAsync());
+
+        // Außerhalb der bisherigen Grenzen und mit neuem Thema.
+        await ImportAsync("abc02", 2500, "skewer");
+        Assert.Equal(2500, Assert.Single(await service.GetRandomBatchAsync(null, new[] { (2400, 2600) }, "skewer", false)).Rating);
+        Assert.Equal(new[] { "fork", "skewer" }, await stats.GetAllThemesAsync());
+    }
+
     [Fact]
     public async Task Batch_Themes_IsSubstringAnd_LikeTheThemesText()
     {
