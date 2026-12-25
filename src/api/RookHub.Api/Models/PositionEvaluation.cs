@@ -7,14 +7,16 @@ public enum PositionEvaluationSource : byte
 {
     /// <summary>Stockfish im Browser des Kontos.</summary>
     Browser = 0,
+    /// <summary>Lichess-Download, für alle Konten (<c>UserId</c> leer), eingespielt mit <c>tools/lichess-evals</c>.</summary>
+    Lichess = 1,
 }
 
 /// <summary>
 /// Engine-Bewertung einer Stellung für den Gesamtbaum, je Konto eine. Eine tiefere ersetzt die flachere. Bewertungen aus
 /// Partie-Analysen stehen nicht hier, die liest <c>PositionEvaluationService</c> an ihrem Ort.
 ///
-/// <para><see cref="UserId"/> darf leer sein: dafür ist Platz für Werte, die für alle Konten gelten (etwa ein Import). Heute legt
-/// solche niemand an.</para>
+/// <para><see cref="UserId"/> darf leer sein: dafür ist Platz für Werte, die für alle Konten gelten (Import mit
+/// <c>tools/lichess-evals</c>). Gelesen werden sie noch nicht.</para>
 /// </summary>
 public class PositionEvaluation
 {
