@@ -230,7 +230,7 @@ interface ResolvedDiagram {
                           </app-summary-eval-frame>
                         </div>
                         <figcaption>
-                          @if (d.label) { <strong>{{ d.label }}</strong> }
+                          @if (d.label) { <strong>{{ d.label | san:'text' }}</strong> }
                           @if (d.caption) { <ng-container *ngTemplateOutlet="inline; context: { $implicit: d.caption }" /> }
                           @if (b.spec.ply !== undefined) {
                             @if (anonToken === null) { <a [routerLink]="gameLink()" [queryParams]="{ ply: b.spec.ply }" class="to-ply">{{ 'games.summary.showInGame' | translate }}</a> }
@@ -776,7 +776,6 @@ export class ClubGameSummaryComponent implements OnInit {
     if (p.line && p.at) this.jump(block, p.line, p.at, { line: p.line, at: p.at });
   }
 
-  /** Klick auf einen Zug im verschmolzenen Text: Partiezug als Halbzug (hebt ihn hervor), Variante als Zugfolge. */
   /** Zug-Knopf im Text: Zugnummer wie geschrieben, der Zug aus dem ERKANNTEN Zug — der Text trägt die Buchstaben seiner
    *  eigenen Sprache (ungarisch „Bb8" = Turm), die Pipe kennt nur englische. */
   shownMove(p: InlinePart | GameTextPart): { lead: string; san: string; glyph: string } {
@@ -784,6 +783,7 @@ export class ClubGameSummaryComponent implements OnInit {
     return summaryMoveText(p.text, move.line![move.at! - 1].san);
   }
 
+  /** Klick auf einen Zug im verschmolzenen Text: Partiezug als Halbzug (hebt ihn hervor), Variante als Zugfolge. */
   showGameTextMove(p: GameTextPart, block?: number): void {
     if (!p.move) return;
     const { line, at, ply } = p.move;

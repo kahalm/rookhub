@@ -51,10 +51,11 @@
 @media (max-width: 899.98px) { .header { flex-wrap: wrap; } .header-actions { margin-left: auto; } }
 
 /* Handy (unter 600 px): fester Rahmen. Kopf, Brett, Zugzeile und Leiste stehen, nur `.side` scrollt. Reicht die Höhe
-   nicht, laufen die Zeilen unten über und die Seite scrollt ausnahmsweise. */
+   nicht, laufen die Zeilen unten über und die Seite scrollt ausnahmsweise. Kopf `min-content`: mit `auto` schrumpfte er
+   dann auf seine Mindesthöhe, und Weiß/Schwarz in der zweiten Zeile läge unter dem Brett. */
 :host(.frame) { display: flex; flex-direction: column; min-height: 0; }
 .merged-tree.mobile { flex: 1 1 0; min-height: 0; width: 100%; max-width: none; margin: 0; padding: 0; display: grid;
-  grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto minmax(96px, 1fr) auto; }
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: min-content auto auto minmax(96px, 1fr) auto; }
 .mobile .header { min-height: 48px; margin: 0; padding: 2px 12px; gap: 0 8px; flex-wrap: wrap; }   /* bricht um, wenn Titel und Farbe nicht nebeneinander passen */
 .mobile .title-wrap h1 { margin: 0; font-size: 1.15rem; line-height: 1.3; }
 .mobile .header-actions { flex: none; margin-left: auto; }

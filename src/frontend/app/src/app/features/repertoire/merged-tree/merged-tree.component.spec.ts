@@ -1,6 +1,7 @@
 import { Component, input, output, signal } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -1189,6 +1190,32 @@ describe('MergedTreeComponent', () => {
       expect(rect('app-tree-bottom-bar .draft-save').right).toBeLessThanOrEqual(rect('app-tree-bottom-bar').right);
     }));
 
+    it('niedriger Rahmen (320 × 512) mit Entwurf, auch bei großer Schrift: Weiß/Schwarz liegt nicht unter dem Brett', fakeAsync(() => {
+      setup(); withTarget(); openNarrow();
+      page.onBoardMove(board('a2', 'a3', 'a3')); settle();
+      const frame = el().querySelector<HTMLElement>('app-merged-tree')!;
+      frame.style.cssText = 'width: 320px; height: 512px';
+      const fakeBoard = el().querySelector<HTMLElement>('app-chess-board')!;
+      fakeBoard.style.aspectRatio = '1';
+      el().querySelector<HTMLElement>('.board-section')!.style.width = '240px';   // die Mindestbreite, unabhängig vom Testfenster
+      const check = (size: string) => {
+        const toggle = el().querySelector('.header .color')!.getBoundingClientRect(), square = fakeBoard.getBoundingClientRect();
+        expect(square.height).withContext(size).toBeCloseTo(240, 0);
+        expect(toggle.bottom).withContext(size).toBeLessThanOrEqual(square.top);
+      };
+      check('100 %');
+      el().querySelectorAll<HTMLElement>('.header h1, .header .color').forEach(e => e.style.fontSize = '32px');
+      check('200 %');
+    }));
+
+    it('nach einem Zug aus der Liste steht der Fokus auf der ersten Fortsetzung, nicht auf „Zurück“', fakeAsync(() => {
+      setup(); openNarrow();
+      items()[0].focus();
+      items()[0].click(); settle();
+      expect(items().length).toBe(1);
+      expect(document.activeElement).toBe(items()[0]);
+    }));
+
     it('der Tastaturfokus geht am Linienende und mit der Entwurfsleiste nicht verloren', fakeAsync(() => {
       setup(); withTarget(); openNarrow();
       el().querySelector<HTMLElement>('.child-item')!.focus();
@@ -1213,6 +1240,33 @@ describe('MergedTreeComponent', () => {
       expect(parseFloat(height())).toBeGreaterThanOrEqual(56);
       bar.destroy();
       expect(height()).toBe('');
+    });
+
+    it('eine Meldung über der Leiste fängt deren Tipps nicht ab, ihr Knopf bleibt antippbar', async () => {
+      narrow.set(true);
+      TestBed.configureTestingModule({
+        imports: [TreeBottomBarComponent, TreeFrameBarDirective], providers: [provideNoopAnimations(), provideTranslateService()],
+      }).overrideComponent(TreeBottomBarComponent, { add: { hostDirectives: [TreeFrameBarDirective] } });
+      const bar = TestBed.createComponent(TreeBottomBarComponent), snackbar = TestBed.inject(MatSnackBar);
+      const host = bar.nativeElement as HTMLElement;
+      host.style.cssText = 'position: fixed; left: 0; right: 0; bottom: 0';
+      document.body.classList.add(TREE_FRAME);
+      try {
+        bar.detectChanges();
+        await new Promise(resolve => setTimeout(resolve, 100));
+        snackbar.open('Meldung', 'Rückgängig');
+        await new Promise(resolve => setTimeout(resolve, 100));
+        const middle = (e: Element) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] as const; };
+        const pane = document.querySelector('.cdk-overlay-pane:has(.mat-mdc-snack-bar-container)')!;
+        const [x] = middle(pane), [, y] = middle(host);
+        expect(pane.getBoundingClientRect().bottom).withContext('der Rahmen liegt über der Leiste').toBeGreaterThan(y);
+        expect(host.contains(document.elementFromPoint(x, y))).withContext('Leiste').toBeTrue();
+        const action = pane.querySelector('.mat-mdc-snack-bar-action')!;
+        expect(action.contains(document.elementFromPoint(...middle(action)))).withContext('Knopf der Meldung').toBeTrue();
+      } finally {
+        snackbar.dismiss();
+        document.body.classList.remove(TREE_FRAME);
+      }
     });
 
     it('„Optionen“ rufen die Aktionen der Seite auf', fakeAsync(() => {

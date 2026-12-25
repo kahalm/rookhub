@@ -719,6 +719,53 @@ describe('PositionRepertoiresComponent', () => {
     expect(f.componentInstance.chaptersOf(rep).flatMap(c => c.lines.map(l => l.lineName))).toEqual(['neu']);
   });
 
+  /** Eingebettet mit Auswahl, wie im Reiter „Linien“ des Gesamtbaums am Handy. */
+  function embedded(lookupPosition: jasmine.Spy) {
+    TestBed.configureTestingModule({
+      imports: [PositionRepertoiresComponent],
+      providers: [provideNoopAnimations(), provideTranslateService(), provideRouter([]),
+        { provide: AuthService, useValue: { isLoggedIn: true } },
+        { provide: RepertoireService, useValue: { lookupPosition } }],
+    });
+    const f = TestBed.createComponent(PositionRepertoiresComponent);
+    f.componentRef.setInput('fen', 'rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2');
+    f.componentRef.setInput('embedded', true);
+    f.componentRef.setInput('scope', { color: 'w', include: [], exclude: [] });
+    f.detectChanges();
+    return { f, el: f.nativeElement as HTMLElement };
+  }
+
+  it('ein Ladefehler nennt den Grund und lädt mit „Erneut versuchen“ neu', () => {
+    const lookupPosition = jasmine.createSpy('lookupPosition');
+    lookupPosition.and.returnValue(throwError(() => ({ status: 500 })));
+    const { f, el } = embedded(lookupPosition);
+    for (const [status, text] of [[500, 'positionInReps.error'], [429, 'positionInReps.rateLimited'], [504, 'positionInReps.timeout']] as const) {
+      lookupPosition.and.returnValue(throwError(() => ({ status })));
+      const calls = lookupPosition.calls.count();
+      el.querySelector<HTMLButtonElement>('app-load-error .retry')!.click();
+      f.detectChanges();
+      expect(lookupPosition.calls.count()).toBe(calls + 1);
+      expect(el.querySelector('app-load-error .msg')!.textContent).toContain(text);
+    }
+    lookupPosition.and.returnValue(of(result));
+    el.querySelector<HTMLButtonElement>('app-load-error .retry')!.click();
+    f.detectChanges();
+    expect(el.querySelector('app-load-error')).toBeNull();
+    expect(el.querySelectorAll('.pr-line').length).toBe(3);
+  });
+
+  it('solange Repertoires im Index-Aufbau fehlen, steht dort kein „kommt nicht vor“', fakeAsync(() => {
+    const lookupPosition = jasmine.createSpy('lookupPosition').and.returnValue(of({ repertoires: [], totalLines: 0, pendingRepertoires: 1 }));
+    const { f, el } = embedded(lookupPosition);
+    expect(el.querySelector('.pr-pending')).not.toBeNull();
+    expect(el.textContent).not.toContain('repertoire.mergedTree.unknown');
+    lookupPosition.and.returnValue(of({ repertoires: [], totalLines: 0 }));
+    tick(PENDING_POLL_MS);
+    f.detectChanges();
+    expect(el.querySelector('.pr-pending')).toBeNull();
+    expect(el.textContent).toContain('repertoire.mergedTree.unknown');
+  }));
+
   it('zeichnet die Antwort auch unter einer OnPush-Seite (Gesamtbaum)', async () => {
     const answer = new Subject<unknown>();
     TestBed.configureTestingModule({

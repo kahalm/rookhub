@@ -7,6 +7,7 @@ import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, of } from 'rxjs';
 import { MoveComparisonComponent, arrowOf, play } from './move-comparison.component';
 import { numberedLine } from './move-comparison.service';
+import { setSanNotation } from '../../shared/chess/san-notation';
 
 /** 1.e4 d5 — Weiß am Zug: exd5 (bester) gegen Nc3. */
 const SCANDI = 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2';
@@ -32,6 +33,8 @@ const comparison = (extra: object = {}) => ({
 });
 
 describe('MoveComparisonComponent', () => {
+  afterEach(() => setSanNotation('language'));
+
   function make() {
     TestBed.configureTestingModule({
       imports: [MoveComparisonComponent],
@@ -99,6 +102,25 @@ describe('MoveComparisonComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('2...Sf6');
     expect(fixture.nativeElement.textContent).not.toContain('Nf6');
     expect(c.boardArrows()).toContain({ from: 'b1', to: 'c3', brush: 'paleBlue' });
+    tick(10_000);
+    discardPeriodicTasks();
+  }));
+
+  it('Figurensymbole: Kandidaten, Antworten und Erwiderungen für Vorleser mit den Buchstaben der Sprache', fakeAsync(() => {
+    const { fixture, http } = make();
+    setSanNotation('figurine');   // erst jetzt: der PreferencesService der Seite setzt beim Anlegen den Gerätewert
+    TestBed.inject(TranslateService).use('de');
+    http.expectOne('/api/move-comparisons/7').flush(comparison());
+    http.expectOne('/api/move-comparisons').flush([]);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const row = el.querySelectorAll('button.cand-row')[1];
+    expect(row.textContent).toContain('2.♘c3');
+    expect(row.getAttribute('aria-label')).toBe('2 2.Sc3 +0.20');
+    const cells = Array.from(el.querySelectorAll('button.cell')).map(b => b.getAttribute('aria-label'));
+    expect(cells).toContain('2...Sf6 +0.35');
+    expect(cells).toContain('+0.70 moveCompare.page.yourReply 3.c4 c6');
     tick(10_000);
     discardPeriodicTasks();
   }));

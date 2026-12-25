@@ -747,7 +747,10 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     this.refocusList = false;
     afterNextRender(() => {
       if (document.activeElement !== document.body) return;   // steht noch auf einem Zug, oder jemand hat weitergeklickt
-      this.host.nativeElement.querySelector<HTMLElement>('.child-item, .tree-actions .back-btn, .row-back')?.focus({ preventScroll: true });
+      const host = this.host.nativeElement;
+      // Nacheinander: in EINER Abfrage gewänne „Zurück“, es steht im Dokument vor der Liste.
+      (host.querySelector<HTMLElement>('.child-item') ?? host.querySelector<HTMLElement>('.tree-actions .back-btn, .row-back'))
+        ?.focus({ preventScroll: true });
     }, { injector: this.injector });
   }
 }

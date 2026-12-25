@@ -919,7 +919,7 @@ describe('ClubGameSummaryComponent — Zugschreibweise im Text (deutsch, ungaris
   const DE = '## Die Partie\n\n1.e4 e5 2.Sf3 Sc6 3.Lb5 a6 4.La4 Ke7 5.Ke2 Tb8!?';
   const HU = '## A játszma\n\n1.e4 e5 2.Hf3 Hc6 3.Fb5 a6 4.Fa4 Ke7 5.Ke2 Bb8!?';
 
-  function moves(lang: string, markdown: string): Element[] {
+  function render(lang: string, markdown: string): HTMLElement {
     TestBed.configureTestingModule({
       imports: [ClubGameSummaryComponent],
       providers: [
@@ -936,8 +936,11 @@ describe('ClubGameSummaryComponent — Zugschreibweise im Text (deutsch, ungaris
     TestBed.inject(TranslateService).use(lang);
     const f = TestBed.createComponent(ClubGameSummaryComponent);
     f.detectChanges();
-    return Array.from((f.nativeElement as HTMLElement).querySelectorAll('.game-text button.gt-mv'));
+    return f.nativeElement as HTMLElement;
   }
+
+  const moves = (lang: string, markdown: string): Element[] =>
+    Array.from(render(lang, markdown).querySelectorAll('.game-text button.gt-mv'));
 
   const FIGURINES = ['1.e4', 'e5', '2.♘f3', '♘c6', '3.♗b5', 'a6', '4.♗a4', '♔e7', '5.♔e2', '♖b8!?'];
 
@@ -956,5 +959,17 @@ describe('ClubGameSummaryComponent — Zugschreibweise im Text (deutsch, ungaris
     TestBed.resetTestingModule();
     setSanNotation('language');
     expect(moves('hu', HU).at(-1)!.textContent).toBe('Bb8!?');
+  });
+
+  it('Bildunterschrift eines Diagramms in der gewählten Schreibweise', () => {
+    const label = (lang: string) => {
+      TestBed.resetTestingModule();
+      return render(lang, '```diagram\nply: 3\n```').querySelector('figcaption strong')!.textContent;
+    };
+    expect(label('de')).toBe('2.Sf3');
+    setSanNotation('figurine');
+    expect(label('de')).toBe('2.♘f3');
+    setSanNotation('english');
+    expect(label('de')).toBe('2.Nf3');
   });
 });

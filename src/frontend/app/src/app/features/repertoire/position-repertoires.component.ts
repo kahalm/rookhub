@@ -19,6 +19,7 @@ import { SimilarPositionsPanelComponent } from './similar-positions-panel.compon
 import { SimilarPositionsSearch } from './similar-positions-search';
 import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { whiteToMove } from '../../shared/chess/fen-side';
 import { SanPipe } from '../../shared/chess/san.pipe';
 
@@ -80,7 +81,7 @@ export function isTimeoutError(err: unknown): boolean {
   selector: 'app-position-repertoires',
   standalone: true,
   imports: [IconLabelDirective, CommonModule, MatButtonModule, MatIconModule, MatTooltipModule, MatProgressSpinnerModule, TranslatePipe, SanPipe,
-            PositionTreeComponent, SimilarPositionsPanelComponent],
+            PositionTreeComponent, SimilarPositionsPanelComponent, LoadErrorComponent],
   template: `
     @if (auth.isLoggedIn) {
       <div class="pos-reps" [class.pr-as-row]="appearance === 'row'">
@@ -122,7 +123,8 @@ export function isTimeoutError(err: unknown): boolean {
             @if (loading) {
               <div class="pr-muted"><mat-spinner diameter="16"></mat-spinner> {{ 'positionInReps.loading' | translate }}</div>
             } @else if (error) {
-              <div class="pr-muted pr-error">{{ (rateLimited ? 'positionInReps.rateLimited' : timedOut ? 'positionInReps.timeout' : 'positionInReps.error') | translate }}</div>
+              <app-load-error [error]="failure" (retry)="retry()"
+                [messageKey]="rateLimited ? 'positionInReps.rateLimited' : timedOut ? 'positionInReps.timeout' : 'positionInReps.error'" />
             } @else if (mode === 'similar') {
               <app-similar-positions-panel
                 [truncated]="truncated"
@@ -184,7 +186,7 @@ export function isTimeoutError(err: unknown): boolean {
                 <div class="pr-muted pr-note pr-pending">{{ (pendingRepertoires === 1 ? 'positionInReps.pendingOne' : 'positionInReps.pending') | translate:{ count: pendingRepertoires } }}</div>
               }
               @if (repertoires.length === 0) {
-              <div class="pr-muted">{{ (scope() ? 'repertoire.mergedTree.unknown' : 'positionInReps.none') | translate }}</div>
+              @if (pendingRepertoires === 0) { <div class="pr-muted">{{ (scope() ? 'repertoire.mergedTree.unknown' : 'positionInReps.none') | translate }}</div> }
               } @else {
               @if (inAll) {
                 <div class="pr-count pr-all">{{ 'positionInReps.inAll' | translate:{ count: repertoires.length } }} · {{ (totalLines === 1 ? 'positionInReps.linesCountOne' : 'positionInReps.linesCount') | translate:{ count: totalLines } }}</div>
@@ -264,6 +266,8 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
   open = false;
   loading = false;
   error = false;
+  /** Der Fehler selbst, für die Ursache in der Fehlerkarte. */
+  failure: unknown = null;
   /** Der Fehler war eine Absage wegen zu vieler Anfragen (429) — eigener Hinweis statt „fehlgeschlagen". */
   rateLimited = false;
   /** Der Fehler war eine Zeitüberschreitung (Client-Timeout, 504, 408) — eigener Hinweis statt „fehlgeschlagen". */
@@ -347,6 +351,8 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
     if (this.open) this.load();
   }
 
+  retry(): void { this.load(); }
+
   setMode(mode: PanelMode): void {
     if (this.mode === mode) return;
     this.mode = mode;
@@ -366,6 +372,7 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
     this.loadedMode = this.mode;
     this.loading = !quiet;
     this.error = false;
+    this.failure = null;
     this.rateLimited = false;
     this.timedOut = false;
     this.truncated = false;
@@ -378,6 +385,7 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
     const fail = (err?: unknown) => {
       if (myReq !== this.reqId) return;
       this.error = true;
+      this.failure = err;
       this.rateLimited = (err as { status?: number } | null)?.status === 429;
       this.timedOut = isTimeoutError(err);
       this.loading = false;

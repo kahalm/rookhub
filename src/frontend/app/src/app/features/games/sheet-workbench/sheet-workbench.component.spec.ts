@@ -9,6 +9,7 @@ import { GameEvals } from '../game-review.util';
 import { SheetEditSession } from '../sheet-edit-session';
 import { ScanPhotos } from './scan-photos';
 import { SheetWorkbenchComponent } from './sheet-workbench.component';
+import { setSanNotation } from '../../../shared/chess/san-notation';
 
 /** Wie eine Seite die Werkbank einbindet (RookHub `/games/:id/edit`, LeagueHub Formular prüfen). */
 @Component({
@@ -29,6 +30,8 @@ class HostComponent {
 }
 
 describe('SheetWorkbenchComponent', () => {
+  afterEach(() => setSanNotation('language'));
+
   let answer: Subject<boolean>;
   let ask: jasmine.Spy;
 
@@ -207,6 +210,16 @@ describe('SheetWorkbenchComponent', () => {
     expect(el.querySelector('.truncate')).toBeNull();
     expect(el.querySelector('.where-actions .del')).not.toBeNull();       // „Zug löschen“ bleibt
   });
+
+  it('„Partie hier beenden“ bei Figurensymbolen: die Rückfrage nennt den Zug mit Buchstaben (Vorleser)', () => {
+    const { f, h, el } = setup();
+    setSanNotation('figurine');
+    h.s.go(2);
+    f.detectChanges();
+    el.querySelector<HTMLButtonElement>('.truncate')!.click();
+    expect(ask.calls.mostRecent().args[1]).toEqual({ ply: '2.', san: 'Sf3', count: 1 });
+  });
+
   // Folgefix 2026-11-22: am Ende der Zugliste beendet derselbe Link das Formular (keine Züge weg, der Rest wird verworfen).
   it('„Partie hier beenden“ am Ende: nur mit übrigen Einträgen, fragt mit der Zahl nach, danach Ende-Hinweis ohne Formular', () => {
     const { f, h, el } = setup();

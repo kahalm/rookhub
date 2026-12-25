@@ -16,6 +16,7 @@ import { SheetEngineComponent } from './sheet-engine.component';
 import { cropView, CropView } from '../game-edit.util';
 import { frameView, roughBox, viewBoxFor } from './view-boxes';
 import { localizeSan } from '../../../shared/chess/keyboard-move.util';
+import { spokenNotation } from '../../../shared/chess/san-notation';
 import { SpokenMovesDirective } from '../../../shared/chess/spoken-moves.directive';
 
 /** Der Ausschnitt im Prüfteil: aus welchem Foto, und woher die Markierung stammt (1.146.0). */
@@ -187,7 +188,7 @@ export class SheetWorkbenchComponent {
     const info = s.truncateInfo();
     if (!info || s.busy()) return;
     const key = info.count === 1 ? 'sheetEdit.truncateConfirmOne' : 'sheetEdit.truncateConfirm';
-    this.confirm.ask(key, { ply: info.ply, san: localizeSan(info.san, this.translate.currentLang()), count: info.count },
+    this.confirm.ask(key, { ply: info.ply, san: localizeSan(info.san, this.translate.currentLang(), spokenNotation()), count: info.count },
       { confirm: this.translate.instant(info.count === 1 ? 'sheetEdit.truncateConfirmBtnOne' : 'sheetEdit.truncateConfirmBtn') })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(ok => {

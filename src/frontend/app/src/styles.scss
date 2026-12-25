@@ -407,7 +407,9 @@ body.tree-frame-mode {
   app-merged-tree, app-merged-train { flex: 1 1 0; min-height: 0; }
   .app-footer { display: none; }
   /* Meldungen über der Leiste: sonst verdecken sie Reiter und „Speichern“. */
-  .mat-mdc-snack-bar-container { margin-bottom: calc(var(--tree-bar-height, 0px) + 8px); }
+  .mat-mdc-snack-bar-container { margin-bottom: calc(var(--tree-bar-height, 0px) + 8px); pointer-events: auto; }
+  /* Ihr durchsichtiger Rahmen reicht bis über die Leiste und finge deren Tipps ab. */
+  .cdk-overlay-pane:has(> .mat-mdc-snack-bar-container) { pointer-events: none; }
 }
 
 /* UI-Welle 3: EINE Seitenbreite für alle Inhaltsseiten (statt page-individueller 1400px/96vw-

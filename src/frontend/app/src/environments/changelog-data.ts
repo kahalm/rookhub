@@ -11,6 +11,22 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.210.0', date: '2026-12-25', changes: [
+      {
+        en: 'Move notation: under “Board & pieces” and in the profile you can choose how moves are written: like the language (N or S), with piece symbols (♘f3) or in English (Nf3). The choice belongs to your account. Screen readers keep hearing letters.',
+        de: 'Zugschreibweise: Unter „Brett & Figuren“ und im Profil lässt sich wählen, wie Züge geschrieben werden: wie die Sprache (Sf3), mit Figurensymbolen (♘f3) oder englisch (Nf3). Die Wahl gehört zum Konto. Vorleser hören weiter Buchstaben.',
+      },
+      {
+        en: 'Merged tree and “Practise positions” on the phone: board and tab bar stay in place, only the area in between scrolls. The tab bar can be tapped even while a message is showing, and the White/Black switch no longer slips under the board on small screens.',
+        de: 'Gesamtbaum und „Stellungen üben“ am Handy: Brett und Reiterleiste bleiben stehen, nur der Bereich dazwischen scrollt. Die Reiterleiste lässt sich auch antippen, während eine Meldung steht, und der Umschalter Weiß/Schwarz rutscht auf kleinen Bildschirmen nicht mehr unter das Brett.',
+      },
+      {
+        en: '“In which repertoires?”: if loading fails, there is a button to try again. While repertoires are still being indexed, the page no longer says that the position does not occur in any of them.',
+        de: '„In welchen Repertoires?“: Scheitert das Laden, gibt es einen Knopf zum Wiederholen. Solange noch Repertoires eingelesen werden, behauptet die Seite nicht mehr, die Stellung komme in keinem vor.',
+      },
+    ],
+  },
+  {
     version: '1.209.0', date: '2026-12-25', changes: [
       {
         en: 'Live boards: if the connection or a broadcast drops for more than ten seconds, the page says so. Rounds continue by themselves after a disruption and also show games added later.',

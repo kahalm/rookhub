@@ -1938,7 +1938,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   (`filter_list`), Trainieren (`fitness_center`), Optionen (`tune`). Der Inhalt ersetzt die Zugliste, kein Fenster über dem
   Brett; ein Zug, „Zurück“ und die Zugzeile führen zu „Züge“. Linien ohne Auskunft und Trainieren ohne Angebot sagen es in
   einem Satz, aber erst, wenn die Antwort zur Stellung vollständig da ist: vorher steht dort der Zustand (Ladekreis, Ladefehler mit
-  „Erneut versuchen“, Index im Aufbau, „Gespeichert …“); je Trainingsart ein großer Knopf mit Erklärung. **Optionen** sammelt Brettwerkzeuge (44 px; die Knopfzeile
+  „Erneut versuchen“, Index im Aufbau, „Gespeichert …“), auch in der Linienliste selbst; je Trainingsart ein großer Knopf mit Erklärung. **Optionen** sammelt Brettwerkzeuge (44 px; die Knopfzeile
   über dem Brett entfällt, im Brett-Vollbild bleibt der Ausgang; Vollbild fehlt, wo der Browser keins kann), Repertoires,
   Schreiben in, Reihenfolge, Elo und Bedenkzeit, Datenbankzüge, Pfeile. **Entwurfsleiste:** bei offenem Entwurf stehen
   statt der Reiter „Zurück“, „Verwerfen“, „Speichern“; der Inhalt zeigt die Züge samt Zahl der neuen und Ziel;
@@ -1946,7 +1946,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   „Gespeichert …“ bzw. „Neu laden“ steht oben im Inhalt, die Reiter sind dann wieder da.
   **Stellungen üben** im selben Rahmen: Zustand und Hinweise im Inhaltsbereich, Nochmal bzw. Weiter | Lösung zeigen | Beenden in der
   Leiste unten (≥ 44 px, nur Text) auf drei festen Plätzen, ein fehlender bleibt leer; die Zusammenfassung scrollt im Inhaltsbereich.
-  Auf beiden Seiten stehen Meldungen (5.7) über der Leiste; ihre Höhe wird gemessen. Kopf und Entwurfsleiste brechen bei großer Schrift
+  Auf beiden Seiten stehen Meldungen (5.7) über der Leiste; ihre Höhe wird gemessen, und die Leiste bleibt antippbar. Kopf und Entwurfsleiste brechen bei großer Schrift
   oder 320 px um. Ab 600 px gilt die breite Ansicht.
 
 ### 8.2 Turnierseite (`src-turnier/`)

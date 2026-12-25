@@ -105,7 +105,7 @@ const POLL_MS = 3_000;
             <mat-card class="cands">
               <mat-card-content>
                 @for (c of d.candidates; track c.uci; let i = $index) {
-                  <button type="button" class="cand-row" [class.active]="view()?.key === 'c:' + c.uci" (click)="showCandidate(c)">
+                  <button type="button" class="cand-row" appSpokenMoves [class.active]="view()?.key === 'c:' + c.uci" (click)="showCandidate(c)">
                     <span class="rank">{{ c.state === 'done' && d.bestUci ? i + 1 : '·' }}</span>
                     <span class="san">{{ moveLabel(c.san) }}</span>
                     @if (c.isBest) { <span class="best">{{ 'moveCompare.page.best' | translate }}</span> }
@@ -155,7 +155,7 @@ const POLL_MS = 3_000;
                         @for (r of shownReplies(w); track r.uci) {
                           <tr>
                             <td>
-                              <button type="button" class="cell" [class.active]="view()?.key === 'r:' + w.uci + ':' + r.uci" (click)="showReply(w, r)">
+                              <button type="button" class="cell" appSpokenMoves [class.active]="view()?.key === 'r:' + w.uci + ':' + r.uci" (click)="showReply(w, r)">
                                 <span class="san">{{ lineLabel(afterFen(w.uci), [r.san]) }}</span>
                                 <span class="ev" [class.neg]="isNeg(r.evalText)">{{ r.evalText }}</span>
                               </button>
@@ -169,7 +169,7 @@ const POLL_MS = 3_000;
                                 } @else if (t.state === 'failed') {
                                   <span class="muted small">{{ 'moveCompare.page.failed' | translate }}</span>
                                 } @else {
-                                  <button type="button" class="cell" [class.active]="view()?.key === 't:' + w.uci + ':' + t.replyUci" (click)="showTest(b, t)">
+                                  <button type="button" class="cell" appSpokenMoves [class.active]="view()?.key === 't:' + w.uci + ':' + t.replyUci" (click)="showTest(b, t)">
                                     <span class="ev" [class.neg]="isNeg(t.evalText)">{{ t.evalText }}</span>
                                     @if (t.line.length > 0) {
                                       <span class="muted small">{{ 'moveCompare.page.yourReply' | translate }}</span>

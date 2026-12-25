@@ -110,7 +110,8 @@ export class ClubContextService {
         this.current.set(club);
         // Die Seite hat schon die Daten des Vorgabevereins geladen (Listen, Entwürfe, Formulare) — wie beim
         // Vereinswechsel im Menü neu laden, sonst sähe man den falschen Verein. Kein Kreislauf: nach dem Neuladen
-        // steht der Verein schon am Gerät, und ein neuer Profil-Abgleich kommt erst mit dem nächsten Anmelden.
+        // steht der Verein schon am Gerät; die Profilantwort (sie kommt bei jedem Laden der Seite) ändert ihn dann nicht
+        // mehr, und das Ereignis meldet nur geänderte Schlüssel.
         this.reloadPage();
       };
       window.addEventListener(UI_PREFS_APPLIED_EVENT, onApplied);
