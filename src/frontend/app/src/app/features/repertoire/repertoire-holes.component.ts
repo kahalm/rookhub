@@ -21,6 +21,7 @@ import {
 import { explorerSummary } from './explorer-rating-range';
 import { openExplorerSettingsDialog } from './explorer-settings-dialog.component';
 import { SanPipe } from '../../shared/chess/san.pipe';
+import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 
 /** Was das Brett zeigen soll, wenn ein Loch angewählt ist: die Stellung NACH dem fehlenden Zug. */
 export interface HoleBoardView {
@@ -42,7 +43,7 @@ export interface HoleBoardView {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule, FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatIconModule,
+    SpokenMovesDirective, CommonModule, FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatIconModule,
     MatProgressBarModule, MatTooltipModule, TranslatePipe, SanPipe, HelpHintComponent, IconLabelDirective,
   ],
   template: `
@@ -121,7 +122,7 @@ export interface HoleBoardView {
         </div>
         <div class="list">
           @for (h of r.holes; track keyOf(h)) {
-            <button type="button" class="hole" [class.sel]="selectedKey() === keyOf(h)" (click)="select(h)">
+            <button type="button" class="hole" appSpokenMoves [class.sel]="selectedKey() === keyOf(h)" (click)="select(h)">
               <div class="hole-main">
                 <span class="move">{{ label(h) | san:'text' }}</span>
                 <span class="share" [matTooltip]="'repertoire.holes.shareTip' | translate">{{ pct(h.share) }}</span>

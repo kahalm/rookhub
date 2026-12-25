@@ -14,6 +14,7 @@ import { Chess } from 'chess.js';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { MoveComparisonService, MoveComparisonStatusInfo } from './move-comparison.service';
+import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 
 /** Ein Vorschlag der Engine (erster Zug einer Linie) mit ihrer Bewertung — vorausgewählt. */
 export interface MoveCompareCandidate { uci: string; evalText?: string; }
@@ -39,7 +40,7 @@ const KNOWN_REASONS = new Set(['too-many-open', 'no-engine', 'too-many-jobs', 'i
   selector: 'app-move-compare-dialog',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, MatDialogModule, MatButtonModule, MatFormFieldModule, MatSelectModule, MatIconModule,
+  imports: [SpokenMovesDirective, FormsModule, RouterLink, MatDialogModule, MatButtonModule, MatFormFieldModule, MatSelectModule, MatIconModule,
     MatProgressSpinnerModule, TranslatePipe, SanPipe, HelpHintComponent],
   template: `
     <h2 mat-dialog-title>{{ 'moveCompare.dialog.title' | translate }}</h2>
@@ -58,7 +59,7 @@ const KNOWN_REASONS = new Set(['too-many-open', 'no-engine', 'too-many-jobs', 'i
         <div class="group-label">{{ 'moveCompare.dialog.engineMoves' | translate }}</div>
         <div class="moves">
           @for (m of engineMoves(); track m.uci) {
-            <button type="button" class="mv" [class.on]="isSelected(m.uci)" [disabled]="!isSelected(m.uci) && full()"
+            <button type="button" class="mv" appSpokenMoves [class.on]="isSelected(m.uci)" [disabled]="!isSelected(m.uci) && full()"
                     (click)="toggle(m.uci)">{{ m.san | san }}@if (m.evalText) { <span class="ev">{{ m.evalText }}</span> }</button>
           }
         </div>
@@ -66,7 +67,7 @@ const KNOWN_REASONS = new Set(['too-many-open', 'no-engine', 'too-many-jobs', 'i
       <div class="group-label">{{ 'moveCompare.dialog.allMoves' | translate }}</div>
       <div class="moves">
         @for (m of otherMoves(); track m.uci) {
-          <button type="button" class="mv" [class.on]="isSelected(m.uci)" [disabled]="!isSelected(m.uci) && full()"
+          <button type="button" class="mv" appSpokenMoves [class.on]="isSelected(m.uci)" [disabled]="!isSelected(m.uci) && full()"
                   (click)="toggle(m.uci)">{{ m.san | san }}</button>
         }
       </div>

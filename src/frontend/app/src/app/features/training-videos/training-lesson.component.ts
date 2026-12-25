@@ -25,6 +25,7 @@ import { TrainingSharePanelComponent } from './training-share-panel.component';
 import {
   TrainingGame, TrainingLesson, TrainingSegment, TrainingVideosService, trainingGameLabel, trainingPartKey,
 } from './training-videos.service';
+import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'endgame', 'tactic']);
@@ -42,7 +43,7 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-training-lesson',
   standalone: true,
-  imports: [DatePipe, RouterLink, MatButtonModule, MatIconModule, TranslatePipe, ClampMoreDirective, IconLabelDirective,
+  imports: [SpokenMovesDirective, DatePipe, RouterLink, MatButtonModule, MatIconModule, TranslatePipe, ClampMoreDirective, IconLabelDirective,
     LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, SanPipe, TrainingSharePanelComponent, ShareUnavailableComponent],
   template: `
     <div class="page">
@@ -162,7 +163,7 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
             <ol class="seg-list" #segList>
               @for (s of segments(); track s.id) {
                 <li>
-                  <button type="button" class="seg" [class.active]="s.id === selectedId()" [attr.aria-current]="s.id === selectedId() ? 'true' : null"
+                  <button type="button" class="seg" appSpokenMoves [class.active]="s.id === selectedId()" [attr.aria-current]="s.id === selectedId() ? 'true' : null"
                           [attr.data-seg]="s.id" (click)="select(s, true)">
                     <span class="seg-head">
                       <span class="time">{{ clock(s.startSec) }}</span>

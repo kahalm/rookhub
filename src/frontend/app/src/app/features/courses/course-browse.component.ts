@@ -40,6 +40,7 @@ import { isBoardHotkey } from '../../shared/keyboard.util';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { singleColumnSignal } from '../../shared/fullscreen/single-column';
 import { publicOrigin } from '../../core/partner-site';
+import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 
 /** Eine Gruppe von Linien unter einem Kapitel (name=null → „ohne Kapitel"). Die Gruppierung selbst
  *  liegt in `shared/lines/chapter-groups.util` — sie teilt sich diese Ansicht mit der
@@ -67,7 +68,7 @@ interface ChapterGroup {
   selector: 'app-course-browse',
   standalone: true,
   imports: [
-    CommonModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule, MatMenuModule, IconLabelDirective,
+    SpokenMovesDirective, CommonModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule, MatMenuModule, IconLabelDirective,
     MatDialogModule, TranslatePipe, PuzzleBoardComponent, ReviewNavComponent, LoadingSpinnerComponent,
     SendToWorksheetComponent, CourseLangPickerComponent, MachineNoteComponent, SanPipe, LoadErrorComponent,
     LineWhyComponent,
@@ -244,10 +245,10 @@ interface ChapterGroup {
                     <!-- a1-rk-zugnummer-allein: Zugnummer + weißer Zug als ein Stück — die Zeile bricht nie
                          hinter „5.“ um (DESIGN 5.13). -->
                     @if (moveNumbers[$index]; as no) {
-                      <span class="move-pair"><span class="move-no">{{ no }}</span><button class="san" [class.current]="plyIndex === $index + 1"
+                      <span class="move-pair"><span class="move-no">{{ no }}</span><button class="san" appSpokenMoves [class.current]="plyIndex === $index + 1"
                               (click)="goTo($index + 1)">{{ m | san }}</button></span>
                     } @else {
-                      <button class="san" [class.current]="plyIndex === $index + 1"
+                      <button class="san" appSpokenMoves [class.current]="plyIndex === $index + 1"
                               (click)="goTo($index + 1)">{{ m | san }}</button>
                     }
                   }

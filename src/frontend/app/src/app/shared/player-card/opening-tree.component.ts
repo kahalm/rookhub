@@ -6,6 +6,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { cardLang, cardPct, cardSan } from './card-lang';
 import { OpeningTree, TreeFilter } from '@lh/core/league.models';
 import { DEFAULT_TREE_FILTER } from './tree-filter';
+import { SpokenMovesDirective } from '../chess/spoken-moves.directive';
 
 /** „5.Sf3" bzw. „5…Sf6" für den Halbzug an Stelle `ply` (0-basiert), in den Figurenbuchstaben von `lang` (Vorgabe deutsch). */
 export function moveLabel(ply: number, san: string, lang = 'de'): string {
@@ -34,7 +35,7 @@ export function fenAfter(line: readonly string[]): { fen: string; last?: [string
   selector: 'lh-opening-tree',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChessBoardComponent, TranslatePipe],
+  imports: [SpokenMovesDirective, ChessBoardComponent, TranslatePipe],
   template: `
     <div class="tree">
       <div class="tree-head">
@@ -49,7 +50,7 @@ export function fenAfter(line: readonly string[]): { fen: string; last?: [string
         <button type="button" class="btn-link" [disabled]="!line().length" (click)="back(0)">{{ 'playerCard.start' | translate }}</button>
         @for (m of line(); track $index) {
           <span aria-hidden="true">›</span>
-          <button type="button" class="btn-link" [disabled]="$index === line().length - 1" (click)="back($index + 1)">{{ label($index, m) }}</button>
+          <button type="button" class="btn-link" appSpokenMoves [disabled]="$index === line().length - 1" (click)="back($index + 1)">{{ label($index, m) }}</button>
         }
       </nav>
       <div class="tree-body">
@@ -66,7 +67,7 @@ export function fenAfter(line: readonly string[]): { fen: string; last?: [string
                 <tbody>
                   @for (m of d.moves; track m.san) {
                     <tr>
-                      <td><button type="button" class="pl" (click)="play(m.san)">{{ label(line().length, m.san) }}</button>
+                      <td><button type="button" class="pl" appSpokenMoves (click)="play(m.san)">{{ label(line().length, m.san) }}</button>
                         <span class="tbar"><i [style.width.%]="share(m.n, d.total)"></i></span></td>
                       <td class="num">{{ m.n }} <span class="muted small">({{ pct(share(m.n, d.total)) }})</span></td>
                       <td class="num">{{ m.score === null ? '–' : pct(m.score) }}</td>

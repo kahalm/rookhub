@@ -1,4 +1,5 @@
 import { Chess } from 'chess.js';
+import { setSanNotation } from '../chess/san-notation';
 import { OpponentPositions, opponentMovesText, opponentNote, positionKey } from './opponent-positions';
 
 /** Stellungen einer Zugfolge ab der Grundstellung. */
@@ -49,5 +50,14 @@ describe('opponent-positions (Partien des Gegners je Stellung, 0.892.0)', () => 
     delete p2[positionKey(fens[3])];
     expect(opponentNote(fens, sans, 3, p2, 'de')).toEqual({ kind: 'left', leftPly: 2, move: '2.Sf3' });
     expect(opponentNote(fens, sans, 3, p2, 'en')).toEqual({ kind: 'left', leftPly: 2, move: '2.Nf3' });
+  });
+
+  it('steht in einem Live-Bereich: bei Figurensymbolen Buchstaben', () => {
+    setSanNotation('figurine');
+    const p = { ...positions, [positionKey(fens[2])]: { n: 9, y: 2024, m: { Nf3: 5 } } };
+    delete (p as Record<string, unknown>)[positionKey(fens[3])];
+    expect(opponentNote(fens, sans, 3, p, 'de')).toEqual({ kind: 'left', leftPly: 2, move: '2.Sf3' });
+    expect(opponentMovesText([{ san: 'Nf3', n: 5 }], fens, sans, 2, 'de')).toBe('2.Sf3 5×');
+    setSanNotation('language');
   });
 });

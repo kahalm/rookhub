@@ -8,6 +8,7 @@ import { SanPipe } from '../../shared/chess/san.pipe';
 import { localizeSan } from '../../shared/chess/keyboard-move.util';
 import { formatSecondsClock } from '../../shared/clock-format.util';
 import { TrainingGameComment, TrainingVideosService } from '../training-videos/training-videos.service';
+import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 
 /** Eine Stellung der Partie mit Trainerkommentar — für die Sprungzeile. */
 export interface TrainerCommentMark { fenIndex: number; label: string; }
@@ -35,14 +36,14 @@ export function plyLabel(fens: readonly string[], sans: readonly string[], fenIn
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-trainer-comments',
   standalone: true,
-  imports: [DatePipe, RouterLink, MatButtonModule, TranslatePipe, ChessBoardComponent, SanPipe],
+  imports: [SpokenMovesDirective, DatePipe, RouterLink, MatButtonModule, TranslatePipe, ChessBoardComponent, SanPipe],
   template: `
     @if (marks().length) {
       <section class="trainer" [attr.aria-label]="'trainingVideos.comments.movesLine' | translate">
         <p class="marks">
           <span class="lead">{{ 'trainingVideos.comments.movesLine' | translate }}</span>
           @for (m of marks(); track m.fenIndex) {
-            <button type="button" class="mark" [class.here]="m.fenIndex === fenIndex()" [attr.aria-current]="m.fenIndex === fenIndex() ? 'true' : null"
+            <button type="button" appSpokenMoves class="mark" [class.here]="m.fenIndex === fenIndex()" [attr.aria-current]="m.fenIndex === fenIndex() ? 'true' : null"
                     (click)="goTo.emit(m.fenIndex - 1)">{{ m.label }}</button>
           }
         </p>

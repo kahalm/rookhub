@@ -7,6 +7,7 @@ import { GameReviewComponent } from '@rh/features/games/game-review.component';
 import { BoardBadge } from '@rh/shared/pgn-viewer/board-badge';
 import { ParsedGame, START_FEN, parsePgnText } from '@rh/shared/pgn-viewer/pgn-parser';
 import { cardDate, cardLang, cardSan } from './card-lang';
+import { SpokenMovesDirective } from '../chess/spoken-moves.directive';
 
 /**
  * Eine Partie nachspielen (Spielerkarte → „Letzte Partien", Wunsch 2026-09-28: „die letzten Partien sollen auch klickbar
@@ -27,7 +28,7 @@ import { cardDate, cardLang, cardSan } from './card-lang';
   selector: 'lh-game-replay',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChessBoardComponent, GameReviewComponent, TranslatePipe],
+  imports: [SpokenMovesDirective, ChessBoardComponent, GameReviewComponent, TranslatePipe],
   template: `
     <div class="replay" #box tabindex="0" (keydown)="key($event)" [attr.aria-label]="'playerCard.replayGame' | translate">
       <p class="replay-head"><b>{{ head('White') }} – {{ head('Black') }}</b>
@@ -54,9 +55,9 @@ import { cardDate, cardLang, cardSan } from './card-lang';
               <ol>
                 @for (p of pairs(); track p.n) {
                   <li><span class="muted">{{ p.n }}.</span>
-                    <button type="button" class="mv" [class.on]="index() === p.w" [class.marked]="markedIdx().has(p.w)" (click)="index.set(p.w)">{{ p.ws }}</button>
+                    <button type="button" class="mv" appSpokenMoves [class.on]="index() === p.w" [class.marked]="markedIdx().has(p.w)" (click)="index.set(p.w)">{{ p.ws }}</button>
                     @if (p.b >= 0) {
-                      <button type="button" class="mv" [class.on]="index() === p.b" [class.marked]="markedIdx().has(p.b)" (click)="index.set(p.b)">{{ p.bs }}</button>
+                      <button type="button" class="mv" appSpokenMoves [class.on]="index() === p.b" [class.marked]="markedIdx().has(p.b)" (click)="index.set(p.b)">{{ p.bs }}</button>
                     }
                   </li>
                 }
@@ -71,7 +72,7 @@ import { cardDate, cardLang, cardSan } from './card-lang';
             <div class="replay-marks" role="group" [attr.aria-label]="'playerCard.marksTitle' | translate">
               <span class="muted small">{{ 'playerCard.marksTitle' | translate }}:</span>
               @for (m of markList(); track m.key) {
-                <button type="button" class="btn-link mark-jump" [class.on]="m.active" (click)="jump(m.mark)"
+                <button type="button" class="btn-link mark-jump" appSpokenMoves [class.on]="m.active" (click)="jump(m.mark)"
                         [title]="m.count > 1 ? ('playerCard.markedTimes' | translate: { count: m.count }) : ''">{{ m.label }}@if (m.count > 1) {<span class="muted"> ×{{ m.count }}</span>}</button>
               }
             </div>

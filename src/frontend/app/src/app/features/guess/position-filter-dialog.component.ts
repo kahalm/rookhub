@@ -21,6 +21,7 @@ import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive
 import { normalizeFen } from '../repertoire/position-filter.util';
 import { completeFen } from './fen-input.util';
 import { SanPipe } from '../../shared/chess/san.pipe';
+import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 
 /** Was der Aufrufer mitgeben kann (1.136.0): eine Ausgangsstellung — vom Analysebrett über `/guess?fen=` — und die
  *  Quelle, mit der der Dialog startet. */
@@ -46,7 +47,7 @@ export interface PositionFilterDialogData {
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-position-filter-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatDialogModule, MatButtonModule, MatButtonToggleModule,
+  imports: [SpokenMovesDirective, CommonModule, FormsModule, MatDialogModule, MatButtonModule, MatButtonToggleModule,
     MatIconModule, MatProgressBarModule, MatFormFieldModule, MatInputModule, RouterLink, TranslatePipe, SanPipe,
     ChessBoardComponent, IconLabelDirective],
   template: `
@@ -118,7 +119,7 @@ export interface PositionFilterDialogData {
             }
             <div class="mlist">
               @for (m of moves; track m.san) {
-                <button type="button" class="mv" (click)="play(m)" [disabled]="loadingTree">
+                <button type="button" class="mv" appSpokenMoves (click)="play(m)" [disabled]="loadingTree">
                   <span class="san">{{ m.san | san }}</span>
                   <span class="cnt">{{ m.games | number }}</span>
                   <span class="bar"><i [style.width.%]="share(m)"></i></span>

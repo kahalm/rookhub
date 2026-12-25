@@ -181,9 +181,9 @@
       <div class="moves">
         @for (row of s().rows(); track row.no) {
           <span class="no">{{ row.no }}.</span>
-          <button type="button" class="ply" [ngClass]="s().plyClass(row.white)" (click)="s().go(row.white)">{{ s().plies()[row.white].san | san }}@if (clockText(s().plies()[row.white].clock); as c) {<small class="clk">{{ c }}</small>}</button>
+          <button type="button" class="ply" appSpokenMoves [ngClass]="s().plyClass(row.white)" (click)="s().go(row.white)">{{ s().plies()[row.white].san | san }}@if (clockText(s().plies()[row.white].clock); as c) {<small class="clk">{{ c }}</small>}</button>
           @if (row.black !== null) {
-            <button type="button" class="ply" [ngClass]="s().plyClass(row.black)" (click)="s().go(row.black)">{{ s().plies()[row.black].san | san }}@if (clockText(s().plies()[row.black].clock); as c) {<small class="clk">{{ c }}</small>}</button>
+            <button type="button" class="ply" appSpokenMoves [ngClass]="s().plyClass(row.black)" (click)="s().go(row.black)">{{ s().plies()[row.black].san | san }}@if (clockText(s().plies()[row.black].clock); as c) {<small class="clk">{{ c }}</small>}</button>
           } @else { <span></span> }
         }
         <span class="no"></span>

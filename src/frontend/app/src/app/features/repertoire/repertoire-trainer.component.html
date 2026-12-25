@@ -249,7 +249,7 @@
                 @if (m.num !== null) { <span class="mv-num">{{ m.num }}.</span> }
                 @if (canReview) {
                   <!-- Nachbetrachtung (0.890.0): Zug anklicken = Stellung nach diesem Zug -->
-                  <button type="button" class="mv mv-btn" [ngClass]="m.state" [class.active]="m.ply === reviewPly - 1"
+                  <button type="button" class="mv mv-btn" appSpokenMoves [ngClass]="m.state" [class.active]="m.ply === reviewPly - 1"
                           (click)="reviewTo(m.ply + 1); $event.stopPropagation()">{{ m.san | san }}</button>
                 } @else {
                   <span class="mv" [ngClass]="m.state">{{ m.san | san }}</span>
