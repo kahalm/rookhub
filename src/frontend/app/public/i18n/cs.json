@@ -6190,6 +6190,8 @@
       },
       "calcHint": "Hrajte varianty – zaznamenávají se jako linie.",
       "calcSaveFailed": "Varianty se v tomto zařízení nepodařilo uložit.",
+      "calcNotSynced": "Zatím nesynchronizováno s účtem. Varianty jsou uložené v tomto zařízení.",
+      "calcEarlier": "Pozice tohoto diagramu byla opravena. Vaše varianty k dřívější pozici zůstávají zachovány:",
       "afterSolve": "Po vyřešení",
       "autoNext": "Automaticky přejít na další diagram",
       "solveStyle": "Způsob řešení",

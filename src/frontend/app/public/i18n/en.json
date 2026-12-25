@@ -7299,6 +7299,8 @@
       },
       "calcHint": "Play variations – they are noted as lines.",
       "calcSaveFailed": "Variations could not be saved on this device.",
+      "calcNotSynced": "Not yet synced with your account. The variations are on this device.",
+      "calcEarlier": "The position of this diagram was corrected. Your variations for the earlier position are kept:",
       "afterSolve": "After solving",
       "autoNext": "Go to the next diagram automatically",
       "solveStyle": "Way of solving",

@@ -7299,6 +7299,8 @@
       },
       "calcHint": "Játssz változatokat – vonalakként jegyzi fel őket.",
       "calcSaveFailed": "A változatokat nem sikerült ezen az eszközön menteni.",
+      "calcNotSynced": "Még nincs szinkronizálva a fiókkal. A változatok ezen az eszközön vannak.",
+      "calcEarlier": "Ennek a diagramnak az állását kijavították. A korábbi álláshoz tartozó változataid megmaradnak:",
       "afterSolve": "Megoldás után",
       "autoNext": "Automatikusan a következő diagramra",
       "solveStyle": "Megoldás módja",

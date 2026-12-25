@@ -6190,6 +6190,8 @@
       },
       "calcHint": "Graj warianty – są zapisywane jako linie.",
       "calcSaveFailed": "Nie udało się zapisać wariantów na tym urządzeniu.",
+      "calcNotSynced": "Jeszcze nie zsynchronizowano z kontem. Warianty są na tym urządzeniu.",
+      "calcEarlier": "Pozycja na tym diagramie została poprawiona. Twoje warianty do wcześniejszej pozycji pozostają zachowane:",
       "afterSolve": "Po rozwiązaniu",
       "autoNext": "Przechodź automatycznie do następnego diagramu",
       "solveStyle": "Sposób rozwiązywania",

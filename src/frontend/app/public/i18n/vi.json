@@ -6190,6 +6190,8 @@
       },
       "calcHint": "Đi các biến – chúng được ghi thành biến.",
       "calcSaveFailed": "Không thể lưu các biến trên thiết bị này.",
+      "calcNotSynced": "Chưa đồng bộ với tài khoản. Các biến nằm trên thiết bị này.",
+      "calcEarlier": "Thế cờ của hình này đã được sửa. Các biến của bạn cho thế cờ trước vẫn được giữ lại:",
       "afterSolve": "Sau khi giải",
       "autoNext": "Tự chuyển sang sơ đồ tiếp theo",
       "solveStyle": "Cách giải",

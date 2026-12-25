@@ -23,6 +23,9 @@ public class EbookEpubDiagramExtractor
 
     public EbookEpubDiagramExtractor(ILogger<EbookEpubDiagramExtractor> logger) => _logger = logger;
 
+    /// <summary>Bytes eines Bilds → Graustufen (austauschbar für Tests).</summary>
+    internal Func<byte[], float[,]?> Decode { get; init; } = static bytes => EbookBoardImage.DecodeGray(bytes);
+
     /// <param name="keepUnread">Ergänzen-Modus (0.811.0): ein Brettbild mit unplausibler Lesung wird nicht verworfen, sondern
     /// mit der rohen Lesung als <see cref="EbookDiagramVisibility.Unread"/> angelegt (für Nutzer unsichtbar).</param>
     /// <param name="cnn">Scan-Netz als zweite Meinung, wenn der Vorlagen-Klassifikator kein stimmiges Brett liest (Standard: eingebautes Netz).</param>
@@ -33,6 +36,7 @@ public class EbookEpubDiagramExtractor
         model ??= EbookBoardClassifier.Instance;
         cnn ??= EbookBoardCnn.Instance;
         using var zip = ZipFile.OpenRead(epubPath);
+        var images = new Images(zip, Decode);
         var blocks = EbookEpubContent.Read(zip);
         // Durchgang 1: welche Bilder sind Bretter (nur das Rechteck merken — die Felder ALLER Bretter wären bei 1 000
         // Diagrammen ~300 MB). Durchgang 2: Hintergrund aus einer Stichprobe. Durchgang 3: Bild für Bild erkennen.
@@ -43,7 +47,7 @@ public class EbookEpubDiagramExtractor
             ct.ThrowIfCancellationRequested();
             var img = blocks[i].Image;
             if (img == null || !seen.Add(img)) continue;   // dasselbe Bild zweimal (Wiederholung) nur einmal
-            var g = LoadGray(zip, img);
+            var g = images.Gray(img);
             var box = g == null ? null : EbookBoardImage.FindBoard(g);
             if (box != null) boards.Add((i, box.Value));
         }
@@ -59,7 +63,7 @@ public class EbookEpubDiagramExtractor
             foreach (var k in sampleIdx)
             {
                 ct.ThrowIfCancellationRequested();
-                var cells = LoadCells(zip, blocks[boards[k].Block].Image!, boards[k].Box);
+                var cells = images.Cells(blocks[boards[k].Block].Image!, boards[k].Box);
                 if (cells != null) sample.Add(cells);
             }
             if (sample.Count == 0) boards.Clear();
@@ -70,7 +74,7 @@ public class EbookEpubDiagramExtractor
             {
                 ct.ThrowIfCancellationRequested();
                 var block = blocks[bi];
-                var g = LoadGray(zip, block.Image!);
+                var g = images.Gray(block.Image!);
                 var cells = g == null ? null : EbookBoardImage.Cells(g, box);
                 var grid = cells == null ? null : EbookBoardImage.ReadGrid(cells, bg, bgBlur, model);
                 var board = grid == null ? null : EbookBoardImage.GridToBoard(grid);
@@ -154,7 +158,8 @@ public class EbookEpubDiagramExtractor
         }
         _logger.LogInformation("E-Book {EbookId} (EPUB): {Boards} Brettbilder, {Count} Diagramme ({Unread} ungelesen), {Solutions} mit Lösung",
             ebookId, boards.Count, diagrams.Count, diagrams.Count(d => !EbookDiagramVisibility.IsReadable(d)), solutions.Count);
-        return new EbookDiagramExtractor.Result(diagrams, boards.Count > 0, 0, solutions.Count);
+        if (images.Incomplete != null) _logger.LogWarning("E-Book {EbookId} (EPUB): Bilder gerade nicht lesbar: {Reason}", ebookId, images.Incomplete);
+        return new EbookDiagramExtractor.Result(diagrams, boards.Count > 0, 0, solutions.Count, images.Incomplete, UnreadPages: [], UnreadImages: images.Unread);
     }
 
     /// <summary>„Höhe“ eines EPUB-Diagramms im Kapitel (0.811.0): die Blockreihenfolge — der Leser sortiert nach Kapitel, dann
@@ -165,22 +170,34 @@ public class EbookEpubDiagramExtractor
     /// <summary>Höchstgröße EINES Bildeintrags im EPUB (das ganze Buch ist nicht begrenzt).</summary>
     internal const long MaxImageBytes = 8_000_000;
 
-    private static float[,]? LoadGray(ZipArchive zip, string path)
+    /// <summary>Die Bilder eines EPUB; merkt sich, was sich nicht lesen ließ — ein fehlendes oder defektes Bild sagt nichts über das
+    /// Diagramm, das schon dazu gespeichert ist.</summary>
+    private sealed class Images(ZipArchive zip, Func<byte[], float[,]?> decode)
     {
-        var entry = zip.GetEntry(path);
-        if (entry == null || entry.Length > MaxImageBytes) return null;
-        try
-        {
-            // Beim Lesen gezählt, der Längenangabe im ZIP wird nicht vertraut.
-            return EbookEpubContent.ReadCapped(entry, MaxImageBytes) is { } bytes ? EbookBoardImage.DecodeGray(bytes) : null;
-        }
-        catch (Exception e) when (e is not OperationCanceledException) { return null; }
-    }
+        /// <summary>Kein Bild daraus geworden (fehlt, defekt, zu groß; auch winzige Zierbilder).</summary>
+        public HashSet<string> Unread { get; } = new(StringComparer.Ordinal);
 
-    private static float[][,]? LoadCells(ZipArchive zip, string path, (int X0, int Y0, int X1, int Y1) box)
-    {
-        var g = LoadGray(zip, path);
-        return g == null ? null : EbookBoardImage.Cells(g, box);
+        /// <summary>Grund, wenn der Rechner ein Bild gerade nicht lesen konnte (Speicher, Laufwerk).</summary>
+        public string? Incomplete { get; private set; }
+
+        public float[,]? Gray(string path)
+        {
+            float[,]? gray = null;
+            try
+            {
+                // Beim Lesen gezählt, der Längenangabe im ZIP wird nicht vertraut.
+                if (zip.GetEntry(path) is { } entry && entry.Length <= MaxImageBytes && EbookEpubContent.ReadCapped(entry, MaxImageBytes) is { } bytes)
+                    gray = decode(bytes);
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                if (EbookPdfPages.IsPassing(e)) Incomplete ??= $"image {path}: {e.GetType().Name}: {e.Message}";
+            }
+            if (gray == null) Unread.Add(path);
+            return gray;
+        }
+
+        public float[][,]? Cells(string path, (int X0, int Y0, int X1, int Y1) box) => Gray(path) is { } g ? EbookBoardImage.Cells(g, box) : null;
     }
 
     /// <summary>Zugrecht aus „White to move“ / „Schwarz am Zug“ in den zwei Absätzen davor oder danach (im selben Kapitel,

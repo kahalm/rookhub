@@ -6190,6 +6190,8 @@
       },
       "calcHint": "Spela varianter – de antecknas som linjer.",
       "calcSaveFailed": "Varianterna kunde inte sparas på den här enheten.",
+      "calcNotSynced": "Ännu inte synkroniserat med kontot. Varianterna finns på den här enheten.",
+      "calcEarlier": "Ställningen i det här diagrammet har rättats. Dina varianter till den tidigare ställningen finns kvar:",
       "afterSolve": "Efter lösningen",
       "autoNext": "Gå automatiskt till nästa diagram",
       "solveStyle": "Sätt att lösa",

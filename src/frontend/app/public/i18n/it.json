@@ -6190,6 +6190,8 @@
       },
       "calcHint": "Gioca varianti – vengono annotate come linee.",
       "calcSaveFailed": "Impossibile salvare le varianti su questo dispositivo.",
+      "calcNotSynced": "Non ancora sincronizzato con l'account. Le varianti sono su questo dispositivo.",
+      "calcEarlier": "La posizione di questo diagramma è stata corretta. Le tue varianti per la posizione precedente sono conservate:",
       "afterSolve": "Dopo la soluzione",
       "autoNext": "Passa automaticamente al diagramma successivo",
       "solveStyle": "Modo di risolvere",

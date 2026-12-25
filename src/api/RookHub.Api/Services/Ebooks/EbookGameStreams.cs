@@ -4,6 +4,32 @@ using RookHub.Api.Models;
 namespace RookHub.Api.Services.Ebooks;
 
 /// <summary>
+/// Sammelt, welcher Teil des Buchtexts fehlt: was sich lesen ließ, wird trotzdem ausgewertet, aber der Aufrufer weiß, dass es nicht das
+/// ganze Buch ist (<see cref="EbookGameScanService"/>).
+/// </summary>
+public sealed class EbookTextGaps
+{
+    /// <summary>Grund der (ersten) Lücke; <c>null</c> = der Text ist vollständig.</summary>
+    public string? Reason { get; private set; }
+
+    /// <summary>Ein späterer Lauf kann den fehlenden Teil lesen (Datei, Laufwerk, Werkzeug, Speicher).</summary>
+    public bool Passing { get; private set; }
+
+    public void Add(string reason, bool passing)
+    {
+        if (Reason == null || (passing && !Passing)) Reason = reason;
+        Passing |= passing;
+    }
+
+    /// <summary>Lücke melden; ohne Sammler ist ein Text mit Lücke ein Fehler.</summary>
+    internal static void Report(EbookTextGaps? gaps, string reason, bool passing)
+    {
+        if (gaps != null) gaps.Add(reason, passing);
+        else if (passing) throw new IOException(reason);
+    }
+}
+
+/// <summary>
 /// Buchtext für die Partie-Erkennung (<see cref="EbookGameText"/>, 1.110.0) in Lesereihenfolge, mit den Diagrammen an ihrer
 /// Stelle im Text:
 /// <list type="bullet">
@@ -82,15 +108,21 @@ public static class EbookGameStreams
         return items;
     }
 
-    /// <summary>PDF-Textebene mit den PDF-Diagrammen (<c>W &gt; 0</c>) an ihrer Stelle. Ohne Textebene: leere Liste.</summary>
-    public static List<GameTextItem> FromPdf(string pdfPath, IReadOnlyList<EbookDiagram> diagrams, CancellationToken ct)
+    /// <summary>PDF-Textebene mit den PDF-Diagrammen (<c>W &gt; 0</c>) an ihrer Stelle. Ohne Textebene: leere Liste. Eine kaputte
+    /// Seite fehlt nur; fehlt der Rest des Buchs (Datei weg, Speicher, zu viele kaputte Seiten), steht das in <paramref name="gaps"/>.</summary>
+    public static List<GameTextItem> FromPdf(string pdfPath, IReadOnlyList<EbookDiagram> diagrams, CancellationToken ct, EbookTextGaps? gaps = null) =>
+        // Seite für Seite, Dokument stückweise neu geöffnet (1.140.0, #6548): begrenzt den Speicher, eine kaputte Schrift kostet
+        // nur die Textebene ihrer Seite.
+        FromPdfPages(EbookPdfPages.Read(pdfPath, null, pdfPath, ct), diagrams, gaps);
+
+    internal static List<GameTextItem> FromPdfPages(IEnumerable<EbookPdfPages.TextPage> pages, IReadOnlyList<EbookDiagram> diagrams, EbookTextGaps? gaps)
     {
         var items = new List<GameTextItem>();
         var byPage = diagrams.Where(d => d.W > 0).GroupBy(d => d.Page).ToDictionary(g => g.Key, g => g.ToList());
-        // Seite für Seite, Dokument stückweise neu geöffnet (1.140.0, #6548): begrenzt den Speicher, eine kaputte Schrift kostet
-        // nur die Textebene ihrer Seite.
-        foreach (var tp in EbookPdfPages.Read(pdfPath, null, pdfPath, ct))
+        foreach (var tp in pages)
         {
+            if (tp.Unavailable != null) EbookTextGaps.Report(gaps, $"Text from page {tp.Number} on could not be read: {tp.Unavailable}", passing: true);
+            else if (tp.Skipped) EbookTextGaps.Report(gaps, $"Text from page {tp.Number} on was not read: too many unreadable pages.", passing: false);
             if (tp.Page is not { } page) continue;
             var lines = page.Width > 0 && page.Height > 0
                 ? EbookDiagramExtractor.ToLines(page.Number, page.Width, tp.Words)
@@ -102,12 +134,13 @@ public static class EbookGameStreams
     }
 
     /// <summary>DjVu-Textebene (1.141.0) mit den Diagrammen der Lesefassung (<c>W &gt; 0</c>) an ihrer Stelle; Stapel zu
-    /// <see cref="EbookDjvuText.BatchPages"/> Seiten. Ohne Textebene: leere Liste bzw. nur Diagramme.</summary>
-    public static List<GameTextItem> FromDjvu(string djvuPath, IReadOnlyList<EbookDiagram> diagrams, CancellationToken ct)
+    /// <see cref="EbookDjvuText.BatchPages"/> Seiten. Ohne Textebene: leere Liste bzw. nur Diagramme. Fehlt ein größerer
+    /// Teil, steht das in <paramref name="gaps"/>.</summary>
+    public static List<GameTextItem> FromDjvu(string djvuPath, IReadOnlyList<EbookDiagram> diagrams, CancellationToken ct, EbookTextGaps? gaps = null)
     {
         var items = new List<GameTextItem>();
         var byPage = diagrams.Where(d => d.W > 0).GroupBy(d => d.Page).ToDictionary(g => g.Key, g => g.ToList());
-        foreach (var page in EbookDjvuText.ReadPages(djvuPath, ct))
+        foreach (var page in EbookDjvuText.ReadPages(djvuPath, ct, gaps))
         {
             ct.ThrowIfCancellationRequested();
             var lines = EbookDjvuText.Lines(page, out var split);

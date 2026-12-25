@@ -6190,6 +6190,8 @@
       },
       "calcHint": "Varyantları oynayın – varyant olarak not edilirler.",
       "calcSaveFailed": "Varyantlar bu cihaza kaydedilemedi.",
+      "calcNotSynced": "Henüz hesapla eşitlenmedi. Varyantlar bu cihazda.",
+      "calcEarlier": "Bu diyagramın konumu düzeltildi. Önceki konuma ait varyantlarınız saklanıyor:",
       "afterSolve": "Çözdükten sonra",
       "autoNext": "Otomatik olarak sonraki diyagrama geç",
       "solveStyle": "Çözme biçimi",

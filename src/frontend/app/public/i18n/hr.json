@@ -7299,6 +7299,8 @@
       },
       "calcHint": "Igraj varijante – bilježe se kao linije.",
       "calcSaveFailed": "Varijante se nisu mogle spremiti na ovom uređaju.",
+      "calcNotSynced": "Još nije usklađeno s računom. Varijante su na ovom uređaju.",
+      "calcEarlier": "Pozicija ovog dijagrama je ispravljena. Tvoje varijante za raniju poziciju ostaju sačuvane:",
       "afterSolve": "Nakon rješavanja",
       "autoNext": "Automatski na sljedeći dijagram",
       "solveStyle": "Način rješavanja",

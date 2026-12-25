@@ -154,6 +154,20 @@
                       (selectNode)="calcSelect($event)" (newLine)="calcNewLine()" (deleteLine)="calcDelete($event)"
                       (analyzeLine)="calcAnalyze($event)" />
     }
+    @if (calc.unsynced()) {
+      <div class="eb-note-row eb-calc-unsynced" role="status">
+        <p class="eb-note eb-note--warn">{{ 'ebooks.board.calcNotSynced' | translate }}</p>
+        <button mat-button type="button" (click)="calc.retry()">{{ 'common.retry' | translate }}</button>
+      </div>
+    }
+    @if (calc.earlier(); as earlier) {
+      @if (earlier.length) {
+        <p class="eb-note" role="status">{{ 'ebooks.board.calcEarlier' | translate }}</p>
+        @for (tree of earlier; track $index) {
+          <app-calc-lines class="eb-calc-earlier" readOnly [tree]="tree" [cursorId]="-1" [startFen]="tree.startFen" (analyzeLine)="calcAnalyze($event, tree)" />
+        }
+      }
+    }
   }
   @case ('solve') {
     @if (engineLineBusy()) {

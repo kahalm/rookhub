@@ -8,7 +8,7 @@ import { EBOOK_CALC_DEBOUNCE_MS, EBOOK_CALC_META_KEY, EBOOK_CALC_PREFIX, EbookCa
 
 /** E-Book-Kalkulation im Konto (1.019.0): vorher nur lokal und beim Abmelden weg. */
 describe('EbookCalcSyncService', () => {
-  let auth: { isLoggedIn: boolean };
+  let auth: { isLoggedIn: boolean; currentUser?: { userId: number } };
   let http: HttpTestingController;
   let svc: EbookCalcSyncService;
 
@@ -25,8 +25,9 @@ describe('EbookCalcSyncService', () => {
   beforeEach(clear);
   afterEach(() => { http.verify(); clear(); });
 
-  it('Server gewinnt beim Öffnen', () => {
+  it('Kontostand gilt beim Öffnen, wenn hier nichts Ungesichertes liegt', () => {
     localStorage.setItem(EBOOK_CALC_PREFIX + 11, 'LOKAL');
+    localStorage.setItem(EBOOK_CALC_META_KEY, JSON.stringify({ 11: { at: 10, ebookId: 3, dirty: false } }));   // im Konto gesichert
     setup(true);
     let got: string | null = 'x';
     svc.fetch(3, 11).subscribe(t => got = t);
@@ -46,12 +47,13 @@ describe('EbookCalcSyncService', () => {
     const put = http.expectOne(r => r.method === 'PUT' && r.url === '/api/ebooks/3/diagrams/11/calc');
     expect(put.request.body.tree).toBe('NEU');
     put.flush({ tree: 'NEU', at: put.request.body.at });
-    tick(EBOOK_CALC_DEBOUNCE_MS);
-    http.expectOne(r => r.method === 'PUT').flush({ tree: 'NEU', at: 1 });   // der gesammelte Upload
+    tick(EBOOK_CALC_DEBOUNCE_MS);   // der gesammelte Upload hat nichts mehr zu tun
   }));
 
   it('speichert gesammelt nach der Pause; danach nichts mehr ungesichert', fakeAsync(() => {
     setup(true);
+    svc.fetch(3, 11).subscribe();
+    http.expectOne(r => r.method === 'GET').flush(null, { status: 204, statusText: 'No Content' });
     svc.save(3, 11, 'A');
     svc.save(3, 11, 'B');
     tick(EBOOK_CALC_DEBOUNCE_MS);
@@ -67,11 +69,31 @@ describe('EbookCalcSyncService', () => {
     flushBeforeLogout('tok-alt');
     const post = http.expectOne('/api/ebooks/calc/bulk');
     expect(post.request.headers.get('Authorization')).toBe('Bearer tok-alt');
-    expect(post.request.body).toEqual([{ diagramId: 11, tree: 'ARBEIT', at: jasmine.any(Number) }]);
+    expect(post.request.body).toEqual([{ diagramId: 11, tree: 'ARBEIT', at: jasmine.any(Number), base: -1 }]);
     post.flush({ saved: 1 });
     TestBed.inject(OfflineService).clearOnLogout();
     expect(svc.local(11)).toBeNull();
     expect(localStorage.getItem(EBOOK_CALC_META_KEY)).toBeNull();
+  });
+
+  it('lokaler Stand ohne Vermerk (z. B. als Gast entstanden) geht hoch statt überschrieben zu werden', () => {
+    localStorage.setItem(EBOOK_CALC_PREFIX + 11, 'GAST');
+    setup(true);
+    svc.fetch(3, 11).subscribe(t => expect(t).toBeNull());
+    http.expectOne(r => r.method === 'GET').flush({ tree: 'KONTO', at: 9 });
+    const put = http.expectOne(r => r.method === 'PUT');
+    expect(put.request.body).toEqual({ tree: 'GAST', at: jasmine.any(Number), base: -1 });
+    put.flush({ tree: 'BEIDE', at: 10, merged: true });
+    expect(svc.local(11)).toBe('BEIDE');
+  });
+
+  it('Antwort nach einem Kontowechsel wird nicht übernommen', () => {
+    setup(true);
+    auth.currentUser = { userId: 1 };
+    svc.fetch(3, 11).subscribe(t => expect(t).toBeNull());
+    auth.currentUser = { userId: 2 };
+    http.expectOne(r => r.method === 'GET').flush({ tree: 'VON 1', at: 9 });
+    expect(svc.local(11)).toBeNull();
   });
 
   it('Gast: nur lokal', fakeAsync(() => {

@@ -7299,6 +7299,8 @@
       },
       "calcHint": "Zieh Varianten – sie werden als Linien notiert.",
       "calcSaveFailed": "Varianten ließen sich auf diesem Gerät nicht speichern.",
+      "calcNotSynced": "Noch nicht mit dem Konto abgeglichen. Die Varianten liegen auf diesem Gerät.",
+      "calcEarlier": "Die Stellung dieses Diagramms wurde berichtigt. Deine Varianten zur früheren Stellung bleiben erhalten:",
       "afterSolve": "Nach dem Lösen",
       "autoNext": "Automatisch zum nächsten Diagramm",
       "solveStyle": "Art des Lösens",

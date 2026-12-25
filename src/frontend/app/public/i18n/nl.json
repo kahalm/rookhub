@@ -6190,6 +6190,8 @@
       },
       "calcHint": "Speel varianten – ze worden als lijnen genoteerd.",
       "calcSaveFailed": "Varianten konden niet op dit apparaat worden opgeslagen.",
+      "calcNotSynced": "Nog niet gesynchroniseerd met het account. De varianten staan op dit apparaat.",
+      "calcEarlier": "De stelling van dit diagram is gecorrigeerd. Je varianten bij de eerdere stelling blijven bewaard:",
       "afterSolve": "Na het oplossen",
       "autoNext": "Automatisch naar het volgende diagram",
       "solveStyle": "Manier van oplossen",

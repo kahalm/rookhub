@@ -8,7 +8,7 @@ namespace RookHub.Api.Services.Ebooks;
 /// Fehler das ganze Buch ab — eine kaputte eingebettete Schrift (ClearScan „Ringsmall“ in einem Acrobat-Scan) wirft beim
 /// Lesen EINER Seite, und PdfPig kann dabei Hunderte MB bis zum <see cref="OutOfMemoryException"/> verbrauchen. Hier fehlt dann
 /// nur die Textebene dieser Seite (<see cref="TextPage.Page"/> = <c>null</c>); ab <see cref="MaxFailures"/> kaputten Seiten
-/// — bei Speichermangel sofort — wird die restliche Textebene übersprungen, die Seiten zählen aber weiter (Scan-Erkennung
+/// — bei Speichermangel oder verschwundener Datei sofort — wird die restliche Textebene übersprungen, die Seiten zählen aber weiter (Scan-Erkennung
 /// rendert sie mit pdftoppm).
 /// </summary>
 public static class EbookPdfPages
@@ -17,7 +17,10 @@ public static class EbookPdfPages
     public const int MaxFailures = 3;
 
     /// <summary>Eine Seite: Nummer, Seite samt Wörtern (ohne Diagramm-Fonts) — oder <c>null</c>, wenn ihre Textebene nicht lesbar ist.</summary>
-    public sealed record TextPage(int Number, Page? Page, List<PageWord> Words);
+    /// <param name="Unavailable">Grund, warum die Seite GERADE nicht lesbar war (Speicher, Datei oder Laufwerk weg) — ein späterer Lauf
+    /// kann sie lesen.</param>
+    /// <param name="Skipped">Nicht mehr versucht, weil davor zu viele Seiten scheiterten.</param>
+    public sealed record TextPage(int Number, Page? Page, List<PageWord> Words, string? Unavailable = null, bool Skipped = false);
 
     /// <summary>Nach so vielen Seiten wird das Dokument neu geöffnet: PdfPig hält Schriften und Objekte je Dokument fest — bei
     /// einem ClearScan-Scan mit eigenen Schriften je Seite (#6548: 457 Seiten, je Seite ~70 MB) wuchs der Speicher in einem
@@ -43,7 +46,9 @@ public static class EbookPdfPages
                 {
                     doc?.Dispose();
                     doc = null;
-                    doc = PdfDocument.Open(pdfPath, Options);
+                    try { doc = PdfDocument.Open(pdfPath, Options); }
+                    // Eben ließ sie sich noch öffnen: das liegt an der Datei oder am Laufwerk, nicht an dieser Seite.
+                    catch (Exception ex) when (ex is not (OutOfMemoryException or OperationCanceledException)) { throw new IOException("The file can no longer be opened.", ex); }
                 }
                 var p = doc.GetPage(n);
                 return (p, EbookDiagramExtractor.PageWords(p));
@@ -61,7 +66,7 @@ public static class EbookPdfPages
         for (var n = 1; n <= total; n++)
         {
             ct.ThrowIfCancellationRequested();
-            if (failures >= MaxFailures) { yield return new TextPage(n, null, []); continue; }
+            if (failures >= MaxFailures) { yield return new TextPage(n, null, [], Skipped: true); continue; }
             TextPage result;
             try
             {
@@ -71,15 +76,24 @@ public static class EbookPdfPages
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 failures++;
-                var oom = ex is OutOfMemoryException || ex.InnerException is OutOfMemoryException;
-                if (oom) failures = MaxFailures;
+                var passing = IsPassing(ex);
+                if (passing) failures = MaxFailures;
                 var message = ex.Message.Length > 160 ? ex.Message[..160] + "…" : ex.Message;
                 logger?.LogWarning("{What}: Textebene von Seite {Page} unlesbar ({Error}: {Message}){Rest}", what, n, ex.GetType().Name,
                     message.ReplaceLineEndings(" "), failures >= MaxFailures ? " — restliche Textebene übersprungen" : "");
-                if (oom) GC.Collect();
-                result = new TextPage(n, null, []);
+                if (ex is OutOfMemoryException || ex.InnerException is OutOfMemoryException) GC.Collect();
+                result = new TextPage(n, null, [], passing ? $"{ex.GetType().Name}: {message}" : null);
             }
             yield return result;
         }
+    }
+
+    /// <summary>Liegt der Fehler am Rechner (Speicher, Datei, Laufwerk, Zugriff) und nicht am Inhalt? Ein vorzeitiges Dateiende gehört
+    /// zum Inhalt.</summary>
+    internal static bool IsPassing(Exception ex)
+    {
+        for (var e = ex; e != null; e = e.InnerException)
+            if (e is OutOfMemoryException or UnauthorizedAccessException || (e is IOException && e is not EndOfStreamException)) return true;
+        return false;
     }
 }

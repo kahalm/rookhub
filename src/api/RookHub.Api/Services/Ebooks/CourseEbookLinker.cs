@@ -33,7 +33,7 @@ public class CourseEbookLinker
             .Select(bp => new { bp.Id, bp.Fen, bp.Moves }).ToListAsync(ct);
         var keys = lines.Select(l => (l.Id, Keys: LineKeys(l.Fen, l.Moves))).ToList();
 
-        var visible = EbookAccess.Visible(_db, userId, isAdmin).Where(e => e.DiagramState == EbookDiagramState.Done);
+        var visible = EbookAccess.Visible(_db, userId, isAdmin).Where(e => e.DiagramState == EbookDiagramState.Done || (e.DiagramState == EbookDiagramState.Pending && e.DiagramCount > 0));
         if (ebookId != null) visible = visible.Where(e => e.Id == ebookId);
         var diagrams = await _db.EbookDiagrams.Where(d => visible.Any(e => e.Id == d.EbookId)).Readable()
             .OrderBy(d => d.EbookId).ThenBy(d => d.Page).ThenBy(d => d.Y).ThenBy(d => d.X)

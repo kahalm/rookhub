@@ -6190,6 +6190,8 @@
       },
       "calcHint": "Mainkan variasi – dicatat sebagai lini.",
       "calcSaveFailed": "Variasi tidak dapat disimpan di perangkat ini.",
+      "calcNotSynced": "Belum disinkronkan dengan akun. Variasi ada di perangkat ini.",
+      "calcEarlier": "Posisi diagram ini telah dikoreksi. Variasi Anda untuk posisi sebelumnya tetap disimpan:",
       "afterSolve": "Setelah memecahkan",
       "autoNext": "Otomatis ke diagram berikutnya",
       "solveStyle": "Cara memecahkan",

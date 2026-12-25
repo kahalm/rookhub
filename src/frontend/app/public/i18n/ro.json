@@ -6190,6 +6190,8 @@
       },
       "calcHint": "Joacă variante – sunt notate ca linii.",
       "calcSaveFailed": "Variantele nu au putut fi salvate pe acest dispozitiv.",
+      "calcNotSynced": "Încă nesincronizat cu contul. Variantele sunt pe acest dispozitiv.",
+      "calcEarlier": "Poziția acestei diagrame a fost corectată. Variantele tale pentru poziția anterioară se păstrează:",
       "afterSolve": "După rezolvare",
       "autoNext": "Treci automat la diagrama următoare",
       "solveStyle": "Mod de rezolvare",

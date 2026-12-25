@@ -176,6 +176,170 @@ public class EbookGameScanServiceTests : IDisposable
         Assert.Equal(2, await _kit.Db.EbookGames.CountAsync());
     }
 
+    // ── Lesefehler: der gespeicherte Stand bleibt, der Lauf steht wieder an ─────────────────────────
+
+    private string PathOf(Ebook book) => _kit.Storage.ResolveFile(book, book.Files.First());
+
+    /// <summary>Lief das Buch erfolgreich, ist die Partie verknüpft; danach steht eine neue Erkennung an (andere Fassung).</summary>
+    private async Task<EbookGame> LinkedThenStaleAsync(Ebook book)
+    {
+        Assert.Equal("linked", (await Service().ScanAsync(book.Id)).Status);
+        (await _kit.Db.EbookGameScans.SingleAsync()).Version = EbookGameText.Version - 1;
+        await _kit.Db.SaveChangesAsync();
+        return await _kit.Db.EbookGames.SingleAsync();
+    }
+
+    private async Task<bool> DueAsync(Ebook book, TimeSpan later)
+    {
+        var scan = await _kit.Db.EbookGameScans.SingleAsync();
+        scan.ScannedAt -= later;
+        await _kit.Db.SaveChangesAsync();
+        var items = (await _kit.Service.GetDiagramsAsync(book.OwnerUserId!.Value, false, book.Id)).Items;
+        return await Service(new EbookGameScanQueue()).RequestIfStale(book.Id, items);
+    }
+
+    [Theory]
+    [InlineData(false)]   // Datei gerade nicht da
+    [InlineData(true)]    // Datei nicht lesbar
+    public async Task ScanAsync_FileNotReadable_KeepsGames_RetriesLimited_ThenSucceeds(bool broken)
+    {
+        var (_, book, d) = await SetupAsync();
+        var game = await LinkedThenStaleAsync(book);
+        var good = await File.ReadAllBytesAsync(PathOf(book));
+        if (broken) await File.WriteAllTextAsync(PathOf(book), "kein Archiv"); else File.Delete(PathOf(book));
+
+        for (var i = 1; i < 4; i++)
+        {
+            Assert.Equal("error", (await Service().ScanAsync(book.Id)).Status);
+            Assert.Equal(game.Id, (await _kit.Db.EbookGames.SingleAsync()).Id);
+            Assert.Equal((game.Id, 26), ((await _kit.Db.EbookDiagrams.SingleAsync()).GameId, (await _kit.Db.EbookDiagrams.SingleAsync()).GamePly));
+            Assert.Equal(1, (await _kit.Db.EbookGameScans.SingleAsync()).Linked);   // der Zähler nennt den gespeicherten Stand
+            Assert.False(await DueAsync(book, TimeSpan.Zero));                       // nicht bei jedem Öffnen neu
+            Assert.True(await DueAsync(book, TimeSpan.FromDays(1)));                 // nach der Wartezeit schon
+        }
+        Assert.Equal("error", (await Service().ScanAsync(book.Id)).Status);
+        Assert.Equal("error", (await _kit.Db.EbookGameScans.SingleAsync()).Status);
+        Assert.False(await DueAsync(book, TimeSpan.FromDays(30)));                   // begrenzt
+        Assert.Equal(game.Id, (await _kit.Db.EbookDiagrams.SingleAsync()).GameId);
+
+        await File.WriteAllBytesAsync(PathOf(book), good);
+        Assert.Equal("linked", (await Service().ScanAsync(book.Id, force: true)).Status);
+        Assert.Equal("linked", (await _kit.Db.EbookGameScans.SingleAsync()).Status);
+    }
+
+    [Fact]
+    public async Task ScanAsync_DjvuToolFails_KeepsGames_AndIsNotSettled()
+    {
+        var (_, book, d) = await SetupAsync();
+        var game = await LinkedThenStaleAsync(book);
+        d.ImageRef = null; d.X = 0.1; d.Y = 0.1; d.W = 0.4; d.H = 0.3;
+        var file = book.Files.Single();
+        File.Delete(PathOf(book));
+        file.Format = "djvu"; file.RelativePath = Path.ChangeExtension(file.RelativePath, "djvu");
+        await _kit.Db.SaveChangesAsync();
+        await File.WriteAllTextAsync(PathOf(book), "keine DjVu");
+
+        Assert.Equal("error", (await Service().ScanAsync(book.Id)).Status);
+
+        Assert.Equal(game.Id, (await _kit.Db.EbookDiagrams.SingleAsync()).GameId);
+        Assert.True(await DueAsync(book, TimeSpan.FromDays(1)));
+    }
+
+    /// <summary>Erkennung mit vorgegebenem Ausgang (Lücken im Text).</summary>
+    private sealed class FixedDetection(EbookTestKit kit, Func<EbookGameScanService.Detection> outcome)
+        : EbookGameScanService(kit.Db, kit.Storage, NullLogger<EbookGameScanService>.Instance)
+    {
+        protected internal override Detection DetectIn(Ebook ebook, List<EbookDiagram> diagrams, CancellationToken ct) => outcome();
+    }
+
+    private static EbookTextGaps Gap(bool passing) { var g = new EbookTextGaps(); g.Add("part of the text is missing", passing); return g; }
+
+    [Fact]
+    public async Task ScanAsync_PartOfTheTextUnavailable_KeepsGames_AndTriesAgain()
+    {
+        var (_, book, _) = await SetupAsync();
+        var game = await LinkedThenStaleAsync(book);
+
+        var r = await new FixedDetection(_kit, () => new([], [], 40, Gaps: Gap(passing: true))).ScanAsync(book.Id);
+
+        Assert.Equal("error", r.Status);
+        Assert.Equal(game.Id, (await _kit.Db.EbookDiagrams.SingleAsync()).GameId);
+        Assert.Equal("retry-1", (await _kit.Db.EbookGameScans.SingleAsync()).Status);
+        Assert.True(await DueAsync(book, TimeSpan.FromDays(1)));
+    }
+
+    [Fact]
+    public async Task ScanAsync_LastingGap_ReplacesOnlyWithoutLosingALink()
+    {
+        var (_, book, d) = await SetupAsync();
+        var game = await LinkedThenStaleAsync(book);
+
+        // Das verknüpfte Diagramm fände keine Partie mehr: der gespeicherte Stand bleibt.
+        Assert.Equal("error", (await new FixedDetection(_kit, () => new([], [], 40, Gaps: Gap(passing: false))).ScanAsync(book.Id)).Status);
+        Assert.Equal(game.Id, (await _kit.Db.EbookDiagrams.SingleAsync()).GameId);
+
+        // Es findet eine: der neue Lauf gilt trotz der Lücke.
+        var found = EbookGameScanService.Detect([d], PathOf(book), null, CancellationToken.None);
+        Assert.Equal("linked", (await new FixedDetection(_kit, () => found with { Gaps = Gap(passing: false) }).ScanAsync(book.Id, force: true)).Status);
+        Assert.NotEqual(game.Id, (await _kit.Db.EbookDiagrams.SingleAsync()).GameId);
+        Assert.Equal("linked", (await _kit.Db.EbookGameScans.SingleAsync()).Status);
+    }
+
+    [Fact]
+    public async Task ScanAsync_CorrectedTextGame_StaysWithItsLink_OthersAreStillRecognised()
+    {
+        var (_, book, d) = await SetupAsync([.. Paragraphs, "<img src=\"img/d2.jpg\"/>"]);
+        await Service().ScanAsync(book.Id);
+        var game = await _kit.Db.EbookGames.SingleAsync();
+        game.Source = EbookGameScanService.FixedPrefix + game.Source;
+        game.White = "Linden, Hermann"; d.GamePly = 27;
+        var stale = new EbookGame { EbookId = book.Id, Moves = "e4 e5", Source = "text:epub" };
+        var second = new EbookDiagram { EbookId = book.Id, Page = 13, Fen = "8/8/8/8/8/8/8/K6k w - - 0 1", ImageRef = "OPS/img/d2.jpg" };
+        _kit.Db.AddRange(stale, second);
+        await _kit.Db.SaveChangesAsync();
+
+        await Service().ScanAsync(book.Id, force: true);
+
+        _kit.Db.ChangeTracker.Clear();
+        var kept = await _kit.Db.EbookGames.SingleAsync();   // die unberichtigte Text-Partie ist ersetzt
+        Assert.Equal((game.Id, "Linden, Hermann"), (kept.Id, kept.White));
+        var link = await _kit.Db.EbookDiagrams.SingleAsync(x => x.Id == d.Id);
+        Assert.Equal((game.Id, 27), (link.GameId, link.GamePly));
+        Assert.NotEqual("manual", (await _kit.Db.EbookGameScans.SingleAsync()).Status);
+    }
+
+    [Fact]
+    public void FromPdfPages_ReportsWhatIsMissing()
+    {
+        static EbookPdfPages.TextPage Page(int n, string? unavailable = null, bool skipped = false) => new(n, null, [], unavailable, skipped);
+        EbookTextGaps Read(params EbookPdfPages.TextPage[] pages) { var g = new EbookTextGaps(); EbookGameStreams.FromPdfPages(pages, [], g); return g; }
+
+        Assert.Null(Read(Page(1), Page(2)).Reason);   // eine kaputte Seite ist keine Lücke
+        Assert.True(Read(Page(1), Page(2, "IOException: gone"), Page(3, skipped: true)).Passing);
+        var broken = Read(Page(1), Page(2), Page(3), Page(4, skipped: true));
+        Assert.NotNull(broken.Reason);
+        Assert.False(broken.Passing);
+        Assert.Throws<IOException>(() => EbookGameStreams.FromPdfPages([Page(1, "IOException: gone")], [], null));
+    }
+
+    [Fact]
+    public async Task ScanAsync_ReadableBookWithoutGame_ReplacesOldTextGame()
+    {
+        var (_, book, _) = await SetupAsync();
+        await LinkedThenStaleAsync(book);
+        using (var zip = ZipFile.Open(PathOf(book), ZipArchiveMode.Update))
+        {
+            zip.GetEntry("OPS/c1.xhtml")!.Delete();
+            using var s = zip.CreateEntry("OPS/c1.xhtml").Open();
+            s.Write(Encoding.UTF8.GetBytes("<html><body><p>Nur Text.</p><img src=\"img/d1.jpg\"/></body></html>"));
+        }
+
+        Assert.Equal("none", (await Service().ScanAsync(book.Id)).Status);
+
+        Assert.Empty(await _kit.Db.EbookGames.ToListAsync());
+        Assert.Null((await _kit.Db.EbookDiagrams.SingleAsync()).GameId);
+    }
+
     [Fact]
     public async Task ScanAsync_UnknownBook_NotFound()
         => Assert.Equal("not-found", (await Service().ScanAsync(999_123)).Status);

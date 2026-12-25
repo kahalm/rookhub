@@ -50,11 +50,13 @@ public class EbookDiagramWorker : PeriodicWorker
         }
         // Bücher, die ein externer Diagramm-Worker gerade rechnet (0.870.0), bleiben liegen.
         var batch = await QueueOrder(EbookDiagramLease.Free(
-                db.Ebooks.Include(b => b.Files).Where(b => b.DiagramState == EbookDiagramState.Pending), DateTime.UtcNow))
-            .Take(2).ToListAsync(ct);
-        foreach (var ebook in batch)
+                db.Ebooks.Where(b => b.DiagramState == EbookDiagramState.Pending), DateTime.UtcNow))
+            .Select(b => b.Id).Take(2).ToListAsync(ct);
+        foreach (var id in batch)
         {
             ct.ThrowIfCancellationRequested();
+            // Je Buch frisch: ein gescheiterter Abschluss leert den Tracker.
+            if (await db.Ebooks.Include(b => b.Files).FirstOrDefaultAsync(b => b.Id == id, ct) is not { } ebook) continue;
             if (await EbookDiagramLease.TryClaimAsync(db, ebook.Id, EbookDiagramLease.ServerOwner, EbookDiagramLease.ServerLease, ct, ebook) == null)
                 continue;   // inzwischen von einem externen Worker übernommen
             var supplement = ebook.DiagramSupplement;
@@ -76,7 +78,7 @@ public class EbookDiagramWorker : PeriodicWorker
                 Logger.LogWarning("E-Book {EbookId}: Diagramm-Erkennung {Max}× ohne Ende abgebrochen — als Fehler abgeschlossen",
                     ebook.Id, EbookDiagramAttempts.MaxAttempts);
                 attempts.End(ebook.Id);
-                await results.FailedAsync(ebook, ct);
+                await results.FailedAsync(ebook, "the recognition was interrupted repeatedly", ct, retry: false);
                 continue;
             }
             try
@@ -97,7 +99,7 @@ public class EbookDiagramWorker : PeriodicWorker
             catch (Exception ex)
             {
                 Logger.LogWarning(ex, "E-Book {EbookId}: Diagramme nicht lesbar", ebook.Id);
-                await results.FailedAsync(ebook, ct);
+                await results.FailedAsync(ebook, $"{ex.GetType().Name}: {ex.Message}", ct);
             }
             finally { attempts.End(ebook.Id); }
         }

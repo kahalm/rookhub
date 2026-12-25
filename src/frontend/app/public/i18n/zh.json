@@ -6190,6 +6190,8 @@
       },
       "calcHint": "下出变例——它们会被记录为变化线。",
       "calcSaveFailed": "无法在此设备上保存变例。",
+      "calcNotSynced": "尚未与账户同步。变例保存在此设备上。",
+      "calcEarlier": "此图的局面已更正。您针对先前局面的变例已保留：",
       "afterSolve": "解题后",
       "autoNext": "自动转到下一张图",
       "solveStyle": "解题方式",

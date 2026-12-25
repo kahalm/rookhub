@@ -6190,6 +6190,8 @@
       },
       "calcHint": "Jouez des variantes – elles sont notées comme lignes.",
       "calcSaveFailed": "Les variantes n'ont pas pu être enregistrées sur cet appareil.",
+      "calcNotSynced": "Pas encore synchronisé avec le compte. Les variantes sont sur cet appareil.",
+      "calcEarlier": "La position de ce diagramme a été corrigée. Vos variantes pour la position précédente sont conservées :",
       "afterSolve": "Après la résolution",
       "autoNext": "Passer automatiquement au diagramme suivant",
       "solveStyle": "Manière de résoudre",

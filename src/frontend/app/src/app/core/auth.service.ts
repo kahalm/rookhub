@@ -144,6 +144,8 @@ export class AuthService {
    *          obwohl die Sitzung die des Admins bleibt).
    */
   impersonate(target: AuthResponse): boolean {
+    // Ungesicherte Stände des eigenen Kontos vorher hochladen: ein Abmelden während des Einstiegs räumt das ganze Gerät.
+    flushBeforeLogout(this.token);
     if (!this.impersonation.start(target)) return false;
     this.followUp.loadPreferences();
     return true;

@@ -415,8 +415,11 @@ public class EbookGameLinksDto
 public class EbookGameScanResultDto
 {
     public int EbookId { get; set; }
-    /// <summary><c>linked</c>, <c>none</c>, <c>unchanged</c>, <c>manual</c>, <c>no-text</c>, <c>error</c>, <c>not-found</c>.</summary>
+    /// <summary><c>linked</c>, <c>none</c>, <c>unchanged</c>, <c>manual</c>, <c>no-text</c>, <c>error</c> (gespeicherte Partien bleiben),
+    /// <c>changed</c> (die Diagramme änderten sich während des Laufs, nichts gespeichert), <c>not-found</c>.</summary>
     public string? Status { get; set; }
+    /// <summary>Grund bei <c>error</c>.</summary>
+    public string? Error { get; set; }
     public int Diagrams { get; set; }
     public int TextItems { get; set; }
     public int Games { get; set; }
@@ -640,6 +643,36 @@ public class EbookCalcDto
     public string Tree { get; set; } = string.Empty;
     /// <summary>Stand des Geräts in ms seit 1970.</summary>
     public long At { get; set; }
+    /// <summary>Nur beim Speichern: <see cref="At"/> des Kontostands, auf dem das Gerät aufbaut (0 = das Konto hatte keinen, −1 = nicht
+    /// bekannt). Weicht er vom gespeicherten ab, wird zusammengeführt statt ersetzt. Fehlt er (ältere Clients), entscheidet nur
+    /// <see cref="At"/>: der jüngere Stand gilt.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public long? Base { get; set; }
+    /// <summary>Bäume zu früheren Stellungen des Diagramms (es wurde berichtigt), neben dem aktuellen aufgehoben; fehlt, wenn es keine
+    /// gibt. Beim Speichern: solche, die das Gerät noch hat — der Server nimmt sie dazu.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? Previous { get; set; }
+}
+
+/// <summary>Antwort auf das Speichern: der jetzt gültige Stand im Konto.</summary>
+public class EbookCalcSavedDto : EbookCalcDto
+{
+    /// <summary>Der gültige Stand ist nicht der geschickte (zusammengeführt bzw. der Kontostand blieb) — das Gerät übernimmt <c>Tree</c>.</summary>
+    public bool Merged { get; set; }
+    /// <summary>Nicht gespeichert: beide Stände zusammen wären zu groß, oder der geschickte ist unlesbar. Der Kontostand bleibt, das Gerät behält seinen.</summary>
+    public bool Rejected { get; set; }
+}
+
+/// <summary>Antwort je Eintrag von <c>POST /api/ebooks/calc/bulk</c>; <c>Tree</c> nur, wenn das Gerät ihn übernehmen soll.</summary>
+public class EbookCalcBulkResultDto
+{
+    public int DiagramId { get; set; }
+    public long At { get; set; }
+    public bool Merged { get; set; }
+    public bool Rejected { get; set; }
+    public string? Tree { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? Previous { get; set; }
 }
 
 /// <summary>Ein Eintrag für <c>POST /api/ebooks/calc/bulk</c> (ungesicherte Stände vor dem Abmelden).</summary>
