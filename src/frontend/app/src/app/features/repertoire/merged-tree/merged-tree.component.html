@@ -1,4 +1,4 @@
-<div class="merged-tree">
+<div class="merged-tree" [class.mobile]="mobile()">
   <div class="header">
     <div class="title-wrap">
       <a mat-icon-button class="back-link" [routerLink]="['/repertoires']" [appIconLabel]="'repertoire.detail.backToList' | translate">
@@ -13,36 +13,35 @@
           <mat-button-toggle value="w">{{ 'repertoire.holes.white' | translate }}</mat-button-toggle>
           <mat-button-toggle value="b">{{ 'repertoire.holes.black' | translate }}</mat-button-toggle>
         </mat-button-toggle-group>
-        <mat-button-toggle-group class="sort" [value]="sort()" (change)="setSort($event.value)" hideSingleSelectionIndicator="true"
-                                 [matTooltip]="'repertoire.mergedTree.sortBy' | translate"
-                                 [attr.aria-label]="'repertoire.mergedTree.sortBy' | translate">
-          <mat-button-toggle value="lines">{{ 'repertoire.mergedTree.sortLines' | translate }}</mat-button-toggle>
-          <mat-button-toggle value="popularity">{{ 'repertoire.mergedTree.sortPopularity' | translate }}</mat-button-toggle>
-        </mat-button-toggle-group>
-        @if (repertoires().length > 0) {
-          @let counts = { selected: selectedIds().size, total: repertoires().length };
-          <button mat-stroked-button type="button" class="choose" (click)="chooseRepertoires()"
-                  [attr.aria-label]="'repertoire.mergedTree.button' | translate: counts">
-            <mat-icon>checklist</mat-icon>
-            <span class="long">{{ 'repertoire.mergedTree.button' | translate: counts }}</span>
-            <span class="short">{{ 'repertoire.mergedTree.buttonShort' | translate: counts }}</span>
-          </button>
-          <button mat-stroked-button type="button" class="write-target" (click)="chooseTarget()" [matTooltip]="writeTarget()?.name ?? ''">
-            <mat-icon>edit_note</mat-icon>
-            @if (writeTarget(); as t) {
-              {{ 'repertoire.mergedTree.writeIn' | translate: { name: t.name } }}
-            } @else {
-              {{ 'repertoire.mergedTree.writeNone' | translate }}
-            }
-          </button>
+        @if (!mobile()) {
+          <mat-button-toggle-group class="sort" [value]="sort()" (change)="setSort($event.value)" hideSingleSelectionIndicator="true"
+                                   [matTooltip]="'repertoire.mergedTree.sortBy' | translate"
+                                   [attr.aria-label]="'repertoire.mergedTree.sortBy' | translate">
+            <mat-button-toggle value="lines">{{ 'repertoire.mergedTree.sortLines' | translate }}</mat-button-toggle>
+            <mat-button-toggle value="popularity">{{ 'repertoire.mergedTree.sortPopularity' | translate }}</mat-button-toggle>
+          </mat-button-toggle-group>
+          @if (repertoires().length > 0) {
+            @let counts = { selected: selectedIds().size, total: repertoires().length };
+            <button mat-stroked-button type="button" class="choose" (click)="chooseRepertoires()"
+                    [attr.aria-label]="'repertoire.mergedTree.button' | translate: counts">
+              <mat-icon>checklist</mat-icon>
+              {{ 'repertoire.mergedTree.button' | translate: counts }}
+            </button>
+            <button mat-stroked-button type="button" class="write-target" (click)="chooseTarget()" [matTooltip]="writeTarget()?.name ?? ''">
+              <mat-icon>edit_note</mat-icon>
+              @if (writeTarget(); as t) {
+                {{ 'repertoire.mergedTree.writeIn' | translate: { name: t.name } }}
+              } @else {
+                {{ 'repertoire.mergedTree.writeNone' | translate }}
+              }
+            </button>
+          }
         }
       </div>
     }
   </div>
 
-  @if (prefs.notSaved()) {
-    <p class="note" role="status"><mat-icon>cloud_off</mat-icon>{{ 'repertoire.mergedTree.notSaved' | translate }}</p>
-  }
+  @if (!mobile()) { <ng-container [ngTemplateOutlet]="notSavedNote" /> }
 
   <div class="viewer">
     <div class="board-section">
@@ -52,6 +51,7 @@
         [flipped]="scope()?.color === 'b'"
         [playable]="!stale()"
         [arrows]="arrows()"
+        [fullscreenMode]="mobile() ? 'external' : 'board'"
         (fullscreenChange)="boardFullscreen.set($event)"
         (userMove)="onBoardMove($event)">
         @if (boardFullscreen()) {
@@ -62,127 +62,252 @@
           </button>
         }
       </app-chess-board>
-      <div class="board-bar">
-        <button mat-stroked-button type="button" class="arrows-toggle" [attr.aria-pressed]="arrowsOn()" (click)="toggleArrows()">
-          <mat-icon>{{ arrowsOn() ? 'visibility' : 'visibility_off' }}</mat-icon>
-          {{ 'repertoire.tree.arrows' | translate }}
-        </button>
-        <button mat-stroked-button type="button" class="database-toggle" [attr.aria-pressed]="databaseMovesOn()" (click)="toggleDatabaseMoves()">
-          <mat-icon>{{ databaseMovesOn() ? 'visibility' : 'visibility_off' }}</mat-icon>
-          {{ 'repertoire.mergedTree.databaseMoves' | translate }}
-        </button>
-        <span class="board-hint">{{ 'repertoire.tree.dragHint' | translate }}</span>
-      </div>
-      @if (draft(); as d) {
-        <div class="draft-bar">
-          <p class="draft-text" role="status">
-            {{ (d.newMoves.length === 1 ? 'repertoire.mergedTree.draftOne' : 'repertoire.mergedTree.draftMany') | translate: { count: d.newMoves.length } }}
-            @if (d.replyMissing) { <span class="reply-missing">{{ 'repertoire.mergedTree.replyMissing' | translate }}</span> }
-          </p>
-          <button mat-flat-button color="primary" type="button" class="draft-save" [disabled]="saveBusy() || loading()" (click)="saveDraft()">
-            @if (writeTarget(); as t) {
-              {{ 'repertoire.mergedTree.saveTo' | translate: { name: t.name } }}
-            } @else {
-              {{ 'repertoire.mergedTree.saveChoose' | translate }}
-            }
+      @if (!mobile()) {
+        <div class="board-bar">
+          <button mat-stroked-button type="button" class="arrows-toggle" [attr.aria-pressed]="arrowsOn()" (click)="toggleArrows()">
+            <mat-icon>{{ arrowsOn() ? 'visibility' : 'visibility_off' }}</mat-icon>
+            {{ 'repertoire.tree.arrows' | translate }}
           </button>
-          <button mat-button type="button" class="draft-discard" [disabled]="saving() !== null" (click)="discardDraft()">{{ 'repertoire.mergedTree.discard' | translate }}</button>
+          <button mat-stroked-button type="button" class="database-toggle" [attr.aria-pressed]="databaseMovesOn()" (click)="toggleDatabaseMoves()">
+            <mat-icon>{{ databaseMovesOn() ? 'visibility' : 'visibility_off' }}</mat-icon>
+            {{ 'repertoire.mergedTree.databaseMoves' | translate }}
+          </button>
+          <span class="board-hint">{{ 'repertoire.tree.dragHint' | translate }}</span>
         </div>
-      } @else if (savedWaiting()) {
-        <div class="draft-bar">
-          <p class="draft-text" role="status">{{ (pollEnded() ? 'repertoire.mergedTree.savedStale' : 'repertoire.mergedTree.savedWaiting') | translate }}</p>
-          @if (pollEnded()) {
-            <button mat-button type="button" class="tree-reload" (click)="reload()">{{ 'app.reload' | translate }}</button>
-          }
-        </div>
-      }
-      @if (canRemove()) {
-        <button mat-stroked-button type="button" class="remove-own" [disabled]="removal.busy()" (click)="removeLastMove()">
-          <mat-icon>delete_outline</mat-icon>
-          {{ 'repertoire.mergedTree.remove' | translate }}
-        </button>
-      } @else if (notRemovable(); as reason) {
-        <p class="note uploaded-only"><mat-icon>info</mat-icon>{{ (reason === 'uploadedOnly' ? 'repertoire.mergedTree.uploadedOnly' : 'repertoire.mergedTree.otherOrderOnly') | translate }}</p>
+        @if (draft(); as d) {
+          <div class="draft-bar">
+            <p class="draft-text" role="status">
+              {{ (d.newMoves.length === 1 ? 'repertoire.mergedTree.draftOne' : 'repertoire.mergedTree.draftMany') | translate: { count: d.newMoves.length } }}
+              @if (d.replyMissing) { <span class="reply-missing">{{ 'repertoire.mergedTree.replyMissing' | translate }}</span> }
+            </p>
+            <button mat-flat-button color="primary" type="button" class="draft-save" [disabled]="saveBusy() || loading()" (click)="saveDraft()">
+              @if (writeTarget(); as t) {
+                {{ 'repertoire.mergedTree.saveTo' | translate: { name: t.name } }}
+              } @else {
+                {{ 'repertoire.mergedTree.saveChoose' | translate }}
+              }
+            </button>
+            <button mat-button type="button" class="draft-discard" [disabled]="saving() !== null" (click)="discardDraft()">{{ 'repertoire.mergedTree.discard' | translate }}</button>
+          </div>
+        } @else if (savedWaiting()) {
+          <ng-container [ngTemplateOutlet]="savedBox" />
+        }
+        <ng-container [ngTemplateOutlet]="removeBlock" />
       }
     </div>
 
-    <div class="side">
-      <div class="tree-panel" [attr.aria-busy]="loading()">
-        <app-repertoire-tree
-          [children]="shownMoves()"
-          [breadcrumbs]="crumbs()"
-          [popularity]="shownPopularity()"
-          [popularityLoading]="loading() || popularity.loading()"
-          [popularityNote]="popularity.note()"
-          [statsButton]="true"
-          [statsFilter]="statsFilter()"
-          (statsSettings)="chooseStatistics()"
-          [linesButton]="false"
-          [playAlsoBusy]="saveBusy() || loading()"
-          (playAlso)="playAlso($event)"
-          [emptyKey]="null"
-          (nodeSelected)="play($event)"
-          (goUp)="back()"
-          (goToRoot)="goTo(0)"
-          (goToDepth)="goTo($event)">
-          @if (pendingCount(); as n) {
-            <p class="note pending" role="status">
-              <mat-icon>hourglass_top</mat-icon>
-              {{ (n === 1 ? 'repertoire.mergedTree.pendingOne' : 'repertoire.mergedTree.pending') | translate: { count: n } }}
+    @if (mobile()) {
+      <app-tree-move-row [crumbs]="crumbs()" (back)="back()" (depth)="goTo($event)" />
+    }
+
+    <div #side class="side">
+      @if (mobile()) {
+        @if (draft(); as d) {
+          <div class="draft-bar">
+            <p class="draft-text" role="status">
+              {{ (d.newMoves.length === 1 ? 'repertoire.mergedTree.draftOne' : 'repertoire.mergedTree.draftMany') | translate: { count: d.newMoves.length } }}
+              @if (d.replyMissing) { <span class="reply-missing">{{ 'repertoire.mergedTree.replyMissing' | translate }}</span> }
             </p>
-          }
-          @switch (view()) {
-            @case ('loading') { <app-loading-spinner /> }
-            @case ('error') {
-              <app-load-error class="state" [error]="error()" messageKey="repertoire.mergedTree.loadFailed" (retry)="retry()" />
-            }
-            @case ('noRepertoires') {
-              <div class="empty-state">
-                <p>{{ 'repertoire.mergedTree.noRepertoires' | translate }}</p>
-                <a mat-stroked-button [routerLink]="['/repertoires']">{{ 'repertoire.detail.backToList' | translate }}</a>
-              </div>
-            }
-            @case ('noneSelected') {
-              <div class="empty-state">
-                <p>{{ 'repertoire.mergedTree.noneSelected' | translate }}</p>
-                <button mat-stroked-button type="button" (click)="chooseRepertoires()">{{ 'repertoire.mergedTree.choose' | translate }}</button>
-              </div>
-            }
-            @case ('noLines') {
-              <div class="empty-state">
-                <p>{{ (scope()?.color === 'b' ? 'repertoire.mergedTree.noLinesBlack' : 'repertoire.mergedTree.noLinesWhite') | translate }}</p>
-                <button mat-stroked-button type="button" (click)="chooseRepertoires()">{{ 'repertoire.mergedTree.choose' | translate }}</button>
-              </div>
-            }
-            @case ('unknown') { <div class="empty-state"><p>{{ 'repertoire.mergedTree.unknown' | translate }}</p></div> }
-            @case ('unknownWithMoves') { <p class="note">{{ 'repertoire.mergedTree.unknownWithMoves' | translate }}</p> }
-            @case ('end') { <div class="empty-state"><p>{{ 'repertoire.mergedTree.end' | translate }}</p></div> }
-          }
-        </app-repertoire-tree>
-      </div>
-
-      @if (trainModes().length > 0) {
-        <div class="train-actions">
-          <button mat-flat-button color="primary" type="button" class="train-here" [matMenuTriggerFor]="trainMenu">
-            <mat-icon>fitness_center</mat-icon>
-            {{ 'repertoire.mergedTree.trainHere' | translate }}
-          </button>
-        </div>
-      }
-      <mat-menu #trainMenu="matMenu">
-        @for (mode of trainModes(); track mode) {
-          <button mat-menu-item type="button" [class]="'train-' + mode" (click)="train(mode)">
-            <mat-icon>{{ mode === 'lines' ? 'replay' : 'quiz' }}</mat-icon>
-            <span>{{ (mode === 'lines' ? 'repertoire.mergedTree.repeat' : 'repertoire.mergedTree.practise') | translate }}</span>
-          </button>
+            <button type="button" class="draft-target" [disabled]="saving() !== null" (click)="chooseTarget()">
+              <mat-icon>edit_note</mat-icon>
+              <span>
+                @if (writeTarget(); as t) {
+                  {{ 'repertoire.mergedTree.writeIn' | translate: { name: t.name } }}
+                } @else {
+                  {{ 'repertoire.mergedTree.writeNone' | translate }}
+                }
+              </span>
+              <mat-icon>chevron_right</mat-icon>
+            </button>
+          </div>
+        } @else if (savedWaiting()) {
+          <ng-container [ngTemplateOutlet]="savedBox" />
         }
-      </mat-menu>
-
-      @if (canShowLines()) {
-        <div class="lines-panel">
-          <app-position-repertoires appearance="row" labelKey="repertoire.tree.filterLines" [fen]="fen()" [scope]="scope()" />
+      }
+      @switch (shownTab()) {
+        @case ('moves') {
+          @if (mobile()) {
+            <ng-container [ngTemplateOutlet]="notSavedNote" />
+            <ng-container [ngTemplateOutlet]="removeBlock" />
+          }
+        <div class="tree-panel" [attr.aria-busy]="loading()">
+          <app-repertoire-tree
+            [children]="shownMoves()"
+            [breadcrumbs]="crumbs()"
+            [navigation]="!mobile()"
+            [popularity]="shownPopularity()"
+            [popularityLoading]="loading() || popularity.loading()"
+            [popularityNote]="popularity.note()"
+            [statsButton]="true"
+            [statsFilter]="statsFilter()"
+            (statsSettings)="chooseStatistics()"
+            [linesButton]="false"
+            [playAlsoBusy]="saveBusy() || loading()"
+            (playAlso)="playAlso($event)"
+            [emptyKey]="null"
+            (nodeSelected)="play($event)"
+            (goUp)="back()"
+            (goToRoot)="goTo(0)"
+            (goToDepth)="goTo($event)">
+            <ng-container [ngTemplateOutlet]="pendingNote" />
+            @switch (view()) {
+              @case ('loading') { <app-loading-spinner /> }
+              @case ('error') {
+                <app-load-error class="state" [error]="error()" messageKey="repertoire.mergedTree.loadFailed" (retry)="retry()" />
+              }
+              @case ('noRepertoires') {
+                <div class="empty-state">
+                  <p>{{ 'repertoire.mergedTree.noRepertoires' | translate }}</p>
+                  <a mat-stroked-button [routerLink]="['/repertoires']">{{ 'repertoire.detail.backToList' | translate }}</a>
+                </div>
+              }
+              @case ('noneSelected') {
+                <div class="empty-state">
+                  <p>{{ 'repertoire.mergedTree.noneSelected' | translate }}</p>
+                  <button mat-stroked-button type="button" (click)="chooseRepertoires()">{{ 'repertoire.mergedTree.choose' | translate }}</button>
+                </div>
+              }
+              @case ('noLines') {
+                <div class="empty-state">
+                  <p>{{ (scope()?.color === 'b' ? 'repertoire.mergedTree.noLinesBlack' : 'repertoire.mergedTree.noLinesWhite') | translate }}</p>
+                  <button mat-stroked-button type="button" (click)="chooseRepertoires()">{{ 'repertoire.mergedTree.choose' | translate }}</button>
+                </div>
+              }
+              @case ('unknown') { <div class="empty-state"><p>{{ 'repertoire.mergedTree.unknown' | translate }}</p></div> }
+              @case ('unknownWithMoves') { <p class="note">{{ 'repertoire.mergedTree.unknownWithMoves' | translate }}</p> }
+              @case ('end') { <div class="empty-state"><p>{{ 'repertoire.mergedTree.end' | translate }}</p></div> }
+            }
+          </app-repertoire-tree>
         </div>
+
+        }
+        @case ('lines') {
+          @if (canShowLines()) {
+            <app-position-repertoires class="lines-tab" [embedded]="true" [fen]="fen()" [scope]="scope()" />
+          } @else if (tabState()) {
+            <ng-container [ngTemplateOutlet]="stateBlock" />
+          } @else {
+            <p class="tab-empty">{{ 'repertoire.mergedTree.noLinesHere' | translate }}</p>
+          }
+        }
+        @case ('train') {
+          <ng-container [ngTemplateOutlet]="stateBlock" />
+          <div class="train-tab">
+            @for (mode of trainModes(); track mode) {
+              <button type="button" [class]="'train-mode train-' + mode" (click)="train(mode)">
+                <mat-icon>{{ mode === 'lines' ? 'replay' : 'quiz' }}</mat-icon>
+                <span>
+                  {{ (mode === 'lines' ? 'repertoire.mergedTree.repeat' : 'repertoire.mergedTree.practise') | translate }}
+                  <small>{{ (mode === 'lines' ? 'repertoire.mergedTree.repeatExplain' : 'repertoire.mergedTree.practiseExplain') | translate }}</small>
+                </span>
+              </button>
+            } @empty {
+              @if (!tabState()) { <p class="tab-empty">{{ 'repertoire.mergedTree.noTraining' | translate }}</p> }
+            }
+          </div>
+        }
+        @case ('options') {
+          <ng-container [ngTemplateOutlet]="notSavedNote" />
+          <app-tree-options
+            [fen]="fen()"
+            [selected]="selectedIds().size"
+            [total]="repertoires().length"
+            [writeName]="writeTarget()?.name ?? null"
+            [sort]="sort()"
+            [statsText]="statsFilter() || ((popularity.settings()?.database === 'masters' ? 'repertoire.holes.masters' : 'repertoire.holes.settings.title') | translate)"
+            [databaseOn]="databaseMovesOn()"
+            [arrowsOn]="arrowsOn()"
+            (flip)="board.turn()"
+            (fullscreen)="board.enterFullscreen()"
+            (chooseRepertoires)="chooseRepertoires()"
+            (chooseTarget)="chooseTarget()"
+            (sortChange)="setSort($event)"
+            (statistics)="chooseStatistics()"
+            (toggleDatabase)="toggleDatabaseMoves()"
+            (toggleArrows)="toggleArrows()" />
+        }
+      }
+
+      @if (!mobile()) {
+        @if (trainModes().length > 0) {
+          <div class="train-actions">
+            <button mat-flat-button color="primary" type="button" class="train-here" [matMenuTriggerFor]="trainMenu">
+              <mat-icon>fitness_center</mat-icon>
+              {{ 'repertoire.mergedTree.trainHere' | translate }}
+            </button>
+          </div>
+        }
+        <mat-menu #trainMenu="matMenu">
+          @for (mode of trainModes(); track mode) {
+            <button mat-menu-item type="button" [class]="'train-' + mode" (click)="train(mode)">
+              <mat-icon>{{ mode === 'lines' ? 'replay' : 'quiz' }}</mat-icon>
+              <span>{{ (mode === 'lines' ? 'repertoire.mergedTree.repeat' : 'repertoire.mergedTree.practise') | translate }}</span>
+            </button>
+          }
+        </mat-menu>
+
+        @if (canShowLines()) {
+          <div class="lines-panel">
+            <app-position-repertoires appearance="row" labelKey="repertoire.tree.filterLines" [fen]="fen()" [scope]="scope()" />
+          </div>
+        }
       }
     </div>
   </div>
+
+  @if (mobile()) {
+    <app-tree-bottom-bar appTreeFrameBar
+      [tab]="shownTab()"
+      [draft]="draft() !== null"
+      [saveDisabled]="saveBusy() || loading()"
+      [discardDisabled]="saving() !== null"
+      (tabChange)="tab.set($event)"
+      (back)="back()"
+      (discard)="discardDraft()"
+      (save)="saveDraft()" />
+  }
 </div>
+
+<ng-template #notSavedNote>
+  @if (prefs.notSaved()) {
+    <p class="note" role="status"><mat-icon>cloud_off</mat-icon>{{ 'repertoire.mergedTree.notSaved' | translate }}</p>
+  }
+</ng-template>
+
+<ng-template #pendingNote>
+  @if (pendingCount(); as n) {
+    <p class="note pending" role="status">
+      <mat-icon>hourglass_top</mat-icon>
+      {{ (n === 1 ? 'repertoire.mergedTree.pendingOne' : 'repertoire.mergedTree.pending') | translate: { count: n } }}
+    </p>
+  }
+</ng-template>
+
+<!-- Warum ein Reiter (noch) nichts sagen kann. „Gespeichert …“ steht schon oben im Inhaltsbereich. -->
+<ng-template #stateBlock>
+  @switch (tabState()) {
+    @case ('loading') { <app-loading-spinner /> }
+    @case ('error') { <app-load-error class="state" [error]="error()" messageKey="repertoire.mergedTree.loadFailed" (retry)="retry()" /> }
+    @case ('pending') { <ng-container [ngTemplateOutlet]="pendingNote" /> }
+  }
+</ng-template>
+
+<ng-template #savedBox>
+  <div class="draft-bar">
+    <p class="draft-text" role="status">{{ (pollEnded() ? 'repertoire.mergedTree.savedStale' : 'repertoire.mergedTree.savedWaiting') | translate }}</p>
+    @if (pollEnded()) {
+      <button mat-button type="button" class="tree-reload" (click)="reload()">{{ 'app.reload' | translate }}</button>
+    }
+  </div>
+</ng-template>
+
+<ng-template #removeBlock>
+  @if (canRemove()) {
+    <button mat-stroked-button type="button" class="remove-own" [disabled]="removal.busy()" (click)="removeLastMove()">
+      <mat-icon>delete_outline</mat-icon>
+      {{ 'repertoire.mergedTree.remove' | translate }}
+    </button>
+  } @else if (notRemovable(); as reason) {
+    <p class="note uploaded-only"><mat-icon>info</mat-icon>{{ (reason === 'uploadedOnly' ? 'repertoire.mergedTree.uploadedOnly' : 'repertoire.mergedTree.otherOrderOnly') | translate }}</p>
+  }
+</ng-template>

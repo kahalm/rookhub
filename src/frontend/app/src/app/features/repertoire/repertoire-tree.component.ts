@@ -44,6 +44,7 @@ export interface TreeCrumb {
   imports: [CommonModule, MatIconModule, MatButtonModule, MatTooltipModule, MatProgressBarModule, TranslatePipe, SanPipe, IconLabelDirective],
   template: `
     <div class="tree-container">
+      @if (navigation()) {
       <div class="breadcrumbs">
         <span class="crumb" role="button" tabindex="0" (click)="goToRoot.emit()"
               (keydown.enter)="goToRoot.emit()" (keydown.space)="$event.preventDefault(); goToRoot.emit()">{{ 'repertoire.tree.start' | translate }}</span>
@@ -54,6 +55,7 @@ export interface TreeCrumb {
                 (keydown.enter)="goToDepth.emit(crumb.depth)" (keydown.space)="$event.preventDefault(); goToDepth.emit(crumb.depth)">{{ crumb.san | san }}</span>
         }
       </div>
+      }
 
       <div class="pop-bar">@if (popularityLoading) { <mat-progress-bar mode="indeterminate" /> }</div>
       @if (popularityNote || popularity || statsButton()) {
@@ -79,7 +81,7 @@ export interface TreeCrumb {
         </div>
       }
 
-      @if (breadcrumbs.length > 0) {
+      @if (navigation() && breadcrumbs.length > 0) {
         <!-- Wunsch 03.12.: aus der Baum-Stellung in die Linienliste — nur die Linien, die diese Stellung enthalten
              (Vergleich per FEN, Zugumstellungen zählen; Filter dort sichtbar und mit ✕ entfernbar). -->
         <div class="tree-actions">
@@ -248,6 +250,8 @@ export class RepertoireTreeComponent implements OnChanges {
   /** i18n-Key eines Hinweises (Token fehlt, Lichess bremst, Fehler). */
   @Input() popularityNote: string | null = null;
 
+  /** Zugzeile und „Zurück“. Aus, wo die Seite beides selbst zeigt (Gesamtbaum am Handy). */
+  readonly navigation = input(true);
   /** Knopf „Linien dieser Stellung“ neben „Zurück“. */
   readonly linesButton = input(true);
   /** Satz ohne Fortsetzung; `null` = keiner (die Seite sagt es selbst). */

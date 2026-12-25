@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, HostListener, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NgTemplateOutlet } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -18,6 +19,7 @@ import { LIST_TIMEOUT_MS } from '../position-repertoires.component';
 import { MergedTrainMistake, MergedTrainSession } from './merged-train-session';
 import { MergedTreePrefsService } from './merged-tree-prefs.service';
 import { DEFAULT_SCOPE, movesParam, parseColor, replayMoves } from './merged-tree.util';
+import { TREE_NARROW, TreeFrameBarDirective, useTreeFrame } from './tree-frame';
 
 /**
  * „Stellungen üben“ `/repertoires/tree/train?moves=…&color=…` (C-005): ab der Stellung des Gesamtbaums quer durch alle
@@ -30,11 +32,12 @@ import { DEFAULT_SCOPE, movesParam, parseColor, replayMoves } from './merged-tre
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink, MatButtonModule, MatIconModule, TranslatePipe, IconLabelDirective, LoadErrorComponent, LoadingSpinnerComponent,
-    ChessBoardComponent,
+    ChessBoardComponent, NgTemplateOutlet, TreeFrameBarDirective,
   ],
   providers: [MergedTreePrefsService],
   templateUrl: './merged-train.component.html',
   styleUrls: ['./merged-train.component.scss'],
+  host: { '[class.frame]': 'mobile()' },
 })
 export class MergedTrainComponent implements OnInit {
   private readonly api = inject(RepertoireService);
@@ -53,6 +56,10 @@ export class MergedTrainComponent implements OnInit {
   /** Zugpfad bis zur Startstellung, für den Weg zurück in den Baum. */
   private moves: string | null = null;
   private readonly advanceKey = new AdvanceKey();
+  /** Unter 600 px: fester Rahmen wie im Gesamtbaum, die Aktionen stehen in der Leiste unten. */
+  readonly mobile = inject(TREE_NARROW);
+
+  constructor() { useTreeFrame(this.mobile); }
 
   ngOnInit(): void {
     this.destroyRef.onDestroy(() => this.session.dispose());

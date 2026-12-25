@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, signal } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -16,14 +16,20 @@ import { PENDING_POLL_MAX, PENDING_POLL_MS, PositionRepertoiresComponent } from 
 import { RepertoireExplorerService } from '../repertoire-explorer.service';
 import { setSanNotation } from '../../../shared/chess/san-notation';
 import { MergedTreeComponent } from './merged-tree.component';
+import { TreeBottomBarComponent } from './tree-bottom-bar.component';
+import { TREE_BAR_HEIGHT, TREE_FRAME, TREE_NARROW, TreeFrameBarDirective } from './tree-frame';
 
-let resyncs = 0;
+let resyncs = 0, turns = 0, fullscreens = 0;
+/** Handybreite; steht für die bisherigen Tests auf breit, egal wie groß das Karma-Fenster ist. */
+const narrow = signal(false);
 const UNDO = { pgn: '1. e4 e5 *', updatedAt: '2026-12-23T10:00:00Z' };
 
 @Component({ selector: 'app-chess-board', standalone: true, template: '' })
 class FakeBoardComponent {
   readonly fen = input(''); readonly lastMove = input<unknown>(); readonly flipped = input(false);
-  readonly playable = input(false); readonly arrows = input<unknown[]>([]);
+  readonly playable = input(false); readonly arrows = input<unknown[]>([]); readonly fullscreenMode = input('board');
+  turn(): void { turns++; }
+  enterFullscreen(): void { fullscreens++; }
   readonly fullscreenChange = output<boolean>(); readonly userMove = output<UserBoardMove>();
   resync(): void { resyncs++; }
 }
@@ -31,6 +37,7 @@ class FakeBoardComponent {
 @Component({ selector: 'app-position-repertoires', standalone: true, template: '' })
 class FakeLinesComponent {
   readonly appearance = input(''); readonly labelKey = input(''); readonly fen = input(''); readonly scope = input<unknown>(null);
+  readonly embedded = input(false);
 }
 
 const rep = (id: number, over: Partial<MergedTreeRepertoire> = {}): MergedTreeRepertoire =>
@@ -56,7 +63,8 @@ describe('MergedTreeComponent', () => {
   function setup(saved: unknown = null): void {
     position = () => of({ status: 'ok', total: 0, moves: [] });
     settings = () => ({ source: 'local', database: 'masters', ratings: [], speeds: [], thresholdPercent: 1 });
-    resyncs = 0;
+    resyncs = turns = fullscreens = 0;
+    narrow.set(false);
     mergedTree = jasmine.createSpy('mergedTree').and.callFake((fen: string) => of(answer(fen)));
     save = jasmine.createSpy('save').and.returnValue(of(true));
     quick = jasmine.createSpy('quick');
@@ -73,6 +81,7 @@ describe('MergedTreeComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         provideNoopAnimations(), provideTranslateService(),
+        { provide: TREE_NARROW, useValue: narrow },
         provideRouter([
           { path: 'repertoires/tree', component: MergedTreeComponent, canDeactivate: [unsavedChangesGuard] },
           { path: 'other', component: FakeLinesComponent },
@@ -1019,4 +1028,245 @@ describe('MergedTreeComponent', () => {
     ready = true; tick(PENDING_POLL_MS); settle();
     expect(unloadAsks()).toBeTrue();
   }));
+
+  describe('am Handy', () => {
+    const openNarrow = (query = '') => { narrow.set(true); open(query); };
+    const click = (selector: string) => { el().querySelector<HTMLButtonElement>(selector)!.click(); settle(); };
+    const tab = (id: string) => click(`.tab-${id}`);
+    const pressed = () => [...el().querySelectorAll('.tab[aria-pressed="true"]')].map(b => b.classList[1]);
+
+    it('vier Reiter, die Zugzeile statt der im Baum und keine Werkzeuge über und unter dem Brett', fakeAsync(() => {
+      setup(); openNarrow('?moves=e4');
+      expect(el().querySelectorAll('.tab').length).toBe(4);
+      expect(pressed()).toEqual(['tab-moves']);
+      expect(el().querySelector('.breadcrumbs, .tree-actions, .board-bar, .train-here, .lines-panel')).toBeNull();
+      expect(el().querySelector('.header .sort, .header .choose')).toBeNull();
+      expect(el().querySelector('.header .color')).not.toBeNull();
+      expect([...el().querySelectorAll('app-tree-move-row .move')].map(b => b.textContent!.trim())).toEqual(['repertoire.tree.start', 'e4']);
+    }));
+
+    it('ein Reiter ersetzt die Zugliste; Zug, „Zurück“ und Zugzeile führen zu „Züge“', fakeAsync(() => {
+      setup(); openNarrow('?moves=e4');
+      tab('options');
+      expect(pressed()).toEqual(['tab-options']);
+      expect(el().querySelector('app-tree-options')).not.toBeNull();
+      expect(el().querySelector('.tree-panel')).toBeNull();
+      page.play('c5'); settle();
+      expect(pressed()).toEqual(['tab-moves']);
+      tab('train');
+      click('.row-back');
+      expect(page.steps().length).toBe(1);
+      expect(pressed()).toEqual(['tab-moves']);
+      tab('lines');
+      click('app-tree-move-row .move');
+      expect(page.steps().length).toBe(0);
+      expect(pressed()).toEqual(['tab-moves']);
+    }));
+
+    it('Entwurf: die Leiste wird zu Zurück, Verwerfen, Speichern und danach wieder zu den Reitern', fakeAsync(() => {
+      setup(); withTarget(); openNarrow();
+      page.onBoardMove(board('e2', 'e4', 'e4')); settle();
+      tab('options');
+      const playUnknown = () => { page.onBoardMove(board('a7', 'a6', 'a6')); settle(); };
+      playUnknown();
+      expect(el().querySelector('.tab')).toBeNull();
+      expect(bar()!.textContent).toContain('repertoire.mergedTree.draftOne');
+      expect(bar()!.textContent).toContain('repertoire.mergedTree.replyMissing');
+      expect(bar()!.textContent).toContain('repertoire.mergedTree.writeIn');
+      expect(el().querySelector('.tree-panel')).not.toBeNull();
+      expect([...el().querySelectorAll('app-tree-move-row .move')].map(b => b.classList.contains('draft'))).toEqual([false, false, true]);
+      click('app-tree-bottom-bar .draft-discard');
+      expect(page.steps().length).toBe(1);
+      expect(el().querySelectorAll('.tab').length).toBe(4);
+      playUnknown();
+      click('.bar-back');
+      expect(page.steps().length).toBe(1);
+      playUnknown();
+      click('app-tree-bottom-bar .draft-save');
+      expect(saveOwnLine).toHaveBeenCalledOnceWith(1, { moves: ['e4', 'a6'], color: 'w' });
+      expect(el().querySelectorAll('.tab').length).toBe(4);
+    }));
+
+    it('Speichern scheitert: Entwurf und Leiste bleiben', fakeAsync(() => {
+      setup(); withTarget(); openNarrow();
+      saveOwnLine.and.returnValue(throwError(() => ({ status: 500 })));
+      page.onBoardMove(board('a2', 'a3', 'a3')); settle();
+      click('app-tree-bottom-bar .draft-save');
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(el().querySelector('app-tree-bottom-bar .draft-save')).not.toBeNull();
+    }));
+
+    it('„Linien“: eingebettete Auskunft, an der Grundstellung ein Satz', fakeAsync(() => {
+      setup(); openNarrow();
+      tab('lines');
+      expect(el().querySelector('app-position-repertoires')).toBeNull();
+      expect(el().querySelector('.tab-empty')!.textContent).toContain('repertoire.mergedTree.noLinesHere');
+      page.play('e4'); settle();
+      tab('lines');
+      expect(el().querySelector('app-position-repertoires')).not.toBeNull();
+      expect(el().querySelector('.tab-empty')).toBeNull();
+    }));
+
+    it('„Trainieren“: je möglicher Art ein Knopf, sonst ein Satz', fakeAsync(() => {
+      setup();
+      mergedTree.and.callFake((fen: string) => of(fen.includes('PPPPPPPP')
+        ? res([mv('e4', 'e2e4')], { repertoires: [rep(1, { mainlineCount: 4 })] }) : res([])));
+      openNarrow();
+      tab('train');
+      expect(el().querySelectorAll('.train-mode').length).toBe(2);
+      const navigate = spyNavigate();
+      click('.train-mode.train-positions');
+      expect(navigate).toHaveBeenCalledOnceWith(['/repertoires/tree/train'], { queryParams: { moves: null, color: 'w' } });
+      navigate.and.callThrough();
+      page.play('e4'); settle();
+      tab('train');
+      expect(el().querySelector('.train-mode')).toBeNull();
+      expect(el().querySelector('.tab-empty')!.textContent).toContain('repertoire.mergedTree.noTraining');
+    }));
+
+    it('„Linien“ und „Trainieren“ zeigen beim Laden, nach einem Fehler und beim Index-Aufbau den Zustand statt einer Auskunft', fakeAsync(() => {
+      setup();
+      const first = new Subject<MergedTreeResult>();
+      mergedTree.and.returnValue(first);
+      openNarrow();
+      const states = (selector: string) => ['lines', 'train'].map(id => {
+        tab(id);
+        expect(el().querySelector('.tab-empty')).withContext(`${id} ${selector}`).toBeNull();
+        return el().querySelectorAll(`.side ${selector}`).length;
+      });
+      expect(states('app-loading-spinner')).withContext('Laden').toEqual([1, 1]);
+      first.error({ status: 500 }); settle();
+      expect(states('app-load-error')).withContext('Fehler').toEqual([1, 1]);
+      mergedTree.and.returnValue(of(res([], { repertoires: [rep(1, { pending: true })] })));
+      click('app-load-error button');
+      expect(states('.note.pending')).withContext('Index').toEqual([1, 1]);
+      mergedTree.and.callFake((fen: string) => of(answer(fen)));
+      tick(PENDING_POLL_MS); settle();
+      expect(el().querySelector('.note.pending')).toBeNull();
+      expect(el().querySelector('.train-mode')).not.toBeNull();
+    }));
+
+    it('nach dem Speichern behauptet „Trainieren“ nichts, bis der Baum die Züge zeigt', fakeAsync(() => {
+      setup(); withTarget(); openNarrow();
+      page.onBoardMove(board('a2', 'a3', 'a3')); settle();
+      mergedTree.and.callFake((fen: string) => of({ ...answer(fen), repertoires: [rep(1, { writeTarget: 'w', pending: true })] }));
+      click('app-tree-bottom-bar .draft-save');
+      tab('train');
+      expect(page.savedWaiting()).toBeTrue();
+      expect(bar()!.textContent).toContain('repertoire.mergedTree.savedWaiting');
+      expect(el().querySelector('.tab-empty')).toBeNull();
+      fixture.destroy();
+    }));
+
+    it('Entwurf: die Zeile „Schreiben in“ öffnet die Wahl des Ziels', fakeAsync(() => {
+      setup(); withTarget(); openNarrow();
+      page.onBoardMove(board('a2', 'a3', 'a3')); settle();
+      dialogOpen.and.returnValue({ afterClosed: () => of(undefined) });
+      const row = el().querySelector<HTMLElement>('.draft-target')!;
+      expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+      click('.draft-target');
+      expect(dialogOpen).toHaveBeenCalledTimes(1);
+      expect(page.draft()).not.toBeNull();
+    }));
+
+    it('„nicht gespeichert“ steht auch in „Optionen“', fakeAsync(() => {
+      setup(); openNarrow();
+      page.prefs.notSaved.set(true);
+      tab('options');
+      expect(el().querySelector('.side .note')!.textContent).toContain('repertoire.mergedTree.notSaved');
+    }));
+
+    it('schmal bei 320 px und großer Schrift: der Kopf bricht um, „Speichern“ bleibt lesbar', fakeAsync(() => {
+      setup(); withTarget(); openNarrow();
+      page.onBoardMove(board('a2', 'a3', 'a3')); settle();
+      el().style.width = '320px';
+      const rect = (selector: string) => el().querySelector(selector)!.getBoundingClientRect();
+      const save = el().querySelector<HTMLElement>('app-tree-bottom-bar .draft-save')!;
+      const label = save.querySelector<HTMLElement>('.mdc-button__label')!;
+      el().querySelectorAll<HTMLElement>('.draft-actions button, .header h1, .header .color').forEach(e => e.style.fontSize = '28px');
+      expect(rect('.header .color').top).toBeGreaterThanOrEqual(rect('.title-wrap').bottom - 1);
+      expect(save.clientWidth).toBeGreaterThanOrEqual(label.scrollWidth);
+      expect(rect('app-tree-bottom-bar .draft-save').right).toBeLessThanOrEqual(rect('app-tree-bottom-bar').right);
+    }));
+
+    it('der Tastaturfokus geht am Linienende und mit der Entwurfsleiste nicht verloren', fakeAsync(() => {
+      setup(); withTarget(); openNarrow();
+      el().querySelector<HTMLElement>('.child-item')!.focus();
+      page.play('e4'); settle();
+      expect(items().length).toBe(0);
+      expect(document.activeElement).withContext('Linienende').toBe(el().querySelector('.row-back'));
+      page.onBoardMove(board('a7', 'a6', 'a6')); settle();
+      el().querySelector<HTMLElement>('app-tree-bottom-bar .draft-discard')!.focus();
+      click('app-tree-bottom-bar .draft-discard');
+      expect(document.activeElement).withContext('Leiste').toBe(el().querySelector('.tab-moves'));
+    }));
+
+    it('die Leiste hat einen Namen und meldet ihre Höhe für die Meldungen', async () => {
+      narrow.set(true);
+      const bar = TestBed.configureTestingModule({
+        imports: [TreeBottomBarComponent, TreeFrameBarDirective], providers: [provideTranslateService()],
+      }).overrideComponent(TreeBottomBarComponent, { add: { hostDirectives: [TreeFrameBarDirective] } }).createComponent(TreeBottomBarComponent);
+      bar.detectChanges();
+      expect(bar.nativeElement.querySelector('nav').getAttribute('aria-label')).toBe('repertoire.mergedTree.tabsLabel');
+      const height = () => document.body.style.getPropertyValue(TREE_BAR_HEIGHT);
+      await new Promise(resolve => setTimeout(resolve, 100));
+      expect(parseFloat(height())).toBeGreaterThanOrEqual(56);
+      bar.destroy();
+      expect(height()).toBe('');
+    });
+
+    it('„Optionen“ rufen die Aktionen der Seite auf', fakeAsync(() => {
+      setup(); withTarget(); openNarrow();
+      tab('options');
+      click('.opt-flip');
+      click('.opt-fullscreen');
+      expect([turns, fullscreens]).toEqual([1, 1]);
+      dialogOpen.and.returnValue({ afterClosed: () => of(undefined) });
+      for (const selector of ['.opt-look', '.choose', '.write-target', '.opt-stats']) {
+        dialogOpen.calls.reset();
+        click(selector);
+        expect(dialogOpen).withContext(selector).toHaveBeenCalledTimes(1);
+      }
+      click('.database-toggle');
+      expect(page.databaseMovesOn()).toBeTrue();
+      const arrows = page.arrowsOn();
+      click('.arrows-toggle');
+      expect(page.arrowsOn()).toBe(!arrows);
+      click('.arrows-toggle');
+      click('app-tree-options .sort mat-button-toggle:nth-of-type(2) button');
+      expect(page.sort()).toBe('popularity');
+    }));
+
+    it('Ladefehler steht im Inhaltsbereich, die Reiter bleiben bedienbar', fakeAsync(() => {
+      setup();
+      mergedTree.and.returnValue(throwError(() => ({ status: 500 })));
+      openNarrow();
+      expect(el().querySelector('.side app-load-error')).not.toBeNull();
+      tab('options');
+      expect(el().querySelector('app-tree-options')).not.toBeNull();
+    }));
+
+    it('die Body-Klasse gilt nur schmal und nur, solange die Seite offen ist', fakeAsync(() => {
+      const framed = () => document.body.classList.contains(TREE_FRAME);
+      setup(); openNarrow();
+      expect(framed()).toBeTrue();
+      narrow.set(false); settle();
+      expect(framed()).toBeFalse();
+      expect(el().querySelector('app-tree-bottom-bar, app-tree-move-row')).toBeNull();
+      expect(el().querySelector('.breadcrumbs')).not.toBeNull();
+      narrow.set(true); settle();
+      leave();
+      expect(framed()).toBeFalse();
+    }));
+
+    it('die Zugzeile zeigt das Ende', fakeAsync(() => {
+      setup(); openNarrow('?moves=e4,e5,Nf3,Nc6,Bb5,a6,Ba4,Nf6,O-O,Be7');
+      const row = el().querySelector<HTMLElement>('app-tree-move-row .moves')!;
+      row.style.width = '150px';
+      row.style.flex = 'none';
+      page.play('Re1'); settle(); TestBed.tick();
+      expect(row.scrollWidth).toBeGreaterThan(row.clientWidth);
+      expect(Math.abs(row.scrollLeft + row.clientWidth - row.scrollWidth)).toBeLessThanOrEqual(1);
+    }));
+  });
 });

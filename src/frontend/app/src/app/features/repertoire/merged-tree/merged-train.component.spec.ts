@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, signal } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { fakeAsync, TestBed, tick } from '@angular/core/testing';
@@ -9,6 +9,10 @@ import { MergedTreeMove, MergedTreeRepertoire } from '../../../core/repertoire.s
 import { ChessBoardComponent, UserBoardMove } from '../../../shared/pgn-viewer/chess-board.component';
 import { ADVANCE_MS, HINT_PLAYED_MS, OPP_MOVE_DELAY_MS } from '../repertoire-trainer-state';
 import { MergedTrainComponent } from './merged-train.component';
+import { TREE_FRAME, TREE_NARROW } from './tree-frame';
+
+/** Handybreite; steht für die bisherigen Tests auf breit, egal wie groß das Karma-Fenster ist. */
+const narrow = signal(false);
 
 @Component({ selector: 'app-chess-board', standalone: true, template: '' })
 class FakeBoardComponent {
@@ -58,6 +62,7 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(), provideHttpClientTesting(), provideTranslateService(),
+        { provide: TREE_NARROW, useValue: narrow },
         provideRouter([{ path: 'repertoires/tree/train', component: MergedTrainComponent }]),
       ],
     });
@@ -77,7 +82,7 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
     return event;
   }
 
-  beforeEach(() => { urls = []; bodies = []; pending = false; failing = false; ownD4 = false; });
+  beforeEach(() => { urls = []; bodies = []; pending = false; failing = false; ownD4 = false; narrow.set(false); });
 
   it('Leertaste/Enter nach einem Fehlzug: nochmal — nicht mit Zusatztaste und nicht durch Tastenwiederholung', fakeAsync(() => {
     open('?color=w');
@@ -175,5 +180,58 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
   it('ohne unfertiges Repertoire kein Hinweis', fakeAsync(() => {
     open();
     expect(el().querySelector('.note.pending')).toBeNull();
+  }));
+
+  it('am Handy: Aktionen in der Leiste unten, Zustand und Hinweise im Inhaltsbereich', fakeAsync(() => {
+    narrow.set(true);
+    pending = true;
+    open('?color=w');
+    move('d2', 'd4');
+    for (const selector of ['.retry-move', '.show-solution', '.finish']) {
+      const button = el().querySelector<HTMLElement>(`.bar ${selector}`)!;
+      expect(button.getBoundingClientRect().height).withContext(selector).toBeGreaterThanOrEqual(44);
+    }
+    expect(el().querySelector('.side .actions')).toBeNull();
+    expect(el().querySelector('.side .status.wrong')).not.toBeNull();
+    expect(el().querySelector('.side .note.pending')).not.toBeNull();
+    expect(el().querySelectorAll('.note.pending').length).toBe(1);
+    click('.bar .show-solution');
+    click('.bar .next');
+    click('.bar .finish');
+    expect(el().querySelector('.bar')).toBeNull();
+    expect(el().querySelector('.summary .practise-again')).not.toBeNull();
+    expect(el().querySelector('.summary .note.pending')).not.toBeNull();
+  }));
+
+  it('am Handy: „Lösung zeigen“ und „Beenden“ behalten nach einem Fehlzug ihren Platz', fakeAsync(() => {
+    narrow.set(true);
+    open('?color=w');
+    el().style.width = '320px';
+    const place = (selector: string) => {
+      const r = el().querySelector(`.bar ${selector}`)!.getBoundingClientRect();
+      return [Math.round(r.left), Math.round(r.top)];
+    };
+    const before = ['.show-solution', '.finish'].map(place);
+    move('d2', 'd4');
+    expect(['.show-solution', '.finish'].map(place)).toEqual(before);
+    const retry = place('.retry-move');
+    click('.bar .show-solution');
+    expect([place('.next'), place('.finish')]).toEqual([retry, before[1]]);
+  }));
+
+  it('die Body-Klasse gilt nur schmal; breit stehen die Aktionen wieder neben dem Brett', fakeAsync(() => {
+    const framed = () => document.body.classList.contains(TREE_FRAME);
+    narrow.set(true);
+    open('?color=w');
+    expect(framed()).toBeTrue();
+    narrow.set(false);
+    settle();
+    expect(framed()).toBeFalse();
+    expect(el().querySelector('.bar')).toBeNull();
+    expect(el().querySelector('.side .actions .finish')).not.toBeNull();
+    narrow.set(true);
+    settle();
+    harness.fixture.destroy();
+    expect(framed()).toBeFalse();
   }));
 });

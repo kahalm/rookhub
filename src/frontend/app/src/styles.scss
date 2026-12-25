@@ -399,6 +399,17 @@ body.slide-stage-mode {
   @media (max-height: 500px) { app-footer { display: none; } }
 }
 
+/* Gesamtbaum und „Stellungen üben“ am Handy: die Seite ist genau fensterhoch, nur ihr Inhaltsbereich scrollt. Die Klasse setzt die Seite
+   (`tree-frame.ts`). Von der Fußzeile nur die Zeile ausblenden — ihr Änderungs-Fenster muss aufgehen können. */
+body.tree-frame-mode {
+  app-root { height: 100vh; height: 100dvh; }
+  main { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
+  app-merged-tree, app-merged-train { flex: 1 1 0; min-height: 0; }
+  .app-footer { display: none; }
+  /* Meldungen über der Leiste: sonst verdecken sie Reiter und „Speichern“. */
+  .mat-mdc-snack-bar-container { margin-bottom: calc(var(--tree-bar-height, 0px) + 8px); }
+}
+
 /* UI-Welle 3: EINE Seitenbreite für alle Inhaltsseiten (statt page-individueller 1400px/96vw-
    Werte). Seiten binden ihren Container an var(--page-max-width) — zentriert, ruhige Ränder
    statt randloser Fläche mit toter Info-Spalte (gemessen 1440x900). */
