@@ -77,6 +77,7 @@ export const STORAGE_KEYS: readonly StorageKeyEntry[] = [
   u('rookhub_solve_elapsed', 'laufende Lösezeit je Puzzle'),
   u('rookhub_woodpecker_slips', 'verziehene Mausrutscher je Woodpecker-Aufgabe'),
   u('rookhub_rep_train_chaptercolor_', 'Kapitelfarben je Repertoire-Id (verrät die Repertoires) — seit 1.020.2 im Konto, kommen zurück', true),
+  u('rookhub_rep_color_', 'Farbe je Repertoire-Id (verrät die Repertoires) — kommt vom Server zurück', true),
   u('rh.ebooks.calc.', 'Kalkulations-Stand je E-Book-Diagramm', true),
   u('lh-club', 'LeagueHub: gewählter Verein des Kontos — kommt nach dem Login aus dem Profil (uiPrefs) zurück'),
   u('lh-training-lines', 'gewähltes Trainings-Repertoire des Kontos — kommt nach dem Login aus dem Profil (uiPrefs) zurück'),

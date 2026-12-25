@@ -42,7 +42,8 @@ export function chooseWriteTarget(
     filter(stillThere),
     switchMap(list => {
       // Die Sperre nennt nur die Repertoire-Übersicht, nicht der Baum.
-      const locked = new Set(list.filter(r => r.ownEditsLocked).map(r => r.id));
+      // Auf die andere Farbe festgelegte ebenso.
+      const locked = new Set(list.filter(r => r.ownEditsLocked || (r.color && r.color !== color)).map(r => r.id));
       const candidates = repertoires.filter(r => !r.shared && !r.prep && !locked.has(r.id)).map(r => ({ id: r.id, name: r.name }));
       return openWriteTargetDialog(dialog, { candidates, current: current?.id ?? null });
     }),
@@ -52,7 +53,9 @@ export function chooseWriteTarget(
         return current ? api.setWriteTarget(current.id, removeWriteColor(current.writeTarget, color)).pipe(map(() => null)) : EMPTY;
       }
       if (choice === 'new') {
-        return dialog.open(CreateRepertoireDialogComponent, { width: '400px', maxWidth: '95vw' }).afterClosed().pipe(
+        const ref = dialog.open(CreateRepertoireDialogComponent, { width: '400px', maxWidth: '95vw' });
+        ref.componentInstance?.onlyColor.set(color);   // `?.`: Test-Doubles
+        return ref.afterClosed().pipe(
           filter(Boolean),
           switchMap(dto => api.create(dto) as Observable<Repertoire>),
           switchMap(created => use({ id: created.id, name: created.name }, 'none')),

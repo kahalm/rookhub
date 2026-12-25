@@ -210,6 +210,7 @@ interface ChapterGroup {
             @if (selected) {
               <div class="board-wrap">
                 <app-puzzle-board
+                  [taskKey]="selected.id"
                   [fen]="variationPreview ? variationPreview.fen : boardFen"
                   [orientation]="orientation"
                   [turnColor]="turnColor"

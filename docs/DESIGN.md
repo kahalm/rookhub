@@ -856,8 +856,8 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   Brett bzw. Feld, Bewertungsleisten daneben haben dessen Ober- und Unterkante — bei jeder Breite und UI-Größe. Auflagen
   gehören in `app-board-overlay`; der UI-Sweep meldet Abweichungen als „Auflage neben dem Brett/Feld“.
 - **Drehen und „FEN kopieren“ an jedem großen Brett:** links neben „Brett & Figuren“ stehen `content_copy` und `cached`
-  (gleiche Größe/Blässe, `shared/board-tools/`). Drehen ändert nur die Ansicht, nie die Seite am Zug oder die Lösung; am
-  Puzzle-Brett beginnt die nächste Aufgabe wieder ungedreht. Kopiert wird die Stellung, die das Brett zeigt. Hat die Seite
+  (gleiche Größe/Blässe, `shared/board-tools/`). Drehen ändert nur die Ansicht, nie die Seite am Zug oder die Lösung;
+  die nächste Aufgabe oder Linie beginnt auf jeder Übungsseite wieder ungedreht (`[taskKey]`). Kopiert wird die Stellung, die das Brett zeigt. Hat die Seite
   schon einen eigenen Knopf dafür, entfällt der in der Zeile (`[flipTool]`/`[fenTool]="false"`). Nicht unter 200 px
   Brettbreite, nicht im Brett- und App-Vollbild, nicht auf KidHub. **Kleine Bretter in Texten und Berichten** (LeagueHub
   Schlüsselmomente und Bericht-Aufgabe, `fullscreenMode="flip"`): Zeile nur mit „Brett drehen“, nicht im Druck; hat das Brett
@@ -1788,6 +1788,9 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Zugnummer weiter; ab Ebene 5 keine weitere Einrückung (Handy). Jeder Zug ein Textknopf in Textfarbe (500, gepunktet
   unterstrichen, Hover Akzentfläche 16 %, angeklickter Zug Akzentfläche) → Vorschau auf dem Brett samt `[%cal]`-Pfeilen;
   Kommentare kursiv in on-surface-variant an ihrer Stelle, `[%…]`-Marker nie als Text; umbricht, nie waagrecht scrollen.
+  **Farbe:** im Dialog „Neues/Bearbeiten“ Auswahl Automatisch/Weiß/Schwarz; widerspricht sie erkannten Kapiteln, steht ein
+  ruhiger Hinweis darunter (kein Fehler, Speichern bleibt möglich). Je Kapitel stehen Automatisch, Weiß und Schwarz
+  im ⋮-Menü, die Marke zeigt die geltende Farbe; eine eigene Wahl am Kapitel geht der Farbe des Repertoires vor.
   **Gesamtbaum** (`/repertoires/tree`): Maße und Aufteilung wie die Baum-Ansicht der Repertoire-Seite; im Kopf Farbe als
   Umschalter und „Repertoires (n von m)“ (`checklist`, am Handy nur „n von m“) → Auswahlfenster (560 px, Kontrollkästchen je
   Gruppe Eigene/Geteilte/Vorbereitungen mit „Alle“/„Keine“, wirkt erst mit „Übernehmen“). Je Zug darunter die Herkunft als
@@ -2382,6 +2385,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
 | 2026-12-23 | offen | Einstellung „Zugschreibweise“ (wie die Sprache, Figurensymbole, Englisch) in „Brett & Figuren“ und im Profil; Vorleser hören bei Figurensymbolen Buchstaben (`appSpokenMoves`); im Fließtext kommt die Anzeige aus dem erkannten Zug (5.14) | Figurensymbole bzw. englische Kürzel sind vielen vertrauter als die der Oberflächensprache | Issue #11 |
+| 2026-12-23 | offen | Nächste Aufgabe oder Linie beginnt überall ungedreht, auch bei gleicher Farbe: Fehler nachspielen, Trainerstunden, Repertoire- und Abweichungs-Trainer, „Stellungen üben“ im Gesamtbaum, Aufgabenblatt, Durchblättern (5.12) | Bisher nur an den Puzzle-Seiten, sonst nur beim Farbwechsel | Rückmeldung zu PR #22 |
 | 2026-12-25 | offen | RookHub, Video-Archiv: Videos aus geteilten Kursen stehen in denselben Listen, erkennbar an „Geteilt“ bzw. Symbol `group`, ohne Löschen und Herunterladen (8.1) | Wer einen Kurs geteilt bekommt, soll auch dessen Videos sehen | Betreiber |
 | 2026-12-23 | offen | RookHub, Gesamtbaum: gespeichert, aber das Nachfragen ist zu Ende → eigener Text mit „Neu laden“; „Verwerfen“ beim Speichern gesperrt; eigener Hinweis für Züge über eine andere Zugfolge (8.1) | Keine Aktualisierung behaupten, die nicht läuft; den richtigen Grund nennen | Issue #6 |
 | 2026-12-23 | offen | RookHub, Gesamtbaum: nach dem Speichern zeigt der Entwurfskasten bis zum neuen Baum „Gespeichert, der Baum wird aktualisiert …“ ohne Knöpfe; die Nachfrage beim Verlassen gilt für beide Farben (8.1) | Gespeichertes sah wie ungespeichert aus | Issue #6 |
@@ -2395,6 +2399,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-23 | offen | RookHub, Gesamtbaum: statt „Linien wiederholen“ der Primärknopf „Ab hier trainieren“ mit Menü beider Arten (zuletzt benutzte zuerst); neue Seite „Stellungen üben“ (8.1) | Ab einer Stellung auch quer durch alle gewählten Repertoires üben, ohne Lernstand | Issue #6 |
 | 2026-12-23 | offen | Gesamtbaum: Primärknopf „Linien wiederholen“ unter dem Zugbaum, bei mehreren Repertoires Auswahlfenster mit „bis zu N Linien“ (8.1) | Aus dem Baum direkt die Linien dieser Stellung trainieren; die Zahl ist nur eine Obergrenze | Issue #6 |
 | 2026-12-23 | offen | RookHub, Repertoire-Trainer „Linien wiederholen“: Filterzeile mit ✕ und „nur fällige“, am Ende „Weiter mit …“ bzw. „Zurück zum Gesamtbaum“ (8.1) | Ab einer Stellung des Gesamtbaums gezielt trainieren | Issue #6 |
+| 2026-12-23 | offen | Repertoire-Dialog: Farbe Automatisch/Weiß/Schwarz; Kapitelmenü mit „Automatisch“ (8.1) | Kapitel mit falsch geratener Farbe auf einmal richtigstellen | Nutzerwunsch 23.12. |
 | 2026-12-22 | offen | Gesamtbaum: Umschaltknopf „Datenbankzüge“ und ⚙ für die Zugstatistik (8.1) | Lücken direkt im Baum sehen, Elo und Tempo ohne Umweg über den Lochfinder wählen | Nutzerwunsch 22.12. |
 | 2026-12-22 | offen | RookHub, neue Seite „Gesamtbaum“ `/repertoires/tree`: ein Zugbaum über alle gewählten Repertoires einer Farbe, Herkunft als leise Zeile unter dem Zug, Auswahl im Fenster statt in einer Seitenleiste; Knopf in der Repertoire-Übersicht links von „Neues Repertoire“, Eintrag im ☰-Menü unter „Repertoires“, zweiter Knopf der Startseiten-Kachel „Repertoires“; Umschalter „Linien / Beliebtheit“ (Reihenfolge der Züge) in der Kopfzeile neben Weiß/Schwarz und wie dieser ohne sichtbare Beschriftung, „Sortieren nach“ nur als Tooltip und `aria-label` (8.1) | Zugumstellungen zwischen Repertoires waren nirgends zu sehen; der Baum braucht den Platz neben dem Brett selbst | Issue #6 |
 | 2026-12-21 | 1.192.0 | „Seite nicht gefunden“ auch auf Turnierseite und KidHub (5.10, 8.3); Hilfetexte ab 280 Zeichen im Dialog statt im Tooltip (5.11); letzte Klammerformen durch Einzahl/Mehrzahl ersetzt (5.13) | Kaputte Links führten still auf die Startseite; langen Tooltips sah man das Scrollen nicht an | Auftrag User 21.12. (TODO U1) |

@@ -179,6 +179,17 @@ describe('RepertoireListComponent offline', () => {
     expect(hasRepertoireOffline(7)).toBeFalse();
   });
 
+  it('toggleOffline merkt Farbe des Repertoires und der Kapitel, sonst fragte der Trainer ohne Netz die falsche Seite ab', () => {
+    const training: any = { getLineStates: () => of([]),
+      getConfig: () => of({ effective: [], user: [], repertoire: null, source: 'default', repertoireColor: 'b', chapterColors: { Najdorf: 'w' } }) };
+    const comp = new RepertoireListComponent({ getPgnText: () => of('1. e4 *') } as any, training, {} as any, { info: () => {} } as any, { instant: (k: string) => k } as any, {} as any);
+    comp.toggleOffline(rep(7, 'Sizilianisch'));
+    expect(localStorage.getItem('rookhub_rep_color_7')).toBe('"b"');
+    expect(JSON.parse(localStorage.getItem('rookhub_rep_train_chaptercolor_7')!)).toEqual({ Najdorf: 'w' });
+    localStorage.removeItem('rookhub_rep_color_7');
+    localStorage.removeItem('rookhub_rep_train_chaptercolor_7');
+  });
+
   it('toggleOffline nimmt die gewählte Trainings-Reihenfolge mit in die Kopie — offline gilt dieselbe wie online', () => {
     const repertoireService: any = { getPgnText: () => of('1. e4 *') };
     const training: any = {

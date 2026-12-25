@@ -106,7 +106,7 @@ const WRONG_MOVE_SHOW_MS = 700;
         }
         <div class="layout">
           <div class="board-col">
-            <app-chess-board [fen]="boardFen()" [flipped]="flipped()" [playable]="taskActive()" [lastMove]="lastMove()"
+            <app-chess-board [taskKey]="it" [fen]="boardFen()" [flipped]="flipped()" [playable]="taskActive()" [lastMove]="lastMove()"
                              [arrows]="arrows()" (userMove)="onMove($event)" />
             <p class="board-hint">{{ (whiteMoves() ? 'common.whiteToMove' : 'common.blackToMove') | translate }}</p>
           </div>

@@ -298,7 +298,7 @@
                                  [arrows]="a.session.arrows()" />
               } @else {
                 <!-- Dasselbe Brett wie beim Nachspielen, nur mit der Stellung der Aufgabe und spielbar. -->
-                <app-chess-board [fen]="t.boardFen()" [lastMove]="t.lastMove()" [flipped]="t.flipped()"
+                <app-chess-board [taskKey]="t.current()" [fen]="t.boardFen()" [lastMove]="t.lastMove()" [flipped]="t.flipped()"
                                  [playable]="t.playable()" (userMove)="onTrainingMove($event)" />
               }
             } @else if (live(); as l) {

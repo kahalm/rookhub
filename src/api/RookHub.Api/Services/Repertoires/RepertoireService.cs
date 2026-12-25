@@ -115,7 +115,8 @@ public class RepertoireService
                 UseForExtension = r.UseForExtension,
                 ChessableCourseId = r.ChessableCourseId,
                 OwnEditsLocked = r.OwnEditsLocked,
-                WriteTarget = r.WriteTarget
+                WriteTarget = r.WriteTarget,
+                Color = r.Color
             })
             .ToListAsync();
 
@@ -134,6 +135,7 @@ public class RepertoireService
                 FileCount = s.Repertoire.Files.Count,
                 UseForExtension = false, // Geteilte Repertoires werden NICHT von MEINER Extension analysiert.
                 ChessableCourseId = s.Repertoire.ChessableCourseId,
+                Color = s.Repertoire.Color,
                 IsShared = true,
                 SharedByUsername = s.Owner.Username
             })
@@ -229,6 +231,7 @@ public class RepertoireService
             IsOwner = rep.UserId == userId,
             OwnEditsLocked = rep.UserId == userId && rep.OwnEditsLocked,
             WriteTarget = rep.UserId == userId ? rep.WriteTarget : RepertoireWriteTarget.None,
+            Color = rep.Color,
             Opponent = RepertoireOpponentDto.Parse(rep.OpponentJson),
         };
     }
@@ -247,7 +250,8 @@ public class RepertoireService
             IsPublic = dto.IsPublic,
             Kind = dto.Kind,
             UseForExtension = dto.UseForExtension,
-            ChessableCourseId = string.IsNullOrWhiteSpace(dto.ChessableCourseId) ? null : dto.ChessableCourseId
+            ChessableCourseId = string.IsNullOrWhiteSpace(dto.ChessableCourseId) ? null : dto.ChessableCourseId,
+            Color = FixedColor(dto.Color)
         };
         // Leer angelegt = nichts aufzubereiten. Mit Kurs-Id bleibt es bei 0: dann füllt „Aktualisieren" es per Abruf.
         if (rep.ChessableCourseId == null) rep.ImportVersion = ImportPipeline.CurrentVersion;
@@ -266,7 +270,8 @@ public class RepertoireService
             UpdatedAt = rep.UpdatedAt,
             FileCount = 0,
             UseForExtension = rep.UseForExtension,
-            ChessableCourseId = rep.ChessableCourseId
+            ChessableCourseId = rep.ChessableCourseId,
+            Color = rep.Color
         };
     }
 
@@ -287,6 +292,25 @@ public class RepertoireService
         await UploadFileAsync(dto.Id, userId, fileName, stream, maxSize: maxSize);
         dto.FileCount = 1;
         return dto;
+    }
+
+    private static string? FixedColor(string? color) => color is "w" or "b" ? color : null;
+
+    /// <summary>Kapitel je erkannter Farbe aus dem Stellungsindex, ohne die der Nutzer selbst festgelegt hat und ohne reine
+    /// Info-Kapitel. Ohne fertigen Index 0/0. <c>null</c> = kein Lesezugriff.</summary>
+    public async Task<DetectedColorsDto?> DetectedColorsAsync(int id, int userId, CancellationToken ct = default)
+    {
+        if (!await RepertoireAccess.CanReadAsync(_db, id, userId, ct)) return null;
+        if (!await _db.RepertoireIndexStates.AnyAsync(s => s.RepertoireId == id && s.Complete, ct)) return new DetectedColorsDto(0, 0);
+        var lines = _db.RepertoireIndexLines.AsNoTracking().Where(l => l.RepertoireId == id && l.Color != null);
+        // Binär: sonst fasste DISTINCT „Caro“ und „caro“ zusammen.
+        var chapters = await (_db.Database.IsRelational()
+            ? lines.Select(l => new { Chapter = EF.Functions.Collate(l.Chapter, "utf8mb4_bin"), l.Color })
+            : lines.Select(l => new { l.Chapter, l.Color })).Distinct().ToListAsync(ct);
+        var own = (await RepertoireChapterColors.OwnAsync(_db, userId, ct)).GetValueOrDefault(id)?.Keys
+            .Select(RepertoirePositionIndexer.Clip).ToHashSet(StringComparer.Ordinal) ?? [];
+        int Count(string color) => chapters.Count(c => c.Color == color && !own.Contains(c.Chapter));
+        return new DetectedColorsDto(Count("w"), Count("b"));
     }
 
     public async Task<RepertoireDto> UpdateAsync(int id, int userId, UpdateRepertoireDto dto)
@@ -320,13 +344,23 @@ public class RepertoireService
             rep.WriteTarget = RepertoireWriteTarget.None;
             _db.Entry(rep).Property(r => r.WriteTarget).IsModified = true;
         }
-        // Sperre und Schreibziel ändern den Inhalt nicht: an UpdatedAt hängt der Stellungsindex.
-        if (dto.OwnEditsLocked is null || _db.Entry(rep).Properties.Any(p => p.IsModified
-                && p.Metadata.Name is not (nameof(Repertoire.OwnEditsLocked) or nameof(Repertoire.WriteTarget))))
+        var colorChanged = dto.Color != null && FixedColor(dto.Color) != rep.Color;
+        if (colorChanged) rep.Color = FixedColor(dto.Color);
+        if (colorChanged && rep.Color != null && dto.OwnEditsLocked != true)
+        {
+            // Wer auf eine Farbe festgelegt ist, kann nicht Schreibziel der anderen sein (mitschreiben wie bei der Sperre).
+            rep.WriteTarget &= RepertoireSelection.TargetOf(rep.Color[0]);
+            _db.Entry(rep).Property(r => r.WriteTarget).IsModified = true;
+        }
+        // Sperre, Schreibziel und Farbe ändern den Inhalt nicht: an UpdatedAt hängt der Stellungsindex.
+        if (dto.OwnEditsLocked is null && dto.Color is null || _db.Entry(rep).Properties.Any(p => p.IsModified
+                && p.Metadata.Name is not (nameof(Repertoire.OwnEditsLocked) or nameof(Repertoire.WriteTarget)
+                    or nameof(Repertoire.Color))))
             rep.UpdatedAt = DateTime.UtcNow;
 
         await _db.SaveChangesAsync();
         if (kindChanged || extChanged) _analyzeCache.Invalidate(userId);
+        if (colorChanged) await InvalidateContentCachesAsync(userId, id);
         // Stellungssuche zeigt Name/Kind je Treffer → auch bei Namens-/Kind-Änderung verwerfen
         // (eigener Cache + der aller Freigabe-Empfänger).
         if (kindChanged || nameChanged)
@@ -350,7 +384,8 @@ public class RepertoireService
             UseForExtension = rep.UseForExtension,
             ChessableCourseId = rep.ChessableCourseId,
             OwnEditsLocked = rep.OwnEditsLocked,
-            WriteTarget = rep.WriteTarget
+            WriteTarget = rep.WriteTarget,
+            Color = rep.Color
         };
     }
 

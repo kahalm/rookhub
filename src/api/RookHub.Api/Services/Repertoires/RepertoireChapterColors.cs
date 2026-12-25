@@ -1,13 +1,15 @@
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
+using RookHub.Api.Models;
 
 namespace RookHub.Api.Services.Repertoires;
 
 /// <summary>
 /// Trainingsfarbe je Kapitel eines Repertoires — der Spiegel von <c>chapterColorsOf</c> (<c>repertoire-color.util.ts</c>): die
 /// Mehrheit der <c>[ChessableColor]</c>-Köpfe eines Kapitels; ohne Kopf oder bei Gleichstand die Seite, die in der Mehrheit seiner
-/// Linien den letzten Halbzug zieht; auch dort Gleichstand → die Gegenseite der Wurzel. Eigene Festlegungen überschreiben das.
+/// Linien den letzten Halbzug zieht; auch dort Gleichstand → die Gegenseite der Wurzel. Darüber steht die Farbe des Repertoires
+/// (<see cref="Models.Repertoire.Color"/>), über beidem die eigene Festlegung je Kapitel.
 /// Kapitel = <c>[Black]</c>-Kopf. Info-Linien (<see cref="IsInfo"/>) zählt der Trainer nicht mit, das filtert der Aufrufer.
 /// </summary>
 internal static class RepertoireChapterColors
@@ -22,11 +24,13 @@ internal static class RepertoireChapterColors
     public static string Chapter(ParsedSection s) => (s.Black ?? "").Trim();
 
     /// <summary>Farbe (<c>w</c>/<c>b</c>) je Kapitel aller <paramref name="sections"/>.</summary>
-    public static Dictionary<string, char> Of(IEnumerable<ParsedSection> sections, IReadOnlyDictionary<string, char> overrides)
+    /// <param name="repertoire">Farbe des Repertoires; <c>null</c> = automatisch.</param>
+    public static Dictionary<string, char> Of(IEnumerable<ParsedSection> sections, IReadOnlyDictionary<string, char> overrides,
+        char? repertoire = null)
     {
         var tally = new Tally();
         foreach (var s in sections) tally.Add(s);
-        return tally.Resolve(overrides);
+        return tally.Resolve(overrides, repertoire);
     }
 
     /// <summary>Die im Trainer selbst festgelegten Kapitelfarben des Nutzers, je Repertoire.</summary>
@@ -44,6 +48,14 @@ internal static class RepertoireChapterColors
         }
         return result;
     }
+
+    /// <summary>Spaltenwert <see cref="Models.Repertoire.Color"/> als Farbe; alles andere = automatisch.</summary>
+    public static char? Parse(string? color) => color is "w" or "b" ? color[0] : null;
+
+    /// <summary>Die festgelegten Farben unter <paramref name="repertoires"/>; ein Repertoire auf „Automatisch“ fehlt.</summary>
+    public static async Task<Dictionary<int, char>> FixedAsync(IQueryable<Repertoire> repertoires, CancellationToken ct = default) =>
+        (await repertoires.AsNoTracking().Where(r => r.Color != null).Select(r => new { r.Id, r.Color }).ToListAsync(ct))
+        .Where(r => Parse(r.Color) != null).ToDictionary(r => r.Id, r => r.Color![0]);
 
     /// <summary>Zählt die Merkmale Abschnitt für Abschnitt — für Leser, die ein Repertoire nicht am Stück im Speicher halten.</summary>
     public sealed class Tally
@@ -65,20 +77,20 @@ internal static class RepertoireChapterColors
             _agg[ch] = a;
         }
 
-        public Dictionary<string, char> Resolve(IReadOnlyDictionary<string, char> overrides)
+        public Dictionary<string, char> Resolve(IReadOnlyDictionary<string, char> overrides, char? repertoire = null)
         {
-            var res = _agg.ToDictionary(x => x.Key, x => Majority(x.Value.HeaderW, x.Value.HeaderB) ?? Majority(x.Value.W, x.Value.B)
+            var res = _agg.ToDictionary(x => x.Key, x => repertoire ?? Majority(x.Value.HeaderW, x.Value.HeaderB) ?? Majority(x.Value.W, x.Value.B)
                 ?? (x.Value.Root == 'w' ? 'b' : 'w'), StringComparer.Ordinal);
             foreach (var (k, v) in overrides) res[k] = v;
             return res;
         }
 
-        /// <summary>Nur was FESTSTEHT: eigene Festlegung oder die Mehrheit der <c>[ChessableColor]</c>-Köpfe. <c>null</c> = das
+        /// <summary>Nur was FESTSTEHT: eigene Festlegung, Farbe des Repertoires oder die Mehrheit der <c>[ChessableColor]</c>-Köpfe. <c>null</c> = das
         /// Kapitel gibt es, seine Farbe wäre aber aus dem letzten Halbzug geraten. Der Trainer braucht eine Seite und rät weiter
         /// (<see cref="Resolve"/>); wer Linien nach Farbe WEGLÄSST, nimmt diese Fassung (Issue #2).</summary>
-        public Dictionary<string, char?> Settled(IReadOnlyDictionary<string, char> overrides)
+        public Dictionary<string, char?> Settled(IReadOnlyDictionary<string, char> overrides, char? repertoire = null)
         {
-            var res = _agg.ToDictionary(x => x.Key, x => Majority(x.Value.HeaderW, x.Value.HeaderB), StringComparer.Ordinal);
+            var res = _agg.ToDictionary(x => x.Key, x => repertoire ?? Majority(x.Value.HeaderW, x.Value.HeaderB), StringComparer.Ordinal);
             foreach (var (k, v) in overrides) res[k] = v;
             return res;
         }

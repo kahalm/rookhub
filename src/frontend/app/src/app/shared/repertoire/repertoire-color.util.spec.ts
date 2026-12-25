@@ -1,6 +1,6 @@
 import {
-  autoChapterColors, chapterColorsOf, readChapterColorOverrides, resolveChapterColors, rootSideOf,
-  mergeChapterColorsFromServer, setChapterColorOverride, setChapterColorSink, sideOfLastMove,
+  autoChapterColors, chapterColorsOf, readChapterColorOverrides, readRepertoireColor, resolveChapterColors, rootSideOf,
+  mergeChapterColorsFromServer, setChapterColorOverride, setChapterColorSink, sideOfLastMove, storeRepertoireColor,
 } from './repertoire-color.util';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -123,4 +123,53 @@ describe('Kapitelfarben im Konto (1.020.2)', () => {
     expect(sent).toEqual([]);
     expect(mergeChapterColorsFromServer(77, { A: 'b', B: 'w' })).toBeFalse();   // nichts Neues
   });
+
+  it('zurück auf Automatisch: gilt auf beiden Geräten, die alte Wahl kommt nicht wieder', () => {
+    setChapterColorOverride(77, 'A', 'b');
+    setChapterColorOverride(77, 'A', 'auto');
+    expect(sent.at(-1)).toEqual({ repId: 77, colors: { A: 'auto' } });
+    expect(readChapterColorOverrides(77)).toEqual({});
+
+    // Zweites Gerät mit alter Wahl: übernimmt „auto“ und lädt nichts hoch.
+    sent = [];
+    localStorage.setItem(KEY, JSON.stringify({ A: 'b' }));
+    expect(mergeChapterColorsFromServer(77, { A: 'auto' })).toBeTrue();
+    expect(readChapterColorOverrides(77)).toEqual({});
+    expect(mergeChapterColorsFromServer(77, { A: 'auto' })).toBeFalse();
+    expect(mergeChapterColorsFromServer(77, null)).toBeFalse();
+    expect(sent).toEqual([]);
+
+    localStorage.removeItem(KEY);   // frisches Gerät: kein Eintrag, also keine Änderung
+    expect(mergeChapterColorsFromServer(77, { A: 'auto' })).toBeFalse();
+  });
+});
+
+describe('Farbe des Repertoires', () => {
+  const KEYS = ['rookhub_rep_train_chaptercolor_77', 'rookhub_rep_color_77'];
+  const clear = () => KEYS.forEach(k => localStorage.removeItem(k));
+  beforeEach(clear);
+  afterEach(clear);
+
+  it('storeRepertoireColor: fehlend ändert nichts, auto löscht', () => {
+    expect(storeRepertoireColor(77, 'b')).toBeTrue();
+    expect(storeRepertoireColor(77, 'b')).toBeFalse();
+    expect(storeRepertoireColor(77, undefined)).toBeFalse();
+    expect(readRepertoireColor(77)).toBe('b');
+    expect(storeRepertoireColor(77, null)).toBeTrue();
+    expect(readRepertoireColor(77)).toBeNull();
+  });
+
+  // Rangfolge mit Repertoire-Farbe: dieselben Werte wie `Of_ChapterBeatsRepertoireBeatsDetected` am Server (1. e4 e5 2. Nf3).
+  const CASES: [chapter: 'w' | 'b' | null, repertoire: 'w' | 'b' | null, header: string | null, expected: 'w' | 'b'][] = [
+    [null, null, null, 'w'], [null, null, 'black', 'b'], [null, 'b', null, 'b'], [null, 'b', 'white', 'b'],
+    [null, 'w', 'black', 'w'], ['w', 'b', null, 'w'], ['w', 'b', 'black', 'w'], ['b', null, 'white', 'b'],
+  ];
+  for (const [chapter, repertoire, header, expected] of CASES) {
+    it(`Kapitel ${chapter} · Repertoire ${repertoire} · Kopf ${header} → ${expected}`, () => {
+      if (chapter) setChapterColorOverride(77, 'K', chapter);
+      storeRepertoireColor(77, repertoire);
+      const headers: Record<string, string> = { Black: 'K', ...(header ? { ChessableColor: header } : {}) };
+      expect(chapterColorsOf(77, [{ headers, fens: [START], moves: ['e4', 'e5', 'Nf3'] }]).get('K')).toBe(expected);
+    });
+  }
 });

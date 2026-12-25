@@ -39,6 +39,9 @@ export class MergedTrainSession {
   fen = new Chess().fen();
   lastMove?: [Key, Key];
   color: SolverColor = 'w';
+  /** Zählt je neuer Aufgabe hoch (Start, neuer Weg nach dem Wegende, nächste Stellung bei „Nochmal üben“), nicht je Zug:
+   *  daran merkt das Brett (`[taskKey]`), dass es wieder ungedreht stehen soll. */
+  task = 0;
   /** Gestellte Fragen (Stellungen). */
   questions = 0;
   /** Je falsch beantworteter Stellung ein Eintrag; die Länge ist die Fehlerzahl. */
@@ -80,6 +83,7 @@ export class MergedTrainSession {
     this.reset();
     this.visited.clear();
     this.path = [{ fen: new Chess(fen).fen(), lastMove }];
+    this.task++;
     this.enter();
   }
 
@@ -90,6 +94,7 @@ export class MergedTrainSession {
     this.reviewIndex = 0;
     this.reset();
     this.path = [this.review[0]];
+    this.task++;
     this.enter();
   }
 
@@ -265,6 +270,7 @@ export class MergedTrainSession {
       const item = this.review[++this.reviewIndex];
       if (!item) { this.finish(); return; }
       this.path = [item];
+      this.task++;
     }
     this.enter();
   }
@@ -276,6 +282,7 @@ export class MergedTrainSession {
       // Am Deckel: der Folgeknoten würde nie betreten (also nie „durchgespielt“) und käme sonst endlos wieder.
       if (i + 2 > MAX_PATH_PLIES || this.userTurn(node.fen) || !answer || !this.opponentChoice(node.fen, answer)) continue;
       this.path.length = i + 1;
+      this.task++;
       this.show(node);
       this.opponent(answer);
       this.prefetch(node.fen, answer, PREFETCH_PLIES);
