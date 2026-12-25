@@ -16,7 +16,7 @@ public static class LoggingSetup
             configuration
                 // Grundlevel + Overrides (u. a. HttpClient auf Warning) in Logging/SerilogLevels.cs.
                 .ApplyRookHubLevels()
-                .Enrich.FromLogContext()
+                .EnrichFromRequest()
                 .Enrich.WithMachineName()
                 .Enrich.WithProperty("Application", "RookHub")
                 .WriteTo.Console();
@@ -37,6 +37,11 @@ public static class LoggingSetup
                 });
             }
         });
+
+    /// <summary>LogContext (Nutzer, Adresse, Pfad der Anfrage) und danach die Kürzung der Freigabe-Schlüssel in den Pfaden — als
+    /// Anreicherung am Wurzel-Logger gilt sie für das Anfrage-Protokoll und jede eigene Meldung, in jeder Ausgabe.</summary>
+    internal static LoggerConfiguration EnrichFromRequest(this LoggerConfiguration configuration) =>
+        configuration.Enrich.FromLogContext().Enrich.With<SecretPathEnricher>();
 
     /// <summary>Request-Completion-Log (eine Zeile je Anfrage) mit UserId/UserName und Stufe je Pfad/Status.</summary>
     public static IApplicationBuilder UseRookHubRequestLogging(this IApplicationBuilder app) =>

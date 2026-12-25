@@ -173,7 +173,8 @@ public class LiveBoardsController : BaseApiController
         return status is null ? NotFound(new { message = "Tournament not found." }) : Ok(status);
     }
 
-    /// <summary>Übertragung von Hand verknüpfen (Lichess-Link). 400 <c>live_invalid_url</c>, 404 <c>live_broadcast_not_found</c>/<c>live_tournament_not_found</c>.</summary>
+    /// <summary>Übertragung von Hand verknüpfen (Lichess-Link). 400 <c>live_invalid_url</c>, 404 <c>live_broadcast_not_found</c>/<c>live_tournament_not_found</c>,
+    /// 503 <c>live_lichess_busy</c>/<c>live_chesscom_unavailable</c>.</summary>
     [HttpPut("{id}/link")]
     [EnableRateLimiting(RateLimitPartitions.CrawlerRequestPolicy)]
     public async Task<IActionResult> Link(string id, [FromBody] LiveBoardLinkRequest? req)
@@ -183,6 +184,7 @@ public class LiveBoardsController : BaseApiController
         string? reason;
         try { (status, reason) = await _live.LinkAsync(id, req?.Url, RequestCt); }
         catch (ChessComUnavailableException) { return ChessComUnavailable(); }
+        catch (Exception e) when (ExternalRoundRegistry.IsSourceBusy(e, RequestCt)) { return LichessBusy(); }
         return reason switch
         {
             null => Ok(status),
@@ -293,7 +295,10 @@ public class LiveBoardsController : BaseApiController
         if (!TournamentIdValidator.IsValid(id)) return BadRequest(new { message = "Invalid tournament ID." });
         if (await _live.GetLinkedStatusAsync(id!, RequestCt) is null)
             return NotFound(new { message = "No linked broadcast.", code = "live_not_linked" });
-        var (row, key) = await views.CreateAsync(id!, req!.View, GetUserIdOrNull(), RequestCt);
+        var (row, key) = await views.CreateAsync(id!, req!.View, GetUserIdOrNull(), RequestCt, IpBucket.Key(HttpContext.Connection.RemoteIpAddress));
+        if (row is null)
+            return StatusCode(StatusCodes.Status429TooManyRequests,
+                new { message = "Too many new live views today.", code = "live_view_daily_limit" });
         return Ok(new LiveViewResponse(row.Token, row.CrawlerTournamentId, SharedLiveViews.Parse(row.ViewJson), true, key));
     }
 

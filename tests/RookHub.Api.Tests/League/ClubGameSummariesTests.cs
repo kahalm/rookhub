@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using RookHub.Api.Data;
 using RookHub.Api.Models;
 using RookHub.Api.Services;
@@ -12,7 +13,12 @@ namespace RookHub.Api.Tests.League;
 /// eigene Webseite, bei der Partie verlinkt". Anfordern, Warteschlange des Watchers, Abliefern, Fehlschlag, Korrektur danach.</summary>
 public class ClubGameSummariesTests : IDisposable
 {
-    private readonly AppDbContext _db = new(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+    private readonly DbContextOptions<AppDbContext> _options =
+        new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+    private readonly AppDbContext _db;
+
+    public ClubGameSummariesTests() => _db = new AppDbContext(_options);
+
     private sealed class Clock(DateTimeOffset now) : TimeProvider
     {
         private DateTimeOffset _now = now;
@@ -192,6 +198,126 @@ public class ClubGameSummariesTests : IDisposable
         g.MovesHash = "nachher";
         await _db.SaveChangesAsync();
         Assert.True((await Svc.GetAsync(TestClubs.Home, id))!.Stale);
+    }
+
+    private static readonly List<string> Corrected = ["e4", "c5", "Nf3"];
+
+    private async Task CorrectAsync(int id)
+    {
+        await using var db = new AppDbContext(_options);                    // eigene Anfrage, eigener Kontext
+        var (_, _, reason) = await new LeagueClubService(db, NullLogger<LeagueClubService>.Instance)
+            .CorrectMovesAsync(TestClubs.Home, 7, true, id, Corrected);
+        Assert.Null(reason);
+        _db.ChangeTracker.Clear();
+    }
+
+    [Fact]
+    public async Task MovesCorrected_WhileRunning_DeliveryIsRefused_UntilStartedAgain()
+    {
+        var id = await GameAsync();
+        await ReadyAsync(id);
+        await Svc.RequestAsync(TestClubs.Home, id, 7);
+        Assert.Equal(ClubGameSummaries.Outcome.Ok, await Svc.StartAsync(id));
+        await CorrectAsync(id);
+        Assert.Equal("requested", (await Svc.GetAsync(TestClubs.Home, id))!.Status);
+
+        // Auch nach einer erneuten Anforderung gilt der Text des alten Laufs nicht, ebenso wenig sein Fehlschlag oder eine zweite Sprache.
+        await Svc.RequestAsync(TestClubs.Home, id, 7);
+        Assert.Equal(ClubGameSummaries.Outcome.Conflict, await Svc.CompleteAsync(id, "alte Züge", null));
+        Assert.Equal(ClubGameSummaries.Outcome.Conflict, await Svc.CompleteAsync(id, "old moves", null, "en"));
+        Assert.Equal(ClubGameSummaries.Outcome.Conflict, await Svc.FailAsync(id, "abgebrochen"));
+        Assert.Equal(("requested", null), ((await Svc.GetAsync(TestClubs.Home, id))!.Status, (await Svc.GetAsync(TestClubs.Home, id))!.Markdown));
+
+        Assert.Single(await Svc.QueueAsync());                              // steht wieder an
+        Assert.Equal(ClubGameSummaries.Outcome.Ok, await Svc.StartAsync(id));
+        Assert.Equal(ClubGameSummaries.Outcome.Ok, await Svc.CompleteAsync(id, "neue Züge", null));
+        var dto = (await Svc.GetAsync(TestClubs.Home, id))!;
+        Assert.Equal(("done", "neue Züge", false), (dto.Status, dto.Markdown, dto.Stale));
+    }
+
+    /// <summary>Mit dem Zug-Stand aus <c>start</c> gehört eine Ablieferung zu ihrem Lauf — auch nachdem ein zweiter Lauf übernommen hat.</summary>
+    [Fact]
+    public async Task MovesCorrected_StartedAgain_DeliveryWithTheOldMovesHashIsRefused()
+    {
+        var id = await GameAsync();
+        await ReadyAsync(id);
+        await Svc.RequestAsync(TestClubs.Home, id, 7);
+        var api = new RookHub.Api.Controllers.League.AdminClubGameSummaryController(Svc);
+        async Task<string> StartAsync()
+        {
+            var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(await api.Start(id, null, default));
+            return System.Text.Json.JsonSerializer.SerializeToElement(ok.Value).GetProperty("movesHash").GetString()!;
+        }
+        var first = await StartAsync();
+        await CorrectAsync(id);
+        var second = await StartAsync();
+        Assert.NotEqual(first, second);
+
+        Assert.IsType<Microsoft.AspNetCore.Mvc.ConflictResult>(await api.Complete(id, null, new("alte Züge", null, first), default));
+        Assert.IsType<Microsoft.AspNetCore.Mvc.ConflictResult>(await api.Complete(id, "en", new("old moves", null, first), default));
+        Assert.IsType<Microsoft.AspNetCore.Mvc.ConflictResult>(await api.Fail(id, null, new("abgebrochen", first), default));
+        Assert.Equal("running", (await Svc.GetAsync(TestClubs.Home, id))!.Status);
+
+        Assert.IsType<Microsoft.AspNetCore.Mvc.NoContentResult>(await api.Complete(id, null, new("neue Züge", null, second), default));
+        var dto = (await Svc.GetAsync(TestClubs.Home, id))!;
+        Assert.Equal(("done", "neue Züge", false), (dto.Status, dto.Markdown, dto.Stale));
+    }
+
+    /// <summary>Zwei Sprachen liefen bei der Korrektur: die neu gestartete liefert ab (oder meldet ihren Fehlschlag), die andere wartet weiter.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task MovesCorrected_TwoLanguagesRunning_TheRestartedOneMayReport(bool success)
+    {
+        var id = await GameAsync();
+        await ReadyAsync(id);
+        foreach (var lang in new[] { "de", "fr" })
+        {
+            await Svc.RequestAsync(TestClubs.Home, id, 7, lang);
+            Assert.Equal(ClubGameSummaries.Outcome.Ok, await Svc.StartAsync(id, lang));
+        }
+        await CorrectAsync(id);
+        Assert.Equal(ClubGameSummaries.Outcome.Ok, await Svc.StartAsync(id));
+
+        Assert.Equal(ClubGameSummaries.Outcome.Ok, success ? await Svc.CompleteAsync(id, "neue Züge", null) : await Svc.FailAsync(id, "abgebrochen"));
+        Assert.Equal(success ? "done" : "failed", (await Svc.GetAsync(TestClubs.Home, id))!.Status);
+        Assert.Equal(ClubGameSummaries.Outcome.Conflict, await Svc.CompleteAsync(id, "vieux coups", null, "fr"));
+        Assert.Equal(ClubGameSummaries.Outcome.Conflict, await Svc.FailAsync(id, "abgebrochen", "fr"));
+    }
+
+    [Fact]
+    public async Task MovesCorrected_RequestedOrDone_StaysAsItIs()
+    {
+        var id = await GameAsync();
+        await ReadyAsync(id);
+        await Svc.RequestAsync(TestClubs.Home, id, 7);
+        await CorrectAsync(id);
+        Assert.Equal(ClubGameSummaries.Outcome.Ok, await Svc.CompleteAsync(id, "Handlauf ohne start", null));
+        Assert.False((await Svc.GetAsync(TestClubs.Home, id))!.Stale);
+    }
+
+    /// <summary>Gleichzeitige Anforderungen eines Mitglieds: jede mit eigenem Kontext, der Tagesdeckel gilt für alle zusammen.</summary>
+    [Fact]
+    public async Task Request_ParallelMemberRequests_StayWithinTheDailyLimit()
+    {
+        var id = await DoneGermanAsync();
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["ClubGameSummaries:DailyTranslationsPerUser"] = "1" }).Build();
+        Task<(ClubGameSummaryDto? Dto, ClubGameSummaries.RequestError Error)>? second = null;
+        async Task<(ClubGameSummaryDto? Dto, ClubGameSummaries.RequestError Error)> Second()
+        {
+            await using var db = new AppDbContext(_options);
+            return await new ClubGameSummaries(db, _clock, config).RequestAsync(TestClubs.Home, id, 8, "hr", isAdmin: false);
+        }
+        var overlap = new BeforeSaveInterceptor(_ => true, async () =>
+        {
+            second = Second();
+            await Task.WhenAny(second, Task.Delay(300));                    // läuft entweder durch oder wartet auf die erste
+        });
+        await using var first = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>(_options).AddInterceptors(overlap).Options);
+        var one = await new ClubGameSummaries(first, _clock, config).RequestAsync(TestClubs.Home, id, 8, "en", isAdmin: false);
+        Assert.Equal((ClubGameSummaries.RequestError.None, ClubGameSummaries.RequestError.QuotaExceeded), (one.Error, (await second!).Error));
+        Assert.Equal(2, await _db.ClubGameSummaries.CountAsync());          // Deutsch und Englisch
     }
 
     /// <summary>R4-005: der Handlauf (Abliefern ohne Start) bleibt, legt aber keine Zusammenfassung mehr für eine Partie an, die

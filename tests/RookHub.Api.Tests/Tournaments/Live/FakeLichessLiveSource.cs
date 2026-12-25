@@ -34,9 +34,12 @@ internal sealed class FakeLichessLiveSource : ILichessLiveSource
         }
     }
 
+    /// <summary>Läuft vor der Antwort auf den Runden-Export (bekommt die Nummer des Abrufs ab 1); darf werfen.</summary>
+    public Action<int>? BeforeRoundPgn { get; set; }
     public Task<string?> GetRoundPgnAsync(string roundId, CancellationToken ct)
     {
-        Interlocked.Increment(ref RoundPgnCalls);
+        var call = Interlocked.Increment(ref RoundPgnCalls);
+        BeforeRoundPgn?.Invoke(call);
         return Task.FromResult(RoundPgn.GetValueOrDefault(roundId));
     }
 

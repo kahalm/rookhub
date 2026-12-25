@@ -97,6 +97,16 @@ public class LeagueGameMovesTests : IDisposable
         Assert.Equal(("illegal", "Ke3", 5), (p.Reason, p.Move, p.Ply));
     }
 
+    [Theory]
+    [InlineData('{')]
+    [InlineData('(')]
+    public void Parse_LongTextWithOpenBrackets_AnswersQuickly(char open)
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        Assert.NotNull(LeagueGameMoves.Parse(string.Concat(Enumerable.Repeat(open + " ", 640_000))).Reason);
+        Assert.InRange(watch.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(10));
+    }
+
     [Fact]
     public void Parse_HalfMoveLimit()
     {

@@ -239,8 +239,11 @@ internal sealed class ClubGameWriter
         if (ids.Count == 0) return;
         var store = new LeagueProfileStore(_db);
         var now = _now();
-        foreach (var f in ids) await store.RebuildAsync(f, ct, now: now);
-        await _db.SaveChangesAsync(ct);
+        using (await store.LockCardsAsync(ct))
+        {
+            foreach (var f in ids) await store.RebuildAsync(f, ct, now: now);
+            await _db.SaveChangesAsync(ct);
+        }
         await store.PatchViewCountsAsync(ids, ct);
     }
 
@@ -482,6 +485,7 @@ internal sealed class ClubGameWriter
         g.Pgn = PgnOf(g, sans, clocks);
         g.Plies = sans.Count;
         g.MovesHash = HashOf(sans);
+        await ClubGameSummaries.MovesChangedAsync(_db, g.Id, ct);
         await _db.SaveChangesAsync(ct);
         // Die Analyse rechnete eine andere Zugfolge: auf die neuen Züge umbauen — gleiche Stellungen behalten ihr Ergebnis,
         // nur die geänderten rechnet die Pumpe neu (0.694.1; vorher wurde alles gelöscht und ganz neu gerechnet).
@@ -498,13 +502,15 @@ internal sealed class ClubGameWriter
     private static IEnumerable<string?> CardFides(LeagueClubGame g) => new[] { g.WhiteFide, g.BlackFide, g.WhiteRealFide, g.BlackRealFide };
 
     /// <summary>Zugkorrektur in die fremde Fassung derselben Partie auf jeder betroffenen Karte
-    /// (<see cref="LeagueProfileStore.ApplyClubCorrectionAsync"/>). → so viele fremde Partien umgeschrieben.</summary>
+    /// (<see cref="LeagueProfileStore.ApplyClubCorrectionAsync"/>). Speichert selbst. → so viele fremde Partien umgeschrieben.</summary>
     private async Task<int> ApplyToCardsAsync(LeagueClubGame g, IReadOnlyList<string> oldSans, IReadOnlyList<string> newSans, CancellationToken ct)
     {
         var store = new LeagueProfileStore(_db);
         var n = 0;
+        using var _ = await store.LockCardsAsync(ct);
         foreach (var f in CardFides(g).Where(f => !string.IsNullOrEmpty(f)).Select(f => f!).Distinct(StringComparer.Ordinal))
             n += await store.ApplyClubCorrectionAsync(f, g, oldSans, newSans, ct);
+        if (n > 0) await _db.SaveChangesAsync(ct);
         if (n > 0) _log.LogInformation("Vereins-Datenbank: Zugkorrektur von Partie {Id} in {Count} fremde Kartenpartien übernommen", g.Id, n);
         return n;
     }

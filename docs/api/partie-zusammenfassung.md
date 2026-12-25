@@ -25,6 +25,11 @@ mit Vereinspartie 236 (Fable-Erklärungen der Fehler-Vergleiche, 0.908.0).
    Die Fable-Begründungen der Fehler-Vergleiche, auf die die Zusammenfassung wartet, schreibt seit 1.052.0 derselbe Watcher
    in einer eigenen Schiene `explain` übers Abo (`ClubMistakeComparisons:FableVia=external`, `docs/api/zuege-vergleichen.md`
    „Fable übers Abo statt über den Schlüssel“).
+   **Zugkorrektur während des Schreibens**: laufende Aufträge der Partie (alle Sprachen) stehen wieder auf `requested`
+   (`error: "movesChanged"`, `ClubGameSummaries.MovesChangedError`); der Watcher schreibt über die neuen Züge. `start` liefert den Zug-Stand
+   `{ movesHash }`; schickt der Watcher ihn beim Abliefern und beim Fehlschlag mit, gibt es 409, sobald er nicht mehr zur Partie passt.
+   Ohne `movesHash` (Handlauf) gibt es 409 nur, solange der Auftrag auf seinen neuen `start` wartet; eine schon wieder laufende Sprache
+   darf abliefern, auch wenn eine andere noch wartet.
 4. Die Partieseite zeigt „Zusammenfassung“ → `/club-games/{id}/summary` (eigene Seite, `ClubGameSummaryComponent`).
    Seit 0.928.0 steht daneben ein Seitenbrett (`SummaryGameBoardComponent`): Hauptlinie mit Zugliste, Knöpfen und ←/→, „Am Brett zeigen“ an einem Diagramm springt auf dessen `ply`. Rechnet aus dem schon geladenen PGN, keine eigene Anfrage.
 
@@ -35,9 +40,9 @@ mit Vereinspartie 236 (Fable-Erklärungen der Fehler-Vergleiche, 0.908.0).
 | `GET api/league/club/games/{id}/summary` | `league.view`, Verein der Partie | `{ status: none\|requested\|running\|done\|failed, markdown, doneAt, requestedAt, stale, model, error }` |
 | `POST api/league/club/games/{id}/summary` | Admin (sonst 403); seit 1.150.0 auch Leser für eine weitere Sprache | anfordern / neu anfordern, Rumpf `{ lang }` (siehe „Sprachen“) |
 | `GET api/admin/club-game-summaries` | Admin | offene Aufträge `[{ clubGameId, clubId, requestedAt, requestedByUserId }]` |
-| `POST api/admin/club-game-summaries/{id}/start` | Admin | übernehmen; 409 wenn nicht offen |
-| `PUT api/admin/club-game-summaries/{id}` | Admin | `{ markdown, model }` abliefern (≤ 200 000 Zeichen); auch ohne `start` (Handlauf), aber nur, wenn es die Zeile schon gibt (sonst 404, R4-005) |
-| `PUT api/admin/club-game-summaries/{id}/fail` | Admin | `{ error }` |
+| `POST api/admin/club-game-summaries/{id}/start` | Admin | übernehmen → `{ movesHash }` (Zug-Stand der Partie, beim Abliefern mitschicken); 409 wenn nicht offen |
+| `PUT api/admin/club-game-summaries/{id}` | Admin | `{ markdown, model, movesHash? }` abliefern (≤ 200 000 Zeichen); auch ohne `start` (Handlauf), aber nur, wenn es die Zeile schon gibt (sonst 404, R4-005); 409, wenn die Züge der Partie seit dem `start` geändert wurden |
+| `PUT api/admin/club-game-summaries/{id}/fail` | Admin | `{ error, movesHash? }`; 409 wie beim Abliefern |
 | `GET api/league/s/{token}/club/games/{id}/summary` | anonym über den Teilen-Link (Partie muss zum Link gehören, sonst 404) | nur der fertige Text: `{ status: done, markdown, doneAt, stale }` bzw. `{ status: none }` — ohne Warte-Stand, Modell und Fehler |
 
 Alle Antworten tragen seit 1.021.0 zusätzlich `redThread` (roter Faden aus `markdown`, siehe „Roter Faden ganz oben“).

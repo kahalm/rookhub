@@ -37,7 +37,8 @@ Alle nehmen `?club=` wie jeder LeagueHub-Weg.
 ## Was der Server rechnet (`Services/League/LeagueSeasonReport*.cs`)
 
 - **Runde N** = letzte Runde mit Ergebnis der eigenen Mannschaft (`upTo` begrenzt). Ergebnis eines Bretts: chess-results
-  (`official`), sonst das der Vereinspartie (`game`, Begegnung dann `provisional`).
+  (`official`), sonst das der Vereinspartie (`game`, Begegnung dann `provisional`). Beidseitig kampflos („- -“) gibt keiner Seite
+  einen Brettpunkt.
 - **Tabelle**: Mannschaftspunkte 2/1/0, dann Brettpunkte, dann Name; gleiche MP+BP = gleicher Platz. Ergebnis je Begegnung aus
   `LeagueMatches`, sonst Summe der Bretter, bei der eigenen Begegnung zuletzt aus den Vereinspartien. (Feinwertung der
   ÖSB-Turnierordnung ist NICHT nachgebaut — bei Gleichstand nach MP+BP stimmt die Reihenfolge evtl. nicht mit chess-results.)

@@ -97,7 +97,8 @@ wenn ein anderer Auftrag reinkommt, hat der Vorrang". Drei Bausteine:
   Aufbau heraus. Nachgespielt (rund 15 ms je Partie) wird nur, was gerade drankommt: die Schachzeichen der Online-Partien
   setzt erst `NextAsync`, und der erste Aufbau nach einem Neustart liest die Züge aller schon gerechneten Liga- und
   Vereinspartien aus deren PGN (`AnalyzedKeysAsync`), statt jede nachzuspielen und einzeln abzufragen; die Prüfung gegen die
-  Datenbank vor dem Einreihen bleibt. Achtung: der Schlüssel der Liste ist OHNE, `GameAnalysis.MovesHash` MIT Schachzeichen
+  Datenbank vor dem Einreihen bleibt. Scheitert das Einreihen (Datenbank o. Ä.), steht die Partie
+  mit dem nächsten Aufbau der Liste wieder an (`LeagueAnalysisQueue.Retry`). Achtung: der Schlüssel der Liste ist OHNE, `GameAnalysis.MovesHash` MIT Schachzeichen
   gebildet — die beiden nie direkt vergleichen. Im Log: „Liga-Warteschlange aufgebaut in … ms“ und, ab 5 s, „Durchlauf dauerte … ms“. Angelegt mit `GameAnalysisOrigin.League = 5` (`CreateLeagueBatchAsync`,
   `IsBatch`, dieselben Ausschlüsse wie Library/Club — nicht für alle lesbar, in keiner Liste) und dem Zug-Schlüssel
   `GameAnalysis.MovesHash` (= `LeagueClubService.HashOf` der kanonischen SAN, Index). Übersprungen wird, was schon eine

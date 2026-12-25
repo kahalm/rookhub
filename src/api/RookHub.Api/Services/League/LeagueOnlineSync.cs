@@ -36,6 +36,8 @@ public sealed class LeagueOnlineSync
     public const int MaxStoredPlies = 600;
     public const int LichessPageSize = 500;
     public const int LichessPagesPerCall = 4;
+    /// <summary>Rückblick des täglichen Abrufs der Lichess-Fernpartien; was länger dauert, fehlt.</summary>
+    public const int CorrespondenceLookbackDays = 180;
     public const int ChessComArchivesPerCall = 12;
 
     /// <summary>Die Bedenkzeit-Klassen, in denen gespeichert wird — Filter im Eröffnungsbaum.</summary>
@@ -119,18 +121,18 @@ public sealed class LeagueOnlineSync
 
     private async Task<bool> LichessAsync(LeagueOnlineAccount acc, HashSet<string> known, CancellationToken ct)
     {
-        var since = Math.Max(acc.SyncCursor + 1, new DateTimeOffset(Horizon).ToUnixTimeMilliseconds());
+        var horizon = new DateTimeOffset(Horizon).ToUnixTimeMilliseconds();
+        // Lichess ordnet nach dem BEGINN: eine Fernpartie, die nach einer jüngeren Partie endet, liegt vor dem Merker. Darum höchstens
+        // einmal am Tag zusätzlich die Fernpartien der letzten Monate — ohne den Merker zu verschieben, Bekanntes fällt über known weg.
+        if (acc.SyncCursor > 0 && acc.SyncedAt < DateTime.UtcNow.Date)
+        {
+            var back = Math.Max(horizon, new DateTimeOffset(DateTime.UtcNow.AddDays(-CorrespondenceLookbackDays)).ToUnixTimeMilliseconds());
+            await StoreAsync(acc, (await LichessPageAsync(acc, $"since={back}&sort=dateDesc&perfType=correspondence", ct)).Games, known, ct);
+        }
+        var since = Math.Max(acc.SyncCursor + 1, horizon);
         for (var page = 0; page < LichessPagesPerCall; page++)
         {
-            var url = $"{_lichess}/api/games/user/{Uri.EscapeDataString(acc.UserName)}?since={since}&sort=dateAsc&max={LichessPageSize}"
-                      + "&moves=true&clocks=false&evals=false&opening=false&pgnInJson=false";
-            using var req = new HttpRequestMessage(HttpMethod.Get, url);
-            req.Headers.Accept.ParseAdd("application/x-ndjson");
-            using var resp = await _http.SendAsync(req, ct);
-            if (resp.StatusCode == HttpStatusCode.TooManyRequests) throw new RateLimitedException("Lichess");
-            if (resp.StatusCode == HttpStatusCode.NotFound) throw new AccountMissingException();
-            resp.EnsureSuccessStatusCode();
-            var p = ParseLichess(await resp.Content.ReadAsStringAsync(ct), acc.UserName);
+            var p = await LichessPageAsync(acc, $"since={since}&sort=dateAsc", ct);
             await StoreAsync(acc, p.Games, known, ct);
             if (p.Cursor > acc.SyncCursor) acc.SyncCursor = p.Cursor;
             await _db.SaveChangesAsync(ct);
@@ -138,6 +140,19 @@ public sealed class LeagueOnlineSync
             since = p.Cursor + 1;
         }
         return true;
+    }
+
+    private async Task<Page> LichessPageAsync(LeagueOnlineAccount acc, string query, CancellationToken ct)
+    {
+        var url = $"{_lichess}/api/games/user/{Uri.EscapeDataString(acc.UserName)}?{query}&max={LichessPageSize}"
+                  + "&moves=true&clocks=false&evals=false&opening=false&pgnInJson=false";
+        using var req = new HttpRequestMessage(HttpMethod.Get, url);
+        req.Headers.Accept.ParseAdd("application/x-ndjson");
+        using var resp = await _http.SendAsync(req, ct);
+        if (resp.StatusCode == HttpStatusCode.TooManyRequests) throw new RateLimitedException("Lichess");
+        if (resp.StatusCode == HttpStatusCode.NotFound) throw new AccountMissingException();
+        resp.EnsureSuccessStatusCode();
+        return ParseLichess(await resp.Content.ReadAsStringAsync(ct), acc.UserName);
     }
 
     private async Task<bool> ChessComAsync(LeagueOnlineAccount acc, HashSet<string> known, CancellationToken ct)

@@ -68,7 +68,8 @@ Compose-Änderung. Ist beides leer, antworten alle Endpunkte 503 `{ code: "video
   `subs.<lang>.vtt`. Keine Tabelle: `UserVideoUploadMeta`. Verwaist nach `UploadTtlDays` (7) ohne neues Stück → beim
   nächsten Anlegen desselben Kontos gelöscht; erledigte nach einem Tag.
 
-Grenzen (`UserVideoOptions`/`UserVideoLimits`): Spur ≤ 4 GB, Stück ≤ 8 MiB (generische nginx-`/api/`-Grenze 15 MB reicht),
+Grenzen (`UserVideoOptions`/`UserVideoLimits`): Spur ≤ 4 GB, Stück ≤ 8 MiB (die Grenze von 15 MB im nginx reicht; die
+`location ^~ /api/user-videos` liefert ungepuffert mit 3600 s Zeitschranke aus),
 Untertitel ≤ 2 MB und ≤ 5 Sprachen, ≥ 20 GB frei auf dem Datenträger des Ordners (sonst 409 `video_disk_full`).
 ffmpeg/ffprobe sind seit 1.178.0 im API-Image.
 

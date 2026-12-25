@@ -688,6 +688,7 @@ public class ClubGameSummary
     public DateTime? AutoRequestedAt { get; set; }
     public DateTime? StartedAt { get; set; }
     public DateTime? DoneAt { get; set; }
+    /// <summary>Grund des Fehlschlags; an einem angeforderten Auftrag die Marke <c>ClubGameSummaries.MovesChangedError</c>.</summary>
     public string? Error { get; set; }
 }
 

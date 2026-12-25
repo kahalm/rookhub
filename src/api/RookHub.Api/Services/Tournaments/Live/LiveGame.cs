@@ -186,14 +186,16 @@ public static partial class LiveGameParser
         return (sans, clocks, evals);
     }
 
+    private static int? Number(string s) => int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : null;
+
     /// <summary><c>[%clk 1:30:59]</c> (auch „1:30:59.5") → Sekunden.</summary>
     internal static int? ClockOf(string comment)
     {
         var m = ClockRe().Match(comment);
         if (!m.Success) return null;
-        return int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) * 3600
-               + int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture) * 60
-               + int.Parse(m.Groups[3].Value, CultureInfo.InvariantCulture);
+        // Die Stundenzahl kommt aus fremdem PGN: über 999 ist keine Uhr.
+        return Number(m.Groups[1].Value) is { } h and <= 999
+            ? h * 3600 + Number(m.Groups[2].Value) * 60 + Number(m.Groups[3].Value) : null;
     }
 
     /// <summary><c>[%eval 0.18]</c> → 18 cp; <c>[%eval #-3]</c> → Matt −3; optional „,23" = Tiefe.</summary>
@@ -201,8 +203,8 @@ public static partial class LiveGameParser
     {
         var m = EvalRe().Match(comment);
         if (!m.Success) return null;
-        int? depth = m.Groups[3].Success ? int.Parse(m.Groups[3].Value, CultureInfo.InvariantCulture) : null;
-        if (m.Groups[1].Success) return new LiveEval(null, int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), "broadcast", depth);
+        var depth = m.Groups[3].Success ? Number(m.Groups[3].Value) : null;
+        if (m.Groups[1].Success) return Number(m.Groups[1].Value) is { } mate ? new LiveEval(null, mate, "broadcast", depth) : null;
         var pawns = double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture);
         return new LiveEval((int)Math.Round(pawns * 100), null, "broadcast", depth);
     }

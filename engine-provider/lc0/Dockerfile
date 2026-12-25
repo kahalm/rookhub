@@ -67,7 +67,7 @@ RUN set -eux; mkdir -p /opt/lc0/net; \
     fi
 
 # Provider: derselbe gepinnte, per Prüfsumme verifizierte Stand wie im Stockfish-Abbild
-# (../Dockerfile), dieselbe Korrektur, dasselbe entrypoint.sh und preflight.py.
+# (../Dockerfile), dieselbe Korrektur, dasselbe entrypoint.sh samt preflight.py und cpu_pressure.py.
 WORKDIR /opt
 COPY requirements.txt /opt/requirements.txt
 RUN python3 -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir -r /opt/requirements.txt
@@ -81,7 +81,7 @@ RUN curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20
 COPY patch_force_close.py patch_search_owner.py /opt/
 RUN python3 /opt/patch_force_close.py /opt/provider.py \
  && python3 /opt/patch_search_owner.py /opt/provider.py
-COPY entrypoint.sh preflight.py /opt/
+COPY entrypoint.sh preflight.py cpu_pressure.py /opt/
 COPY lc0/lc0-uci.py /opt/lc0/lc0-uci
 RUN chmod +x /opt/entrypoint.sh /opt/lc0/lc0-uci
 
