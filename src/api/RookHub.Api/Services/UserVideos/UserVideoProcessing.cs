@@ -27,8 +27,8 @@ public sealed class UserVideoProcessingQueue
 }
 
 /// <summary>
-/// Fügt einen abgeschlossenen Upload zusammen: gibt es dieselbe Datei schon (Spur-Anfang passt), wird nur verknüpft;
-/// sonst Spuren → mp4 (<see cref="IUserVideoMuxer"/>), Länge prüfen, Datei, Spur-Anfang und Untertitel nach
+/// Fügt einen abgeschlossenen Upload zusammen: unbekanntes Spurformat → abgelehnt; gibt es dieselbe Datei schon (Spur-Anfang
+/// passt), wird nur verknüpft; sonst Spuren → mp4 (<see cref="IUserVideoMuxer"/>), Länge prüfen, Datei, Spur-Anfang und Untertitel nach
 /// <c>files/&lt;quelle&gt;/</c>, Zeilen in <c>VideoFiles</c> + <c>UserVideos</c>, Upload-Spuren löschen. Fehler → <c>failed</c> mit Grund
 /// (der Upload bleibt liegen; RepCheck kann ihn verwerfen und neu beginnen).
 /// </summary>
@@ -89,6 +89,10 @@ public sealed class UserVideoFinalizer
         if (existing != null) return existing.Value;
 
         var track = UserVideoUploadMeta.TrackFile(dir, "video");
+        var audio = meta.Tracks.Contains("audio") ? UserVideoUploadMeta.TrackFile(dir, "audio") : null;
+        // Nur bekannte Formate gehen weiter (nach den ersten Bytes, nicht nach einer Angabe des Clients).
+        UserVideoTrackFormat.Require(track, audio: false);
+        if (audio != null) UserVideoTrackFormat.Require(audio, audio: true);
 
         // Dasselbe Video liegt schon da (gleicher Spur-Anfang bzw. fester Nachweis passt): nur verknüpfen, nicht muxen.
         var same = await FindSameAsync(req, track, ct);
@@ -98,7 +102,6 @@ public sealed class UserVideoFinalizer
         Directory.CreateDirectory(sharedDir);
         var stem = Guid.NewGuid().ToString("N");
         var tmp = Path.Combine(dir, "out.mp4");
-        var audio = meta.Tracks.Contains("audio") ? UserVideoUploadMeta.TrackFile(dir, "audio") : null;
         var result = await _muxer.MuxAsync(track, audio, tmp, ct);
         if (!UserVideoLimits.DurationMatches(result.DurationSec, req.DurationSec))
         {
@@ -119,8 +122,8 @@ public sealed class UserVideoFinalizer
             transcript ??= UserVideoVtt.ToText(await File.ReadAllTextAsync(src, ct));
         }
 
-        // Fester Nachweis nur von Admins (Import-Werkzeug); sonst zählt allein der gespeicherte Spur-Anfang.
-        var fixedProof = req.FirstSegmentSha256 != null && req.FirstSegmentBytes > 0
+        // Fester Nachweis nur von Admins (Import-Werkzeug) und nur lang genug für einen Dateikopf; sonst zählt allein der gespeicherte Spur-Anfang.
+        var fixedProof = req.FirstSegmentSha256 != null && UserVideoFileStore.FixedProofCoversHeader(req.FirstSegmentBytes)
             && await _db.AppUsers.AnyAsync(u => u.Id == userId && u.IsAdmin, ct);
         var file = new VideoFile
         {
@@ -163,24 +166,9 @@ public sealed class UserVideoFinalizer
     /// <summary>Eine vorhandene Datei derselben Quelle + Vimeo-Kennung mit gleichem Spur-Anfang (und passender Länge)?</summary>
     private async Task<int?> FindSameAsync(UserVideoUploadCreateDto req, string track, CancellationToken ct)
     {
-        var candidates = await _db.VideoFiles.AsNoTracking()
-            .Where(f => f.Source == req.Source && f.VimeoId == req.VimeoId && (f.HeadBytes > 0 || f.ProofSha256 != null))
-            .ToListAsync(ct);
-        if (candidates.Count == 0 || !File.Exists(track)) return null;
-        var trackLen = new FileInfo(track).Length;
-        foreach (var c in candidates)
-        {
-            if (req.DurationSec is > 0 && !UserVideoLimits.DurationMatches(c.DurationSec, req.DurationSec)) continue;
-            // Gespeicherter Anfang: der kürzere von beiden muss ganz übereinstimmen.
-            var n = Math.Min(c.HeadBytes ?? 0, trackLen);
-            if (n > 0 && (n == c.HeadBytes || n == trackLen)
-                && await UserVideoFileStore.HashPrefixAsync(track, n, ct) is { } h
-                && await UserVideoFileStore.ProofMatchesAsync(_paths, c, h, n, ct))
+        foreach (var c in await UserVideoFileStore.Candidates(_db, req.Source!, req.VimeoId!).ToListAsync(ct))
+            if (await UserVideoFileStore.SameTrackAsync(_paths, c, track, req.DurationSec, ct))
                 return c.Id;
-            if (c.ProofSha256 != null && c.ProofBytes is > 0 and var pb && pb <= trackLen
-                && await UserVideoFileStore.HashPrefixAsync(track, pb, ct) == c.ProofSha256)
-                return c.Id;
-        }
         return null;
     }
 

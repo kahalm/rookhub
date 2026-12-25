@@ -514,7 +514,7 @@ export class NavbarComponent implements OnInit {
   /** Kurse-Menü sichtbar: Admin (sofort) oder Nicht-Admin mit mind. einem freigegebenen Kurs. */
   showCourses = false;
   showCatalog = false;
-  /** „Meine Videos“ (Video-Archiv): angemeldet und mindestens ein eigenes Video (`/api/user-videos/summary`). */
+  /** „Meine Videos“ (Video-Archiv): angemeldet und mindestens ein eigenes oder geteiltes Video (`/api/user-videos/summary`). */
   hasMyVideos = false;
   private readonly userVideos = inject(UserVideosService);
 

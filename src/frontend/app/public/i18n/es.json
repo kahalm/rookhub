@@ -1405,7 +1405,7 @@
     "share": {
       "action": "Compartir",
       "title": "Compartir “{{name}}”",
-      "hint": "Elige amigos con los que compartir este repertorio. Podrán verlo, descargarlo y entrenarlo con su propio progreso, pero no editarlo ni volver a compartirlo.",
+      "hint": "Elige amigos con los que compartir este repertorio. Podrán verlo, descargarlo y entrenarlo con su propio progreso, pero no editarlo ni volver a compartirlo. También ven los vídeos que hayas guardado de él.",
       "sharedWith": "Compartido con",
       "pickFriends": "Añadir amigos",
       "noFriends": "Aún no tienes amigos con los que compartir.",
@@ -2041,7 +2041,7 @@
     "share": {
       "title": "Compartir “{{name}}”",
       "tooltip": "Compartir curso",
-      "hint": "Elige amigos con los que compartir este curso. Podrán trabajarlo con su propio progreso, pero no editarlo ni volver a compartirlo.",
+      "hint": "Elige amigos con los que compartir este curso. Podrán trabajarlo con su propio progreso, pero no editarlo ni volver a compartirlo. También ven los vídeos que hayas guardado de él.",
       "sharedWith": "Compartido con",
       "pickFriends": "Añadir amigos",
       "noFriends": "Aún no tienes amigos con los que compartir.",
@@ -7070,7 +7070,9 @@
   },
   "userVideos": {
     "title": "Mis vídeos",
-    "intro": "Vídeos de las lecciones de los cursos que compraste, guardados de forma privada con RepCheck. Solo tú puedes verlos.",
+    "intro": "Vídeos de las lecciones de los cursos que compraste, guardados de forma privada con RepCheck. Aparte de ti, solo los ven las personas con las que está compartido el curso o el repertorio.",
+    "shared": "Compartido",
+    "summaryShared": "De cursos compartidos: {{count}}",
     "empty": "Aún no has guardado ningún vídeo.",
     "emptyHint": "Los vídeos se añaden con RepCheck: abre una lección en chessly.com o chessable.com y pulsa «Save video».",
     "summary": "{{count}} vídeos · {{size}}",

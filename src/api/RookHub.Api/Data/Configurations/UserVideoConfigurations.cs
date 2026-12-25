@@ -39,6 +39,17 @@ internal sealed class UserVideoProgressConfiguration : IEntityTypeConfiguration<
     }
 }
 
+// Abspielstand in Videos aus geteilten Kursen: je ansehendem Konto und Video des Besitzers, geht mit beiden.
+internal sealed class UserVideoSharedProgressConfiguration : IEntityTypeConfiguration<UserVideoSharedProgress>
+{
+    public void Configure(EntityTypeBuilder<UserVideoSharedProgress> e)
+    {
+        e.HasKey(p => new { p.UserId, p.UserVideoId });
+        e.HasOne(p => p.User).WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
+        e.HasOne(p => p.UserVideo).WithMany().HasForeignKey(p => p.UserVideoId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 // Video-Liste je Konto und Kurs (1.190.0): Schlüssel wie bei UserVideos (Quelle + Kurs-Kennung).
 internal sealed class UserCourseVideoListConfiguration : IEntityTypeConfiguration<UserCourseVideoList>
 {

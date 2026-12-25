@@ -1405,7 +1405,7 @@
     "share": {
       "action": "Chia sẻ",
       "title": "Chia sẻ “{{name}}”",
-      "hint": "Chọn bạn bè để chia sẻ repertoire này. Họ có thể xem, tải xuống và luyện với tiến độ riêng, nhưng không thể chỉnh sửa hay chia sẻ lại.",
+      "hint": "Chọn bạn bè để chia sẻ repertoire này. Họ có thể xem, tải xuống và luyện với tiến độ riêng, nhưng không thể chỉnh sửa hay chia sẻ lại. Họ cũng xem được các video bạn đã lưu cho repertoire này.",
       "sharedWith": "Đã chia sẻ với",
       "pickFriends": "Thêm bạn",
       "noFriends": "Bạn chưa có người bạn nào để chia sẻ.",
@@ -2041,7 +2041,7 @@
     "share": {
       "title": "Chia sẻ “{{name}}”",
       "tooltip": "Chia sẻ khóa học",
-      "hint": "Chọn bạn bè để chia sẻ khóa học này. Họ có thể học với tiến độ riêng, nhưng không thể chỉnh sửa hay chia sẻ lại.",
+      "hint": "Chọn bạn bè để chia sẻ khóa học này. Họ có thể học với tiến độ riêng, nhưng không thể chỉnh sửa hay chia sẻ lại. Họ cũng xem được các video bạn đã lưu cho khóa học này.",
       "sharedWith": "Đã chia sẻ với",
       "pickFriends": "Thêm bạn",
       "noFriends": "Bạn chưa có người bạn nào để chia sẻ.",
@@ -7070,7 +7070,9 @@
   },
   "userVideos": {
     "title": "Video của tôi",
-    "intro": "Video các bài học trong khóa học bạn đã mua, được lưu riêng tư bằng RepCheck. Chỉ bạn mới xem được.",
+    "intro": "Video các bài học trong khóa học bạn đã mua, được lưu riêng tư bằng RepCheck. Ngoài bạn, chỉ những người được chia sẻ khóa học hoặc repertoire mới xem được.",
+    "shared": "Được chia sẻ",
+    "summaryShared": "Từ khóa học được chia sẻ: {{count}}",
     "empty": "Chưa có video nào được lưu.",
     "emptyHint": "Video được thêm bằng RepCheck: mở một bài học trên chessly.com hoặc chessable.com rồi nhấn “Save video”.",
     "summary": "{{count}} video · {{size}}",

@@ -1572,7 +1572,7 @@
     "share": {
       "action": "Share",
       "title": "Share “{{name}}”",
-      "hint": "Choose friends to share this repertoire with. They can view, download and train it with their own progress, but cannot edit or re-share it.",
+      "hint": "Choose friends to share this repertoire with. They can view, download and train it with their own progress, but cannot edit or re-share it. They also see the videos you saved for it.",
       "sharedWith": "Shared with",
       "pickFriends": "Add friends",
       "noFriends": "You have no friends to share with yet.",
@@ -2429,7 +2429,7 @@
     "share": {
       "title": "Share “{{name}}”",
       "tooltip": "Share course",
-      "hint": "Choose friends to share this course with. They can work through it with their own progress, but cannot edit or re-share it.",
+      "hint": "Choose friends to share this course with. They can work through it with their own progress, but cannot edit or re-share it. They also see the videos you saved for it.",
       "sharedWith": "Shared with",
       "pickFriends": "Add friends",
       "noFriends": "You have no friends to share with yet.",
@@ -8748,7 +8748,9 @@
   },
   "userVideos": {
     "title": "My videos",
-    "intro": "Videos of the course lessons you bought, saved privately with RepCheck. Only you can see them.",
+    "intro": "Videos of the course lessons you bought, saved privately with RepCheck. Apart from you, only people the course or repertoire is shared with can see them.",
+    "shared": "Shared",
+    "summaryShared": "From shared courses: {{count}}",
     "empty": "No videos saved yet.",
     "emptyHint": "Videos are added with RepCheck: open a lesson on chessly.com or chessable.com and click “Save video”.",
     "summary": "{{count}} videos · {{size}}",

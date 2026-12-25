@@ -23,8 +23,8 @@ import {
 } from './user-videos.util';
 
 /**
- * `/my-videos` „Meine Videos“ (Video-Archiv): eigene, mit RepCheck gesicherte Kurs-Videos, gruppiert nach Quelle → Kurs →
- * Kapitel. Eine Zeile ist ein Link auf `/my-videos?v=<id>` (`/my-videos/:id` leitet dorthin), der den Player oben auf der Seite öffnet — so trägt
+ * `/my-videos` „Meine Videos“ (Video-Archiv): eigene, mit RepCheck gesicherte Kurs-Videos und die aus geteilten Kursen
+ * („Geteilt“ in der Metazeile, nur ansehen), gruppiert nach Quelle → Kurs → Kapitel. Eine Zeile ist ein Link auf `/my-videos?v=<id>` (`/my-videos/:id` leitet dorthin), der den Player oben auf der Seite öffnet — so trägt
  * ein Deep-Link und Mittelklick öffnet in neuem Tab. Löschen per Rückfrage. Kein MenuRegistry-Eintrag: das Menü zeigt
  * den Punkt nur, wenn es Videos gibt (Navbar, `summary`).
  */
@@ -52,7 +52,12 @@ import {
           <p class="empty-hint">{{ 'userVideos.emptyHint' | translate }}</p>
         </div>
       } @else {
-        <p class="summary">{{ (videos().length === 1 ? 'userVideos.summaryOne' : 'userVideos.summary') | translate:{ count: videos().length, size: bytes(totalBytes()) } }}</p>
+        <p class="summary rh-dots">
+          @if (own().length > 0) {
+            <span>{{ (own().length === 1 ? 'userVideos.summaryOne' : 'userVideos.summary') | translate:{ count: own().length, size: bytes(totalBytes()) } }}</span>
+          }
+          @if (sharedCount() > 0) { <span class="summary-shared">{{ 'userVideos.summaryShared' | translate:{ count: sharedCount() } }}</span> }
+        </p>
 
         @if (selectedId(); as id) {
           <mat-card class="player-card" #playerCard>
@@ -76,9 +81,11 @@ import {
                 <mat-card-content>
                   <div class="course-head">
                     <h3 class="course-title">{{ c.courseTitle || ('userVideos.noCourse' | translate) }}</h3>
-                    <button mat-button type="button" class="course-download-all" (click)="downloadAll(c)">
-                      <mat-icon>download</mat-icon>{{ 'userVideos.download.all' | translate }}
-                    </button>
+                    @if (hasOwn(c)) {
+                      <button mat-button type="button" class="course-download-all" (click)="downloadAll(c)">
+                        <mat-icon>download</mat-icon>{{ 'userVideos.download.all' | translate }}
+                      </button>
+                    }
                   </div>
                   @for (ch of c.chapters; track ch.key) {
                     @if (c.chapters.length > 1 || ch.key !== '') {
@@ -101,7 +108,10 @@ import {
                                 @if (bytes(v.sizeBytes); as b) { <span>{{ b }}</span> }
                                 @if (v.height) { <span>{{ v.height }}p</span> }
                                 @if (v.subtitleLangs.length) { <span>{{ 'userVideos.subtitles' | translate }}</span> }
-                                <span>{{ v.createdAt | date:'mediumDate' }}</span>
+                                @if (v.createdAt) { <span>{{ v.createdAt | date:'mediumDate' }}</span> }
+                                @if (v.shared) {
+                                  <span class="lesson-shared"><mat-icon aria-hidden="true">group</mat-icon>{{ 'userVideos.shared' | translate }}</span>
+                                }
                                 @if (v.progress?.watched) { <span class="lesson-watched">{{ 'userVideos.progress.watched' | translate }}</span> }
                               </span>
                               @if (percent(v); as pct) {
@@ -112,11 +122,13 @@ import {
                               }
                             </span>
                           </a>
-                          <app-user-video-download-menu [video]="v" [label]="label(v)" />
-                          <button mat-icon-button type="button" class="lesson-delete" (click)="remove(v)" [disabled]="deleting() === v.id"
-                                  [appIconLabel]="'userVideos.deleteLabel' | translate:{ title: label(v) }">
-                            <mat-icon>delete</mat-icon>
-                          </button>
+                          @if (!v.shared) {
+                            <app-user-video-download-menu [video]="v" [label]="label(v)" />
+                            <button mat-icon-button type="button" class="lesson-delete" (click)="remove(v)" [disabled]="deleting() === v.id"
+                                    [appIconLabel]="'userVideos.deleteLabel' | translate:{ title: label(v) }">
+                              <mat-icon>delete</mat-icon>
+                            </button>
+                          }
                         </li>
                       }
                     </ul>
@@ -163,6 +175,7 @@ import {
     .lesson-delete { flex: none; }
     .lesson-icon.watched { color: var(--rh-success); }
     .lesson-watched { color: var(--rh-success); font-weight: 600; }
+    .lesson-shared mat-icon { font-size: 14px; width: 14px; height: 14px; margin-inline-end: 4px; vertical-align: -2px; }
     .lesson-bar {
       display: block; height: 4px; margin-top: 4px; max-width: 280px; border-radius: 2px; overflow: hidden;
       background: color-mix(in srgb, currentcolor 14%, transparent); outline: 1px solid color-mix(in srgb, currentcolor 22%, transparent);
@@ -185,7 +198,9 @@ export class UserVideosPageComponent {
   readonly videos = signal<UserVideoListItem[]>([]);
   readonly deleting = signal<number | null>(null);
   readonly groups = computed(() => groupVideos(this.videos()));
-  readonly totalBytes = computed(() => this.videos().reduce((n, v) => n + (v.sizeBytes ?? 0), 0));
+  readonly own = computed(() => this.videos().filter(v => !v.shared));
+  readonly sharedCount = computed(() => this.videos().length - this.own().length);
+  readonly totalBytes = computed(() => this.own().reduce((n, v) => n + (v.sizeBytes ?? 0), 0));
 
   /** Gewähltes Video aus `/my-videos/:id` oder `?v=`. */
   readonly selectedId = toSignal(combineLatest([this.route.paramMap, this.route.queryParamMap]).pipe(
@@ -235,9 +250,13 @@ export class UserVideosPageComponent {
 
   percent(v: UserVideoListItem): number | null { return progressPercent(v.progress, v.durationSec); }
 
-  /** Alle Videos eines Kurses nacheinander herunterladen (in Listen-Reihenfolge). */
+  hasOwn(c: { chapters: readonly { videos: readonly UserVideoListItem[] }[] }): boolean {
+    return c.chapters.some(ch => ch.videos.some(v => !v.shared));
+  }
+
+  /** Die eigenen Videos eines Kurses nacheinander herunterladen (in Listen-Reihenfolge). */
   downloadAll(c: { chapters: readonly { videos: readonly UserVideoListItem[] }[] }): void {
-    this.downloads.downloadAll(c.chapters.flatMap(ch => ch.videos));
+    this.downloads.downloadAll(c.chapters.flatMap(ch => ch.videos).filter(v => !v.shared));
   }
 
   bytes(n: number | null): string { return formatBytes(n, this.translate.getCurrentLang?.() || null); }

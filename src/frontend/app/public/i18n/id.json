@@ -1405,7 +1405,7 @@
     "share": {
       "action": "Bagikan",
       "title": "Bagikan “{{name}}”",
-      "hint": "Pilih teman untuk berbagi repertoir ini. Mereka dapat melihat, mengunduh, dan melatihnya dengan progres sendiri, tetapi tidak dapat mengedit atau membagikannya lagi.",
+      "hint": "Pilih teman untuk berbagi repertoir ini. Mereka dapat melihat, mengunduh, dan melatihnya dengan progres sendiri, tetapi tidak dapat mengedit atau membagikannya lagi. Mereka juga melihat video yang kamu simpan untuknya.",
       "sharedWith": "Dibagikan dengan",
       "pickFriends": "Tambah teman",
       "noFriends": "Anda belum punya teman untuk diajak berbagi.",
@@ -2041,7 +2041,7 @@
     "share": {
       "title": "Bagikan “{{name}}”",
       "tooltip": "Bagikan kursus",
-      "hint": "Pilih teman untuk berbagi kursus ini. Mereka dapat mengerjakannya dengan progres sendiri, tetapi tidak dapat mengedit atau membagikannya lagi.",
+      "hint": "Pilih teman untuk berbagi kursus ini. Mereka dapat mengerjakannya dengan progres sendiri, tetapi tidak dapat mengedit atau membagikannya lagi. Mereka juga melihat video yang kamu simpan untuknya.",
       "sharedWith": "Dibagikan dengan",
       "pickFriends": "Tambah teman",
       "noFriends": "Anda belum punya teman untuk diajak berbagi.",
@@ -7070,7 +7070,9 @@
   },
   "userVideos": {
     "title": "Video saya",
-    "intro": "Video pelajaran kursus yang kamu beli, disimpan secara pribadi dengan RepCheck. Hanya kamu yang bisa melihatnya.",
+    "intro": "Video pelajaran kursus yang kamu beli, disimpan secara pribadi dengan RepCheck. Selain kamu, hanya orang yang menerima kursus atau repertoir itu lewat berbagi yang bisa melihatnya.",
+    "shared": "Dibagikan",
+    "summaryShared": "Dari kursus yang dibagikan: {{count}}",
     "empty": "Belum ada video yang disimpan.",
     "emptyHint": "Video ditambahkan lewat RepCheck: buka pelajaran di chessly.com atau chessable.com lalu klik “Save video”.",
     "summary": "{{count}} video · {{size}}",

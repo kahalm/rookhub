@@ -1572,7 +1572,7 @@
     "share": {
       "action": "Podijeli",
       "title": "Podijeli „{{name}}“",
-      "hint": "Odaberi prijatelje s kojima dijeliš ovaj repertoar. Mogu ga gledati, preuzeti i uvježbavati s vlastitim napretkom, ali ga ne mogu uređivati ni dalje dijeliti.",
+      "hint": "Odaberi prijatelje s kojima dijeliš ovaj repertoar. Mogu ga gledati, preuzeti i uvježbavati s vlastitim napretkom, ali ga ne mogu uređivati ni dalje dijeliti. Vide i tvoje spremljene videozapise uz njega.",
       "sharedWith": "Podijeljeno s",
       "pickFriends": "Dodaj prijatelje",
       "noFriends": "Još nemaš prijatelja za dijeljenje.",
@@ -2429,7 +2429,7 @@
     "share": {
       "title": "Podijeli „{{name}}“",
       "tooltip": "Podijeli tečaj",
-      "hint": "Odaberi prijatelje s kojima dijeliš ovaj tečaj. Mogu ga rješavati s vlastitim napretkom, ali ga ne mogu uređivati ni dalje dijeliti.",
+      "hint": "Odaberi prijatelje s kojima dijeliš ovaj tečaj. Mogu ga rješavati s vlastitim napretkom, ali ga ne mogu uređivati ni dalje dijeliti. Vide i tvoje spremljene videozapise uz njega.",
       "sharedWith": "Podijeljeno s",
       "pickFriends": "Dodaj prijatelje",
       "noFriends": "Još nemaš prijatelja za dijeljenje.",
@@ -8748,7 +8748,9 @@
   },
   "userVideos": {
     "title": "Moji videozapisi",
-    "intro": "Videozapisi kupljenih lekcija tečajeva, privatno spremljeni pomoću RepChecka. Vidiš ih samo ti.",
+    "intro": "Videozapisi kupljenih lekcija tečajeva, privatno spremljeni pomoću RepChecka. Osim tebe vide ih samo osobe s kojima je tečaj ili repertoar podijeljen.",
+    "shared": "Dijeljeno",
+    "summaryShared": "Iz dijeljenih tečajeva: {{count}}",
     "empty": "Još nema spremljenih videozapisa.",
     "emptyHint": "Videozapisi se dodaju pomoću RepChecka: otvori lekciju na chessly.com ili chessable.com i klikni „Save video“.",
     "summary": "Videozapisa: {{count}} · {{size}}",

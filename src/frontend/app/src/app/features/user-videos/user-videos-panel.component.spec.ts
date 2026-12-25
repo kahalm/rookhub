@@ -6,6 +6,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { UserVideosPanelComponent } from './user-videos-panel.component';
+import { UserVideoDownloadService } from './user-video-download.service';
 import { uvItem } from './user-videos.testing';
 import { UserVideosService } from './user-videos.service';
 
@@ -82,7 +83,32 @@ describe('UserVideosPanelComponent', () => {
     expect(el.querySelectorAll('app-user-video-download-menu button.uv-download').length).toBe(2);
     expect(el.querySelector('button.uv-download-all')).not.toBeNull();
   });
-it('Abspielstand (1.187.0): Häkchen für gesehene, Balken für angefangene, live nach „ungesehen“', async () => {
+
+  it('Geteilte Videos: als geteilt erkennbar, ohne Herunterladen', async () => {
+    const fixture = await make();
+    http.expectOne('/api/user-videos/for-course/12').flush([
+      uvItem({ id: 1, lessonNo: 1, lessonTitle: 'Eins', shared: true, createdAt: null }),
+      uvItem({ id: 2, lessonNo: 2, lessonTitle: 'Zwei' }),
+    ]);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const rows = [...el.querySelectorAll('.uv-lesson-row')];
+    expect(rows.map(r => r.querySelector('.uv-shared-icon')?.getAttribute('aria-label') ?? null)).toEqual(['userVideos.shared', null]);
+    expect(rows.map(r => !!r.querySelector('app-user-video-download-menu'))).toEqual([false, true]);
+    const spy = spyOn(TestBed.inject(UserVideoDownloadService), 'downloadAll');
+    el.querySelector<HTMLButtonElement>('button.uv-download-all')!.click();
+    expect(spy.calls.mostRecent().args[0].map(v => v.id)).toEqual([2]);
+  });
+
+  it('Nur geteilte Videos: kein „Alle herunterladen“', async () => {
+    const fixture = await make();
+    http.expectOne('/api/user-videos/for-course/12').flush([uvItem({ id: 1, shared: true, createdAt: null })]);
+    await fixture.whenStable();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.uv-panel')).not.toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.uv-download-all')).toBeNull();
+  });
+
+  it('Abspielstand (1.187.0): Häkchen für gesehene, Balken für angefangene, live nach „ungesehen“', async () => {
     const fixture = await make();
     http.expectOne('/api/user-videos/for-course/12').flush([
       uvItem({ id: 1, lessonNo: 1, lessonTitle: 'Eins', durationSec: 600, progress: { positionSec: 600, durationSec: 600, watched: true, watchedAt: 'x', updatedAt: 'x' } }),

@@ -1572,7 +1572,7 @@
     "share": {
       "action": "Teilen",
       "title": "„{{name}}“ teilen",
-      "hint": "Wähle Freunde, mit denen du dieses Repertoire teilst. Sie können es ansehen, herunterladen und mit eigenem Fortschritt trainieren, aber nicht bearbeiten oder weiterteilen.",
+      "hint": "Wähle Freunde, mit denen du dieses Repertoire teilst. Sie können es ansehen, herunterladen und mit eigenem Fortschritt trainieren, aber nicht bearbeiten oder weiterteilen. Sie sehen auch die Videos, die du dazu gesichert hast.",
       "sharedWith": "Geteilt mit",
       "pickFriends": "Freunde hinzufügen",
       "noFriends": "Du hast noch keine Freunde zum Teilen.",
@@ -2429,7 +2429,7 @@
     "share": {
       "title": "„{{name}}“ teilen",
       "tooltip": "Kurs teilen",
-      "hint": "Wähle Freunde, mit denen du diesen Kurs teilst. Sie können ihn mit eigenem Fortschritt durcharbeiten, aber nicht bearbeiten oder weiterteilen.",
+      "hint": "Wähle Freunde, mit denen du diesen Kurs teilst. Sie können ihn mit eigenem Fortschritt durcharbeiten, aber nicht bearbeiten oder weiterteilen. Sie sehen auch die Videos, die du dazu gesichert hast.",
       "sharedWith": "Geteilt mit",
       "pickFriends": "Freunde hinzufügen",
       "noFriends": "Du hast noch keine Freunde zum Teilen.",
@@ -8748,7 +8748,9 @@
   },
   "userVideos": {
     "title": "Meine Videos",
-    "intro": "Videos deiner gekauften Kurs-Lektionen, privat gesichert mit RepCheck. Nur du siehst sie.",
+    "intro": "Videos deiner gekauften Kurs-Lektionen, privat gesichert mit RepCheck. Außer dir sehen sie nur Personen, mit denen der Kurs oder das Repertoire geteilt ist.",
+    "shared": "Geteilt",
+    "summaryShared": "Aus geteilten Kursen: {{count}}",
     "empty": "Noch keine Videos gesichert.",
     "emptyHint": "Videos kommen über RepCheck dazu: Öffne eine Lektion auf chessly.com oder chessable.com und klicke auf „Video sichern“.",
     "summary": "{{count}} Videos · {{size}}",

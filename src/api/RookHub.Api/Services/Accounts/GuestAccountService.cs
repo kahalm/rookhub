@@ -389,6 +389,18 @@ public partial class GuestAccountService
                 });
             }
         }
+        // Stand in Videos aus geteilten Kursen: ans Konto, wo es dort noch keinen hat.
+        var targetShared = (await _db.UserVideoSharedProgress.Where(p => p.UserId == targetId).Select(p => p.UserVideoId).ToListAsync(ct)).ToHashSet();
+        foreach (var p in await _db.UserVideoSharedProgress.Where(p => p.UserId == guestId && p.UserVideo!.UserId != targetId).ToListAsync(ct))
+        {
+            _db.UserVideoSharedProgress.Remove(p);
+            if (!targetShared.Add(p.UserVideoId)) continue;
+            _db.UserVideoSharedProgress.Add(new UserVideoSharedProgress
+            {
+                UserId = targetId, UserVideoId = p.UserVideoId, PositionSec = p.PositionSec, DurationSec = p.DurationSec,
+                WatchedAt = p.WatchedAt, UpdatedAt = p.UpdatedAt,
+            });
+        }
         return moved;
     }
 

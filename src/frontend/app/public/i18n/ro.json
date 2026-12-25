@@ -1405,7 +1405,7 @@
     "share": {
       "action": "Partajează",
       "title": "Partajează „{{name}}”",
-      "hint": "Alege prietenii cu care vrei să partajezi acest repertoriu. Îl pot vedea, descărca și antrena cu propriul progres, dar nu îl pot edita sau repartaja.",
+      "hint": "Alege prietenii cu care vrei să partajezi acest repertoriu. Îl pot vedea, descărca și antrena cu propriul progres, dar nu îl pot edita sau repartaja. Văd și videoclipurile pe care le-ai salvat pentru el.",
       "sharedWith": "Partajat cu",
       "pickFriends": "Adaugă prieteni",
       "noFriends": "Încă nu ai prieteni cu care să partajezi.",
@@ -2041,7 +2041,7 @@
     "share": {
       "title": "Partajează „{{name}}”",
       "tooltip": "Partajează cursul",
-      "hint": "Alege prietenii cu care vrei să partajezi acest curs. Îl pot parcurge cu propriul progres, dar nu îl pot edita sau repartaja.",
+      "hint": "Alege prietenii cu care vrei să partajezi acest curs. Îl pot parcurge cu propriul progres, dar nu îl pot edita sau repartaja. Văd și videoclipurile pe care le-ai salvat pentru el.",
       "sharedWith": "Partajat cu",
       "pickFriends": "Adaugă prieteni",
       "noFriends": "Încă nu ai prieteni cu care să partajezi.",
@@ -7070,7 +7070,9 @@
   },
   "userVideos": {
     "title": "Videoclipurile mele",
-    "intro": "Videoclipurile lecțiilor din cursurile cumpărate, salvate privat cu RepCheck. Doar tu le poți vedea.",
+    "intro": "Videoclipurile lecțiilor din cursurile cumpărate, salvate privat cu RepCheck. În afară de tine le văd doar persoanele cu care este partajat cursul sau repertoriul.",
+    "shared": "Partajat",
+    "summaryShared": "Din cursuri partajate: {{count}}",
     "empty": "Încă nu ai salvat niciun videoclip.",
     "emptyHint": "Videoclipurile se adaugă cu RepCheck: deschide o lecție pe chessly.com sau chessable.com și apasă „Save video”.",
     "summary": "{{count}} videoclipuri · {{size}}",

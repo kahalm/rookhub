@@ -1405,7 +1405,7 @@
     "share": {
       "action": "Dela",
       "title": "Dela ”{{name}}”",
-      "hint": "Välj vänner att dela den här repertoaren med. De kan visa, ladda ner och träna den med egna framsteg, men inte redigera eller dela den vidare.",
+      "hint": "Välj vänner att dela den här repertoaren med. De kan visa, ladda ner och träna den med egna framsteg, men inte redigera eller dela den vidare. De ser också videorna du har sparat till den.",
       "sharedWith": "Delad med",
       "pickFriends": "Lägg till vänner",
       "noFriends": "Du har inga vänner att dela med än.",
@@ -2041,7 +2041,7 @@
     "share": {
       "title": "Dela ”{{name}}”",
       "tooltip": "Dela kurs",
-      "hint": "Välj vänner att dela den här kursen med. De kan arbeta igenom den med egna framsteg, men inte redigera eller dela den vidare.",
+      "hint": "Välj vänner att dela den här kursen med. De kan arbeta igenom den med egna framsteg, men inte redigera eller dela den vidare. De ser också videorna du har sparat till den.",
       "sharedWith": "Delad med",
       "pickFriends": "Lägg till vänner",
       "noFriends": "Du har inga vänner att dela med än.",
@@ -7070,7 +7070,9 @@
   },
   "userVideos": {
     "title": "Mina videor",
-    "intro": "Videor från lektionerna i kurser du har köpt, sparade privat med RepCheck. Bara du kan se dem.",
+    "intro": "Videor från lektionerna i kurser du har köpt, sparade privat med RepCheck. Förutom dig kan bara personer som kursen eller repertoaren delas med se dem.",
+    "shared": "Delad",
+    "summaryShared": "Från delade kurser: {{count}}",
     "empty": "Inga videor sparade ännu.",
     "emptyHint": "Videor lägger du till med RepCheck: öppna en lektion på chessly.com eller chessable.com och klicka på ”Save video”.",
     "summary": "{{count}} videor · {{size}}",

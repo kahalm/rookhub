@@ -1405,7 +1405,7 @@
     "share": {
       "action": "Udostępnij",
       "title": "Udostępnij „{{name}}”",
-      "hint": "Wybierz znajomych, którym chcesz udostępnić ten repertuar. Mogą go oglądać, pobierać i trenować z własnym postępem, ale nie mogą go edytować ani dalej udostępniać.",
+      "hint": "Wybierz znajomych, którym chcesz udostępnić ten repertuar. Mogą go oglądać, pobierać i trenować z własnym postępem, ale nie mogą go edytować ani dalej udostępniać. Widzą też zapisane przez ciebie filmy.",
       "sharedWith": "Udostępniono",
       "pickFriends": "Dodaj znajomych",
       "noFriends": "Nie masz jeszcze znajomych, którym możesz udostępnić.",
@@ -2041,7 +2041,7 @@
     "share": {
       "title": "Udostępnij „{{name}}”",
       "tooltip": "Udostępnij kurs",
-      "hint": "Wybierz znajomych, którym chcesz udostępnić ten kurs. Mogą go przerabiać z własnym postępem, ale nie mogą go edytować ani dalej udostępniać.",
+      "hint": "Wybierz znajomych, którym chcesz udostępnić ten kurs. Mogą go przerabiać z własnym postępem, ale nie mogą go edytować ani dalej udostępniać. Widzą też zapisane przez ciebie filmy.",
       "sharedWith": "Udostępniono",
       "pickFriends": "Dodaj znajomych",
       "noFriends": "Nie masz jeszcze znajomych, którym możesz udostępnić.",
@@ -7070,7 +7070,9 @@
   },
   "userVideos": {
     "title": "Moje filmy",
-    "intro": "Filmy z lekcji kupionych kursów, zapisane prywatnie za pomocą RepCheck. Widzisz je tylko ty.",
+    "intro": "Filmy z lekcji kupionych kursów, zapisane prywatnie za pomocą RepCheck. Oprócz ciebie widzą je tylko osoby, którym udostępniono kurs lub repertuar.",
+    "shared": "Udostępnione",
+    "summaryShared": "Z udostępnionych kursów: {{count}}",
     "empty": "Nie zapisano jeszcze żadnych filmów.",
     "emptyHint": "Filmy dodajesz przez RepCheck: otwórz lekcję na chessly.com lub chessable.com i kliknij „Save video”.",
     "summary": "Filmy: {{count}} · {{size}}",

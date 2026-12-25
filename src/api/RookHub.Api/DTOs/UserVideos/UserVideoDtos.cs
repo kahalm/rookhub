@@ -120,6 +120,10 @@ public sealed record UserVideoUploadStatusDto(
 
 public sealed record UserVideoChunkResultDto(long Received);
 
+/// <summary>
+/// Ein Video der Liste. <c>Shared</c>: es gehört einem anderen Konto und kommt aus einem geteilten Kurs bzw. Repertoire — nur
+/// ansehen (kein Löschen, kein Herunterladen); <c>CreatedAt</c> ist dann <c>null</c>, <c>Progress</c> immer der eigene Stand.
+/// </summary>
 public sealed record UserVideoListItemDto(
     int Id,
     string Source,
@@ -137,8 +141,9 @@ public sealed record UserVideoListItemDto(
     int? Height,
     long SizeBytes,
     List<string> SubtitleLangs,
-    DateTime CreatedAt,
-    UserVideoProgressDto? Progress = null);
+    DateTime? CreatedAt,
+    UserVideoProgressDto? Progress = null,
+    bool Shared = false);
 
 /// <summary>
 /// Abspielstand des Kontos (1.187.0). <c>Watched</c> = einmal zu Ende bzw. zu ≥ 90 % angesehen (bleibt beim erneuten Ansehen);
@@ -156,7 +161,8 @@ public sealed class UserVideoProgressInputDto
 
 public sealed record UserVideoDetailDto(UserVideoListItemDto Video, string? Transcript, List<UserVideoMarkerDto> Markers);
 
-public sealed record UserVideoSummaryDto(int Count, long TotalBytes);
+/// <summary>Eigene Videos (Anzahl, Größe) und dazu die Zahl der Videos aus geteilten Kursen.</summary>
+public sealed record UserVideoSummaryDto(int Count, long TotalBytes, int SharedCount = 0);
 
 public sealed record UserVideoAccessTokenDto(string Token, DateTime ExpiresAt);
 

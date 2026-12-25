@@ -1405,7 +1405,7 @@
     "share": {
       "action": "Partager",
       "title": "Partager « {{name}} »",
-      "hint": "Choisissez des amis avec qui partager ce répertoire. Ils peuvent le consulter, le télécharger et s'entraîner avec leur propre progression, mais ne peuvent ni le modifier ni le repartager.",
+      "hint": "Choisissez des amis avec qui partager ce répertoire. Ils peuvent le consulter, le télécharger et s'entraîner avec leur propre progression, mais ne peuvent ni le modifier ni le repartager. Ils voient aussi les vidéos que vous avez enregistrées pour ce répertoire.",
       "sharedWith": "Partagé avec",
       "pickFriends": "Ajouter des amis",
       "noFriends": "Vous n'avez pas encore d'amis avec qui partager.",
@@ -2041,7 +2041,7 @@
     "share": {
       "title": "Partager « {{name}} »",
       "tooltip": "Partager le cours",
-      "hint": "Choisissez des amis avec qui partager ce cours. Ils peuvent le suivre avec leur propre progression, mais ne peuvent ni le modifier ni le repartager.",
+      "hint": "Choisissez des amis avec qui partager ce cours. Ils peuvent le suivre avec leur propre progression, mais ne peuvent ni le modifier ni le repartager. Ils voient aussi les vidéos que vous avez enregistrées pour ce cours.",
       "sharedWith": "Partagé avec",
       "pickFriends": "Ajouter des amis",
       "noFriends": "Vous n'avez pas encore d'amis avec qui partager.",
@@ -7070,7 +7070,9 @@
   },
   "userVideos": {
     "title": "Mes vidéos",
-    "intro": "Les vidéos des leçons des cours que tu as achetés, enregistrées en privé avec RepCheck. Toi seul peux les voir.",
+    "intro": "Les vidéos des leçons des cours que tu as achetés, enregistrées en privé avec RepCheck. À part toi, seules les personnes avec qui le cours ou le répertoire est partagé les voient.",
+    "shared": "Partagé",
+    "summaryShared": "Issues de cours partagés : {{count}}",
     "empty": "Aucune vidéo enregistrée pour l’instant.",
     "emptyHint": "Les vidéos s’ajoutent avec RepCheck : ouvre une leçon sur chessly.com ou chessable.com et clique sur «Save video».",
     "summary": "{{count}} vidéos · {{size}}",
