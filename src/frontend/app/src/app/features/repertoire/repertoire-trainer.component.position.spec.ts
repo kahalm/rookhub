@@ -12,6 +12,7 @@ import { LineStateDto, RepertoireMeta, RepertoireTrainingService } from './reper
 import { RepertoireExplorerService, DEFAULT_EXPLORER_SETTINGS } from './repertoire-explorer.service';
 import { StockfishService } from '../puzzles/stockfish.service';
 import { lineKeyFromSans } from './repertoire-line-key.util';
+import { OfflineQueueService } from '../../core/offline-queue.service';
 import { REPERTOIRE_OFFLINE_PREFIX } from '../../core/offline.service';
 import { parsePgnText } from '../../shared/pgn-viewer/pgn-parser';
 
@@ -68,6 +69,7 @@ describe('RepertoireTrainerComponent (gerendert, Stellungsfilter)', () => {
     await TestBed.configureTestingModule({
       imports: [RepertoireTrainerComponent],
       providers: [
+        { provide: OfflineQueueService, useValue: { enqueue: () => true } },   // der echte Dienst hält whenStable() 4 s auf
         provideRouter([]), ...providers(service),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }), queryParamMap: convertToParamMap(query) } } },
       ],
@@ -221,6 +223,7 @@ describe('RepertoireTrainerComponent (gerendert, Stellungsfilter)', () => {
     class BlankComponent {}
     TestBed.configureTestingModule({
       providers: [
+        { provide: OfflineQueueService, useValue: { enqueue: () => true } },   // der echte Dienst hält whenStable() 4 s auf
         provideRouter([
           { path: 'repertoires', component: BlankComponent },
           { path: 'repertoires/:id/train', component: RepertoireTrainerComponent },
