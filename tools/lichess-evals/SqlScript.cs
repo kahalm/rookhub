@@ -12,7 +12,7 @@ public static class SqlScript
     public const int Portion = 5_000;
 
     /// <summary>Gemessen: Daten und beide Indizes je Zeile, siehe README.md.</summary>
-    public const int BytesPerRow = 200;
+    public const int BytesPerRow = 135;
 
     /// <summary><c>PositionEvaluationSource.Lichess</c>.</summary>
     public const int Source = 1;

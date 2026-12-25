@@ -1,0 +1,43 @@
+# Stellungsbewertungen aus dem Lichess-Download
+
+Holt für ausgewählte Stellungen die tiefste Bewertung aus https://database.lichess.org/#evals (CC0, 22,6 GB gepackt, Stockfish) nach
+`PositionEvaluations`. Die Datei läuft als Strom durch und wird nicht abgelegt. **Ohne `--schreiben` wird nur gezählt.**
+
+Das Werkzeug braucht nur .NET 10, keine Datenbank und keine API. Es kann auf einem anderen Rechner laufen als der Server.
+
+## Ablauf
+
+**1. Gesuchte Stellungen ausgeben** (liest nur; `-q` hält das Ergebnis nicht im Speicher):
+
+```bash
+mariadb -N -B -q rookhub -e "SELECT KeyHash, COUNT(DISTINCT LibraryGameId) n FROM LibraryGamePositions GROUP BY KeyHash HAVING n >= 2" > bestand.tsv
+mariadb -N -B -q rookhub -e "SELECT DISTINCT KeyHash FROM RepertoireIndexPositions" > repertoire.tsv
+```
+
+**2. Zählen**, erst mit einer Stichprobe, dann ganz. Strg+C beendet den Lauf und zeigt den Stand bis dahin.
+
+```bash
+dotnet run -c Release --project tools/lichess-evals -- --bestand bestand.tsv --repertoire repertoire.tsv --max-mb 300
+dotnet run -c Release --project tools/lichess-evals -- --bestand bestand.tsv --repertoire repertoire.tsv
+```
+
+**3. Schreiben** mit der gewählten Schwelle, danach einspielen:
+
+```bash
+dotnet run -c Release --project tools/lichess-evals -- --bestand bestand.tsv --repertoire repertoire.tsv --mindestens 5 --schreiben bewertungen.sql
+mariadb rookhub < bewertungen.sql
+```
+
+Alle Angaben: Aufruf ohne Argumente.
+
+## Regeln
+
+- **Schlüssel** wie `GuessPositionKey` und `RepertoirePositionIndexer.HashFen`: Brett, Zugrecht, Rochade. `LichessEvalsTests` hält
+  beide Seiten mit literalen Werten fest. Zeilen mit Chess960-Rochade werden übergangen.
+- **Wert**: erste Variante der tiefsten Bewertung, bei gleicher Tiefe die mit mehr Knoten, aus Sicht von Weiß. Lichess nennt die
+  Sicht nicht; geprüft an 41 075 Bewertungen mit mehreren Varianten: bei 41 064 steht die für die Seite am Zug beste vorn, wenn
+  man die Zahlen aus Sicht von Weiß liest.
+- **Tiefe**: geschrieben wird ab 20 (`--tiefe`), so tief rechnet auch der Browser im ersten Durchgang.
+- **Einspielen** ist wiederholbar: ein vorhandener Wert wird nur durch einen tieferen ersetzt, Werte der Konten bleiben unberührt.
+  Die Zeilen haben kein `UserId` und `Source` = 1 (`PositionEvaluationSource.Lichess`). Der Gesamtbaum liest sie noch nicht.
+- Bricht der Download ab, setzt er an derselben Stelle fort. Ändert Lichess die Datei unterwegs, endet der Lauf mit einer Meldung.
