@@ -276,8 +276,13 @@ public class RepertoireAnalyzeColorTests : IDisposable
         var user = await CreateUserAsync();
         await AddRepertoireAsync(user, White + "\n\n" + Black);
 
-        Assert.Equal(-1, (await GameAsync(user, "MeinName", "Gegner", "lichess", "e4", "e5", "Nc3")).Deviation);
-        Assert.Equal(-1, (await GameAsync(user, "Gegner", "MeinName", "lichess", "e4", "e5", "Nf3")).Deviation);
+        // Code mitprüfen: Deviation -1 käme auch bei no_repertoire_for_color heraus.
+        var asWhite = await GameAsync(user, "MeinName", "Gegner", "lichess", "e4", "e5", "Nc3");
+        Assert.Null(asWhite.Code);
+        Assert.Equal(-1, asWhite.Deviation);
+        var asBlack = await GameAsync(user, "Gegner", "MeinName", "lichess", "e4", "e5", "Nf3");
+        Assert.Null(asBlack.Code);
+        Assert.Equal(-1, asBlack.Deviation);
     }
 
     /// <summary>Musterpartien und Übungen: ihre Stellungen zählen für beide Farben, ein Repertoire einer Farbe sind sie nicht —

@@ -11,6 +11,18 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.203.1', date: '2026-12-25', changes: [
+      {
+        en: 'RepCheck: chapters without a fixed colour are no longer left out when a game is checked. They now count for White and Black. The same applies to the book moves in the game review.',
+        de: 'RepCheck: Kapitel ohne festgelegte Farbe fallen bei der Prüfung einer Partie nicht mehr weg. Sie zählen jetzt für Weiß und Schwarz. Dasselbe gilt für die Buchzüge im Partie-Rückblick.',
+      },
+      {
+        en: 'RepCheck: chapters with model games or exercises no longer turn a White repertoire into a Black one. If you set the colour of a chapter in the trainer, that colour applies.',
+        de: 'RepCheck: Kapitel mit Musterpartien oder Übungen machen aus einem Weiß-Repertoire kein Schwarz-Repertoire mehr. Legst du die Farbe eines Kapitels im Trainer fest, gilt diese.',
+      },
+    ],
+  },
+  {
     version: '1.203.0', date: '2026-12-25', changes: [
       {
         en: 'Repertoire search: a very long line no longer hides the lines after it. Splitting a tree into lines handles much larger files.',
