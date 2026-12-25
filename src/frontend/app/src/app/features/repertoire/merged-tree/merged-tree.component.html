@@ -64,18 +64,17 @@
       </app-chess-board>
       @if (!mobile()) {
         <div class="board-bar">
-          <button mat-stroked-button type="button" class="arrows-toggle" [attr.aria-pressed]="arrowsOn()" (click)="toggleArrows()">
-            <mat-icon>{{ arrowsOn() ? 'visibility' : 'visibility_off' }}</mat-icon>
-            {{ 'repertoire.tree.arrows' | translate }}
-          </button>
-          <button mat-stroked-button type="button" class="database-toggle" [attr.aria-pressed]="databaseMovesOn()" (click)="toggleDatabaseMoves()">
-            <mat-icon>{{ databaseMovesOn() ? 'visibility' : 'visibility_off' }}</mat-icon>
-            {{ 'repertoire.mergedTree.databaseMoves' | translate }}
-          </button>
-          <button mat-stroked-button type="button" class="results-toggle" [attr.aria-pressed]="resultsOn()" (click)="toggleResults()">
-            <mat-icon>{{ resultsOn() ? 'visibility' : 'visibility_off' }}</mat-icon>
-            {{ 'repertoire.mergedTree.results' | translate }}
-          </button>
+          <div class="view-toggles">
+            <button mat-icon-button type="button" class="arrows-toggle" [attr.aria-pressed]="arrowsOn()" [appIconLabel]="'repertoire.tree.arrows' | translate" (click)="toggleArrows()">
+              <mat-icon>north_east</mat-icon>
+            </button>
+            <button mat-icon-button type="button" class="database-toggle" [attr.aria-pressed]="databaseMovesOn()" [appIconLabel]="'repertoire.mergedTree.databaseMoves' | translate" (click)="toggleDatabaseMoves()">
+              <mat-icon>storage</mat-icon>
+            </button>
+            <button mat-icon-button type="button" class="results-toggle" [attr.aria-pressed]="resultsOn()" [appIconLabel]="'repertoire.mergedTree.results' | translate" (click)="toggleResults()">
+              <mat-icon>stacked_bar_chart</mat-icon>
+            </button>
+          </div>
           <span class="board-hint">{{ 'repertoire.tree.dragHint' | translate }}</span>
         </div>
         @if (draft(); as d) {

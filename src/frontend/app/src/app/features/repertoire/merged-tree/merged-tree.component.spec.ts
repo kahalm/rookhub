@@ -525,6 +525,24 @@ describe('MergedTreeComponent', () => {
     expect(mergedTree).toHaveBeenCalledTimes(1);
   }));
 
+  it('Schalter unter dem Brett: Symbolknöpfe mit Namen, an ist sichtbar hinterlegt', fakeAsync(() => {
+    setup(); open();
+    const toggles = [...el().querySelectorAll<HTMLButtonElement>('.view-toggles button')];
+    expect(toggles.length).toBeGreaterThan(2);
+    for (const b of toggles) {
+      expect(b.getAttribute('aria-label')).withContext(b.className).toMatch(/^repertoire\./);
+      if (b.getAttribute('aria-pressed') !== 'true') b.click();
+    }
+    settle();
+    const plain = getComputedStyle(el().querySelector('.board-bar')!).backgroundColor;
+    for (const b of toggles) {
+      expect(b.getAttribute('aria-pressed')).withContext(b.className).toBe('true');
+      expect(getComputedStyle(b).backgroundColor).withContext(b.className).not.toBe(plain);
+    }
+    toggles.forEach(b => b.click()); settle();
+    Object.keys(localStorage).filter(k => k.startsWith('rh.repertoire.tree')).forEach(k => localStorage.removeItem(k));
+  }));
+
   it('Siege und Remis: Vorgabe an, abschaltbar und gemerkt', fakeAsync(() => {
     localStorage.removeItem('rh.repertoire.treeResults');
     setup(); position = () => of({ ...STATS, moves: [{ san: 'd4', games: 500, white: 200, draws: 200, black: 100 }] }); open();
