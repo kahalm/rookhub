@@ -11,6 +11,22 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.206.0', date: '2026-12-25', changes: [
+      {
+        en: 'Repertoires: you can now set the training color of a whole repertoire, either when you create it or later under “Edit”: Automatic, White or Black. It applies to the trainer, the check in RepCheck, the book moves, the opponent preparation and the merged tree. A color you chose for a single chapter still comes first, and a chapter can be set back to “Automatic”.',
+        de: 'Repertoires: Beim Anlegen oder später unter „Bearbeiten“ lässt sich die Trainingsfarbe des ganzen Repertoires festlegen: Automatisch, Weiß oder Schwarz. Sie gilt für den Trainer, die Prüfung in RepCheck, die Buchzüge, die Gegnervorbereitung und den Gesamtbaum. Eine selbst gewählte Kapitelfarbe geht weiter vor, und ein Kapitel lässt sich wieder auf „Automatisch“ stellen.',
+      },
+      {
+        en: 'Repertoires created from the opponent preparation (“Prep: …”) carry the right color from the start. The color label of a chapter now says where its color comes from, and you get a message if a color could not be saved or if the repertoire is no longer your write target.',
+        de: 'Repertoires aus der Gegnervorbereitung („Prep: …“) tragen gleich die richtige Farbe. Die Farbmarke eines Kapitels sagt jetzt, woher die Farbe kommt, und es gibt eine Meldung, wenn eine Farbe nicht gespeichert werden konnte oder das Repertoire dadurch kein Schreibziel mehr ist.',
+      },
+      {
+        en: 'If you turned the board, the next task or line now starts the right way round everywhere, also when it has the same color: replaying mistakes, training lessons, repertoire and deviation trainer, “Practise positions”, worksheets, browsing a course and “Interesting positions” in LeagueHub.',
+        de: 'Wer das Brett gedreht hat, sieht die nächste Aufgabe oder Linie jetzt überall wieder richtig herum, auch bei gleicher Farbe: Fehler nachspielen, Trainerstunden, Repertoire- und Abweichungs-Trainer, „Stellungen üben“, Aufgabenblätter, Kurse durchblättern und „Interessante Stellungen“ im LeagueHub.',
+      },
+    ],
+  },
+  {
     version: '1.205.0', date: '2026-12-25', changes: [
       {
         en: 'Analysis board: opening an entry from the history no longer changes the saved lines of the game that is open. Loading a game again keeps an existing analysis that contains more.',

@@ -1471,6 +1471,8 @@
       "colorAuto": "Automatisch (je Kapitel erkannt)",
       "colorOtherBlack": "Als Schwarz erkannte Kapitel: {{count}}. Sie gelten dann als Weiß.",
       "colorOtherWhite": "Als Weiß erkannte Kapitel: {{count}}. Sie gelten dann als Schwarz.",
+      "colorLostTargetBlack": "„{{name}}“ ist jetzt auf Weiß festgelegt und deshalb nicht mehr dein Schreibziel für Schwarz.",
+      "colorLostTargetWhite": "„{{name}}“ ist jetzt auf Schwarz festgelegt und deshalb nicht mehr dein Schreibziel für Weiß.",
       "useForExtensionHint": "Wenn aktiviert, nutzt die Browser-Erweiterung dieses Repertoire zur Abweichungserkennung, und die Spielervorbereitung bietet seine Linien als Trainingslinien gegen einen Gegner an.",
       "chessableCourseId": "Chessable-Kurs-ID",
       "chessableCourseIdHint": "Numerische Kurs-ID aus der Chessable-URL (z. B. 12345). Verknüpft dieses Repertoire mit einem Chessable-Kurs.",
@@ -1497,7 +1499,10 @@
         "auto": "Automatisch",
         "white": "Weiß",
         "black": "Schwarz",
-        "tooltip": "Mit welcher Farbe du dieses Kapitel trainierst (automatisch erkannt — hier korrigieren, falls falsch)"
+        "tooltip": "Mit welcher Farbe du dieses Kapitel trainierst (automatisch erkannt — hier korrigieren, falls falsch)",
+        "tooltipOwn": "Mit welcher Farbe du dieses Kapitel trainierst (von dir gewählt — im ⋮-Menü änderbar)",
+        "tooltipRepertoire": "Mit welcher Farbe du dieses Kapitel trainierst (vom Repertoire vorgegeben — im ⋮-Menü für dieses Kapitel änderbar)",
+        "saveFailed": "Die Trainingsfarbe konnte nicht in deinem Konto gespeichert werden – bitte erneut versuchen."
       },
       "sr": {
         "reviewAll": "Fällige Linien abfragen",

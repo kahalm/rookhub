@@ -1471,6 +1471,8 @@
       "colorAuto": "Automatski (prepoznato po poglavlju)",
       "colorOtherBlack": "Poglavlja prepoznata kao crna: {{count}}. Tada će vrijediti kao bijela.",
       "colorOtherWhite": "Poglavlja prepoznata kao bijela: {{count}}. Tada će vrijediti kao crna.",
+      "colorLostTargetBlack": "„{{name}}“ sada ima zadanu bijelu boju i zato više nije tvoj cilj zapisivanja za crnog.",
+      "colorLostTargetWhite": "„{{name}}“ sada ima zadanu crnu boju i zato više nije tvoj cilj zapisivanja za bijelog.",
       "useForExtensionHint": "Kada je uključeno, proširenje preglednika koristi ovaj repertoar za otkrivanje odstupanja, a priprema za igrača nudi njegove linije kao linije za trening protiv protivnika.",
       "chessableCourseId": "ID Chessable tečaja",
       "chessableCourseIdHint": "Numerički ID tečaja iz Chessable URL-a (npr. 12345). Povezuje ovaj repertoar s Chessable tečajem.",
@@ -1497,7 +1499,10 @@
         "auto": "Automatski",
         "white": "Bijeli",
         "black": "Crni",
-        "tooltip": "Kojom stranom treniraš ovo poglavlje (automatski prepoznato — ovdje ispravi ako je pogrešno)"
+        "tooltip": "Kojom stranom treniraš ovo poglavlje (automatski prepoznato — ovdje ispravi ako je pogrešno)",
+        "tooltipOwn": "Kojom stranom treniraš ovo poglavlje (tvoj odabir — promjena u izborniku ⋮)",
+        "tooltipRepertoire": "Kojom stranom treniraš ovo poglavlje (zadano repertoarom — za ovo poglavlje promjena u izborniku ⋮)",
+        "saveFailed": "Boju treniranja nije bilo moguće spremiti na tvoj račun – pokušaj ponovno."
       },
       "sr": {
         "reviewAll": "Provjeri dospjele linije",

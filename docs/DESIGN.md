@@ -857,7 +857,7 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   gehören in `app-board-overlay`; der UI-Sweep meldet Abweichungen als „Auflage neben dem Brett/Feld“.
 - **Drehen und „FEN kopieren“ an jedem großen Brett:** links neben „Brett & Figuren“ stehen `content_copy` und `cached`
   (gleiche Größe/Blässe, `shared/board-tools/`). Drehen ändert nur die Ansicht, nie die Seite am Zug oder die Lösung;
-  die nächste Aufgabe oder Linie beginnt auf jeder Übungsseite wieder ungedreht (`[taskKey]`). Kopiert wird die Stellung, die das Brett zeigt. Hat die Seite
+  die nächste Aufgabe oder Linie beginnt auf jeder Übungsseite wieder ungedreht (`[taskKey]`), ebenso die nächste Stellung im LeagueHub-Fenster „Interessante Stellung“. Kopiert wird die Stellung, die das Brett zeigt. Hat die Seite
   schon einen eigenen Knopf dafür, entfällt der in der Zeile (`[flipTool]`/`[fenTool]="false"`). Nicht unter 200 px
   Brettbreite, nicht im Brett- und App-Vollbild, nicht auf KidHub. **Kleine Bretter in Texten und Berichten** (LeagueHub
   Schlüsselmomente und Bericht-Aufgabe, `fullscreenMode="flip"`): Zeile nur mit „Brett drehen“, nicht im Druck; hat das Brett
@@ -1782,6 +1782,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   **Farbe:** im Dialog „Neues/Bearbeiten“ Auswahl Automatisch/Weiß/Schwarz; widerspricht sie erkannten Kapiteln, steht ein
   ruhiger Hinweis darunter (kein Fehler, Speichern bleibt möglich). Je Kapitel stehen Automatisch, Weiß und Schwarz
   im ⋮-Menü, die Marke zeigt die geltende Farbe; eine eigene Wahl am Kapitel geht der Farbe des Repertoires vor.
+  Ihr Tooltip nennt die Herkunft (selbst gewählt, vom Repertoire vorgegeben, automatisch erkannt). Fällt durch die Farbe des
+  Repertoires ein Schreibziel weg oder lässt sich eine Wahl am Kapitel nicht speichern, sagt es eine Snackbar.
   **Gesamtbaum** (`/repertoires/tree`): Maße und Aufteilung wie die Baum-Ansicht der Repertoire-Seite; im Kopf Farbe als
   Umschalter und „Repertoires (n von m)“ (`checklist`, am Handy nur „n von m“) → Auswahlfenster (560 px, Kontrollkästchen je
   Gruppe Eigene/Geteilte/Vorbereitungen mit „Alle“/„Keine“, wirkt erst mit „Übernehmen“). Je Zug darunter die Herkunft als
@@ -2375,6 +2377,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-25 | offen | RookHub, Repertoire: Tooltip der Farbmarke nennt die Herkunft; Snackbar, wenn die Farbe ein Schreibziel wegnimmt oder eine Kapitelfarbe nicht gespeichert wurde (8.1). LeagueHub, „Interessante Stellung“: Blättern stellt das Brett zurück (5.12) | „Automatisch erkannt“ stimmte nicht immer; nichts still ändern oder verlieren | Prüfung PR #26/#41 |
 | 2026-12-23 | offen | Nächste Aufgabe oder Linie beginnt überall ungedreht, auch bei gleicher Farbe: Fehler nachspielen, Trainerstunden, Repertoire- und Abweichungs-Trainer, „Stellungen üben“ im Gesamtbaum, Aufgabenblatt, Durchblättern (5.12) | Bisher nur an den Puzzle-Seiten, sonst nur beim Farbwechsel | Rückmeldung zu PR #22 |
 | 2026-12-25 | offen | RookHub, Video-Archiv: Videos aus geteilten Kursen stehen in denselben Listen, erkennbar an „Geteilt“ bzw. Symbol `group`, ohne Löschen und Herunterladen (8.1) | Wer einen Kurs geteilt bekommt, soll auch dessen Videos sehen | Betreiber |
 | 2026-12-23 | offen | RookHub, Gesamtbaum: gespeichert, aber das Nachfragen ist zu Ende → eigener Text mit „Neu laden“; „Verwerfen“ beim Speichern gesperrt; eigener Hinweis für Züge über eine andere Zugfolge (8.1) | Keine Aktualisierung behaupten, die nicht läuft; den richtigen Grund nennen | Issue #6 |

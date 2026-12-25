@@ -703,20 +703,23 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
         var existing = await db.Repertoires.AsNoTracking().Where(r => r.UserId == userId && r.Name == name)
             .OrderBy(r => r.Id).Select(r => (int?)r.Id).FirstOrDefaultAsync(ct);
         if (existing is { } there && !replace) throw new RepertoireExistsException(there, name);
+        // Die Farbe steht fest: am Repertoire selbst, sonst riete die Erkennung an der Auswahl der Linien.
+        var color = c.Color?.ToString();
         int id;
         if (existing is { } old)
         {
             id = old;
+            await ReleaseChapterColorsAsync(userId, id, ct);
             foreach (var fileId in await db.RepertoireFiles.AsNoTracking().Where(f => f.RepertoireId == id && !f.IsOwnLines)
                          .Select(f => f.Id).ToListAsync(ct))
                 await repertoires.DeleteFileAsync(id, fileId, userId);
-            await repertoires.UpdateAsync(id, userId, new UpdateRepertoireDto { Description = description, Kind = kind });
+            await repertoires.UpdateAsync(id, userId, new UpdateRepertoireDto { Description = description, Kind = kind, Color = color });
         }
         else
         {
             id = (await repertoires.CreateAsync(userId, new CreateRepertoireDto
             {
-                Name = name, Description = description, Kind = kind, UseForExtension = false,
+                Name = name, Description = description, Kind = kind, UseForExtension = false, Color = color,
             })).Id;
         }
         using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(pgn));
@@ -724,11 +727,24 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
         // Gegner merken (Wunsch 2026-11-07): der Trainer zeigt Gegner-Zeile + Reihenfolge auch ohne ?opponent= in der Adresse
         if (await db.Repertoires.FirstOrDefaultAsync(r => r.Id == id, ct) is { } entity)
         {
-            if (trainer is not null) trainer.Color = c.Color is 'b' ? "b" : c.Color is 'w' ? "w" : null;
+            if (trainer is not null) trainer.Color = color;
             entity.OpponentJson = trainer?.ToJson();
             await db.SaveChangesAsync(ct);
         }
         return new Created(id, name, picked.Count, existing is not null);
+    }
+
+    /// <summary>Beim Ersetzen: eigene Kapitelfarben zurück auf „Automatisch“ — sie gingen der Farbe des Repertoires sonst vor. Auch die
+    /// gleichfarbigen: frühere Fassungen schrieben sie über `?trainColor=` für jedes Kapitel fest, ohne dass der Nutzer gewählt hat.</summary>
+    private async Task ReleaseChapterColorsAsync(int userId, int repertoireId, CancellationToken ct)
+    {
+        var pref = await db.RepertoireTrainingPrefs.FirstOrDefaultAsync(p => p.UserId == userId && p.RepertoireId == repertoireId, ct);
+        var own = RepertoireTrainingService.ReadChapterColors(pref?.ChapterColorsJson, withAuto: true);
+        if (pref is null || own is null || own.Values.All(v => v == RepertoireTrainingService.AutoChapterColor)) return;
+        pref.ChapterColorsJson = JsonSerializer.Serialize(own.Keys.ToDictionary(k => k,
+            _ => RepertoireTrainingService.AutoChapterColor, StringComparer.Ordinal));
+        pref.UpdatedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync(ct);
     }
 
     // ── Elo des Gegners (Wertungsband der Schätzung) ─────────────────────────────────────────────

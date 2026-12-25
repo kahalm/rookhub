@@ -1,21 +1,49 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
+import { provideTranslateService } from '@ngx-translate/core';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { RepertoireTrainingService, LineReviewRequest, SrLevel } from './repertoire-training.service';
+import { SnackbarService } from '../../core/snackbar.service';
+import { mergeChapterColorsFromServer, setChapterColorOverride, setChapterColorSink } from '../../shared/repertoire/repertoire-color.util';
 
 describe('RepertoireTrainingService', () => {
   let service: RepertoireTrainingService;
   let httpMock: HttpTestingController;
+  const warn = jasmine.createSpy('warn');
 
   beforeEach(() => {
+    warn.calls.reset();
     TestBed.configureTestingModule({
-      providers: [RepertoireTrainingService, provideHttpClient(), provideHttpClientTesting()],
+      providers: [RepertoireTrainingService, provideHttpClient(), provideHttpClientTesting(),
+        provideTranslateService({ fallbackLang: 'en' }), { provide: SnackbarService, useValue: { warn } }],
     });
     service = TestBed.inject(RepertoireTrainingService);
     httpMock = TestBed.inject(HttpTestingController);
   });
 
   afterEach(() => httpMock.verify());
+
+  describe('Kapitelfarbe lässt sich nicht im Konto speichern', () => {
+    const KEY = 'rookhub_rep_train_chaptercolor_12';
+    afterEach(() => { localStorage.removeItem(KEY); setChapterColorSink(null); });
+    const fail = () => httpMock.expectOne(r => r.method === 'PUT' && r.url === '/api/repertoires/12/training/chapter-colors')
+      .flush(null, { status: 500, statusText: 'x' });
+
+    it('eigene Wahl: Meldung', () => {
+      setChapterColorOverride(12, 'Caro', 'b', true);
+      fail();
+      expect(warn).toHaveBeenCalledOnceWith('repertoire.lines.color.saveFailed');
+    });
+
+    it('Hochladen im Hintergrund und Festlegen durch die Seite: still', () => {
+      localStorage.setItem(KEY, JSON.stringify({ Caro: 'b' }));
+      mergeChapterColorsFromServer(12, null);
+      fail();
+      setChapterColorOverride(12, 'Caro', 'w');
+      fail();
+      expect(warn).not.toHaveBeenCalled();
+    });
+  });
 
   it('getPgn lädt das kombinierte PGN als Text', () => {
     service.getPgn(12).subscribe();

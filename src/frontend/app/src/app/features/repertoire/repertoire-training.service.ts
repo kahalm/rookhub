@@ -1,7 +1,9 @@
 import type { ChessableMisses } from './repertoire-trainer-misses.util';
-import { Injectable, inject } from '@angular/core';
+import { DestroyRef, Injectable, Injector, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { TranslateService } from '@ngx-translate/core';
 import { Observable, map } from 'rxjs';
+import { SnackbarService } from '../../core/snackbar.service';
 import { RepertoireService } from '../../core/repertoire.service';
 import type { LineOrder } from './repertoire-line-order';
 import { ChapterColorChoice, setChapterColorSink } from '../../shared/repertoire/repertoire-color.util';
@@ -66,10 +68,20 @@ export interface RepertoireMeta {
 @Injectable({ providedIn: 'root' })
 export class RepertoireTrainingService {
   private readonly repertoires = inject(RepertoireService);
+  private readonly injector = inject(Injector);
 
   constructor(private http: HttpClient) {
-    // Kapitelfarben (1.020.2): jede Festlegung am Gerät geht still auch ins Konto.
-    setChapterColorSink((repId, colors) => this.setChapterColors(repId, colors).subscribe({ error: () => { /* nächstes Öffnen lädt hoch */ } }));
+    // Kapitelfarben (1.020.2): jede Festlegung am Gerät geht auch ins Konto. Im Hintergrund still (nächstes Öffnen lädt hoch);
+    // eine eigene Wahl meldet den Fehlschlag, denn der alte Stand im Konto gewinnt beim nächsten Öffnen.
+    setChapterColorSink((repId, colors, byUser) => this.setChapterColors(repId, colors)
+      .subscribe({ error: () => { if (byUser) this.reportColorNotSaved(); } }));
+    // Der Empfänger ist modulweit: ohne Abmelden riefe er nach dem Abbau (Specs) einen zerstörten Injector.
+    inject(DestroyRef).onDestroy(() => setChapterColorSink(null));
+  }
+
+  private reportColorNotSaved(): void {
+    // Erst im Fehlerfall geholt: der Dienst selbst braucht weder Snackbar noch Übersetzung.
+    this.injector.get(SnackbarService).warn(this.injector.get(TranslateService).instant('repertoire.lines.color.saveFailed'));
   }
 
   /** Eigene Trainingsfarben je Kapitel ins Konto (zusammengeführt mit den gespeicherten). */

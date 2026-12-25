@@ -312,6 +312,37 @@ describe('RepertoireDetailComponent ?trainColor= (Trainings-Repertoire, 2026-10-
     expect((comp as any).pendingTrainColor).toBeNull();
   });
 
+  it('trägt das Repertoire die Farbe selbst, wird kein Kapitel festgeschrieben; alte Kapitelfarben fallen weg', async () => {
+    const KEY = 'rookhub_rep_train_chaptercolor_77';
+    const comp = await make();
+    const apply = () => { (comp as any).pendingTrainColor = 'w'; (comp as any).applyTrainColor(); };
+    comp.repertoire = { id: 77, isOwner: true, color: 'w' } as any;
+    apply();
+    expect(localStorage.getItem(KEY)).toBeNull();
+    localStorage.setItem(KEY, JSON.stringify({ Najdorf: 'b', Offen: 'w' }));
+    apply();
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual({ Najdorf: 'auto', Offen: 'auto' });
+    // andere Farbe am Repertoire: wie bisher je Kapitel
+    comp.repertoire = { id: 77, isOwner: true, color: 'b' } as any;
+    apply();
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual({ Najdorf: 'w', Offen: 'w' });
+  });
+
+  it('nimmt den Parameter danach aus der Adresse; eine laufende Navigation bleibt unberührt', async () => {
+    const comp = await make();
+    const router = TestBed.inject(Router);
+    const navigate = spyOn(router, 'navigate').and.resolveTo(true);
+    const running = spyOn(router, 'currentNavigation').and.returnValue(null);
+    comp.repertoire = { id: 77, isOwner: true, color: 'w' } as any;
+    const apply = () => { (comp as any).pendingTrainColor = 'w'; (comp as any).applyTrainColor(); };
+    apply();
+    expect(navigate).toHaveBeenCalledOnceWith([], { queryParams: { trainColor: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    (comp as any).applyTrainColor();   // ohne Parameter: nichts
+    running.and.returnValue({} as any);
+    apply();
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
   it('in einem geteilten (fremden) Repertoire nicht', async () => {
     const comp = await make();
     comp.repertoire = { id: 77, isOwner: false } as any;

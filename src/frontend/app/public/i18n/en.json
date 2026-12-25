@@ -1471,6 +1471,8 @@
       "colorAuto": "Automatic (detected per chapter)",
       "colorOtherBlack": "Chapters detected as Black: {{count}}. They will count as White.",
       "colorOtherWhite": "Chapters detected as White: {{count}}. They will count as Black.",
+      "colorLostTargetBlack": "“{{name}}” is now set to White and therefore no longer your write target for Black.",
+      "colorLostTargetWhite": "“{{name}}” is now set to Black and therefore no longer your write target for White.",
       "useForExtensionHint": "When enabled, the browser extension uses this repertoire for deviation detection, and player preparation offers its lines as training lines against an opponent.",
       "chessableCourseId": "Chessable Course ID",
       "chessableCourseIdHint": "Numeric course ID from the Chessable URL (e.g. 12345). Links this repertoire to a Chessable course.",
@@ -1497,7 +1499,10 @@
         "auto": "Automatic",
         "white": "White",
         "black": "Black",
-        "tooltip": "Which side you train this chapter as (auto-detected — change it here if wrong)"
+        "tooltip": "Which side you train this chapter as (auto-detected — change it here if wrong)",
+        "tooltipOwn": "Which side you train this chapter as (chosen by you — change it in the ⋮ menu)",
+        "tooltipRepertoire": "Which side you train this chapter as (set by the repertoire — change it for this chapter in the ⋮ menu)",
+        "saveFailed": "The trained side could not be saved to your account – please try again."
       },
       "sr": {
         "reviewAll": "Review due lines",

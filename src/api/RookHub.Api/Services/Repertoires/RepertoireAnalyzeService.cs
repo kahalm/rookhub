@@ -25,7 +25,7 @@ namespace RookHub.Api.Services.Repertoires;
 /// wir Zugumstellungen, die dieselbe Zielstellung ueber eine andere Reihenfolge erreichen.
 ///
 /// <para><b>Farbe</b>: je Stellung steht dabei, aus Linien welcher Trainingsfarbe sie stammt (<see cref="LineColors"/>, eigene
-/// Festlegung oder [ChessableColor]; anders als im Trainer wird nicht geraten, ohne feste Farbe zählt das Kapitel für beide). Ist bekannt, welche Seite der Nutzer in der Partie hatte, zählen nur Linien dieser
+/// Festlegung, Farbe des Repertoires oder [ChessableColor]; anders als im Trainer wird nicht geraten, ohne feste Farbe zählt das Kapitel für beide). Ist bekannt, welche Seite der Nutzer in der Partie hatte, zählen nur Linien dieser
 /// Farbe: ein Zug aus dem Schwarz-Repertoire macht in einer Weißpartie keine Abweichung ungeschehen. Sonst zählen beide.</para>
 ///
 /// Cache: per User + RepertoireKind, 15 min absolute / 5 min sliding TTL. Invalidiert von
