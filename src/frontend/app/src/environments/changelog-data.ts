@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.202.1', date: '2026-12-25', changes: [
+      {
+        en: 'Puzzles: newly imported puzzles and themes are available at once, even if the import was aborted.',
+        de: 'Puzzles: Neu importierte Puzzles und Themen sind sofort verfügbar, auch wenn der Import abgebrochen wurde.',
+      },
+    ],
+  },
+  {
     version: '1.202.0', date: '2026-12-24', changes: [
       {
         en: 'Merged tree: you can now write your own moves into a repertoire. Choose a target per colour under “Write to”. New moves on the board are a draft first and are only stored when you save.',

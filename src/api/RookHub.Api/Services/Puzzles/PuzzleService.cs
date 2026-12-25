@@ -483,11 +483,18 @@ public class PuzzleService
         // Je Stapel, nicht erst am Ende: auch ein abgebrochener Import hat gespeicherte Puzzles hinterlassen.
         async Task SaveBatchAsync()
         {
-            _db.Puzzles.AddRange(batch);
-            await _db.SaveChangesAsync(ct);
-            await _tagging.SyncPuzzleTagsAsync(batch, tagCache, ct);   // Tag/PuzzleTag mitpflegen
-            PuzzleRandomPicker.ForgetStock(_cache);
-            _cache.Remove(PuzzleStatsService.AllThemesCacheKey);
+            try
+            {
+                _db.Puzzles.AddRange(batch);
+                await _db.SaveChangesAsync(ct);
+                await _tagging.SyncPuzzleTagsAsync(batch, tagCache, ct);   // Tag/PuzzleTag mitpflegen
+            }
+            finally
+            {
+                // Auch bei Abbruch im Tag-Abgleich: die Puzzles sind dann schon gespeichert.
+                PuzzleRandomPicker.ForgetStock(_cache);
+                _cache.Remove(PuzzleStatsService.AllThemesCacheKey);
+            }
         }
     }
 

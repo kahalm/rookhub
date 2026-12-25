@@ -66,6 +66,27 @@ public class PuzzleRandomPickerTests : IDisposable
         Assert.Equal(new[] { "fork", "skewer" }, await stats.GetAllThemesAsync());
     }
 
+    /// <summary>Abbruch zwischen dem Speichern der Puzzles und dem Tag-Abgleich: die Puzzles stehen in der DB, also gilt das Gemerkte nicht mehr.</summary>
+    [Fact]
+    public async Task Random_AfterImportAbortedWithinBatch_SeesSavedPuzzlesAtOnce()
+    {
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var service = new PuzzleService(_db, cache, NullLogger<PuzzleService>.Instance,
+            new PuzzleTaggingService(_db, NullLogger<PuzzleTaggingService>.Instance));
+        var stats = new PuzzleStatsService(_db, cache);
+        Assert.Empty(await service.GetRandomBatchAsync(null, new[] { (1400, 1600) }, null, false));
+        Assert.Empty(await stats.GetAllThemesAsync());
+
+        using var cts = new CancellationTokenSource();
+        _db.SavedChanges += (_, _) => cts.Cancel();
+        const string line = "abc01,rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1,e2e4 d7d5,1500,75,90,1000,fork,https://lichess.org/abc01,\n";
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.ImportFromCsvAsync(
+            new MemoryStream(System.Text.Encoding.UTF8.GetBytes(line)), null, null, null, cts.Token));
+
+        Assert.Equal(1500, Assert.Single(await service.GetRandomBatchAsync(null, new[] { (1400, 1600) }, null, false)).Rating);
+        Assert.Equal(new[] { "fork" }, await stats.GetAllThemesAsync());
+    }
+
     [Fact]
     public async Task Batch_Themes_IsSubstringAnd_LikeTheThemesText()
     {
