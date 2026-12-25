@@ -1,3 +1,4 @@
+using Chess;
 using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs.Ebooks;
@@ -84,6 +85,29 @@ public class EbookGameService
         await _db.SaveChangesAsync(ct);
         return result;
     }
+
+    /// <summary>FEN nach jedem Halbzug (0 = Ausgangsstellung), so weit die Partie spielbar ist.</summary>
+    internal static List<string> Positions(EbookGame game)
+    {
+        var positions = new List<string>();
+        try
+        {
+            var board = string.IsNullOrWhiteSpace(game.StartFen) ? new ChessBoard() : ChessBoard.LoadFromFen(game.StartFen);
+            positions.Add(board.ToFen());
+            foreach (var san in game.Moves.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (!board.Move(san)) break;
+                positions.Add(board.ToFen());
+            }
+        }
+        catch (ChessException) { /* bis hierher spielbar */ }
+        return positions;
+    }
+
+    /// <summary>Zeigt die Partie am verknüpften Halbzug genau die Figurenstellung des Diagramms?</summary>
+    internal static bool Shows(EbookGame game, EbookDiagram diagram) =>
+        diagram.GamePly is int ply and >= 0 && Positions(game) is var positions && ply < positions.Count
+        && positions[ply].Split(' ')[0] == diagram.Fen.Split(' ')[0];
 
     private static string? Clip(string? s, int max) =>
         string.IsNullOrWhiteSpace(s) ? null : s.Trim().Length <= max ? s.Trim() : s.Trim()[..max];

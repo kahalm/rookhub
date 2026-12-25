@@ -23,7 +23,12 @@ public class EbookDiagramExtractor
         _scanner = scanner;
     }
 
-    public sealed record Result(List<EbookDiagram> Diagrams, bool FontFound, int Pages, int Solutions = 0);
+    /// <param name="Incomplete">Grund, warum eine Quelle diesmal nicht (ganz) gelesen wurde, obwohl ein späterer Lauf sie lesen kann:
+    /// reicht für ein Buch ohne Diagramme, ersetzt aber keine vorhandenen.</param>
+    /// <param name="UnreadPages">Seiten, die sich nicht lesen ließen; über ihre Diagramme sagt der Lauf nichts. <c>null</c> = nicht bekannt.</param>
+    /// <param name="UnreadImages">Dasselbe für Bilder im EPUB (<see cref="EbookDiagram.ImageRef"/>).</param>
+    public sealed record Result(List<EbookDiagram> Diagrams, bool FontFound, int Pages, int Solutions = 0, string? Incomplete = null,
+        IReadOnlyList<int>? UnreadPages = null, IReadOnlyCollection<string>? UnreadImages = null);
 
 
     /// <param name="scanPdfPath">PDF für die Scan-Erkennung (die leichte Lesefassung, falls es eine gibt); <c>null</c> = <paramref name="pdfPath"/>.</param>
@@ -38,6 +43,8 @@ public class EbookDiagramExtractor
         // Für die Lösungssuche: je Diagramm Seite, Spalte, Unterkante (Punkte), FEN, Nummer.
         var meta = new List<(int Index, int Page, int Column, double Bottom, string Fen, bool SideKnown, string? Label)>();
         var pages = 0;
+        var unread = new List<int>();
+        string? incomplete = null;
         var sizes = new Dictionary<int, (double W, double H)>();
         // Bildunterschriften „White/Black to move“ je Seite (0.823.0): Zugrecht für Scan-Bretter ohne Dreieck.
         var captions = new Dictionary<int, List<(char Side, double Xc, double Yc)>>();
@@ -45,7 +52,8 @@ public class EbookDiagramExtractor
         foreach (var tp in EbookPdfPages.Read(pdfPath, _logger, $"E-Book {ebookId}", ct))
         {
             pages++;
-            if (tp.Page is not { } page) continue;
+            if (tp.Unavailable != null) incomplete ??= $"text of page {tp.Number}: {tp.Unavailable}";
+            if (tp.Page is not { } page) { unread.Add(tp.Number); continue; }
             var words = tp.Words;
             var width = page.Width;
             var height = page.Height;
@@ -103,7 +111,8 @@ public class EbookDiagramExtractor
         if (!fontFound && _scanner != null && pages > 0)
         {
             scanned = true;
-            var boards = _scanner.Scan(scanPdfPath ?? pdfPath, pages, ct);
+            unread.Clear();   // ohne Textebene lesbar: jetzt zählt das Seitenbild
+            var boards = _scanner.Scan(scanPdfPath ?? pdfPath, pages, ct, unread);
             var sides = ScanSides(boards, captions, sizes, lines, language, ebookId);
             for (var i = 0; i < boards.Count; i++)
             {
@@ -150,7 +159,7 @@ public class EbookDiagramExtractor
         }
         _logger.LogInformation("E-Book {EbookId}: {Count} Diagramme auf {Pages} Seiten, {Solutions} mit Lösung (Schach-Font {Found})",
             ebookId, diagrams.Count, pages, solutions.Count, fontFound);
-        return new Result(diagrams, fontFound || scanned, pages, solutions.Count);
+        return new Result(diagrams, fontFound || scanned, pages, solutions.Count, incomplete, unread);
     }
 
     /// <summary>Zugrecht je Scan-Brett: Marke neben dem Brett, für das ganze Buch gedeutet und am Text gegengeprüft

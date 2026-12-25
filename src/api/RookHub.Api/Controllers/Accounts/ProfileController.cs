@@ -89,6 +89,14 @@ public class ProfileController : BaseApiController
         // — genau deshalb ist change-password im Impersonations-Kontext gesperrt. Geprüft wird auf
         // ÄNDERUNG, nicht auf Anwesenheit des Feldes: die UI schickt die E-Mail bei jedem Speichern
         // mit, ein pauschales Ablehnen verbaute dem Support jede Profil-Korrektur.
+        if (IsImpersonating())
+        {
+            // Gerätevorgaben (Anzeige, Spielweise, Kurssprache) gleicht die Oberfläche selbsttätig ab — sie gehören zum
+            // Konto, das am Gerät angemeldet ist, nicht zum angesehenen. Die übrigen Felder bleiben änderbar.
+            dto.UiPrefs = null;
+            dto.SolveModes = null;
+            dto.CourseLanguages = null;
+        }
         try
         {
             return Ok(await _profileService.UpdateProfileAsync(GetUserId(), dto,

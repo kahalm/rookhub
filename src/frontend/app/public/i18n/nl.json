@@ -3393,6 +3393,12 @@
       "addFenHint": "Plak een FEN en voeg hem toe",
       "addRejected": "Niet toegevoegd: de stelling staat al op het blad, of de FEN is onbruikbaar.",
       "saveError": "De wijziging kon niet worden opgeslagen.",
+      "conflictKept": "Iemand anders heeft het blad gewijzigd. Je tekst blijft staan – kies hieronder de versie.",
+      "otherVersion": "Iemand anders heeft deze opgave tegelijk gewijzigd. De andere versie:",
+      "otherValue": "Dit is intussen ook elders gewijzigd. De andere versie:",
+      "takeOther": "Andere versie gebruiken",
+      "keepMine": "Mijn versie houden",
+      "itemRemoved": "Deze opgave staat niet meer op het blad. Je tekst is nog niet opgeslagen.",
       "rename": "Hernoemen"
     },
     "send": {
@@ -6190,6 +6196,8 @@
       },
       "calcHint": "Speel varianten – ze worden als lijnen genoteerd.",
       "calcSaveFailed": "Varianten konden niet op dit apparaat worden opgeslagen.",
+      "calcNotSynced": "Nog niet gesynchroniseerd met het account. De varianten staan op dit apparaat.",
+      "calcEarlier": "De stelling van dit diagram is gecorrigeerd. Je varianten bij de eerdere stelling blijven bewaard:",
       "afterSolve": "Na het oplossen",
       "autoNext": "Automatisch naar het volgende diagram",
       "solveStyle": "Manier van oplossen",

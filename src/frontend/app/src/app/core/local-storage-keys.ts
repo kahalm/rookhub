@@ -44,6 +44,7 @@ export const STORAGE_KEYS: readonly StorageKeyEntry[] = [
   { key: 'rookhub_user', cls: 'auth', why: 'Sitzung (Token, Rechte) — AuthService.logout' },
   { key: 'rookhub_admin_user', cls: 'auth', why: 'Admin-Sicherung beim Einsteigen — SessionStore.clearLocalTraces' },
   { key: 'rookhub_session_end_pending', cls: 'auth', why: 'Merker „geteilte Anmeldung noch beenden“ (F1-004) — muss das Abmelden überleben' },
+  { key: 'rookhub_view:', prefix: true, cls: 'auth', why: 'eigener Bereich des angesehenen Kontos (account-view.ts) — fällt mit dem Ende der Ansicht weg' },
   { key: 'rookhub_offline_queue', cls: 'queue', why: 'gemerkte Lösungen, konto-gestempelt' },
   { key: 'rookhub_calc_unload_', prefix: true, cls: 'queue', why: 'beim Verlassen nicht mehr bestätigte Kalkulations-Bäume, Konto-Id im Schlüssel' },
 
@@ -101,6 +102,7 @@ export const STORAGE_KEYS: readonly StorageKeyEntry[] = [
   d('rookhub_worksheet_solve_look', 'Geteiltes Aufgabenblatt /w/: Brett farbig oder wie gedruckt (1.135.0)'),
   d('rookhub_landing_lang_hint', 'Sprachhinweis der öffentlichen Seiten gewählt/geschlossen (1.097.0)'),
   d('rookhub_courses_hint_off_', 'Kursliste: Hinweis „So kommen deine Kurse hierher“ ausgeblendet, je Konto-Id', true),
+  d('rookhub_prefs_owner', 'Konto-Id, der die mit dem Profil abgeglichenen Vorgaben gehören (account-view.ts)'),
   d('rookhub_visualization', 'Visualisierung'),
   d('rookhub_solve_modes', 'Spielweise je Puzzle-Bereich (Anzeige-Vorliebe wie das Brett, verrät nichts über das Konto; seit 1.015.1 auch im Profil)'),
   d('rookhub_viz_arrow', 'Pfeile'),

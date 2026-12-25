@@ -88,6 +88,60 @@ public class AnalysisHistoryServiceTests : IDisposable
         Assert.NotEqual(a.Id, other.Id);
     }
 
+    public static TheoryData<AnalysisTreeDto> RicherTrees() => new()
+    {
+        new AnalysisTreeDto { N = [Node(-1, "d2d4"), Node(0, "d7d5"), Node(0, "g8f6")] },                                          // Variante
+        new AnalysisTreeDto { N = [Node(-1, "d2d4", star: true), Node(0, "d7d5")] },                                               // Stern
+        new AnalysisTreeDto { S = true, N = [Node(-1, "d2d4"), Node(0, "d7d5")] },                                                 // Stern der Ausgangsstellung
+        new AnalysisTreeDto { C = "Plan", N = [Node(-1, "d2d4"), Node(0, "d7d5")] },                                               // Kommentar der Ausgangsstellung
+        new AnalysisTreeDto { N = [new() { P = -1, U = "d2d4", C = "Notiz" }, Node(0, "d7d5")] },
+        new AnalysisTreeDto { N = [new() { P = -1, U = "d2d4", G = "!?" }, Node(0, "d7d5")] },
+        new AnalysisTreeDto { N = [new() { P = -1, U = "d2d4", V = "±" }, Node(0, "d7d5")] },
+    };
+
+    [Theory]
+    [MemberData(nameof(RicherTrees))]
+    public async Task Save_ohneKennung_vorhandenerEintragMitMehrInhalt_bleibt_undEsGibtEinenEigenen(AnalysisTreeDto rich)
+    {
+        var kept = await _svc.SaveAsync(1, new SaveAnalysisHistoryRequest { StartFen = START, Tree = rich, Current = 1 });
+        var again = await _svc.SaveAsync(1, Req("d2d4 d7d5"));
+        Assert.NotEqual(kept.Id, again.Id);
+        var stored = (await _svc.GetAsync(1, kept.Id))!;
+        Assert.Equal(System.Text.Json.JsonSerializer.Serialize(kept.Tree), System.Text.Json.JsonSerializer.Serialize(stored.Tree));
+        // Zum dritten Mal geöffnet: der eigene Eintrag wird wiederverwendet, es sammelt sich nichts an.
+        Assert.Equal(again.Id, (await _svc.SaveAsync(1, Req("d2d4 d7d5"))).Id);
+        Assert.Equal(2, _db.AnalysisHistoryEntries.Count());
+    }
+
+    [Fact]
+    public async Task Save_ohneKennung_neuerBaumEnthaeltDenVorhandenen_schreibtIhnFort()
+    {
+        var a = await _svc.SaveAsync(1, TreeReq(1, Node(-1, "d2d4", star: true, eval: "+0.20"), Node(0, "d7d5"), Node(0, "g8f6")));
+        // andere Reihenfolge der Varianten nach der Hauptlinie, eine mehr, Bewertung der Engine anders — alles Eigene ist dabei
+        var b = await _svc.SaveAsync(1, TreeReq(1, Node(-1, "d2d4", star: true, eval: "+0.31"), Node(0, "d7d5"), Node(0, "e7e6"), Node(0, "g8f6")));
+        Assert.Equal(a.Id, b.Id);
+        Assert.Equal(4, b.NodeCount);
+    }
+
+    [Fact]
+    public async Task Save_mitKennung_geloeschteVariante_istWeg()
+    {
+        var a = await _svc.SaveAsync(1, TreeReq(1, Node(-1, "d2d4", star: true), Node(0, "d7d5"), Node(0, "g8f6")));
+        var b = await _svc.SaveAsync(1, Req("d2d4 d7d5", id: a.Id));
+        Assert.Equal(a.Id, b.Id);
+        Assert.Equal(2, (await _svc.GetAsync(1, a.Id))!.Tree!.N!.Count);
+        Assert.Single(_db.AnalysisHistoryEntries);
+    }
+
+    [Fact]
+    public async Task Save_mitKennung_andereAusgangsstellung_legtNeuAn()
+    {
+        var a = await _svc.SaveAsync(1, Req("d2d4 d7d5"));
+        var b = await _svc.SaveAsync(1, new SaveAnalysisHistoryRequest { Id = a.Id, StartFen = "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1" });
+        Assert.NotEqual(a.Id, b.Id);
+        Assert.Equal(new[] { "d2d4", "d7d5" }, (await _svc.GetAsync(1, a.Id))!.Moves);
+    }
+
     [Fact]
     public async Task Save_fremdeKennung_legtNeuAn_undFasstFremdesNichtAn()
     {

@@ -66,7 +66,9 @@ Spalte `Repertoires.Color` (`w`/`b`, leer = automatisch). Es gilt überall diese
 - Gerechnet wird in `RepertoireChapterColors`, im Browser in `chapterColorsOf` (gleiche Regel, Tests auf beiden Seiten mit denselben
   Werten). Der Stellungsindex speichert nur die erkannte Farbe, die gesetzte kommt in `RepertoireColorFilter` dazu.
 - Umstellen lässt `updatedAt` stehen (sonst würde neu indiziert) und verwirft die Zwischenspeicher von Besitzer und Lesern. Als Schreibziel
-  bleibt nur die gesetzte Farbe.
+  bleibt nur die gesetzte Farbe; fällt dabei eines weg, meldet es die Übersicht.
+- „Prep: …“ bekommt beim Anlegen und Ersetzen die Farbe seiner Linien (`TrainingLinesService.CreateRepertoireAsync`). Beim Ersetzen gehen
+  die eigenen Kapitelfarben des Nutzers auf `auto` zurück.
 - `GET …/training/config` liefert `repertoireColor`, Liste und Einzelansicht `color`.
 
 ## Neues Repertoire aus Auswahl (0.809.0)

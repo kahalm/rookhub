@@ -36,6 +36,18 @@ der Oberflächensprache, Vorgabe); im PUT setzen `""` und `language` zurück, ei
 Spalte `UserProfiles.MoveNotation`. Wirkt nur auf die Anzeige (`docs/DESIGN.md` 5.14). Angemeldete
 Geräte übernehmen sie bei jedem Laden der Seite (`provideProfileOnStart`: RookHub, Turnierseite, LeagueHub).
 
+**Vorgaben gehören zu EINEM Konto** (`core/account-view.ts`): beim „Als Nutzer ansehen“ bekommt das angesehene Konto einen
+eigenen Speicherbereich — `localStorage` liefert für alle Schlüssel mit Kontobezug (`isAccountKey`: Klasse `user` in
+`local-storage-keys.ts`, `SYNCED_UI_PREF_KEYS`, Spielweise, Brett, Zugschreibweise) die Werte unter `rookhub_view:…`; Sitzung, Sprache,
+Design und die konto-gestempelten Warteschlangen laufen durch. Der eigene Gerätestand bleibt liegen und gilt nach dem Ende
+wieder, der Bereich fällt weg. Einstieg in RookHub: Bereich im localStorage (alle Tabs), Ansicht aus einem Sprung: im
+sessionStorage (dieser Tab). Geschaltet wird allein in `SessionStore`, vor jedem Melden der Sitzung; `deviceStorage()` ist
+der Gerätespeicher auch während der Ansicht. Währenddessen schickt `PreferencesService` nichts ins Profil, und der Server
+übergeht `uiPrefs`, `solveModes` und `courseLanguages` bei einem Impersonations-Token (die übrigen Felder gehen weiter).
+Beim normalen Kontowechsel merkt `rookhub_prefs_owner`, wem die abgeglichenen Vorgaben am Gerät gehören: meldet sich ein
+anderes Konto an, fallen sie weg und kommen aus dessen Profil; als Gast Gewähltes übernimmt das erste Konto. Eine
+Profil-Antwort, die erst nach einem Wechsel eintrifft, wird verworfen.
+
 **Anzeige-Vorlieben im Profil** (1.018.0): `uiPrefs` an `GET/PUT /api/profile` = `{ "<Speicher-Schlüssel>": { v: "<roher
 localStorage-Wert>", at } }`, nur Schlüssel aus der Whitelist `Services/Accounts/UiPrefKeys.cs` (handgespiegelt von
 `SYNCED_UI_PREF_KEYS` in `core/ui-prefs-sync.ts`, beide Seiten mit Literal-Test), Wert ≤ 2 000 Zeichen, sonst 400;
@@ -50,7 +62,13 @@ Anmelden aus dem Profil zurück; der LeagueHub-Verein zieht über das Ereignis `
 Selbstlöschung (`ProfileService.EraseUserAsync`, kein 409 durch Restrict-FKs mehr), `GET /api/admin/users` listet keine
 gelöschten Konten (A9-004). Der Löschkern selbst liegt in `Services/Accounts/Erasure/` (Zerlegung Z15): `UserDataEraser.Steps` ist die
 feste Reihenfolge der Löscher je Bereich (`CourseDataEraser`, `SocialDataEraser`, … — ein Bereich darf mehrmals vorkommen,
-FK-/Speicher-Reihenfolge), danach anonymisiert `UserDataEraser` die Identität im selben Save. Neue nutzereigene Tabelle →
+FK-/Speicher-Reihenfolge), danach anonymisiert `UserDataEraser` die Identität im selben Save. `ProfileService.EraseAsync` legt EINE
+Transaktion darum (`READ COMMITTED`: Zeilen, die währenddessen jemand ändert, etwa ein laufender Analyse-Auftrag, halten sie nicht auf;
+Ausführungsstrategie, wiederholbar): scheitert ein Schritt, ist nichts gelöscht. In derselben Transaktion gehen zuerst
+die übernommenen Gastprofile (`GuestMergedIntoUserId`, auch über mehrere Stufen) denselben Weg. Punktepartien anderer auf einer
+Analyse des Kontos bleiben mit ihrem Ergebnis, die Analyse bleibt dafür als leere Zeile stehen; fertige Meister-, Vereins- und
+Liga-Analysen eines Haus-Engine-Kontos bleiben ganz ([speicherdauer.md](speicherdauer.md)). Eine neue Beziehung, die ein Löschen aufhält
+(Restrict), muss in `AccountErasureTests.EveryBlockingRelation_IsKnown` eingetragen und im Löschkern berücksichtigt werden. Neue nutzereigene Tabelle →
 in den passenden Löscher (oder mit Grund in `ProfileServiceTests.DeletionExempt`), sonst schlägt
 `DeleteAccount_CoversEveryUserOwnedTable` an. Löschpflicht A1-018 (Entscheidung User 25.10.): Puzzle-Challenges
 (`PuzzleChallenges`, als Absender wie Empfänger) und Revanche-Vermerke (`RevengeNotifications`, als Rächer wie Ziel)

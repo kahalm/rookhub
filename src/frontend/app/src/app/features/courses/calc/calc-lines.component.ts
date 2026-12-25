@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy, booleanAttribute, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -32,9 +32,11 @@ import { SpokenMovesDirective } from '../../../shared/chess/spoken-moves.directi
         <span class="cl-title">{{ 'calc.lines' | translate }}</span>
         <span class="cl-count" *ngIf="allLines.length">{{ allLines.length }}</span>
         <span class="cl-spacer"></span>
-        <button mat-icon-button class="cl-add" [appIconLabel]="'calc.newLine' | translate" (click)="newLine.emit()">
-          <mat-icon>add_circle_outline</mat-icon>
-        </button>
+        @if (!readOnly()) {
+          <button mat-icon-button class="cl-add" [appIconLabel]="'calc.newLine' | translate" (click)="newLine.emit()">
+            <mat-icon>add_circle_outline</mat-icon>
+          </button>
+        }
         <!-- Werkzeuge des Elternteils sitzen in DIESER Kopfzeile statt als eigene Knopfreihe
              darunter — sonst steht neben der Liste eine zweite Leiste mit denselben Aufgaben. -->
         <ng-content select="[headTools]"></ng-content>
@@ -51,7 +53,7 @@ import { SpokenMovesDirective } from '../../../shared/chess/spoken-moves.directi
                 <!-- Stern am ERSTEN Zug = „meine Wahl". Nur an der ersten Linie, die mit diesem
                      Zug beginnt (sharedPrefix = 0) — sonst stünde derselbe Stern je Abzweigung
                      noch einmal da. -->
-                @if (line.sharedPrefix === 0 && line.moves.length) {
+                @if (!readOnly() && line.sharedPrefix === 0 && line.moves.length) {
                   <button type="button" class="cl-star" [class.cl-star--on]="isChosenLine(line)"
                           [matTooltip]="'calc.review.chooseHint' | translate"
                           [attr.aria-pressed]="isChosenLine(line)"
@@ -63,7 +65,7 @@ import { SpokenMovesDirective } from '../../../shared/chess/spoken-moves.directi
                 @for (move of line.moves; track move.id) {
                   <button type="button" class="cl-move" appSpokenMoves
                           [class.cl-move--shared]="$index < line.sharedPrefix"
-                          [class.cl-move--cursor]="move.id === cursorId"
+                          [class.cl-move--cursor]="move.id === cursorId" [disabled]="readOnly()"
                           (click)="selectNode.emit(move.id)">
                     <span class="cl-num" *ngIf="prefixFor($index)">{{ prefixFor($index) }}</span>{{ move.san | san
                     }}<span class="cl-glyph" *ngIf="move.glyph"
@@ -82,14 +84,16 @@ import { SpokenMovesDirective } from '../../../shared/chess/spoken-moves.directi
                         [disabled]="!line.moves.length" (click)="analyzeLine.emit(line.leafId)">
                   <mat-icon>insights</mat-icon>
                 </button>
-                <button mat-icon-button class="cl-icon" [appIconLabel]="'calc.comment' | translate"
-                        (click)="toggleComment(line.leafId)">
-                  <mat-icon>{{ leafComment(line) ? 'chat' : 'chat_bubble_outline' }}</mat-icon>
-                </button>
-                <button mat-icon-button class="cl-icon" [appIconLabel]="'calc.deleteLine' | translate"
-                        (click)="deleteLine.emit(line.leafId)">
-                  <mat-icon>delete_outline</mat-icon>
-                </button>
+                @if (!readOnly()) {
+                  <button mat-icon-button class="cl-icon" [appIconLabel]="'calc.comment' | translate"
+                          (click)="toggleComment(line.leafId)">
+                    <mat-icon>{{ leafComment(line) ? 'chat' : 'chat_bubble_outline' }}</mat-icon>
+                  </button>
+                  <button mat-icon-button class="cl-icon" [appIconLabel]="'calc.deleteLine' | translate"
+                          (click)="deleteLine.emit(line.leafId)">
+                    <mat-icon>delete_outline</mat-icon>
+                  </button>
+                }
               </div>
 
               @if (editingLeafId === line.leafId) {
@@ -162,7 +166,8 @@ import { SpokenMovesDirective } from '../../../shared/chess/spoken-moves.directi
       border: none; background: none; color: inherit; cursor: pointer;
       font-size: 1em; font-family: inherit; padding: 1px 3px; border-radius: 4px;
     }
-    .cl-move:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+    .cl-move:disabled { cursor: default; }
+    .cl-move:not(:disabled):hover { background: color-mix(in srgb, currentColor 12%, transparent); }
     .cl-move--shared { color: color-mix(in srgb, var(--rh-ink) 40%, transparent); }
     .cl-move--cursor {
       background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); font-weight: 600;
@@ -198,6 +203,8 @@ export class CalcLinesComponent {
   @Input() tree!: CalcTree;
   @Input() cursorId = 0;
   @Input() startFen = '';
+  /** Nur ansehen und analysieren: keine Auswahl, keine neue Linie, kein Kommentieren oder Löschen. */
+  readonly readOnly = input(false, { transform: booleanAttribute });
   /** Zähler: ändert sich, sobald der Baum verändert wurde → Neuzeichnen. */
   @Input() revision = 0;
   /** UCI des Zuges, auf den sich der Nutzer festgelegt hat (immer ein ERSTER Zug); null = keiner. */

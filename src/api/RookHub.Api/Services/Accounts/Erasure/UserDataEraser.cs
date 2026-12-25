@@ -15,7 +15,8 @@ internal sealed record UserErasureContext(AppDbContext Db, int UserId, BookAdmin
 /// (<see cref="Steps"/>, eine FESTE Reihenfolge, kein Assembly-Scan: persönliche Bücher speichern je Buch selbst und stehen
 /// deshalb zuerst, Chessable-Rohdaten löschen relational sofort, Punktepartien müssen vor den Partie-Analysen weg —
 /// Restrict), dann wird die Identität IN PLACE anonymisiert und alles in EINEM Save geschrieben
-/// (<see cref="AnonymizeAsync"/>). Die Schritte speichern nicht selbst (Ausnahmen oben).
+/// (<see cref="AnonymizeAsync"/>). Die Schritte speichern nicht selbst (Ausnahmen oben); die Transaktion darum herum und die
+/// übernommenen Gastprofile gehören dem Aufrufer (<see cref="ProfileService"/>).
 /// <para>Ein Bereich kann mehrmals in der Liste stehen — die Reihenfolge ist die der bisherigen Methode, Zeile für
 /// Zeile, und wird nicht nach Bereichen umsortiert.</para>
 /// </summary>

@@ -3393,6 +3393,12 @@
       "addFenHint": "粘贴 FEN，然后添加",
       "addRejected": "未添加：该局面已在练习单上，或 FEN 不可用。",
       "saveError": "无法保存更改。",
+      "conflictKept": "其他人更改了此练习单。你的文字已保留，请在下方选择版本。",
+      "otherVersion": "其他人同时更改了这道题。另一个版本：",
+      "otherValue": "在此期间，这里在别处也被更改过。另一个版本：",
+      "takeOther": "使用另一个版本",
+      "keepMine": "保留我的版本",
+      "itemRemoved": "这道题已不在练习单上。你的文字尚未保存。",
       "rename": "重命名"
     },
     "send": {
@@ -6190,6 +6196,8 @@
       },
       "calcHint": "下出变例——它们会被记录为变化线。",
       "calcSaveFailed": "无法在此设备上保存变例。",
+      "calcNotSynced": "尚未与账户同步。变例保存在此设备上。",
+      "calcEarlier": "此图的局面已更正。您针对先前局面的变例已保留：",
       "afterSolve": "解题后",
       "autoNext": "自动转到下一张图",
       "solveStyle": "解题方式",

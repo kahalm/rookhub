@@ -619,7 +619,8 @@ public class GuessSessionService
             MovesPlayed = moves.Count,
             GameMoveHits = hits,
             SecondsSpent = session.SecondsSpent,
-            TotalGuesses = totalGuesses ?? await CountGuessablePliesAsync(session, ct),
+            // Nie weniger als beantwortet: von einer gelöschten Partie (Kontolöschung) bleibt nur das Ergebnis der Sitzung.
+            TotalGuesses = Math.Max(totalGuesses ?? await CountGuessablePliesAsync(session, ct), moves.Count),
         };
 
         if (withPosition && session.Status == GuessSessionStatus.Running)

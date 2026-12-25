@@ -78,9 +78,9 @@ internal sealed class SavedGameImport
         }
 
         // Dedup: gleicher User + Source + ExternalId → bestehende Partie. Wenn der neue
-        // Save BESSER ist (mehr Züge, erstmals Elo ODER fehlende Spieler/Bedenkzeit/Datum), heilt er den Datensatz in-place
+        // Save BESSER ist (mehr Züge, erstmals Elo ODER fehlende Spieler/Bedenkzeit/Datum), ergänzt er den Datensatz in-place
         // (gleiches ShareToken/Id) — so repariert ein Re-Save eine alt gespeicherte,
-        // lückenhafte/Elo-lose Partie, ohne den Teilen-Link zu ändern.
+        // lückenhafte/Elo-lose Partie, ohne den Teilen-Link oder von Hand Eingetragenes zu ändern.
         // Das gilt nur, solange es DIESELBE Partie ist: die neuen Züge setzen die gespeicherten fort
         // (oder sind deren Anfang). Sonst ist die ExternalId keine Partie-Kennung — RepCheck meldete auf
         // dem lichess-Analysebrett jede Partie als „analysis" (N8-001) — und der Save wird eine eigene
@@ -342,41 +342,13 @@ internal sealed class SavedGameImport
         return result;
     }
 
-    /// <summary>Aktualisiert eine bereits gespeicherte Partie beim Re-Save, wenn die neue
-    /// Version mehr Züge hat ODER erstmals ein Elo mitbringt. Gibt <c>true</c> zurück, wenn
-    /// etwas geändert wurde. Kürzt NIE (weniger Züge → keine Änderung).</summary>
+    /// <summary>Ergänzt eine bereits gespeicherte Partie beim Re-Save, wenn die neue Version mehr Züge hat oder etwas
+    /// mitbringt, das fehlt (<see cref="SavedGameHealing"/>: Eingetragenes und Kommentare bleiben). Gibt <c>true</c> zurück,
+    /// wenn etwas geändert wurde. Kürzt NIE (weniger Züge → keine Änderung).</summary>
     internal static bool TryHeal(SavedGame existing, List<string> moves, SaveGameInputDto dto, string result)
     {
-        var newHasElo = IsPlausibleElo(dto.WhiteElo) || IsPlausibleElo(dto.BlackElo);
-        var oldHasElo = ParseEloHeader(existing.Pgn, "WhiteElo") != null || ParseEloHeader(existing.Pgn, "BlackElo") != null;
-        var moreMoves = moves.Count > CountPlies(existing.Pgn);
-        // Ein Ergebnis ersetzt „*" (Prod-Partie 3120: als offen gespeichert, Schwarz hatte aufgegeben); ein Save ohne
-        // Ergebnis löscht ein gespeichertes nie.
-        var fillsResult = existing.Result is null or "*" && result != "*";
-        if (result == "*" && existing.Result is { } kept && kept != "*" && AllowedResults.Contains(kept)) result = kept;
-        if (!moreMoves && !(newHasElo && !oldHasElo) && !fillsResult && !FillsMissing(existing, dto)) return false;
-
-        // Das PGN wird aus dem NEUEN Save gebaut — was ihm fehlt, kommt aus der gespeicherten Partie, sonst stünde im Kopf
-        // „?" bzw. keine Wertung, während die Spalten den alten Wert behalten.
-        if (string.IsNullOrWhiteSpace(dto.White)) dto.White = existing.White;
-        if (string.IsNullOrWhiteSpace(dto.Black)) dto.Black = existing.Black;
-        dto.WhiteElo ??= existing.WhiteElo;
-        dto.BlackElo ??= existing.BlackElo;
-        if (CleanTimeControl(dto.TimeControl) == null) dto.TimeControl = existing.TimeControl;
-        dto.PlayedAt ??= existing.PlayedAt;
-        existing.Pgn = BuildPgn(moves, dto, result);
-        existing.MoveCount = moves.Count;   // MUSS mit: das PGN wird hier ersetzt
-        // Die Spalten kommen aus derselben Quelle wie das PGN — aber nur, wenn der neue Save etwas
-        // mitbringt: ein Re-Save ohne Wertung darf eine vorhandene nicht loeschen.
-        existing.WhiteElo = PlausibleElo(dto.WhiteElo) ?? existing.WhiteElo;
-        existing.BlackElo = PlausibleElo(dto.BlackElo) ?? existing.BlackElo;
-        existing.TimeControl = CleanTimeControl(dto.TimeControl) ?? existing.TimeControl;
-        existing.HeadersScanned = true;
-        if (!string.IsNullOrWhiteSpace(dto.White)) existing.White = Clip(dto.White, 120);
-        if (!string.IsNullOrWhiteSpace(dto.Black)) existing.Black = Clip(dto.Black, 120);
-        existing.Result = result;
-        if (dto.PlayedAt.HasValue) existing.PlayedAt = dto.PlayedAt;
-        if (!string.IsNullOrWhiteSpace(dto.SourceUrl)) existing.SourceUrl = Clip(dto.SourceUrl, 1000);
+        if (moves.Count <= CountPlies(existing.Pgn) && !SavedGameHealing.HasNews(existing, dto, result)) return false;
+        SavedGameHealing.Apply(existing, moves, dto, result);
         return true;
     }
 

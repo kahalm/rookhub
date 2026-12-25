@@ -22,12 +22,31 @@ describe('CalcLinesComponent', () => {
     fixture.detectChanges();
     expect(fixture.componentInstance).toBeTruthy();
   });
+
+  it('readOnly: Linien und Analysieren, sonst nichts zum Bedienen', async () => {
+    await TestBed.configureTestingModule({
+      imports: [CalcLinesComponent],
+      providers: [provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' })],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(CalcLinesComponent);
+    const tree = createTree(START);
+    addMove(tree, tree.rootId, mv('Nxe5', 'f3e5'));
+    fixture.componentRef.setInput('tree', tree);
+    fixture.componentRef.setInput('startFen', START);
+    const usable = () => [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].filter(b => !b.disabled).length;
+    fixture.detectChanges();
+    expect(usable()).toBeGreaterThan(3);
+    fixture.componentRef.setInput('readOnly', true);
+    fixture.detectChanges();
+    expect(usable()).toBe(1);
+    expect(fixture.nativeElement.textContent).toContain('e5');
+  });
 });
 
 describe('CalcLinesComponent Darstellung', () => {
   function make() {
     // Translate-Stub liefert den Schlüssel zurück — reicht für Darstellung + Symbol-Namen.
-    const c = new CalcLinesComponent({ instant: (k: string) => k } as never);
+    const c = TestBed.runInInjectionContext(() => new CalcLinesComponent({ instant: (k: string) => k } as never));
     c.tree = createTree(START);
     c.startFen = START;
     return c;

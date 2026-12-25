@@ -52,8 +52,8 @@ die Datenbank (Admin-Flag ebenfalls aus der DB, nicht aus dem Ausweis). Ohne Aus
 | PUT | `/api/ebooks/{id:int}` | Besitzer/Verwalter | Metadaten + Freigabe; nur gesetzte Felder wirken (`year: 0` = keine Angabe, `groupIds: []` = nur ich). Leerer Titel → 400; fremd → 403; unsichtbar → 404 |
 | DELETE | `/api/ebooks/{id:int}` | Besitzer/Verwalter | Löscht Buch, Freigaben, Lesestände und die HOCHGELADENE Datei + Titelbild (Bibliotheksdateien bleiben) → 204 |
 | GET/PUT | `/api/ebooks/{id:int}/progress` | Auth | Lesestand `{ page, pageCount? }` (1-basiert; `pageCount` bleibt, wenn keiner mitkommt). Unsichtbar → 404 |
-| GET/PUT | `/api/ebooks/{id:int}/diagrams/{diagramId:int}/calc` | Auth (nur angemeldet) | Eigene Kalkulation am Diagramm (1.019.0, `EbookCalcService`, Tabelle `EbookDiagramCalcs` je Nutzer+Diagramm): GET → `{ tree, at }` bzw. 204; PUT `{ tree, at }` (Baum ≤ 64 KB, `at` = Gerätezeit ms) speichert nur, wenn nicht älter als der gespeicherte, → gültiger Stand. Diagramm nicht im sichtbaren Buch → 404, ungültig → 400 `ebook_calc_invalid`. Client: `EbookCalcSyncService` (lokal Zwischenspeicher, Server gewinnt außer jüngerem ungesichertem Gerätestand, Upload 1,5 s gesammelt), bei der Kontolöschung weg |
-| POST | `/api/ebooks/calc/bulk` | Auth | Ungesicherte Kalkulationen `[{ diagramId, tree, at }]` (≤ 50) vor dem Abmelden (`core/logout-flush.ts`) → `{ saved }`; Unsichtbares/Ungültiges fällt still weg |
+| GET/PUT | `/api/ebooks/{id:int}/diagrams/{diagramId:int}/calc` | Auth (nur angemeldet) | Eigene Kalkulation am Diagramm (1.019.0, `EbookCalcService`, Tabelle `EbookDiagramCalcs` je Nutzer+Diagramm): GET → `{ tree, at, previous? }` bzw. 204; PUT `{ tree, at, base?, previous? }` (Baum ≤ 64 KB, `at` = Gerätezeit ms, `base` = `at` des Kontostands, auf dem das Gerät aufbaut; 0 = keiner, −1 = unbekannt) → `{ tree, at, merged, rejected, previous? }` = der jetzt gültige Stand: passt `base`, wird ersetzt, sonst führt der Server beide Bäume nach Zügen zusammen (`EbookCalcTreeMerge`, `merged: true`); zusammen > 64 KB oder der geschickte Baum unlesbar → `rejected: true`, der Kontostand bleibt. **Stellung berichtigt:** gehören beide Bäume zu verschiedenen Ausgangsstellungen, gilt der zur heutigen des Diagramms, der andere bleibt daneben: `previous` = Bäume zu früheren Stellungen, je Stellung einer (`EbookCalcHistory`, im selben Datensatz, zusammen ≤ 512 KB; beim PUT ≤ 8, der Server nimmt sie dazu); kehrt die Stellung zurück, ist ihr Baum wieder `tree`. Ohne `base` (ältere Clients) speichert er nur, wenn `at` nicht älter ist. Diagramm nicht im sichtbaren Buch → 404, ungültig → 400 `ebook_calc_invalid`. Client: `EbookCalcSyncService` (lokal Zwischenspeicher, Upload 1,5 s gesammelt und erst nach dem ersten gelungenen Laden; Laden/Speichern gescheitert → Hinweis am Brett mit „Erneut versuchen“; andere Tabs ziehen über das `storage`-Ereignis nach; je Konto eigene Einträge am Gerät `rh.ebooks.calc.<Konto>.<Diagramm>`, Einträge ohne Konto übernimmt die eigene Anmeldung, „Als Nutzer einsteigen“ nicht; reicht der Gerätespeicher nicht, bleibt dort das letzte zusammengehörige Paar aus Baum und Angaben, der neue Stand gilt bis zum Neuladen und geht ins Konto), bei der Kontolöschung weg |
+| POST | `/api/ebooks/calc/bulk` | Auth | Ungesicherte Kalkulationen `[{ diagramId, tree, at, base?, previous? }]` (≤ 50 je Anfrage) vor dem Abmelden (`core/logout-flush.ts`) und beim Start → `{ saved, items: [{ diagramId, at, merged, rejected, tree?, previous? }] }`, `tree` nur bei `merged`; Unsichtbares/Ungültiges fehlt in `items` und bleibt am Gerät ungesichert |
 | GET | `/api/ebooks/{id:int}/file?t=&fileId=&download=` | **AllowAnonymous** (Ausweis oder Bearer) | Die Hauptdatei bzw. `fileId`, mit Bereichsanfragen (`PhysicalFile(enableRangeProcessing)`) — der PDF-Leser holt nur die Seiten, die er zeigt. `download=true` → Anhang „<Titel>.<format>“ (Dateisystem-sichere Zeichen). Datei auf der Platte weg → 404 `ebook_file_missing` |
 | GET | `/api/ebooks/{id:int}/epub/{token}/{**path}` | **AllowAnonymous** (Ausweis im PFAD oder Bearer), Rate-Limit `ebook-entries` | EIN Eintrag aus dem EPUB-ZIP (`EbookEpubEntries`) für den EPUB-Leser „als Ordner“. Ausweis im Pfad, damit epub.js relative Adressen (Kapitel, Bilder, CSS) ohne Query auflösen kann; Sichtbarkeit wie `…/file`, gewählt wird die EPUB-Datei des Buchs (kein EPUB → 404). Pfad nur als ZIP-Eintrag (nie Dateisystem), `..`/absolut/Backslash → 404, Schreibweise wie im ZIP, Content-Type nach Endung, Sandbox-CSP auf jeder Antwort, Skript-Einträge → 404 (siehe „Sicherheit der Auslieferung“), `Cache-Control: private, max-age=86400`, Einträge > 64 MB → 404. Eigener Deckel 600/min je Adresse statt des globalen Topfs (300/min) (ein Kapitel mit 50 Diagrammbildern = 50+ Anfragen) |
 | GET | `/api/ebooks/{id:int}/cover?t=` | **AllowAnonymous** (Ausweis oder Bearer) | Titelbild (JPEG/PNG, Typ an den Bytes erkannt) oder 404, solange keines da ist; `Cache-Control: private, max-age=86400` |
@@ -571,6 +571,28 @@ Fehler), bleibt ein Buch mit Diagrammen `Done`. `DiagramsCurated` bleibt, wie es
   zufällig); `W` bleibt 0. Im Ergänzen-Modus wird vorhandenen EPUB-Diagrammen mit `Y = 0` die Höhe über den `ImageRef` nachgetragen.
 - Das 8-MB-Limit der EPUB-Erkennung gilt je BILD im EPUB (`MaxImageBytes`), nicht für die ganze Datei.
 
+## Neu erkennen: was bleibt, was ersetzt wird
+
+Eine neue Erkennung (ohne „ergänzen“, nicht kuratiert) wird mit den vorhandenen Diagrammen abgeglichen (`EbookDiagramReplace`),
+weil an der Diagramm-Id Kalkulationen (Fremdschlüssel löscht mit), Partie, Kurs-Verweise, Meldungen und Korrekturen hängen:
+
+- **Gleiche Stelle** (Lage auf der Seite bzw. EPUB-Bild; sonst gleiche Aufstellung auf der Seite) **und gleiche Aufstellung**:
+  dieselbe Zeile mit neuer Lage/Schrift/Buchlösung. Bekanntes Zugrecht, Lösung und Bildzuordnung bleiben, wenn die neue
+  Erkennung nichts dazu hat.
+- **Gleiche Stelle, andere Lesung**: die neue ersetzt das Diagramm — außer es ist festgehalten (per Editor/Auftrag berichtigt,
+  `hand`/`opus`, `SolutionFixed`, Partie von außen) oder jemand hat daran eine Kalkulation. Dann bleibt das alte unverändert.
+- **Nicht wiedergefunden**: entfällt, außer es ist festgehalten, trägt eine Kalkulation oder seine Seite bzw. sein EPUB-Bild war nicht
+  lesbar (fehlt im Archiv, defekt, zu groß).
+- **Während des Laufs geändert**: ist das Buch beim Speichern kuratiert, bleibt es, wie es ist; ist inzwischen „ergänzen“ gesetzt,
+  wird nur ergänzt.
+
+**Gescheiterte Läufe** ändern keine Diagramme: Datei fehlt, Fehler beim Lesen, `pdftoppm` fehlt/Zeitgrenze, ein ganzer
+Seitenstapel oder mehr als 10 % (mindestens 3) der Seiten ohne Bild, EPUB neben dem PDF nicht lesbar oder Speicher bzw. Laufwerk beim
+Lesen weg, auch bei EPUB-Bildern (die beiden letzten nur, wenn es schon Diagramme gibt oder der Lauf keine fand). Das Buch bleibt `Pending` und wartet unter der Leihe `retry` (10 min, dann 2 h; Zähler in
+`<Upload-Wurzel>/diagram-failures/`); nach drei Läufen ist es `Done` (mit den vorhandenen Diagrammen) bzw. `Failed`. Der Grund
+steht als Warnung im Log. „Ergänzen“ hebt die Wartezeit auf. Bis ein neuer Lauf gelungen ist, zeigen Liste und Leser die
+vorhandenen Diagramme (`diagramState: done`, `processing: true`).
+
 ## Einzelne Diagramme anlegen (`{id}/diagrams`)
 
 Für Diagramme, die die Erkennung übersehen hat und die außerhalb gelesen wurden. `supplement` hilft da nicht: es lässt dieselbe
@@ -631,6 +653,11 @@ Token NUR auf `/api/diagram-worker`; ein Admin-Browser-Login kommt zum Ausprobie
   `ChessDiagramFonts` + `scan`/`cnn`/`image`/`image-cnn`/`unread` (nie `opus`/`hand`), `SolutionSource` nur `book`, FEN
   syntaktisch gültig; lesbare Diagramme zusätzlich höchstens ein König und 16 Steine je Farbe (Illustrationen ohne König
   bleiben erlaubt). Ein Fehler lehnt das ganze Ergebnis ab — der Worker gibt das Buch dann mit `error` zurück.
+- **Teilergebnisse**: `unreadPages` = Seiten, `unreadImages` = EPUB-Bilder, die sich nicht lesen ließen (ihre vorhandenen Diagramme
+  bleiben), `incomplete` =
+  Grund, warum eine Quelle fehlt (ersetzt keine vorhandenen Diagramme, siehe „Neu erkennen“). Programme, die `unreadPages` noch
+  nicht schicken, bekommen 400, wenn das Buch ≥ 10 Diagramme hat und das Ergebnis weniger als halb so viele. Fehlt eine der Listen, gelten
+  Seiten bzw. Bilder ohne einen einzigen Fund als ungelesen: ihre vorhandenen Diagramme bleiben.
 - **Token anlegen**: Profil → API-Tokens → Bereich „Diagramm-Worker“ (nur sichtbar und erlaubt mit `ebooks.manage`;
   `POST /api/profile/tokens { name, scope: "diagrams" }` ohne das Recht → 403). Ein Token = ein Worker (Leihe je Token).
 - **nginx**: eigene Location `/api/diagram-worker` (130 MB Rumpf, ungepuffert, 1 h) — die generische `/api/`-Regel deckelt
@@ -695,8 +722,8 @@ gesperrt (Scope-Zaun).
 
 Die Brett-Leiste ist eine eigene Komponente (`features/ebooks/ebook-board.component.*`, `app-ebook-board`, Eingabe das
 gewählte Diagramm). Modi: **Ansehen**; **Ziehen** (Figuren frei, Liste mit Zurücknehmen); **Kalkulieren** (Variantenbaum wie
-der Kalkulations-Modus der Kurse — `calc-tree.util` + `app-calc-lines`, je Diagramm in `localStorage` `rh.ebooks.calc.<id>`,
-eine Linie öffnet `/analysis?fen=&moves=`); **Lösen** — Art „Einfach“ (Brett des Puzzle-Lösers) oder „Training“ (Buchstellung bleibt stehen,
+der Kalkulations-Modus der Kurse — `calc-tree.util` + `app-calc-lines`, je Diagramm in `localStorage` `rh.ebooks.calc.…`,
+eine Linie öffnet `/analysis?fen=&moves=`; wurde die Stellung berichtigt, stehen die Varianten zur früheren nur zum Ansehen darunter); **Lösen** — Art „Einfach“ (Brett des Puzzle-Lösers) oder „Training“ (Buchstellung bleibt stehen,
 Züge auf dem Viz-Brett); beide verhalten sich wie der Puzzle-Löser (Abschnitt „Lösen wie im Puzzle-Löser“, 1.011.0), Quelle „gespeichert“ (Buch- bzw. Engine-Linie der
 Prüfung) oder „Stockfish jetzt“ (im Browser gerechnet, siehe unten; ohne gespeicherte Lösung
 voreingestellt); **Maia** (man spielt die Seite am Zug, Maia antwortet über `MaiaEngineService.chooseMove` in wählbarer
@@ -766,12 +793,20 @@ Nachbarseite (nur PDF). Textquelle: das EPUB für Diagramme mit Bild darin, sons
   trägt dann `gamesPending: true`. `EbookGameScanWorker` nimmt je Sekunde EIN Buch.
 - `GET /api/ebooks/{id}/game-links` (Sichtbarkeit wie das Buch) → `{ pending, diagramIds }`. Der Leser fragt alle 4 s
   (höchstens 40-mal), solange `pending`, und setzt `hasGame` an den Diagrammen; das gewählte Brett schaltet um.
-- Ergebnis: `EbookGames` mit `Source` `text:epub`/`text:pdf`; ein neuer Lauf ersetzt nur diese. Hat ein Buch Partien von
-  außen (`prep:`, `pgn`, jede andere Quelle), bleibt es unberührt (Status `manual`). Status je Buch: `linked`, `none`,
-  `manual`, `no-text`, `error`.
+- Ergebnis: `EbookGames` mit `Source` `text:epub`/`text:pdf`/`text:djvu`; ein gelungener Lauf ersetzt nur diese (die Partie eines
+  von Hand angelegten Diagramms bleibt, solange sie dessen Stellung zeigt). Hat ein Buch Partien von
+  außen (`prep:`, `pgn`, jede andere Quelle außer `fix:`), bleibt es unberührt (Status `manual`). Status je Buch: `linked`, `none`,
+  `manual`, `no-text`, `retry-1`…`retry-3`, `error`.
+- Lässt sich eine Datei nicht lesen (fehlt gerade, defekt, Werkzeug nicht da, Zeitgrenze, Speicher), bleiben die gespeicherten Partien und
+  Verknüpfungen, und der Lauf steht als `retry-n` wieder an: das nächste Öffnen nach 15 min, 2 h bzw. 12 h versucht es noch
+  einmal, nach vier Versuchen `error` (dann erst wieder bei neuer Fassung, geänderten Diagrammen oder von Hand). Das gilt auch, wenn der
+  Text erst mitten im Buch abbricht oder ein Teil der DjVu-Seiten nicht zu lesen ist. Liegt die Lücke an der Datei selbst (zu viele kaputte
+  Seiten), ersetzt der Lauf die Partien nur, wenn dabei kein Diagramm seine Partie verliert.
+- **Berichtigte Text-Partien** (von Hand oder per Skript geändert): `Source` mit `fix:` davor (`fix:text:pdf`). Die Partie und die
+  Verknüpfungen ihrer Diagramme bleiben bei jedem Lauf stehen, die übrigen Partien des Buchs werden weiter erkannt.
 - `POST /api/admin/ebooks/{id}/games/scan?dryRun=true` (`ebooks.manage`): Lauf sofort (auch bei unverändertem Stand) →
   `{ status, diagrams, textItems, games, linked, seconds, links: [{ diagramId, page, ply, squares, white, black, event,
-  plies, source }] }`; `dryRun=false` speichert.
+  plies, source }], error? }`; `dryRun=false` speichert.
 - Brett: aus „Ansehen“ und „Baum“ wechselt ein Diagramm mit Partie gleich in „Partie“ (beim nächsten Diagramm ohne Partie
   zurück in den Modus davor); Aufgaben-Modi (Lösen, Kalkulieren, Ziehen, Maia) bleiben, ein Knopf „Partie durchspielen“
   bietet sie an. ← / → gehen in der Partie Halbzüge zurück/vor (Fokus im Brett-Bereich). „Partie“ braucht keine

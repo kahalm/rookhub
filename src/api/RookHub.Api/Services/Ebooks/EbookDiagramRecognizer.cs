@@ -33,7 +33,7 @@ public static class EbookDiagramRecognizer
     /// ohne Font Scan über <paramref name="readingPath"/>). Gibt es zum PDF ein EPUB (<paramref name="epubPath"/>, 0.793.0), wird
     /// EIN Diagrammsatz daraus: ist das PDF nur ein Scan, sind die sauberen EPUB-Bilder die bessere Quelle (0.795.0,
     /// <see cref="PreferEpub"/>), sonst werden die PDF-Diagramme mit den EPUB-Bildern verknüpft. Ein Fehler beim EPUB lässt das
-    /// PDF-Ergebnis gelten; ein Fehler beim Primär-Format wirft.
+    /// PDF-Ergebnis gelten, aber als unvollständig (<see cref="EbookDiagramExtractor.Result.Incomplete"/>); ein Fehler beim Primär-Format wirft.
     /// </summary>
     /// <param name="language">Buchsprache, falls bekannt — sie entscheidet, was „B“ neben dem Brett heißt (<see cref="EbookSideMarks"/>).</param>
     public static async Task<EbookDiagramExtractor.Result> RecognizeAsync(string primaryPath, string primaryFormat, string? readingPath,
@@ -53,7 +53,7 @@ public static class EbookDiagramRecognizer
             {
                 logger.LogInformation("E-Book {EbookId}: {Images} EPUB-Diagramme statt {Total} aus dem gescannten PDF",
                     ebookId, er.Diagrams.Count, result.Diagrams.Count);
-                result = er with { Pages = result.Pages };
+                result = er with { Pages = result.Pages, Incomplete = er.Incomplete ?? result.Incomplete };
             }
             else if (result.Diagrams.Count > 0)
             {
@@ -62,9 +62,14 @@ public static class EbookDiagramRecognizer
                 logger.LogInformation("E-Book {EbookId}: {Linked} von {Total} PDF-Diagrammen mit dem EPUB verknüpft ({Images} EPUB-Bilder)",
                     ebookId, linked, ordered.Count, readableEpub.Count);
             }
+            result = result with { Incomplete = result.Incomplete ?? er.Incomplete, UnreadImages = er.UnreadImages };
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception ex) { logger.LogWarning(ex, "E-Book {EbookId}: EPUB-Verknüpfung fehlgeschlagen", ebookId); }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "E-Book {EbookId}: EPUB-Verknüpfung fehlgeschlagen", ebookId);
+            result = result with { Incomplete = $"EPUB: {ex.Message}" };
+        }
         return result;
     }
 

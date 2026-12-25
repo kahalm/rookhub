@@ -57,6 +57,12 @@ public class DiagramWorkerResultDto
     public int Pages { get; set; }
     public int Solutions { get; set; }
     public string? CliVersion { get; set; }
+    /// <summary>Seiten, die sich nicht lesen ließen: ihre vorhandenen Diagramme bleiben. <c>null</c> = das Programm nennt sie noch nicht.</summary>
+    public List<int>? UnreadPages { get; set; }
+    /// <summary>Dasselbe für Bilder im EPUB (Pfad wie <see cref="DiagramWorkerDiagramDto.ImageRef"/>).</summary>
+    public List<string>? UnreadImages { get; set; }
+    /// <summary>Grund, warum eine Quelle nicht (ganz) gelesen wurde: das Ergebnis ersetzt dann keine vorhandenen Diagramme.</summary>
+    public string? Incomplete { get; set; }
     public List<DiagramWorkerDiagramDto> Diagrams { get; set; } = new();
 }
 

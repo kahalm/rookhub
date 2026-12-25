@@ -64,6 +64,10 @@ das Buch die Ergebnisse allein im Fliesstext nennt. Bei den EIGENEN Analysen ble
 legt auch ohne Anmeldung Zeilen an, und ohne Deckel waechst die Tabelle mit allem, was der
 Rate-Limiter durchlaesst.
 
+**Gelöschte Partien**: löscht der Besitzer einer Analyse sein Konto, bleiben die Durchläufe anderer mit ihren Punkten stehen;
+die Partie dahinter ist dann leer (kein Name, kein PGN, keine Stellungen), laufende Durchläufe sind beendet. `TotalGuesses` ist nie
+kleiner als die Zahl der beantworteten Züge.
+
 **Eigene Partien einwerfen** (0.463.0, nur angemeldet): auf der Seite steht ein PGN-Feld, das eine
 `GameAnalysis` mit `Origin = Guess` anlegt — und zwar OHNE Tiefen- und Linien-Regler.
 `GameAnalysisDefaults.GuessTargetDepth` (20) setzt der Server; die Anfrage

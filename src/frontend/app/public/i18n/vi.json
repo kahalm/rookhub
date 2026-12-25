@@ -3393,6 +3393,12 @@
       "addFenHint": "Dán FEN, rồi thêm vào",
       "addRejected": "Chưa thêm: thế cờ đã có trên phiếu, hoặc FEN không dùng được.",
       "saveError": "Không thể lưu thay đổi.",
+      "conflictKept": "Người khác đã thay đổi phiếu. Văn bản của bạn vẫn được giữ – hãy chọn phiên bản bên dưới.",
+      "otherVersion": "Người khác đã thay đổi bài này cùng lúc. Phiên bản kia:",
+      "otherValue": "Trong lúc đó, mục này cũng đã được thay đổi ở nơi khác. Phiên bản kia:",
+      "takeOther": "Dùng phiên bản kia",
+      "keepMine": "Giữ bản của tôi",
+      "itemRemoved": "Bài này không còn trên phiếu. Văn bản của bạn chưa được lưu.",
       "rename": "Đổi tên"
     },
     "send": {
@@ -6190,6 +6196,8 @@
       },
       "calcHint": "Đi các biến – chúng được ghi thành biến.",
       "calcSaveFailed": "Không thể lưu các biến trên thiết bị này.",
+      "calcNotSynced": "Chưa đồng bộ với tài khoản. Các biến nằm trên thiết bị này.",
+      "calcEarlier": "Thế cờ của hình này đã được sửa. Các biến của bạn cho thế cờ trước vẫn được giữ lại:",
       "afterSolve": "Sau khi giải",
       "autoNext": "Tự chuyển sang sơ đồ tiếp theo",
       "solveStyle": "Cách giải",

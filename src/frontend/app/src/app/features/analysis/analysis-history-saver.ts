@@ -18,7 +18,8 @@ export interface AnalysisHistorySaverOptions {
 /**
  * Speichert die Analyse des Analysebretts gedrosselt in den Verlauf (0.603.0): Zugbaum samt Varianten und Sternen, der
  * Zug auf dem Brett und der Titel. Die erste Antwort vergibt die Kennung, danach wird unter ihr weiter gespeichert; eine
- * neue Analyse (`newSession`) beginnt ohne Kennung. Antworten einer verlassenen Analyse verfallen.
+ * neue Analyse (`newSession`) beginnt ohne Kennung. Läuft beim Wechsel noch ein Speichern, geht der letzte Stand der
+ * verlassenen Analyse danach hinaus — unter IHRER Kennung, nie unter der neuen.
  */
 export class AnalysisHistorySaver {
   /** Kennung des Verlauf-Eintrags dieser Analyse (null = neue Analyse, der Server vergibt sie beim ersten Speichern). */
@@ -27,7 +28,8 @@ export class AnalysisHistorySaver {
   private title: string | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private saving = false;
-  private again = false;
+  /** Was nach dem laufenden Speichern noch hinausgeht: je Analyse höchstens der jüngste Stand, in dieser Reihenfolge. */
+  private waiting: { session: number; sig: string; req: SaveAnalysisHistoryRequest }[] = [];
   private lastSig = '';
   /** Zählt die Analysen dieser Seite — eine Antwort, die nach einem Wechsel eintrifft, gehört nicht mehr dazu. */
   private session = 0;
@@ -91,18 +93,31 @@ export class AnalysisHistorySaver {
     const { tree, current } = toDto(root, node);
     const sig = JSON.stringify([startFen, tree, current, this.title ?? '']);
     if (sig === this.lastSig) return;
+    const job = { session: this.session, sig, req: { id: this.id, startFen, title: this.title, tree, current } };
     // Läuft noch ein Speichern (ohne Kennung), würde ein zweites einen zweiten Eintrag anlegen — danach nachholen.
-    if (this.saving) { this.again = true; return; }
+    if (this.saving) {
+      this.waiting = [...this.waiting.filter(w => w.session !== job.session), job];
+      return;
+    }
+    this.send(job);
+  }
+
+  private send(job: { session: number; sig: string; req: SaveAnalysisHistoryRequest }): void {
     this.saving = true;
-    const session = this.session;
-    this.opts.save({ id: this.id, startFen, title: this.title, tree, current }).subscribe({
+    this.opts.save(job.req).subscribe({
       next: e => {
-        this.saving = false;
-        // Nur übernehmen, wenn inzwischen keine NEUE Analyse begonnen hat.
-        if (this.session === session) { this.id = e.id; this.lastSig = sig; }
-        if (this.again) { this.again = false; this.saveNow(); }
+        // Auf dem Brett nur übernehmen, wenn inzwischen keine NEUE Analyse begonnen hat.
+        if (this.session === job.session) { this.id = e.id; this.lastSig = job.sig; }
+        for (const w of this.waiting) if (w.session === job.session) w.req.id = e.id;
+        this.sendNext();
       },
-      error: () => { this.saving = false; this.again = false; },   // Hintergrund: der nächste Zug versucht es wieder
+      error: () => this.sendNext(),   // Hintergrund: der nächste Zug versucht es wieder
     });
+  }
+
+  private sendNext(): void {
+    this.saving = false;
+    const next = this.waiting.shift();
+    if (next) this.send(next);
   }
 }

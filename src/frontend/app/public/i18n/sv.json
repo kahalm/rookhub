@@ -3393,6 +3393,12 @@
       "addFenHint": "Klistra in en FEN och lägg sedan till den",
       "addRejected": "Inte tillagd: ställningen finns redan på bladet, eller FEN:en är oanvändbar.",
       "saveError": "Ändringen kunde inte sparas.",
+      "conflictKept": "Någon annan har ändrat bladet. Din text finns kvar – välj version nedan.",
+      "otherVersion": "Någon annan ändrade den här uppgiften samtidigt. Den andra versionen:",
+      "otherValue": "Under tiden har detta också ändrats på ett annat ställe. Den andra versionen:",
+      "takeOther": "Använd den andra versionen",
+      "keepMine": "Behåll min",
+      "itemRemoved": "Uppgiften finns inte längre på bladet. Din text är inte sparad ännu.",
       "rename": "Byt namn"
     },
     "send": {
@@ -6190,6 +6196,8 @@
       },
       "calcHint": "Spela varianter – de antecknas som linjer.",
       "calcSaveFailed": "Varianterna kunde inte sparas på den här enheten.",
+      "calcNotSynced": "Ännu inte synkroniserat med kontot. Varianterna finns på den här enheten.",
+      "calcEarlier": "Ställningen i det här diagrammet har rättats. Dina varianter till den tidigare ställningen finns kvar:",
       "afterSolve": "Efter lösningen",
       "autoNext": "Gå automatiskt till nästa diagram",
       "solveStyle": "Sätt att lösa",

@@ -1,0 +1,214 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
+using RookHub.Api.Data;
+using RookHub.Api.Models;
+using RookHub.Api.Services;
+using RookHub.Api.Services.Accounts;
+using RookHub.Api.Services.Courses;
+using RookHub.Api.Services.Social;
+using Xunit;
+
+namespace RookHub.Api.IntegrationTests;
+
+/// <summary>
+/// Die Kontolöschung gegen ECHTES MariaDB: Fremdschlüssel, Transaktion und die übersetzten Abfragen — InMemory kennt nichts
+/// davon (dort prüft <c>AccountErasureTests</c> das fachliche Ergebnis).
+/// </summary>
+public class AccountErasureSqlTests(AccountErasureSqlFixture fixture) : IAsyncLifetime, IClassFixture<AccountErasureSqlFixture>
+{
+    public Task InitializeAsync() => fixture.ResetAsync();
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    private sealed class NoEmail : IEmailSender
+    {
+        public bool IsEnabled => false;
+        public Task SendAsync(string toEmail, string subject, string htmlBody, string textBody, CancellationToken ct = default)
+            => Task.CompletedTask;
+    }
+
+    /// <summary>Scheitert genau beim Anonymisieren des genannten Kontos — nach allem, was vorher schon gelöscht wurde.</summary>
+    private sealed class FailOnAnonymize(int userId) : SaveChangesInterceptor
+    {
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+            => eventData.Context!.ChangeTracker.Entries<AppUser>().Any(e => e.State == EntityState.Modified && e.Entity.Id == userId && e.Entity.DeletedAt != null)
+                ? throw new InvalidOperationException("Test: Anonymisieren scheitert") : new(result);
+    }
+
+    /// <summary>Ändert kurz vor dem Anonymisieren über eine zweite Verbindung den Auftrag, den die Löschung schon gelesen hat — so wie
+    /// eine laufende Engine-Rechnung alle paar Sekunden ihren Zwischenstand schreibt.</summary>
+    private sealed class JobProgressDuringErasure(string connectionString, int userId) : SaveChangesInterceptor
+    {
+        public int Updated { get; private set; }
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (!eventData.Context!.ChangeTracker.Entries<AppUser>().Any(e => e.Entity.Id == userId && e.Entity.DeletedAt != null)) return result;
+            await using var other = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseMySql(connectionString, DbServerVersion.Current).Options);
+            Updated += await other.AnalysisJobs.Where(j => j.UserId == userId).ExecuteUpdateAsync(u => u
+                .SetProperty(j => j.CurrentDepth, j => j.CurrentDepth + 1).SetProperty(j => j.ResultJson, "{}"), cancellationToken);
+            return result;
+        }
+    }
+
+    private AppDbContext Context(IInterceptor? interceptor = null)
+    {
+        // Wie in der App mit Wiederholung — eine eigene Transaktion geht dann nur über die Ausführungsstrategie.
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseMySql(fixture.Schema.ConnectionString, DbServerVersion.Current, o => o.EnableRetryOnFailure());
+        if (interceptor != null) options.AddInterceptors(interceptor);
+        return new AppDbContext(options.Options);
+    }
+
+    private static ProfileService Profile(AppDbContext db) => new(db, new BackgroundTaskQueue(), NullLogger<ProfileService>.Instance,
+        new BookAdminService(db), new NoEmail(), new DiscordLinkService(new ConfigurationBuilder().Build(), db));
+
+    private static async Task<int> UserAsync(AppDbContext db, string name, int? mergedInto = null)
+    {
+        var u = new AppUser { Username = name, PasswordHash = "x", GuestMergedIntoUserId = mergedInto, Profile = new UserProfile { DisplayName = name } };
+        db.AppUsers.Add(u);
+        await db.SaveChangesAsync();
+        db.Repertoires.Add(new Repertoire { UserId = u.Id, Name = "R " + name });
+        var book = new Book { FileName = $"user-{u.Id}-buch", DisplayName = "Buch", OwnerUserId = u.Id, Source = new BookSource() };
+        db.Books.Add(book);
+        db.BookPuzzles.Add(new BookPuzzle { BookFileName = book.FileName, Book = book, LineId = $"linie-{u.Id}", Round = "1", Fen = "f", Moves = "e2e4" });
+        await db.SaveChangesAsync();
+        return u.Id;
+    }
+
+    private static async Task<int> AnalysisAsync(AppDbContext db, int userId, GameAnalysisOrigin origin, GameAnalysisStatus status = GameAnalysisStatus.Done)
+    {
+        var a = new GameAnalysis
+        {
+            UserId = userId, Origin = origin, Status = status, IsPublic = true, White = "Anna", Pgn = "1. e4 e5 *", PlyCount = 2,
+            StartFen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", RefineDepth = 30,
+            Positions = [new() { Ply = 0, Fen = "f0", GameMoveUci = "e2e4", GameMoveSan = "e4", CandidatesJson = "[]" }],
+        };
+        db.GameAnalyses.Add(a);
+        await db.SaveChangesAsync();
+        return a.Id;
+    }
+
+    private static async Task SessionAsync(AppDbContext db, int analysisId, int? userId)
+    {
+        db.GuessSessions.Add(new GuessSession { GameAnalysisId = analysisId, UserId = userId, AnonymousSessionId = userId == null ? "anon-1" : null,
+            Moves = [new() { Ply = 0, PlayedUci = "e2e4", Grade = GuessGrade.GameMove }] });
+        await db.SaveChangesAsync();
+    }
+
+    [MySqlFact]
+    public async Task ForeignGuessSessions_DoNotBlock_AndKeepTheirResult()
+    {
+        int owner, played, library, playedLeague;
+        await using (var db = Context())
+        {
+            owner = await UserAsync(db, "besitzer");
+            var other = await UserAsync(db, "anderer");
+            played = await AnalysisAsync(db, owner, GameAnalysisOrigin.Guess);
+            await AnalysisAsync(db, owner, GameAnalysisOrigin.SavedGame);
+            library = await AnalysisAsync(db, owner, GameAnalysisOrigin.Library);
+            playedLeague = await AnalysisAsync(db, owner, GameAnalysisOrigin.League, GameAnalysisStatus.Running);
+            await AnalysisAsync(db, owner, GameAnalysisOrigin.Club, GameAnalysisStatus.Running);
+            foreach (var id in new[] { played, playedLeague })
+            {
+                await SessionAsync(db, id, other);
+                await SessionAsync(db, id, null);
+                await SessionAsync(db, id, owner);
+            }
+        }
+
+        await using (var db = Context()) await Profile(db).EraseUserAsync(owner);
+
+        await using (var db = Context())
+        {
+            Assert.Equal([played, library, playedLeague], await db.GameAnalyses.OrderBy(a => a.Id).Select(a => a.Id).ToListAsync());
+            var shell = await db.GameAnalyses.SingleAsync(a => a.Id == played);
+            Assert.Equal(("", null, GameAnalysisStatus.Failed, false), (shell.Pgn, shell.White, shell.Status, shell.IsPublic));
+            Assert.False(await db.GameAnalysisPositions.AnyAsync(p => p.GameAnalysisId == played));
+            Assert.Equal((GameAnalysisStatus.Done, (int?)null), await db.GameAnalyses.Where(a => a.Id == library)
+                .Select(a => new ValueTuple<GameAnalysisStatus, int?>(a.Status, a.RefineDepth)).SingleAsync());
+            Assert.Equal(4, await db.GuessSessions.CountAsync());
+            Assert.Equal(4, await db.GuessMoves.CountAsync());
+            Assert.False(await db.GuessSessions.AnyAsync(s => s.UserId == owner));
+        }
+    }
+
+    [MySqlFact]
+    public async Task MergedGuests_GoWithTheAccount()
+    {
+        int owner, guest, inner, other;
+        await using (var db = Context())
+        {
+            owner = await UserAsync(db, "konto");
+            guest = await UserAsync(db, "gast-1", owner);
+            inner = await UserAsync(db, "gast-2", guest);
+            other = await UserAsync(db, "anderer");
+        }
+
+        await using (var db = Context()) await Profile(db).EraseUserAsync(owner);
+
+        await using (var db = Context())
+        {
+            Assert.Equal([owner, guest, inner], await db.AppUsers.Where(u => u.DeletedAt != null).OrderBy(u => u.Id).Select(u => u.Id).ToListAsync());
+            Assert.Equal([other], await db.Repertoires.Select(r => r.UserId).ToListAsync());
+            Assert.Equal([other], await db.Books.Select(b => b.OwnerUserId!.Value).ToListAsync());
+            Assert.Equal(1, await db.BookPuzzles.CountAsync());
+        }
+    }
+
+    /// <summary>Eine Rechnung, die währenddessen weiterschreibt, hält die Löschung nicht auf.</summary>
+    [MySqlFact]
+    public async Task RunningAnalysisJob_WritingMeanwhile_DoesNotStopTheErasure()
+    {
+        int owner;
+        await using (var db = Context())
+        {
+            owner = await UserAsync(db, "konto");
+            db.AnalysisJobs.Add(new AnalysisJob { UserId = owner, Fen = "f", EngineId = "eei_1", TargetDepth = 30, MultiPv = 1, Status = AnalysisJobStatus.Running });
+            await db.SaveChangesAsync();
+        }
+
+        var progress = new JobProgressDuringErasure(fixture.Schema.ConnectionString, owner);
+        await using (var db = Context(progress)) await Profile(db).EraseUserAsync(owner);
+
+        Assert.Equal(1, progress.Updated);
+        await using (var db = Context())
+        {
+            Assert.True(await db.AppUsers.AnyAsync(u => u.Id == owner && u.DeletedAt != null));
+            Assert.False(await db.AnalysisJobs.AnyAsync());
+        }
+    }
+
+    /// <summary>Ein Fehler ganz am Schluss: Bücher und Gastprofile (die unterwegs schon gespeichert wurden) sind noch da, und
+    /// ein zweiter Versuch läuft durch.</summary>
+    [MySqlFact]
+    public async Task Failure_LeavesEverythingAsItWas_AndTheNextTryWorks()
+    {
+        int owner;
+        await using (var db = Context())
+        {
+            owner = await UserAsync(db, "konto");
+            await UserAsync(db, "gast", owner);
+        }
+
+        await using (var db = Context(new FailOnAnonymize(owner)))
+        {
+            await Assert.ThrowsAnyAsync<Exception>(() => Profile(db).EraseUserAsync(owner));
+            Assert.Empty(db.ChangeTracker.Entries());
+        }
+
+        await using (var db = Context())
+        {
+            Assert.False(await db.AppUsers.AnyAsync(u => u.DeletedAt != null));
+            Assert.Equal(2, await db.Repertoires.CountAsync());
+            Assert.Equal(2, await db.BookPuzzles.CountAsync());
+            await Profile(db).EraseUserAsync(owner);
+        }
+        await using (var db = Context()) Assert.Equal((2, 0), (await db.AppUsers.CountAsync(u => u.DeletedAt != null), await db.Repertoires.CountAsync()));
+    }
+}
+
+public sealed class AccountErasureSqlFixture() : MariaDbClassFixture("acerase", withApp: false);

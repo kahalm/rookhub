@@ -31,37 +31,70 @@ public static class EbookDjvuText
     public const string DjvusedExe = "djvused";
     public const string DjvudumpExe = "djvudump";
 
-    /// <summary>Alle Seiten der Datei in Reihenfolge (auch die ohne Text). Keine Textebene/kein Werkzeug: leere Seiten.</summary>
-    public static IEnumerable<DjvuPage> ReadPages(string path, CancellationToken ct)
+    /// <summary>Alle Seiten der Datei in Reihenfolge (auch die ohne Text). Keine Textebene: leere Seiten; ebenso eine einzelne
+    /// Seite, die das Werkzeug nicht lesen kann. Fehlt das Werkzeug, läuft es in die Zeitgrenze, wird es beendet oder ist die ganze
+    /// Datei nicht lesbar: <see cref="IOException"/> — das ist kein Buch ohne Text. Bleibt ein ganzer Stapel oder ein größerer Teil der Seiten
+    /// unlesbar, steht das in <paramref name="gaps"/> (ohne Sammler ebenfalls <see cref="IOException"/>).</summary>
+    public static IEnumerable<DjvuPage> ReadPages(string path, CancellationToken ct, EbookTextGaps? gaps = null)
     {
         var n = PageCount(path, ct);
         // Seitengröße aus den INFO-Blöcken: der äußere Ausdruck von djvutxt ist oft nur das Textrechteck („page 250 210 1829
         // 2619“), die Diagramme liegen aber als Anteil der GANZEN Seite vor.
         var sizes = PageSizes(path, n, ct);
+        return ReadPages(n, (first, last) => Batch(path, first, last, sizes, ct), gaps);
+    }
+
+    /// <summary>So viele Seiten (bzw. dieser Anteil des Buchs) dürfen unlesbar sein, ohne dass der Text als lückenhaft gilt.</summary>
+    private const int MaxUnreadable = 3;
+    private const double MaxUnreadableShare = 0.1;
+
+    /// <summary>Kern mit austauschbarem Stapelleser (Tests).</summary>
+    internal static IEnumerable<DjvuPage> ReadPages(int n, Func<int, int, List<DjvuPage>?> batch, EbookTextGaps? gaps)
+    {
+        var unreadable = 0;
         for (var first = 1; first <= n; first += BatchPages)
         {
             var last = Math.Min(n, first + BatchPages - 1);
-            var pages = Batch(path, first, last, sizes, ct);
+            var pages = batch(first, last);
             // Stapel zu groß (Ausgabe gedeckelt) oder Seitenzahl passt nicht: Seite für Seite.
             if (pages == null)
             {
                 pages = [];
+                var missed = 0;
                 for (var p = first; p <= last; p++)
-                    pages.Add(Batch(path, p, p, sizes, ct)?.FirstOrDefault() ?? new DjvuPage(p, 0, 0, []));
+                {
+                    var page = batch(p, p)?.FirstOrDefault();
+                    if (page == null) missed++;
+                    pages.Add(page ?? new DjvuPage(p, 0, 0, []));
+                }
+                unreadable += missed;
+                if (unreadable == n) throw new IOException("The text layer of the DjVu file could not be read on any page.");
+                if (missed > 1 && missed == pages.Count) EbookTextGaps.Report(gaps, $"The text layer of pages {first}–{last} could not be read.", passing: true);
             }
             foreach (var page in pages) yield return page;
         }
+        if (unreadable > Math.Max(MaxUnreadable, n * MaxUnreadableShare))
+            EbookTextGaps.Report(gaps, $"The text layer of {unreadable} of {n} pages could not be read.", passing: true);
     }
 
     private static int PageCount(string path, CancellationToken ct)
     {
-        var r = ExternalProcess.Run(DjvusedExe, ["-e", "n", path], TimeSpan.FromMinutes(1), ct);
-        return r.Succeeded && int.TryParse(r.StdOut.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : 0;
+        var r = Run(DjvusedExe, ["-e", "n", path], TimeSpan.FromMinutes(1), ct);
+        return r.Succeeded && int.TryParse(r.StdOut.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n
+            : throw new IOException($"{DjvusedExe} could not read the page count (exit {r.ExitCode}).");
+    }
+
+    /// <summary>Werkzeug starten; ein Lauf, der nicht von selbst endete, sagt nichts über die Datei → <see cref="IOException"/>.</summary>
+    private static ExternalProcessResult Run(string exe, IEnumerable<string> args, TimeSpan timeout, CancellationToken ct)
+    {
+        var r = ExternalProcess.Run(exe, args, timeout, ct);
+        if (r.NotFound || r.Killed) throw new IOException($"{exe} did not finish: {(r.NotFound ? "not available" : r.TimedOut ? "timeout" : $"exit {r.ExitCode}")}.");
+        return r;
     }
 
     private static List<DjvuPage>? Batch(string path, int first, int last, IReadOnlyDictionary<int, (double W, double H)> sizes, CancellationToken ct)
     {
-        var r = ExternalProcess.Run(DjvutxtExe, [$"--page={first}-{last}", "--detail=word", path], BatchTimeout, ct);
+        var r = Run(DjvutxtExe, [$"--page={first}-{last}", "--detail=word", path], BatchTimeout, ct);
         if (!r.Succeeded || r.StdOut.Length >= ExternalProcess.MaxOutputChars) return null;
         var parsed = Parse(r.StdOut, first, sizes);
         if (parsed.Count != last - first + 1) return null;
@@ -75,10 +108,10 @@ public static class EbookDjvuText
     /// Fehlt eine Seite (indirekte DjVu, Ausgabe gedeckelt): <c>djvused -e "select N; size"</c> für alle Seiten.</summary>
     private static Dictionary<int, (double W, double H)> PageSizes(string path, int n, CancellationToken ct)
     {
-        var sizes = ParseDump(ExternalProcess.Run(DjvudumpExe, [path], TimeSpan.FromMinutes(1), ct).StdOut);
+        var sizes = ParseDump(Run(DjvudumpExe, [path], TimeSpan.FromMinutes(1), ct).StdOut);
         if (n <= 0 || Enumerable.Range(1, n).All(sizes.ContainsKey)) return sizes;
         var script = string.Concat(Enumerable.Range(1, n).Select(p => $"select {p}; size; "));
-        var r = ExternalProcess.Run(DjvusedExe, ["-e", script, path], TimeSpan.FromMinutes(5), ct);
+        var r = Run(DjvusedExe, ["-e", script, path], TimeSpan.FromMinutes(5), ct);
         var lines = r.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries);
         for (var i = 0; i < lines.Length && i < n; i++)
         {

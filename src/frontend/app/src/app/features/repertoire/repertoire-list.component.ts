@@ -30,6 +30,7 @@ import { repertoireDownloadPgn } from '../../shared/pgn-export.util';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { openTrainOrderDialog } from './train-order-dialog.component';
+import { writesColor } from './merged-tree/merged-tree.util';
 import { TreeScope, askTreeScope } from '../../shared/tree-scope-dialog/tree-scope-dialog.component';
 
 export const RECENT_DAYS = 7;
@@ -526,18 +527,24 @@ export class RepertoireListComponent implements OnInit {
 
   private saveRepertoire(before: Repertoire, dto: unknown): void {
     this.repertoireService.update(before.id, dto).subscribe({
-      next: () => this.loadRepertoires(list => this.reportLock(before, list.find(r => r.id === before.id))),
+      next: () => this.loadRepertoires(list => this.reportSideEffects(before, list.find(r => r.id === before.id))),
       error: () => this.snackbar.info(this.translate.instant('repertoire.list.updateFailed'))
     });
   }
 
-  /** Nach dem Sperren sagen, was sich nebenbei geändert hat: Schreibziel weg, Chessable läuft weiter. */
-  private reportLock(before: Repertoire, after: Repertoire | undefined): void {
-    if (!after?.ownEditsLocked || before.ownEditsLocked) return;
-    const isTarget = (r: Repertoire) => !!r.writeTarget && r.writeTarget !== 'none';
+  /** Nach dem Speichern sagen, was sich nebenbei geändert hat: Schreibziel weg (Sperre, oder die Farbe des Repertoires schließt
+   *  die andere aus), beim Sperren auch, dass Chessable weiterläuft. */
+  private reportSideEffects(before: Repertoire, after: Repertoire | undefined): void {
+    if (!after) return;
+    const lost = (['w', 'b'] as const).filter(c => writesColor(before.writeTarget, c) && !writesColor(after.writeTarget, c));
     const parts: string[] = [];
-    if (isTarget(before) && !isTarget(after)) parts.push(this.translate.instant('repertoire.lock.lostTarget', { name: after.name }));
-    if (after.chessableCourseId) parts.push(this.translate.instant('repertoire.lock.chessableHint'));
+    if (after.ownEditsLocked && !before.ownEditsLocked) {
+      if (lost.length) parts.push(this.translate.instant('repertoire.lock.lostTarget', { name: after.name }));
+      if (after.chessableCourseId) parts.push(this.translate.instant('repertoire.lock.chessableHint'));
+    } else if (after.color && after.color !== before.color && lost.some(c => c !== after.color)) {
+      parts.push(this.translate.instant(after.color === 'w' ? 'repertoire.dialog.colorLostTargetBlack' : 'repertoire.dialog.colorLostTargetWhite',
+        { name: after.name }));
+    }
     if (parts.length) this.snackbar.info(parts.join(' '), { action: 'common.ok', duration: 5000 });
   }
 

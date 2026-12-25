@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs;
@@ -385,12 +386,62 @@ public class ProfileService
         await EraseAsync(user);
     }
 
-    /// <summary>Der eigentliche Löschkern (Aufrufer haben Existenz, Idempotenz und ggf. das Passwort geprüft).</summary>
+    /// <summary>Der eigentliche Löschkern (Aufrufer haben Existenz, Idempotenz und ggf. das Passwort geprüft): das Konto und
+    /// die Gastprofile, die es übernommen hat — in EINER Transaktion, ein Fehler lässt alles, wie es war.</summary>
     private async Task EraseAsync(AppUser user)
     {
-        // Die Löschpflicht je Bereich in fester Reihenfolge, dann die Anonymisierung (Zerlegung Z15).
-        await new UserDataEraser(_db, _bookAdmin, _discordLink).EraseAsync(user);
-        _logger.LogInformation("AccountDeleted: user {UserId} anonymized (stats retained).", user.Id);
+        var userId = user.Id;
+        List<int> erased;
+        if (_db.Database.IsRelational())
+        {
+            try
+            {
+                erased = await _db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+                {
+                    // Ein Wiederholungslauf beginnt von vorn: nichts aus dem gescheiterten Versuch mitnehmen.
+                    _db.ChangeTracker.Clear();
+                    // READ COMMITTED: die Löschung liest über viele Bereiche und schreibt erst am Ende. Unter REPEATABLE READ wiese
+                    // MariaDB (innodb_snapshot_isolation) jede Zeile ab, die inzwischen jemand geändert hat — ein laufender
+                    // Analyse-Auftrag schreibt alle paar Sekunden.
+                    await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted);
+                    var done = await EraseWithGuestsAsync(userId);
+                    await tx.CommitAsync();
+                    return done;
+                });
+            }
+            catch
+            {
+                _db.ChangeTracker.Clear();   // ein späterer Save derselben Anfrage darf nichts Halbes nachreichen
+                throw;
+            }
+        }
+        else erased = await EraseWithGuestsAsync(userId);
+        foreach (var id in erased)
+            _logger.LogInformation("AccountDeleted: user {UserId} anonymized (stats retained).", id);
+    }
+
+    /// <summary>Erst die übernommenen Gastprofile (<see cref="AppUser.GuestMergedIntoUserId"/>, auch über mehrere Stufen), dann
+    /// das Konto. Die Übernahme lässt am Gast Kopien liegen — auch sie gehören der Person.</summary>
+    private async Task<List<int>> EraseWithGuestsAsync(int userId)
+    {
+        var ids = new List<int> { userId };
+        for (var level = ids; level.Count > 0;)
+        {
+            level = await _db.AppUsers.Where(u => u.GuestMergedIntoUserId != null && level.Contains(u.GuestMergedIntoUserId.Value)
+                && !ids.Contains(u.Id)).Select(u => u.Id).ToListAsync();
+            ids.AddRange(level);
+        }
+        ids.Reverse();
+        var erased = new List<int>();
+        foreach (var id in ids)
+        {
+            var user = await _db.AppUsers.Include(u => u.Profile).FirstAsync(u => u.Id == id);
+            if (user.DeletedAt != null) continue;
+            // Die Löschpflicht je Bereich in fester Reihenfolge, dann die Anonymisierung (Zerlegung Z15).
+            await new UserDataEraser(_db, _bookAdmin, _discordLink).EraseAsync(user);
+            erased.Add(id);
+        }
+        return erased;
     }
 
     private static ProfileDto MapToDto(AppUser user) => new()

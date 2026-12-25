@@ -201,11 +201,83 @@ public class EbookDiagramWorkerServiceTests : IDisposable
         Assert.Equal(EbookDiagramState.Pending, released.DiagramState);
         Assert.Null(await Service().ClaimAsync(OtherLaptop, null, CancellationToken.None));   // externe lassen es liegen …
 
-        Assert.True(await Worker().RunStepAsync(CancellationToken.None));                    // … der Server macht es (Datei fehlt → Failed)
+        Assert.True(await Worker().RunStepAsync(CancellationToken.None));                    // … der Server macht es (Datei fehlt → später noch einmal)
         var done = await ReloadAsync(book.Id);
-        Assert.Equal(EbookDiagramState.Failed, done.DiagramState);
-        Assert.False(done.DiagramExternalFailed);
-        Assert.Null(done.DiagramLeaseOwner);
+        Assert.Equal((EbookDiagramState.Pending, EbookDiagramLease.RetryOwner), (done.DiagramState, done.DiagramLeaseOwner));
+        Assert.True(done.DiagramExternalFailed);   // auch die Wiederholung bleibt beim Server
+    }
+
+    [Fact]
+    public async Task Submit_UnreadPagesKeepTheirDiagrams_IncompleteAndSuspiciousResultsReplaceNothing()
+    {
+        var book = await PendingAsync("Buch");
+        for (var page = 1; page <= 12; page++)
+            _kit.Db.EbookDiagrams.Add(new EbookDiagram { EbookId = book.Id, Page = page, X = 0.1, Y = 0.1, W = 0.4, H = 0.3, Fen = KingsFen, FontFamily = "cnn", SideKnown = true });
+        book.DiagramCount = 12;
+        await _kit.Db.SaveChangesAsync();
+        async Task<Guid> ClaimAsync()
+        {
+            var b = await ReloadAsync(book.Id);
+            b.DiagramState = EbookDiagramState.Pending;
+            EbookDiagramLease.Clear(_kit.Db, b);
+            await _kit.Db.SaveChangesAsync();
+            return (await Service().ClaimAsync(Laptop, null, CancellationToken.None))!.JobId;
+        }
+
+        // Ohne Angabe der ungelesenen Seiten und viel weniger als vorhanden: abgelehnt.
+        var job = await ClaimAsync();
+        await Assert.ThrowsAsync<DomainValidationException>(() => Service().SubmitAsync(job, Laptop, Result(book.Id, D(1, 0.1)), CancellationToken.None));
+
+        // Unvollständig: die vorhandenen bleiben, das Buch wartet auf den nächsten Versuch.
+        job = await ClaimAsync();
+        var incomplete = Result(book.Id, D(1, 0.1));
+        incomplete.UnreadPages = []; incomplete.Incomplete = "EPUB: unreadable";
+        Assert.Equal("Pending", (await Service().SubmitAsync(job, Laptop, incomplete, CancellationToken.None)).State);
+        Assert.Equal(12, await _kit.Db.EbookDiagrams.CountAsync());
+
+        // Vollständig, zwei Seiten ungelesen: deren Diagramme bleiben, die übrigen entfallen.
+        job = await ClaimAsync();
+        var partial = Result(book.Id, D(1, 0.1));
+        partial.UnreadPages = [7, 8];
+        var accepted = await Service().SubmitAsync(job, Laptop, partial, CancellationToken.None);
+        Assert.Equal((3, "Done"), (accepted.DiagramCount, accepted.State));
+        var pages = await _kit.Db.EbookDiagrams.OrderBy(d => d.Page).Select(d => d.Page).ToListAsync();
+        Assert.Equal([1, 7, 8], pages);
+    }
+
+    [Fact]
+    public async Task Submit_WithoutUnreadLists_PagesWithoutAnyFindKeepTheirDiagrams()
+    {
+        var book = await PendingAsync("Buch");
+        for (var page = 1; page <= 100; page++)
+            _kit.Db.EbookDiagrams.Add(new EbookDiagram { EbookId = book.Id, Page = page, X = 0.1, Y = 0.1, W = 0.4, H = 0.3, Fen = KingsFen, FontFamily = "cnn", SideKnown = true });
+        _kit.Db.EbookDiagrams.Add(new EbookDiagram { EbookId = book.Id, Page = 60, X = 0.1, Y = 0.6, W = 0.4, H = 0.3, Fen = KingsFen, FontFamily = "cnn", SideKnown = true });
+        await _kit.Db.SaveChangesAsync();
+        var job = (await Service().ClaimAsync(Laptop, null, CancellationToken.None))!;
+
+        var accepted = await Service().SubmitAsync(job.JobId, Laptop, Result(book.Id, [.. Enumerable.Range(1, 60).Select(p => D(p, 0.1))]), CancellationToken.None);
+
+        Assert.Equal(("Done", 100), (accepted.State, accepted.DiagramCount));   // Seite 60 wurde gelesen: ihr zweites Diagramm entfällt
+        Assert.Equal(Enumerable.Range(1, 100), await _kit.Db.EbookDiagrams.OrderBy(d => d.Page).Select(d => d.Page).ToListAsync());
+    }
+
+    [Fact]
+    public async Task Submit_UnreadImagesKeepTheirDiagrams()
+    {
+        var book = await PendingAsync("Buch", "epub");
+        EbookDiagram Stored(string image, double y) => new() { EbookId = book.Id, Page = 2, Y = y, Fen = KingsFen, FontFamily = "image", ImageRef = image, SideKnown = true };
+        _kit.Db.EbookDiagrams.AddRange(Stored("a.png", 10), Stored("b.png", 20), Stored("c.png", 30));
+        await _kit.Db.SaveChangesAsync();
+        var job = (await Service().ClaimAsync(Laptop, null, CancellationToken.None))!;
+        var result = Result(book.Id, new DiagramWorkerDiagramDto { Page = 2, Y = 10, Fen = KingsFen, FontFamily = "image", ImageRef = "a.png" });
+        result.UnreadPages = [];
+        result.UnreadImages = ["c.png"];
+
+        await Service().SubmitAsync(job.JobId, Laptop, result, CancellationToken.None);
+
+        Assert.Equal(["a.png", "c.png"], await _kit.Db.EbookDiagrams.OrderBy(d => d.Y).Select(d => d.ImageRef!).ToListAsync());
+        result.UnreadImages = [new string('x', 100_000)];
+        Assert.Equal("unread images out of range", EbookDiagramWorkerService.Validate(result));
     }
 
     // ── Eigener Worker + Leihe ───────────────────────────────────────────────────────────────────
@@ -224,7 +296,7 @@ public class EbookDiagramWorkerServiceTests : IDisposable
         await _kit.Db.SaveChangesAsync();
         Assert.True(await Worker().RunStepAsync(CancellationToken.None));
         var taken = await ReloadAsync(book.Id);
-        Assert.Equal(EbookDiagramState.Failed, taken.DiagramState);   // Datei fehlt — Hauptsache, der Server hat es genommen
+        Assert.Equal(EbookDiagramLease.RetryOwner, taken.DiagramLeaseOwner);   // Datei fehlt — Hauptsache, der Server hat es genommen
         Assert.Null(taken.DiagramLeaseId);
         await Assert.ThrowsAsync<NotFoundException>(() => Service().SubmitAsync(job.JobId, Laptop, Result(book.Id, D(1, 0.1)), CancellationToken.None));
 
@@ -233,7 +305,7 @@ public class EbookDiagramWorkerServiceTests : IDisposable
         stuck.DiagramLeaseId = Guid.NewGuid(); stuck.DiagramLeaseOwner = EbookDiagramLease.ServerOwner; stuck.DiagramLeaseUntil = DateTime.UtcNow.AddHours(10);
         await _kit.Db.SaveChangesAsync();
         Assert.True(await Worker().RunStepAsync(CancellationToken.None));
-        Assert.Equal(EbookDiagramState.Failed, (await ReloadAsync(stuck.Id)).DiagramState);
+        Assert.Equal(EbookDiagramLease.RetryOwner, (await ReloadAsync(stuck.Id)).DiagramLeaseOwner);
     }
 
     // ── Vorrang ──────────────────────────────────────────────────────────────────────────────────

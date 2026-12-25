@@ -407,7 +407,8 @@ public class EbookGame
     /// <c>null</c> = ab der Grundstellung. PGN dazu mit <c>[SetUp "1"]</c> + <c>[FEN …]</c>.</summary>
     [MaxLength(100)] public string? StartFen { get; set; }
 
-    /// <summary>Herkunft (<c>prep:&lt;PrepGameId&gt;</c>, <c>pgn</c> …) — zum Nachvollziehen.</summary>
+    /// <summary>Herkunft (<c>prep:&lt;PrepGameId&gt;</c>, <c>pgn</c>, <c>text:pdf</c> …). Die Erkennung im Buchtext ersetzt nur <c>text:</c>;
+    /// wer eine solche Partie berichtigt, setzt <c>fix:</c> davor (<see cref="Services.Ebooks.EbookGameScanService.FixedPrefix"/>).</summary>
     [MaxLength(40)] public string? Source { get; set; }
 
     /// <summary>Fassung des Stellungsindex (<see cref="EbookGamePosition"/>, 1.142.0), mit der diese Partie zuletzt indiziert
@@ -453,7 +454,8 @@ public class EbookGameScan
     /// <summary>Fingerabdruck der lesbaren Diagramme (Id, Seite, Figurenstellung, Bild) beim Lauf.</summary>
     [MaxLength(32)] public string DiagramHash { get; set; } = string.Empty;
 
-    /// <summary>Ergebnis: <c>linked</c>, <c>none</c>, <c>manual</c> (Buch hat von außen gesetzte Partien), <c>no-text</c>, <c>error</c>.</summary>
+    /// <summary>Ergebnis: <c>linked</c>, <c>none</c>, <c>manual</c> (Buch hat von außen gesetzte Partien), <c>no-text</c>,
+    /// <c>retry-n</c> (n-mal gescheitert, wird nach einer Wartezeit wiederholt; gespeicherte Partien bleiben), <c>error</c> (aufgegeben).</summary>
     [MaxLength(20)] public string Status { get; set; } = string.Empty;
 
     public int Games { get; set; }
@@ -681,7 +683,8 @@ public class EbookDiagramCalc
     public int DiagramId { get; set; }
     public EbookDiagram? Diagram { get; set; }
 
-    /// <summary>Serialisierter Baum des Lesers (höchstens <see cref="Services.Ebooks.EbookCalcService.MaxTreeLength"/> Zeichen).</summary>
+    /// <summary>Serialisierter Baum des Lesers (höchstens <see cref="Services.Ebooks.EbookCalcService.MaxTreeLength"/> Zeichen), dazu ggf.
+    /// Bäume zu früheren Stellungen des Diagramms (<see cref="Services.Ebooks.EbookCalcHistory"/>).</summary>
     [Required] public string Tree { get; set; } = string.Empty;
 
     /// <summary>Stand des Geräts (ms seit 1970) — ein älterer Stand überschreibt keinen jüngeren.</summary>

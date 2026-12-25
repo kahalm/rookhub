@@ -3393,6 +3393,12 @@
       "addFenHint": "Incolla un FEN, poi aggiungilo",
       "addRejected": "Non aggiunta: la posizione è già sulla scheda oppure il FEN non è utilizzabile.",
       "saveError": "Impossibile salvare la modifica.",
+      "conflictKept": "Qualcun altro ha modificato la scheda. Il tuo testo resta: scegli la versione qui sotto.",
+      "otherVersion": "Qualcun altro ha modificato questo esercizio nello stesso momento. L'altra versione:",
+      "otherValue": "Nel frattempo è stato modificato anche altrove. L'altra versione:",
+      "takeOther": "Usa l'altra versione",
+      "keepMine": "Tieni la mia",
+      "itemRemoved": "Questo esercizio non è più sulla scheda. Il tuo testo non è ancora stato salvato.",
       "rename": "Rinomina"
     },
     "send": {
@@ -6190,6 +6196,8 @@
       },
       "calcHint": "Gioca varianti – vengono annotate come linee.",
       "calcSaveFailed": "Impossibile salvare le varianti su questo dispositivo.",
+      "calcNotSynced": "Non ancora sincronizzato con l'account. Le varianti sono su questo dispositivo.",
+      "calcEarlier": "La posizione di questo diagramma è stata corretta. Le tue varianti per la posizione precedente sono conservate:",
       "afterSolve": "Dopo la soluzione",
       "autoNext": "Passa automaticamente al diagramma successivo",
       "solveStyle": "Modo di risolvere",
