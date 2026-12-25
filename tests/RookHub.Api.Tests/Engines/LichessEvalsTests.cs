@@ -154,6 +154,35 @@ public class LichessEvalsTests : IDisposable
     }
 
     [Fact]
+    public void Download_FromTheMiddle_KeepsAbsolutePositions()
+    {
+        var content = Enumerable.Range(0, 1000).Select(i => (byte)i).ToArray();
+        var server = new FlakyServer(content);
+        using var download = new ResumingDownload(new HttpClient(server), "http://x/", default, 500) { Pause = _ => TimeSpan.Zero };
+        var read = new MemoryStream();
+        download.CopyTo(read);
+
+        Assert.Equal(content[500..], read.ToArray());
+        Assert.Equal((1000, 1000), (download.Position, download.Length));
+        Assert.Equal([500, 800], server.Ranges);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(100)]
+    [InlineData((1 << 20) - 7)]   // über das Pufferende hinweg
+    public void Frames_FindStart_SkipsLookalikes(int at)
+    {
+        byte[] skippable = [0x50, 0x2A, 0x4D, 0x18, 4, 0, 0, 0, 9, 9, 9, 9];
+        var data = new byte[at + 40];
+        if (at >= 100) skippable.CopyTo(data, 20);   // ohne Rahmen dahinter
+        skippable.CopyTo(data, at);
+        new byte[] { 0x28, 0xB5, 0x2F, 0xFD }.CopyTo(data, at + 12);
+        Assert.Equal(at, Frames.FindStart(new MemoryStream(data)));
+        Assert.Equal(-1, Frames.FindStart(new MemoryStream(data[..(at + 14)])));
+    }
+
+    [Fact]
     public void Download_FileChanged_Stops()
     {
         using var download = new ResumingDownload(new HttpClient(new FlakyServer(new byte[1000]) { ChangeTag = true }), "http://x/") { Pause = _ => TimeSpan.Zero };

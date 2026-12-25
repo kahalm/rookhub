@@ -21,6 +21,10 @@ dotnet run -c Release --project tools/lichess-evals -- --bestand bestand.tsv --r
 dotnet run -c Release --project tools/lichess-evals -- --bestand bestand.tsv --repertoire repertoire.tsv
 ```
 
+Bei langsamer Leitung in Teilen: `--ab-mb 2000 --max-mb 4020` liest nur diesen Abschnitt (die Datei besteht aus rund 6 MB großen, einzeln
+entpackbaren Rahmen). Die 20 MB Überlappung sind nötig, damit an der Grenze keine Zeile fehlt. Jeder Teil schreibt sein eigenes SQL;
+eingespielt gewinnt auch über die Teile hinweg der tiefste Wert.
+
 **3. Schreiben** mit der gewählten Schwelle, danach einspielen:
 
 ```bash

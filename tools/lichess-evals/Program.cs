@@ -28,10 +28,26 @@ try
 
     using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(100) };
     var isUrl = options.Input.StartsWith("http://", StringComparison.Ordinal) || options.Input.StartsWith("https://", StringComparison.Ordinal);
-    using Stream packed = isUrl ? new ResumingDownload(http, options.Input, stop.Token) : File.OpenRead(options.Input);
+    Stream Open(long at)
+    {
+        if (isUrl) return new ResumingDownload(http, options.Input, stop.Token, at);
+        var file = File.OpenRead(options.Input);
+        file.Position = at;
+        return file;
+    }
+    var start = 0L;
+    if (options.SkipBytes > 0)
+    {
+        using var search = Open(options.SkipBytes);
+        var found = Frames.FindStart(search);
+        if (found < 0) throw new InvalidDataException("Hinter --ab-mb beginnt kein entpackbarer Abschnitt.");
+        start = options.SkipBytes + found;
+        Console.WriteLine($"Teillauf ab Byte {N(start)}");
+    }
+    using var packed = Open(start);
     var result = Scan.Run(packed, wanted, options.MaxBytes, r => Console.WriteLine(Line(r, packed.Length)), stop.Token);
 
-    Console.WriteLine($"{(result.Complete ? "Ganze Datei" : "NUR EIN TEIL der Datei")}: {Line(result, packed.Length)}, nicht verwertbar {N(result.Unreadable)}");
+    Console.WriteLine($"{(result.Complete && start == 0 ? "Ganze Datei" : "NUR EIN TEIL der Datei")}: {Line(result, packed.Length)}, nicht verwertbar {N(result.Unreadable)}");
     if (packed is ResumingDownload { Resumed: > 0 } d) Console.WriteLine($"Download {d.Resumed}-mal fortgesetzt");
     Console.WriteLine($"\n{"ab Partien",10} {"gesucht",12} {"gefunden",12} {"Quote",7} {$"ab Tiefe {options.MinDepth}",12} {"Tabelle",10}");
     foreach (var t in options.Thresholds.Where(t => t >= options.MinGames))

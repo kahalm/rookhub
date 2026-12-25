@@ -7,13 +7,13 @@ namespace RookHub.Tools.LichessEvals;
 /// Download als Strom, der nach einer Unterbrechung an derselben Stelle weiterliest: 22 GB am Stück gehen sonst bei jedem
 /// Verbindungsabbruch von vorn los. Ändert sich die Datei unterwegs, bricht er ab.
 /// </summary>
-public sealed class ResumingDownload(HttpClient http, string url, CancellationToken ct = default) : Stream
+public sealed class ResumingDownload(HttpClient http, string url, CancellationToken ct = default, long start = 0) : Stream
 {
     private const int MaxFailures = 10;
     private HttpResponseMessage? _response;
     private Stream? _body;
     private EntityTagHeaderValue? _tag;
-    private long _position, _length = -1;
+    private long _position = start, _length = -1;
     private int _failures;
 
     /// <summary>Wartezeit nach dem n-ten Fehler in Folge. Setzbar für Tests.</summary>
@@ -55,13 +55,14 @@ public sealed class ResumingDownload(HttpClient http, string url, CancellationTo
         var response = http.Send(request, HttpCompletionOption.ResponseHeadersRead, ct);
         _response = response;
         if ((int)response.StatusCode is 408 or 429 or >= 500) throw new IOException($"Server antwortet {(int)response.StatusCode}.");
-        if (_position > 0 && (response.StatusCode != HttpStatusCode.PartialContent || !Equals(response.Headers.ETag, _tag)))
+        var first = _length < 0;
+        if (_position > 0 && (response.StatusCode != HttpStatusCode.PartialContent || (!first && !Equals(response.Headers.ETag, _tag))))
             throw new InvalidDataException("Die Datei hat sich geändert oder der Server setzt nicht fort. Bitte neu starten.");
         if (!response.IsSuccessStatusCode) throw new InvalidDataException($"{url}: {(int)response.StatusCode}");
-        if (_position == 0)
+        if (first)
         {
             _tag = response.Headers.ETag;
-            _length = response.Content.Headers.ContentLength ?? throw new InvalidDataException("Der Server nennt keine Länge.");
+            _length = response.Content.Headers.ContentLength + _position ?? throw new InvalidDataException("Der Server nennt keine Länge.");
         }
         return response.Content.ReadAsStream(ct);
     }

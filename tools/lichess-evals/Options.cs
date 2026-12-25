@@ -13,7 +13,8 @@ public sealed record Options
           --mindestens <x>        nur Stellungen aus mindestens x Partien (Vorgabe 2)
           --schwellen <a,b,…>     Zeilen der Ergebnistabelle (Vorgabe 2,5,10,20,50)
           --tiefe <n>             nur Bewertungen ab dieser Tiefe schreiben (Vorgabe 20)
-          --max-mb <n>            nach so vielen gepackten MB aufhören (Stichprobe)
+          --max-mb <n>            nach so vielen gepackten MB aufhören (Stichprobe, Teillauf)
+          --ab-mb <n>             erst nach so vielen gepackten MB beginnen (Teillauf)
           --schreiben <datei>     Treffer als wiederholbares SQL ablegen; ohne das wird nur gezählt
         """;
 
@@ -24,6 +25,7 @@ public sealed record Options
     public IReadOnlyList<int> Thresholds { get; private init; } = [2, 5, 10, 20, 50];
     public int MinDepth { get; private init; } = 20;
     public long MaxBytes { get; private init; } = long.MaxValue;
+    public long SkipBytes { get; private init; }
     public string? Output { get; private init; }
 
     /// <exception cref="ArgumentException">Unbekannte oder unvollständige Angabe.</exception>
@@ -43,6 +45,7 @@ public sealed record Options
                 "--schwellen" => o with { Thresholds = value.Split(',').Select(Number).Order().ToList() },
                 "--tiefe" => o with { MinDepth = Number(value) },
                 "--max-mb" => o with { MaxBytes = Number(value) * 1_000_000L },
+                "--ab-mb" => o with { SkipBytes = Number(value) * 1_000_000L },
                 "--schreiben" => o with { Output = value },
                 _ => throw new ArgumentException($"Unbekannt: {args[i]}"),
             };
