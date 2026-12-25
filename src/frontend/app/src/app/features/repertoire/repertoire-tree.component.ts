@@ -40,6 +40,13 @@ export interface TreeCrumb {
   draft?: boolean;
 }
 
+/** Woher eine Bewertung stammt, als Text zum Antippen. */
+const EVAL_SOURCE: Record<PositionEvaluation['source'], string> = {
+  analysis: 'repertoire.tree.evalAnalysis',
+  lichess: 'repertoire.tree.evalLichess',
+  browser: 'repertoire.tree.evalBrowser',
+};
+
 @Component({
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-repertoire-tree',
@@ -142,7 +149,7 @@ export interface TreeCrumb {
             <button type="button" class="eval-open" [attr.aria-expanded]="openEval === child.san" [attr.aria-label]="'repertoire.tree.evalLabel' | translate: { value: e.text }"
                     (click)="openEval = openEval === child.san ? null : child.san"></button>
             @if (openEval === child.san) {
-              <p class="eval-detail">{{ (e.source === 'analysis' ? 'repertoire.tree.evalAnalysis' : 'repertoire.tree.evalBrowser') | translate: { value: e.text, depth: e.depth, engine: e.engine } }}</p>
+              <p class="eval-detail">{{ evalSource[e.source] | translate: { value: e.text, depth: e.depth, engine: e.engine } }}</p>
             }
           }
           @if (child.sources ?? (twoLines() ? [] : null); as sources) {
@@ -383,6 +390,7 @@ export class RepertoireTreeComponent implements OnChanges {
 
   /** Engine-Bewertung je Zug (`canonSan`), `null` darin = kommt noch; ohne Angabe keine Spalte. */
   readonly evaluations = input<ReadonlyMap<string, PositionEvaluation | null> | null>(null);
+  protected readonly evalSource = EVAL_SOURCE;
 
   /** Zeichen aus den Repertoires je Zug (`canonSan`). */
   readonly marks = input<ReadonlyMap<string, MoveMark>>(new Map());
@@ -429,7 +437,7 @@ export class RepertoireTreeComponent implements OnChanges {
   markOf(child: TreeMove): MoveMark | undefined { return this.marks().get(canonSan(child.san)); }
 
   /** Bewertung für die Anzeige, `side` = wer deutlich besser steht (ab 0,7 Bauern); null = kommt noch, undefined = keine. */
-  evaluationOf(child: TreeMove): { text: string; side: -1 | 0 | 1; depth: number; source: string; engine: string } | null | undefined {
+  evaluationOf(child: TreeMove): { text: string; side: -1 | 0 | 1; depth: number; source: PositionEvaluation['source']; engine: string } | null | undefined {
     const e = this.evaluations()?.get(canonSan(child.san));
     if (!e) return e;
     const pawns = e.mate != null ? Math.sign(e.mate) * 100 : (e.cp ?? 0) / 100;

@@ -53,6 +53,39 @@ public class PositionEvaluationServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Find_LichessValue_ComesAfterTheAnalysis_AndBeforeTheOwnValue()
+    {
+        const string e6 = "rnbqkbnr/pppp1ppp/4p3/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2";
+        void Lichess(string fen, int cp, int depth) => _db.PositionEvaluations.Add(new PositionEvaluation
+        {
+            KeyHash = RookHub.Api.Services.Repertoires.RepertoirePositionIndexer.HashFen(fen), Cp = cp, Depth = depth,
+            Engine = "Stockfish", Source = PositionEvaluationSource.Lichess, UpdatedAt = DateTime.UtcNow,
+        });
+        await _svc.SaveAsync(1, Req(E5, 22, 40), default);
+        await _svc.SaveAsync(2, Req(e6, 99, 40), default);
+        Lichess(E4, 50, 60);
+        Lichess(E5, 24, 25);
+        Lichess(E5, 25, 30);   // doppelte Zeile: die Datenbank verhindert sie nicht
+        Lichess(e6, 26, 31);
+        await AnalysisAsync(E4, """[{"uci":"e7e5","cp":-31}]""", 26);
+
+        Assert.Equal([(31, "analysis", null), (25, "lichess", "Stockfish"), (26, "lichess", "Stockfish")],
+            (await FindAsync(E4, E5, e6)).Select(e => (e.Cp!.Value, e.Source, e.Engine)));
+    }
+
+    [Fact]
+    public async Task Save_DoesNotTouchTheLichessValue()
+    {
+        _svc.MaxPerUser = 1;
+        _db.PositionEvaluations.Add(new PositionEvaluation { KeyHash = 5, Cp = 1, Depth = 20, Engine = "Stockfish", Source = PositionEvaluationSource.Lichess });
+        await _db.SaveChangesAsync();
+        await _svc.SaveAsync(1, Req(E4, 1), default);
+        await _svc.SaveAsync(1, Req(E5, 2), default);
+        Assert.Single(_db.PositionEvaluations.Where(e => e.UserId == null));
+        Assert.Single(_db.PositionEvaluations.Where(e => e.UserId == 1));
+    }
+
+    [Fact]
     public async Task Find_MateFromBlacksAnalysis_IsNegated()
     {
         await AnalysisAsync(E4, """[{"uci":"e7e5","mate":3}]""", 30);

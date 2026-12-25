@@ -1206,6 +1206,7 @@
       "judgedDifferently": "Eltérően értékelve",
       "judgementTip": "Értékelés a repertoárjaidból",
       "evalAnalysis": "{{value}} világos szemszögéből · játszmaelemzés, mélység: {{depth}}",
+      "evalLichess": "{{value}} világos szemszögéből · Lichess-adatbázis, mélység: {{depth}}",
       "evalBrowser": "{{value}} világos szemszögéből · {{engine}} a böngészőben, mélység: {{depth}}",
       "popToken": "A lichess.org-hoz Lichess-token kell (profil) – vagy válaszd a lyukkeresőben a „RookHub-szerver” forrást.",
       "popRateLimited": "A Lichess éppen lassít – a következő kattintással folytatódik.",

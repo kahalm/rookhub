@@ -15,8 +15,8 @@ public enum PositionEvaluationSource : byte
 /// Engine-Bewertung einer Stellung für den Gesamtbaum, je Konto eine. Eine tiefere ersetzt die flachere. Bewertungen aus
 /// Partie-Analysen stehen nicht hier, die liest <c>PositionEvaluationService</c> an ihrem Ort.
 ///
-/// <para><see cref="UserId"/> darf leer sein: dafür ist Platz für Werte, die für alle Konten gelten (Import mit
-/// <c>tools/lichess-evals</c>). Gelesen werden sie noch nicht.</para>
+/// <para><see cref="UserId"/> darf leer sein: diese Werte gelten für alle Konten (Import mit
+/// <c>tools/lichess-evals</c>).</para>
 /// </summary>
 public class PositionEvaluation
 {

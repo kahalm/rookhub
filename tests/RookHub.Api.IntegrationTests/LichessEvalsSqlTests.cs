@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Models;
+using RookHub.Api.Services.Engines;
+using RookHub.Api.Services.Repertoires;
 using RookHub.Tools.LichessEvals;
 using Xunit;
 
@@ -35,6 +37,24 @@ public class LichessEvalsSqlTests(LichessEvalsSqlFixture fixture) : IAsyncLifeti
             rows.Select(e => (e.KeyHash, e.Cp, e.Mate, e.Depth)));
         Assert.All(rows, e => Assert.Equal((PositionEvaluationSource.Lichess, "Stockfish"), (e.Source, e.Engine)));
         Assert.Equal(99, (await db.PositionEvaluations.AsNoTracking().SingleAsync(e => e.UserId != null)).Cp);
+    }
+
+    [MySqlFact]
+    public async Task Lookup_LichessValueForEveryAccount_OnMariaDb()
+    {
+        const string e4 = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", e5 = "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2";
+        await using var db = fixture.Schema.NewContext();
+        var user = new AppUser { Username = "evals", PasswordHash = "x" };
+        db.PositionEvaluations.AddRange(new[] { e4, e5 }.Select(fen => new PositionEvaluation
+            { User = user, KeyHash = RepertoirePositionIndexer.HashFen(fen), Cp = 99, Depth = 40, Engine = "Stockfish 18", UpdatedAt = DateTime.UtcNow }));
+        await db.SaveChangesAsync();
+        var sql = new StringWriter();
+        SqlScript.Write(sql, [(RepertoirePositionIndexer.HashFen(e4), new(31, null, 30))]);
+        await db.Database.ExecuteSqlRawAsync(sql.ToString());
+
+        var found = await new PositionEvaluationService(db).FindAsync(user.Id, [e4, e5], default);
+
+        Assert.Equal([(e4, 31, "lichess"), (e5, 99, "browser")], found.Select(e => (e.Fen, e.Cp!.Value, e.Source)));
     }
 }
 
