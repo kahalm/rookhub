@@ -14,6 +14,7 @@ import { ViewStateService } from '../../../core/view-state.service';
 import { ChessBoardComponent, UserBoardMove } from '../../../shared/pgn-viewer/chess-board.component';
 import { PENDING_POLL_MAX, PENDING_POLL_MS, PositionRepertoiresComponent } from '../position-repertoires.component';
 import { RepertoireExplorerService } from '../repertoire-explorer.service';
+import { setSanNotation } from '../../../shared/chess/san-notation';
 import { MergedTreeComponent } from './merged-tree.component';
 
 let resyncs = 0;
@@ -704,6 +705,17 @@ describe('MergedTreeComponent', () => {
   const withOwn = (ownFile: boolean, own = ownFile) => mergedTree.and.callFake((fen: string) => of(res(
     fen.includes('PPPPPPPP') ? [mv('e4', 'e2e4', { own, ownFile })] : [], { repertoires: [rep(1, { writeTarget: 'w' }), rep(2)] })));
   const removeButton = () => el().querySelector<HTMLButtonElement>('.remove-own');
+
+  it('„Entfernen“: die Rückfrage nennt den Zug bei Figurensymbolen mit Buchstaben', fakeAsync(() => {
+    setSanNotation('figurine');
+    setup();
+    mergedTree.and.callFake((fen: string) => of(res(fen.includes('PPPPPPPP') ? [mv('Nf3', 'g1f3', { own: true, ownFile: true })] : [],
+      { repertoires: [rep(1, { writeTarget: 'w' }), rep(2)] })));
+    open('?moves=Nf3');
+    removeButton()!.click(); settle();
+    expect(ask.calls.mostRecent().args[1].san).toBe('Nf3');
+    setSanNotation('language');
+  }));
 
   it('„Entfernen“: auch beim Öffnen aus der Adresse, mit Probelauf, Rückfrage, Schritt zurück und „Rückgängig“', fakeAsync(() => {
     setup(); withOwn(true); open('?moves=e4');

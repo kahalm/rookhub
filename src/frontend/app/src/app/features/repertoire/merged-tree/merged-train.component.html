@@ -67,7 +67,7 @@
           @case ('HINT') {
             <p class="status hint" role="status">
               @if (session.hint === 'displaced') {
-                {{ 'repertoire.mergedTree.train.displaced' | translate: { moves: san(session.ownMoves) } }}
+                {{ 'repertoire.mergedTree.train.displaced' | translate: { moves: spokenSan(session.ownMoves) } }}
               } @else {
                 {{ 'repertoire.mergedTree.train.variationOnly' | translate }}
               }
