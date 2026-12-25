@@ -58,9 +58,12 @@ internal sealed class SavedGameCorrection
         var comments = new Dictionary<int, string>();
         for (var i = 0; i < moves.Count; i++)
             if (!string.IsNullOrWhiteSpace(moves[i].Comment)) comments[i] = moves[i].Comment!.Trim();
+        // Was das Formular nicht zeigt, bleibt: die Einleitung vor dem ersten Zug und ein unvollständiges Datum („2019.??.??“).
+        if (SavedGameHealing.StoredComments(g.Pgn).TryGetValue(-1, out var intro)) comments[-1] = intro;
+        var date = string.IsNullOrWhiteSpace(dto.Date) && headers.TryGetValue("Date", out var oldDate) && IsPartialDate(oldDate) ? oldDate : dto.Date;
 
         var result = dto.Result is { } r && AllowedResults.Contains(r.Trim()) ? r.Trim() : "*";
-        var header = new GameHeaderInput(dto.Event, dto.Site, dto.Date, dto.Round, dto.White, dto.Black, result);
+        var header = new GameHeaderInput(dto.Event, dto.Site, date, dto.Round, dto.White, dto.Black, result);
         var oldSans = GamePlies.Parse(g.Pgn, 600)?.Plies.Select(p => p.San).ToList() ?? new List<string>();
         var movesChanged = !oldSans.SequenceEqual(sans);
 

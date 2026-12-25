@@ -274,6 +274,22 @@ public class ClubSessionInputDto
     public string? Notes { get; set; }
     [MaxLength(500)]
     public List<ClubAttendanceInputDto> Attendance { get; set; } = new();
+    /// <summary>Der Stand, von dem diese Eingabe ausging (die Einheit, wie sie geladen wurde). Damit übernimmt das Ändern nur,
+    /// was hier wirklich geändert wurde, und lässt gleichzeitige Änderungen anderer stehen; fehlt er, gilt die Eingabe ganz.</summary>
+    public ClubSessionBaseDto? Base { get; set; }
+}
+
+/// <summary>Geladener Stand einer Einheit (<see cref="ClubSessionInputDto.Base"/>).</summary>
+public class ClubSessionBaseDto
+{
+    [MaxLength(10)]
+    public string? Date { get; set; }
+    [MaxLength(200)]
+    public string? Topic { get; set; }
+    [MaxLength(2000)]
+    public string? Notes { get; set; }
+    [MaxLength(500)]
+    public List<ClubAttendanceInputDto> Attendance { get; set; } = new();
 }
 
 public class ClubSessionDetailDto : ClubSessionDto

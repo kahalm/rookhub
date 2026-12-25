@@ -1,6 +1,6 @@
 # Speicherdauer — Fristen je Datenart
 
-Übersicht aller heute laufenden Aufbewahrungsfristen der RookHub-API (Stand 2026-12-24, Codereview 2026-09-29 O-7) —
+Übersicht aller heute laufenden Aufbewahrungsfristen der RookHub-API (Stand 2026-12-25, Codereview 2026-09-29 O-7) —
 Grundlage für den Abschnitt „Speicherdauer“ der Datenschutzerklärung. Neue Frist ⇒ hier eine Zeile.
 
 Der tägliche Aufräumlauf ist `AnonymousDataRetentionService` (PeriodicWorker, Startlauf sofort, dann alle 24 h, **nicht**
@@ -56,9 +56,12 @@ je DELETE), ohne große Spalten zu laden.
 | RepCheck-Nutzungstrichter: Meilensteine (`ExtensionMilestones`, erste Zeitpunkte je Stufe + Browser) und Installations-Kennungen mit Konto (`ExtensionInstalls`) | bis zur Kontolöschung (Fremdschlüssel: Meilensteine gelöscht, Kennung ohne Konto → dann 400 Tage) | — | — |
 | RepCheck-Aktivitätstage (`ExtensionActivityDays`: Konto, Datum) | 400 Tage, sonst bis zur Kontolöschung | Aufräumlauf (`ExtensionUsage.PruneAsync`) | fest (`ExtensionUsage.RetentionDays`) |
 | Abspielstand in Videos aus geteilten Kursen (`UserVideoSharedProgress`: Konto, Video, Stelle, gesehen am) | bis der Besitzer das Video löscht oder eines der beiden Konten gelöscht wird (`UserVideoDataEraser`); nach dem Ende der Freigabe nicht abrufbar | — | — |
-| Video-Listen der Kurse (`UserCourseVideoLists`: Vimeo-Kennungen, Titel, Kapitel; auch Gastprofile) samt Merker, was davon in die gemeinsame Ablage ging (`UserCourseVideoReports`) | bis zur Kontolöschung (`UserVideoDataEraser`); Gastprofil: zieht bei der Übernahme ins Konto | — | — |
+| Video-Listen der Kurse (`UserCourseVideoLists`: Vimeo-Kennungen, Titel, Kapitel; auch Gastprofile) samt Merker, was davon in die gemeinsame Ablage ging (`UserCourseVideoReports`) | bis zur Kontolöschung (`UserVideoDataEraser`); Gastprofil: zieht bei der Übernahme ins Konto, der Rest geht mit diesem | — | — |
 | Gemeinsame Kursvideo-Kennungen (`CourseVideoNumbers`: Vimeo-Kennungen, Dauern, Zahl der Meldungen; ohne Kontobezug) | unbegrenzt, auch nach Löschung der meldenden Konten | — | — |
-| Konto selbst | bis zur Löschung durch den Nutzer (Kontolöschung räumt alles Zugehörige) | — | — |
+| Partie-Analysen des Kontos (`GameAnalyses` samt Stellungen) | bis zur Kontolöschung (`AnalysisDataEraser`). Haben andere eine Punktepartie darauf gespielt, bleibt eine LEERE Zeile (ohne PGN, Namen, Titel, Stellungen, Texte; `Failed`, nicht öffentlich), damit deren Ergebnis bleibt; laufende Sitzungen anderer enden | — | — |
+| Fertige Analysen von Meister-, Vereins- und Liga-Partien (`Origin` Library/Club/League) | bleiben, auch wenn das Konto der Haus-Engine gelöscht wird (gehören keinem Konto); unfertige gehen und werden vom Stapel neu angelegt | — | — |
+| Übernommene Gastprofile (`AppUsers.GuestMergedIntoUserId`) samt der Kopien, die bei der Übernahme am Gast bleiben | bis zur Löschung des übernehmenden Kontos: sie werden mit ihm gelöscht, auch über mehrere Stufen | — | — |
+| Konto selbst | bis zur Löschung durch den Nutzer (Kontolöschung räumt alles Zugehörige, in EINER Transaktion: ganz oder gar nicht) | — | — |
 
 ## Außerhalb der Datenbank
 

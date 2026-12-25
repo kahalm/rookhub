@@ -477,6 +477,14 @@ Prod-Partie 3120 am 09.12.2026). Seitdem gilt bei `source = lichess` in `SavedGa
   geheilt und bekommt die Id, statt dass eine zweite entsteht. Heilen ersetzt `*` durch ein Ergebnis; ein Save ohne Ergebnis
   löscht ein gespeichertes nie.
 
+**Heilen ergänzt nur** (`SavedGameHealing`, alle Quellen): ein erneutes „Partie speichern“ bringt weitere Züge, das Ergebnis statt
+`*`, je Seite eine fehlende Wertung und leere Kopfdaten (Name, Bedenkzeit, Datum, Link). Was dasteht, bleibt: Namen, Turnier, Ort,
+Runde, Datum, Ergebnis, Wertungen, weitere Kopfzeilen, die Einleitung und die Kommentare zu den Zügen samt `[%clk]`/`[%cal]`.
+Ausnahme: ein Seitentitel im Namen („… • Name“) weicht dem Namen. Bringt der Save nichts Neues, bleibt das PGN unverändert.
+Auch die Korrektur einer Vereinspartie lässt die Kommentare ihrer Kopien am selben Halbzug stehen (Uhren kommen von der
+Vereinspartie; Kommentare hinter einem kürzeren Partieende stehen am letzten Zug), und das Korrekturformular behält
+Einleitung und ein unvollständiges Datum (`2019.??.??`).
+
 **Reparatur des Bestands (Admin):** `GET /api/admin/saved-games/lichess-repair?max=200` (Probelauf, fragt Lichess, ändert nichts)
 → `{ applied, candidates, heal, items[] }`, je Partie `action` `heal`/`unchanged`/`unreachable`/`no-id`/`edited`;
 `POST /api/admin/saved-games/lichess-repair/apply` ergänzt (nicht aus einer Impersonation). Kandidaten: `Source = lichess` mit

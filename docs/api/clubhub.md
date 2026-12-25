@@ -97,7 +97,13 @@ klassisch ‚Mutter Daniela' oder ‚Vater Franz', auch E-Mail; am Freitag abhak
   wer nicht abgehakt ist, hat gefehlt (sonst wäre die Quote immer 100 %). **Vor dem ersten Tipp fragt die Liste
   `GET …/sessions/by-date/{datum}`** (204 = keine): eine leer geöffnete Liste überschriebe sonst eine erfasste Einheit.
   Scheitert diese Abfrage, bleibt die Liste gesperrt (Fehlerkarte mit „Erneut laden“), Speichern und Fotos erst danach;
-  eine geladene Einheit speichert die Liste per `PUT` mit ihrer Kennung, eine neue per `POST` (F4-013). Die Gruppenseite zeigt die letzten 12 Einheiten als Tabelle (älteste links), die Quote zählt über
+  eine geladene Einheit speichert die Liste per `PUT` mit ihrer Kennung, eine neue per `POST` (F4-013).
+  **Zwei Trainer an derselben Einheit**: `PUT` trägt in `base` `{ date, topic, notes, attendance[] }` den geladenen Stand mit;
+  der Server (`ClubSessionMerge`, Zeilensperre auf der Einheit) übernimmt je Feld und je Kind nur, was hier geändert wurde.
+  Haben beide dasselbe verschieden geändert: 409 mit den betroffenen Stellen, nichts wird gespeichert — die Eingaben bleiben auf
+  der Seite, „Neuen Stand laden“ holt den Tag neu. War ein Kind beim Laden noch nicht erfasst, zählt „nicht da“ als Vorgabe der
+  Liste: ein Haken gewinnt, egal wer zuerst gespeichert hat. Legt jemand die Einheit des Tages an, während die Liste offen ist,
+  macht die Seite aus dem 409 des `POST` ein `PUT` mit leerem `base`. Ohne `base` gilt die Eingabe ganz. Die Gruppenseite zeigt die letzten 12 Einheiten als Tabelle (älteste links), die Quote zählt über
   alle. **Blättern** (0.640.0, Wunsch „eine Blätterfunktion, um zu alten Trainings zu kommen"): `GET
   …/groups/{id}/sessions/dates` liefert ALLE Tage mit Einheit (älteste zuerst); zwei Knöpfe über dem Datumsfeld führen zur
   Einheit davor/danach (`dateNeighbours` in `core/club-format.ts`: die Tage mit Einheit plus der Tag, für den die Liste

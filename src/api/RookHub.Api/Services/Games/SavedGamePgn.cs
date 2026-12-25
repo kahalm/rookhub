@@ -121,9 +121,12 @@ internal static class SavedGamePgn
     }
 
     /// <summary>Datum aus dem Formular: <c>2026-06-05</c>, <c>2026.06.05</c> oder <c>5.6.2026</c> → PGN
-    /// <c>2026.06.05</c>; sonst <c>????.??.??</c>.</summary>
+    /// <c>2026.06.05</c>; ein unvollständiges PGN-Datum (<c>2026.??.??</c>, <c>2026.06.??</c>) bleibt; sonst <c>????.??.??</c>.</summary>
     internal static string PgnDate(string? date)
-        => ParseDate(date) is { } d ? d.ToString("yyyy.MM.dd") : "????.??.??";
+        => ParseDate(date) is { } d ? d.ToString("yyyy.MM.dd") : IsPartialDate(date) ? date!.Trim() : "????.??.??";
+
+    /// <summary>Unvollständiges PGN-Datum mit bekanntem Jahr (<c>2026.??.??</c>, <c>2026.06.??</c>)?</summary>
+    internal static bool IsPartialDate(string? date) => date is not null && Regex.IsMatch(date.Trim(), @"^\d{4}\.(\d\d|\?\?)\.\?\?$");
 
     internal static DateTime? ParseDate(string? date)
     {
