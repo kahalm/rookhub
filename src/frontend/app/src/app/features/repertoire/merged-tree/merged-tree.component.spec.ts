@@ -23,6 +23,9 @@ import { setSanNotation } from '../../../shared/chess/san-notation';
 import { MergedTreeComponent } from './merged-tree.component';
 import { PositionNotesService } from './position-notes.service';
 import { TreeBottomBarComponent } from './tree-bottom-bar.component';
+import { TREE_ENGINE_SESSION } from './tree-engine.service';
+import { LiveEngineSession } from '../../games/live-engine-session';
+import { ExternalEngineService } from '../../analysis/external-engine.service';
 import { TREE_BAR_HEIGHT, TREE_FRAME, TREE_NARROW, TreeFrameBarDirective } from './tree-frame';
 
 let resyncs = 0, turns = 0, fullscreens = 0;
@@ -74,6 +77,7 @@ describe('MergedTreeComponent', () => {
   let recentPosition: jasmine.Spy;
   let settings: () => object;
   let lookup: jasmine.Spy;
+  let liveEngine: jasmine.SpyObj<any>, engineState: Subject<unknown>;
   let mayPrep: boolean, playerTree: jasmine.Spy, treeGames: jasmine.Spy;
 
   function setup(saved: unknown = null): void {
@@ -84,6 +88,9 @@ describe('MergedTreeComponent', () => {
     marks.set([]);
     showMarks = jasmine.createSpy('showMarks');
     clearNotes = jasmine.createSpy('clear');
+    engineState = new Subject();
+    liveEngine = jasmine.createSpyObj('engine', ['setMultiPv', 'setDepth', 'analyze', 'stop', 'destroy']);
+    liveEngine.analysis$ = engineState;
     mayPrep = false;
     playerTree = jasmine.createSpy('tree$').and.callFake((_id: number, _o: unknown, color: string) =>
       of({ color, total: 4, moves: [{ san: 'e4', n: 4, w: 1, d: 1, l: 2 }] }));
@@ -114,6 +121,8 @@ describe('MergedTreeComponent', () => {
         ]),
         { provide: PositionEvaluationService, useValue: { lookup, save: () => of(undefined) } },
         { provide: ConfirmService, useValue: { ask } },
+        { provide: TREE_ENGINE_SESSION, useValue: () => new LiveEngineSession(() => liveEngine) },
+        { provide: ExternalEngineService, useValue: { listEngines: () => of({ engines: [] }) } },
         { provide: AuthService, useValue: { has: (p: string) => mayPrep && p === 'prep.view' } },
         { provide: PrepApiService, useValue: { tree$: playerTree, treeGames$: treeGames } },
         { provide: RepertoireService, useValue: { mergedTree, saveOwnLine, setWriteTarget, removeOwnLine, restoreOwnLines, list: () => of([]) } },
@@ -838,6 +847,65 @@ describe('MergedTreeComponent', () => {
     localStorage.removeItem('rh.repertoire.treeEvaluation');
     localStorage.removeItem('rh.repertoire.treeSort');
   }));
+
+  describe('Engine-Ansicht', () => {
+    const panel = () => el().querySelector('app-live-engine-panel');
+    const rate = (fen: string, pvUci: string[]) => {
+      engineState.next({ fen, depth: 21, nodes: 1, lines: [{ multipv: 1, scoreType: 'cp', score: 30, pvUci }] }); settle();
+    };
+    beforeEach(() => localStorage.removeItem('rh.repertoire.treeEngine'));
+    afterEach(() => { localStorage.removeItem('rh.repertoire.treeEngine'); localStorage.removeItem('rh.repertoire.treeEvaluation'); });
+
+    it('Vorgabe aus, zuschaltbar und gemerkt; folgt dem Brett und zeigt den besten Zug als Pfeil', fakeAsync(() => {
+      setup(); open();
+      expect(panel()).toBeNull();
+      expect(liveEngine.analyze).not.toHaveBeenCalled();
+      el().querySelector<HTMLButtonElement>('.engine-toggle')!.click(); settle();
+      expect(panel()).not.toBeNull();
+      expect(localStorage.getItem('rh.repertoire.treeEngine')).toBe('1');
+      rate(page.fen(), ['e2e4', 'c7c5']);
+      expect(page.arrows()).toEqual([{ from: 'e2', to: 'e4', brush: 'blue' }]);
+      page.play('e4'); settle();
+      expect(liveEngine.analyze.calls.mostRecent().args[0]).toBe(page.fen());
+      expect(page.arrows()).toEqual([]);
+      panel()!.querySelector<HTMLButtonElement>('.close')!.click(); settle();
+      expect(panel()).toBeNull();
+      expect(liveEngine.destroy).toHaveBeenCalled();
+      expect(localStorage.getItem('rh.repertoire.treeEngine')).toBe('0');
+    }));
+
+    it('ein Zug der Linie führt im Baum bis dorthin; Entwurf ist erst, was er nicht kennt', fakeAsync(() => {
+      localStorage.setItem('rh.repertoire.treeEngine', '1');
+      setup(); open();
+      rate(page.fen(), ['e2e4', 'c7c5', 'g1f3']);
+      const moves = el().querySelectorAll<HTMLButtonElement>('app-engine-line .mv');
+      moves[2].click(); settle();
+      expect(url()).toContain('moves=e4,c5,Nf3');
+      expect(page.draft()!.knownUntil).toBe(2);
+      expect(page.draft()!.newMoves.length).toBe(1);
+    }));
+
+    it('beim Verlassen endet sie, und die Bewertung der Züge fragt weiter nur den Server', fakeAsync(() => {
+      localStorage.setItem('rh.repertoire.treeEngine', '1');
+      localStorage.setItem('rh.repertoire.treeEvaluation', '1');
+      setup(); open();
+      expect(page.evaluations()!.get('e4')!.cp).toBe(20);
+      harness.navigateByUrl('/other'); settle();
+      expect(liveEngine.destroy).toHaveBeenCalled();
+    }));
+
+    it('am Handy steht sie über der Zugliste und hält in den anderen Reitern an', fakeAsync(() => {
+      localStorage.setItem('rh.repertoire.treeEngine', '1');
+      setup(); narrow.set(true); open();
+      expect(panel()!.nextElementSibling!.classList).toContain('tree-panel');
+      liveEngine.stop.calls.reset();
+      page.tab.set('options'); settle();
+      expect(panel()).toBeNull();
+      expect(liveEngine.stop).toHaveBeenCalled();
+      el().querySelector<HTMLButtonElement>('.engine-toggle')!.click(); settle();
+      expect(page.engineOn()).toBeFalse();
+    }));
+  });
 
   it('ein Datenbankzug in der Liste oder auf dem Brett wird Entwurf', fakeAsync(() => {
     setup(); position = () => of(STATS); open();

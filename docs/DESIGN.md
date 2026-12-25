@@ -1958,6 +1958,9 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Liste ersetzt die Zugliste, Brett, Zugzeile und Spielerzeile bleiben: oben „← Züge“ und „240 Partien, neueste zuerst“, je Zeile Gegner mit Elo,
   darunter leise „Jahr · Turnier“, rechts Ergebnis und Pfeil, am Ende „20 weitere“. Eine Teilpartie hat keinen Pfeil und sagt „nur die ersten Züge“.
   Eine Partie ersetzt die ganze Seite und beginnt an der Stellung; „← Zurück“ und die Zurück-Geste führen zu derselben Zeile der Liste.
+- **Gesamtbaum: Engine-Ansicht**: Symbolknopf `memory` in der Zeile unter dem Brett, am Handy der Schalter „Engine“ in den Optionen, Vorgabe
+  aus. Eingeschaltet steht die Leiste der Partieseite über der Zugliste (am Handy im Reiter „Züge“, das Brett bleibt stehen), der beste Zug
+  als blauer Pfeil. ✕ schaltet sie aus. Ein Zug der Linie führt im Baum bis dorthin, eine eigene Nebenvariante gibt es hier nicht.
 - **Gesamtbaum: Kommentare zur Stellung**: breit eine aufklappbare Zeile über „Linien dieser Stellung“ (gleich gebaut, ≥ 44 px), am Handy
   oben im Reiter „Linien“, dort immer offen. Je Kommentar der Text (nach vier Zeilen gekürzt, „mehr“/„weniger“), darunter je Fundstelle
   eine Zeile zum Antippen (≥ 44 px): der Name der Linie unterstrichen, dahinter „und N weitere“ aus demselben Kapitel, darunter leise
@@ -1973,7 +1976,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   einem Satz, aber erst, wenn die Antwort zur Stellung vollständig da ist: vorher steht dort der Zustand (Ladekreis, Ladefehler mit
   „Erneut versuchen“, Index im Aufbau, „Gespeichert …“), auch in der Linienliste selbst; je Trainingsart ein großer Knopf mit Erklärung. **Optionen** sammelt Brettwerkzeuge (44 px; die Knopfzeile
   über dem Brett entfällt, im Brett-Vollbild bleibt der Ausgang; Vollbild fehlt, wo der Browser keins kann), Repertoires,
-  Schreiben in, Reihenfolge, Elo und Bedenkzeit, Datenbankzüge, Siege und Remis, Trend, Bewertung, Pfeile. **Entwurfsleiste:** bei offenem Entwurf stehen
+  Schreiben in, Reihenfolge, Elo und Bedenkzeit, Datenbankzüge, Siege und Remis, Trend, Bewertung, Engine, Pfeile. **Entwurfsleiste:** bei offenem Entwurf stehen
   statt der Reiter „Zurück“, „Verwerfen“, „Speichern“; der Inhalt zeigt die Züge samt Zahl der neuen und Ziel;
   die Zeile „Schreiben in“ (`edit_note`, ≥ 44 px) öffnet die Wahl des Ziels.
   „Gespeichert …“ bzw. „Neu laden“ steht oben im Inhalt, die Reiter sind dann wieder da.
@@ -2440,6 +2443,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
 | 2026-12-25 | offen | RookHub, Gesamtbaum und „Stellungen üben“ am Handy: Reiter „Linien“ und „Trainieren“ zeigen Laden, Fehler und Index-Aufbau statt einer Auskunft; Meldungen über der Leiste; „Schreiben in“ im Entwurfskasten antippbar; Kopf und Entwurfsleiste brechen um; feste Plätze für die Aktionen beim Üben (8.1) | Nichts behaupten, was noch offen ist; Knöpfe weder verdecken noch unter dem Finger wegschieben | Durchsicht PR #42 |
+| 2026-12-25 | offen | RookHub, Gesamtbaum: Engine-Ansicht zuschaltbar, Leiste der Partieseite über der Zugliste; Züge der Linie laufen im Baum (8.1) | Eine Stellung prüfen, ohne die Übersicht über die Repertoires zu verlieren | Issue #40 |
 | 2026-12-23 | offen | Einstellung „Zugschreibweise“ (wie die Sprache, Figurensymbole, Englisch) in „Brett & Figuren“ und im Profil; Vorleser hören bei Figurensymbolen Buchstaben (`appSpokenMoves`); im Fließtext kommt die Anzeige aus dem erkannten Zug (5.14) | Figurensymbole bzw. englische Kürzel sind vielen vertrauter als die der Oberflächensprache | Issue #11 |
 | 2026-12-25 | offen | RookHub, Repertoire: Tooltip der Farbmarke nennt die Herkunft; Snackbar, wenn die Farbe ein Schreibziel wegnimmt oder eine Kapitelfarbe nicht gespeichert wurde (8.1). LeagueHub, „Interessante Stellung“: Blättern stellt das Brett zurück (5.12) | „Automatisch erkannt“ stimmte nicht immer; nichts still ändern oder verlieren | Prüfung PR #26/#41 |
 | 2026-12-23 | offen | Nächste Aufgabe oder Linie beginnt überall ungedreht, auch bei gleicher Farbe: Fehler nachspielen, Trainerstunden, Repertoire- und Abweichungs-Trainer, „Stellungen üben“ im Gesamtbaum, Aufgabenblatt, Durchblättern (5.12) | Bisher nur an den Puzzle-Seiten, sonst nur beim Farbwechsel | Rückmeldung zu PR #22 |

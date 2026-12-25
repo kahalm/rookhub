@@ -320,6 +320,11 @@ Startseiten-Kachel „Repertoires“, Eintrag im ☰-Menü unter Training (Menü
   Browser. Er rechnet alle Züge auf Tiefe 20, dann 24, dann 28, je Zug und Durchgang höchstens 60 s, und nur solange die Seite sichtbar
   ist. Kein Abruf bei Lichess: das wären je Stellung bis zu zehn Anfragen, und Lichess verweist für viele Stellungen auf den Download.
   `PositionEvaluation.UserId` darf leer sein, damit ein Import für alle Konten später Platz hat.
+- **Engine-Ansicht** (`TreeEngineService`, Schalter `rh.repertoire.treeEngine`, Vorgabe aus, wandert mit dem Konto): die Live-Engine der
+  Partieseite (`LiveEngineSession`, `app-live-engine-panel` mit `external`) für die Stellung auf dem Brett, mit Engine und Tiefe des
+  Analysebretts (`stored-engine.ts`), auch einer externen. Ein Klick auf einen Zug einer Linie führt im Baum bis dorthin; was er davon
+  nicht kennt, wird Entwurf. Es rechnet immer nur eine Engine: solange die Ansicht an ist, zeigt „Bewertung“ nur schon bekannte Werte.
+  Sie hält an, wenn man sie nicht sieht (anderer Reiter, offene Partie, verdeckter Tab), und endet beim Verlassen der Seite.
 - **Kommentare zur Stellung** (`PositionCommentsComponent`): breit eine Zeile, die erst beim Aufklappen fragt, am Handy oben im Reiter
   „Linien“. Auch in der Grundstellung, nicht bei offenem Entwurf. Fehlen Repertoires (`pendingRepertoires`), fragt sie wie die Linien nach.
   Kurse schreiben Sätze um die Züge herum (`4. g3 {, und das zählt, wenn Schwarz} 4... d5`). Beginnt oder endet ein Text mitten im Satz,

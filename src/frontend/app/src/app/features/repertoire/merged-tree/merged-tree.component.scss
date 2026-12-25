@@ -74,6 +74,7 @@
 .mobile .side > * { flex: none; }
 .mobile .side > .draft-bar { margin: 8px 12px 0; }
 .mobile .side > .remove-own { align-self: flex-start; margin: 8px 12px 0; }
+.mobile .engine-panel { box-sizing: border-box; padding: 8px 12px 0; }
 .mobile .tree-panel { border: 0; min-height: 0; max-height: none; overflow: visible; }
 .draft-target { flex: 1 1 100%; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0; border: 0; border-radius: 4px;
   background: none; color: inherit; font: inherit; font-size: 0.9rem; text-align: left; cursor: pointer; }

@@ -117,6 +117,21 @@ describe('TreeEvaluationService', () => {
     expect(at('e4')!.cp).toBe(20);
   });
 
+  it('angehalten zählt nur, was schon bekannt ist; danach geht es weiter', async () => {
+    lookup.and.callFake(fens => of([{ fen: fens[0], cp: 31, depth: 70, source: 'lichess' }]));
+    svc.show(START_FEN, ['e4', 'd4']);
+    await tick();
+    svc.setPaused(true);
+    expect(searches[0].signal.aborted).toBeTrue();
+    expect(destroy).toHaveBeenCalled();
+    expect(at('e4')!.cp).toBe(31);
+    expect(svc.evaluations().has('d4')).toBeFalse();
+    svc.setPaused(false);
+    await tick();
+    expect(searches.length).toBe(2);
+    expect(at('d4')).toBeNull();
+  });
+
   it('Matt braucht keine Bewertung, Ausschalten gibt den Kern frei', async () => {
     svc.show('rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2', ['Qh4#']);
     expect(lookup).not.toHaveBeenCalled();

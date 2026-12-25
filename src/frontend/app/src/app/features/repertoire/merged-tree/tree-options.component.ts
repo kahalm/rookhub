@@ -102,6 +102,10 @@ import { PLAYER_YEARS, PlayerRole, TreePlayer } from './tree-player.util';
       <span class="label">{{ 'repertoire.mergedTree.evaluation' | translate }}</span>
       <mat-icon>{{ evaluationOn() ? 'toggle_on' : 'toggle_off' }}</mat-icon>
     </button>
+    <button type="button" class="row switch engine-toggle" [attr.aria-pressed]="engineOn()" (click)="toggleEngine.emit()">
+      <span class="label">{{ 'repertoire.mergedTree.engine' | translate }}</span>
+      <mat-icon>{{ engineOn() ? 'toggle_on' : 'toggle_off' }}</mat-icon>
+    </button>
     <button type="button" class="row switch arrows-toggle" [attr.aria-pressed]="arrowsOn()" (click)="toggleArrows.emit()">
       <span class="label">{{ 'repertoire.tree.arrows' | translate }}</span>
       <mat-icon>{{ arrowsOn() ? 'toggle_on' : 'toggle_off' }}</mat-icon>
@@ -139,6 +143,7 @@ export class TreeOptionsComponent {
   readonly resultsOn = input(false);
   readonly trendOn = input(false);
   readonly evaluationOn = input(false);
+  readonly engineOn = input(false);
   readonly arrowsOn = input(false);
 
   readonly flip = output<void>();
@@ -154,6 +159,7 @@ export class TreeOptionsComponent {
   readonly toggleResults = output<void>();
   readonly toggleTrend = output<void>();
   readonly toggleEvaluation = output<void>();
+  readonly toggleEngine = output<void>();
   readonly toggleArrows = output<void>();
 
   readonly years = PLAYER_YEARS;
