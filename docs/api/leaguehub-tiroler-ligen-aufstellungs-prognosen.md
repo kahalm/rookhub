@@ -303,7 +303,7 @@ Rollenverwaltung an).
   `SameGamePrefixPlies` (16) Halbzüge. Die Analyse der alten geht. **Globaler Query-Filter** `ArchivedAt == null` auf `LeagueClubGame`:
   archivierte sind überall unsichtbar; `IgnoreQueryFilters()` nur in Konto löschen (`ProfileService`), Rückbau eines Teilen-Links
   (`DeleteByShareAsync`) und Zuordnen nach dem Anmelden (Claims). Antwort von `POST …/club/games`: `replaced` = Zahl archivierter.
-  **Wer ersetzt** (`ClubGameWriter.MayReplace`, gilt auch für ein ausdrücklich genanntes `replaceId`/`alsoId`):
+  **Wer ersetzt** (`ClubGameWriter.MayReplace`):
 
   | Wer lädt hoch | Was geschieht mit der vorhandenen Fassung |
   |---|---|

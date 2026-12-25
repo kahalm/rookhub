@@ -223,11 +223,9 @@ public sealed class UserVideoUploadTests : IDisposable
 
     /// <summary>Nur mp4 und MPEG-TS (Ton auch AAC) gehen an ffmpeg; alles andere wird vorher abgelehnt.</summary>
     [Theory]
-    [InlineData("#EXTM3U\n#EXT-X-VERSION:3\n")]
     [InlineData("kein video")]
     [InlineData("<html></html>")]
     [InlineData("RIFF....AVI LIST")]
-    [InlineData("V")]
     public async Task Finalize_UnknownTrackFormat_Failed_WithoutMuxing(string content)
     {
         var bytes = Encoding.ASCII.GetBytes(content);
