@@ -8916,5 +8916,14 @@
     "thanksText": "Deine Rückmeldung ist angekommen. Du kannst RepCheck jederzeit wieder installieren.",
     "anonymous": "Gespeichert werden deine Angabe, Version, Browser, Sprache und die Installations-Kennung von RepCheck, höchstens 400 Tage. War RepCheck mit RookHub verbunden, lässt sich die Angabe deinem Konto zuordnen; die Installations-Kennung mit dem Zeitpunkt der Deinstallation bleibt dann gespeichert, bis du das Konto löschst, und danach ohne Kontobezug noch höchstens 400 Tage. Im Server-Protokoll steht 90 Tage lang die IP-Adresse des Aufrufs.",
     "home": "Zu RookHub"
+  },
+  "positionDifficulty": {
+    "white": "Schwierigkeit für Weiß:",
+    "black": "Schwierigkeit für Schwarz:",
+    "easy": "leicht",
+    "medium": "mittel",
+    "hard": "schwer",
+    "loss": "kostet im Schnitt {{percent}} % Gewinnchance",
+    "info": "Wie leicht macht man in dieser Stellung einen Fehler? Der Wert gilt für die Seite am Zug.\n\nSo entsteht er: Maia, ein neuronales Netz, schätzt, welche Züge jemand mit etwa 1600 Lichess-Wertung spielen würde. Die Engine sagt, wie viel Gewinnchance jeder dieser Züge kostet. Zusammen ergibt das den Verlust im Schnitt.\n\nLeicht: unter 1 %. Mittel: 1 bis 4 %. Schwer: ab 4 %.\n\nGeprüft an 1.500 Stellungen aus Lichess-Partien: Ein grober Fehler (mindestens 10 % Gewinnchance verloren) folgte bei „leicht“ in 2 von 100 Stellungen, bei „mittel“ in 10 und bei „schwer“ in 33.\n\nSchwer heißt nicht schlecht: Eine Stellung kann gut und trotzdem schwierig zu spielen sein. Der Wert ist eine Schätzung und sagt nichts darüber, wie schwer es die andere Seite hat."
   }
 }

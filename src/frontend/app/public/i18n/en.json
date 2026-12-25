@@ -8916,5 +8916,14 @@
     "thanksText": "Your feedback has arrived. You can reinstall RepCheck any time.",
     "anonymous": "We store your answer, the version, browser, language and the installation ID of RepCheck for up to 400 days. If RepCheck was connected to RookHub, the answer can be linked to your account; the installation ID with the time of uninstalling is then kept until you delete the account, and after that for up to 400 days without a link to the account. The server log keeps the IP address of the request for 90 days.",
     "home": "Go to RookHub"
+  },
+  "positionDifficulty": {
+    "white": "Difficulty for White:",
+    "black": "Difficulty for Black:",
+    "easy": "easy",
+    "medium": "medium",
+    "hard": "hard",
+    "loss": "costs {{percent}} % winning chances on average",
+    "info": "How easy is it to go wrong in this position? The rating is for the side to move.\n\nHow it is worked out: Maia, a neural network, estimates which moves a player rated about 1600 on Lichess would choose. The engine says how much winning chance each of those moves costs. Together they give the average loss.\n\nEasy: less than 1 %. Medium: 1 to 4 %. Hard: 4 % or more.\n\nWe checked this on 1,500 positions from Lichess games. A serious mistake (at least 10 % winning chances lost) followed in 2 of 100 easy positions, 10 of 100 medium ones and 33 of 100 hard ones.\n\nHard does not mean bad: a position can be good and still be difficult to play. The rating is an estimate and says nothing about how hard it is for the other side."
   }
 }

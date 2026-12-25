@@ -8916,5 +8916,14 @@
     "thanksText": "A visszajelzésed megérkezett. A RepChecket bármikor újra telepítheted.",
     "anonymous": "A válaszodat, a verziót, a böngészőt, a nyelvet és a RepCheck telepítési azonosítóját tároljuk, legfeljebb 400 napig. Ha a RepCheck össze volt kapcsolva a RookHubbal, a válasz a fiókodhoz rendelhető; a telepítési azonosítót az eltávolítás időpontjával ekkor addig őrizzük, amíg nem törlöd a fiókot, utána pedig fiókhoz kötés nélkül még legfeljebb 400 napig. A szervernapló 90 napig őrzi a lekérés IP-címét.",
     "home": "Tovább a RookHubra"
+  },
+  "positionDifficulty": {
+    "white": "Nehézség világosnak:",
+    "black": "Nehézség sötétnek:",
+    "easy": "könnyű",
+    "medium": "közepes",
+    "hard": "nehéz",
+    "loss": "átlagosan {{percent}} % nyerési esélybe kerül",
+    "info": "Mennyire könnyű hibázni ebben az állásban? Az érték a lépésre következő félre vonatkozik.\n\nÍgy készül: a Maia nevű neurális háló megbecsüli, mely lépéseket választaná egy körülbelül 1600-as Lichess-értékszámú játékos. Az engine megmondja, mennyi nyerési esélybe kerülnek ezek a lépések. A kettőből adódik az átlagos veszteség.\n\nKönnyű: 1 % alatt. Közepes: 1–4 %. Nehéz: 4 %-tól.\n\n1500, Lichess-játszmákból vett álláson ellenőriztük: súlyos hiba (legalább 10 % nyerési esély elvesztése) a könnyű állások közül 100-ból 2-ben, a közepeseknél 10-ben, a nehezeknél 33-ban következett.\n\nA nehéz nem azt jelenti, hogy rossz: egy állás lehet jó, és mégis nehéz játszani. Az érték becslés, és nem mond semmit arról, mennyire nehéz a másik félnek."
   }
 }

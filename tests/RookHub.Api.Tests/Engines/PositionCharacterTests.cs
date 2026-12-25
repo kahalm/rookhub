@@ -1,3 +1,7 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging.Abstractions;
+using RookHub.Api.Controllers.Engines;
+using RookHub.Api.DTOs.Engines;
 using RookHub.Api.Services.Engines;
 using RookHub.Api.Services.Tactics;
 
@@ -71,5 +75,63 @@ public class PositionCharacterTests
     {
         Assert.Null(PositionCharacter.Of([], 20, null));
         Assert.Null(PositionCharacter.Of(Lines(30), 20, null));
+    }
+
+    private const string AfterE4 = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1";
+
+    private sealed class FakeMaia(params MaiaMove[]? policy) : MaiaService(null, NullLogger<MaiaService>.Instance)
+    {
+        public (string Fen, int Self, int Oppo)? Asked;
+        public override IReadOnlyList<MaiaMove>? Predict(string fen, int eloSelf, int eloOppo) { Asked = (fen, eloSelf, eloOppo); return policy; }
+    }
+
+    private static ActionResult<PositionCharacterDto> Post(MaiaService maia, string? fen, params PositionCharacterLineDto[] lines) =>
+        new PositionCharacterController(maia).Rate(new PositionCharacterRequest { Fen = fen, Lines = [.. lines] });
+
+    [Fact]
+    public void Rate_LinesAreFromWhitesView_BlackToMove()
+    {
+        var maia = new FakeMaia(new MaiaMove("f7f6", 0.8), new MaiaMove("e7e5", 0.2));
+
+        var dto = Assert.IsType<PositionCharacterDto>(Assert.IsType<OkObjectResult>(
+            Post(maia, AfterE4, new() { Uci = "e7e5", Cp = 20 }, new() { Uci = "f7f6", Cp = 120 }).Result).Value);
+
+        Assert.Equal("hard", dto.Level);
+        Assert.Equal(0.8 * dto.GapSecond!.Value, dto.ExpectedLoss!.Value, 6);
+        Assert.InRange(dto.GapSecond.Value, 0.08, 0.1);
+        Assert.Equal((AfterE4, 1600, 1600), maia.Asked);
+        Assert.Equal(1600, dto.Elo);
+    }
+
+    [Fact]
+    public void Rate_WithoutMaia_HasNoLevel()
+    {
+        var dto = (PositionCharacterDto)((OkObjectResult)Post(new FakeMaia(null), AfterE4, new() { Uci = "e7e5", Cp = 20 }, new() { Uci = "c7c5", Cp = 25 }).Result!).Value!;
+
+        Assert.Null(dto.Level);
+        Assert.Null(dto.ExpectedLoss);
+        Assert.NotNull(dto.GapSecond);
+    }
+
+    [Theory]
+    [InlineData(0.0099, "easy")]
+    [InlineData(0.01, "medium")]
+    [InlineData(0.0399, "medium")]
+    [InlineData(0.04, "hard")]
+    public void LevelOf_Bounds(double loss, string level) => Assert.Equal(level, PositionCharacter.LevelOf(loss));
+
+    [Fact]
+    public void Rate_UnusableInput_Is400()
+    {
+        var maia = new FakeMaia(null);
+        PositionCharacterLineDto e5 = new() { Uci = "e7e5", Cp = 20 }, c5 = new() { Uci = "c7c5", Cp = 25 };
+        foreach (var result in new[]
+        {
+            Post(maia, null, e5, c5), Post(maia, "kaputt", e5, c5), Post(maia, new string('x', 121), e5, c5),
+            Post(maia, AfterE4), Post(maia, AfterE4, e5), Post(maia, AfterE4, e5, e5), Post(maia, AfterE4, e5, new() { Uci = "e2e4", Cp = 1 }),
+            Post(maia, AfterE4, e5, new() { Uci = "c7c5" }), Post(maia, AfterE4, e5, new() { Uci = "c7c5", Cp = 1, Mate = 1 }),
+            Post(maia, AfterE4, e5, new() { Uci = "c7c5", Mate = 0 }), Post(maia, AfterE4, e5, null!),
+        }) Assert.IsType<BadRequestObjectResult>(result.Result);
+        Assert.Null(maia.Asked);
     }
 }

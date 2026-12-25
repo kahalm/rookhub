@@ -8916,5 +8916,14 @@
     "thanksText": "Tvoja povratna informacija je stigla. RepCheck možeš ponovno instalirati u bilo kojem trenutku.",
     "anonymous": "Spremamo tvoj odgovor, verziju, preglednik, jezik i oznaku instalacije RepChecka, najviše 400 dana. Ako je RepCheck bio povezan s RookHubom, odgovor se može povezati s tvojim računom; oznaka instalacije s vremenom deinstalacije tada ostaje spremljena dok ne izbrišeš račun, a nakon toga bez veze s računom još najviše 400 dana. Zapisnik poslužitelja čuva IP adresu poziva 90 dana.",
     "home": "Na RookHub"
+  },
+  "positionDifficulty": {
+    "white": "Težina za bijelog:",
+    "black": "Težina za crnog:",
+    "easy": "lako",
+    "medium": "srednje",
+    "hard": "teško",
+    "loss": "u prosjeku stoji {{percent}} % izgleda za pobjedu",
+    "info": "Koliko je lako pogriješiti u ovoj poziciji? Ocjena vrijedi za stranu koja je na potezu.\n\nKako nastaje: Maia, neuronska mreža, procjenjuje koje bi poteze odigrao igrač s oko 1600 bodova na Lichessu. Engine kaže koliko izgleda za pobjedu stoji svaki od tih poteza. Zajedno daju prosječni gubitak.\n\nLako: manje od 1 %. Srednje: 1 do 4 %. Teško: od 4 %.\n\nProvjereno na 1500 pozicija iz partija s Lichessa: ozbiljna greška (gubitak od barem 10 % izgleda za pobjedu) uslijedila je u 2 od 100 lakih, 10 od 100 srednjih i 33 od 100 teških pozicija.\n\nTeško ne znači loše: pozicija može biti dobra, a ipak teška za igru. Ocjena je procjena i ne govori koliko je teško drugoj strani."
   }
 }

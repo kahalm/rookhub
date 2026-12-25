@@ -42,6 +42,7 @@ import { canonSan, readTreeArrowsOn, sameArrows, treeArrows, writeTreeArrowsOn }
 import { RepertoireTreeComponent, TreeMove } from '../repertoire-tree.component';
 import { moveTrends } from '../move-trend.util';
 import { TreePopularityService } from '../tree-popularity.service';
+import { PositionDifficultyComponent } from '../../analysis/position-difficulty.component';
 import { LiveEnginePanelComponent } from '../../games/live-engine-panel.component';
 import { draftKey, draftOf, knownLength } from './draft.util';
 import { StockfishService } from '../../puzzles/stockfish.service';
@@ -97,7 +98,7 @@ type View = 'loading' | 'error' | 'noRepertoires' | 'noneSelected' | 'noLines' |
     RouterLink, MatButtonModule, MatButtonToggleModule, MatIconModule, MatMenuModule, MatTooltipModule, TranslatePipe, HelpHintComponent, IconLabelDirective,
     LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, RepertoireTreeComponent, PositionRepertoiresComponent, PositionCommentsComponent,
     NgTemplateOutlet, TreeBottomBarComponent, TreeFrameBarDirective, TreeMoveRowComponent, TreeOptionsComponent, TreePlayerRowComponent,
-    TreePlayerGamesComponent, TreeGameReplayComponent, LiveEnginePanelComponent,
+    TreePlayerGamesComponent, TreeGameReplayComponent, PositionDifficultyComponent, LiveEnginePanelComponent,
   ],
   providers: [TreePopularityService, MergedTreePrefsService, OwnLineRemovalService, TreePlayerGamesService, TreeEvaluationService, TreeEngineService, StockfishService, PositionNotesService],
   templateUrl: './merged-tree.component.html',
