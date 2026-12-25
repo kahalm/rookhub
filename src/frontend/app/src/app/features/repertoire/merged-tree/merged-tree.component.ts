@@ -961,13 +961,14 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
 
   private focusList(): void {
     this.refocusList = false;
-    afterNextRender(() => {
+    // Erst nach dem Zeichnen: focus() stößt über den FocusMonitor selbst ein Zeichnen an (sonst NG0101).
+    afterNextRender(() => queueMicrotask(() => {
       if (document.activeElement !== document.body) return;   // steht noch auf einem Zug, oder jemand hat weitergeklickt
       const host = this.host.nativeElement;
       // Nacheinander: in EINER Abfrage gewänne „Zurück“, es steht im Dokument vor der Liste.
       (host.querySelector<HTMLElement>('.child-item') ?? host.querySelector<HTMLElement>('.tree-actions .back-btn, .row-back'))
         ?.focus({ preventScroll: true });
-    }, { injector: this.injector });
+    }), { injector: this.injector });
   }
 }
 

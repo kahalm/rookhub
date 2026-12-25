@@ -91,9 +91,9 @@ export class TreePlayerGamesComponent {
 
   constructor() {
     // Der Knopf, der die Liste geöffnet hat, ist weg: die Tastatur geht hier weiter.
-    afterNextRender(() => {
+    afterNextRender(() => queueMicrotask(() => {   // im Zeichnen selbst löste focus() ein zweites aus (NG0101)
       if (document.activeElement === document.body) this.host.nativeElement.querySelector<HTMLElement>('.to-moves')?.focus({ preventScroll: true });
-    });
+    }));
   }
 
   /** Der Teil, der in der breiten Ansicht rollt. */
