@@ -369,6 +369,35 @@ public class ClubFableExplanationsTests : IDisposable
     }
 
     [Fact]
+    public async Task Extern_Warten_ohneFehler_loeschtDenVermerk_derTaktDerPumpeNicht()
+    {
+        SeedGame(new DateOnly(2026, 11, 8), null, _now);
+        var svc = Service(FableExternal());
+        var c = await ExplainClubComparisonAsync(svc);
+        async Task NoteAsync()
+        {
+            (await _db.MoveComparisons.SingleAsync()).Error = "Attempt 4: DbUpdateException";
+            await _db.SaveChangesAsync();
+            _db.ChangeTracker.Clear();
+        }
+
+        // Nur die Begründung selbst entscheidet, ob sie wieder läuft.
+        await NoteAsync();
+        await svc.PumpOneAsync(c.Id);
+        Assert.Equal("Attempt 4: DbUpdateException", (await _db.MoveComparisons.AsNoTracking().SingleAsync()).Error);
+
+        c = await ExplainAgainAsync(svc, c.Id);
+        Assert.Equal((MoveComparisonStatus.Explaining, null), (c.Status, c.Error));
+
+        // Ebenso, wenn dieser Takt den Auftrag erst anlegt.
+        _db.ClubFableRequests.RemoveRange(_db.ClubFableRequests);
+        await NoteAsync();
+        c = await ExplainAgainAsync(svc, c.Id);
+        Assert.Equal((MoveComparisonStatus.Explaining, null), (c.Status, c.Error));
+        Assert.Equal(1, await _db.ClubFableRequests.CountAsync());
+    }
+
+    [Fact]
     public async Task Extern_gueltigeAntwort_wirdUebernommen_AuftraegeWeg()
     {
         SeedGame(new DateOnly(2026, 11, 8), null, _now);

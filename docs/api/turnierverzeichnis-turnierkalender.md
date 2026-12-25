@@ -281,7 +281,16 @@ sjakk.no, ICU, chess.sk, chessarbiter und FFE. Sonderfaelle sind Haken mit Vorga
 Detailseite VOR der Zuordnung), `ChessResultsId` (exakter Treffer ueber die Nummer der Quelle: chess.sk aus der
 Liste, ICU von der Detailseite bzw. danach ueber den Vermerk), `OnCreated` (chess.sk: Nummer am neuen Eintrag), `AfterLookupAsync` (FFE laedt die
 Vermerke nach); Detailseite samt Budget und Fassung (chessarbiter, FFE, sjakk.no) bleiben in `ApplyAsync`. ChessCz,
-FIDE und der Ankuendigungskalender haben eine andere Schleife. Golden-Tests: `ExternalSweepGoldenTests`. Detail-Faenge
+FIDE und der Ankuendigungskalender haben eine andere Schleife. **Detailseite und Liste** (`DirectoryListState`): beim Lesen
+der Detailseite kommt der Fingerabdruck der Listenangaben (Termin, Ort …) an den Eintrag (`ChangeHash`, Vorsatz `list:`). Sagt
+die Liste spaeter dasselbe, bleiben die Angaben der Detailseite stehen (chessarbiter und FFE: Beginn, Ende, Anschrift,
+Bedenkzeit-Klasse); aendert sie sich, gilt die Liste, und die Detailseite wird im Rahmen des Nachtbudgets neu geholt (auch
+sjakk.no, Chess Scotland, ICU). Gelesener Bestand ohne Fingerabdruck wird bei
+chessarbiter und FFE einmal neu geholt, je Lauf mit hoechstens dem halben Budget. **Nicht zu holen** (auch bei neuen Turnieren):
+Zahl und Tag des letzten Versuchs stehen im selben Feld (`list:m2:20261224:…`), der naechste kommt nach 1, 2, 4, 8, 16, dann
+alle 32 Tage, solange die Quelle das Turnier fuehrt, und bei chessarbiter/FFE aus derselben Budgethaelfte; aendert sich die
+Liste, sofort. Ein ICU-Turnier, das an einem chess-results-Eintrag haengt, hat dort keinen Platz fuer den Vermerk und wird je Lauf versucht. chess.sk liefert die Detailangaben mit der
+Liste: fehlen sie in einer Nacht ganz, bleiben die bisherigen. Golden-Tests: `ExternalSweepGoldenTests`. Detail-Faenge
 filtern ueber `ExternalDirectorySource.IsSourceFailure(ex, ct)`: ein HttpClient-Zeitlimit (OCE bei nicht abgebrochenem Lauf)
 kostet nur die eine Detailseite, nicht den Lauf — A5-008). Jede
 stellt dieselben vier Fragen: kenne ich

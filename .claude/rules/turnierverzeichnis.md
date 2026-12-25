@@ -87,7 +87,7 @@ paths:
   `unreadable` = beim Abruf unlesbare Kennungen, `BeforeMatchAsync` = Zeile VOR der Zuordnung anreichern und am
   Zeilenobjekt ablegen (ICU-Detailseite, `IcuSweepRow`), `ChessResultsId` = exakter Treffer ueber die Nummer der
   Quelle vor dem Namensvergleich (ein Treffer auf den EIGENEN Eintrag zaehlt nicht, er nimmt `ApplyAsync` — ausser die Turniersuche hat ihn ueber die Nummer uebernommen, Vermerk `ChessResults`: dann nur Luecken ueber `FillMatch`, seit 0.836.x), `OnCreated` = Felder nur fuer einen neuen Eintrag, `AfterLookupAsync` = nach
-  beiden Suchen). Detailseiten mit Budget/Fassung gehoeren in `ApplyAsync`, nicht in einen neuen Haken. „Geliefert vor lesbar", Zwischenstand, Speichern im `finally` und
+  beiden Suchen). Detailseiten mit Budget/Fassung gehoeren in `ApplyAsync`, nicht in einen neuen Haken. Angaben der Detailseite nie mit Listenwerten ueberschreiben, solange die Liste dasselbe sagt (`DirectoryListState`); eine Seite, die nicht zu holen war, erst nach `Due` wieder holen und per `Missed` vermerken, sonst verbraucht sie jede Nacht das Budget der uebrigen. „Geliefert vor lesbar", Zwischenstand, Speichern im `finally` und
   `RetireVanishedAsync` gelten damit fuer alle umgestellten Quellen an EINER Stelle — ebenso der
   Schutz eines VON HAND gesetzten Standorts (`GeoSource.Manual`, Entscheidung 2026-10-25): der Runner nimmt jede
   Pin-Aenderung aus `ApplyAsync` an einem solchen Eintrag zurueck (`ManualPin`), `LocateAsync` fragt gar nicht erst;

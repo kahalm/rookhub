@@ -85,6 +85,18 @@ public class IcuDirectorySweepServiceTests : IDisposable
         Assert.Equal(TournamentSpeed.Rapid, entry.Speed);
     }
 
+    [Fact]
+    public async Task RunAsync_ListChanges_FetchesTheDetailPageAgain()
+    {
+        const string name = "3rd Raharney Rapid FIDE Open";
+        await CreateService($"[{Row(name)}]", Detail(players: 10)).RunAsync();
+        await CreateService($"[{Row(name)}]", Detail(players: 20)).RunAsync();
+        Assert.Equal(0, _routes.DetailCalls);
+        await CreateService($"[{Row(name, end: Soon.AddDays(1))}]", Detail(players: 30)).RunAsync();
+        Assert.Equal(1, _routes.DetailCalls);
+        Assert.Equal(30, Assert.Single(_db.TournamentDirectoryEntries.ToList()).PlayerCount);
+    }
+
     /// <summary>
     /// Der Sonderwert dieser Quelle: die Koordinaten stehen im Kartenblock derselben Trefferseite
     /// (30 von 81 Turnieren). Es wird nichts aufgeloest und nichts geraten — das haelt
@@ -349,6 +361,9 @@ public class IcuDirectorySweepServiceTests : IDisposable
         var service = CreateService($"[{Row("3rd Raharney Rapid FIDE Open")}]", detailJson: null);
 
         await service.RunAsync();
+        await service.RunAsync();
+        Assert.Equal(1, _routes.DetailCalls);   // am selben Tag nicht noch einmal
+        await DirectoryNights.PassAsync(_db);
         await service.RunAsync();
 
         Assert.Equal(2, _routes.DetailCalls);

@@ -217,6 +217,13 @@ public class ExternalSweepGoldenTests
         await db.SaveChangesAsync();
     }
 
+    /// <summary>Tage vergehen lassen: eine Detailseite, die nicht zu holen war, ist erst dann wieder dran.</summary>
+    private static async Task NextNightAsync(ScenarioSteps s, int days = 1)
+    {
+        await using var db = s.NewDb();
+        await DirectoryNights.PassAsync(db, days);
+    }
+
     /// <summary>
     /// ICU: die Detailseite traegt die chess-results-Nummer — exakter Treffer VOR dem
     /// Namensvergleich, und er haelt auch in den Naechten danach, in denen die Seite nicht mehr
@@ -234,8 +241,10 @@ public class ExternalSweepGoldenTests
         await s.Step("9 exakter Treffer per Nummer, Detailseite fehlt", [exact, missing]);
         // Die Nummer stand nur auf der Detailseite der ersten Nacht; der Treffer muss trotzdem
         // halten (ueber den Vermerk am chess-results-Eintrag) — vorher entstand hier ie4001.
+        await NextNightAsync(s);
         await s.Step("10 schon geholt: kein zweiter Abruf, bleibt zugeordnet, die fehlende wird wiederholt", [exact, missing]);
         s.Handler.DetailFor = null;
+        await NextNightAsync(s, 2);
         await s.Step("11 Detailseite wieder da", [exact, missing]);
         await s.Step("12 kein Turnier (Unterricht)", [B with { NonTournament = true }]);
     }
@@ -297,12 +306,12 @@ public class ExternalSweepGoldenTests
         await Details();
     }
 
-    /// <summary>chessarbiter: leere Detailseite (204) ist endgueltig, 404 wird wiederholt, Altbestand ueber die Adresse.</summary>
+    /// <summary>chessarbiter: leere Detailseite (204) ist endgueltig, 404 wird wiederholt, Altbestand mit Adresse einmal neu gelesen.</summary>
     private static async Task ChessArbiterExtraAsync(ScenarioSteps s)
     {
         await using (var db = s.NewDb())
         {
-            // Altbestand: Adresse im Vermerk, aber noch keine Fassung — gilt als geholt.
+            // Altbestand: Adresse im Vermerk, aber kein Listenstand — wird einmal neu gelesen.
             var old = new TournamentDirectoryEntry
             {
                 PublicId = "pl2026-6003", Name = "Altbestand Mit Adresse", Federation = "POL",
@@ -347,9 +356,11 @@ public class ExternalSweepGoldenTests
         ];
         await s.Step("9 Detailseite leer, nicht erreichbar, Altbestand", rows);
         await Versions();
+        await NextNightAsync(s);
         await s.Step("10 nochmal: nur die nicht erreichbare wird wiederholt", rows);
         await Versions();
         s.Handler.DetailFor = null;
+        await NextNightAsync(s, 2);
         await s.Step("11 Detailseite wieder erreichbar", rows);
         await Versions();
     }
@@ -365,8 +376,10 @@ public class ExternalSweepGoldenTests
             new("7002", "Tournoi Avec Fiche", Soon.AddDays(4), "Testhausen"),
         ];
         await s.Step("9 Turnierseite fehlt bei einer", rows);
+        await NextNightAsync(s);
         await s.Step("10 nochmal: nur die fehlende wird wiederholt", rows);
         s.Handler.DetailFor = null;
+        await NextNightAsync(s, 2);
         await s.Step("11 Turnierseite wieder da", rows);
     }
 

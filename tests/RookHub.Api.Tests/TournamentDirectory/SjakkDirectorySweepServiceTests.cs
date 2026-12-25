@@ -93,6 +93,17 @@ public class SjakkDirectorySweepServiceTests : IDisposable
         Assert.Equal("3 min pluss 2 sekunder", entry.TimeControlText);
     }
 
+    [Fact]
+    public async Task RunAsync_DateInTheFeedChanges_FetchesTheDetailPageAgain()
+    {
+        await CreateService($"[{Row("Kongsvingerlyn NGP 2026")}]", Detail(venue: "Alt")).RunAsync();
+        await CreateService($"[{Row("Kongsvingerlyn NGP 2026")}]", Detail(venue: "Neu")).RunAsync();
+        Assert.Equal(0, _routes.DetailCalls);
+        await CreateService($"[{Row("Kongsvingerlyn NGP 2026", end: Soon.AddDays(1))}]", Detail(venue: "Neu")).RunAsync();
+        Assert.Equal(1, _routes.DetailCalls);
+        Assert.Contains("Neu", Assert.Single(_db.TournamentDirectoryEntries.ToList()).LocationText);
+    }
+
     /// <summary>
     /// Der Feed allein traegt Name und Termin und sonst nichts — faellt die Detailseite aus, ist
     /// das kein Grund, den Termin wegzulassen. Er ist der eigentliche Zugewinn.
@@ -328,6 +339,11 @@ public class SjakkDirectorySweepServiceTests : IDisposable
         await CreateService($"[{Row("Bronstein Cup NGP 2026")}]", detailJson: null).RunAsync();
 
         Assert.Null(Assert.Single(_db.TournamentDirectorySources.ToList()).Url);
+
+        await DirectoryNights.PassAsync(_db);
+        await CreateService($"[{Row("Bronstein Cup NGP 2026")}]", Detail()).RunAsync();
+        Assert.Equal(1, _routes.DetailCalls);
+        Assert.NotNull(Assert.Single(_db.TournamentDirectorySources.ToList()).Url);
     }
 
     [Fact]

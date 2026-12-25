@@ -509,37 +509,7 @@ public class CourseTranslationJobService
     private async Task<CourseTranslationJob?> CreateAutomaticAsync(CancellationToken ct)
     {
         if (AutoLanguages.Count == 0) return null;
-        var cutoff = DateTime.UtcNow - AutoCooldown;
-        (int BookId, DateTime? LastUsed, string Language)? best = null;
-        foreach (var lang in AutoLanguages)
-        {
-            var candidate = await _db.Books.AsNoTracking()
-                .Where(b => b.CommentLanguage == null || b.CommentLanguage != lang)
-                .Where(b => !_db.CourseTranslationJobs.Any(j => j.BookId == b.Id && j.Language == lang
-                    && (j.Status == CourseTranslationJobStatus.Queued || j.Status == CourseTranslationJobStatus.Running
-                        || (j.FinishedAt != null && j.FinishedAt > cutoff))))
-                .Where(b => _db.BookPuzzles.Any(bp => bp.BookId == b.Id
-                    && ((bp.Comment != null && bp.Comment != "") || (bp.MoveComments != null && bp.MoveComments != "")
-                        || (bp.Title != null && bp.Title != "") || (bp.Chapter != null && bp.Chapter != ""))
-                    && !_db.CommentSets.Any(s => s.BookPuzzleId == bp.Id && s.Language == lang)
-                    // Aufgegebene Linien (zu oft gescheitert) holen den Kurs nicht wieder — grob wie der Rest der
-                    // Vorauswahl: ob die Vorlage seither geaendert wurde, prueft der Lauf (eine Aenderung reiht ihn ohnehin
-                    // ueber NotifyCourseChangedAsync ein).
-                    && !_db.CourseTranslationFailures.Any(f => f.BookPuzzleId == bp.Id && f.Language == lang
-                        && f.Failures >= CourseTranslationFailures.GiveUpAfter)))
-                .Select(b => new
-                {
-                    b.Id,
-                    LastUsed = _db.CourseAttempts.Where(a => a.BookId == b.Id).Max(a => (DateTime?)a.AttemptedAt),
-                })
-                .OrderByDescending(x => x.LastUsed != null).ThenByDescending(x => x.LastUsed).ThenBy(x => x.Id)
-                .FirstOrDefaultAsync(ct);
-            if (candidate is null) continue;
-            // Der zuletzt benutzte Kurs gewinnt ueber die Sprachen hinweg; bei Gleichstand die Reihenfolge der Einstellung.
-            if (best is null || (candidate.LastUsed ?? DateTime.MinValue) > (best.Value.LastUsed ?? DateTime.MinValue))
-                best = (candidate.Id, candidate.LastUsed, lang);
-        }
-        if (best is not { } pick) return null;
+        if (await PickAutomaticAsync(ct) is not { } pick) return null;
 
         var job = new CourseTranslationJob
         {
@@ -550,6 +520,79 @@ public class CourseTranslationJobService
         _logger.LogInformation("Kurs-Uebersetzung Automatik: Kurs {BookId} nach {Lang} (zuletzt benutzt {LastUsed}).",
             pick.BookId, pick.Language, pick.LastUsed);
         return job;
+    }
+
+    /// <summary>So viele Paare aus Kurs und Sprache prueft eine Abfrage der Automatik.</summary>
+    private const int AutoBatch = 20;
+    /// <summary>So viele Linien eines Kurses liest <see cref="HasOpenTextAsync"/> je Schritt.</summary>
+    private const int AutoLinePage = 500;
+
+    private sealed record AutoCandidate(int BookId, DateTime? LastUsed, string Language);
+
+    /// <summary>
+    /// Der Kurs, der als naechster dran ist: der zuletzt benutzte, dem in einer eingestellten Sprache noch etwas fehlt; bei
+    /// Gleichstand (alle nie benutzten) die Reihenfolge der Einstellung, dann die Id. In Etappen statt in einer Abfrage ueber
+    /// Kurse, Linien, Saetze und Versuche: Kurse, vorhandene Auftraege und letzte Benutzung einzeln, danach die Linien in
+    /// Portionen, bis der erste Kurs passt — jede Portion ueber die Indizes von <c>BookPuzzles.BookId</c>,
+    /// <c>CommentSets(BookPuzzleId, Language)</c> und <c>CourseTranslationFailures(BookPuzzleId, Language)</c>.
+    /// </summary>
+    private async Task<AutoCandidate?> PickAutomaticAsync(CancellationToken ct)
+    {
+        var cutoff = DateTime.UtcNow - AutoCooldown;
+        var languages = AutoLanguages;
+        var books = await _db.Books.AsNoTracking().Select(b => new { b.Id, b.CommentLanguage }).ToListAsync(ct);
+        // Schon (oder gerade erst) dran gewesen.
+        var blocked = (await _db.CourseTranslationJobs.AsNoTracking()
+                .Where(j => j.Status == CourseTranslationJobStatus.Queued || j.Status == CourseTranslationJobStatus.Running
+                    || (j.FinishedAt != null && j.FinishedAt > cutoff))
+                .Select(j => new { j.BookId, j.Language }).Distinct().ToListAsync(ct))
+            .Select(j => (j.BookId, j.Language)).ToHashSet();
+        var lastUsed = await _db.CourseAttempts.AsNoTracking().GroupBy(a => a.BookId)
+            .Select(g => new { BookId = g.Key, At = g.Max(a => a.AttemptedAt) }).ToDictionaryAsync(x => x.BookId, x => (DateTime?)x.At, ct);
+
+        var candidates = languages.SelectMany((lang, order) => books
+                .Where(b => b.CommentLanguage != lang && !blocked.Contains((b.Id, lang)))
+                .Select(b => (Order: order, Item: new AutoCandidate(b.Id, lastUsed.GetValueOrDefault(b.Id), lang))))
+            .OrderByDescending(x => x.Item.LastUsed ?? DateTime.MinValue).ThenBy(x => x.Order).ThenBy(x => x.Item.BookId)
+            .Select(x => x.Item);
+        foreach (var batch in candidates.Chunk(AutoBatch))
+        {
+            var open = new HashSet<AutoCandidate>();
+            foreach (var group in batch.GroupBy(c => c.Language))
+            {
+                var ids = group.Select(c => c.BookId).ToList();
+                var withOpenLines = await OpenLines(group.Key).Where(bp => ids.Contains(bp.BookId!.Value))
+                    .Select(bp => bp.BookId!.Value).Distinct().ToListAsync(ct);
+                open.UnionWith(group.Where(c => withOpenLines.Contains(c.BookId)));
+            }
+            foreach (var c in batch.Where(open.Contains))
+                if (await HasOpenTextAsync(c.BookId, c.Language, ct)) return c;
+        }
+        return null;
+    }
+
+    /// <summary>Linien eines Kurses ohne Satz in dieser Sprache. Aufgegebene (zu oft gescheitert) holen den Kurs nicht wieder —
+    /// ob die Vorlage seither geaendert wurde, prueft der Lauf (eine Aenderung reiht ihn ohnehin ueber
+    /// NotifyCourseChangedAsync ein).</summary>
+    private IQueryable<BookPuzzle> OpenLines(string lang) => _db.BookPuzzles.AsNoTracking()
+        .Where(bp => bp.BookId != null && !_db.CommentSets.Any(s => s.BookPuzzleId == bp.Id && s.Language == lang)
+            && !_db.CourseTranslationFailures.Any(f => f.BookPuzzleId == bp.Id && f.Language == lang
+                && f.Failures >= CourseTranslationFailures.GiveUpAfter));
+
+    /// <summary>Hat eine dieser Linien ueberhaupt Text? Erst die Ids aus den Indizes, dann die (langen) Textspalten nur dieser Linien.</summary>
+    private async Task<bool> HasOpenTextAsync(int bookId, string lang, CancellationToken ct)
+    {
+        for (var after = 0; ;)
+        {
+            var from = after;
+            var ids = await OpenLines(lang).Where(bp => bp.BookId == bookId && bp.Id > from)
+                .OrderBy(bp => bp.Id).Select(bp => bp.Id).Take(AutoLinePage).ToListAsync(ct);
+            if (ids.Count > 0 && await _db.BookPuzzles.AnyAsync(bp => ids.Contains(bp.Id)
+                && ((bp.Comment != null && bp.Comment != "") || (bp.MoveComments != null && bp.MoveComments != "")
+                    || (bp.Title != null && bp.Title != "") || (bp.Chapter != null && bp.Chapter != "")), ct)) return true;
+            if (ids.Count < AutoLinePage) return false;
+            after = ids[^1];
+        }
     }
 
     /// <summary>

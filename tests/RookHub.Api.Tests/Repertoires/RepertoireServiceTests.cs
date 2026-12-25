@@ -144,7 +144,7 @@ public class RepertoireServiceTests : IDisposable
         var userId = await CreateUserAsync();
         var rep = await _repertoireService.CreateAsync(userId, new CreateRepertoireDto { Name = "Test" });
         var pgn = new System.Text.StringBuilder("[Event \"x\"]\n\n");
-        for (var i = 0; i < 4000; i++) pgn.Append("a4 (b4 c4) ");
+        for (var i = 0; i < 990; i++) pgn.Append("a4 (b4 c4) (d4 e4) (f4 g4) (h4 a5) (b5 c5) (d5 e5) (f5 g5) ");
 
         using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(pgn.Append("*\n").ToString()));
         var e = await Assert.ThrowsAsync<DomainValidationException>(() =>

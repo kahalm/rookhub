@@ -44,6 +44,13 @@ Tabellen `MoveComparisons` + `MoveComparisonLines`, Pumpe `MoveComparisonPumpSer
   Vergleich; Engine-Wechsel behält die Auftrags-Id, siehe `hintergrund-analyseauftraege.md`). **Fertige Aufträge werden eingesammelt**: Ergebnis
   in die Zeile (`ResultJson`, `ReachedDepth`), Auftrag GELÖSCHT — sonst stünden sie in der Liste und fielen irgendwann dem
   Trimmer (`MaxJobsPerUser`) zum Opfer. Ein verschwundener Auftrag macht die Zeile `Failed`, nicht den Vergleich.
+* **Nichts bleibt liegen** (`MoveComparisonService.Recovery.cs`): scheitert das Einreihen — auch durch Abbruch der Anfrage oder
+  einen Datenbankfehler —, sind die schon angelegten Aufträge wieder weg (beim Anlegen auch der Vergleich). Offene Zeilen ohne
+  Auftrag reiht die Pumpe nach, sobald sich 2 min nichts getan hat. Scheitert der Takt eines Vergleichs, laufen die übrigen weiter;
+  Anlauf und Grund stehen in `MoveComparisons.Error`, der nächste Anlauf kommt nach 2 min, nach 5 Anläufen IN FOLGE geht es ohne das Fehlende
+  weiter (Antworten ohne Auftrag `Failed`, Begründung entfällt), sonst ist der Vergleich `Failed` mit Grund. Ein guter Durchlauf
+  löscht den Vermerk; bei „wird erklärt“ zählt dafür der Lauf der Begründung (auch „wartet noch“), nicht der Takt der Pumpe. Lässt
+  sich nicht einmal der Vermerk speichern, steht die Pause im Arbeitsspeicher (`MoveComparisonRetries`: 2, 4, 6 … höchstens 60 min).
 * **Begründung** je schwächerem Kandidaten nur mit Modell auf eigener Hardware (`IsLocal`), im Hintergrund
   (`MoveComparisonExplainJobs` gegen Doppelstarts, ein Neustart lässt die Pumpe neu anstoßen). Fakten wie bei „Warum war das
   ein Fehler?" (`ExplanationFacts`: `FirstMoveAttacks`, `LineEvents` — die Bilanz der Antwort-Linie ab der Stellung VOR dem
@@ -93,19 +100,27 @@ auf 30 (`docs/api/meisterpartien-im-hintergrund-analysieren.md`, „Vertiefung a
   [bester Zug der Analyse, Partiezug] mit Status `Waiting` (5), `GameAnalysisId` + `Ply` gesetzt (eindeutig je Analyse und
   Halbzug), Marke `GameAnalyses.MistakeComparisonsAt`. Doppelt aufgerufen passiert nichts.
 * **Nachtrag** (Altbestand, auch Partie 236): die Pumpe (`MoveComparisonPumpService` → `TickAsync`) legt EINE Partie je Takt
-  an, und nur, wenn kein Vergleich mehr wartet — die zuletzt fertig gewordene zuerst. Eine Analyse mit offener Vertiefung (der per
+  an, und nur, wenn kein Vergleich mehr auf seinen Start wartet — die zuletzt fertig gewordene zuerst. Ein Vergleich mit
+  Vermerk (siehe „Nicht startbar“) hält nur den Nachtrag seines eigenen Besitzers an. Eine Analyse mit offener Vertiefung (der per
   `DeepenClubAnalyses` nachvertiefte Altbestand) ist nicht fertig und wird übersprungen, bis ihre Vertiefung durch ist —
   danach legt sie die Pumpe am Ende ohnehin selbst an. Neue Partien stehen so nie hinter dem
-  Altbestand.
+  Altbestand. Scheitert der Nachtrag einer Analyse, pausiert nur sie (2, 4, 6, 8 min) und die nächste kommt im selben Takt dran;
+  nach 5 Versuchen gilt ihre Liste als geplant (Warnung mit Grund im Log), Zusammenfassung und Nachtrag gehen ohne sie weiter.
+  Ebenso der Abgleich alter Zeilen mit der Analyse (`Source` leer): nach 5 Versuchen rechnet der Vergleich auf der Engine.
+  Gezählt wird im Arbeitsspeicher — ein Neustart kostet höchstens dieselben Versuche noch einmal.
 * **Rechnen**: höchstens `ClubMistakeComparisons:MaxActive` (1) gleichzeitig in `Candidates`/`Replies`, wartende nach
   `FinishedAt` der Analyse (neueste zuerst), dann Halbzug. Tiefe `ClubMistakeComparisons:Depth` (30 = `ClubRefineDepth`; 0.908.0: 35; NUR hier — eigene
   Vergleiche auf der Haus-Engine bleiben bei `HouseMaxDepth` 24). Aufträge als Stapel-Hintergrundarbeit (`Background` +
   `Batch`, wie die Analyse der Vereinspartien): nach allem, worauf jemand wartet, und in den Sperrzeiten nicht. **Vorrang
   (0.916.1)**: Partien mit angeforderter/laufender Zusammenfassung (`ClubGameSummaries` Requested/Running) starten zuerst, am
-  `MaxActive`-Deckel vorbei, und ihre Aufträge sind nur `Background` (kein `Batch`). Ist die
-  Haus-Engine nicht mehr freigegeben (nur bei gesetztem `EngineOwnerUserId`) oder der Auftragsdeckel voll, bleibt der Rest
-  liegen. `ClubMistakeComparisons:Enabled=false` hält alles an. Begründung auf Deutsch (`Language` „de" — LeagueHub ist
+  `MaxActive`-Deckel vorbei, und ihre Aufträge sind nur `Background` (kein `Batch`). `ClubMistakeComparisons:Enabled=false` hält alles an. Begründung auf Deutsch (`Language` „de" — LeagueHub ist
   deutschsprachig).
+* **Nicht startbar**: der Vergleich ist für diesen Takt übersprungen, der nächste kommt dran (bei nicht freigegebener
+  Haus-Engine oder fehlender Engine gleich alles desselben Engine-Besitzers, bei vollem Auftragsdeckel alles desselben Kontos).
+  Anlauf und Grund stehen an der Zeile (`MoveComparisons.Error` = „Attempt 24: …“, `UpdatedAt` = letzter Anlauf,
+  `Services/Engines/MoveComparisonAttempts.cs`; im DTO erst am Ende sichtbar), der nächste Anlauf kommt nach 5 min. Nach 12
+  Anläufen (~1 h), wenn der Vergleich selbst nicht rechenbar ist, bzw. 288 (~1 Tag), wenn nur niemand rechnen kann, ist er
+  `Failed` mit Grund (EIN Zähler bis 288, ein Fehlschlag des Vergleichs selbst zählt 24-fach); Zusammenfassung und Nachtrag gehen dann ohne ihn weiter.
 * **Aus der vertieften Analyse statt neu gerechnet** (Wunsch 2026-11-09 an Partie 145: „warum musst du eigentlich, wenn du die
   Partie tief analysiert hast, die Fehler nochmals eigens analysieren? Sollten da nicht die bestehenden greifen?"):
   `Services/Engines/MoveComparisonFromAnalysis.cs`, Spalte `MoveComparisons.Source` (Migration `MoveComparisonSource`;

@@ -116,19 +116,25 @@ public class SjakkDirectorySweepService : IDirectorySourceAdapter<SjakkDirectory
         ExternalSweepRunner.MarkSeen(own, now);
         ExternalDirectorySource.ApplyClassification(own);
 
-        // Der Detailabruf lohnt nur einmal je Turnier. „Schon geholt" steht in der
+        // Der Detailabruf lohnt nur einmal je Turnier und Listenstand (Termin). „Schon geholt" steht in der
         // Adresse des Herkunftsvermerks — vermerkt wird sie erst, wenn die Seite da war.
         // „Aktualisiert" heisst hier: die Detailseite war lesbar.
         var loaded = false;
         var hasDetail = HasDetail(own, row.EventId);
-        if (!hasDetail && _detailBudget > 0)
+        var list = DirectoryListState.Of(own, start, DirectoryKeys.FormatRange(start, row.End));
+        // Bestand ohne Vermerk: die Liste nimmt der Detailseite hier nichts weg, also nur den Stand festhalten.
+        if (hasDetail && list.Unknown) own.ChangeHash = list.Hash;
+        // War sie beim letzten Mal nicht zu holen, kommt der naechste Versuch mit wachsendem Abstand.
+        if ((!hasDetail || list.Changed || list.Misses > 0) && list.Due(now) && _detailBudget > 0)
         {
             _detailBudget--;
             if (await LoadDetailAsync(own, row.EventId, ct))
             {
                 loaded = true;
                 hasDetail = true;
+                own.ChangeHash = list.Hash;
             }
+            else own.ChangeHash = list.Missed(now);
             await Task.Delay(DetailDelay, ct);
         }
 
