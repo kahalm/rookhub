@@ -337,6 +337,11 @@ export function moveLabel(ply: number, san?: string): string {
   return ply % 2 === 1 ? `${n}.${san ?? ''}` : `${n}…${san ?? ''}`;
 }
 
+/** Text eines erkannten Zugs („12...Sc3!!") zerlegt: Zugnummer und Zugzeichen wie geschrieben, dazwischen der englische SAN. */
+export function summaryMoveText(text: string, san: string): { lead: string; san: string; glyph: string } {
+  return { lead: /^\d{1,3}(?:\.{3}|…|\.)\s?/.exec(text)?.[0] ?? '', san, glyph: /[!?]+$/.exec(text)?.[0] ?? '' };
+}
+
 /** Ein Zugpaar der ganzen Partie: Nummer („12.“ bzw. „12…“, wenn Schwarz die Zeile beginnt) und seine Halbzüge (`ply` = Stellung danach). */
 export interface GameMovePair { number: string; moves: { ply: number; san: string }[]; }
 

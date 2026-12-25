@@ -18,6 +18,7 @@ import { MarkPositionButtonComponent } from '../../../shared/mark-position/mark-
 import { MarkOrigin } from '../../../shared/mark-position/marked-positions.service';
 import { SummaryEvalFrameComponent } from './summary-eval-frame.component';
 import { SummaryEvalIndex, evalAt } from './summary-evals.util';
+import { SpokenMovesDirective } from '../../../shared/chess/spoken-moves.directive';
 
 /** Sprung, mit dem ein Brett startet (Blatt am Handy): Halbzug der Partie oder Zugfolge ab Partieanfang wie `showLine`. */
 export type SummaryJump = { ply: number; flipped?: boolean } | { line: LiveMove[]; at: number; flipped?: boolean };
@@ -50,7 +51,7 @@ export const SUMMARY_ENGINE_SESSION = new InjectionToken<() => LiveEngineSession
   selector: 'app-summary-game-board',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [EngineLineComponent, ChessBoardComponent, SummaryEvalFrameComponent, MoveListComponent, MarkPositionButtonComponent, OpenRoomButtonComponent, MatButtonModule, MatCardModule, MatIconModule, TranslatePipe, SanPipe],
+  imports: [SpokenMovesDirective, EngineLineComponent, ChessBoardComponent, SummaryEvalFrameComponent, MoveListComponent, MarkPositionButtonComponent, OpenRoomButtonComponent, MatButtonModule, MatCardModule, MatIconModule, TranslatePipe, SanPipe],
   host: { '[class.in-sheet]': 'inSheet()' },
   template: `
     <mat-card class="side-card" [attr.aria-label]="'playerCard.replayGame' | translate">
@@ -102,7 +103,7 @@ export const SUMMARY_ENGINE_SESSION = new InjectionToken<() => LiveEngineSession
         <div class="variation" role="group" [attr.aria-label]="'games.summary.variation' | translate">
           <span class="var-label">{{ 'games.summary.variation' | translate }}</span>
           @for (m of variationMoves(); track $index) {
-            <button type="button" class="var-move" [class.active]="$index + 1 === v.at" (click)="goToVariation($index + 1)">{{ m.number }}{{ m.san | san }}</button>
+            <button type="button" class="var-move" appSpokenMoves [class.active]="$index + 1 === v.at" (click)="goToVariation($index + 1)">{{ m.number }}{{ m.san | san }}</button>
           }
           <button mat-button type="button" class="var-exit" (click)="exitVariation()"><mat-icon>undo</mat-icon> {{ 'games.summary.backToGame' | translate }}</button>
         </div>

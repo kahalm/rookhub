@@ -59,6 +59,15 @@ export function localizeSan(san: string, lang: string | null | undefined, notati
     .replace(/=([KQRBN])/, (_m, p: string) => '=' + (toLocal[p] ?? p));
 }
 
+/** Figurensymbole in einem fertigen Text → Figurenbuchstaben der Sprache (für Vorleser; Gegenstück zu {@link FIGURINES}). */
+export function figurinesToLetters(text: string, lang: string | null | undefined): string {
+  const local = shownLetters(lang, 'language');
+  return text.replace(/[♔♕♖♗♘]/g, f => {
+    const en = Object.keys(FIGURINES).find(k => FIGURINES[k] === f)!;
+    return local[en] ?? en;
+  });
+}
+
 /** Figurenzug mit Zielfeld, nicht mitten in einem Wort (Spiegel von `PieceLetters.MoveRegex`). */
 const SAN_PIECE_MOVE = /(?<![\p{L}\p{N}])([KQRBN])([a-h]?[1-8]?x?[a-h][1-8])(?![\p{L}\p{N}])/gu;
 /** Umwandlungsfigur hinter „e8=" (Spiegel von `PieceLetters.PromotionRegex`). */
