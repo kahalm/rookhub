@@ -1,3 +1,4 @@
+import { Subscription } from 'rxjs';
 import { BookPuzzleDto } from './puzzle.service';
 import { WeeklyMode, weeklyTitleLabel } from '../weekly/weekly.service';
 import { weeklyStartIndex as computeWeeklyStartIndex } from './book-nav.util';
@@ -31,6 +32,8 @@ export class BookWeeklyMode implements BookModeStrategy {
   seconds = 0;                    // Gesamtzeit über alle gespielten Puzzles (serverseitiger Stand)
   attemptRecorded = false;        // pro Puzzle nur einmal aufzeichnen
 
+  private asking?: Subscription;
+
   constructor(private readonly h: BookModeHost) {}
 
   get total(): number { return this.puzzles.length; }
@@ -60,6 +63,10 @@ export class BookWeeklyMode implements BookModeStrategy {
   backToOverview(): void {
     this.h.router.navigate(['/weekly']);
   }
+
+  /** Seite verlassen (K13): die Antwort auf die Modus-Frage gilt nicht mehr — „Zurück“ im Browser schließt den Dialog, das
+   *  war keine Wahl. Eine noch laufende Ladeanfrage entwertet die Seite selbst (`loadEpoch`). */
+  leave(): void { this.asking?.unsubscribe(); }
 
   load(): void {
     const h = this.h;
@@ -118,13 +125,14 @@ export class BookWeeklyMode implements BookModeStrategy {
     if (!h.auth.isLoggedIn) { this.applyMode(); return; }
     // UI-Sweep 2026-10-11 (r2-rk-weekly-mode-dialog): dieselbe Modus-Frage wie bei den Puzzles (Kacheln, Erklärtexte),
     // nur Titel/Hinweis „gilt für diesen Wochenpost"; vorher ein eigener Dialog mit Entwicklertext.
-    h.solveMode.openDialog({
+    this.asking = h.solveMode.openDialog({
       title: h.translate.instant('weekly.mode.title'),
       intro: h.translate.instant('weekly.mode.intro'),
       hint: h.translate.instant('weekly.mode.switchHint'),
     }).subscribe(r => {
         this.mode = r?.mode === 'easy' ? 'easy' : 'training';
-        try { sessionStorage.setItem(key, this.mode); } catch { /* Privatmodus */ }
+        // Ohne Wahl geschlossen (Escape, „Zurück“): jetzt Training, aber nicht gemerkt — beim nächsten Öffnen wird wieder gefragt.
+        if (r) { try { sessionStorage.setItem(key, this.mode); } catch { /* Privatmodus */ } }
         this.applyMode();
         // Das erste Puzzle steht schon — mit der frisch gewählten Spielweise neu aufsetzen.
         if (h.puzzle) h.setupPuzzle(h.puzzle);

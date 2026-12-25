@@ -460,7 +460,7 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
   - **Kein eindeutiges Hauptziel → keine Kachel:** mehrere gleichrangige Ziele oder Titel-Link und Hauptknopf mit
     verschiedenen Zielen ohne klare Hauptsache werden nicht geraten. In einer **Sammel-Kachel** ist die Zeile die
     Einheit (angepinnte Kurse: je Kurs-Zeile, Ziel = der Name), die Sammel-Kachel selbst nicht. Reine Tabellen und
-    Textlisten gehören nicht dazu.
+    Textlisten gehören nicht dazu; eine Tabellenzeile, deren Klick EIN Ziel öffnet (Endlos-Verlauf), schon.
   - **Rückmeldung an der GANZEN Kachel:** Zeiger; Tönung beim Überfahren (`--rh-tile-hover`, 6 % der Textfarbe, nur mit
     Maus) und beim Drücken (`--rh-tile-pressed`, 10 %) — nur solange der Zeiger über der Fläche steht, nicht über einem
     Nebenelement; hat das Hauptziel den Tastaturfokus, ein **Fokusring um die Kachel** (2 px `--mat-sys-primary`, 2 px
@@ -1582,7 +1582,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   **LeagueHub-Kachel** (0.983.0): dritte Ausnahme in `DEFAULT_VISIBLE` (am Ende) — es gibt sie nur für Konten mit
   `league.view` und nur, wo sich die LeagueHub-Adresse bilden lässt; Symbol `shield`, Titel „LeagueHub“, ein Satz, genau
   ein Knopf „LeagueHub öffnen“ mit `open_in_new` (verlässt RookHub, Sprung mit Anmelde-Übergabe). Im Menü steht
-  „LeagueHub“ unter „Community“ direkt nach „Turniere“, ebenfalls mit `open_in_new`. Kacheln, die auf eine andere
+  „LeagueHub“ unter „Community“ direkt nach „Turniere“, ebenfalls mit `open_in_new`; darunter „ClubHub“ (nur mit
+  `club.manage` oder `club.trainer`, ohne Kachel). Kacheln, die auf eine andere
   Oberfläche führen, tragen dieses Symbol im Knopf; Kacheln mit Router-Ziel bleiben ohne.
   Ausnahme sind Kacheln, die nur mit eigenen Daten erscheinen (angepinnte Kurse, Woodpecker): sie stehen in
   `DEFAULT_VISIBLE`, sind ohne Daten aber unsichtbar und zeigen sich nur im Anpassen-Modus (dort mit einem Leer-Satz),
@@ -1786,6 +1787,15 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   damit „Zurück“ immer erreichbar bleibt; beim Laden bleibt der alte Baum stehen und nimmt keine Züge an. „Datenbankzüge“
   (Umschaltknopf neben „Pfeile“) ergänzt häufige Züge außerhalb der Auswahl: Zug in normaler Stärke und leiser, rechts kursiv
   „nicht in deiner Auswahl“ statt der Linienzahl. ⚙ am Ende der Statistikzeile wie im Lochfinder, Elo und Tempo als zweite Zeile.
+  **Schreiben in**: Rahmenknopf (`edit_note`, „Schreiben in: <Name>“, langer Name mit Auslassung, Tooltip) hinter der
+  Repertoire-Auswahl → Auswahlfenster (560 px): je Repertoire ein Rahmenknopf (≥ 44 px), das geltende mit Haken, unten
+  „Neues anlegen“; geteilte, Vorbereitungen und gesperrte fehlen. **Entwurf** (unbekannte Züge): im Zugpfad kursiv und
+  leiser; unter dem Brett ein umrandeter Kasten „N neue Züge“ (ggf. zweite Zeile „Deine Antwort fehlt noch“), Primärknopf
+  „In „<Name>“ speichern“ (ohne Ziel „Ziel wählen und speichern“) und Textknopf „Verwerfen“ (≥ 44 px). Ohne Trainings- und
+  Linienangebote, solange die Stellung im Entwurf liegt. Gespeichert, aber noch nicht im Baum: derselbe Kasten mit „Gespeichert, der
+  Baum wird aktualisiert …“, ohne Knöpfe, Züge im Pfad normal; Verlassen fragt nicht. Fehlt der Zug danach im Baum, sagt es eine Snackbar.
+  Hört das Nachfragen auf: „Gespeichert. Der Baum zeigt die Züge noch nicht.“ mit Textknopf „Neu laden“. Solange gespeichert wird, ist
+  „Verwerfen“ gesperrt.
   Lochfinder (1.061.0): oben eine Zeile mit Farbe (Umschalter, bei einfarbigen Repertoires der Seiten-Chip) und „Löcher
   suchen“, darunter die geltende Explorer-Auswahl als leise Zusammenfassung (12 px, Teile mit „ · “, ein Teil bricht nicht
   in sich um) mit ? und ⚙ (`mat-icon-button` `settings`, `appIconLabel`) am Ende. ⚙ öffnet den Einstellungs-Dialog
@@ -1887,6 +1897,20 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   zählt. Klick öffnet einen Dialog (420 px): ein Satz Erklärung, Stunden und Minuten, „Nicht mitzählen“; fehlt Datum oder
   Seite, steht dort der Link zum Korrigieren statt der Felder. Trainingsziele → Verlauf nennt Partien ohne Datum als kurze
   Liste mit Links, nur wenn es welche gibt.
+- **Repertoire gesperrt** („Eigene Änderungen sperren“): an der Karte das Symbol `lock` (18 px, leise) neben dem Titel, Erklärung im
+  Tooltip; umgeschaltet im ⋮-Menü als Ankreuzpunkt (`menuitemcheckbox`) und im Bearbeiten-Dialog als Schalter mit Hinweiszeile. In der
+  Dateiverwaltung steht oben ein Hinweiskasten mit `lock`; Ablage, Zerlegen-Schalter und Löschen sind gesperrt, Herunterladen bleibt.
+  „Chessable-Aktualisierungen kommen weiter an.“ nur bei Chessable-Repertoires. Verliert das Repertoire dabei die Rolle als
+  Schreibziel, sagt es eine Snackbar.
+- **Gesamtbaum: eigene Züge entfernen und Entwurf sichern**: führt der letzte Zug der Stellung in die eigene Datei des Schreibziels, steht unter
+  dem Brett der Rahmenknopf „Aus meinem Repertoire entfernen“ (≥ 44 px, linksbündig); liegt er nur in einer hochgeladenen Datei oder im Kurs,
+  steht stattdessen eine leise Hinweiszeile, ebenso (mit eigenem Text), wenn das Ziel ihn nur über eine andere Zugfolge erreicht. Vor dem Löschen eine Rückfrage mit der Zahl der Linien (Knopf „Entfernen“), danach eine
+  Snackbar mit „Rückgängig“ (10 s); das Brett geht eine Stellung zurück. Verlassen mit offenem Entwurf fragt nach (Knopf „Verwerfen“).
+- **Gesamtbaum: eigener Zug verdrängt Kurszüge**: steht an einer eigenen Stellung ein Zug des Schreibziels, stehen die übrigen Züge darunter
+  (in beiden Sortierungen, sonst bleibt die gewählte Reihenfolge), mit normaler Stärke statt fett und leiser, die Herkunft wie gewohnt und
+  dahinter rechts der Textknopf „Auch spielen“ (`add`, ≥ 44 px, in der Herkunftszeile, nie im Zug-Knopf; gesperrt, solange gespeichert
+  wird; scheitert das, Snackbar und der Zug bleibt). Brettpfeile zeigen verdrängte Züge **nicht**: sie zeigen, was man selbst spielt. In
+  „Stellungen üben“ ist so ein Zug kein Fehler: eigener Hinweis mit den eigenen Zügen, der Zug geht zurück.
 
 ### 8.2 Turnierseite (`src-turnier/`)
 
@@ -2122,7 +2146,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 ### 8.4 LeagueHub (`src-leaguehub/`, `leaguehub.scss`)
 
-- Hell/dunkel über `ThemeService`; Schriften Barlow / Barlow Semi Condensed (`public-leaguehub/fonts`).
+- Hell/dunkel über `ThemeService`; Schriften Barlow / Barlow Semi Condensed (`public-leaguehub/fonts`, Inhalts-Hash
+  im Dateinamen, `HubFontHashTests`).
 - **Farben:**
 
 | Variable | hell | dunkel | Zweck |
@@ -2335,7 +2360,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | Handy-Grenze in TS | `SolveModeService.narrow()` `max-width: 600px` vs. CSS `599.98px` | bei 600 px genau ein Pixel Überlappung; angleichen |
 | Kommentar-Markierung | `UI-Sweep r3: …` ohne Datum/ID neben `UI-Sweep 2026-10-11 (r2-…)` | immer Datum + ID |
 | KidHub dunkel | bewusst nicht vorhanden | bleibt so (Entscheidung) |
-| Kacheln ohne `rh-tile` (5.2) | bewusst nicht umgestellt, weil ohne eindeutiges Hauptziel oder Inhaltskarte: Stellungen merken (`remembered`: Titel-Link → Quelle, Knopf → Analysebrett), Woodpecker-Übersicht (eine Inhaltskarte mit Zyklustabelle; „Zyklus starten“ ändert Daten), Punktepartie-/Katalog-/Meisterpartien-Zeilen (Listen mit Startknopf, der etwas anlegt), Freundeszeilen (mehrere gleichrangige Ziele) | neue und angefasste Kacheln über `rh-tile`; ohne Hauptziel bleibt es beim Knopf |
+| Kacheln ohne `rh-tile` (5.2) | bewusst nicht umgestellt, weil ohne eindeutiges Hauptziel oder Inhaltskarte: Stellungen merken (`remembered`: Titel-Link → Quelle, Knopf → Analysebrett), Woodpecker-Übersicht (eine Inhaltskarte mit Zyklustabelle; „Zyklus starten“ ändert Daten), Punktepartie-/Katalog-Zeilen (Listen mit Startknopf, der etwas anlegt; die Zeilen von `/master-games` sind seit 1.038.0 Kacheln), Freundeszeilen (mehrere gleichrangige Ziele) | neue und angefasste Kacheln über `rh-tile`; ohne Hauptziel bleibt es beim Knopf |
 | Klick am Container statt am Ziel | Analyseaufträge (Kopf `role="button"` mit `stopPropagation` an den Knöpfen), Rekonstruktions-Teile und Endlos-Verlauf am Handy (`(click)` an der Karte, kein Tastaturziel) | beim Anfassen auf ein echtes `<button>`/`<a>` als `rh-tile-target` umstellen |
 
 ---
@@ -2345,6 +2370,14 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
 | 2026-12-23 | offen | Nächste Aufgabe oder Linie beginnt überall ungedreht, auch bei gleicher Farbe: Fehler nachspielen, Trainerstunden, Repertoire- und Abweichungs-Trainer, Aufgabenblatt, Durchblättern (5.12) | Bisher nur an den Puzzle-Seiten, sonst nur beim Farbwechsel | Rückmeldung zu PR #22 |
+| 2026-12-23 | offen | RookHub, Gesamtbaum: gespeichert, aber das Nachfragen ist zu Ende → eigener Text mit „Neu laden“; „Verwerfen“ beim Speichern gesperrt; eigener Hinweis für Züge über eine andere Zugfolge (8.1) | Keine Aktualisierung behaupten, die nicht läuft; den richtigen Grund nennen | Issue #6 |
+| 2026-12-23 | offen | RookHub, Gesamtbaum: nach dem Speichern zeigt der Entwurfskasten bis zum neuen Baum „Gespeichert, der Baum wird aktualisiert …“ ohne Knöpfe; die Nachfrage beim Verlassen gilt für beide Farben (8.1) | Gespeichertes sah wie ungespeichert aus | Issue #6 |
+| 2026-12-23 | offen | RookHub, Gesamtbaum: Kurszüge neben einem eigenen Zug stehen leiser darunter mit „Auch spielen“, ohne Brettpfeil; eigener Hinweis in „Stellungen üben“ (8.1) | Der eigene Zug gilt, die Alternative bleibt sichtbar und lässt sich übernehmen | Issue #6 |
+| 2026-12-23 | offen | RookHub, Gesamtbaum: Rahmenknopf „Aus meinem Repertoire entfernen“ unter dem Brett mit Rückfrage und „Rückgängig“; Nachfrage beim Verlassen mit Entwurf (8.1) | Eigene Züge wieder loswerden, ohne sie oder einen Entwurf versehentlich zu verlieren | Issue #6 |
+| 2026-12-23 | offen | RookHub, Repertoires: „Eigene Änderungen sperren“ als Ankreuzpunkt im ⋮-Menü und Schalter im Bearbeiten-Dialog, Schloss an der Karte, gesperrte Dateiverwaltung mit Erklärung (8.1) | Der Zustand soll an der Karte sichtbar und jede gesperrte Bedienung begründet sein | Issue #6 |
+| 2026-12-23 | offen | RookHub, Gesamtbaum: Knopf „Schreiben in“ mit Auswahlfenster; unbekannte Züge als Entwurf mit Kasten unter dem Brett (8.1) | Eigene Züge direkt im Baum ins gewählte Repertoire schreiben | Issue #6 |
+| 2026-12-24 | offen | „Ganze Kachel klickbar“ (5.2) auch für die Teile einer Rekonstruktion, den Kopf eines Analyseauftrags und die Tabellenzeile im Endlos-Verlauf: Hauptziel ist ein echter Knopf bzw. Link (Nummer, Titel, Datum) | Klickflächen ohne Tastaturziel; am Auftragskopf reagierte nur Enter, und er war ein Knopf mit Knöpfen darin | Codereview (K14) |
+| 2026-12-24 | offen | Menüeintrag „ClubHub“ (Community, nach „LeagueHub“) mit `open_in_new`, nur für Leitung und Trainer; keine Dashboard-Kachel (8.1) | Wer ClubHub nutzt, musste die Adresse kennen | TODO K10 |
 | 2026-12-23 | 1.200.0 | „Brett drehen“ auch an Karteikarten (Lernansicht), Diagrammen und kleinen Brettern der Partie-Zusammenfassung sowie im LeagueHub-Saisonbericht (Schlüsselmomente, Aufgaben) (5.12, 8.1) | Der Knopf fehlte an einigen Brettern | Nutzerwunsch 23.12. |
 | 2026-12-23 | offen | RookHub, Gesamtbaum: statt „Linien wiederholen“ der Primärknopf „Ab hier trainieren“ mit Menü beider Arten (zuletzt benutzte zuerst); neue Seite „Stellungen üben“ (8.1) | Ab einer Stellung auch quer durch alle gewählten Repertoires üben, ohne Lernstand | Issue #6 |
 | 2026-12-23 | offen | Gesamtbaum: Primärknopf „Linien wiederholen“ unter dem Zugbaum, bei mehreren Repertoires Auswahlfenster mit „bis zu N Linien“ (8.1) | Aus dem Baum direkt die Linien dieser Stellung trainieren; die Zahl ist nur eine Obergrenze | Issue #6 |

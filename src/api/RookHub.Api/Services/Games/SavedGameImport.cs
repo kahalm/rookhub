@@ -21,6 +21,9 @@ namespace RookHub.Api.Services.Games;
 /// </summary>
 internal sealed class SavedGameImport
 {
+    /// <summary>Längste Partie beim Hochladen (Halbzüge der Hauptvariante); die längste bekannte Turnierpartie hat 538.</summary>
+    private const int MaxImportPlies = 600;
+
     private readonly AppDbContext _db;
     private readonly SavedGameService _owner;
     private readonly SavedGameAnalysisLink _link;
@@ -269,11 +272,13 @@ internal sealed class SavedGameImport
             {
                 var fen = startFen ?? new Chess.ChessBoard().ToFen();
                 // Nur ein Ergebnis („1-0", „*") ist eine Partie ohne Züge, kein illegaler Zug — TryExtractUciMainline meldet beides null.
-                if (PgnParser.ExtractMainlineSans(moveText).Count == 0) { result.Failed.Add(Fail("noMoves")); continue; }
+                var sanCount = PgnParser.ExtractMainlineSans(moveText).Count;
+                if (sanCount == 0) { result.Failed.Add(Fail("noMoves")); continue; }
+                // Die Länge entscheidet VOR dem Nachspielen (wie bei den Vereinspartien, ClubPgnText).
+                if (sanCount > MaxImportPlies) { result.Failed.Add(Fail("tooLong")); continue; }
                 var uci = PgnParser.TryExtractUciMainline(fen, moveText);
                 if (uci == null) { result.Failed.Add(Fail(startFen != null && !IsLoadableFen(startFen) ? "badFen" : "illegal")); continue; }
                 if (uci.Count == 0) { result.Failed.Add(Fail("noMoves")); continue; }
-                if (uci.Count > 600) { result.Failed.Add(Fail("tooLong")); continue; }
                 sans = SansOf(fen, uci);
                 if (sans.Count != uci.Count) { result.Failed.Add(Fail("illegal")); continue; }
             }

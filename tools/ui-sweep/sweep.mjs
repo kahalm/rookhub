@@ -15,7 +15,7 @@ import { PNG } from 'pngjs';
 import pixelmatch from 'pixelmatch';
 import { APPS, AREAS, ROUTES, areaOf, routeId, isExpectedFailure } from './routes.mjs';
 import { login, resolveParams, resolveClubParams, ensureTrainer } from './seed.mjs';
-import { pageChecks, pictureReady, networkChanged, foldTop, foldScroll, foldFindings, waitShellReady, FOLD, FOLD_KINDS } from './checks.mjs';
+import { pageChecks, pictureReady, networkChanged, foldTop, foldScroll, foldFindings, waitShellReady, tileChecks, FOLD, FOLD_KINDS } from './checks.mjs';
 import { writeIndex, foldSummary } from './report.mjs';
 import { boardChecks, BOARD_TOLERANCE_PX } from './board-checks.mjs';
 import { withStates, runSteps, writeDecision, stubBody, mockFor, mockBody } from './states.mjs';
@@ -508,7 +508,7 @@ async function main() {
           localStorage.setItem('rookhub_solve_modes', JSON.stringify({ '*': { mode: 'easy', at: 1 }, 'course:*': { mode: 'easy', at: 1 } }));
         }
       } catch { /* kein Speicher */ }
-    }, [userJson, themeSetup(job.theme).appTheme, job.lang, !job.route.fresh, storageFor(job.theme, opts.uiScale)]);
+    }, [userJson, themeSetup(job.theme).appTheme, job.lang, !job.route.fresh, { ...storageFor(job.theme, opts.uiScale), ...job.route.storage }]);
     const host = new URL(origin).hostname;
     if (host.endsWith('oberschmid.homes')) {
       await ctx.addCookies([
@@ -534,7 +534,7 @@ async function main() {
           if (res.status() !== 200) return route.fulfill({ response: res });
           body = mockBody(mock, await res.text());
         } else body = mockBody(mock);
-        return route.fulfill({ status: 200, contentType: 'application/json', body, headers: { 'x-ui-sweep': 'mock' } });
+        return route.fulfill({ status: mock.status ?? 200, contentType: 'application/json', body, headers: { 'x-ui-sweep': 'mock' } });
       }
       // Zustände (states.mjs) schreiben nie: jede schreibende Anfrage beantwortet das Werkzeug selbst (writeDecision) — außer
       // /api/auth/* (ein gestelltes „{}" auf refresh hielt die App für angemeldet) und Lese-POSTs (READ_POSTS).
@@ -727,6 +727,9 @@ async function main() {
         // um höchstens 8 px verengt; danach steht es wieder wie zuvor.
         const board = await page.evaluate(boardChecks, { tolerance: BOARD_TOLERANCE_PX });
         if (board.boards) { record.board = { boards: board.boards, marks: board.marks }; record.findings.push(...board.findings); }
+        // Ganze Kachel klickbar (DESIGN 5.2): scrollt je Kachel und stellt alles zurück.
+        const tiles = await page.evaluate(tileChecks, {});
+        if (tiles.tiles) { record.tiles = tiles.checked; record.findings.push(...tiles.findings); }
         // Nach dem Scrollen: klebende Leisten, Verdeckung unten.
         Object.assign(fold, await page.evaluate(foldScroll, { waitMs: FOLD.scrollWaitMs }));
         // „Gescrollt": fensterhohe Streifen mit 10 % Überlappung, nur bei Seiten über 2 Bildschirmen. Klebende Leisten

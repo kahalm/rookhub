@@ -104,6 +104,16 @@ public class RepertoireController : BaseApiController
         return Ok(await _similarity.FindAsync(GetUserId(), dto, ct));
     }
 
+    /// <summary>„Schreiben in“: macht das eigene Repertoire zum Schreibziel der Farbe(n) bzw. mit <c>none</c> zu keinem.
+    /// Fremd oder nur geteilt 404, Gegner-Vorbereitung 400 <c>write_target_prep</c>, gesperrt 409 <c>own_edits_locked</c>.</summary>
+    [HttpPut("{id:int}/write-target")]
+    public async Task<IActionResult> SetWriteTarget(int id, [FromBody] SetWriteTargetDto dto,
+        [FromServices] RepertoireWriteTargetService targets, CancellationToken ct)
+    {
+        await targets.SetAsync(GetUserId(), id, dto.Color!.Value, ct);
+        return NoContent();
+    }
+
     // ===== Einzelne Linie öffentlich teilen (Nur-Ansehen-Link /l/{token}) =====
 
     /// <summary>Öffentliche Sicht einer geteilten Linie über das Token — kein Login nötig.
@@ -306,6 +316,15 @@ public class RepertoireController : BaseApiController
         return deleted is null ? RepertoireNotFound() : Ok(new { deleted });
     }
 
+    /// <summary>Löscht die SR-Zustände des eigenen Users nur für die genannten Linien (Kapitel zurücksetzen). Eine leere
+    /// Liste ist 400 — nicht „ganzer Kurs" wie bei make-due. 404 ohne Zugriff auf das Repertoire.</summary>
+    [HttpPost("{id:int}/training/reset-lines")]
+    public async Task<IActionResult> TrainingResetLines(int id, [FromBody] ResetLinesRequest req, CancellationToken ct)
+    {
+        var deleted = await _training.ResetLinesAsync(GetUserId(), id, req.LineKeys, ct);
+        return deleted is null ? RepertoireNotFound() : Ok(new { deleted });
+    }
+
     [HttpGet]
     public async Task<ActionResult<List<RepertoireDto>>> GetAll()
     {
@@ -373,6 +392,7 @@ public class RepertoireController : BaseApiController
         if (file.Length > RepertoireService.MaxFileSize)
             return BadRequest(new { message = $"File size exceeds maximum of {RepertoireService.MaxFileSize / 1024 / 1024} MB." });
 
+        await _repertoireService.EnsureOwnEditsAllowedAsync(id, GetUserId());
         using var stream = file.OpenReadStream();
         return Ok(await _repertoireService.UploadFileAsync(id, GetUserId(), file.FileName, stream, splitLines));
     }
@@ -387,6 +407,7 @@ public class RepertoireController : BaseApiController
     [HttpDelete("{id}/files/{fileId}")]
     public async Task<IActionResult> DeleteFile(int id, int fileId)
     {
+        await _repertoireService.EnsureOwnEditsAllowedAsync(id, GetUserId());
         await _repertoireService.DeleteFileAsync(id, fileId, GetUserId());
         return NoContent();
     }
@@ -396,18 +417,22 @@ public class RepertoireController : BaseApiController
     /// ohne <c>format</c> bzw. <c>lines</c> unverändert (Viewer/Trainer brauchen die Marker). <c>scope=chapter</c> (1.175.0):
     /// je Kapitel (<c>[Black]</c>) ein eigener Baum statt eines für das ganze Repertoire.</summary>
     [HttpGet("{id}/pgn")]
-    public async Task<IActionResult> GetCombinedPgn(int id, [FromQuery] string? format = null, [FromQuery] string? scope = null)
+    public async Task<IActionResult> GetCombinedPgn(int id, [FromQuery] string? format = null, [FromQuery] string? scope = null,
+        CancellationToken ct = default)
     {
         var fmt = string.IsNullOrWhiteSpace(format) ? "lines" : format.Trim().ToLowerInvariant();
         if (fmt is not ("lines" or "tree")) return BadRequest(new { message = "Invalid format. Allowed: lines, tree." });
         if (!PgnTreeMerger.TryParseScope(scope, out var perChapter)) return BadRequest(new { message = PgnTreeMerger.InvalidScopeMessage });
         var pgn = await _repertoireService.GetCombinedPgnAsync(id, GetUserId());
-        if (fmt == "tree") pgn = PgnTreeMerger.ToTree(PgnParser.ForDownload(pgn), null, perChapter);
+        if (fmt == "tree")
+            return Content(await PgnConversionGate.Shared.RunAsync(
+                () => PgnTreeMerger.ToTree(PgnParser.ForDownload(pgn), null, perChapter), ct), "text/plain");
         return Content(pgn, "text/plain");
     }
 
     /// <summary>„Repertoire → Kurs umwandeln" (Verschieben): legt aus dem Repertoire-PGN einen
-    /// persönlichen Kurs an und ENTFERNT anschließend das Original-Repertoire. Funktioniert nur mit
+    /// persönlichen Kurs an und ENTFERNT anschließend das Original-Repertoire, außer es enthält eigene Linien
+    /// (<c>repertoireKept: true</c>). Funktioniert nur mit
     /// Puzzle-PGN im Chessable-Stil (FEN + Round + Trainingsmarker je Zug); ein reines Eröffnungs-
     /// Repertoire ohne Puzzle-Marker liefert 400 (kein quiz-barer Inhalt) — dann bleibt das Repertoire
     /// erhalten (Löschung passiert erst NACH erfolgreicher Kurs-Erstellung). Ein noch leeres Repertoire

@@ -44,7 +44,7 @@ import { SanPipe } from '../../shared/chess/san.pipe';
         }
 
         @if (node.lineName || node.chapter) {
-          <span class="pt-line" [matTooltip]="node.chapter || ''">{{ node.lineName || node.chapter }}</span>
+          <span class="pt-line" [matTooltip]="node.chapter || ''">{{ (node.lineName | san:'text') || node.chapter }}</span>
           <span class="pt-actions">
             <button class="pt-icon" type="button" (click)="train.emit(node)" [matTooltip]="'positionInReps.train' | translate">
               <mat-icon>fitness_center</mat-icon>

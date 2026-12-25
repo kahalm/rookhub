@@ -1127,6 +1127,73 @@ public class TournamentDirectoryServiceTests : IDisposable
         Assert.Null(alt.RemovedAt);
     }
 
+    /// <summary>
+    /// Passt die geteilte Liste, ist sie VOLLSTAENDIG: alle Turniere sind da, und die Verschwunden-Erkennung zaehlt wieder.
+    /// Vorher setzte sie bei jeder Foederation aus, die ueber der Zeilengrenze liegt (IND, RUS; TODO K2).
+    /// </summary>
+    [Fact]
+    public async Task Sweep_ListAtTheLimit_IsSplitByDate_AndCountsVanishedAgain()
+    {
+        _db.TournamentDirectoryEntries.Add(new TournamentDirectoryEntry
+        {
+            PublicId = "weg", ChessResultsId = "weg", Name = "Nicht mehr gelistet", Federation = "IND",
+            StartDate = new DateOnly(2027, 1, 5), EndDate = new DateOnly(2027, 1, 7),
+            FirstSeenAt = DateTime.UtcNow, LastSeenAt = DateTime.UtcNow,
+        });
+        await _db.SaveChangesAsync();
+        var handler = new WindowHandler(2,
+            ("i1", new DateOnly(2026, 9, 20)), ("i2", new DateOnly(2026, 12, 1)), ("i3", new DateOnly(2027, 6, 1)));
+        var service = CreateService(handler);
+        service.MaxRows = 2;
+
+        var (result, _) = await service.SweepFederationAsync("IND", Today);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(3, result.Added);
+        Assert.Equal(3, (await _db.TournamentDirectorySweeps.SingleAsync()).LastRowCount);
+        Assert.Equal(1, (await _db.TournamentDirectoryEntries.SingleAsync(e => e.ChessResultsId == "weg")).MissedSweeps);
+    }
+
+    /// <summary>Faellt EIN Teilfenster aus, ist der ganze Abruf gescheitert — eine halbe Liste darf nichts absagen.</summary>
+    [Fact]
+    public async Task Sweep_OneWindowFails_IsAFailedSweep()
+    {
+        var handler = new WindowHandler(2,
+            ("i1", new DateOnly(2026, 9, 20)), ("i2", new DateOnly(2026, 12, 1)), ("i3", new DateOnly(2027, 6, 1)))
+        { FailFromRequest = 2 };
+        var service = CreateService(handler);
+        service.MaxRows = 2;
+
+        var (result, _) = await service.SweepFederationAsync("IND", Today);
+
+        Assert.False(result.Succeeded);
+        Assert.Empty(_db.TournamentDirectoryEntries);
+        Assert.Null((await _db.TournamentDirectorySweeps.SingleAsync()).LastSweptAt);
+    }
+
+    /// <summary>Filtert wie die Turniersuche auf das Enddatum und schneidet bei <paramref name="cap"/> Zeilen ab;
+    /// die Turnierart-Durchgaenge bleiben leer.</summary>
+    private sealed class WindowHandler(int cap, params (string Id, DateOnly End)[] all) : HttpMessageHandler
+    {
+        private int _requests;
+        public int FailFromRequest { get; init; } = int.MaxValue;
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            if (++_requests >= FailFromRequest)
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.InternalServerError));
+            var query = System.Web.HttpUtility.ParseQueryString(request.RequestUri!.Query);
+            var from = DateOnly.Parse(query["from"]!);
+            var to = DateOnly.Parse(query["to"]!);
+            var rows = query["art"] is not null ? [] : all.Where(t => t.End >= from && t.End <= to).Take(cap)
+                .Select(t => Row(t.Id, "Open " + t.Id, t.End.ToString("yyyy-MM-dd"), t.End.ToString("yyyy-MM-dd"), "Delhi", "IND"));
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent($"[{string.Join(',', rows)}]", System.Text.Encoding.UTF8, "application/json"),
+            });
+        }
+    }
+
     [Fact]
     public void GroupKey_KeepsNonLatinNamesApart()
     {

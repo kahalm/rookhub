@@ -93,6 +93,91 @@ public class EbookProcessingCapsTests : IDisposable
         Assert.True(EbookEpubContent.ReadCapped(zip.GetEntry("OPS/c2.xhtml")!, 200_000)!.Length > 100_000);
     }
 
+    private static ZipArchive Zip(params (string Path, string Text)[] files)
+    {
+        var ms = new MemoryStream();
+        using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, true))
+            foreach (var (path, text) in files)
+            {
+                using var s = zip.CreateEntry(path).Open();
+                s.Write(Encoding.UTF8.GetBytes(text));
+            }
+        ms.Position = 0;
+        return new ZipArchive(ms, ZipArchiveMode.Read);
+    }
+
+    private static string ContainerFor(string opf) => $"<container><rootfiles><rootfile full-path=\"{opf}\"/></rootfiles></container>";
+
+    /// <summary>Kapitel in einem sehr langen Ordnernamen: übersprungen, die Nummern der übrigen bleiben. Der Ordnername stünde
+    /// sonst in jedem Bildpfad des Kapitels noch einmal.</summary>
+    [Fact]
+    public void Read_VeryLongChapterPath_IsSkipped()
+    {
+        var folder = new string('d', 60_000);
+        var images = string.Concat(Enumerable.Range(0, 20_000).Select(i => $"<img src=\"{i}.png\"/>"));
+        using var zip = Zip(("META-INF/container.xml", ContainerFor("c.opf")),
+            ("c.opf", $"<package><manifest><item id=\"a\" href=\"{folder}/a.xhtml\"/><item id=\"b\" href=\"b.xhtml\"/></manifest><spine><itemref idref=\"a\"/><itemref idref=\"b\"/></spine></package>"),
+            (folder + "/a.xhtml", images), ("b.xhtml", "<p>zwei</p>"));
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var block = Assert.Single(EbookEpubContent.Read(zip));
+        Assert.Equal(("zwei", 2), (block.Text, block.Spine));
+        Assert.True(GC.GetAllocatedBytesForCurrentThread() - before < 16L * 1024 * 1024);
+    }
+
+    /// <summary>Die verschiedenen Bildpfade eines Kapitels sind zusammen gedeckelt; Text und schon bekannte Bilder bleiben.</summary>
+    [Fact]
+    public void Parse_ImagePathsAreCappedPerChapter()
+    {
+        var dir = new string('d', 1000) + "/";
+        var html = string.Concat(Enumerable.Range(0, 20_000).Select(i => $"<img src=\"{i}\"/>")) + "<p>Ende</p><img src=\"0\"/><img src=\"" + new string('x', 2000) + "\"/>";
+        var blocks = EbookEpubContent.Parse(1, dir, html);
+        Assert.InRange(blocks.Where(b => b.Image != null).Distinct().Sum(b => b.Image!.Length), 7_000_000, EbookEpubContent.MaxImagePathCharsPerChapter + 3000);
+        Assert.Equal("Ende", blocks[^2].Text);
+        Assert.Equal(dir + "0", blocks[^1].Image);
+    }
+
+    [Fact]
+    public void Stream_WithoutImages_SameTextBlocks()
+    {
+        using var zip = Zip(("META-INF/container.xml", ContainerFor("c.opf")),
+            ("c.opf", "<package><manifest><item id=\"a\" href=\"a.xhtml\"/></manifest><spine><itemref idref=\"a\"/></spine></package>"),
+            ("a.xhtml", "<p>eins<img src=\"1.png\"/>zwei</p><img src=\"2.png\"/><p>drei</p>"));
+        var all = EbookEpubContent.Read(zip);
+        Assert.Equal(["eins", null, "zwei", null, "drei"], all.Select(b => b.Text));
+        Assert.Equal(["eins", "zwei", "drei"], EbookEpubContent.Stream(zip, images: false).Select(b => b.Text));
+    }
+
+    // ── Paketdatei ─────────────────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void Package_ReadsManifestSpineCoverAndLanguage()
+    {
+        using var zip = Zip(("META-INF/container.xml", "<?xml version=\"1.0\"?><c:container xmlns:c=\"urn:x\"><c:rootfile/><c:rootfile full-path=\"O/p.opf\"/><c:rootfile full-path=\"q\"/></c:container>"),
+            ("O/p.opf", """
+                <?xml version="1.0"?>
+                <!DOCTYPE package PUBLIC "+//ISBN 0-9673008-1-9//DTD OEB 1.2 Package//EN" "http://example.org/oebpkg12.dtd">
+                <package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/"><metadata>
+                <dc:language>de<!-- x -->-DE</dc:language><dc:language>en</dc:language><meta property="x">y</meta><meta name="Cover" content="i"/></metadata>
+                <manifest><item id="a" href="a&amp;b.xhtml" media-type="t" properties="p q"/><item href="ohne"/></manifest>
+                <spine><itemref idref="a"/><itemref/><itemref idref="fehlt"/></spine></package>
+                """));
+        var p = EbookEpubPackage.Read(zip)!;
+        Assert.Equal(("O/p.opf", "i", "de-DE"), (p.Path, p.CoverId, p.Language));
+        Assert.Equal([new EpubItem("a", "a&b.xhtml", "t", "p q"), new EpubItem(null, "ohne", null, null)], p.Items);
+        Assert.Equal(["a", "fehlt"], p.Spine);
+    }
+
+    [Fact]
+    public void Package_DepthAndWellFormedness()
+    {
+        static string Levels(int n) => string.Concat(Enumerable.Repeat("<a>", n)) + string.Concat(Enumerable.Repeat("</a>", n));
+        Assert.NotNull(EbookEpubPackage.Parse(Levels(EbookEpubPackage.MaxDepth)));
+        Assert.Null(EbookEpubPackage.Parse(Levels(EbookEpubPackage.MaxDepth + 2)));
+        Assert.Null(EbookEpubPackage.Parse("<package><manifest></package>"));
+        Assert.Null(EbookEpubPackage.Parse(""));
+        Assert.Null(EbookEpubPackage.RootFile(ContainerFor(new string('a', EbookEpubContent.MaxPathChars + 1))));
+    }
+
     // ── Bilder ─────────────────────────────────────────────────────────────────────────────────
 
     /// <summary>PNG-Kopf (Signatur, IHDR Graustufen 8 bit, ein winziges IDAT, IEND) mit beliebigen Maßen — wenige Bytes,

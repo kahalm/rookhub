@@ -137,6 +137,41 @@ public class RepertoireServiceTests : IDisposable
         Assert.Equal(System.Text.Encoding.UTF8.GetByteCount(stored), lines.FileSize);
     }
 
+    /// <summary>Als Linien zu groß: klare Absage, gespeichert ist nichts.</summary>
+    [Fact]
+    public async Task UploadFile_SplitLines_ResultTooLarge_IsRejected_NothingStored()
+    {
+        var userId = await CreateUserAsync();
+        var rep = await _repertoireService.CreateAsync(userId, new CreateRepertoireDto { Name = "Test" });
+        var pgn = new System.Text.StringBuilder("[Event \"x\"]\n\n");
+        for (var i = 0; i < 4000; i++) pgn.Append("a4 (b4 c4) ");
+
+        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(pgn.Append("*\n").ToString()));
+        var e = await Assert.ThrowsAsync<DomainValidationException>(() =>
+            _repertoireService.UploadFileAsync(rep.Id, userId, "tree.pgn", stream, splitLines: true));
+
+        Assert.Contains("maximum of 10 MB", e.Message);
+        Assert.Empty(_db.RepertoireFiles);
+    }
+
+    /// <summary>Kein Platz für die Umwandlung: 429 mit Code, gespeichert ist nichts; ohne „in Linien aufteilen“ ist die Schranke egal.</summary>
+    [Fact]
+    public async Task UploadFile_SplitLines_WhenConversionsAreBusy_IsRejected_NothingStored()
+    {
+        var userId = await CreateUserAsync();
+        var rep = await _repertoireService.CreateAsync(userId, new CreateRepertoireDto { Name = "Test" });
+        using var occupied = new PgnConversionGateTests.Occupied();
+        var service = TestServices.Repertoire(_db, conversionGate: occupied.Gate);
+        MemoryStream Pgn() => new(System.Text.Encoding.UTF8.GetBytes("[Event \"x\"]\n\n1. e4 e5 (1... c5) *\n"));
+
+        var e = await Assert.ThrowsAsync<ServerBusyException>(() => service.UploadFileAsync(rep.Id, userId, "a.pgn", Pgn(), splitLines: true));
+        Assert.Equal(ApiErrorCodes.PgnConversionBusy, e.Code);
+        Assert.Empty(_db.RepertoireFiles);
+
+        await service.UploadFileAsync(rep.Id, userId, "a.pgn", Pgn());
+        Assert.Single(_db.RepertoireFiles);
+    }
+
     [Fact]
     public async Task UploadFile_RejectsNonPgnContent()
     {

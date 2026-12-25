@@ -73,6 +73,15 @@ public class RepertoireTrainingLineKeyCapTests
     }
 
     [Fact]
+    public void ResetLines_EmptyOrBlankList_IsRejected()
+    {
+        AssertValid(new ResetLinesRequest(), false);
+        AssertValid(new ResetLinesRequest { LineKeys = new List<string> { "", " " } }, false);
+        AssertValid(new ResetLinesRequest { LineKeys = Keys(LineKeyListAttribute.MaxKeys + 1) }, false);
+        AssertValid(new ResetLinesRequest { LineKeys = new List<string> { "a" } }, true);
+    }
+
+    [Fact]
     public void MakeDue_EmptyList_StaysValid_MeansWholeCourse()
     {
         // Fehlt "lineKeys" im JSON, bleibt die vorbelegte leere Liste = ganzer Kurs.

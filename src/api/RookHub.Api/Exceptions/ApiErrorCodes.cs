@@ -71,6 +71,8 @@ public static class ApiErrorCodes
     public const string CourseTooLarge = "course_too_large";
     /// <summary>Zu viele offene Teil-Uploads von course-import (je Konto bzw. insgesamt, 1.177.0) — später erneut versuchen.</summary>
     public const string CourseUploadBusy = "course_upload_busy";
+    /// <summary>Gerade werden andere große PGN umgewandelt („Als Baum herunterladen“, „in Linien aufteilen“) → 429.</summary>
+    public const string PgnConversionBusy = "pgn_conversion_busy";
 
     /// <summary>Neues Woodpecker-Training, obwohl ein nicht archiviertes existiert (ohne <c>archiveCurrent</c>), bzw.
     /// Wiederherstellen neben einem aktiven (0.958.0).</summary>
@@ -85,4 +87,17 @@ public static class ApiErrorCodes
 
     /// <summary>Aufgabenblatt: ein Mitbearbeiter hat dazwischen geändert (Stand passt nicht, 1.144.0).</summary>
     public const string WorksheetConflict = "worksheet_conflict";
+
+    /// <summary>Repertoire mit „Eigene Änderungen sperren“: Datei von Hand hochladen, löschen oder ändern.</summary>
+    public const string OwnEditsLocked = "own_edits_locked";
+    /// <summary>Eine Gegner-Vorbereitung („Prep: …“) kann nicht Schreibziel sein.</summary>
+    public const string WriteTargetPrep = "write_target_prep";
+    /// <summary>Eigene Linie speichern oder entfernen in ein Repertoire, das nicht Schreibziel der Farbe ist.</summary>
+    public const string NotWriteTarget = "not_write_target";
+    /// <summary>Zugfolge einer eigenen Linie leer, zu lang oder nicht legal.</summary>
+    public const string InvalidMoves = "invalid_moves";
+    /// <summary>Der zu entfernende Zug steht in keiner eigenen Linie.</summary>
+    public const string NotOwnLine = "not_own_line";
+    /// <summary>Rückgängig, obwohl das Repertoire seither geändert wurde.</summary>
+    public const string ChangedSince = "changed_since";
 }

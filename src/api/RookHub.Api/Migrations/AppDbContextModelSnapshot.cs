@@ -338,6 +338,9 @@ namespace RookHub.Api.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("SizeBytes")
+                        .HasColumnType("int");
+
                     b.Property<string>("StartFen")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -363,10 +366,10 @@ namespace RookHub.Api.Migrations
 
                     b.HasIndex("LastActivityAt");
 
-                    b.HasIndex("OwnerUserId");
-
                     b.HasIndex("Token")
                         .IsUnique();
+
+                    b.HasIndex("OwnerUserId", "SizeBytes");
 
                     b.ToTable("AnalysisRooms");
                 });
@@ -2917,6 +2920,8 @@ namespace RookHub.Api.Migrations
 
                     b.HasKey("EbookId", "SessionId");
 
+                    b.HasIndex("UpdatedAt");
+
                     b.HasIndex("SessionId", "UpdatedAt");
 
                     b.ToTable("EbookAnonymousProgresses");
@@ -5452,6 +5457,8 @@ namespace RookHub.Api.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("BatchId");
+
+                    b.HasIndex("CreatedAt", "BatchId", "Size");
 
                     b.ToTable("LeagueBatchUploadFiles");
                 });
@@ -8291,6 +8298,9 @@ namespace RookHub.Api.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("varchar(1000)");
 
+                    b.Property<bool>("OwnEditsLocked")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("SrIntervalsJson")
                         .HasColumnType("longtext");
 
@@ -8301,6 +8311,9 @@ namespace RookHub.Api.Migrations
                         .HasColumnType("tinyint(1)");
 
                     b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WriteTarget")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
@@ -8404,6 +8417,9 @@ namespace RookHub.Api.Migrations
                     b.Property<bool>("HasChessableOid")
                         .HasColumnType("tinyint(1)");
 
+                    b.Property<bool>("IsOwnLines")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("PgnContent")
                         .IsRequired()
                         .HasColumnType("LONGTEXT");
@@ -8469,6 +8485,9 @@ namespace RookHub.Api.Migrations
                     b.Property<string>("Color")
                         .HasMaxLength(1)
                         .HasColumnType("varchar(1)");
+
+                    b.Property<bool>("IsOwn")
+                        .HasColumnType("tinyint(1)");
 
                     b.Property<string>("LineName")
                         .IsRequired()

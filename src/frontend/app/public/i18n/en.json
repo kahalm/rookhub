@@ -119,6 +119,12 @@
     }
   },
   "apiErrors": {
+    "write_target_prep": "Opponent preparations cannot be a write target.",
+    "not_write_target": "This repertoire is not (or no longer) the write target for this colour. Please choose the target again.",
+    "invalid_moves": "This move sequence cannot be saved (invalid or longer than 200 half-moves).",
+    "not_own_line": "This move cannot be removed: no line in your own file starts with these moves. It comes from an uploaded file or was saved via a different move order.",
+    "changed_since": "The repertoire has changed in the meantime. Undo is no longer possible.",
+    "own_edits_locked": "Own changes to this repertoire are locked.",
     "rate_limited": "Too many requests. Please wait a moment and try again.",
     "login_invalid": "Invalid username or password.",
     "login_throttled": "Too many login attempts for this account. Please wait a few seconds and try again.",
@@ -142,6 +148,7 @@
     "course_no_lines": "This PGN contains no playable course line. A course needs puzzles in Chessable style (position + solution).",
     "course_too_large": "The course is too large. Update RepCheck to 1.84.0 or newer — it sends large courses in parts.",
     "course_upload_busy": "Too many course uploads at once — please try again in a few minutes.",
+    "pgn_conversion_busy": "Other large PGN files are being converted right now — please try again in a moment.",
     "woodpecker_active_exists": "You already have a Woodpecker training. Archive it to start a new one.",
     "woodpecker_archived": "This training is archived and can only be viewed.",
     "ebooks_not_configured": "The e-book library is not set up on this server yet.",
@@ -171,7 +178,11 @@
     "room_not_leader": "Only the leader can do that.",
     "room_illegal_move": "That move is not legal here.",
     "room_node_not_found": "That move has just been removed.",
-    "room_too_large": "The move tree is full.",
+    "room_too_large": "The room is full — no more moves or comments can be added.",
+    "room_daily_limit": "Too many rooms have been created today. You can continue tomorrow.",
+    "room_daily_growth": "A lot has already been added to rooms without an account from this network today. You can continue tomorrow.",
+    "room_storage_full": "There is no space for new rooms without an account right now. Log in or try again tomorrow.",
+    "room_account_full": "You have reached the maximum number of rooms. Delete an old one under “My analysis rooms”.",
     "room_too_many_streams": "Too many connections from this network.",
     "room_invalid_fen": "This position cannot be shared.",
     "room_bad_request": "Invalid request.",
@@ -414,6 +425,7 @@
     "maxims": "Rules of thumb",
     "visitors": "RookHub worldwide",
     "leagueHub": "LeagueHub",
+    "clubHub": "ClubHub",
     "trainingVideos": "Coaching sessions",
     "analysisRooms": "My analysis rooms",
     "myVideos": "My videos"
@@ -1086,7 +1098,7 @@
     "privacy": {
       "title": "Privacy Policy",
       "link": "Privacy policy",
-      "updated": "Last updated: 16 December 2026",
+      "updated": "Last updated: 24 December 2026",
       "tocTitle": "Contents",
       "intro": "RookHub is a chess training platform (puzzles, endless mode, courses, repertoires). This policy explains how personal data is processed under the GDPR.",
       "introLeagueHub": "LeagueHub (part of RookHub) prepares lineup forecasts for team matches and keeps the game database of participating clubs. The account is the same as on RookHub. This statement explains how personal data is processed under the GDPR.",
@@ -1212,6 +1224,10 @@
           "data": "Scoresheet archive of league readings",
           "period": "365 days"
         },
+        "scoresheetBatch": {
+          "data": "Batch uploads of scoresheet photos with an account",
+          "period": "until processed, then 90 days (365 days if the photos are not in the scoresheet archive); unfinished ones 3 days"
+        },
         "sharedLogin": {
           "data": "Shared login for all RookHub sites",
           "period": "30 days"
@@ -1239,6 +1255,10 @@
         "scoresheetAnon": {
           "data": "Scoresheet photos via a share link, never accepted",
           "period": "14 days"
+        },
+        "scoresheetBatchAnon": {
+          "data": "Batch uploads of scoresheet photos via a share link",
+          "period": "14 days; unfinished ones 3 days"
         },
         "ipHash": {
           "data": "Check value of the IP address when uploading scoresheets",
@@ -1371,6 +1391,14 @@
     }
   },
   "repertoire": {
+    "lock": {
+      "toggle": "Lock own changes",
+      "badge": "Own changes locked",
+      "chessableHint": "Chessable updates still arrive.",
+      "dialogHint": "No uploading or deleting of single files, not selectable as write target.",
+      "filesLocked": "Own changes are locked: files cannot be uploaded or deleted. Unlock in the card’s ⋮ menu in the repertoire overview.",
+      "lostTarget": "“{{name}}” is locked and therefore no longer your write target."
+    },
     "positionFilter": {
       "hint": "Make moves on the board to filter the lines by position.",
       "matches": "{{count}} lines contain this position",
@@ -1395,7 +1423,8 @@
       "deleteFailed": "Failed to delete repertoire",
       "convertToCourse": "To course",
       "convertedToCourse": "Repertoire moved to a course: {{name}}",
-      "convertMoveConfirm": "Convert the repertoire “{{name}}” into a course? The repertoire is moved, not copied: it is deleted afterwards, together with the training progress and shares of ALL users.",
+      "convertedToCourseKept": "Course created: {{name}}. The repertoire is kept because of your own moves, which are not in the course.",
+      "convertMoveConfirm": "Convert the repertoire “{{name}}” into a course? The repertoire is moved, not copied: it is deleted afterwards, together with the training progress and shares of ALL users. If it contains your own moves from the merged tree, it is kept.",
       "convertToCourseNoPuzzles": "This repertoire has no puzzle lines (Chessable-style FEN + training markers), so it can't become a course.",
       "convertToCourseEmpty": "This repertoire is still empty – no PGN has been imported yet. Upload a PGN file or fetch the Chessable course with the RepCheck extension, then you can convert it to a course.",
       "convertToCourseFailed": "Could not convert the repertoire to a course",
@@ -1483,6 +1512,9 @@
         "resume": "Resume",
         "pauseAll": "Pause all",
         "resumeAll": "Resume all",
+        "resetChapter": "Reset progress",
+        "resetChapterConfirm": "Reset progress in the chapter “{{chapter}}”? The training data of {{count}} lines will be deleted; they count as new again.",
+        "resetChapterConfirmOne": "Reset progress in the chapter “{{chapter}}”? The training data of this line will be deleted; it counts as new again.",
         "status": {
           "new": "Not in pool yet",
           "due": "Due now",
@@ -1521,6 +1553,9 @@
       "uploadHint": "Drag & drop PGN files here or click to upload",
       "files": "Files ({{count}})",
       "empty": "No files yet. Upload PGN files to get started!",
+      "chessableEmpty": "This repertoire is linked to a Chessable course but has no moves yet. There are two ways:",
+      "chessableUpload": "Or upload a PGN file of the course.",
+      "choosePgn": "Upload PGN",
       "filesSkipped": "{{count}} files skipped (.pgn only, up to 10 MB)",
       "filesSkippedOne": "{{count}} file skipped (.pgn only, up to 10 MB)",
       "uploadSuccess": "{{count}} files uploaded",
@@ -1679,6 +1714,39 @@
       "unreadable": "Nothing to share here yet."
     },
     "mergedTree": {
+      "writeIn": "Write to: {{name}}",
+      "writeNone": "Write to: nothing yet",
+      "writeTitle": "Where should new moves go?",
+      "writeHint": "New moves are kept in a separate file. Uploaded files and courses stay unchanged.",
+      "writeEmpty": "You have no repertoire you can write to yet.",
+      "writeNew": "Create new",
+      "writeStop": "Stop writing",
+      "writeBadge": "Write target",
+      "draftOne": "1 new move",
+      "draftMany": "{{count}} new moves",
+      "replyMissing": "Your reply is still missing",
+      "saveTo": "Save to “{{name}}”",
+      "saveChoose": "Choose target and save",
+      "discard": "Discard",
+      "saved": "Saved to “{{name}}”.",
+      "alreadyThere": "Already in “{{name}}”.",
+      "savedWaiting": "Saved, the tree is being updated …",
+      "savedStale": "Saved. The tree does not show the moves yet.",
+      "savedNotShown": "Saved to “{{name}}”, but the tree cannot show the move.",
+      "saveFailed": "The moves could not be saved.",
+      "remove": "Remove from my repertoire",
+      "playAlso": "Play it too",
+      "playAlsoTip": "Also add this move to your write target",
+      "uploadedOnly": "This move comes from an uploaded file or the course and cannot be removed here.",
+      "otherOrderOnly": "Your write target reaches this move only through a different move order, so it cannot be removed here.",
+      "removeAskOne": "Remove {{san}} from “{{name}}”? This affects 1 line.",
+      "removeAsk": "Remove {{san}} from “{{name}}”? This affects {{count}} lines.",
+      "removed": "Removed from “{{name}}”.",
+      "restored": "Restored.",
+      "removeFailed": "The move could not be removed.",
+      "restoreFailed": "The removal could not be undone.",
+      "leaveAsk": "The new moves are not saved. Leave the page anyway?",
+      "targetFailed": "The write target could not be changed.",
       "title": "Merged tree",
       "help": "All selected repertoires of one colour as a single tree. The position counts, not the move order: identical positions from different repertoires are merged, and each move shows where it comes from.",
       "button": "Repertoires ({{selected}} of {{total}})",
@@ -1723,6 +1791,7 @@
         "transposition": "Correct. The move reaches a known position.",
         "wrong": "This move is not in your selection.",
         "variationOnly": "This move only appears in a sideline. Play a different one.",
+        "displaced": "Course move. Here you play {{moves}}.",
         "solution": "Correct: {{moves}}",
         "retry": "Try again",
         "showSolution": "Show solution",
@@ -3530,7 +3599,7 @@
         "notFinished": "The upload of this batch is not finished yet"
       },
       "title": "Scoresheet uploads from LeagueHub",
-      "introHelp": "The images come from LeagueHub batch uploads that were only stored. “Read” turns them into normal pending reads; the scoresheet reader picks them up automatically."
+      "introHelp": "The images come from LeagueHub batch uploads that were only stored. “Read” turns them into normal pending reads; the scoresheet reader picks them up automatically. Unfinished batches are deleted after 3 days, batches without an account after 14 days, completed ones after 90 days (365 if the images are not in the scoresheet archive)."
     },
     "jobs": {
       "title": "Background jobs",
@@ -4270,7 +4339,8 @@
         "best": "Best move",
         "open": "Open full comparison"
       },
-      "dismissFailed": "Hiding failed — the mistake will come up again next time."
+      "dismissFailed": "Hiding failed — the mistake will come up again next time.",
+      "restoreFailed": "Could not bring the mistakes back – please try again."
     },
     "engineLine": {
       "label": "Variation: engine line",
@@ -5416,7 +5486,7 @@
     "title": "Analysis jobs",
     "toAnalysis": "Analysis board",
     "intro": "Positions the background engine calculates for you.",
-    "introMore": "One job at a time, paused while you analyse live with an external engine. Expand a job to see the stored lines.",
+    "introMore": "One job at a time, paused while you analyse live with an external engine. Expand a job to see the stored lines. To stop a game, delete its analysis, not the individual jobs.",
     "empty": "No jobs yet.",
     "emptyHint": "On the analysis board, open ⋮ next to the position and choose “Analyse in the background”.",
     "untitled": "Untitled",

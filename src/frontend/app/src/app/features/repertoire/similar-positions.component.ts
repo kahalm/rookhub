@@ -142,7 +142,7 @@ export const SIMILAR_PRESETS: SimilarityPreset[] = ['struktur', 'ausgewogen', 's
             </span>
             <span class="sp-where sp-sub">
               @if (m.chapter) { <span class="sp-chapter">{{ m.chapter }}</span><span class="sp-dot">·</span> }
-              <span class="sp-line">{{ m.lineName || ('positionInReps.unnamedLine' | translate) }}</span>
+              <span class="sp-line">{{ (m.lineName | san:'text') || ('positionInReps.unnamedLine' | translate) }}</span>
               <span class="sp-dot">·</span>
               @if (m.ply > 0) {
                 <span class="sp-move">{{ 'positionInReps.similar.atMove' | translate:{ move: moveLabel(m) } }}</span>

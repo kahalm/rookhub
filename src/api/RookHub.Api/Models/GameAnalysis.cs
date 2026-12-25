@@ -282,6 +282,11 @@ public class GameAnalysis
 /// Frontend nicht auseinanderlaufen.</summary>
 public static class GameAnalysisDefaults
 {
+    /// <summary>So lang darf das PGN einer Partie-Analyse höchstens sein, in Zeichen — geprüft VOR dem Parsen, für jeden
+    /// Weg (Seite, Punktepartie, Stapel). Das größte PGN auf Prod hatte im Dezember 2026 47 KB; ohne Grenze
+    /// deckelte erst der nginx bei 15 MB.</summary>
+    public const int MaxPgnChars = 1_000_000;
+
     /// <summary>Tiefe 30: Tiefe 40 kostet grob das Zehnfache (bei 5 Linien Minuten je Iteration) und
     /// macht aus einer Partie ein Nachtprojekt — 30 ist der Kompromiss aus Aussagekraft und Durchsatz.</summary>
     public const int TargetDepth = 30;

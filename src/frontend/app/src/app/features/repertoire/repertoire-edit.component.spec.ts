@@ -1,8 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideTranslateService } from '@ngx-translate/core';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { RepertoireEditComponent } from './repertoire-edit.component';
 import { SnackbarService } from '../../core/snackbar.service';
@@ -147,5 +148,118 @@ describe('RepertoireEditComponent Symbolknöpfe (F1-015)', () => {
     fixture.detectChanges();
     const labels = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('[matListItemMeta] button')).map(b => b.getAttribute('aria-label'));
     expect(labels).toEqual(['common.downloadPgn', 'common.delete']);
+  });
+});
+
+/** C-012: gesperrtes Repertoire — Hochladen und Dateilöschen von Hand sind aus. */
+describe('RepertoireEditComponent gesperrt', () => {
+  function make(inputs: Record<string, unknown>) {
+    TestBed.configureTestingModule({
+      imports: [RepertoireEditComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(), provideTranslateService(),
+        { provide: ConfirmService, useValue: { ask: () => of(true) } }],
+    });
+    const fixture = TestBed.createComponent(RepertoireEditComponent);
+    fixture.componentRef.setInput('repertoireId', 7);
+    fixture.componentRef.setInput('files', [{ id: 1, fileName: 'a.pgn', fileSize: 10, uploadedAt: '2026-11-09T10:00:00' }]);
+    for (const [k, v] of Object.entries(inputs)) fixture.componentRef.setInput(k, v);
+    fixture.detectChanges();
+    return { fixture, el: fixture.nativeElement as HTMLElement, http: TestBed.inject(HttpTestingController) };
+  }
+
+  it('ohne Sperre: kein Hinweis, Löschen bedienbar', () => {
+    const { el } = make({});
+    expect(el.querySelector('.lock-note')).toBeNull();
+    expect((el.querySelector('.delete-file') as HTMLButtonElement).disabled).toBeFalse();
+  });
+
+  it('gesperrt: Erklärung, Ablage/Schalter/Löschen aus, Herunterladen an', () => {
+    const { el } = make({ ownEditsLocked: true });
+    expect(el.querySelector('.lock-note')!.textContent).toContain('repertoire.lock.filesLocked');
+    expect(el.querySelector('.lock-note')!.textContent).not.toContain('repertoire.lock.chessableHint');
+    expect(el.querySelector('.upload-area')!.getAttribute('aria-disabled')).toBe('true');
+    expect((el.querySelector('[data-testid="split-lines"] button') as HTMLButtonElement).disabled).toBeTrue();
+    expect((el.querySelector('.delete-file') as HTMLButtonElement).disabled).toBeTrue();
+    expect((el.querySelector('[matListItemMeta] button') as HTMLButtonElement).disabled).toBeFalse();
+  });
+
+  it('gesperrtes Chessable-Repertoire: zusätzlich der Aktualisierungs-Hinweis', () => {
+    const { el } = make({ ownEditsLocked: true, chessable: true });
+    expect(el.querySelector('.lock-note')!.textContent).toContain('repertoire.lock.chessableHint');
+  });
+
+  it('gesperrt: Ablegen und Klick laden nichts hoch', () => {
+    const { el, http } = make({ ownEditsLocked: true });
+    const input = el.querySelector('input[type="file"]') as HTMLInputElement;
+    const click = spyOn(input, 'click');
+    const area = el.querySelector('.upload-area') as HTMLElement;
+    area.click();
+    const data = new DataTransfer();
+    data.items.add(new File(['1. e4 *'], 'a.pgn'));
+    const drop = new DragEvent('drop', { dataTransfer: data, cancelable: true });
+    area.dispatchEvent(drop);
+    expect(drop.defaultPrevented).toBeTrue();
+    expect(click).not.toHaveBeenCalled();
+    http.expectNone(() => true);
+  });
+
+  it('409 own_edits_locked beim Hochladen: verständliche Meldung statt „fehlgeschlagen: N“', () => {
+    const { fixture, http } = make({});
+    const info = spyOn(TestBed.inject(SnackbarService), 'info');
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('en', { apiErrors: { own_edits_locked: 'LOCKED' } });
+    translate.use('en');
+    (fixture.componentInstance as unknown as { uploadFiles: (f: unknown) => void })
+      .uploadFiles([new File(['1. e4 *'], 'a.pgn')]);
+    http.expectOne('/api/repertoires/7/files').flush({ message: 'x', code: 'own_edits_locked' }, { status: 409, statusText: 'Conflict' });
+    expect(info).toHaveBeenCalledWith('LOCKED');
+  });
+
+  it('409 own_edits_locked beim Löschen: Meldung aus dem code', () => {
+    const { fixture, http } = make({});
+    const warn = spyOn(TestBed.inject(SnackbarService), 'warn');
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('en', { apiErrors: { own_edits_locked: 'LOCKED' } });
+    translate.use('en');
+    fixture.componentInstance.deleteFile(1);
+    http.expectOne(r => r.method === 'DELETE').flush({ message: 'x', code: 'own_edits_locked' }, { status: 409, statusText: 'Conflict' });
+    expect(warn).toHaveBeenCalledWith('LOCKED');
+  });
+});
+
+/** K9: Repertoire mit Kurs-Id, aber ohne Datei — der Hinweis nennt beide Wege statt nur „lade PGN hoch". */
+describe('RepertoireEditComponent leeres Chessable-Repertoire (K9)', () => {
+  function render(courseId: string | null, files: unknown[] = [], locked = false): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [RepertoireEditComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(), provideTranslateService(), provideRouter([])],
+    });
+    const fixture = TestBed.createComponent(RepertoireEditComponent);
+    fixture.componentRef.setInput('chessableCourseId', courseId);
+    fixture.componentRef.setInput('ownEditsLocked', locked);
+    fixture.componentRef.setInput('files', files);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('zeigt den Weg über RepCheck und das Hochladen', () => {
+    const el = render('12345');
+    expect(el.querySelector('.chessable-empty')!.textContent).toContain('courses.importHint.stepFetch');
+    expect(el.querySelector('.empty-state')).toBeNull();
+    expect(el.querySelector('a.setup-repcheck')!.getAttribute('href')).toBe('/help#extension');
+    const pick = spyOn(el.querySelector<HTMLInputElement>('input[type=file]')!, 'click');
+    el.querySelector<HTMLElement>('button.choose-pgn')!.click();
+    expect(pick).toHaveBeenCalled();
+  });
+
+  it('gesperrt: „PGN wählen“ ist aus', () => {
+    expect(render('12345', [], true).querySelector<HTMLButtonElement>('button.choose-pgn')!.disabled).toBeTrue();
+  });
+
+  it('ohne Kurs-Id bleibt der gewohnte Satz, mit Dateien steht kein Hinweis', () => {
+    expect(render(null).querySelector('.empty-state')).not.toBeNull();
+    TestBed.resetTestingModule();
+    const el = render('12345', [{ id: 1, fileName: 'a.pgn', fileSize: 10, uploadedAt: '2026-11-09T10:00:00' }]);
+    expect(el.querySelector('.chessable-empty')).toBeNull();
   });
 });

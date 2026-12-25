@@ -57,13 +57,16 @@ public class RepertoireAnalyzeLimitTests : IDisposable
     /// <summary>Eine Anfrage = eigener DbContext + eigene Dienst-Instanz, geteilt sind nur Cache und Schranke (wie in
     /// der API).</summary>
     private RepertoireAnalyzeService Request(IMemoryCache? cache = null, PositionSetBuildGate? gate = null,
-        int positionsPerAccount = RepertoireAnalyzeService.MaxPositionsPerAccount)
+        int positionsPerAccount = RepertoireAnalyzeService.MaxPositionsPerAccount,
+        long smallUnits = RepertoireAnalyzeService.SmallBuildUnits, Func<bool, Task>? buildEntered = null)
     {
         var db = NewContext();
         lock (_extraContexts) _extraContexts.Add(db);
         return new RepertoireAnalyzeService(db, cache ?? _cache, buildGate: gate ?? _gate)
         {
             PositionsPerAccount = positionsPerAccount,
+            SmallUnits = smallUnits,
+            BuildEntered = buildEntered,
         };
     }
 
@@ -338,6 +341,113 @@ public class RepertoireAnalyzeLimitTests : IDisposable
         var refreshed = Request(gate: gate);
         await refreshed.AnalyzeAsync(userId, Moves(true, "e4"));
         Assert.Equal(1, refreshed.SetsBuilt);
+    }
+
+    /// <summary>Zwei Konten mit großen Sets, einer rechnet, einer wartet: ein kleines Set eines dritten Kontos kommt sofort durch.</summary>
+    [Fact]
+    public async Task LargeBuilds_NeverHoldAllSlots_ASmallSetStillComesThrough()
+    {
+        var gate = new PositionSetBuildGate(PositionSetBuildGate.DefaultSlots, TimeSpan.FromSeconds(60));
+        var (first, _) = await SeedAsync(Pgn13);
+        var (second, _) = await SeedAsync(Pgn13);
+        var (third, _) = await SeedAsync("[Event \"k\"]\n\n1. e4 e5 *");
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var largeRunning = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var largeEntered = 0;
+        RepertoireAnalyzeService Large() => Request(gate: gate, smallUnits: 3, buildEntered: async large =>
+        {
+            if (!large) return;
+            Interlocked.Increment(ref largeEntered);
+            largeRunning.TrySetResult();
+            await release.Task;
+        });
+
+        var builds = new[] { Large().AnalyzeAsync(first, Moves(false, "d4", "d5")), Large().AnalyzeAsync(second, Moves(false, "d4", "d5")) };
+        await largeRunning.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        var small = await Request(gate: gate, smallUnits: 3).AnalyzeAsync(third, Moves(false, "e4", "e5")).WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.Equal(-1, small.Deviation);
+        Assert.Equal(1, Volatile.Read(ref largeEntered));
+        Assert.All(builds, b => Assert.False(b.IsCompleted));
+
+        release.SetResult();
+        foreach (var b in builds) Assert.Equal(-1, (await b).Deviation);   // auf dem großen Platz vollständig gebaut
+        Assert.Equal(2, largeEntered);
+    }
+
+    /// <summary>Ein als groß erkanntes Set beginnt beim nächsten Mal gleich auf dem Platz für große; ist es geschrumpft, wieder klein.</summary>
+    [Fact]
+    public async Task LargeSet_IsRemembered_UntilItIsSmallAgain()
+    {
+        var (userId, _) = await SeedAsync(Pgn13);
+        var entered = new List<bool>();
+        RepertoireAnalyzeService Next(long smallUnits) =>
+            Request(smallUnits: smallUnits, buildEntered: large => { entered.Add(large); return Task.CompletedTask; });
+
+        await Next(3).AnalyzeAsync(userId, Moves(false));
+        Assert.Equal([false, true], entered);
+
+        Request().Invalidate(userId);
+        await Next(3).AnalyzeAsync(userId, Moves(false));
+        Assert.Equal([false, true, true], entered);
+
+        Request().Invalidate(userId);
+        await Next(100).AnalyzeAsync(userId, Moves(false));
+        Request().Invalidate(userId);
+        await Next(100).AnalyzeAsync(userId, Moves(false));
+        Assert.Equal([false, true, true, true, false], entered);
+    }
+
+    /// <summary>Viel PGN gilt schon vor dem Lesen als groß.</summary>
+    [Fact]
+    public async Task LargeSet_ByFileSize_GoesToTheLargeSlot()
+    {
+        var (userId, repId) = await SeedAsync();
+        await AddFileAsync(repId, Pgn13, RepertoireAnalyzeService.SmallBuildBytes + 1);
+        var entered = new List<bool>();
+
+        var result = await Request(buildEntered: large => { entered.Add(large); return Task.CompletedTask; })
+            .AnalyzeAsync(userId, Moves(false, "e4", "e5"));
+
+        Assert.Equal([false, true], entered);
+        Assert.Equal(-1, result.Deviation);
+    }
+
+    /// <summary>Die Pause bis zum nächsten <c>refresh</c> richtet sich nach der Dauer des Aufbaus und gilt nach großen auch dann,
+    /// wenn der Aufbau selbst kein <c>refresh</c> war.</summary>
+    [Fact]
+    public async Task RefreshPause_GrowsWithTheBuild_AndFollowsEveryLargeBuild()
+    {
+        Assert.Equal(RepertoireAnalyzeService.RefreshCooldown, RepertoireAnalyzeService.RefreshPause(TimeSpan.FromSeconds(1)));
+        Assert.Equal(TimeSpan.FromSeconds(80 * RepertoireAnalyzeService.RefreshPauseFactor),
+            RepertoireAnalyzeService.RefreshPause(TimeSpan.FromSeconds(80)));
+
+        var (userId, _) = await SeedAsync(Pgn13);
+        await Request(smallUnits: 3).AnalyzeAsync(userId, Moves(false));
+        var refresh = Request(smallUnits: 3);
+        await refresh.AnalyzeAsync(userId, Moves(true));
+        Assert.Equal(0, refresh.SetsBuilt);
+    }
+
+    /// <summary>Großer Platz belegt: mit <c>refresh</c> gilt der alte Eintrag weiter — auch für die nächste Anfrage.</summary>
+    [Fact]
+    public async Task LargeSlotBusy_RefreshKeepsTheCachedSet()
+    {
+        var gate = new PositionSetBuildGate(2, TimeSpan.FromMilliseconds(50));
+        var (userId, _) = await SeedAsync(Pgn13);
+        await Request(gate: gate).AnalyzeAsync(userId, Moves(false));
+
+        Assert.True(await gate.TryEnterAsync(large: true));
+        Assert.Equal(-1, (await Request(gate: gate, smallUnits: 3).AnalyzeAsync(userId, Moves(true, "e4"))).Deviation);
+        var next = Request(gate: gate);
+        Assert.Equal(-1, (await next.AnalyzeAsync(userId, Moves(false, "e4"))).Deviation);
+        Assert.Equal(0, next.SetsBuilt);
+        gate.Exit(large: true);
+
+        // Kein Platz ging verloren.
+        Assert.True(await gate.TryEnterAsync(large: true));
+        Assert.True(await gate.TryEnterAsync());
+        Assert.False(await gate.TryEnterAsync());
     }
 
     [Fact]

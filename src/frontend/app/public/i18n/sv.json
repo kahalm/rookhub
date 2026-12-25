@@ -373,6 +373,7 @@
     "maxims": "Tumregler",
     "visitors": "RookHub i världen",
     "leagueHub": "LeagueHub",
+    "clubHub": "ClubHub",
     "trainingVideos": "Tränarlektioner",
     "myVideos": "Mina videor"
   },
@@ -1081,6 +1082,10 @@
           "data": "Protokollarkiv för ligaläsningar",
           "period": "365 dagar"
         },
+        "scoresheetBatch": {
+          "data": "Gruppuppladdningar av protokollfoton med konto",
+          "period": "tills de har behandlats, sedan 90 dagar (365 dagar om fotona inte finns i protokollarkivet); oavslutade 3 dagar"
+        },
         "sharedLogin": {
           "data": "Gemensam inloggning för alla RookHub-webbplatser",
           "period": "30 dagar"
@@ -1108,6 +1113,10 @@
         "scoresheetAnon": {
           "data": "Protokollfoton via en delningslänk, aldrig godkända",
           "period": "14 dagar"
+        },
+        "scoresheetBatchAnon": {
+          "data": "Gruppuppladdningar av protokollfoton via en delningslänk",
+          "period": "14 dagar; oavslutade 3 dagar"
         },
         "ipHash": {
           "data": "Kontrollvärde för IP-adressen vid uppladdning av protokoll",
@@ -1347,6 +1356,9 @@
         "resume": "Återuppta",
         "pauseAll": "Pausa alla",
         "resumeAll": "Återuppta alla",
+        "resetChapter": "Återställ framsteg",
+        "resetChapterConfirm": "Återställa framstegen i kapitlet ”{{chapter}}”? Träningsdata för {{count}} linjer tas bort och de räknas som nya igen.",
+        "resetChapterConfirmOne": "Återställa framstegen i kapitlet ”{{chapter}}”? Träningsdata för den här linjen tas bort och den räknas som ny igen.",
         "status": {
           "new": "Inte i poolen än",
           "due": "Aktuell nu",
@@ -4620,7 +4632,7 @@
     "title": "Analysjobb",
     "toAnalysis": "Analysbräde",
     "intro": "Ställningar som bakgrundsmotorn räknar åt dig.",
-    "introMore": "Ett jobb i taget, pausat medan du analyserar live med en extern motor. Fäll ut ett jobb för att se de sparade linjerna.",
+    "introMore": "Ett jobb i taget, pausat medan du analyserar live med en extern motor. Fäll ut ett jobb för att se de sparade linjerna. Ett parti stoppar du genom att ta bort dess analys, inte de enskilda jobben.",
     "empty": "Inga jobb än.",
     "emptyHint": "Öppna ⋮ bredvid ställningen på analysbrädet och välj ”Analysera i bakgrunden”.",
     "untitled": "Namnlöst",

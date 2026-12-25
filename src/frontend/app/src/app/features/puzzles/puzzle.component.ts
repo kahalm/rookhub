@@ -417,6 +417,7 @@ export class PuzzleComponent extends BasePuzzleSolver<PuzzleEndState> implements
   ngOnDestroy(): void {
     this.longSolve.leave();   // offene Zeit-Nachfrage: Versuch jetzt melden
     this.destroyed = true;
+    this.view.leave();
     this.stopTimer();
     this.releaseSolver();   // bricht auch Countdown und Lösungs-Wiedergabe ab
   }

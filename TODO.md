@@ -8,7 +8,7 @@ Aufgaben. Neue Punkte hier eintragen, nicht in eigenen Dateien.
 - Die Nummern (K, G, E, B, M, R) bleiben fest; ein neuer Punkt bekommt die nächste freie Nummer seines Abschnitts.
 - Erledigtes hier löschen und, wenn es als Beleg taugt, ins Archiv schreiben. Zeilennummern im Quelltext sind vom
   2026-12-24.
-- Im Notfall mit dem Service Worker: Anleitung im [Archiv](docs/todo-archiv.md#a62).
+- Im Notfall mit dem Service Worker: Anleitung in [docs/ops-haertung.md](docs/ops-haertung.md).
 
 Zuletzt vollständig geprüft: **2026-12-24** (jeder Punkt gegen Quelltext und Betrieb).
 
@@ -16,151 +16,37 @@ Zuletzt vollständig geprüft: **2026-12-24** (jeder Punkt gegen Quelltext und B
 
 Ohne Rückfrage machbar, je etwa eine Stunde oder weniger.
 
-_Nutzen hoch_
-
-- [ ] **K1 · Niederländischer Kalender: Spielort übernehmen**
-      Seit Crawler-Commit 33a7810 kommt alles aus einem Abruf, `city` und `address` werden aber nicht durchgereicht.
-      Im Crawler ins DTO, in RookHub (`KnsbDirectorySweepService`) als `LocationText` setzen und über
-      `ExternalSweepRunner.LocateAsync` verorten, auch die rund 140 vorhandenen Einträge. Wirkt auf Prod erst nach
-      Crawler- und RookHub-Tag. [Einzelheiten](docs/todo-archiv.md#k1)
-
 _Nutzen mittel_
 
-- [ ] **K2 · Indien und Russland laufen in die 2000-Zeilen-Grenze**
-      Beide stehen bei genau 2000 Treffern (`TournamentDirectoryService.MaxRows`, der Crawler deckelt ebenso), deshalb
-      bleibt `Kind` dort `Unknown`. Erreicht ein Abruf die Grenze, das Datumsfenster halbieren, im Hauptabruf und in
-      den vier Turnierart-Durchgängen. Auf Dev zuerst die Zahl der Absagen ansehen, bevor es auf Prod geht.
-      [Einzelheiten](docs/todo-archiv.md#k2)
-- [ ] **K3 · Mehrdeutige Orte, Stufe 1: ein einziger Haufen ist eine Stadt**
-      `GeocodingService.ChooseAsync` prüft nur die Spannweite (< 5 km), deshalb fehlen Berlin, München, Bremen,
-      Hamburg. Bilden alle Kandidaten bei 8 km Lückenschwelle (Single-Linkage) einen Haufen, einen Pin setzen. Tests
-      für Berlin (Pin) und Münster (kein Pin), auf Dev mit `geocode-missing` ohne `force` gegenmessen.
-      [Einzelheiten](docs/todo-archiv.md#k3) · [Archiv](docs/todo-archiv.md#a35)
-- [ ] **K5 · Crawler: VPN-Rotation scheitert an toter Verbindung**
-      Rund 5 % der Wechsel enden mit „VPN rotation failed“: Das Start-PUT nach der Pause trifft eine tote
-      Keep-Alive-Verbindung (`VpnReadinessGate.PutVpnStatusAsync`). Den Fix aus piratechess 52bc403 übernehmen: 1 s
-      Leerlaufzeit für den Gluetun-Client (`AddGluetunControl`), eine Wiederholung nur bei Verbindungsabbruch, Tests.
-      Nach dem Crawler-Tag eine Woche nachzählen.
-- [ ] **K6 · Partie-Analyse: PGN ohne Größengrenze**
-      `GameAnalysisIntake.CreateAsync` und `CreateForGuess` vor dem Parsen bei etwa 1 MB mit 400 abweisen
-      (`ArgumentException`, der Weg dient auch den Stapeln), dazu ein Test. Das größte PGN auf Prod hat 47 KB; nginx
-      deckelt erst bei 15 MB.
-- [ ] **K7 · CSP um `frame-ancestors`, `base-uri` und `form-action` ergänzen**
-      `src/frontend/nginx.conf` Z. 203: `frame-ancestors 'none'` (X-Frame-Options steht schon auf DENY),
-      `base-uri 'self'`, `form-action 'self'`. Auf Dev unbedingt ein EPUB öffnen: Der Leser arbeitet mit iframes und
-      blob-Adressen. `DeploymentConfigTests` lesen die CSP mit.
-- [ ] **K8 · Repertoire: Fortschritt je Kapitel zurücksetzen**
-      `RepertoireTrainingService.ResetAsync` löscht nur alles. Um `LineKeys` erweitern (Muster `make-due`) und im
-      Kapitelmenü anbieten (`repertoire-lines.component.ts`, `chapterKeys(group)`), mit Rückfrage in allen Sprachen.
-      Achtung: Bei `make-due` heißt eine leere Liste „ganzer Kurs“, beim Reset muss sie abgelehnt werden.
-- [ ] **K9 · Leeres Chessable-Repertoire: Hinweis mit Weg über RepCheck**
-      Bei leerer Dateiliste und vorhandener Kurs-Id zwei Wege zeigen: über RepCheck holen oder PGN hochladen
-      (`repertoire-edit.component.ts` Z. 63, Kurs-Id als zusätzlicher Input). Texte en, de, hr, hu und ein Spec. Die
-      Meldung beim Umwandeln in einen Kurs ist seit 0.399.2 fertig.
-- [ ] **K10 · ClubHub: Menüpunkt in RookHub**
-      Eintrag für Konten mit `club.manage` oder `club.trainer`, Vorbild LeagueHub (bd50cc326). Nötig: Adresstabelle,
-      Sprungmethode, Menüeintrag, Texte in allen Sprachen, Tests; den Einmal-Code löst ClubHub schon ein
-      (`consumeIncoming`). Keine Dashboard-Kachel (DESIGN 8.1).
-- [ ] **K11 · Partieseite: Ausblenden eines Fehlers scheitert still (F2-008)**
-      `dismissMistake()` in `game-training-controller.ts` verschluckt den Fehler. Dieselbe Meldung wie in der
-      Fehler-Sammlung zeigen (`games.mistakes.dismissFailed`, f113cb0ff) und den Fehler wieder einblenden;
-      `restoreDismissed` gleich mitnehmen, den Kommentar „bleibt still“ anpassen.
-- [ ] **K12 · Fehler-Erklärung: Abzugsangriff und verlorene Figur in allen Blöcken**
-      `MoveComparisonPrompts.cs`: `DiscoveredAttacks` und `HangingCaptures` stehen nur in `TryBlock`. Auch in
-      Hauptlinie und `DefenceBlock` aufnehmen (bei `HangingCaptures` auf Seite und `leads` achten), Prompt-Tests
-      anpassen. Nach dem Tag ein bis zwei neue Texte auf Prod lesen, der Prompt wird länger.
-- [ ] **K13 · Spielweise-Dialog bleibt nach „Zurück“ stehen**
-      `/weekly` → „Durchspielen“ → Browser-Zurück: Der Dialog liegt über der Liste. Erst im Browser nachstellen.
-      Vermutung: `book-weekly-mode.ts` `load()` prüft nur `loadEpoch`, `ngOnDestroy` erhöht ihn nicht. Bei zerstörter
-      Seite abbrechen, auch auf dem Weg über `solveMode.ensure`, mit Test.
-- [ ] **K14 · Klickflächen ohne Tastaturziel**
-      Auf echten Knopf mit `rh-tile-target` umstellen, mit Treffertest: Rekonstruktions-Teile
-      (`reconstruct-detail.component.html` Z. 71), Kopf der Analyseaufträge (`analysis-jobs.component.ts` Z. 90,
-      nur Enter), Tabellenzeile im Endlos-Verlauf am Desktop (`endless-history.component.ts`).
-- [ ] **K15 · Turniertabellen: `team-link` nicht per Tastatur bedienbar**
-      Sieben `<span class="team-link" (click)>` in `src-turnier/…/tournament-tables.component.html` auf
-      `<button type="button">` umstellen (Muster `player-link` in derselben Datei), mit Spec. In Z. 228 zusätzlich
-      `(keydown)="$event.stopPropagation()"`, sonst schaltet Enter den Favoriten. Mobil-CSS (`display:block`) prüfen.
-- [ ] **K16 · UI-Sweep: Trefferflächen der Kacheln prüfen**
-      Schlanke Fassung von `src/app/testing/tile-hit.ts` nach `tools/ui-sweep/checks.mjs` (Raster und Mitte, feste
-      Leisten ausnehmen), mit einem schnellen Lauf abgleichen. Dev-Daten als Seed für die nie im Browser geprüften
-      Zustände: Woodpecker-Kachel „bereit“/„Pause“, Repertoire-Liste offline, E-Book-Sammlungskarte, Wochenpost mit
-      offener Bestenliste, Karten-Popup und Kalenderfenster der Turnierseite.
-- [ ] **K17 · Runbook Service-Worker-Notfall in die Doku verschieben**
-      Unverändert nach `docs/ops-haertung.md` (oder `docs/runbooks.md`) übernehmen und ergänzen, dass dieselbe
-      `nginx.conf` in allen Oberflächen-Images steckt. Bis dahin steht die Anleitung im Archiv.
-      [Archiv](docs/todo-archiv.md#a62)
+- [ ] **K36 · Turnierkarte: Popup mit mehreren Turnieren**
+      Liegen mehrere Turniere an einem Punkt, schließt der Klick auf eine Zeile das Popup, statt das Turnier zu zeigen
+      (`map-popup-content.ts`: der Klick entfernt die Zeile, Leaflet hält ihn für einen Klick auf die Karte;
+      `stopPropagation` half im Versuch). Im dunklen Design stehen die Namen zudem hellblau auf Weiß. Knopf zurück zur
+      Liste mitprüfen; danach muss der Sweep-Zustand `karte-popup-turnier` durchlaufen.
+- [ ] **K38 · `System.Security.Cryptography.Pkcs` 10.0.0 mit gemeldeten Schwachstellen**
+      Kommt über MimeKit 4.17.0 in `RookHub.Api` (GHSA-846f-f764-76mx, GHSA-2fmv-rv2c-59x7), dazu
+      `Microsoft.Bcl.Cryptography` 10.0.2 (GHSA-jhxf-6qff-p2jg); zwei Stufe hoch. MimeKit bzw. MailKit anheben oder das Paket direkt auf eine bereinigte Fassung festlegen, dann
+      `dotnet list package --vulnerable --include-transitive`.
+- [ ] **K39 · Endless: späte Antwort startet das Puzzle auf der verlassenen Seite**
+      Verlässt man Endless nach dem Start, aber bevor die Kette geladen ist, ruft `EndlessRunStore.generateChainBlock`
+      weiter `loadCurrent()` auf, bei Läufen auf Zeit auch den Start der Uhr. Beim Verlassen abmelden, mit Test.
 
 _Nutzen gering_
 
-- [ ] **K18 · Veraltete Sätze und Verweise in der Doku richtigstellen**
-      Überholt sind Sätze in `docs/api/ebooks.md` (Z. 76), `docs/DESIGN.md` (Abschnitt 10),
-      `docs/api/zuege-vergleichen.md`, `docs/api/turnierverzeichnis-turnierkalender.md`, `docs/weltweit.md` (Z. 87)
-      und `twa/README.md`. Dazu zeigen mehrere Dateien auf Abschnitte von `TODO.md`, die jetzt im Archiv stehen.
-      [Einzelheiten](docs/todo-archiv.md#k18)
-- [ ] **K19 · Chessable: Erstanlage läuft ohne Append-Sperre**
-      `ChessableBrowserImport.ImportPgnDirectAsync` sucht und legt neu an ohne `WithAppendLockAsync` (Nutzer, bid).
-      Unter die Sperre legen und die Suche darin wiederholen; sie ist nicht wiedereintrittsfähig, also darin kein
-      `AppendAsync`. Auch `ChessableFetchLane.cs` Z. 260 sperren oder die Lücke kommentieren. Test mit zwei
-      parallelen Erstimporten.
-- [ ] **K20 · Partie-Analyse: eigener Ausnahmetyp statt Textvergleich**
-      `GameAnalysisPump.cs` Z. 358 prüft `ex.Message.Contains("engine")`. Eine von `InvalidOperationException`
-      abgeleitete Ausnahme nur für `AnalysisJobService.cs` Z. 218 (keine Hintergrund-Engine); Z. 322 (Deckel)
-      bleibt, wie es ist.
-- [ ] **K21 · `AnalysisJobWorker`: Beenden wartet nicht auf laufende Aufträge**
-      Z. 210 startet per `Task.Run`, ohne die Aufgabe zu merken. Merken und nach dem Abbrechen kurz abwarten (etwa
-      5 s), mit Test. `ResetInterruptedAsync` fängt den Schaden heute beim nächsten Start ab.
-- [ ] **K22 · LIKE-Suche: Backslash wird nicht maskiert**
-      `PuzzleService.SanitizeLikeInput` (Z. 490) und `PuzzleRandomPicker.EscapeLike` (Z. 270) auf das vorhandene
-      `OpeningLines.EscapeLike` samt `LikeEscape` umstellen, mit Test. Betrifft nur die Richtigkeit der Suche.
-- [ ] **K23 · Turnier-Detailseite: gemeinsamen Fehlerblock nutzen (F6-013)**
-      `src-turnier/…/tournament-detail.component.html` Z. 156: im Fehlerfall (nicht bei 404) `app-load-error`
-      einsetzen. `loadTournament` muss das Fehlerobjekt aufheben und als `[error]` übergeben. 404-Text und
-      Kalender-Link bleiben, Spec anpassen.
-- [ ] **K24 · LeagueHub: „Link teilen“ während der Anfrage sperren (G1-006)**
-      `src-leaguehub/app/shared/fixture-view.component.ts` Z. 278: Knopf ohne `[disabled]`, `shareLink()` ohne
-      Sperre. Mit Test.
-- [ ] **K25 · LeagueHub und ClubHub: Schriften ohne Inhalts-Hash**
-      `/fonts/*.woff2` liegt ein Jahr `immutable` im Zwischenspeicher. Hash in die Dateinamen: sechs Barlow-Dateien
-      (`public-leaguehub/fonts`, Verweise in `leaguehub.scss` Z. 7–12) und acht in `public-clubhub/fonts`. Bis
-      dahin: Wer eine Schriftdatei ersetzt, gibt ihr einen neuen Namen.
-- [ ] **K26 · Link-Vorschau: og-Tags für LeagueHub und ClubHub**
-      Beide `index.html` haben keine; Vorbild RookHub (1e44642d7). Ein `og-image.png` fehlt, notfalls mit Text
-      beginnen. Bei ClubHub nur Name und neutraler Satz, dort liegen Daten von Kindern.
-- [ ] **K27 · Link-Vorschau: restlicher deutscher Text auf Englisch**
-      `OgMetaService.cs` Z. 220, `OgMetaService.Shares.cs` Z. 180, `OgMetaService.ClubGames.cs` Z. 64 und
-      Ersatznamen „Weiß“/„Schwarz“ (Z. 43). LeagueHub und Turnierseite bleiben deutsch. Mitziehen:
-      `docs/api/link-vorschau.md` Z. 140, `docs/api/gespeicherte-partien.md` Z. 243, Tests.
-- [ ] **K28 · `/analysis`: Kommentar der Ausgangsstellung bearbeiten**
-      `annotate()` bricht bei `node === root` ab, die Karte hängt an `currentNode !== root` (`analysis.component`). An
-      der Wurzel nur das Kommentarfeld ohne Symbole zeigen (Schalter in `app-calc-annotate-card`); Speichern trägt das
-      Feld `c` schon.
-- [ ] **K29 · Hinweis: gelöschte Analyse-Aufträge einer laufenden Partie kommen zurück**
-      In `analysisJobs.introMore` ergänzen: „Eine Partie stoppst du, indem du ihre Analyse löschst, nicht die
-      einzelnen Aufträge.“ In allen Sprachdateien.
-- [ ] **K30 · Kalkulation: Falle beim Wechsel von calc zu calc an der Codestelle vermerken**
-      `calculation.component.ts` liest `bookId`, `chapter` und `pos` nur aus `route.snapshot`; ein direkter Link von
-      Buch zu Buch zeigte das alte Buch. Einen solchen Link gibt es nicht. Deshalb nur einen Kommentar bei `ngOnInit`
-      setzen, nicht umbauen (ein Fehler kostet Analysebäume).
-- [ ] **K31 · UI-Sweep: „Frühere Vorbereitungen“ abdecken**
-      In `tools/ui-sweep/seed.mjs` ein „Prep: …“-Repertoire anlegen (Konto mit `prep.view`, also `claude-dev`),
-      `repertoireId` über den Namen statt `list[0]` (Z. 151) wählen, `main` der Route `/prep` (`routes.mjs`
-      Z. 180) um die Verlaufsliste ergänzen.
-- [ ] **K32 · Testpakete anheben**
-      `xunit.runner.visualstudio` 2.8.2 → 3, `Microsoft.NET.Test.Sdk` 17.12 → 18, `coverlet.collector` 6 → 10,
-      gebündelt je Repo (rookhub, Crawler, piratechess) mit vollem Testlauf. `xunit` bleibt auf 2.9.2; v3 wäre ein
-      eigener Umbau.
-- [ ] **K33 · Laptop-Worker: Prüfung auf entartete Rechtecke (G2-002)**
-      Aus `tools/DiagramWorker/boardcut/cut.py` Z. 41–44 nach `~/claude/ebook-board-training/worker/worker.py`
-      (Z. 85) übernehmen. Der Ordner ist kein Git-Repo, vorher sichern. Danach kopiert der Betreiber die Datei auf
-      den Laptop.
-- [ ] **K34 · Brasilien (cbx.org.br) als Turnierquelle beurteilen**
-      Nach den vier Fragen in `docs/turnierquellen.md` prüfen und das Urteil dort eintragen. Eine Anbindung wäre ein
-      eigener Punkt; chess-results deckt Brasilien teilweise ab.
-- [ ] **K35 · Dev: 13 zurückgestellte Partie-Analysen wieder anschalten**
-      Nur Dev, zuerst zählen; die zehn Capablanca-Partien müssen durch sein. Dann
-      `UPDATE GameAnalyses SET Status=0, LastError=NULL WHERE LastError LIKE 'zurueckgestellt%'`. Keine Zeilen mehr
-      da: Punkt streichen.
+- [ ] **K37 · UI-Sweep: `my-videos` fehlt im Routenkatalog**
+      `routes-coverage.test.mjs` ist deshalb rot. `my-videos` und `my-videos/:id` in `tools/ui-sweep/routes.mjs`
+      eintragen und einem Bereich zuordnen, für die Einzelseite einen Parameter in `seed.mjs` suchen.
+- [ ] **K40 · LeagueHub: Teilen-Link der alten Begegnung**
+      Wechselt man während der Anfrage die Begegnung, erscheint der Link der alten unter der neuen
+      (`fixture-view.component.ts`, `shareLink()`). Antwort nur übernehmen, wenn Turnier, Runde und Mannschaft noch
+      stimmen (`LatestRequest`), mit Test.
+- [ ] **K41 · Link-Vorschau: Bild für LeagueHub und ClubHub**
+      Beide haben seit 1.201.0 og-Tags, aber kein `og-image.png`. Je ein neutrales Bild (1200×630), bei ClubHub ohne
+      jeden Bezug zu Kindern, und `og:image` samt Maßen in beiden `index.html`.
+- [ ] **K42 · Brett-Ausschnitte: Rest der Prüfung auf entartete Rechtecke**
+      Im Ordner `~/claude/ebook-board-training` (kein Git, vorher sichern): `worker/worker.py` bricht in `run()` bei
+      `np.stack` ab, wenn von einem Buch kein Brett übrig bleibt (Vorbild `cut_files()` in
+      `tools/DiagramWorker/worker.py`); `fs/prep.py` Z. 52 hat die Prüfung noch gar nicht.
 
 ## 2. Größere klare Punkte
 
@@ -396,7 +282,8 @@ _Nutzen gering_
 - [ ] **E55 · Logs nach 90 Tagen löschen**
       Heute wird nie gelöscht, auf `/` ist Platz knapp. **Empfehlung:** ja, 90 Tage. Ablauf: `docs/log-retention.md`.
 - [ ] **E56 · Langsame Datenbankabfragen mitschreiben**
-      **Empfehlung:** eine Woche lang alles über 2 s auf Prod, dann auswerten.
+      Entschieden: Auf Prod wird seit 2026-12-24 alles über 2 s mitgeschrieben. Am **2026-12-31** auswerten, danach das
+      Mitschreiben wieder abschalten.
 - [ ] **E57 · Fünf beschädigte PDFs in der E-Book-Bibliothek reparieren**
       Ihre Übersetzung scheitert. **Empfehlung:** Kopien mit `qpdf` neu schreiben, prüfen, dann auf Prod tauschen.
 
@@ -407,10 +294,9 @@ Prod, Stacks, Konten und Rechtstexte. Claude macht davon nur, was ausdrücklich 
 _Nutzen hoch_
 
 - [ ] **B1 · DataProtection-Schlüssel dauerhaft speichern**
-      In beiden Stacks (`/opt/stacks/rookhub-schach{,-dev}`) fehlt beim Dienst `api` das Volume
-      `dataprotection-keys:/keys` (Vorlage `compose.vpn.yml` Z. 244). Bis dahin verfallen bei jedem neuen Container
-      Passwort-Links, geteilte LeagueHub-Partien, Engine-Freigaben sowie E-Book- und Video-Ausweise. Zuerst Dev, dann
-      Prod, API einmal neu anlegen.
+      Auf Dev erledigt und getestet, auf Prod im Stack eingetragen. Wirkt dort mit dem nächsten neuen Container; bis
+      dahin verfallen Passwort-Links, geteilte LeagueHub-Partien, Engine-Freigaben sowie E-Book- und Video-Ausweise bei
+      jedem Neuanlegen. Nach dem nächsten Tag prüfen, dass `/keys` eingehängt ist, dann streichen.
 
 _Nutzen mittel_
 
@@ -420,7 +306,8 @@ _Nutzen mittel_
 - [ ] **B3 · Satelliten taggen**
       Ungetaggt sind schach-bot v2.84.5 (e08f842), piratechess (3 Commits nach v1.0.54) und der Crawler (2 nach
       v1.161.0). Mit dem Crawler-Tag kommt der niederländische Kalender zurück (33a7810, auf Prod seit 06.11. ohne
-      Treffer): im nächsten Nachtlauf prüfen, ob Kind 19 frisch ist. Explorer-Image neu bauen (läuft 14341b2, im Repo
+      Treffer): im nächsten Nachtlauf prüfen, ob Kind 19 frisch ist und
+      Orte trägt. Explorer-Image neu bauen (läuft 14341b2, im Repo
       b38c572).
 - [ ] **B4 · Web-Push: VAPID-Schlüssel eintragen**
       Schlüsselpaar erzeugen, `WEBPUSH_SUBJECT`, `WEBPUSH_PUBLIC_KEY`, `WEBPUSH_PRIVATE_KEY` in die `.env`, die drei
@@ -462,6 +349,12 @@ _Nutzen mittel_
       Kurze Mail; chessmanager hätte etwa 900 künftige Turniere aus 48 Ländern, behält sich automatisches Auslesen
       aber vor, swisschess.ch sperrt per robots.txt. Ohne Zusage nichts anbinden. vegaresults, tornelo und vesus
       lohnen kaum.
+- [ ] **B22 · Laptop-Worker: neue `worker.py` kopieren**
+      `~/claude/ebook-board-training/worker/worker.py` (überspringt seit 2026-12-24 entartete Rechtecke) auf den Laptop
+      kopieren und den Worker neu starten.
+- [ ] **B23 · Stoppfenster der API auf 30 s**
+      In beiden Stacks beim Dienst `api` `stop_grace_period: 30s` eintragen. Die bekannten Wartezeiten summieren sich
+      auf höchstens 8 s, Docker beendet nach 10 s hart (`docs/ops-haertung.md`).
 - [ ] **B14 · Verschlüsselung mit Zweckbindung (A3-016)**
       Wird gebaut, sobald du auf Prod einen neuen Schlüssel setzen willst (`CODE_REVIEW_2026-09-29.md` §9c Punkt 5).
       Hängt mit dem alten Chessable-Zugang in Abschnitt 3 zusammen.
@@ -498,7 +391,7 @@ Erst die genannte Messung oder der genannte Anlass, dann entscheiden.
 _Nutzen mittel_
 
 - [ ] **M1 · Mehrdeutige Orte, Stufe 2: dominanter Haufen**
-      Nach Stufe 1 auf Dev messen, welcher Anteil des größten Haufens trennt und ob er je der falsche Ort ist (Lima 13
+      Nach M13 auf Dev messen, welcher Anteil des größten Haufens trennt und ob er je der falsche Ort ist (Lima 13
       von 16, Kraków 1108 von 1109, Białystok, Kielce; Gegenbeispiel Münster). Für Peru und ähnliche Länder zusätzlich
       „Stadtzeile vor PLZ-Zeile“ prüfen (Barranco); daran hängen nur rund 20 künftige Turniere.
       [Archiv](docs/todo-archiv.md#a35)
@@ -511,8 +404,26 @@ _Nutzen mittel_
       `GuessScoring` gibt bis zu 2 Punkte, in ruhigen Stellungen auch für Patzer. Zuerst per Abfrage gegen
       `CandidatesJson` zählen, wie oft das vorkam; danach wohl höchstens „schlechter“ (0 Punkte).
 
+- [ ] **M12 · Turniersuche Indien und Russland: Absagen auf Dev ansehen**
+      Seit 1.201.0 wird die Suche an der 2000er-Grenze geteilt, damit läuft dort erstmals die Verschwunden-Erkennung. Auf
+      Dev über zwei Nächte die Absagen für IND und RUS zählen und in der Logzeile „Trefferliste in … Abrufen geholt“
+      prüfen, dass nichts mehr abgeschnitten ist (Deckel 32 Abrufe). [Einzelheiten](docs/todo-archiv.md#k2)
+- [ ] **M13 · Mehrdeutige Orte, Stufe 1: messen und nachlaufen**
+      Neue und neu verortete Turniere bekommen den Pin seit 1.201.0 von selbst, der Bestand nicht. Auf Dev
+      `geocode-missing` ohne `force` laufen lassen und Pins vorher und nachher vergleichen, danach auf Prod (Schritt des
+      Betreibers). [Einzelheiten](docs/todo-archiv.md#k3)
+- [ ] **M14 · Crawler: VPN-Wechsel nachzählen**
+      Der Fix (1 s Leerlaufzeit, eine Wiederholung) liegt im Crawler. Nach dem Crawler-Tag eine Woche „VPN rotation
+      failed“ zählen; vorher scheiterten rund 5 % der Wechsel.
+
 _Nutzen gering_
 
+- [ ] **M15 · Fehler-Erklärungen nach dem Tag lesen**
+      Der Prompt nennt seit 1.201.0 Abzugsangriffe und verlorene Figuren auch in der Widerlegung und ist länger. Ein,
+      zwei neue Texte auf Prod lesen (falsche Behauptungen, Länge).
+- [ ] **M16 · CSP: ein EPUB auf Dev öffnen**
+      Die CSP hat seit 1.201.0 `base-uri`, `form-action` und `frame-ancestors`. Der EPUB-Leser arbeitet mit iframes und
+      blob-Adressen: einmal ein echtes Buch auf Dev öffnen und die Konsole ansehen.
 - [ ] **M4 · Übungen: Motiv „gefangene Figur“ (`trappedPiece`)**
       Regel entwerfen, Übereinstimmung mit dem Lichess-Thema an den Prod-Aufgaben messen, erst dann einbauen (echter
       Fall: Partie 224, 34.Lg5). `capturingDefender` (23 %), `advancedPawn` (55 %) und Ablenkung bleiben draußen;

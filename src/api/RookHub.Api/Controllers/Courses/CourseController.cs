@@ -151,7 +151,8 @@ public class CourseController : BaseApiController
     /// (1.172.0) alle Linien als ein Zugbaum je Startstellung (<see cref="PgnTreeMerger"/>, Datei <c>…_tree.pgn</c>);
     /// <c>scope=chapter</c> (1.175.0) je Kapitel ein eigener Baum, <c>course</c> (Standard) einer für alles.</summary>
     [HttpGet("{bookId}/pgn")]
-    public async Task<IActionResult> DownloadPgn(int bookId, [FromQuery] string? format = null, [FromQuery] string? scope = null)
+    public async Task<IActionResult> DownloadPgn(int bookId, [FromQuery] string? format = null, [FromQuery] string? scope = null,
+        CancellationToken ct = default)
     {
         var fmt = string.IsNullOrWhiteSpace(format) ? "lines" : format.Trim().ToLowerInvariant();
         if (fmt is not ("lines" or "tree")) return BadRequest(new { message = "Invalid format. Allowed: lines, tree." });
@@ -159,7 +160,8 @@ public class CourseController : BaseApiController
         var (pgn, fileName) = await _pgnExport.GetBookPgnAsync(GetUserId(), bookId, IsAdmin);
         if (fmt == "lines") return PgnDownload(pgn, fileName);
         var baseName = Path.GetFileNameWithoutExtension(fileName);
-        var tree = PgnTreeMerger.ToTree(PgnParser.ForDownload(pgn), null, perChapter);
+        var tree = await PgnConversionGate.Shared.RunAsync(
+            () => PgnTreeMerger.ToTree(PgnParser.ForDownload(pgn), null, perChapter), ct);
         return File(System.Text.Encoding.UTF8.GetBytes(tree), "application/x-chess-pgn", baseName + "_tree.pgn");
     }
 

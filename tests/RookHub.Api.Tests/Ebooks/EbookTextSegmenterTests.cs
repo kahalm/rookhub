@@ -130,6 +130,26 @@ public class EbookTextSegmenterTests
             EbookTextSegmenter.Parse("<p><b>Sehr</b> und <i>gut</i>.</p>").Segments.Single(), "<t2>Good</t2> and <t1>very</t1>."));
     }
 
+    /// <summary>Ein Absatz mit sehr vielen Inline-Tags oder Zugfolgen bleibt im Original, der nächste wird wieder übersetzt; das
+    /// Dokument kommt in jedem Fall unverändert zurück.</summary>
+    [Theory]
+    [InlineData("a<b>b</b>", 1500, true)]
+    [InlineData("a<b>b</b>", 1501, false)]
+    [InlineData("a<br/>", 50_000, false)]
+    [InlineData("Wort 1.e4 ", 9_999, true)]
+    [InlineData("Wort 1.e4 ", 10_000, false)]
+    public void Parse_BlockWithVeryManyPlaceholders_StaysInTheOriginal(string unit, int count, bool translated)
+    {
+        var html = "<body><p>Erster Absatz.</p><p>" + string.Concat(Enumerable.Repeat(unit, count)) + "Ende</p><p>Letzter <i>Absatz</i>.</p></body>";
+        var doc = EbookTextSegmenter.Parse(html);
+        Assert.Equal(html, doc.Rebuild(_ => null, out _));
+        var texts = doc.Segments.Select(s => s.ModelText).ToList();
+        Assert.Equal(translated ? 3 : 2, texts.Count);
+        Assert.Equal(("Erster Absatz.", "Letzter <t1>Absatz</t1>."), (texts[0], texts[^1]));
+        Assert.Equal(html, doc.Rebuild(t => t, out var rejected));
+        Assert.Equal(0, rejected);
+    }
+
     [Fact]
     public void Parse_LineBreakAndAdjacentTags_BecomeOneVoidPlaceholder()
     {

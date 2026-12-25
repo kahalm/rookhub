@@ -1,7 +1,7 @@
 /**
  * Zeilen der Fristen-Tabelle in der Datenschutzerklärung (Codereview R-2 a / O-7, Stand 2026-10-26). Quelle der Fristen:
  * `docs/api/speicherdauer.md` — neue Frist dort UND hier eintragen (Texte unter `legal.privacy.periods.<id>.data|period`
- * in de/en/hr/hu). Reine Daten, ohne Angular.
+ * in allen Sprachen, Fingerabdruck in `i18n-parity.spec.ts`). Reine Daten, ohne Angular.
  */
 export interface PrivacyPeriodGroup {
   /** i18n-Schlüssel des Zwischentitels. */
@@ -12,9 +12,9 @@ export interface PrivacyPeriodGroup {
 
 export const PRIVACY_PERIODS: readonly PrivacyPeriodGroup[] = [
   { title: 'legal.privacy.periodsGroupAccount',
-    rows: ['account', 'notifications', 'messages', 'scoresheetFailed', 'scoresheetSaved', 'scoresheetArchive', 'sharedLogin', 'linkCodes'] },
+    rows: ['account', 'notifications', 'messages', 'scoresheetFailed', 'scoresheetSaved', 'scoresheetArchive', 'scoresheetBatch', 'sharedLogin', 'linkCodes'] },
   { title: 'legal.privacy.periodsGroupAnon',
-    rows: ['endless', 'attempts', 'extension', 'leagueDrafts', 'scoresheetAnon', 'ipHash', 'ebooks'] },
+    rows: ['endless', 'attempts', 'extension', 'leagueDrafts', 'scoresheetAnon', 'scoresheetBatchAnon', 'ipHash', 'ebooks'] },
   { title: 'legal.privacy.periodsGroupOther', rows: ['logs', 'visitorCountry', 'backups', 'botDm'] },
 ];
 

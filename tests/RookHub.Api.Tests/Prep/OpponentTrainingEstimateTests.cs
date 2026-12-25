@@ -239,7 +239,8 @@ public class OpponentTrainingEstimateTests
     }
 
     private static async Task<(AppDbContext Db, TrainingLinesService Svc, int Rep)> ServiceAsync(ITrainingExplorer explorer, string pgn,
-        IMemoryCache? cache = null, Dictionary<string, string?>? config = null, TrainingLinesContinuation? continuation = null)
+        IMemoryCache? cache = null, Dictionary<string, string?>? config = null, TrainingLinesContinuation? continuation = null,
+        RepertoireGraphGate? graphGate = null)
     {
         var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
         db.AppUsers.Add(new AppUser { Id = 1, Username = "u1", PasswordHash = "x" });
@@ -252,7 +253,28 @@ public class OpponentTrainingEstimateTests
         var reps = new RepertoireService(db, new RepertoireAnalyzeService(db, new MemoryCache(new MemoryCacheOptions())),
             new FriendService(db, notifications), notifications);
         return (db, new TrainingLinesService(db, reps, new ConfigurationBuilder().AddInMemoryCollection(config ?? new()).Build(), explorer, cache,
-            null, continuation), rep.Id);
+            null, continuation) { GraphGate = graphGate ?? RepertoireGraphGate.Shared }, rep.Id);
+    }
+
+    /// <summary>Alle Plätze des Kontos belegt: die Abfrage wartet, statt nebenher noch einen Graphen zu bauen; danach kommt sie dran.</summary>
+    [Fact]
+    public async Task Service_WaitsForAGraphSlotOfTheAccount()
+    {
+        var gate = new RepertoireGraphGate(1);
+        var (db, svc, rep) = await ServiceAsync(new FakeExplorer(new()), "[Event \"x\"]\n[Black \"K\"]\n\n1. e4 c5 2. Nf3 *\n", graphGate: gate);
+        using var _ = db;
+        Task<System.Text.Json.Nodes.JsonObject?> Lines(CancellationToken ct) => svc.LinesAsync(1,
+            new(rep, "w", TrainingLinesService.ChapterOverrides.None, null), () => Task.FromResult(new List<OpponentTrainingLines.Game>()), ct);
+
+        using (await gate.EnterAsync(1, default))
+        {
+            using var cts = new CancellationTokenSource();
+            var waiting = Lines(cts.Token);
+            Assert.False(waiting.IsCompleted);
+            cts.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waiting);
+        }
+        Assert.Single((await Lines(default))!["lines"]!.AsArray());
     }
 
     [Fact]

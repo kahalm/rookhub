@@ -238,6 +238,15 @@ public class PgnMoveTreeTests
     public void VariationDepthOf_CountsNestingOutsideComments(string text, int expected)
         => Assert.Equal(expected, PgnMoveTree.VariationDepthOf(text));
 
+    /// <summary>Die Tiefe zählt je Partie und nur im Zugtext: Klammern in Kopfzeilen („(2…; Nebenvariante)“ — das „;“ nahm
+    /// die schließende mit) und eine nie geschlossene Klammer summierten sich sonst über die Partien eines Kurses auf.</summary>
+    [Fact]
+    public void VariationDepthOf_ManyGames_DoesNotAddUp()
+    {
+        const string game = "[Event \"Kurs\"]\n[White \"Linie (2. c3; ruhig)\"]\n[Black \"Kapitel ( A\"]\n\n1. e4 e5 (1... c5 (1... e6 2. d4 *\n\n";
+        Assert.Equal(2, PgnMoveTree.VariationDepthOf(string.Concat(Enumerable.Repeat(game, 200))));
+    }
+
     // ── Suffixe ───────────────────────────────────────────────────────────
 
     /// <summary>Bewertungs- und Schachzeichen fallen am SAN weg, damit die Schach-Lib ihn parsen kann.</summary>
@@ -295,5 +304,40 @@ public class PgnMoveTreeTests
             "[Event \"x\"]\n" + indent + "[ChessableColor \"black\"]\n\n1. e4 e5 *"));
 
         Assert.Equal('b', section.ChessableColor);
+    }
+
+    /// <summary>Die Obergrenze zählt die Tiefe ab der Startstellung, nicht die Züge des Baums; überzählige Züge fallen weg, der
+    /// Abschnitt und alles davor bleiben.</summary>
+    [Fact]
+    public void ParseSections_LongerThanMaxLinePlies_IsShortened_NeverDropped()
+    {
+        var max = PgnMoveTree.MaxLinePlies;
+        string Section(string moves) => "[Event \"x\"]\n\n" + moves + "\n\n";
+
+        var exact = Assert.Single(PgnMoveTree.ParseSections(Section(TestLines.Shuffle(max))));
+        Assert.Equal((max, false), (exact.Moves.Count, exact.Shortened));
+
+        var sections = PgnMoveTree.ParseSections(Section(TestLines.Shuffle(max + 1)) + Section("1. e4 *"));
+        Assert.Equal(new[] { (max, true), (1, false) }, sections.Select(s => (s.Moves.Count, s.Shortened)));
+    }
+
+    [Fact]
+    public void ParseSections_VariationsCountFromTheirBranch()
+    {
+        var max = PgnMoveTree.MaxLinePlies;
+        // Die Variante ersetzt Halbzug 4, beginnt also nach drei Halbzügen; danach geht die Hauptlinie weiter.
+        var pgn = "[Event \"x\"]\n\n1. e4 e5 2. Nf3 Nc6 (" + TestLines.Shuffle(max).TrimEnd('*') + ") 3. Bb5 a6 *";
+
+        var section = Assert.Single(PgnMoveTree.ParseSections(pgn));
+
+        Assert.True(section.Shortened);
+        Assert.Equal(6, section.Moves.Count);
+        Assert.Equal(max - 3, Assert.Single(section.Moves[3].Variations).Count);
+    }
+
+    [Fact]
+    public void ParseSections_WideTree_IsNotShortened()
+    {
+        Assert.False(Assert.Single(PgnMoveTree.ParseSections("[Event \"x\"]\n\n" + TestLines.WideTree(5000))).Shortened);
     }
 }

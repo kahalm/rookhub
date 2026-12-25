@@ -11,6 +11,130 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.203.0', date: '2026-12-25', changes: [
+      {
+        en: 'Repertoire search: a very long line no longer hides the lines after it. Splitting a tree into lines handles much larger files.',
+        de: 'Repertoire-Suche: Eine sehr lange Linie verdeckt die Linien danach nicht mehr. „In Linien aufteilen“ verarbeitet deutlich größere Dateien.',
+      },
+      {
+        en: 'E-books: the reading copy of a scanned book now always contains every page. If a page cannot be rendered, the reader shows the original.',
+        de: 'E-Books: Die Lesefassung eines gescannten Buchs enthält jetzt immer alle Seiten. Lässt sich eine Seite nicht darstellen, zeigt der Leser das Original.',
+      },
+      {
+        en: 'Analysis rooms have a maximum size: 512 KB without an account, 2 MB with an account. Long lines respond faster.',
+        de: 'Analyseräume haben eine Höchstgröße: 512 KB ohne Konto, 2 MB mit Konto. Lange Linien reagieren schneller.',
+      },
+      {
+        en: 'LeagueHub: uploaded batches of scoresheets are deleted after fixed periods. Unfinished ones after 3 days, those without an account after 14 days, completed ones after 90 days, or after 365 days if not all images are in the archive. The privacy policy lists the periods.',
+        de: 'LeagueHub: Hochgeladene Stapel von Partieformularen werden nach festen Fristen gelöscht. Nicht abgeschlossene nach 3 Tagen, solche ohne Konto nach 14 Tagen, erledigte nach 90 Tagen oder nach 365 Tagen, wenn nicht alle Bilder im Archiv liegen. Die Fristen stehen in der Datenschutzerklärung.',
+      },
+    ],
+  },
+  {
+    version: '1.202.1', date: '2026-12-25', changes: [
+      {
+        en: 'Puzzles: newly imported puzzles and themes are available at once, even if the import was aborted.',
+        de: 'Puzzles: Neu importierte Puzzles und Themen sind sofort verfügbar, auch wenn der Import abgebrochen wurde.',
+      },
+    ],
+  },
+  {
+    version: '1.202.0', date: '2026-12-24', changes: [
+      {
+        en: 'Merged tree: you can now write your own moves into a repertoire. Choose a target per colour under “Write to”. New moves on the board are a draft first and are only stored when you save.',
+        de: 'Gesamtbaum: Eigene Züge lassen sich jetzt in ein Repertoire schreiben. Unter „Schreiben in“ wählst du je Farbe ein Ziel. Neue Züge auf dem Brett sind zuerst ein Entwurf und werden erst mit „Speichern“ übernommen.',
+      },
+      {
+        en: 'Merged tree: your own moves take precedence over course moves, which stay visible as an alternative. Own moves can be removed again, with undo. Course files are never changed.',
+        de: 'Gesamtbaum: Eigene Züge gehen den Kurszügen vor, diese bleiben als Alternative sichtbar. Eigene Züge lassen sich wieder entfernen, auch mit „Rückgängig“. Kursdateien bleiben unverändert.',
+      },
+      {
+        en: 'Repertoires: “Lock own changes” protects a repertoire against accidental edits. Converting a repertoire into a course now keeps the repertoire if it contains your own moves.',
+        de: 'Repertoires: „Eigene Änderungen sperren“ schützt ein Repertoire vor versehentlichen Änderungen. Beim Umwandeln in einen Kurs bleibt ein Repertoire mit eigenen Zügen jetzt erhalten.',
+      },
+    ],
+  },
+  {
+    version: '1.201.1', date: '2026-12-24', changes: [
+      {
+        en: 'Large PGN and EPUB files are processed faster and more robustly. The results stay the same.',
+        de: 'Große PGN- und EPUB-Dateien werden schneller und robuster verarbeitet. Die Ergebnisse bleiben gleich.',
+      },
+      {
+        en: 'Course import: the limit of 64 nested variation levels now applies to every import and is counted per game. Courses with parentheses in their chapter names are no longer rejected by mistake.',
+        de: 'Kurs-Import: Die Grenze von 64 ineinander liegenden Varianten gilt jetzt bei jedem Import und zählt je Partie. Kurse mit Klammern im Kapitelnamen werden nicht mehr irrtümlich abgelehnt.',
+      },
+    ],
+  },
+  {
+    version: '1.201.0', date: '2026-12-24', changes: [
+      {
+        en: 'Tournament calendar: tournaments in large cities such as Berlin, Munich, Hamburg and Bremen now get a pin on the map. This applies to new tournaments and to those whose venue changes.',
+        de: 'Turnierkalender: Turniere in Großstädten wie Berlin, München, Hamburg und Bremen bekommen jetzt einen Pin auf der Karte. Das gilt für neue Turniere und für solche, deren Spielort sich ändert.',
+      },
+      {
+        en: 'Tournament calendar: the search for India and Russia is now split where a single query stops at 2000 tournaments.',
+        de: 'Turnierkalender: Die Suche für Indien und Russland wird jetzt geteilt, wo eine einzelne Abfrage bei 2000 Turnieren endet.',
+      },
+      {
+        en: 'Tournament calendar: Dutch tournaments get their venue and, where it is unambiguous, a pin on the map as soon as the calendar delivers it.',
+        de: 'Turnierkalender: Niederländische Turniere bekommen ihren Spielort und, wo er eindeutig ist, einen Pin auf der Karte, sobald der Kalender ihn liefert.',
+      },
+      {
+        en: 'Tournament site: team and club names in the tables can be reached with the keyboard and show the focus. If a tournament cannot be loaded, the page names the cause and offers a retry.',
+        de: 'Turnierseite: Mannschafts- und Vereinsnamen in den Tabellen sind mit der Tastatur erreichbar und zeigen den Fokus. Lässt sich ein Turnier nicht laden, nennt die Seite die Ursache und bietet „Wiederholen“ an.',
+      },
+      {
+        en: 'Repertoire: the training progress of a single chapter can be reset from the chapter menu. An empty repertoire from a Chessable course now names both ways to fill it: RepCheck or a PGN file.',
+        de: 'Repertoire: Im Menü eines Kapitels lässt sich der Trainingsfortschritt nur für dieses Kapitel zurücksetzen. Ein leeres Repertoire aus einem Chessable-Kurs nennt jetzt beide Wege zum Inhalt: RepCheck oder eine PGN-Datei.',
+      },
+      {
+        en: 'RepCheck: two imports of the same course started at the same time create only one repertoire.',
+        de: 'RepCheck: Zwei gleichzeitig gestartete Importe desselben Kurses legen nur noch ein Repertoire an.',
+      },
+      {
+        en: 'Weekly post, courses and puzzles: the question about the solving mode no longer pops up over the next page when you leave right away. Closing it without a choice is no longer remembered as “training”.',
+        de: 'Wochenpost, Kurse und Puzzles: Die Frage nach der Spielweise erscheint nicht mehr über der nächsten Seite, wenn man sofort weitergeht. Wer sie ohne Wahl schließt, wird beim nächsten Mal wieder gefragt.',
+      },
+      {
+        en: 'Analysis “without engine”: you can also write a comment on the starting position.',
+        de: 'Analyse „Ohne Engine“: Auch zur Ausgangsstellung lässt sich ein Kommentar schreiben.',
+      },
+      {
+        en: 'Games: mistake explanations also name discovered attacks and lost pieces in the refutation. If hiding a mistake fails, the page says so. Oversized PGN texts are rejected right away.',
+        de: 'Partien: Fehler-Erklärungen nennen Abzugsangriffe und verlorene Figuren auch in der Widerlegung. Scheitert das Ausblenden eines Fehlers, sagt die Seite das. Übergroße PGN-Texte werden sofort abgelehnt.',
+      },
+      {
+        en: 'Keyboard: reconstruction parts, analysis jobs and rows of the endless history can be opened with Tab and Enter.',
+        de: 'Tastatur: Teile einer Rekonstruktion, Analyseaufträge und die Zeilen im Endlos-Verlauf lassen sich mit Tab und Enter öffnen.',
+      },
+      {
+        en: 'ClubHub: club managers and trainers find it in the menu under “Community”. LeagueHub: “Share link” is disabled while the request is running.',
+        de: 'ClubHub: Leitung und Trainer finden es im Menü unter „Community“. LeagueHub: „Link teilen“ ist gesperrt, solange die Anfrage läuft.',
+      },
+      {
+        en: 'Link previews: shared LeagueHub and ClubHub links show a name and a short description; the preview of a shared game is entirely in English.',
+        de: 'Link-Vorschau: Geteilte Links von LeagueHub und ClubHub zeigen Name und Kurzbeschreibung, die Vorschau einer geteilten Partie ist durchgehend englisch.',
+      },
+      {
+        en: 'E-books (administration): image assignments of diagrams can be corrected in bulk, and diagrams missed by the recognition can be added.',
+        de: 'E-Books (Verwaltung): Bildzuordnungen von Diagrammen lassen sich gesammelt berichtigen, und von der Erkennung übersehene Diagramme lassen sich nachtragen.',
+      },
+      {
+        en: 'Internal: stricter content security policy, background analyses stop cleanly on restart, literal search for special characters in puzzle themes, updated test packages.',
+        de: 'Intern: strengere Content-Security-Policy, sauberes Anhalten der Hintergrund-Analysen beim Neustart, wörtliche Suche nach Sonderzeichen in Puzzle-Themen, neuere Testpakete.',
+      },
+    ],
+  },
+  {
+    version: '1.200.7', date: '2026-12-24', changes: [
+      {
+        en: 'Comments in books and courses: when a comment gives a second reply to the same move (“4.Rh8+ Kg7 4...Ke7 5.Re8 5.Rg8”), both replies are now clickable and each following move is shown in the right position.',
+        de: 'Kommentare in Büchern und Kursen: Nennt ein Kommentar eine zweite Antwort auf denselben Zug („4.Rh8+ Kg7 4...Ke7 5.Re8 5.Rg8“), sind jetzt beide Antworten anklickbar, und die Züge danach stehen in der richtigen Stellung.',
+      },
+    ],
+  },
+  {
     version: '1.200.6', date: '2026-12-24', changes: [
       {
         en: 'Daily puzzle: only solutions from the day itself count as solutions of the day. Solving an older daily puzzle later, or having solved it in a book before, no longer adds to it.',

@@ -1,5 +1,11 @@
 {
   "apiErrors": {
+    "write_target_prep": "Ellenfélre való felkészülés nem lehet írási cél.",
+    "not_write_target": "Ez a repertoár (már) nem írási cél ennél a színnél. Válaszd ki újra a célt.",
+    "invalid_moves": "Ez a lépéssor nem menthető (érvénytelen vagy 200 féllépésnél hosszabb).",
+    "not_own_line": "Ez a lépés nem távolítható el: a saját fájlodban egyetlen változat sem kezdődik ezzel a lépéssorral. Feltöltött fájlból származik, vagy más lépéssorrendben mentetted.",
+    "changed_since": "A repertoár időközben megváltozott. A visszavonás már nem lehetséges.",
+    "own_edits_locked": "Ennek a repertoárnak a saját módosításai zárolva vannak.",
     "rate_limited": "Túl sok kérés. Várj egy kicsit, és próbáld újra.",
     "login_invalid": "Hibás felhasználónév vagy jelszó.",
     "login_throttled": "Túl sok bejelentkezési kísérlet ennél a fióknál. Várj néhány másodpercet, és próbáld újra.",
@@ -23,6 +29,7 @@
     "course_no_lines": "Ez a PGN nem tartalmaz játszható kurzusvonalat. Egy kurzushoz Chessable-stílusú feladatok kellenek (állás + megoldás).",
     "course_too_large": "A kurzus túl nagy. Frissítsd a RepChecket 1.84.0-ra vagy újabbra — a nagy kurzusokat részletekben küldi.",
     "course_upload_busy": "Túl sok kurzusfeltöltés fut egyszerre — próbáld újra néhány perc múlva.",
+    "pgn_conversion_busy": "Éppen más nagy PGN-fájlok átalakítása folyik — próbáld újra egy pillanat múlva.",
     "woodpecker_active_exists": "Már van Woodpecker-edzésed. Archiváld, hogy újat kezdhess.",
     "woodpecker_archived": "Ez az edzés archiválva van, csak megtekinthető.",
     "ebooks_not_configured": "Az e-könyvtár ezen a szerveren még nincs beállítva.",
@@ -52,7 +59,11 @@
     "room_not_leader": "Ezt csak a vezető teheti meg.",
     "room_illegal_move": "Ez a lépés itt nem szabályos.",
     "room_node_not_found": "Ezt a lépést épp törölték.",
-    "room_too_large": "A lépésfa megtelt.",
+    "room_too_large": "A szoba megtelt — több lépés és megjegyzés nem adható hozzá.",
+    "room_daily_limit": "Ma már túl sok szoba készült. Holnap folytathatod.",
+    "room_daily_growth": "Erről a hálózatról ma már nagyon sok minden került a fiók nélküli szobákba. Holnap folytathatod.",
+    "room_storage_full": "Jelenleg nincs hely új, fiók nélküli szobáknak. Jelentkezz be, vagy próbáld újra holnap.",
+    "room_account_full": "Elérted a szobák megengedett számát. Törölj egy régit az „Elemzőszobáim” oldalon.",
     "room_too_many_streams": "Túl sok kapcsolat erről a hálózatról.",
     "room_invalid_fen": "Ez az állás nem osztható meg.",
     "room_bad_request": "Érvénytelen kérés.",
@@ -186,6 +197,7 @@
     "maxims": "Szabályok",
     "visitors": "RookHub világszerte",
     "leagueHub": "LeagueHub",
+    "clubHub": "ClubHub",
     "trainingVideos": "Edzői órák",
     "analysisRooms": "Elemzőszobáim",
     "myVideos": "Videóim"
@@ -708,7 +720,7 @@
     "privacy": {
       "title": "Adatvédelmi nyilatkozat",
       "link": "Adatvédelmi nyilatkozat",
-      "updated": "Utoljára frissítve: 2026. december 16.",
+      "updated": "Utoljára frissítve: 2026. december 24.",
       "tocTitle": "Tartalom",
       "intro": "A RookHub egy sakk-edzőplatform (feladványok, végtelen mód, tanfolyamok, repertoárok). Ez a nyilatkozat elmagyarázza, hogyan kezeljük a személyes adatokat a GDPR alapján.",
       "introLeagueHub": "A LeagueHub (a RookHub része) összeállítás-előrejelzéseket készít csapatmérkőzésekhez, és vezeti a résztvevő klubok játszmaadatbázisát. A fiók ugyanaz, mint a RookHubon. Ez a nyilatkozat a személyes adatok GDPR szerinti kezeléséről tájékoztat.",
@@ -834,6 +846,10 @@
           "data": "A ligabeolvasások játszmalap-archívuma",
           "period": "365 nap"
         },
+        "scoresheetBatch": {
+          "data": "Játszmalap-fotók csoportos feltöltései fiókkal",
+          "period": "a feldolgozásig, utána 90 nap (365 nap, ha a fotók nincsenek a játszmalap-archívumban); a befejezetlenek 3 nap"
+        },
         "sharedLogin": {
           "data": "Közös bejelentkezés az összes RookHub-oldalhoz",
           "period": "30 nap"
@@ -861,6 +877,10 @@
         "scoresheetAnon": {
           "data": "Játszmalap-fotók megosztási linken keresztül, soha át nem véve",
           "period": "14 nap"
+        },
+        "scoresheetBatchAnon": {
+          "data": "Játszmalap-fotók csoportos feltöltései megosztási linken keresztül",
+          "period": "14 nap; a befejezetlenek 3 nap"
         },
         "ipHash": {
           "data": "Az IP-cím ellenőrző értéke játszmalapok feltöltésekor",
@@ -993,6 +1013,14 @@
     }
   },
   "repertoire": {
+    "lock": {
+      "toggle": "Saját módosítások zárolása",
+      "badge": "A saját módosítások zárolva",
+      "chessableHint": "A Chessable-frissítések továbbra is megérkeznek.",
+      "dialogHint": "Egyes fájlok nem tölthetők fel és nem törölhetők, írási célnak nem választható.",
+      "filesLocked": "A saját módosítások zárolva vannak: fájlokat nem lehet feltölteni vagy törölni. A feloldás a repertoáráttekintésben a kártya ⋮ menüjében van.",
+      "lostTarget": "A(z) „{{name}}” zárolva van, ezért már nem az írási célod."
+    },
     "list": {
       "title": "Repertoárjaim",
       "new": "Új repertoár",
@@ -1011,7 +1039,8 @@
       "noMatch": "Nincs találat a „{{query}}” kifejezésre.",
       "convertToCourse": "Tanfolyammá",
       "convertedToCourse": "A repertoárból tanfolyam lett: {{name}}",
-      "convertMoveConfirm": "Tanfolyammá alakítod a(z) „{{name}}” repertoárt? A repertoár áthelyeződik, nem másolódik: utána törlődik, az ÖSSZES felhasználó edzési állapotával és megosztásaival együtt.",
+      "convertedToCourseKept": "Tanfolyam létrehozva: {{name}}. A repertoár a saját lépéseid miatt megmarad, ezek nincsenek a tanfolyamban.",
+      "convertMoveConfirm": "Tanfolyammá alakítod a(z) „{{name}}” repertoárt? A repertoár áthelyeződik, nem másolódik: utána törlődik, az ÖSSZES felhasználó edzési állapotával és megosztásaival együtt. Ha saját lépéseid vannak benne a közös fából, megmarad.",
       "convertToCourseNoPuzzles": "Ez a repertoár nem tartalmaz feladvány-változatokat (Chessable-stílus: FEN + edzésjelölők), ezért nem alakítható tanfolyammá.",
       "convertToCourseEmpty": "Ez a repertoár még üres - nincs importált PGN. Tölts fel egy PGN-fájlt, vagy hozd le a Chessable-tanfolyamot a RepCheck bővítménnyel, utána alakíthatod tanfolyammá.",
       "convertToCourseFailed": "A repertoárt nem sikerült tanfolyammá alakítani",
@@ -1098,6 +1127,9 @@
         "resume": "Folytatás",
         "pauseAll": "Mind szüneteltetése",
         "resumeAll": "Mind folytatása",
+        "resetChapter": "Előrehaladás törlése",
+        "resetChapterConfirm": "Törlöd a(z) „{{chapter}}” fejezet előrehaladását? {{count}} változat gyakorlási adatai elvesznek, és ezek újra újnak számítanak.",
+        "resetChapterConfirmOne": "Törlöd a(z) „{{chapter}}” fejezet előrehaladását? A változat gyakorlási adatai elvesznek, és újra újnak számít.",
         "status": {
           "new": "Még nincs a készletben",
           "due": "Most esedékes",
@@ -1136,6 +1168,9 @@
       "uploadHint": "Húzd ide a PGN fájlokat, vagy kattints a feltöltéshez",
       "files": "Fájlok ({{count}})",
       "empty": "Még nincsenek fájlok. Tölts fel PGN fájlokat a kezdéshez!",
+      "chessableEmpty": "Ez a repertoár egy Chessable-tanfolyamhoz tartozik, de még nincsenek benne lépések. Két lehetőség van:",
+      "chessableUpload": "Vagy tölts fel egy PGN-fájlt a tanfolyamról.",
+      "choosePgn": "PGN feltöltése",
       "filesSkipped": "{{count}} fájl kihagyva (csak .pgn, max. 10 MB)",
       "filesSkippedOne": "{{count}} fájl kihagyva (csak .pgn, max. 10 MB)",
       "uploadSuccess": "{{count}} fájl feltöltve",
@@ -1301,6 +1336,39 @@
       "unreadable": "Itt még nincs mit megosztani."
     },
     "mergedTree": {
+      "writeIn": "Ide írj: {{name}}",
+      "writeNone": "Ide írj: még sehova",
+      "writeTitle": "Hova kerüljenek az új lépések?",
+      "writeHint": "Az új lépések külön fájlba kerülnek. A feltöltött fájlok és a kurzusok változatlanok maradnak.",
+      "writeEmpty": "Még nincs olyan repertoárod, amelybe írhatsz.",
+      "writeNew": "Új létrehozása",
+      "writeStop": "Írás leállítása",
+      "writeBadge": "Írási cél",
+      "draftOne": "1 új lépés",
+      "draftMany": "{{count}} új lépés",
+      "replyMissing": "A válaszod még hiányzik",
+      "saveTo": "Mentés ide: „{{name}}”",
+      "saveChoose": "Cél kiválasztása és mentés",
+      "discard": "Elvetés",
+      "saved": "Mentve ide: „{{name}}”.",
+      "alreadyThere": "Már benne van: „{{name}}”.",
+      "savedWaiting": "Mentve, a fa frissítése folyamatban …",
+      "savedStale": "Mentve. A fa még nem mutatja a lépéseket.",
+      "savedNotShown": "Mentve ide: „{{name}}”, de a fa nem tudja megjeleníteni a lépést.",
+      "saveFailed": "A lépéseket nem sikerült menteni.",
+      "remove": "Eltávolítás a repertoáromból",
+      "playAlso": "Ezt is játszom",
+      "playAlsoTip": "Vedd fel ezt a lépést is az írási célba",
+      "uploadedOnly": "Ez a lépés feltöltött fájlból vagy a kurzusból származik, itt nem törölhető.",
+      "otherOrderOnly": "Az írási célod csak más lépéssorrenddel jut el ehhez a lépéshez, ezért itt nem törölhető.",
+      "removeAskOne": "Eltávolítod: {{san}} – „{{name}}“? Ez 1 változatot érint.",
+      "removeAsk": "Eltávolítod: {{san}} – „{{name}}“? Ez {{count}} változatot érint.",
+      "removed": "Eltávolítva innen: „{{name}}“.",
+      "restored": "Visszaállítva.",
+      "removeFailed": "A lépést nem sikerült eltávolítani.",
+      "restoreFailed": "Az eltávolítást nem sikerült visszavonni.",
+      "leaveAsk": "Az új lépések nincsenek elmentve. Mégis elhagyod az oldalt?",
+      "targetFailed": "Az írási célt nem sikerült módosítani.",
       "title": "Közös fa",
       "help": "Az egyik szín összes kiválasztott repertoárja egyetlen faként. Az állás számít, nem a lépéssorrend: a különböző repertoárok azonos állásai összeolvadnak, és minden lépésnél látszik, honnan származik.",
       "button": "Repertoárok ({{selected}} / {{total}})",
@@ -1345,6 +1413,7 @@
         "transposition": "Helyes. A lépés ismert állásba vezet.",
         "wrong": "Ez a lépés nincs benne a kiválasztásodban.",
         "variationOnly": "Ez a lépés csak egy változatban szerepel. Lépj mást.",
+        "displaced": "Kurzuslépés, itt te ezt játszod: {{moves}}.",
         "solution": "A helyes lépés: {{moves}}",
         "retry": "Újra",
         "showSolution": "Megoldás mutatása",
@@ -2996,7 +3065,7 @@
         "notFinished": "A csomag feltöltése még nem fejeződött be"
       },
       "title": "Játszmalap-feltöltések a LeagueHubból",
-      "introHelp": "A képek csak eltárolt LeagueHub csoportos feltöltésekből származnak. A „Beolvasás” szokásos, várakozó beolvasásokat készít belőlük; a játszmalap-olvasó automatikusan feldolgozza őket."
+      "introHelp": "A képek csak eltárolt LeagueHub csoportos feltöltésekből származnak. A „Beolvasás” szokásos, várakozó beolvasásokat készít belőlük; a játszmalap-olvasó automatikusan feldolgozza őket. A befejezetlen csomagok 3 nap, a fiók nélküliek 14 nap, a feldolgozottak 90 nap után törlődnek (365 nap után, ha a képek nincsenek a játszmalap-archívumban)."
     },
     "jobs": {
       "title": "Háttérfeladatok",
@@ -4782,7 +4851,8 @@
         "best": "Legjobb lépés",
         "open": "Teljes összehasonlítás megnyitása"
       },
-      "dismissFailed": "Az elrejtés nem sikerült — a hiba a következő menetben újra előkerül."
+      "dismissFailed": "Az elrejtés nem sikerült — a hiba a következő menetben újra előkerül.",
+      "restoreFailed": "Az újbóli megjelenítés nem sikerült – próbáld újra."
     },
     "engineLine": {
       "label": "Változat: motorvonal",
@@ -5030,7 +5100,7 @@
     "title": "Elemzési feladatok",
     "toAnalysis": "Az elemzőtáblához",
     "intro": "Állások, amelyeket a háttérmotor számol ki neked.",
-    "introMore": "Egyszerre egy feladat, és szünetel, amíg élőben, külső motorral elemzel. A feladatot kinyitva látod a tárolt változatokat.",
+    "introMore": "Egyszerre egy feladat, és szünetel, amíg élőben, külső motorral elemzel. A feladatot kinyitva látod a tárolt változatokat. Egy játszmát az elemzése törlésével állíthatsz le, nem az egyes feladatokéval.",
     "empty": "Még nincsenek feladatok.",
     "emptyHint": "Az elemzőtáblán nyisd meg az állás melletti ⋮ menüt, és válaszd az „Elemzés a háttérben” pontot.",
     "untitled": "Cím nélkül",

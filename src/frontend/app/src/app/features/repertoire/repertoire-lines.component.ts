@@ -6,7 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import { Move } from 'chess.js';
 import { MoveListComponent, MoveListCommentSegment } from '../../shared/pgn-viewer/move-list.component';
@@ -22,6 +22,8 @@ import { pgnHeaderText } from '../../shared/pgn-viewer/pgn-header.util';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { MatDialog } from '@angular/material/dialog';
 import { injectOptional } from '../../core/inject-optional';
+import { SnackbarService } from '../../core/snackbar.service';
+import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { openTrainOrderDialog } from './train-order-dialog.component';
 
 /** Ein Chapter-Bucket mit seinen Linien. Reihenfolge = erstes Auftreten im PGN (die Gruppierung
@@ -136,6 +138,7 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
                     <button mat-menu-item (click)="makeDue(chapterKeys(group))"><mat-icon>bolt</mat-icon>{{ 'repertoire.lines.sr.makeDue' | translate }}</button>
                     <button mat-menu-item (click)="setPaused(chapterKeys(group), true)"><mat-icon>pause_circle</mat-icon>{{ 'repertoire.lines.sr.pause' | translate }}</button>
                     <button mat-menu-item (click)="setPaused(chapterKeys(group), false)"><mat-icon>play_circle</mat-icon>{{ 'repertoire.lines.sr.resume' | translate }}</button>
+                    <button mat-menu-item class="chapter-reset" (click)="resetChapter(group)"><mat-icon>restart_alt</mat-icon>{{ 'repertoire.lines.sr.resetChapter' | translate }}</button>
                     <button mat-menu-item (click)="shareChapter.emit({ chapter: group.chapter, lines: group.lines })"><mat-icon>share</mat-icon>{{ 'repertoire.shareLine.chapterAction' | translate }}</button>
                     <div class="menu-label">{{ 'repertoire.lines.color.title' | translate }}</div>
                     <button mat-menu-item (click)="setChapterColor(group, 'w')">
@@ -162,7 +165,7 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
                          (click)="lineSelected.emit(line.gameIndex)"
                          (keydown.enter)="lineSelected.emit(line.gameIndex)"
                          (keydown.space)="$event.preventDefault(); lineSelected.emit(line.gameIndex)">
-                      <div class="line-players">{{ lineTitle(line) || ('repertoire.lines.lineN' | translate:{ n: li + 1 }) }}</div>
+                      <div class="line-players">{{ (lineTitle(line) | san:'text') || ('repertoire.lines.lineN' | translate:{ n: li + 1 }) }}</div>
                       @if (line.opening) { <div class="line-opening">{{ line.opening }}</div> }
                       <div class="line-summary">{{ line.summary | san:'text' }}</div>
                     </div>
@@ -365,6 +368,9 @@ export class RepertoireLinesComponent implements OnInit, OnChanges {
 
   /** Für den Dialog „Reihenfolge im Training"; `null` nur in Specs, die die Komponente mit `new` bauen. */
   private readonly dialog = injectOptional(MatDialog);
+  private readonly confirm = injectOptional(ConfirmService);
+  private readonly snackbar = injectOptional(SnackbarService);
+  private readonly translate = injectOptional(TranslateService);
 
   /** „Reihenfolge im Training" dieses Repertoires (⋮ der Linienleiste) — der geteilte Dialog lädt und speichert selbst. */
   openTrainOrder(): void {
@@ -545,6 +551,24 @@ export class RepertoireLinesComponent implements OnInit, OnChanges {
   setPaused(keys: string[], paused: boolean): void {
     if (this.repertoireId == null || !keys.length) return;
     this.run(this.training.setPaused(this.repertoireId, keys, paused));
+  }
+
+  /** Fortschritt der Linien dieses Kapitels löschen (danach „noch nicht im Pool") — nach Rückfrage mit der Zahl der
+   *  Linien: bei aktivem Stellungsfilter sind das nur die gezeigten. */
+  resetChapter(group: ChapterGroup): void {
+    const repId = this.repertoireId;
+    const keys = this.chapterKeys(group);
+    if (repId == null || !keys.length || !this.confirm) return;
+    const chapter = this.chapterLabel(group.chapter) || this.translate?.instant('repertoire.lines.noChapter');
+    this.confirm.ask(keys.length === 1 ? 'repertoire.lines.sr.resetChapterConfirmOne' : 'repertoire.lines.sr.resetChapterConfirm',
+      { chapter, count: keys.length }).subscribe(ok => {
+      if (!ok) return;
+      this.busy = true;
+      this.training.resetLines(repId, keys).subscribe({
+        next: () => { this.busy = false; this.loadStates(); },
+        error: () => { this.busy = false; this.snackbar?.warn(this.translate?.instant('repertoireTrainer.resetFailed')); },
+      });
+    });
   }
 
   private run(obs: Observable<unknown>): void {

@@ -330,6 +330,8 @@ internal sealed class LeagueBatchUploadFileConfiguration : IEntityTypeConfigurat
         e.Property(f => f.ContentType).HasMaxLength(60);
         e.Property(f => f.Data).HasColumnType("LONGBLOB");
         e.HasIndex(f => f.BatchId);
+        // Tagesgrenze der Uploads ohne Konto: Zeitpunkt, Stapel und Größe allein aus dem Index, ohne die Bilder anzufassen.
+        e.HasIndex(f => new { f.CreatedAt, f.BatchId, f.Size });
     }
 }
 

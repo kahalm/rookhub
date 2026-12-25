@@ -28,6 +28,12 @@ public class GeocodingService
     /// <summary>Bis hierher gilt „derselbe Ort" — 24 Wiener Postleitzahlen sind kein Zweifelsfall.</summary>
     private const double SameTownKm = 5;
 
+    /// <summary>
+    /// Bis zu dieser Luecke gehoeren gleichnamige Zeilen zu EINEM Haufen. Gemessen (2026-09-10): Berlin, Hamburg, Muenchen,
+    /// Koeln, Bremen, Dresden und Wien fallen ab 8 km in je einen Haufen und bleiben das bis 15 km, „Muenster" in drei.
+    /// </summary>
+    private const double TownGapKm = 8;
+
     /// <summary>Umkreis, in dem ein verlaesslich verortetes Turnier als Anker zaehlt.</summary>
     private const double DensityRadiusKm = 12;
 
@@ -234,7 +240,7 @@ public class GeocodingService
         foreach (var candidate in spanning)
         {
             var abbreviated = await ResolveAbbreviatedNameAsync(candidate, iso2, ct);
-            if (abbreviated is not null) return await ChooseAsync(abbreviated, segment, ct);
+            if (abbreviated is not null) return await ChooseAsync(abbreviated, segment, ct, sameName: false);
         }
         return null;
     }
@@ -304,6 +310,10 @@ public class GeocodingService
     /// <item>Liegen alle Kandidaten dicht zusammen (&lt; <see cref="SameTownKm"/>), ist die Wahl
     /// gleichgueltig — „Wien" hat 24 Postleitzahl-Zeilen, alle in Wien. Dann entscheidet wie
     /// bisher die Einwohnerzahl.</item>
+    /// <item>Bilden alle Kandidaten EINEN Haufen, dessen Luecken unter <see cref="TownGapKm"/> bleiben, ist es eine
+    /// Grossstadt mit vielen Postleitzahlen (184 Zeilen „Berlin" ueber 39 km) und kein Zweifelsfall; der Pin kommt auf den
+    /// groessten Ort, ohne Einwohnerzahlen auf die Zeile, die der Mitte am naechsten liegt. Mehrere Haufen bleiben
+    /// mehrdeutig, auch wenn einer davon viel groesser ist.</item>
     /// <item>Sonst entscheidet die TURNIERDICHTE: wie viele Turniere mit VERLAESSLICHER Verortung
     /// (Postleitzahl oder von Hand gesetzt) liegen in der Naehe? Wo ein Schachklub Turniere
     /// austraegt, stehen mehrere. Bewusst nur verlaessliche Pins — zaehlte man alle mit, wuerden
@@ -315,8 +325,10 @@ public class GeocodingService
     /// statt still falsch auf der Karte zu stehen.</item>
     /// </list>
     /// </summary>
+    /// <param name="sameName">Die Kandidaten tragen denselben Namen. Bei einer aufgeloesten ABKUERZUNG ist das nicht so:
+    /// dort koennen zwei Nachbarorte verschiedene Namen haben, und ihre Naehe beweist nichts — kein Haufen.</param>
     private async Task<GeocodeResult?> ChooseAsync(
-        List<GeoPlace> group, string? sourceText, CancellationToken ct)
+        List<GeoPlace> group, string? sourceText, CancellationToken ct, bool sameName = true)
     {
         // Eine REGION ist kein Spielort. Steht in derselben Namensgruppe auch nur EIN Ort, haben
         // die Regionszeilen hier nichts zu entscheiden — sie sind die Mitte eines Gebiets und
@@ -342,6 +354,12 @@ public class GeocodingService
             return new GeocodeResult(byPopulation.Lat, byPopulation.Lon, GeoSource.City, byPopulation.Name)
                 { SourceText = sourceText };
 
+        if (sameName && IsOneCluster(group))
+        {
+            var town = byPopulation.Population > 0 ? byPopulation : ClosestToCentre(group);
+            return new GeocodeResult(town.Lat, town.Lon, GeoSource.City, town.Name) { SourceText = sourceText };
+        }
+
         var anchors = await ReliableAnchorsAsync(ct);
         var scored = group
             .Select(m => (Place: m, Count: anchors.Count(a => GeoDistance.Haversine(m.Lat, m.Lon, a.Lat, a.Lon) <= DensityRadiusKm)))
@@ -356,6 +374,33 @@ public class GeocodingService
         }
 
         return new GeocodeResult(0, 0, GeoSource.Ambiguous, byPopulation.Name) { SourceText = sourceText };
+    }
+
+    /// <summary>Haengen alle Kandidaten zusammen, wenn man von einem zum naechsten hoechstens <see cref="TownGapKm"/>
+    /// weit springt (Single-Linkage)?</summary>
+    private static bool IsOneCluster(List<GeoPlace> group)
+    {
+        var rest = group.Skip(1).ToList();
+        var open = new Queue<GeoPlace>([group[0]]);
+        while (rest.Count > 0 && open.TryDequeue(out var place))
+        {
+            var near = rest.Where(o => GeoDistance.Haversine(place.Lat, place.Lon, o.Lat, o.Lon) < TownGapKm).ToList();
+            foreach (var o in near)
+            {
+                rest.Remove(o);
+                open.Enqueue(o);
+            }
+        }
+        return rest.Count == 0;
+    }
+
+    /// <summary>Die Zeile, die der Mitte aller Kandidaten am naechsten liegt — Postleitzahl-Zeilen tragen keine
+    /// Einwohnerzahl, und die zuerst importierte laege irgendwo am Stadtrand.</summary>
+    private static GeoPlace ClosestToCentre(List<GeoPlace> group)
+    {
+        var lat = group.Average(g => g.Lat);
+        var lon = group.Average(g => g.Lon);
+        return group.OrderBy(g => GeoDistance.Haversine(lat, lon, g.Lat, g.Lon)).ThenBy(g => g.Id).First();
     }
 
     /// <summary>Groesste Entfernung zwischen zwei Kandidaten in km.</summary>

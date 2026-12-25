@@ -32,6 +32,9 @@ public class RepertoireIndexLine
     /// übrigen anders fest, erbt es deren neue Farbe); <c>null</c> = die sind uneins oder es gibt keine, dann zählt es für
     /// beide Farben. Gelesen wird das nur über <c>RepertoireColorFilter</c>.</summary>
     public string? Color { get; set; }
+    /// <summary>Linie aus der eigenen Datei (<see cref="RepertoireFile.IsOwnLines"/>). Ältere Zeilen stehen zu Recht auf
+    /// <c>false</c>: eine eigene Datei entsteht erst seit der Spalte, und ihr Schreiben setzt <c>UpdatedAt</c>.</summary>
+    public bool IsOwn { get; set; }
 }
 
 /// <summary>

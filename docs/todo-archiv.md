@@ -4,10 +4,63 @@ Ausgelagert am 2026-12-24 aus `TODO.md`, Stand Version **1.200.3** (Commit 8b080
 hier im ursprünglichen Wortlaut, nur neu gruppiert und mit einer Überschriftenebene mehr. Was davon noch offen ist,
 steht gekürzt in `TODO.md`; bei Widersprüchen gilt `TODO.md`. Haken und Zahlen im Wortlaut sind vom damaligen Tag.
 
-Inhalt: Einzelheiten zu offenen Punkten, dann die Liste der erledigten und hinfälligen Punkte, dann der alte Wortlaut
-(A1 bis A66).
+Inhalt: Einzelheiten zu offenen und erledigten Punkten, dann die Liste der erledigten und hinfälligen Punkte, dann der
+alte Wortlaut (A1 bis A66).
 
 ## Einzelheiten zu offenen Punkten
+
+<a id="g1"></a>
+
+### G1 · Klickbare Züge in Buch-Kommentaren: eine gemeinsame Parser-Runde
+
+- Seit der letzten Zählung kamen 1.007.6, 1.055.1 und 1.076.3 dazu. Nachrechnen: 14327, 119611, 33260 (numerloser Zug
+  vor nummerierter Variante, häufigste Restursache), 100671 (Gleichstand; Stichentscheid wäre die folgende Zugnummer),
+  148183 (freie Suche gewinnt), 94486 (Plan der anderen Seite; stimmt es jetzt, als Test festhalten), 54043 (Verlust
+  durch 0.991.2, bei nur einer Aufgabe streichen).
+- 120030: Schachtelung ohne „or“. Idee: kein Wort vor und nach dem numerlosen Zug.
+- 95986: Bücher mit eigener Zugzählung. Versatz aus dem gefundenen Zweig an nummerierte Folgezweige weitergeben.
+- „knight on d2/d7“ (664 Stellen), „the e4 -pawn“, „Reinforcing d4“: enge Regeln in `PIECE_MOVE_SLASH`,
+  `SQUARE_AFTER`, `SQUARE_BEFORE`; „c5/a5“ bleibt ein Zug.
+- 118771 und 80319: Ein Zweig-Ende „wartet“ nur, wenn der nächste Zweig als Alternative zu seinem letzten Zug begann.
+- Ergebnisdateien früherer Vergleiche: `/srv/media/claude-sessions/kommentar-parser/`. 98186 und 112971 brauchen die
+  Klammern des Originals (E13).
+
+<a id="g9"></a>
+
+### G9 · Große Dateien, OnPush und HTTP-Aufrufe: nur beim Anfassen
+
+- Zeilen am 24.12.2026, Frontend: `ebook-board` 1162, `puzzle-board` 1144, `live-boards` 1074, `book-puzzle` 1065,
+  `game-review` 1046, `analysis` 1009, `repertoire-trainer` 999, `endless-puzzle` 954, `games-list` 918, `calculation`
+  859, `endless-run.store` 817, `puzzle` 745, `reconstruct-detail` 677.
+- Backend: `ClubService` 1018, `BookPuzzleService` 981, `TournamentHistoryService` 967, `EbookService` 959,
+  `LeagueClubController` 871, `AnalysisJobService` 705, `WoodpeckerService` 705, `MoveComparisonService` 588.
+
+<a id="m2"></a>
+
+### M2 · Browser-Engine auf Stockfish 19
+
+- Nachgestellt mit `3r3k/pbq1rpp1/1p2pNnp/2p1P2Q/2BP2R1/2P4R/P4PPP/6K1 b`: 19.0.2 bleibt nach Tiefe 15 ohne
+  `bestmove`, 18.0.8 liefert nach etwa 1,5 s `b7f3`.
+- Das Netz ist viel kleiner (wasm 1,8 statt 7,3 MB); die 44 Elo Zugewinn gelten nur für das volle Stockfish.
+- Der Dateiname steht in `package.json`, `angular.json` (Z. 60, 282, 573), `analysis-engine.service.ts` Z. 157,
+  `puzzles/stockfish.service.ts` Z. 43, `e2e/offline.spec.ts` Z. 113, `DeploymentConfigTests.cs` Z. 1050 und
+  `tools/ui-sweep/stable.test.mjs` Z. 97.
+
+<a id="r2"></a>
+
+### R2 · Unerwartete Chessable-Antworten aus RepCheck prüfen
+
+- **Anti-Crawling**: 403 oder HTML-Sperrseite, 429 nach allen Wiederholungen, Fehlertexte wie „banned“ oder „blocked“,
+  plötzlich leere `{}`.
+- **Harmlos**: geänderte Feldnamen, eine gesperrte Linie in einem Vorschau-Kurs. Dann
+  `repcheck/extension/lib/chessable-crawl.js` erweitern und dem Nutzer grünes Licht geben.
+- Gilt nur für die Extension, das Userscript prüft nicht.
+- Stand 24.12.2026: 12 Meldungen seit 01.09., in den sechs neuesten nur fehlende Anmeldung und `BOOK_NOT_OWNED`, keine
+  Sperre.
+
+## Einzelheiten zu erledigten Punkten
+
+Stand vor dem Bau; was daraus wurde, steht im nächsten Abschnitt.
 
 <a id="k1"></a>
 
@@ -74,60 +127,43 @@ Inhalt: Einzelheiten zu offenen Punkten, dann die Liste der erledigten und hinf�
   - `tournament-history.component.ts` Z. 79 und `tournament-directory.component.ts` Z. 61 (HTTP-Antworten),
     `help-hint.component.ts` Z. 16 und `puzzle-action-bar.component.ts` Z. 20 („Überladung“)
 
-<a id="g1"></a>
-
-### G1 · Klickbare Züge in Buch-Kommentaren: eine gemeinsame Parser-Runde
-
-- Seit der letzten Zählung kamen 1.007.6, 1.055.1 und 1.076.3 dazu. Nachrechnen: 14327, 119611, 33260 (numerloser Zug
-  vor nummerierter Variante, häufigste Restursache), 100671 (Gleichstand; Stichentscheid wäre die folgende Zugnummer),
-  148183 (freie Suche gewinnt), 94486 (Plan der anderen Seite; stimmt es jetzt, als Test festhalten), 54043 (Verlust
-  durch 0.991.2, bei nur einer Aufgabe streichen).
-- 120030: Schachtelung ohne „or“. Idee: kein Wort vor und nach dem numerlosen Zug.
-- 95986: Bücher mit eigener Zugzählung. Versatz aus dem gefundenen Zweig an nummerierte Folgezweige weitergeben.
-- „knight on d2/d7“ (664 Stellen), „the e4 -pawn“, „Reinforcing d4“: enge Regeln in `PIECE_MOVE_SLASH`,
-  `SQUARE_AFTER`, `SQUARE_BEFORE`; „c5/a5“ bleibt ein Zug.
-- 118771 und 80319: Ein Zweig-Ende „wartet“ nur, wenn der nächste Zweig als Alternative zu seinem letzten Zug begann.
-- Ergebnisdateien früherer Vergleiche: `/srv/media/claude-sessions/kommentar-parser/`. 98186 und 112971 brauchen die
-  Klammern des Originals (E13).
-
-<a id="g9"></a>
-
-### G9 · Große Dateien, OnPush und HTTP-Aufrufe: nur beim Anfassen
-
-- Zeilen am 24.12.2026, Frontend: `ebook-board` 1162, `puzzle-board` 1144, `live-boards` 1074, `book-puzzle` 1065,
-  `game-review` 1046, `analysis` 1009, `repertoire-trainer` 999, `endless-puzzle` 954, `games-list` 918, `calculation`
-  859, `endless-run.store` 817, `puzzle` 745, `reconstruct-detail` 677.
-- Backend: `ClubService` 1018, `BookPuzzleService` 981, `TournamentHistoryService` 967, `EbookService` 959,
-  `LeagueClubController` 871, `AnalysisJobService` 705, `WoodpeckerService` 705, `MoveComparisonService` 588.
-
-<a id="m2"></a>
-
-### M2 · Browser-Engine auf Stockfish 19
-
-- Nachgestellt mit `3r3k/pbq1rpp1/1p2pNnp/2p1P2Q/2BP2R1/2P4R/P4PPP/6K1 b`: 19.0.2 bleibt nach Tiefe 15 ohne
-  `bestmove`, 18.0.8 liefert nach etwa 1,5 s `b7f3`.
-- Das Netz ist viel kleiner (wasm 1,8 statt 7,3 MB); die 44 Elo Zugewinn gelten nur für das volle Stockfish.
-- Der Dateiname steht in `package.json`, `angular.json` (Z. 60, 282, 573), `analysis-engine.service.ts` Z. 157,
-  `puzzles/stockfish.service.ts` Z. 43, `e2e/offline.spec.ts` Z. 113, `DeploymentConfigTests.cs` Z. 1050 und
-  `tools/ui-sweep/stable.test.mjs` Z. 97.
-
-<a id="r2"></a>
-
-### R2 · Unerwartete Chessable-Antworten aus RepCheck prüfen
-
-- **Anti-Crawling**: 403 oder HTML-Sperrseite, 429 nach allen Wiederholungen, Fehlertexte wie „banned“ oder „blocked“,
-  plötzlich leere `{}`.
-- **Harmlos**: geänderte Feldnamen, eine gesperrte Linie in einem Vorschau-Kurs. Dann
-  `repcheck/extension/lib/chessable-crawl.js` erweitern und dem Nutzer grünes Licht geben.
-- Gilt nur für die Extension, das Userscript prüft nicht.
-- Stand 24.12.2026: 12 Meldungen seit 01.09., in den sechs neuesten nur fehlende Anmeldung und `BOOK_NOT_OWNED`, keine
-  Sperre.
-
 ## Erledigt oder hinfällig (geprüft 2026-12-24)
 
 Mit dem Beleg der Prüfung. Die Kennung (A1 bis A66) verweist auf den alten Wortlaut weiter unten, B, G, K und so weiter
 auf `TODO.md`. Zeilennummern an Dateien gelten für den Quelltext vom 24.12.2026. Zeilennummern im alten Wortlaut selbst,
 etwa „s. Z. 161“, meinen Dateien in ihrem damaligen Stand und sind nicht nachgeführt.
+
+**Umgesetzt mit 1.201.0 (2026-12-24)**
+
+Kleine klare Punkte aus Abschnitt 1. Rest und Nachmessung stehen als eigene Punkte in `TODO.md` (in Klammern).
+
+- **K1 Niederländischer Kalender: Spielort**: Crawler liefert `city`/`address`, `KnsbDirectorySweepService` verortet. Probe
+  über 206 Termine: 120 Pins, 52 mehrdeutig, 34 ohne Treffer. Wirkt auf Prod erst nach beiden Tags (B3).
+- **K2 Indien und Russland an der 2000-Zeilen-Grenze**: `DirectorySearchWindows` halbiert das Datumsfenster, höchstens
+  32 Abrufe je Liste. Nicht gegen den echten Crawler gemessen (M12).
+- **K3 Mehrdeutige Orte, Stufe 1**: ein einziger Haufen bei 8 km = Pin, Bestand noch nicht nachgelaufen (M13, Stufe 2: M1).
+- **K5 Crawler-VPN-Wechsel**: 1 s Leerlaufzeit und eine Wiederholung wie piratechess 52bc403 (M14).
+- **K6 PGN-Größengrenze der Partie-Analyse**: 1 Million Zeichen, geprüft vor dem Parsen (`GameAnalysisIntakeLimitTests`).
+- **K7 CSP**: `base-uri`, `form-action`, `frame-ancestors` in `nginx.conf` (M16).
+- **K8 Repertoire-Fortschritt je Kapitel**: `POST /api/repertoires/{id}/training/reset-lines`, Texte in 25 Sprachen.
+- **K9 Leeres Chessable-Repertoire**, **K10 ClubHub-Menüpunkt**, **K11 Ausblenden eines Fehlers meldet Fehlschlag**.
+- **K12 Abzugsangriff und verlorene Figur auch in der Widerlegung**: nur im Prompt für Claude (M15).
+- **K13 Spielweise-Dialog nach „Zurück“**: Wochenpost, Kurse, Puzzles und Endless; ohne Wahl geschlossen wird nichts
+  gemerkt. Verwandter Rest in Endless: K39.
+- **K14 und K15 Tastaturziele**: Rekonstruktion, Analyseaufträge, Endlos-Verlauf; Mannschafts- und Vereinsnamen der
+  Turniertabellen (Spielernamen waren schon Knöpfe).
+- **K16 und K31 UI-Sweep**: Trefferflächen der Kacheln, seltene Zustände, frühere Vorbereitungen. Dabei gefunden: K36, K37.
+- **K17 Service-Worker-Notfall**: steht in `docs/ops-haertung.md`. **K18 Überholte Doku-Sätze** richtiggestellt.
+- **K19 Gleichzeitige Erstimporte**, **K20 eigene Ausnahme für die fehlende Hintergrund-Engine**, **K22 Backslash im
+  Themenfilter** (Integrationstest gegen MariaDB).
+- **K21 Beenden wartet auf Analyseläufe**: 2 s, zusammen mit den Warteschlangen höchstens 8 s (B23).
+- **K23 Fehlerblock der Turnierseite**, **K24 „Link teilen“ gesperrt** (Altfehler daneben: K40), **K25 Schriften mit
+  Hash**, **K26 og-Tags für LeagueHub und ClubHub** (Bild: K41), **K27 Link-Vorschau einer Partie englisch**.
+- **K28 Kommentar zur Ausgangsstellung**, **K29 Hinweis zu Analyseaufträgen**, **K30 Kommentar an der Kalkulationsseite**.
+- **K32 Testpakete**: xUnit-Runner 3.1.5, Test-SDK 18.13.0, coverlet 10.1.1 in drei Repos.
+- **K33 Laptop-Worker: entartete Rechtecke**: `work()` wie `cut.py` (B22, Rest K42).
+- **K34 Brasilien (cbx.org.br)**: Urteil in `docs/turnierquellen.md`; offen ist der Vorlauf, Mitte Januar 2027 nachmessen.
+- **K35 Zurückgestellte Partie-Analysen auf Dev** (hinfällig): 45 Analysen, alle fertig, keine zurückgestellt.
 
 **Analyse, Partien und Fehler-Erklärungen**
 
@@ -2778,26 +2814,9 @@ _Noch offen in `TODO.md`: K32, G7, G8, E1, B5, B14, M6, R1, R2, R3, R4, R5, R6._
 
 ### A62 · Runbooks
 
-_Noch offen in `TODO.md`: K17._
-
 #### Service-Worker-Notfall (kaputter SW-Stand flächig bei Usern)
-Kontext: Vorfall 2026-07-15 (Endlos-Reload-Schleife nach UNRECOVERABLE_STATE, gefixt v0.309.1/0.309.2).
-Eskalationsstufen, wenn trotz Selbstheilung viele Clients einen kaputten SW-/Cache-Stand ausliefern
-(Symptome in Kibana: Häufung der ClientLog-Arten `sw_unrecoverable` / `sw_install_failed`):
 
-1. **Einzelner User**: Chrome am Gerät → rookhub.oberschmid.homes → Schloss → Website-Einstellungen →
-   „Daten löschen" (TWA/PWA/Browser teilen sich denselben SW), danach neu einloggen. Alternativ
-   App force-stoppen/Gerät neu starten — degradierte ngsw-Zustände (EXISTING_CLIENTS_ONLY/SAFE_MODE)
-   werden NICHT persistiert, eine frische SW-Instanz startet nominal.
-2. **Weicher Kill-Switch (alle User)**: `ngsw.json` serverseitig mit 404 beantworten — der ngsw löscht
-   dann selbst alle Caches und deregistriert sich (eingebautes Verhalten). In `src/frontend/nginx.conf`
-   temporär einfügen: `location = /ngsw.json { return 404; }` (Container: Datei in
-   /etc/nginx/conf.d/default.conf editieren + `nginx -s reload` — überlebt keinen Redeploy, für den
-   Notfall genau richtig). Wieder entfernen, sobald ein sauberer Build deployed ist.
-3. **Harter Kill-Switch (alle User)**: den bereits im Image liegenden `safety-worker.js` unter der URL
-   des Workers ausliefern: `location = /ngsw-worker.js { try_files /safety-worker.js =404; }` —
-   deregistriert den Worker + löscht die Caches bei JEDEM Client, der die Seite lädt. Muss so lange
-   aktiv bleiben, bis auch seltene Rückkehrer ihn abgeholt haben (Tage, nicht Minuten).
+Steht seit 24.12.2026 in `docs/ops-haertung.md`, Abschnitt „Runbook: Service-Worker-Notfall“.
 
 <a id="a63"></a>
 

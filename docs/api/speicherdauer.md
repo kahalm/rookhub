@@ -1,6 +1,6 @@
 # Speicherdauer — Fristen je Datenart
 
-Übersicht aller heute laufenden Aufbewahrungsfristen der RookHub-API (Stand 2026-10-25, Codereview 2026-09-29 O-7) —
+Übersicht aller heute laufenden Aufbewahrungsfristen der RookHub-API (Stand 2026-12-24, Codereview 2026-09-29 O-7) —
 Grundlage für den Abschnitt „Speicherdauer“ der Datenschutzerklärung. Neue Frist ⇒ hier eine Zeile.
 
 Der tägliche Aufräumlauf ist `AnonymousDataRetentionService` (PeriodicWorker, Startlauf sofort, dann alle 24 h, **nicht**
@@ -22,11 +22,13 @@ je DELETE), ohne große Spalten zu laden.
 | Liga-Entwürfe über Teilen-Link (`LeagueClubDrafts`, `UserId` leer) | 30 Tage ohne Bewegung; 5 je Anschluss (IPv6: /64), Gesamtdeckel | beim Anlegen/Auflisten | `Retention:AnonymousLeagueDraftsCap` (500); Frist fest |
 | Formular-Einlesungen ohne Konto (Liga, Teilen-Link), nie übernommen | Foto + Lesung nach 14 Tagen geleert (Zeile bleibt fürs Kontingent) | Aufräumlauf | `Retention:ScoresheetOpenAnonymousDays` (14) |
 | IP-Vermerk der Einlesungen ohne Konto (`ScoresheetScans.AnonIpHash`, HMAC) | 2 Tage | beim nächsten anonymen Upload | fest |
-| E-Book-Uploads ohne Konto (Datei, Titelbild, Lesestände) | 30 Tage | `EbookAnonymousCleanupWorker` (stündlich) | `Ebooks:AnonymousRetentionDays` (30) |
+| Stapel-Uploads ohne Konto (Teilen-Link: `LeagueBatchUploads` + `LeagueBatchUploadFiles`) | 14 Tage ab Anlegen, auch abgeschlossene; nicht abgeschlossene 3 Tage (nicht, solange in den letzten 24 h ein Bild kam). Bleibt, solange eine Einlesung daraus wartet oder läuft. Höchstens 5 GB zusammen | Aufräumlauf (`LeagueBatchRetention`) | `Retention:LeagueBatchAnonymousDays` (14), `Retention:LeagueBatchOpenDays` (3) |
+| IP-Vermerk der Stapel-Uploads ohne Konto (`LeagueBatchUploads.AnonIpHash`, HMAC) | 2 Tage (Bilder nimmt der Stapel nur 24 h an) | Aufräumlauf und beim nächsten Stapel ohne Konto | fest (`LeagueBatchRetention.IpHashFor`) |
+| E-Book-Uploads ohne Konto (Datei, Titelbild, Lesestände) | 30 Tage; Lesestände (`EbookAnonymousProgresses`) höchstens N, älteste zuerst | `EbookAnonymousCleanupWorker` (stündlich) | `Ebooks:AnonymousRetentionDays` (30), `Retention:AnonymousCap` (200 000) |
 
 | Geteilte Live-Ansichten (`SharedLiveViews`, mit und ohne Konto: Turnier, Ansicht, Hash des Bearbeitungsschlüssels; mit Konto die Konto-Id) | 30 Tage ohne Aufruf; Gesamtdeckel 50 000 (die am längsten nicht gesehenen zuerst); mit Konto außerdem bei Kontolöschung | Aufräumlauf (`SharedLiveViews.PruneAsync`) | `Retention:LiveViewDays` (30), `Retention:LiveViewCap` (50 000) |
-| Analyseräume (`AnalysisRooms`, mit und ohne Konto: Ausgangsstellung, Zugbaum, Gastname des letzten Zugs, Hash des Bearbeitungsschlüssels; mit Konto die Konto-Id) | Gast-Räume (ohne Konto angelegt): 7 Tage ohne Aktivität, Gesamtdeckel 50 000. Räume mit Besitzer-Konto (samt Name und Mitgliedschaften `AnalysisRoomMembers`, 1.103.0): bis der Besitzer löscht oder bei Kontolöschung. Wer im Raum ist (Namen), steht nur im Speicher | Aufräumlauf (`AnalysisRoomService.PruneAsync`) | `Retention:AnalysisRoomDays` (7), `Retention:AnalysisRoomCap` (50 000) |
-| Abschiedsseite von RepCheck (`ExtensionUninstallFeedbacks`: anonyme Installations-Kennung, Grund, Freitext ≤ 500, Version, Browser, Sprache — ohne IP) und Installations-Kennungen ohne Konto (`ExtensionInstalls`) | 400 Tage ab letzter Änderung | Aufräumlauf (`ExtensionUsage.PruneAsync`) | fest (`ExtensionUsage.RetentionDays`) |
+| Analyseräume (`AnalysisRooms`, mit und ohne Konto: Ausgangsstellung, Zugbaum, Gastname des letzten Zugs, Hash des Bearbeitungsschlüssels; mit Konto die Konto-Id) | Gast-Räume (ohne Konto angelegt): 7 Tage ohne Aktivität, Gesamtdeckel 50 000 Räume und 1 GB (ab neun Zehnteln räumt der Lauf auf drei Viertel: zuerst Räume ab 64 KB, darin die am längsten unbenutzten). Räume mit Besitzer-Konto (samt Name und Mitgliedschaften `AnalysisRoomMembers`, 1.103.0): bis der Besitzer löscht oder bei Kontolöschung. Wer im Raum ist (Namen), steht nur im Speicher | Aufräumlauf (`AnalysisRoomService.PruneAsync`) | `Retention:AnalysisRoomDays` (7), `Retention:AnalysisRoomCap` (50 000), `Retention:AnalysisRoomGuestMegabytes` (1024) |
+| Abschiedsseite von RepCheck (`ExtensionUninstallFeedbacks`: anonyme Installations-Kennung, Grund, Freitext ≤ 500, Version, Browser, Sprache — ohne IP) und Installations-Kennungen ohne Konto (`ExtensionInstalls`) | 400 Tage ab letzter Änderung; je Tabelle höchstens N, älteste zuerst | Aufräumlauf (`ExtensionUsage.PruneAsync`) | fest (`ExtensionUsage.RetentionDays`), `Retention:AnonymousCap` (200 000) |
 | Besucher-Herkunft (`VisitorDays`: Tag, Pseudonym, Oberfläche, Land, Aufrufe — mit und ohne Konto, ohne IP) | 400 Tage | Aufräumlauf (`VisitorOriginRetention`) | `Retention:VisitorDays` (400) |
 
 ## Daten mit Konto
@@ -39,6 +41,7 @@ je DELETE), ohne große Spalten zu laden.
 | Formular-Einlesungen, gescheitert | Foto + Lesung nach 30 Tagen geleert (Zeile bleibt fürs Kontingent) | Aufräumlauf | `Retention:ScoresheetFailedDays` (30) |
 | Formular-Einlesungen, übernommen (RookHub) | Foto bleibt bei der Partie; geht mit der Partie, dem Konto oder per `DELETE /api/scoresheets/{id}` | — | — |
 | „Stellung aus Bild“ (`BoardPhotoReads`: Konto, Zeitpunkt, Tokens, Kosten) — das Bild selbst liegt nur während der Anfrage im Arbeitsspeicher | bis zur Kontolöschung, danach ohne Konto-Bezug (Abrechnung) | `AnalysisDataEraser` leert `UserId` | — |
+| Stapel-Uploads mit Konto (`LeagueBatchUploads` + `LeagueBatchUploadFiles`) | nicht abgeschlossen: 3 Tage. Abgeschlossen, noch nicht erledigt: bleibt. Erledigt: 90 Tage nach „Erledigt“, wenn jedes Bild unverändert im Formular-Archiv liegt (Archivzeilen der Einlesungen aus `ReadScanIds`, Vergleich per SHA-256), sonst 365 Tage. Bleibt, solange eine Einlesung daraus wartet oder läuft | Aufräumlauf (`LeagueBatchRetention`) | `Retention:LeagueBatchOpenDays` (3), `Retention:LeagueBatchDoneArchivedDays` (90), `Retention:LeagueBatchDoneDays` (365) |
 | Formular-Archiv der Liga-Einlesungen (`ScoresheetScanArchives`) | 365 Tage | Aufräumlauf (und beim Abschluss einer Liga-Einlesung) | fest (`ScoresheetScanService.ArchiveRetention`) |
 | Gemeinsame Anmeldung (`SharedSessionService`) | 30 Tage | Ablauf beim Prüfen | fest |
 | Discord-Verknüpfungs-Token | 30 Tage | Ablauf beim Prüfen | `Discord:LinkTokenMaxAgeDays` (30) |

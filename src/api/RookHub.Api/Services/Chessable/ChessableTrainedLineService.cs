@@ -138,7 +138,6 @@ public class ChessableTrainedLineService
 
     // ===== PGN: Spiel mit passender ChessableOid finden + Mainline-SANs ziehen =====
 
-    private static readonly Regex CommentRegex = new(@"\{[^}]*\}", RegexOptions.Compiled);
     private static readonly Regex NagRegex = new(@"\$\d+", RegexOptions.Compiled);
 
     /// <summary>Mainline-SANs des Spiels mit Header <c>[ChessableOid "oid"]</c> — Varianten in
@@ -202,7 +201,7 @@ public class ChessableTrainedLineService
             if (line.StartsWith('[') && line.EndsWith(']')) continue;
             sb.Append(line).Append(' ');
         }
-        var movetext = NagRegex.Replace(CommentRegex.Replace(sb.ToString(), " "), " ");
+        var movetext = NagRegex.Replace(PgnTokens.ReplaceComments(sb.ToString()), " ");
 
         var sans = new List<string>();
         var depth = 0;

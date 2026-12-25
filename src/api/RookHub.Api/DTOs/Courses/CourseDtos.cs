@@ -2,6 +2,19 @@ using RookHub.Api.DTOs.Puzzles;
 
 namespace RookHub.Api.DTOs.Courses;
 
+/// <summary>Antwort auf „Repertoire → Kurs umwandeln“: der neue Kurs.</summary>
+public class ConvertedCourseDto
+{
+    public int BookId { get; set; }
+    public string DisplayName { get; set; } = string.Empty;
+    public bool IsOwned { get; set; }
+    public int PuzzleCount { get; set; }
+
+    /// <summary>Das Repertoire blieb bestehen, weil es eigene Linien enthält. Sonst fehlt das Feld.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool RepertoireKept { get; set; }
+}
+
 /// <summary>Ein Buch als Kurs in der Übersicht inkl. nutzerbezogenem Fortschritt.</summary>
 public class CourseListItemDto
 {

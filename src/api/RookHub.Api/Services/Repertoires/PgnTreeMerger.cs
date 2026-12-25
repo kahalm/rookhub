@@ -1,5 +1,7 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using System.Text.RegularExpressions;
+using RookHub.Api.Exceptions;
 
 namespace RookHub.Api.Services.Repertoires;
 
@@ -27,32 +29,101 @@ namespace RookHub.Api.Services.Repertoires;
 /// </summary>
 public static partial class PgnTreeMerger
 {
-    private sealed class Node
-    {
-        public string San = "";
-        public readonly List<int> Nags = new();
-        public readonly Annotations Pre = new();
-        public readonly Annotations Post = new();
-        public readonly List<Node> Children = new();
+    /// <summary>Ab so vielen Einträgen wird nachgeschlagen statt durchgesehen (die meisten Knoten haben ein bis zwei).</summary>
+    private const int LookupFrom = 8;
 
-        public Node Child(string san)
+    /// <summary>So viele Züge dürfen die Bäume einer Datei zusammen haben (gleiche Züge an gleicher Stelle zählen einmal).
+    /// 10 MB reiner Zugtext in üblicher Schreibweise sind etwa 1,8 Mio. Züge, eine echte Datei mit Köpfen und Kommentaren hat weit
+    /// weniger. Speicher bei 10 MB dicht unter der Grenze: 0,3 GB für eine lange Zugfolge, gemessen bis 0,93 GB bei sehr vielen
+    /// kurzen Varianten mit Kommentaren — deshalb laufen nur wenige Umwandlungen zugleich (<see cref="PgnConversionGate"/>).</summary>
+    internal const int MaxTreeMoves = 2_000_000;
+
+    /// <summary>Zählt die Züge aller Bäume eines Laufs und hält gleiche SAN-Texte nur einmal.</summary>
+    private sealed class TreeBudget(int maxMoves)
+    {
+        private readonly Dictionary<string, string> _sans = new(StringComparer.Ordinal);
+        private int _moves;
+
+        /// <exception cref="DomainValidationException">Mehr Züge als erlaubt (→ 400).</exception>
+        public string Take(string san)
         {
-            foreach (var c in Children)
-                if (c.San == san) return c;
-            var n = new Node { San = san };
-            Children.Add(n);
+            if (++_moves > maxMoves)
+                throw new DomainValidationException($"The PGN has too many moves for this conversion (at most {maxMoves:N0}).");
+            if (_sans.TryGetValue(san, out var known)) return known;
+            _sans[san] = san;
+            return san;
+        }
+    }
+
+    /// <summary>Werte in der Reihenfolge ihres ersten Auftretens, jeder einmal.</summary>
+    private sealed class UniqueList<T>
+    {
+        private readonly List<T> _items = new();
+        private HashSet<T>? _lookup;
+
+        public IReadOnlyList<T> Items => _items;
+
+        public bool Add(T value)
+        {
+            if (_lookup is null && _items.Count >= LookupFrom) _lookup = new HashSet<T>(_items);
+            if (_lookup is null ? _items.Contains(value) : !_lookup.Add(value)) return false;
+            _items.Add(value);
+            return true;
+        }
+    }
+
+    /// <summary>Ein Zug im Baum. Eine große Datei hat Millionen davon, die meisten ohne Zeichen und Kommentare: Listen und
+    /// Anmerkungen entstehen deshalb erst, wenn etwas hineinkommt.</summary>
+    private sealed class Node(string san, Node? parent)
+    {
+        private static readonly List<Node> NoChildren = new();   // wird nie beschrieben
+
+        public readonly string San = san;
+        public readonly Node? Parent = parent;
+        public UniqueList<int>? Nags;
+        public Annotations? Pre;
+        public Annotations? Post;
+        private List<Node>? _children;
+        private Dictionary<string, Node>? _bySan;
+
+        public List<Node> Children => _children ?? NoChildren;
+
+        public void AddNag(int nag) => (Nags ??= new()).Add(nag);
+        public void AddBefore(string comment) => (Pre ??= new()).Add(comment);
+        public void AddAfter(string comment) => (Post ??= new()).Add(comment);
+
+        public Node Child(string san, TreeBudget budget)
+        {
+            if (_bySan is null && Children.Count >= LookupFrom) _bySan = Children.ToDictionary(c => c.San, StringComparer.Ordinal);
+            if (_bySan is null)
+            {
+                foreach (var c in Children)
+                    if (c.San == san) return c;
+            }
+            else if (_bySan.TryGetValue(san, out var known)) return known;
+            san = budget.Take(san);
+            var n = new Node(san, this);
+            (_children ??= new(1)).Add(n);
+            _bySan?.Add(san, n);
             return n;
         }
     }
+
+    /// <summary>So viele verschiedene Texte je Knoten werden daraufhin verglichen, ob einer im anderen steckt; danach fallen
+    /// nur noch wörtlich gleiche weg.</summary>
+    internal const int MaxComparedTexts = 64;
 
     /// <summary>Kommentare eines Knotens: Texte ohne Doppel, Pfeile/Felder vereinigt, übrige Befehle einmal je Wortlaut.</summary>
     private sealed class Annotations
     {
         public readonly List<string> Texts = new();
-        public readonly List<string> Commands = new();
-        public readonly Dictionary<string, List<string>> Shapes = new(StringComparer.Ordinal);   // cal/csl → Einträge
+        private readonly HashSet<string> _seenTexts = new(StringComparer.Ordinal);   // auch die, die in einem anderen stecken
+        public readonly UniqueList<string> Commands = new();
+        public readonly Dictionary<string, UniqueList<string>> Shapes = new(StringComparer.Ordinal);   // cal/csl → Einträge
 
-        public bool IsEmpty => Texts.Count == 0 && Commands.Count == 0 && Shapes.Count == 0;
+        /// <summary>Fehlt oder leer (ein Kommentar aus lauter Leerzeichen hinterlässt eine leere Anmerkung).</summary>
+        public static bool None([NotNullWhen(false)] Annotations? a) =>
+            a is null || (a.Texts.Count == 0 && a.Commands.Items.Count == 0 && a.Shapes.Count == 0);
 
         public void Add(string comment)
         {
@@ -62,35 +133,59 @@ public static partial class PgnTreeMerger
                 var arg = m.Groups[2].Value.Trim();
                 if (name is "cal" or "csl")
                 {
-                    if (!Shapes.TryGetValue(name, out var list)) Shapes[name] = list = new List<string>();
+                    if (!Shapes.TryGetValue(name, out var list)) Shapes[name] = list = new UniqueList<string>();
                     foreach (var item in arg.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                        if (!list.Contains(item)) list.Add(item);
+                        list.Add(item);
                 }
                 else
                 {
-                    var cmd = $"[%{name} {arg}]";
-                    if (!Commands.Contains(cmd)) Commands.Add(cmd);
+                    Commands.Add($"[%{name} {arg}]");
                 }
                 return " ";
             });
             var text = Whitespace().Replace(rest, " ").Trim();
-            if (text.Length == 0) return;
-            if (Texts.Any(t => t.Contains(text, StringComparison.Ordinal))) return;
-            Texts.RemoveAll(t => text.Contains(t, StringComparison.Ordinal));   // neuer Text enthält einen alten → nur der neue
+            if (text.Length == 0 || !_seenTexts.Add(text)) return;
+            if (_seenTexts.Count <= MaxComparedTexts)
+            {
+                if (Texts.Any(t => ContainsText(t, text))) return;
+                Texts.RemoveAll(t => ContainsText(text, t));   // neuer Text enthält einen alten → nur der neue
+            }
             Texts.Add(text);
         }
 
         public string Render()
         {
             var parts = new List<string>();
-            foreach (var (name, items) in Shapes) parts.Add($"[%{name} {string.Join(",", items)}]");
-            parts.AddRange(Commands);
+            foreach (var (name, items) in Shapes) parts.Add($"[%{name} {string.Join(",", items.Items)}]");
+            parts.AddRange(Commands.Items);
             parts.AddRange(Texts);
             return string.Join(" ", parts).Replace("}", ")");
         }
     }
 
-    [GeneratedRegex(@"\[%(\w+)\s*([^\]]*)\]")]
+    /// <summary>Wie <c>text.Contains(part, Ordinal)</c>, aber auch bei langen, sich wiederholenden Texten linear
+    /// (Knuth-Morris-Pratt: nach einer Abweichung wird nie ein Zeichen von <paramref name="text"/> erneut gelesen).</summary>
+    internal static bool ContainsText(string text, string part)
+    {
+        if (part.Length > text.Length) return false;
+        if (part.Length == 0) return true;
+        var border = new int[part.Length];   // längster echter Anfang von part, der bis hierhin auch Ende ist
+        for (int i = 1, k = 0; i < part.Length; i++)
+        {
+            while (k > 0 && part[i] != part[k]) k = border[k - 1];
+            if (part[i] == part[k]) k++;
+            border[i] = k;
+        }
+        for (int i = 0, k = 0; i < text.Length; i++)
+        {
+            while (k > 0 && text[i] != part[k]) k = border[k - 1];
+            if (text[i] == part[k] && ++k == part.Length) return true;
+        }
+        return false;
+    }
+
+    // NonBacktracking: „\w+\s*[^\]]*" überlappt, ohne „]" wäre die Suche quadratisch (dieselbe Klasse wie in PgnParser).
+    [GeneratedRegex(@"\[%(\w+)\s*([^\]]*)\]", RegexOptions.NonBacktracking)]
     private static partial Regex CommandPattern();
 
     [GeneratedRegex(@"\s+")]
@@ -122,12 +217,14 @@ public static partial class PgnTreeMerger
         var games = new List<Game>();
         var headers = new List<KeyValuePair<string, string>>();
         var moves = new StringBuilder();
+        var hasMoves = false;   // steht in moves schon etwas? Leerzeilen davor werden gar nicht erst angehängt.
         void Flush()
         {
-            if (headers.Count > 0 || moves.ToString().Trim().Length > 0)
+            if (headers.Count > 0 || hasMoves)
                 games.Add(new Game(headers, moves.ToString()));
             headers = new List<KeyValuePair<string, string>>();
             moves.Clear();
+            hasMoves = false;
         }
         foreach (var raw in (pgn ?? string.Empty).Replace("\r\n", "\n").Split('\n'))
         {
@@ -135,15 +232,16 @@ public static partial class PgnTreeMerger
             var tag = TagLine().Match(line.Trim());
             if (tag.Success)
             {
-                if (moves.ToString().Trim().Length > 0) Flush();
+                if (hasMoves) Flush();
                 headers.Add(new(tag.Groups[1].Value, tag.Groups[2].Value.Replace("\\\"", "\"").Replace("\\\\", "\\")));
                 continue;
             }
-            if (line.StartsWith('%')) continue;
+            if (line.StartsWith('%') || (!hasMoves && line.Length == 0)) continue;
+            hasMoves = true;
             moves.Append(line).Append('\n');
         }
         Flush();
-        return games.Where(g => g.MoveText.Trim().Length > 0 || g.Headers.Count > 0).ToList();
+        return games;
     }
 
     /// <summary>Ist die Partie eine Musterpartie (wird nicht in den Baum gemischt)?</summary>
@@ -184,35 +282,43 @@ public static partial class PgnTreeMerger
     /// <summary>Linien-PGN → Baum-PGN (siehe Klassenbeschreibung). <paramref name="courseName"/> wird [Event] der Bäume.
     /// <paramref name="perChapter"/> (1.175.0, <c>scope=chapter</c>): statt EINES Baums für den ganzen Kurs je Kapitel
     /// (<see cref="ChapterOf"/>) ein eigener Baum, in der Reihenfolge des ersten Auftretens; <c>[White]</c> = Kapitelname.</summary>
-    public static string ToTree(string pgn, string? courseName, bool perChapter = false)
+    /// <exception cref="DomainValidationException">Mehr als <paramref name="maxMoves"/> Züge in den Bäumen.</exception>
+    public static string ToTree(string pgn, string? courseName, bool perChapter = false, int maxMoves = MaxTreeMoves)
     {
         var games = SplitGames(pgn);
-        var trees = new List<(string Key, string Chapter, string? Fen, Node Root, int Lines)>();
+        var trees = new List<(string Chapter, string? Fen, Node Root, int Lines)>();
+        var byKey = new Dictionary<string, int>(StringComparer.Ordinal);
         var models = new List<Game>();
+        var budget = new TreeBudget(maxMoves);
         foreach (var g in games)
         {
             if (IsModelGame(g)) { models.Add(g); continue; }
             var start = StartKey(g);
             var chapter = perChapter ? ChapterOf(g) : "";
             var key = chapter + "\n" + start;
-            var idx = trees.FindIndex(t => t.Key == key);
-            if (idx < 0) { trees.Add((key, chapter, start.Length == 0 ? null : g.Header("FEN")!.Trim(), new Node(), 0)); idx = trees.Count - 1; }
-            MergeInto(trees[idx].Root, g.MoveText);
+            if (!byKey.TryGetValue(key, out var idx))
+            {
+                byKey[key] = idx = trees.Count;
+                trees.Add((chapter, start.Length == 0 ? null : g.Header("FEN")!.Trim(), new Node("", null), 0));
+            }
+            MergeInto(trees[idx].Root, g.MoveText, budget);
             trees[idx] = trees[idx] with { Lines = trees[idx].Lines + 1 };
         }
 
         var sb = new StringBuilder();
         var name = !string.IsNullOrWhiteSpace(courseName) ? courseName!.Trim()
             : games.Select(g => g.Header("Event")).FirstOrDefault(e => !string.IsNullOrWhiteSpace(e) && e != "?")?.Trim() ?? "Course";
+        name = PgnParser.Truncate(name, 300);   // steht im Kopf jedes Baums
+        string TitleOf(string chapter) => chapter.Length > 0 ? chapter : name;
+        var sameTitle = trees.GroupBy(t => TitleOf(t.Chapter), StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
         var perTitle = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (var (_, chapter, fen, root, lines) in trees)
+        foreach (var (chapter, fen, root, lines) in trees)
         {
-            var title = chapter.Length > 0 ? chapter : name;
-            var sameTitle = trees.Count(t => (t.Chapter.Length > 0 ? t.Chapter : name) == title);
+            var title = TitleOf(chapter);
             var k = perTitle[title] = perTitle.GetValueOrDefault(title) + 1;
             sb.Append(PgnWriter.Tag("Event", name));
             sb.Append(PgnWriter.Tag("Site", "?"));
-            sb.Append(PgnWriter.Tag("White", sameTitle > 1 ? $"{title} ({k})" : title));
+            sb.Append(PgnWriter.Tag("White", sameTitle[title] > 1 ? $"{title} ({k})" : title));
             sb.Append(PgnWriter.Tag("Black", $"{lines} lines"));
             sb.Append(PgnWriter.Tag("Result", "*"));
             if (fen is not null) { sb.Append(PgnWriter.Tag("SetUp", "1")); sb.Append(PgnWriter.Tag("FEN", fen)); }
@@ -228,7 +334,7 @@ public static partial class PgnTreeMerger
     }
 
     /// <summary>Zugtext einer Partie (mit Varianten) in den Baum einfädeln: vorhandene Züge werden wiederverwendet.</summary>
-    private static void MergeInto(Node root, string moveText)
+    private static void MergeInto(Node root, string moveText, TreeBudget budget)
     {
         var parent = root;          // Knoten VOR dem nächsten Zug
         Node? last = null;          // zuletzt gelesener Zug
@@ -242,10 +348,10 @@ public static partial class PgnTreeMerger
             {
                 case 'c':
                     if (last is null) pending.Add(value);
-                    else last.Post.Add(value);
+                    else last.AddAfter(value);
                     break;
                 case 'n':
-                    if (last is not null && int.TryParse(value, out var nag) && !last.Nags.Contains(nag)) last.Nags.Add(nag);
+                    if (last is not null && int.TryParse(value, out var nag)) last.AddNag(nag);
                     break;
                 case '(':
                     stack.Push((parent, last, lastParent));
@@ -262,16 +368,16 @@ public static partial class PgnTreeMerger
                     if (san.Length == 0)
                     {
                         // frei stehendes Zugzeichen („2. d3 ?!"): gehört zum vorigen Zug
-                        if (suffixNag is int lone && last is not null && !last.Nags.Contains(lone)) last.Nags.Add(lone);
+                        if (suffixNag is int lone && last is not null) last.AddNag(lone);
                         break;
                     }
-                    var node = parent.Child(san);
-                    if (suffixNag is int sn && !node.Nags.Contains(sn)) node.Nags.Add(sn);
+                    var node = parent.Child(san, budget);
+                    if (suffixNag is int sn) node.AddNag(sn);
                     if (pending.Count > 0)
                     {
                         // Kommentar vor dem ERSTEN Zug der Partie gehört an die Wurzel (Partie-Einleitung).
-                        var target = parent == root && stack.Count == 0 ? root.Pre : node.Pre;
-                        foreach (var c in pending) target.Add(c);
+                        var target = parent == root && stack.Count == 0 ? root : node;
+                        foreach (var c in pending) target.AddBefore(c);
                         pending.Clear();
                     }
                     lastParent = parent;
@@ -281,7 +387,7 @@ public static partial class PgnTreeMerger
                 }
             }
         }
-        if (pending.Count > 0) foreach (var c in pending) root.Post.Add(c);
+        if (pending.Count > 0) foreach (var c in pending) root.AddAfter(c);
     }
 
     private static (string San, int? Nag) SplitSuffix(string token)
@@ -342,9 +448,9 @@ public static partial class PgnTreeMerger
     {
         var (ply0, _) = StartPly(fen);
         var sb = new StringBuilder();
-        if (!root.Pre.IsEmpty) sb.Append('{').Append(root.Pre.Render()).Append("} ");
+        if (!Annotations.None(root.Pre)) sb.Append('{').Append(root.Pre.Render()).Append("} ");
         RenderLine(sb, root, ply0, forceNumber: true);
-        if (!root.Post.IsEmpty) sb.Append(" {").Append(root.Post.Render()).Append('}');
+        if (!Annotations.None(root.Post)) sb.Append(" {").Append(root.Post.Render()).Append('}');
         return sb.ToString().Trim();
     }
 
@@ -358,32 +464,49 @@ public static partial class PgnTreeMerger
         return ((full - 1) * 2 + (black ? 1 : 0), black);
     }
 
-    private static void RenderLine(StringBuilder sb, Node parent, int ply, bool forceNumber)
+    /// <summary>Eine Zugfolge ab <paramref name="node"/> samt allen Varianten. Mit eigenem Stapel statt Selbstaufruf, damit
+    /// auch sehr viele Ebenen gehen (wie <c>Leaves</c>).</summary>
+    private static void RenderLine(StringBuilder sb, Node node, int ply, bool forceNumber)
     {
-        var node = parent;
-        while (node.Children.Count > 0)
+        var open = new Stack<(Node Node, int Ply, int Next)>();   // offene Varianten: wo es nach der „)" weitergeht
+        var next = 0;                                             // nächstes Kind von node: 0 = Hauptzug, danach Varianten
+        while (true)
         {
-            var main = node.Children[0];
-            AppendMove(sb, main, ply, forceNumber);
-            forceNumber = !main.Post.IsEmpty;   // nach einem Kommentar braucht ein schwarzer Zug wieder seine Nummer
-            for (var v = 1; v < node.Children.Count; v++)
+            if (next < node.Children.Count)
             {
-                sb.Append(" (");
-                var alt = node.Children[v];
-                AppendMove(sb, alt, ply, true);
-                RenderLine(sb, alt, ply + 1, false);
+                var child = node.Children[next];
+                if (next == 0)
+                {
+                    AppendMove(sb, child, ply, forceNumber);
+                    forceNumber = !Annotations.None(child.Post);   // nach einem Kommentar braucht ein schwarzer Zug wieder seine Nummer
+                    next = 1;
+                }
+                else
+                {
+                    sb.Append(" (");
+                    AppendMove(sb, child, ply, true);
+                    open.Push((node, ply, next + 1));
+                    (node, ply, next, forceNumber) = (child, ply + 1, 0, false);
+                }
+            }
+            else if (node.Children.Count > 0)
+            {
+                (node, ply, next) = (node.Children[0], ply + 1, 0);   // weiter auf der Hauptlinie
+            }
+            else
+            {
+                if (open.Count == 0) return;
                 sb.Append(')');
+                (node, ply, next) = open.Pop();
                 forceNumber = true;
             }
-            node = main;
-            ply++;
         }
     }
 
     private static void AppendMove(StringBuilder sb, Node n, int ply, bool forceNumber)
     {
         if (sb.Length > 0 && sb[^1] != '(') sb.Append(' ');
-        if (!n.Pre.IsEmpty)
+        if (!Annotations.None(n.Pre))
         {
             sb.Append('{').Append(n.Pre.Render()).Append("} ");
             forceNumber = true;
@@ -392,8 +515,8 @@ public static partial class PgnTreeMerger
         if (ply % 2 == 0) sb.Append(moveNo).Append(". ");
         else if (forceNumber) sb.Append(moveNo).Append("... ");
         sb.Append(n.San);
-        foreach (var nag in n.Nags) sb.Append(" $").Append(nag);
-        if (!n.Post.IsEmpty) sb.Append(" {").Append(n.Post.Render()).Append('}');
+        if (n.Nags is { } nags) foreach (var nag in nags.Items) sb.Append(" $").Append(nag);
+        if (!Annotations.None(n.Post)) sb.Append(" {").Append(n.Post.Render()).Append('}');
     }
 
     /// <summary>Zeilen auf etwa 80 Zeichen umbrechen (nur an Leerzeichen außerhalb von Kommentaren).</summary>
