@@ -368,6 +368,8 @@ export class LiveBoardsComponent implements OnInit {
   private urlEval = false;
   /** Besitzer: Änderung wartet aufs Speichern — `view`-Ereignisse überschreiben sie bis dahin nicht. */
   private savePending = false;
+  /** Die Ansicht, wie sie zuletzt auf dem Server lag ({@link viewKey}). */
+  private savedView = '';
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   readonly linking = signal(false);
   /** Geräte-Schalter (Balken, bester Zug, Vibrieren …) aufgeklappt; ab 1840 px stehen sie immer da (CSS). */
@@ -651,6 +653,7 @@ export class LiveBoardsComponent implements OnInit {
       next: r => {
         this.canEdit.set(r.canEdit);
         this.id = r.tournamentId;
+        this.savedView = viewKey(r.view);
         this.applyView(r.view);
         this.load();
       },
@@ -695,14 +698,32 @@ export class LiveBoardsComponent implements OnInit {
     this.saveTimer = setTimeout(() => {
       this.saveTimer = null;
       const token = this.viewToken()!;
+      const before = this.savedView;
       this.api.updateView(token, this.currentView(), readViewKey(token)).subscribe({
-        next: () => { if (!this.saveTimer) this.savePending = false; },
+        next: r => {
+          this.savedView = viewKey(r.view);
+          if (this.saveTimer) return;
+          this.savePending = false;
+          // Unveränderte Ansicht: der Server meldet nichts, der Vollstand der Runde käme also nicht mehr.
+          if (this.savedView === before) this.refetchRound();
+        },
         error: () => {
-          if (!this.saveTimer) this.savePending = false;
+          if (!this.saveTimer) {
+            this.savePending = false;
+            this.refetchRound();
+          }
           this.snackbar.warn(this.translate.instant('tournaments.live.viewSaveFailed'));
         },
       });
     }, LIVE_VIEW_SAVE_MS);
+  }
+
+  /** Bretter nach einem Rundenwechsel geleert, und der Strom schickt keinen neuen Stand: neu verbinden — der Server beginnt
+   *  mit der gespeicherten Ansicht samt Vollstand. */
+  private refetchRound(): void {
+    if (this.layout()) return;
+    this.stopStream();
+    this.connect();
   }
 
   /** (Neu) verbinden, wenn sich Runde oder Balken geändert haben. */
@@ -741,6 +762,7 @@ export class LiveBoardsComponent implements OnInit {
     switch (e.type) {
       case 'view':
         // Eigene, noch nicht gespeicherte Änderung des Besitzers geht vor (sonst sprängen die Bretter kurz zurück).
+        this.savedView = viewKey(e.view);
         if (!this.savePending) this.applyView(e.view);
         break;
       case 'view-gone':
@@ -1072,3 +1094,8 @@ export class LiveBoardsComponent implements OnInit {
 
 /** Weiter hier erreichbar (Specs, Aufrufer); die Regel steht in `live-boards.util.ts`. */
 export { samePlayer } from './live-boards.util';
+
+/** Vergleichswert einer geteilten Ansicht. */
+function viewKey(v: LiveViewState): string {
+  return JSON.stringify([v.round, v.team, v.player, v.add, v.ext]);
+}

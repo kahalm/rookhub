@@ -364,7 +364,8 @@ export class LiveBoardCardComponent {
   /** Die Karte war wirklich im Element-Vollbild — verlässt der Browser es (Esc), schließt die Ansicht mit. */
   private realFs = false;
   private pgnTimer: ReturnType<typeof setTimeout> | null = null;
-  private pgnBusy = false;
+  /** Laufender Abruf der Zugliste — gehört dem offenen Stand und endet mit ihm. */
+  private pgnSub: Subscription | null = null;
   private offFs?: () => void;
   private wideQuery: MediaQueryList | null = null;
   private readonly onWide = () => this.wide.set(!!this.wideQuery?.matches);
@@ -519,6 +520,8 @@ export class LiveBoardCardComponent {
 
   private closeStudy(): void {
     if (this.pgnTimer) { clearTimeout(this.pgnTimer); this.pgnTimer = null; }
+    this.pgnSub?.unsubscribe();
+    this.pgnSub = null;
     this.wideQuery?.removeEventListener?.('change', this.onWide);
     this.wideQuery = null;
     this.study()?.destroy();
@@ -549,19 +552,11 @@ export class LiveBoardCardComponent {
     const round = this.roundId();
     if (!st) return;
     if (!round) { this.pgnState.set('error'); return; }
-    if (this.pgnBusy) return;
-    this.pgnBusy = true;
+    if (this.pgnSub && !this.pgnSub.closed) return;
     if (!st.loaded()) this.pgnState.set('loading');
-    this.service.pgn(round, this.game().id).subscribe({
-      next: pgn => {
-        this.pgnBusy = false;
-        if (this.study() !== st) return;
-        this.pgnState.set(st.loadPgn(pgn) ? 'ok' : 'error');
-      },
-      error: () => {
-        this.pgnBusy = false;
-        if (this.study() === st && !st.loaded()) this.pgnState.set('error');
-      },
+    this.pgnSub = this.service.pgn(round, this.game().id).subscribe({
+      next: pgn => this.pgnState.set(st.loadPgn(pgn) ? 'ok' : 'error'),
+      error: () => { if (!st.loaded()) this.pgnState.set('error'); },
     });
   }
 

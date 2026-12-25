@@ -83,6 +83,8 @@ export class ClubDraftStore {
   private importedBefore: number[] = [];
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private disposed = false;
+  /** Der Entwurf, den diese Seite selbst angelegt hat — nur ihn löst eine neu eingefügte Liste ab. */
+  private ownRef: string | null = null;
   /** Die letzte Speicherung des Entwurfs ist gescheitert — Korrekturen seitdem liegen nur hier (Codereview F4-003). */
   readonly saveFailed = signal(false);
 
@@ -154,18 +156,28 @@ export class ClubDraftStore {
     this.dbNote.set(null);
     this.portionNote.set(null);
     this.result.set(null);
+    let opened = false;
     try {
       const full = await load();
       const d = known ?? full;
       this.pgn.set(full.pgn);
       this.importedBefore = full.imported;
       this.draft.set({ ...d, pgn: full.pgn });
+      this.ownRef = null;
+      opened = true;
       this.resumedFrom.set(this.foreignOwner(d));
       this.fromMyGames.set(isSavedGameList(d.source, d.label));
       const preview = await this.client.preview(full.pgn, this.share ? null : full.id);
       this.review.set(ImportReview.restore(preview, full.state, this.replaceClub()));
     } catch {
       this.importError.set('Die Liste ließ sich nicht öffnen — vielleicht hat sie inzwischen jemand anderes fertiggestellt.');
+      // Ohne Übersicht ist keine Liste offen: Entwurf und Text loslassen. Beides liegt unverändert online.
+      if (opened) {
+        this.review.set(null);
+        this.resetDraft();
+        this.fromMyGames.set(false);
+        this.pgn.set('');
+      }
       void this.loadDrafts();
     } finally {
       this.resuming.set(false);
@@ -231,6 +243,7 @@ export class ClubDraftStore {
   private resetDraft(): void {
     if (this.saveTimer) { clearTimeout(this.saveTimer); this.saveTimer = null; }
     this.draft.set(null);
+    this.ownRef = null;
     this.resumedFrom.set(null);
     this.importedBefore = [];
     this.saveFailed.set(false);
@@ -287,17 +300,23 @@ export class ClubDraftStore {
     }
   }
 
-  /** Der Entwurf zu diesem Text — der bisherige, wenn er dazu gehört, sonst ein neuer (der alte geht); `null` = keiner. */
+  /**
+   * Der Entwurf zu diesem Text — der bisherige, wenn er dazu gehört, sonst ein neuer; `null` = keiner. Abgelöst (gelöscht)
+   * wird nur ein Entwurf, den diese Seite selbst angelegt hat, und erst, wenn der neue liegt; eine wieder aufgenommene
+   * Liste bleibt liegen, sie geht nur mit Rückfrage ({@link discardDraft}).
+   */
   private async ensureDraft(pgn: string): Promise<(ClubDraft & { pgn: string }) | null> {
     const d = this.draft();
     if (d && d.pgn === pgn) return d;
-    if (d) { try { await this.client.deleteDraft(d.ref); } catch { /* egal */ } }
+    const replaced = d && d.ref === this.ownRef ? d.ref : null;
     this.resetDraft();
     try {
       const created = await this.client.createDraft(pgn, this.pgnSource(pgn), this.pgnLabel(pgn));
       if (this.share && created.key) rememberDraftKey(this.share, created.key);
       const fresh = { ...created, pgn };
       this.draft.set(fresh);
+      this.ownRef = created.ref;
+      if (replaced) { try { await this.client.deleteDraft(replaced); } catch { /* egal */ } }
       return fresh;
     } catch { return null; }
   }

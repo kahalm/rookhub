@@ -125,6 +125,36 @@ describe('SeasonReportPageComponent', () => {
     expect(area.querySelectorAll('.sr-pick select').length).toBe(2);   // Liga, Stand nach
   });
 
+  it('„Stand nach“ bleibt auch bei Runde 1 da und bietet jede Runde mit Ergebnis an', async () => {
+    const r = report({ played: 1, upTo: 1 });
+    r.matches = [r.matches[0], { ...r.matches[0], round: 2, opponent: 'Seewinkel' }];
+    const el = await create(r);
+    const selects = el.querySelectorAll<HTMLSelectElement>('.sr-pick select');
+    expect(selects.length).toBe(2);   // Liga, Stand nach
+    expect(Array.from(selects[1].options).map(o => o.textContent?.trim())).toEqual(['Runde 1', 'Runde 2']);
+    expect(selects[1].value).toBe('1');
+  });
+
+  it('schneller Ligawechsel: nur die Antwort zur letzten Wahl zählt, auch wenn die frühere später kommt oder scheitert', async () => {
+    const leagues = [4711, 4712, 4713].map(tnr => ({ ...OPTIONS.leagues[0], tnr, name: `Liga ${tnr}` }));
+    await create(report(), { ...OPTIONS, leagues });
+    const c = fixture.componentInstance;
+    const open: { tnr: number; resolve: (r: SeasonReport) => void; reject: (e: unknown) => void }[] = [];
+    api.report.and.callFake(tnr => new Promise<SeasonReport>((resolve, reject) => open.push({ tnr, resolve, reject })));
+    c.pickLeague('4712');
+    c.pickLeague('4713');
+    c.pickLeague('4711');
+    await Promise.resolve();
+    expect(open.map(o => o.tnr)).toEqual([4712, 4713, 4711]);
+    open[2].resolve(report({ tnr: 4711 }));
+    open[0].resolve(report({ tnr: 4712 }));
+    open[1].reject(new Error('weg'));
+    await fixture.whenStable();
+    expect(c.tnr()).toBe(4711);
+    expect(c.report()?.tnr).toBe(4711);
+    expect(c.error()).toBeNull();
+  });
+
   it('Auswahlzeile mit Mannschaft, wenn der Verein mehrere hat', async () => {
     const el = await create(report(), { ...OPTIONS, leagues: [{ ...OPTIONS.leagues[0], teams: ['SK Testdorf', 'SK Testdorf 2'] }] });
     expect(el.querySelector('.pick-sum')?.textContent).toContain('SK Testdorf');

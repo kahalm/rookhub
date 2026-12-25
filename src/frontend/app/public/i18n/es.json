@@ -4979,6 +4979,7 @@
     "pins": "{{count}} torneos a la vista",
     "pinsLocatedOnly": "solo torneos con lugar conocido; los demás están en la lista",
     "mapTruncated": "Demasiados torneos en esta zona: faltan los más recientes. Acerca el mapa o acorta el periodo para verlos todos.",
+    "calendarTruncated": "Este mes tiene más torneos de los que el calendario puede mostrar a la vez: faltan algunos. Restringe el filtro para verlos todos.",
     "bookmark": "Marcar",
     "bookmarkRemove": "Quitar marcador",
     "bookmarkRemoved": "Marcador quitado. El torneo en sí se mantiene.",

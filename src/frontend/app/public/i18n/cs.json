@@ -4979,6 +4979,7 @@
     "pins": "Turnaje v zobrazení: {{count}}",
     "pinsLocatedOnly": "jen turnaje se známým místem — ostatní jsou v seznamu",
     "mapTruncated": "V tomto výřezu je příliš mnoho turnajů — nejpozdější chybí. Přibližte nebo zkraťte období, abyste viděli všechny.",
+    "calendarTruncated": "Tento měsíc má více turnajů, než kalendář dokáže zobrazit najednou — některé chybí. Zužte filtr, abyste viděli všechny.",
     "bookmark": "Uložit",
     "bookmarkRemove": "Odebrat záložku",
     "bookmarkRemoved": "Záložka odebrána. Turnaj samotný zůstává.",

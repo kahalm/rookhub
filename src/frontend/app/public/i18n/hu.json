@@ -1599,6 +1599,7 @@
     "encounters": {
       "points": "{{points}} pont {{games}} játszmából",
       "none": "Ennek a játékosnak még nincsenek párosításai.",
+      "sameName": "Ezen a versenyen több résztvevőt is „{{name}}” néven tartanak nyilván. A párosítás csak a nevet adja meg, ezért a játszmák egyikükhöz sem rendelhetők biztosan.",
       "roundShort": "{{round}}. f.",
       "homeVs": "Otthon ellene:",
       "awayAt": "Idegenben:",
@@ -5580,6 +5581,7 @@
     "pins": "{{count}} verseny a képkivágatban",
     "pinsLocatedOnly": "csak az ismert helyszínű versenyek — a többi a listában szerepel",
     "mapTruncated": "Túl sok verseny van ebben a képkivágatban — a legkésőbbiek hiányoznak. Nagyíts rá, vagy szűkítsd az időszakot, hogy mindet lásd.",
+    "calendarTruncated": "Ebben a hónapban több verseny van, mint amennyit a naptár egyszerre meg tud mutatni — néhány hiányzik. Szűkítsd a szűrőt, hogy mindet lásd.",
     "bookmark": "Megjelölés",
     "bookmarkRemove": "Megjelölés visszavonása",
     "bookmarkRemoved": "Már nincs megjelölve. Maga a verseny megmarad.",

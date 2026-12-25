@@ -9,7 +9,7 @@ import { FOLLOWED_POLL_MS, FollowedLiveComponent, boardNumber } from './followed
 import { EVENT_SOURCE_FACTORY } from './live-boards.service';
 import { FakeEventSource } from './fake-event-source';
 import { FollowedLiveResponse, LiveGame } from './live-boards.models';
-import { LIVE_EVAL_KEY } from './live-boards.util';
+import { LIVE_EVAL_KEY, LIVE_LOST_GRACE_MS } from './live-boards.util';
 
 /** Die WM-Partie 6 (30.11.2026), die der User als Verfolger von Sindarov sehen wollte. */
 const WM: FollowedLiveResponse = {
@@ -159,4 +159,42 @@ describe('FollowedLiveComponent', () => {
     expect(boardNumber({ ...GAME, boardTag: '7' }, 0)).toBe(7);
     expect(boardNumber(null, 2)).toBe(3);
   });
+
+  it('erster Abruf scheitert: Ladefehler mit „Erneut versuchen“ statt „niemand spielt“', fakeAsync(async () => {
+    await setup(true);
+    tick();
+    http.expectOne('/api/live-boards/followed').flush('', { status: 500, statusText: 'Error' });
+    tick();
+    fixture.detectChanges();
+    expect(el().querySelector('.fl-empty')).toBeNull();
+    el().querySelector<HTMLButtonElement>('app-load-error button')!.click();
+    tick();
+    http.expectOne('/api/live-boards/followed').flush(WM);
+    tick();
+    fixture.detectChanges();
+    expect(el().querySelector('app-load-error')).toBeNull();
+    expect(el().querySelector('.fl-wait')).not.toBeNull();
+    fixture.destroy();
+    discardPeriodicTasks();
+  }));
+
+  it('Strom abgerissen: nach der Schonfrist steht es da, mit dem nächsten Stand ist es weg', fakeAsync(async () => {
+    await setup();
+    tick();
+    http.expectOne('/api/live-boards/followed').flush(WM);
+    tick();
+    const snapshot = { round: 'b0ACq4LF', tourName: 'WM', roundName: 'Game 6', url: '', state: 'live', games: [GAME] };
+    FakeEventSource.last().emit('ext-snapshot', snapshot);
+    FakeEventSource.last().fail(true);
+    fixture.detectChanges();
+    expect(el().querySelector('.fl-state')).toBeNull();
+    tick(LIVE_LOST_GRACE_MS);
+    fixture.detectChanges();
+    expect(el().querySelector('.fl-state')?.textContent).toContain('tournaments.live.state.offline');
+    FakeEventSource.last().emit('ext-snapshot', snapshot);
+    fixture.detectChanges();
+    expect(el().querySelector('.fl-state')).toBeNull();
+    fixture.destroy();
+    discardPeriodicTasks();
+  }));
 });

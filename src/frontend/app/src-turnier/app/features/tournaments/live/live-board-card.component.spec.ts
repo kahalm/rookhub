@@ -428,6 +428,22 @@ describe('LiveBoardCardComponent', () => {
       host.remove();
     });
 
+    it('schließen und wieder öffnen, bevor die Zugliste da ist: sie wird neu geholt', async () => {
+      const { fixture, host, c, http } = await open(390, 800);
+      c.closeFs();
+      c.openFs();
+      const first = http.expectOne('/api/live-boards/pgn/fnmEB1kH/g1');
+      c.closeFs();
+      c.openFs();
+      const second = http.expectOne('/api/live-boards/pgn/fnmEB1kH/g1');
+      expect(first.cancelled).toBeTrue();
+      second.flush(PGN);
+      fixture.detectChanges();
+      expect(host.querySelectorAll('app-live-board-study .move').length).toBe(1);
+      c.closeFs();
+      host.remove();
+    });
+
     it('Handy hochformat: Brett volle Breite, Zugliste darunter; ein neuer Live-Zug kommt dazu und das Brett folgt', async () => {
       const { fixture, host, c } = await open(390, 800);
       const card = (host.querySelector('.lb-card') as HTMLElement).getBoundingClientRect();

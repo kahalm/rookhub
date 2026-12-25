@@ -4979,6 +4979,7 @@
     "pins": "{{count}} turneringar i vyn",
     "pinsLocatedOnly": "bara turneringar med känd plats — de andra finns i listan",
     "mapTruncated": "För många turneringar i det här utsnittet — de senaste saknas. Zooma in eller korta perioden för att se alla.",
+    "calendarTruncated": "Den här månaden har fler turneringar än kalendern kan visa på en gång — några saknas. Begränsa filtret för att se alla.",
     "bookmark": "Bokmärk",
     "bookmarkRemove": "Ta bort bokmärke",
     "bookmarkRemoved": "Bokmärket borttaget. Själva turneringen finns kvar.",

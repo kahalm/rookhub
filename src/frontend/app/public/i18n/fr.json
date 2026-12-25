@@ -4979,6 +4979,7 @@
     "pins": "{{count}} tournois visibles",
     "pinsLocatedOnly": "uniquement les tournois au lieu connu — les autres sont dans la liste",
     "mapTruncated": "Trop de tournois dans cette zone — les plus tardifs manquent. Zoomez ou raccourcissez la période pour tous les voir.",
+    "calendarTruncated": "Ce mois compte plus de tournois que le calendrier ne peut en afficher — il en manque. Affinez le filtre pour tous les voir.",
     "bookmark": "Marquer",
     "bookmarkRemove": "Retirer le marque-page",
     "bookmarkRemoved": "Marque-page retiré. Le tournoi lui-même reste.",

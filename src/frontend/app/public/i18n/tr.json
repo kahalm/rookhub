@@ -4979,6 +4979,7 @@
     "pins": "Görünümdeki turnuvalar: {{count}}",
     "pinsLocatedOnly": "yalnızca mekânı bilinen turnuvalar — diğerleri listede",
     "mapTruncated": "Bu kesitte çok fazla turnuva var — en son olanlar eksik. Hepsini görmek için yakınlaştırın veya dönemi kısaltın.",
+    "calendarTruncated": "Bu ayda takvimin tek seferde gösterebileceğinden fazla turnuva var — bazıları eksik. Hepsini görmek için filtreyi daraltın.",
     "bookmark": "Yer imine ekle",
     "bookmarkRemove": "Yer imini kaldır",
     "bookmarkRemoved": "Yer imi kaldırıldı. Turnuvanın kendisi kalır.",

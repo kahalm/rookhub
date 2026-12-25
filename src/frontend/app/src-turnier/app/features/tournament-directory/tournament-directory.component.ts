@@ -165,6 +165,7 @@ export class TournamentDirectoryComponent implements OnInit {
   readonly calendarDays = this.calendar.days;
   calendarYear = new Date().getFullYear();
   calendarMonth = new Date().getMonth() + 1;
+  readonly calendarTruncated = this.calendar.truncated;
   readonly calendarLoading = this.calendar.loading;
   readonly calendarFailed = this.calendar.failed;
   readonly calendarError = this.calendar.error;

@@ -117,6 +117,21 @@ function sameName(a: string | null | undefined, b: string | null | undefined): b
 }
 
 /**
+ * Teilnehmer nach Namen, für Quellen, die nur den Namen nennen (Einzelpaarungen). Wer seinen Namen mit einem anderen
+ * Teilnehmer teilt, fehlt: der Name allein sagt nicht, wer gemeint ist.
+ */
+export function playersByUniqueName<T extends { name: string }>(players: readonly T[]): Map<string, T> {
+  const out = new Map<string, T>();
+  const shared = new Set<string>();
+  for (const p of players) {
+    const key = p.name.trim().toLowerCase();
+    if (shared.has(key)) continue;
+    if (out.has(key)) { out.delete(key); shared.add(key); } else out.set(key, p);
+  }
+  return out;
+}
+
+/**
  * Die Begegnungen eines Spielers. `pairings` = alle Runden; `results` = Spielerseite (darf leer sein, wird nur im
  * Mannschaftsturnier gelesen); `teamName` = Mannschaft des Spielers (nur Mannschaftsturnier).
  */

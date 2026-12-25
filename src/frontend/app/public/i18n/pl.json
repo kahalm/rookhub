@@ -4979,6 +4979,7 @@
     "pins": "Turnieje w widoku: {{count}}",
     "pinsLocatedOnly": "tylko turnieje ze znanym miejscem — pozostałe są na liście",
     "mapTruncated": "Zbyt wiele turniejów w tym wycinku — brakuje najpóźniejszych. Przybliż lub skróć okres, aby zobaczyć wszystkie.",
+    "calendarTruncated": "W tym miesiącu jest więcej turniejów, niż kalendarz może pokazać naraz — części brakuje. Zawęź filtr, aby zobaczyć wszystkie.",
     "bookmark": "Zapisz",
     "bookmarkRemove": "Usuń zakładkę",
     "bookmarkRemoved": "Zakładka usunięta. Sam turniej zostaje.",

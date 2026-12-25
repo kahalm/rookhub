@@ -1977,6 +1977,7 @@
     "encounters": {
       "points": "{{points}} from {{games}} games",
       "none": "No encounters for this player yet.",
+      "sameName": "Several participants in this tournament are called “{{name}}”. The pairings only give the name, so the games cannot be assigned to one of them with certainty.",
       "roundShort": "R{{round}}",
       "homeVs": "Home vs",
       "awayAt": "Away at",
@@ -5990,6 +5991,7 @@
     "pins": "{{count}} tournaments in view",
     "pinsLocatedOnly": "only tournaments with a known venue — the others are in the list",
     "mapTruncated": "Too many tournaments in this section — the latest ones are missing. Zoom in or shorten the period to see all of them.",
+    "calendarTruncated": "This month has more tournaments than the calendar can show at once — some are missing. Narrow the filter to see all of them.",
     "bookmark": "Bookmark",
     "bookmarkRemove": "Remove bookmark",
     "bookmarkRemoved": "Bookmark removed. The tournament itself stays.",

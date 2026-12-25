@@ -116,4 +116,79 @@ describe('PlayerEncountersDialogComponent', () => {
     http.expectNone('/api/tournaments/12/players/1/results');
     loggedIn = false;
   }));
+
+  const TEAM_ROUND = [{ id: 1, roundNumber: 1, matchNumber: 4, homeTeam: 'Fügen', awayTeam: 'Absam', homeScore: 2.5, awayScore: 3.5 }];
+  const rowOf = (opponentName: string) => [{ roundNumber: 1, boardNumber: 1, opponentSnr: 130, opponentName, opponentElo: 2261, points: '1', result: '1' }];
+  const resultsUrl = (snr: number) => `/api/tournaments/12/players/${snr}/results`;
+
+  it('Spielerwechsel während des Holens: es bleiben die Partien des neuen Spielers', fakeAsync(() => {
+    loggedIn = true;
+    const [a, b] = [player(1, 'Embacher, Gregor', { teamName: 'Absam' }), player(2, 'Simenon, Jozef', { teamName: 'Fügen' })];
+    const c = create({ tournamentId: '12', chessResultsId: '1479344', player: a, players: [a, b] }).componentInstance;
+    http.expectOne('/api/tournaments/12/pairings').flush(TEAM_ROUND);
+    http.expectOne(resultsUrl(1)).flush([]);
+    c.fetchDetails();
+    const post = http.expectOne('/api/tournaments/crawl/player-details');
+    c.switchTo(b);
+    http.expectOne(resultsUrl(2)).flush(rowOf('Bert'));
+    if (!post.cancelled) post.flush({});
+    tick(60000);
+    http.expectNone(resultsUrl(1));
+    expect(c.encounters()!.rows[0].opponent).toBe('Bert');
+    expect(c.fetching()).toBeFalse();
+    loggedIn = false;
+  }));
+
+  it('Spielerwechsel während des Ladens: die Antwort für den vorigen Spieler zählt nicht mehr', () => {
+    const [a, b] = [player(1, 'Embacher, Gregor', { teamName: 'Absam' }), player(2, 'Simenon, Jozef', { teamName: 'Fügen' })];
+    const c = create({ tournamentId: '12', chessResultsId: null, player: a, players: [a, b] }).componentInstance;
+    http.expectOne('/api/tournaments/12/pairings').flush(TEAM_ROUND);
+    const first = http.expectOne(resultsUrl(1));
+    c.switchTo(b);
+    http.expectOne(resultsUrl(2)).flush(rowOf('Bert'));
+    if (!first.cancelled) first.flush(rowOf('Anna'));
+    expect(c.encounters()!.rows[0].opponent).toBe('Bert');
+  });
+
+  it('„Einzelpartien holen“ endet auch, wenn ein Abruf hängt: Knopf wieder frei, Hinweis', fakeAsync(() => {
+    loggedIn = true;
+    const me = player(1, 'Embacher, Gregor', { teamName: 'Absam' });
+    const c = create({ tournamentId: '12', chessResultsId: '1479344', player: me, players: [me] }).componentInstance;
+    http.expectOne('/api/tournaments/12/pairings').flush(TEAM_ROUND);
+    http.expectOne(resultsUrl(1)).flush([]);
+    c.fetchDetails();
+    http.expectOne('/api/tournaments/crawl/player-details').flush({});
+    tick(3000);
+    const slow = http.expectOne(resultsUrl(1));
+    tick(4000);
+    if (!slow.cancelled) slow.flush([]);
+    http.match(resultsUrl(1)).filter(r => !r.cancelled).forEach(r => r.flush([]));
+    for (let i = 0; i < 15; i++) {
+      tick(3000);
+      http.match(resultsUrl(1)).filter(r => !r.cancelled).forEach(r => r.flush([]));
+    }
+    expect(c.fetching()).toBeFalse();
+    expect(c.fetchState()).toBe('timeout');
+    loggedIn = false;
+  }));
+
+  it('Einzelturnier mit gleichnamigen Teilnehmern: keine Begegnungen, sondern der Grund; als Gegner nicht anklickbar', () => {
+    const players = [player(1, 'Anna'), player(2, 'Huber, Max'), player(3, 'huber, max ')];
+    const fixture = create({ tournamentId: '10', chessResultsId: '123', player: players[1], players });
+    http.expectOne('/api/tournaments/10/pairings').flush([
+      { id: 1, roundNumber: 1, boardNumber: 1, white: 'Anna', black: 'Huber, Max', result: '1-0' },
+      { id: 2, roundNumber: 1, boardNumber: 2, white: 'Huber, Max', black: 'Cleo', result: '1-0' },
+    ]);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('.enc-row').length).toBe(0);
+    expect(el.querySelector('.enc-same-name')?.textContent).toContain('tournaments.encounters.sameName');
+    expect(el.querySelector('.enc-points')).toBeNull();
+    fixture.componentInstance.switchTo(players[0]);
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.enc-row').length).toBe(1);
+    expect(el.querySelector('button.enc-opp')).toBeNull();
+    expect(el.querySelector('.enc-opp')?.textContent?.trim()).toBe('Huber, Max');
+    expect(el.querySelector('.enc-elo')).toBeNull();
+  });
 });

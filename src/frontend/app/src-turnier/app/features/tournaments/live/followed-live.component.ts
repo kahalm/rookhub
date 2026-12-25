@@ -5,11 +5,13 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Subscription, catchError, of, switchMap, timer } from 'rxjs';
+import { Subject, Subscription, catchError, of, startWith, switchMap, timer } from 'rxjs';
 import { AuthService } from '@rh/core/auth.service';
 import { EinkService } from '@rh/core/eink.service';
 import { partnerSiteUrl } from '@rh/core/partner-site';
+import { LoadErrorComponent } from '@rh/shared/load-error/load-error.component';
 import { LiveBoardCardComponent } from './live-board-card.component';
+import { LiveLostHint } from './live-lost-hint';
 import { LiveMainBoard } from './live-main-board';
 import { LiveBoardsService } from './live-boards.service';
 import { FollowedLiveGame, LiveGame, LiveStreamEvent } from './live-boards.models';
@@ -38,7 +40,7 @@ interface FollowedBoard {
   selector: 'app-followed-live',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, RouterLink, MatButtonModule, MatIconModule, MatSlideToggleModule, LiveBoardCardComponent],
+  imports: [TranslatePipe, RouterLink, MatButtonModule, MatIconModule, MatSlideToggleModule, LoadErrorComponent, LiveBoardCardComponent],
   template: `
     @if (boards().length) {
       <section class="fl" [class.fl-page]="page()" [attr.aria-label]="'tournaments.live.followed.title' | translate">
@@ -63,6 +65,9 @@ interface FollowedBoard {
             <li><a [href]="s.url" target="_blank" rel="noopener">{{ s.tourName }} · {{ s.roundName }}<mat-icon class="fl-ext" aria-hidden="true">open_in_new</mat-icon></a></li>
           }
         </ul>
+        @if (streamHint(); as key) {
+          <p class="fl-state" role="status">{{ key | translate }}</p>
+        }
         <div class="fl-grid" [class.has-main]="main.id()">
           @for (b of main.boards(); track b.key) {
             @if (b.game; as g) {
@@ -88,6 +93,8 @@ interface FollowedBoard {
       <p class="fl-muted fl-empty"><mat-icon aria-hidden="true">live_tv</mat-icon>{{ 'tournaments.live.followed.none' | translate }}</p>
       <!-- d13-t-live-verfolgt-leer-ohne-weg: verfolgen geht im Turnierverlauf — genau eine Aktion (DESIGN 5.10) -->
       <a mat-stroked-button class="fl-track" routerLink="/tournaments/history"><mat-icon>person_add</mat-icon>{{ 'turnier.history.track.add' | translate }}</a>
+    } @else if (page() && loadError()) {
+      <app-load-error [error]="loadError()" (retry)="retry.next()" />
     }
   `,
   styles: [`
@@ -110,6 +117,7 @@ interface FollowedBoard {
       display: flex; flex-direction: column; gap: 4px; min-height: 80px; justify-content: center; }
     .fl-wait-names { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .fl-muted { color: var(--mat-sys-on-surface-variant); font-size: 0.85rem; }
+    .fl-state { color: var(--rh-error, var(--mat-sys-error)); margin: 0 0 8px; }
     .fl-more { margin: 8px 0 0; }
     .fl-empty { display: flex; align-items: center; gap: 8px; margin: 16px 0; }
     .fl-empty mat-icon { flex: none; }
@@ -127,7 +135,12 @@ export class FollowedLiveComponent {
 
   readonly followed = signal<FollowedLiveGame[]>([]);
   readonly more = signal(0);
+  /** Der Server hat mindestens einmal geantwortet — erst dann heißt eine leere Liste „niemand spielt“. */
   readonly loaded = signal(false);
+  readonly loadError = signal<unknown>(null);
+  protected readonly retry = new Subject<void>();
+  /** Verbindung oder Runde abgerissen (nach der Schonfrist). */
+  private readonly lost = new LiveLostHint();
   readonly games = signal<Record<string, LiveGame>>({});
   readonly received = signal<Partial<Record<string, number>>>({});
   /** Runden, die der Server gerade nicht liefert (`ext-error`) — Schlüssel des Hinweises je Runde. */
@@ -151,6 +164,15 @@ export class FollowedLiveComponent {
     return finishedLast(list, b => !!b.game?.finished);
   });
 
+  /** Die gezeigten Bretter bekommen gerade nichts Neues: Grund der Quelle zu einem laufenden Brett, sonst der Abriss.
+   *  Bretter ohne Stand nennen ihren Grund selbst. */
+  readonly streamHint = computed(() => {
+    const errors = this.errors();
+    const stale = this.boards().find(b => b.game && !b.game.finished && errors[b.info.roundId]);
+    const lost = this.lost.state();
+    return (stale && errors[stale.info.roundId]) ?? (lost && `tournaments.live.state.${lost}`);
+  });
+
   /** Ein Brett groß, die anderen klein darunter (1.120.0) — nur auf der eigenen Seite, nicht im Kalender. */
   readonly main = new LiveMainBoard(this.boards, () => false, () => this.page());
 
@@ -164,12 +186,18 @@ export class FollowedLiveComponent {
   constructor() {
     // Nur angemeldet: der Abgleich braucht das Konto (eigene Kennung, Freunde, verfolgte Spieler).
     if (this.auth.isLoggedIn) {
-      timer(0, FOLLOWED_POLL_MS).pipe(
-        switchMap(() => this.api.followed().pipe(catchError(() => of(null)))),
+      this.retry.pipe(
+        startWith(undefined),
+        switchMap(() => timer(0, FOLLOWED_POLL_MS)),
+        switchMap(() => this.api.followed().pipe(catchError((err: unknown) => of({ err })))),
         takeUntilDestroyed(this.destroyRef),
       ).subscribe(r => {
+        if ('err' in r) {                        // letzten Stand behalten, nächster Versuch beim nächsten Takt
+          if (!this.loaded()) this.loadError.set(r.err ?? true);
+          return;
+        }
         this.loaded.set(true);
-        if (!r) return;                          // Fehler: letzten Stand behalten, nächster Versuch beim nächsten Takt
+        this.loadError.set(null);
         this.followed.set(r.games);
         this.more.set(r.more);
         this.connect();
@@ -195,10 +223,12 @@ export class FollowedLiveComponent {
     this.streamSub = null;
     this.streamKey = '';
     this.errors.set({});
+    this.lost.reset();
     if (this.ticker) { clearInterval(this.ticker); this.ticker = null; }
   }
 
   private onEvent(e: LiveStreamEvent): void {
+    this.lost.observe(e);
     const now = Date.now();
     switch (e.type) {
       case 'ext-error':

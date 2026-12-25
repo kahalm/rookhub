@@ -1977,6 +1977,7 @@
     "encounters": {
       "points": "{{points}} iz {{games}} partija",
       "none": "Za ovog igrača još nema susreta.",
+      "sameName": "Na ovom turniru više se sudionika zove „{{name}}“. Parovi navode samo ime, pa se partije ne mogu sa sigurnošću pripisati nijednom od njih.",
       "roundShort": "K{{round}}",
       "homeVs": "Doma protiv",
       "awayAt": "U gostima kod",
@@ -5990,6 +5991,7 @@
     "pins": "{{count}} turnira u prikazu",
     "pinsLocatedOnly": "samo turniri s poznatim mjestom održavanja — ostali su na popisu",
     "mapTruncated": "Previše turnira u ovom prikazu — najkasniji nedostaju. Približi kartu ili skrati razdoblje da vidiš sve.",
+    "calendarTruncated": "Ovaj mjesec ima više turnira nego što kalendar može prikazati odjednom — neki nedostaju. Suzi filtar da vidiš sve.",
     "bookmark": "Zabilježi",
     "bookmarkRemove": "Ukloni iz zabilježenih",
     "bookmarkRemoved": "Turnir više nije zabilježen. Sam turnir ostaje.",

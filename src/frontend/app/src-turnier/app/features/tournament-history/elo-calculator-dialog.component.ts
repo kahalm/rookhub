@@ -51,11 +51,14 @@ export interface DerivedRatings {
  * mit Wertung. International = Wertung zu Beginn + Aenderung in diesem Turnier (das kommt der
  * aktuellen Elo am naechsten); national = Wertung zu Beginn (eine nationale Aenderung fuehrt die
  * Karte nicht). Zahlen <= 0 sind „ohne Wertung".
+ *
+ * <p>Nur Turniere im Turnierschach zaehlen: im Blitz und Schnellschach kann auf der Karte die Wertung dieser
+ * Bedenkzeit stehen, und die gehoert nicht in den Rechner. Ohne ein sicher zugeordnetes Turnier bleiben die Felder leer.</p>
  */
 export function deriveRatings(history: PlayerHistory | null | undefined): DerivedRatings {
   const none: DerivedRatings = { international: null, national: null, birthYear: null, source: null };
   if (!history) return none;
-  const byDate = [...history.entries].sort((a, b) => (b.endDate ?? '').localeCompare(a.endDate ?? ''));
+  const byDate = history.entries.filter(e => e.speed === 'standard').sort((a, b) => (b.endDate ?? '').localeCompare(a.endDate ?? ''));
   const intl = byDate.find(e => (e.ratingBefore ?? 0) > 0);
   const natl = byDate.find(e => (e.ratingNational ?? 0) > 0);
   const source = intl ?? natl ?? null;

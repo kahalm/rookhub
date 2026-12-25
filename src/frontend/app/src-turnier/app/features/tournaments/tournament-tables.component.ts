@@ -17,6 +17,7 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LoadingSpinnerComponent } from '@rh/shared/loading-spinner/loading-spinner.component';
 import { TournamentPlayer, TournamentTeam, DisplayPairing } from '@rh/core/models';
+import { playersByUniqueName } from './player-encounters.util';
 import { chessTitle, LocalScorePipe } from './tournament-table.util';
 
 /**
@@ -124,13 +125,11 @@ export class TournamentTablesComponent {
 
   private byNameCache?: { source: TournamentPlayer[]; map: Map<string, TournamentPlayer> };
 
-  /** Der Spieler zu einem Namen aus den Paarungen (die nennen nur den Namen) — `null`, wenn er nicht in der Startliste steht. */
+  /** Der Spieler zu einem Namen aus den Paarungen (die nennen nur den Namen) — `null`, wenn er nicht oder mehrfach in der Startliste steht. */
   playerByName(name: string | null | undefined): TournamentPlayer | null {
     if (!name) return null;
     if (!this.byNameCache || this.byNameCache.source !== this.players) {
-      const map = new Map<string, TournamentPlayer>();
-      for (const p of this.players) map.set(p.name.trim().toLowerCase(), p);
-      this.byNameCache = { source: this.players, map };
+      this.byNameCache = { source: this.players, map: playersByUniqueName(this.players) };
     }
     return this.byNameCache.map.get(name.trim().toLowerCase()) ?? null;
   }

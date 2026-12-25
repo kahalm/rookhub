@@ -4979,6 +4979,7 @@
     "pins": "{{count}} turnee în vizualizare",
     "pinsLocatedOnly": "doar turnee cu loc cunoscut — celelalte sunt în listă",
     "mapTruncated": "Prea multe turnee în această secțiune — lipsesc cele mai târzii. Mărește sau scurtează perioada ca să le vezi pe toate.",
+    "calendarTruncated": "Luna aceasta are mai multe turnee decât poate afișa calendarul deodată — unele lipsesc. Restrânge filtrul ca să le vezi pe toate.",
     "bookmark": "Marchează",
     "bookmarkRemove": "Elimină marcajul",
     "bookmarkRemoved": "Marcaj eliminat. Turneul în sine rămâne.",

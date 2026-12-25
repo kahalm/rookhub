@@ -179,7 +179,10 @@ Profil) wirkte bis dahin nur auf chess-results-Turniere.
   `LiveBoards:MaxExternalRounds`; mehr Treffer zählen als `more`.
 - **Oberfläche** (`followed-live.component.ts`): Abschnitt „Live: Spieler, denen du folgst“ oben im Kalender (Startseite), nur
   angemeldet und nur mit Treffern (`@defer (on idle)`, eigenes Bündel); eigene Seite `/live/followed` (mit Konto, ohne Treffer ein
-  leiser Hinweis). Fragt alle 2 min `…/followed`, verbindet nur neu, wenn sich die Bretter oder der Balken ändern. Je Runde ein Link
+  leiser Hinweis, erst nach einer Antwort des Servers; scheitert schon die erste Abfrage, Fehlermeldung mit „Erneut versuchen“). Reißt
+  die Verbindung oder eine Runde ab, steht nach der Schonfrist (`LIVE_LOST_GRACE_MS`) ein Hinweis über den Brettern
+  (`LiveLostHint`, ebenso auf `/live/lichess/:roundId`); den Zustand der Runde nennen `ext-state` und der Vollstand
+  (`ext-snapshot`), ein einzelnes `ext-game` (auch eine Engine-Bewertung) hebt den Hinweis nicht auf. Fragt alle 2 min `…/followed`, verbindet nur neu, wenn sich die Bretter oder der Balken ändern. Je Runde ein Link
   zur Übertragung, Bretter als dieselbe `app-live-board-card` (Uhren, letzter Zug, Engine-Balken nach Gerätevorliebe
   `rookhub_live_eval`, Vollbild, Analysieren, Drehen); die verfolgte Person unten (spielt nur sie Schwarz: gedreht).
 - **Nicht gemacht**: chess.com-Events (es gibt dort keine Liste laufender Übertragungen; ein Event-Link geht weiter über „Brett
@@ -292,7 +295,8 @@ entferne oder etwas umstelle, sollen alle mit dem Link das auch sehen.“
   übergeht es (keine Migration), beim nächsten Speichern fällt es weg; ein `eval` im `PUT`/`POST` alter Browser wird ebenso übergangen.
 - **Besitzer** (`canEdit`): Runde, Mannschaft/Spieler, Bretter hinzufügen/entfernen wirken sofort lokal und gehen
   entprellt (`LIVE_VIEW_SAVE_MS` 400 ms, mehrere Klicks = ein PUT) als `PUT …/views/{token}` mit Header `X-Live-View-Key`. Bis dahin
-  überschreibt ein `view`-Ereignis die eigene Änderung nicht. Balken/Pfeil des Besitzers: kein `PUT`, nur sein Strom. Hinweiszeile
+  überschreibt ein `view`-Ereignis die eigene Änderung nicht. Steht nach dem Speichern dieselbe Ansicht wie vorher auf dem Server
+  (Runde hin und zurück) oder scheiterte es, verbindet die Seite neu, solange sie noch keinen Stand der Runde hat. Balken/Pfeil des Besitzers: kein `PUT`, nur sein Strom. Hinweiszeile
   „Geteilte Ansicht — die Bretter sind für alle mit dem Link gleich, deine Änderungen daran sehen alle. Engine und besten Zug schaltet
   jeder selbst.“
 - **Zuschauer** (schlank entschieden): sie folgen der Brettauswahl. Balken und Pfeil sind ihre eigenen (Strom mit `eval=`, das

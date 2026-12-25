@@ -14,6 +14,7 @@ import { LoadingSpinnerComponent } from '@rh/shared/loading-spinner/loading-spin
 import { LoadErrorComponent } from '@rh/shared/load-error/load-error.component';
 import { LiveBoardCardComponent } from './live-board-card.component';
 import { LiveBoardsService } from './live-boards.service';
+import { LiveLostHint } from './live-lost-hint';
 import { LiveMainBoard } from './live-main-board';
 import { ExternalGameRow, LichessRoundPage, LiveGame, LiveStreamEvent } from './live-boards.models';
 import { extErrorKey, finishedLast, isLiveGameIdFor, isLiveRoundId, readLiveBest, readLiveEval, readTurned, writeLiveEval, writeTurned } from './live-boards.util';
@@ -75,7 +76,7 @@ interface LichessBoard { key: string; id: string; white: string; black: string; 
         <ul class="ll-sources">
           <li><a [href]="p.url" target="_blank" rel="noopener">{{ 'tournaments.live.lichess.atLichess' | translate }}<mat-icon class="ll-ext" aria-hidden="true">open_in_new</mat-icon></a></li>
         </ul>
-        @if (streamError(); as key) {
+        @if (streamHint(); as key) {
           <p class="ll-error" role="status">{{ key | translate }}</p>
         }
         @if (boards().length) {
@@ -165,6 +166,14 @@ export class LichessLiveComponent {
   readonly turnedIds = signal<ReadonlySet<string>>(readTurned());
   /** Der Server lehnt die Runde ab (`ext-error`: unbekannt, Serverliste voll) oder kommt gerade nicht an sie heran — Schlüssel des Hinweises. */
   readonly streamError = signal<string | null>(null);
+
+  /** Verbindung oder Runde abgerissen (nach der Schonfrist). */
+  private readonly lost = new LiveLostHint();
+  /** Hinweis über den Brettern: was der Server zur Runde meldet, sonst der Abriss. */
+  readonly streamHint = computed(() => {
+    const lost = this.lost.state();
+    return this.streamError() ?? (lost && `tournaments.live.state.${lost}`);
+  });
 
   private roundId = '';
   private pollSub: Subscription | null = null;
@@ -276,10 +285,12 @@ export class LichessLiveComponent {
     this.streamSub?.unsubscribe();
     this.streamSub = null;
     this.streamKey = '';
+    this.lost.reset();
     if (this.ticker) { clearInterval(this.ticker); this.ticker = null; }
   }
 
   private onEvent(e: LiveStreamEvent): void {
+    this.lost.observe(e);
     const now = Date.now();
     switch (e.type) {
       case 'ext-snapshot':

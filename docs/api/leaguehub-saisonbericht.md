@@ -36,7 +36,8 @@ Alle nehmen `?club=` wie jeder LeagueHub-Weg.
 
 ## Was der Server rechnet (`Services/League/LeagueSeasonReport*.cs`)
 
-- **Runde N** = letzte Runde mit Ergebnis der eigenen Mannschaft (`upTo` begrenzt). Ergebnis eines Bretts: chess-results
+- **Runde N** = letzte Runde mit Ergebnis der eigenen Mannschaft (`upTo` begrenzt; die Seite bietet „Stand nach“ an, sobald die
+  Liga zwei gespielte Runden hat, auch wenn gerade Runde 1 gezeigt wird). Ergebnis eines Bretts: chess-results
   (`official`), sonst das der Vereinspartie (`game`, Begegnung dann `provisional`). Beidseitig kampflos („- -“) gibt keiner Seite
   einen Brettpunkt.
 - **Tabelle**: Mannschaftspunkte 2/1/0, dann Brettpunkte, dann Name; gleiche MP+BP = gleicher Platz. Ergebnis je Begegnung aus

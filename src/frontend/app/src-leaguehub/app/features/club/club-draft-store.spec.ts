@@ -61,6 +61,62 @@ describe('ClubDraftStore', () => {
     expect(api.createDraft).toHaveBeenCalledWith('B', 'text', null);
   }));
 
+  it('neue Liste: der eigene Entwurf geht erst, wenn der neue liegt', fakeAsync(() => {
+    const s = new ClubDraftStore(deps);
+    s.pgn.set('A');
+    void s.startPreview();
+    flushMicrotasks();
+    api.createDraft.and.rejectWith(new HttpErrorResponse({ status: 409 }));
+    s.pgn.set('B');
+    void s.startPreview();
+    flushMicrotasks();
+    expect(api.deleteDraft).not.toHaveBeenCalled();
+    expect(s.draft()).toBeNull();
+    expect(s.review()).not.toBeNull();                                    // läuft ohne Entwurf weiter
+  }));
+
+  it('Öffnen gescheitert (Vorschau): der Entwurf bleibt auf dem Server, die Seite steht wieder leer da', fakeAsync(() => {
+    const s = new ClubDraftStore({ ...deps, isManager: true });
+    const other = DRAFT({ ref: '9', id: 9, mine: false, owner: 'Berta' });
+    s.othersDrafts.set([other]);
+    api.draft.and.resolveTo({ ...other, pgn: 'FREMD', state: null, imported: [0] });
+    api.preview.and.rejectWith(new HttpErrorResponse({ status: 0 }));
+    void s.resume(other);
+    flushMicrotasks();
+    expect(s.importError()).toContain('ließ sich nicht öffnen');
+    expect(s.draft()).toBeNull();
+    expect(s.pgn()).toBe('');
+    expect(s.resumedFrom()).toBeNull();
+    api.preview.and.resolveTo(PREVIEW);
+    s.pgn.set('EIGEN');
+    void s.startPreview();
+    flushMicrotasks();
+    expect(api.createDraft).toHaveBeenCalledOnceWith('EIGEN', 'text', null);
+    expect(api.deleteDraft).not.toHaveBeenCalled();
+  }));
+
+  it('Öffnen gescheitert (Laden): der eigene Text im Feld bleibt', fakeAsync(() => {
+    const s = new ClubDraftStore(deps);
+    s.pgn.set('EIGEN');
+    api.draft.and.rejectWith(new HttpErrorResponse({ status: 404 }));
+    void s.resume(DRAFT());
+    flushMicrotasks();
+    expect(s.pgn()).toBe('EIGEN');
+  }));
+
+  it('ein wieder aufgenommener Entwurf bleibt liegen, wenn danach ein anderer Text geprüft wird', fakeAsync(() => {
+    const s = new ClubDraftStore(deps);
+    api.draft.and.resolveTo({ ...DRAFT({ ref: '9', id: 9 }), pgn: 'ALT', state: null, imported: [] });
+    void s.resume(DRAFT({ ref: '9', id: 9 }));
+    flushMicrotasks();
+    s.pgn.set('NEU');
+    void s.startPreview();
+    flushMicrotasks();
+    expect(api.createDraft).toHaveBeenCalledOnceWith('NEU', 'text', null);
+    expect(api.deleteDraft).not.toHaveBeenCalled();
+    expect(s.draft()?.ref).toBe('7');
+  }));
+
   it('ohne Konto: Schlüssel des Entwurfs gemerkt, Vorschau ohne Entwurfs-Id', fakeAsync(() => {
     api.createDraft.and.callFake(async () => ({ ...DRAFT(), key: 'geheim' }));
     const s = new ClubDraftStore({ ...deps, share: 'TOK' });

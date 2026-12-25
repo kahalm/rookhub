@@ -144,7 +144,9 @@ Gegner zeigen sie mit (Quelle „Verein"). Regeln (`Services/League/LeagueClubSe
   Kontolöschen. Deckel: 20 offene je Konto, 5 je IP ohne Konto (HMAC wie bei den Formularen); ohne Konto gehört der
   Entwurf dem Browser mit dem Schlüssel (`lh-anon-drafts`). „Schließen" in der Übersicht lässt den Entwurf liegen;
   endgültig verwerfen nur aus „Deine offenen Listen“/„Offene Listen anderer“ mit Rückfrage (bei fremder Liste mit dem
-  Namen des Einreichers; Codereview F7-004).
+  Namen des Einreichers; Codereview F7-004). Eine neue Liste löst nur einen Entwurf ab, den dieselbe Seite eben selbst
+  angelegt hat, und erst, wenn der neue abgelegt ist — eine wieder aufgenommene Liste bleibt liegen. Scheitert das Öffnen
+  nach dem Laden (Übersicht nicht lesbar), lässt die Seite Entwurf und Text wieder los.
 * **ChessBase-Datenbanken** (0.598.0, Wunsch „ein Import für 2cbh und cbh zusätzlich zu PGN — bau es selbst in C#
   nach"; `Services/ChessBase/`): `POST …/club/games/chessbase` (angemeldet und über den Teilen-Link) nimmt die Dateien EINER
   Datenbank (einzeln, einzeln gepackt als `name.2cbg.gz` oder als ZIP) und antwortet mit einem PGN — gespeichert wird dabei

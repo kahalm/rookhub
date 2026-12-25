@@ -48,6 +48,8 @@ export const STORAGE_KEYS: readonly StorageKeyEntry[] = [
   { key: 'rookhub_offline_queue', cls: 'queue', why: 'gemerkte Lösungen, konto-gestempelt' },
   { key: 'rookhub_calc_unload_', prefix: true, cls: 'queue', why: 'beim Verlassen nicht mehr bestätigte Kalkulations-Bäume, Konto-Id im Schlüssel' },
 
+  { key: 'rh-kids-unsynced-v1', cls: 'queue', why: 'KidHub: Fortschritt, der beim Abmelden noch nicht im Konto lag, je Konto-Id — geht nur unter diesem Konto hinauf' },
+
   // --- Offline-Caches (OfflineService.cacheKeys) ----------------------------------------------------------------------
   u('rookhub_puzzle_offline_pool', 'Offline-Puzzles des Kontos'),
   u('rookhub_book_offline_', 'heruntergeladene Kurse', true),

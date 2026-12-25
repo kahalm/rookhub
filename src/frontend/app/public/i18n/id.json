@@ -4979,6 +4979,7 @@
     "pins": "{{count}} turnamen dalam tampilan",
     "pinsLocatedOnly": "hanya turnamen dengan tempat yang diketahui — yang lain ada di daftar",
     "mapTruncated": "Terlalu banyak turnamen di bagian ini — yang terbaru tidak tampil. Perbesar atau persingkat periode untuk melihat semuanya.",
+    "calendarTruncated": "Bulan ini memiliki lebih banyak turnamen daripada yang bisa ditampilkan kalender sekaligus — sebagian tidak tampil. Persempit filter untuk melihat semuanya.",
     "bookmark": "Tandai",
     "bookmarkRemove": "Hapus tanda",
     "bookmarkRemoved": "Tanda dihapus. Turnamennya sendiri tetap ada.",

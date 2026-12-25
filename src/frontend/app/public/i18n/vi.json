@@ -4979,6 +4979,7 @@
     "pins": "{{count}} giải trong khung nhìn",
     "pinsLocatedOnly": "chỉ giải có địa điểm đã biết — các giải khác có trong danh sách",
     "mapTruncated": "Quá nhiều giải trong phần này — các giải mới nhất bị thiếu. Hãy phóng to hoặc rút ngắn khoảng thời gian để thấy tất cả.",
+    "calendarTruncated": "Tháng này có nhiều giải hơn số lịch có thể hiển thị cùng lúc — một số giải bị thiếu. Hãy thu hẹp bộ lọc để thấy tất cả.",
     "bookmark": "Đánh dấu",
     "bookmarkRemove": "Bỏ đánh dấu",
     "bookmarkRemoved": "Đã bỏ đánh dấu. Bản thân giải vẫn còn.",

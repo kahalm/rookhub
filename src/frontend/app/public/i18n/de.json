@@ -1977,6 +1977,7 @@
     "encounters": {
       "points": "{{points}} aus {{games}} Partien",
       "none": "Für diesen Spieler gibt es noch keine Begegnungen.",
+      "sameName": "In diesem Turnier heißen mehrere Teilnehmer „{{name}}“. Die Paarungen nennen nur den Namen, deshalb lassen sich die Partien keinem sicher zuordnen.",
       "roundShort": "R{{round}}",
       "homeVs": "Heim gegen",
       "awayAt": "Auswärts bei",
@@ -5990,6 +5991,7 @@
     "pins": "{{count}} Turniere im Ausschnitt",
     "pinsLocatedOnly": "nur Turniere mit bekanntem Spielort — die übrigen stehen in der Liste",
     "mapTruncated": "Zu viele Turniere in diesem Ausschnitt — die spätesten fehlen. Zoome hinein oder verkürze den Zeitraum, um alle zu sehen.",
+    "calendarTruncated": "Dieser Monat hat mehr Turniere, als der Kalender auf einmal zeigen kann — es fehlen welche. Schränke den Filter ein, um alle zu sehen.",
     "bookmark": "Merken",
     "bookmarkRemove": "Merken aufheben",
     "bookmarkRemoved": "Nicht mehr gemerkt. Das Turnier selbst bleibt.",

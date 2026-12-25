@@ -4979,6 +4979,7 @@
     "pins": "{{count}} toernooien in beeld",
     "pinsLocatedOnly": "alleen toernooien met bekende locatie — de rest staat in de lijst",
     "mapTruncated": "Te veel toernooien in dit gebied — de laatste ontbreken. Zoom in of verkort de periode om ze allemaal te zien.",
+    "calendarTruncated": "Deze maand telt meer toernooien dan de kalender in één keer kan tonen — er ontbreken er een paar. Beperk het filter om ze allemaal te zien.",
     "bookmark": "Markeren",
     "bookmarkRemove": "Markering verwijderen",
     "bookmarkRemoved": "Markering verwijderd. Het toernooi zelf blijft.",

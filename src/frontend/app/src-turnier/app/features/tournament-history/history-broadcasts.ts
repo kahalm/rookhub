@@ -7,7 +7,9 @@ import { PlayerBroadcast, PlayerHistoryEntry } from './tournament-history.model'
  *
  * Dasselbe Turnier = die Übertragung nennt die chess-results-Nummer (`info.standings`/`website`), oder — ohne Nummer — der
  * Zeitraum passt (Ende der chess-results-Zeile zwischen Beginn−1 und Ende+1 Tag) UND die Namen teilen mindestens zwei
- * Wörter (eines davon keine Zahl), bzw. alle Wörter des kürzeren Namens.
+ * Wörter (eines davon keine Zahl), bzw. alle Wörter des kürzeren Namens. Die Nummer geht vor: erst werden alle Übertragungen
+ * mit Nummer zugeordnet, dann die ohne. Über den Namen gilt nur eine eindeutige Zuordnung — passt eine Übertragung zu zwei
+ * Zeilen oder passen zwei Übertragungen zu einer, bleiben sie eigene Zeilen.
  */
 export interface BroadcastMerge {
   /** chess-results-Nummer → Übertragung desselben Turniers. */
@@ -46,13 +48,18 @@ function datesFit(entry: PlayerHistoryEntry, b: PlayerBroadcast): boolean {
 
 export function mergeBroadcasts(entries: readonly PlayerHistoryEntry[], broadcasts: readonly PlayerBroadcast[]): BroadcastMerge {
   const linked: Record<string, PlayerBroadcast> = {};
-  const extra: PlayerBroadcast[] = [];
   for (const b of broadcasts) {
-    const byId = entries.find(e => !linked[e.chessResultsId] && b.chessResultsIds.includes(e.chessResultsId));
-    const match = byId ?? entries.find(e => !linked[e.chessResultsId] && datesFit(e, b) && similarNames(e.name, b.tourName));
-    if (match) linked[match.chessResultsId] = b;
-    else extra.push(b);
+    const entry = entries.find(e => !linked[e.chessResultsId] && b.chessResultsIds.includes(e.chessResultsId));
+    if (entry) linked[entry.chessResultsId] = b;
   }
+  const free = entries.filter(e => !linked[e.chessResultsId]);
+  const byName = broadcasts.filter(b => !b.chessResultsIds.length)
+    .map(b => ({ b, fits: free.filter(e => datesFit(e, b) && similarNames(e.name, b.tourName)) }));
+  for (const { b, fits } of byName) {
+    if (fits.length === 1 && byName.filter(o => o.fits.includes(fits[0])).length === 1) linked[fits[0].chessResultsId] = b;
+  }
+  const used = new Set(Object.values(linked));
+  const extra = broadcasts.filter(b => !used.has(b));
   extra.sort((x, y) => Number(y.live) - Number(x.live) || (y.startDate ?? '').localeCompare(x.startDate ?? ''));
   return { linked, extra };
 }

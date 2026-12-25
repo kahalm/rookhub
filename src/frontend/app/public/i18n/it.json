@@ -4979,6 +4979,7 @@
     "pins": "{{count}} tornei in vista",
     "pinsLocatedOnly": "solo tornei con sede nota — gli altri sono nell'elenco",
     "mapTruncated": "Troppi tornei in questa sezione — mancano i più lontani nel tempo. Ingrandisci o accorcia il periodo per vederli tutti.",
+    "calendarTruncated": "Questo mese ha più tornei di quanti il calendario possa mostrarne insieme — alcuni mancano. Restringi il filtro per vederli tutti.",
     "bookmark": "Segna",
     "bookmarkRemove": "Rimuovi segnalibro",
     "bookmarkRemoved": "Segnalibro rimosso. Il torneo resta.",

@@ -9,7 +9,7 @@ import { LICHESS_MAX_BOARDS, LICHESS_PAGE_POLL_MS, LichessLiveComponent } from '
 import { EVENT_SOURCE_FACTORY } from './live-boards.service';
 import { FakeEventSource } from './fake-event-source';
 import { ExternalGameRow, LichessRoundPage, LiveGame } from './live-boards.models';
-import { LIVE_EVAL_KEY } from './live-boards.util';
+import { LIVE_EVAL_KEY, LIVE_LOST_GRACE_MS } from './live-boards.util';
 
 /** Die WM 2026 bei Lichess (30.11.2026): Partie 6 läuft, Gukesh Weiß, Sindarov Schwarz. */
 const PAGE: LichessRoundPage = {
@@ -201,6 +201,29 @@ describe('LichessLiveComponent (Lichess-Übertragung live, 1.068.0)', () => {
     http.expectNone(() => true);
     expect(el().querySelector('p.ll-empty')).not.toBeNull();
     fixture.destroy();
+  }));
+
+  it('Strom abgerissen: Hinweis nach der Schonfrist, weg mit dem nächsten Stand; ein Hinweis der Quelle geht vor', fakeAsync(async () => {
+    await setup();
+    tick();
+    http.expectOne('/api/live-boards/lichess/b0ACq4LF').flush(PAGE);
+    tick();
+    const snapshot = { round: 'b0ACq4LF', tourName: 'WM', roundName: 'Game 6', url: '', state: 'live', games: [GAME] };
+    FakeEventSource.last().emit('ext-snapshot', snapshot);
+    FakeEventSource.last().emit('ext-state', { round: 'b0ACq4LF', state: 'reconnecting' });
+    fixture.detectChanges();
+    expect(el().querySelector('.ll-error')).toBeNull();
+    tick(LIVE_LOST_GRACE_MS);
+    fixture.detectChanges();
+    expect(el().querySelector('.ll-error')?.textContent).toContain('tournaments.live.state.reconnecting');
+    FakeEventSource.last().emit('ext-error', { round: 'b0ACq4LF', code: 'live_lichess_busy' });
+    fixture.detectChanges();
+    expect(el().querySelector('.ll-error')?.textContent).toContain('apiErrors.live_lichess_busy');
+    FakeEventSource.last().emit('ext-snapshot', snapshot);
+    fixture.detectChanges();
+    expect(el().querySelector('.ll-error')).toBeNull();
+    fixture.destroy();
+    discardPeriodicTasks();
   }));
 
   it('Serverliste voll (ext-error) → Hinweis', fakeAsync(async () => {

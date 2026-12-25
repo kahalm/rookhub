@@ -4979,6 +4979,7 @@
     "pins": "视图中有 {{count}} 场比赛",
     "pinsLocatedOnly": "仅显示场地已知的比赛——其他比赛在列表中",
     "mapTruncated": "此区域比赛太多——缺少最新的比赛。放大地图或缩短时间段以查看全部。",
+    "calendarTruncated": "本月比赛数量超过日历一次能显示的上限——部分比赛未显示。缩小筛选范围以查看全部。",
     "bookmark": "收藏",
     "bookmarkRemove": "取消收藏",
     "bookmarkRemoved": "已取消收藏。比赛本身仍保留。",

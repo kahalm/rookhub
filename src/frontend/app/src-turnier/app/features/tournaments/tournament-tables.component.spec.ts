@@ -64,6 +64,14 @@ describe('TournamentTablesComponent', () => {
     fixture.detectChanges();
   }
 
+  it('ordnet einen Namen aus den Paarungen nur zu, wenn er in der Startliste einmal vorkommt', () => {
+    liga();
+    expect(component.playerByName('huber, franz ')?.snr).toBe(4);
+    component.players = [...component.players, player({ id: 5, snr: 5, name: 'Huber, Franz', elo: 1500 })];
+    expect(component.playerByName('Huber, Franz')).toBeNull();
+    expect(component.playerByName('Muster, Anna')?.snr).toBe(2);
+  });
+
   it('findet Spieler über Namen oder Verein, ohne Groß-/Kleinschreibung und Akzente', async () => {
     liga();
     fixture.detectChanges();
