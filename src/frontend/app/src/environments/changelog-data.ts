@@ -11,6 +11,46 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.209.0', date: '2026-12-25', changes: [
+      {
+        en: 'Live boards: if the connection or a broadcast drops for more than ten seconds, the page says so. Rounds continue by themselves after a disruption and also show games added later.',
+        de: 'Live-Bretter: Reißt die Verbindung oder eine Übertragung länger als zehn Sekunden ab, sagt die Seite das. Runden laufen nach einer Störung von selbst weiter und zeigen auch später ergänzte Partien.',
+      },
+      {
+        en: 'Tournaments: players with the same name are no longer mixed up in game lists and tournament histories. The calendar says when a month has more tournaments than it shows.',
+        de: 'Turniere: Namensvettern werden in Partielisten und im Turnierverlauf nicht mehr verwechselt. Der Kalender sagt es, wenn ein Monat mehr Turniere hat, als er zeigt.',
+      },
+      {
+        en: 'Elo calculator: only classical tournaments are used to prefill the fields.',
+        de: 'Elo-Rechner: Vorbelegt wird nur noch aus Turnieren im Turnierschach.',
+      },
+      {
+        en: 'KidHub: progress made offline survives signing out and is saved the next time the same account signs in.',
+        de: 'KidHub: Fortschritt ohne Netz übersteht das Abmelden und wird beim nächsten Anmelden desselben Kontos gespeichert.',
+      },
+      {
+        en: 'LeagueHub: the season report counts double forfeits correctly, and after a move correction the summary is written for the corrected game.',
+        de: 'LeagueHub: Der Saisonbericht zählt beidseitig kampflose Bretter richtig, und nach einer Zugkorrektur entsteht die Zusammenfassung zur berichtigten Partie.',
+      },
+      {
+        en: 'LeagueHub: resumed line-ups are only deleted after confirmation.',
+        de: 'LeagueHub: Wieder aufgenommene Listen werden nur nach Rückfrage gelöscht.',
+      },
+      {
+        en: 'Lichess import: correspondence games that finish later are picked up as well.',
+        de: 'Lichess-Import: Auch Fernpartien, die erst später enden, kommen herein.',
+      },
+      {
+        en: 'My videos: longer pauses no longer interrupt playback.',
+        de: 'Meine Videos: Längere Pausen unterbrechen die Wiedergabe nicht mehr.',
+      },
+      {
+        en: 'Share links appear in the server logs only in shortened form.',
+        de: 'Teilen-Links stehen in den Server-Protokollen nur noch gekürzt.',
+      },
+    ],
+  },
+  {
     version: '1.208.0', date: '2026-12-25', changes: [
       {
         en: 'Account: after several wrong passwords in the profile there is a short waiting time. Links to e-books and videos end when you change your password or revoke access.',
