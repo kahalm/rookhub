@@ -1958,6 +1958,11 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Liste ersetzt die Zugliste, Brett, Zugzeile und Spielerzeile bleiben: oben „← Züge“ und „240 Partien, neueste zuerst“, je Zeile Gegner mit Elo,
   darunter leise „Jahr · Turnier“, rechts Ergebnis und Pfeil, am Ende „20 weitere“. Eine Teilpartie hat keinen Pfeil und sagt „nur die ersten Züge“.
   Eine Partie ersetzt die ganze Seite und beginnt an der Stellung; „← Zurück“ und die Zurück-Geste führen zu derselben Zeile der Liste.
+- **Gesamtbaum: Zeichen und Kommentar an eigenen Zügen**: `rate_review`, „Zeichen und Kommentar“, am Entwurf als Textknopf im Entwurfskasten (am
+  Handy eine Zeile wie „Schreiben in“), an einem gespeicherten eigenen Zug als Rahmenknopf vor „Aus meinem Repertoire entfernen“. Das Fenster
+  (440 px) hat die sechs Zugzeichen in einer Reihe (unter 380 px in zwei), darunter acht Bewertungen in zwei, je ≥ 44 px mit `aria-pressed` und Namen im Tooltip; ein
+  zweiter Tipp nimmt das Zeichen zurück. Darunter das Kommentarfeld. Am Entwurf steht die Notiz im Kasten (zwei Zeilen) und das Zugzeichen
+  am Zug des Zugpfads; gespeichert wird sie mit der Linie.
 - **Gesamtbaum: Engine-Ansicht**: Symbolknopf `memory` in der Zeile unter dem Brett, am Handy der Schalter „Engine“ in den Optionen, Vorgabe
   aus. Eingeschaltet steht die Leiste der Partieseite über der Zugliste (am Handy im Reiter „Züge“, das Brett bleibt stehen), der beste Zug
   als blauer Pfeil. ✕ schaltet sie aus. Ein Zug der Linie führt im Baum bis dorthin, eine eigene Nebenvariante gibt es hier nicht.
@@ -2443,6 +2448,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
 | 2026-12-25 | offen | RookHub, Gesamtbaum und „Stellungen üben“ am Handy: Reiter „Linien“ und „Trainieren“ zeigen Laden, Fehler und Index-Aufbau statt einer Auskunft; Meldungen über der Leiste; „Schreiben in“ im Entwurfskasten antippbar; Kopf und Entwurfsleiste brechen um; feste Plätze für die Aktionen beim Üben (8.1) | Nichts behaupten, was noch offen ist; Knöpfe weder verdecken noch unter dem Finger wegschieben | Durchsicht PR #42 |
+| 2026-12-25 | offen | RookHub, Gesamtbaum: Zeichen, Bewertung und Kommentar an eigenen Zügen in einem Fenster, am Entwurf und nachträglich (8.1) | Festhalten, warum man einen Zug gewählt hat; ein Fenster statt Knöpfen im Kasten, dort ist am Handy kein Platz | Issue #39 |
 | 2026-12-25 | offen | RookHub, Gesamtbaum: Engine-Ansicht zuschaltbar, Leiste der Partieseite über der Zugliste; Züge der Linie laufen im Baum (8.1) | Eine Stellung prüfen, ohne die Übersicht über die Repertoires zu verlieren | Issue #40 |
 | 2026-12-23 | offen | Einstellung „Zugschreibweise“ (wie die Sprache, Figurensymbole, Englisch) in „Brett & Figuren“ und im Profil; Vorleser hören bei Figurensymbolen Buchstaben (`appSpokenMoves`); im Fließtext kommt die Anzeige aus dem erkannten Zug (5.14) | Figurensymbole bzw. englische Kürzel sind vielen vertrauter als die der Oberflächensprache | Issue #11 |
 | 2026-12-25 | offen | RookHub, Repertoire: Tooltip der Farbmarke nennt die Herkunft; Snackbar, wenn die Farbe ein Schreibziel wegnimmt oder eine Kapitelfarbe nicht gespeichert wurde (8.1). LeagueHub, „Interessante Stellung“: Blättern stellt das Brett zurück (5.12) | „Automatisch erkannt“ stimmte nicht immer; nichts still ändern oder verlieren | Prüfung PR #26/#41 |

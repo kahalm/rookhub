@@ -9,9 +9,11 @@ unverändert; eigene Züge stehen in genau EINER Datei je Repertoire (`eigene-zu
 |---------|------|----------------|
 | PUT | `/api/repertoires/{id}` | `{ ownEditsLocked }` — „Eigene Änderungen sperren“ |
 | PUT | `/api/repertoires/{id}/write-target` | `{ color: "none" \| "w" \| "b" \| "both" }` → 204 |
-| POST | `/api/repertoires/{id}/own-lines` | `{ moves, color: "w" \| "b", chapter? }` → `{ result: "added" \| "extended" \| "unchanged", lineKey }` |
+| POST | `/api/repertoires/{id}/own-lines` | `{ moves, color: "w" \| "b", chapter?, notes?: [{ ply, sign, evaluation, comment }] }` → `{ result: "added" \| "extended" \| "unchanged", lineKey }` |
 | DELETE | `/api/repertoires/{id}/own-lines` | `{ moves, color }` → `{ removedLines, undo: { pgn, updatedAt } }` |
 | DELETE | `/api/repertoires/{id}/own-lines?dryRun=true` | `{ moves, color }` → `{ removedLines }` (`undo` null), schreibt nichts |
+| GET | `/api/repertoires/{id}/own-lines/note?moves=e4,e5&color=w` | → `{ sign, evaluation, comment }` am letzten Zug |
+| PUT | `/api/repertoires/{id}/own-lines/note` | `{ moves, color, note: { sign, evaluation, comment } }` → die gespeicherte Notiz |
 | POST | `/api/repertoires/{id}/own-lines/restore` | `undo` → 204 |
 
 Alles nur für den Besitzer (fremd oder nur geteilt: 404).
@@ -55,6 +57,19 @@ Farbe sein (409 `not_write_target`). Prüfreihenfolge: Besitz, Sperre, Schreibzi
   sofort fällig. Steht unter dem neuen Schlüssel schon eine Zeile, gewinnt sie nur, wenn eine andere Linie des Repertoires
   genau diese Züge hat (andere Farbe oder Kursdatei); sonst ist sie von früher und wird ersetzt.
 
+## Zeichen und Kommentare
+
+Am letzten Zug von `moves` (bei `POST` je Zug über `ply`, ab 1): Zugzeichen `!! ! !? ?! ? ??`, Bewertung `+− ± ⩲ = ∞ ⩱ ∓ −+`, ein
+Kommentar bis 2 000 Zeichen. Leer = entfernen. Anderes Zeichen → 400. Nur Züge der eigenen Datei, sonst 409 `not_own_line`; Kurs- und
+hochgeladene Dateien bleiben unverändert. Prüfreihenfolge wie beim Speichern.
+
+- In der Datei stehen sie als NAG und Kommentar hinter dem Zug (`2. Nf3 $1 $16 {Text}`, `OwnLineNotes`). Umbrüche im Kommentar werden zu
+  Leerzeichen, eckige und geschweifte Klammern zu runden. Der Linien-Schlüssel und damit der Lernstand hängen nur an den Zügen.
+- Sie gehören zum Zug nach dieser Zugfolge: alle eigenen Linien der Farbe, die ihn so erreichen, tragen dieselben. Eine neue, verlängerte
+  oder verkürzte Linie übernimmt sie.
+- Ändert sich nur eine Notiz, bleibt der Stellungsindex gültig (`SourceUpdatedAt` zieht mit): das Repertoire wird nicht neu eingelesen.
+- Angezeigt werden sie wie die der Kurse, über `position-comments` („Kommentare zur Stellung“ und Zeichen am Zug).
+
 ## Entfernen
 
 Entfernt den letzten Zug von `moves` und alles dahinter aus allen EIGENEN Linien der Farbe, die so beginnen
@@ -79,8 +94,8 @@ Schreibt `undo.pgn` bytegleich in die eigene Datei. Prüfreihenfolge: Besitz, Sp
   `datetime(6)`), sonst 409 `changed_since` — auch beim zweiten Zurückholen.
 - `undo.pgn` kommt vom Client und wird wie ein Hochladen geprüft (400): höchstens 10 MB, sieht nach PGN aus, keine
   NUL-Zeichen, Variantentiefe begrenzt. Geschrieben wird ausschließlich die eigene Datei.
-- Außer Kopfzeilen sind nur bloße Zugfolgen erlaubt, keine Kommentare, Varianten oder Zeichen (400). Der Server schreibt sie dort
-  nie, ein echtes `undo` enthält sie also nicht; das nächste Speichern oder Entfernen verlöre sie still.
+- Kopfzeilen sind frei, der Zugtext muss genau die Form haben, die der Server schreibt (`OwnLineNotes.IsOwnForm`): Züge mit Notizen,
+  keine Varianten, keine Einleitung, keine anderen NAGs (400). Alles andere verlöre das nächste Speichern oder Entfernen still.
 
 Speichern, Entfernen und Zurückholen laufen in der Execution-Strategy in einer Transaktion mit Zeilensperre auf das
 Repertoire und setzen `updatedAt` (daran hängt der Stellungsindex).

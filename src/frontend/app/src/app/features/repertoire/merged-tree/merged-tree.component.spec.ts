@@ -63,6 +63,7 @@ const res = (moves: MergedTreeMove[], over: Partial<MergedTreeResult> = {}): Mer
 
 describe('MergedTreeComponent', () => {
   let mergedTree: jasmine.Spy, save: jasmine.Spy, quick: jasmine.Spy, warn: jasmine.Spy, dialogOpen: jasmine.Spy;
+  let ownLineNote: jasmine.Spy, setOwnLineNote: jasmine.Spy;
   let saveOwnLine: jasmine.Spy, setWriteTarget: jasmine.Spy;
   let removeOwnLine: jasmine.Spy, restoreOwnLines: jasmine.Spy, ask: jasmine.Spy, show: jasmine.Spy, undo: Subject<void>;
   let fixture: ComponentFixture<unknown>, harness: RouterTestingHarness, page: MergedTreeComponent;
@@ -103,6 +104,8 @@ describe('MergedTreeComponent', () => {
     quick = jasmine.createSpy('quick');
     warn = jasmine.createSpy('warn');
     saveOwnLine = jasmine.createSpy('saveOwnLine').and.returnValue(of({ result: 'added', lineKey: 'k' }));
+    ownLineNote = jasmine.createSpy('ownLineNote').and.returnValue(of({ sign: '!', evaluation: null, comment: null }));
+    setOwnLineNote = jasmine.createSpy('setOwnLineNote').and.returnValue(of({}));
     setWriteTarget = jasmine.createSpy('setWriteTarget').and.returnValue(of(null));
     dialogOpen = jasmine.createSpy('open');
     removeOwnLine = jasmine.createSpy('removeOwnLine').and.callFake((_id: number, _body: unknown, dryRun?: boolean) =>
@@ -125,7 +128,7 @@ describe('MergedTreeComponent', () => {
         { provide: ExternalEngineService, useValue: { listEngines: () => of({ engines: [] }) } },
         { provide: AuthService, useValue: { has: (p: string) => mayPrep && p === 'prep.view' } },
         { provide: PrepApiService, useValue: { tree$: playerTree, treeGames$: treeGames } },
-        { provide: RepertoireService, useValue: { mergedTree, saveOwnLine, setWriteTarget, removeOwnLine, restoreOwnLines, list: () => of([]) } },
+        { provide: RepertoireService, useValue: { mergedTree, saveOwnLine, setWriteTarget, removeOwnLine, restoreOwnLines, ownLineNote, setOwnLineNote, list: () => of([]) } },
         { provide: ViewStateService, useValue: { get: () => of(saved), save } },
         { provide: SnackbarService, useValue: { quick, warn, show } },
         { provide: RepertoireExplorerService, useValue: {
@@ -847,6 +850,57 @@ describe('MergedTreeComponent', () => {
     localStorage.removeItem('rh.repertoire.treeEvaluation');
     localStorage.removeItem('rh.repertoire.treeSort');
   }));
+
+  describe('Zeichen und Kommentar', () => {
+    const closeWith = (note: unknown) => dialogOpen.and.returnValue({ afterClosed: () => of(note) });
+    const target = (over: Partial<MergedTreeMove>) => (fen: string) => {
+      const r = answer(fen);
+      return of({ ...r, moves: r.moves.map(m => ({ ...m, ...over })), repertoires: [rep(1, { writeTarget: 'w' }), rep(2)] });
+    };
+
+    it('am Entwurf: steht am Zug und geht mit dem Speichern hinaus; Verwerfen vergisst sie', fakeAsync(() => {
+      setup(); mergedTree.and.callFake(target({}));
+      open('?moves=e4');
+      page.play('e5'); settle();
+      closeWith({ sign: '!?', evaluation: '=', comment: 'Idee' });
+      el().querySelector<HTMLButtonElement>('button.draft-note')!.click(); settle();
+      expect(el().querySelector('.note-text')!.textContent).toBe('!? = Idee');
+      expect(el().querySelector('.crumb.draft')!.textContent).toBe('e5!?');
+      page.discardDraft(); settle();
+      page.play('e5'); settle();
+      expect(page.draftNote()).toBeNull();
+      page.editNote(); settle();
+      page.play('Nf3'); settle();
+      expect(page.draftNote()).toBeNull();
+      page.saveDraft(); settle();
+      expect(saveOwnLine.calls.mostRecent().args[1]).toEqual({ moves: ['e4', 'e5', 'Nf3'], color: 'w',
+        notes: [{ ply: 2, sign: '!?', evaluation: '=', comment: 'Idee' }] });
+    }));
+
+    it('am gespeicherten eigenen Zug: zeigt den Stand des Servers und schreibt nur eine Änderung', fakeAsync(() => {
+      setup(); mergedTree.and.callFake(target({ own: true, ownFile: true }));
+      open('?moves=e4');
+      closeWith({ sign: '!', evaluation: null, comment: null });
+      el().querySelector<HTMLButtonElement>('.note-own')!.click(); settle();
+      expect(ownLineNote).toHaveBeenCalledOnceWith(1, ['e4'], 'w');
+      expect(dialogOpen.calls.mostRecent().args[1].data).toEqual({ san: 'e4', note: { sign: '!', evaluation: null, comment: null } });
+      expect(setOwnLineNote).not.toHaveBeenCalled();
+      const before = mergedTree.calls.count();
+      closeWith({ sign: null, evaluation: null, comment: 'Raum' });
+      page.editNote(); settle();
+      expect(setOwnLineNote).toHaveBeenCalledOnceWith(1, { moves: ['e4'], color: 'w', note: { sign: null, evaluation: null, comment: 'Raum' } });
+      expect(mergedTree.calls.count()).toBeGreaterThan(before);
+      expect(clearNotes).toHaveBeenCalled();
+    }));
+
+    it('an fremden Zügen gibt es sie nicht', fakeAsync(() => {
+      setup(); mergedTree.and.callFake(target({ own: true, ownFile: false }));
+      open('?moves=e4');
+      expect(el().querySelector('.note-own')).toBeNull();
+      page.editNote(); settle();
+      expect(ownLineNote).not.toHaveBeenCalled();
+    }));
+  });
 
   describe('Engine-Ansicht', () => {
     const panel = () => el().querySelector('app-live-engine-panel');

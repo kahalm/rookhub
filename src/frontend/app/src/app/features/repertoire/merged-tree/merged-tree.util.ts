@@ -1,10 +1,13 @@
 import { Chess } from 'chess.js';
-import type { MergedTreeRepertoire, RepertoireScope } from '../../../core/repertoire.service';
+import type { MergedTreeMove, MergedTreeRepertoire, MergedTreeResult, RepertoireScope } from '../../../core/repertoire.service';
 import type { RepertoireWriteTarget } from '../../../core/models';
 import { TrainColor } from '../../../shared/repertoire/repertoire-color.util';
 import { localStore, readRaw, writeRaw } from '../../../core/local-json-store';
 import type { ExplorerPosition } from '../repertoire-explorer.service';
 import { canonSan } from '../repertoire-tree-arrows.util';
+import type { TreeMove } from '../repertoire-tree.component';
+import { normalizeFen } from '../position-filter.util';
+import { START_FEN } from '../../../shared/pgn-viewer/pgn-parser';
 
 /** Ein gespielter Zug des Zugpfads; `fen` = Stellung danach, `san` ohne Schach- und Mattzeichen (so steht er in der Adresse). */
 export interface TreeStep { san: string; from: string; to: string; fen: string; }
@@ -155,3 +158,16 @@ export function removeWriteColor(current: RepertoireWriteTarget | undefined, col
   const other = color === 'w' ? 'b' : 'w';
   return writesColor(current, other) ? other : 'none';
 }
+
+export function findMove(result: MergedTreeResult, san: string): MergedTreeMove | undefined {
+  return result.moves.find(m => canonSan(m.san) === canonSan(san));
+}
+
+export function isPending(result: MergedTreeResult, id: number): boolean { return result.repertoires.some(r => r.id === id && r.pending); }
+
+/** Verdrängte Züge ans Ende, die Reihenfolge innerhalb beider Gruppen bleibt. */
+export function displacedLast(moves: readonly TreeMove[]): readonly TreeMove[] {
+  return [...moves.filter(m => !m.displaced), ...moves.filter(m => m.displaced)];
+}
+
+export function isStart(fen: string): boolean { return normalizeFen(fen) === normalizeFen(START_FEN); }

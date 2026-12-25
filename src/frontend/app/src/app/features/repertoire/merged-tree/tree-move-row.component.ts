@@ -21,7 +21,7 @@ import type { TreeCrumb } from '../repertoire-tree.component';
       <button type="button" class="move" (click)="depth.emit(0)">{{ 'repertoire.tree.start' | translate }}</button>
       @for (crumb of crumbs(); track crumb.depth) {
         <mat-icon class="sep">chevron_right</mat-icon>
-        <button type="button" class="move" [class.draft]="crumb.draft" (click)="depth.emit(crumb.depth)">{{ crumb.san | san }}</button>
+        <button type="button" class="move" [class.draft]="crumb.draft" (click)="depth.emit(crumb.depth)">{{ crumb.san | san }}{{ crumb.sign }}</button>
       }
     </div>
   `,

@@ -100,7 +100,11 @@
             <p class="draft-text" role="status">
               {{ (d.newMoves.length === 1 ? 'repertoire.mergedTree.draftOne' : 'repertoire.mergedTree.draftMany') | translate: { count: d.newMoves.length } }}
               @if (d.replyMissing) { <span class="reply-missing">{{ 'repertoire.mergedTree.replyMissing' | translate }}</span> }
+              @if (draftNote(); as note) { <span class="note-text">{{ note }}</span> }
             </p>
+            <button mat-button type="button" class="draft-note" [disabled]="saving() !== null" (click)="editNote()">
+              <mat-icon>rate_review</mat-icon>{{ 'repertoire.mergedTree.note.button' | translate }}
+            </button>
             <button mat-flat-button color="primary" type="button" class="draft-save" [disabled]="saveBusy() || loading()" (click)="saveDraft()">
               @if (writeTarget(); as t) {
                 {{ 'repertoire.mergedTree.saveTo' | translate: { name: t.name } }}
@@ -129,6 +133,11 @@
               {{ (d.newMoves.length === 1 ? 'repertoire.mergedTree.draftOne' : 'repertoire.mergedTree.draftMany') | translate: { count: d.newMoves.length } }}
               @if (d.replyMissing) { <span class="reply-missing">{{ 'repertoire.mergedTree.replyMissing' | translate }}</span> }
             </p>
+            <button type="button" class="draft-target draft-note" [disabled]="saving() !== null" (click)="editNote()">
+              <mat-icon>rate_review</mat-icon>
+              <span class="note-text">{{ draftNote() ?? ('repertoire.mergedTree.note.button' | translate) }}</span>
+              <mat-icon>chevron_right</mat-icon>
+            </button>
             <button type="button" class="draft-target" [disabled]="saving() !== null" (click)="chooseTarget()">
               <mat-icon>edit_note</mat-icon>
               <span>
@@ -365,6 +374,10 @@
 
 <ng-template #removeBlock>
   @if (canRemove()) {
+    <button mat-stroked-button type="button" class="note-own" [disabled]="moveNotes.busy()" (click)="editNote()">
+      <mat-icon>rate_review</mat-icon>
+      {{ 'repertoire.mergedTree.note.button' | translate }}
+    </button>
     <button mat-stroked-button type="button" class="remove-own" [disabled]="removal.busy()" (click)="removeLastMove()">
       <mat-icon>delete_outline</mat-icon>
       {{ 'repertoire.mergedTree.remove' | translate }}

@@ -38,6 +38,8 @@ export interface TreeCrumb {
   depth: number;
   /** Noch nicht gespeicherter Zug (Gesamtbaum): heller. */
   draft?: boolean;
+  /** Zugzeichen dahinter („!?“). */
+  sign?: string | null;
 }
 
 @Component({
@@ -55,7 +57,7 @@ export interface TreeCrumb {
           <mat-icon class="crumb-sep">chevron_right</mat-icon>
           <span class="crumb" role="button" tabindex="0" [class.draft]="crumb.draft" (click)="goToDepth.emit(crumb.depth)"
                 [attr.aria-label]="figurine() ? (crumb.san | san:'spoken') : null"
-                (keydown.enter)="goToDepth.emit(crumb.depth)" (keydown.space)="$event.preventDefault(); goToDepth.emit(crumb.depth)">{{ crumb.san | san }}</span>
+                (keydown.enter)="goToDepth.emit(crumb.depth)" (keydown.space)="$event.preventDefault(); goToDepth.emit(crumb.depth)">{{ crumb.san | san }}{{ crumb.sign }}</span>
         }
       </div>
       }

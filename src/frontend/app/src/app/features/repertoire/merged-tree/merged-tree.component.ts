@@ -53,11 +53,12 @@ import { WriteTargetRef, chooseWriteTarget } from './write-target-dialog.compone
 import {
   DEFAULT_SCOPE, TreeSort, TreeStep, isSelected, missingDatabaseMoves, movesParam, parseColor, pruneScope, readDatabaseMovesOn, readResultsOn, readTreeSort, readTrendOn,
   replayMoves, requestKey, scopeForSelection, sortByPopularity, writeDatabaseMovesOn, writeResultsOn, writeTreeSort, writeTrendOn, TrainMode, readTrainMode, writeTrainMode,
-  writesColor, displacedMoves, readEngineOn, readEvaluationOn, writeEngineOn, writeEvaluationOn,
+  writesColor, displacedLast, displacedMoves, findMove, isPending, isStart, readEngineOn, readEvaluationOn, writeEngineOn, writeEvaluationOn,
 } from './merged-tree.util';
 import { PositionCommentsComponent } from './position-comments.component';
 import { TreeBottomBarComponent, TreeTab } from './tree-bottom-bar.component';
 import { moveMarks } from './move-mark.util';
+import { MoveNotesService } from './move-notes.service';
 import { PositionNotesService } from './position-notes.service';
 import { TreeEngineService } from './tree-engine.service';
 import { TreeEvaluationService } from './tree-evaluation.service';
@@ -99,7 +100,7 @@ type View = 'loading' | 'error' | 'noRepertoires' | 'noneSelected' | 'noLines' |
     NgTemplateOutlet, TreeBottomBarComponent, TreeFrameBarDirective, TreeMoveRowComponent, TreeOptionsComponent, TreePlayerRowComponent,
     TreePlayerGamesComponent, TreeGameReplayComponent, LiveEnginePanelComponent,
   ],
-  providers: [TreePopularityService, MergedTreePrefsService, OwnLineRemovalService, TreePlayerGamesService, TreeEvaluationService, TreeEngineService, StockfishService, PositionNotesService],
+  providers: [TreePopularityService, MergedTreePrefsService, OwnLineRemovalService, TreePlayerGamesService, TreeEvaluationService, TreeEngineService, StockfishService, PositionNotesService, MoveNotesService],
   templateUrl: './merged-tree.component.html',
   styleUrls: ['./merged-tree.component.scss'],
   host: { '[class.frame]': 'mobile()' },
@@ -123,6 +124,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   private readonly evaluation = inject(TreeEvaluationService);
   readonly engine = inject(TreeEngineService);
   private readonly notes = inject(PositionNotesService);
+  readonly moveNotes = inject(MoveNotesService);
   private readonly explorer = inject(RepertoireExplorerService);
   private readonly auth = inject(AuthService);
   private readonly sources = toSignal(this.explorer.sources(), { initialValue: null });
@@ -175,6 +177,11 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     const sans = this.steps().map(s => s.san);
     return !this.draft() && this.awaitingIndex().some(s => sans.length > s.known && this.covers(s, sans));
   });
+  /** Notiz am letzten Zug des Entwurfs, für die Anzeige. */
+  readonly draftNote = computed((): string | null => {
+    const draft = this.draft(), note = draft && this.moveNotes.draftNote(this.scope()!.color, draft.moves);
+    return note ? [note.sign, note.evaluation, note.comment].filter(Boolean).join(' ') : null;
+  });
   private choosingTarget = false;
 
   /** Der Zug, der zur gezeigten Stellung führte, wie ihn die Antwort zur Stellung davor kennt. */
@@ -204,7 +211,10 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   });
   readonly crumbs = computed(() => {
     const known = this.draft()?.knownUntil ?? Infinity;
-    return this.steps().map((s, i) => ({ san: s.san, depth: i + 1, draft: i >= known }));
+    const color = this.scope()?.color, sans = this.steps().map(s => s.san);
+    return sans.map((san, i) => ({
+      san, depth: i + 1, draft: i >= known, sign: color && i >= known ? this.moveNotes.draftNote(color, sans.slice(0, i + 1))?.sign : null,
+    }));
   });
 
   readonly moves = computed((): TreeMove[] => {
@@ -594,6 +604,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     if (!draft || !scope || this.saving()) return;
     const first = draftKey(scope.color, draft.moves.slice(0, draft.knownUntil + 1));
     this.unknown.update(set => new Set([...set].filter(k => k !== first && !k.startsWith(first + ','))));
+    this.moveNotes.forget([first], true);
     this.navigate(draft.moves.slice(0, draft.knownUntil));
   }
 
@@ -636,14 +647,17 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   private save(target: WriteTargetRef, color: TrainColor, moves: readonly string[], known: number): void {
     const line: SavedLine = { id: target.id, name: target.name, color, sans: moves, known };
     this.saving.set(line);
-    this.api.saveOwnLine(target.id, { moves, color })
+    const notes = this.moveNotes.forSave(color, moves);
+    this.api.saveOwnLine(target.id, { moves, color, ...(notes && { notes }) })
       .pipe(finalize(() => this.saving.set(null)))
       .subscribe({
         next: ({ result }) => {
           const key = result === 'unchanged' ? 'repertoire.mergedTree.alreadyThere' : 'repertoire.mergedTree.saved';
           this.snackbar.quick(this.translate.instant(key, { name: target.name }));
           this.awaitingIndex.update(list => [...list, line]);
-          this.forget(moves.map((_, i) => draftKey(color, moves.slice(0, i + 1))));
+          const keys = moves.map((_, i) => draftKey(color, moves.slice(0, i + 1)));
+          this.forget(keys);
+          this.moveNotes.forget(keys);
           this.changed();
         },
         error: err => {
@@ -657,14 +671,26 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   removeLastMove(): void {
     const target = this.writeTarget(), color = this.scope()?.color, moves = this.target;
     if (!target || !color || !this.canRemove() || moves.length !== this.steps().length) return;
-    const path = movesParam(moves);
-    const stillThere = () => !this.destroyed && this.scope()?.color === color && this.writeTarget()?.id === target.id
-      && movesParam(this.target) === path;
+    const stillThere = this.stillAt(moves);
     this.removal.remove({ targetId: target.id, name: target.name, color, moves }, stillThere, what => {
       const back = what === 'removed' && stillThere();
       this.changed();
       if (back) this.navigate(moves.slice(0, -1));
     });
+  }
+
+  /** Steht die Seite noch an dieser Stellung, mit derselben Farbe und demselben Schreibziel? */
+  private stillAt(moves: readonly string[]): () => boolean {
+    const path = movesParam(moves), color = this.scope()?.color, target = this.writeTarget()?.id;
+    return () => !this.destroyed && this.scope()?.color === color && this.writeTarget()?.id === target && movesParam(this.target) === path;
+  }
+
+  /** „Zeichen und Kommentar“ am letzten Zug: am Entwurf für später, an einem eigenen gespeicherten Zug sofort. */
+  editNote(): void {
+    const draft = this.draft(), color = this.scope()?.color, target = this.writeTarget(), moves = this.target;
+    if (!color || moves.length !== this.steps().length) return;
+    if (draft) { if (!this.saving()) this.moveNotes.editDraft(color, draft.moves); return; }
+    if (target && this.canRemove()) this.moveNotes.editSaved(target.id, color, moves, this.stillAt(moves), () => this.changed());
   }
 
   /** Farben mit ungespeicherten Zügen auf dem Zugpfad. */
@@ -970,16 +996,3 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     }, { injector: this.injector });
   }
 }
-
-function findMove(result: MergedTreeResult, san: string): MergedTreeMove | undefined {
-  return result.moves.find(m => canonSan(m.san) === canonSan(san));
-}
-
-function isPending(result: MergedTreeResult, id: number): boolean { return result.repertoires.some(r => r.id === id && r.pending); }
-
-/** Verdrängte Züge ans Ende, die Reihenfolge innerhalb beider Gruppen bleibt. */
-function displacedLast(moves: readonly TreeMove[]): readonly TreeMove[] {
-  return [...moves.filter(m => !m.displaced), ...moves.filter(m => m.displaced)];
-}
-
-function isStart(fen: string): boolean { return normalizeFen(fen) === normalizeFen(START_FEN); }
