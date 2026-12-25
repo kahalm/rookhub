@@ -4,8 +4,8 @@ using RookHub.Api.Services.Repertoires;
 
 namespace RookHub.Api.Tests.Repertoires;
 
-/// <summary>„Linien aus Baum" bei großen Dateien: Speicher und Zeit wachsen mit der Datei bzw. der Ausgabe, nicht mit dem
-/// Quadrat der Linienlänge, und eine zu große Ausgabe bricht schon beim Schreiben ab.</summary>
+/// <summary>„Linien aus Baum" bei großen Dateien: Speicher und Zeit wachsen mit der Datei bzw. der Ausgabe,
+/// und eine zu große Ausgabe bricht schon beim Schreiben ab.</summary>
 public class PgnTreeMergerLinesScaleTests
 {
     private static long Allocated(Action run)

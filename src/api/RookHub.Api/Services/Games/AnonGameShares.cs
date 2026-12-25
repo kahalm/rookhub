@@ -125,7 +125,7 @@ public sealed class AnonGameShares(AppDbContext db)
         if (parts.Count == 0) return null;
         string Alt(IEnumerable<string> xs) => $"(?:{string.Join('|', xs.OrderByDescending(p => p.Length).Select(Regex.Escape))})";
         // Jedes Wort in genau EINER Gruppe und jeder Punkt an genau EINER Stelle des Ausdrucks (vor dem Namen gehört er zum
-        // Trenner, dahinter zum Titel): sonst passt eine Folge von Titeln auf 2^n Arten.
+        // Trenner, dahinter zum Titel), der Ausdruck ist so eindeutig.
         var shorts = names.SelectMany(Tokens).Where(t => !parts.Contains(t, StringComparer.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var any = Alt(parts);
         var words = Titles.Where(t => !parts.Contains(t, StringComparer.OrdinalIgnoreCase)).Concat(shorts)

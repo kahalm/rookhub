@@ -1,8 +1,8 @@
 namespace RookHub.Api.Services.Repertoires;
 
 /// <summary>
-/// Arbeitsdeckel für das Nachspielen vieler Linien (Stellungsindex, Stellungs-Set der Erweiterung, Stellungsgraph): die Deckel
-/// dort zählen VERSCHIEDENE Stellungen und greifen nicht, wenn sich Stellungen wiederholen oder Züge nicht spielbar sind.
+/// Arbeitsdeckel für das Nachspielen vieler Linien (Stellungsindex, Stellungs-Set der Erweiterung, Stellungsgraph), neben
+/// den Deckeln für die Zahl der Stellungen.
 /// Gezählt wird Arbeit statt Zeit, damit dasselbe Repertoire auf jedem Rechner dasselbe Ergebnis hat.
 /// <para>Ein Zug kostet mit der Länge der gespielten Partie mehr (die Bibliothek geht ihre Zugliste durch): gemessen 14 µs am
 /// Anfang, rund 170 µs beim 1000. Halbzug, also eine Einheit plus eine je 100 Halbzüge davor.</para>

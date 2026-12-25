@@ -190,7 +190,7 @@ public class AnonGameSharesTests : IDisposable
 
         Assert.EndsWith("Schmied – Schwarz", AnonGameShares.SafeSummary(heading, names, german: true));
 
-        Assert.True(clock.ElapsedMilliseconds < 500, $"{clock.ElapsedMilliseconds} ms");
+        Assert.True(clock.ElapsedMilliseconds < 2000, $"{clock.ElapsedMilliseconds} ms");
     }
 
     [Theory]

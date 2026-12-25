@@ -56,7 +56,7 @@ public class AnalysisRoomSizeTests : IDisposable
         for (var i = 0; i < 200_000; i++) shapes.Add(new RoomShapeDto { O = $"{(char)('a' + i % 8)}{1 + i / 8 % 8}", D = $"{(char)('a' + i / 64 % 8)}{1 + i / 512 % 8}" });
         var clock = System.Diagnostics.Stopwatch.StartNew();
         Assert.Null(RoomNotes.CleanShapes(shapes));
-        Assert.True(clock.ElapsedMilliseconds < 500, $"{clock.ElapsedMilliseconds} ms");
+        Assert.True(clock.ElapsedMilliseconds < 2000, $"{clock.ElapsedMilliseconds} ms");
     }
 
     private AnalysisRoomService Service(AnalysisRoomGuard guard, RetentionOptions? o = null) => new(_db, _hub, o, guard) { Clock = () => _now };

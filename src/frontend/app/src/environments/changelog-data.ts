@@ -11,6 +11,26 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.203.0', date: '2026-12-25', changes: [
+      {
+        en: 'Repertoire search: a very long line no longer hides the lines after it. Splitting a tree into lines handles much larger files.',
+        de: 'Repertoire-Suche: Eine sehr lange Linie verdeckt die Linien danach nicht mehr. „In Linien aufteilen“ verarbeitet deutlich größere Dateien.',
+      },
+      {
+        en: 'E-books: the reading copy of a scanned book now always contains every page. If a page cannot be rendered, the reader shows the original.',
+        de: 'E-Books: Die Lesefassung eines gescannten Buchs enthält jetzt immer alle Seiten. Lässt sich eine Seite nicht darstellen, zeigt der Leser das Original.',
+      },
+      {
+        en: 'Analysis rooms have a maximum size: 512 KB without an account, 2 MB with an account. Long lines respond faster.',
+        de: 'Analyseräume haben eine Höchstgröße: 512 KB ohne Konto, 2 MB mit Konto. Lange Linien reagieren schneller.',
+      },
+      {
+        en: 'LeagueHub: uploaded batches of scoresheets are deleted after fixed periods. Unfinished ones after 3 days, those without an account after 14 days, completed ones after 90 days, or after 365 days if not all images are in the archive. The privacy policy lists the periods.',
+        de: 'LeagueHub: Hochgeladene Stapel von Partieformularen werden nach festen Fristen gelöscht. Nicht abgeschlossene nach 3 Tagen, solche ohne Konto nach 14 Tagen, erledigte nach 90 Tagen oder nach 365 Tagen, wenn nicht alle Bilder im Archiv liegen. Die Fristen stehen in der Datenschutzerklärung.',
+      },
+    ],
+  },
+  {
     version: '1.202.1', date: '2026-12-25', changes: [
       {
         en: 'Puzzles: newly imported puzzles and themes are available at once, even if the import was aborted.',

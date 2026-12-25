@@ -139,7 +139,7 @@ public sealed class LeagueBatchUploadService(AppDbContext db, AdminMessageServic
         : b.FileCount >= MaxFiles ? "tooMany"
         : b.TotalBytes + size > MaxBatchBytes ? "tooLarge" : null;
 
-    /// <summary>Tagesgrenze ohne Konto und Gesamtgrenze. Der Tag zählt nach dem Zeitpunkt der BILDER, nicht des Stapels; die
+    /// <summary>Tagesgrenze ohne Konto und Gesamtgrenze. Der Tag zählt nach dem Zeitpunkt der Bilder; die
     /// Bilddaten werden dafür nie gelesen (Index über Zeitpunkt, Stapel und Größe).</summary>
     private async Task<string?> QuotaReasonAsync(LeagueBatchUpload b, int size, CancellationToken ct)
     {

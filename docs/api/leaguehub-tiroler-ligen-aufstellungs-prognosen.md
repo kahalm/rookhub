@@ -104,8 +104,8 @@ Rollenverwaltung an).
   Stapel, anonym 1 GB je IP und 3 GB gesamt je Tag. Admin: `GET/DELETE /api/admin/league-uploads[/{id}]`,
   `GET …/{id}/zip` (über Zwischendatei, DeleteOnClose), Tab „Uploads" (`admin-league-uploads.component.ts`, Key `uploads`).
   Oberfläche: `shared/batch-upload.component.ts` im Bereich „Partieformular" der Upload-Seite.
-  **Grenzen und Fristen** (24.12.2026): Die Tagessummen zählen die BILDER der letzten 24 h (`Size`/`CreatedAt` der Dateien),
-  nicht das Alter des Stapels. Alle Stapel zusammen höchstens 8 GB, davon ohne Konto 5 GB (`storageFull`). Ohne Konto nimmt
+  **Grenzen und Fristen** (24.12.2026): Die Tagessummen zählen die BILDER der letzten 24 h (`Size`/`CreatedAt` der Dateien).
+  Alle Stapel zusammen höchstens 8 GB, davon ohne Konto 5 GB (`storageFull`). Ohne Konto nimmt
   ein Stapel 24 h lang Bilder an (`expired`); offen sein dürfen 20 je Adresse und 50 je Link (`tooManyOpen` beim Anlegen).
   Zähler des Stapels und Bild werden in einer Transaktion gespeichert, gleichzeitige Uploads zählen alle. Gelöscht wird im
   täglichen Lauf (`LeagueBatchRetention`): nicht abgeschlossen nach 3 Tagen, ohne Konto nach 14, erledigt mit Konto nach 90
@@ -137,7 +137,7 @@ Rollenverwaltung an).
   **Erledigt** (0.903.0, Wunsch 2026-11-08): `PUT /api/admin/league-uploads/{id}/done` `{ done }` → `{ doneAt }` setzt bzw.
   leert `LeagueBatchUpload.DoneAt` (Migration `LeagueBatchDone`; ein zweites „erledigt“ behält die erste Zeit), in der Liste
   als `doneAt`. Der Watcher liest Stapel mit `DoneAt` nicht mehr ein (filtert erst, wenn die Spalte auf Prod existiert).
-  Gelöscht wird nichts — die Einlesungen tragen eigene Kopien der Bilder, „Löschen" bleibt Handarbeit. Gelesen wird wie jede
+  Der Haken startet die Löschfrist (90 bzw. 365 Tage, siehe „Grenzen und Fristen") — die Einlesungen tragen eigene Kopien der Bilder. Gelesen wird wie jede
   wartende Einlesung: bei `Scoresheet:Reader=external` holt der Watcher (`~/claude/formulare-bot/watch.sh`, Teil 2
   „einzelne Einlesungen", `Status IN (0,1)` der letzten 7 Tage) sie von selbst ab — ohne Bot-Änderung. Achtung: Teil 1 des
   Watchers liest einen noch nicht bearbeiteten Stapel zusätzlich als Ganzes; „Einlesen" ist für Stapel gedacht, die der

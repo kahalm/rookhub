@@ -146,9 +146,9 @@ public class LeagueBatchUploadTests : IDisposable
         Assert.Null((await _svc.AddFileAsync(other, b2.Key, Bytes(10), "image/jpeg", "a.jpg", default)).Reason);
     }
 
-    /// <summary>Die Tagesgrenze zählt die Bilder nach ihrem eigenen Zeitpunkt, nicht nach dem Alter des Stapels.</summary>
+    /// <summary>Die Tagesgrenze zählt die Bilder nach ihrem eigenen Zeitpunkt.</summary>
     [Fact]
-    public async Task Anonymous_DailyLimit_CountsTheImagesOfTheDay_NotTheAgeOfTheBatch()
+    public async Task Anonymous_DailyLimit_CountsTheImagesOfTheDay()
     {
         var old = new LeagueBatchUpload
         {

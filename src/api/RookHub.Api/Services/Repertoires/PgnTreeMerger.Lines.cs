@@ -38,8 +38,7 @@ public static partial class PgnTreeMerger
     private readonly record struct Candidate(int GameNo, Game Source, Node? Root, Node? Leaf, int End);
 
     /// <summary>Alle Linien der Datei als EIN Baum je Startstellung, Züge ohne Schach-/Mattzeichen. Eine Linie ist genau dann
-    /// Anfang einer anderen, wenn es an ihrem Ende weitergeht — so braucht die Prüfung einen Eintrag je Zug statt einer
-    /// Zeichenkette je Anfang jeder Linie (der Speicher wuchs damit im Quadrat der Linienlänge).</summary>
+    /// Anfang einer anderen, wenn es an ihrem Ende weitergeht — so braucht die Prüfung einen Eintrag je Zug.</summary>
     private sealed class LineTrie
     {
         private readonly Dictionary<string, int> _ids = new(StringComparer.Ordinal);      // Startstellung bzw. Zug → Nummer
