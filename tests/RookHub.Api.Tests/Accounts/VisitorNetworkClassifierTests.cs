@@ -65,6 +65,14 @@ public class VisitorNetworkClassifierTests : IDisposable
     [InlineData(25369u, VisitorNetwork.Vpn)]    // Hydra
     [InlineData(9009u, VisitorNetwork.Vpn)]     // M247
     [InlineData(62240u, VisitorNetwork.Vpn)]    // Clouvider
+    [InlineData(13335u, VisitorNetwork.Vpn)]    // Cloudflare (WARP, iCloud Private Relay)
+    [InlineData(54113u, VisitorNetwork.Vpn)]    // Fastly (iCloud Private Relay)
+    [InlineData(36183u, VisitorNetwork.Vpn)]    // Akamai (iCloud Private Relay)
+    [InlineData(55990u, VisitorNetwork.Cloud)]  // Huawei Cloud
+    [InlineData(132203u, VisitorNetwork.Cloud)] // Tencent Cloud
+    [InlineData(16509u, VisitorNetwork.Cloud)]  // AWS
+    [InlineData(31898u, VisitorNetwork.Cloud)]  // Oracle Cloud
+    [InlineData(141995u, VisitorNetwork.Cloud)] // Contabo
     [InlineData(31510u, VisitorNetwork.Normal)] // Innsbrucker Kommunalbetriebe
     [InlineData(8447u, VisitorNetwork.Normal)]  // A1 Telekom Austria
     [InlineData(16591u, VisitorNetwork.Normal)] // Google Fiber ist ein echter Anschluss
@@ -79,6 +87,8 @@ public class VisitorNetworkClassifierTests : IDisposable
         Assert.Contains(15169u, list.GoogleAsns);
         Assert.Contains(396982u, list.GoogleAsns);
         Assert.Empty(list.GoogleAsns.Intersect(list.VpnAsns));
+        Assert.NotEmpty(list.CloudAsns);
+        Assert.Empty(list.CloudAsns.Intersect(list.VpnAsns.Concat(list.GoogleAsns)));
         Assert.True(list.Ranges().Count > 50);   // wirft bei Überlappung
     }
 

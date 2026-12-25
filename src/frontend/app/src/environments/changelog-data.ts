@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.210.1', date: '2026-12-25', changes: [
+      {
+        en: '“RookHub worldwide”: visitors using iCloud Private Relay or Cloudflare WARP now count as VPN instead of a wrong country, and requests from cloud data centres (mostly bots) are no longer counted.',
+        de: '„RookHub weltweit“: Wer über iCloud Private Relay oder Cloudflare WARP kommt, zählt jetzt als VPN statt unter einem falschen Land. Aufrufe aus Cloud-Rechenzentren (meist Bots) werden nicht mehr gezählt.',
+      },
+    ],
+  },
+  {
     version: '1.210.0', date: '2026-12-25', changes: [
       {
         en: 'Move notation: under “Board & pieces” and in the profile you can choose how moves are written: like the language (N or S), with piece symbols (♘f3) or in English (Nf3). The choice belongs to your account. Screen readers keep hearing letters.',

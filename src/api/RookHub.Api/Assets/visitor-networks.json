@@ -1,5 +1,5 @@
 {
- "_comment": "Netzliste der Besucher-Herkunft (docs/api/besucher-herkunft.md, VisitorNetworkClassifier). google* = wird NICHT gezählt (Linkvorschau, Vorabladen, Crawler von Google). vpn* = zählt als Land XV („VPN“). AS-Nummern greifen über die DB-IP-Liste „IP to ASN Lite“ (IpAsnService); die Netze greifen auch, solange diese Liste noch nicht geladen ist. googleNetworks erzeugt tools/visitor-networks/update_google.py, der Rest wird von Hand gepflegt (Nachweis im Feld name).",
+ "_comment": "Netzliste der Besucher-Herkunft (docs/api/besucher-herkunft.md, VisitorNetworkClassifier). google* = wird NICHT gezählt (Linkvorschau, Vorabladen, Crawler von Google). cloudAsns = wird ebenfalls NICHT gezählt (Bots aus Cloud-Rechenzentren mit Browser-User-Agent). vpn* = zählt als Land XV („VPN“). AS-Nummern greifen über die DB-IP-Liste „IP to ASN Lite“ (IpAsnService); die Netze greifen auch, solange diese Liste noch nicht geladen ist. googleNetworks erzeugt tools/visitor-networks/update_google.py, der Rest wird von Hand gepflegt (Nachweis im Feld name).",
  "googleAsns": [
   {
    "asn": 15169,
@@ -40,6 +40,52 @@
   {
    "asn": 395973,
    "name": "Google LLC"
+  }
+ ],
+ "cloudAsns": [
+  {
+   "asn": 55990,
+   "name": "Huawei Cloud Service data center"
+  },
+  {
+   "asn": 136907,
+   "name": "HUAWEI INTERNATIONAL PTE. LTD. (Huawei Cloud)"
+  },
+  {
+   "asn": 45090,
+   "name": "Shenzhen Tencent Computer Systems (Tencent Cloud)"
+  },
+  {
+   "asn": 132203,
+   "name": "Shenzhen Tencent Computer Systems (Tencent Cloud)"
+  },
+  {
+   "asn": 16509,
+   "name": "Amazon.com, Inc. (AWS)"
+  },
+  {
+   "asn": 14618,
+   "name": "Amazon.com, Inc. (AWS)"
+  },
+  {
+   "asn": 8987,
+   "name": "Amazon Data Services Ireland Ltd (AWS)"
+  },
+  {
+   "asn": 31898,
+   "name": "Oracle Corporation (Oracle Cloud)"
+  },
+  {
+   "asn": 51167,
+   "name": "Contabo GmbH"
+  },
+  {
+   "asn": 141995,
+   "name": "Contabo Asia Private Limited"
+  },
+  {
+   "asn": 40021,
+   "name": "Contabo Inc."
   }
  ],
  "vpnAsns": [
@@ -174,6 +220,18 @@
   {
    "asn": 59253,
    "name": "Leaseweb Singapore"
+  },
+  {
+   "asn": 13335,
+   "name": "Cloudflare, Inc. (WARP, iCloud Private Relay)"
+  },
+  {
+   "asn": 54113,
+   "name": "Fastly, Inc. (iCloud Private Relay)"
+  },
+  {
+   "asn": 36183,
+   "name": "Akamai Technologies, Inc. (iCloud Private Relay)"
   }
  ],
  "vpnNetworks": [

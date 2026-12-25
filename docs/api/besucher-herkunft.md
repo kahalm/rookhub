@@ -33,7 +33,7 @@ Frist: `Retention:VisitorDays` (Vorgabe **400 Tage**), gelöscht im täglichen A
 - **Nicht gezählt:** Anfragen ohne Besucher-Kennung; System-/Maschinen-Anfragen (`SystemCallClassifier`: Health,
   Heartbeats, Menü-/Zähler-Polls, Engine-Provider, Client-Log); erkennbare Bots und Anfragen ohne User-Agent
   (`DeviceClassifier`); private/interne Adressen (10.x, 172.16/12, 192.168.x, Loopback, CGNAT, Link-Local —
-  `IpCountryService.IsPublic`; sie erscheinen gar nicht, auch nicht als „intern“); **Google-Server** (siehe unten);
+  `IpCountryService.IsPublic`; sie erscheinen gar nicht, auch nicht als „intern“); **Google-Server** und **Cloud-Rechenzentren** (siehe unten);
   alles außerhalb `/api`; Antworten mit Status ≥ 400.
 - **Deckel** (die anonyme Kennung ist ein frei wählbarer Header): je Adresse höchstens 50 neue Besucher am Tag
   (Zähler nur im Speicher), insgesamt höchstens 50 000 am Tag.
@@ -52,13 +52,19 @@ Anlass: LeagueHub zeigte im November 2026 Besucher aus BR/US/GB/IT, die in Wahrh
   einen Menschen. Erkannt wird an der Adresse: Googles veröffentlichte Liste aller eigenen Bereiche (`goog.json`,
   enthält auch Google Cloud) und die Google-AS-Nummern (15169, 396982, 36040 …). Google Fiber (AS16591) ist ein
   echter Anschluss und steht bewusst NICHT darin.
+- **Cloud-Rechenzentren zählen nicht** (`cloudAsns`, 1.210.1): Huawei Cloud, Tencent Cloud, Amazon, Oracle, Contabo. Von
+  dort kommen Bots mit gewöhnlichem Browser-User-Agent, meist nur ein Aufruf je Kennung (Dezember 2026: „China“,
+  „Singapur“). Wer sein eigenes VPN auf einem solchen Server betreibt, fehlt damit ebenfalls.
+- **Relay-Dienste zählen als `XV`** (1.210.1): Cloudflare (AS13335), Fastly (AS54113) und Akamai (AS36183) sind die
+  Austritte von iCloud Private Relay bzw. Cloudflare WARP. Die Besucher sind echt, das Land aus der IP-Liste oft
+  nicht (Dezember 2026: „Jungferninseln“, „Albanien“, „Afghanistan“, „Andorra“).
 - **VPN-Austritte zählen als `XV`** statt als Land des Servers: bekannte VPN-/Hosting-Netzbetreiber (PacketHub =
   NordVPN-Infrastruktur, Datacamp/CDN77, Hydra Communications, M247, Clouvider, 31173 Services, Cyberzone/Surfshark,
   HostRoyale, GSL Networks, Leaseweb, xTom, Zenlayer …) und einzelne feste Netze (187.15.156/24, 187.15.158/24,
   187.13.132/24, 194.88.96/21, 185.61.156/22). `XV` liegt im ISO-Bereich für Benutzercodes und gehört zu keinem
   Land; `varchar(2)` bleibt. Steht für denselben Besucher am selben Tag schon ein Land, gewinnt `XV` (im Sammler und
   beim Wegschreiben) — die Netzbetreiberliste kann nach dem ersten Aufruf geladen worden sein.
-- **Liste:** `src/api/RookHub.Api/Assets/visitor-networks.json` (eingebettet; `googleAsns`, `vpnAsns`, `vpnNetworks`
+- **Liste:** `src/api/RookHub.Api/Assets/visitor-networks.json` (eingebettet; `googleAsns`, `cloudAsns`, `vpnAsns`, `vpnNetworks`
   mit Namen als Nachweis von Hand gepflegt, `googleNetworks` erzeugt `tools/visitor-networks/update_google.py` aus
   `https://www.gstatic.com/ipranges/goog.json`). Neue VPN-Netzbetreiber dort eintragen, Tests laufen lassen
   (`VisitorNetworkClassifierTests` prüft u. a., dass sich die festen Netze nicht überlappen), Version + Changelog.
