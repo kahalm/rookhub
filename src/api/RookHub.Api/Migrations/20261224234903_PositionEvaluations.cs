@@ -1,6 +1,4 @@
-﻿using System;
-using Microsoft.EntityFrameworkCore.Metadata;
-using Microsoft.EntityFrameworkCore.Migrations;
+﻿using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
@@ -12,51 +10,28 @@ namespace RookHub.Api.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.CreateTable(
-                name: "PositionEvaluations",
-                columns: table => new
-                {
-                    Id = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
-                    UserId = table.Column<int>(type: "int", nullable: true),
-                    KeyHash = table.Column<long>(type: "bigint", nullable: false),
-                    Cp = table.Column<int>(type: "int", nullable: true),
-                    Mate = table.Column<int>(type: "int", nullable: true),
-                    Depth = table.Column<int>(type: "int", nullable: false),
-                    Engine = table.Column<string>(type: "varchar(60)", maxLength: 60, nullable: false)
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    Source = table.Column<byte>(type: "tinyint unsigned", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_PositionEvaluations", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_PositionEvaluations_AppUsers_UserId",
-                        column: x => x.UserId,
-                        principalTable: "AppUsers",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                })
-                .Annotation("MySql:CharSet", "utf8mb4");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_PositionEvaluations_UserId_KeyHash",
-                table: "PositionEvaluations",
-                columns: new[] { "UserId", "KeyHash" },
-                unique: true);
-
-            migrationBuilder.CreateIndex(
-                name: "IX_PositionEvaluations_UserId_UpdatedAt",
-                table: "PositionEvaluations",
-                columns: new[] { "UserId", "UpdatedAt" });
+            // Idempotent (MariaDB-DDL ist nicht transaktional): ein abgebrochener Start darf den nächsten nicht sperren.
+            migrationBuilder.Sql(@"CREATE TABLE IF NOT EXISTS `PositionEvaluations` (
+    `Id` bigint NOT NULL AUTO_INCREMENT,
+    `UserId` int NULL,
+    `KeyHash` bigint NOT NULL,
+    `Cp` int NULL,
+    `Mate` int NULL,
+    `Depth` int NOT NULL,
+    `Engine` varchar(60) CHARACTER SET utf8mb4 NOT NULL,
+    `Source` tinyint unsigned NOT NULL,
+    `UpdatedAt` datetime(6) NOT NULL,
+    CONSTRAINT `PK_PositionEvaluations` PRIMARY KEY (`Id`),
+    UNIQUE KEY `IX_PositionEvaluations_UserId_KeyHash` (`UserId`, `KeyHash`),
+    KEY `IX_PositionEvaluations_UserId_UpdatedAt` (`UserId`, `UpdatedAt`),
+    CONSTRAINT `FK_PositionEvaluations_AppUsers_UserId` FOREIGN KEY (`UserId`) REFERENCES `AppUsers` (`Id`) ON DELETE CASCADE
+) CHARACTER SET=utf8mb4;");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "PositionEvaluations");
+            migrationBuilder.Sql("DROP TABLE IF EXISTS `PositionEvaluations`;");
         }
     }
 }
