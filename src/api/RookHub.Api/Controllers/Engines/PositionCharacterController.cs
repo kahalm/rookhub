@@ -18,4 +18,12 @@ public class PositionCharacterController(MaiaService maia) : BaseApiController
         try { return Ok(PositionCharacter.Rate(request, maia)); }
         catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
     }
+
+    /// <summary>Beide Seiten entlang der Hauptvariante.</summary>
+    [HttpPost("line")]
+    public ActionResult<PositionCharacterLineResultDto> RateLine([FromBody] PositionCharacterLineRequest request)
+    {
+        try { return Ok(PositionCharacter.RateLine(request, maia)); }
+        catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
+    }
 }

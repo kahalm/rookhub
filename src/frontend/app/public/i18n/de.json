@@ -8924,6 +8924,15 @@
     "medium": "mittel",
     "hard": "schwer",
     "loss": "kostet im Schnitt {{percent}} % Gewinnchance",
-    "info": "Wie leicht macht man in dieser Stellung einen Fehler? Der Wert gilt für die Seite am Zug.\n\nSo entsteht er: Maia, ein neuronales Netz, schätzt, welche Züge jemand mit etwa 1600 Lichess-Wertung spielen würde. Die Engine sagt, wie viel Gewinnchance jeder dieser Züge kostet. Zusammen ergibt das den Verlust im Schnitt.\n\nLeicht: unter 1 %. Mittel: 1 bis 4 %. Schwer: ab 4 %.\n\nGeprüft an 1.500 Stellungen aus Lichess-Partien: Ein grober Fehler (mindestens 10 % Gewinnchance verloren) folgte bei „leicht“ in 2 von 100 Stellungen, bei „mittel“ in 10 und bei „schwer“ in 33.\n\nSchwer heißt nicht schlecht: Eine Stellung kann gut und trotzdem schwierig zu spielen sein. Der Wert ist eine Schätzung und sagt nichts darüber, wie schwer es die andere Seite hat."
+    "info": "Wie leicht macht man in dieser Stellung einen Fehler? Der Wert gilt für die Seite am Zug.\n\nSo entsteht er: Maia, ein neuronales Netz, schätzt, welche Züge jemand mit etwa 1600 Lichess-Wertung spielen würde. Die Engine sagt, wie viel Gewinnchance jeder dieser Züge kostet. Zusammen ergibt das den Verlust im Schnitt.\n\nLeicht: unter 1 %. Mittel: 1 bis 4 %. Schwer: ab 4 %.\n\nGeprüft an 1.500 Stellungen aus Lichess-Partien: Ein grober Fehler (mindestens 10 % Gewinnchance verloren) folgte bei „leicht“ in 2 von 100 Stellungen, bei „mittel“ in 5 und bei „schwer“ in 31.\n\nSchwer heißt nicht schlecht: Eine Stellung kann gut und trotzdem schwierig zu spielen sein. Der Wert ist eine Schätzung. Wie schwer es die andere Seite hat, zeigt „Beide Seiten vergleichen“.",
+    "sides": {
+      "button": "Beide Seiten vergleichen",
+      "running": "Rechnet: Stellung {{done}} von {{total}}",
+      "next": "Nächste drei Züge:",
+      "white": "Weiß",
+      "black": "Schwarz",
+      "none": "Für diese Stellung gibt es keinen Vergleich.",
+      "info": "Wie schwer sind die nächsten drei Züge für Weiß und für Schwarz?\n\nDie Engine folgt sechs Halbzüge lang ihrer Hauptvariante. In jeder Stellung wird die Schwierigkeit wie in der Zeile darüber bestimmt und dann je Seite gemittelt.\n\nGeprüft an 399 Lichess-Partien: In den nächsten drei eigenen Zügen folgte ein grober Fehler (mindestens 10 % Gewinnchance verloren) bei „leicht“ in 13 von 100 Fällen, bei „mittel“ in 35 und bei „schwer“ in 59.\n\nLies die beiden Werte einzeln. Welche Seite wirklich mehr falsch macht, lässt sich schlecht vorhersagen: Selbst bei deutlichem Unterschied stimmte der Vergleich nur in etwa 6 von 10 Partien, weil Partien die Hauptvariante bald verlassen."
+    }
   }
 }

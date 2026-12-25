@@ -134,4 +134,67 @@ public class PositionCharacterTests
         }) Assert.IsType<BadRequestObjectResult>(result.Result);
         Assert.Null(maia.Asked);
     }
+
+    private const string Start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+    private static PositionCharacterRequest At(string fen, params (string Uci, int Cp)[] lines) =>
+        new() { Fen = fen, Lines = lines.Select(l => new PositionCharacterLineDto { Uci = l.Uci, Cp = l.Cp }).ToList() };
+
+    [Fact]
+    public void Rate_NamesLikelyMovesWithoutALine_AndUsesThemOnceRated()
+    {
+        var maia = new FakeMaia(new("f7f6", 0.3), new("e7e5", 0.2), new("c7c5", 0.1), new("d7d5", 0.06), new("g7g5", 0.05), new("a7a6", 0.04));
+        var request = At(AfterE4, ("e7e5", 20), ("c7c5", 25));
+
+        var first = PositionCharacter.Rate(request, maia);
+        request.Extra = [new() { Uci = "f7f6", Cp = 420 }];
+        var second = PositionCharacter.Rate(request, maia);
+
+        Assert.Equal(["f7f6", "d7d5"], first.Missing);
+        Assert.Equal(["d7d5", "g7g5"], second.Missing);
+        Assert.Equal("easy", first.Level);
+        Assert.Equal("hard", second.Level);
+        Assert.Equal(first.GapSecond, second.GapSecond);
+        Assert.Equal(first.Uncovered!.Value - 0.3, second.Uncovered!.Value, 6);
+    }
+
+    [Fact]
+    public void RateLine_AveragesPerSide()
+    {
+        var request = new PositionCharacterLineRequest { Positions = [At(Start, ("e2e4", 30), ("a2a3", 10)), At(AfterE4, ("e7e5", 20), ("f7f6", 220)), At(Start, ("e2e4", 30), ("a2a3", 30))] };
+
+        var r = PositionCharacter.RateLine(request, new ByFenMaia());
+
+        Assert.Equal("easy", r.White!.Level);
+        Assert.InRange(r.White.ExpectedLoss, 0.008, 0.01);   // Mittel aus 0,018 und 0
+        Assert.Equal("hard", r.Black!.Level);
+        Assert.InRange(r.Black.ExpectedLoss, 0.17, 0.19);
+    }
+
+    private sealed class ByFenMaia() : MaiaService(null, NullLogger<MaiaService>.Instance)
+    {
+        public override IReadOnlyList<MaiaMove> Predict(string fen, int eloSelf, int eloOppo) => [new(fen == Start ? "a2a3" : "f7f6", 1)];
+    }
+
+    [Fact]
+    public void RateLine_WithoutMaia_IsEmpty()
+    {
+        var r = PositionCharacter.RateLine(new() { Positions = [At(Start, ("e2e4", 30), ("a2a3", 10)), At(AfterE4, ("e7e5", 20), ("f7f6", 220))] }, new FakeMaia(null));
+
+        Assert.Null(r.White);
+        Assert.Null(r.Black);
+    }
+
+    [Fact]
+    public void RateLine_UnusableInput_Is400()
+    {
+        PositionCharacterRequest w = At(Start, ("e2e4", 30), ("a2a3", 10)), b = At(AfterE4, ("e7e5", 20), ("f7f6", 220));
+        var controller = new PositionCharacterController(new FakeMaia(null));
+        foreach (var positions in new List<PositionCharacterRequest>?[] { null, [], [w], [w, w], [w, null!], [w, At("kaputt")], [w, At(AfterE4, ("e2e4", 1))], [.. Enumerable.Repeat(w, 10), b] })
+            Assert.IsType<BadRequestObjectResult>(controller.RateLine(new() { Positions = positions }).Result);
+        Assert.IsType<OkObjectResult>(controller.RateLine(new() { Positions = [w, b] }).Result);
+        w.Extra = [new() { Uci = "e2e4", Cp = 1 }];
+        Assert.IsType<BadRequestObjectResult>(controller.Rate(w).Result);   // schon eine Linie
+        w.Extra = [new() { Uci = "b2b3", Cp = 1 }, new() { Uci = "c2c3", Cp = 1 }, new() { Uci = "d2d3", Cp = 1 }];
+        Assert.IsType<BadRequestObjectResult>(controller.Rate(w).Result);
+    }
 }

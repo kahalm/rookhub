@@ -8924,6 +8924,15 @@
     "medium": "közepes",
     "hard": "nehéz",
     "loss": "átlagosan {{percent}} % nyerési esélybe kerül",
-    "info": "Mennyire könnyű hibázni ebben az állásban? Az érték a lépésre következő félre vonatkozik.\n\nÍgy készül: a Maia nevű neurális háló megbecsüli, mely lépéseket választaná egy körülbelül 1600-as Lichess-értékszámú játékos. Az engine megmondja, mennyi nyerési esélybe kerülnek ezek a lépések. A kettőből adódik az átlagos veszteség.\n\nKönnyű: 1 % alatt. Közepes: 1–4 %. Nehéz: 4 %-tól.\n\n1500, Lichess-játszmákból vett álláson ellenőriztük: súlyos hiba (legalább 10 % nyerési esély elvesztése) a könnyű állások közül 100-ból 2-ben, a közepeseknél 10-ben, a nehezeknél 33-ban következett.\n\nA nehéz nem azt jelenti, hogy rossz: egy állás lehet jó, és mégis nehéz játszani. Az érték becslés, és nem mond semmit arról, mennyire nehéz a másik félnek."
+    "info": "Mennyire könnyű hibázni ebben az állásban? Az érték a lépésre következő félre vonatkozik.\n\nÍgy készül: a Maia nevű neurális háló megbecsüli, mely lépéseket választaná egy körülbelül 1600-as Lichess-értékszámú játékos. Az engine megmondja, mennyi nyerési esélybe kerülnek ezek a lépések. A kettőből adódik az átlagos veszteség.\n\nKönnyű: 1 % alatt. Közepes: 1–4 %. Nehéz: 4 %-tól.\n\n1500, Lichess-játszmákból vett álláson ellenőriztük: súlyos hiba (legalább 10 % nyerési esély elvesztése) a könnyű állások közül 100-ból 2-ben, a közepeseknél 5-ben, a nehezeknél 31-ben következett.\n\nA nehéz nem azt jelenti, hogy rossz: egy állás lehet jó, és mégis nehéz játszani. Az érték becslés. Hogy a másik félnek mennyire nehéz, azt „A két fél összehasonlítása” mutatja.",
+    "sides": {
+      "button": "A két fél összehasonlítása",
+      "running": "Számol: {{done}}. állás, összesen {{total}}",
+      "next": "A következő három lépés:",
+      "white": "Világos",
+      "black": "Sötét",
+      "none": "Ehhez az álláshoz nincs összehasonlítás.",
+      "info": "Mennyire nehéz a következő három lépés világosnak és sötétnek?\n\nAz engine hat féllépésen át követi a főváltozatát. A nehézség minden állásban úgy készül, mint a fenti sorban, majd felenként átlagoljuk.\n\n399 Lichess-játszmán ellenőriztük: a következő három saját lépésben súlyos hiba (legalább 10 % nyerési esély elvesztése) a könnyűnek jelölt esetek közül 100-ból 13-ban, a közepeseknél 35-ben, a nehezeknél 59-ben következett.\n\nA két értéket külön olvasd. Nehéz megjósolni, hogy valójában melyik fél hibázik többet: az összehasonlítás nagy különbségnél is csak 10 játszmából körülbelül 6-ban volt helyes, mert a játszmák hamar letérnek a főváltozatról."
+    }
   }
 }
