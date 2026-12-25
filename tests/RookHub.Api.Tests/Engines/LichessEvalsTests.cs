@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
+using Chess;
 using RookHub.Api.Models;
 using RookHub.Api.Services.Library;
 using RookHub.Api.Services.Repertoires;
@@ -122,6 +123,104 @@ public class LichessEvalsTests : IDisposable
         Assert.Equal(lines, read);
     }
 
+    /// <summary>Erfundene Zugfolgen mit allem, woran das Nachspielen scheitern kann: beide Rochaden, en passant, Umwandlung mit
+    /// Schlag, gefesselter zweiter Springer, zwei Türme auf einer Reihe, verlorene Rochaderechte.</summary>
+    [Theory]
+    [InlineData("e4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6 d3 d6 Bg5 Bg4 Nbd2 Qd7 c3 O-O-O")]
+    [InlineData("e4 a6 e5 d5 exd6 Nc6 dxc7 Nb4 cxd8=Q Kxd8 a3 Nc6")]
+    [InlineData("e4 Nf6 e5 d5 exd6 exd6 d4 Be7 Nf3 O-O Bd3 Re8 O-O")]
+    [InlineData("d4 e6 c4 Bb4 Nc3 Ne7 Nf3 O-O Bd2 d5 a3 Bxc3 Bxc3 Nd7 Rc1 Nf6 Nd2")]
+    [InlineData("d4 e6 c4 Bb4 Nc3 f5 e3 Nf6 Ne2")]
+    [InlineData("a4 h5 Ra3 Rh6 Rh3 Ra6 a5 b5 axb6 Rxb6 Rxh5 g6 Re5 Rb4 h4 Rxh4 Rhxh4")]
+    [InlineData("a4 b5 axb5 a6 bxa6 Bb7 a7 Bxg2 axb8=N Bxh1 Rxa8 Bd5 Na6")]
+    public void Board_SameKeysAsTheApi(string moves)
+    {
+        var board = new Board();
+        var api = new ChessBoard();
+        foreach (var san in moves.Split(' '))
+        {
+            Assert.True(board.TryPlay(Encoding.ASCII.GetBytes(san)), san);
+            api.Move(san);
+            Assert.Equal(RepertoirePositionIndexer.HashFen(api.ToFen()), board.Key());
+        }
+    }
+
+    [Theory]
+    [InlineData("e4 e5 Ke3")]
+    [InlineData("e4 e5 O-O")]
+    [InlineData("e4 d5 e4")]
+    [InlineData("e4 e5 Nf3 Nc6 Nc3 Nf6 Nd5 Nxd5 Ne4")]
+    [InlineData("d4 e6 c4 Bb4 Nd2 Nf6 Nb1")]                 // gefesselt
+    [InlineData("d4 Nf6 Nf3 e6 Nd2")]                        // zwei Springer können dorthin
+    [InlineData("e4 e5 Zz9")]
+    [InlineData("e4 e5 e")]
+    [InlineData("a4 b5 axb5 a6 bxa6 Bb7 a7 Bxg2 axb8")]      // Umwandlung ohne Figur
+    public void Board_ImpossibleMove_LeavesThePositionAlone(string moves)
+    {
+        var board = new Board();
+        var sans = moves.Split(' ');
+        foreach (var san in sans[..^1]) Assert.True(board.TryPlay(Encoding.ASCII.GetBytes(san)), san);
+        var before = board.Key();
+        Assert.False(board.TryPlay(Encoding.ASCII.GetBytes(sans[^1])));
+        Assert.Equal(before, board.Key());
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(4)]
+    public void GameCounter_CountsGamesNotOccurrences(int threads)
+    {
+        var games = string.Concat(Enumerable.Repeat("e4 e5\n", 40_000).Append("e4 kaputt\r\n\n").Append("Nf3 Nf6 Ng1 Ng8 Nf3 Nf6 Ng1 Ng8 e4"));
+        var output = new StringWriter();
+
+        var result = GameCounter.Run(new MemoryStream(Encoding.UTF8.GetBytes(games)), output, 2, _dir, threads);
+
+        Assert.Equal(new GameCounter.Result(40_002, 1, 2), result);
+        Assert.Contains($"{E4Hash}\t40002\n", output.ToString());
+        Assert.Empty(Directory.EnumerateFileSystemEntries(_dir));
+        // Dieselbe Datei nimmt der nächste Schritt entgegen.
+        Assert.Equal(2, WantedPositions.Load(File_("bestand.tsv", output.ToString()), null, 2).Count);
+    }
+
+    [Fact]
+    public void GameCounter_StopsAfterThirtyPlies()
+    {
+        var shuffle = string.Join(' ', Enumerable.Repeat("Nf3 Nf6 Ng1 Ng8", 7).Append("e4 e5 d4 d5"));
+        var output = new StringWriter();
+        GameCounter.Run(new MemoryStream(Encoding.UTF8.GetBytes(shuffle)), output, 1, _dir, 1);
+        Assert.Equal(6, output.ToString().Count(c => c == '\n'));   // vier Stellungen mit Springern, dazu e4 und e5
+    }
+
+    [Theory]
+    [InlineData("fertig.tsv")]
+    [InlineData("fertig.tsv.gz")]
+    public void Table_WrittenAndReadAgain_IsTheSame(string name)
+    {
+        (long, Evaluation)[] hits = [(long.MinValue, new Evaluation(-31, null, 40)), (7, new Evaluation(null, 3, 22)), (8, new Evaluation(0, null, 20))];
+        var path = Path.Combine(_dir, name);
+        using (var table = EvalTable.Create(path)) Assert.Equal(3, EvalTable.Write(table, hits));
+
+        Assert.True(EvalTable.IsTable(path));
+        Assert.Equal(hits, EvalTable.Read(path));
+        Assert.Equal(3, WantedPositions.Of(EvalTable.Read(path).Select(e => e.Key)).Count);
+    }
+
+    [Theory]
+    [InlineData("7\t1\t2\t20")]
+    [InlineData("7\t\t\t20")]
+    [InlineData("7\t1\t\t0")]
+    [InlineData("7\t1\t\t")]
+    [InlineData("7\t\t0\t20")]
+    [InlineData("7\t30000\t\t20")]
+    [InlineData("7\t1\t20")]
+    [InlineData("7\t1\t\t20\t5")]
+    [InlineData("7\t1);DROP\t\t20")]
+    public void Table_BadLine_IsNamed(string line)
+    {
+        var path = File_("x.tsv", $"# Kopf\n1\t2\t\t20\n{line}\n");
+        Assert.Contains("Zeile 3", Assert.Throws<InvalidDataException>(() => EvalTable.Read(path).ToList()).Message);
+    }
+
     [Fact]
     public void Sql_UsesTheSourceOfTheModel()
     {
@@ -136,7 +235,9 @@ public class LichessEvalsTests : IDisposable
     {
         var o = Options.Parse(["--bestand", "b", "--mindestens", "5"]);
         Assert.Equal((null, 5, 20), (o.Output, o.MinGames, o.MinDepth));
-        foreach (var bad in new string[][] { [], ["--bestand"], ["--bestand", "b", "--tiefe", "-1"], ["--bestand", "b", "--foo", "1"] })
+        Assert.Equal(("-", "b", null), (Options.Parse(["--partien", "-", "--bestand-nach", "b"]) is var c ? c.Moves : null, c.CountTo, c.Games));
+        Assert.Null(Options.Parse(["--quelle", "fertig.tsv.gz"]).Games);
+        foreach (var bad in new string[][] { [], ["--partien", "-"], ["--quelle", "x.zst"], ["--bestand"], ["--bestand", "b", "--tiefe", "-1"], ["--bestand", "b", "--foo", "1"] })
             Assert.Throws<ArgumentException>(() => Options.Parse(bad));
     }
 

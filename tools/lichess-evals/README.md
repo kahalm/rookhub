@@ -7,18 +7,22 @@ Das Werkzeug braucht nur .NET 10, keine Datenbank und keine API. Es kann auf ein
 
 ## Ablauf
 
-**1. Gesuchte Stellungen ausgeben** (liest nur; `-q` hält das Ergebnis nicht im Speicher):
+**1. Gesuchte Stellungen zählen.** Die Partien der Spielervorbereitung (`PrepGames`) haben keinen Stellungsindex, das Werkzeug spielt
+ihre ersten 30 Halbzüge nach. Es liest nur; `-q` hält das Ergebnis nicht im Speicher:
+
+```bash
+mariadb -N -B -q rookhub -e "SELECT Moves FROM PrepGames" | dotnet run -c Release --project tools/lichess-evals -- --partien - --bestand-nach bestand.tsv
+```
+
+Wer statt dessen nur den kommentierten Rohbestand (rund 130 000 Partien) zählen will, bekommt dieselbe Form `Schlüssel⇥Partien` direkt aus der
+Datenbank. Repertoire-Stellungen sind freiwillig und zählen bei jeder Schwelle mit:
 
 ```bash
 mariadb -N -B -q rookhub -e "SELECT KeyHash, COUNT(DISTINCT LibraryGameId) n FROM LibraryGamePositions GROUP BY KeyHash HAVING n >= 2" > bestand.tsv
 mariadb -N -B -q rookhub -e "SELECT DISTINCT KeyHash FROM RepertoireIndexPositions" > repertoire.tsv
 ```
 
-`LibraryGamePositions` enthält nur den kommentierten Rohbestand (rund 130 000 Partien). Für die Partien der Spielervorbereitung
-(`PrepGames`, 15,2 Mio. laut `docs/api/spielervorbereitung.md`) gibt es keinen Stellungsindex: ihre Züge muss man erst nachspielen, das
-kann dieses Werkzeug nicht. Es nimmt aber jede Datei der Form `Schlüssel⇥Partien`.
-
-**2. Zählen**, erst mit einer Stichprobe, dann ganz. Strg+C beendet den Lauf und zeigt den Stand bis dahin.
+**2. Treffer zählen**, erst mit einer Stichprobe, dann ganz. Strg+C beendet den Lauf und zeigt den Stand bis dahin.
 
 ```bash
 dotnet run -c Release --project tools/lichess-evals -- --bestand bestand.tsv --repertoire repertoire.tsv --max-mb 300
@@ -38,6 +42,17 @@ mariadb rookhub < bewertungen.sql
 
 Alle Angaben: Aufruf ohne Argumente.
 
+## Fertige Bewertungen weitergeben
+
+Endet der Name hinter `--schreiben` auf `.tsv` oder `.tsv.gz`, entsteht statt SQL eine reine Datentabelle. Der Empfänger macht daraus selbst
+SQL und spart sich den Download; mit seinem eigenen `--bestand` bleiben nur die Stellungen, die bei ihm oft genug vorkommen:
+
+```bash
+dotnet run -c Release --project tools/lichess-evals -- --quelle bewertungen.tsv.gz --bestand bestand.tsv --mindestens 5 --schreiben bewertungen.sql
+```
+
+Zum Weitergeben ohne `--repertoire` rechnen: sonst stehen auch Stellungen darin, die nur in Repertoires vorkommen.
+
 ## Regeln
 
 - **Schlüssel** wie `GuessPositionKey` und `RepertoirePositionIndexer.HashFen`: Brett, Zugrecht, Rochade. `LichessEvalsTests` hält
@@ -47,7 +62,8 @@ Alle Angaben: Aufruf ohne Argumente.
   man die Zahlen aus Sicht von Weiß liest.
 - **Tiefe**: geschrieben wird ab 20 (`--tiefe`), so tief rechnet auch der Browser im ersten Durchgang.
 - **Einspielen** ist wiederholbar: ein vorhandener Wert wird nur durch einen tieferen ersetzt, Werte der Konten bleiben unberührt.
-  Die Zeilen haben kein `UserId` und `Source` = 1 (`PositionEvaluationSource.Lichess`). Der Gesamtbaum liest sie noch nicht.
+  Die Zeilen haben kein `UserId` und `Source` = 1 (`PositionEvaluationSource.Lichess`). Der Gesamtbaum zeigt sie
+  nach den Partie-Analysen und vor dem, was der Browser rechnet.
 - Bricht der Download ab, setzt er an derselben Stelle fort. Ändert Lichess die Datei unterwegs, endet der Lauf mit einer Meldung.
 
 ## Wahl der Schwelle
@@ -66,5 +82,5 @@ Die Schwelle hängt vom Bestand des Servers ab und gehört dort gezählt. Gemess
 Zeile 2 ist hochgerechnet: von den Stellungen mit 2 bis 4 Partien war nur jede zehnte dabei. Tabelle mit 135 Byte je Zeile, gemessen
 130 bei 4,9 Mio. Zeilen. Von den Repertoire-Stellungen allein waren 48 914 (91 %) in der Datei.
 
-**Dauer:** 422 Mio. Zeilen in 3:00 h mit einem Kern, gebremst vom Download (rund 2 MB/s); von der Platte schaffte die Stichprobe
+**Dauer:** 16,46 Mio. Partien zählen 6 min mit fünf Kernen, dazu 4 GB Platz für Zwischendateien neben `bestand.tsv`. Download: 422 Mio. Zeilen in 3:00 h mit einem Kern, gebremst vom Download (rund 2 MB/s); von der Platte schaffte die Stichprobe
 270 000 bis 300 000 Zeilen/s. Speicher 240 MB bei 9 Mio. gesuchten Stellungen, 545 MB bei 26 Mio. Einspielen von 4,9 Mio. Zeilen: 2,5 min.

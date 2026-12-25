@@ -5,19 +5,32 @@ namespace RookHub.Tools.LichessEvals;
 public sealed record Options
 {
     public const string Usage = """
-        LichessEvals --bestand partien.tsv [--repertoire repertoire.tsv] [weitere]
+        LichessEvals --partien <datei|-> --bestand-nach bestand.tsv [--mindestens 2] [--kerne <n>]
+          Partien nachspielen und zählen. Je Zeile die Züge als SAN mit Leerzeichen, „-“ liest von der Standardeingabe.
+
+        LichessEvals --quelle bewertungen.tsv.gz --schreiben bewertungen.sql [--bestand …]
+          Fertige Bewertungen in SQL umwandeln, mit --bestand nur die dort genannten Stellungen.
+
+        LichessEvals --bestand bestand.tsv [--repertoire repertoire.tsv] [weitere]
+          Bewertungen aus dem Download holen.
 
           --bestand <datei>       Schlüssel⇥Partien je Zeile
           --repertoire <datei>    Schlüssel je Zeile, zählt bei jeder Schwelle mit
-          --quelle <datei|url>    Vorgabe: der Download von Lichess, als Strom gelesen
+          --quelle <datei|url>    Vorgabe: der Download von Lichess, als Strom gelesen; .tsv und .tsv.gz sind fertige Bewertungen
           --mindestens <x>        nur Stellungen aus mindestens x Partien (Vorgabe 2)
           --schwellen <a,b,…>     Zeilen der Ergebnistabelle (Vorgabe 2,5,10,20,50)
           --tiefe <n>             nur Bewertungen ab dieser Tiefe schreiben (Vorgabe 20)
           --max-mb <n>            nach so vielen gepackten MB aufhören (Stichprobe, Teillauf)
           --ab-mb <n>             erst nach so vielen gepackten MB beginnen (Teillauf)
-          --schreiben <datei>     Treffer als wiederholbares SQL ablegen; ohne das wird nur gezählt
+          --schreiben <datei>     Treffer ablegen: .tsv und .tsv.gz als Datentabelle zum Weitergeben, sonst wiederholbares SQL;
+                                  ohne das wird nur gezählt
         """;
 
+    /// <summary>Partien zum Nachspielen, „-“ = Standardeingabe. Gesetzt = nur zählen.</summary>
+    public string? Moves { get; private init; }
+    public string? CountTo { get; private init; }
+    /// <summary>Vorgabe die Hälfte: der Rechner bleibt benutzbar.</summary>
+    public int Threads { get; private init; } = Math.Max(1, Environment.ProcessorCount / 2);
     public string? Games { get; private init; }
     public string? Repertoire { get; private init; }
     public string Input { get; private init; } = "https://database.lichess.org/lichess_db_eval.jsonl.zst";
@@ -38,6 +51,9 @@ public sealed record Options
             var value = args[i + 1];
             o = args[i] switch
             {
+                "--partien" => o with { Moves = value },
+                "--bestand-nach" => o with { CountTo = value },
+                "--kerne" => o with { Threads = Number(value) },
                 "--bestand" => o with { Games = value },
                 "--repertoire" => o with { Repertoire = value },
                 "--quelle" => o with { Input = value },
@@ -50,7 +66,8 @@ public sealed record Options
                 _ => throw new ArgumentException($"Unbekannt: {args[i]}"),
             };
         }
-        if (o.Games is null && o.Repertoire is null) throw new ArgumentException("--bestand oder --repertoire fehlt.");
+        if ((o.Moves is null) != (o.CountTo is null)) throw new ArgumentException("--partien und --bestand-nach gehören zusammen.");
+        if (o.Moves is null && o.Games is null && o.Repertoire is null && !EvalTable.IsTable(o.Input)) throw new ArgumentException("--bestand oder --repertoire fehlt.");
         return o;
     }
 

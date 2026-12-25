@@ -52,6 +52,15 @@ public sealed class WantedPositions
         return new WantedPositions(keys, games, n);
     }
 
+    /// <summary>Alle genannten Stellungen, ohne Partienzahl.</summary>
+    public static WantedPositions Of(IEnumerable<long> keys)
+    {
+        var all = keys.ToArray();
+        var games = new int[all.Length];
+        Array.Fill(games, Always);
+        return new WantedPositions(all, games, all.Length);
+    }
+
     private WantedPositions(long[] keys, int[] games, int n)
     {
         Array.Sort(keys, games, 0, n);
