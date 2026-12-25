@@ -11,6 +11,42 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.205.0', date: '2026-12-25', changes: [
+      {
+        en: 'Analysis board: opening an entry from the history no longer changes the saved lines of the game that is open. Loading a game again keeps an existing analysis that contains more.',
+        de: 'Analysebrett: Ein Eintrag aus dem Verlauf verändert die gespeicherten Linien der offenen Partie nicht mehr. Lädst du eine Partie noch einmal, bleibt eine umfangreichere Analyse erhalten.',
+      },
+      {
+        en: 'Courses: fetching a Chessly course again keeps every line and its progress, even if new lessons were inserted.',
+        de: 'Kurse: Beim erneuten Holen eines Chessly-Kurses behält jede Linie ihren Fortschritt, auch wenn neue Lektionen dazwischengekommen sind.',
+      },
+      {
+        en: 'E-books: a new recognition of the diagrams keeps your calculations. If you worked on two devices, both versions are merged.',
+        de: 'E-Books: Eine neue Erkennung der Diagramme behält deine Kalkulationen. Hast du auf zwei Geräten gearbeitet, werden beide Stände zusammengeführt.',
+      },
+      {
+        en: 'My games: saving a game again through RepCheck only adds what is missing. Your own comments, names and tournament details stay.',
+        de: 'Meine Partien: Speicherst du eine Partie über RepCheck noch einmal, wird nur Fehlendes ergänzt. Eigene Kommentare, Namen und Turnierangaben bleiben.',
+      },
+      {
+        en: 'Worksheets: texts stay in place if saving fails or someone else edits the sheet at the same time.',
+        de: 'Aufgabenblätter: Texte bleiben stehen, wenn das Speichern scheitert oder jemand anders das Blatt gleichzeitig bearbeitet.',
+      },
+      {
+        en: 'ClubHub: two trainers can edit the attendance of the same session. If both change the same entry, the page points it out.',
+        de: 'ClubHub: Zwei Trainer können die Anwesenheit derselben Einheit bearbeiten. Ändern beide denselben Eintrag, weist die Seite darauf hin.',
+      },
+      {
+        en: 'Games: a variation that consists only of a comment no longer hides the moves after it.',
+        de: 'Partien: Eine Variante, die nur aus einem Kommentar besteht, verdeckt die Züge danach nicht mehr.',
+      },
+      {
+        en: 'Deleting an account now also removes RepCheck guest profiles that were merged into it.',
+        de: 'Beim Löschen eines Kontos verschwinden jetzt auch die RepCheck-Gastprofile, die darin aufgegangen sind.',
+      },
+    ],
+  },
+  {
     version: '1.204.0', date: '2026-12-25', changes: [
       {
         en: 'Videos: if a course or a repertoire is shared with you, also through a group, you now see the owner’s videos for it. They are marked as shared and keep your own playback position.',

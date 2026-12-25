@@ -72,9 +72,9 @@ public class AccountErasureSqlTests(AccountErasureSqlFixture fixture) : IAsyncLi
         db.AppUsers.Add(u);
         await db.SaveChangesAsync();
         db.Repertoires.Add(new Repertoire { UserId = u.Id, Name = "R " + name });
-        var book = new Book { FileName = $"user-{u.Id}-buch", DisplayName = "Buch", OwnerUserId = u.Id };
+        var book = new Book { FileName = $"user-{u.Id}-buch", DisplayName = "Buch", OwnerUserId = u.Id, Source = new BookSource() };
         db.Books.Add(book);
-        db.BookPuzzles.Add(new BookPuzzle { BookFileName = book.FileName, Book = book, LineId = "1", Round = "1", Fen = "f", Moves = "e2e4" });
+        db.BookPuzzles.Add(new BookPuzzle { BookFileName = book.FileName, Book = book, LineId = $"linie-{u.Id}", Round = "1", Fen = "f", Moves = "e2e4" });
         await db.SaveChangesAsync();
         return u.Id;
     }

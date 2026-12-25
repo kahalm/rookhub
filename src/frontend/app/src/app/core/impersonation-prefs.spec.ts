@@ -55,6 +55,10 @@ describe('Geräte-Vorgaben beim Ansehen und beim Kontowechsel', () => {
     localStorage.setItem('rh.ebooks.calc.3', 'admin-baum');
     setup(user(1));
     expect(auth.impersonate(user(9))).toBeTrue();
+    // Vor dem Einstieg geht Ungesichertes noch ins EIGENE Konto, mit dessen Token.
+    const own = http.match(r => r.url === '/api/profile' && r.method === 'PUT');
+    expect(own.map(r => [r.request.headers.get('Authorization'), Object.keys(r.request.body.uiPrefs)])).toEqual([['Bearer e30.e30.1', [LAYOUT]]]);
+    own.forEach(r => r.flush({}));
     expect(localStorage.getItem(LAYOUT)).toBeNull();
     expect(localStorage.getItem('rh.ebooks.calc.3')).toBeNull();
     profileGets().forEach(r => r.flush({ uiPrefs: { [LAYOUT]: { v: 'nutzer-layout', at: 7 } }, solveModes: {} }));
