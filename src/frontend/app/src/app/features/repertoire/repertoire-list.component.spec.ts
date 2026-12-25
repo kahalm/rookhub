@@ -61,7 +61,7 @@ describe('RepertoireListComponent search filter', () => {
  * „In Kurs umwandeln": der 400er hat zwei Ursachen, die der Nutzer unterscheiden können muss.
  * Leeres Repertoire (Server schickt code 'repertoire_empty') -> Hinweis auf den fehlenden Import;
  * PGN ohne Puzzle-Marker -> Hinweis auf die fehlenden Puzzle-Linien.
- * (Fund aus den Prod-Logs vom 2026-09-05, siehe TODO.md.)
+ * (Fund aus den Prod-Logs vom 2026-09-05, siehe docs/todo-archiv.md.)
  */
 describe('RepertoireListComponent convertToCourse Fehlermeldungen', () => {
   function make(error: unknown) {

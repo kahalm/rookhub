@@ -70,6 +70,7 @@
     "hintPlay": "Gioca la mossa",
     "hintTip": "Suggerimento (tasto H): prima il pezzo, poi la freccia, poi la mossa. Un suggerimento non è un errore, ma la linea non sale di livello.",
     "hintsCount": "{{n}} suggerimenti usati",
+    "hintsCountOne": "{{n}} suggerimento usato",
     "skipLine": "Salta linea",
     "skipLineTip": "Salta linea (tasto S): passa alla linea successiva senza valutazione — un errore già commesso conta comunque.",
     "pauseLine": "Metti in pausa la linea",
@@ -372,6 +373,7 @@
     "maxims": "Regole pratiche",
     "visitors": "RookHub nel mondo",
     "leagueHub": "LeagueHub",
+    "clubHub": "ClubHub",
     "trainingVideos": "Lezioni con l’istruttore",
     "myVideos": "I miei video"
   },
@@ -626,6 +628,7 @@
     "rateLimited": "Troppe ricerche in poco tempo. Attendi un momento e riprova.",
     "timeout": "La ricerca ha richiesto troppo tempo ed è stata interrotta. Riprova tra un momento.",
     "pending": "{{count}} repertori sono ancora in indicizzazione e non sono ancora stati cercati — l'elenco si aggiorna da solo.",
+    "pendingOne": "{{count}} repertorio è ancora in indicizzazione e non è ancora stato cercato — l'elenco si aggiorna da solo.",
     "truncated": "La ricerca ha raggiunto il limite di tempo: non tutte le linee sono state esaminate, quindi il risultato è incompleto.",
     "none": "Questa posizione non è in nessuno dei tuoi repertori.",
     "repsCount": "{{count}} repertori",
@@ -864,10 +867,13 @@
       "endlessRuns": "Sessioni infinite offline",
       "cacheSize": "Dimensione cache",
       "books": "{{count}} libri",
+      "booksOne": "{{count}} libro",
       "clear": "Svuota cache",
       "cleared": "Cache offline svuotata",
       "pending": "{{count}} soluzioni in attesa di sincronizzazione — verranno caricate automaticamente quando tornerai online.",
-      "repertoires": "{{count}} repertori"
+      "pendingOne": "{{count}} soluzione in attesa di sincronizzazione — verrà caricata automaticamente quando tornerai online.",
+      "repertoires": "{{count}} repertori",
+      "repertoiresOne": "{{count}} repertorio"
     },
     "delete": {
       "title": "Elimina account",
@@ -1076,6 +1082,10 @@
           "data": "Archivio dei formulari delle letture di lega",
           "period": "365 giorni"
         },
+        "scoresheetBatch": {
+          "data": "Caricamenti in blocco di foto di formulari con un account",
+          "period": "fino all’elaborazione, poi 90 giorni (365 giorni se le foto non sono nell’archivio dei formulari); quelli non completati 3 giorni"
+        },
         "sharedLogin": {
           "data": "Accesso condiviso per tutti i siti RookHub",
           "period": "30 giorni"
@@ -1103,6 +1113,10 @@
         "scoresheetAnon": {
           "data": "Foto di formulari tramite link di condivisione, mai accettate",
           "period": "14 giorni"
+        },
+        "scoresheetBatchAnon": {
+          "data": "Caricamenti in blocco di foto di formulari tramite link di condivisione",
+          "period": "14 giorni; quelli non completati 3 giorni"
         },
         "ipHash": {
           "data": "Valore di controllo dell'indirizzo IP al caricamento di formulari",
@@ -1236,6 +1250,7 @@
     "positionFilter": {
       "hint": "Fai mosse sulla scacchiera per filtrare le linee per posizione.",
       "matches": "{{count}} linee contengono questa posizione",
+      "matchesOne": "{{count}} linea contiene questa posizione",
       "undo": "Annulla ultima mossa",
       "reset": "Cancella filtro"
     },
@@ -1341,6 +1356,9 @@
         "resume": "Riprendi",
         "pauseAll": "Sospendi tutte",
         "resumeAll": "Riprendi tutte",
+        "resetChapter": "Azzera i progressi",
+        "resetChapterConfirm": "Azzerare i progressi del capitolo «{{chapter}}»? I dati di allenamento di {{count}} linee verranno eliminati e le linee saranno di nuovo considerate nuove.",
+        "resetChapterConfirmOne": "Azzerare i progressi del capitolo «{{chapter}}»? I dati di allenamento di questa linea verranno eliminati e la linea sarà di nuovo considerata nuova.",
         "status": {
           "new": "Non ancora nel pool",
           "due": "In scadenza ora",
@@ -1358,7 +1376,7 @@
       "popFrom": "Popolarità: {{source}} · {{db}} · {{count}} partite",
       "popNone": "Non ci sono partite per questa posizione.",
       "popTip": "Quanto spesso questa mossa viene giocata in questa posizione",
-      "popToken": "lichess.org richiede un token Lichess (profilo) – oppure scegli la fonte “Locale” nel cercabuchi.",
+      "popToken": "lichess.org richiede un token Lichess (profilo) – oppure scegli la fonte “Server RookHub” nel cercabuchi.",
       "popRateLimited": "Lichess ci sta rallentando – il prossimo clic prosegue.",
       "popFailed": "Al momento non è stato possibile recuperare la popolarità delle mosse.",
       "lichess": "Lichess",
@@ -1445,18 +1463,20 @@
       "search": "Trova buchi",
       "progress": "{{done}} posizioni analizzate, {{open}} in sospeso",
       "rateLimited": "Lichess ci sta rallentando – si continua tra {{seconds}} s.",
-      "tokenMissing": "L'explorer di Lichess richiede un token Lichess. Aggiungilo nel profilo sotto “Motore esterno (Lichess)”.",
+      "tokenMissing": "L'explorer di Lichess richiede un token Lichess. Aggiungilo nel profilo sotto “Motore esterno”.",
       "tokenInvalid": "Lichess ha rifiutato il token salvato.",
       "toProfile": "Vai al profilo",
       "fetchFailed": "L'explorer di Lichess non è raggiungibile al momento. Riprova più tardi.",
       "incomplete": "Non tutte le posizioni sono state ancora analizzate. “Trova buchi” riprende da dove si è fermato.",
       "count": "{{count}} buchi",
+      "countOne": "{{count}} buco",
       "none": "Nessun buco sopra la soglia.",
       "shareTip": "Quota di questa mossa su tutte le partite nella posizione",
       "frequencyTip": "Quanto spesso il tuo repertorio ti porta in questa posizione e l'avversario gioca poi questa mossa",
       "frequency": "≈ {{value}} delle tue partite",
       "startPosition": "Posizione iniziale",
       "games": "{{count}} partite",
+      "gamesOne": "{{count}} partita",
       "intro": "Scegli rating e cadenza dei tuoi avversari e avvia la ricerca.",
       "introLocal": "Scegli rating e cadenza dei tuoi avversari – il database locale risponde subito.",
       "introMasters": "Avvia la ricerca nelle partite dei maestri.",
@@ -1872,6 +1892,7 @@
       "creating": "Creazione…",
       "short": "Nuovo",
       "success": "“{{name}}” creato ({{count}} puzzle)",
+      "successOne": "“{{name}}” creato ({{count}} puzzle)",
       "failed": "Impossibile creare il corso.",
       "toRepertoires": "Vai ai repertori"
     },
@@ -2056,6 +2077,7 @@
       "button": "Flashcard",
       "print": "Stampa",
       "count": "{{count}} schede",
+      "countOne": "{{count}} scheda",
       "empty": "Niente da stampare — nessuna linea selezionata.",
       "duplexHint": "Stampa fronte-retro (rotazione sul lato lungo): ogni foglio del retro è specchiato perché fronte e retro coincidano. NON serve attivare la stampa degli sfondi.",
       "fromWhite": "dal lato del Bianco",
@@ -2588,6 +2610,7 @@
     "course": {
       "completed": "Corso completato!",
       "roundFinished": "Giro casuale terminato — {{remaining}} puzzle ancora da risolvere",
+      "roundFinishedOne": "Giro casuale terminato — {{remaining}} puzzle ancora da risolvere",
       "inBook": "Nel libro · p. {{page}}",
       "inBookTooltip": "Apri questa posizione in “{{title}}” (pagina {{page}})",
       "split": {
@@ -2974,6 +2997,7 @@
       "systemBadge": "Sistema",
       "intro": "Definisci ruoli a partire dall'insieme fisso di permessi e assegnali agli utenti. Il ruolo “admin” è il superutente (tutti i permessi) e segue l'interruttore admin nella scheda Utenti.",
       "members": "{{count}} membri",
+      "membersOne": "{{count}} membro",
       "loadError": "Impossibile caricare i ruoli.",
       "saveError": "Impossibile salvare.",
       "created": "Ruolo creato.",
@@ -3265,6 +3289,7 @@
     "clipboard": "Appunti",
     "clipboardEmpty": "Ancora niente raccolto. Scegli “Invia alla scheda” in un corso, su un capitolo o dopo aver risolto un puzzle — finisce qui.",
     "count": "{{n}} posizioni",
+    "countOne": "{{n}} posizione",
     "print": "Stampa / salva come PDF",
     "printHint": "{{n}} diagrammi per pagina, con spazio per la soluzione. Nella finestra di stampa scegli “Salva come PDF” come destinazione.",
     "footer": "Soluzioni su RookHub",
@@ -3344,6 +3369,7 @@
       "open": "Apri",
       "clear": "Rimuovi tutte le posizioni",
       "clearConfirm": "Togliere {{n}} posizioni dalla scheda?",
+      "clearConfirmOne": "Togliere {{n}} posizione dalla scheda?",
       "deleteConfirm": "Eliminare la scheda “{{name}}” con tutte le sue posizioni?",
       "nameLabel": "Nome della scheda",
       "saveClipboard": "Salva come scheda",
@@ -3378,6 +3404,7 @@
       "position": "Posizione in una scheda",
       "lastPuzzle": "Ultimo puzzle in una scheda",
       "done": "{{n}} posizioni → {{target}}",
+      "doneOne": "{{n}} posizione → {{target}}",
       "allKnown": "{{target}} le contiene già tutte.",
       "full": "{{target}} è piena — non ci stanno più di {{n}} posizioni.",
       "nothing": "In questa selezione non c'è nessuna domanda.",
@@ -3520,6 +3547,7 @@
       "title": "Revisione della partita",
       "engineBoth": "Entrambi",
       "disagree": "I motori non concordano su {{n}} mosse",
+      "disagreeOne": "I motori non concordano su {{n}} mossa",
       "disagreePrev": "Disaccordo precedente",
       "disagreeNext": "Disaccordo successivo",
       "engineView": "Motore",
@@ -3567,6 +3595,7 @@
     "analyzing": "Analisi in corso: {{pct}}% ({{analyzed}} di {{total}} posizioni) – il grafico compare nella pagina della partita",
     "accuracyHint": "Precisione Bianco · Nero (dall'analisi della partita)",
     "movesCount": "{{count}} mosse",
+    "movesCountOne": "{{count}} mossa",
     "mistakes": {
       "button": "Rigioca i tuoi errori ({{count}})",
       "buttonSide": "Rigioca gli errori di {{player}} ({{count}})",
@@ -3574,7 +3603,7 @@
       "titleSide": "Rigioca gli errori di {{player}}",
       "none": "Niente da rigiocare per questo colore.",
       "progress": "Errore {{current}} di {{total}}",
-      "prompt": "Hai giocato {{san}}. Trova una mossa migliore.",
+      "prompt": "È stata giocata {{san}}. Trova una mossa migliore.",
       "wrong": "{{san}} non è quella giusta.",
       "checking": "{{san}} non è tra le candidate dell'analisi — il motore del browser la sta controllando…",
       "checkedByEngine": "Controllata con il motore del browser: l'analisi non elencava questa mossa.",
@@ -3697,6 +3726,7 @@
       "comment": "Commento a questa mossa",
       "resolveFailed": "Impossibile ricostruire il resto — resta com'era, per quanto ancora legale.",
       "dropIllegal": "{{count}} mosse non sono legali e verranno scartate. Salvare comunque?",
+      "dropIllegalOne": "{{count}} mossa non è legale e verrà scartata. Salvare comunque?",
       "discardChanges": "Hai correzioni non salvate. Lasciare la pagina e scartarle?",
       "saved": "Partita salvata.",
       "saveFailed": "Salvataggio non riuscito.",
@@ -3872,7 +3902,7 @@
     "explorer": {
       "title": "Explorer delle aperture",
       "filters": "Rating e cadenza",
-      "orLocal": "Oppure scegli la fonte “Locale” qui sopra.",
+      "orLocal": "Oppure scegli la fonte “Server RookHub” qui sopra.",
       "failed": "L'explorer non ha risposto in questo momento.",
       "retry": "Riprova",
       "noGames": "Nessuna partita in questa posizione.",
@@ -4602,7 +4632,7 @@
     "title": "Lavori di analisi",
     "toAnalysis": "Scacchiera d'analisi",
     "intro": "Posizioni che il motore in background calcola per te.",
-    "introMore": "Un lavoro alla volta, in pausa mentre analizzi dal vivo con un motore esterno. Espandi un lavoro per vedere le linee salvate.",
+    "introMore": "Un lavoro alla volta, in pausa mentre analizzi dal vivo con un motore esterno. Espandi un lavoro per vedere le linee salvate. Per fermare una partita, elimina la sua analisi, non i singoli lavori.",
     "empty": "Ancora nessun lavoro.",
     "emptyHint": "Sulla scacchiera d'analisi apri ⋮ accanto alla posizione e scegli “Analizza in background”.",
     "untitled": "Senza titolo",
@@ -4615,6 +4645,7 @@
     },
     "depthOf": "Profondità {{reached}}/{{target}}",
     "lines": "{{count}} linee",
+    "linesOne": "{{count}} linea",
     "noResult": "Ancora nessun risultato — questo lavoro non è ancora stato eseguito.",
     "openInBoard": "Apri nella scacchiera d'analisi",
     "apply": "Applica",
@@ -4822,6 +4853,7 @@
     "annotatedBadge": "commentata",
     "anonHint": "Puoi giocare senza account. La tua partita resta in questo browser.",
     "gamesCount": "{{count}} partite",
+    "gamesCountOne": "{{count}} partita",
     "hasComment": "ha un commento — clicca per leggerlo",
     "skipped": {
       "notScorable": "non chiesta: il motore non elenca la mossa della partita tra le sue migliori, quindi non c'è nulla con cui confrontare",
@@ -5217,11 +5249,13 @@
       "onlyMe": "Solo io",
       "inexact": "nessun identificativo",
       "pending": "recupero di {{count}} risultati…",
+      "pendingOne": "recupero di {{count}} risultato…",
       "upcoming": "In arrivo",
       "running": "In corso",
       "played": "Giocati",
       "rankOf": "{{rank}} su {{of}}",
       "roundsShort": "{{count}} turni",
+      "roundsShortOne": "{{count}} turno",
       "performanceTooltip": "Performance. Il tuo rating all'inizio: {{before}}.",
       "fetchingResult": "recupero del risultato…",
       "noSingleResult": "nessun risultato individuale",
@@ -5236,6 +5270,7 @@
       "fetchFailed": "Impossibile recuperare il torneo. Riprova più tardi.",
       "friendWithoutName": "nessun nome nel profilo",
       "playedCount": "{{count}} tornei giocati",
+      "playedCountOne": "{{count}} torneo giocato",
       "noRating": "nessun rating",
       "withoutDate": "Senza data",
       "speed": {
@@ -5245,6 +5280,7 @@
         "unknown": "nessun tempo di riflessione"
       },
       "countGames": "{{count}} partite",
+      "countGamesOne": "{{count}} partita",
       "countsTooltip": "Partite giocate con questo tempo di riflessione.",
       "noFriendsYet": "Aggiungi amici su RookHub per confrontare la tua cronologia con la loro.",
       "friendsLink": "Amici in RookHub",
@@ -5273,8 +5309,10 @@
       "tileHint": "Più lontano che puoi – con tre cuori",
       "task": "Trova la mossa migliore!",
       "hearts": "Ti restano {{count}} cuori",
+      "heartsOne": "Ti resta {{count}} cuore",
       "over": "Cuori finiti!",
       "result": "Hai risolto {{count}} puzzle.",
+      "resultOne": "Hai risolto {{count}} puzzle.",
       "best": "Record: {{count}}",
       "newBest": "Nuovo record! 🎉",
       "again": "Gioca ancora"
@@ -5291,6 +5329,7 @@
       "courses": "Corsi",
       "levelsDone": "{{done}} di {{total}} livelli completati",
       "courseCount": "{{count}} corsi",
+      "courseCountOne": "{{count}} corso",
       "courseProgress": "{{title}} · {{done}} di {{total}}",
       "coursesStarted": "{{started}} di {{count}} corsi iniziati"
     },
@@ -5305,6 +5344,7 @@
       "progress": "{{done}} di {{total}} puzzle",
       "completed": "Livello completato!",
       "stars": "{{stars}} stelle",
+      "starsOne": "{{stars}} stella",
       "nextLevel": "Livello successivo",
       "again": "Gioca ancora"
     },
@@ -5396,6 +5436,7 @@
       "round": "Puzzle {{n}} di {{total}}",
       "task": "Mangia tutte le stelle – esattamente una a ogni mossa!",
       "left": "Restano {{count}} stelle",
+      "leftOne": "Resta {{count}} stella",
       "completed": "Tappa completata!",
       "piece": {
         "R": "Torre",
@@ -5405,7 +5446,9 @@
       },
       "feedback": {
         "play": "Tocca a te! Restano {{count}} stelle.",
+        "playOne": "Tocca a te! Resta {{count}} stella.",
         "good": "Gnam! Restano {{count}} stelle.",
+        "goodOne": "Gnam! Resta {{count}} stella.",
         "empty": "Ops – ogni mossa deve mangiare una stella!",
         "deadEnd": "Da lì non riesci a raggiungere tutte le stelle. Provane un'altra!",
         "solved": "Tutte le stelle mangiate! 🌟"
@@ -5459,6 +5502,7 @@
     "open": "Apri",
     "empty": "Ancora niente qui. Dai un titolo alla partita per iniziare.",
     "partsCount": "{{count}} parti",
+    "partsCountOne": "{{count}} parte",
     "knownPlies": "{{count}} semimosse certe",
     "gaps": "{{count}} lacune",
     "gapsOne": "{{count}} lacuna",
@@ -5485,6 +5529,7 @@
     "moveUp": "Sposta su",
     "moveDown": "Sposta giù",
     "plyCount": "{{count}} semimosse",
+    "plyCountOne": "{{count}} semimossa",
     "editorHint": "Scegli una parte da modificare o aggiungine una nuova.",
     "movesLabel": "Mosse",
     "movesPlaceholder": "1. e4 e5 2. Nf3 Nc6",
@@ -5970,8 +6015,10 @@
       "scan": "Trova account online",
       "scanning": "Ricerca …",
       "remaining": "{{n}} ricerche rimaste in quest'ora.",
+      "remainingOne": "{{n}} ricerca rimasta in quest'ora.",
       "none": "Nessun suggerimento aperto.",
       "found": "{{n}} nuovi suggerimenti.",
+      "foundOne": "{{n}} nuovo suggerimento.",
       "foundNone": "Non è stato trovato niente di nuovo.",
       "busy": "È già in corso un'altra ricerca o verifica — riprova tra un momento.",
       "limit": "Le tue ricerche per quest'ora sono esaurite.",
@@ -6293,6 +6340,7 @@
       "dissolved": "Raccolta sciolta.",
       "back": "Torna a tutti i libri",
       "count": "{{n}} libri",
+      "countOne": "{{n}} libro",
       "open": "Apri"
     },
     "reader": {
@@ -6653,6 +6701,7 @@
     "end": "Fine",
     "unresolved": "{{count}} voci non sono state abbinate:",
     "illegalHint": "{{count}} mosse alla fine non sono legali — vengono scartate al salvataggio.",
+    "illegalHintOne": "{{count}} mossa alla fine non è legale — viene scartata al salvataggio.",
     "engine": {
       "title": "Motore",
       "pick": "Scegli motore",

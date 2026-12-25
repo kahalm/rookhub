@@ -26,6 +26,45 @@ public class ScanCaptionSideTests : IDisposable
     }
 
     [Fact]
+    public void Captions_StopAtPunctuation_AndDropContradictions()
+    {
+        Assert.Equal(['b'], ScanCaptionSide.Captions([W(50, 300, "Ganan"), W(90, 300, "las"), W(110, 300, "blancas."), W(170, 300, "Jue"),
+            W(190, 300, "gan"), W(210, 300, "negras")]).Select(c => c.Side));
+        Assert.Empty(ScanCaptionSide.Captions([W(50, 300, "blancas"), W(100, 300, "juegan"), W(150, 300, "negras")]));
+    }
+
+    [Theory]
+    [InlineData("White to play and win", 'w')]
+    [InlineData("Schwarz zieht", 'b')]
+    [InlineData("Juegan las blancas y ganan", 'w')]
+    [InlineData("Negras juegan", 'b')]
+    [InlineData("Les Blancs jouent", 'w')]
+    [InlineData("Trait aux Noirs", 'b')]
+    [InlineData("Il Nero muove e vince", 'b')]
+    [InlineData("Jogam as brancas", 'w')]
+    [InlineData("Zwart aan zet", 'b')]
+    [InlineData("Ruch białych", 'w')]
+    [InlineData("Černý na tahu", 'b')]
+    [InlineData("Ход белых", 'w')]
+    [InlineData("Ход чёрных", 'b')]
+    [InlineData("The black king moves", null)]
+    [InlineData("Las blancas ganan", null)]
+    [InlineData("Zaczynają białe", 'w')]
+    [InlineData("Начинают чёрные", 'b')]
+    // Keine Angabe reicht über ein Satzzeichen hinweg
+    [InlineData("Ganan las blancas. Juegan las negras", 'b')]
+    [InlineData("Ventaja de las blancas. Juegan negras", 'b')]
+    [InlineData("Vantaggio del Bianco. Muove il Nero", 'b')]
+    [InlineData("Ventaja de las blancas – juegan negras", 'b')]
+    [InlineData("Ventaja de las blancas - juegan negras", 'b')]
+    [InlineData("Ganan las blancas. Juegan", null)]
+    // Ohne Satzzeichen widersprechen sich die beiden Lesungen
+    [InlineData("Ganan las blancas juegan negras", null)]
+    [InlineData("Juegan blancas", 'w')]
+    [InlineData("B l ack to m ove.", 'b')]
+    public void SideOf_KnowsTheBookLanguages(string text, char? side) => Assert.Equal(side, ScanCaptionSide.SideOf(text));
+
+    [Fact]
     public void Find_PrefersCaptionBelow_OverTheOneOfTheBoardAbove()
     {
         // Brett 230–390; darüber (y 212) die Unterschrift des oberen Bretts „Black“, darunter (y 405) die eigene „White“.

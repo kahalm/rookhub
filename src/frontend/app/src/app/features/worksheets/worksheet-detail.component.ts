@@ -386,7 +386,7 @@ export class WorksheetDetailComponent implements OnInit {
 
   clearSheet(): void {
     if (!this.sheet || this.sheet.items.length === 0) return;
-    this.confirm.ask('worksheets.list.clearConfirm', { n: this.sheet.items.length }).subscribe(ok => {
+    this.confirm.ask(this.sheet.items.length === 1 ? 'worksheets.list.clearConfirmOne' : 'worksheets.list.clearConfirm', { n: this.sheet.items.length }).subscribe(ok => {
       if (!ok || !this.sheet) return;
       this.worksheets.clear(this.sheet.id, this.claim()).subscribe({
         next: sheet => { this.sheet = sheet; this.cdr.markForCheck(); },

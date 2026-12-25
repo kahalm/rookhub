@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
 using RookHub.Api.Exceptions;
@@ -29,6 +30,12 @@ public class AutoSubscriptionService
     /// <summary>Ab so viele Tage VOR dem Turniertermin wird schon refresht (frühe Paarungen abgreifen).</summary>
     internal int RefreshDaysBefore { get; set; } = 3;
 
+    /// <summary>
+    /// So lange nach dem (juengsten) Abonnieren gilt ein Turnier OHNE bekanntes Datum noch als laufend. Ohne diese
+    /// Grenze wurden laengst beendete Turniere fuer immer taeglich neu gecrawlt. Eine ganze Ligasaison passt hinein.
+    /// </summary>
+    internal int UndatedRefreshDays { get; set; } = 300;
+
     public AutoSubscriptionService(ILogger<AutoSubscriptionService> logger)
     {
         _logger = logger;
@@ -47,19 +54,21 @@ public class AutoSubscriptionService
         var today = DateOnly.FromDateTime(DateTime.UtcNow.Date);
 
         var all = await db.TournamentSubscriptions
-            .Select(s => new { s.CrawlerTournamentId, s.EventDate })
+            .Select(s => new { s.CrawlerTournamentId, s.EventDate, s.SubscribedAt })
             .ToListAsync(ct);
 
         var tournaments = all
             .GroupBy(s => s.CrawlerTournamentId)
-            .Select(g => (TournamentId: g.Key, EventDate: MaxDate(g.Select(s => s.EventDate))))
+            .Select(g => (TournamentId: g.Key, EventDate: MaxDate(g.Select(s => s.EventDate)),
+                HasUndated: g.Any(s => s.EventDate == null), SubscribedAt: g.Max(s => s.SubscribedAt)))
             .ToList();
 
         var refreshed = 0;
         var crawls = new CrawlQueueClient(proxy);
         // Zwei Abos desselben Turniers unter verschiedenen Kennungen (DB-Id / Nummer) → ein Crawl.
         var crawled = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var (tournamentId, knownDate) in tournaments)
+        var undatedSince = DateTime.UtcNow.AddDays(-UndatedRefreshDays);
+        foreach (var (tournamentId, knownDate, hasUndated, subscribedAt) in tournaments)
         {
             ct.ThrowIfCancellationRequested();
 
@@ -67,8 +76,13 @@ public class AutoSubscriptionService
             // Datum unbekannt (Altbestand) → einmalig vom Crawler nachziehen + an allen Abos persistieren.
             if (eventDate == null)
                 eventDate = await TryBackfillEventDateAsync(db, proxy, tournamentId, ct);
+            else if (hasUndated)
+                await DateSubscriptionsAsync(db, tournamentId, eventDate.Value, ct);
 
-            // Außerhalb des Fensters überspringen; unbekanntes Datum bleibt refreshbar (bis es bekannt ist).
+            if (eventDate == null && subscribedAt < undatedSince) continue;
+
+            // Außerhalb des Fensters überspringen; unbekanntes Datum bleibt refreshbar (bis es bekannt
+            // ist, laengstens UndatedRefreshDays).
             if (eventDate != null &&
                 (eventDate < today.AddDays(-RefreshDaysAfter) || eventDate > today.AddDays(RefreshDaysBefore)))
                 continue;
@@ -95,8 +109,7 @@ public class AutoSubscriptionService
     }
 
     /// <summary>
-    /// Holt das Turnierdatum vom Crawler-Detail (Feld <c>date</c>, dd.MM.yyyy; bei Datumsbereichen das
-    /// Ende-Datum) und schreibt es an allen noch undatierten Abos dieses Turniers fest. Gibt das Datum
+    /// Holt das Turnierdatum vom Crawler-Detail (Feld <c>date</c>, siehe <see cref="ParseLastDate"/>) und schreibt es an allen noch undatierten Abos dieses Turniers fest. Gibt das Datum
     /// zurück oder <c>null</c>, wenn der Crawler keins liefert.
     /// </summary>
     private async Task<DateOnly?> TryBackfillEventDateAsync(AppDbContext db, CrawlerProxyService proxy,
@@ -115,20 +128,36 @@ public class AutoSubscriptionService
 
         if (detail.ValueKind != JsonValueKind.Object) return null;
         var dateStr = detail.TryGetProperty("date", out var d) ? d.GetString() : null;
-        if (string.IsNullOrWhiteSpace(dateStr)) return null;
+        if (ParseLastDate(dateStr) is not { } eventDate) return null;
 
-        // Datumsbereich "dd.MM.yyyy-dd.MM.yyyy" → das Ende nehmen.
-        var token = dateStr.Contains('-') ? dateStr.Split('-').Last().Trim() : dateStr.Trim();
-        if (!DateTime.TryParseExact(token, "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
-            return null;
+        await DateSubscriptionsAsync(db, tournamentId, eventDate, ct);
+        return eventDate;
+    }
 
-        var eventDate = DateOnly.FromDateTime(parsed);
+    private static readonly Regex DatePattern = new(@"\d{4}/\d{1,2}/\d{1,2}|\d{1,2}\.\d{1,2}\.\d{4}", RegexOptions.Compiled);
+
+    /// <summary>
+    /// Das LETZTE Datum im Datumstext von chess-results: „22.08.2026 bis 29.08.2026", „2026/08/22 to 2026/08/29",
+    /// „22.08.2026-29.08.2026" oder ein einzelner Tag. Trenner und Schreibweise haengen an der Sprache der Seite.
+    /// </summary>
+    internal static DateOnly? ParseLastDate(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        foreach (var match in DatePattern.Matches(text).Reverse())
+            if (DateOnly.TryParseExact(match.Value, ["d.M.yyyy", "yyyy/M/d"], CultureInfo.InvariantCulture,
+                    DateTimeStyles.None, out var date))
+                return date;
+        return null;
+    }
+
+    /// <summary>Das Datum an allen noch undatierten Abos dieses Turniers festhalten.</summary>
+    private static async Task DateSubscriptionsAsync(AppDbContext db, string tournamentId, DateOnly eventDate, CancellationToken ct)
+    {
         var rows = await db.TournamentSubscriptions
             .Where(s => s.CrawlerTournamentId == tournamentId && s.EventDate == null)
             .ToListAsync(ct);
         foreach (var r in rows) r.EventDate = eventDate;
         if (rows.Count > 0) await db.SaveChangesAsync(ct);
-        return eventDate;
     }
 
     private static DateOnly? MaxDate(IEnumerable<DateOnly?> dates)
@@ -186,14 +215,9 @@ public class AutoSubscriptionService
             if (string.IsNullOrWhiteSpace(tournamentId) || string.IsNullOrWhiteSpace(tournamentName))
                 continue;
 
-            // Parse end date (dd.MM.yyyy) and only keep upcoming/current tournaments
-            DateOnly? eventDate = null;
-            if (!string.IsNullOrWhiteSpace(endDateStr) &&
-                DateTime.TryParseExact(endDateStr, "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var endDate))
-            {
-                if (endDate.Date < today) continue;
-                eventDate = DateOnly.FromDateTime(endDate);
-            }
+            // Only keep upcoming/current tournaments
+            var eventDate = ParseLastDate(endDateStr);
+            if (eventDate < DateOnly.FromDateTime(today)) continue;
 
             // Skip if already subscribed
             if (existingSet.Contains(tournamentId)) continue;
@@ -239,8 +263,10 @@ public class AutoSubscriptionService
         // Favoriten: stand dort schon der eigene Stern, bekam ein Freund, der sich spaeter anmeldete,
         // nie seinen. Doppelte legt der Abgleich ohnehin nicht an, entfernte (Dismissal) auch nicht.
         var since = DateOnly.FromDateTime(today).AddDays(-RefreshDaysAfter);
+        var undatedSince = DateTime.UtcNow.AddDays(-UndatedRefreshDays);
         var activeSubs = await db.TournamentSubscriptions
-            .Where(s => s.UserId == userId && (s.EventDate == null || s.EventDate >= since))
+            .Where(s => s.UserId == userId
+                        && ((s.EventDate == null && s.SubscribedAt >= undatedSince) || s.EventDate >= since))
             .Select(s => s.CrawlerTournamentId)
             .ToListAsync(ct);
 

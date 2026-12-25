@@ -73,6 +73,10 @@ public sealed class LeagueOnlineSync
     /// <summary>So weit zurück wird geholt (<c>LeagueOnline:MaxYears</c>, Vorgabe 5).</summary>
     public int MaxYears { get; }
 
+    /// <summary>Wartezeit vor jedem Monatsarchiv von chess.com (bis zu <see cref="ChessComArchivesPerCall"/> je Konto) — ohne sie
+    /// kam regelmäßig ein 429. Tests setzen sie auf null.</summary>
+    public TimeSpan ChessComPause { get; init; } = TimeSpan.FromSeconds(1);
+
     private DateTime Horizon => DateTime.UtcNow.AddYears(-MaxYears);
 
     // ── Ein Konto ───────────────────────────────────────────────────────────────────────────────
@@ -147,6 +151,7 @@ public sealed class LeagueOnlineSync
         var months = ArchivesFrom(await list.Content.ReadAsStringAsync(ct), from.Year, from.Month);
         foreach (var url in months.Take(ChessComArchivesPerCall))
         {
+            if (ChessComPause > TimeSpan.Zero) await Task.Delay(ChessComPause, ct);
             using var resp = await _http.GetAsync(url, ct);
             if (resp.StatusCode == HttpStatusCode.TooManyRequests) throw new RateLimitedException("chess.com");
             if (resp.StatusCode == HttpStatusCode.NotFound) continue;

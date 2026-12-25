@@ -196,6 +196,7 @@ describe('ChapterRowComponent', () => {
       const toggled: [number, boolean][] = [];
       fixture.componentInstance.toggleLine.subscribe(e => toggled.push([e.line.id, e.on]));
       expect(el.querySelectorAll('.line-tile mat-checkbox.line-select').length).toBe(3);
+      expect(el.querySelector('mat-checkbox.line-select input')!.getAttribute('aria-label')).toBe(lines()[0].round);
       expect(el.querySelector('.line-tile a.line-board')).toBeNull();
       const boards = el.querySelectorAll<HTMLButtonElement>('.line-tile button.line-board--select');
       expect(boards[1].disabled).withContext('Stellung ohne Züge').toBeTrue();

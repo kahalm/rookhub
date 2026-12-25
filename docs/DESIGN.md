@@ -460,7 +460,7 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
   - **Kein eindeutiges Hauptziel → keine Kachel:** mehrere gleichrangige Ziele oder Titel-Link und Hauptknopf mit
     verschiedenen Zielen ohne klare Hauptsache werden nicht geraten. In einer **Sammel-Kachel** ist die Zeile die
     Einheit (angepinnte Kurse: je Kurs-Zeile, Ziel = der Name), die Sammel-Kachel selbst nicht. Reine Tabellen und
-    Textlisten gehören nicht dazu.
+    Textlisten gehören nicht dazu; eine Tabellenzeile, deren Klick EIN Ziel öffnet (Endlos-Verlauf), schon.
   - **Rückmeldung an der GANZEN Kachel:** Zeiger; Tönung beim Überfahren (`--rh-tile-hover`, 6 % der Textfarbe, nur mit
     Maus) und beim Drücken (`--rh-tile-pressed`, 10 %) — nur solange der Zeiger über der Fläche steht, nicht über einem
     Nebenelement; hat das Hauptziel den Tastaturfokus, ein **Fokusring um die Kachel** (2 px `--mat-sys-primary`, 2 px
@@ -759,7 +759,7 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
 | Knopf arbeitet | `mat-spinner diameter="16"` im Knopf | Knopf gesperrt, Text „läuft …“ |
 | Laden gescheitert | `app-load-error` (`shared/load-error/`) | `cloud_off` + Meldung + „Erneut versuchen“, `role="alert"`, **an der Stelle des Leerzustands** |
 | Server startet neu (Deploy: 502/503/504/Abbruch) | `app-load-error` (wartend, `ServerRestartService`) | `update` + „Update wird eingespielt – der Server startet neu.“ + Nachsatz „lädt gleich automatisch neu“, unbestimmter `mat-progress-bar`, `role="status"`, **kein Knopf**; lädt von selbst neu; antwortet auch `version.json` nicht (Host weg) sofort normaler Ladefehler bzw. „Server nicht erreichbar“ (1.069.0); nach 2 min ohne Rückkehr ebenso |
-| Ungültiger Teilen-Link (`/l/`, `/r/`, `/tl/…`, `/tl/…/drill`, `/analysis/room/…`, Turnierseite `/live/<token>`) und Zusammenfassung ohne Zugang/Link (`/g/`, `/ga/`, `/cg/`, `/s/…/summary`, `/club-games/:id/summary`, `/games/:id/summary`; gesperrt mit `lock`, d13) | `app-share-unavailable` (`shared/share-unavailable/`) | Karte: `link_off` (40 px), optional Titel (`h1`), **ein Satz**, Knopfreihe mit Weg zurück (eigene Ziele per Inhalt vor „Zur Startseite“, z. B. „Meine Repertoires“ für Angemeldete); 4xx = dieser Zustand **ohne** „Erneut versuchen“, Netz/5xx = `app-load-error`; am Handy behält die Karte 16 px Seitenrand (randlos nur der Betrachter: `.shared-page:has(> .viewer)`), d12 |
+| Ungültiger Teilen-Link (`/l/`, `/r/`, `/w/`, `/tl/…`, `/tl/…/drill`, `/analysis/room/…`, Turnierseite `/live/<token>`) und Zusammenfassung ohne Zugang/Link (`/g/`, `/ga/`, `/cg/`, `/s/…/summary`, `/club-games/:id/summary`, `/games/:id/summary`; gesperrt mit `lock`, d13) | `app-share-unavailable` (`shared/share-unavailable/`) | Karte: `link_off` (40 px), optional Titel (`h1`), **ein Satz**, Knopfreihe mit Weg zurück (eigene Ziele per Inhalt vor „Zur Startseite“, z. B. „Meine Repertoires“ für Angemeldete); 4xx = dieser Zustand **ohne** „Erneut versuchen“, Netz/5xx = `app-load-error`; am Handy behält die Karte 16 px Seitenrand (randlos nur der Betrachter: `.shared-page:has(> .viewer)`), d12 |
 | Leer | (kein geteilter Baustein) | zentriert, optional Symbol, **ein Satz**, höchstens **eine** Aktion |
 
 - **Wartezeit auf den Formular-Leser** (0.817.0): zwei Schritte mit Uhr statt einer Zeile — „Wartet auf den Leser“ (Uhr ab
@@ -1582,7 +1582,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   **LeagueHub-Kachel** (0.983.0): dritte Ausnahme in `DEFAULT_VISIBLE` (am Ende) — es gibt sie nur für Konten mit
   `league.view` und nur, wo sich die LeagueHub-Adresse bilden lässt; Symbol `shield`, Titel „LeagueHub“, ein Satz, genau
   ein Knopf „LeagueHub öffnen“ mit `open_in_new` (verlässt RookHub, Sprung mit Anmelde-Übergabe). Im Menü steht
-  „LeagueHub“ unter „Community“ direkt nach „Turniere“, ebenfalls mit `open_in_new`. Kacheln, die auf eine andere
+  „LeagueHub“ unter „Community“ direkt nach „Turniere“, ebenfalls mit `open_in_new`; darunter „ClubHub“ (nur mit
+  `club.manage` oder `club.trainer`, ohne Kachel). Kacheln, die auf eine andere
   Oberfläche führen, tragen dieses Symbol im Knopf; Kacheln mit Router-Ziel bleiben ohne.
   Ausnahme sind Kacheln, die nur mit eigenen Daten erscheinen (angepinnte Kurse, Woodpecker): sie stehen in
   `DEFAULT_VISIBLE`, sind ohne Daten aber unsichtbar und zeigen sich nur im Anpassen-Modus (dort mit einem Leer-Satz),
@@ -2148,7 +2149,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 ### 8.4 LeagueHub (`src-leaguehub/`, `leaguehub.scss`)
 
-- Hell/dunkel über `ThemeService`; Schriften Barlow / Barlow Semi Condensed (`public-leaguehub/fonts`).
+- Hell/dunkel über `ThemeService`; Schriften Barlow / Barlow Semi Condensed (`public-leaguehub/fonts`, Inhalts-Hash
+  im Dateinamen, `HubFontHashTests`).
 - **Farben:**
 
 | Variable | hell | dunkel | Zweck |
@@ -2361,7 +2363,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | Handy-Grenze in TS | `SolveModeService.narrow()` `max-width: 600px` vs. CSS `599.98px` | bei 600 px genau ein Pixel Überlappung; angleichen |
 | Kommentar-Markierung | `UI-Sweep r3: …` ohne Datum/ID neben `UI-Sweep 2026-10-11 (r2-…)` | immer Datum + ID |
 | KidHub dunkel | bewusst nicht vorhanden | bleibt so (Entscheidung) |
-| Kacheln ohne `rh-tile` (5.2) | bewusst nicht umgestellt, weil ohne eindeutiges Hauptziel oder Inhaltskarte: Stellungen merken (`remembered`: Titel-Link → Quelle, Knopf → Analysebrett), Woodpecker-Übersicht (eine Inhaltskarte mit Zyklustabelle; „Zyklus starten“ ändert Daten), Punktepartie-/Katalog-/Meisterpartien-Zeilen (Listen mit Startknopf, der etwas anlegt), Freundeszeilen (mehrere gleichrangige Ziele) | neue und angefasste Kacheln über `rh-tile`; ohne Hauptziel bleibt es beim Knopf |
+| Kacheln ohne `rh-tile` (5.2) | bewusst nicht umgestellt, weil ohne eindeutiges Hauptziel oder Inhaltskarte: Stellungen merken (`remembered`: Titel-Link → Quelle, Knopf → Analysebrett), Woodpecker-Übersicht (eine Inhaltskarte mit Zyklustabelle; „Zyklus starten“ ändert Daten), Punktepartie-/Katalog-Zeilen (Listen mit Startknopf, der etwas anlegt; die Zeilen von `/master-games` sind seit 1.038.0 Kacheln), Freundeszeilen (mehrere gleichrangige Ziele) | neue und angefasste Kacheln über `rh-tile`; ohne Hauptziel bleibt es beim Knopf |
 | Klick am Container statt am Ziel | Analyseaufträge (Kopf `role="button"` mit `stopPropagation` an den Knöpfen), Rekonstruktions-Teile und Endlos-Verlauf am Handy (`(click)` an der Karte, kein Tastaturziel) | beim Anfassen auf ein echtes `<button>`/`<a>` als `rh-tile-target` umstellen |
 
 ---
@@ -2376,6 +2378,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-23 | offen | RookHub, Gesamtbaum: Rahmenknopf „Aus meinem Repertoire entfernen“ unter dem Brett mit Rückfrage und „Rückgängig“; Nachfrage beim Verlassen mit Entwurf (8.1) | Eigene Züge wieder loswerden, ohne sie oder einen Entwurf versehentlich zu verlieren | Issue #6 |
 | 2026-12-23 | offen | RookHub, Repertoires: „Eigene Änderungen sperren“ als Ankreuzpunkt im ⋮-Menü und Schalter im Bearbeiten-Dialog, Schloss an der Karte, gesperrte Dateiverwaltung mit Erklärung (8.1) | Der Zustand soll an der Karte sichtbar und jede gesperrte Bedienung begründet sein | Issue #6 |
 | 2026-12-23 | offen | RookHub, Gesamtbaum: Knopf „Schreiben in“ mit Auswahlfenster; unbekannte Züge als Entwurf mit Kasten unter dem Brett (8.1) | Eigene Züge direkt im Baum ins gewählte Repertoire schreiben | Issue #6 |
+| 2026-12-24 | offen | „Ganze Kachel klickbar“ (5.2) auch für die Teile einer Rekonstruktion, den Kopf eines Analyseauftrags und die Tabellenzeile im Endlos-Verlauf: Hauptziel ist ein echter Knopf bzw. Link (Nummer, Titel, Datum) | Klickflächen ohne Tastaturziel; am Auftragskopf reagierte nur Enter, und er war ein Knopf mit Knöpfen darin | Codereview (K14) |
+| 2026-12-24 | offen | Menüeintrag „ClubHub“ (Community, nach „LeagueHub“) mit `open_in_new`, nur für Leitung und Trainer; keine Dashboard-Kachel (8.1) | Wer ClubHub nutzt, musste die Adresse kennen | TODO K10 |
 | 2026-12-23 | 1.200.0 | „Brett drehen“ auch an Karteikarten (Lernansicht), Diagrammen und kleinen Brettern der Partie-Zusammenfassung sowie im LeagueHub-Saisonbericht (Schlüsselmomente, Aufgaben) (5.12, 8.1) | Der Knopf fehlte an einigen Brettern | Nutzerwunsch 23.12. |
 | 2026-12-23 | offen | RookHub, Gesamtbaum: statt „Linien wiederholen“ der Primärknopf „Ab hier trainieren“ mit Menü beider Arten (zuletzt benutzte zuerst); neue Seite „Stellungen üben“ (8.1) | Ab einer Stellung auch quer durch alle gewählten Repertoires üben, ohne Lernstand | Issue #6 |
 | 2026-12-23 | offen | Gesamtbaum: Primärknopf „Linien wiederholen“ unter dem Zugbaum, bei mehreren Repertoires Auswahlfenster mit „bis zu N Linien“ (8.1) | Aus dem Baum direkt die Linien dieser Stellung trainieren; die Zahl ist nur eine Obergrenze | Issue #6 |

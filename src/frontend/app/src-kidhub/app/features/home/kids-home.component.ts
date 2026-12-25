@@ -87,7 +87,7 @@ export const KID_HOME_WIDE = '(width >= 900px) and (height >= 640px)';
           } @else if (coursesStarted() > 0) {
             <span class="meta">{{ 'kids.home.coursesStarted' | translate: { started: coursesStarted(), count: courses().length } }}</span>
           } @else {
-            <span class="meta">{{ 'kids.home.courseCount' | translate: { count: courses().length } }}</span>
+            <span class="meta">{{ (courses().length === 1 ? 'kids.home.courseCountOne' : 'kids.home.courseCount') | translate: { count: courses().length } }}</span>
           }
         </a>
       }

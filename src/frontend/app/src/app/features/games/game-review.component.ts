@@ -219,7 +219,7 @@ const MATE_GAP_PAWNS = 100;
           <!-- Uneinige Züge (0.683.0): nur bei „Beide", nur wenn es welche gibt. Klick springt hin. -->
           <div class="disagree">
             <div class="dis-head">
-              <span class="dis-title">{{ 'games.review.disagree' | translate: { n: disagreements().length } }}</span>
+              <span class="dis-title">{{ (disagreements().length === 1 ? 'games.review.disagreeOne' : 'games.review.disagree') | translate: { n: disagreements().length } }}</span>
               <span class="dis-nav">
                 <button mat-icon-button type="button" (click)="stepDisagree(-1)"
                         [attr.aria-label]="'games.review.disagreePrev' | translate"><mat-icon>chevron_left</mat-icon></button>

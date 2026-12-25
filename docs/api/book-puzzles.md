@@ -54,18 +54,24 @@ Fehlversuch läuft KEIN Auto-Weiter-Countdown (auch nicht im Brett-Vollbild) —
 „Nächstes Puzzle“ der Status-Karte führt auf Klick zu den Zufallspuzzles (`/puzzles`, wie „Puzzles lösen“ auf der
 Startseite; 1.013.1). Enter/Leertaste lösen beim Tagespuzzle bewusst nichts aus (kein versehentliches Verlassen).
 
-## Tagespuzzle in Runden, Löser je Termin (1.193.0)
+## Tagespuzzle: lange Pause, Löser nur vom Tag selbst
 
 `Services/Courses/DailyPuzzleRotation.cs`, benutzt von Zuordnung und Neuziehen durch den Admin:
 
-- **Ziehung**: zufällig unter den Pool-Puzzles mit den WENIGSTEN bisherigen Terminen in `DailyPuzzles`. Solange es nie
-  gezogene gibt, kommen nur diese dran; danach beginnt eine neue Runde. Später dazugekommene Puzzles sind zuerst dran.
-- **Löser** (`{id}/results`, Bot-Webhook): war das Puzzle je Tagespuzzle, zählen nur Versuche ab dem jüngsten Termin
-  (0 Uhr UTC, Nachlöser an späteren Tagen eingeschlossen). `date=yyyyMMdd` wählt einen älteren Termin, der mit dem
-  nächsten desselben Puzzles endet (404, wenn es an dem Tag nicht dran war); `since` engt nur weiter ein. Nie als
-  Tagespuzzle gezogene Puzzles zeigen alle Löser.
-- **Anonyme**: je (Puzzle, Session) gibt es nur eine Zeile (Unique-Index). Löst dieselbe Session das Puzzle in einem
-  neuen Termin wieder, wandert die Zeile dorthin; der alte Termin verliert sie.
+- **Pause**: nach einem Termin kommt ein Puzzle `MinRepeatDays` = 730 Tage nicht wieder. Unter den ausgeruhten zieht der
+  Zufall aus denen mit den WENIGSTEN bisherigen Terminen in `DailyPuzzles` (nie gezogene zuerst). Die Rundenregel von
+  1.193.0 allein ließ am Rundenwechsel und nach einem neuen Buch im Pool Wiederholungen nach wenigen Tagen zu. Stand
+  23.12.2026: Pool 3 967 Aufgaben aus vier Büchern (je 913–1 047, jedes trägt die Pause auch allein).
+- **Pool zu klein**: ist kein Puzzle ausgeruht, kommt das am längsten zurückliegende dran (kein Zufall).
+- **Löser** (`{id}/results`, Bot-Webhook): war das Puzzle je Tagespuzzle, zählen nur Versuche an diesem UTC-Tag (jüngster
+  Termin, 0 bis 24 Uhr) — dieselbe Tagesgrenze wie Tageswertung und Bestenlisten. Löser aus dem Buch und Nachlöser an
+  späteren Tagen zählen nicht (bis 1.200.1 zählten Nachlöser mit); ihr Versuch wird gespeichert, der Webhook geht wie
+  bisher hinaus, trägt aber den Stand des Tages. `date=yyyyMMdd` wählt einen älteren Termin (404, wenn das Puzzle an dem
+  Tag nicht dran war); `since` engt nur weiter ein. Nie als Tagespuzzle gezogene Puzzles zeigen alle Löser. Pfade und
+  JSON-Felder sind unverändert (Vertrag mit dem Schach-Bot).
+- **Anonyme**: je (Puzzle, Session) gibt es nur eine Zeile (Unique-Index). Löst dieselbe Session das Puzzle am Tag eines
+  neuen Termins wieder, wandert die Zeile dorthin und der alte Termin verliert sie; an jedem anderen Tag bleibt sie stehen.
+  Beim Anmelden (`claim-session`) ersetzt ein eigener Versuch von einem anderen Tag den anonymen Solve des Tages nicht.
 
 ## Tipps gegen das Brett prüfen (1.007.7)
 

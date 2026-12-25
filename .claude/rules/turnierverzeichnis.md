@@ -33,7 +33,9 @@ paths:
   2026-09-10) fallen Berlin, Hamburg, Muenchen, Koeln, Bremen, Dresden und Wien **ab 8 km Lueckenschwelle** in je
   EINEN Haufen und bleiben das bis 15 km, Muenster dagegen in drei. Die beiden Regeln muessen dabei in dieser
   Reihenfolge komponieren: erst die Regionszeile heraus, dann haeufen — bei „Витебск" reisst die 78 km entfernte
-  Oblast-Mitte sonst jeden Haufen auf. Steht als TODO, absichtlich noch nicht gebaut.
+  Oblast-Mitte sonst jeden Haufen auf. Gebaut am 2026-12-24 (Stufe 1, `GeocodingService.IsOneCluster`, `TownGapKm` = 8):
+  EIN Haufen = eine Stadt = Pin, vor der Turnierdichte. MEHRERE Haufen bleiben mehrdeutig, auch mit einem dominanten
+  („Lima", „Muenster") — welcher Anteil dafuer reicht, ist nicht gemessen. Altbestand: `geocode-missing` ohne `force`.
 - **Ein Ortsname steht im Lexikon in ZWEI Schreibweisen** (seit 0.456.0) – `GeoPlace.NameNormalized` faltet
   Umlaute auf den Grundvokal (`München` -> `munchen`), `GeoPlace.NameTranscribed` haelt die ASCII-UMSCHRIFT
   (`muenchen`) und schreibt nichtlateinische Schriften um (`Київ` -> `kyiv`, `Αθήνα` -> `athina`). Gesucht wird in
@@ -62,7 +64,8 @@ paths:
   Herkunftsvermerk ist, **nur bis zum HORIZONT des Laufs** (dem spaetesten wiedergesehenen Termin — eine Quelle mit
   kurzem Vorschau-Fenster raeumt sonst alles dahinter ab), und **gar nicht**, wenn ein Lauf weniger als
   `MinSeenPercent` = 90 % seiner eigenen Kandidaten wiederbringt (dieselbe Lehre wie die MaxRows-Bremse: eine
-  systematische Luecke wiederholt sich jede Nacht, die Karenz faengt sie NICHT ab). Die 90 % sind seit 0.455.0 am
+  systematische Luecke wiederholt sich jede Nacht, die Karenz faengt sie NICHT ab). Zwischen 50 und 90 % wird nur
+  GEZAEHLT und erst nach 14 Fehlnaechten in Folge zurueckgezogen (1.200.4). Die 90 % sind seit 0.455.0 am
   Anteil der wiedergesehenen KANDIDATEN gemessen; die erste Fassung verglich die Zahl gelieferter ZEILEN mit der Zahl
   der Kandidaten und liess alles ab der Haelfte gelten — bei Polen (620 Kandidaten, ein gewoehnlicher Tag kostet fuenf)
   waeren das 310 zugelassene Falschabsagen. Der chess-results-ANKUENDIGUNGSkalender zieht bewusst nichts zurueck — nur

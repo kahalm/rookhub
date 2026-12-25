@@ -28,6 +28,7 @@ internal sealed class CalculationTreeConfiguration : IEntityTypeConfiguration<Ca
          .OnDelete(DeleteBehavior.Restrict);
 
         e.Property(ct => ct.TreeJson).HasColumnType("LONGTEXT");
+        e.Property(ct => ct.TreeWriteId).HasMaxLength(64);
         e.Property(ct => ct.ChosenSan).HasMaxLength(20);
         e.Property(ct => ct.ChosenUci).HasMaxLength(10);
         // Rechenzeit/Punkte/Festlegung bewusst als SPALTEN neben dem opaken TreeJson: im

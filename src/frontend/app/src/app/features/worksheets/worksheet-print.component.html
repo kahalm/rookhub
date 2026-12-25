@@ -6,7 +6,7 @@
     </a>
     <span class="ws-spacer"></span>
     @if (!loading && !error) {
-      <span class="ws-count">{{ 'worksheets.count' | translate: { n: taskCount } }}</span>
+      <span class="ws-count">{{ (taskCount === 1 ? 'worksheets.countOne' : 'worksheets.count') | translate: { n: taskCount } }}</span>
     }
     <button mat-flat-button color="primary" (click)="print()" [disabled]="taskCount === 0">
       <mat-icon>print</mat-icon>

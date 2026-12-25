@@ -369,6 +369,15 @@ describe('MergedTreeComponent', () => {
     expect(el().querySelector('.write-target')!.textContent).toContain('repertoire.mergedTree.writeNone');
   }));
 
+  it('ein langer Name im Schreibziel macht die Seite am Handy nicht breiter', fakeAsync(() => {
+    setup(); mergedTree.and.callFake((fen: string) => of({ ...answer(fen),
+      repertoires: [rep(1, { writeTarget: 'w', name: 'Sehr langer Name eines Repertoires '.repeat(3) })] }));
+    open();
+    el().style.width = '375px';
+    expect(el().querySelector('.write-target')!.getBoundingClientRect().width).toBeGreaterThan(200);
+    expect(el().querySelector('.header-actions')!.getBoundingClientRect().width).toBeLessThanOrEqual(375);
+  }));
+
   it('beim Laden bleibt der alte Baum stehen, nimmt aber keine Züge an', fakeAsync(() => {
     setup(); open();
     const slow = new Subject<MergedTreeResult>();

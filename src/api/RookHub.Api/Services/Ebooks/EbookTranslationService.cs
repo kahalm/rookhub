@@ -284,7 +284,9 @@ public class EbookTranslationService
 
     // ── Ein Lauf ────────────────────────────────────────────────────────────────────────────────
 
-    /// <summary>Ein Buch übersetzen (die Zeile steht auf Running). Bricht über <paramref name="ct"/> ab (Sperrzeit/Pause/Ende).</summary>
+    /// <summary>Ein Buch übersetzen (die Zeile steht auf Running). Bricht über <paramref name="ct"/> ab (Sperrzeit/Pause/Ende).
+    /// Ein Buch, das den Dienst mehrmals ohne geordnetes Ende abbrach (<see cref="EbookDiagramAttempts"/>), gilt als gescheitert —
+    /// <see cref="RequeueInterruptedAsync"/> stellte es sonst nach jedem Neustart wieder an.</summary>
     public async Task<EbookTranslationOutcome> RunAsync(int translationId, CancellationToken ct)
     {
         var row = await _db.EbookTranslations.FirstOrDefaultAsync(t => t.Id == translationId, ct);
@@ -297,13 +299,30 @@ public class EbookTranslationService
             return EbookTranslationOutcome.NotFound;
         }
 
+        var attempts = new EbookDiagramAttempts(_storage.Root, EbookDiagramAttempts.Translation);
+        try
+        {
+            if (attempts.TryBegin(ebook.Id)) return await RunAsync(ebook, row, attempts, ct);
+            await FailAsync(row, $"Interrupted {EbookDiagramAttempts.MaxAttempts} times without finishing.", CancellationToken.None);
+            return EbookTranslationOutcome.Failed;
+        }
+        finally { attempts.End(ebook.Id); }
+    }
+
+    private async Task<EbookTranslationOutcome> RunAsync(Ebook ebook, EbookTranslation row, EbookDiagramAttempts attempts, CancellationToken ct)
+    {
         var (source, outcome) = await EnsureSourceAsync(ebook, row, ct);
         if (source == null) return outcome;
         var sourcePath = _storage.ResolveFile(ebook, source);
 
         using var zip = ZipFile.OpenRead(sourcePath);
         EpubTranslationPlan plan;
-        try { plan = EbookEpubTranslation.Plan(zip); }
+        try
+        {
+            // Vor den vielen Modellaufrufen: ein Buch, das sich am Ende nicht schreiben lässt, gar nicht erst übersetzen.
+            EbookEpubTranslation.CheckDeclaredSize(zip, EbookEpubTranslation.MaxUnpackedBytes(new FileInfo(sourcePath).Length));
+            plan = EbookEpubTranslation.Plan(zip);
+        }
         catch (Exception ex) when (ex is EpubTranslationException or InvalidDataException or System.Xml.XmlException)
         {
             await FailAsync(row, "The EPUB is not readable: " + ex.Message, ct);
@@ -334,6 +353,7 @@ public class EbookTranslationService
         };
         _signal.Begin(run);
         var failed = new ConcurrentBag<string>();
+        var progress = 0;
         try
         {
             var from = ebook.Language;
@@ -344,6 +364,7 @@ public class EbookTranslationService
                 {
                     var done = await TranslateTextsAsync(chunk, from, row.Language, ebook.Id, failed, c);
                     cache.Add(done);
+                    if (done.Count > 0 && Interlocked.Exchange(ref progress, 1) == 0) attempts.Progress(ebook.Id);
                     Interlocked.Add(ref run.Done, done.Count);
                     if (DateTime.UtcNow - lastSave < ProgressEvery || !await saveGate.WaitAsync(0, c)) return;
                     try
@@ -373,7 +394,7 @@ public class EbookTranslationService
         }
 
         // Übersetztes EPUB schreiben (Zwischenspeicher → Blöcke; was fehlt oder nicht passt, bleibt im Original).
-        var rejected = await WriteTranslatedEpubAsync(ebook, row, zip, plan, cache.Get);
+        var rejected = await WriteTranslatedEpubAsync(ebook, row, zip, new FileInfo(sourcePath).Length, plan, cache.Get);
         row.SegmentsDone = unique.Count(cache.Contains);
         row.SegmentsFailed = failed.Distinct().Count() + rejected;
         row.CompletedAt = row.VerifiedAt = DateTime.UtcNow;
@@ -388,9 +409,10 @@ public class EbookTranslationService
     /// Das übersetzte EPUB schreiben (Worker UND externe Übersetzer, <see cref="EbookExternalTranslationService"/>):
     /// <see cref="EbookEpubTranslation.Write"/> samt Figurenbuchstaben (<see cref="EbookNotationLetters"/>) über eine
     /// <c>.part</c>-Datei nach <c>converted/&lt;id&gt;.&lt;lang&gt;.epub</c>; setzt Zustand <c>Done</c>, Pfad und Größe an der
-    /// Zeile (gespeichert wird beim Aufrufer). Antwort: Blöcke, deren Übersetzung nicht passte (im Original geblieben).
+    /// Zeile (gespeichert wird beim Aufrufer). <paramref name="sourceBytes"/>: Größe der Quelldatei, begrenzt, was entpackt wird
+    /// (<see cref="EbookEpubTranslation.MaxUnpackedBytes"/>). Antwort: Blöcke, deren Übersetzung nicht passte (im Original geblieben).
     /// </summary>
-    internal async Task<int> WriteTranslatedEpubAsync(Ebook ebook, EbookTranslation row, ZipArchive zip, EpubTranslationPlan plan,
+    internal async Task<int> WriteTranslatedEpubAsync(Ebook ebook, EbookTranslation row, ZipArchive zip, long sourceBytes, EpubTranslationPlan plan,
         Func<string, string?> translate)
     {
         var relative = EbookStorage.TranslatedEpubPath(ebook.Id, row.Language);
@@ -401,7 +423,8 @@ public class EbookTranslationService
         try
         {
             await using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
-                rejected = EbookEpubTranslation.Write(zip, plan, fs, row.Language, translate, ebook.Language);
+                rejected = EbookEpubTranslation.Write(zip, plan, fs, row.Language, translate, ebook.Language,
+                    EbookEpubTranslation.MaxUnpackedBytes(sourceBytes));
             File.Move(tmp, target, overwrite: true);
         }
         catch
@@ -493,6 +516,11 @@ public class EbookTranslationService
         {
             await SetStateAsync(row, EbookTranslationState.NoText, ex.Message, ct);
             return (null, EbookTranslationOutcome.NoText);
+        }
+        catch (EbookPdfUnreadableException ex)
+        {
+            await FailAsync(row, ex.Message, ct);   // der technische Grund steht im Log (EbookReflowService)
+            return (null, EbookTranslationOutcome.Failed);
         }
         epub = EbookFormats.Primary(ebook.Files.Where(f => f.Format == "epub"));
         if (epub == null || ExistingPath(ebook, epub) == null)

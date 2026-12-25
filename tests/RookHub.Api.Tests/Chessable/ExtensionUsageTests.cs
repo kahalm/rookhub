@@ -291,4 +291,37 @@ public class ExtensionUsageTests : IDisposable
         Assert.Single(await _db.ExtensionUninstallFeedbacks.ToListAsync());
         Assert.Equal("x2", (await _db.ExtensionInstalls.SingleAsync()).InstallId);
     }
+
+    /// <summary>Höchstzahl je Tabelle: die ältesten gehen, Installationen mit Konto bleiben.</summary>
+    [Fact]
+    public async Task Prune_KeepsAtMostTheCap_OldestFirst()
+    {
+        var a = await UserAsync("a");
+        var now = T0.AddDays(30);
+        for (var i = 0; i < 25; i++)
+        {
+            _db.ExtensionUninstallFeedbacks.Add(new ExtensionUninstallFeedback { CreatedAt = T0, UpdatedAt = T0.AddHours(25 - i), Text = $"f{i}" });
+            _db.ExtensionInstalls.Add(new ExtensionInstall { InstallId = $"i{i}", LastSeenAt = T0.AddHours(i) });
+        }
+        _db.ExtensionInstalls.Add(new ExtensionInstall { InstallId = "konto", LastSeenAt = T0, UserId = a.Id });
+        await _db.SaveChangesAsync();
+        Assert.Equal(40, await ExtensionUsage.PruneAsync(_db, now, new RetentionOptions { AnonymousCap = 5 }, chunkSize: 3));
+        Assert.Equal(["f0", "f1", "f2", "f3", "f4"], await _db.ExtensionUninstallFeedbacks.OrderByDescending(f => f.UpdatedAt).Select(f => f.Text).ToListAsync());
+        Assert.Equal(["i20", "i21", "i22", "i23", "i24", "konto"], await _db.ExtensionInstalls.OrderBy(i => i.InstallId).Select(i => i.InstallId).ToListAsync());
+    }
+
+    /// <summary>Gezählt wird alles, gelistet nur die jüngsten Rückmeldungen.</summary>
+    [Fact]
+    public async Task Funnel_CountsAllReasons_ListsOnlyTheNewest()
+    {
+        for (var i = 0; i < 230; i++)
+            _db.ExtensionUninstallFeedbacks.Add(new ExtensionUninstallFeedback { CreatedAt = T0.AddDays(1), UpdatedAt = T0.AddDays(1), Reason = "bug", Browser = i % 2 == 0 ? null : "chrome" });
+        await _db.SaveChangesAsync();
+        var sut = new RepCheckFunnelService(_db);
+        var all = await sut.GetAsync(DateOnly.FromDateTime(T0), DateOnly.FromDateTime(T0.AddDays(5)), "all", "all", T0.AddDays(20));
+        Assert.Equal(230, all.Reasons.Single().Count);
+        Assert.Equal(200, all.Feedback.Count);
+        var other = await sut.GetAsync(DateOnly.FromDateTime(T0), DateOnly.FromDateTime(T0.AddDays(5)), "all", "other", T0.AddDays(20));
+        Assert.Equal(115, other.Reasons.Single().Count);
+    }
 }

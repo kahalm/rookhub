@@ -561,7 +561,7 @@ export class CourseListComponent implements OnInit {
         this.rebuildSections();
         this.courseService.notifyAccessChanged();
         if (!file) { this.router.navigate(['/courses', course.bookId]); return; }
-        this.snackbar.info(this.translate.instant('courses.create.success', { name: course.displayName, count: course.puzzleCount }), { action: 'common.ok', duration: 3000 });
+        this.snackbar.info(this.translate.instant(course.puzzleCount === 1 ? 'courses.create.successOne' : 'courses.create.success', { name: course.displayName, count: course.puzzleCount }), { action: 'common.ok', duration: 3000 });
       },
       error: err => {
         this.creating = false;

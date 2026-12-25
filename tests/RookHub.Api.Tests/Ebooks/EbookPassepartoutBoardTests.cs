@@ -25,7 +25,7 @@ public class EbookPassepartoutBoardTests
         var c = Assert.Single(list);
         Assert.Equal("rnb2rk1/pp1nqppp/4p3/3pP3/2pP1P2/2NB1N2/PPP3PP/R2QK2R", c.Board);
         Assert.NotNull(c.Confidence);
-        Assert.Equal('w', c.Side);   // △ rechts neben der Unterkante des Passepartouts
+        Assert.Contains(c.Marks, m => m is { Right: true, Shape: SideMarkShape.Hollow, Cy: > 0.85 });   // △ rechts neben der Unterkante des Passepartouts
         // Rechteck = das Brett selbst (ohne Rand und Koordinaten): ~ 2/3 der Rahmenbreite.
         var W = g.GetLength(1);
         Assert.InRange(c.W * W, 360, 395);
@@ -61,9 +61,9 @@ public class EbookPassepartoutBoardTests
     }
 
     [Theory]
-    [InlineData(true, 'w')]
-    [InlineData(false, 'b')]
-    public void BelowRightTriangle_ReadsHollowAndFilledTriangles(bool hollow, char side)
+    [InlineData(true, SideMarkShape.Hollow)]
+    [InlineData(false, SideMarkShape.Solid)]
+    public void SideMarks_BelowRight_HollowAndFilledTriangles(bool hollow, SideMarkShape shape)
     {
         // Brett 0…400, Dreieck (Spitze oben bzw. unten) rechts neben der Unterkante.
         var g = new float[460, 480];
@@ -79,26 +79,26 @@ public class EbookPassepartoutBoardTests
                 if (!hollow || outline) g[top + r, x] = 0f;
             }
         }
-        Assert.Equal(side, EbookBoardImage.BelowRightTriangle(g, (0, 0, 400, 400)));
+        Assert.Equal(shape, Assert.Single(EbookSideMarkReader.Read(g, (0, 0, 400, 400))).Shape);
     }
 
     [Fact]
-    public void BelowRightTriangle_TextLettersAreNoMarker()
+    public void SideMarks_BelowRight_RingIsNeverAFilledMark()
     {
         var g = new float[460, 480];
         for (var y = 0; y < 460; y++) for (var x = 0; x < 480; x++) g[y, x] = 1f;
-        // „o“: Ring, oben und unten gleich breit.
+        // „o“: ein Ring ist vom hohlen Kreis nicht zu unterscheiden — ob er etwas bedeutet, entscheidet erst das Buch.
         for (var y = 375; y < 395; y++)
             for (var x = 410; x < 430; x++)
             {
                 var d = Math.Sqrt((y - 384.5) * (y - 384.5) + (x - 419.5) * (x - 419.5));
                 if (d is > 7 and < 10) g[y, x] = 0f;
             }
-        Assert.Null(EbookBoardImage.BelowRightTriangle(g, (0, 0, 400, 400)));
+        Assert.DoesNotContain(EbookSideMarkReader.Read(g, (0, 0, 400, 400)), m => m.Shape == SideMarkShape.Solid);
     }
 
     [Fact]
-    public void BelowRightTriangle_TriangleInsideATextLineIsNoMarker()
+    public void SideMarks_BelowRight_TriangleInsideATextLineIsNoMark()
     {
         // „A“-artige Zeichen in einer Textzeile rechts neben dem Brett: mehrere zeichengroße Teile → kein Marker.
         var g = new float[460, 480];
@@ -106,6 +106,6 @@ public class EbookPassepartoutBoardTests
         for (var k = 0; k < 3; k++)
             for (var r = 0; r < 10; r++)
                 for (var x = 0; x <= r; x++) g[380 + r, 408 + k * 14 - r / 2 + x] = 0f;   // gefüllte Dreiecke, 4 px Abstand
-        Assert.Null(EbookBoardImage.BelowRightTriangle(g, (0, 0, 400, 400)));
+        Assert.Empty(EbookSideMarkReader.Read(g, (0, 0, 400, 400)));
     }
 }

@@ -89,6 +89,15 @@ public class RepertoireService
     public static bool LooksLikePgn(string content) =>
         PgnTagPair.IsMatch(content) || PgnFirstMove.IsMatch(content);
 
+    /// <summary>Varianten tiefer als <see cref="PgnMoveTree.MaxVariationDepth"/> ablehnen (400): der Parser schnitte sie ohnehin
+    /// ab — lieber gleich sagen als still Teile der Datei ignorieren. Aufrufen, BEVOR etwas angelegt ist, sonst bliebe ein
+    /// leeres Repertoire bzw. ein leerer Kurs.</summary>
+    public static void EnsureVariationDepth(string content)
+    {
+        if (PgnMoveTree.VariationDepthOf(content) > PgnMoveTree.MaxVariationDepth)
+            throw new DomainValidationException($"PGN variations are nested too deeply (maximum {PgnMoveTree.MaxVariationDepth} levels).");
+    }
+
     public async Task<List<RepertoireDto>> GetAllAsync(int userId)
     {
         var owned = await _db.Repertoires
@@ -162,7 +171,8 @@ public class RepertoireService
         if (items.Count == 0) return;
         var ids = items.Select(i => i.Id).ToList();
         var stale = await _db.Repertoires
-            .Where(r => ids.Contains(r.Id) && r.ImportVersion < ImportPipeline.CurrentVersion)
+            .Where(r => ids.Contains(r.Id))
+            .Where(StaleContentRule.IsStaleRepertoire)
             .Where(StaleContentRule.RepertoireCanBeStale)
             .Select(r => new
             {
@@ -243,6 +253,8 @@ public class RepertoireService
             ChessableCourseId = string.IsNullOrWhiteSpace(dto.ChessableCourseId) ? null : dto.ChessableCourseId,
             Color = FixedColor(dto.Color)
         };
+        // Leer angelegt = nichts aufzubereiten. Mit Kurs-Id bleibt es bei 0: dann füllt „Aktualisieren" es per Abruf.
+        if (rep.ChessableCourseId == null) rep.ImportVersion = ImportPipeline.CurrentVersion;
 
         _db.Repertoires.Add(rep);
         await _db.SaveChangesAsync();
@@ -271,6 +283,7 @@ public class RepertoireService
     {
         if (string.IsNullOrWhiteSpace(pgn) || !LooksLikePgn(pgn))
             throw new DomainValidationException("The content does not look like a valid PGN.");
+        EnsureVariationDepth(pgn);
         var trimmed = string.IsNullOrWhiteSpace(name) ? "Repertoire" : name.Trim();
         if (trimmed.Length > 200) trimmed = trimmed[..200];
 
@@ -316,7 +329,13 @@ public class RepertoireService
         var extChanged = dto.UseForExtension.HasValue && dto.UseForExtension.Value != rep.UseForExtension;
         if (dto.UseForExtension.HasValue) rep.UseForExtension = dto.UseForExtension.Value;
         if (dto.UpdateChessableCourseId)
-            rep.ChessableCourseId = string.IsNullOrWhiteSpace(dto.ChessableCourseId) ? null : dto.ChessableCourseId;
+        {
+            var courseId = string.IsNullOrWhiteSpace(dto.ChessableCourseId) ? null : dto.ChessableCourseId;
+            // Leeres Repertoire nachträglich verknüpft: wie bei CreateAsync per Abruf füllbar machen.
+            if (courseId != null && courseId != rep.ChessableCourseId && !await _db.RepertoireFiles.AnyAsync(f => f.RepertoireId == id))
+                rep.ImportVersion = 0;
+            rep.ChessableCourseId = courseId;
+        }
         if (dto.OwnEditsLocked.HasValue) rep.OwnEditsLocked = dto.OwnEditsLocked.Value;
         if (dto.OwnEditsLocked == true)
         {
@@ -482,12 +501,17 @@ public class RepertoireService
         _positionLookup?.Invalidate(recipientId);
     }
 
+    /// <summary>Schranke für „in Linien aufteilen“ — Tests setzen eine eigene.</summary>
+    internal PgnConversionGate ConversionGate { get; init; } = PgnConversionGate.Shared;
+
     /// <param name="splitLines">„Varianten in einzelne Linien aufteilen" (1.174.0): jede Partie mit Varianten wird in ihre
     /// Linien zerlegt (<see cref="PgnTreeMerger.ToLines"/>), Standard aus.</param>
     /// <param name="maxSize">Größte Datei; Standard <see cref="MaxFileSize"/>. Nur der Kurs-Import der Erweiterung nimmt mehr
     /// (<see cref="ExternalCourseImportService.MaxCourseChars"/>, 1.177.0).</param>
+    /// <param name="replacedFileIds">Dateien, die der Aufrufer gleich danach löscht (Ersetzen). Bleibt daneben keine andere
+    /// Datei, ist das Repertoire danach ganz auf dem aktuellen Stand; kommt die Datei nur DAZU, bleibt ein veraltetes veraltet.</param>
     public async Task<RepertoireFileDto> UploadFileAsync(int repertoireId, int userId, string fileName, Stream fileStream, bool splitLines = false,
-        long? maxSize = null)
+        long? maxSize = null, IReadOnlyCollection<int>? replacedFileIds = null)
     {
         var limit = maxSize ?? MaxFileSize;
         var rep = await _db.Repertoires
@@ -518,17 +542,13 @@ public class RepertoireService
         if (!LooksLikePgn(content))
             throw new DomainValidationException("File does not appear to be valid PGN content.");
 
-        // A6-001: tiefer geschachtelte Varianten würde der Server-Parser ohnehin abschneiden (Stack-Schutz,
-        // siehe PgnMoveTree.MaxVariationDepth) — lieber gleich sagen als still Teile der Datei ignorieren.
-        if (PgnMoveTree.VariationDepthOf(content) > PgnMoveTree.MaxVariationDepth)
-            throw new DomainValidationException($"PGN variations are nested too deeply (maximum {PgnMoveTree.MaxVariationDepth} levels).");
+        EnsureVariationDepth(content);
 
         PgnTreeMerger.LinesResult? split = null;
         if (splitLines)
         {
-            split = PgnTreeMerger.ToLines(content);
-            if (split.Pgn.Length > MaxFileSize)
-                throw new DomainValidationException($"Split into lines, the file exceeds the maximum of {MaxFileSize / 1024 / 1024} MB.");
+            var whole = content;
+            split = await ConversionGate.RunAsync(() => PgnTreeMerger.ToLines(whole, maxChars: (int)MaxFileSize));
             content = split.Pgn;
         }
 
@@ -549,9 +569,12 @@ public class RepertoireService
             FileSize = split is not null ? Encoding.UTF8.GetByteCount(content) : fileStream.CanSeek ? fileStream.Length : content.Length
         };
 
+        // Frischer Inhalt = aktuelle Pipeline — aber nur, wenn kein älterer daneben liegen bleibt: sonst fielen die veralteten
+        // Dateien aus dem „Aktualisieren"-Lauf, ohne je aufbereitet zu werden. (Vor dem Add: danach stünde die neue mit in Files.)
+        if (rep.Files.All(f => replacedFileIds?.Contains(f.Id) == true))
+            rep.ImportVersion = ImportPipeline.CurrentVersion;
         _db.RepertoireFiles.Add(file);
         rep.UpdatedAt = DateTime.UtcNow;
-        rep.ImportVersion = ImportPipeline.CurrentVersion; // frisch aufbereiteter Inhalt = aktuelle Pipeline
         await _db.SaveChangesAsync();
         InvalidateCaches(userId);
         await InvalidateRecipientPositionCachesAsync(repertoireId);

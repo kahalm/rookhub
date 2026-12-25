@@ -8,7 +8,7 @@ eigener Engine. Auch ohne Konto (Gäste geben nur einen Namen ein). Muster wie d
 
 | Methode | Pfad | Zweck | Rate-Limit |
 |---|---|---|---|
-| POST | `/api/analysis-rooms` | Raum anlegen: `{ startFen?, tree?, current?, participantId, participantSecret?, name? }` (Phase 3: das Token bindet die Kennung des Erstellers sofort; der Kommentar der Ausgangsstellung `tree.c` wird Raumkommentar). Antwort = Raum + **einmalig** `editKey`. Jeder Zug des Baums wird geprüft (illegale fallen samt Teilbaum weg), höchstens 3000 Züge / 600 Halbzüge tief. 400 `room_invalid_fen` / `room_bad_request` | `analysis-room-create` (30/min je Konto bzw. Adresse) |
+| POST | `/api/analysis-rooms` | Raum anlegen: `{ startFen?, tree?, current?, participantId, participantSecret?, name? }` (Phase 3: das Token bindet die Kennung des Erstellers sofort; der Kommentar der Ausgangsstellung `tree.c` wird Raumkommentar). Antwort = Raum + **einmalig** `editKey`. Jeder Zug des Baums wird geprüft (illegale fallen samt Teilbaum weg), höchstens 3000 Züge / 600 Halbzüge tief. 400 `room_invalid_fen` / `room_bad_request`, 413 / 429 / 409 siehe „Größe und Zahl“ | `analysis-room-create` (30/min je Konto bzw. Adresse) |
 | GET | `/api/analysis-rooms/{token}` | Stand lesen: `{ token, startFen, tree, version, mode, engine, leader, pos, lastMoveBy, canEdit, isOwner, notes }`. `canEdit` = Konto des Erstellers ODER richtiger Schlüssel im Header `X-Analysis-Room-Key`. 404 `room_not_found` (auch abgelaufen) | `directory-read` |
 | POST | `/api/analysis-rooms/{token}/ops` | Eine Operation (siehe unten). Antwort = das `op`-Ereignis (wie im Strom). 403 `room_forbidden`, 409 `room_not_leader`, 422 `room_illegal_move`, 404 `room_node_not_found`, 413 `room_too_large`; `cursor` → 204 | `analysis-room-op` (1200/min **je Adresse**, aus dem globalen Topf genommen — Vereins-WLAN) |
 | GET | `/api/analysis-rooms/{token}/stream?pid=&name=&since=&proof=` | SSE-Strom. `pid` = Teilnehmer-Kennung des Browsers, `name` = Gastname (angemeldet zählt der Kontoname), `proof` = Nachweis aus `join` (Phase 3; Pflicht, sobald die Kennung einem Token gehört — sonst 403 `room_participant_mismatch`). 429 `room_too_many_streams` (Adresse oder Raum voll) | `directory-read`; Ströme je Adresse: eigener Topf `AnalysisRoomStreamLimiter`, Vorgabe 40 (`AnalysisRooms:MaxStreamsPerIp`), gesamt 2000 (`AnalysisRooms:MaxStreams`); je Raum 60 |
@@ -80,7 +80,7 @@ seine eigene Bestätigung).
   Kommentare und Formen des Teilbaums mit ab.
 - **Grenzen:** Kommentar ≤ 500 Zeichen (400 `room_comment_too_long`), Zeilenumbrüche/Steuerzeichen werden zu Leerzeichen
   bzw. entfernt; ≤ 50 Kommentare je Knoten, ≤ 2000 je Raum, ≤ 32 Formen je Teilnehmer und Knoten, ≤ 3000 Formsätze je
-  Raum (413 `room_too_large`); Felder nur `a1`–`h8`.
+  Raum (413 `room_too_large`); Felder nur `a1`–`h8`. Dazu die Größe des ganzen Raums, siehe „Größe und Zahl“.
 - **Export:** PGN herunterladen / In Meine Partien: Kommentare als `{Anna: … | Ben: …}`, Symbole als NAG (`$1` …), Formen
   als `[%csl …]`/`[%cal …]` im Kommentar (PGN kennt nur G/R/Y/B — jede Teilnehmerfarbe nimmt die nächste,
   `ROOM_PGN_COLORS`); Kommentar/Formen der Ausgangsstellung vor dem ersten Zug. „Als Analyse speichern“: dasselbe im
@@ -259,10 +259,12 @@ nginx: eigene `location ^~ /api/analysis-rooms` (ungepuffert, 3600 s, `X-Accel-B
 - `AnalysisRoomService` (scoped): anlegen, lesen, Operationen. Jede Operation und jeder Beitritt läuft durch die
   **Schleuse** des Raums (`AnalysisRoomHub`, ein `SemaphoreSlim` je Raum): lesen, prüfen, speichern, Version + 1, ins
   Ring, an alle Ströme. Beitritt unter derselben Schleuse → kein Ereignis geht zwischen Vollstand und Abo verloren.
-- `AnalysisRoomHub` (Singleton, im Speicher — die API läuft als EINE Instanz): je Raum Schleuse, Ströme, Ring, Anwesende,
-  Stellungs-Zwischenspeicher. Ein Raum lebt dort nur, solange ihn jemand benutzt (Zählung).
+- `AnalysisRoomHub` (Singleton, im Speicher — die API läuft als EINE Instanz): je Raum Schleuse, Ströme, Ring,
+  Anwesende. Ein Raum lebt dort nur, solange ihn jemand benutzt (Zählung).
 - `RoomTree` / `RoomChess`: Baum in der flachen Form des Analyse-Verlaufs (`AnalysisTreeDto`: trägt Stern, Symbol,
-  Bewertung, Kommentar schon mit), Legalität, Stellung zu einem Weg.
+  Bewertung, Kommentar schon mit), Legalität, Stellung zu einem Weg. Geprüft wird jeder Zug einmal, beim Aufnehmen
+  (`RoomChess.Play`, Gera.Chess); für den schon vorhandenen Weg davor versetzt `RoomChess.FenAt` nur die Figuren (600 Halbzüge:
+  0,2 ms statt rund 120 ms).
 
 ## Datenmodell
 
@@ -270,10 +272,29 @@ Tabelle `AnalysisRooms` (`docs/datenbank-schema.md`), Anmerkungen in `NotesJson`
 idempotent). Wer im Raum ist, steht NICHT in der Datenbank. Raumname `Title` und Tabelle `AnalysisRoomMembers` (wer mit
 Konto beigetreten ist) seit 1.103.0 (Migration `AddAnalysisRoomTitleAndMembers`, idempotent).
 
+**Größe und Zahl** (`AnalysisRoomLimits`): Gezählt werden die Bytes von `TreeJson` + `NotesJson` (UTF-8), mitgeführt in der
+Spalte `SizeBytes` bei jedem Speichern (Migration `StorageLimits`; Räume von davor trägt der Aufräumlauf nach).
+
+| Grenze | Gast-Raum | Raum mit Konto (auch Gastprofil) | Antwort |
+|---|---|---|---|
+| je Raum | 512 KB | 2 MB | 413 `room_too_large` |
+| neue Räume in 24 h | 100 je Anschluss (IPv6: /64) | 300 je Konto | 429 `room_daily_limit` |
+| Zuwachs in 24 h | 50 MB je Anschluss über alle Gast-Räume, alte wie neue (`AnalysisRoomGuard`) | — | 429 `room_daily_growth`, beim Anlegen `room_daily_limit` |
+| Räume insgesamt | 50 000 (Aufräumlauf) | 300 je Konto | 409 `room_account_full` |
+| Bytes insgesamt | 1 GB für alle Gast-Räume (`Retention:AnalysisRoomGuestMegabytes`) | 100 MB je Konto | 409 `room_storage_full` bzw. `room_account_full` |
+
+Zum Vergleich: ein voller Baum (3000 Züge) sind rund 90 KB, mehrere hundert Kommentare rund 200 KB. 72 KB je Raum sind den
+Teilnehmern vorbehalten (Farbe und Token-Hash je Kennung) — beitreten geht auch in einem Raum, den Züge und Kommentare
+ausfüllen. Abgelehnt wird nur, was den Raum wachsen lässt: ältere, größere Räume bleiben lesbar, löschen und blättern geht
+weiter. Der Gesamtstand wird beim Wachsen nur alle 32 KB geprüft. Der Aufräumlauf räumt ab neun Zehnteln des Platzes auf drei
+Viertel; ein Anschluss allein füllt den Platz mit 50 MB am Tag dazwischen nicht. Zuerst gehen die großen Räume (ab 64 KB),
+darin die am längsten unbenutzten. Rumpf der Anfrage: Anlegen 1 MB (wie nginx), Operation
+64 KB; beim Anlegen werden höchstens die ersten 3000 Einträge des Baums angesehen.
+
 **Speicherdauer (1.103.0):** Räume **mit Besitzer-Konto bleiben** (Baum, Kommentare, Formen, NAGs, Name) — bis der
 Besitzer sie löscht oder sein Konto gelöscht wird. Nur **Gast-Räume** (ohne Konto angelegt) verfallen nach 7 Tagen ohne
 Aktivität (Operation oder Beitritt, höchstens stündlich nachgeführt) — danach 404, der tägliche Aufräumlauf löscht
-(`Retention:AnalysisRoomDays` 7, `Retention:AnalysisRoomCap` 50 000, beide nur für Gast-Räume). Kontolöschung räumt die
+(`Retention:AnalysisRoomDays` 7, `Retention:AnalysisRoomCap` 50 000, `Retention:AnalysisRoomGuestMegabytes` 1024, alle nur für Gast-Räume). Kontolöschung räumt die
 Räume und Mitgliedschaften des Kontos (`AnalysisDataEraser`).
 
 **Seite „Meine Analyseräume“** (`/analysis/rooms`, `MyRoomsPageComponent`, Guard: Konto; im Menü unter „Analyse“ und

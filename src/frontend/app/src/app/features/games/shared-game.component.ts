@@ -172,6 +172,7 @@ export class SharedGameComponent implements OnInit, DoCheck {
     goToMove: index => this.service.goToMove(index),
     own: () => this.own,
     gameId: () => this.gameId,
+    saveFailed: key => this.snackbar.warn(this.translate.instant(key)),
   }, inject(GamesService), this.mistakeJudge);
   /** Abfragbare Fehler beider Seiten, gemeldet vom Rückblick unter dem Brett. */
   readonly mistakes = this.trainer.mistakes;

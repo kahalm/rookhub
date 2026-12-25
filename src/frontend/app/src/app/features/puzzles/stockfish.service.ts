@@ -13,6 +13,12 @@ export interface StockfishResult {
  *  `UciResult` im Server). */
 export interface StockfishTopMove { move: string; score: number }
 
+/** Rechenzeit ohne Angabe des Aufrufers: auf langsamen Geräten erreicht Stockfish die Tiefe nicht vor {@link SEARCH_TIMEOUT_MS};
+ *  mit `movetime` hört es vorher selbst auf und liefert den besten Zug samt bisheriger Bewertung. */
+const DEFAULT_MOVE_TIME_MS = 8000;
+/** Schutz gegen einen hängenden Kern — muss über {@link DEFAULT_MOVE_TIME_MS} liegen. */
+const SEARCH_TIMEOUT_MS = 10000;
+
 interface SearchOptions {
   depth: number;
   multiPv?: number;
@@ -168,7 +174,7 @@ export class StockfishService implements OnDestroy {
     this.draining = drain;
   }
 
-  private runSearch(fen: string, { depth, multiPv = 1, moveTimeMs, signal, onLine }: SearchOptions): Promise<StockfishResult> {
+  private runSearch(fen: string, { depth, multiPv = 1, moveTimeMs = DEFAULT_MOVE_TIME_MS, signal, onLine }: SearchOptions): Promise<StockfishResult> {
     if (signal?.aborted) return Promise.reject('Stockfish search aborted');
     const blackToMove = !whiteToMove(fen);
     const worker = this.worker;
@@ -196,7 +202,7 @@ export class StockfishService implements OnDestroy {
         this.reportEngineEvent?.('search_timeout', `depth=${depth}`);
         done(() => reject('Stockfish timeout'));
         this.drainSearch(worker);
-      }, 10000);
+      }, SEARCH_TIMEOUT_MS);
       // Damit ein Crash (handleCrash) diese Suche sofort sauber beenden kann (Timeout+Listener weg).
       this.currentAbort = () => done(() => reject('Stockfish worker crashed'));
 
@@ -233,7 +239,7 @@ export class StockfishService implements OnDestroy {
         this.multiPv = multiPv;
       }
       worker.postMessage(`position fen ${fen}`);
-      worker.postMessage(`go depth ${depth}${moveTimeMs ? ` movetime ${moveTimeMs}` : ''}`);
+      worker.postMessage(`go depth ${depth} movetime ${moveTimeMs}`);
     });
   }
 

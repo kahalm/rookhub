@@ -80,6 +80,7 @@ describe('RememberedLinesComponent Mehrfachauswahl', () => {
 
     expect(c.selectable.map(p => p.id)).toEqual([1, 2]);
     expect(fixture.nativeElement.querySelectorAll('mat-checkbox.pick').length).toBe(2);
+    expect(fixture.nativeElement.querySelector('mat-checkbox.pick input').getAttribute('aria-label')).toBe('remembered.selectForAnalysis');
     c.toggleAll(true);
     expect([...c.selected].sort()).toEqual([1, 2]);
     expect(c.allSelected).toBeTrue();

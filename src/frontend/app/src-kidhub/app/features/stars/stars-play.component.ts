@@ -109,7 +109,7 @@ export type StarsStatus = 'play' | 'good' | 'empty' | 'deadEnd' | 'solved';
           }
           <p class="task">{{ 'kids.stars.task' | translate }}</p>
           <!-- Grosse Sterne: gefressen gold, offen als grauer Umriss (k-stars-progress). -->
-          <p class="left" role="img" [attr.aria-label]="'kids.stars.left' | translate: { count: starsLeft().length }">
+          <p class="left" role="img" [attr.aria-label]="(starsLeft().length === 1 ? 'kids.stars.leftOne' : 'kids.stars.left') | translate: { count: starsLeft().length }">
             @if (p.stars.length <= 10) {
               @for (s of p.solution; track s; let i = $index) {
                 <span [class.eaten]="i < step()">{{ i < step() ? '★' : '☆' }}</span>
@@ -137,7 +137,7 @@ export type StarsStatus = 'play' | 'good' | 'empty' | 'deadEnd' | 'solved';
         <div class="side">
           <div class="bubble" [class]="'bubble status-' + status()" role="status" aria-live="polite">
             <span class="owl" aria-hidden="true">🦉</span>
-            <p>{{ 'kids.stars.feedback.' + status() | translate: { count: starsLeft().length } }}</p>
+            <p>{{ feedbackKey() | translate: { count: starsLeft().length } }}</p>
           </div>
           <div class="actions">
             @if (status() === 'solved') {
@@ -364,6 +364,15 @@ export class StarsPlayComponent {
     return p ? (e.length ? e[e.length - 1] : p.start) : -1;
   });
   readonly starsLeft = computed(() => this.route());
+  /** Meldung zum Zustand; nur diese beiden nennen die offenen Sterne und haben deshalb eine Einzahl. */
+  readonly feedbackKey = computed(() => {
+    const s = this.status();
+    if (this.starsLeft().length === 1) {
+      if (s === 'play') return 'kids.stars.feedback.playOne';
+      if (s === 'good') return 'kids.stars.feedback.goodOne';
+    }
+    return 'kids.stars.feedback.' + s;
+  });
   /** Die Figur ist immer ausgewaehlt: das Kind tippt nur noch das Zielfeld (Wunsch 2026-10-10). */
   readonly selectedSquare = computed(() => this.puzzle() && this.interactive() ? squareName(this.pos()) as Key : undefined);
   readonly freeMax = computed(() => maxStars(this.freePiece()));

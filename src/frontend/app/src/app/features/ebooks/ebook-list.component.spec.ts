@@ -315,6 +315,7 @@ describe('EbookListComponent', () => {
     expectTileNotClickable(card, card.querySelector('a.eb-title'));
     clickCenter(card.querySelector('.eb-meta')!);
     expect(went()).toEqual([]);
+    expect(card.querySelector('.eb-select input')!.getAttribute('aria-label')).toBe(fixture.componentInstance.bookTitle(book({ id: 7 })));
     clickCenter(card.querySelector('.eb-select input')!);
     expect(fixture.componentInstance.selected().has(7)).toBeTrue();
   });

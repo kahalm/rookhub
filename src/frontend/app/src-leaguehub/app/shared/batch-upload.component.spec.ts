@@ -47,6 +47,27 @@ describe('BatchUploadComponent', () => {
     expect(c.error()).toContain('für heute ist über diesen Link genug hochgeladen');
   });
 
+  for (const reason of ['expired', 'storageFull']) {
+    it(`${reason}: nach dem ersten Bild ist Schluss`, async () => {
+      client.batchFile.and.rejectWith(new HttpErrorResponse({ status: 400, error: { reason } }));
+      client.batchFinish.and.rejectWith(new HttpErrorResponse({ status: 400, error: { reason: 'empty' } }));
+      const c = fixture.componentInstance;
+      c.files.set([file('a.jpg'), file('b.jpg')]);
+      await c.send();
+      expect(client.batchFile).toHaveBeenCalledTimes(1);
+      expect(c.error()).toContain(batchErrorText(reason));
+    });
+  }
+
+  it('zu viele offene Stapel: Meldung statt Upload', async () => {
+    client.batchStart.and.rejectWith(new HttpErrorResponse({ status: 400, error: { reason: 'tooManyOpen' } }));
+    const c = fixture.componentInstance;
+    c.files.set([file('a.jpg')]);
+    await c.send();
+    expect(client.batchFile).not.toHaveBeenCalled();
+    expect(c.error()).toContain('zu viele Stapel sind noch offen');
+  });
+
   it('Texte der Gründe', () => {
     expect(batchErrorText('tooLarge')).toBe('zu groß');
     expect(batchErrorText(undefined)).toBe('hat nicht geklappt');

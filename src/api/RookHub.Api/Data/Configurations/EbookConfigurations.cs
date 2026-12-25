@@ -114,6 +114,7 @@ internal sealed class EbookAnonymousProgressConfiguration : IEntityTypeConfigura
          .HasForeignKey(p => p.EbookId)
          .OnDelete(DeleteBehavior.Cascade);
         e.HasIndex(p => new { p.SessionId, p.UpdatedAt });
+        e.HasIndex(p => p.UpdatedAt);   // Frist und Höchstzahl: älteste zuerst (EbookAnonymousProgressRetention)
     }
 }
 

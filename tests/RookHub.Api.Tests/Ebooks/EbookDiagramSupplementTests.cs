@@ -204,7 +204,7 @@ public class EbookDiagramSupplementTests : IDisposable
     [Fact]
     public void ScanChoose_KeepUnread_KeepsRawBoardAsUnread()
     {
-        EbookScanDiagramExtractor.ScanCandidate C(string? board, string? raw) => new(7, 0.1, 0.2, 0.3, 0.3, board, null, null, 0.9f, raw);
+        EbookScanDiagramExtractor.ScanCandidate C(string? board, string? raw) => new(7, 0.1, 0.2, 0.3, 0.3, board, null, [], 0.9f, raw);
         var dropped = EbookScanDiagramExtractor.Choose([C("4k3/8/8/8/8/8/8/4K3", null), C(null, "8/8/8/8/8/8/8/8")], out _);
         Assert.Single(dropped);
         var kept = EbookScanDiagramExtractor.Choose([C("4k3/8/8/8/8/8/8/4K3", null), C(null, "8/8/8/8/8/8/8/8")], out _, keepUnread: true);

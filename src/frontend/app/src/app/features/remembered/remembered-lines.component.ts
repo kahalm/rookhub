@@ -86,7 +86,7 @@ import { titleHintQuery } from '../analysis/analysis-title.util';
             <mat-card class="item" [class.selected]="selected.has(p.id)">
               @if (!p.analysis && auth.isLoggedIn) {
                 <mat-checkbox class="pick" [checked]="selected.has(p.id)" (change)="toggleOne(p, $event.checked)"
-                              [attr.aria-label]="'remembered.selectForAnalysis' | translate" />
+                              [aria-label]="'remembered.selectForAnalysis' | translate" />
               }
               <div class="board">
                 <app-chess-board [fen]="p.fen" />
@@ -107,7 +107,7 @@ import { titleHintQuery } from '../analysis/analysis-title.util';
                 @if (p.analysis; as a) {
                   <button type="button" class="analysis" (click)="openJob(p)" [matTooltip]="'remembered.analysisTooltip' | translate">
                     <span class="status" [ngClass]="a.status">{{ ('analysisJobs.status.' + a.status) | translate }}</span>
-                    <span>{{ 'analysisJobs.depthOf' | translate:{ reached: a.reachedDepth, target: a.targetDepth } }} · {{ 'analysisJobs.lines' | translate:{ count: a.multiPv } }}</span>
+                    <span>{{ 'analysisJobs.depthOf' | translate:{ reached: a.reachedDepth, target: a.targetDepth } }} · {{ (a.multiPv === 1 ? 'analysisJobs.linesOne' : 'analysisJobs.lines') | translate:{ count: a.multiPv } }}</span>
                     @if (a.evalText) { <span class="eval" [class.neg]="a.evalText.startsWith('-') || a.evalText.startsWith('#-')">{{ a.evalText }}</span> }
                   </button>
                 }

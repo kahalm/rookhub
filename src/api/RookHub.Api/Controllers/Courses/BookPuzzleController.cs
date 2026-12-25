@@ -111,8 +111,8 @@ public class BookPuzzleController : BaseApiController
     /// <summary>Löser eines Buch-Puzzles (für den Bot). Discord-Verknüpfung nur für den signierten Bot bzw.
     /// Eingeloggte (<see cref="BotRequestSignature.ResolveDiscordAccess"/>); ungültige Bot-Signatur → 401.
     /// Ohne Bot-Signatur nur für lesbare Bücher bzw. Tagespuzzles (<see cref="BookPuzzleService.CanReadResultsAsync"/>),
-    /// sonst 404 wie bei <c>{id}/next</c>. War das Puzzle Tagespuzzle, zählt nur sein jüngster Termin bzw. der per
-    /// <paramref name="date"/> (<c>yyyyMMdd</c>) gewählte.</summary>
+    /// sonst 404 wie bei <c>{id}/next</c>. War das Puzzle Tagespuzzle, zählen nur Lösungen von diesem UTC-Tag (jüngster
+    /// Termin bzw. der per <paramref name="date"/>, <c>yyyyMMdd</c>, gewählte).</summary>
     [AllowAnonymous]
     [HttpGet("{id:int}/results")]
     public async Task<ActionResult<BookPuzzleResultsDto>> GetResults(int id, [FromQuery] string? since = null, [FromQuery] string? date = null)

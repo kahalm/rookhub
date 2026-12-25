@@ -33,7 +33,8 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
     /// <summary>
     /// Entfernt den letzten Zug von <c>moves</c> und alles dahinter aus der eigenen Datei
     /// (<see cref="OwnLinesMerger.Remove"/>); <paramref name="dryRun"/> zählt nur. Lernstand und Flashcard-Markierungen
-    /// bleiben stehen, auch die der entfernten Linien: <see cref="RestoreAsync"/> bringt sie so wieder.
+    /// bleiben stehen, auch die der entfernten Linien: <see cref="RestoreAsync"/> bringt sie so wieder. Eine verkürzte Linie
+    /// bekommt eine Kopie davon.
     /// </summary>
     public async Task<OwnLineRemovalDto> RemoveAsync(int userId, int repertoireId, OwnLineDto dto, bool dryRun,
         CancellationToken ct = default)
@@ -55,6 +56,7 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
             var before = own.PgnContent;
             // Die Datei bleibt auch ohne Linie bestehen: ein Repertoire ohne jede Datei gälte sonst als veraltet.
             Write(rep, own, removal.OwnPgn);
+            if (removal.RestKey is { } restKey) await CopyLineStateAsync(rep, removal.RemovedKeys, restKey, ct);
             await db.SaveChangesAsync(ct);
             return new OwnLineRemovalDto(removal.RemovedLines, new OwnLinesUndoDto(before, rep.UpdatedAt));
         }, ct);
@@ -194,27 +196,28 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
 
         Write(rep, own ?? NewOwnFile(rep.Id, files.Count), pgn);
         if (merged.RetiredKeys.Count > 0)
-            await MoveLineStateAsync(rep.Id, merged.RetiredKeys, merged.LineKey, rep.UpdatedAt, ct);
+            await MoveLineStateAsync(rep.Id, merged.RetiredKeys, merged.LineKey, merged.KeyInUse, rep.UpdatedAt, ct);
         await db.SaveChangesAsync(ct);
         return new OwnLineResultDto(merged.Outcome, merged.LineKey);
     }
 
     /// <summary>Lernstand und Flashcard-Markierungen ALLER Nutzer des Repertoires auf den neuen Schlüssel: je Nutzer zieht
-    /// die Zeile der längsten ersetzten Linie um (Stufe bleibt, sofort fällig), eine vorhandene unter dem neuen Schlüssel
-    /// gewinnt, die übrigen alten fallen weg.</summary>
-    private async Task MoveLineStateAsync(int repertoireId, IReadOnlyList<string> oldKeys, string newKey, DateTime now,
+    /// die Zeile der längsten ersetzten Linie um (Stufe bleibt, sofort fällig), die übrigen alten fallen weg. Steht unter dem
+    /// neuen Schlüssel schon eine, gewinnt sie nur, wenn eine andere Linie ihn trägt (<paramref name="keyInUse"/>); sonst ist sie
+    /// von früher, und der aktuelle Stand gilt.</summary>
+    private async Task MoveLineStateAsync(int repertoireId, IReadOnlyList<string> oldKeys, string newKey, bool keyInUse, DateTime now,
         CancellationToken ct)
     {
         var order = oldKeys.ToList();
-        var keys = order.Append(newKey).ToList();
-
-        var cards = await db.RepertoireCardStates
-            .Where(c => c.RepertoireId == repertoireId && keys.Contains(c.CardKey)).ToListAsync(ct);
-        foreach (var user in cards.GroupBy(c => c.UserId))
+        var (cards, marks) = await LineStateAsync(repertoireId, order.Append(newKey), ct);
+        foreach (var user in cards)
         {
             var old = user.Where(c => c.CardKey != newKey).OrderBy(c => order.IndexOf(c.CardKey)).ToList();
-            if (old.Count > 0 && old.Count == user.Count())
+            if (old.Count == 0) continue;
+            var present = user.SingleOrDefault(c => c.CardKey == newKey);
+            if (present == null || !keyInUse)
             {
+                if (present != null) db.RepertoireCardStates.Remove(present);
                 old[0].CardKey = newKey;
                 old[0].DueAt = now;
                 old.RemoveAt(0);
@@ -222,9 +225,7 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
             db.RepertoireCardStates.RemoveRange(old);
         }
 
-        var marks = await db.RepertoireFlashcardMarks
-            .Where(m => m.RepertoireId == repertoireId && keys.Contains(m.LineKey)).ToListAsync(ct);
-        foreach (var user in marks.GroupBy(m => m.UserId))
+        foreach (var user in marks)
         {
             var old = user.Where(m => m.LineKey != newKey).OrderBy(m => order.IndexOf(m.LineKey)).ToList();
             if (old.Count > 0 && old.Count == user.Count())
@@ -234,5 +235,43 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
             }
             db.RepertoireFlashcardMarks.RemoveRange(old);
         }
+    }
+
+    /// <summary>Gegenstück beim Verkürzen: Lernstand und Markierung ALLER Nutzer auf die Restlinie KOPIEREN — die alten Zeilen
+    /// bleiben für <see cref="RestoreAsync"/> stehen. Bei mehreren entfernten Linien gilt die höchste Stufe. Fällig ist sie
+    /// wie nach dem letzten Training: das Verlängern hatte sie sofort fällig gemacht, der Grund ist mit den Zügen weg.
+    /// Den Schlüssel der Restlinie trägt hier keine andere Linie: was schon darunter steht, ist von früher.</summary>
+    private async Task CopyLineStateAsync(Repertoire rep, IReadOnlyList<string> removedKeys, string restKey, CancellationToken ct)
+    {
+        var repertoireId = rep.Id;
+        var (cards, marks) = await LineStateAsync(repertoireId, removedKeys.Append(restKey), ct);
+        var users = cards.Select(u => u.Key).ToList();
+        var intervals = await db.RepertoireSrSettings.AsNoTracking().Where(s => users.Contains(s.UserId))
+            .ToDictionaryAsync(s => s.UserId, s => s.IntervalsJson, ct);
+        foreach (var user in cards)
+        {
+            var best = user.Where(c => c.CardKey != restKey).OrderByDescending(c => c.Level).ThenByDescending(c => c.LastReviewedAt).FirstOrDefault();
+            if (best == null) continue;
+            var rest = user.SingleOrDefault(c => c.CardKey == restKey);
+            if (rest == null)
+                db.RepertoireCardStates.Add(rest = new RepertoireCardState { UserId = user.Key, RepertoireId = repertoireId, CardKey = restKey });
+            (rest.ExpectedMove, rest.Level, rest.InPool, rest.Paused) = (best.ExpectedMove, best.Level, best.InPool, best.Paused);
+            (rest.Reps, rest.Lapses, rest.IntervalDays, rest.Ease) = (best.Reps, best.Lapses, best.IntervalDays, best.Ease);
+            var due = RepertoireTrainingService.DueFromLastReview(best,
+                RepertoireTrainingService.EffectiveHours(rep.SrIntervalsJson, intervals.GetValueOrDefault(user.Key)));
+            (rest.DueAt, rest.LastReviewedAt) = (due > best.DueAt ? due.Value : best.DueAt, best.LastReviewedAt);
+        }
+
+        foreach (var user in marks.Where(u => u.All(m => m.LineKey != restKey)))
+            db.RepertoireFlashcardMarks.Add(new RepertoireFlashcardMark { UserId = user.Key, RepertoireId = repertoireId, LineKey = restKey });
+    }
+
+    private async Task<(List<IGrouping<int, RepertoireCardState>> Cards, List<IGrouping<int, RepertoireFlashcardMark>> Marks)> LineStateAsync(
+        int repertoireId, IEnumerable<string> lineKeys, CancellationToken ct)
+    {
+        var keys = lineKeys.ToList();
+        var cards = await db.RepertoireCardStates.Where(c => c.RepertoireId == repertoireId && keys.Contains(c.CardKey)).ToListAsync(ct);
+        var marks = await db.RepertoireFlashcardMarks.Where(m => m.RepertoireId == repertoireId && keys.Contains(m.LineKey)).ToListAsync(ct);
+        return (cards.GroupBy(c => c.UserId).ToList(), marks.GroupBy(m => m.UserId).ToList());
     }
 }

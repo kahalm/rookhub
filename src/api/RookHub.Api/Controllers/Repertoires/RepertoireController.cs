@@ -321,6 +321,15 @@ public class RepertoireController : BaseApiController
         return deleted is null ? RepertoireNotFound() : Ok(new { deleted });
     }
 
+    /// <summary>Löscht die SR-Zustände des eigenen Users nur für die genannten Linien (Kapitel zurücksetzen). Eine leere
+    /// Liste ist 400 — nicht „ganzer Kurs" wie bei make-due. 404 ohne Zugriff auf das Repertoire.</summary>
+    [HttpPost("{id:int}/training/reset-lines")]
+    public async Task<IActionResult> TrainingResetLines(int id, [FromBody] ResetLinesRequest req, CancellationToken ct)
+    {
+        var deleted = await _training.ResetLinesAsync(GetUserId(), id, req.LineKeys, ct);
+        return deleted is null ? RepertoireNotFound() : Ok(new { deleted });
+    }
+
     [HttpGet]
     public async Task<ActionResult<List<RepertoireDto>>> GetAll()
     {
@@ -413,13 +422,16 @@ public class RepertoireController : BaseApiController
     /// ohne <c>format</c> bzw. <c>lines</c> unverändert (Viewer/Trainer brauchen die Marker). <c>scope=chapter</c> (1.175.0):
     /// je Kapitel (<c>[Black]</c>) ein eigener Baum statt eines für das ganze Repertoire.</summary>
     [HttpGet("{id}/pgn")]
-    public async Task<IActionResult> GetCombinedPgn(int id, [FromQuery] string? format = null, [FromQuery] string? scope = null)
+    public async Task<IActionResult> GetCombinedPgn(int id, [FromQuery] string? format = null, [FromQuery] string? scope = null,
+        CancellationToken ct = default)
     {
         var fmt = string.IsNullOrWhiteSpace(format) ? "lines" : format.Trim().ToLowerInvariant();
         if (fmt is not ("lines" or "tree")) return BadRequest(new { message = "Invalid format. Allowed: lines, tree." });
         if (!PgnTreeMerger.TryParseScope(scope, out var perChapter)) return BadRequest(new { message = PgnTreeMerger.InvalidScopeMessage });
         var pgn = await _repertoireService.GetCombinedPgnAsync(id, GetUserId());
-        if (fmt == "tree") pgn = PgnTreeMerger.ToTree(PgnParser.ForDownload(pgn), null, perChapter);
+        if (fmt == "tree")
+            return Content(await PgnConversionGate.Shared.RunAsync(
+                () => PgnTreeMerger.ToTree(PgnParser.ForDownload(pgn), null, perChapter), ct), "text/plain");
         return Content(pgn, "text/plain");
     }
 

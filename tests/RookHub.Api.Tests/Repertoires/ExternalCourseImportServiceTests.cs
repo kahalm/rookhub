@@ -61,8 +61,12 @@ public class ExternalCourseImportServiceTests : IDisposable
     {
         var userId = await CreateUserAsync();
         var first = await _service.ImportAsync(userId, Input(Pgn));
+        (await _db.Repertoires.SingleAsync()).ImportVersion = 0;   // inzwischen veraltet
+        await _db.SaveChangesAsync();
         var second = await _service.ImportAsync(userId, Input(Pgn2));
 
+        // Der alte Inhalt ist ganz ersetzt, also wieder aktuell.
+        Assert.Equal(RookHub.Api.Services.Courses.ImportPipeline.CurrentVersion, (await _db.Repertoires.SingleAsync()).ImportVersion);
         Assert.False(second.Created);
         Assert.False(second.Unchanged);
         Assert.Equal(first.RepertoireId, second.RepertoireId);

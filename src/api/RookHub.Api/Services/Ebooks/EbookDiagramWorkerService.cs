@@ -65,7 +65,7 @@ public sealed class EbookDiagramWorkerService
                 var plan = EbookDiagramRecognizer.Choose(book.Files);
                 var job = new DiagramWorkerJobDto
                 {
-                    JobId = lease.Value, EbookId = id, Title = book.Title, Supplement = book.DiagramSupplement, PageCount = book.PageCount,
+                    JobId = lease.Value, EbookId = id, Title = book.Title, Supplement = book.DiagramSupplement, Language = book.Language, PageCount = book.PageCount,
                     LeaseUntil = book.DiagramLeaseUntil ?? DateTime.UtcNow + EbookDiagramLease.ExternalLease, HeartbeatSeconds = HeartbeatSeconds,
                 };
                 foreach (var (file, role) in new[] { (plan.Primary, "primary"), (plan.Reading, "reading"), (plan.Epub, "epub") })

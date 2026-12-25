@@ -70,6 +70,7 @@
     "hintPlay": "수 두기",
     "hintTip": "힌트(H 키): 먼저 기물, 다음 화살표, 마지막으로 수를 보여 줍니다. 힌트는 실수가 아니지만 라인의 레벨이 오르지 않습니다.",
     "hintsCount": "힌트 {{n}}번 사용",
+    "hintsCountOne": "힌트 {{n}}번 사용",
     "skipLine": "라인 건너뛰기",
     "skipLineTip": "라인 건너뛰기(S 키): 평가 없이 다음 라인으로 이동합니다 — 이미 한 실수는 계속 반영됩니다.",
     "pauseLine": "라인 일시 중지",
@@ -372,6 +373,7 @@
     "maxims": "경험 법칙",
     "visitors": "전 세계의 RookHub",
     "leagueHub": "LeagueHub",
+    "clubHub": "ClubHub",
     "trainingVideos": "코치 수업",
     "myVideos": "내 동영상"
   },
@@ -626,6 +628,7 @@
     "rateLimited": "짧은 시간에 검색이 너무 많습니다. 잠시 후 다시 시도하세요.",
     "timeout": "검색 시간이 너무 오래 걸려 중단되었습니다. 잠시 후 다시 시도하세요.",
     "pending": "{{count}}개의 레퍼토리가 아직 색인 중이라 검색되지 않았습니다 — 목록은 자동으로 갱신됩니다.",
+    "pendingOne": "{{count}}개의 레퍼토리가 아직 색인 중이라 검색되지 않았습니다 — 목록은 자동으로 갱신됩니다.",
     "truncated": "검색이 시간 제한에 도달했습니다: 모든 라인을 검색하지 못해 결과가 불완전합니다.",
     "none": "이 포지션은 어떤 레퍼토리에도 없습니다.",
     "repsCount": "레퍼토리 {{count}}개",
@@ -864,10 +867,13 @@
       "endlessRuns": "오프라인 무한 모드 기록",
       "cacheSize": "캐시 크기",
       "books": "{{count}}권",
+      "booksOne": "{{count}}권",
       "clear": "캐시 지우기",
       "cleared": "오프라인 캐시 삭제됨",
       "pending": "{{count}}개의 풀이가 동기화 대기 중 — 온라인 상태로 돌아오면 자동으로 업로드됩니다.",
-      "repertoires": "레퍼토리 {{count}}개"
+      "pendingOne": "{{count}}개의 풀이가 동기화 대기 중 — 온라인 상태로 돌아오면 자동으로 업로드됩니다.",
+      "repertoires": "레퍼토리 {{count}}개",
+      "repertoiresOne": "레퍼토리 {{count}}개"
     },
     "delete": {
       "title": "계정 삭제",
@@ -1076,6 +1082,10 @@
           "data": "리그 읽기의 기보 용지 보관함",
           "period": "365일"
         },
+        "scoresheetBatch": {
+          "data": "계정으로 일괄 업로드한 기보 용지 사진",
+          "period": "처리될 때까지, 그 후 90일(사진이 기보 용지 보관함에 없으면 365일); 완료되지 않은 업로드는 3일"
+        },
         "sharedLogin": {
           "data": "모든 RookHub 사이트 공통 로그인",
           "period": "30일"
@@ -1103,6 +1113,10 @@
         "scoresheetAnon": {
           "data": "공유 링크로 받은, 끝내 승인되지 않은 기보 용지 사진",
           "period": "14일"
+        },
+        "scoresheetBatchAnon": {
+          "data": "공유 링크로 일괄 업로드한 기보 용지 사진",
+          "period": "14일; 완료되지 않은 업로드는 3일"
         },
         "ipHash": {
           "data": "기보 용지 업로드 시 IP 주소의 확인 값",
@@ -1236,6 +1250,7 @@
     "positionFilter": {
       "hint": "보드에서 수를 두어 포지션별로 라인을 필터링하세요.",
       "matches": "이 포지션이 포함된 라인 {{count}}개",
+      "matchesOne": "이 포지션이 포함된 라인 {{count}}개",
       "undo": "마지막 수 취소",
       "reset": "필터 지우기"
     },
@@ -1341,6 +1356,9 @@
         "resume": "재개",
         "pauseAll": "모두 일시 중지",
         "resumeAll": "모두 재개",
+        "resetChapter": "진행 상황 초기화",
+        "resetChapterConfirm": "챕터 “{{chapter}}”의 진행 상황을 초기화할까요? {{count}}개 라인의 훈련 데이터가 삭제되고 다시 새 라인으로 간주됩니다.",
+        "resetChapterConfirmOne": "챕터 “{{chapter}}”의 진행 상황을 초기화할까요? 이 라인의 훈련 데이터가 삭제되고 다시 새 라인으로 간주됩니다.",
         "status": {
           "new": "아직 풀에 없음",
           "due": "지금 복습",
@@ -1358,7 +1376,7 @@
       "popFrom": "인기도: {{source}} · {{db}} · 게임 {{count}}판",
       "popNone": "이 포지션의 게임이 없습니다.",
       "popTip": "이 포지션에서 이 수가 두어지는 빈도",
-      "popToken": "lichess.org에는 Lichess 토큰(프로필)이 필요합니다 – 또는 구멍 찾기에서 출처 \"로컬\"을 선택하세요.",
+      "popToken": "lichess.org에는 Lichess 토큰(프로필)이 필요합니다 – 또는 구멍 찾기에서 출처 \"RookHub 서버\"를 선택하세요.",
       "popRateLimited": "Lichess가 속도를 제한하고 있습니다 – 다음 클릭에서 계속됩니다.",
       "popFailed": "지금은 수의 인기도를 가져올 수 없습니다.",
       "lichess": "Lichess",
@@ -1445,18 +1463,20 @@
       "search": "구멍 찾기",
       "progress": "포지션 {{done}}개 분석됨, {{open}}개 대기 중",
       "rateLimited": "Lichess가 속도를 제한하고 있습니다 – {{seconds}}초 후 계속합니다.",
-      "tokenMissing": "Lichess 탐색기에는 Lichess 토큰이 필요합니다. 프로필의 \"외부 엔진(Lichess)\"에서 추가하세요.",
+      "tokenMissing": "Lichess 탐색기에는 Lichess 토큰이 필요합니다. 프로필의 \"외부 엔진\"에서 추가하세요.",
       "tokenInvalid": "Lichess가 저장된 토큰을 거부했습니다.",
       "toProfile": "프로필로 이동",
       "fetchFailed": "지금은 Lichess 탐색기에 연결할 수 없습니다. 나중에 다시 시도하세요.",
       "incomplete": "아직 모든 포지션을 분석하지 않았습니다. \"구멍 찾기\"는 멈춘 곳에서 이어집니다.",
       "count": "구멍 {{count}}개",
+      "countOne": "구멍 {{count}}개",
       "none": "임계값을 넘는 구멍이 없습니다.",
       "shareTip": "이 포지션의 전체 게임 중 이 수의 비율",
       "frequencyTip": "레퍼토리가 이 포지션으로 이끌고 상대가 이 수를 두는 빈도",
       "frequency": "내 게임의 ≈ {{value}}",
       "startPosition": "시작 포지션",
       "games": "게임 {{count}}판",
+      "gamesOne": "게임 {{count}}판",
       "intro": "상대의 레이팅과 속도를 선택하고 검색을 시작하세요.",
       "introLocal": "상대의 레이팅과 속도를 선택하세요 – 로컬 데이터베이스가 바로 응답합니다.",
       "introMasters": "마스터 게임에서 검색을 시작하세요.",
@@ -1872,6 +1892,7 @@
       "creating": "만드는 중…",
       "short": "새로 만들기",
       "success": "\"{{name}}\" 생성됨(퍼즐 {{count}}개)",
+      "successOne": "\"{{name}}\" 생성됨(퍼즐 {{count}}개)",
       "failed": "코스를 만들 수 없습니다.",
       "toRepertoires": "레퍼토리로 이동"
     },
@@ -2056,6 +2077,7 @@
       "button": "플래시카드",
       "print": "인쇄",
       "count": "카드 {{count}}장",
+      "countOne": "카드 {{count}}장",
       "empty": "인쇄할 내용이 없습니다. 선택된 라인이 없습니다.",
       "duplexHint": "양면 인쇄(긴 쪽 넘김): 앞뒷면이 맞도록 뒷면이 반전되어 있습니다. 배경 인쇄를 켤 필요는 없습니다.",
       "fromWhite": "백 시점",
@@ -2588,6 +2610,7 @@
     "course": {
       "completed": "코스 완료!",
       "roundFinished": "랜덤 라운드 완료. 아직 풀 퍼즐 {{remaining}}개",
+      "roundFinishedOne": "랜덤 라운드 완료. 아직 풀 퍼즐 {{remaining}}개",
       "inBook": "교재 · {{page}}쪽",
       "inBookTooltip": "이 포지션을 \"{{title}}\"에서 열기({{page}}쪽)",
       "split": {
@@ -2974,6 +2997,7 @@
       "systemBadge": "시스템",
       "intro": "고정된 권한 집합으로 역할을 정의하고 사용자에게 할당합니다. \"admin\" 역할은 슈퍼유저(모든 권한)이며 사용자 탭의 관리자 스위치를 따릅니다.",
       "members": "회원 {{count}}명",
+      "membersOne": "회원 {{count}}명",
       "loadError": "역할을 불러올 수 없습니다.",
       "saveError": "저장할 수 없습니다.",
       "created": "역할이 생성되었습니다.",
@@ -3265,6 +3289,7 @@
     "clipboard": "클립보드",
     "clipboardEmpty": "아직 모은 것이 없습니다. 코스, 챕터 또는 퍼즐을 푼 뒤 \"워크시트로 보내기\"를 선택하면 여기에 들어옵니다.",
     "count": "포지션 {{n}}개",
+    "countOne": "포지션 {{n}}개",
     "print": "인쇄 / PDF로 저장",
     "printHint": "페이지당 다이어그램 {{n}}개, 해답을 쓸 공간 포함. 인쇄 대화 상자에서 대상으로 \"PDF로 저장\"을 선택하세요.",
     "footer": "해답은 RookHub에서",
@@ -3344,6 +3369,7 @@
       "open": "열기",
       "clear": "모든 포지션 제거",
       "clearConfirm": "시트에서 포지션 {{n}}개를 뺄까요?",
+      "clearConfirmOne": "시트에서 포지션 {{n}}개를 뺄까요?",
       "deleteConfirm": "워크시트 \"{{name}}\"과(와) 모든 포지션을 삭제할까요?",
       "nameLabel": "워크시트 이름",
       "saveClipboard": "워크시트로 저장",
@@ -3378,6 +3404,7 @@
       "position": "포지션을 워크시트로",
       "lastPuzzle": "마지막 퍼즐을 워크시트로",
       "done": "포지션 {{n}}개 → {{target}}",
+      "doneOne": "포지션 {{n}}개 → {{target}}",
       "allKnown": "{{target}}에 이미 모두 있습니다.",
       "full": "{{target}}이(가) 가득 찼습니다. 포지션은 최대 {{n}}개까지 들어갑니다.",
       "nothing": "이 선택에는 출제되는 내용이 없습니다.",
@@ -3520,6 +3547,7 @@
       "title": "게임 리뷰",
       "engineBoth": "둘 다",
       "disagree": "엔진의 의견이 {{n}}개 수에서 다릅니다",
+      "disagreeOne": "엔진의 의견이 {{n}}개 수에서 다릅니다",
       "disagreePrev": "이전 불일치",
       "disagreeNext": "다음 불일치",
       "engineView": "엔진",
@@ -3567,6 +3595,7 @@
     "analyzing": "분석 중: {{pct}}%({{total}}개 포지션 중 {{analyzed}}개). 그래프는 게임 페이지에 나타납니다",
     "accuracyHint": "정확도 백 · 흑(게임 분석 기준)",
     "movesCount": "{{count}}수",
+    "movesCountOne": "{{count}}수",
     "mistakes": {
       "button": "내 실수 다시 풀기({{count}})",
       "buttonSide": "{{player}}의 실수 다시 풀기({{count}})",
@@ -3574,7 +3603,7 @@
       "titleSide": "{{player}}의 실수 다시 풀기",
       "none": "이 쪽에는 다시 풀 실수가 없습니다.",
       "progress": "실수 {{current}} / {{total}}",
-      "prompt": "{{san}}을(를) 두었습니다. 더 좋은 수를 찾으세요.",
+      "prompt": "실전 수는 {{san}}입니다. 더 좋은 수를 찾으세요.",
       "wrong": "{{san}}은(는) 아닙니다.",
       "checking": "{{san}}은(는) 분석 후보에 없습니다. 브라우저 엔진이 확인 중입니다…",
       "checkedByEngine": "브라우저 엔진으로 확인함: 분석에는 이 수가 없었습니다.",
@@ -3697,6 +3726,7 @@
       "comment": "이 수에 대한 코멘트",
       "resolveFailed": "나머지를 다시 구성할 수 없습니다. 합법인 범위에서 그대로 유지됩니다.",
       "dropIllegal": "{{count}}개 수가 합법이 아니어서 삭제됩니다. 그래도 저장할까요?",
+      "dropIllegalOne": "{{count}}개 수가 합법이 아니어서 삭제됩니다. 그래도 저장할까요?",
       "discardChanges": "저장하지 않은 수정 사항이 있습니다. 페이지를 떠나고 버릴까요?",
       "saved": "게임이 저장되었습니다.",
       "saveFailed": "저장에 실패했습니다.",
@@ -3872,7 +3902,7 @@
     "explorer": {
       "title": "오프닝 탐색기",
       "filters": "레이팅 및 속도",
-      "orLocal": "또는 위에서 소스 “로컬”을 선택하세요.",
+      "orLocal": "또는 위에서 소스 “RookHub 서버”를 선택하세요.",
       "failed": "탐색기가 지금 응답하지 않았습니다.",
       "retry": "다시 시도",
       "noGames": "이 포지션의 게임이 없습니다.",
@@ -4602,7 +4632,7 @@
     "title": "분석 작업",
     "toAnalysis": "분석 보드",
     "intro": "백그라운드 엔진이 대신 계산하는 포지션입니다.",
-    "introMore": "한 번에 하나의 작업을 실행하며, 외부 엔진으로 실시간 분석하는 동안에는 일시 중지됩니다. 작업을 펼치면 저장된 라인을 볼 수 있습니다.",
+    "introMore": "한 번에 하나의 작업을 실행하며, 외부 엔진으로 실시간 분석하는 동안에는 일시 중지됩니다. 작업을 펼치면 저장된 라인을 볼 수 있습니다. 게임을 중지하려면 개별 작업이 아니라 해당 게임의 분석을 삭제하세요.",
     "empty": "아직 작업이 없습니다.",
     "emptyHint": "분석 보드에서 포지션 옆 ⋮를 열고 “백그라운드에서 분석”을 선택하세요.",
     "untitled": "제목 없음",
@@ -4615,6 +4645,7 @@
     },
     "depthOf": "깊이 {{reached}}/{{target}}",
     "lines": "{{count}}개 라인",
+    "linesOne": "{{count}}개 라인",
     "noResult": "아직 결과가 없습니다. 이 작업은 아직 실행되지 않았습니다.",
     "openInBoard": "분석 보드에서 열기",
     "apply": "적용",
@@ -4822,6 +4853,7 @@
     "annotatedBadge": "주석 있음",
     "anonHint": "계정 없이 플레이할 수 있습니다. 기록은 이 브라우저에 남습니다.",
     "gamesCount": "{{count}}개 게임",
+    "gamesCountOne": "{{count}}개 게임",
     "hasComment": "코멘트 있음 - 클릭해서 읽기",
     "skipped": {
       "notScorable": "출제 안 됨: 엔진이 실전 수를 최선 수 목록에 넣지 않아 비교할 기준이 없습니다",
@@ -5217,11 +5249,13 @@
       "onlyMe": "나만",
       "inexact": "식별자 없음",
       "pending": "결과 {{count}}개 가져오는 중…",
+      "pendingOne": "결과 {{count}}개 가져오는 중…",
       "upcoming": "예정",
       "running": "진행 중",
       "played": "참가함",
       "rankOf": "{{of}}명 중 {{rank}}위",
       "roundsShort": "{{count}}라운드",
+      "roundsShortOne": "{{count}}라운드",
       "performanceTooltip": "퍼포먼스 레이팅. 대회 전 레이팅: {{before}}.",
       "fetchingResult": "결과 가져오는 중…",
       "noSingleResult": "개인 결과 없음",
@@ -5236,6 +5270,7 @@
       "fetchFailed": "대회를 가져올 수 없습니다. 나중에 다시 시도하세요.",
       "friendWithoutName": "프로필에 이름 없음",
       "playedCount": "참가한 대회 {{count}}개",
+      "playedCountOne": "참가한 대회 {{count}}개",
       "noRating": "레이팅 없음",
       "withoutDate": "날짜 없음",
       "speed": {
@@ -5245,6 +5280,7 @@
         "unknown": "시간 제한 없음"
       },
       "countGames": "{{count}}판",
+      "countGamesOne": "{{count}}판",
       "countsTooltip": "이 시간 제한으로 둔 게임 수.",
       "noFriendsYet": "RookHub에서 친구를 추가하면 기록을 비교할 수 있습니다.",
       "friendsLink": "RookHub 친구",
@@ -5273,8 +5309,10 @@
       "tileHint": "하트 세 개로 갈 수 있는 데까지 가 봐요",
       "task": "가장 좋은 수를 찾아봐요!",
       "hearts": "하트 {{count}}개 남았어요",
+      "heartsOne": "하트 {{count}}개 남았어요",
       "over": "하트가 다 떨어졌어요!",
       "result": "퍼즐 {{count}}개를 풀었어요.",
+      "resultOne": "퍼즐 {{count}}개를 풀었어요.",
       "best": "최고 기록: {{count}}",
       "newBest": "새 기록이에요! 🎉",
       "again": "다시 하기"
@@ -5291,6 +5329,7 @@
       "courses": "코스",
       "levelsDone": "레벨 {{total}}개 중 {{done}}개 완료",
       "courseCount": "코스 {{count}}개",
+      "courseCountOne": "코스 {{count}}개",
       "courseProgress": "{{title}} · {{done}} / {{total}}",
       "coursesStarted": "코스 {{count}}개 중 {{started}}개 시작"
     },
@@ -5305,6 +5344,7 @@
       "progress": "퍼즐 {{done}} / {{total}}",
       "completed": "레벨 완료!",
       "stars": "별 {{stars}}개",
+      "starsOne": "별 {{stars}}개",
       "nextLevel": "다음 레벨",
       "again": "다시 하기"
     },
@@ -5396,6 +5436,7 @@
       "round": "퍼즐 {{n}} / {{total}}",
       "task": "별을 모두 먹어요. 한 수에 꼭 하나씩!",
       "left": "별 {{count}}개 남았어요",
+      "leftOne": "별 {{count}}개 남았어요",
       "completed": "스테이지 완료!",
       "piece": {
         "R": "룩",
@@ -5405,7 +5446,9 @@
       },
       "feedback": {
         "play": "네 차례예요! 별 {{count}}개 남았어요.",
+        "playOne": "네 차례예요! 별 {{count}}개 남았어요.",
         "good": "냠냠! 별 {{count}}개 남았어요.",
+        "goodOne": "냠냠! 별 {{count}}개 남았어요.",
         "empty": "앗, 매 수마다 별을 하나 먹어야 해요!",
         "deadEnd": "거기서는 모든 별에 갈 수 없어요. 다른 별로 해 봐요!",
         "solved": "별을 다 먹었어요! 🌟"
@@ -5459,6 +5502,7 @@
     "open": "열기",
     "empty": "아직 아무것도 없습니다. 게임 제목을 입력해 시작하세요.",
     "partsCount": "파트 {{count}}개",
+    "partsCountOne": "파트 {{count}}개",
     "knownPlies": "확정된 반수 {{count}}개",
     "gaps": "빈칸 {{count}}개",
     "gapsOne": "빈칸 {{count}}개",
@@ -5485,6 +5529,7 @@
     "moveUp": "위로 이동",
     "moveDown": "아래로 이동",
     "plyCount": "반수 {{count}}개",
+    "plyCountOne": "반수 {{count}}개",
     "editorHint": "편집할 파트를 고르거나 새 파트를 추가하세요.",
     "movesLabel": "수",
     "movesPlaceholder": "1. e4 e5 2. Nf3 Nc6",
@@ -5970,8 +6015,10 @@
       "scan": "온라인 계정 찾기",
       "scanning": "검색 중 …",
       "remaining": "이번 시간에 남은 검색: {{n}}회",
+      "remainingOne": "이번 시간에 남은 검색: {{n}}회",
       "none": "열린 제안이 없습니다.",
       "found": "새 제안 {{n}}개.",
+      "foundOne": "새 제안 {{n}}개.",
       "foundNone": "새로 찾은 것이 없습니다.",
       "busy": "지금 다른 검색이나 확인이 진행 중입니다. 잠시 후 다시 시도하세요.",
       "limit": "이번 시간의 검색 횟수를 모두 사용했습니다.",
@@ -6293,6 +6340,7 @@
       "dissolved": "컬렉션을 해체했습니다.",
       "back": "모든 교재로 돌아가기",
       "count": "교재 {{n}}권",
+      "countOne": "교재 {{n}}권",
       "open": "열기"
     },
     "reader": {
@@ -6653,6 +6701,7 @@
     "end": "끝",
     "unresolved": "기록 {{count}}개를 맞출 수 없습니다:",
     "illegalHint": "끝의 {{count}}수는 규칙에 맞지 않습니다. 저장할 때 제외됩니다.",
+    "illegalHintOne": "끝의 {{count}}수는 규칙에 맞지 않습니다. 저장할 때 제외됩니다.",
     "engine": {
       "title": "엔진",
       "pick": "엔진 선택",

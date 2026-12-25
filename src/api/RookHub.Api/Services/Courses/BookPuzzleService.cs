@@ -251,9 +251,10 @@ public class BookPuzzleService
         {
             var previous = await _db.BookPuzzleAttempts.FirstOrDefaultAsync(
                 a => a.BookPuzzleId == id && a.AnonymousSessionId == dto.SessionId && a.Solved);
-            // Wieder Tagespuzzle: ein Solve aus einem früheren Termin darf den heutigen nicht verschlucken.
+            // Heute (wieder) Tagespuzzle: ein früherer Solve darf den heutigen nicht verschlucken. An jedem anderen Tag
+            // bleibt die alte Zeile stehen — sonst nähme ein späteres Nachspielen dem Tag seinen Löser weg.
             var term = previous == null ? null : await DailyPuzzleRotation.TermAsync(_db, id);
-            if (previous == null || previous.AttemptedAt < term?.Start)
+            if (previous == null || (term is { } t && t.Contains(DateTime.UtcNow) && !t.Contains(previous.AttemptedAt)))
             {
                 var core = AttemptRecording.From(true, dto.TimeSeconds, 0, dto.Mode);
                 // Je (Puzzle, Session) erlaubt der Unique-Index nur EINE Zeile → die alte wandert in den neuen Termin.
@@ -365,16 +366,23 @@ public class BookPuzzleService
         if (anonAttempts.Count == 0) return 0;
 
         var anonPuzzleIds = anonAttempts.Select(a => a.BookPuzzleId).Distinct().ToList();
-        var ownLatest = await _db.BookPuzzleAttempts
-            .Where(a => a.UserId == userId && anonPuzzleIds.Contains(a.BookPuzzleId))
-            .GroupBy(a => a.BookPuzzleId)
-            .Select(g => new { Id = g.Key, At = g.Max(a => a.AttemptedAt) })
-            .ToDictionaryAsync(x => x.Id, x => x.At);
-        var termStarts = await DailyPuzzleRotation.LatestTermStartsAsync(_db, ownLatest.Keys);
-        // Eigene Versuche nur aus der Zeit VOR dem jüngsten Tagespuzzle-Termin ersetzen den anonymen Solve in diesem
-        // Termin nicht — sonst verschwände der heutige Löser beim Anmelden wieder.
-        bool AlreadyOwn(BookPuzzleAttempt a) => ownLatest.TryGetValue(a.BookPuzzleId, out var own)
-            && !(termStarts.TryGetValue(a.BookPuzzleId, out var start) && a.AttemptedAt >= start && own < start);
+        var own = (await _db.BookPuzzleAttempts
+                .Where(a => a.UserId == userId && anonPuzzleIds.Contains(a.BookPuzzleId))
+                .Select(a => new { a.BookPuzzleId, a.AttemptedAt })
+                .ToListAsync())
+            .ToLookup(a => a.BookPuzzleId, a => DateOnly.FromDateTime(a.AttemptedAt));
+        var dailyDays = (await _db.DailyPuzzles.Where(d => anonPuzzleIds.Contains(d.BookPuzzleId))
+                .Select(d => new { d.BookPuzzleId, d.Date })
+                .ToListAsync())
+            .Select(d => (d.BookPuzzleId, d.Date)).ToHashSet();
+        // Ein anonymer Solve AM Tagespuzzle-Tag zählt nur für diesen Tag: eigene Versuche an anderen Tagen ersetzen ihn
+        // nicht — sonst verschwände der Löser des Tages beim Anmelden wieder.
+        bool AlreadyOwn(BookPuzzleAttempt a)
+        {
+            var day = DateOnly.FromDateTime(a.AttemptedAt);
+            return own.Contains(a.BookPuzzleId)
+                && (!dailyDays.Contains((a.BookPuzzleId, day)) || own[a.BookPuzzleId].Contains(day));
+        }
 
         int transferred = 0;
         int deleted = 0;
@@ -468,9 +476,9 @@ public class BookPuzzleService
     /// Aggregierte Ergebnisse zu einem Buch-Puzzle (für die Tagespuzzle-Anzeige): wer hat gelöst
     /// (je User dedupliziert, mit Discord-Verknüpfung sofern vorhanden) + Versuchs-/Lösungszähler.
     /// <paramref name="since"/> (ISO-UTC) grenzt optional auf einen Zeitraum ein.
-    /// <para>War das Puzzle Tagespuzzle, zählt nur der jüngste Termin (ab 0 Uhr UTC, auch spätere Nachlöser) — sonst
-    /// stünden bei einer Wiederholung die Löser des früheren Termins bzw. aus dem Buch da. <paramref name="dailyDate"/>
-    /// wählt einen älteren Termin (bis zum nächsten desselben Puzzles); war das Puzzle an dem Tag nicht dran →
+    /// <para>War das Puzzle Tagespuzzle, zählen nur die Versuche an diesem UTC-Tag (jüngster Termin) — weder Löser aus dem
+    /// Buch noch Nachlöser an späteren Tagen; dieselbe Tagesgrenze wie in <see cref="DailyLeaderboardService"/>.
+    /// <paramref name="dailyDate"/> wählt einen älteren Termin; war das Puzzle an dem Tag nicht dran →
     /// <see cref="KeyNotFoundException"/>. Nie Tagespuzzle → alle Versuche.</para>
     /// <para>OHNE Zugriffsprüfung (der Webhook-Worker braucht jedes Puzzle) — der HTTP-Weg prüft vorher
     /// <see cref="CanReadResultsAsync"/>.</para>
@@ -482,10 +490,7 @@ public class BookPuzzleService
         if (term == null && dailyDate != null)
             throw new KeyNotFoundException("Book puzzle was not the daily puzzle on this date.");
         if (term is { } t)
-        {
-            q = q.Where(a => a.AttemptedAt >= t.Start);
-            if (t.End is { } end) q = q.Where(a => a.AttemptedAt < end);
-        }
+            q = q.Where(a => a.AttemptedAt >= t.Start && a.AttemptedAt < t.End);
         if (DateTime.TryParse(since, null, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var sinceUtc))
             q = q.Where(a => a.AttemptedAt >= sinceUtc);
 
@@ -668,8 +673,8 @@ public class BookPuzzleService
         if (date < today.AddDays(-1))
             throw new KeyNotFoundException("No daily puzzle was assigned for this date.");
 
-        // 2) Zufaelliges Puzzle aus dem forDaily-Pool — Wiederholung erst, wenn alle einmal dran waren.
-        var picked = await DailyPuzzleRotation.PickAsync(_db);
+        // 2) Zufaelliges Puzzle aus dem forDaily-Pool — Wiederholung erst nach langer Pause.
+        var picked = await DailyPuzzleRotation.PickAsync(_db, date);
 
         _db.DailyPuzzles.Add(new Models.DailyPuzzle
         {
@@ -726,9 +731,9 @@ public class BookPuzzleService
                 old.Retired = true;
         }
 
-        // Neues Puzzle nach derselben Rundenregel ziehen; das gerade ausgemusterte ist noch nicht gespeichert
+        // Neues Puzzle nach derselben Regel ziehen; das gerade ausgemusterte ist noch nicht gespeichert
         // und wird deshalb ausdrücklich ausgenommen.
-        var picked = await DailyPuzzleRotation.PickAsync(_db, retiredId);
+        var picked = await DailyPuzzleRotation.PickAsync(_db, date, retiredId);
 
         var now = DateTime.UtcNow;
         if (existing != null)

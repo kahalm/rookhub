@@ -29,6 +29,9 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
     /// <summary>Chessable-Stand der Linien (Mitschnitte der Extension) — ohne DI eigener über dieselbe Datenbank.</summary>
     private ChessableLineHistory Chessable => chessableHistory ?? new ChessableLineHistory(db);
 
+    /// <summary>Schranke für den Aufbau der Stellungsgraphen — Tests setzen eine eigene.</summary>
+    internal RepertoireGraphGate GraphGate { get; init; } = RepertoireGraphGate.Shared;
+
     /// <summary>So lange bleibt eine fertige Reihung (samt Schätzung) im Speicher — je Nutzer, Gegner und Auswahl; ein geändertes
     /// Repertoire (<c>UpdatedAt</c>) rechnet sofort neu (Tempo, 2026-10-08: gemessen 21–22 s je Abfrage auf Prod).</summary>
     public static readonly TimeSpan CacheFor = TimeSpan.FromMinutes(15);
@@ -183,6 +186,8 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
 
     internal async Task<Loaded?> LoadSourcesAsync(int userId, Query q, string? exclude, CancellationToken ct)
     {
+        // Lesen und Nachspielen: je Konto nur wenige zugleich, gemeinsam mit dem Lochfinder
+        using var slot = await GraphGate.EnterAsync(userId, ct);
         var list = await RepertoiresAsync(userId, ct);
         if (q.Repertoire is { } want && list.All(r => r.Id != want))
         {
@@ -231,7 +236,7 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
         var mine = sources.SelectMany(x => x.Sections.Where(s => s.Color == color).Select(s => new Source(x.Rep, s.Section))).ToList();
         // Ungelernte Chessable-Alternativen gar nicht erst (Wunsch 2026-11-07); sie zählen auch nicht gegen die 50
         var (kept, skippedAlternatives) = await WithoutUnlearnedAlternativesAsync(userId, mine, color, ct);
-        var graph = RepertoireReach.Build(kept.Select(x => x.Section.Parsed), color);
+        var graph = RepertoireReach.Build(kept.Select(x => x.Section.Parsed), color, new ReplayBudget(ct: ct));
         return new Loaded(infos, available, refs, color, kept, graph, skippedAlternatives, list.Count, sectionCount);
     }
 
@@ -396,7 +401,7 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
         foreach (var (color, sections) in byColor)
         {
             if (sections.Count == 0) continue;
-            var graph = RepertoireReach.Build(sections, color);
+            var graph = RepertoireReach.Build(sections, color, new ReplayBudget(ct: ct));
             foreach (var node in OpponentTrainingLines.NeedsExplorer(graph, OpponentTrainingLines.Analyze(graph, []), MinOwn))
                 result.TryAdd(node.Key, node);
         }

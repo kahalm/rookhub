@@ -157,6 +157,24 @@ public class MergedTreeServiceTests : IDisposable
         Assert.Equal(new[] { ("d4", true, true), ("e4", false, false) }, Own(await TreeAsync(user, StartFen)));
     }
 
+    /// <summary>Kurse anderer Lernseiten erkennt nur der Dateiname. Läuft über alle Quellen: eine neue fehlt sonst in der Regel.</summary>
+    [Fact]
+    public async Task Tree_ExternalCourseTarget_OnlyOwnFileMovesAreOwn()
+    {
+        Assert.Equal(new[] { "chesscom", "chessiverse", "chessly" }, ExternalCourseImportService.Sources.Order(StringComparer.Ordinal));
+        foreach (var name in ExternalCourseImportService.Sources.Select(s => ExternalCourseImportService.FileNameFor(s, "abc-1")).Append("mein-chessly-kurs.pgn"))
+        {
+            var user = await UserAsync(name);
+            var target = await RepertoireAsync(user, "Kurs", Line("1. e4 e5"));
+            (await _db.RepertoireFiles.SingleAsync(f => f.RepertoireId == target)).FileName = name;
+            await OwnFileAsync(target, Line("1. d4 d5"));
+            await TargetAsync(target, RepertoireWriteTarget.White, null);
+
+            var course = !name.StartsWith("mein");
+            Assert.Equal(new[] { ("d4", true, true), ("e4", !course, false) }, Own(await TreeAsync(user, StartFen)));
+        }
+    }
+
     /// <summary>Steht der Zug in der eigenen Datei nur auf einem anderen Weg, gibt es hier nichts zu entfernen.</summary>
     [Theory]
     [InlineData(null)]

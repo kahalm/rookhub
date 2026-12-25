@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using RookHub.Api.Models;
 
 namespace RookHub.Api.Services.Accounts.Erasure;
 
@@ -17,12 +18,12 @@ internal static class AnalysisDataEraser
         // Glocke „Analyse fertig" (0.904.0): wer auf welche Partie wartet — samt „Schwaz"-Uploads.
         db.GameAnalysisWatchers.RemoveRange(await db.GameAnalysisWatchers.Where(w => w.UserId == userId).ToListAsync());
         // Analyseräume (1.079.0), die das Konto angelegt hat — samt Zugbaum; Gast-Räume bleiben bis zum Ablauf.
-        var ownRooms = await db.AnalysisRooms.Where(r => r.OwnerUserId == userId).ToListAsync();
-        var ownIds = ownRooms.Select(r => r.Id).ToList();
+        // Nur die Ids: die Räume eines Kontos dürfen zusammen 100 MB haben.
+        var ownIds = await db.AnalysisRooms.Where(r => r.OwnerUserId == userId).Select(r => r.Id).ToListAsync();
         // Mitgliedschaften (1.103.0): eigene in fremden Räumen und fremde in den eigenen (unter InMemory cascadet nichts).
         db.AnalysisRoomMembers.RemoveRange(await db.AnalysisRoomMembers
             .Where(m => m.UserId == userId || ownIds.Contains(m.RoomId)).ToListAsync());
-        db.AnalysisRooms.RemoveRange(ownRooms);
+        db.AnalysisRooms.RemoveRange(ownIds.Select(id => db.AnalysisRooms.Local.FirstOrDefault(r => r.Id == id) ?? new AnalysisRoom { Id = id }));
         // „Ohne Engine analysieren" (0.855.0): eigene Linien je Partie samt ihren Stellungen (unter InMemory ausdrücklich).
         var studies = await db.LineStudies.Include(s => s.Positions).Where(s => s.UserId == userId).ToListAsync();
         db.LineStudyPositions.RemoveRange(studies.SelectMany(s => s.Positions));

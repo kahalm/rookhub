@@ -3,10 +3,10 @@ import { OverlayContainer } from '@angular/cdk/overlay';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, NavigationCancel, convertToParamMap, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
-import { Subject, of, throwError } from 'rxjs';
+import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { CalculationComponent, CalcPositionGroup } from './calculation.component';
 import {
   CalcBook, CalcPosition, CalcPositionListItem, CalcReviewSaved, CalculationService,
@@ -75,6 +75,7 @@ function make(
   api: Partial<Record<'getBook' | 'getPosition' | 'saveTree' | 'deleteTree' | 'saveReview' | 'getPublicBook', unknown>> = {},
   route: { pos?: string | null; chapter?: string | null } = {},
   loggedIn = true,
+  auth: unknown = { isLoggedIn: loggedIn },
 ) {
   const saved: { id: number; json: string }[] = [];
   const deleted: number[] = [];
@@ -96,6 +97,9 @@ function make(
   const queryParams: Record<string, string | null> = { pos: route.pos ?? null, chapter: route.chapter ?? null };
   const dialog = fakeDialog();
   const navigated: Record<string, unknown>[] = [];
+  const reload = jasmine.createSpy('reload');
+  const routerEvents = new Subject<unknown>();
+  const routerState: { navigation: unknown } = { navigation: null };
   const component = new CalculationComponent(
     {
       snapshot: {
@@ -118,6 +122,8 @@ function make(
         return '/courses/1/calc' + (q ? `?${q}` : '');
       },
       url: '/courses/1/calc',
+      events: routerEvents,
+      currentNavigation: () => routerState.navigation,
     } as never,
     apiStub as never,
     { boardTheme: 'brown', pieceSet: 'cburnett' } as never,
@@ -125,11 +131,12 @@ function make(
     // an `onAction()`, um „Training starten" direkt aus dem Hinweis heraus anzubieten.
     { warn: (m: string) => { warnings.push(m); return { onAction: () => snackbarAction }; } } as never,
     { instant: (k: string) => k } as never,
-    { isLoggedIn: loggedIn } as never,
+    auth as never,
     dialog as never,
     new CourseLanguageService({ currentLang: () => 'de', getFallbackLang: () => 'en' } as never),
+    reload,
   );
-  return { component, saved, deleted, warnings, reviews, dialog, navigated, snackbarAction };
+  return { reload, routerEvents, routerState, component, saved, deleted, warnings, reviews, dialog, navigated, snackbarAction };
 }
 
 function listItem(pos: CalcPosition): CalcPositionListItem {
@@ -540,6 +547,108 @@ describe('CalculationComponent Speichern', () => {
 
     expect(saved.length).toBe(1);
     expect(saved[0].id).toBe(7);
+  });
+
+  it('pagehide angemeldet: Baum und Bewertung gehen als „leaving" hinaus, auch wenn ein älterer Stand unterwegs ist', () => {
+    const trees: { json: string; leaving: boolean }[] = [];
+    const patches: { patch: CalcReviewPatch; leaving: boolean }[] = [];
+    const { component } = make({
+      saveTree: (_id: number, json: string, o?: { leaving?: boolean }) => { trees.push({ json, leaving: !!o?.leaving }); return new Subject(); },
+      saveReview: (_id: number, patch: CalcReviewPatch, o?: { leaving?: boolean }) => { patches.push({ patch, leaving: !!o?.leaving }); return new Subject(); },
+    });
+    load(component);
+    component.onMove({ orig: 'f3' as never, dest: 'e5' as never });
+    component.flushSave();                         // v1 unterwegs
+    component.startNewLine();
+    component.onMove({ orig: 'd2' as never, dest: 'd4' as never });
+    component.applyGrade(3);                       // unterwegs
+
+    component.onPageHide();
+
+    expect(trees.map(t => t.leaving)).toEqual([false, true]);
+    expect(lines(JSON.parse(trees[1].json)).length).toBe(2);
+    expect(patches.map(p => p.leaving)).toEqual([false, true]);
+    expect(patches[1].patch.grade).toBe(3);
+    expect(component.savedAt).toBeNull();
+  });
+
+  describe('Kontowechsel im Tab', () => {
+    const COPY = 'rookhub_calc_unload_990741_8';
+    const TREE = '{"v":1}';
+    beforeEach(() => {
+      jasmine.clock().install();
+      localStorage.setItem(COPY, JSON.stringify({ tree: TREE, known: [null], stamp: 's' }));
+    });
+    afterEach(() => { jasmine.clock().uninstall(); localStorage.removeItem(COPY); });
+
+    function open() {
+      const user$ = new BehaviorSubject<{ userId: number } | null>({ userId: 990741 });
+      const items = [item(7), item(8)];
+      const auth = { currentUser$: user$, get currentUser() { return user$.value; }, get isLoggedIn() { return !!user$.value; } };
+      const made = make({
+        getBook: () => of({ bookId: 1, displayName: 'B', isCalculation: true, positions: items }),
+        // Die Nachfrage nach Stellung 8 im Hintergrund bleibt offen, das Öffnen selbst antwortet.
+        getPosition: (id: number) => (id === 8 && user$.value?.userId === 990741 ? new Subject() : of(position({ id }))),
+      }, {}, true, auth);
+      spyOn((made.component as unknown as { courseLang: CourseLanguageService }).courseLang, 'ensureLanguages');
+      made.component.ngOnInit();
+      return { ...made, user$ };
+    }
+
+    it('zeigt und sendet Kopien des alten Kontos nicht unter dem neuen, sondern lädt die Seite neu', () => {
+      const { component, user$, saved, reviews, reload } = open();
+      component.onMove({ orig: 'f3' as never, dest: 'e5' as never });   // noch im Autosave-Fenster
+      user$.next({ userId: 990742 });
+      component.applyGrade(3);
+      component.nextPosition();
+      jasmine.clock().tick(5_000);
+      expect(component.position?.id).toBe(8);
+      expect(lines(component.tree).length).toBe(0);
+      expect(saved).toEqual([]);
+      expect(reviews).toEqual([]);
+      expect(reload).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(localStorage.getItem(COPY)!).tree).toBe(TREE);
+      const own = 'rookhub_calc_unload_990741_7';
+      expect(JSON.parse(localStorage.getItem(own)!).tree).withContext('eigener Zug liegt bereit').toContain('Nxe5');
+      localStorage.removeItem(own);
+      component.ngOnDestroy();
+      expect(saved).toEqual([]);
+    });
+
+    it('läuft schon eine Navigation, wird nicht neu geladen — außer sie scheitert', () => {
+      const { component, user$, reload, routerEvents, routerState } = open();
+      routerState.navigation = {};
+      user$.next(null);
+      jasmine.clock().tick(1);
+      expect(reload).not.toHaveBeenCalled();
+      routerEvents.next(new NavigationCancel(1, '/login', ''));
+      expect(reload).toHaveBeenCalledTimes(1);
+      component.ngOnDestroy();
+    });
+
+    it('ein neues Token desselben Kontos stört nicht', () => {
+      const { component, user$, saved, reload } = open();
+      component.onMove({ orig: 'f3' as never, dest: 'e5' as never });
+      user$.next({ userId: 990741 });
+      jasmine.clock().tick(2_000);
+      expect(reload).not.toHaveBeenCalled();
+      expect(saved.map(s => s.id)).toEqual([7]);
+      component.ngOnDestroy();
+    });
+  });
+
+  it('kommt die Seite aus dem Hintergrund zurück, misst die Stellungs-Uhr weiter', () => {
+    const { component } = make();
+    load(component);
+    component.startTraining();
+    component.onPageHide();
+    const training = (component as unknown as { training: { watchPositionId: number | null } }).training;
+    expect(training.watchPositionId).toBeNull();
+    component.onPageShow({ persisted: false } as PageTransitionEvent);
+    expect(training.watchPositionId).toBeNull();
+    component.onPageShow({ persisted: true } as PageTransitionEvent);
+    expect(training.watchPositionId).toBe(7);
+    component.stopTraining();
   });
 
   it('rettet den Baum der alten Stellung, wenn der Save beim Stellungswechsel scheitert', () => {

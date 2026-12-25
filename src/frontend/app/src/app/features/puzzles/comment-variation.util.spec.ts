@@ -50,6 +50,39 @@ describe('comment-variation.util', () => {
     expect(segs.map(x => x.move ?? x.text).join('')).toBe(text);
   });
 
+  // Buch-Aufgabe 85366 (gemeldet 2026-12-24): PGN 4.Rh8+ Kg7 (4...Ke7 5.Re8#) 5.Rg8# — „Kg7“ fiel als Erwähnung weg,
+  // „5.Rg8“ stand danach hinter 4...Ke7.
+  it('flachgeklopfte Alternative ohne Signalwort: „4.Rh8+ Kg7 4...Ke7 5.Re8 5.Rg8“', () => {
+    const fen = '8/5r1k/3b4/6KN/6R1/8/8/8 w - - 0 1';
+    const line = 'h5f6 h7g7 g5f5 g7f8 g4g8 f8e7 g8e8'.split(' ');
+    const text = '1...Rxf6 2.Kxf6 . We already know that this is a win, since we are about to trap the king in the wrong '
+      + 'corner with 3.Rg6. 1...Kh8 2.Rh4+ Kg7 3.Rh7+ Kf8 4.Rh8+ Kg7 4...Ke7 5.Re8 5.Rg8 .';
+    const segs = buildCommentSegments(text, fen, line, { anchor: 2 });
+    const tail = segs.filter(x => x.move).slice(-5);
+    expect(tail.map(x => x.move)).toEqual(['4.Rh8+', 'Kg7', '4...Ke7', '5.Re8', '5.Rg8']);
+    const [, kg7, ke7, re8, rg8] = tail;
+    expect([kg7.from, kg7.to]).toEqual(['f8', 'g7']);
+    expect([ke7.from, ke7.to]).toEqual(['f8', 'e7']);
+    expect(rg8.fen!.split(' ')[0]).toBe('6R1/5rk1/3b1N2/6K1/8/8/8/8');
+    expect(new Chess(re8.fen!).isCheckmate()).toBeTrue();
+    expect(new Chess(rg8.fen!).isCheckmate()).toBeTrue();
+    expect(segs.map(x => x.move ?? x.text).join('')).toBe(text);
+  });
+
+  it('flachgeklopfte Alternative in der eigenen Zugzählung des Buchs („54.Rh8+ Kg7 54...Ke7 55.Re8“)', () => {
+    const line = 'h5f6 h7g7 g5f5 g7f8 g4g8 f8e7 g8e8'.split(' ');
+    const segs = buildCommentSegments('51...Kh8 52.Rh4+ Kg7 53.Rh7+ Kf8 54.Rh8+ Kg7 54...Ke7 55.Re8 .',
+      '8/5r1k/3b4/6KN/6R1/8/8/8 w - - 0 1', line, { anchor: 2 });
+    const [kg7, ke7, re8] = segs.filter(x => x.move).slice(-3);
+    expect([kg7.move, ke7.move, re8.move]).toEqual(['Kg7', '54...Ke7', '55.Re8']);
+    expect([ke7.from, ke7.to]).toEqual(['f8', 'e7']);
+    expect(new Chess(re8.fen!).isCheckmate()).toBeTrue();
+  });
+
+  it('Prosa vor dem numerlosen Zug: er bleibt eine Erwähnung', () => {
+    expect(extractSanTokens('2.Nf3 Nc6 preventing Bb5 3.Bc4')).toEqual(['Nf3', 'Nc6', 'Bc4']);
+  });
+
   it('resolveVariation: findet die Hauptlinien-Stellung, aus der die Folge legal ist', () => {
     // Hauptlinie 1.e4 e5 → nach e5 (Weiß am Zug, Vollzug 2) sind Nf3 (Weiß) + Nc6 (Schwarz) legal.
     const steps = resolveVariation(START, ['e2e4', 'e7e5'], ['Nf3', 'Nc6']);

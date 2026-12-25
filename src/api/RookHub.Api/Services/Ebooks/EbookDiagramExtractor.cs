@@ -29,7 +29,8 @@ public class EbookDiagramExtractor
     /// <param name="scanPdfPath">PDF für die Scan-Erkennung (die leichte Lesefassung, falls es eine gibt); <c>null</c> = <paramref name="pdfPath"/>.</param>
     /// <remarks>Scan-Bretter mit unplausibler Lesung kommen immer als <see cref="EbookDiagramVisibility.Unread"/> (0.947.0, vorher nur
     /// im Ergänzen-Modus) — siehe <see cref="EbookScanDiagramExtractor.Scan"/>.</remarks>
-    public Result Extract(string pdfPath, int ebookId, CancellationToken ct, string? scanPdfPath = null)
+    /// <param name="language">Buchsprache für die Zugrecht-Buchstaben („B“ = Black/Blancas); <c>null</c> = aus dem Text bestimmen.</param>
+    public Result Extract(string pdfPath, int ebookId, CancellationToken ct, string? scanPdfPath = null, string? language = null)
     {
         var diagrams = new List<EbookDiagram>();
         var fontFound = false;
@@ -102,15 +103,12 @@ public class EbookDiagramExtractor
         if (!fontFound && _scanner != null && pages > 0)
         {
             scanned = true;
-            foreach (var scanned0 in _scanner.Scan(scanPdfPath ?? pdfPath, pages, ct))
+            var boards = _scanner.Scan(scanPdfPath ?? pdfPath, pages, ct);
+            var sides = ScanSides(boards, captions, sizes, lines, language, ebookId);
+            for (var i = 0; i < boards.Count; i++)
             {
-                var b = scanned0;
-                if (b.Side == null && captions.TryGetValue(b.Page, out var caps) && caps.Count > 0)
-                {
-                    var (cw, ch) = sizes.GetValueOrDefault(b.Page, (1.0, 1.0));
-                    var fromCaption = ScanCaptionSide.Find(caps, b.X * cw, b.Y * ch, (b.X + b.W) * cw, (b.Y + b.H) * ch, cw, ch);
-                    if (fromCaption != null) b = b with { Side = fromCaption };
-                }
+                var b = boards[i];
+                var known = sides[i];
                 if (b.Unread)
                 {
                     // Ohne Lösungssuche: die Stellung ist unplausibel gelesen.
@@ -118,20 +116,20 @@ public class EbookDiagramExtractor
                     {
                         EbookId = ebookId, Page = b.Page,
                         X = Clamp(b.X), Y = Clamp(b.Y), W = Clamp(b.W), H = Clamp(b.H),
-                        Fen = $"{b.Board} {b.Side ?? 'w'} - - 0 1", SideKnown = b.Side != null,
+                        Fen = $"{b.Board} {known ?? 'w'} - - 0 1", SideKnown = known != null,
                         FontFamily = EbookDiagramVisibility.Unread, Confidence = 0,
                     });
                     continue;
                 }
                 var (pw, ph) = sizes.GetValueOrDefault(b.Page, (1.0, 1.0));
-                var side = b.Side ?? 'w';
+                var side = known ?? 'w';
                 var fen = $"{b.Board} {side} {DiagramGridBuilder.GuessCastling(b.Board)} - 0 1";
-                meta.Add((diagrams.Count, b.Page, b.X >= 0.48 ? 1 : 0, (b.Y + b.H) * ph, fen, b.Side != null, null));
+                meta.Add((diagrams.Count, b.Page, b.X >= 0.48 ? 1 : 0, (b.Y + b.H) * ph, fen, known != null, null));
                 diagrams.Add(new EbookDiagram
                 {
                     EbookId = ebookId, Page = b.Page,
                     X = Clamp(b.X), Y = Clamp(b.Y), W = Clamp(b.W), H = Clamp(b.H),
-                    Fen = fen, SideKnown = b.Side != null, FontFamily = b.Confidence != null ? "cnn" : "scan", Confidence = b.Confidence,
+                    Fen = fen, SideKnown = known != null, FontFamily = b.Confidence != null ? "cnn" : "scan", Confidence = b.Confidence,
                 });
             }
         }
@@ -153,6 +151,32 @@ public class EbookDiagramExtractor
         _logger.LogInformation("E-Book {EbookId}: {Count} Diagramme auf {Pages} Seiten, {Solutions} mit Lösung (Schach-Font {Found})",
             ebookId, diagrams.Count, pages, solutions.Count, fontFound);
         return new Result(diagrams, fontFound || scanned, pages, solutions.Count);
+    }
+
+    /// <summary>Zugrecht je Scan-Brett: Marke neben dem Brett, für das ganze Buch gedeutet und am Text gegengeprüft
+    /// (<see cref="EbookSideMarks"/>), sonst Bildunterschrift; <c>null</c> = unbekannt.</summary>
+    private char?[] ScanSides(List<EbookScanDiagramExtractor.ScanBoard> boards, Dictionary<int, List<(char Side, double Xc, double Yc)>> captions,
+        Dictionary<int, (double W, double H)> sizes, List<PageLine> lines, string? language, int ebookId)
+    {
+        var fromCaption = boards.Select(b =>
+        {
+            if (!captions.TryGetValue(b.Page, out var caps) || caps.Count == 0) return (char?)null;
+            var (w, h) = sizes.GetValueOrDefault(b.Page, (1.0, 1.0));
+            return ScanCaptionSide.Find(caps, b.X * w, b.Y * h, (b.X + b.W) * w, (b.Y + b.H) * h, w, h);
+        }).ToArray();
+        if (boards.All(b => b.Marks.Count == 0)) return fromCaption;
+        var asked = new List<(int Index, int Page, int Column, double Bottom, string Fen, bool SideKnown, string? Label)>();
+        for (var i = 0; i < boards.Count; i++)
+        {
+            var b = boards[i];
+            if (b.Unread || b.Marks.Count == 0) continue;
+            var (_, h) = sizes.GetValueOrDefault(b.Page, (1.0, 1.0));
+            asked.Add((i, b.Page, b.X >= 0.48 ? 1 : 0, (b.Y + b.H) * h, $"{b.Board} w {DiagramGridBuilder.GuessCastling(b.Board)} - 0 1", false, null));
+        }
+        language ??= EbookSideVotes.LanguageOf(lines);
+        var decided = EbookSideMarks.Decide(boards.Select(b => b.Marks).ToList(), language, EbookSideVotes.Collect(fromCaption, asked, lines, language));
+        _logger.LogInformation("E-Book {EbookId}: Zugrecht neben dem Brett: {Reason}", ebookId, decided.Reason);
+        return decided.Sides.Select((s, i) => s ?? fromCaption[i]).ToArray();
     }
 
     /// <summary>Textwörter einer Seite (ohne Diagramm-Fonts), Koordinaten von links OBEN in Punkten.</summary>

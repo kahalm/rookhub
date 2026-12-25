@@ -87,11 +87,12 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
       } @else {
         @for (job of jobs; track job.id) {
           <mat-card class="job" [class.expanded]="expandedId === job.id">
-            <div class="job-head" role="button" tabindex="0" (click)="toggle(job)" (keydown.enter)="toggle(job)">
-              <mat-icon class="chevron">{{ expandedId === job.id ? 'expand_more' : 'chevron_right' }}</mat-icon>
+            <div class="job-head rh-tile">
+              <mat-icon class="chevron" aria-hidden="true">{{ expandedId === job.id ? 'expand_more' : 'chevron_right' }}</mat-icon>
               <div class="job-main">
                 <div class="job-title">
-                  <span>{{ job.title || ('analysisJobs.untitled' | translate) }}</span>
+                  <button type="button" class="job-open rh-tile-target" [attr.aria-expanded]="expandedId === job.id"
+                          (click)="toggle(job)">{{ job.title || ('analysisJobs.untitled' | translate) }}</button>
                   <span class="status" [ngClass]="job.status">{{ ('analysisJobs.status.' + job.status) | translate }}</span>
                   @if (job.hidden; as h) { <span class="kind">{{ ('analysisJobs.kind.' + h.kind) | translate }}</span> }
                 </div>
@@ -100,9 +101,9 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
                     @if (h.origin) { <span>{{ ('analysisJobs.origin.' + h.origin) | translate }}</span> }
                     @if (h.ply != null) { <span>{{ 'analysisJobs.ref.move' | translate:{ move: moveNo(h.ply) } }}</span> }
                     @if (h.comparisonId) {
-                      <a [routerLink]="['/analysis/compare', h.comparisonId]" (click)="$event.stopPropagation()">{{ 'analysisJobs.ref.comparison' | translate }}</a>
+                      <a [routerLink]="['/analysis/compare', h.comparisonId]">{{ 'analysisJobs.ref.comparison' | translate }}</a>
                     } @else if (h.gameAnalysisId) {
-                      <a [routerLink]="['/analysis/games', h.gameAnalysisId]" (click)="$event.stopPropagation()">{{ 'analysisJobs.ref.analysis' | translate }}</a>
+                      <a [routerLink]="['/analysis/games', h.gameAnalysisId]">{{ 'analysisJobs.ref.analysis' | translate }}</a>
                     }
                   </div>
                 }
@@ -111,7 +112,7 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
                   @if (job.status === 'running' && depthNowOf(job) > 0) {
                     <span class="now">{{ 'analysisJobs.runningAt' | translate:{ depth: depthNowOf(job) } }}</span>
                   }
-                  · {{ 'analysisJobs.lines' | translate:{ count: job.multiPv } }}
+                  · {{ (job.multiPv === 1 ? 'analysisJobs.linesOne' : 'analysisJobs.lines') | translate:{ count: job.multiPv } }}
                   · {{ elapsedOf(job) }}
                   @if (speedOf(job); as sp) { · {{ sp }} }
                   @if (evalOf(job); as ev) { · <span class="eval" [class.neg]="!ev.positive">{{ ev.evalText }}</span> }
@@ -124,10 +125,10 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
                 }
                 @if (job.lastError) { <div class="job-error"><mat-icon>error_outline</mat-icon> {{ job.lastError }}</div> }
               </div>
-              <button mat-icon-button (click)="$event.stopPropagation(); openInBoard(job)"
+              <button mat-icon-button (click)="openInBoard(job)"
                       [appIconLabel]="'analysisJobs.openInBoard' | translate"><mat-icon>open_in_new</mat-icon></button>
               @if (!job.hidden) {
-                <button mat-icon-button (click)="$event.stopPropagation(); remove(job)"
+                <button mat-icon-button (click)="remove(job)"
                         [appIconLabel]="'common.delete' | translate"><mat-icon>delete</mat-icon></button>
               } @else {
                 <span class="no-delete" aria-hidden="true"></span>
@@ -220,8 +221,9 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
     .small { font-size: .8rem; }
     .fen { font-family: 'Roboto Mono', monospace; word-break: break-all; }
     .job { margin-bottom: 10px; }
-    .job-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; }
-    .job-head:hover { background: color-mix(in srgb, currentColor 4%, transparent); }
+    .job-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; --rh-tile-focus-offset: -2px; }
+    /* Der Titel ist der echte Knopf; seine Fläche ist der ganze Kopf (rh-tile, DESIGN 5.2). */
+    .job-open { font: inherit; color: inherit; text-align: left; padding: 0; border: 0; background: none; cursor: pointer; min-width: 0; }
     .chevron { flex: 0 0 auto; }
     .job-main { flex: 1; min-width: 0; }
     .job-title { display: flex; align-items: center; gap: 8px; font-weight: 500; }

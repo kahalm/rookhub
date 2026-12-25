@@ -18,9 +18,7 @@ namespace RookHub.Api.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropColumn(
-                name: "Color",
-                table: "Repertoires");
+            migrationBuilder.Sql("ALTER TABLE `Repertoires` DROP COLUMN IF EXISTS `Color`;");
         }
     }
 }

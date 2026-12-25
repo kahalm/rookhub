@@ -414,6 +414,54 @@ public class ChessBaseReaderTests
         Assert.Equal(new[] { "e4", "e5", "Nf3" }, game.Moves);
     }
 
+    /// <summary>Datenbank mit <paramref name="games"/> Kopfsätzen, die alle auf dieselben zwei Spieler zeigen; der Nachname des
+    /// ersten ist <paramref name="last"/>.</summary>
+    private static ChessBaseConverter.Result Cb2WithLongName(string last, int games)
+    {
+        var name = Encoding.UTF8.GetBytes(last);
+        var files = Cb2Database().Select(f =>
+        {
+            if (f.Item1.EndsWith(".2cbh"))
+                return (f.Item1, f.Item2.Take(192).Concat(Enumerable.Repeat(f.Item2.Skip(192), games).SelectMany(x => x)).ToArray());
+            if (!f.Item1.EndsWith(".2lid")) return f;
+            var body = BitConverter.GetBytes(name.Length).Concat(name).Concat(BitConverter.GetBytes(6)).Concat("Paulax"u8.ToArray())
+                .Concat(new byte[12]).Concat(BitConverter.GetBytes(8)).Concat(BitConverter.GetBytes(1600123L)).ToArray();
+            var container = Math.Max(1024, body.Length + 4);
+            var block = f.Item2.Length / 2 - 92 - 1024 + container;                 // 184 Kopf, zwei Blöcke
+            var lid = new byte[184 + 2 * block];
+            f.Item2.AsSpan(0, 184).CopyTo(lid);
+            Be32(lid, 8, container);
+            BitConverter.GetBytes(body.Length).Concat(body).ToArray().CopyTo(lid, 184);
+            f.Item2.AsSpan(184 + 1024, 1120).CopyTo(lid.AsSpan(184 + container));   // Turnier 0
+            return (f.Item1, lid);
+        }).ToList();
+        return ChessBaseConverter.Convert(ChessBaseFiles.FromFiles(files), games);
+    }
+
+    [Fact]
+    public void Cb2_LongName_IsClippedBeforeDecoding_AndReadOncePerPlayer()
+    {
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var result = Cb2WithLongName(new string('x', 1_000_000), 100);
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 40_000_000);
+
+        Assert.Equal(100, result.Games.Count);
+        Assert.All(result.Games, g => Assert.Equal(new string('x', 200) + ", Paulax", g.White));
+        Assert.All(result.Games, g => Assert.Equal("1600123", g.WhiteFideId));      // der Rest des Satzes bleibt lesbar
+    }
+
+    [Theory]
+    [InlineData("ü")]
+    [InlineData("€")]
+    [InlineData("😀")]
+    public void Cb2_LongName_IsNeverCutInsideACharacter(string letter)
+    {
+        var name = Assert.Single(Cb2WithLongName("x" + string.Concat(Enumerable.Repeat(letter, 1000)), 1).Games).White;
+        Assert.DoesNotContain('\uFFFD', name);
+        Assert.InRange(name.Length, 200, 200 + ", Paulax".Length);
+        Assert.Equal("x" + string.Concat(Enumerable.Repeat(letter, 1000)), name[..^", Paulax".Length] + string.Concat(Enumerable.Repeat(letter, 1000))[(name.Length - ", Paulax".Length - 1)..]);
+    }
+
     // ── Dateien ─────────────────────────────────────────────────────────────────────────────────
 
     [Fact]

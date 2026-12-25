@@ -70,6 +70,7 @@
     "hintPlay": "Jogar o lance",
     "hintTip": "Dica (tecla H): primeiro a peça, depois a seta, depois o lance. Uma dica não é um erro, mas a linha não sobe de nível.",
     "hintsCount": "{{n}} dicas usadas",
+    "hintsCountOne": "{{n}} dica usada",
     "skipLine": "Saltar linha",
     "skipLineTip": "Saltar linha (tecla S): passa à linha seguinte sem avaliação — um erro já cometido continua a contar.",
     "pauseLine": "Pausar linha",
@@ -372,6 +373,7 @@
     "maxims": "Regras práticas",
     "visitors": "RookHub no mundo",
     "leagueHub": "LeagueHub",
+    "clubHub": "ClubHub",
     "trainingVideos": "Aulas com o treinador",
     "myVideos": "Os meus vídeos"
   },
@@ -626,6 +628,7 @@
     "rateLimited": "Demasiadas pesquisas em pouco tempo. Aguarde um momento e tente novamente.",
     "timeout": "A pesquisa demorou demais e foi interrompida. Tente novamente daqui a pouco.",
     "pending": "{{count}} repertórios ainda estão a ser indexados e ainda não foram pesquisados — a lista atualiza-se sozinha.",
+    "pendingOne": "{{count}} repertório ainda está a ser indexado e ainda não foi pesquisado — a lista atualiza-se sozinha.",
     "truncated": "A pesquisa atingiu o limite de tempo: nem todas as linhas foram pesquisadas, por isso este resultado está incompleto.",
     "none": "Esta posição não está em nenhum dos seus repertórios.",
     "repsCount": "{{count}} repertórios",
@@ -864,10 +867,13 @@
       "endlessRuns": "Partidas sem fim offline",
       "cacheSize": "Tamanho da cache",
       "books": "{{count}} livros",
+      "booksOne": "{{count}} livro",
       "clear": "Limpar cache",
       "cleared": "Cache offline limpa",
       "pending": "{{count}} soluções a aguardar sincronização — serão enviadas automaticamente quando estiver online.",
-      "repertoires": "{{count}} repertórios"
+      "pendingOne": "{{count}} solução a aguardar sincronização — será enviada automaticamente quando estiver online.",
+      "repertoires": "{{count}} repertórios",
+      "repertoiresOne": "{{count}} repertório"
     },
     "delete": {
       "title": "Eliminar conta",
@@ -1076,6 +1082,10 @@
           "data": "Arquivo de folhas de partida das leituras da liga",
           "period": "365 dias"
         },
+        "scoresheetBatch": {
+          "data": "Carregamentos em lote de fotos de folhas de partida com conta",
+          "period": "até serem processados, depois 90 dias (365 dias se as fotos não estiverem no arquivo de folhas de partida); os não concluídos 3 dias"
+        },
         "sharedLogin": {
           "data": "Sessão partilhada para todos os sites RookHub",
           "period": "30 dias"
@@ -1103,6 +1113,10 @@
         "scoresheetAnon": {
           "data": "Fotos de folhas de partida através de um link de partilha, nunca aceites",
           "period": "14 dias"
+        },
+        "scoresheetBatchAnon": {
+          "data": "Carregamentos em lote de fotos de folhas de partida através de um link de partilha",
+          "period": "14 dias; os não concluídos 3 dias"
         },
         "ipHash": {
           "data": "Valor de verificação do endereço IP ao carregar folhas de partida",
@@ -1236,6 +1250,7 @@
     "positionFilter": {
       "hint": "Faça lances no tabuleiro para filtrar as linhas por posição.",
       "matches": "{{count}} linhas contêm esta posição",
+      "matchesOne": "{{count}} linha contém esta posição",
       "undo": "Desfazer último lance",
       "reset": "Limpar filtro"
     },
@@ -1341,6 +1356,9 @@
         "resume": "Retomar",
         "pauseAll": "Pausar todas",
         "resumeAll": "Retomar todas",
+        "resetChapter": "Redefinir progresso",
+        "resetChapterConfirm": "Redefinir o progresso do capítulo “{{chapter}}”? Os dados de treino de {{count}} linhas serão excluídos e elas voltarão a ser consideradas novas.",
+        "resetChapterConfirmOne": "Redefinir o progresso do capítulo “{{chapter}}”? Os dados de treino desta linha serão excluídos e ela voltará a ser considerada nova.",
         "status": {
           "new": "Ainda não está no conjunto",
           "due": "Pendente agora",
@@ -1358,7 +1376,7 @@
       "popFrom": "Popularidade: {{source}} · {{db}} · {{count}} partidas",
       "popNone": "Não há partidas para esta posição.",
       "popTip": "Com que frequência este lance é jogado nesta posição",
-      "popToken": "O lichess.org precisa de um token Lichess (perfil) – ou escolha a fonte “Local” no detetor de buracos.",
+      "popToken": "O lichess.org precisa de um token Lichess (perfil) – ou escolha a fonte “Servidor RookHub” no detetor de buracos.",
       "popRateLimited": "O Lichess está a abrandar-nos – o próximo clique continua.",
       "popFailed": "Não foi possível obter agora a popularidade dos lances.",
       "lichess": "Lichess",
@@ -1445,18 +1463,20 @@
       "search": "Procurar buracos",
       "progress": "{{done}} posições analisadas, {{open}} pendentes",
       "rateLimited": "O Lichess está a abrandar-nos – a continuar dentro de {{seconds}} s.",
-      "tokenMissing": "O explorador do Lichess precisa de um token Lichess. Adicione um no seu perfil em “Motor externo (Lichess)”.",
+      "tokenMissing": "O explorador do Lichess precisa de um token Lichess. Adicione um no seu perfil em “Motor externo”.",
       "tokenInvalid": "O Lichess rejeitou o token guardado.",
       "toProfile": "Ir para o perfil",
       "fetchFailed": "O explorador do Lichess não está acessível neste momento. Tente novamente mais tarde.",
       "incomplete": "Ainda não foram analisadas todas as posições. “Procurar buracos” continua onde parou.",
       "count": "{{count}} buracos",
+      "countOne": "{{count}} buraco",
       "none": "Nenhum buraco acima do limiar.",
       "shareTip": "Percentagem deste lance entre todas as partidas na posição",
       "frequencyTip": "Com que frequência o seu repertório o leva a esta posição e o adversário joga então este lance",
       "frequency": "≈ {{value}} das suas partidas",
       "startPosition": "Posição inicial",
       "games": "{{count}} partidas",
+      "gamesOne": "{{count}} partida",
       "intro": "Escolha o rating e o ritmo dos seus adversários e inicie a pesquisa.",
       "introLocal": "Escolha o rating e o ritmo dos seus adversários – a base de dados local responde de imediato.",
       "introMasters": "Inicie a pesquisa nas partidas de mestres.",
@@ -1872,6 +1892,7 @@
       "creating": "A criar…",
       "short": "Novo",
       "success": "“{{name}}” criado ({{count}} puzzles)",
+      "successOne": "“{{name}}” criado ({{count}} puzzle)",
       "failed": "Não foi possível criar o curso.",
       "toRepertoires": "Ir para os repertórios"
     },
@@ -2056,6 +2077,7 @@
       "button": "Cartões",
       "print": "Imprimir",
       "count": "{{count}} cartões",
+      "countOne": "{{count}} cartão",
       "empty": "Nada para imprimir — nenhuma linha selecionada.",
       "duplexHint": "Imprima frente e verso (virar pela margem longa): cada folha de verso é espelhada para que frentes e versos coincidam. NÃO é necessário ativar a impressão de fundos.",
       "fromWhite": "do lado das brancas",
@@ -2588,6 +2610,7 @@
     "course": {
       "completed": "Curso concluído!",
       "roundFinished": "Ronda aleatória terminada — ainda faltam {{remaining}} puzzles por resolver",
+      "roundFinishedOne": "Ronda aleatória terminada — ainda falta {{remaining}} puzzle por resolver",
       "inBook": "No livro · p. {{page}}",
       "inBookTooltip": "Abrir esta posição em “{{title}}” (página {{page}})",
       "split": {
@@ -2974,6 +2997,7 @@
       "systemBadge": "Sistema",
       "intro": "Defina funções a partir do conjunto fixo de permissões e atribua-as a utilizadores. A função “admin” é o superutilizador (todas as permissões) e segue o interruptor de administrador no separador Utilizadores.",
       "members": "{{count}} membros",
+      "membersOne": "{{count}} membro",
       "loadError": "Não foi possível carregar as funções.",
       "saveError": "Não foi possível guardar.",
       "created": "Função criada.",
@@ -3265,6 +3289,7 @@
     "clipboard": "Área de recolha",
     "clipboardEmpty": "Ainda nada recolhido. Escolha “Enviar para ficha” num curso, num capítulo ou depois de resolver um puzzle — é aqui que vai parar.",
     "count": "{{n}} posições",
+    "countOne": "{{n}} posição",
     "print": "Imprimir / guardar como PDF",
     "printHint": "{{n}} diagramas por página, com espaço para a solução. Na caixa de impressão escolha “Guardar como PDF” como destino.",
     "footer": "Soluções no RookHub",
@@ -3344,6 +3369,7 @@
       "open": "Abrir",
       "clear": "Remover todas as posições",
       "clearConfirm": "Retirar {{n}} posições da ficha?",
+      "clearConfirmOne": "Retirar {{n}} posição da ficha?",
       "deleteConfirm": "Eliminar a ficha “{{name}}” com todas as suas posições?",
       "nameLabel": "Nome da ficha",
       "saveClipboard": "Guardar como ficha",
@@ -3378,6 +3404,7 @@
       "position": "Posição para uma ficha",
       "lastPuzzle": "Último puzzle para uma ficha",
       "done": "{{n}} posições → {{target}}",
+      "doneOne": "{{n}} posição → {{target}}",
       "allKnown": "{{target}} já as tem todas.",
       "full": "{{target}} está cheia — não cabem mais de {{n}} posições.",
       "nothing": "Nada é perguntado nesta seleção.",
@@ -3520,6 +3547,7 @@
       "title": "Revisão da partida",
       "engineBoth": "Ambos",
       "disagree": "Os motores discordam em {{n}} lances",
+      "disagreeOne": "Os motores discordam em {{n}} lance",
       "disagreePrev": "Discordância anterior",
       "disagreeNext": "Discordância seguinte",
       "engineView": "Motor",
@@ -3567,6 +3595,7 @@
     "analyzing": "Análise em curso: {{pct}}% ({{analyzed}} de {{total}} posições) – o gráfico aparece na página da partida",
     "accuracyHint": "Precisão brancas · pretas (da análise da partida)",
     "movesCount": "{{count}} lances",
+    "movesCountOne": "{{count}} lance",
     "mistakes": {
       "button": "Repetir os seus erros ({{count}})",
       "buttonSide": "Repetir os erros de {{player}} ({{count}})",
@@ -3574,7 +3603,7 @@
       "titleSide": "Repetir os erros de {{player}}",
       "none": "Nada para repetir para este lado.",
       "progress": "Erro {{current}} de {{total}}",
-      "prompt": "Jogou {{san}}. Encontre um lance melhor.",
+      "prompt": "Foi jogado {{san}}. Encontre um lance melhor.",
       "wrong": "{{san}} não é o lance.",
       "checking": "{{san}} não está entre os candidatos da análise — o motor do browser está a verificá-lo…",
       "checkedByEngine": "Verificado com o motor do browser: a análise não listou este lance.",
@@ -3697,6 +3726,7 @@
       "comment": "Comentário a este lance",
       "resolveFailed": "Não foi possível reconstruir o resto — fica como estava, na medida em que ainda for legal.",
       "dropIllegal": "{{count}} lances não são legais e serão descartados. Guardar mesmo assim?",
+      "dropIllegalOne": "{{count}} lance não é legal e será descartado. Guardar mesmo assim?",
       "discardChanges": "Tem correções não guardadas. Sair da página e descartá-las?",
       "saved": "Partida guardada.",
       "saveFailed": "Falha ao guardar.",
@@ -3872,7 +3902,7 @@
     "explorer": {
       "title": "Explorador de aberturas",
       "filters": "Rating e ritmo",
-      "orLocal": "Ou escolha a fonte “Local” acima.",
+      "orLocal": "Ou escolha a fonte “Servidor RookHub” acima.",
       "failed": "O explorador não respondeu agora.",
       "retry": "Tentar novamente",
       "noGames": "Nenhuma partida nesta posição.",
@@ -4602,7 +4632,7 @@
     "title": "Trabalhos de análise",
     "toAnalysis": "Tabuleiro de análise",
     "intro": "Posições que o motor de segundo plano calcula para si.",
-    "introMore": "Um trabalho de cada vez, em pausa enquanto analisa ao vivo com um motor externo. Expanda um trabalho para ver as linhas guardadas.",
+    "introMore": "Um trabalho de cada vez, em pausa enquanto analisa ao vivo com um motor externo. Expanda um trabalho para ver as linhas guardadas. Para parar uma partida, elimine a análise dela, não os trabalhos individuais.",
     "empty": "Ainda sem trabalhos.",
     "emptyHint": "No tabuleiro de análise, abra ⋮ junto à posição e escolha “Analisar em segundo plano”.",
     "untitled": "Sem título",
@@ -4615,6 +4645,7 @@
     },
     "depthOf": "Profundidade {{reached}}/{{target}}",
     "lines": "{{count}} linhas",
+    "linesOne": "{{count}} linha",
     "noResult": "Ainda sem resultado — este trabalho ainda não correu.",
     "openInBoard": "Abrir no tabuleiro de análise",
     "apply": "Aplicar",
@@ -4822,6 +4853,7 @@
     "annotatedBadge": "anotada",
     "anonHint": "Pode jogar sem conta. A sua sessão fica neste browser.",
     "gamesCount": "{{count}} partidas",
+    "gamesCountOne": "{{count}} partida",
     "hasComment": "tem um comentário — clique para o ler",
     "skipped": {
       "notScorable": "não perguntado: o motor não inclui o lance da partida entre os melhores, por isso não há com que comparar",
@@ -5217,11 +5249,13 @@
       "onlyMe": "Só eu",
       "inexact": "sem identificador",
       "pending": "a obter {{count}} resultados…",
+      "pendingOne": "a obter {{count}} resultado…",
       "upcoming": "Próximos",
       "running": "A decorrer",
       "played": "Jogados",
       "rankOf": "{{rank}} de {{of}}",
       "roundsShort": "{{count}} rondas",
+      "roundsShortOne": "{{count}} ronda",
       "performanceTooltip": "Performance. O seu rating à entrada: {{before}}.",
       "fetchingResult": "a obter resultado…",
       "noSingleResult": "sem resultado individual",
@@ -5236,6 +5270,7 @@
       "fetchFailed": "Não foi possível obter o torneio. Tente novamente mais tarde.",
       "friendWithoutName": "sem nome no perfil",
       "playedCount": "{{count}} torneios jogados",
+      "playedCountOne": "{{count}} torneio jogado",
       "noRating": "sem rating",
       "withoutDate": "Sem data",
       "speed": {
@@ -5245,6 +5280,7 @@
         "unknown": "sem ritmo de jogo"
       },
       "countGames": "{{count}} partidas",
+      "countGamesOne": "{{count}} partida",
       "countsTooltip": "Partidas jogadas neste ritmo de jogo.",
       "noFriendsYet": "Adicione amigos no RookHub para comparar o seu histórico com o deles.",
       "friendsLink": "Amigos no RookHub",
@@ -5273,8 +5309,10 @@
       "tileHint": "Até onde conseguires – com três corações",
       "task": "Encontra o melhor lance!",
       "hearts": "Restam {{count}} corações",
+      "heartsOne": "Resta {{count}} coração",
       "over": "Acabaram-se os corações!",
       "result": "Resolveste {{count}} puzzles.",
+      "resultOne": "Resolveste {{count}} puzzle.",
       "best": "Recorde: {{count}}",
       "newBest": "Novo recorde! 🎉",
       "again": "Jogar outra vez"
@@ -5291,6 +5329,7 @@
       "courses": "Cursos",
       "levelsDone": "{{done}} de {{total}} níveis feitos",
       "courseCount": "{{count}} cursos",
+      "courseCountOne": "{{count}} curso",
       "courseProgress": "{{title}} · {{done}} de {{total}}",
       "coursesStarted": "{{started}} de {{count}} cursos começados"
     },
@@ -5305,6 +5344,7 @@
       "progress": "{{done}} de {{total}} puzzles",
       "completed": "Nível concluído!",
       "stars": "{{stars}} estrelas",
+      "starsOne": "{{stars}} estrela",
       "nextLevel": "Próximo nível",
       "again": "Jogar outra vez"
     },
@@ -5396,6 +5436,7 @@
       "round": "Puzzle {{n}} de {{total}}",
       "task": "Come todas as estrelas – exatamente uma em cada lance!",
       "left": "Restam {{count}} estrelas",
+      "leftOne": "Resta {{count}} estrela",
       "completed": "Etapa concluída!",
       "piece": {
         "R": "Torre",
@@ -5405,7 +5446,9 @@
       },
       "feedback": {
         "play": "É a tua vez! Restam {{count}} estrelas.",
+        "playOne": "É a tua vez! Resta {{count}} estrela.",
         "good": "Delícia! Restam {{count}} estrelas.",
+        "goodOne": "Delícia! Resta {{count}} estrela.",
         "empty": "Ups – cada lance tem de comer uma estrela!",
         "deadEnd": "A partir daí não consegues chegar a todas as estrelas. Tenta outro!",
         "solved": "Todas as estrelas comidas! 🌟"
@@ -5459,6 +5502,7 @@
     "open": "Abrir",
     "empty": "Ainda não há nada aqui. Dê um título à partida para começar.",
     "partsCount": "{{count}} partes",
+    "partsCountOne": "{{count}} parte",
     "knownPlies": "{{count}} meios-lances confirmados",
     "gaps": "{{count}} lacunas",
     "gapsOne": "{{count}} lacuna",
@@ -5485,6 +5529,7 @@
     "moveUp": "Mover para cima",
     "moveDown": "Mover para baixo",
     "plyCount": "{{count}} meios-lances",
+    "plyCountOne": "{{count}} meio-lance",
     "editorHint": "Escolha uma parte para editar ou adicione uma nova.",
     "movesLabel": "Lances",
     "movesPlaceholder": "1. e4 e5 2. Nf3 Nc6",
@@ -5970,8 +6015,10 @@
       "scan": "Encontrar contas online",
       "scanning": "A procurar …",
       "remaining": "Restam {{n}} pesquisas nesta hora.",
+      "remainingOne": "Resta {{n}} pesquisa nesta hora.",
       "none": "Sem sugestões em aberto.",
       "found": "{{n}} novas sugestões.",
+      "foundOne": "{{n}} nova sugestão.",
       "foundNone": "Nada de novo encontrado.",
       "busy": "Está a decorrer outra pesquisa ou verificação neste momento — tente novamente daqui a pouco.",
       "limit": "As suas pesquisas desta hora esgotaram-se.",
@@ -6293,6 +6340,7 @@
       "dissolved": "Coleção desfeita.",
       "back": "Voltar a todos os livros",
       "count": "{{n}} livros",
+      "countOne": "{{n}} livro",
       "open": "Abrir"
     },
     "reader": {
@@ -6653,6 +6701,7 @@
     "end": "Fim",
     "unresolved": "Não foi possível fazer corresponder {{count}} entradas:",
     "illegalHint": "{{count}} lances no fim não são legais — são descartados ao guardar.",
+    "illegalHintOne": "{{count}} lance no fim não é legal — é descartado ao guardar.",
     "engine": {
       "title": "Motor",
       "pick": "Escolher motor",

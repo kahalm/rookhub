@@ -5,54 +5,44 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using static RookHub.Api.Services.TournamentDirectory.DirectoryText;
 
 namespace RookHub.Api.Services.TournamentDirectory;
 
 /// <summary>
-/// Der Terminkalender des niederlaendischen Verbands (KNSB, schaakbond.nl) als Quelle.
+/// Der Terminkalender des niederlaendischen Verbands (KNSB) als Quelle; der Crawler liest ihn seit Dezember 2026
+/// von schaakkalender.nl (vorher schaakbond.nl).
 ///
 /// <para><b>Ein grosser Zusatz.</b> Am 2026-09-09 gemessen: <b>177 kuenftige Eintraege</b> gegen
 /// 12 auf chess-results fuer NED im selben Zeitraum — der Zusatz sind ueberwiegend Klubturniere,
 /// die chess-results nie sieht.</para>
 ///
-/// <para><b>Was diese Liste NICHT liefert, und zwar strukturell:</b> Enddatum, Ort, Anschrift,
-/// Postleitzahl, Koordinaten, Rundenzahl und Teilnehmerzahl. Diese Angaben stehen (Enddatum/Ort/
-/// Anschrift) allenfalls auf der Detailseite (ein Abruf je Turnier, bei 15 s Wartezeit ~45 Minuten
-/// fuer alle 177) — bewusst nicht Teil dieser Quelle, siehe <see cref="KnsbCalendarService"/> im
-/// Crawler. Jeder eigene Eintrag bekommt deshalb <c>EndDate = StartDate</c> (bei den rund 27 %
-/// Turnieren, die die Quelle selbst als "Meerdaags" fuehrt, nachweislich ungenau) und BLEIBT ohne
-/// Ort — <see cref="GeocodingService"/> wird hier absichtlich gar nicht injiziert, ein Aufruf waere
-/// toter Code.</para>
+/// <para><b>Ohne Enddatum.</b> Der Crawler reicht es bewusst nicht durch, siehe <c>KnsbCalendarService</c> dort.
+/// Jeder eigene Eintrag bekommt deshalb <c>EndDate = StartDate</c>.</para>
 ///
-/// <para><b>Der eine Lichtblick: die Bedenkzeit-Klasse steht STRUKTURIERT in der Liste</b> (die
-/// "speed"-Taxonomie, bei jedem gemessenen Eintrag genau ein Wert) — anders als bei den meisten
-/// Quellen des Projekts muss sie hier nicht aus Freitext geraten werden
-/// (<see cref="TournamentSpeedClassifier"/> kommt gar nicht zum Einsatz). Der Crawler liefert sie
-/// bereits als Klartext ("Normaalschaak"/"Rapidschaak"/"Snelschaak"), <see cref="SpeedOf"/> bildet
-/// nur noch auf den Enum-Wert ab.</para>
+/// <para><b>Ort und Anschrift</b> kommen seit Dezember 2026 mit, als Freitext des Veranstalters
+/// (<see cref="LocationOf"/>). Sie fuellen nur eine LUECKE: ein vorhandener Ortstext und ein vorhandener Pin
+/// bleiben stehen.</para>
 ///
-/// <para><b>Die Kennung ist ein gehashter SLUG, nicht die numerische Post-Id.</b> Die Quelle traegt
-/// keine eigene Turniernummer nach aussen; der WordPress-Slug ("zomeravondcompetitie-2027-07-19")
-/// ist deterministisch aus Titel und Termin gebildet und damit die verlaesslichere Kennung — bei
-/// der Messung standen <c>date</c>/<c>modified</c> ALLER 177 Eintraege auf demselben Tag, ein
-/// Hinweis auf einen taeglichen Voll-Reimport, bei dem unklar bleibt, ob die numerische Id
-/// erhalten bleibt. Der Slug wird bis zu 81 Zeichen lang (5 von 177 ueber den 60 Zeichen von
-/// <see cref="TournamentDirectorySource.ExternalId"/>) — gekuerzt wird deshalb NICHT direkt
-/// (zwei Turniere zu einem zu machen ist der teuerste Fehler hier), sondern ueber denselben
-/// KURZWERT wie bei chess.cz (<see cref="ChessCzDirectorySweepService.PublicIdOf"/>): ein
-/// SHA-256-Praefix, der sowohl <see cref="PublicIdOf"/> ("nl" + Hash, 14 Zeichen) als auch die
-/// <see cref="ExternalDirectorySource.NoteSource"/>-Kennung traegt.</para>
+/// <para><b>Die Bedenkzeit-Klasse steht STRUKTURIERT in der Liste</b>, als Klartext
+/// ("Normaalschaak"/"Rapidschaak"/"Snelschaak"); <see cref="SpeedOf"/> bildet nur noch auf den Enum-Wert ab.</para>
 ///
-/// <para><b>Kein "Meeting"-Aequivalent noetig</b> — die Filterkategorie der Quelle
-/// ("Schaakkalender") liefert schon reine Turnier-Ankuendigungen, siehe Crawler-Dienst. Und die
+/// <para><b>Die Kennung ist ein gehashter SLUG</b> aus Name und Termin ("zomeravondcompetitie-2027-07-19").
+/// Daran haengt der Bestand aus der Zeit VOR dem Umzug der Quelle: der Crawler bildet den Slug der alten Quelle
+/// nach, die Nummern der neuen zu nehmen legte jedes Turnier ein zweites Mal an. Er wird bis zu 81 Zeichen lang,
+/// mehr als <see cref="TournamentDirectorySource.ExternalId"/> haelt — gekuerzt wird NICHT (zwei Turniere zu einem zu
+/// machen ist der teuerste Fehler hier), sondern gehasht wie bei chess.cz
+/// (<see cref="ChessCzDirectorySweepService.PublicIdOf"/>).</para>
+///
+/// <para>Die
 /// Kategorien "Jeugd"/"Senior" werden bewusst NICHT als Alters-/Publikumsmerkmal ausgewertet: sie
 /// stehen haeufig GLEICHZEITIG an einem offenen Turnier (43 von 118 "Jeugd"-Eintraegen tragen auch
 /// "Senior") und bedeuten "fuer diese Mitgliedschaft zugelassen", nicht "Jugendturnier". Alter,
 /// Geschlecht und Liga-Merkmal kommen deshalb wie bei jeder anderen Quelle allein aus dem Namen
 /// (<see cref="ExternalDirectorySource.ApplyClassification"/>).</para>
 /// </summary>
-public class KnsbDirectorySweepService : IDirectorySourceAdapter<KnsbDirectorySweepService.CrawlerKnsbEvent>
+public partial class KnsbDirectorySweepService : IDirectorySourceAdapter<KnsbDirectorySweepService.CrawlerKnsbEvent>
 {
 
     /// <summary>Es ist der niederlaendische Verbandskalender — jedes Turnier gehoert zu NED.</summary>
@@ -60,13 +50,15 @@ public class KnsbDirectorySweepService : IDirectorySourceAdapter<KnsbDirectorySw
 
     private readonly AppDbContext _db;
     private readonly IHttpClientFactory _httpClientFactory;
+    private readonly GeocodingService _geocoding;
     private readonly ILogger<KnsbDirectorySweepService> _log;
 
     public KnsbDirectorySweepService(AppDbContext db, IHttpClientFactory httpClientFactory,
-        ILogger<KnsbDirectorySweepService> log)
+        GeocodingService geocoding, ILogger<KnsbDirectorySweepService> log)
     {
         _db = db;
         _httpClientFactory = httpClientFactory;
+        _geocoding = geocoding;
         _log = log;
     }
 
@@ -89,8 +81,7 @@ public class KnsbDirectorySweepService : IDirectorySourceAdapter<KnsbDirectorySw
     string IDirectorySourceAdapter<CrawlerKnsbEvent>.Name(CrawlerKnsbEvent row) => row.Name;
     string IDirectorySourceAdapter<CrawlerKnsbEvent>.PublicId(CrawlerKnsbEvent row) => PublicIdOf(row.Slug);
     string? IDirectorySourceAdapter<CrawlerKnsbEvent>.Federation(CrawlerKnsbEvent row) => Federation;
-    // Ohne Ort: diese Quelle nennt nie einen Spielort.
-    string? IDirectorySourceAdapter<CrawlerKnsbEvent>.MatchPlace(CrawlerKnsbEvent row) => null;
+    string? IDirectorySourceAdapter<CrawlerKnsbEvent>.MatchPlace(CrawlerKnsbEvent row) => LocationOf(row);
     string? IDirectorySourceAdapter<CrawlerKnsbEvent>.Url(CrawlerKnsbEvent row) => row.Url;
 
     async Task<bool> IDirectorySourceAdapter<CrawlerKnsbEvent>.ApplyAsync(
@@ -103,9 +94,10 @@ public class KnsbDirectorySweepService : IDirectorySourceAdapter<KnsbDirectorySw
         // fuer eine unbekannte Dauer, wie ueberall im Projekt.
         own.EndDate = row.StartDate;
         own.StartsOnWeekend = row.StartDate.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
-        // Bewusst KEIN own.LocationText = null hier: diese Quelle kennt nie einen Ort, aber
-        // ein bereits gesetzter (von Hand, oder von chess-results uebernommen, bevor dieser
-        // Eintrag zurueckgezogen wurde) soll nicht geloescht werden.
+        // Nur die Luecke fuellen: ein bereits gesetzter Ort (von Hand, oder von chess-results
+        // uebernommen, bevor dieser Eintrag zurueckgezogen wurde) wird weder ersetzt noch geloescht.
+        if (string.IsNullOrWhiteSpace(own.LocationText))
+            own.LocationText = ExternalDirectorySource.Truncate(LocationOf(row), 300);
         ExternalSweepRunner.MarkSeen(own, now);
         ExternalDirectorySource.ApplyClassification(own);
 
@@ -120,6 +112,9 @@ public class KnsbDirectorySweepService : IDirectorySourceAdapter<KnsbDirectorySw
 
         await ExternalDirectorySource.NoteSourceAsync(_db,
             own, DirectorySourceKind.DutchChessFederation, ShortHash(row.Slug), row.Url, now, ct);
+        // locationChanged = false: verortet wird nur, was noch keinen Pin hat.
+        await ExternalSweepRunner.LocateAsync(_geocoding, own, own.LocationText, null, Federation,
+            locationChanged: false, ct);
         return speedResolved;
     }
 
@@ -138,6 +133,27 @@ public class KnsbDirectorySweepService : IDirectorySourceAdapter<KnsbDirectorySw
         "Snelschaak" => TournamentSpeed.Blitz,
         _ => TournamentSpeed.Unknown,
     };
+
+    /// <summary>Niederlaendische Postleitzahl ("3513 SE", auch angeklebt: "1625HV").</summary>
+    [GeneratedRegex(@"\b([1-9]\d{3})\s?([A-Z]{2})\b")]
+    private static partial Regex PostalCode();
+
+    /// <summary>
+    /// Der Spielort als EIN Ortstext, oder <c>null</c> bei Online-Terminen und ohne Ort. Die Anschrift geht mit,
+    /// wenn eine Postleitzahl darin steht; sonst nur der Ort: die Ortssuche hielte sonst Strassen- und
+    /// Gebaeudenamen ("Het Lage Land") fuer den Spielort, sobald der Ort selbst mehrdeutig ist.
+    /// </summary>
+    internal static string? LocationOf(CrawlerKnsbEvent row)
+    {
+        if (row.Online || string.IsNullOrWhiteSpace(row.City)) return null;
+
+        // Die Postleitzahl braucht ihr Leerzeichen, sonst erkennt die Ortssuche sie nicht.
+        var city = PostalCode().Replace(row.City.Trim(), "$1 $2");
+        if (row.Address is null || !PostalCode().IsMatch(row.Address)) return city;
+
+        var address = PostalCode().Replace(row.Address.Trim(), "$1 $2");
+        return address.Contains(city, StringComparison.OrdinalIgnoreCase) ? address : $"{address}, {city}";
+    }
 
     /// <summary>
     /// Aus dem bis zu 81 Zeichen langen Slug einen Schluessel machen, der in die 24 Zeichen von
@@ -177,14 +193,16 @@ public class KnsbDirectorySweepService : IDirectorySourceAdapter<KnsbDirectorySw
                 unreadable.Add(r.Slug);
                 continue;
             }
-            result.Add(new CrawlerKnsbEvent(r.Slug, r.Name, start, r.Url, r.Speed, r.Online));
+            result.Add(new CrawlerKnsbEvent(r.Slug, r.Name, start, r.Url, r.Speed, r.Online, r.City, r.Address));
         }
         return new KnsbFetch(result, unreadable);
     }
 
     private sealed record KnsbRow(
-        string? Slug, string? Name, string? StartDate, string? Url, string? Speed, bool Online);
+        string? Slug, string? Name, string? StartDate, string? Url, string? Speed, bool Online,
+        string? City, string? Address);
 
     public sealed record CrawlerKnsbEvent(
-        string Slug, string Name, DateOnly StartDate, string? Url, string? Speed, bool Online);
+        string Slug, string Name, DateOnly StartDate, string? Url, string? Speed, bool Online,
+        string? City = null, string? Address = null);
 }

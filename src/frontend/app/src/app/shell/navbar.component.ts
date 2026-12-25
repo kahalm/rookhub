@@ -207,6 +207,12 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
               <mat-icon>open_in_new</mat-icon> {{ 'nav.leagueHub' | translate }}
             </button>
           }
+          <!-- ClubHub: nur fuer Leitung und Trainer (club.manage/club.trainer) — dieselbe Bedingung wie hasClubAccess in ClubHub. -->
+          @if (showClubHub) {
+            <button mat-menu-item class="nav-clubhub" (click)="toClubHub()">
+              <mat-icon>open_in_new</mat-icon> {{ 'nav.clubHub' | translate }}
+            </button>
+          }
           @if (can('leaderboards')) { <button mat-menu-item routerLink="/leaderboards">{{ 'nav.leaderboards' | translate }}</button> }
           @if (can('visitors')) { <button mat-menu-item routerLink="/visitors">{{ 'nav.visitors' | translate }}</button> }
           <a mat-menu-item [href]="discordUrl" target="_blank" rel="noopener noreferrer">
@@ -486,6 +492,13 @@ export class NavbarComponent implements OnInit {
   get showLeagueHub(): boolean { return !!this.handoff.leagueHubUrl && this.auth.has('league.view'); }
   /** Sprung mit Anmelde-Uebergabe (Einmal-Code) auf LeagueHubs Startseite, die Prognosen. */
   toLeagueHub(): void { void this.handoff.jumpToLeagueHub(); }
+
+  /** „ClubHub“ im Menue: Leitung (`club.manage`) oder Trainer (`club.trainer`), Admins immer — und nur mit Adresse. */
+  get showClubHub(): boolean {
+    return !!this.handoff.clubHubUrl && (this.auth.has('club.manage') || this.auth.has('club.trainer'));
+  }
+  /** Sprung mit Anmelde-Uebergabe auf ClubHubs Startseite, die Kartei. */
+  toClubHub(): void { void this.handoff.jumpToClubHub(); }
 
   /** Impressum im ☰-Menue (neben dem Datenschutz) — nur, wo LEGAL_SITE eins vorsieht (UX-017). */
   readonly imprint = inject(LEGAL_SITE).imprint;

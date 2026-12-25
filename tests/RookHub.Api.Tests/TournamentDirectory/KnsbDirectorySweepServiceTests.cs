@@ -10,8 +10,8 @@ namespace RookHub.Api.Tests.TournamentDirectory;
 
 /// <summary>
 /// Der Terminkalender des niederlaendischen Verbands (KNSB): 177 kuenftige Eintraege gegen 12 auf
-/// chess-results — aber ohne Enddatum, Ort, Rundenzahl oder Teilnehmerzahl. Der eine Lichtblick ist
-/// die Bedenkzeit-Klasse, die strukturiert aus der Liste kommt.
+/// chess-results — aber ohne Enddatum, Rundenzahl oder Teilnehmerzahl. Die Bedenkzeit-Klasse kommt
+/// strukturiert aus der Liste, Ort und Anschrift seit Dezember 2026 als Freitext.
 /// </summary>
 public class KnsbDirectorySweepServiceTests : IDisposable
 {
@@ -28,7 +28,7 @@ public class KnsbDirectorySweepServiceTests : IDisposable
     private KnsbDirectorySweepService CreateService(string json,
         HttpStatusCode status = HttpStatusCode.OK) =>
         new(_db, new StubClientFactory(new StubHandler(json, status)),
-            new TestLogger<KnsbDirectorySweepService>());
+            new GeocodingService(_db), new TestLogger<KnsbDirectorySweepService>());
 
     private static readonly DateOnly Soon = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(30);
 
@@ -37,12 +37,13 @@ public class KnsbDirectorySweepServiceTests : IDisposable
 
     private static string Row(string name, string slug = "zomeravondcompetitie-2027-07-19",
         string? speed = "Rapidschaak", bool online = false, string? url = null,
-        DateOnly? start = null) =>
+        DateOnly? start = null, string? city = null, string? address = null) =>
         $$"""
           {"slug":"{{slug}}","name":"{{name}}",
            "startDate":"{{(start ?? Soon):yyyy-MM-dd}}",
            "url":{{Json(url ?? $"https://schaakbond.nl/event/{slug}/")}},
-           "speed":{{Json(speed)}},"online":{{(online ? "true" : "false")}}}
+           "speed":{{Json(speed)}},"online":{{(online ? "true" : "false")}},
+           "city":{{Json(city)}},"address":{{Json(address)}}}
           """;
 
     private static string Json(string? v) => v is null ? "null" : $"\"{v}\"";
@@ -179,11 +180,94 @@ public class KnsbDirectorySweepServiceTests : IDisposable
         Assert.Equal(TournamentSpeed.Rapid, entry.Speed);
     }
 
-    // ----- Kein Ort --------------------------------------------------------
+    // ----- Ort -------------------------------------------------------------
+
+    private async Task AddPlaceAsync(string name, double lat, double lon, string? postalCode = null)
+    {
+        _db.GeoPlaces.Add(new GeoPlace
+        {
+            Country = "NL", Name = name, NameNormalized = GeoTextNormalizer.Normalize(name), PostalCode = postalCode,
+            Lat = lat, Lon = lon, Kind = postalCode is null ? GeoPlaceKind.City : GeoPlaceKind.PostalCode,
+        });
+        await _db.SaveChangesAsync();
+    }
+
+    [Theory]
+    [InlineData("Elsloo", "Café 't Trefpunt, Stationstraat 108", false, "Elsloo")]
+    [InlineData("Utrecht", "Boorstraat 107, 3513 SE Utrecht", false, "Boorstraat 107, 3513 SE Utrecht")]
+    [InlineData("Hoorn", "Copernicus, Nieuwe Steen 11, 1625HV", false, "Copernicus, Nieuwe Steen 11, 1625 HV, Hoorn")]
+    [InlineData("1749AJ Warmenhuizen", "Dorpsstraat 126", false, "1749 AJ Warmenhuizen")]
+    [InlineData(" Delft ", null, false, "Delft")]
+    [InlineData("Tornelo.com", "Tornelo.com", true, null)]
+    [InlineData("", "Boorstraat 107, 3513 SE Utrecht", false, null)]
+    [InlineData(null, null, false, null)]
+    public void LocationOf_TakesTheAddressOnlyWithAPostalCode(string? city, string? address, bool online, string? expected) =>
+        Assert.Equal(expected, KnsbDirectorySweepService.LocationOf(
+            new KnsbDirectorySweepService.CrawlerKnsbEvent("x", "X", Soon, null, null, online, city, address)));
+
+    /// <summary>Die Postleitzahl entscheidet, auch wenn der Ort weit streut und die Anschrift fremde Namen nennt.</summary>
+    [Fact]
+    public async Task RunAsync_LocatesANewTournament_ByThePostalCode()
+    {
+        await AddPlaceAsync("Utrecht", 52.09, 5.10, "3513");
+        await AddPlaceAsync("Utrecht", 52.20, 5.30, "3560");
+
+        await CreateService($"[{Row("Kersttoernooi", city: "Utrecht", address: "Boorstraat 107, 3513 SE Utrecht")}]").RunAsync();
+
+        var entry = Assert.Single(_db.TournamentDirectoryEntries.ToList());
+        Assert.Equal("Boorstraat 107, 3513 SE Utrecht", entry.LocationText);
+        Assert.Equal((52.09, 5.10), (entry.Lat!.Value, entry.Lon!.Value));
+        Assert.Equal(GeoSource.PostalCode, entry.GeoSource);
+    }
+
+    /// <summary>Der Bestand aus der Zeit ohne Ort wird beim naechsten Lauf nachgetragen.</summary>
+    [Fact]
+    public async Task RunAsync_FillsAndLocatesAnExistingEntryWithoutLocation()
+    {
+        await AddPlaceAsync("Elsloo", 50.95, 5.77);
+        await CreateService($"[{Row("Zomeravondcompetitie")}]").RunAsync();
+
+        await CreateService($"[{Row("Zomeravondcompetitie", city: "Elsloo")}]").RunAsync();
+
+        var entry = Assert.Single(_db.TournamentDirectoryEntries.ToList());
+        Assert.Equal("Elsloo", entry.LocationText);
+        Assert.Equal(50.95, entry.Lat);
+        Assert.Equal(GeoSource.City, entry.GeoSource);
+    }
+
+    [Fact]
+    public async Task RunAsync_KeepsAnExistingLocationAndPin()
+    {
+        await AddPlaceAsync("Elsloo", 50.95, 5.77);
+        _db.TournamentDirectoryEntries.Add(new TournamentDirectoryEntry
+        {
+            PublicId = KnsbDirectorySweepService.PublicIdOf("zomeravondcompetitie-2027-07-19"),
+            Name = "Zomeravondcompetitie", Federation = "NED", StartDate = Soon, EndDate = Soon,
+            LocationText = "Utrecht", GeoSource = GeoSource.City, Lat = 52.09, Lon = 5.10,
+        });
+        await _db.SaveChangesAsync();
+
+        await CreateService($"[{Row("Zomeravondcompetitie", city: "Elsloo")}]").RunAsync();
+
+        var entry = Assert.Single(_db.TournamentDirectoryEntries.ToList());
+        Assert.Equal(("Utrecht", 52.09), (entry.LocationText, entry.Lat));
+    }
+
+    [Fact]
+    public async Task RunAsync_OnlineTournament_GetsNoLocation()
+    {
+        await AddPlaceAsync("Tornelo.com", 52, 5);
+
+        await CreateService($"[{Row("Internetschaak", online: true, city: "Tornelo.com")}]").RunAsync();
+
+        var entry = Assert.Single(_db.TournamentDirectoryEntries.ToList());
+        Assert.Null(entry.LocationText);
+        Assert.Null(entry.Lat);
+    }
 
     /// <summary>
-    /// Diese Quelle kennt nie einen Spielort. Ein bereits gesetzter (von Hand oder aus einer
-    /// frueheren Quelle) darf deshalb nicht geloescht werden.
+    /// Nennt die Zeile keinen Spielort, darf ein bereits gesetzter (von Hand oder aus einer
+    /// frueheren Quelle) nicht geloescht werden.
     /// </summary>
     [Fact]
     public async Task RunAsync_NeverTouchesAnExistingLocation()
@@ -204,7 +288,7 @@ public class KnsbDirectorySweepServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task RunAsync_ANewTournament_HasNoLocationAtAll()
+    public async Task RunAsync_ANewTournamentWithoutCity_HasNoLocationAtAll()
     {
         await CreateService($"[{Row("Zomeravondcompetitie")}]").RunAsync();
 
@@ -259,6 +343,37 @@ public class KnsbDirectorySweepServiceTests : IDisposable
     public async Task RunAsync_CrawlerFailure_Throws() =>
         await Assert.ThrowsAsync<RookHub.Api.Exceptions.CrawlerRequestException>(
             () => CreateService("kaputt", HttpStatusCode.BadGateway).RunAsync());
+
+    // ----- Umzug der Quelle (Dezember 2026) -------------------------------------
+
+    /// <summary>
+    /// Die Quelle zog um, die alte Adresse lieferte weiter HTTP 200 mit leerer Liste: der Lauf galt als gelungen.
+    /// Mit Bestand ist ein leerer Lauf ein Fehlschlag — und nimmt trotzdem nichts weg.
+    /// </summary>
+    [Fact]
+    public async Task RunAsync_EmptyAnswerWithFutureEntries_FailsAndKeepsThem()
+    {
+        await CreateService("[]").RunAsync(); // ohne Bestand darf die Quelle leer sein
+        await CreateService($"[{Row("Zomeravondcompetitie")}]").RunAsync();
+
+        await Assert.ThrowsAsync<RookHub.Api.Exceptions.CrawlerRequestException>(() => CreateService("[]").RunAsync());
+
+        var entry = Assert.Single(_db.TournamentDirectoryEntries.ToList());
+        Assert.Null(entry.RemovedAt);
+        Assert.Equal(0, entry.MissedSweeps);
+    }
+
+    /// <summary>Die Turnierseiten auf schaakbond.nl gibt es nicht mehr; andere Adressen bleiben stehen.</summary>
+    [Fact]
+    public async Task RunAsync_ReplacesTheDeadLinkOfTheOldSource()
+    {
+        await CreateService($"[{Row("Zomeravondcompetitie")}]").RunAsync();
+        await CreateService($"[{Row("Zomeravondcompetitie", url: "https://schaakkalender.nl/events/9001")}]").RunAsync();
+        Assert.Equal("https://schaakkalender.nl/events/9001", _db.TournamentDirectorySources.Single().Url);
+
+        await CreateService($"[{Row("Zomeravondcompetitie", url: "https://schaakkalender.nl/events/1")}]").RunAsync();
+        Assert.Equal("https://schaakkalender.nl/events/9001", _db.TournamentDirectorySources.Single().Url);
+    }
 
     // ----- PublicId ------------------------------------------------------------
 

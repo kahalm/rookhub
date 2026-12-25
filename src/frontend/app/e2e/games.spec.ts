@@ -363,7 +363,7 @@ test('eigene Fehler nachspielen: analysieren, danebengreifen, finden, Lösung ze
 
     // Aufgabe 1: erst daneben (nicht unter den Kandidaten), nochmal, dann gefunden — zählt nicht als selbst gefunden.
     await expect(trainer.locator('.progress')).toHaveText('Mistake 1 of 3');
-    await expect(prompt).toHaveText('You played e4. Find a better move.');
+    await expect(prompt).toHaveText('e4 was played. Find a better move.');
     await expectPosition(board(page), fenAfter(moves, 0));
     await playMove(page, board(page), 'g2', 'g4');
     await expect(prompt).toHaveText('g4 is not it.');
@@ -374,14 +374,14 @@ test('eigene Fehler nachspielen: analysieren, danebengreifen, finden, Lösung ze
     await button('Next').click();
 
     // Aufgabe 2: auf Anhieb.
-    await expect(prompt).toHaveText('You played Nf3. Find a better move.');
+    await expect(prompt).toHaveText('Nf3 was played. Find a better move.');
     await expectPosition(board(page), fenAfter(moves, 2));
     await playMove(page, board(page), best(1).from, best(1).to);
     await expect(prompt).toHaveText('Correct, ' + best(1).san + ' was the move.');
     await button('Next').click();
 
     // Aufgabe 3: Lösung zeigen.
-    await expect(prompt).toHaveText('You played Bc4. Find a better move.');
+    await expect(prompt).toHaveText('Bc4 was played. Find a better move.');
     await button('Show solution').click();
     await expect(prompt).toHaveText(best(2).san + ' was better.');
     await expectPosition(board(page), fenAfter([...moves.slice(0, 4), best(2).san], 5));

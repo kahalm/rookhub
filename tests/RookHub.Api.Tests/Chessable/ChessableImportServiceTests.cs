@@ -136,6 +136,49 @@ public class ChessableImportServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task ImportPgnDirect_Repertoire_TwoParallelFirstImports_CreateOneRepertoire()
+    {
+        // Zwei Requests = zwei DbContexts auf derselben Datenbank. Das Schloss je (User, bid) halten wir selbst, bis BEIDE
+        // schon vergeblich gesucht haben — genau das Fenster, in dem vorher zwei Repertoires entstanden. Eigene feste Ids:
+        // die Schlösser sind prozessweit.
+        const int userId = 990719;
+        const string bid = "9907190";
+        var options = new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        using var db1 = new AppDbContext(options);
+        using var db2 = new AppDbContext(options);
+        db1.AppUsers.Add(new AppUser { Id = userId, Username = "u990719", PasswordHash = "x" });
+        await db1.SaveChangesAsync();
+        HttpMessageHandler NoNet() => new ScriptedHandler(_ => throw new InvalidOperationException("Proxy unerwartet aufgerufen"));
+        var svc1 = BuildSvc(NoNet(), db: db1);
+        var svc2 = BuildSvc(NoNet(), db: db2);
+
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var holder = ChessableImportService.WithAppendLockAsync($"{userId}:{bid}", async () => { await gate.Task; return 0; });
+        var a = svc1.ImportPgnDirectAsync(userId, bid, RepLineOid("A", "1. e4 e5 2. Nf3 *", "100"), "My Course", "repertoire", 1);
+        var b = svc2.ImportPgnDirectAsync(userId, bid, RepLineOid("B", "1. d4 d5 2. c4 *", "101"), "My Course", "repertoire", 1);
+        using var check = new AppDbContext(options);
+        for (var i = 0; i < 200 && await check.ChessableImports.CountAsync() < 2; i++) await Task.Delay(10);
+        Assert.Equal(2, await check.ChessableImports.CountAsync());
+        Assert.False(a.IsCompleted);   // beide warten am Schloss, keiner hat angelegt
+        Assert.False(b.IsCompleted);
+        Assert.Equal(0, await check.Repertoires.CountAsync());
+
+        gate.SetResult();
+        await holder.WaitAsync(TimeSpan.FromSeconds(30));
+        var first = await a.WaitAsync(TimeSpan.FromSeconds(30));
+        var second = await b.WaitAsync(TimeSpan.FromSeconds(30));
+
+        var rep = await check.Repertoires.SingleAsync(r => r.UserId == userId);
+        Assert.Equal(bid, rep.ChessableCourseId);
+        Assert.Equal(rep.Id, first.ResultId);
+        Assert.Equal(rep.Id, second.ResultId);
+        Assert.Equal(ChessableImportStatus.Completed, second.Status);
+        var content = (await check.RepertoireFiles.SingleAsync(f => f.RepertoireId == rep.Id)).PgnContent;
+        Assert.Contains("[ChessableOid \"100\"]", content);
+        Assert.Contains("[ChessableOid \"101\"]", content);
+    }
+
+    [Fact]
     public async Task ImportPgnDirect_Repertoire_ReSend_SameRepertoire_NoDuplicate()
     {
         _db.AppUsers.Add(new AppUser { Id = 7, Username = "u7", PasswordHash = "x" });
@@ -436,6 +479,38 @@ public class ChessableImportServiceTests : IDisposable
         // Dieselbe Linie ohne oid (Alt-Client) wird nicht wieder angehängt — auch nicht über die ausgeblendete Kopie.
         var (imp2, _, _) = await _svc.AppendLiveAsync(35, "60005", RepLine("2", "1. e4 e5 *"), "C", "repertoire");
         Assert.Equal(0, imp2);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AppendLive_NewLine_KeepsTheVersionOfTheExistingRepertoire(bool current)
+    {
+        // Ein veraltetes Repertoire bleibt veraltet: sonst fielen seine Bestandslinien (Platzhalter!) aus dem „Aktualisieren"-Lauf.
+        var version = current ? ImportPipeline.CurrentVersion : ImportPipeline.CurrentVersion - 1;
+        _db.AppUsers.Add(new AppUser { Id = 36, Username = "u36", PasswordHash = "x" });
+        _db.Repertoires.Add(new Repertoire
+        {
+            Id = 360, UserId = 36, Name = "Alt", ChessableCourseId = "60006", ImportVersion = version,
+            Files = [new RepertoireFile { FileName = "chessable-60006.pgn", PgnContent = OidRepLine("A", "601", "1. e4 {@@StartSquare@@x@@EndSquare@@} e5 *") }],
+        });
+        await _db.SaveChangesAsync();
+
+        var (imp, _, _) = await _svc.AppendLiveAsync(36, "60006", OidRepLine("Neu", "602", "1. d4 d5 *"), "C", "repertoire");
+
+        Assert.Equal(1, imp);
+        Assert.Equal(version, (await _db.Repertoires.AsNoTracking().SingleAsync(r => r.Id == 360)).ImportVersion);
+    }
+
+    [Fact]
+    public async Task AppendLive_FirstLine_CreatesACurrentRepertoire()
+    {
+        _db.AppUsers.Add(new AppUser { Id = 37, Username = "u37", PasswordHash = "x" });
+        await _db.SaveChangesAsync();
+
+        await _svc.AppendLiveAsync(37, "60007", OidRepLine("A", "701", "1. e4 e5 *"), "C", "repertoire");
+
+        Assert.Equal(ImportPipeline.CurrentVersion, (await _db.Repertoires.AsNoTracking().SingleAsync(r => r.UserId == 37)).ImportVersion);
     }
 
     [Fact]

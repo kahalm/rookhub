@@ -70,6 +70,7 @@
     "hintPlay": "Đi nước đó",
     "hintTip": "Gợi ý (phím H): đầu tiên là quân cờ, rồi mũi tên, rồi nước đi. Gợi ý không tính là lỗi, nhưng biến sẽ không lên cấp.",
     "hintsCount": "Đã dùng {{n}} gợi ý",
+    "hintsCountOne": "Đã dùng {{n}} gợi ý",
     "skipLine": "Bỏ qua biến",
     "skipLineTip": "Bỏ qua biến (phím S): sang biến tiếp theo mà không chấm điểm — lỗi đã mắc vẫn được tính.",
     "pauseLine": "Tạm dừng biến",
@@ -372,6 +373,7 @@
     "maxims": "Kinh nghiệm thực hành",
     "visitors": "RookHub trên thế giới",
     "leagueHub": "LeagueHub",
+    "clubHub": "ClubHub",
     "trainingVideos": "Buổi học với huấn luyện viên",
     "myVideos": "Video của tôi"
   },
@@ -626,6 +628,7 @@
     "rateLimited": "Tìm quá nhiều trong thời gian ngắn. Vui lòng đợi một chút rồi thử lại.",
     "timeout": "Tìm kiếm mất quá nhiều thời gian và đã bị dừng. Vui lòng thử lại sau giây lát.",
     "pending": "{{count}} kho khai cuộc vẫn đang được lập chỉ mục và chưa được tìm — danh sách sẽ tự cập nhật.",
+    "pendingOne": "{{count}} kho khai cuộc vẫn đang được lập chỉ mục và chưa được tìm — danh sách sẽ tự cập nhật.",
     "truncated": "Tìm kiếm chạm giới hạn thời gian: chưa tìm hết các biến, nên kết quả này chưa đầy đủ.",
     "none": "Thế cờ này không có trong repertoire nào của bạn.",
     "repsCount": "{{count}} repertoire",
@@ -864,10 +867,13 @@
       "endlessRuns": "Lần chơi vô tận ngoại tuyến",
       "cacheSize": "Kích thước bộ nhớ đệm",
       "books": "{{count}} cuốn sách",
+      "booksOne": "{{count}} cuốn sách",
       "clear": "Xóa bộ nhớ đệm",
       "cleared": "Đã xóa bộ nhớ đệm ngoại tuyến",
       "pending": "{{count}} kết quả đang chờ đồng bộ — sẽ tự động tải lên khi bạn kết nối lại.",
-      "repertoires": "{{count}} repertoire"
+      "pendingOne": "{{count}} kết quả đang chờ đồng bộ — sẽ tự động tải lên khi bạn kết nối lại.",
+      "repertoires": "{{count}} repertoire",
+      "repertoiresOne": "{{count}} repertoire"
     },
     "delete": {
       "title": "Xóa tài khoản",
@@ -1076,6 +1082,10 @@
           "data": "Kho lưu biên bản của các lần đọc cho giải",
           "period": "365 ngày"
         },
+        "scoresheetBatch": {
+          "data": "Các lần tải lên hàng loạt ảnh biên bản bằng tài khoản",
+          "period": "đến khi được xử lý, sau đó 90 ngày (365 ngày nếu ảnh không có trong kho lưu biên bản); các lần chưa hoàn tất 3 ngày"
+        },
         "sharedLogin": {
           "data": "Đăng nhập chung cho mọi trang RookHub",
           "period": "30 ngày"
@@ -1103,6 +1113,10 @@
         "scoresheetAnon": {
           "data": "Ảnh biên bản qua liên kết chia sẻ, không bao giờ được chấp nhận",
           "period": "14 ngày"
+        },
+        "scoresheetBatchAnon": {
+          "data": "Các lần tải lên hàng loạt ảnh biên bản qua liên kết chia sẻ",
+          "period": "14 ngày; các lần chưa hoàn tất 3 ngày"
         },
         "ipHash": {
           "data": "Giá trị kiểm tra của địa chỉ IP khi tải biên bản lên",
@@ -1236,6 +1250,7 @@
     "positionFilter": {
       "hint": "Đi các nước trên bàn cờ để lọc biến theo thế cờ.",
       "matches": "{{count}} biến chứa thế cờ này",
+      "matchesOne": "{{count}} biến chứa thế cờ này",
       "undo": "Hoàn tác nước vừa đi",
       "reset": "Xóa bộ lọc"
     },
@@ -1341,6 +1356,9 @@
         "resume": "Tiếp tục",
         "pauseAll": "Tạm dừng tất cả",
         "resumeAll": "Tiếp tục tất cả",
+        "resetChapter": "Đặt lại tiến độ",
+        "resetChapterConfirm": "Đặt lại tiến độ trong chương “{{chapter}}”? Dữ liệu luyện tập của {{count}} đường nước sẽ bị xóa và chúng lại được coi là mới.",
+        "resetChapterConfirmOne": "Đặt lại tiến độ trong chương “{{chapter}}”? Dữ liệu luyện tập của đường nước này sẽ bị xóa và nó lại được coi là mới.",
         "status": {
           "new": "Chưa có trong kho",
           "due": "Đến hạn",
@@ -1358,7 +1376,7 @@
       "popFrom": "Độ phổ biến: {{source}} · {{db}} · {{count}} ván",
       "popNone": "Không có ván nào cho thế cờ này.",
       "popTip": "Nước này được chơi thường xuyên thế nào trong thế cờ này",
-      "popToken": "lichess.org cần token Lichess (hồ sơ) – hoặc chọn nguồn “Cục bộ” trong công cụ tìm lỗ hổng.",
+      "popToken": "lichess.org cần token Lichess (hồ sơ) – hoặc chọn nguồn “Máy chủ RookHub” trong công cụ tìm lỗ hổng.",
       "popRateLimited": "Lichess đang làm chậm chúng tôi – lần bấm tiếp theo sẽ tiếp tục.",
       "popFailed": "Hiện không lấy được độ phổ biến của các nước đi.",
       "lichess": "Lichess",
@@ -1445,18 +1463,20 @@
       "search": "Tìm lỗ hổng",
       "progress": "Đã phân tích {{done}} thế cờ, còn {{open}}",
       "rateLimited": "Lichess đang làm chậm chúng tôi – tiếp tục sau {{seconds}} giây.",
-      "tokenMissing": "Lichess explorer cần token Lichess. Hãy thêm trong hồ sơ ở mục “Công cụ bên ngoài (Lichess)”.",
+      "tokenMissing": "Lichess explorer cần token Lichess. Hãy thêm trong hồ sơ ở mục “Công cụ bên ngoài”.",
       "tokenInvalid": "Lichess đã từ chối token đã lưu.",
       "toProfile": "Đến hồ sơ",
       "fetchFailed": "Hiện không kết nối được Lichess explorer. Vui lòng thử lại sau.",
       "incomplete": "Chưa phân tích hết các thế cờ. “Tìm lỗ hổng” sẽ tiếp tục từ chỗ dừng.",
       "count": "{{count}} lỗ hổng",
+      "countOne": "{{count}} lỗ hổng",
       "none": "Không có lỗ hổng nào vượt ngưỡng.",
       "shareTip": "Tỉ lệ của nước này trong tất cả các ván ở thế cờ đó",
       "frequencyTip": "Repertoire đưa bạn tới thế cờ này thường xuyên thế nào và đối thủ sau đó đi nước này",
       "frequency": "≈ {{value}} số ván của bạn",
       "startPosition": "Thế ban đầu",
       "games": "{{count}} ván",
+      "gamesOne": "{{count}} ván",
       "intro": "Chọn xếp hạng và tốc độ của đối thủ rồi bắt đầu tìm.",
       "introLocal": "Chọn xếp hạng và tốc độ của đối thủ – cơ sở dữ liệu cục bộ trả lời ngay.",
       "introMasters": "Bắt đầu tìm trong các ván của danh thủ.",
@@ -1872,6 +1892,7 @@
       "creating": "Đang tạo…",
       "short": "Mới",
       "success": "Đã tạo “{{name}}” ({{count}} bài tập)",
+      "successOne": "Đã tạo “{{name}}” ({{count}} bài tập)",
       "failed": "Không thể tạo khóa học.",
       "toRepertoires": "Đến repertoire"
     },
@@ -2056,6 +2077,7 @@
       "button": "Thẻ ghi nhớ",
       "print": "In",
       "count": "{{count}} thẻ",
+      "countOne": "{{count}} thẻ",
       "empty": "Không có gì để in — chưa chọn biến nào.",
       "duplexHint": "In hai mặt (lật theo cạnh dài): mỗi mặt sau được lật gương để mặt trước và sau khớp nhau. KHÔNG cần bật in nền.",
       "fromWhite": "từ phía Trắng",
@@ -2588,6 +2610,7 @@
     "course": {
       "completed": "Đã hoàn thành khóa học!",
       "roundFinished": "Đã xong vòng ngẫu nhiên — còn {{remaining}} bài cần giải",
+      "roundFinishedOne": "Đã xong vòng ngẫu nhiên — còn {{remaining}} bài cần giải",
       "inBook": "Trong sách · tr. {{page}}",
       "inBookTooltip": "Mở thế cờ này trong “{{title}}” (trang {{page}})",
       "split": {
@@ -2974,6 +2997,7 @@
       "systemBadge": "Hệ thống",
       "intro": "Định nghĩa vai trò từ bộ quyền cố định và gán cho người dùng. Vai trò “admin” là siêu người dùng (mọi quyền) và theo công tắc quản trị ở thẻ Người dùng.",
       "members": "{{count}} thành viên",
+      "membersOne": "{{count}} thành viên",
       "loadError": "Không tải được vai trò.",
       "saveError": "Không thể lưu.",
       "created": "Đã tạo vai trò.",
@@ -3265,6 +3289,7 @@
     "clipboard": "Bộ sưu tập tạm",
     "clipboardEmpty": "Chưa thu thập gì. Chọn “Gửi vào phiếu bài tập” trong khóa học, ở một chương hoặc sau khi giải bài tập — chúng sẽ về đây.",
     "count": "{{n}} thế cờ",
+    "countOne": "{{n}} thế cờ",
     "print": "In / lưu thành PDF",
     "printHint": "{{n}} sơ đồ mỗi trang, có chỗ để ghi lời giải. Trong hộp thoại in, chọn “Lưu thành PDF” làm đích.",
     "footer": "Lời giải trong RookHub",
@@ -3344,6 +3369,7 @@
       "open": "Mở",
       "clear": "Xóa mọi thế cờ",
       "clearConfirm": "Bỏ {{n}} thế cờ khỏi phiếu?",
+      "clearConfirmOne": "Bỏ {{n}} thế cờ khỏi phiếu?",
       "deleteConfirm": "Xóa phiếu bài tập “{{name}}” cùng mọi thế cờ của nó?",
       "nameLabel": "Tên phiếu bài tập",
       "saveClipboard": "Lưu thành phiếu bài tập",
@@ -3378,6 +3404,7 @@
       "position": "Thế cờ vào phiếu bài tập",
       "lastPuzzle": "Bài tập vừa rồi vào phiếu bài tập",
       "done": "{{n}} thế cờ → {{target}}",
+      "doneOne": "{{n}} thế cờ → {{target}}",
       "allKnown": "{{target}} đã có tất cả.",
       "full": "{{target}} đã đầy — không chứa được quá {{n}} thế cờ.",
       "nothing": "Lựa chọn này không có câu hỏi nào.",
@@ -3520,6 +3547,7 @@
       "title": "Đánh giá ván cờ",
       "engineBoth": "Cả hai",
       "disagree": "Các công cụ bất đồng ở {{n}} nước",
+      "disagreeOne": "Các công cụ bất đồng ở {{n}} nước",
       "disagreePrev": "Chỗ bất đồng trước",
       "disagreeNext": "Chỗ bất đồng tiếp",
       "engineView": "Công cụ",
@@ -3567,6 +3595,7 @@
     "analyzing": "Đang phân tích: {{pct}}% ({{analyzed}}/{{total}} thế cờ) – biểu đồ hiện trên trang ván cờ",
     "accuracyHint": "Độ chính xác trắng · đen (từ phân tích ván)",
     "movesCount": "{{count}} nước",
+    "movesCountOne": "{{count}} nước",
     "mistakes": {
       "button": "Chơi lại các lỗi của bạn ({{count}})",
       "buttonSide": "Chơi lại các lỗi của {{player}} ({{count}})",
@@ -3574,7 +3603,7 @@
       "titleSide": "Chơi lại các lỗi của {{player}}",
       "none": "Không có gì để chơi lại cho bên này.",
       "progress": "Lỗi {{current}}/{{total}}",
-      "prompt": "Bạn đã đi {{san}}. Hãy tìm nước tốt hơn.",
+      "prompt": "Nước đã đi là {{san}}. Hãy tìm nước tốt hơn.",
       "wrong": "Không phải {{san}}.",
       "checking": "{{san}} không nằm trong các ứng viên của phân tích — công cụ trình duyệt đang kiểm tra…",
       "checkedByEngine": "Đã kiểm tra bằng công cụ trình duyệt: phân tích không liệt kê nước này.",
@@ -3697,6 +3726,7 @@
       "comment": "Bình luận cho nước này",
       "resolveFailed": "Không dựng lại được phần còn lại — giữ nguyên như cũ, trong phạm vi còn hợp lệ.",
       "dropIllegal": "{{count}} nước không hợp lệ và sẽ bị bỏ. Vẫn lưu?",
+      "dropIllegalOne": "{{count}} nước không hợp lệ và sẽ bị bỏ. Vẫn lưu?",
       "discardChanges": "Bạn có chỉnh sửa chưa lưu. Rời trang và bỏ chúng?",
       "saved": "Đã lưu ván.",
       "saveFailed": "Lưu thất bại.",
@@ -3872,7 +3902,7 @@
     "explorer": {
       "title": "Tra cứu khai cuộc",
       "filters": "Xếp hạng và tốc độ",
-      "orLocal": "Hoặc chọn nguồn “Cục bộ” ở trên.",
+      "orLocal": "Hoặc chọn nguồn “Máy chủ RookHub” ở trên.",
       "failed": "Công cụ tra cứu hiện không phản hồi.",
       "retry": "Thử lại",
       "noGames": "Không có ván nào ở thế cờ này.",
@@ -4602,7 +4632,7 @@
     "title": "Tác vụ phân tích",
     "toAnalysis": "Bàn phân tích",
     "intro": "Các thế cờ mà công cụ nền tính cho bạn.",
-    "introMore": "Mỗi lần một tác vụ, tạm dừng khi bạn phân tích trực tiếp bằng công cụ bên ngoài. Mở rộng một tác vụ để xem các biến đã lưu.",
+    "introMore": "Mỗi lần một tác vụ, tạm dừng khi bạn phân tích trực tiếp bằng công cụ bên ngoài. Mở rộng một tác vụ để xem các biến đã lưu. Để dừng một ván cờ, hãy xóa phân tích của ván đó, không phải từng tác vụ.",
     "empty": "Chưa có tác vụ nào.",
     "emptyHint": "Trên bàn phân tích, mở ⋮ cạnh thế cờ và chọn “Phân tích ở chế độ nền”.",
     "untitled": "Không tiêu đề",
@@ -4615,6 +4645,7 @@
     },
     "depthOf": "Độ sâu {{reached}}/{{target}}",
     "lines": "{{count}} biến",
+    "linesOne": "{{count}} biến",
     "noResult": "Chưa có kết quả — tác vụ này chưa chạy.",
     "openInBoard": "Mở trên bàn phân tích",
     "apply": "Áp dụng",
@@ -4822,6 +4853,7 @@
     "annotatedBadge": "có chú giải",
     "anonHint": "Bạn có thể chơi không cần tài khoản. Lượt chơi được lưu trong trình duyệt này.",
     "gamesCount": "{{count}} ván",
+    "gamesCountOne": "{{count}} ván",
     "hasComment": "có bình luận — bấm để đọc",
     "skipped": {
       "notScorable": "không hỏi: công cụ không xếp nước trong ván vào các nước tốt nhất, nên không có gì để so",
@@ -5217,11 +5249,13 @@
       "onlyMe": "Chỉ tôi",
       "inexact": "không có mã định danh",
       "pending": "đang lấy {{count}} kết quả…",
+      "pendingOne": "đang lấy {{count}} kết quả…",
       "upcoming": "Sắp diễn ra",
       "running": "Đang diễn ra",
       "played": "Đã đấu",
       "rankOf": "{{rank}}/{{of}}",
       "roundsShort": "{{count}} vòng",
+      "roundsShortOne": "{{count}} vòng",
       "performanceTooltip": "Hiệu suất xếp hạng. Xếp hạng của bạn lúc vào giải: {{before}}.",
       "fetchingResult": "đang lấy kết quả…",
       "noSingleResult": "không có kết quả cá nhân",
@@ -5236,6 +5270,7 @@
       "fetchFailed": "Không lấy được giải đấu. Vui lòng thử lại sau.",
       "friendWithoutName": "không có tên trong hồ sơ",
       "playedCount": "Đã đấu {{count}} giải",
+      "playedCountOne": "Đã đấu {{count}} giải",
       "noRating": "không có xếp hạng",
       "withoutDate": "Không có ngày",
       "speed": {
@@ -5245,6 +5280,7 @@
         "unknown": "không có thể thức thời gian"
       },
       "countGames": "{{count}} ván",
+      "countGamesOne": "{{count}} ván",
       "countsTooltip": "Số ván đã đấu ở thể thức thời gian này.",
       "noFriendsYet": "Thêm bạn bè trên RookHub để so sánh lịch sử của bạn với họ.",
       "friendsLink": "Bạn bè trong RookHub",
@@ -5273,8 +5309,10 @@
       "tileHint": "Đi xa nhất có thể – với ba trái tim",
       "task": "Tìm nước đi hay nhất!",
       "hearts": "Còn {{count}} trái tim",
+      "heartsOne": "Còn {{count}} trái tim",
       "over": "Hết tim rồi!",
       "result": "Bạn đã giải {{count}} bài.",
+      "resultOne": "Bạn đã giải {{count}} bài.",
       "best": "Tốt nhất: {{count}}",
       "newBest": "Kỷ lục mới! 🎉",
       "again": "Chơi lại"
@@ -5291,6 +5329,7 @@
       "courses": "Khóa học",
       "levelsDone": "Xong {{done}}/{{total}} cấp",
       "courseCount": "{{count}} khóa học",
+      "courseCountOne": "{{count}} khóa học",
       "courseProgress": "{{title}} · {{done}}/{{total}}",
       "coursesStarted": "Đã bắt đầu {{started}}/{{count}} khóa học"
     },
@@ -5305,6 +5344,7 @@
       "progress": "{{done}}/{{total}} bài",
       "completed": "Hoàn thành cấp!",
       "stars": "{{stars}} ngôi sao",
+      "starsOne": "{{stars}} ngôi sao",
       "nextLevel": "Cấp tiếp theo",
       "again": "Chơi lại"
     },
@@ -5396,6 +5436,7 @@
       "round": "Bài {{n}}/{{total}}",
       "task": "Ăn hết các ngôi sao – mỗi nước đúng một ngôi!",
       "left": "Còn {{count}} ngôi sao",
+      "leftOne": "Còn {{count}} ngôi sao",
       "completed": "Hoàn thành chặng!",
       "piece": {
         "R": "Xe",
@@ -5405,7 +5446,9 @@
       },
       "feedback": {
         "play": "Đến lượt bạn! Còn {{count}} ngôi sao.",
+        "playOne": "Đến lượt bạn! Còn {{count}} ngôi sao.",
         "good": "Ngon quá! Còn {{count}} ngôi sao.",
+        "goodOne": "Ngon quá! Còn {{count}} ngôi sao.",
         "empty": "Ối – nước nào cũng phải ăn một ngôi sao!",
         "deadEnd": "Từ đó bạn không thể ăn hết các ngôi sao. Thử ngôi khác nhé!",
         "solved": "Đã ăn hết các ngôi sao! 🌟"
@@ -5459,6 +5502,7 @@
     "open": "Mở",
     "empty": "Chưa có gì ở đây. Hãy đặt tiêu đề cho ván để bắt đầu.",
     "partsCount": "{{count}} phần",
+    "partsCountOne": "{{count}} phần",
     "knownPlies": "Đã chắc {{count}} nửa nước",
     "gaps": "{{count}} khoảng trống",
     "gapsOne": "{{count}} khoảng trống",
@@ -5485,6 +5529,7 @@
     "moveUp": "Lên trên",
     "moveDown": "Xuống dưới",
     "plyCount": "{{count}} nửa nước",
+    "plyCountOne": "{{count}} nửa nước",
     "editorHint": "Chọn một phần để sửa, hoặc thêm phần mới.",
     "movesLabel": "Nước đi",
     "movesPlaceholder": "1. e4 e5 2. Nf3 Nc6",
@@ -5970,8 +6015,10 @@
       "scan": "Tìm tài khoản trực tuyến",
       "scanning": "Đang tìm …",
       "remaining": "Còn {{n}} lượt tìm trong giờ này.",
+      "remainingOne": "Còn {{n}} lượt tìm trong giờ này.",
       "none": "Không có đề xuất nào đang mở.",
       "found": "{{n}} đề xuất mới.",
+      "foundOne": "{{n}} đề xuất mới.",
       "foundNone": "Không tìm thấy gì mới.",
       "busy": "Đang có lượt tìm hoặc kiểm tra khác — vui lòng thử lại sau giây lát.",
       "limit": "Bạn đã dùng hết lượt tìm của giờ này.",
@@ -6293,6 +6340,7 @@
       "dissolved": "Đã giải tán bộ sưu tập.",
       "back": "Quay lại tất cả sách",
       "count": "{{n}} sách",
+      "countOne": "{{n}} sách",
       "open": "Mở"
     },
     "reader": {
@@ -6653,6 +6701,7 @@
     "end": "Cuối",
     "unresolved": "Không khớp được {{count}} mục:",
     "illegalHint": "{{count}} nước ở cuối không hợp lệ — sẽ bị bỏ khi lưu.",
+    "illegalHintOne": "{{count}} nước ở cuối không hợp lệ — sẽ bị bỏ khi lưu.",
     "engine": {
       "title": "Công cụ",
       "pick": "Chọn công cụ",

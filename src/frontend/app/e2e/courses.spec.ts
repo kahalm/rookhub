@@ -115,7 +115,7 @@ test('gescheiterte Linie: die Runde bringt sie nicht wieder, „Continue with re
   await page.getByRole('button', { name: 'Give up' }).click();
   await expectState(page, 'FAILED');
   await nextPuzzle(page).click();
-  await expect(page.locator('.ctx-done')).toContainText(/1 puzzles? still to solve/);
+  await expect(page.locator('.ctx-done')).toContainText('1 puzzle still to solve');
 
   await page.locator('.retry-failed').click();
   await solveLine(page, fork);
@@ -279,10 +279,7 @@ test('Kalkulations-Modus: Züge, Abzweigung, Festlegung und Bewertung stehen nac
   await expect(courseCard(page, c).locator('.calc-points')).toContainText('4 / 8');
 });
 
-// PRODUKTFEHLER (5 von 5 Läufen): calculation.component.ts onPageHide() schickt den offenen Baum beim Neuladen über den
-// HttpClient los; ohne keepalive kommt die Anfrage beim Entladen nicht an (Gegenprobe mit keepalive: Zug gespeichert).
-// Angemeldet fehlt danach alles aus den letzten 1,2 s (CalcTreeSaver.AUTOSAVE_MS). Nach der Behebung fixme entfernen.
-test.fixme('Kalkulations-Modus: ein Zug direkt vor dem Neuladen geht nicht verloren', async ({ page }) => {
+test('Kalkulations-Modus: ein Zug direkt vor dem Neuladen geht nicht verloren', async ({ page }) => {
   const c = await newCalcCourse(['2r3k1/pp3ppp/2n5/3p4/3P4/2PB4/P4PPP/4R1K1 w - - 0 1']);
   await signIn(page, c.api);
   await page.goto('/courses/' + c.bookId + '/calc');

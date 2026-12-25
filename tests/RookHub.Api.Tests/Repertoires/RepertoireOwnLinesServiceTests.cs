@@ -188,7 +188,7 @@ public class RepertoireOwnLinesServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Save_Extending_MovesStateOfAllUsers_AndAnExistingNewKeyWins()
+    public async Task Save_Extending_MovesStateOfAllUsers_AndReplacesAnOutdatedNewKey()
     {
         var owner = await UserAsync();
         var friend = await UserAsync("friend");
@@ -198,8 +198,8 @@ public class RepertoireOwnLinesServiceTests : IDisposable
         var later = DateTime.UtcNow.AddDays(30);
         _db.RepertoireCardStates.AddRange(
             new RepertoireCardState { UserId = owner, RepertoireId = rep, CardKey = oldKey, Level = 4, InPool = true, DueAt = later },
-            new RepertoireCardState { UserId = friend, RepertoireId = rep, CardKey = oldKey, Level = 2, DueAt = later },
-            new RepertoireCardState { UserId = friend, RepertoireId = rep, CardKey = newKey, Level = 7, DueAt = later });
+            new RepertoireCardState { UserId = friend, RepertoireId = rep, CardKey = oldKey, Level = 7, DueAt = later },
+            new RepertoireCardState { UserId = friend, RepertoireId = rep, CardKey = newKey, Level = 1, DueAt = later });
         _db.RepertoireFlashcardMarks.AddRange(
             new RepertoireFlashcardMark { UserId = owner, RepertoireId = rep, LineKey = oldKey },
             new RepertoireFlashcardMark { UserId = friend, RepertoireId = rep, LineKey = oldKey },
@@ -212,10 +212,125 @@ public class RepertoireOwnLinesServiceTests : IDisposable
         var cards = await _db.RepertoireCardStates.AsNoTracking().OrderBy(c => c.UserId).ToListAsync();
         Assert.Equal(new[] { (owner, newKey, 4), (friend, newKey, 7) }, cards.Select(c => (c.UserId, c.CardKey, c.Level)));
         Assert.True(cards[0].DueAt <= DateTime.UtcNow);
-        Assert.Equal(later, cards[1].DueAt);
+        Assert.True(cards[1].DueAt <= DateTime.UtcNow);
         var marks = await _db.RepertoireFlashcardMarks.AsNoTracking().OrderBy(m => m.UserId).ToListAsync();
         Assert.Equal(new[] { (owner, newKey), (friend, newKey) }, marks.Select(m => (m.UserId, m.LineKey)));
         Assert.DoesNotContain("1. d4 d5 *", (await FilesAsync(rep))[1].PgnContent);
+    }
+
+    /// <summary>Trägt schon eine andere Linie die neue Zugfolge (hier: dieselben Züge für Schwarz), gehört der Stand ihr.</summary>
+    [Fact]
+    public async Task Save_Extending_KeepsTheStateOfAnotherLineWithTheSameMoves()
+    {
+        var user = await UserAsync();
+        var rep = await RepertoireAsync(user);
+        await SaveAsync(user, rep, "d4 d5 c4", "b");
+        await SaveAsync(user, rep, "d4 d5");
+        var (oldKey, newKey) = (Key("d4 d5"), Key("d4 d5 c4"));
+        _db.RepertoireCardStates.AddRange(
+            new RepertoireCardState { UserId = user, RepertoireId = rep, CardKey = oldKey, Level = 7 },
+            new RepertoireCardState { UserId = user, RepertoireId = rep, CardKey = newKey, Level = 3 });
+        await _db.SaveChangesAsync();
+
+        Assert.Equal("extended", (await SaveAsync(user, rep, "d4 d5 c4")).Result);
+
+        var card = await _db.RepertoireCardStates.AsNoTracking().SingleAsync();
+        Assert.Equal((newKey, 3), (card.CardKey, card.Level));
+    }
+
+    /// <summary>Verlängert und wieder gekürzt: der Lernstand geht beide Wege mit, für jeden Nutzer; ein alter Stand unter dem
+    /// kurzen Schlüssel gilt nicht mehr.</summary>
+    [Fact]
+    public async Task Remove_CopiesStateOfAllUsersToTheShortenedLine()
+    {
+        var owner = await UserAsync();
+        var friend = await UserAsync("friend");
+        var rep = await RepertoireAsync(owner);
+        await SaveAsync(owner, rep, "d4 d5 c4");
+        var (rest, full) = (Key("d4 d5 c4"), Key("d4 d5 c4 e6 Nc3"));
+        _db.RepertoireCardStates.Add(new RepertoireCardState { UserId = owner, RepertoireId = rep, CardKey = rest, Level = 8, InPool = true, Reps = 9 });
+        _db.RepertoireFlashcardMarks.Add(new RepertoireFlashcardMark { UserId = owner, RepertoireId = rep, LineKey = rest });
+        await _db.SaveChangesAsync();
+        await SaveAsync(owner, rep, "d4 d5 c4 e6 Nc3");
+        var due = DateTime.UtcNow.AddDays(20);
+        _db.RepertoireCardStates.AddRange(
+            new RepertoireCardState { UserId = friend, RepertoireId = rep, CardKey = full, Level = 5, Paused = true, DueAt = due },
+            new RepertoireCardState { UserId = friend, RepertoireId = rep, CardKey = rest, Level = 1 });
+        await _db.SaveChangesAsync();
+
+        await RemoveAsync(owner, rep, "d4 d5 c4 e6");
+
+        var cards = await _db.RepertoireCardStates.AsNoTracking().Where(c => c.CardKey == rest).OrderBy(c => c.UserId).ToListAsync();
+        Assert.Equal(new[] { (owner, 8, true, false, 9), (friend, 5, false, true, 0) }, cards.Select(c => (c.UserId, c.Level, c.InPool, c.Paused, c.Reps)));
+        Assert.Equal(due, cards[1].DueAt);
+        Assert.Equal(2, await _db.RepertoireCardStates.CountAsync(c => c.CardKey == full));   // für „Rückgängig“
+        Assert.Equal(new[] { full, rest }.Order(), (await _db.RepertoireFlashcardMarks.Select(m => m.LineKey).ToListAsync()).Order());
+    }
+
+    /// <summary>Verlängern macht sofort fällig, Kürzen nimmt das zurück: fällig wie nach dem letzten Training, mit den Intervallen
+    /// des Repertoires vor denen des Nutzers vor der Vorgabe (Stufe 2 = 10 h).</summary>
+    [Theory]
+    [InlineData(null, null, 10)]
+    [InlineData(null, 30.0, 30)]
+    [InlineData(50.0, 30.0, 50)]
+    public async Task ExtendThenRemove_IsDueAsAfterTheLastReview(double? repertoireHours, double? userHours, int expectedHours)
+    {
+        static string Intervals(double hours) =>
+            "[" + string.Join(",", Enumerable.Repeat($"{{\"value\":{hours},\"unit\":\"h\"}}", 9)) + "]";
+        var user = await UserAsync();
+        var rep = await RepertoireAsync(user);
+        await SaveAsync(user, rep, "d4 d5 c4");
+        var reviewed = DateTime.UtcNow.AddHours(-1);
+        _db.RepertoireCardStates.Add(new RepertoireCardState
+        {
+            UserId = user, RepertoireId = rep, CardKey = Key("d4 d5 c4"), Level = 2, InPool = true,
+            LastReviewedAt = reviewed, DueAt = reviewed.AddHours(expectedHours),
+        });
+        if (userHours is { } u) _db.RepertoireSrSettings.Add(new RepertoireSrSettings { UserId = user, IntervalsJson = Intervals(u) });
+        if (repertoireHours is { } r) (await _db.Repertoires.SingleAsync(x => x.Id == rep)).SrIntervalsJson = Intervals(r);
+        await _db.SaveChangesAsync();
+
+        await SaveAsync(user, rep, "d4 d5 c4 e6 Nc3");
+        Assert.True((await _db.RepertoireCardStates.AsNoTracking().SingleAsync()).DueAt <= DateTime.UtcNow);
+        await RemoveAsync(user, rep, "d4 d5 c4 e6");
+
+        var card = await _db.RepertoireCardStates.AsNoTracking().SingleAsync(c => c.CardKey == Key("d4 d5 c4"));
+        Assert.Equal((2, reviewed, reviewed.AddHours(expectedHours)), (card.Level, card.LastReviewedAt!.Value, card.DueAt));
+    }
+
+    [Fact]
+    public async Task Remove_SeveralLines_TheHighestLevelCounts()
+    {
+        var user = await UserAsync();
+        var rep = await RepertoireAsync(user);
+        await SaveAsync(user, rep, "d4 d5 c4 e6 Nc3");
+        await SaveAsync(user, rep, "d4 d5 c4 c6");
+        _db.RepertoireCardStates.AddRange(
+            new RepertoireCardState { UserId = user, RepertoireId = rep, CardKey = Key("d4 d5 c4 e6 Nc3"), Level = 2 },
+            new RepertoireCardState { UserId = user, RepertoireId = rep, CardKey = Key("d4 d5 c4 c6"), Level = 6 });
+        await _db.SaveChangesAsync();
+
+        await RemoveAsync(user, rep, "d4 d5 c4");
+
+        Assert.Equal(6, (await _db.RepertoireCardStates.SingleAsync(c => c.CardKey == Key("d4 d5"))).Level);
+    }
+
+    /// <summary>Hat eine Linie der anderen Farbe genau die Züge des Rests, gehört der Stand darunter ihr.</summary>
+    [Fact]
+    public async Task Remove_KeepsTheStateOfAnotherLineWithTheRest()
+    {
+        var user = await UserAsync();
+        var rep = await RepertoireAsync(user);
+        await SaveAsync(user, rep, "d4 d5", "b");
+        await SaveAsync(user, rep, "d4 d5 c4");
+        _db.RepertoireCardStates.AddRange(
+            new RepertoireCardState { UserId = user, RepertoireId = rep, CardKey = Key("d4 d5"), Level = 3 },
+            new RepertoireCardState { UserId = user, RepertoireId = rep, CardKey = Key("d4 d5 c4"), Level = 8 });
+        await _db.SaveChangesAsync();
+
+        await RemoveAsync(user, rep, "d4 d5 c4");
+
+        Assert.Equal(3, (await _db.RepertoireCardStates.SingleAsync(c => c.CardKey == Key("d4 d5"))).Level);
     }
 
     private Task<OwnLineRemovalDto> RemoveAsync(int userId, int repertoireId, string moves, string color = "w", bool dryRun = false) =>
@@ -328,8 +443,8 @@ public class RepertoireOwnLinesServiceTests : IDisposable
         await _service.RestoreAsync(user, rep, undo);
 
         Assert.Equal(before, await OwnAsync(rep));
-        Assert.Equal(4, (await _db.RepertoireCardStates.AsNoTracking().SingleAsync()).Level);
-        Assert.Equal(Key(line), (await _db.RepertoireFlashcardMarks.AsNoTracking().SingleAsync()).LineKey);
+        Assert.Equal(4, (await _db.RepertoireCardStates.AsNoTracking().SingleAsync(c => c.CardKey == Key(line))).Level);
+        Assert.True(await _db.RepertoireFlashcardMarks.AnyAsync(m => m.LineKey == Key(line)));
         var again = await Assert.ThrowsAsync<ConflictException>(() => _service.RestoreAsync(user, rep, undo));
         Assert.Equal("changed_since", again.Code);
     }

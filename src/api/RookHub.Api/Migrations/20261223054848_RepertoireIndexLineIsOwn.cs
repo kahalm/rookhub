@@ -10,20 +10,14 @@ namespace RookHub.Api.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<bool>(
-                name: "IsOwn",
-                table: "RepertoireIndexLines",
-                type: "tinyint(1)",
-                nullable: false,
-                defaultValue: false);
+            // Idempotent (MariaDB-DDL ist nicht transaktional): ein abgebrochener Start darf den nächsten nicht sperren.
+            migrationBuilder.Sql("ALTER TABLE `RepertoireIndexLines` ADD COLUMN IF NOT EXISTS `IsOwn` tinyint(1) NOT NULL DEFAULT FALSE;");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropColumn(
-                name: "IsOwn",
-                table: "RepertoireIndexLines");
+            migrationBuilder.Sql("ALTER TABLE `RepertoireIndexLines` DROP COLUMN IF EXISTS `IsOwn`;");
         }
     }
 }

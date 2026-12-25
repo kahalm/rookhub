@@ -42,25 +42,43 @@ public static class EbookGameStreams
             .Select((g, i) => (g.Key, Char: (char)(EbookGameText.FigurineImageBase + i))).ToDictionary(x => x.Key, x => x.Char);
         var items = new List<GameTextItem>(blocks.Count);
         var glue = false;   // das letzte Stück endet mit einer Figurine, der Text danach gehört dazu
+        System.Text.StringBuilder? open = null;   // Text des letzten Stücks, solange noch etwas angehängt wird
+        void Append(string text, bool spaced)
+        {
+            var last = items[^1];
+            open ??= new System.Text.StringBuilder(last.Text);
+            if (spaced && open.Length > 0 && char.IsLetterOrDigit(open[^1])) open.Append(' ');
+            open.Append(text);
+        }
+        void Add(GameTextItem item)
+        {
+            Close();
+            items.Add(item);
+        }
+        void Close()
+        {
+            if (open != null) items[^1] = items[^1] with { Text = open.ToString() };
+            open = null;
+        }
         foreach (var b in blocks)
         {
             if (b.Image != null && figurines.TryGetValue(b.Image, out var ch))
             {
-                if (b.Glued && items.Count > 0 && items[^1] is { Text: { } prev } last && last.Page == b.Spine)
-                    items[^1] = last with { Text = prev + (prev.Length > 0 && char.IsLetterOrDigit(prev[^1]) ? " " : "") + ch };
-                else items.Add(new GameTextItem(b.Spine, ch.ToString()));
+                if (b.Glued && items.Count > 0 && items[^1] is { Text: not null } last && last.Page == b.Spine) Append(ch.ToString(), spaced: true);
+                else Add(new GameTextItem(b.Spine, ch.ToString()));
                 glue = true;
                 continue;
             }
             if (b.Text != null)
             {
-                if (glue && b.Glued && items[^1] is { Text: { } prev } last && last.Page == b.Spine) items[^1] = last with { Text = prev + b.Text };
-                else items.Add(new GameTextItem(b.Spine, b.Text));
+                if (glue && b.Glued && items[^1] is { Text: not null } last && last.Page == b.Spine) Append(b.Text, spaced: false);
+                else Add(new GameTextItem(b.Spine, b.Text));
             }
             else if (b.Image != null && byImage.TryGetValue(b.Image, out var ids))
-                foreach (var id in ids) items.Add(new GameTextItem(b.Spine, null, id));
+                foreach (var id in ids) Add(new GameTextItem(b.Spine, null, id));
             glue = false;
         }
+        Close();
         return items;
     }
 

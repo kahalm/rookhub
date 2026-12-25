@@ -443,7 +443,10 @@ public class PgnImportService
         {
             source = CachedSourceRebuild.MergeByOid(book.Source.SourcePgn, pgnText);
             if (book.ImportVersion < ImportPipeline.CurrentVersion && !string.Equals(source, pgnText, StringComparison.Ordinal))
+            {
+                source = ChessableCommentText.CleanStoredPgn(source);   // die Version steigt gleich — wie beim „Aktualisieren“
                 parse = ParsePgn(fileName, source, keepCommentOnlyAsInfo: true, playFromStartPosition: playFromStartPosition);
+            }
         }
         else if (!keepsExisting)
             source = pgnText;
@@ -483,6 +486,7 @@ public class PgnImportService
         var pgnText = book.Source.SourcePgn;
         if (string.IsNullOrEmpty(pgnText))
             throw new InvalidOperationException($"Book {bookId} has no stored source PGN.");
+        pgnText = ChessableCommentText.CleanStoredPgn(pgnText);   // Chessable-Platzhalter in Kommentaren (Pipeline 22)
 
         var parse = ParsePgn(book.FileName, pgnText, keepCommentOnlyAsInfo: true,
             playFromStartPosition: playFromStartPosition);

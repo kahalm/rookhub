@@ -1,10 +1,10 @@
 namespace RookHub.Api.Services.Ebooks;
 
 /// <summary>
-/// Versuchszähler je Buch für den eigenen Diagramm-Worker (R3-009): bringt ein Buch den Prozess hart zum Absturz
-/// (OOM-Kill mitten in der Erkennung), gibt der Neustart die Leihe zurück und der Worker nähme es endlos wieder. Darum legt
-/// der Worker VOR der Erkennung eine Marke an (<c>&lt;Upload-Wurzel&gt;/diagram-attempts/&lt;id&gt;</c>, Inhalt = Zahl der
-/// begonnenen Versuche) und löscht sie nach jedem geordneten Ende (Erfolg, Fehler, Abbruch beim Herunterfahren) — nur ein
+/// Versuchszähler je Buch für den eigenen Diagramm-Worker (R3-009), die Umwandlung in eine Lesefassung, das Titelbild und die Übersetzung:
+/// bringt ein Buch den Prozess hart zum Absturz (OOM-Kill mitten in der Arbeit), stünde es nach dem Neustart wieder an und
+/// der Dienst nähme es endlos wieder. Darum legt der Dienst VOR der Arbeit eine Marke an
+/// (<c>&lt;Upload-Wurzel&gt;/&lt;Arbeit&gt;/&lt;id&gt;</c>, Inhalt = Zahl der begonnenen Versuche) und löscht sie nach jedem geordneten Ende (Erfolg, Fehler, Abbruch beim Herunterfahren) — nur ein
 /// harter Absturz lässt sie stehen. Ab dem <see cref="MaxAttempts"/>. abgebrochenen Versuch gilt das Buch als
 /// <c>Failed</c>. Eine Datei statt einer Spalte, weil der Zähler nur Abstürze überdauern muss; ohne Upload-Wurzel zählt
 /// nichts.
@@ -16,7 +16,11 @@ public sealed class EbookDiagramAttempts
 
     private readonly string? _dir;
 
-    public EbookDiagramAttempts(string? uploadRoot) => _dir = uploadRoot == null ? null : Path.Combine(uploadRoot, "diagram-attempts");
+    /// <summary>Ordner der Marken je Arbeit.</summary>
+    public const string Diagrams = "diagram-attempts", Conversion = "conversion-attempts", Cover = "cover-attempts",
+        Translation = "translation-attempts";
+
+    public EbookDiagramAttempts(string? uploadRoot, string work = Diagrams) => _dir = uploadRoot == null ? null : Path.Combine(uploadRoot, work);
 
     private string? FileOf(int ebookId) => _dir == null ? null : Path.Combine(_dir, ebookId.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
@@ -34,16 +38,28 @@ public sealed class EbookDiagramAttempts
     {
         var n = Interrupted(ebookId);
         if (n >= MaxAttempts) return false;
+        Write(ebookId, n + 1);
+        return true;
+    }
+
+    private void Write(int ebookId, int count)
+    {
         var f = FileOf(ebookId);
-        if (f == null) return true;
+        if (f == null) return;
         try
         {
             Directory.CreateDirectory(_dir!);
-            File.WriteAllText(f, (n + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
+            File.WriteAllText(f, count.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
         catch (IOException) { /* ohne Marke wie bisher */ }
         catch (UnauthorizedAccessException) { /* ohne Marke wie bisher */ }
-        return true;
+    }
+
+    /// <summary>Der laufende Versuch kommt voran: frühere Abbrüche zählen nicht mehr. Für lange Läufe, die ein Neustart des
+    /// Dienstes oft unterbricht, ohne dass das Buch daran schuld ist.</summary>
+    public void Progress(int ebookId)
+    {
+        if (Interrupted(ebookId) > 1) Write(ebookId, 1);
     }
 
     /// <summary>Geordnetes Ende (Erfolg, Fehler, Abbruch): Marke löschen.</summary>

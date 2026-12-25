@@ -617,6 +617,9 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     this.longSolve.leave();    // offene Zeit-Nachfrage: Versuch jetzt melden
     this.flushWrongReport();   // Seite mitten im Abseits verlassen: aufgeschobener Fehlzug zählt
     this.destroyed = true;
+    this.loadEpoch++;          // noch laufende Ladeanfragen entwerten: sie fragten sonst über der nächsten Seite (K13)
+    this.weekly.leave();
+    this.solveModes.leave();
     this.dailySub?.unsubscribe();
     this.courseSub?.unsubscribe();
     this.stopTimer();

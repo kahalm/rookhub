@@ -425,3 +425,62 @@ describe('RepertoireLinesComponent „Üben“-Knopf an neuen Linien (d4)', () =
     }
   });
 });
+
+// K8: Fortschritt eines Kapitels zurücksetzen — nur dessen Linien, nur nach Rückfrage, Fehlschlag wird gemeldet.
+describe('RepertoireLinesComponent „Fortschritt zurücksetzen" im Kapitelmenü', () => {
+  async function make(answer: boolean, fail = false) {
+    const { TestBed } = await import('@angular/core/testing');
+    const { provideRouter } = await import('@angular/router');
+    const { provideNoopAnimations } = await import('@angular/platform-browser/animations');
+    const { provideTranslateService } = await import('@ngx-translate/core');
+    const { RepertoireTrainingService } = await import('./repertoire-training.service');
+    const { ConfirmService } = await import('../../shared/confirm-dialog/confirm-dialog.component');
+    const { SnackbarService } = await import('../../core/snackbar.service');
+    const training = {
+      getLineStates: jasmine.createSpy('getLineStates').and.returnValue(of([])),
+      getFlashcardMarks: () => of({ lineKeys: [] }),
+      resetLines: jasmine.createSpy('resetLines').and.returnValue(fail ? throwError(() => new Error('500')) : of({ deleted: 2 })),
+    };
+    const ask = jasmine.createSpy('ask').and.returnValue(of(answer));
+    const warn = jasmine.createSpy('warn');
+    TestBed.configureTestingModule({
+      imports: [RepertoireLinesComponent],
+      providers: [provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: RepertoireTrainingService, useValue: training },
+        { provide: ConfirmService, useValue: { ask } }, { provide: SnackbarService, useValue: { warn } }],
+    });
+    const fixture = TestBed.createComponent(RepertoireLinesComponent);
+    const c = fixture.componentInstance;
+    c.repertoireId = 3;
+    c.lines = [line('A', 0), line('A', 1), { ...line('A', 2), isInfo: true }, line('B', 3)];
+    fixture.detectChanges();
+    training.getLineStates.calls.reset();
+    return { fixture, c, training, ask, warn };
+  }
+
+  it('fragt nach und schickt nur die übbaren Linien dieses Kapitels', async () => {
+    const { fixture, training, ask } = await make(true);
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.chapter-head button[mat-icon-button]')!.click();
+    fixture.detectChanges();
+    document.querySelector<HTMLElement>('.chapter-reset')!.click();
+    expect(ask).toHaveBeenCalledOnceWith('repertoire.lines.sr.resetChapterConfirm', { chapter: 'A', count: 2 });
+    expect(training.resetLines).toHaveBeenCalledOnceWith(3, ['k0', 'k1']);
+    expect(training.getLineStates).withContext('Zustände neu geladen').toHaveBeenCalled();
+  });
+
+  it('ohne Bestätigung und ohne übbare Linien passiert nichts', async () => {
+    const { c, training, ask } = await make(false);
+    c.resetChapter(c.chapterGroups()[1]);
+    expect(ask).toHaveBeenCalledOnceWith('repertoire.lines.sr.resetChapterConfirmOne', { chapter: 'B', count: 1 });
+    c.resetChapter({ chapter: 'leer', lines: [{ ...line('leer', 9), isInfo: true }], expanded: true });
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(training.resetLines).not.toHaveBeenCalled();
+  });
+
+  it('meldet einen Fehlschlag und gibt das Menü wieder frei', async () => {
+    const { c, warn } = await make(true, true);
+    c.resetChapter(c.chapterGroups()[0]);
+    expect(warn).toHaveBeenCalledWith('repertoireTrainer.resetFailed');
+    expect(c.busy).toBeFalse();
+  });
+});

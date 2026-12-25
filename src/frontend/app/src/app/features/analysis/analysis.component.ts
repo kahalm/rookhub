@@ -506,9 +506,9 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   setEvaluation(evaluation: string): void { this.annotate(n => { n.evaluation = n.evaluation === evaluation ? undefined : evaluation; }); }
   clearAnnotations(): void { this.annotate(n => { n.glyph = undefined; n.evaluation = undefined; }); }
   saveComment(): void {
-    const text = this.commentText.trim();
+    const text = this.commentText.trim() || undefined;
     this.commentDraft = null;
-    this.annotate(n => { n.comment = text || undefined; });
+    if (text !== this.currentNode.comment) this.annotate(n => { n.comment = text; }, true);
     this.drawShapes();
   }
 
@@ -518,9 +518,10 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     this.shapes = [...parseCalCsl(this.currentNode.comment ?? ''), ...this.engineShapes];
   }
 
-  private annotate(change: (node: AnalysisNode) => void): void {
+  /** `atRoot`: auch an der Ausgangsstellung (Kommentar, K28) — Symbole gehören zu einem Zug. */
+  private annotate(change: (node: AnalysisNode) => void, atRoot = false): void {
     const node = this.currentNode;
-    if (node === this.root) return;
+    if (node === this.root && !atRoot) return;
     change(node);
     this.treeVersion++;
     this.scheduleSave();

@@ -23,7 +23,7 @@
     </div>
 
     <div class="chips">
-      <span class="chip">{{ 'reconstruct.partsCount' | translate:{ count: data()!.partCount } }}</span>
+      <span class="chip">{{ (data()!.partCount === 1 ? 'reconstruct.partsCountOne' : 'reconstruct.partsCount') | translate:{ count: data()!.partCount } }}</span>
       <span class="chip ok">{{ 'reconstruct.knownPlies' | translate:{ count: data()!.knownPlies } }}</span>
       @if (data()!.gaps > 0) {
         <span class="chip warn">{{ (data()!.gaps === 1 ? 'reconstruct.gapsOne' : 'reconstruct.gaps') | translate:{ count: data()!.gaps } }}</span>
@@ -68,11 +68,11 @@
           }
 
           <!-- Die Teile sind direkt anklickbar: Bearbeiten ist immer an, kein Stift nötig. -->
-          <mat-card class="part" [class.selected]="editingId() === part.id" [class.proposal]="part.generated"
-                    (click)="edit(part)">
+          <mat-card class="part rh-tile" [class.selected]="editingId() === part.id" [class.proposal]="part.generated">
             <div class="part-head">
               <mat-icon>{{ part.generated ? 'auto_awesome' : (part.kind === Kind.Position ? 'grid_on' : 'timeline') }}</mat-icon>
-              <span class="part-no">{{ i + 1 }}</span>
+              <button type="button" class="part-no rh-tile-target" (click)="edit(part)"
+                      [attr.aria-label]="(i + 1) + ' – ' + ('common.edit' | translate)">{{ i + 1 }}</button>
               @if (part.generated) {
                 <span class="chip gen" [matTooltip]="'reconstruct.generatedHint' | translate">
                   {{ 'reconstruct.generated' | translate }}
@@ -102,14 +102,14 @@
               <span class="spacer"></span>
               @if (!part.generated) {
                 <button mat-icon-button class="certain-toggle" [class.unsure]="!part.certain"
-                        [disabled]="busy()" (click)="toggleCertain(part); $event.stopPropagation()"
+                        [disabled]="busy()" (click)="toggleCertain(part)"
                         [appIconLabel]="(part.certain ? 'reconstruct.markUnsure' : 'reconstruct.markCertain') | translate">
                   <mat-icon>{{ part.certain ? 'check_circle' : 'help' }}</mat-icon>
                 </button>
               }
               <!-- UI-Sweep 2026-10-11 (r2-rg-recon-actions): Verschieben und Löschen im ⋮-Menü — vier Knöpfe passten am
                    Handy nicht in die Kopfzeile und sprangen je Teil in eine zweite Zeile. Sichtbar bleibt nur ✓. -->
-              <button mat-icon-button class="part-menu" [matMenuTriggerFor]="partMenu" (click)="$event.stopPropagation()"
+              <button mat-icon-button class="part-menu" [matMenuTriggerFor]="partMenu"
                       [appIconLabel]="'common.moreActions' | translate">
                 <mat-icon>more_vert</mat-icon>
               </button>
@@ -139,10 +139,10 @@
                                        [pieceSet]="look().pieceSet" />
                   <div class="pos-info">
                     <span>{{ positionLine(part) }}</span>
-                    <button mat-button type="button" class="pos-copy" (click)="copyFen(part); $event.stopPropagation()">
+                    <button mat-button type="button" class="pos-copy" (click)="copyFen(part)">
                       <mat-icon>content_copy</mat-icon> {{ 'reconstruct.copyFen' | translate }}
                     </button>
-                    <details class="pos-fen" (click)="$event.stopPropagation()">
+                    <details class="pos-fen rh-tile-above">
                       <summary>{{ 'reconstruct.showFen' | translate }}</summary>
                       <code>{{ part.fen }}</code>
                     </details>
@@ -152,7 +152,7 @@
                 <code>{{ summary(part) | san:'text' }}</code>
               }
               @if (part.kind === Kind.Moves) {
-                <span class="muted">{{ 'reconstruct.plyCount' | translate:{ count: plyCountOf(part) } }}</span>
+                <span class="muted">{{ (plyCountOf(part) === 1 ? 'reconstruct.plyCountOne' : 'reconstruct.plyCount') | translate:{ count: plyCountOf(part) } }}</span>
               }
               @if (part.note) { <div class="muted note">{{ part.note }}</div> }
             </div>

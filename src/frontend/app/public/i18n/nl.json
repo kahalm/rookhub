@@ -70,6 +70,7 @@
     "hintPlay": "Zet spelen",
     "hintTip": "Hint (toets H): eerst het stuk, dan de pijl, dan de zet. Een hint is geen fout, maar de lijn gaat geen niveau omhoog.",
     "hintsCount": "{{n}} hints gebruikt",
+    "hintsCountOne": "{{n}} hint gebruikt",
     "skipLine": "Lijn overslaan",
     "skipLineTip": "Lijn overslaan (toets S): naar de volgende lijn zonder beoordeling — een al gemaakte fout telt nog steeds.",
     "pauseLine": "Lijn pauzeren",
@@ -372,6 +373,7 @@
     "maxims": "Vuistregels",
     "visitors": "RookHub wereldwijd",
     "leagueHub": "LeagueHub",
+    "clubHub": "ClubHub",
     "trainingVideos": "Trainingslessen",
     "myVideos": "Mijn video’s"
   },
@@ -626,6 +628,7 @@
     "rateLimited": "Te veel zoekopdrachten in korte tijd. Wacht even en probeer het opnieuw.",
     "timeout": "Het zoeken duurde te lang en is gestopt. Probeer het zo meteen opnieuw.",
     "pending": "{{count}} repertoires worden nog geïndexeerd en zijn nog niet doorzocht — de lijst werkt zichzelf bij.",
+    "pendingOne": "{{count}} repertoire wordt nog geïndexeerd en is nog niet doorzocht — de lijst werkt zichzelf bij.",
     "truncated": "De zoekopdracht bereikte de tijdslimiet: niet alle lijnen zijn doorzocht, dus dit resultaat is onvolledig.",
     "none": "Deze stelling staat in geen van je repertoires.",
     "repsCount": "{{count}} repertoires",
@@ -864,10 +867,13 @@
       "endlessRuns": "Eindeloze sessies offline",
       "cacheSize": "Cachegrootte",
       "books": "{{count}} boeken",
+      "booksOne": "{{count}} boek",
       "clear": "Cache leegmaken",
       "cleared": "Offline-cache geleegd",
       "pending": "{{count}} oplossingen wachten op synchronisatie — ze worden automatisch geüpload zodra je weer online bent.",
-      "repertoires": "{{count}} repertoires"
+      "pendingOne": "{{count}} oplossing wacht op synchronisatie — ze wordt automatisch geüpload zodra je weer online bent.",
+      "repertoires": "{{count}} repertoires",
+      "repertoiresOne": "{{count}} repertoire"
     },
     "delete": {
       "title": "Account verwijderen",
@@ -1076,6 +1082,10 @@
           "data": "Archief van notatieformulieren uit competitielezingen",
           "period": "365 dagen"
         },
+        "scoresheetBatch": {
+          "data": "Bulkuploads van foto's van notatieformulieren met een account",
+          "period": "tot ze verwerkt zijn, daarna 90 dagen (365 dagen als de foto's niet in het archief van notatieformulieren staan); niet-afgeronde 3 dagen"
+        },
         "sharedLogin": {
           "data": "Gedeelde login voor alle RookHub-sites",
           "period": "30 dagen"
@@ -1103,6 +1113,10 @@
         "scoresheetAnon": {
           "data": "Foto's van notatieformulieren via een deellink, nooit geaccepteerd",
           "period": "14 dagen"
+        },
+        "scoresheetBatchAnon": {
+          "data": "Bulkuploads van foto's van notatieformulieren via een deellink",
+          "period": "14 dagen; niet-afgeronde 3 dagen"
         },
         "ipHash": {
           "data": "Controlewaarde van het IP-adres bij het uploaden van notatieformulieren",
@@ -1236,6 +1250,7 @@
     "positionFilter": {
       "hint": "Doe zetten op het bord om de lijnen op stelling te filteren.",
       "matches": "{{count}} lijnen bevatten deze stelling",
+      "matchesOne": "{{count}} lijn bevat deze stelling",
       "undo": "Laatste zet ongedaan maken",
       "reset": "Filter wissen"
     },
@@ -1341,6 +1356,9 @@
         "resume": "Hervatten",
         "pauseAll": "Alles pauzeren",
         "resumeAll": "Alles hervatten",
+        "resetChapter": "Voortgang resetten",
+        "resetChapterConfirm": "Voortgang in het hoofdstuk “{{chapter}}” resetten? De trainingsgegevens van {{count}} lijnen worden verwijderd; ze gelden daarna weer als nieuw.",
+        "resetChapterConfirmOne": "Voortgang in het hoofdstuk “{{chapter}}” resetten? De trainingsgegevens van deze lijn worden verwijderd; ze geldt daarna weer als nieuw.",
         "status": {
           "new": "Nog niet in de pool",
           "due": "Staat nu klaar",
@@ -1358,7 +1376,7 @@
       "popFrom": "Populariteit: {{source}} · {{db}} · {{count}} partijen",
       "popNone": "Er zijn geen partijen voor deze stelling.",
       "popTip": "Hoe vaak deze zet in deze stelling wordt gespeeld",
-      "popToken": "lichess.org vereist een Lichess-token (profiel) – of kies de bron \"Lokaal\" in de gatenzoeker.",
+      "popToken": "lichess.org vereist een Lichess-token (profiel) – of kies de bron \"RookHub-server\" in de gatenzoeker.",
       "popRateLimited": "Lichess remt ons af – de volgende klik gaat verder.",
       "popFailed": "De populariteit van de zetten kon nu niet worden opgehaald.",
       "lichess": "Lichess",
@@ -1445,18 +1463,20 @@
       "search": "Gaten zoeken",
       "progress": "{{done}} stellingen geanalyseerd, {{open}} in afwachting",
       "rateLimited": "Lichess remt ons af – verder over {{seconds}} s.",
-      "tokenMissing": "De Lichess-explorer heeft een Lichess-token nodig. Voeg er een toe in je profiel onder \"Externe engine (Lichess)\".",
+      "tokenMissing": "De Lichess-explorer heeft een Lichess-token nodig. Voeg er een toe in je profiel onder \"Externe engine\".",
       "tokenInvalid": "Lichess heeft het opgeslagen token geweigerd.",
       "toProfile": "Naar profiel",
       "fetchFailed": "De Lichess-explorer is momenteel niet bereikbaar. Probeer het later opnieuw.",
       "incomplete": "Nog niet alle stellingen zijn geanalyseerd. \"Gaten zoeken\" gaat verder waar hij gestopt is.",
       "count": "{{count}} gaten",
+      "countOne": "{{count}} gat",
       "none": "Geen gaten boven de drempel.",
       "shareTip": "Aandeel van deze zet in alle partijen in de stelling",
       "frequencyTip": "Hoe vaak je repertoire je naar deze stelling brengt en de tegenstander dan deze zet speelt",
       "frequency": "≈ {{value}} van je partijen",
       "startPosition": "Beginstelling",
       "games": "{{count}} partijen",
+      "gamesOne": "{{count}} partij",
       "intro": "Kies de rating en het tempo van je tegenstanders en start de zoekopdracht.",
       "introLocal": "Kies de rating en het tempo van je tegenstanders – de lokale database antwoordt direct.",
       "introMasters": "Start de zoekopdracht in de meesterpartijen.",
@@ -1872,6 +1892,7 @@
       "creating": "Aanmaken…",
       "short": "Nieuw",
       "success": "\"{{name}}\" aangemaakt ({{count}} puzzels)",
+      "successOne": "\"{{name}}\" aangemaakt ({{count}} puzzel)",
       "failed": "De cursus kon niet worden aangemaakt.",
       "toRepertoires": "Naar repertoires"
     },
@@ -2056,6 +2077,7 @@
       "button": "Flashcards",
       "print": "Afdrukken",
       "count": "{{count}} kaarten",
+      "countOne": "{{count}} kaart",
       "empty": "Niets af te drukken — geen lijnen geselecteerd.",
       "duplexHint": "Dubbelzijdig afdrukken (omslaan langs de lange kant): elke achterkant is gespiegeld zodat voor- en achterkant op elkaar aansluiten. Achtergronden afdrukken inschakelen is NIET nodig.",
       "fromWhite": "vanuit de kant van wit",
@@ -2588,6 +2610,7 @@
     "course": {
       "completed": "Cursus voltooid!",
       "roundFinished": "Willekeurige ronde voltooid — nog {{remaining}} puzzels op te lossen",
+      "roundFinishedOne": "Willekeurige ronde voltooid — nog {{remaining}} puzzel op te lossen",
       "inBook": "In het boek · p. {{page}}",
       "inBookTooltip": "Deze stelling openen in \"{{title}}\" (pagina {{page}})",
       "split": {
@@ -2974,6 +2997,7 @@
       "systemBadge": "Systeem",
       "intro": "Definieer rollen uit de vaste set rechten en wijs ze toe aan gebruikers. De rol \"admin\" is de superuser (alle rechten) en volgt de beheerdersschakelaar op het tabblad Gebruikers.",
       "members": "{{count}} leden",
+      "membersOne": "{{count}} lid",
       "loadError": "Kon de rollen niet laden.",
       "saveError": "Kon niet opslaan.",
       "created": "Rol aangemaakt.",
@@ -3265,6 +3289,7 @@
     "clipboard": "Klembord",
     "clipboardEmpty": "Nog niets verzameld. Kies \"Naar werkblad sturen\" in een cursus, bij een hoofdstuk of na het oplossen van een puzzel — hier komt het terecht.",
     "count": "{{n}} stellingen",
+    "countOne": "{{n}} stelling",
     "print": "Afdrukken / opslaan als PDF",
     "printHint": "{{n}} diagrammen per pagina, met ruimte voor de oplossing. Kies in het afdrukvenster \"Opslaan als PDF\" als bestemming.",
     "footer": "Oplossingen in RookHub",
@@ -3344,6 +3369,7 @@
       "open": "Openen",
       "clear": "Alle stellingen verwijderen",
       "clearConfirm": "{{n}} stellingen van het blad halen?",
+      "clearConfirmOne": "{{n}} stelling van het blad halen?",
       "deleteConfirm": "Werkblad \"{{name}}\" met al zijn stellingen verwijderen?",
       "nameLabel": "Naam van het werkblad",
       "saveClipboard": "Opslaan als werkblad",
@@ -3378,6 +3404,7 @@
       "position": "Stelling naar een werkblad",
       "lastPuzzle": "Laatste puzzel naar een werkblad",
       "done": "{{n}} stellingen → {{target}}",
+      "doneOne": "{{n}} stelling → {{target}}",
       "allKnown": "{{target}} heeft ze al allemaal.",
       "full": "{{target}} is vol — er passen niet meer dan {{n}} stellingen op.",
       "nothing": "In deze selectie wordt niets gevraagd.",
@@ -3520,6 +3547,7 @@
       "title": "Partijbespreking",
       "engineBoth": "Beide",
       "disagree": "Engines zijn het oneens over {{n}} zetten",
+      "disagreeOne": "Engines zijn het oneens over {{n}} zet",
       "disagreePrev": "Vorig meningsverschil",
       "disagreeNext": "Volgend meningsverschil",
       "engineView": "Engine",
@@ -3567,6 +3595,7 @@
     "analyzing": "Analyse bezig: {{pct}}% ({{analyzed}} van {{total}} stellingen) – de grafiek verschijnt op de partijpagina",
     "accuracyHint": "Nauwkeurigheid wit · zwart (uit de partijanalyse)",
     "movesCount": "{{count}} zetten",
+    "movesCountOne": "{{count}} zet",
     "mistakes": {
       "button": "Je fouten opnieuw spelen ({{count}})",
       "buttonSide": "De fouten van {{player}} opnieuw spelen ({{count}})",
@@ -3574,7 +3603,7 @@
       "titleSide": "De fouten van {{player}} opnieuw spelen",
       "none": "Niets opnieuw te spelen voor deze kant.",
       "progress": "Fout {{current}} van {{total}}",
-      "prompt": "Je speelde {{san}}. Vind een betere zet.",
+      "prompt": "Gespeeld werd {{san}}. Vind een betere zet.",
       "wrong": "{{san}} is het niet.",
       "checking": "{{san}} zit niet bij de kandidaten van de analyse — de browserengine controleert hem…",
       "checkedByEngine": "Gecontroleerd met de browserengine: de analyse vermeldde deze zet niet.",
@@ -3697,6 +3726,7 @@
       "comment": "Commentaar bij deze zet",
       "resolveFailed": "De rest kon niet opnieuw worden opgebouwd — die blijft zoals hij was, voor zover nog legaal.",
       "dropIllegal": "{{count}} zetten zijn niet legaal en worden weggelaten. Toch opslaan?",
+      "dropIllegalOne": "{{count}} zet is niet legaal en wordt weggelaten. Toch opslaan?",
       "discardChanges": "Je hebt niet-opgeslagen correcties. De pagina verlaten en ze weggooien?",
       "saved": "Partij opgeslagen.",
       "saveFailed": "Opslaan mislukt.",
@@ -3872,7 +3902,7 @@
     "explorer": {
       "title": "Openingsverkenner",
       "filters": "Rating en tempo",
-      "orLocal": "Of kies hierboven de bron \"Lokaal\".",
+      "orLocal": "Of kies hierboven de bron \"RookHub-server\".",
       "failed": "De verkenner antwoordde nu niet.",
       "retry": "Opnieuw proberen",
       "noGames": "Geen partijen in deze stelling.",
@@ -4602,7 +4632,7 @@
     "title": "Analysetaken",
     "toAnalysis": "Analysebord",
     "intro": "Stellingen die de achtergrondengine voor je berekent.",
-    "introMore": "Eén taak tegelijk, gepauzeerd terwijl je live met een externe engine analyseert. Klap een taak uit om de opgeslagen lijnen te zien.",
+    "introMore": "Eén taak tegelijk, gepauzeerd terwijl je live met een externe engine analyseert. Klap een taak uit om de opgeslagen lijnen te zien. Een partij stop je door de analyse ervan te verwijderen, niet de losse taken.",
     "empty": "Nog geen taken.",
     "emptyHint": "Open op het analysebord ⋮ naast de stelling en kies \"Op de achtergrond analyseren\".",
     "untitled": "Zonder titel",
@@ -4615,6 +4645,7 @@
     },
     "depthOf": "Diepte {{reached}}/{{target}}",
     "lines": "{{count}} lijnen",
+    "linesOne": "{{count}} lijn",
     "noResult": "Nog geen resultaat — deze taak heeft nog niet gelopen.",
     "openInBoard": "Openen op het analysebord",
     "apply": "Toepassen",
@@ -4822,6 +4853,7 @@
     "annotatedBadge": "becommentarieerd",
     "anonHint": "Je kunt zonder account spelen. Je ronde blijft in deze browser.",
     "gamesCount": "{{count}} partijen",
+    "gamesCountOne": "{{count}} partij",
     "hasComment": "heeft commentaar — klik om het te lezen",
     "skipped": {
       "notScorable": "niet gevraagd: de engine noemt de partijzet niet bij zijn beste, dus er is niets om tegen te meten",
@@ -5217,11 +5249,13 @@
       "onlyMe": "Alleen ik",
       "inexact": "geen ID",
       "pending": "{{count}} uitslagen ophalen…",
+      "pendingOne": "{{count}} uitslag ophalen…",
       "upcoming": "Binnenkort",
       "running": "Bezig",
       "played": "Gespeeld",
       "rankOf": "{{rank}} van {{of}}",
       "roundsShort": "{{count}} ronden",
+      "roundsShortOne": "{{count}} ronde",
       "performanceTooltip": "TPR. Je rating vooraf: {{before}}.",
       "fetchingResult": "uitslag ophalen…",
       "noSingleResult": "geen individuele uitslag",
@@ -5236,6 +5270,7 @@
       "fetchFailed": "Het toernooi kon niet worden opgehaald. Probeer het later opnieuw.",
       "friendWithoutName": "geen naam in profiel",
       "playedCount": "{{count}} toernooien gespeeld",
+      "playedCountOne": "{{count}} toernooi gespeeld",
       "noRating": "geen rating",
       "withoutDate": "Zonder datum",
       "speed": {
@@ -5245,6 +5280,7 @@
         "unknown": "geen bedenktijd"
       },
       "countGames": "{{count}} partijen",
+      "countGamesOne": "{{count}} partij",
       "countsTooltip": "Partijen gespeeld met deze bedenktijd.",
       "noFriendsYet": "Voeg vrienden toe op RookHub om je geschiedenis met die van hen te vergelijken.",
       "friendsLink": "Vrienden in RookHub",
@@ -5273,8 +5309,10 @@
       "tileHint": "Zo ver als je kunt – met drie hartjes",
       "task": "Vind de beste zet!",
       "hearts": "Nog {{count}} hartjes",
+      "heartsOne": "Nog {{count}} hartje",
       "over": "Geen hartjes meer!",
       "result": "Je hebt {{count}} puzzels opgelost.",
+      "resultOne": "Je hebt {{count}} puzzel opgelost.",
       "best": "Record: {{count}}",
       "newBest": "Nieuw record! 🎉",
       "again": "Nog een keer"
@@ -5291,6 +5329,7 @@
       "courses": "Cursussen",
       "levelsDone": "{{done}} van {{total}} niveaus klaar",
       "courseCount": "{{count}} cursussen",
+      "courseCountOne": "{{count}} cursus",
       "courseProgress": "{{title}} · {{done}} van {{total}}",
       "coursesStarted": "{{started}} van {{count}} cursussen begonnen"
     },
@@ -5305,6 +5344,7 @@
       "progress": "{{done}} van {{total}} puzzels",
       "completed": "Niveau klaar!",
       "stars": "{{stars}} sterren",
+      "starsOne": "{{stars}} ster",
       "nextLevel": "Volgend niveau",
       "again": "Nog een keer"
     },
@@ -5396,6 +5436,7 @@
       "round": "Puzzel {{n}} van {{total}}",
       "task": "Eet alle sterren op – precies één bij elke zet!",
       "left": "Nog {{count}} sterren",
+      "leftOne": "Nog {{count}} ster",
       "completed": "Etappe klaar!",
       "piece": {
         "R": "Toren",
@@ -5405,7 +5446,9 @@
       },
       "feedback": {
         "play": "Jouw beurt! Nog {{count}} sterren.",
+        "playOne": "Jouw beurt! Nog {{count}} ster.",
         "good": "Lekker! Nog {{count}} sterren.",
+        "goodOne": "Lekker! Nog {{count}} ster.",
         "empty": "Oeps – elke zet moet een ster opeten!",
         "deadEnd": "Vanaf daar kun je niet alle sterren bereiken. Probeer een andere!",
         "solved": "Alle sterren opgegeten! 🌟"
@@ -5459,6 +5502,7 @@
     "open": "Openen",
     "empty": "Hier staat nog niets. Geef de partij een titel om te beginnen.",
     "partsCount": "{{count}} delen",
+    "partsCountOne": "{{count}} deel",
     "knownPlies": "{{count}} halve zetten zeker",
     "gaps": "{{count}} gaten",
     "gapsOne": "{{count}} gat",
@@ -5485,6 +5529,7 @@
     "moveUp": "Omhoog",
     "moveDown": "Omlaag",
     "plyCount": "{{count}} halve zetten",
+    "plyCountOne": "{{count}} halve zet",
     "editorHint": "Kies een deel om te bewerken, of voeg een nieuw toe.",
     "movesLabel": "Zetten",
     "movesPlaceholder": "1. e4 e5 2. Nf3 Nc6",
@@ -5970,8 +6015,10 @@
       "scan": "Online accounts zoeken",
       "scanning": "Zoeken …",
       "remaining": "Nog {{n}} zoekopdrachten dit uur.",
+      "remainingOne": "Nog {{n}} zoekopdracht dit uur.",
       "none": "Geen open voorstellen.",
       "found": "{{n}} nieuwe voorstellen.",
+      "foundOne": "{{n}} nieuw voorstel.",
       "foundNone": "Niets nieuws gevonden.",
       "busy": "Er loopt al een andere zoekopdracht of controle — probeer het zo opnieuw.",
       "limit": "Je zoekopdrachten voor dit uur zijn op.",
@@ -6293,6 +6340,7 @@
       "dissolved": "Verzameling opgeheven.",
       "back": "Terug naar alle boeken",
       "count": "{{n}} boeken",
+      "countOne": "{{n}} boek",
       "open": "Openen"
     },
     "reader": {
@@ -6653,6 +6701,7 @@
     "end": "Einde",
     "unresolved": "{{count}} notaties konden niet worden gekoppeld:",
     "illegalHint": "{{count}} zetten aan het einde zijn niet legaal — ze worden bij het opslaan weggelaten.",
+    "illegalHintOne": "{{count}} zet aan het einde is niet legaal — hij wordt bij het opslaan weggelaten.",
     "engine": {
       "title": "Engine",
       "pick": "Engine kiezen",

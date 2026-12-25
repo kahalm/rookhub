@@ -16,7 +16,7 @@
               @if (role.isSystem) {
                 <span class="badge system">{{ 'admin.roles.systemBadge' | translate }}</span>
               }
-              <span class="member-count">{{ 'admin.roles.members' | translate: { count: role.memberCount } }}</span>
+              <span class="member-count">{{ (role.memberCount === 1 ? 'admin.roles.membersOne' : 'admin.roles.members') | translate: { count: role.memberCount } }}</span>
               @if (role.groups?.length) {
                 <span class="member-count role-groups">{{ 'admin.roles.groups' | translate: { names: role.groups!.join(', ') } }}</span>
               }

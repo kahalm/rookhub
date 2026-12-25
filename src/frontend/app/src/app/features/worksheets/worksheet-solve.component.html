@@ -1,11 +1,10 @@
 <div class="wsv-page">
   @if (loading) {
     <div class="wsv-center"><mat-spinner diameter="40"></mat-spinner></div>
-  } @else if (notFound || !sheet) {
-    <mat-card class="wsv-empty empty-state">
-      <mat-icon>link_off</mat-icon>
-      <p>{{ 'worksheets.solve.notFound' | translate }}</p>
-    </mat-card>
+  } @else if (loadFailed) {
+    <mat-card class="load-card"><app-load-error (retry)="load()" /></mat-card>
+  } @else if (!sheet) {
+    <app-share-unavailable textKey="worksheets.solve.notFound" />
   } @else if (total === 0) {
     <mat-card class="wsv-empty empty-state">
       <mat-icon>assignment</mat-icon>

@@ -20,6 +20,8 @@ public class DiagramWorkerJobDto
     public string Title { get; set; } = string.Empty;
     /// <summary>Ergänzen statt ersetzen: das Programm mit <c>--supplement</c> aufrufen (unplausible Lesungen als „unread“ behalten).</summary>
     public bool Supplement { get; set; }
+    /// <summary>Buchsprache (<c>es</c>, <c>de</c> …) für <c>--language</c>; <c>null</c> = das Programm bestimmt sie aus dem Text.</summary>
+    public string? Language { get; set; }
     public int? PageCount { get; set; }
     public DateTime LeaseUntil { get; set; }
     /// <summary>Wie oft der Worker spätestens ein Lebenszeichen schicken soll (Sekunden).</summary>

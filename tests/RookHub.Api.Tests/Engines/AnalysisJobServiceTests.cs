@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -454,11 +455,55 @@ public class AnalysisJobServiceTests : IDisposable
         Assert.Null(await _db.AnalysisJobs.FindAsync(oldestId));   // der älteste FERTIGE ist gewichen
     }
 
+    /// <summary>Wirft beim Löschen von Aufträgen wie MySQL, wenn ein zweiter Lauf die Zeilen schon entfernt hat.</summary>
+    private sealed class DeletedElsewhere : SaveChangesInterceptor
+    {
+        public int Hits { get; private set; }
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData data, InterceptionResult<int> result, CancellationToken ct = default)
+        {
+            if (data.Context!.ChangeTracker.Entries<AnalysisJob>().Any(e => e.State == EntityState.Deleted))
+            {
+                Hits++;
+                throw new DbUpdateConcurrencyException("expected to affect 1 row(s), but actually affected 0 row(s)");
+            }
+            return base.SavingChangesAsync(data, result, ct);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Create_TrimLosesTheRace_JobIsStillCreated(bool batch)
+    {
+        // Prod 16.–22.12.2026: Partie-Pumpe und Meisterpartien räumten gleichzeitig dasselbe Konto auf, das gemeinsame
+        // Speichern scheiterte und nahm den neuen Auftrag mit.
+        var race = new DeletedElsewhere();
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).AddInterceptors(race).Options);
+        db.AppUsers.Add(new AppUser { Id = 5, Username = "u5", PasswordHash = "x" });
+        db.LichessEngineCredentials.Add(new LichessEngineCredential { UserId = 5, EncryptedToken = _encryption.Encrypt("lip_tok"), BackgroundEngineIds = "eei_bg" });
+        for (var i = 0; i < AnalysisJobService.MaxJobsPerUser; i++)
+            db.AnalysisJobs.Add(new AnalysisJob { UserId = 5, Fen = $"8/8/8/8/8/8/8/K6k w - - 0 {i}", EngineId = "e",
+                TargetDepth = 30, MultiPv = 1, Status = AnalysisJobStatus.Done, FinishedAt = DateTime.UtcNow.AddMinutes(-i) });
+        await db.SaveChangesAsync();
+        var log = new CapturingLogger<AnalysisJobService>();
+        var svc = new AnalysisJobService(db, logger: log);
+
+        var id = batch
+            ? Assert.Single((await svc.CreateManyAsync(5, new CreateAnalysisJobsBatchRequest { Fens = [START], TargetDepth = 30, MultiPv = 3 })).Created).Id
+            : (await svc.CreateAsync(5, new CreateAnalysisJobRequest { Fen = START, TargetDepth = 30, MultiPv = 3 })).Id;
+
+        Assert.Equal(1, race.Hits);
+        Assert.True(await db.AnalysisJobs.AsNoTracking().AnyAsync(j => j.Id == id));
+        Assert.Contains(log.Events, e => e.Message.Contains("Aufräumen"));
+        await db.SaveChangesAsync();   // im Kontext hängt keine gescheiterte Löschung mehr
+    }
+
     [Fact]
     public async Task Create_WithoutBackgroundEngine_Throws()
     {
         var u = await UserWithBackgroundEngineAsync(engine: null);
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        await Assert.ThrowsAsync<NoBackgroundEngineException>(() =>
             _svc.CreateAsync(u, new CreateAnalysisJobRequest { Fen = START }));
     }
 

@@ -45,6 +45,7 @@ export const STORAGE_KEYS: readonly StorageKeyEntry[] = [
   { key: 'rookhub_admin_user', cls: 'auth', why: 'Admin-Sicherung beim Einsteigen — SessionStore.clearLocalTraces' },
   { key: 'rookhub_session_end_pending', cls: 'auth', why: 'Merker „geteilte Anmeldung noch beenden“ (F1-004) — muss das Abmelden überleben' },
   { key: 'rookhub_offline_queue', cls: 'queue', why: 'gemerkte Lösungen, konto-gestempelt' },
+  { key: 'rookhub_calc_unload_', prefix: true, cls: 'queue', why: 'beim Verlassen nicht mehr bestätigte Kalkulations-Bäume, Konto-Id im Schlüssel' },
 
   // --- Offline-Caches (OfflineService.cacheKeys) ----------------------------------------------------------------------
   u('rookhub_puzzle_offline_pool', 'Offline-Puzzles des Kontos'),

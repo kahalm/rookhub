@@ -114,7 +114,7 @@ export interface HoleBoardView {
 
         <div class="list-head">
           @if (r.holes.length) {
-            {{ 'repertoire.holes.count' | translate: { count: r.holes.length } }}
+            {{ (r.holes.length === 1 ? 'repertoire.holes.countOne' : 'repertoire.holes.count') | translate: { count: r.holes.length } }}
           } @else if (r.complete) {
             {{ 'repertoire.holes.none' | translate }}
           }
@@ -132,7 +132,7 @@ export interface HoleBoardView {
               <div class="hole-path">{{ (path(h) | san:'text') || ('repertoire.holes.startPosition' | translate) }}</div>
               <div class="hole-meta">
                 @if (h.opening) { <span>{{ h.eco }} {{ h.opening }}</span> · }
-                <span>{{ 'repertoire.holes.games' | translate: { count: h.games.toLocaleString() } }}</span>
+                <span>{{ (h.games === 1 ? 'repertoire.holes.gamesOne' : 'repertoire.holes.games') | translate: { count: h.games.toLocaleString() } }}</span>
               </div>
             </button>
           }

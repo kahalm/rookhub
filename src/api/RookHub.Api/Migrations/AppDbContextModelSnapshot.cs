@@ -338,6 +338,9 @@ namespace RookHub.Api.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("SizeBytes")
+                        .HasColumnType("int");
+
                     b.Property<string>("StartFen")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -363,10 +366,10 @@ namespace RookHub.Api.Migrations
 
                     b.HasIndex("LastActivityAt");
 
-                    b.HasIndex("OwnerUserId");
-
                     b.HasIndex("Token")
                         .IsUnique();
+
+                    b.HasIndex("OwnerUserId", "SizeBytes");
 
                     b.ToTable("AnalysisRooms");
                 });
@@ -1156,6 +1159,10 @@ namespace RookHub.Api.Migrations
                     b.Property<string>("TreeJson")
                         .IsRequired()
                         .HasColumnType("LONGTEXT");
+
+                    b.Property<string>("TreeWriteId")
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime(6)");
@@ -2912,6 +2919,8 @@ namespace RookHub.Api.Migrations
                         .HasColumnType("datetime(6)");
 
                     b.HasKey("EbookId", "SessionId");
+
+                    b.HasIndex("UpdatedAt");
 
                     b.HasIndex("SessionId", "UpdatedAt");
 
@@ -5448,6 +5457,8 @@ namespace RookHub.Api.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("BatchId");
+
+                    b.HasIndex("CreatedAt", "BatchId", "Size");
 
                     b.ToTable("LeagueBatchUploadFiles");
                 });

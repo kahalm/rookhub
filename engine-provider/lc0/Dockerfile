@@ -80,7 +80,10 @@ RUN chmod +x /opt/entrypoint.sh /opt/lc0/lc0-uci
 # Der Provider startet ENGINE_PATH — hier der Zwischenschalter, der Lc0 startet.
 ENV ENGINE_PATH=/opt/lc0/lc0-uci \
     LC0_WEIGHTS=/opt/lc0/net/default.pb.gz \
-    LC0_BACKEND=cuda-fp16
+    LC0_BACKEND=cuda-fp16 \
+    KEEP_ALIVE=86400
+# KEEP_ALIVE 24 h statt der 300 s des Providers: ein Kaltstart (Netz laden, GPU vorbereiten) dauert laenger, als
+# RookHub auf den Beginn der Suche wartet (15 s) — jede erste Analyse nach einer Pause fiele sonst aus.
 
 RUN useradd --create-home --uid 10001 provider
 USER provider

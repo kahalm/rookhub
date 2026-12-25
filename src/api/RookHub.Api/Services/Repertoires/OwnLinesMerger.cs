@@ -35,7 +35,9 @@ public static class OwnLinesMerger
     /// <param name="OwnPgn">Neuer Text der eigenen Datei; <c>null</c> bei <see cref="Unchanged"/>.</param>
     /// <param name="RetiredKeys">Schlüssel ersetzter Linien, die keine andere Linie mehr trägt — längste zuerst. Ihr
     /// Lernstand zieht auf <paramref name="LineKey"/> um.</param>
-    public sealed record Result(string Outcome, string LineKey, string? OwnPgn, IReadOnlyList<string> RetiredKeys);
+    /// <param name="KeyInUse">Eine andere Linie trägt <paramref name="LineKey"/> schon (andere Farbe oder Kursdatei): der
+    /// Lernstand darunter gehört ihr. Sonst ist er ein Überbleibsel.</param>
+    public sealed record Result(string Outcome, string LineKey, string? OwnPgn, IReadOnlyList<string> RetiredKeys, bool KeyInUse = false);
 
     private sealed record Line(string Raw, bool Own, bool Info, ParsedSection Section, List<string> Sans, bool FromStart)
     {
@@ -74,7 +76,7 @@ public static class OwnLinesMerger
         var retired = replaced
             .Select(l => l.Sans.Count)
             .Distinct()
-            .Where(k => !remaining.Any(l => l.Sans.Count == k && Common(l.Sans) == k))
+            .Where(k => !Carried(remaining, Common, k))
             .Select(k => ChessableTrainedLineService.LineKeyFromSans(moves.Take(k)))
             .ToList();
 
@@ -88,12 +90,20 @@ public static class OwnLinesMerger
         return new Result(replaced.Count > 0 ? Extended : Added,
             KeyOf(ChessableTrainedLineService.MainlineSans(game), null),
             string.Join("\n\n", games) + "\n",
-            retired);
+            retired,
+            Carried(remaining, Common, moves.Count));
     }
+
+    /// <summary>Trägt eine der Linien genau die ersten <paramref name="plies"/> Halbzüge, also deren Schlüssel? Er hängt nur an
+    /// den Zügen, die Farbe zählt nicht.</summary>
+    private static bool Carried(List<Line> lines, Func<List<string>, int> common, int plies) =>
+        lines.Any(l => l.Sans.Count == plies && common(l.Sans) == plies);
 
     /// <param name="RemovedLines">Eigene Linien, die den Zug enthalten; 0 = keine, dann ist <paramref name="OwnPgn"/> unverändert.</param>
     /// <param name="OwnPgn">Neuer Text der eigenen Datei, leer = keine Linie mehr.</param>
-    public sealed record Removal(int RemovedLines, string OwnPgn);
+    /// <param name="RestKey">Schlüssel der verkürzten Linie, wenn eine dazukam und ihn noch keine andere trägt; sonst <c>null</c>.
+    /// Dorthin wird der Lernstand der entfernten Linien (<paramref name="RemovedKeys"/>) kopiert.</param>
+    public sealed record Removal(int RemovedLines, string OwnPgn, string? RestKey, IReadOnlyList<string> RemovedKeys);
 
     /// <summary>
     /// Entfernt den letzten Zug von <see cref="Request.Moves"/> und alles dahinter aus allen eigenen Linien der Farbe, die
@@ -114,7 +124,7 @@ public static class OwnLinesMerger
         // Wegnehmen auch nach dem Kopf der Linie: der Nutzer kann ihr Kapitel umgefärbt haben.
         var hit = lines.Where(l => l.Own && !l.Info && l.FromStart && (OfColor(l) || l.Section.ChessableColor == color)
                                     && l.Sans.Count >= moves.Count && common(l.Sans) == moves.Count).ToList();
-        if (hit.Count == 0) return new Removal(0, ownPgn ?? string.Empty);
+        if (hit.Count == 0) return new Removal(0, ownPgn ?? string.Empty, null, []);
 
         var rest = moves.Count - 1;
         // Decken kann nur, was im Gesamtbaum denselben Status gibt: Linien der Kapitelfarbe, bei einem Kurs nur eigene.
@@ -130,7 +140,9 @@ public static class OwnLinesMerger
             else if (!covered && ReferenceEquals(line, keep))
                 games.Add(Game(request with { Moves = [.. moves.Take(rest)] }, Clean(line.Chapter) ?? DefaultChapter));
         }
-        return new Removal(hit.Count, games.Count == 0 ? string.Empty : string.Join("\n\n", games) + "\n");
+        var restKey = covered || Carried(lines, common, rest) ? null : ChessableTrainedLineService.LineKeyFromSans(moves.Take(rest));
+        return new Removal(hit.Count, games.Count == 0 ? string.Empty : string.Join("\n\n", games) + "\n", restKey,
+            hit.Select(l => KeyOf(l.Sans, null)).Distinct().ToList());
     }
 
     /// <summary>

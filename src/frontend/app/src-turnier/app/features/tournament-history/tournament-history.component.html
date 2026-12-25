@@ -92,13 +92,13 @@
 
     @if (pending() > 0 && pollStopped()) {
       <span class="pending pending-stopped">
-        {{ 'turnier.history.pendingStopped' | translate: { count: pending() } }}
+        {{ (pending() === 1 ? 'turnier.history.pendingStoppedOne' : 'turnier.history.pendingStopped') | translate: { count: pending() } }}
         <button mat-button type="button" (click)="retry()">{{ 'common.retry' | translate }}</button>
       </span>
     } @else if (pending() > 0) {
       <span class="pending">
         <mat-icon inline>hourglass_top</mat-icon>
-        {{ 'turnier.history.pending' | translate: { count: pending() } }}
+        {{ (pending() === 1 ? 'turnier.history.pendingOne' : 'turnier.history.pending') | translate: { count: pending() } }}
       </span>
     }
   </div>
@@ -147,7 +147,7 @@
                  Zeit wuchs) die Performance JE Bedenkzeit-Klasse — getrennt, weil 1900 im Blitz
                  und 1900 im Turnierschach nicht dieselbe Leistung sind. -->
             <span class="summary">
-              {{ 'turnier.history.playedCount' | translate: { count: currentSummary().played } }}
+              {{ (currentSummary().played === 1 ? 'turnier.history.playedCountOne' : 'turnier.history.playedCount') | translate: { count: currentSummary().played } }}
               @for (s of currentSummary().speeds; track s.speed) {
                 <span class="speed-sum">
                   · {{ ('turnier.history.speed.' + s.speed) | translate }}
@@ -236,7 +236,7 @@
                 <span class="row-name">{{ entry.name }}</span>
                 <span class="row-meta">
                   @if (entry.rounds) {
-                    {{ 'turnier.history.roundsShort' | translate: { count: entry.rounds } }}
+                    {{ (entry.rounds === 1 ? 'turnier.history.roundsShortOne' : 'turnier.history.roundsShort') | translate: { count: entry.rounds } }}
                   }
                 </span>
               </button>

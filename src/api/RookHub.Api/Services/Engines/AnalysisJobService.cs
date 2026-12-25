@@ -49,13 +49,15 @@ public class AnalysisJobService
 
     private readonly AppDbContext _db;
     private readonly IAnalysisJobControl? _control;
+    private readonly ILogger<AnalysisJobService>? _logger;
     private readonly EngineRegistry? _registry;
     private readonly IReadOnlySet<string> _explicitOnly;
 
     public AnalysisJobService(AppDbContext db, IAnalysisJobControl? control = null, EngineRegistry? registry = null,
-        IConfiguration? config = null, QuietHours? quiet = null)
+        IConfiguration? config = null, QuietHours? quiet = null, ILogger<AnalysisJobService>? logger = null)
     {
         _db = db;
+        _logger = logger;
         _control = control;
         _registry = registry;
         _explicitOnly = ExplicitOnlyEngines.From(config);
@@ -215,7 +217,7 @@ public class AnalysisJobService
         // Engines, die nur auf ausdrückliche Anforderung rechnen (AnalysisJobs:ExplicitOnlyEngineIds), fallen hier heraus.
         var engines = ExplicitOnlyEngines.Automatic(cred?.BackgroundEngines ?? [], _explicitOnly);
         if (engines.Count == 0)
-            throw new InvalidOperationException("No background engine configured");
+            throw new NoBackgroundEngineException();
 
         // Nur Engines, die gerade Arbeit nehmen (0.679.0): eine, die ihr Client nach Zeitplan abgeschaltet hat, bekaeme
         // den Auftrag sonst erst nach einem 503 los. Steht gerade KEINE zur Verfuegung, bleibt es bei der ganzen Liste —
@@ -334,12 +336,12 @@ public class AnalysisJobService
             Prep = prep,
         };
         _db.AnalysisJobs.Add(job);
-        if (!prep) await TrimAsync(userId, 1, ct);
         // Analysierte Stellungen gehören auch in „Gemerkte Stellungen" (dort zeigt die Übersicht den
         // Auftrag mit Status/Tiefe/Bewertung an) — aber nur EINMAL je Stellung: hat der User sie schon
         // gemerkt (Chessable-Remember oder früherer Auftrag), bleibt der vorhandene Eintrag.
         if (remember) await EnsureRememberedAsync(userId, fen, title, ct);
         await _db.SaveChangesAsync(ct);
+        if (!prep) await TrimAsync(userId, ct);
         // Vorrang: ein normaler Auftrag verdraengt einen Hintergrund-Auftrag, der auf SEINER Engine gerade rechnet
         // (Vertiefung, Meisterpartien). Ohne das wartete er, bis der fertig ist — bei Tiefe 30 mit fuenf Linien
         // Minuten. Der verdraengte Auftrag geht auf Paused und laeuft danach weiter.
@@ -400,7 +402,7 @@ public class AnalysisJobService
             _db.AnalysisJobs.Add(job); created.Add(job); open++;
             EnsureRemembered(userId, fen, null, remembered);
         }
-        if (created.Count > 0) { await TrimAsync(userId, created.Count, ct); await _db.SaveChangesAsync(ct); }
+        if (created.Count > 0) { await _db.SaveChangesAsync(ct); await TrimAsync(userId, ct); }
         // Vorrang wie beim Einzelauftrag (A4-007): die Mehrfachauswahl legt NORMALE Aufträge an, und die sollen nicht
         // warten, bis ein laufender Hintergrund-Auftrag (Vertiefung, Meisterpartien) auf dieser Engine fertig ist.
         if (created.Count > 0 && ownersEngine) _control?.PreemptBackground(engineId);
@@ -417,13 +419,22 @@ public class AnalysisJobService
     public const int MaxJobsPerUser = 200;
 
     /// <summary>Älteste abgeschlossene/gescheiterte Aufträge entfernen, sobald der User über <see cref="MaxJobsPerUser"/>
-    /// liegt. Offene Aufträge bleiben immer stehen. Aufrufer speichert (Teil der laufenden Transaktion).</summary>
-    /// <param name="incoming">Anzahl der in DIESEM Vorgang neu angelegten, noch nicht gespeicherten Aufträge —
-    /// sie zählen mit, sonst stünde der User nach dem Speichern über der Grenze.</param>
+    /// liegt. Offene Aufträge bleiben immer stehen. Läuft NACH dem Speichern der neuen Aufträge und wirft nicht: räumt ein
+    /// zweiter Dienst (Partie-Pumpe, Meisterpartien) gleichzeitig dasselbe Konto auf, scheiterte sonst das Anlegen an
+    /// Zeilen, die schon weg sind (<c>DbUpdateConcurrencyException</c>, Prod 16.–22.12.2026, viermal).</summary>
     /// <remarks>Die offenen zählen höchstens bis <see cref="MaxOpenJobsPerUser"/> mit — für Nutzer mit Deckel ändert das nichts,
     /// ein Admin ohne Deckel (300 offene) behält so trotzdem mindestens 50 fertige. Sonst räumte jedes Anlegen ALLE fertigen
     /// weg, auch die, deren Ergebnis die Pumpen (Partie-Analyse, Zugvergleich) noch nicht abgeholt haben.</remarks>
-    private async Task TrimAsync(int userId, int incoming, CancellationToken ct)
+    private async Task TrimAsync(int userId, CancellationToken ct)
+    {
+        try { await TrimCoreAsync(userId, ct); }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger?.LogWarning(ex, "Analyseaufträge: Aufräumen für Nutzer {UserId} gescheitert, der nächste Auftrag holt es nach", userId);
+        }
+    }
+
+    private async Task TrimCoreAsync(int userId, CancellationToken ct)
     {
         // Vorausanalysen (1.034.0) bleiben außen vor: ihr fertiges Ergebnis IST der Zweck (Quelle des Stellungs-Caches), bis
         // ClubBroadcastPreAnalysis sie nach der Haltefrist aufräumt.
@@ -431,14 +442,34 @@ public class AnalysisJobService
             && j.Status != AnalysisJobStatus.Done && j.Status != AnalysisJobStatus.Failed, ct);
         var finished = await _db.AnalysisJobs.CountAsync(j => j.UserId == userId && !j.Prep
             && (j.Status == AnalysisJobStatus.Done || j.Status == AnalysisJobStatus.Failed), ct);
-        var over = Math.Min(open + incoming, MaxOpenJobsPerUser) + finished - MaxJobsPerUser;
+        var over = Math.Min(open, MaxOpenJobsPerUser) + finished - MaxJobsPerUser;
         if (over <= 0) return;
-        var old = await _db.AnalysisJobs
+        var ids = await _db.AnalysisJobs
             .Where(j => j.UserId == userId && !j.Prep && (j.Status == AnalysisJobStatus.Done || j.Status == AnalysisJobStatus.Failed))
             .OrderBy(j => j.FinishedAt ?? j.UpdatedAt)
             .Take(over)
+            .Select(j => j.Id)
             .ToListAsync(ct);
-        if (old.Count > 0) _db.AnalysisJobs.RemoveRange(old);
+        if (ids.Count == 0) return;
+        // Nur, was noch fertig ist: ein inzwischen vertiefter Auftrag steht wieder in der Reihe.
+        var old = _db.AnalysisJobs.Where(j => ids.Contains(j.Id)
+            && (j.Status == AnalysisJobStatus.Done || j.Status == AnalysisJobStatus.Failed));
+        if (_db.Database.IsRelational())
+        {
+            await old.ExecuteDeleteAsync(ct);
+            // ExecuteDelete geht am ChangeTracker vorbei: schon geladene Zeilen lösen, sonst schriebe ein späteres Speichern sie an.
+            foreach (var e in _db.ChangeTracker.Entries<AnalysisJob>().Where(e => ids.Contains(e.Entity.Id)).ToList())
+                e.State = EntityState.Detached;
+            return;
+        }
+        var rows = await old.ToListAsync(ct);
+        _db.AnalysisJobs.RemoveRange(rows);
+        try { await _db.SaveChangesAsync(ct); }
+        catch
+        {
+            foreach (var row in rows) _db.Entry(row).State = EntityState.Detached;
+            throw;
+        }
     }
 
     /// <summary>Kennzeichnet gemerkte Stellungen, die aus einem Analyseauftrag stammen (interner Link statt Kurs-URL).</summary>

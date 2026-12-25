@@ -88,6 +88,6 @@ Benötigte **Repository-Secrets** (für beide Varianten gleich, da derselbe Keys
 ## Play-Veröffentlichung (Kurz)
 1. AAB in der Play Console hochladen (interner Test).
 2. Store-Eintrag: Beschreibung, Icon 512, Feature-Graphic 1024×500, Screenshots.
-3. **Datenschutz-URL**: `https://rookhub.oberschmid.homes/privacy`.
+3. **Datenschutz-URL**: `https://rookhub.org/privacy`.
 4. Data-Safety-Formular ausfüllen (siehe Datenschutzerklärung).
 5. Neue Privat-Accounts: 12 Tester / 14 Tage Closed-Test vor Production.

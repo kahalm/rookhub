@@ -328,6 +328,106 @@ describe('TournamentTablesComponent', () => {
     expect(favSpy).not.toHaveBeenCalled();
   });
 
+  /** K15: Mannschaftsnamen waren `<span (click)>` — mit der Tastatur kam man nicht hin. */
+  it('Mannschaftsnamen sind in allen Tabellen und Karten echte Knoepfe', () => {
+    component.players = component.displayedPlayers = [player()];
+    component.teams = component.displayedTeams = [team()];
+    component.hasTeamPairings = true;
+    component.pairingColumns = ['board', 'white', 'result', 'black'];
+    component.displayedPairings = [{ board: 1, white: 'SK Dornbirn', black: 'SK Absam', result: '4-2' }];
+    const spy = jasmine.createSpy('showTeamPlayers');
+    component.showTeamPlayers.subscribe(spy);
+
+    const seen: string[] = [];
+    for (const tab of [0, 1, 2]) {
+      component.selectedTabIndex = tab;
+      fixture.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      for (const link of Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.team-link'))) {
+        expect(link.tagName).withContext(link.outerHTML).toBe('BUTTON');
+        expect(link.getAttribute('type')).toBe('button');
+        spy.calls.reset();
+        link.click();
+        expect(spy).toHaveBeenCalledOnceWith(link.textContent!.trim());
+        const cell = link.closest('td, .player-card, .pairing-card')!;
+        seen.push(cell.className.match(/mat-column-\w+|player-card|pairing-card/)![0]);
+      }
+    }
+    expect(new Set(seen)).toEqual(new Set(['mat-column-team', 'player-card', 'mat-column-name', 'mat-column-white', 'mat-column-black', 'pairing-card']));
+  });
+
+  it('Enter und Leertaste auf dem Verein der Spielerkarte schalten nicht den Favoriten', () => {
+    component.players = component.displayedPlayers = [player()];
+    component.hasTeamPairings = true;
+    const favSpy = jasmine.createSpy('toggleFavorite');
+    component.toggleFavorite.subscribe(favSpy);
+    fixture.detectChanges();
+
+    const link = fixture.nativeElement.querySelector('.player-card .team-link') as HTMLButtonElement;
+    for (const key of ['Enter', ' ']) {
+      const e = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      link.dispatchEvent(e);
+      expect(e.defaultPrevented).withContext('sonst loest die Taste den Knopf nicht aus').toBeFalse();
+    }
+    expect(favSpy).not.toHaveBeenCalled();
+  });
+
+  /** K15-Nachtrag: Karten und `.cell-clip` schneiden ab (overflow: hidden) — der Fokusrahmen muss ganz darin liegen. */
+  for (const teamPairings of [true, false]) {
+    it(`am Handy ist der Fokusrahmen der Namensknoepfe nirgends abgeschnitten (${teamPairings ? 'Mannschaften' : 'Spieler'})`, async () => {
+      const long = 'Spielgemeinschaft Schachklub Dornbirn-Hohenems und Umgebung Vorarlberg';
+      component.players = component.displayedPlayers = [
+        player({ name: long, teamName: long }), player({ id: 2, snr: 2, name: 'Bo', teamName: 'SK A' }),
+      ];
+      component.teams = component.displayedTeams = [team({ name: long })];
+      component.hasTeamPairings = teamPairings;
+      component.pairingColumns = ['board', 'white', 'result', 'black'];
+      component.displayedPairings = [{ board: 1, white: long, black: 'Bo', result: '4-2' }];
+
+      // Eigenes 390-px-Fenster: nur dort greifen die Handy-Regeln (@media), das Testfenster ist 1400 px breit.
+      const frame = document.createElement('iframe');
+      frame.style.cssText = 'position:fixed;top:0;left:0;width:390px;height:800px;border:0';
+      frame.srcdoc = '<!doctype html><html style="--rh-accent:#06c"><body></body></html>';
+      const loaded = new Promise(resolve => frame.addEventListener('load', resolve, { once: true }));
+      document.body.appendChild(frame);
+      try {
+        await loaded;
+        const doc = frame.contentDocument!;
+        const win = frame.contentWindow!;
+        const seen = new Set<string>();
+        for (const tab of [0, 1, 2]) {
+          component.selectedTabIndex = tab;
+          fixture.changeDetectorRef.markForCheck();
+          fixture.detectChanges();
+          doc.head.replaceChildren(...[...document.querySelectorAll('style')].map(s => doc.importNode(s, true)));
+          doc.body.replaceChildren(doc.importNode(fixture.nativeElement as HTMLElement, true));
+
+          for (const link of Array.from(doc.querySelectorAll<HTMLElement>('.mat-mdc-tab-body-active :is(.team-link, .player-link)'))) {
+            if (!link.getClientRects().length) continue;   // Desktop-Tabelle, hier ausgeblendet
+            link.focus({ preventScroll: true });
+            const style = win.getComputedStyle(link);
+            expect(style.outlineStyle).withContext('Rahmen sichtbar: ' + link.outerHTML).toBe('solid');
+            const grow = parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth);
+            const r = link.getBoundingClientRect();
+            const box = link.closest('.pairing-team, .player-club, .player-main, td')!;
+            seen.add(box.className.match(/pairing-team|player-club|player-main|mat-column-\w+/)![0]);
+            for (let el = link.parentElement; el && !el.matches('.mat-mdc-tab-body-content'); el = el.parentElement) {
+              if (win.getComputedStyle(el).overflowX === 'visible') continue;
+              const c = el.getBoundingClientRect();
+              const room = Math.min(r.left - c.left, r.top - c.top, c.right - r.right, c.bottom - r.bottom) - grow;
+              expect(room).withContext(`${link.className} in ${el.className}`).toBeGreaterThanOrEqual(-0.5);
+            }
+          }
+        }
+        const expected = teamPairings
+          ? ['player-main', 'player-club', 'mat-column-name', 'pairing-team'] : ['player-main', 'mat-column-name', 'pairing-team'];
+        expect([...seen].sort()).toEqual(expected.sort());
+      } finally {
+        frame.remove();
+      }
+    });
+  }
+
   // Wunsch 2026-11-22: Klick auf einen Spieler zeigt seine Begegnungen.
   it('Spielername (Tabelle und Karte) meldet showPlayer; in der Karte ohne den Favoriten zu toggeln', () => {
     const p = player();

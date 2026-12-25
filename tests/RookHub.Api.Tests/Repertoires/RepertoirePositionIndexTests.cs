@@ -311,11 +311,65 @@ public class RepertoirePositionIndexTests : IDisposable
         var rep = await AddRepertoireAsync(user, "Sic", SicilianPgn);
         await _indexer.IndexAsync(rep.Id, CancellationToken.None);
         var state = await _db.RepertoireIndexStates.SingleAsync();
-        state.Version = RepertoirePositionIndexer.CurrentVersion - 1;
+        state.Version = 3;
         await _db.SaveChangesAsync();
 
         var (stale, _) = await _indexer.PendingWorkAsync(Array.Empty<int>(), CancellationToken.None);
 
         Assert.Equal(new[] { rep.Id }, stale);
+    }
+
+    /// <summary>Von Fassung 4 auf 5 änderten sich nur gekürzte Stände; die übrigen bleiben gültig, statt den ganzen Bestand neu zu bauen.</summary>
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task Fresh_Version4_OnlyWhenNothingWasCut(bool truncated, bool fresh)
+    {
+        var user = await AddUserAsync("g");
+        var rep = await AddRepertoireAsync(user, "Sic", SicilianPgn);
+        await _indexer.IndexAsync(rep.Id, CancellationToken.None);
+        var state = await _db.RepertoireIndexStates.SingleAsync();
+        state.Version = 4;
+        state.Truncated = truncated;
+        Assert.Equal(fresh, RepertoirePositionIndexer.IsFresh(state, rep.UpdatedAt));
+    }
+
+    /// <summary>Ein gekürzter Index ist fertig: der Dienst nimmt dasselbe Repertoire nicht in jedem Takt neu.</summary>
+    [Fact]
+    public async Task Worker_ShortenedRepertoire_IsCompleteAndNotPendingAgain()
+    {
+        var user = await AddUserAsync("h");
+        var rep = await AddRepertoireAsync(user, "Lang", "[Event \"a\"]\n\n" + TestLines.Shuffle(5000));
+
+        var result = await _indexer.IndexAsync(rep.Id, CancellationToken.None);
+
+        Assert.Equal((RepertoirePositionIndexer.IndexOutcome.Indexed, true), (result.Outcome, result.Truncated));
+        var state = await _db.RepertoireIndexStates.AsNoTracking().SingleAsync();
+        Assert.Equal((true, true), (state.Complete, state.Truncated));
+        Assert.Empty((await _indexer.PendingWorkAsync(Array.Empty<int>(), CancellationToken.None)).Stale);
+    }
+
+    [Fact]
+    public async Task IndexAsync_OverTheBuildLimit_IsPostponed_AndWritesNothing()
+    {
+        var user = await AddUserAsync("i");
+        var rep = await AddRepertoireAsync(user, "Sic", SicilianPgn);
+
+        var result = await _indexer.IndexAsync(rep.Id, CancellationToken.None, buildLimit: TimeSpan.Zero);
+
+        Assert.Equal(RepertoirePositionIndexer.IndexOutcome.Postponed, result.Outcome);
+        Assert.Empty(_db.RepertoireIndexStates);
+        Assert.Equal(RepertoirePositionIndexer.IndexOutcome.Indexed, (await _indexer.IndexAsync(rep.Id, CancellationToken.None)).Outcome);
+    }
+
+    [Fact]
+    public async Task Readiness_OverTheBuildLimit_LeavesItToTheWorker()
+    {
+        var user = await AddUserAsync("j");
+        var rep = await AddRepertoireAsync(user, "Sic", SicilianPgn);
+        var readiness = new RepertoireIndexReadiness(_db, _indexer) { InlineBuildLimit = TimeSpan.Zero };
+
+        Assert.Empty(await readiness.FreshAsync([new(rep.Id, rep.UpdatedAt, 100)], CancellationToken.None));
+        Assert.Contains(rep.Id, _indexer.Queue.Snapshot());
     }
 }
