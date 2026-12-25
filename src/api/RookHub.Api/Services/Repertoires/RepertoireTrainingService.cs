@@ -96,25 +96,30 @@ public class RepertoireTrainingService
             // auf die Vorgabe (HasOpponent sagt ihm, ob der Wert gilt).
             LineOrder = RepertoireLineOrders.IsValid(lineOrder) ? lineOrder : null,
             HasOpponent = RepertoireOpponentDto.Parse(rep.OpponentJson) is not null,
-            ChapterColors = ReadChapterColors(pref?.ChapterColorsJson),
+            ChapterColors = ReadChapterColors(pref?.ChapterColorsJson, withAuto: true),
+            RepertoireColor = RepertoireChapterColors.Parse(rep.Color)?.ToString(),
         };
     }
 
     public const int MaxChapterColors = 1000;
     public const int MaxChapterNameLength = 200;
 
+    /// <summary>Kapitel ausdrücklich zurück auf „Automatisch“. Steht als Wert im Konto, statt den Eintrag zu löschen: sonst hielte
+    /// ein anderes Gerät seine alte Festlegung für noch nicht hochgeladen und brächte sie zurück.</summary>
+    public const string AutoChapterColor = "auto";
+
     /// <summary>Eigene Kapitelfarben setzen (1.020.2): übergebene Kapitel überschreiben, die übrigen bleiben. null =
-    /// kein Lesezugriff (404), false = ungültig (Farbe nicht w/b, Name zu lang, zu viele).</summary>
+    /// kein Lesezugriff (404), false = ungültig (Farbe nicht w/b/auto, Name zu lang, zu viele).</summary>
     public async Task<bool?> SetChapterColorsAsync(int userId, int repertoireId, IReadOnlyDictionary<string, string> colors, CancellationToken ct = default)
     {
         if (!await CanTrainAsync(userId, repertoireId, ct)) return null;
         if (colors.Count > MaxChapterColors
-            || colors.Any(kv => kv.Key is null || kv.Key.Length > MaxChapterNameLength || kv.Value is not ("w" or "b")))
+            || colors.Any(kv => kv.Key is null || kv.Key.Length > MaxChapterNameLength || kv.Value is not ("w" or "b" or AutoChapterColor)))
             return false;
         for (var attempt = 0; ; attempt++)
         {
             var pref = await _db.RepertoireTrainingPrefs.FirstOrDefaultAsync(p => p.UserId == userId && p.RepertoireId == repertoireId, ct);
-            var merged = ReadChapterColors(pref?.ChapterColorsJson) ?? new Dictionary<string, string>(StringComparer.Ordinal);
+            var merged = ReadChapterColors(pref?.ChapterColorsJson, withAuto: true) ?? new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var (k, v) in colors) merged[k] = v;
             if (merged.Count > MaxChapterColors) return false;
             var json = System.Text.Json.JsonSerializer.Serialize(merged);
@@ -131,13 +136,14 @@ public class RepertoireTrainingService
         }
     }
 
-    internal static Dictionary<string, string>? ReadChapterColors(string? json)
+    /// <param name="withAuto">Auch <see cref="AutoChapterColor"/> liefern (für den Abgleich mit dem Gerät), sonst nur Farben.</param>
+    internal static Dictionary<string, string>? ReadChapterColors(string? json, bool withAuto = false)
     {
         if (string.IsNullOrWhiteSpace(json)) return null;
         try
         {
             var d = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(json);
-            return d?.Where(kv => kv.Value is "w" or "b").ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
+            return d?.Where(kv => kv.Value is "w" or "b" || withAuto && kv.Value == AutoChapterColor).ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
         }
         catch (System.Text.Json.JsonException) { return null; }
     }

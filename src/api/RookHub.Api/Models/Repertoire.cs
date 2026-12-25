@@ -41,6 +41,14 @@ public class Repertoire
     public RepertoireWriteTarget WriteTarget { get; set; }
 
     /// <summary>
+    /// Trainingsfarbe, vom Besitzer festgelegt (<c>w</c>/<c>b</c>); <c>null</c> = automatisch je Kapitel. Gilt für alle Leser,
+    /// schlägt die erkannte Farbe und weicht einer eigenen Festlegung je Kapitel
+    /// (<see cref="Services.Repertoires.RepertoireChapterColors"/>). Umschalten ändert <see cref="UpdatedAt"/> nicht.
+    /// </summary>
+    [MaxLength(1)]
+    public string? Color { get; set; }
+
+    /// <summary>
     /// Version der Import-Pipeline (<see cref="Services.ImportPipeline"/>), mit der der Inhalt
     /// dieses Repertoires zuletzt aufbereitet wurde. <c>&lt; CurrentVersion</c> ⇒ „veraltet".
     /// Default 0 = Altbestand. (Repertoires speichern ihr Roh-PGN selbst in

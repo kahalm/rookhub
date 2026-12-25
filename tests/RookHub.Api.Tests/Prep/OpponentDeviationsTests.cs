@@ -349,6 +349,10 @@ public class OpponentDeviationsTests
 
         await svc.DeviationsAsync(1, Q(), games, default, null, "prep:9");
         Assert.Equal(1, calls);                                       // zweite Abfrage aus dem Speicher
+        db.Ctx.Repertoires.Single(x => x.Id == id).Color = "w";       // Farbe festgelegt: rechnet neu
+        await db.Ctx.SaveChangesAsync();
+        await svc.DeviationsAsync(1, Q(), games, default, null, "prep:9");
+        Assert.Equal(2, calls);
 
         var noElo = (await svc.DeviationsAsync(1, Q(), games, default))!;
         Assert.Equal(TrainingExplorer.DefaultElo, noElo["elo"]!.GetValue<int>());

@@ -46,6 +46,9 @@ describe('Linientitel in der Notation der Oberfläche', () => {
   }
   const texts = (el: HTMLElement, css: string) => Array.from(el.querySelectorAll(css)).map(x => x.textContent!.trim());
 
+  // Die gemerkte Ansicht (z. B. „Ähnliche“) kann aus einem anderen Test stammen, die Reihenfolge ist zufällig.
+  beforeEach(() => localStorage.removeItem('rookhub_position_reps_mode'));
+
   it('„Linien dieser Stellung“; ein gewöhnlicher Name bleibt', () => {
     const el = render(PositionRepertoiresComponent, null, { fen: '4k3/8/8/8/8/8/4P3/4K3 w - - 0 1' }, c => c.toggle());
     expect(texts(el, '.pr-line-name')).toEqual([GERMAN, 'Bennet']);
