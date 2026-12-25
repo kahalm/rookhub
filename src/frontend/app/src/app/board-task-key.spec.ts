@@ -16,6 +16,7 @@ const PAGES: Readonly<Record<string, string>> = {
   'features/puzzles/endless-puzzle.component.html': 'boardTaskKey',
   'features/puzzles/puzzle.component.html': 'boardTaskKey',
   'features/repertoire/deviations/deviation-trainer.component.html': 's.current',
+  'features/repertoire/merged-tree/merged-train.component.html': 'session.task',
   'features/repertoire/repertoire-trainer.component.html': 'currentLine',
   'features/training-videos/training-drill.component.ts': 'it',
   'features/worksheets/worksheet-solve.component.html': 't',
@@ -28,6 +29,6 @@ describe('Nächste Aufgabe beginnt mit ungedrehtem Brett', () => {
       expect(res.ok).withContext('Quelltext ausgeliefert').toBeTrue();
       const bound = boardTags(await res.text()).filter(t => t.tag.includes('[taskKey]="' + key + '"'));
       expect(bound.length).toBe(1);
-    });
+    }, 60_000);   // wie board-flip-everywhere.spec.ts: unter Last reichen die üblichen 5 s nicht
   }
 });

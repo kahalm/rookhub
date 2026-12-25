@@ -378,6 +378,34 @@ describe('MergedTrainSession (Stellungen üben)', () => {
     expect(s.canPractise).toBeFalse();
   }));
 
+  it('`task` zählt je neuer Aufgabe, nicht je Zug: neuer Weg und nächste Stellung bei „Nochmal üben“', fakeAsync(() => {
+    const { s } = setup({ '': ['e4'], 'e4': [{ san: 'e5', lineCount: 2 }, { san: 'c5', lineCount: 1 }], 'e4 e5': ['Nf3'], 'e4 c5': ['Nc3'] });
+    begin(s, 'w');
+    const first = s.task;
+    play(s, 'a3');
+    s.retry();
+    play(s, 'e4');
+    play(s, 'a3');
+    s.showSolution();
+    s.next();
+    settle();
+    expect(s.phase).toBe('END');
+    expect(s.task).withContext('derselbe Weg').toBe(first);
+    s.next();
+    settle();
+    expect(at(s)).toBe(keyAfter('e4 c5'));
+    expect(s.task).withContext('neuer Weg').toBe(first + 1);
+    play(s, 'Nc3');
+    s.next();
+    expect(s.phase).toBe('DONE');
+    s.practise();
+    settle();
+    expect(s.task).withContext('erste Stellung').toBe(first + 2);
+    play(s, 'e4');
+    expect(at(s)).toBe(keyAfter('e4 e5'));
+    expect(s.task).withContext('zweite Stellung').toBe(first + 3);
+  }));
+
   it('„Beenden“ geht sofort zum Ergebnis', fakeAsync(() => {
     const { s } = setup({ '': ['e4'] });
     begin(s, 'w');
