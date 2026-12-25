@@ -52,10 +52,19 @@ Alle Angaben: Aufruf ohne Argumente.
 
 ## Wahl der Schwelle
 
-Die Schwelle hängt vom Bestand des Servers ab und gehört dort gezählt. Gemessen am 25.12.2026 an 16,46 Mio. `PrepGames` eines
-Testbestands, erste 30 Halbzüge; bei einem größeren Bestand sind es eher mehr Stellungen:
+Die Schwelle hängt vom Bestand des Servers ab und gehört dort gezählt. Gemessen am 25.12.2026 mit der ganzen Datei an 16,46 Mio.
+`PrepGames` eines Testbestands (erste 30 Halbzüge) und 54 014 Repertoire-Stellungen; ein größerer Bestand hat eher mehr Stellungen:
 
-| mindestens x Partien | 2 | 5 | 10 | 20 | 50 |
-|---|---|---|---|---|---|
-| verschiedene Stellungen | 25 985 916 | 5 134 700 | 2 316 693 | 1 127 192 | 453 162 |
-| Tabelle höchstens (135 Byte je Zeile) | 3,5 GB | 693 MB | 313 MB | 152 MB | 61 MB |
+| mindestens x Partien | gesucht | gefunden, ab Tiefe 20 | Quote | Tabelle |
+|---|---|---|---|---|
+| 2 | 26 017 053 | ~9,85 Mio. | ~38 % | ~1,3 GB |
+| 5 | 5 170 566 | 4 185 156 | 81 % | 565 MB |
+| 10 | 2 356 026 | 2 197 083 | 93 % | 297 MB |
+| 20 | 1 169 650 | 1 145 229 | 98 % | 155 MB |
+| 50 | 499 067 | 493 251 | 99 % | 67 MB |
+
+Zeile 2 ist hochgerechnet: von den Stellungen mit 2 bis 4 Partien war nur jede zehnte dabei. Tabelle mit 135 Byte je Zeile, gemessen
+130 bei 4,9 Mio. Zeilen. Von den Repertoire-Stellungen allein waren 48 914 (91 %) in der Datei.
+
+**Dauer:** 422 Mio. Zeilen in 3:00 h mit einem Kern, gebremst vom Download (rund 2 MB/s); von der Platte schaffte die Stichprobe
+270 000 bis 300 000 Zeilen/s. Speicher 240 MB bei 9 Mio. gesuchten Stellungen, 545 MB bei 26 Mio. Einspielen von 4,9 Mio. Zeilen: 2,5 min.
