@@ -18,7 +18,7 @@ public record LineStateDto(
     bool Paused);
 
 /// <summary>
-/// Deckel für die Linien-Schlüssel-Listen des Repertoire-Trainers (promote/pause/make-due): höchstens
+/// Deckel für die Linien-Schlüssel-Listen des Repertoire-Trainers (promote/pause/make-due/reset-lines): höchstens
 /// <see cref="MaxKeys"/> Einträge, jeder höchstens <see cref="MaxKeyLength"/> Zeichen (= Spalte
 /// <c>RepertoireCardState.CardKey</c>). Ohne Deckel baute ein 15-MB-Rumpf ein SQL-IN mit
 /// Hunderttausenden Werten und (promote/pause) ebenso viele INSERTs; ein überlanger Schlüssel endete als
@@ -32,6 +32,9 @@ public sealed class LineKeyListAttribute : ValidationAttribute
     public const int MaxKeys = 20_000;
     public const int MaxKeyLength = 120;
 
+    /// <summary>Mindestens ein nicht-leerer Schlüssel verlangt (reset-lines): eine leere Liste ist dort ein Fehler.</summary>
+    public bool RequireAny { get; set; }
+
     protected override ValidationResult? IsValid(object? value, ValidationContext validationContext)
     {
         if (value is not IReadOnlyCollection<string?> keys) return ValidationResult.Success;   // null meldet [Required]
@@ -39,6 +42,8 @@ public sealed class LineKeyListAttribute : ValidationAttribute
             return new ValidationResult($"At most {MaxKeys} line keys per request.");
         if (keys.Any(k => k is { Length: > MaxKeyLength }))
             return new ValidationResult($"A line key must not exceed {MaxKeyLength} characters.");
+        if (RequireAny && keys.All(string.IsNullOrWhiteSpace))
+            return new ValidationResult("At least one line key is required.");
         return ValidationResult.Success;
     }
 }
@@ -63,6 +68,14 @@ public class SetPausedRequest
 public class MakeDueRequest
 {
     [LineKeyList]
+    public List<string> LineKeys { get; set; } = new();
+}
+
+/// <summary>Setzt den Fortschritt eines Satzes Linien zurück (Kapitel = alle seine Linien-Schlüssel). Eine leere Liste
+/// wird abgelehnt — sie hieße bei make-due „ganzer Kurs", hier ginge damit der ganze Fortschritt verloren.</summary>
+public class ResetLinesRequest
+{
+    [Required, LineKeyList(RequireAny = true)]
     public List<string> LineKeys { get; set; } = new();
 }
 

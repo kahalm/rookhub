@@ -43,6 +43,9 @@ internal sealed class GameAnalysisIntake
         GameAnalysisOrigin origin = GameAnalysisOrigin.Manual, int? engineOwnerUserId = null,
         int? libraryGameId = null, int? leagueClubGameId = null, string? movesHash = null, bool expedited = false)
     {
+        // Vor allem anderen: ein übergroßer Text soll weder den Parser noch die Datenbank beschäftigen.
+        if (req.Pgn is { Length: > GameAnalysisDefaults.MaxPgnChars })
+            throw new ArgumentException($"PGN is too long (at most {GameAnalysisDefaults.MaxPgnChars} characters)");
         var depth = req.TargetDepth ?? GameAnalysisDefaults.TargetDepth;
         if (depth is < 1 or > AnalysisJobService.MaxDepth)
             throw new ArgumentException($"Depth must be 1..{AnalysisJobService.MaxDepth}");

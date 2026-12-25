@@ -38,7 +38,8 @@ internal static class DirectoryArtPasses
     /// und lassen Art UND System unangetastet: ein FEHLER (sonst wuerde ein Netzausfall den
     /// halben Bestand umschreiben) und eine ABGESCHNITTENE Liste (chess-results kappt bei
     /// <paramref name="maxRows"/> Zeilen — der fehlende Schwanz waere sonst lauter falsch eingeordnete
-    /// Turniere). Das gilt fuer JEDEN der vier Durchgaenge: faellt einer aus, ist die Zuordnung
+    /// Turniere). Abgeschnitten heisst seit 2026-12-24: auch nach dem Teilen des Zeitfensters
+    /// (<see cref="DirectorySearchWindows"/>). Das gilt fuer JEDEN der vier Durchgaenge: faellt einer aus, ist die Zuordnung
     /// unvollstaendig, und eine halbe Wahrheit ist hier schlechter als keine.</para>
     /// </summary>
     /// <param name="fetch">Holt eine Trefferliste vom Crawler (Pfad samt Abfrage).</param>
@@ -53,14 +54,15 @@ internal static class DirectoryArtPasses
         var map = new Dictionary<string, (TournamentKind, TournamentSystem)>(StringComparer.Ordinal);
         foreach (var (art, kind, system) in Passes)
         {
-            List<DirectorySearchRows.CrawlerDirectoryRow> rows;
-            var path = $"/api/tournament-search?fed={Uri.EscapeDataString(federation)}" +
-                       $"&from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}&maxRows={maxRows}&art={art}";
-            try
+            DirectorySearchWindows.Result found;
+            // Je FENSTER ein zweiter Versuch: bei einer geteilten Liste soll ein Aussetzer nicht alle Teile neu kosten.
+            async Task<JsonElement> FetchWindowAsync(DateOnly windowFrom, DateOnly windowTo)
             {
+                var path = $"/api/tournament-search?fed={Uri.EscapeDataString(federation)}" +
+                           $"&from={windowFrom:yyyy-MM-dd}&to={windowTo:yyyy-MM-dd}&maxRows={maxRows}&art={art}";
                 try
                 {
-                    rows = DirectorySearchRows.ParseRows(await fetch(path, ct));
+                    return await fetch(path, ct);
                 }
                 catch (Exception first) when (DirectoryCrawlerClient.IsTransient(first, ct))
                 {
@@ -68,8 +70,12 @@ internal static class DirectoryArtPasses
                         "Turnierart-Durchgang {Federation} (Art {Art}): {Error} — neuer Versuch in {Seconds} s",
                         federation, art, first.Message, (int)retryPause.TotalSeconds);
                     if (retryPause > TimeSpan.Zero) await Task.Delay(retryPause, ct);
-                    rows = DirectorySearchRows.ParseRows(await fetch(path, ct));
+                    return await fetch(path, ct);
                 }
+            }
+            try
+            {
+                found = await DirectorySearchWindows.FetchAsync(FetchWindowAsync, from, to, maxRows);
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
@@ -79,17 +85,17 @@ internal static class DirectoryArtPasses
                 return null;
             }
 
-            if (rows.Count >= maxRows)
+            if (found.Truncated)
             {
                 log.LogWarning(
                     "Turnierart-Durchgang {Federation} (Art {Art}) bei {Rows} Zeilen abgeschnitten — " +
-                    "Art und System bleiben unveraendert", federation, art, rows.Count);
+                    "Art und System bleiben unveraendert", federation, art, found.Rows.Count);
                 return null;
             }
 
             // Ein Turnier steht in genau EINER Art; taucht es doch zweimal auf, gilt der erste
             // Treffer, statt die Zuordnung stillschweigend zu ueberschreiben.
-            foreach (var row in rows) map.TryAdd(row.ChessResultsId, (kind, system));
+            foreach (var row in found.Rows) map.TryAdd(row.ChessResultsId, (kind, system));
         }
         return map;
     }

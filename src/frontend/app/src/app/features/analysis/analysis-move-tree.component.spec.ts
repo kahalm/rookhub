@@ -218,6 +218,17 @@ describe('AnalysisMoveTreeComponent', () => {
     expect(picked).toEqual([]);
   });
 
+  it('Kommentar der Ausgangsstellung steht auch am Analysebrett über der Zugliste; reine Brett-Befehle ergeben keine Zeile (K28)', () => {
+    const { root } = screenshotTree();
+    root.comment = '[%cal Ge2e4]';
+    const { fixture, el } = make(root, root);
+    expect(el.querySelector('.root-row')).toBeNull();
+    root.comment = 'Isolani-Struktur';
+    fixture.componentRef.setInput('version', 2);
+    fixture.detectChanges();
+    expect(el.querySelector('.root-row')!.textContent).toContain('Isolani-Struktur');
+  });
+
   it('Analyseraum: Kommentare der Hauptlinie als eigene Zeile, ohne Brett-Befehle', () => {
     const { root } = screenshotTree();
     root.children[0].comment = '[%cal Ge2e4] Anna: Zentrum';

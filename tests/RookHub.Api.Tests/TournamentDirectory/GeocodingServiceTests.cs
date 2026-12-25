@@ -513,6 +513,69 @@ public class GeocodingServiceTests : IDisposable
         Assert.Equal(0, result.Lat);
     }
 
+    /// <summary>
+    /// Berlin: ueber 20 km gestreute Postleitzahlen, aber von einer zur naechsten nie weiter als 8 km — eine Stadt
+    /// (TODO K3). Mit der Spannweite allein (&lt; 5 km) blieb sie ohne Pin.
+    /// </summary>
+    [Fact]
+    public async Task Resolve_BigCityWithManyPostalCodes_GetsOnePin()
+    {
+        Seed(Postal("DE", "13591", "Berlin", 52.535, 13.140),   // Staaken
+             Postal("DE", "13597", "Berlin", 52.535, 13.220),
+             Postal("DE", "10585", "Berlin", 52.517, 13.305),
+             Postal("DE", "10117", "Berlin", 52.517, 13.388),   // Mitte
+             Postal("DE", "10365", "Berlin", 52.520, 13.490),
+             Postal("DE", "12621", "Berlin", 52.505, 13.590));
+
+        var result = await _service.ResolveAsync("Berlin", null, "GER");
+
+        Assert.Equal(GeoSource.City, result!.Source);
+        Assert.Equal("Berlin", result.PlaceName);
+        // Ohne Einwohnerzahlen gewinnt die Mitte, nicht die zuerst importierte Zeile am Stadtrand.
+        Assert.InRange(result.Lon, 13.30, 13.39);
+    }
+
+    [Fact]
+    public async Task Resolve_BigCityWithAPopulatedRow_PinsThatRow()
+    {
+        Seed(Postal("DE", "13591", "Berlin", 52.535, 13.140),
+             Postal("DE", "13597", "Berlin", 52.535, 13.220),
+             Postal("DE", "10585", "Berlin", 52.517, 13.305),
+             City("DE", "Berlin", 52.5244, 13.4105, 3_426_354));
+
+        var result = await _service.ResolveAsync("Berlin", null, "GER");
+
+        Assert.Equal((52.5244, 13.4105), (result!.Lat, result.Lon));
+    }
+
+    /// <summary>Gleichnamige Orte bleiben mehrdeutig, auch wenn einer von ihnen selbst ein grosser Haufen ist.</summary>
+    [Fact]
+    public async Task Resolve_SeveralClusters_StayAmbiguous_EvenWithADominantOne()
+    {
+        Seed(Postal("DE", "48143", "Münster", 51.960, 7.630),
+             Postal("DE", "48155", "Münster", 51.950, 7.700),
+             Postal("DE", "48167", "Münster", 51.920, 7.750),
+             Postal("DE", "84579", "Münster", 48.260, 12.710));
+
+        var result = await _service.ResolveAsync("Münster", null, "GER");
+
+        Assert.Equal(GeoSource.Ambiguous, result!.Source);
+    }
+
+    /// <summary>Erst faellt die Regionszeile heraus, dann wird gehaeuft — die Gebietsmitte risse sonst jeden Haufen auf.</summary>
+    [Fact]
+    public async Task Resolve_BigCityNextToItsRegion_IsStillOneCity()
+    {
+        Seed(Postal("DE", "20095", "Hamburg", 53.550, 10.000),
+             Postal("DE", "22525", "Hamburg", 53.590, 9.910),
+             Postal("DE", "22559", "Hamburg", 53.580, 9.800),
+             Region("DE", "Hamburg", 53.900, 10.700));
+
+        var result = await _service.ResolveAsync("Hamburg", null, "GER");
+
+        Assert.Equal(GeoSource.City, result!.Source);
+    }
+
     [Fact]
     public async Task Resolve_AmbiguousNameFarApart_IsDecidedByTournamentDensity()
     {

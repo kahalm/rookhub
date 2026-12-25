@@ -310,6 +310,11 @@ function scanTokens(text: string): Scan {
  * think. … Rc2+ and Nd2+ … 47.a4", Aufgabe 12383) kostete im Bestand 160 vorher klickbare Züge. Beansprucht
  * die Alternative genau den Halbzug des numerlosen Zugs, merkt sie sich das (`altOfPrev`): sie steht an der
  * Stellung, aus der er gespielt wurde ({@link resolveInSubline}, `first`).</p>
+ *
+ * <p>Dasselbe OHNE Signalwort (Buch-Aufgabe 85366, gemeldet 2026-12-24): „4.Rh8+ Kg7 4...Ke7 5.Re8 5.Rg8" ist die
+ * flachgeklopfte Schachtelung 4…Kg7 (4…Ke7 5.Re8) 5.Rg8. „Kg7" flog als Erwähnung raus, und „5.Rg8" landete hinter
+ * 4…Ke7. Steht der numerlose Zug ohne Prosa hinter seinem Vorgänger und der nummerierte ohne Prosa hinter ihm, ist er
+ * gespielt und der nummerierte die Alternative ({@link isFlattenedAlternative}).</p>
  */
 /** Der nächste nummerierte Zug hinter `toks[i]` — aber nur innerhalb DIESES Zweigs: steht auf dem Weg dorthin eine
  *  Verneinung direkt vor einem Zug („Qxe7! is best, not 3...Bxg6"), beginnt dort ein neuer Zweig, und seine Nummer
@@ -323,6 +328,15 @@ function laterNumbered(text: string, toks: Tok[], i: number): Tok | undefined {
     if (toks[j].ply !== undefined) return toks[j];
   }
   return undefined;
+}
+
+/** Beansprucht `toks[i + 1]` ohne jede Prosa genau den Halbzug `ply` des numerlosen Zugs `toks[i]`, der selbst ohne
+ *  Prosa hinter seinem Vorgänger steht („4.Rh8+ Kg7 4...Ke7")? Der Vorgänger muss selbst ein gespielter Zug sein (`prevKept`). Derselbe Zug noch einmal ist keine Alternative. */
+function isFlattenedAlternative(text: string, toks: Tok[], i: number, ply: number, prevKept: boolean): boolean {
+  const t = toks[i];
+  const next = toks[i + 1];
+  return i > 0 && prevKept && next?.ply === ply && next.san !== t.san
+    && TIGHT_GAP.test(text.slice(toks[i - 1].end, t.start)) && TIGHT_GAP.test(text.slice(t.end, next.start));
 }
 
 function dropMentionedMoves(text: string, toks: Tok[]): Tok[] {
@@ -344,7 +358,9 @@ function dropMentionedMoves(text: string, toks: Tok[]): Tok[] {
         // Es sei denn, der nummerierte Zug ist die AUSDRÜCKLICHE ALTERNATIVE: „2.Qb3+ Ke8 or 2...Nd5 …" — er
         // folgt unmittelbar, und dazwischen steht nichts als das Alternativ-Signal (siehe isAlternativeGap).
         // Dann beansprucht er den Halbzug nicht als derselbe Zug, sondern als der andere (Buch-Aufgabe 35205).
-        if (later !== toks[i + 1] || !isAlternativeGap(text.slice(t.end, later.start))) continue;
+        // Ohne Signalwort gilt das nur, wenn um den numerlosen Zug keine Prosa steht (isFlattenedAlternative).
+        if (later !== toks[i + 1] || !(isAlternativeGap(text.slice(t.end, later.start))
+          || isFlattenedAlternative(text, toks, i, nextPly, out[out.length - 1] === toks[i - 1]))) continue;
         if (later.ply === nextPly) later.altOfPrev = true;
       }
     }
@@ -404,7 +420,7 @@ export function branches(text: string): CommentBranch[] {
     if (cur.length) {
       const gap = gaps.slice(prevEnd, t.start);
       if (t.ply !== undefined && t.ply <= lastPly) boundary = true;          // (a) Zugnummer-Rücksprung
-      else if (isAltSignal(gap)) boundary = true;                          // (b) „oder"/„or"/„/" …
+      else if (isAltSignal(gap) || t.altOfPrev) boundary = true;           // (b) „oder"/„or"/„/" … oder flachgeklopfte Alternative
       else if (gap.includes(',') && t.ply === undefined) boundary = true;    // Komma + numerloser Zug = Aufzählung
       else if (t.ply !== undefined && listSince) curSoft.push({ at: cur.length, exact: t.ply === nextPly });   // (c)
       // Die Aufzählung zählt für den NEUEN Zweig nur, wenn sie hinter dem Trenner steht, der ihn eröffnet.
@@ -622,9 +638,11 @@ interface PriorFen { fen: string; end: boolean; }
 
 function resolveInSubline(
   b: CommentBranch, mainSteps: VariationStep[], mainFen: string | undefined, prior: PriorFen[], first?: string,
+  ownCount = false,
 ): { steps: VariationStep[]; fen: string } | undefined {
   let best: { steps: VariationStep[]; fen: string } | undefined;
-  if (first !== undefined && baseStartPly(first) === b.startPly) {
+  // `ownCount`: das Buch zählt anders als die FENs (Zweig davor per Suche gefunden) — die Ply sagt dann nichts.
+  if (first !== undefined && (ownCount || baseStartPly(first) === b.startPly)) {
     if (first === mainFen) { if (mainSteps.length) return undefined; }   // die Alternative steht in der Partie selbst
     else {
       const steps = playPrefix(first, b.sans);
@@ -671,6 +689,7 @@ function resolveBranch(
   let usedFen: string | undefined;
   let searchedFen: string | undefined;
   let unframed = false;   // Rahmen aus einer Suche ausgeschlagen: die freie Suche fand mehr
+  let altSearched = false;           // ausdrückliche Alternative zu einem per Suche gefundenen Zweig
   let basePly: number | undefined;   // Ply des Zweig-Anfangs in der Zählung des Kommentars (nur `searched`)
   if (b.startPly === undefined && ctx) {
     // „...X"-Planzüge nur, wenn der Ort des Kommentars bekannt ist (siehe Datei-Kopf, „ORT DES KOMMENTARS").
@@ -697,8 +716,11 @@ function resolveBranch(
     } else if (b.startPly !== undefined) {
       const main = anchorFen(startFen, ucis, b.startPly);
       if (priorFens.length) {
-        const sub = resolveInSubline(b, steps, main, priorFens, altBase);
+        const ownCount = !!ctx?.searched && main === undefined;
+        const sub = resolveInSubline(b, steps, main, priorFens, altBase, ownCount);
         if (sub) [steps, usedFen] = [sub.steps, sub.fen];
+        // Alternative in der Zählung des Buchs: der Rahmen für den nächsten Zweig zählt weiter wie das Buch.
+        if (sub && ownCount && sub.fen === altBase) { altSearched = true; basePly = b.startPly; }
       }
       // Zug hinter dem Ende der Linie, nach Nullzug gespielt: eine Drohung, und die Nullzug-Stellung ist sein Ort.
       if (!usedFen && found.threat && found.baseFen) { usedFen = found.baseFen; threat.fens?.add(found.baseFen); }
@@ -735,7 +757,7 @@ function resolveBranch(
   resumeOuterVariation(b, out, priorFens);
   // Ausgeschlagener Rahmen bleibt für den nächsten Zweig stehen, wie er war (auf erratene Züge baut keiner auf).
   if (unframed) return { out, ctx, guessed };
-  const searched = b.startPly !== undefined ? !usedFen && searchedFen !== undefined : !!ctx?.searched;
+  const searched = b.startPly !== undefined ? altSearched || (!usedFen && searchedFen !== undefined) : !!ctx?.searched;
   const next = nextContext(startFen, ucis, b, out, usedFen ?? ctx?.altFen, usedFen ?? searchedFen);
   if (next && searched) {
     next.searched = true;

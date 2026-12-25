@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
+import { clickCenter, clickFreeSpot, expectWholeTileClickable, recordNavigation } from '../../testing/tile-hit';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { SnackbarService } from '../../core/snackbar.service';
@@ -201,5 +202,38 @@ describe('EndlessHistoryComponent Fehlerpfade (F1-004)', () => {
     expect(box.classList).toContain('rh-scroll-hint-x');
     expect(getComputedStyle(box).backgroundImage).toContain('radial-gradient');
     expect(getComputedStyle(box.querySelector('table')!).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+  });
+});
+
+describe('EndlessHistoryComponent Tabellenzeile am Desktop (K14)', () => {
+  it('die ganze Zeile trifft den Link im Datum; das Häkchen wählt aus, ohne den Lauf zu öffnen', async () => {
+    await TestBed.configureTestingModule({
+      imports: [EndlessHistoryComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'en' })],
+    }).compileComponents();
+    const went = recordNavigation();
+    const fixture = TestBed.createComponent(EndlessHistoryComponent);
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne(r => r.url.startsWith('/api/endless'))
+      .flush({ items: [{ ...session(1840, JSON.stringify({ startElo: 1500, firstThreshold: 1700 })), id: 41, timestamp: Date.UTC(2026, 10, 5) },
+        { ...session(1500, '{}'), id: 42, isArchived: true }], totalCount: 2 });
+    fixture.detectChanges();
+    const rows = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.history-table tr.mat-mdc-row'));
+    const link = (row: Element) => row.querySelector('a.run-open') as HTMLAnchorElement;
+    expect(rows.length).toBe(2);
+    rows.forEach(row => expectWholeTileClickable(row, link(row)));
+    expect(link(rows[0]).getAttribute('href')).toBe('/puzzles/endless?session=41');
+
+    clickCenter(rows[0].querySelector('mat-checkbox input')!);
+    expect(fixture.componentInstance.selection.selected.map(s => s.id)).toEqual([41]);
+    expect(went()).withContext('Häkchen öffnet nichts').toEqual([]);
+    clickFreeSpot(rows[1], link(rows[1]));
+    expect(went()).toEqual(['/puzzles/endless?session=42']);
+
+    // Die Zelle mit Tooltip liegt über der Fläche und öffnet den Lauf selbst.
+    const nav = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    clickCenter(rows[0].querySelector('.mat-column-config')!);
+    expect(nav).toHaveBeenCalledOnceWith(['/puzzles/endless'], { queryParams: { session: 41 } });
   });
 });

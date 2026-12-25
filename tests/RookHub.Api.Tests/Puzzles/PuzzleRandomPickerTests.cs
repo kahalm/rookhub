@@ -41,6 +41,52 @@ public class PuzzleRandomPickerTests : IDisposable
         return list;
     }
 
+    /// <summary>Gemerkte Bereiche und Themen gelten nur bis zum nächsten Import — vorher blieb ein eben gefüllter Bestand bis zu 5 min leer.</summary>
+    [Fact]
+    public async Task Random_AfterImport_SeesNewPuzzlesAtOnce()
+    {
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var service = new PuzzleService(_db, cache, NullLogger<PuzzleService>.Instance,
+            new PuzzleTaggingService(_db, NullLogger<PuzzleTaggingService>.Instance));
+        var stats = new PuzzleStatsService(_db, cache);
+        const string fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+        Task ImportAsync(string id, int rating, string theme) => service.ImportFromCsvAsync(new MemoryStream(
+            System.Text.Encoding.UTF8.GetBytes($"{id},{fen},e2e4 d7d5,{rating},75,90,1000,{theme},https://lichess.org/{id},\n")), null, null, null);
+
+        Assert.Empty(await service.GetRandomBatchAsync(null, new[] { (1400, 1600) }, null, false));
+        Assert.Empty(await stats.GetAllThemesAsync());
+
+        await ImportAsync("abc01", 1500, "fork");
+        Assert.Equal(1500, Assert.Single(await service.GetRandomBatchAsync(null, new[] { (1400, 1600) }, "fork", false)).Rating);
+        Assert.Equal(new[] { "fork" }, await stats.GetAllThemesAsync());
+
+        // Außerhalb der bisherigen Grenzen und mit neuem Thema.
+        await ImportAsync("abc02", 2500, "skewer");
+        Assert.Equal(2500, Assert.Single(await service.GetRandomBatchAsync(null, new[] { (2400, 2600) }, "skewer", false)).Rating);
+        Assert.Equal(new[] { "fork", "skewer" }, await stats.GetAllThemesAsync());
+    }
+
+    /// <summary>Abbruch zwischen dem Speichern der Puzzles und dem Tag-Abgleich: die Puzzles stehen in der DB, also gilt das Gemerkte nicht mehr.</summary>
+    [Fact]
+    public async Task Random_AfterImportAbortedWithinBatch_SeesSavedPuzzlesAtOnce()
+    {
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var service = new PuzzleService(_db, cache, NullLogger<PuzzleService>.Instance,
+            new PuzzleTaggingService(_db, NullLogger<PuzzleTaggingService>.Instance));
+        var stats = new PuzzleStatsService(_db, cache);
+        Assert.Empty(await service.GetRandomBatchAsync(null, new[] { (1400, 1600) }, null, false));
+        Assert.Empty(await stats.GetAllThemesAsync());
+
+        using var cts = new CancellationTokenSource();
+        _db.SavedChanges += (_, _) => cts.Cancel();
+        const string line = "abc01,rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1,e2e4 d7d5,1500,75,90,1000,fork,https://lichess.org/abc01,\n";
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.ImportFromCsvAsync(
+            new MemoryStream(System.Text.Encoding.UTF8.GetBytes(line)), null, null, null, cts.Token));
+
+        Assert.Equal(1500, Assert.Single(await service.GetRandomBatchAsync(null, new[] { (1400, 1600) }, null, false)).Rating);
+        Assert.Equal(new[] { "fork" }, await stats.GetAllThemesAsync());
+    }
+
     [Fact]
     public async Task Batch_Themes_IsSubstringAnd_LikeTheThemesText()
     {
@@ -64,6 +110,24 @@ public class PuzzleRandomPickerTests : IDisposable
         var result = await _service.GetRandomBatchAsync(null, new[] { (990, 1010), (1040, 1060) }, null, false, "long");
 
         Assert.Equal(new[] { exact.Id }, result.Select(r => r.Id));   // „veryLong“ zählt bei ODER nicht
+    }
+
+    /// <summary>LIKE-Sonderzeichen im Suchwort sind gewöhnliche Zeichen, auch der Backslash und das Escape-Zeichen „!“
+    /// (TODO K22). Die Übersetzung nach MariaDB prüft `ThemenFilter_MaskiertSqlWildcards`.</summary>
+    [Theory]
+    [InlineData("a\\b", true)]
+    [InlineData("a\\", true)]
+    [InlineData("wow!x", true)]
+    [InlineData("a_b", false)]
+    [InlineData("w%x", false)]
+    [InlineData("wow\\", false)]
+    public async Task Batch_Themes_SpecialCharactersAreLiteral(string term, bool found)
+    {
+        await AddAsync(1000, "a\\b wow!x");
+
+        var result = await _service.GetRandomBatchAsync(null, new[] { (990, 1010) }, term, false);
+
+        Assert.Equal(found ? 1 : 0, result.Count);
     }
 
     [Fact]

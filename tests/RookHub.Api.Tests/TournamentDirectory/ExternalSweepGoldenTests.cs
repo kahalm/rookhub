@@ -122,7 +122,7 @@ public class ExternalSweepGoldenTests
             (db, http) =>
             {
                 var log = new TestLogger<KnsbDirectorySweepService>();
-                var svc = new KnsbDirectorySweepService(db, http, log);
+                var svc = new KnsbDirectorySweepService(db, http, new GeocodingService(db), log);
                 return Wrap(log, () => svc.RunAsync());
             },
             r => $$"""{"slug":"toernooi-{{r.Id}}","name":"{{r.Name}}","startDate":{{D(r.Start)}},"url":"https://schaakbond.nl/event/toernooi-{{r.Id}}/","speed":"Rapidschaak","online":false}"""),

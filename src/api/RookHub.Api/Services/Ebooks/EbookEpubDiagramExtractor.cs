@@ -171,10 +171,8 @@ public class EbookEpubDiagramExtractor
         if (entry == null || entry.Length > MaxImageBytes) return null;
         try
         {
-            using var s = entry.Open();
-            using var ms = new MemoryStream();
-            s.CopyTo(ms);
-            return EbookBoardImage.DecodeGray(ms.ToArray());
+            // Beim Lesen gezählt, der Längenangabe im ZIP wird nicht vertraut.
+            return EbookEpubContent.ReadCapped(entry, MaxImageBytes) is { } bytes ? EbookBoardImage.DecodeGray(bytes) : null;
         }
         catch (Exception e) when (e is not OperationCanceledException) { return null; }
     }

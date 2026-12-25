@@ -373,6 +373,7 @@
     "maxims": "Vuistregels",
     "visitors": "RookHub wereldwijd",
     "leagueHub": "LeagueHub",
+    "clubHub": "ClubHub",
     "trainingVideos": "Trainingslessen",
     "myVideos": "Mijn video’s"
   },
@@ -1081,6 +1082,10 @@
           "data": "Archief van notatieformulieren uit competitielezingen",
           "period": "365 dagen"
         },
+        "scoresheetBatch": {
+          "data": "Bulkuploads van foto's van notatieformulieren met een account",
+          "period": "tot ze verwerkt zijn, daarna 90 dagen (365 dagen als de foto's niet in het archief van notatieformulieren staan); niet-afgeronde 3 dagen"
+        },
         "sharedLogin": {
           "data": "Gedeelde login voor alle RookHub-sites",
           "period": "30 dagen"
@@ -1108,6 +1113,10 @@
         "scoresheetAnon": {
           "data": "Foto's van notatieformulieren via een deellink, nooit geaccepteerd",
           "period": "14 dagen"
+        },
+        "scoresheetBatchAnon": {
+          "data": "Bulkuploads van foto's van notatieformulieren via een deellink",
+          "period": "14 dagen; niet-afgeronde 3 dagen"
         },
         "ipHash": {
           "data": "Controlewaarde van het IP-adres bij het uploaden van notatieformulieren",
@@ -1347,6 +1356,9 @@
         "resume": "Hervatten",
         "pauseAll": "Alles pauzeren",
         "resumeAll": "Alles hervatten",
+        "resetChapter": "Voortgang resetten",
+        "resetChapterConfirm": "Voortgang in het hoofdstuk “{{chapter}}” resetten? De trainingsgegevens van {{count}} lijnen worden verwijderd; ze gelden daarna weer als nieuw.",
+        "resetChapterConfirmOne": "Voortgang in het hoofdstuk “{{chapter}}” resetten? De trainingsgegevens van deze lijn worden verwijderd; ze geldt daarna weer als nieuw.",
         "status": {
           "new": "Nog niet in de pool",
           "due": "Staat nu klaar",
@@ -4620,7 +4632,7 @@
     "title": "Analysetaken",
     "toAnalysis": "Analysebord",
     "intro": "Stellingen die de achtergrondengine voor je berekent.",
-    "introMore": "Eén taak tegelijk, gepauzeerd terwijl je live met een externe engine analyseert. Klap een taak uit om de opgeslagen lijnen te zien.",
+    "introMore": "Eén taak tegelijk, gepauzeerd terwijl je live met een externe engine analyseert. Klap een taak uit om de opgeslagen lijnen te zien. Een partij stop je door de analyse ervan te verwijderen, niet de losse taken.",
     "empty": "Nog geen taken.",
     "emptyHint": "Open op het analysebord ⋮ naast de stelling en kies \"Op de achtergrond analyseren\".",
     "untitled": "Zonder titel",

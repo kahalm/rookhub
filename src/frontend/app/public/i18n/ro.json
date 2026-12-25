@@ -373,6 +373,7 @@
     "maxims": "Reguli practice",
     "visitors": "RookHub în lume",
     "leagueHub": "LeagueHub",
+    "clubHub": "ClubHub",
     "trainingVideos": "Ore cu antrenorul",
     "myVideos": "Videoclipurile mele"
   },
@@ -1081,6 +1082,10 @@
           "data": "Arhiva foilor de joc din citirile de ligă",
           "period": "365 de zile"
         },
+        "scoresheetBatch": {
+          "data": "Încărcări în lot de fotografii ale foilor de joc cu cont",
+          "period": "până la procesare, apoi 90 de zile (365 de zile dacă fotografiile nu sunt în arhiva foilor de joc); cele nefinalizate 3 zile"
+        },
         "sharedLogin": {
           "data": "Conectare comună pentru toate site-urile RookHub",
           "period": "30 de zile"
@@ -1108,6 +1113,10 @@
         "scoresheetAnon": {
           "data": "Fotografii ale foilor de joc prin link de partajare, niciodată acceptate",
           "period": "14 zile"
+        },
+        "scoresheetBatchAnon": {
+          "data": "Încărcări în lot de fotografii ale foilor de joc prin link de partajare",
+          "period": "14 zile; cele nefinalizate 3 zile"
         },
         "ipHash": {
           "data": "Valoarea de control a adresei IP la încărcarea foilor de joc",
@@ -1347,6 +1356,9 @@
         "resume": "Reia",
         "pauseAll": "Pune toate pe pauză",
         "resumeAll": "Reia toate",
+        "resetChapter": "Resetează progresul",
+        "resetChapterConfirm": "Resetezi progresul din capitolul „{{chapter}}”? Datele de antrenament vor fi șterse (număr de linii: {{count}}), iar liniile vor fi considerate din nou noi.",
+        "resetChapterConfirmOne": "Resetezi progresul din capitolul „{{chapter}}”? Datele de antrenament ale acestei linii vor fi șterse, iar linia va fi considerată din nou nouă.",
         "status": {
           "new": "Încă nu e în set",
           "due": "Scadentă acum",
@@ -4620,7 +4632,7 @@
     "title": "Sarcini de analiză",
     "toAnalysis": "Tabla de analiză",
     "intro": "Poziții pe care motorul de fundal le calculează pentru tine.",
-    "introMore": "Câte o sarcină pe rând, în pauză cât analizezi live cu un motor extern. Extinde o sarcină ca să vezi variantele salvate.",
+    "introMore": "Câte o sarcină pe rând, în pauză cât analizezi live cu un motor extern. Extinde o sarcină ca să vezi variantele salvate. O partidă o oprești ștergându-i analiza, nu sarcinile individuale.",
     "empty": "Încă nu există sarcini.",
     "emptyHint": "Pe tabla de analiză, deschide ⋮ de lângă poziție și alege „Analizează în fundal”.",
     "untitled": "Fără titlu",

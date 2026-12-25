@@ -373,6 +373,7 @@
     "maxims": "Règles empiriques",
     "visitors": "RookHub dans le monde",
     "leagueHub": "LeagueHub",
+    "clubHub": "ClubHub",
     "trainingVideos": "Séances avec l’entraîneur",
     "myVideos": "Mes vidéos"
   },
@@ -1081,6 +1082,10 @@
           "data": "Archive des feuilles de partie des lectures de ligue",
           "period": "365 jours"
         },
+        "scoresheetBatch": {
+          "data": "Envois groupés de photos de feuilles de partie avec un compte",
+          "period": "jusqu’au traitement, puis 90 jours (365 jours si les photos ne sont pas dans l’archive des feuilles de partie) ; envois inachevés : 3 jours"
+        },
         "sharedLogin": {
           "data": "Connexion partagée pour tous les sites RookHub",
           "period": "30 jours"
@@ -1108,6 +1113,10 @@
         "scoresheetAnon": {
           "data": "Photos de feuilles de partie via un lien de partage, jamais acceptées",
           "period": "14 jours"
+        },
+        "scoresheetBatchAnon": {
+          "data": "Envois groupés de photos de feuilles de partie via un lien de partage",
+          "period": "14 jours ; envois inachevés : 3 jours"
         },
         "ipHash": {
           "data": "Valeur de contrôle de l'adresse IP lors du téléversement de feuilles de partie",
@@ -1347,6 +1356,9 @@
         "resume": "Reprendre",
         "pauseAll": "Tout mettre en pause",
         "resumeAll": "Tout reprendre",
+        "resetChapter": "Réinitialiser la progression",
+        "resetChapterConfirm": "Réinitialiser la progression du chapitre « {{chapter}} » ? Les données d’entraînement de {{count}} lignes seront supprimées et ces lignes seront de nouveau considérées comme nouvelles.",
+        "resetChapterConfirmOne": "Réinitialiser la progression du chapitre « {{chapter}} » ? Les données d’entraînement de cette ligne seront supprimées et elle sera de nouveau considérée comme nouvelle.",
         "status": {
           "new": "Pas encore dans le pool",
           "due": "À réviser",
@@ -4620,7 +4632,7 @@
     "title": "Tâches d'analyse",
     "toAnalysis": "Échiquier d'analyse",
     "intro": "Positions que le moteur d'arrière-plan calcule pour vous.",
-    "introMore": "Une tâche à la fois, en pause pendant que vous analysez en direct avec un moteur externe. Dépliez une tâche pour voir les lignes enregistrées.",
+    "introMore": "Une tâche à la fois, en pause pendant que vous analysez en direct avec un moteur externe. Dépliez une tâche pour voir les lignes enregistrées. Pour arrêter une partie, supprimez son analyse, pas les tâches une à une.",
     "empty": "Aucune tâche pour l'instant.",
     "emptyHint": "Sur l'échiquier d'analyse, ouvrez ⋮ à côté de la position et choisissez « Analyser en arrière-plan ».",
     "untitled": "Sans titre",

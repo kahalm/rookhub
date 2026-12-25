@@ -5,6 +5,7 @@ using RookHub.Api.Data;
 using RookHub.Api.DTOs;
 using RookHub.Api.Models;
 using RookHub.Api.DTOs.Puzzles;
+using RookHub.Api.Services.Library;
 
 namespace RookHub.Api.Services.Puzzles;
 
@@ -169,8 +170,8 @@ public class PuzzleService
         {
             foreach (var theme in themes.Split(' ', StringSplitOptions.RemoveEmptyEntries))
             {
-                var sanitized = SanitizeLikeInput(theme);
-                query = query.Where(p => p.Themes != null && EF.Functions.Like(p.Themes, $"%{sanitized}%"));
+                var pattern = $"%{OpeningLines.EscapeLike(theme)}%";
+                query = query.Where(p => p.Themes != null && EF.Functions.Like(p.Themes, pattern, OpeningLines.LikeEscape));
             }
         }
         // ODER-Themen als ganze Tokens — dieselbe Treffermenge wie der exakte Tag-Vergleich im Index-Pfad.
@@ -465,31 +466,37 @@ public class PuzzleService
 
             if (batch.Count >= 1000)
             {
-                _db.Puzzles.AddRange(batch);
-                await _db.SaveChangesAsync(ct);
-                await _tagging.SyncPuzzleTagsAsync(batch, tagCache, ct);   // Tag/PuzzleTag mitpflegen
+                await SaveBatchAsync();
                 _db.ChangeTracker.Clear();
                 batch.Clear();
             }
         }
 
-        if (batch.Count > 0)
-        {
-            _db.Puzzles.AddRange(batch);
-            await _db.SaveChangesAsync(ct);
-            await _tagging.SyncPuzzleTagsAsync(batch, tagCache, ct);
-        }
+        if (batch.Count > 0) await SaveBatchAsync();
 
         if (result.RejectedInvalidMoves > 0)
             _logger.LogWarning("Puzzle-Import: {Rejected} Zeilen mit ungueltiger Zugfolge verworfen (erste: {Lines})",
                 result.RejectedInvalidMoves, string.Join(", ", result.RejectedLineNumbers));
         result.Imported = imported;
         return result;
+
+        // Je Stapel, nicht erst am Ende: auch ein abgebrochener Import hat gespeicherte Puzzles hinterlassen.
+        async Task SaveBatchAsync()
+        {
+            try
+            {
+                _db.Puzzles.AddRange(batch);
+                await _db.SaveChangesAsync(ct);
+                await _tagging.SyncPuzzleTagsAsync(batch, tagCache, ct);   // Tag/PuzzleTag mitpflegen
+            }
+            finally
+            {
+                // Auch bei Abbruch im Tag-Abgleich: die Puzzles sind dann schon gespeichert.
+                PuzzleRandomPicker.ForgetStock(_cache);
+                _cache.Remove(PuzzleStatsService.AllThemesCacheKey);
+            }
+        }
     }
-
-    private static string SanitizeLikeInput(string input)
-        => input.Replace("%", "\\%").Replace("_", "\\_");
-
 
     private static PuzzleDto MapToDto(Puzzle p) => new()
     {

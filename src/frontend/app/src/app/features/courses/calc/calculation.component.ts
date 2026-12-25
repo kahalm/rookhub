@@ -358,6 +358,9 @@ export class CalculationComponent implements OnInit, OnDestroy {
     if (source) this.pickLanguage(source);
   }
 
+  // `bookId`, `chapter` und `pos` kommen bewusst nur aus dem Snapshot (K30): von einem Buch direkt ins andere führt kein
+  // Link, der Router baut die Seite also immer neu auf. Wer einen solchen Link einführt, muss die Seite dabei neu
+  // aufbauen lassen — ein Umschalten im laufenden Betrieb träfe Analysebäume und Lösezeiten des vorigen Buchs.
   ngOnInit(): void {
     this.pageMode.enter();
     this.bookId = Number(this.route.snapshot.paramMap.get('bookId'));

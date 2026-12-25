@@ -177,7 +177,7 @@ export const ROUTES = [
   r('rookhub', '/analysis/games/{analysisId}', 'user', { main: ['.board-col app-chess-board', '.gad-container mat-card'] }),
   r('rookhub', '/analysis/jobs', 'user', { main: ['mat-card.job', '.jobs-container .empty-state'] }),
   r('rookhub', '/analysis/compare/{comparisonId}', 'user', { main: ['.board-col app-chess-board', '.cmp-page mat-card'] }),
-  r('rookhub', '/prep', 'user', { main: ['ul.hits > li', '.prep-search .hint', '.prep-search .q'] }),
+  r('rookhub', '/prep', 'user', { main: ['ul.hits > li', '.history-list > li', '.prep-search .hint', '.prep-search .q'] }),
   r('rookhub', '/prep/{prepId}', 'user', { main: ['.prep-card-scope lh-player-card', '.prep-card-scope'] }),
   // Abweichungs-Trainer (0.892.0): ohne Abweichungen bzw. Prep-Recht zeigt er den Leerzustand (mat-card.msg)
   r('rookhub', '/repertoires/deviations?deviations=prep:{prepId}', 'user', { label: 'repertoires-deviations', main: ['.play app-puzzle-board', 'mat-card.msg'],

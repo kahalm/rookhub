@@ -228,7 +228,7 @@
             }
           </div>
           @if (currentLineLabel || currentChessableUrl) {
-            <p class="line-label" [matTooltip]="currentLineChapter || ''">{{ currentLineLabel }}
+            <p class="line-label" [matTooltip]="currentLineChapter || ''">{{ currentLineLabel | san:'text' }}
               @if (currentChessableUrl) {
                 <a class="chessable-link" [href]="currentChessableUrl" target="_blank" rel="noopener"
                    [attr.aria-label]="'repertoireTrainer.openOnChessable' | translate" (click)="$event.stopPropagation()">Chessable</a>

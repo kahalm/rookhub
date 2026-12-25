@@ -186,6 +186,16 @@ Sprach-Achse, damit der Vergleich mit älteren Läufen weiter greift.
   Zahl der Bretter und Messungen. Auflagen, die erst nach einer Bedienung da sind, kommen über die Zustände `--auflage-*`.
   Gezielt: `./sweep.sh --route auflage- --no-strips`, dazu einmal mit `--ui-scale 150`. NICHT abgedeckt: Vollbild,
   Pixeldichte ≠ 1, das eigene Brett des LeagueHub-Editors (kein chessground), Flashcard-SVGs, Diagrammzonen im PDF-Leser.
+- **Kachel nicht ganz klickbar** (`tile-hit`, `tileChecks` in `checks.mjs`, 24.12.2026) — je sichtbarer `.rh-tile` mit
+  freigegebenem Hauptziel (höchstens 24 je Seite) prüft `elementFromPoint` die Mitte und ein 5×5-Raster: jeder Punkt muss
+  das Hauptziel (`rh-tile-target`), ein Nebenelement oder eine Kachel darin treffen (DESIGN 5.2). Nicht gezählt werden
+  Punkte unter festen und klebenden Leisten, außerhalb des Fensters oder eines abschneidenden Kastens. Schlanke Fassung
+  von `src/app/testing/tile-hit.ts`: Ecken, Textstellen und die Mitte der Nebenelemente prüfen nur die Specs. Seltene
+  Zustände dazu in `states.mjs`: `dashboard--woodpecker-bereit`/`-pause`, `repertoires--offline` (gestellter Ausfall mit
+  Vorrat im Speicher), `ebooks--sammlungskarte`, `weekly--bestenliste` — diese sind gestellt (`mock`), es liegen dafür keine Daten auf Dev. Dazu ohne `mock`, mit
+  den festen Orten aus `stable.mjs`: `tournaments-calendar--karte-popup`, `--karte-popup-turnier` und `--kalender-karte`.
+  `--karte-popup-turnier` meldet derzeit immer „Bedienschritt gescheitert“: ein Fehler der App (K36 in `TODO.md`), nicht des
+  Werkzeugs. `tiles` im Bericht = geprüfte Kacheln.
 - **weitergeleitet** — die Seite landete woanders (z. B. auf der Anmeldung).
 
 ### Erster Blick und Scrollen (DESIGN.md 4.6, ohne Modell gemessen)
@@ -229,9 +239,10 @@ Die Prüfungen ersetzen das Hinsehen nicht — Gestaltung („wirkt das gut?") s
   Zeile mit genau diesem `tab` oder einen Zustand, der ihn anklickt.
 - **`stable.mjs`** + `fixtures/` halten schwankende Daten fest („Feste Testdaten“ oben).
 - **`seed.mjs`** sucht die Parameter über die API des Kontos `claude-dev` und legt fehlende an (eine Partie, ein
-  Aufgabenblatt mit Teilen-Link, eine Rekonstruktion, eine geteilte Repertoire-Linie, für das normale
+  Aufgabenblatt mit Teilen-Link, eine Rekonstruktion, eine geteilte Repertoire-Linie, ein
+  „Prep: …“-Repertoire für „Frühere Vorbereitungen“ auf `/prep` (nur Admin-Konto), für das normale
   Konto einen eigenen Kalkulationskurs „Kalkulation (ui-sweep)", eine offene LeagueHub-Einlesung — alle mit „ui-sweep" im Namen, beim nächsten Lauf
-  wiedergefunden; einmalig wird die Partie zur Analyse eingeworfen). Gefundene Werte merkt sich `runs/params-dev.json`;
+  wiedergefunden; Ausnahme ist die Vorbereitung: der Server erkennt sie am Namen „Prep: …“, „ui-sweep" steht dort in der Beschreibung; einmalig wird die Partie zur Analyse eingeworfen). `repertoireId` ist nie eine Vorbereitung (`pickRepertoire`). Gefundene Werte merkt sich `runs/params-dev.json`;
   das Zufallspuzzle und der LeagueHub-Teilen-Link werden von dort weiterbenutzt. Den Teilen-Link EINER Vereinspartie
   (`clubGameLinkToken` für `/cg/…`, 0.939.0) legt der Seed per `POST /api/league/club/games/{id}/share` an — bevorzugt an
   einer Partie mit fertiger Zusammenfassung — und benutzt ihn weiter, solange er gilt. Ebenso den Link auf EINE Ligapartie

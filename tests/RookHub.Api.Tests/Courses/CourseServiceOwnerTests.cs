@@ -249,6 +249,21 @@ public class CourseServiceOwnerTests : IDisposable
         Assert.Empty(_db.Books);
     }
 
+    /// <summary>Dieselbe Grenze für Varianten in Varianten wie beim Repertoire-Upload, geprüft vor dem Anlegen.</summary>
+    [Theory]
+    [InlineData(64, true)]
+    [InlineData(65, false)]
+    public async Task UploadPersonalCourse_VariationDepth_IsCheckedBeforeTheBookExists(int levels, bool accepted)
+    {
+        var pgn = SamplePgn.Replace("3. Bb5 a6", "3. Bb5 a6 " + string.Concat(Enumerable.Repeat("(3... Nf6 ", levels)) + new string(')', levels));
+        var upload = () => _svc.UploadPersonalCourseAsync(userId: 1, "tief.pgn", pgn, null);
+
+        if (accepted) { Assert.Equal(1, (await upload()).PuzzleCount); return; }
+        var ex = await Assert.ThrowsAsync<DomainValidationException>(upload);
+        Assert.Equal("PGN variations are nested too deeply (maximum 64 levels).", ex.Message);
+        Assert.Empty(_db.Books);
+    }
+
     [Fact]
     public async Task CreatePersonalCourse_WithoutPgn_CreatesEmptyOwnedStudyBook()
     {

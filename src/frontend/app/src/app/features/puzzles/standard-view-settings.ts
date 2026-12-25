@@ -1,3 +1,4 @@
+import { Subscription } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslateService } from '@ngx-translate/core';
 import { PreferencesService } from '../../core/preferences.service';
@@ -60,6 +61,7 @@ export class StandardViewSettings {
   solveModeChoice: SolveMode | null = null;
   /** True, wenn in diesem Aufruf nicht nach der Spielweise gefragt werden darf (siehe oben). */
   askSuppressed = false;
+  private asking?: Subscription;
 
   constructor(private readonly h: StandardViewHost) {}
 
@@ -208,7 +210,7 @@ export class StandardViewSettings {
     // Uhr hinter dem Dialog und der Gegnerzug wäre schon gespielt. Mit gemerkter Wahl antwortet ensure
     // synchron, das Flag fällt also sofort wieder.
     h.awaitingSolveMode = true;
-    h.solveMode.ensure(SOLVE_SCOPE, { scopeLabel: h.translate.instant('solveMode.scope.puzzles') })
+    this.asking = h.solveMode.ensure(SOLVE_SCOPE, { scopeLabel: h.translate.instant('solveMode.scope.puzzles') })
       .subscribe(mode => {
         h.awaitingSolveMode = false;
         const vorher = h.visualizationMode;
@@ -223,6 +225,10 @@ export class StandardViewSettings {
         if (h.puzzle) h.setupPuzzle(h.puzzle);
       });
   }
+
+  /** Seite verlassen (K13): `ensure` wartet evtl. noch auf das Profil — danach soll über der nächsten Seite kein Dialog
+   *  mehr aufgehen. */
+  leave(): void { this.asking?.unsubscribe(); }
 
   /** Visualisierungsstufe zur gemerkten Spielweise setzen. Wird bei jedem Puzzle-Start
    *  aufgerufen, damit ein Umschalten ab dem NÄCHSTEN Puzzle greift. Ohne gemerkte Wahl

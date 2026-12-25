@@ -157,13 +157,14 @@ public static partial class ChessableCommentText
     [GeneratedRegex(@"@@StartFEN@@(?:(?!@@).)+@@EndFEN@@", RegexOptions.Singleline)]
     private static partial Regex FenTagRegex();
 
-    [GeneratedRegex(@"<\s*/?\s*(br|p|div|li|ul|ol|blockquote|h[1-6]|tr|td|table|hr)\b[^>]*>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    // Die drei Tag-Muster ohne Rückverfolgung: sonst sucht jedes „<“ ohne „>“ erneut bis zum Ende des Kommentars.
+    [GeneratedRegex(@"<\s*/?\s*(br|p|div|li|ul|ol|blockquote|h[1-6]|tr|td|table|hr)\b[^>]*>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex BlockTagRegex();
 
-    [GeneratedRegex("<[^>]*>")]
+    [GeneratedRegex("<[^>]*>", RegexOptions.NonBacktracking)]
     private static partial Regex HtmlTagRegex();
 
-    [GeneratedRegex(@"</?(?:strong|bold|em|b|i|u|span)(?:\s[^>]*)?>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"</?(?:strong|bold|em|b|i|u|span)(?:\s[^>]*)?>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex InlineTagRegex();
 
     [GeneratedRegex(@"\s+")]

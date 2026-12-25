@@ -76,13 +76,16 @@ public class AnalysisJobWorkerBrokerTests : IAsyncDisposable
         public readonly List<(string EngineId, EngineWork Work)> Calls = [];
         /// <summary>Engines, deren Stream nach der ersten Zeile HAENGT (rechnet „ewig") — fuer Vorrang-Tests.</summary>
         public readonly HashSet<string> Hanging = [];
+        /// <summary>Ein haengender Stream endet nach dem Abbruch erst, wenn diese Aufgabe fertig ist — fuer die
+        /// Beenden-Tests.</summary>
+        public Task StopGate = Task.CompletedTask;
 
         public Task<EngineAnalysisSession> AnalyseAsync(EngineRef engine, EngineWork work, CancellationToken ct)
         {
             lock (Calls) Calls.Add((engine.Id, work));
             if (Hanging.Contains(engine.Id))
                 return Task.FromResult(new EngineAnalysisSession(200, new HangingStream(
-                    "{\"time\":5,\"depth\":8,\"nodes\":10,\"pvs\":[{\"moves\":[\"e7e5\"],\"cp\":-20,\"depth\":8}]}\n", ct)));
+                    "{\"time\":5,\"depth\":8,\"nodes\":10,\"pvs\":[{\"moves\":[\"e7e5\"],\"cp\":-20,\"depth\":8}]}\n", ct, StopGate)));
             var (status, lines) = Answers[engine.Id];
             return Task.FromResult(status == 200
                 ? new EngineAnalysisSession(200, new MemoryStream(Encoding.UTF8.GetBytes(lines)))
@@ -92,14 +95,15 @@ public class AnalysisJobWorkerBrokerTests : IAsyncDisposable
 
     /// <summary>Liefert einmal <paramref name="first"/>, danach blockiert jedes Lesen, bis es abgebrochen wird — wie
     /// ein echter Broker-Stream auch ueber den Token der Sitzung (<paramref name="session"/>), nicht nur den des Lesens.</summary>
-    private sealed class HangingStream(string first, CancellationToken session) : Stream
+    private sealed class HangingStream(string first, CancellationToken session, Task stopGate) : Stream
     {
         private byte[]? _first = Encoding.UTF8.GetBytes(first);
         public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default)
         {
             if (_first is { } f) { _first = null; f.CopyTo(buffer); return f.Length; }
             using var both = CancellationTokenSource.CreateLinkedTokenSource(ct, session);
-            await Task.Delay(Timeout.Infinite, both.Token);
+            try { await Task.Delay(Timeout.Infinite, both.Token); }
+            catch (OperationCanceledException) { await stopGate; throw; }
             return 0;
         }
         public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken ct) =>
@@ -148,6 +152,52 @@ public class AnalysisJobWorkerBrokerTests : IAsyncDisposable
             .CreateAsync(userId, new CreateAnalysisJobRequest { Fen = Fen, TargetDepth = depth, MultiPv = 2, TargetNodes = nodes }, remember: false,
                 background: background);
         return dto.Id;
+    }
+
+    // ── Beenden (TODO K21) ─────────────────────────────────────────────────────────────────────────────────────────
+
+    /// <summary>Beenden wartet, bis der abgebrochene Lauf seinen Stand geschrieben hat: danach steht der Auftrag auf
+    /// „pausiert“ und nicht bis zum naechsten Start auf „laeuft“.</summary>
+    [Fact]
+    public async Task Stop_WaitsForTheRunningJob_WhichEndsPaused()
+    {
+        var (userId, engines) = await SetupAsync();
+        var gate = new TaskCompletionSource();
+        _broker.StopGate = gate.Task;
+        _broker.Hanging.Add(engines[0]);
+        var jobId = await JobAsync(userId, depth: 30);
+        _worker.ShutdownWait = TimeSpan.FromSeconds(60);
+        await _worker.StartAsync(CancellationToken.None);
+        await WaitForAsync(jobId, j => j.Status == AnalysisJobStatus.Running && j.CurrentDepth > 0);
+
+        var stop = _worker.StopAsync(CancellationToken.None);
+        await Task.Delay(300);
+        Assert.False(stop.IsCompleted);
+
+        gate.SetResult();
+        await stop.WaitAsync(TimeSpan.FromSeconds(30));
+        using var scope = _sp.CreateScope();
+        var job = await scope.ServiceProvider.GetRequiredService<AppDbContext>().AnalysisJobs.SingleAsync(j => j.Id == jobId);
+        Assert.Equal(AnalysisJobStatus.Paused, job.Status);
+    }
+
+    /// <summary>Ein Lauf, der nicht endet, haelt das Beenden nicht auf.</summary>
+    [Fact]
+    public async Task Stop_JobThatNeverEnds_GivesUpAfterTheWait()
+    {
+        var (userId, engines) = await SetupAsync();
+        var gate = new TaskCompletionSource();
+        _broker.StopGate = gate.Task;
+        _broker.Hanging.Add(engines[0]);
+        var jobId = await JobAsync(userId, depth: 30);
+        _worker.ShutdownWait = TimeSpan.FromMilliseconds(200);
+        await _worker.StartAsync(CancellationToken.None);
+        await WaitForAsync(jobId, j => j.Status == AnalysisJobStatus.Running && j.CurrentDepth > 0);
+
+        await _worker.StopAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(30));
+
+        gate.SetResult();   // den Lauf noch enden lassen, bevor der Testaufbau abgeraeumt wird
+        await WaitForAsync(jobId, j => j.Status == AnalysisJobStatus.Paused);
     }
 
     // ── Live-Bretter auf den Hintergrund-Engines (1.027.0) ─────────────────────────────────────────────────────────

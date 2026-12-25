@@ -311,7 +311,7 @@ public class EbookExternalTranslationService
             }
 
             var map = bySource.Where(kv => !misfit.Contains(kv.Value)).ToDictionary(kv => kv.Key, kv => kv.Value.Target!, StringComparer.Ordinal);
-            var rejected = await _translations.WriteTranslatedEpubAsync(ebook, row, zip, plan, t => map.GetValueOrDefault(t));
+            var rejected = await _translations.WriteTranslatedEpubAsync(ebook, row, zip, new FileInfo(path).Length, plan, t => map.GetValueOrDefault(t));
             row.SegmentsTotal = segments.Count;
             row.SegmentsDone = map.Count;
             row.SegmentsFailed = missing + misfit.Count + rejected;

@@ -38,6 +38,18 @@ describe('rh-tile: ganze Kachel klickbar', () => {
     expectWholeTileClickable(el.querySelector('.card')!, el.querySelector('.open')!);
   });
 
+  it('Kachel unterhalb des body-Kastens (langer Bericht roter Specs davor): dessen overflow schneidet nichts ab', () => {
+    const spacer = document.createElement('div');
+    spacer.style.height = '3000px';
+    document.body.appendChild(spacer);
+    const old = document.body.style.overflowY;
+    document.body.style.overflowY = 'scroll';
+    try {
+      const el = mount(CARD('rh-tile'));
+      expectWholeTileClickable(el.querySelector('.card')!, el.querySelector('.open')!);
+    } finally { document.body.style.overflowY = old; spacer.remove(); }
+  });
+
   it('Klick auf die leere Fläche löst das Hauptziel aus, Klick auf ein Nebenelement nur dieses', () => {
     const el = mount(CARD('rh-tile'));
     const clicks: string[] = [];

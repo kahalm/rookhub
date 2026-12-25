@@ -63,36 +63,49 @@ public class CourseRepertoireConversionService
     }
 
     /// <summary>„Repertoire → Kurs umwandeln" (Verschieben): legt aus dem kombinierten Repertoire-PGN
-    /// einen persönlichen Kurs an und ENTFERNT anschließend das Original-Repertoire. Funktioniert nur mit
+    /// einen persönlichen Kurs an und ENTFERNT anschließend das Original-Repertoire. Die eigene Datei
+    /// (<see cref="Models.RepertoireFile.IsOwnLines"/>) kommt nicht in den Kurs; enthält sie Linien, bleibt das ganze
+    /// Repertoire bestehen (<see cref="ConvertedCourseDto.RepertoireKept"/>). Funktioniert nur mit
     /// Puzzle-PGN im Chessable-Stil (FEN + Round + Trainingsmarker je Zug); ein reines Eröffnungs-
     /// Repertoire ohne Puzzle-Marker wirft <see cref="DomainValidationException"/> (→ 400) — dann bleibt
     /// das Repertoire erhalten. Ein noch LEERES Repertoire (nie eine PGN importiert) wirft eine
     /// <see cref="CourseConversionException"/> mit <c>Code = "repertoire_empty"</c>.</summary>
     /// <exception cref="NotFoundException">Das Repertoire gehört dem Nutzer nicht (→ 404).</exception>
-    public async Task<CourseListItemDto> ConvertRepertoireToCourseAsync(int userId, int repertoireId)
+    public async Task<ConvertedCourseDto> ConvertRepertoireToCourseAsync(int userId, int repertoireId)
     {
         // Umwandeln VERSCHIEBT (löscht das Original) → nur der Besitzer, nicht ein Freigabe-Empfänger.
         if (!await _repertoires.IsOwnerAsync(repertoireId, userId))
             throw new NotFoundException("Repertoire not found.");
 
         var detail = await _repertoires.GetByIdAsync(repertoireId, userId);
-        var pgn = await _repertoires.GetCombinedPgnAsync(repertoireId, userId);
+        var pgn = await _repertoires.GetCombinedPgnAsync(repertoireId, userId, withoutOwnLines: true);
 
         // Ein LEERES Repertoire (angelegt, aber nie eine PGN importiert) ist ein anderer Fall als
         // „PGN vorhanden, aber ohne Puzzle-Linien". Ohne eigenen Code landen beide in derselben
         // 400-Meldung des Frontends („keine Puzzle-Linien"), die dem Nutzer das falsche Problem
         // nennt und den eigentlichen nächsten Schritt (PGN hochladen / Kurs über die Extension
         // holen) verschweigt. Siehe docs/todo-archiv.md, Fund aus den Prod-Logs vom 2026-09-05.
+        if (string.IsNullOrWhiteSpace(pgn) && await HasOwnLinesAsync(repertoireId))
+            throw new DomainValidationException("The repertoire only contains your own lines.") { Code = ApiErrorCodes.CourseNoLines };
         if (string.IsNullOrWhiteSpace(pgn))
             throw new CourseConversionException("Repertoire is empty - import a PGN first.", "repertoire_empty");
 
         // Die Kurs-Id des Chessable-Repertoires: nur mit ihr gibt der Linien-Cache den fehlenden Trainingsstart heraus.
         var bid = ImportReprocessService.ResolveRepertoireBid(detail.ChessableCourseId, detail.Files.Select(f => f.FileName));
         var course = await _courses.UploadPersonalCourseAsync(userId, detail.Name + ".pgn", pgn, detail.Name, chessableBid: bid);
-        // Verschieben statt Kopieren: das Original-Repertoire nach erfolgreicher Umwandlung entfernen.
-        await _repertoires.DeleteAsync(repertoireId, userId);
-        return course;
+        // Verschieben statt Kopieren: das Original-Repertoire nach erfolgreicher Umwandlung entfernen — außer es trägt
+        // eigene Linien, die stehen nicht im Kurs und gingen sonst verloren.
+        var kept = await HasOwnLinesAsync(repertoireId);
+        if (!kept) await _repertoires.DeleteAsync(repertoireId, userId);
+        return new ConvertedCourseDto
+        {
+            BookId = course.BookId, DisplayName = course.DisplayName, IsOwned = course.IsOwned, PuzzleCount = course.PuzzleCount,
+            RepertoireKept = kept,
+        };
     }
+
+    private Task<bool> HasOwnLinesAsync(int repertoireId) =>
+        _db.RepertoireFiles.AnyAsync(f => f.RepertoireId == repertoireId && f.IsOwnLines && f.FileSize > 0);
 }
 
 /// <summary>

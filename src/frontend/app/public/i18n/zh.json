@@ -373,6 +373,7 @@
     "maxims": "经验法则",
     "visitors": "RookHub 遍布全球",
     "leagueHub": "LeagueHub",
+    "clubHub": "ClubHub",
     "trainingVideos": "教练课",
     "myVideos": "我的视频"
   },
@@ -1081,6 +1082,10 @@
           "data": "联赛读取的记谱单存档",
           "period": "365 天"
         },
+        "scoresheetBatch": {
+          "data": "使用账号批量上传的记谱单照片",
+          "period": "直到处理完成，之后 90 天（如果照片不在记谱单存档中则为 365 天）；未完成的上传 3 天"
+        },
         "sharedLogin": {
           "data": "所有 RookHub 网站的共享登录",
           "period": "30 天"
@@ -1108,6 +1113,10 @@
         "scoresheetAnon": {
           "data": "通过分享链接且从未被接受的记谱单照片",
           "period": "14 天"
+        },
+        "scoresheetBatchAnon": {
+          "data": "通过分享链接批量上传的记谱单照片",
+          "period": "14 天；未完成的上传 3 天"
         },
         "ipHash": {
           "data": "上传记谱单时 IP 地址的校验值",
@@ -1347,6 +1356,9 @@
         "resume": "恢复",
         "pauseAll": "全部暂停",
         "resumeAll": "全部恢复",
+        "resetChapter": "重置进度",
+        "resetChapterConfirm": "重置章节“{{chapter}}”的进度？{{count}} 条变化线的训练数据将被删除，之后它们会重新视为新变化线。",
+        "resetChapterConfirmOne": "重置章节“{{chapter}}”的进度？这条变化线的训练数据将被删除，之后它会重新视为新变化线。",
         "status": {
           "new": "尚未加入练习池",
           "due": "已到期",
@@ -4620,7 +4632,7 @@
     "title": "分析任务",
     "toAnalysis": "分析棋盘",
     "intro": "后台引擎为你计算的局面。",
-    "introMore": "一次执行一个任务，你使用外部引擎实时分析时会暂停。展开任务可查看已保存的变化线。",
+    "introMore": "一次执行一个任务，你使用外部引擎实时分析时会暂停。展开任务可查看已保存的变化线。要停止一局棋的分析，请删除该对局的分析，而不是单个任务。",
     "empty": "暂无任务。",
     "emptyHint": "在分析棋盘上，打开局面旁的 ⋮ 并选择“在后台分析”。",
     "untitled": "未命名",

@@ -9,7 +9,16 @@ namespace RookHub.Api.Services;
 public sealed record ExternalProcessResult(int ExitCode, string StdOut, string StdErr, bool TimedOut = false, bool NotFound = false)
 {
     public bool Succeeded => !TimedOut && !NotFound && ExitCode == 0;
+
+    /// <summary>Von außen beendet: Zeitschranke, Speichermangel, Dateigrenze (.NET meldet 128 + Signal). Die letzte Datei, die das
+    /// Werkzeug schrieb, kann dann abgeschnitten sein.</summary>
+    public bool Killed => TimedOut || ExitCode > 128;
 }
+
+/// <summary>Obergrenzen, die das Betriebssystem für den Kindprozess durchsetzt (nur Linux, sonst ohne Wirkung):
+/// Adressraum und Größe JEDER Datei, die er schreibt. Darüber endet er mit einem Fehler, der Aufrufer sieht einen Exit-Code
+/// ungleich 0.</summary>
+public sealed record ExternalProcessLimits(long MemoryBytes, long FileBytes);
 
 /// <summary>
 /// EIN Starter für kurzlebige Kommandozeilen-Werkzeuge (R3-006: ddjvu, pdftoppm, pdfinfo, …) statt vier eigener Abläufe mit
@@ -21,6 +30,7 @@ public sealed record ExternalProcessResult(int ExitCode, string StdOut, string S
 /// (vorher lief der Kindprozess in den async-Startern weiter).</item>
 /// <item>stdout/stderr werden ganz gelesen (sonst blockiert ein volles Pipe-Puffer das Werkzeug), aber nur bis
 /// <see cref="MaxOutputChars"/> behalten.</item>
+/// <item>Auf Wunsch Obergrenzen für Speicher und Dateigröße des Werkzeugs (<see cref="ExternalProcessLimits"/>).</item>
 /// </list>
 /// Langlebige Sitzungen (UCI-Engines: <c>UciEngineSession</c>, <c>ScoresheetPlausibility</c>) haben einen eigenen Lebenszyklus
 /// und gehören nicht hierher.
@@ -30,9 +40,17 @@ public static class ExternalProcess
     /// <summary>So viele Zeichen je Strom werden behalten (pdfinfo über 1 000 Seiten ≈ 60 KB).</summary>
     public const int MaxOutputChars = 1_000_000;
 
-    public static async Task<ExternalProcessResult> RunAsync(string exe, IEnumerable<string> args, TimeSpan timeout, CancellationToken ct)
+    /// <summary>Setzt die Grenzen und wird dann selbst zum Werkzeug (<c>exec</c>, gleiche Prozessnummer). Programm und Argumente
+    /// kommen als Positionsparameter, nie als Text in der Zeile. <c>ulimit -v</c> zählt in KB, <c>-f</c> in 512-Byte-Blöcken.</summary>
+    private const string LimitScript = "ulimit -c 0; ulimit -v \"$1\"; ulimit -f \"$2\"; shift 2; exec \"$@\"";
+
+    public static async Task<ExternalProcessResult> RunAsync(string exe, IEnumerable<string> args, TimeSpan timeout, CancellationToken ct,
+        ExternalProcessLimits? limits = null)
     {
-        var psi = new ProcessStartInfo(exe) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+        if (!OperatingSystem.IsLinux()) limits = null;
+        var psi = new ProcessStartInfo(limits == null ? exe : "/bin/sh") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+        if (limits != null)
+            foreach (var a in new[] { "-c", LimitScript, "sh", Units(limits.MemoryBytes, 1024), Units(limits.FileBytes, 512), exe }) psi.ArgumentList.Add(a);
         foreach (var a in args) psi.ArgumentList.Add(a);
         using var process = new Process { StartInfo = psi };
         try { process.Start(); }
@@ -56,12 +74,19 @@ public static class ExternalProcess
             if (ct.IsCancellationRequested) throw;
             return new ExternalProcessResult(-2, string.Empty, "timeout", TimedOut: true);
         }
+        // 127 = die Shell fand das Werkzeug nicht: melden wie ein fehlgeschlagener Start ohne Grenzen.
+        if (limits != null && process.ExitCode == 127)
+            return new ExternalProcessResult(-1, string.Empty, $"{exe} not available: {await stderr}", NotFound: true);
         return new ExternalProcessResult(process.ExitCode, await stdout, await stderr);
     }
 
+    private static string Units(long bytes, int unit) =>
+        Math.Max(1, (bytes + unit - 1) / unit).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
     /// <summary>Synchron für Aufrufer ohne async-Pfad (blockiert den Thread wie zuvor <c>WaitForExit</c>).</summary>
-    public static ExternalProcessResult Run(string exe, IEnumerable<string> args, TimeSpan timeout, CancellationToken ct)
-        => RunAsync(exe, args, timeout, ct).GetAwaiter().GetResult();
+    public static ExternalProcessResult Run(string exe, IEnumerable<string> args, TimeSpan timeout, CancellationToken ct,
+        ExternalProcessLimits? limits = null)
+        => RunAsync(exe, args, timeout, ct, limits).GetAwaiter().GetResult();
 
     private static void Kill(Process process)
     {

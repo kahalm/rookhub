@@ -270,7 +270,10 @@ internal static class MoveComparisonPrompts
                 lines.Add($"- {Numbered(f.WeakFen, [p.San])} ({p.MoverEval(f.MoverWhite)}): {Numbered(f.WeakFen, p.Line)}");
             var top = f.WeakReplies[0].Line;
             var facts = WithForks(detailed ? ExplanationFacts.CheckForks(f.WeakFen, top) : [],
-                ExplanationFacts.FirstMoveAttacks(f.WeakFen, top).Concat(ExplanationFacts.Coverage(f.WeakFen, top))
+                // Abzugsangriff und verlorene Figur nur für Fable (detailed), wie im Block der naheliegenden Antworten.
+                (detailed ? ExplanationFacts.DiscoveredAttacks(f.WeakFen, top) : [])
+                    .Concat(ExplanationFacts.FirstMoveAttacks(f.WeakFen, top)).Concat(ExplanationFacts.Coverage(f.WeakFen, top))
+                    .Concat(detailed ? ExplanationFacts.HangingCaptures(f.Fen, top, leads: [f.WeakSan]) : [])
                     .Concat(ExplanationFacts.LineEvents(f.Fen, top, gainerWhite: !f.MoverWhite, lead: f.WeakSan))
                     .Concat(PawnStructure.AtLineEnd(f.Fen, f.WeakFen, top) is { } weakPawns ? [weakPawns] : [])
                     .Concat(detailed ? ExplanationFacts.Pins(f.WeakFen, top) : []));
@@ -366,7 +369,9 @@ internal static class MoveComparisonPrompts
                 lines.Add($"- {alt}{nat} instead of {main}: evaluation from the reader's view {x.Eval}{Level(x.Eval)}{holds}.{engine}");
                 if (x.Line.Count == 0) continue;
                 var facts = WithForks(ExplanationFacts.CheckForks(x.FenAfter, x.Line),
-                    x.SquareFacts.Concat(ExplanationFacts.FirstMoveAttacks(x.FenAfter, x.Line).Concat(ExplanationFacts.Coverage(x.FenAfter, x.Line)))
+                    x.SquareFacts.Concat(ExplanationFacts.DiscoveredAttacks(x.FenAfter, x.Line))
+                        .Concat(ExplanationFacts.FirstMoveAttacks(x.FenAfter, x.Line).Concat(ExplanationFacts.Coverage(x.FenAfter, x.Line)))
+                        .Concat(ExplanationFacts.HangingCaptures(d.FenBefore, x.Line, leads: [x.San]))
                         .Concat(ExplanationFacts.LineEvents(f.Fen, x.Line, gainerWhite: !f.MoverWhite, lead: f.WeakSan, leads: [.. d.Prefix, x.San]))
                         .Concat(ExplanationFacts.Pins(d.FenBefore, [x.San, .. x.Line])));
                 if (facts.Count > 0) lines.Add($"  Concretely, after {alt}: {string.Join("; ", facts)}.");

@@ -200,13 +200,19 @@ public static class EbookDjvuText
         if (n.Name != "page" || n.Nums.Count < 4) return null;
         var (width, height) = size ?? (n.Nums[2], n.Nums[3]);
         var words = new List<DjvuWord>();
-        Collect(n);
+        // Blätter in Lesereihenfolge, mit eigenem Stapel (die Tiefe bestimmt die Datei).
+        var open = new Stack<Node>();
+        open.Push(n);
+        while (open.TryPop(out var x))
+        {
+            for (var i = x.Kids.Count - 1; i >= 0; i--) open.Push(x.Kids[i]);
+            if (x.Kids.Count == 0) Take(x);
+        }
         return new DjvuPage(number, width, height, words);
 
-        void Collect(Node x)
+        void Take(Node x)
         {
-            foreach (var k in x.Kids) Collect(k);
-            if (x.Kids.Count > 0 || x.Text == null || x.Nums.Count < 4) return;
+            if (x.Text == null || x.Nums.Count < 4) return;
             // Steuerzeichen (\037 = Figurine, die die OCR nicht lesen konnte) weg.
             var text = new string(x.Text.Where(c => !char.IsControl(c)).ToArray()).Trim();
             if (text.Length == 0) return;
@@ -233,7 +239,7 @@ public static class EbookDjvuText
         {
             // Zeilen über die Mitte der Wörter: ein Wort gehört zur Zeile, wenn seine Mitte nahe der mittleren Zeilenmitte liegt
             // — so landen die Züge beider Notationsspalten („34Ne4+“ … „Ke6“) in EINER Zeile.
-            var rows = new List<(double Mid, List<DjvuWord> Words)>();
+            var rows = new List<(double Mid, double Sum, List<DjvuWord> Words)>();
             foreach (var w in col.OrderBy(w => (w.Y0 + w.Y1) / 2))
             {
                 var mid = (w.Y0 + w.Y1) / 2;
@@ -241,11 +247,12 @@ public static class EbookDjvuText
                 {
                     var row = rows[^1];
                     row.Words.Add(w);
-                    rows[^1] = (row.Words.Average(x => (x.Y0 + x.Y1) / 2), row.Words);
+                    var sum = row.Sum + mid;
+                    rows[^1] = (sum / row.Words.Count, sum, row.Words);
                 }
-                else rows.Add((mid, [w]));
+                else rows.Add((mid, mid, [w]));
             }
-            foreach (var (_, ws) in rows)
+            foreach (var (_, _, ws) in rows)
             {
                 var sorted = ws.OrderBy(w => w.X0).ToList();
                 var text = NormalizeOcr(string.Join(' ', sorted.Select(w => w.Text)));

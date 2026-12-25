@@ -209,6 +209,10 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
                    (DESIGN 8, „Gleichartige Übersichten“). -->
               <app-stale-badge section="repertoires" />
             }
+            @if (rep.ownEditsLocked && !rep.isShared) {
+              <mat-icon class="lock-badge" aria-hidden="false" [attr.aria-label]="'repertoire.lock.badge' | translate"
+                        [matTooltip]="('repertoire.lock.badge' | translate) + (rep.chessableCourseId ? '. ' + ('repertoire.lock.chessableHint' | translate) : '')">lock</mat-icon>
+            }
           </mat-card-title>
           <mat-card-subtitle class="overview-card-meta">
             @let kind = kindOf(rep);
@@ -271,6 +275,11 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
                 <button mat-menu-item (click)="openEditDialog(rep)">
                   <mat-icon>edit</mat-icon>
                   <span>{{ 'common.edit' | translate }}</span>
+                </button>
+                <button mat-menu-item class="lock-item" role="menuitemcheckbox" [attr.aria-checked]="!!rep.ownEditsLocked"
+                        (click)="toggleLock(rep)">
+                  <mat-icon>{{ rep.ownEditsLocked ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
+                  <span>{{ 'repertoire.lock.toggle' | translate }}</span>
                 </button>
                 <button mat-menu-item class="delete-item" (click)="deleteRepertoire(rep.id)">
                   <mat-icon>delete</mat-icon>
@@ -349,6 +358,7 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
     .kind-chip.kind-endgame { background-color: #c62828; color: #fff; }
     /* Kleiner „RepCheck ok"-Marker im Karten-Titel, in Primärfarbe. */
     .ext-badge { color: var(--mat-sys-primary); font-size: 18px; width: 18px; height: 18px; margin-left: 8px; vertical-align: middle; opacity: 0.9; }
+    .lock-badge { font-size: 18px; width: 18px; height: 18px; margin-left: 8px; opacity: 0.7; }
     .shared-badge-icon { font-size: 14px; width: 14px; height: 14px; vertical-align: middle; opacity: 0.7; }
   `]
 })
@@ -418,10 +428,10 @@ export class RepertoireListComponent implements OnInit {
 
   /** Lädt die Übersicht. Steht schon eine Liste da (Zwischenstand oder Nachladen nach einer Aktion), bleibt sie
    *  sichtbar, bis die frische Antwort sie ersetzt — der Ladekreis kommt nur beim allerersten Laden. */
-  loadRepertoires(): void {
+  loadRepertoires(loaded?: (list: Repertoire[]) => void): void {
     this.loading = this.repertoires.length === 0;
     this.repertoireService.list().subscribe({
-      next: (r) => { this.repertoires = r; this.offlineList = false; this.loading = false; },
+      next: (r) => { this.repertoires = r; this.offlineList = false; this.loading = false; loaded?.(r); },
       error: () => {
         // Offline/Server weg → heruntergeladene Repertoires aus dem Offline-Cache zeigen
         // (nur Trainieren möglich). Ohne Cache bleibt es beim bisherigen Fehlerhinweis.
@@ -498,13 +508,29 @@ export class RepertoireListComponent implements OnInit {
   openEditDialog(rep: Repertoire): void {
     const dialogRef = this.dialog.open(CreateRepertoireDialogComponent, { width: '400px', maxWidth: '95vw', data: rep });
     dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.repertoireService.update(rep.id, result).subscribe({
-          next: () => this.loadRepertoires(),
-          error: () => this.snackbar.info(this.translate.instant('repertoire.list.updateFailed'))
-        });
-      }
+      if (result) this.saveRepertoire(rep, result);
     });
+  }
+
+  toggleLock(rep: Repertoire): void {
+    this.saveRepertoire(rep, { ownEditsLocked: !rep.ownEditsLocked });
+  }
+
+  private saveRepertoire(before: Repertoire, dto: unknown): void {
+    this.repertoireService.update(before.id, dto).subscribe({
+      next: () => this.loadRepertoires(list => this.reportLock(before, list.find(r => r.id === before.id))),
+      error: () => this.snackbar.info(this.translate.instant('repertoire.list.updateFailed'))
+    });
+  }
+
+  /** Nach dem Sperren sagen, was sich nebenbei geändert hat: Schreibziel weg, Chessable läuft weiter. */
+  private reportLock(before: Repertoire, after: Repertoire | undefined): void {
+    if (!after?.ownEditsLocked || before.ownEditsLocked) return;
+    const isTarget = (r: Repertoire) => !!r.writeTarget && r.writeTarget !== 'none';
+    const parts: string[] = [];
+    if (isTarget(before) && !isTarget(after)) parts.push(this.translate.instant('repertoire.lock.lostTarget', { name: after.name }));
+    if (after.chessableCourseId) parts.push(this.translate.instant('repertoire.lock.chessableHint'));
+    if (parts.length) this.snackbar.info(parts.join(' '), { action: 'common.ok', duration: 5000 });
   }
 
   deleteRepertoire(id: number): void {
@@ -519,7 +545,7 @@ export class RepertoireListComponent implements OnInit {
 
   /** Repertoire in einen persönlichen Kurs umwandeln (nur bei Puzzle-PGN im Chessable-Stil). Der Server
    *  verschiebt: das Repertoire wird danach samt Trainingsstand und Freigaben ALLER Nutzer gelöscht —
-   *  deshalb vorher die Rückfrage wie beim Löschen. */
+   *  deshalb vorher die Rückfrage wie beim Löschen. Nur mit eigenen Zügen aus dem Gesamtbaum bleibt es erhalten. */
   convertToCourse(rep: Repertoire): void {
     this.confirm.ask('repertoire.list.convertMoveConfirm', { name: rep.name }).subscribe(ok => {
       if (!ok) return;
@@ -527,6 +553,10 @@ export class RepertoireListComponent implements OnInit {
       this.repertoireService.convertToCourse(rep.id).subscribe({
         next: course => {
           this.converting = null;
+          if (course.repertoireKept) {
+            this.snackbar.info(this.translate.instant('repertoire.list.convertedToCourseKept', { name: course.displayName }), { action: 'common.ok', duration: 8000 });
+            return;
+          }
           // Verschieben: das Original-Repertoire wurde serverseitig entfernt → aus der Liste nehmen.
           this.repertoires = this.repertoires.filter(r => r.id !== rep.id);
           this.snackbar.info(this.translate.instant('repertoire.list.convertedToCourse', { name: course.displayName }), { action: 'common.ok', duration: 3000 });

@@ -114,7 +114,8 @@ def run_job(job, version):
             paths[f['role']] = (p, f['format'])
         result = os.path.join(work, 'result.json')
         with open(os.path.join(work, 'cli.log'), 'w', encoding='utf-8', errors='replace') as cli_log:
-            proc = subprocess.Popen(build_command(job, paths, result), stdout=cli_log, stderr=subprocess.STDOUT)
+            # Seitenbilder in den Arbeitsordner: der wird auch nach einem harten Ende der Erkennung geleert.
+            proc = subprocess.Popen(build_command(job, paths, result), stdout=cli_log, stderr=subprocess.STDOUT, env={**os.environ, 'TMPDIR': work})
             while proc.poll() is None:
                 if lost.wait(5):
                     proc.kill()
@@ -297,6 +298,7 @@ def main():
     if not version:
         sys.exit(f'{CLI} startet nicht')
     RH.headers['Authorization'] = 'Bearer ' + tok
+    shutil.rmtree(WORK, ignore_errors=True)   # Reste eines früheren, hart beendeten Laufs
     log(f'{NAME}: rookhub-diagrams {version}, {THREADS} Threads, Server {URL}, '
         f'Bretter {"aus" if os.environ.get("BOARDS") == "0" else "an"}, Diagramme {"aus" if os.environ.get("DIAGRAMS") == "0" else "an"}')
     while True:

@@ -65,6 +65,9 @@ Material-Knopf ist aber selbst `position: relative`, das `::after` bliebe in ihm
   `opacity: .75`). Abtönen über die Farbe (`color-mix`, DESIGN 3.1) statt über `opacity`.
 - **`transform`/`contain` an einem Kasten zwischen Kachel und Hauptziel** macht DIESEN zum Bezugskasten — die Fläche
   schrumpft auf ihn.
+- **Tabellenzeile `<tr>`:** `contain` wirkt an Tabellenzeilen nicht — die Komponente gibt der Zeile stattdessen
+  `transform: translate(0)`, dann ist sie der Bezugskasten (Endlos-Verlauf). Eine Zelle mit `matTooltip` liegt über der
+  Fläche und braucht den Klick selbst.
 - **Gesperrte Nebenknöpfe** als `<button>` (schlucken den Klick); ein gesperrter `<a mat-button>` ließe ihn auf die
   Fläche durchfallen.
 - **Die Fläche ändert nichts:** eine Hauptaktion, die Daten ohne Rückfrage ändert, bekommt `rh-tile-target` nicht
@@ -105,11 +108,15 @@ Treffer- und Layout-Specs vor dem Push auch im Chrome der CI laufen lassen (dort
 sonst die ältere Puppeteer-Shell): `CHROME_BIN=~/.cache/puppeteer/chrome/linux-157.0.8103.78/chrome-linux64/chrome npx ng
 test <projekt> --watch=false` — siehe `src/frontend/CLAUDE.md` → „Unit-Tests / Headless-Browser“.
 
+Auf der fertigen Seite prüft der UI-Sweep dasselbe in schlanker Form (Mitte + 5×5-Raster, feste Leisten ausgenommen):
+`tileChecks` in `tools/ui-sweep/checks.mjs`, Befund „Kachel nicht ganz klickbar“; seltene Zustände als `states.mjs`-Einträge.
+
 ## Wo es benutzt wird
 
 - RookHub: Dashboard (Kacheln, Kurs-Zeilen der angepinnten Kurse, Woodpecker-Kachel), Repertoire-Karten, Kurskarten,
   E-Book-Regal (Bücher und Sammlungen), Trainerstunden (Karten und Trefferzeilen), Wochenpost, Punktepartie-Durchläufe,
-  Partie-Analysen, Rekonstruktionen, Favoriten, Aufgabenblätter, frühere Vorbereitungen (`/prep`).
+  Partie-Analysen, Rekonstruktionen (Liste und die Teile einer Rekonstruktion), Favoriten, Aufgabenblätter, frühere
+  Vorbereitungen (`/prep`), Kopf eines Analyseauftrags (`/analysis/jobs`), Zeilen des Endlos-Verlaufs am Desktop.
 - Turnierseite: Turnierkarte (in der Kalender-Liste ist die umgebende `mat-card` die Kachel, im Karten-Popup und im
   Kalenderfenster die Karte selbst), Zeilen der Merkliste.
 - ClubHub: Karteizeilen (`.kid`, Fokusring nach innen wegen `overflow` der Liste) und Gruppenkarten.

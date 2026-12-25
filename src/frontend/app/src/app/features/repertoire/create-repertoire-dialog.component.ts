@@ -7,6 +7,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatSelectModule } from '@angular/material/select';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RepertoireKind, toRepertoireKind } from '../../core/repertoire.types';
 import { Repertoire } from '../../core/models';
@@ -15,7 +16,7 @@ import { Repertoire } from '../../core/models';
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-create-repertoire-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatCheckboxModule, MatSelectModule, TranslatePipe],
+  imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatCheckboxModule, MatSelectModule, MatSlideToggleModule, TranslatePipe],
   template: `
     <h2 mat-dialog-title>{{ (editMode ? 'repertoire.dialog.editTitle' : 'repertoire.dialog.title') | translate }}</h2>
     <mat-dialog-content class="scroll-cue">
@@ -47,13 +48,21 @@ import { Repertoire } from '../../core/models';
         <mat-checkbox [(ngModel)]="isPublic" name="isPublic">{{ 'repertoire.dialog.public' | translate }}</mat-checkbox>
         <mat-checkbox [(ngModel)]="useForExtension" name="useForExtension">{{ 'repertoire.dialog.useForExtension' | translate }}</mat-checkbox>
         <p class="ext-note">{{ 'repertoire.dialog.useForExtensionHint' | translate }}</p>
+        @if (editMode) {
+          <mat-slide-toggle class="lock-toggle" [checked]="ownEditsLocked" (change)="ownEditsLocked = $event.checked">
+            {{ 'repertoire.lock.toggle' | translate }}
+          </mat-slide-toggle>
+          <p class="lock-hint">{{ 'repertoire.lock.dialogHint' | translate }}
+            @if (isChessable) { {{ 'repertoire.lock.chessableHint' | translate }} }
+          </p>
+        }
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <!-- d12-rk-dialog-knopf-gesperrt-ohne-grund: gesperrter Hauptknopf nennt seinen Grund links (DESIGN 5.6). -->
       @if (!name.trim()) { <span class="why" role="status">{{ 'repertoire.dialog.needName' | translate }}</span> }
       <button mat-button (click)="dialogRef.close()">{{ 'common.cancel' | translate }}</button>
-      <button mat-flat-button color="primary" [disabled]="!name.trim()" (click)="dialogRef.close({ name, description, isPublic, kind, useForExtension, chessableCourseId: chessableCourseId || null, updateChessableCourseId: true })">
+      <button mat-flat-button color="primary" [disabled]="!name.trim()" (click)="save()">
         {{ (editMode ? 'common.save' : 'repertoire.dialog.create') | translate }}
       </button>
     </mat-dialog-actions>
@@ -67,6 +76,7 @@ import { Repertoire } from '../../core/models';
     mat-form-field { width: 100%; }
     .course-id { margin-bottom: 0.75rem; }
     .ext-note { margin: 0 0 0.25rem 30px; font-size: 0.75rem; line-height: 1.3; color: var(--mat-sys-on-surface-variant); }
+    .lock-hint { margin: 0; font-size: 0.75rem; line-height: 1.3; color: var(--mat-sys-on-surface-variant); }
     .scroll-cue {
       --cue-bg: var(--mat-dialog-container-color, var(--mat-sys-surface, #121316));
       background:
@@ -85,6 +95,9 @@ export class CreateRepertoireDialogComponent {
   useForExtension = true;
   chessableCourseId = '';
   editMode = false;
+  ownEditsLocked = false;
+  /** Chessable-Repertoire (Stand beim Öffnen): deren Aktualisierungen kommen trotz Sperre an. */
+  isChessable = false;
 
   constructor(
     public dialogRef: MatDialogRef<CreateRepertoireDialogComponent>,
@@ -99,6 +112,18 @@ export class CreateRepertoireDialogComponent {
       this.kind = toRepertoireKind(data.kind);
       this.useForExtension = data.useForExtension;
       this.chessableCourseId = data.chessableCourseId ?? '';
+      this.ownEditsLocked = !!data.ownEditsLocked;
+      this.isChessable = !!data.chessableCourseId;
     }
+  }
+
+  save(): void {
+    const { name, description, isPublic, kind, useForExtension } = this;
+    this.dialogRef.close({
+      name, description, isPublic, kind, useForExtension,
+      chessableCourseId: this.chessableCourseId || null, updateChessableCourseId: true,
+      // Nur beim Bearbeiten: beim Anlegen kennt die API das Feld nicht.
+      ...(this.editMode ? { ownEditsLocked: this.ownEditsLocked } : {}),
+    });
   }
 }

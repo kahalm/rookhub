@@ -448,6 +448,13 @@ describe('FlashcardsComponent 3D-Flip (WebKit)', () => {
       el.remove();
     }
   });
+  it('Zugfolge als Titel steht in der Notation der Oberfläche', () => {
+    const fixture = make([puzzle(3, { title: '1. e4 e5 2. Nf3' })], {});
+    TestBed.inject(TranslateService).use('de');
+    fixture.detectChanges();
+    const heads = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.fc-heading')).map(h => h.textContent!.trim());
+    expect(new Set(heads)).toEqual(new Set(['1. e4 e5 2. Sf3']));
+  });
   it('Karte ohne Titel heißt „Line 3“ wie in der Linienliste, nicht „#3“ (d3-rk-flashcards-karte-titel-nummer)', () => {
     const fixture = make([puzzle(3, { title: '' })], {});
     TestBed.inject(TranslateService).setTranslation('en', { repertoire: { lines: { lineN: 'Line {{n}}' } } }, true);

@@ -84,6 +84,34 @@ public class RepertoirePositionIndexTests : IDisposable
     private static string Line(string chapter, string moves, string? color = null, string name = "L") =>
         $"[Event \"R\"]\n[White \"{name}\"]\n[Black \"{chapter}\"]\n" + (color == null ? "" : $"[ChessableColor \"{color}\"]\n") + $"\n{moves} *\n\n";
 
+    private static int[] GamesWithPositions(RepertoirePositionIndexer.BuiltIndex built) =>
+        [.. built.Positions.Select(p => p.GameIndex).Distinct().Order()];
+
+    [Fact]
+    public void Build_CappedLine_DoesNotEndTheIndexForLaterLines()
+    {
+        var built = RepertoirePositionIndexer.Build(7, [Line("K", "1. e4 e5 2. Nf3 Nc6") + Line("K", "1. d4 d5")], maxPerLine: 3);
+
+        Assert.True(built.Truncated);
+        Assert.Equal(new[] { 0, 0, 0, 1, 1 }, built.Positions.Select(p => p.GameIndex));
+    }
+
+    /// <summary>Der Deckel des Repertoires trifft zuerst die hochgeladenen Linien, auch wenn die eigene Datei dahinter steht.</summary>
+    [Fact]
+    public void Build_RepertoireCap_NeverCostsTheOwnFile_AndKeepsTheGameIndex()
+    {
+        string[] pgns = [Line("K", "1. e4 e5 2. Nf3 Nc6"), Line("K", "1. d4 d5"), Line("K", "1. c4 e5")];
+
+        var built = RepertoirePositionIndexer.Build(7, pgns, ownFile: 1, maxTotal: 3);
+
+        Assert.True(built.Truncated);
+        Assert.Equal(3, built.Positions.Count);
+        Assert.Equal(new[] { 0, 1, 2 }, built.Lines.Select(l => l.GameIndex));
+        Assert.True(built.Lines[1].IsOwn);
+        Assert.Equal(new[] { 0, 1 }, GamesWithPositions(built));
+        Assert.Equal(2, built.Positions.Count(p => p.GameIndex == 1));
+    }
+
     [Fact]
     public void Build_ColorsEachLineByItsChapter()
     {
@@ -283,11 +311,65 @@ public class RepertoirePositionIndexTests : IDisposable
         var rep = await AddRepertoireAsync(user, "Sic", SicilianPgn);
         await _indexer.IndexAsync(rep.Id, CancellationToken.None);
         var state = await _db.RepertoireIndexStates.SingleAsync();
-        state.Version = RepertoirePositionIndexer.CurrentVersion - 1;
+        state.Version = 3;
         await _db.SaveChangesAsync();
 
         var (stale, _) = await _indexer.PendingWorkAsync(Array.Empty<int>(), CancellationToken.None);
 
         Assert.Equal(new[] { rep.Id }, stale);
+    }
+
+    /// <summary>Von Fassung 4 auf 5 änderten sich nur gekürzte Stände; die übrigen bleiben gültig, statt den ganzen Bestand neu zu bauen.</summary>
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task Fresh_Version4_OnlyWhenNothingWasCut(bool truncated, bool fresh)
+    {
+        var user = await AddUserAsync("g");
+        var rep = await AddRepertoireAsync(user, "Sic", SicilianPgn);
+        await _indexer.IndexAsync(rep.Id, CancellationToken.None);
+        var state = await _db.RepertoireIndexStates.SingleAsync();
+        state.Version = 4;
+        state.Truncated = truncated;
+        Assert.Equal(fresh, RepertoirePositionIndexer.IsFresh(state, rep.UpdatedAt));
+    }
+
+    /// <summary>Ein gekürzter Index ist fertig: der Dienst nimmt dasselbe Repertoire nicht in jedem Takt neu.</summary>
+    [Fact]
+    public async Task Worker_ShortenedRepertoire_IsCompleteAndNotPendingAgain()
+    {
+        var user = await AddUserAsync("h");
+        var rep = await AddRepertoireAsync(user, "Lang", "[Event \"a\"]\n\n" + TestLines.Shuffle(5000));
+
+        var result = await _indexer.IndexAsync(rep.Id, CancellationToken.None);
+
+        Assert.Equal((RepertoirePositionIndexer.IndexOutcome.Indexed, true), (result.Outcome, result.Truncated));
+        var state = await _db.RepertoireIndexStates.AsNoTracking().SingleAsync();
+        Assert.Equal((true, true), (state.Complete, state.Truncated));
+        Assert.Empty((await _indexer.PendingWorkAsync(Array.Empty<int>(), CancellationToken.None)).Stale);
+    }
+
+    [Fact]
+    public async Task IndexAsync_OverTheBuildLimit_IsPostponed_AndWritesNothing()
+    {
+        var user = await AddUserAsync("i");
+        var rep = await AddRepertoireAsync(user, "Sic", SicilianPgn);
+
+        var result = await _indexer.IndexAsync(rep.Id, CancellationToken.None, buildLimit: TimeSpan.Zero);
+
+        Assert.Equal(RepertoirePositionIndexer.IndexOutcome.Postponed, result.Outcome);
+        Assert.Empty(_db.RepertoireIndexStates);
+        Assert.Equal(RepertoirePositionIndexer.IndexOutcome.Indexed, (await _indexer.IndexAsync(rep.Id, CancellationToken.None)).Outcome);
+    }
+
+    [Fact]
+    public async Task Readiness_OverTheBuildLimit_LeavesItToTheWorker()
+    {
+        var user = await AddUserAsync("j");
+        var rep = await AddRepertoireAsync(user, "Sic", SicilianPgn);
+        var readiness = new RepertoireIndexReadiness(_db, _indexer) { InlineBuildLimit = TimeSpan.Zero };
+
+        Assert.Empty(await readiness.FreshAsync([new(rep.Id, rep.UpdatedAt, 100)], CancellationToken.None));
+        Assert.Contains(rep.Id, _indexer.Queue.Snapshot());
     }
 }

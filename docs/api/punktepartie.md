@@ -68,7 +68,8 @@ Rate-Limiter durchlaesst.
 `GameAnalysis` mit `Origin = Guess` anlegt — und zwar OHNE Tiefen- und Linien-Regler.
 `GameAnalysisDefaults.GuessTargetDepth` (20) setzt der Server; die Anfrage
 (`CreateGuessGameRequest`) nimmt die Tiefe gar nicht erst entgegen, das Verbergen im Formular ist
-also kein Vorhang vor einem offenen Feld. Zwei Gruende: erstens rechnet meist NICHT die eigene
+also kein Vorhang vor einem offenen Feld. Ein PGN ueber `GameAnalysisDefaults.MaxPgnChars` (1 000 000 Zeichen) wird
+vor dem Parsen abgelehnt (400), wie bei jeder Partie-Analyse. Zwei Gruende: erstens rechnet meist NICHT die eigene
 Maschine (siehe Haus-Engine), und ein Regler waere Selbstbedienung an fremder Rechenzeit — Tiefe 40
 kostet grob das Zehnfache von 30. Zweitens braucht die Punktepartie die Tiefe nicht: gewertet wird
 gegen den TATSAECHLICH gespielten Zug, die Engine liefert nur die Rangfolge der Alternativen. Wer

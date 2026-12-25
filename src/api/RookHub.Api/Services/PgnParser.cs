@@ -225,7 +225,15 @@ public static partial class PgnParser
     /// der passenden Hauptlinien-Stellung. Aus für Meisterpartien (Rate-/Kommentar-Sessions).</param>
     public static Dictionary<int, string>? ExtractMoveComments(string moveText, bool foldAllVariations = false)
     {
-        var map = new Dictionary<int, string>();
+        var map = new Dictionary<int, StringBuilder>();
+        // Je Zug EIN Puffer bis MaxCommentLength: ein neuer Text je Kommentar kostete bei vielen Kommentaren am selben Zug
+        // jedes Mal eine volle Kopie.
+        void Attach(int key, string text)
+        {
+            if (!map.TryGetValue(key, out var sb)) map[key] = sb = new StringBuilder();
+            else if (sb.Length < MaxCommentLength) sb.Append(' ');
+            sb.Append(text, 0, Math.Min(text.Length, MaxCommentLength - sb.Length));
+        }
         int depth = 0;       // Variantentiefe
         int sanCount = 0;    // gezählte Hauptlinien-Züge
         int i = 0, n = moveText.Length;
@@ -261,9 +269,7 @@ public static partial class PgnParser
                     if (cleaned.Length > 0)
                     {
                         int key = sanCount - 1; // Kommentar gehört zum zuletzt gezählten Zug (-1 = Einleitung)
-                        map[key] = map.TryGetValue(key, out var prev)
-                            ? Truncate($"{prev} {cleaned}", MaxCommentLength)
-                            : Truncate(cleaned, MaxCommentLength);
+                        Attach(key, cleaned);
                         commentTrailing = true;
                         lastCommentKey = key;
                     }
@@ -275,8 +281,7 @@ public static partial class PgnParser
                 // Fortsetzungs-Variante direkt nach einem Kommentar → in den Kommentar falten.
                 int end = MatchParen(moveText, i);
                 var rendered = RenderVariation(moveText.Substring(i + 1, end - (i + 1)));
-                if (rendered.Length > 0 && map.TryGetValue(lastCommentKey, out var prev))
-                    map[lastCommentKey] = Truncate($"{prev} {rendered}", MaxCommentLength);
+                if (rendered.Length > 0) Attach(lastCommentKey, rendered);
                 i = end + 1; // ganze Variante konsumiert; commentTrailing bleibt (Folge-Varianten falten mit)
             }
             else if (c == '(' && depth == 0 && foldAllVariations)
@@ -290,9 +295,7 @@ public static partial class PgnParser
                 if (rendered.Length > 0)
                 {
                     int key = sanCount - 1;
-                    map[key] = map.TryGetValue(key, out var prev)
-                        ? Truncate($"{prev} {rendered}", MaxCommentLength)
-                        : Truncate(rendered, MaxCommentLength);
+                    Attach(key, rendered);
                     commentTrailing = true;
                     lastCommentKey = key;
                 }
@@ -304,7 +307,7 @@ public static partial class PgnParser
             else { if (depth == 0) cur.Append(c); i++; }
         }
         Flush();
-        return map.Count == 0 ? null : map;
+        return map.Count == 0 ? null : map.ToDictionary(kv => kv.Key, kv => kv.Value.ToString());
     }
 
     /// <summary>Index der zu <paramref name="open"/> (einem '(') gehörenden schließenden ')'; bei
@@ -402,7 +405,10 @@ public static partial class PgnParser
     // ---- Hauptvariante als UCI --------------------------------------------
     /// <summary>Extrahiert die Hauptvariante als UCI-Zugliste (Kommentare/Varianten/NAGs/Zugnummern/
     /// Ergebnis entfernt, SAN→UCI via Gera.Chess). <c>null</c> bei ungültiger FEN / nicht spielbarem SAN.</summary>
-    public static List<string>? TryExtractUciMainline(string fen, string moveText)
+    /// <param name="maxPlies">So viele Halbzüge werden höchstens nachgespielt, der Rest fällt weg (auch ungeprüft). Ein Zug kostet
+    /// umso mehr, je länger die Partie schon ist; wer lange Partien ABWEISEN statt kürzen will, zählt vorher mit
+    /// <see cref="ExtractMainlineSans"/>.</param>
+    public static List<string>? TryExtractUciMainline(string fen, string moveText, int maxPlies = PgnMoveTree.MaxLinePlies)
     {
         var sanMoves = ExtractMainlineSans(moveText);
         if (sanMoves.Count == 0) return null;
@@ -410,7 +416,7 @@ public static partial class PgnParser
         try
         {
             var board = ChessBoard.LoadFromFen(fen);
-            foreach (var san in sanMoves)
+            foreach (var san in sanMoves.Take(maxPlies))
             {
                 if (!board.Move(san)) return null;
             }

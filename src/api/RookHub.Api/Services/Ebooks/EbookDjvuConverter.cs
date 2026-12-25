@@ -15,11 +15,18 @@ namespace RookHub.Api.Services.Ebooks;
 /// Games: 28-MB-DJVU → 622-MB-PDF, der Leser lud minutenlang), jetzt etwa ein Siebtel. Ein Buch, das schon eine
 /// Lesefassung aus der DJVU hat und wieder <see cref="EbookConversionState.Pending"/> ist, bekommt sie neu (gleicher Pfad,
 /// gleiche Seiten — Diagramme und Lesestände bleiben).
-/// Ein Buch je Durchlauf, Zeitdeckel 30 min; danach Titelbild/Diagramme neu vormerken.
+/// Eine Lesefassung hat alle Seiten des Originals oder wird nicht abgelegt.
+/// Ein Buch je Durchlauf, Zeitdeckel 30 min je Werkzeug-Aufruf; danach Titelbild/Diagramme neu vormerken. Vorher werden
+/// Seitenzahl und Seitengrößen geprüft (<see cref="EbookDjvuPages"/>, <see cref="EbookPdfRender"/>); ein Buch über der Grenze
+/// oder eines, das den Dienst mehrmals ohne geordnetes Ende abbrach (<see cref="EbookDiagramAttempts"/>), wird
+/// <see cref="EbookConversionState.Failed"/>.
 /// </summary>
 public class EbookDjvuConverter : PeriodicWorker
 {
     public static readonly TimeSpan MaxRuntime = TimeSpan.FromMinutes(30);
+
+    /// <summary>Alle Portionen eines neu gerenderten PDFs zusammen (gemessen rund 0,6 s je Seite, 3 000 Seiten ≈ 30 min).</summary>
+    public static readonly TimeSpan MaxRasterRuntime = TimeSpan.FromHours(2);
     private readonly EbookStorage _storage;
 
     public EbookDjvuConverter(IServiceScopeFactory scopeFactory, EbookStorage storage, ILogger<EbookDjvuConverter> logger)
@@ -52,13 +59,20 @@ public class EbookDjvuConverter : PeriodicWorker
         var target = _storage.ResolvePath(EbookSource.Upload, relative);
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
         var tmp = target + ".part";
+        // Ein Buch, das den Dienst schon mehrmals mitten in der Umwandlung beendet hat, nicht wieder anfassen.
+        var attempts = new EbookDiagramAttempts(_storage.Root, EbookDiagramAttempts.Conversion);
         // DJVU (klein, verlustarm) vor dem Neu-Rendern des übergroßen PDFs.
         bool ok;
         try
         {
-            ok = djvu != null
-                ? await RunAsync(options.DdjvuPath, ["-format=pdf", $"-scale={ReadingDpi}", $"-quality={DjvuQuality}", _storage.ResolveFile(ebook, djvu), tmp], ct)
-                : heavy != null && await RasterizeAsync(options, _storage.ResolveFile(ebook, heavy), tmp, ct);
+            if (!attempts.TryBegin(ebook.Id))
+            {
+                Logger.LogWarning("E-Book {EbookId}: Umwandlung {Max}× ohne Ende abgebrochen — als Fehler abgeschlossen", ebook.Id, EbookDiagramAttempts.MaxAttempts);
+                ok = false;
+            }
+            else ok = djvu != null
+                ? await ConvertDjvuAsync(options, ebook.Id, _storage.ResolveFile(ebook, djvu), tmp, ct)
+                : heavy != null && await RasterizeAsync(options, ebook.Id, _storage.ResolveFile(ebook, heavy), tmp, ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -67,6 +81,11 @@ public class EbookDjvuConverter : PeriodicWorker
             // hielt die ganze Warteschlange auf und trieb die API am 29.10. in einen OutOfMemory-Absturz.
             Logger.LogWarning(ex, "E-Book {EbookId}: Umwandlung abgebrochen", ebook.Id);
             ok = false;
+        }
+        finally
+        {
+            attempts.End(ebook.Id);
+            EbookTempFiles.DeleteBeside(tmp);
         }
         if (!ok || !File.Exists(tmp) || new FileInfo(tmp).Length == 0)
         {
@@ -103,31 +122,72 @@ public class EbookDjvuConverter : PeriodicWorker
         Logger.LogInformation("E-Book {EbookId}: Lesefassung als PDF aus {Format} ({Bytes} Bytes)", ebook.Id, source.Format, new FileInfo(target).Length);
     }
 
+    /// <summary>Lesefassung einer DJVU mit <c>ddjvu</c>, nachdem Seitenzahl und Seitengrößen geprüft sind.</summary>
+    private async Task<bool> ConvertDjvuAsync(EbookOptions options, int ebookId, string djvu, string output, CancellationToken ct)
+    {
+        if (EbookDjvuPages.Reject(djvu, ReadingDpi) is { } reason)
+        {
+            Logger.LogWarning("E-Book {EbookId}: DJVU nicht umgewandelt: {Reason}", ebookId, reason);
+            return false;
+        }
+        return await RunAsync(options.DdjvuPath, ["-format=pdf", $"-scale={ReadingDpi}", $"-quality={DjvuQuality}", djvu, output], MaxRuntime,
+            EbookToolLimits.MaxReadingPdfBytes, ct);
+    }
+
     /// <summary>Lesefassung eines übergroßen Scan-PDFs: Seiten mit <c>pdftoppm</c> in 150 dpi als JPEG (Qualität 80), in
-    /// Portionen zu 20 Seiten, und unverändert in ein neues PDF (<see cref="ImagePdfWriter"/>).</summary>
-    private async Task<bool> RasterizeAsync(EbookOptions options, string pdf, string output, CancellationToken ct)
+    /// Portionen zu 20 Seiten, und unverändert in ein neues PDF (<see cref="ImagePdfWriter"/>). Übergroße Seiten kommen in weniger
+    /// dpi und kleineren Portionen (<see cref="EbookPdfRender"/>). Alle Seiten oder keine: fehlt eine, hätten die folgenden eine
+    /// falsche Nummer, und Diagramme wie Lesestände hängen an der Seitennummer — dann <c>false</c>, der Leser nimmt das
+    /// Original.</summary>
+    private async Task<bool> RasterizeAsync(EbookOptions options, int ebookId, string pdf, string output, CancellationToken ct)
     {
         const int dpi = ReadingDpi, batch = 20;
         var dir = output + ".pages";
+        if (Directory.Exists(dir)) Directory.Delete(dir, true);   // Reste eines abgebrochenen Laufs wären fremde Seiten
         Directory.CreateDirectory(dir);
+        var clock = Stopwatch.StartNew();
         try
         {
             using var writer = new ImagePdfWriter(File.Create(output));
-            for (var first = 1; ; first += batch)
+            var pages = 0;
+            for (var first = 1; first == 1 || first <= pages; first += batch)
             {
-                var last = first + batch - 1;
-                var ok = await RunAsync(options.PdftoppmPath,
-                    ["-r", dpi.ToString(), "-jpeg", "-jpegopt", "quality=80", "-f", first.ToString(), "-l", last.ToString(), pdf, Path.Combine(dir, "p")], ct);
-                var files = Directory.GetFiles(dir, "*.jpg").OrderBy(f => f, StringComparer.Ordinal).ToList();
-                foreach (var f in files)
+                var (count, sizes) = await EbookPdfRender.PageSizesAsync(options.PdfinfoPath, pdf, first, first + batch - 1, ct);
+                if (first == 1)
                 {
-                    writer.AddJpegPage(await File.ReadAllBytesAsync(f, ct), dpi);
-                    File.Delete(f);
+                    if (count is not > 0)
+                    {
+                        Logger.LogWarning("E-Book {EbookId}: Seitenzahl des PDFs nicht lesbar", ebookId);
+                        return false;
+                    }
+                    pages = count.Value;
                 }
-                // pdftoppm meldet bei kaputten Bilddaten oft einen Fehler, liefert die Seiten aber trotzdem.
-                if (files.Count < batch) { if (!ok && files.Count == 0 && writer.PageCount == 0) return false; break; }
+                var last = Math.Min(pages, first + batch - 1);
+                foreach (var run in EbookPdfRender.Runs(first, last, p => EbookPdfRender.Plan(sizes.TryGetValue(p, out var size) ? size : null, dpi)))
+                {
+                    var left = MaxRasterRuntime - clock.Elapsed;
+                    if (left <= TimeSpan.Zero) throw new TimeoutException("Rendering the reading copy takes too long.");
+                    var tool = await ExternalProcess.RunAsync(options.PdftoppmPath,
+                        [.. run.Render.Args, "-jpeg", "-jpegopt", "quality=80", "-f", run.First.ToString(), "-l", run.Last.ToString(), pdf, Path.Combine(dir, "p")],
+                        left < MaxRuntime ? left : MaxRuntime, ct, EbookToolLimits.For(MaxJpegPageBytes));
+                    var files = Directory.GetFiles(dir, "*.jpg").ToLookup(EbookScanDiagramExtractor.PageOf);
+                    for (var page = run.First; page <= run.Last; page++)
+                    {
+                        var jpeg = files[page].FirstOrDefault() is { } file ? await File.ReadAllBytesAsync(file, ct) : null;
+                        // pdftoppm meldet bei kaputten Bilddaten oft einen Fehler, liefert die Seiten aber trotzdem — das genügt.
+                        // Wurde es beendet, kann auch eine vorhandene Seite abgeschnitten sein.
+                        if (tool.Killed || jpeg is not [.., 0xFF, 0xD9])
+                        {
+                            Logger.LogWarning("E-Book {EbookId}: Seite {Page} von {Pages} nicht gerendert (Exit {Code}): {Err}",
+                                ebookId, page, pages, tool.ExitCode, tool.StdErr.Length > 300 ? tool.StdErr[..300] : tool.StdErr);
+                            return false;
+                        }
+                        writer.AddJpegPage(jpeg, dpi);
+                    }
+                    foreach (var file in files.SelectMany(f => f)) File.Delete(file);
+                    if (writer.Length > EbookToolLimits.MaxReadingPdfBytes) throw new InvalidDataException("The reading copy is too large.");
+                }
             }
-            if (writer.PageCount == 0) return false;
             writer.Finish();
             return true;
         }
@@ -143,10 +203,13 @@ public class EbookDjvuConverter : PeriodicWorker
     /// <summary>JPEG-Qualität der Hintergrundebene bei der DJVU-Umwandlung (Diagramme bleiben bei 150 dpi gut lesbar).</summary>
     public const int DjvuQuality = 60;
 
-    private async Task<bool> RunAsync(string exe, string[] args, CancellationToken ct)
+    /// <summary>Größte Bilddatei einer Seite: 4 Byte je Pixel — so groß wird ein JPEG nie.</summary>
+    private const long MaxJpegPageBytes = 4 * EbookPdfRender.MaxGrayPageBytes;
+
+    private async Task<bool> RunAsync(string exe, string[] args, TimeSpan timeout, long maxFileBytes, CancellationToken ct)
     {
         // Gemeinsamer Starter (R3-006): Kill auch beim Abbruch von außen, Ausgabe gedeckelt.
-        var run = await ExternalProcess.RunAsync(exe, args, MaxRuntime, ct);
+        var run = await ExternalProcess.RunAsync(exe, args, timeout, ct, EbookToolLimits.For(maxFileBytes));
         if (run.NotFound) Logger.LogWarning("ddjvu nicht verfügbar: {Message}", run.StdErr);
         return run.Succeeded;
     }

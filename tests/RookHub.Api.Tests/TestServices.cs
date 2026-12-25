@@ -53,10 +53,13 @@ internal static class TestServices
     /// </summary>
     public static RepertoireService Repertoire(
         AppDbContext db, IMemoryCache? cache = null, RepertoirePositionLookupService? positionLookup = null,
-        RepertoireAnalyzeService? analyze = null, IConfiguration? configuration = null)
+        RepertoireAnalyzeService? analyze = null, IConfiguration? configuration = null, PgnConversionGate? conversionGate = null)
     {
         var notifications = Notifications(db);
-        return new RepertoireService(db, analyze ?? Analyze(db, cache), Friends(db, notifications), notifications, positionLookup, configuration);
+        return new RepertoireService(db, analyze ?? Analyze(db, cache), Friends(db, notifications), notifications, positionLookup, configuration)
+        {
+            ConversionGate = conversionGate ?? PgnConversionGate.Shared,
+        };
     }
 
     /// <summary>Konfiguration mit gesetztem <c>Chessable:Enabled</c> — entscheidet, ob ein veralteter

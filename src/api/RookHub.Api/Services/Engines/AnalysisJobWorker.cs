@@ -24,7 +24,19 @@ namespace RookHub.Api.Services.Engines;
 /// </summary>
 public class AnalysisJobWorker : BackgroundService, IAnalysisJobControl, IBackgroundJobInfo
 {
-    private sealed record Running(int JobId, string EngineId, CancellationTokenSource Cts, bool Background = false);
+    private sealed record Running(int JobId, string EngineId, CancellationTokenSource Cts, bool Background = false)
+    {
+        /// <summary>Der laufende Auftrag — das Beenden wartet darauf (<see cref="AwaitRunsAsync"/>).</summary>
+        public Task Work { get; set; } = Task.CompletedTask;
+    }
+
+    /// <summary>So lange wartet das Beenden auf die abgebrochenen Läufe: sie schreiben noch ihren Stand (Paused, Durchsatz).
+    /// Wer länger braucht, wird beim nächsten Start aufgeräumt (<see cref="AnalysisJobService.ResetInterruptedAsync"/>).</summary>
+    internal TimeSpan ShutdownWait { get; set; } = DefaultShutdownWait;
+
+    /// <summary>Knapp, weil vorher zwei Warteschlangen je bis zu 3 s abarbeiten (<see cref="ShutdownDrain"/>) und Docker nach
+    /// 10 s hart abschießt: zusammen 8 s, der Rest bleibt den übrigen Diensten und dem Log-Flush (docs/ops-haertung.md).</summary>
+    internal static readonly TimeSpan DefaultShutdownWait = TimeSpan.FromSeconds(2);
 
     /// <summary>Was ein Lauf für die Durchsatz-Zählung hinterlässt (<see cref="EngineThroughputRecorder"/>): gesetzt von
     /// dem Schritt, der den Lauf beendet; gezählt wird erst, wenn der Auftrag als laufend markiert war.</summary>
@@ -167,7 +179,26 @@ public class AnalysisJobWorker : BackgroundService, IAnalysisJobControl, IBackgr
             try { await _wake.WaitAsync(_settings.Tick, stoppingToken); }
             catch (OperationCanceledException) { break; }
         }
-        foreach (var r in _running.Values) TryCancel(r.Cts);
+        InterruptAll();
+        await AwaitRunsAsync();
+    }
+
+    /// <summary>Beim Beenden auf die abgebrochenen Läufe warten, höchstens <see cref="ShutdownWait"/>. Ohne das baute der Host
+    /// Dienste und Datenbankverbindungen ab, während ein Lauf noch „pausiert“ schrieb — der Auftrag stand dann bis zum
+    /// nächsten Start auf „läuft“.</summary>
+    private async Task AwaitRunsAsync()
+    {
+        var runs = _running.Values.Select(r => r.Work).Where(t => !t.IsCompleted).ToArray();
+        if (runs.Length == 0) return;
+        var all = Task.WhenAll(runs);
+        if (await Task.WhenAny(all, Task.Delay(ShutdownWait, CancellationToken.None)) != all)
+        {
+            _logger.LogWarning("AnalysisJobWorker: {Count} Läufe endeten beim Beenden nicht binnen {Wait}",
+                runs.Count(t => !t.IsCompleted), ShutdownWait);
+            return;
+        }
+        // Ein Lauf darf hier als abgebrochen oder gescheitert enden — das Beenden hält das nicht auf.
+        if (all.Exception is { } ex) _logger.LogWarning(ex, "AnalysisJobWorker: Lauf beim Beenden gescheitert");
     }
 
     private async Task TickAsync(CancellationToken ct)
@@ -207,7 +238,7 @@ public class AnalysisJobWorker : BackgroundService, IAnalysisJobControl, IBackgr
             var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             var run = new Running(job.Id, engineId, cts, job.Background);
             if (!_running.TryAdd(engineId, run)) { cts.Dispose(); continue; }
-            _ = Task.Run(() => RunJobAsync(run, job.Id, ct), CancellationToken.None);
+            run.Work = Task.Run(() => RunJobAsync(run, job.Id, ct), CancellationToken.None);
         }
     }
 

@@ -33,7 +33,7 @@ public static class EbookNotationLetters
     private static readonly Regex PieceMove = new(
         @"(?<=^|[^\p{L}\d]|\d\.|\.\.\.|…)([A-Z])(?=[a-h]?[1-8]?[x:×\-–]?[a-h][1-8](?![\p{L}\d]))", RegexOptions.Compiled);
     private static readonly Regex Promotion = new(@"(?<=[a-h][18]=?)([A-Z])(?![\p{L}\d])", RegexOptions.Compiled);
-    private static readonly Regex Tag = new(@"<[^>]*>", RegexOptions.Compiled);
+    private static readonly Regex Tag = new(@"<[^>]*>", RegexOptions.NonBacktracking);   // ein Durchgang, auch wenn ein „>“ fehlt
 
     /// <summary>
     /// Umsteller für ein Buch oder <c>null</c> (Sprache ohne eigene Buchstaben, Ziel nicht Englisch, oder das Buch setzt
@@ -48,7 +48,8 @@ public static class EbookNotationLetters
         var english = "QRBN".Where(c => !map.ContainsKey(c)).ToHashSet();
         int n = 0, e = 0;
         foreach (var t in texts)
-            foreach (Match m in PieceMove.Matches(Tag.Replace(t, " ")))
+            // Treffer für Treffer: Matches() behielte sie alle, bei einem langen Kapitel sind das Millionen Objekte.
+            for (var m = PieceMove.Match(Tag.Replace(t, " ")); m.Success; m = m.NextMatch())
             {
                 var c = m.Groups[1].Value[0];
                 if (native.Contains(c) && !"QRBN".Contains(c)) n++;
@@ -63,7 +64,7 @@ public static class EbookNotationLetters
     {
         var sb = new StringBuilder(html.Length);
         var pos = 0;
-        foreach (Match tag in Tag.Matches(html))
+        for (var tag = Tag.Match(html); tag.Success; tag = tag.NextMatch())
         {
             sb.Append(ConvertText(html[pos..tag.Index], map));
             sb.Append(tag.Value);

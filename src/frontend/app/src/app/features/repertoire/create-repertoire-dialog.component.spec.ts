@@ -89,3 +89,50 @@ describe('CreateRepertoireDialogComponent', () => {
     });
   });
 });
+
+/** C-012: Schalter „Eigene Änderungen sperren“ nur beim Bearbeiten. */
+describe('CreateRepertoireDialogComponent Sperre', () => {
+  function render(data: Partial<Repertoire> | null) {
+    const close = jasmine.createSpy('close');
+    TestBed.configureTestingModule({
+      imports: [CreateRepertoireDialogComponent],
+      providers: [
+        provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: MatDialogRef, useValue: { close } },
+        { provide: MAT_DIALOG_DATA, useValue: data },
+      ],
+    });
+    const f = TestBed.createComponent(CreateRepertoireDialogComponent);
+    f.componentInstance.name ||= 'Neu';
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    const save = () => (el.querySelector('mat-dialog-actions button[color="primary"]') as HTMLButtonElement).click();
+    return { f, el, close, save };
+  }
+  const rep = (extra: object = {}): Partial<Repertoire> =>
+    ({ id: 1, name: 'R', description: null, isPublic: false, kind: 0, useForExtension: false, chessableCourseId: null, ...extra });
+
+  it('beim Anlegen weder Schalter noch Feld', () => {
+    const { el, close, save } = render(null);
+    expect(el.querySelector('.lock-toggle')).toBeNull();
+    save();
+    expect('ownEditsLocked' in close.calls.mostRecent().args[0]).toBeFalse();
+  });
+
+  it('beim Bearbeiten: Schalter übernimmt und liefert den Zustand, ohne Chessable-Hinweis', () => {
+    const { f, el, close, save } = render(rep({ ownEditsLocked: true }));
+    expect(el.textContent).toContain('repertoire.lock.toggle');
+    expect(el.textContent).not.toContain('repertoire.lock.chessableHint');
+    save();
+    expect(close.calls.mostRecent().args[0].ownEditsLocked).toBeTrue();
+    (el.querySelector('.lock-toggle button') as HTMLButtonElement).click();
+    f.detectChanges();
+    save();
+    expect(close.calls.mostRecent().args[0].ownEditsLocked).toBeFalse();
+  });
+
+  it('Chessable-Repertoire: Hinweis unter dem Schalter', () => {
+    const { el } = render(rep({ chessableCourseId: '5' }));
+    expect(el.textContent).toContain('repertoire.lock.chessableHint');
+  });
+});

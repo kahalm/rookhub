@@ -88,6 +88,39 @@ public class MergedTreeSqlTests(MergedTreeSqlFixture fixture) : IAsyncLifetime, 
         Assert.Equal(0, (await LinesAsync("w", "e4", "e5")).TotalLines);
         Assert.Equal(b, Assert.Single((await LinesAsync("w", "d4")).Repertoires).RepertoireId);
     }
+
+    [MySqlFact]
+    public async Task Tree_OwnFileNeedsBothPositions_AndTheTargetIsAlwaysSearched_OnMariaDb()
+    {
+        await using var db = fixture.Schema.NewContext();
+        var user = new AppUser { Username = "owntree", PasswordHash = "x" };
+        var rep = new Repertoire { User = user, Name = "A", Kind = RepertoireKind.Opening, WriteTarget = RepertoireWriteTarget.White };
+        db.Repertoires.Add(rep);
+        await db.SaveChangesAsync();
+        foreach (var (pgn, own) in new[] { (Line("1. d4 d5 2. c4 e6 3. Nf3 Nf6", "white", "K"), false), (Line("1. d4 Nf6 2. c4 e6 3. Nf3 d5", "white", "K"), true) })
+        {
+            db.RepertoireFiles.Add(new RepertoireFile { RepertoireId = rep.Id, FileName = own ? "b.pgn" : "a.pgn", PgnContent = pgn, FileSize = pgn.Length, IsOwnLines = own });
+            await db.SaveChangesAsync();
+        }
+        var indexer = new RepertoirePositionIndexer(db);
+        await indexer.IndexAsync(rep.Id, CancellationToken.None);
+        async Task<(string, bool, bool)> MoveAsync(params string[] sans)
+        {
+            var tree = await new MergedTreeService(db, indexer).GetAsync(user.Id,
+                new MergedTreeRequestDto { Fen = FenAfter(sans), Color = "w", Exclude = [rep.Id] }, CancellationToken.None);
+            return Assert.Single(tree.Moves.Select(m => (m.San, m.Own, m.OwnFile)));
+        }
+
+        Assert.Equal(("Nf6", true, false), await MoveAsync("d4", "d5", "c4", "e6", "Nf3"));
+        Assert.Equal(("d5", true, true), await MoveAsync("d4", "Nf6", "c4", "e6", "Nf3"));
+        Assert.Equal(("d4", true, true), await MoveAsync());
+
+        var lookup = new RepertoirePositionLookupService(new RepertoireLineSource(db, new MemoryCache(new MemoryCacheOptions())), db, indexer);
+        async Task<int> LinesAsync(string color) => (await lookup.LookupAsync(user.Id,
+            new PositionLookupRequestDto { Fen = FenAfter("d4"), Color = color, Exclude = [rep.Id] }, CancellationToken.None)).TotalLines;
+        Assert.Equal(2, await LinesAsync("w"));
+        Assert.Equal(0, await LinesAsync("b"));
+    }
 }
 
 public sealed class MergedTreeSqlFixture() : MariaDbClassFixture("mtree", withApp: false);

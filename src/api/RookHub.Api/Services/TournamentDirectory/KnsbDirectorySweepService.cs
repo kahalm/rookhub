@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using static RookHub.Api.Services.TournamentDirectory.DirectoryText;
 
 namespace RookHub.Api.Services.TournamentDirectory;
@@ -17,9 +18,12 @@ namespace RookHub.Api.Services.TournamentDirectory;
 /// 12 auf chess-results fuer NED im selben Zeitraum — der Zusatz sind ueberwiegend Klubturniere,
 /// die chess-results nie sieht.</para>
 ///
-/// <para><b>Ohne Enddatum und Ort.</b> Der Crawler reicht beides (noch) nicht durch, siehe
-/// <c>KnsbCalendarService</c> dort. Jeder eigene Eintrag bekommt deshalb <c>EndDate = StartDate</c> und BLEIBT
-/// ohne Ort — <see cref="GeocodingService"/> wird hier absichtlich gar nicht injiziert.</para>
+/// <para><b>Ohne Enddatum.</b> Der Crawler reicht es bewusst nicht durch, siehe <c>KnsbCalendarService</c> dort.
+/// Jeder eigene Eintrag bekommt deshalb <c>EndDate = StartDate</c>.</para>
+///
+/// <para><b>Ort und Anschrift</b> kommen seit Dezember 2026 mit, als Freitext des Veranstalters
+/// (<see cref="LocationOf"/>). Sie fuellen nur eine LUECKE: ein vorhandener Ortstext und ein vorhandener Pin
+/// bleiben stehen.</para>
 ///
 /// <para><b>Die Bedenkzeit-Klasse steht STRUKTURIERT in der Liste</b>, als Klartext
 /// ("Normaalschaak"/"Rapidschaak"/"Snelschaak"); <see cref="SpeedOf"/> bildet nur noch auf den Enum-Wert ab.</para>
@@ -38,7 +42,7 @@ namespace RookHub.Api.Services.TournamentDirectory;
 /// Geschlecht und Liga-Merkmal kommen deshalb wie bei jeder anderen Quelle allein aus dem Namen
 /// (<see cref="ExternalDirectorySource.ApplyClassification"/>).</para>
 /// </summary>
-public class KnsbDirectorySweepService : IDirectorySourceAdapter<KnsbDirectorySweepService.CrawlerKnsbEvent>
+public partial class KnsbDirectorySweepService : IDirectorySourceAdapter<KnsbDirectorySweepService.CrawlerKnsbEvent>
 {
 
     /// <summary>Es ist der niederlaendische Verbandskalender — jedes Turnier gehoert zu NED.</summary>
@@ -46,13 +50,15 @@ public class KnsbDirectorySweepService : IDirectorySourceAdapter<KnsbDirectorySw
 
     private readonly AppDbContext _db;
     private readonly IHttpClientFactory _httpClientFactory;
+    private readonly GeocodingService _geocoding;
     private readonly ILogger<KnsbDirectorySweepService> _log;
 
     public KnsbDirectorySweepService(AppDbContext db, IHttpClientFactory httpClientFactory,
-        ILogger<KnsbDirectorySweepService> log)
+        GeocodingService geocoding, ILogger<KnsbDirectorySweepService> log)
     {
         _db = db;
         _httpClientFactory = httpClientFactory;
+        _geocoding = geocoding;
         _log = log;
     }
 
@@ -75,8 +81,7 @@ public class KnsbDirectorySweepService : IDirectorySourceAdapter<KnsbDirectorySw
     string IDirectorySourceAdapter<CrawlerKnsbEvent>.Name(CrawlerKnsbEvent row) => row.Name;
     string IDirectorySourceAdapter<CrawlerKnsbEvent>.PublicId(CrawlerKnsbEvent row) => PublicIdOf(row.Slug);
     string? IDirectorySourceAdapter<CrawlerKnsbEvent>.Federation(CrawlerKnsbEvent row) => Federation;
-    // Ohne Ort: diese Quelle nennt nie einen Spielort.
-    string? IDirectorySourceAdapter<CrawlerKnsbEvent>.MatchPlace(CrawlerKnsbEvent row) => null;
+    string? IDirectorySourceAdapter<CrawlerKnsbEvent>.MatchPlace(CrawlerKnsbEvent row) => LocationOf(row);
     string? IDirectorySourceAdapter<CrawlerKnsbEvent>.Url(CrawlerKnsbEvent row) => row.Url;
 
     async Task<bool> IDirectorySourceAdapter<CrawlerKnsbEvent>.ApplyAsync(
@@ -89,9 +94,10 @@ public class KnsbDirectorySweepService : IDirectorySourceAdapter<KnsbDirectorySw
         // fuer eine unbekannte Dauer, wie ueberall im Projekt.
         own.EndDate = row.StartDate;
         own.StartsOnWeekend = row.StartDate.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
-        // Bewusst KEIN own.LocationText = null hier: diese Quelle kennt nie einen Ort, aber
-        // ein bereits gesetzter (von Hand, oder von chess-results uebernommen, bevor dieser
-        // Eintrag zurueckgezogen wurde) soll nicht geloescht werden.
+        // Nur die Luecke fuellen: ein bereits gesetzter Ort (von Hand, oder von chess-results
+        // uebernommen, bevor dieser Eintrag zurueckgezogen wurde) wird weder ersetzt noch geloescht.
+        if (string.IsNullOrWhiteSpace(own.LocationText))
+            own.LocationText = ExternalDirectorySource.Truncate(LocationOf(row), 300);
         ExternalSweepRunner.MarkSeen(own, now);
         ExternalDirectorySource.ApplyClassification(own);
 
@@ -106,6 +112,9 @@ public class KnsbDirectorySweepService : IDirectorySourceAdapter<KnsbDirectorySw
 
         await ExternalDirectorySource.NoteSourceAsync(_db,
             own, DirectorySourceKind.DutchChessFederation, ShortHash(row.Slug), row.Url, now, ct);
+        // locationChanged = false: verortet wird nur, was noch keinen Pin hat.
+        await ExternalSweepRunner.LocateAsync(_geocoding, own, own.LocationText, null, Federation,
+            locationChanged: false, ct);
         return speedResolved;
     }
 
@@ -124,6 +133,27 @@ public class KnsbDirectorySweepService : IDirectorySourceAdapter<KnsbDirectorySw
         "Snelschaak" => TournamentSpeed.Blitz,
         _ => TournamentSpeed.Unknown,
     };
+
+    /// <summary>Niederlaendische Postleitzahl ("3513 SE", auch angeklebt: "1625HV").</summary>
+    [GeneratedRegex(@"\b([1-9]\d{3})\s?([A-Z]{2})\b")]
+    private static partial Regex PostalCode();
+
+    /// <summary>
+    /// Der Spielort als EIN Ortstext, oder <c>null</c> bei Online-Terminen und ohne Ort. Die Anschrift geht mit,
+    /// wenn eine Postleitzahl darin steht; sonst nur der Ort: die Ortssuche hielte sonst Strassen- und
+    /// Gebaeudenamen ("Het Lage Land") fuer den Spielort, sobald der Ort selbst mehrdeutig ist.
+    /// </summary>
+    internal static string? LocationOf(CrawlerKnsbEvent row)
+    {
+        if (row.Online || string.IsNullOrWhiteSpace(row.City)) return null;
+
+        // Die Postleitzahl braucht ihr Leerzeichen, sonst erkennt die Ortssuche sie nicht.
+        var city = PostalCode().Replace(row.City.Trim(), "$1 $2");
+        if (row.Address is null || !PostalCode().IsMatch(row.Address)) return city;
+
+        var address = PostalCode().Replace(row.Address.Trim(), "$1 $2");
+        return address.Contains(city, StringComparison.OrdinalIgnoreCase) ? address : $"{address}, {city}";
+    }
 
     /// <summary>
     /// Aus dem bis zu 81 Zeichen langen Slug einen Schluessel machen, der in die 24 Zeichen von
@@ -163,14 +193,16 @@ public class KnsbDirectorySweepService : IDirectorySourceAdapter<KnsbDirectorySw
                 unreadable.Add(r.Slug);
                 continue;
             }
-            result.Add(new CrawlerKnsbEvent(r.Slug, r.Name, start, r.Url, r.Speed, r.Online));
+            result.Add(new CrawlerKnsbEvent(r.Slug, r.Name, start, r.Url, r.Speed, r.Online, r.City, r.Address));
         }
         return new KnsbFetch(result, unreadable);
     }
 
     private sealed record KnsbRow(
-        string? Slug, string? Name, string? StartDate, string? Url, string? Speed, bool Online);
+        string? Slug, string? Name, string? StartDate, string? Url, string? Speed, bool Online,
+        string? City, string? Address);
 
     public sealed record CrawlerKnsbEvent(
-        string Slug, string Name, DateOnly StartDate, string? Url, string? Speed, bool Online);
+        string Slug, string Name, DateOnly StartDate, string? Url, string? Speed, bool Online,
+        string? City = null, string? Address = null);
 }

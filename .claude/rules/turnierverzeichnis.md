@@ -33,7 +33,9 @@ paths:
   2026-09-10) fallen Berlin, Hamburg, Muenchen, Koeln, Bremen, Dresden und Wien **ab 8 km Lueckenschwelle** in je
   EINEN Haufen und bleiben das bis 15 km, Muenster dagegen in drei. Die beiden Regeln muessen dabei in dieser
   Reihenfolge komponieren: erst die Regionszeile heraus, dann haeufen — bei „Витебск" reisst die 78 km entfernte
-  Oblast-Mitte sonst jeden Haufen auf. Steht als TODO, absichtlich noch nicht gebaut.
+  Oblast-Mitte sonst jeden Haufen auf. Gebaut am 2026-12-24 (Stufe 1, `GeocodingService.IsOneCluster`, `TownGapKm` = 8):
+  EIN Haufen = eine Stadt = Pin, vor der Turnierdichte. MEHRERE Haufen bleiben mehrdeutig, auch mit einem dominanten
+  („Lima", „Muenster") — welcher Anteil dafuer reicht, ist nicht gemessen. Altbestand: `geocode-missing` ohne `force`.
 - **Ein Ortsname steht im Lexikon in ZWEI Schreibweisen** (seit 0.456.0) – `GeoPlace.NameNormalized` faltet
   Umlaute auf den Grundvokal (`München` -> `munchen`), `GeoPlace.NameTranscribed` haelt die ASCII-UMSCHRIFT
   (`muenchen`) und schreibt nichtlateinische Schriften um (`Київ` -> `kyiv`, `Αθήνα` -> `athina`). Gesucht wird in
