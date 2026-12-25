@@ -16,6 +16,8 @@ import { EbookBoardComponent, EbookBoardMode, ebookResultLabel } from './ebook-b
 import { EbookDiagram } from './ebook.service';
 import { ebookGamePgn, gameRows, replayGame, sameResult, scoreCp } from './ebook-board.util';
 import { EbookBoardTree } from './ebook-board-tree';
+import { EBOOK_CALC_META_KEY } from './ebook-calc-sync.service';
+import { addMove, createTree, serializeTree } from '../courses/calc/calc-tree.util';
 import { PreferencesService } from '../../core/preferences.service';
 import { BoardFsActionsComponent } from '../puzzles/board-fs-actions.component';
 
@@ -1253,6 +1255,33 @@ describe('EbookBoardComponent', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/analysis'], jasmine.objectContaining({
       queryParams: jasmine.objectContaining({ fen: D.fen, moves: 'h8h2,h1h2', title: 'analysis.from.page · ebooks.reader.diagramNo' }),
     }));
+  });
+
+  it('Kalkulieren nach berichtigter Stellung: die früheren Varianten stehen zum Ansehen darunter, Analysieren nimmt ihre Stellung', () => {
+    const old = createTree(AFTER_KXH2);
+    addMove(old, old.rootId, { san: 'Rh8+', uci: 'a8h8', fen: 'x' });
+    localStorage.setItem('rh.ebooks.calc.11', serializeTree(old));
+    const fixture = make(D, 'calc');
+    const c = fixture.componentInstance;
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    expect(c.calcLineCount).toBe(0);
+    const list = fixture.nativeElement.querySelector('.eb-calc-earlier') as HTMLElement;
+    expect(fixture.nativeElement.textContent).toContain('ebooks.board.calcEarlier');
+    expect(list.textContent).toContain('h8+');
+    expect(list.querySelectorAll('.cl-add, .cl-star').length).toBe(0);
+    const buttons = [...list.querySelectorAll<HTMLButtonElement>('button:not(.cl-move)')];
+    expect(buttons.length).toBe(1);
+    buttons[0].click();
+    expect(navigate).toHaveBeenCalledWith(['/analysis'], jasmine.objectContaining({
+      queryParams: jasmine.objectContaining({ fen: AFTER_KXH2, moves: 'a8h8' }),
+    }));
+
+    // Ein Zug auf dem neuen Brett: beide Bäume bleiben.
+    c.onBoardMove({ from: 'h8', to: 'h2', san: 'Rxh2+', fen: AFTER_RXH2 });
+    fixture.detectChanges();
+    expect(c.calcLineCount).toBe(1);
+    expect(fixture.nativeElement.querySelectorAll('.eb-calc-earlier').length).toBe(1);
+    localStorage.removeItem(EBOOK_CALC_META_KEY);
   });
 
   it('Gegen Maia: Maia antwortet auf den eigenen Zug, Zurücknehmen nimmt beide Züge', fakeAsync(() => {

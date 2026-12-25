@@ -57,6 +57,13 @@ public partial class ExternalCourseImportService
     /// <summary>Interner Dateiname des KURSES (Ziel <c>course</c>) — je Nutzer eindeutig, zugleich seine Identität beim erneuten Holen.</summary>
     public static string CourseFileNameFor(string source, int userId, string courseId) => $"{source}-u{userId}-{courseId}.pgn";
 
+    /// <summary>Interner Dateiname eines Kurses aus <c>course-import</c> (<see cref="CourseFileNameFor"/>)?</summary>
+    public static bool IsCourseFileName(string? fileName)
+        => fileName is not null && CourseFileName().Match(fileName) is { Success: true } m && Sources.Contains(m.Groups[1].Value);
+
+    [GeneratedRegex(@"^([a-z]+)-u\d+-.+\.pgn$")]
+    private static partial Regex CourseFileName();
+
     /// <summary>Ziel prüfen: leer/<c>repertoire</c> → Repertoire, <c>course</c> → Kurs, sonst DomainValidationException.</summary>
     public static string NormalizeTarget(string? target)
     {
@@ -256,11 +263,11 @@ public partial class ExternalCourseImportService
 
     /// <summary>
     /// Ziel <c>course</c>: persönlicher Kurs des Nutzers, angelegt bzw. aktualisiert über <see cref="PgnImportService.ImportFileAsync"/>
-    /// (derselbe Weg wie Chessable-Kursbuch und PGN-Upload). Linien werden über ihre Rundennummer wiedererkannt (LineId
-    /// <c>&lt;datei&gt;:&lt;round&gt;</c>): neue kommen dazu, vorhandene behalten Zeile und Fortschritt; Linien fehlen im neuen PGN → sie
-    /// bleiben (RepCheck schickt immer den zusammengeführten Stand). Gleicher Hash wie zuletzt → <c>Unchanged</c>, nichts geschrieben.
-    /// Ein geänderter Stand aktualisiert vorhandene Linien IN-PLACE (<c>updateExisting</c>, 1.176.0): sonst bliebe z. B. die
-    /// alte Zugfolge eines Chessly-Drills oder ein Quiz ohne Auswahl für immer stehen, nur neue Linien kämen dazu.
+    /// (derselbe Weg wie Chessable-Kursbuch und PGN-Upload). Linien werden über Lektion und Inhalt wiedererkannt
+    /// (<see cref="CourseLineIdentity"/>), nicht über die Rundennummer: neue kommen dazu, vorhandene behalten Zeile und
+    /// Fortschritt; fehlt eine im neuen PGN, bleibt sie samt ihrer Partie in der Quelle (<c>Kept</c>). Gleicher Hash wie zuletzt →
+    /// <c>Unchanged</c>, nichts geschrieben. Eine überarbeitete Linie wird IN-PLACE aktualisiert (<c>updateExisting</c>, 1.176.0),
+    /// eine andere Zugfolge unter derselben Nummer ist eine neue Linie.
     /// </summary>
     private async Task<ExternalCourseImportResultDto> ImportAsCourseAsync(int userId, string source, string courseId,
         ExternalCourseImportInputDto dto, string pgn, int games, CancellationToken ct)
@@ -319,7 +326,7 @@ public partial class ExternalCourseImportService
         return new ExternalCourseImportResultDto
         {
             Target = TargetCourse, CourseId = book.Id, Name = book.DisplayName, Created = created, Games = games,
-            Lines = lines, Invalid = res.Invalid,
+            Lines = lines, Invalid = res.Invalid, Added = created ? null : res.Imported, Kept = created ? null : res.Kept,
         };
     }
 }

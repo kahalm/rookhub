@@ -124,6 +124,10 @@ Engine* auf `analysis?blind=1` — vermutlich besser `games/236?blind=1`“. Als
 - Gescheitertes Speichern bleibt offen (dirty) und meldet sich per Snackbar (`analysis.lineStudy.saveFailed`); der nächste
   Zug bzw. das Verlassen versucht es erneut.
 - „Engine einschalten“ während eines laufenden Speicherns wird vorgemerkt und nach dem Speichern ausgeführt.
+- **Eine Sitzung gehört zu genau einem Baum** (`LineStudySession.takes`): legt irgendein Weg einen anderen aufs Brett
+  (Verlauf-Eintrag, PGN, FEN, aufgebaute Stellung, Bild, Zurücksetzen — alle über `AnalysisComponent.setTree`), endet sie vorher:
+  ihr letzter Stand geht noch hinaus, danach speichert das Brett wieder im Analyse-Verlauf. Unter `gameKey` wird nur der Baum
+  dieser Sitzung gespeichert. Der Server weist einen Baum mit anderer Ausgangsstellung als der gespeicherten ab (400).
 
 
 ## Nachtrag 0.991.1 — Start in der Ausgangsstellung

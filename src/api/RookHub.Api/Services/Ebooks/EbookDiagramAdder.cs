@@ -1,4 +1,3 @@
-using Chess;
 using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs.Ebooks;
@@ -195,25 +194,8 @@ public class EbookDiagramAdder
 
         private string? After(EbookGame game, int ply)
         {
-            if (!_positions.TryGetValue(game.Id, out var positions)) _positions[game.Id] = positions = Replay(game);
+            if (!_positions.TryGetValue(game.Id, out var positions)) _positions[game.Id] = positions = EbookGameService.Positions(game).Select(Position).ToList();
             return ply < positions.Count ? positions[ply] : null;
-        }
-
-        private static List<string> Replay(EbookGame game)
-        {
-            var positions = new List<string>();
-            try
-            {
-                var board = string.IsNullOrWhiteSpace(game.StartFen) ? new ChessBoard() : ChessBoard.LoadFromFen(game.StartFen);
-                positions.Add(Position(board.ToFen()));
-                foreach (var san in game.Moves.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-                {
-                    if (!board.Move(san)) break;
-                    positions.Add(Position(board.ToFen()));
-                }
-            }
-            catch (ChessException) { /* bis hierher spielbar */ }
-            return positions;
         }
     }
 }

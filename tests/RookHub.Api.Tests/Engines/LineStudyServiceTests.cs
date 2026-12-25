@@ -78,6 +78,17 @@ public class LineStudyServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Save_AnotherStartPositionUnderTheSameGame_IsRejected_AndTheTreeStays()
+    {
+        await UserAsync(997211);
+        var dto = (await _svc.SaveAsync(997211, Req()))!;
+        var other = new SaveLineStudyRequest { GameKey = "game:abc", StartFen = "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1", Current = -1, Tree = new AnalysisTreeDto() };
+        await Assert.ThrowsAsync<ArgumentException>(() => _svc.SaveAsync(997211, other));
+        var kept = (await _svc.GetAsync(997211, "game:abc"))!;
+        Assert.Equal((dto.Id, Start, 3), (kept.Id, kept.StartFen, kept.Tree.N!.Count));
+    }
+
+    [Fact]
     public async Task Controller_CreateOnly_OnExistingTree_Is409()
     {
         await UserAsync(997210);

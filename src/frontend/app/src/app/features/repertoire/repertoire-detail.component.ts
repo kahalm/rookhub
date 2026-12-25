@@ -832,8 +832,8 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
     const plyParam = this.route.snapshot.queryParamMap.get('ply');
     this.focusPly = plyParam != null ? parseInt(plyParam, 10) : null;
     if (this.focusLineKey && !modeParam) this.mode = 'lines';
-    // Frisch angelegtes Trainings-Repertoire („Show me lines to train", 2026-10-07): ?trainColor=w|b legt die Trainingsfarbe
-    // aller seiner Kapitel fest — die Auto-Erkennung könnte an der Auswahl der Linien kippen.
+    // Frisch angelegtes Trainings-Repertoire („Show me lines to train", 2026-10-07): ?trainColor=w|b sichert die Trainingsfarbe
+    // aller seiner Kapitel — die Auto-Erkennung könnte an der Auswahl der Linien kippen.
     const tc = this.route.snapshot.queryParamMap.get('trainColor');
     this.pendingTrainColor = tc === 'w' || tc === 'b' ? tc : null;
     this.loadRepertoire();
@@ -941,15 +941,25 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
     });
   }
 
-  /** Trainingsfarbe aus ?trainColor= einmalig für jedes Kapitel festlegen (nur im eigenen Repertoire). */
+  /** Trainingsfarbe aus ?trainColor= einmalig anwenden (nur im eigenen Repertoire). Trägt das Repertoire die Farbe schon selbst,
+   *  wird jede alte Kapitelfarbe zurückgenommen (auch die gleiche: sie stammt aus einem früheren ?trainColor=). Sonst je Kapitel
+   *  festlegen. Danach fliegt der Parameter aus der Adresse, sonst nähme ein Neuladen eine spätere eigene Wahl zurück. */
   private pendingTrainColor: TrainColor | null = null;
 
   private applyTrainColor(): void {
     const color = this.pendingTrainColor;
     this.pendingTrainColor = null;
-    if (!color || this.repertoire?.isOwner === false) return;
-    for (const chapter of new Set(this.trainableGames.map(g => (g.headers['Black'] || '').trim())))
-      setChapterColorOverride(this.id, chapter, color);
+    if (!color) return;
+    // Läuft schon eine Navigation (etwa zum Trainer), nicht dazwischenfunken: sie würde abgebrochen.
+    if (!this.router.currentNavigation())
+      this.router.navigate([], { queryParams: { trainColor: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    if (this.repertoire?.isOwner === false) return;
+    const fixed = this.repertoire?.color === color;
+    const own = readChapterColorOverrides(this.id);
+    for (const chapter of new Set(this.trainableGames.map(g => (g.headers['Black'] || '').trim()))) {
+      if (!fixed) setChapterColorOverride(this.id, chapter, color);
+      else if (own[chapter]) setChapterColorOverride(this.id, chapter, 'auto');
+    }
   }
 
   /** Springt einmalig auf die per Deep-Link (?line=&ply=) gewählte Linie/Stellung (Stellungssuche „Ansehen"). */

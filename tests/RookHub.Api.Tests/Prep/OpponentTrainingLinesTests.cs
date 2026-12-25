@@ -470,6 +470,32 @@ public class OpponentTrainingLinesTests
     }
 
     [Fact]
+    public async Task CreateRepertoire_SetsTheColor_ReplaceSwitchesIt_AndReleasesOwnChapterColors()
+    {
+        using var db = new Db();
+        await db.RepertoireAsync(1, "Repertoire", Section("Spanisch", "1. e4 e5 2. Nf3 Nc6 3. Bb5") + Section("Damengambit", "1. d4 d5 2. c4 e6"));
+        var svc = db.Service();
+        TrainingLinesService.Query Mine(string color) => new(null, color, TrainingLinesService.ChapterOverrides.None, null);
+        string? Color(int id) => db.Ctx.Repertoires.AsNoTracking().Single(r => r.Id == id).Color;
+
+        var created = (await svc.CreateRepertoireAsync(1, "Huber, Franz", Mine("w"), NoGames, default))!;
+        Assert.Equal("w", Color(created.Id));
+
+        // Kapitelfarben im Konto, wie ?trainColor=w sie bisher für jedes Kapitel festschrieb; ein anderer Leser hat eigene
+        db.Ctx.RepertoireTrainingPrefs.AddRange(
+            new RepertoireTrainingPref { UserId = 1, RepertoireId = created.Id, ChapterColorsJson = "{\"Damengambit\":\"w\",\"Alt\":\"b\",\"Frei\":\"auto\"}" },
+            new RepertoireTrainingPref { UserId = 2, RepertoireId = created.Id, ChapterColorsJson = "{\"Damengambit\":\"w\"}" });
+        await db.Ctx.SaveChangesAsync();
+
+        var again = (await svc.CreateRepertoireAsync(1, "Huber, Franz", Mine("b"), NoGames, default, replace: true))!;
+        Assert.Equal(created.Id, again.Id);
+        Assert.Equal("b", Color(again.Id));
+        var prefs = db.Ctx.RepertoireTrainingPrefs.AsNoTracking().ToDictionary(p => p.UserId, p => p.ChapterColorsJson);
+        Assert.Equal("{\"Damengambit\":\"auto\",\"Alt\":\"auto\",\"Frei\":\"auto\"}", prefs[1]);
+        Assert.Equal("{\"Damengambit\":\"w\"}", prefs[2]);
+    }
+
+    [Fact]
     public async Task CreateRepertoire_RemembersTheOpponent_ReplaceUpdatesIt_DetailReturnsIt()
     {
         using var db = new Db();

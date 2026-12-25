@@ -16,5 +16,12 @@ public static class EbookDiagramVisibility
     public static IQueryable<EbookDiagram> Readable(this IQueryable<EbookDiagram> diagrams)
         => diagrams.Where(d => d.FontFamily == null || d.FontFamily != Unread);
 
+    /// <summary>Hat das Buch Diagramme, die gezeigt werden dürfen? Fertig — oder eine neue Erkennung steht an bzw. läuft: bis sie
+    /// gelungen ist, gelten die vorhandenen weiter (sie kann sich über mehrere Versuche hinziehen).</summary>
+    public static bool HasDiagrams(EbookDiagramState state, int count) => state == EbookDiagramState.Done || (state == EbookDiagramState.Pending && count > 0);
+
+    /// <summary>Stand für die Anzeige: ein Buch mit Diagrammen ist „done“, auch wenn es gerade neu erkannt wird.</summary>
+    public static EbookDiagramState Shown(EbookDiagramState state, int count) => HasDiagrams(state, count) ? EbookDiagramState.Done : state;
+
     public static bool IsReadable(EbookDiagram d) => d.FontFamily != Unread;
 }

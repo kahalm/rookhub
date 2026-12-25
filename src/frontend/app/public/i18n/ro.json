@@ -3393,6 +3393,12 @@
       "addFenHint": "Lipește un FEN, apoi adaugă-l",
       "addRejected": "Nu a fost adăugată: poziția este deja pe fișă sau FEN-ul nu poate fi folosit.",
       "saveError": "Modificarea nu a putut fi salvată.",
+      "conflictKept": "Altcineva a modificat fișa. Textul tău rămâne – alege mai jos versiunea.",
+      "otherVersion": "Altcineva a modificat acest exercițiu în același timp. Cealaltă versiune:",
+      "otherValue": "Între timp, acest lucru a fost modificat și în altă parte. Cealaltă versiune:",
+      "takeOther": "Folosește cealaltă versiune",
+      "keepMine": "Păstrează versiunea mea",
+      "itemRemoved": "Acest exercițiu nu mai este pe fișă. Textul tău nu este încă salvat.",
       "rename": "Redenumește"
     },
     "send": {
@@ -6190,6 +6196,8 @@
       },
       "calcHint": "Joacă variante – sunt notate ca linii.",
       "calcSaveFailed": "Variantele nu au putut fi salvate pe acest dispozitiv.",
+      "calcNotSynced": "Încă nesincronizat cu contul. Variantele sunt pe acest dispozitiv.",
+      "calcEarlier": "Poziția acestei diagrame a fost corectată. Variantele tale pentru poziția anterioară se păstrează:",
       "afterSolve": "După rezolvare",
       "autoNext": "Treci automat la diagrama următoare",
       "solveStyle": "Mod de rezolvare",

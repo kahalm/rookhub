@@ -35,6 +35,31 @@ public class EbookDjvuTextTests
             (word 307 887 409 917 "game,") ) )
         """;
 
+    /// <summary>40 Seiten in Stapeln; Stapel mit einer Seite aus <paramref name="broken"/> sind nicht lesbar.</summary>
+    private static (int Pages, EbookTextGaps Gaps) ReadWithout(params int[] broken)
+    {
+        var gaps = new EbookTextGaps();
+        var pages = EbookDjvuText.ReadPages(40, (first, last) => broken.Any(b => b >= first && b <= last) ? null
+            : Enumerable.Range(first, last - first + 1).Select(n => new DjvuPage(n, 100, 100, [])).ToList(), gaps).ToList();
+        Assert.Equal(Enumerable.Range(1, pages.Count), pages.Select(p => p.Number));
+        return (pages.Count, gaps);
+    }
+
+    [Fact]
+    public void ReadPages_OneBadPage_IsNoGap_WholeBatchOrManyPagesAre()
+    {
+        var one = ReadWithout(25);
+        Assert.Equal((40, null), (one.Pages, one.Gaps.Reason));
+
+        var batch = ReadWithout([.. Enumerable.Range(21, 20)]);
+        Assert.Equal((40, true), (batch.Pages, batch.Gaps.Passing));
+        Assert.Contains("21–40", batch.Gaps.Reason);
+
+        var many = ReadWithout(2, 9, 17, 25, 33);
+        Assert.Equal((40, true), (many.Pages, many.Gaps.Passing));
+        Assert.Throws<IOException>(() => ReadWithout([.. Enumerable.Range(1, 40)]));
+    }
+
     [Fact]
     public void Parse_PageWordsEmptyPageAndEscapes()
     {

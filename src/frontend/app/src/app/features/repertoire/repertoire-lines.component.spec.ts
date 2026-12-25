@@ -1,6 +1,7 @@
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { RepertoireLinesComponent } from './repertoire-lines.component';
 import { RepertoireLine, RepertoireViewerService } from './repertoire-viewer.service';
+import { setChapterColorSink } from '../../shared/repertoire/repertoire-color.util';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -144,10 +145,30 @@ describe('RepertoireLinesComponent trained color per chapter', () => {
     c.lines = [line('W', 0, 'w')];
     const group = c.chapterGroups()[0];
     expect([c.chapterChoice(group), c.chapterColor(group)]).toEqual(['auto', 'b']);
+    expect(c.colorTooltip(group)).toBe('repertoire.lines.color.tooltipRepertoire');
     c.setChapterColor(group, 'w');
     expect([c.chapterChoice(group), c.chapterColor(group)]).toEqual(['w', 'w']);
+    expect(c.colorTooltip(group)).toBe('repertoire.lines.color.tooltipOwn');
     c.setChapterColor(group, 'auto');
     expect([c.chapterChoice(group), c.chapterColor(group)]).toEqual(['auto', 'b']);
+  });
+
+  it('ändert die Seite den Gerätestand vor der Antwort der Konfiguration, zeigt die Marke den neuen Stand', () => {
+    const KEY = 'rookhub_rep_train_chaptercolor_7';
+    localStorage.setItem(KEY, JSON.stringify({ X: 'w' }));
+    localStorage.setItem('rookhub_rep_color_7', '"b"');
+    const config = new Subject<any>();
+    const c = makeComponent();
+    (c as any).training.getConfig = () => config;
+    const emitted = spyOn(c.chapterColorChanged, 'emit');
+    c.repertoireId = 7;
+    c.ngOnInit();
+    c.lines = [line('X', 0)];
+    localStorage.setItem(KEY, JSON.stringify({ X: 'auto' }));   // ?trainColor=b auf der Detailseite
+    config.next({ repertoireColor: 'b', chapterColors: { X: 'auto' } });
+    const group = c.chapterGroups()[0];
+    expect([c.chapterColor(group), c.colorTooltip(group)]).toEqual(['b', 'repertoire.lines.color.tooltipRepertoire']);
+    expect(emitted).not.toHaveBeenCalled();
   });
 
   it('auto-detects color from the chapter majority of last-move sides', () => {
@@ -157,6 +178,7 @@ describe('RepertoireLinesComponent trained color per chapter', () => {
     // Kapitel „W": beide Linien enden auf Weiß → Weiß. Kapitel „B": beide auf Schwarz → Schwarz.
     c.lines = [line('W', 0, 'w'), line('W', 1, 'w'), line('B', 2, 'b'), line('B', 3, 'b')];
     const groups = c.chapterGroups();
+    expect(c.colorTooltip(groups[0])).toBe('repertoire.lines.color.tooltip');
     expect(c.chapterColor(groups.find(g => g.chapter === 'W')!)).toBe('w');
     expect(c.chapterColor(groups.find(g => g.chapter === 'B')!)).toBe('b');
   });
@@ -175,6 +197,17 @@ describe('RepertoireLinesComponent trained color per chapter', () => {
     expect(c.chapterColor(group('Ohne'))).toBe('b');
     c.setChapterColor(group('Kopf'), 'b');
     expect(c.chapterColor(group('Kopf'))).toBe('b');
+  });
+
+  it('die Wahl im Menü geht als Nutzeraktion ins Konto (Fehlschlag wird gemeldet)', () => {
+    const sink = jasmine.createSpy('sink');
+    setChapterColorSink(sink);
+    const c = makeComponent();
+    c.repertoireId = 7;
+    c.lines = [line('Caro', 0)];
+    c.setChapterColor(c.chapterGroups()[0], 'b');
+    setChapterColorSink(null);
+    expect(sink).toHaveBeenCalledOnceWith(7, { Caro: 'b' }, true);
   });
 
   it('setChapterColor persists an override that wins over auto-detection', () => {

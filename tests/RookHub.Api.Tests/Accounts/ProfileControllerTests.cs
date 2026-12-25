@@ -173,6 +173,30 @@ public class ProfileControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task UpdateProfile_WhileImpersonating_LeavesDeviceChoicesOfTheAccountAlone()
+    {
+        var u = await CreateUserAsync("imp-prefs");
+        UpdateProfileDto Choices(string layout, string mode, string lang, long at) => new()
+        {
+            DisplayName = "Name " + layout,
+            UiPrefs = new() { ["rookhub_dashboard_layout_v2"] = new() { V = layout, At = at } },
+            SolveModes = new() { ["puzzles"] = new() { Mode = mode, At = at } },
+            CourseLanguages = new() { ["b1"] = new() { Lang = lang, At = at } },
+        };
+        SetUser(u.Id);
+        await _controller.UpdateProfile(Choices("eigene", "easy", "de", 5));
+
+        SetUser(u.Id, impersonatorAdminId: 999);
+        var result = await _controller.UpdateProfile(Choices("andere", "training", "en", 9));
+
+        var dto = Assert.IsType<ProfileDto>(Assert.IsType<OkObjectResult>(result.Result).Value);
+        Assert.Equal("Name andere", dto.DisplayName);   // eine bewusste Korrektur geht weiter
+        Assert.Equal("eigene", dto.UiPrefs!["rookhub_dashboard_layout_v2"].V);
+        Assert.Equal("easy", dto.SolveModes!["puzzles"].Mode);
+        Assert.Equal("de", dto.CourseLanguages!["b1"].Lang);
+    }
+
+    [Fact]
     public async Task UpdateProfile_WhileImpersonating_AllowsSaveWithUnchangedEmail()
     {
         // Die UI schickt die E-Mail bei JEDEM Speichern mit (profile.component.ts:319). Würde der

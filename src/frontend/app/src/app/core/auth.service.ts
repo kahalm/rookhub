@@ -144,6 +144,8 @@ export class AuthService {
    *          obwohl die Sitzung die des Admins bleibt).
    */
   impersonate(target: AuthResponse): boolean {
+    // Ungesicherte Stände des eigenen Kontos vorher hochladen: ein Abmelden während des Einstiegs räumt das ganze Gerät.
+    flushBeforeLogout(this.token);
     if (!this.impersonation.start(target)) return false;
     this.followUp.loadPreferences();
     return true;
@@ -152,6 +154,8 @@ export class AuthService {
   /** Impersonation beenden und zur gesicherten Admin-Session zurückkehren (ohne brauchbare Sicherung: abmelden). Eine
    *  Impersonation aus einem Sprung endet nur in diesem Tab; danach gilt die eigene Anmeldung der Oberfläche oder keine. */
   stopImpersonation(): void {
+    // Ungesicherte Stände des angesehenen Kontos (E-Book-Kalkulationen) gehen noch mit SEINEM Token hinaus.
+    if (this.isImpersonating) flushBeforeLogout(this.token);
     const result = this.impersonation.stop();
     if (result === 'logout') { this.logout(); return; }
     if (result === 'tabEnded' && !this.isLoggedIn) return;

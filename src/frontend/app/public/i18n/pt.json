@@ -3393,6 +3393,12 @@
       "addFenHint": "Cole uma FEN e depois adicione-a",
       "addRejected": "Não adicionada: a posição já está na ficha ou a FEN é inutilizável.",
       "saveError": "Não foi possível guardar a alteração.",
+      "conflictKept": "Outra pessoa alterou a ficha. O teu texto mantém-se – escolhe a versão em baixo.",
+      "otherVersion": "Outra pessoa alterou este exercício ao mesmo tempo. A outra versão:",
+      "otherValue": "Entretanto, isto também foi alterado noutro lugar. A outra versão:",
+      "takeOther": "Usar a outra versão",
+      "keepMine": "Manter a minha",
+      "itemRemoved": "Este exercício já não está na ficha. O teu texto ainda não foi guardado.",
       "rename": "Mudar nome"
     },
     "send": {
@@ -6190,6 +6196,8 @@
       },
       "calcHint": "Jogue variantes – são anotadas como linhas.",
       "calcSaveFailed": "Não foi possível guardar as variantes neste dispositivo.",
+      "calcNotSynced": "Ainda não sincronizado com a conta. As variantes estão neste dispositivo.",
+      "calcEarlier": "A posição deste diagrama foi corrigida. As suas variantes da posição anterior foram mantidas:",
       "afterSolve": "Depois de resolver",
       "autoNext": "Ir automaticamente para o diagrama seguinte",
       "solveStyle": "Forma de resolver",

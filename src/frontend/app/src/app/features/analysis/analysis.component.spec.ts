@@ -725,6 +725,67 @@ describe('AnalysisComponent Partie immer im Linien-Baum (0.898.0)', () => {
   });
 });
 
+describe('AnalysisComponent: ein anderer Baum beendet die Linien-Sitzung', () => {
+  const pgn = '[White "A"]\n[Black "B"]\n\n1. e4 e5 2. Nf3 1-0\n';
+  const FEN = '4k3/8/8/8/8/8/4P3/4K3 w - - 0 1';
+  const entry = { id: 9, startFen: START, moves: ['d2d4'], ply: 1, title: 'X – Y', preview: '', moveCount: 1, nodeCount: 1,
+    starCount: 0, current: 0, createdAt: '', updatedAt: '', tree: { n: [{ p: -1, u: 'd2d4' }] } };
+  beforeEach(() => jasmine.clock().install());
+  afterEach(() => jasmine.clock().uninstall());
+
+  function open(blind: boolean) {
+    const c = makeComponent(blind ? { pgn, blind: '1' } : { pgn }, { loggedIn: true });
+    const study = { id: 7, revealed: false, analyzed: 0, total: 3 };
+    const api = {
+      get: jasmine.createSpy('get').and.returnValue(throwError(() => ({ status: 404 }))),
+      save: jasmine.createSpy('save').and.returnValue(of(study)),
+      reveal: jasmine.createSpy('reveal').and.returnValue(of({ ...study, revealed: true })),
+      evals: jasmine.createSpy('evals').and.returnValue(of({ revealed: true, analyzed: 3, total: 3, nodes: [] })),
+    };
+    (c as any).lineStudies = api;
+    c.ngOnInit();
+    c.goTo(0);
+    c.onMove({ orig: 'c2', dest: 'c4' });   // eigene Variante, noch nicht gespeichert
+    return { c, api };
+  }
+
+  const ways: [string, (c: any) => void, string[]][] = [
+    ['Verlauf-Eintrag', c => c.openHistoryEntry(entry), ['d2d4']],
+    ['PGN', c => { c.pgnInput = '1. d4 *'; c.loadPgn(); }, ['d2d4']],
+    ['FEN', c => { c.fenInput = FEN; c.loadFen(); }, []],
+    ['aufgebaute Stellung oder Bild', c => c.onSetupApply(FEN), []],
+    ['Zurücksetzen', c => c.reset(), []],
+  ];
+  for (const [name, go, line] of ways) {
+    it(`${name}: der letzte eigene Stand wird gesichert, der neue Baum nie unter der alten Partie`, () => {
+      const { c, api } = open(true);
+      const engineWasOn = c.engineOnBeforeBlind;
+      go(c);
+      expect(c.study).toBeNull();
+      expect(c.blind).toBeFalse();
+      expect(c.engineOn).toBe(engineWasOn);
+      expect(c.root.children.map((n: any) => n.uci)).toEqual(line);
+      expect(api.save.calls.mostRecent().args[0].tree.n.map((n: any) => n.u)).toEqual(['e2e4', 'e7e5', 'g1f3', 'c2c4']);
+      const saves = api.save.calls.count();
+      c.onMove(name === 'Verlauf-Eintrag' ? { orig: 'd7', dest: 'd5' } : { orig: 'e2', dest: 'e4' });
+      jasmine.clock().tick(5000);
+      c.ngOnDestroy();
+      expect(api.save.calls.count()).toBe(saves);
+      expect(c.__history.save).toHaveBeenCalled();   // weiter geht es im Analyse-Verlauf
+    });
+  }
+
+  it('Verlauf-Eintrag: danach wird unter SEINER Kennung weitergeführt', () => {
+    const { c } = open(false);
+    c.openHistoryEntry(entry);
+    c.onMove({ orig: 'd7', dest: 'd5' });
+    jasmine.clock().tick(2000);
+    expect(c.__history.save.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ id: 9, title: 'X – Y',
+      tree: { n: [{ p: -1, u: 'd2d4' }, { p: 0, u: 'd7d5' }] } }));
+    c.ngOnDestroy();
+  });
+});
+
 describe('AnalysisComponent back-to-puzzle + depth', () => {
   it('reads the from param and navigates back to it', () => {
     const c = makeComponent({ fen: START, from: '/puzzles/123' });

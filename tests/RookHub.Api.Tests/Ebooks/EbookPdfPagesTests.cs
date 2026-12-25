@@ -41,6 +41,43 @@ public class EbookPdfPagesTests
         }, null, "test", CancellationToken.None).ToList();
         Assert.Equal(6, pages.Count);
         Assert.Equal([1, 2], loaded);
+        Assert.NotNull(pages[1].Unavailable);
+        Assert.All(pages.Skip(2), p => Assert.True(p.Skipped));
+    }
+
+    [Fact]
+    public void IsPassing_MachineProblemsOnly()
+    {
+        Assert.True(EbookPdfPages.IsPassing(new InvalidOperationException("x", new OutOfMemoryException())));
+        Assert.True(EbookPdfPages.IsPassing(new FileNotFoundException()));
+        Assert.True(EbookPdfPages.IsPassing(new UnauthorizedAccessException()));
+        Assert.False(EbookPdfPages.IsPassing(new EndOfStreamException()));
+        Assert.False(EbookPdfPages.IsPassing(new InvalidOperationException("Schrift")));
+    }
+
+    [Fact]
+    public void Read_FileDisappearsMidway_RestIsReportedAsUnavailable()
+    {
+        var builder = new PdfDocumentBuilder();
+        var font = builder.AddStandard14Font(Standard14Font.TimesRoman);
+        var count = EbookPdfPages.ChunkPages * 3;
+        for (var n = 1; n <= count; n++) builder.AddPage(400, 600).AddText($"Seite {n}", 10, new PdfPoint(50, 500), font);
+        var path = Path.Combine(Path.GetTempPath(), $"rh-pdfpages-{Guid.NewGuid():N}.pdf");
+        try
+        {
+            File.WriteAllBytes(path, builder.Build());
+            var pages = new List<EbookPdfPages.TextPage>();
+            foreach (var tp in EbookPdfPages.Read(path, null, "test", CancellationToken.None))
+            {
+                pages.Add(tp);
+                if (tp.Number == 2) File.Delete(path);
+            }
+            Assert.Equal(count, pages.Count);
+            Assert.All(pages.Take(EbookPdfPages.ChunkPages), p => Assert.NotEmpty(p.Words));
+            Assert.NotNull(pages[EbookPdfPages.ChunkPages].Unavailable);
+            Assert.All(pages.Skip(EbookPdfPages.ChunkPages + 1), p => Assert.True(p.Skipped));
+        }
+        finally { File.Delete(path); }
     }
 
     [Fact]

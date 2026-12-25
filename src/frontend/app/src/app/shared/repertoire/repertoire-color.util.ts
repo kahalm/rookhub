@@ -84,9 +84,10 @@ const OVR_KEY = (id: number) => `rookhub_rep_train_chaptercolor_${id}`;
 
 /**
  * Wohin eine neue Festlegung außerdem geht (1.020.2): ins Konto (`PUT …/training/chapter-colors`). Der
- * `RepertoireTrainingService` meldet sich an — dieses Modul bleibt ohne Angular und ohne HTTP.
+ * `RepertoireTrainingService` meldet sich an — dieses Modul bleibt ohne Angular und ohne HTTP. `byUser` = der Nutzer hat die
+ * Farbe gerade selbst gewählt: scheitert das Speichern, muss er es erfahren.
  */
-let colorSink: ((repId: number, colors: Record<string, ChapterColorChoice>) => void) | null = null;
+let colorSink: ((repId: number, colors: Record<string, ChapterColorChoice>, byUser: boolean) => void) | null = null;
 export function setChapterColorSink(sink: typeof colorSink): void { colorSink = sink; }
 
 const REP_KEY = (id: number) => `rookhub_rep_color_${id}`;
@@ -122,7 +123,7 @@ export function mergeChapterColorsFromServer(repId: number, server: Record<strin
   const upload: Record<string, TrainColor> = {};
   for (const [k, v] of Object.entries(local)) if (v !== 'auto' && (!server || !(k in server))) upload[k] = v;
   if (changed) writeJson(localStore(), OVR_KEY(repId), next);
-  if (Object.keys(upload).length) colorSink?.(repId, upload);
+  if (Object.keys(upload).length) colorSink?.(repId, upload, false);
   return changed;
 }
 
@@ -144,12 +145,12 @@ export function readChapterColorOverrides(repId: number): Record<string, TrainCo
 }
 
 /** Override für ein Kapitel setzen (überschreibt Repertoire und Auto-Erkennung dauerhaft); `auto` nimmt ihn zurück und bleibt
- *  als Eintrag stehen, damit kein anderes Gerät die alte Wahl wieder hochlädt. */
-export function setChapterColorOverride(repId: number, chapter: string, color: ChapterColorChoice): void {
+ *  als Eintrag stehen, damit kein anderes Gerät die alte Wahl wieder hochlädt. `byUser`: siehe `colorSink`. */
+export function setChapterColorOverride(repId: number, chapter: string, color: ChapterColorChoice, byUser = false): void {
   const cur = readChoices(repId);
   cur[chapter] = color;
   writeJson(localStore(), OVR_KEY(repId), cur);   // Storage voll/blockiert → gilt nur für diese Sitzung
-  colorSink?.(repId, { [chapter]: color });
+  colorSink?.(repId, { [chapter]: color }, byUser);
 }
 
 /** Effektive Farb-Map je Kapitel = Auto-Erkennung, darüber die Farbe des Repertoires, darüber die manuellen Overrides. */

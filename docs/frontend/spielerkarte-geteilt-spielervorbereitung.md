@@ -48,8 +48,10 @@
 - „Show me lines to train" (0.706.0): Knopf `button.tl-create` im Abschnitt (i18n `prep.trainingRepertoire.*` in
   en/de/hr/hu; in LeagueHub ohne gesetzte Sprache die deutschen Texte aus der Komponente), Rückfrage über
   `ConfirmService` (nennt den Namen, sagt „gleichnamiges wird ersetzt"), dann zur neuen Seite `/repertoires/{id}
-  ?trainColor=w|b` (LeagueHub per `jumpToRookHub`). `repertoire-detail` setzt mit `?trainColor=` einmal die
-  Trainingsfarbe ALLER Kapitel (nur eigenes Repertoire) — die Auto-Erkennung könnte an einer Auswahl von Linien kippen.
+  ?trainColor=w|b` (LeagueHub per `jumpToRookHub`). Das Repertoire trägt die Farbe selbst (`color`);
+  `repertoire-detail` nimmt mit `?trainColor=` dann nur alte Kapitelfarben zurück. Trägt es sie nicht, setzt
+  der Parameter einmal die Trainingsfarbe ALLER Kapitel (nur eigenes Repertoire) — die Auto-Erkennung könnte sonst kippen. Danach
+  verschwindet der Parameter aus der Adresse.
   Die Liste zeigt nicht voll getroffene Linien als „bis 5…a6 dabei" + „Anfang p %".
 - Alle markierten (0.709.0): Vorgabe der Karte ist `repertoire = null` (alle markierten); oben der Farbumschalter „Ich
   habe Weiß / Schwarz" (`.tl-color`), daneben das Menü `.tl-rep` mit „Alle markierten" + den einzelnen Repertoires

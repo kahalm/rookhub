@@ -746,4 +746,25 @@ describe('RepertoireListComponent Sperre eigener Änderungen', () => {
     r.http.expectOne('/api/repertoires').flush([rep({ ownEditsLocked: true })]);
     expect(r.info.calls.mostRecent().args[0]).toBe('repertoire.lock.lostTarget');
   });
+
+  // [Ziel vorher, Farbe vorher, Ziel nachher, Farbe nachher, Meldung]
+  const COLOR_CASES: [string, string | null, string, string | null, string | null][] = [
+    ['both', null, 'w', 'w', 'repertoire.dialog.colorLostTargetBlack'],
+    ['both', null, 'b', 'b', 'repertoire.dialog.colorLostTargetWhite'],
+    ['b', null, 'none', 'w', 'repertoire.dialog.colorLostTargetBlack'],
+    ['w', 'w', 'none', 'b', 'repertoire.dialog.colorLostTargetWhite'],
+    ['w', null, 'w', 'w', null],
+    ['none', null, 'none', 'b', null],
+    ['w', 'w', 'w', null, null],
+  ];
+  for (const [target, color, newTarget, newColor, message] of COLOR_CASES) {
+    it(`Farbwechsel ${color} → ${newColor}, Schreibziel ${target} → ${newTarget}: ${message ?? 'keine Meldung'}`, async () => {
+      const r = await render(rep({ writeTarget: target, color }));
+      spyOn((r.comp as any).dialog, 'open').and.returnValue({ afterClosed: () => of({ color: newColor ?? 'auto', ownEditsLocked: false }) });
+      r.comp.openEditDialog(r.comp.repertoires[0]);
+      r.http.expectOne(q => q.method === 'PUT').flush({});
+      r.http.expectOne('/api/repertoires').flush([rep({ writeTarget: newTarget, color: newColor })]);
+      expect(r.info.calls.allArgs().map(a => a[0])).toEqual(message ? [message] : []);
+    });
+  }
 });

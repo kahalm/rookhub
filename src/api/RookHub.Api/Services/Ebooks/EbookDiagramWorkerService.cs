@@ -134,11 +134,38 @@ public sealed class EbookDiagramWorkerService
         if (dto.EbookId != book.Id) throw new DomainValidationException($"Result is for e-book {dto.EbookId}, the job is for another book.");
         var error = Validate(dto);
         if (error != null) throw new DomainValidationException(error);
-        var result = new EbookDiagramExtractor.Result(dto.Diagrams.Select(d => ToEntity(d, book.Id)).ToList(), dto.FontFound, dto.Pages, dto.Solutions);
+        var result = new EbookDiagramExtractor.Result(dto.Diagrams.Select(d => ToEntity(d, book.Id)).ToList(), dto.FontFound, dto.Pages, dto.Solutions,
+            Clip(dto.Incomplete, 300), dto.UnreadPages, dto.UnreadImages);
+        if (!book.DiagramSupplement && await SuspiciousAsync(book.Id, dto, ct) is { } doubt) throw new DomainValidationException(doubt);
+        if (!book.DiagramSupplement && (dto.UnreadPages == null || dto.UnreadImages == null)) result = await WithoutFindsUnreadAsync(book.Id, dto, result, ct);
         await new EbookDiagramResults(_services, _logger).SucceededAsync(book, result, ct);
         _logger.LogInformation("Diagramm-Worker ({Owner}, Programm {Version}): E-Book {EbookId} fertig — {Count} Diagramme, Stand {State}",
             owner, Clip(dto.CliVersion, 40) ?? "?", book.Id, dto.Diagrams.Count, book.DiagramState);
         return new DiagramWorkerResultAcceptedDto { EbookId = book.Id, State = book.DiagramState.ToString(), DiagramCount = book.DiagramCount };
+    }
+
+    /// <summary>Ein Programm, das keine ungelesenen Seiten nennt, meldet auch ein Teilergebnis als fertig. Findet es weniger als die
+    /// Hälfte der vorhandenen Diagramme, wird das Ergebnis abgelehnt (der Server erkennt das Buch dann selbst).</summary>
+    private async Task<string?> SuspiciousAsync(int ebookId, DiagramWorkerResultDto dto, CancellationToken ct)
+    {
+        if (dto.UnreadPages != null) return null;
+        var existing = await _db.EbookDiagrams.Where(d => d.EbookId == ebookId).Readable().CountAsync(ct);
+        var found = dto.Diagrams.Count(d => d.FontFamily != EbookDiagramVisibility.Unread);
+        return existing >= 10 && found * 2 < existing ? $"only {found} diagrams, the book has {existing}; result without list of unread pages not accepted" : null;
+    }
+
+    /// <summary>Nennt das Programm keine ungelesenen Seiten bzw. Bilder, gelten die ohne einen einzigen Fund als ungelesen: ihre
+    /// vorhandenen Diagramme bleiben. Nur innerhalb derselben Quelle — wechselt das Buch zwischen PDF-Seiten und EPUB-Bildern, sagt ein
+    /// fehlender Fund nichts.</summary>
+    private async Task<EbookDiagramExtractor.Result> WithoutFindsUnreadAsync(int ebookId, DiagramWorkerResultDto dto, EbookDiagramExtractor.Result result, CancellationToken ct)
+    {
+        var existing = await _db.EbookDiagrams.Where(d => d.EbookId == ebookId).Select(d => new { d.Page, d.W, d.ImageRef }).ToListAsync(ct);
+        var nothing = dto.Diagrams.Count == 0;
+        if (dto.UnreadPages == null && (nothing || dto.Diagrams.Exists(d => d.W > 0)))
+            result = result with { UnreadPages = existing.Where(d => d.W > 0).Select(d => d.Page).Except(dto.Diagrams.Where(d => d.W > 0).Select(d => d.Page)).ToList() };
+        if (dto.UnreadImages == null && (nothing || dto.Diagrams.Exists(d => d.W <= 0)))
+            result = result with { UnreadImages = existing.Where(d => d.W <= 0 && d.ImageRef != null).Select(d => d.ImageRef!).Except(dto.Diagrams.Where(d => d.ImageRef != null).Select(d => d.ImageRef!)).ToList() };
+        return result;
     }
 
     // ── Prüfen und Abbilden ─────────────────────────────────────────────────────────────────────────
@@ -151,6 +178,8 @@ public sealed class EbookDiagramWorkerService
         if (dto.Diagrams == null) return "diagrams missing";
         if (dto.Diagrams.Count > MaxDiagrams) return $"too many diagrams ({dto.Diagrams.Count} > {MaxDiagrams})";
         if (dto.Pages < 0 || dto.Pages > 100_000) return "pages out of range";
+        if (dto.UnreadPages is { } unread && (unread.Count > 100_000 || unread.Exists(p => p is < 0 or > 100_000))) return "unread pages out of range";
+        if (dto.UnreadImages is { } images && (images.Count > 100_000 || images.Exists(i => i == null || i.Length > EbookEpubContent.MaxPathChars))) return "unread images out of range";
         for (var i = 0; i < dto.Diagrams.Count; i++)
         {
             var e = ValidateDiagram(dto.Diagrams[i]);
@@ -229,7 +258,8 @@ public sealed class EbookDiagramWorkerService
     /// <summary>Ergebnis der Erkennung als Austauschform.</summary>
     public static DiagramWorkerResultDto ToDto(int ebookId, EbookDiagramExtractor.Result r, string? cliVersion) => new()
     {
-        EbookId = ebookId, FontFound = r.FontFound, Pages = r.Pages, Solutions = r.Solutions, CliVersion = cliVersion,
+        EbookId = ebookId, FontFound = r.FontFound, Pages = r.Pages, Solutions = r.Solutions, CliVersion = cliVersion, UnreadPages = r.UnreadPages?.ToList() ?? [],
+        UnreadImages = r.UnreadImages?.ToList() ?? [], Incomplete = r.Incomplete,
         Diagrams = r.Diagrams.Select(ToDto).ToList(),
     };
 

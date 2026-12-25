@@ -16,7 +16,7 @@ public sealed record LichessRepairReport(bool Applied, int Candidates, int Heal,
 /// <summary>
 /// Gespeicherte Lichess-Partien mit Lücken (Ergebnis „*", fehlende Wertungen, Seitentitel als Name) aus dem Lichess-Export
 /// ergänzen (1.132.0, Prod-Partie 3120). Der Probelauf fragt Lichess auch, ändert aber nichts. Nur Partien aus „Partie
-/// speichern" (Kopf „RepCheck saved game", keine Kommentare) — das PGN wird dabei neu gebaut wie beim Heilen.
+/// speichern" (Kopf „RepCheck saved game", keine Kommentare); ergänzt wird nur, was fehlt (<see cref="SavedGameHealing"/>).
 /// </summary>
 public sealed class SavedGameLichessRepair(AppDbContext db, ILichessGameHeaders lichess)
 {
@@ -47,31 +47,25 @@ public sealed class SavedGameLichessRepair(AppDbContext db, ILichessGameHeaders 
             {
                 Source = "lichess", Moves = moves, ExternalId = gameId,
                 White = LichessGameIds.CleanName(g.White), Black = LichessGameIds.CleanName(g.Black),
-                WhiteElo = g.WhiteElo, BlackElo = g.BlackElo, TimeControl = g.TimeControl, PlayedAt = g.PlayedAt,
                 SourceUrl = g.SourceUrl, Result = g.Result,
             };
             var result = SavedGameImport.ApplyLichessHeaders(dto, g.Result is null || !SavedGamePgn.AllowedResults.Contains(g.Result) ? "*" : g.Result, h);
-            var newResult = g.Result is null or "*" ? result : g.Result;
-            var changes = newResult != g.Result
-                || (g.WhiteElo == null && dto.WhiteElo != null) || (g.BlackElo == null && dto.BlackElo != null)
-                || (dto.White != null && dto.White != g.White) || (dto.Black != null && dto.Black != g.Black)
-                || (g.ExternalId == null && await IdFreeAsync(g, gameId, ct));
-            var item = new LichessRepairItem(g.Id, g.UserId, gameId, changes ? "heal" : "unchanged", g.Result, newResult, g.White,
-                dto.White, dto.WhiteElo, dto.BlackElo);
-            items.Add(item);
+            var addId = g.ExternalId == null && await IdFreeAsync(g, gameId, ct);
+            var changes = SavedGameHealing.HasNews(g, dto, result) || addId;
+            // Der Stand nachher, an einer losgelösten Kopie gerechnet — der Probelauf zeigt dasselbe, was der echte Lauf schreibt.
+            var after = new SavedGame
+            {
+                Pgn = g.Pgn, White = g.White, Black = g.Black, Result = g.Result, WhiteElo = g.WhiteElo, BlackElo = g.BlackElo,
+                TimeControl = g.TimeControl, PlayedAt = g.PlayedAt, SourceUrl = g.SourceUrl,
+            };
+            // Wie ein Heil-Save, aber ohne Zugprüfung: die Züge sind die gespeicherten.
+            SavedGameHealing.Apply(after, moves, dto, result);
+            items.Add(new LichessRepairItem(g.Id, g.UserId, gameId, changes ? "heal" : "unchanged", g.Result, after.Result, g.White,
+                after.White, after.WhiteElo, after.BlackElo));
             if (!apply || !changes) continue;
 
-            // Wie ein Heil-Save, aber ohne Zugprüfung: die Züge sind die gespeicherten; vorhandene Werte bleiben, wo Lichess nichts bringt.
-            if (g.ExternalId == null && await IdFreeAsync(g, gameId, ct)) g.ExternalId = gameId;
-            g.Pgn = SavedGamePgn.BuildPgn(moves, dto, newResult);
-            g.Result = newResult;
-            g.White = SavedGamePgn.Clip(dto.White, 120) ?? g.White;
-            g.Black = SavedGamePgn.Clip(dto.Black, 120) ?? g.Black;
-            g.WhiteElo = SavedGamePgn.PlausibleElo(dto.WhiteElo) ?? g.WhiteElo;
-            g.BlackElo = SavedGamePgn.PlausibleElo(dto.BlackElo) ?? g.BlackElo;
-            g.TimeControl = SavedGamePgn.CleanTimeControl(dto.TimeControl) ?? g.TimeControl;
-            g.PlayedAt ??= dto.PlayedAt;
-            g.HeadersScanned = true;
+            if (addId) g.ExternalId = gameId;
+            SavedGameHealing.Apply(g, moves, dto, result);
         }
         if (apply) await db.SaveChangesAsync(ct);
         return new LichessRepairReport(apply, candidates.Count, items.Count(i => i.Action == "heal"), items);

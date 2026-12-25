@@ -127,7 +127,7 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
                 </button>
                 @if (repertoireId != null) {
                   <span class="chapter-color" [ngClass]="chapterColor(group)"
-                        [matTooltip]="'repertoire.lines.color.tooltip' | translate">
+                        [matTooltip]="colorTooltip(group) | translate">
                     {{ (chapterColor(group) === 'w' ? 'repertoire.lines.color.white' : 'repertoire.lines.color.black') | translate }}
                   </span>
                   <button mat-icon-button [matMenuTriggerFor]="chapterMenu" [disabled]="busy"
@@ -396,11 +396,11 @@ export class RepertoireLinesComponent implements OnInit, OnChanges {
       this.training.getConfig?.(repId)?.subscribe({
         next: cfg => {
           const recolored = storeRepertoireColor(repId, cfg?.repertoireColor);
-          if (mergeChapterColorsFromServer(repId, cfg?.chapterColors) || recolored) {
-            this.colorOverrides.set(readChapterColorOverrides(repId));
-            this.repertoireColor.set(readRepertoireColor(repId));
-            this.chapterColorChanged.emit();
-          }
+          const changed = mergeChapterColorsFromServer(repId, cfg?.chapterColors) || recolored;
+          // Immer neu lesen: seit dem Öffnen kann die Seite den Gerätestand geändert haben (`?trainColor=`, Farbe des Repertoires).
+          this.colorOverrides.set(readChapterColorOverrides(repId));
+          this.repertoireColor.set(readRepertoireColor(repId));
+          if (changed) this.chapterColorChanged.emit();
         },
         error: () => { /* Gerätestand */ },
       });
@@ -495,10 +495,16 @@ export class RepertoireLinesComponent implements OnInit, OnChanges {
     return this.colorOverrides()[group.chapter] ?? this.repertoireColor() ?? this.autoColors().get(group.chapter) ?? 'w';
   }
 
+  /** Tooltip der Farbmarke: woher die geltende Farbe kommt (dieselbe Rangfolge wie `chapterColor`). */
+  colorTooltip(group: ChapterGroup): string {
+    if (this.colorOverrides()[group.chapter]) return 'repertoire.lines.color.tooltipOwn';
+    return this.repertoireColor() ? 'repertoire.lines.color.tooltipRepertoire' : 'repertoire.lines.color.tooltip';
+  }
+
   /** Trainingsfarbe eines Kapitels dauerhaft festlegen, `auto` = Festlegung zurücknehmen. */
   setChapterColor(group: ChapterGroup, color: ChapterColorChoice): void {
     if (this.repertoireId == null) return;
-    setChapterColorOverride(this.repertoireId, group.chapter, color);
+    setChapterColorOverride(this.repertoireId, group.chapter, color, true);
     const { [group.chapter]: _, ...rest } = this.colorOverrides();
     this.colorOverrides.set(color === 'auto' ? rest : { ...rest, [group.chapter]: color });
     this.chapterColorChanged.emit();

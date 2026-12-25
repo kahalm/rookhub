@@ -340,4 +340,15 @@ public class PgnMoveTreeTests
     {
         Assert.False(Assert.Single(PgnMoveTree.ParseSections("[Event \"x\"]\n\n" + TestLines.WideTree(5000))).Shortened);
     }
+
+    // Dieselben Zeilen prüft der Leser der Oberfläche (pgn-variations.spec.ts).
+    [Theory]
+    [InlineData("1. e4 e5 ({Auch gut ist c5.}) 2. Nf3 Nc6 3. Bb5 a6 *", "e4 e5 Nf3 Nc6 Bb5 a6")]
+    [InlineData("1. e4 ( {A} ) e5 ({B}) 2. Nf3 (2. Bc4 ({C}) Nf6) Nc6 *", "e4 e5 Nf3 Nc6")]
+    [InlineData("1. e4 ({A} {B}) e5 *", "e4 e5")]
+    public void ParseSections_CommentOnlyVariation_MainLineContinues(string movetext, string expected)
+    {
+        var section = Assert.Single(PgnMoveTree.ParseSections("[Event \"x\"]\n\n" + movetext));
+        Assert.Equal(expected, string.Join(' ', section.Moves.Select(m => m.San)));
+    }
 }

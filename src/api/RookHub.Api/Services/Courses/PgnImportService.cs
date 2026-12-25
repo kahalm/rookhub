@@ -8,6 +8,7 @@ using RookHub.Api.DTOs;
 using RookHub.Api.Models;
 using RookHub.Api.Services.Chessable;
 using RookHub.Api.Services.Puzzles;
+using RookHub.Api.Services.Repertoires;
 using RookHub.Api.DTOs.Courses;
 
 namespace RookHub.Api.Services.Courses;
@@ -55,7 +56,9 @@ public class PgnImportService
         Dictionary<int, List<PgnParser.MoveShape>>? MoveShapes = null,
         Dictionary<int, List<string>>? AltMoves = null,
         string? ChessableOid = null,
-        string? Quiz = null);
+        string? Quiz = null,
+        string? LessonKey = null,
+        IReadOnlyList<string>? AlsoIn = null);
 
     /// <summary>
     /// Ergebnis eines PGN-Parses: extrahierte Puzzles + Anzahl der Spiele, die wegen
@@ -77,6 +80,10 @@ public class PgnImportService
 
     /// <summary>Kopfzeile, an der eine Chessly-Linie aus RepCheck erkannt wird (siehe <see cref="ParsePgn"/>).</summary>
     public const string ChesslyLessonHeader = "ChesslyLessonId";
+
+    /// <summary>Stelle einer Chessly-Linie im Kurs (RepCheck): das Etikett für die Reihenfolge. <c>[Round]</c> bleibt je Linie
+    /// gleich und taugt dafür nicht; fehlt die Kopfzeile, gilt <c>[Round]</c>.</summary>
+    public const string ChesslyOrderHeader = "ChesslyOrder";
 
     /// <summary>FEN der Grundstellung — Startstellung einer Chessly-Linie ohne eigenes [FEN].</summary>
     public const string StartPositionFen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -140,6 +147,9 @@ public class PgnImportService
             if (solverColor.Length == 0) solverColor = explicitSolver;
             // Auswahl-/Felderfrage (1.176.0): [RookHubQuiz] — siehe BookQuizHeader. Ungültig → gewöhnliche Linie.
             var quiz = BookQuizHeader.Parse(headers.GetValueOrDefault(BookQuizHeader.Header));
+            var lessonKey = CourseLineIdentity.KeyOf(headers);
+            var alsoIn = lessonKey is null ? null : CourseLineIdentity.AlsoIn(headers);
+            var order = lessonKey is null ? "" : headers.GetValueOrDefault(ChesslyOrderHeader, "").Trim();
             // Skip-Regeln wie import_books.py
             if (string.IsNullOrEmpty(fen) || fen == "?") { invalid++; continue; }
             if (string.IsNullOrEmpty(round) || round == "?") { invalid++; continue; }
@@ -175,7 +185,7 @@ public class PgnImportService
                 var qb = headers.GetValueOrDefault("Black", "").Trim();
                 result.Add(new ParsedPuzzle(
                     LineId: PgnParser.Truncate($"{fileName}:{round}", 300),
-                    Round: PgnParser.Truncate(round, 20),
+                    Round: PgnParser.Truncate(order.Length > 0 ? order : round, 20),
                     Fen: fen,
                     Moves: string.Join(' ', qMoves),
                     StartPly: qStart,
@@ -186,7 +196,9 @@ public class PgnImportService
                     IsInfoOnly: false,
                     MoveShapes: moveShapes,
                     ChessableOid: chessableOid,
-                    Quiz: quiz));
+                    Quiz: quiz,
+                    LessonKey: lessonKey,
+                    AlsoIn: alsoIn));
                 continue;
             }
             if (uci == null || uci.Count == 0)
@@ -211,7 +223,7 @@ public class PgnImportService
                     var infoUci = PgnParser.TryExtractUciMainlinePermissive(fen, moveText);
                     result.Add(new ParsedPuzzle(
                         LineId: PgnParser.Truncate($"{fileName}:{round}", 300),
-                        Round: PgnParser.Truncate(round, 20),
+                        Round: PgnParser.Truncate(order.Length > 0 ? order : round, 20),
                         Fen: fen,
                         Moves: infoUci == null ? "" : string.Join(' ', infoUci),
                         StartPly: -1,
@@ -221,7 +233,9 @@ public class PgnImportService
                         MoveComments: moveComments,
                         IsInfoOnly: true,
                         MoveShapes: moveShapes,
-                        ChessableOid: chessableOid));
+                        ChessableOid: chessableOid,
+                        LessonKey: lessonKey,
+                    AlsoIn: alsoIn));
                     continue;
                 }
                 invalid++; continue;
@@ -254,7 +268,7 @@ public class PgnImportService
                     var b0 = headers.GetValueOrDefault("Black", "").Trim();
                     fromStart.Add(new ParsedPuzzle(
                         LineId: PgnParser.Truncate($"{fileName}:{round}", 300),
-                        Round: PgnParser.Truncate(round, 20),
+                        Round: PgnParser.Truncate(order.Length > 0 ? order : round, 20),
                         Fen: fen,
                         Moves: string.Join(' ', uci),
                         StartPly: -1,   // vorlaeufig; unten gemeinsam gesetzt
@@ -265,7 +279,9 @@ public class PgnImportService
                         IsInfoOnly: false,
                         MoveShapes: moveShapes,
                         AltMoves: altMoves,
-                        ChessableOid: chessableOid));
+                        ChessableOid: chessableOid,
+                        LessonKey: lessonKey,
+                    AlsoIn: alsoIn));
                     continue;
                 }
                 startPly = StartPlyFromSolverColor(fen, solverColor, uci.Count);
@@ -276,7 +292,7 @@ public class PgnImportService
 
             result.Add(new ParsedPuzzle(
                 LineId: PgnParser.Truncate($"{fileName}:{round}", 300),
-                Round: PgnParser.Truncate(round, 20),
+                Round: PgnParser.Truncate(order.Length > 0 ? order : round, 20),
                 Fen: fen,
                 Moves: string.Join(' ', uci),
                 StartPly: startPly,
@@ -287,7 +303,9 @@ public class PgnImportService
                 IsInfoOnly: isInfoOnly,
                 MoveShapes: moveShapes,
                 AltMoves: altMoves,
-                ChessableOid: chessableOid));
+                ChessableOid: chessableOid,
+                LessonKey: lessonKey,
+                    AlsoIn: alsoIn));
         }
 
         // Die gesammelten Repertoire-Linien bekommen JETZT ihren gemeinsamen Trainingsstart.
@@ -490,7 +508,7 @@ public class PgnImportService
 
         var parse = ParsePgn(book.FileName, pgnText, keepCommentOnlyAsInfo: true,
             playFromStartPosition: playFromStartPosition);
-        return await ImportIntoBookAsync(book, book.FileName, pgnText, parse, DateTime.UtcNow, partial: false, ct);
+        return await ImportIntoBookAsync(book, book.FileName, pgnText, parse, DateTime.UtcNow, partial: false, ct, fromStoredSource: true);
     }
 
     /// <summary>Gemeinsamer Import-Kern von <see cref="ImportFileAsync"/> und
@@ -500,13 +518,15 @@ public class PgnImportService
     /// <paramref name="sourcePgn"/> nicht <c>null</c> ist — sonst darf sie fehlen.</param>
     /// <param name="sourcePgn">Neues Roh-PGN des Buchs; <c>null</c> = das vorhandene bleibt.</param>
     /// <param name="ownerUserId">Besitzer laut Aufrufer (für die Tipp-Deckelung, falls das Buch noch keinen trägt).</param>
+    /// <param name="fromStoredSource">Neu-Aufbereitung: <paramref name="parse"/> stammt aus dem schon gespeicherten Text.</param>
     private async Task<BookImportItemDto> ImportIntoBookAsync(Book book, string fileName, string? sourcePgn,
-        ParseResult parse, DateTime now, bool partial, CancellationToken ct, int? ownerUserId = null, bool updateExisting = false)
+        ParseResult parse, DateTime now, bool partial, CancellationToken ct, int? ownerUserId = null, bool updateExisting = false,
+        bool fromStoredSource = false)
     {
         var (parsed, invalid) = parse;
 
         // Veraltetes Buch ⇒ bestehende Linien aktualisieren statt überspringen (Neu-Aufbereitung). Ebenso, wenn der Aufrufer
-        // den GANZEN, geänderten Kurs schickt (updateExisting, RepCheck-Kursimport 1.176.0): gleiche LineId = dieselbe Linie
+        // den GANZEN, geänderten Kurs schickt (updateExisting, RepCheck-Kursimport 1.176.0): dieselbe Linie (CourseLineIdentity)
         // mit neuem Inhalt — in-place, Id und Fortschritt bleiben.
         var upgrade = updateExisting || book.ImportVersion < ImportPipeline.CurrentVersion;
 
@@ -566,6 +586,19 @@ public class PgnImportService
                 byOid[bp.ChessableOid!] = bp;   // duplikat-tolerant (letzter gewinnt), kein ToDictionary-Wurf
         }
 
+        // Kurs einer anderen Lernseite (RepCheck) oder ein Text mit Lektionskennungen: Lektion und Inhalt entscheiden, welche
+        // Zeile eine Linie ist, nicht die Rundennummer (CourseLineIdentity) — auch bei der Neu-Aufbereitung und wenn dieselbe
+        // Datei ohne updateExisting noch einmal kommt (dann werden erkannte Linien nur übersprungen).
+        CourseLineIdentity.Result? lineRows = null;
+        var kept = 0;
+        if (updateExisting || parsed.Any(p => p.LessonKey is not null) || ExternalCourseImportService.IsCourseFileName(fileName))
+        {
+            var rows = upgrade ? existing.Values.ToList()
+                : await _db.BookPuzzles.AsNoTracking().Where(bp => bp.BookId == book.Id || bp.BookFileName == fileName).ToListAsync(ct);
+            lineRows = CourseLineIdentity.Match(fileName, parsed, rows, book.Source?.SourcePgn, sameSource: fromStoredSource);
+            kept = rows.Count(r => string.IsNullOrEmpty(r.ChessableOid)) - lineRows.Rows.Count(r => r is not null);
+        }
+
         var toAdd = new List<BookPuzzle>();
         // In DIESEM Durchlauf vergebene LineIds — daran wird eine zweite Linie mit derselben
         // Positionsnummer erkannt (s. unten). Getrennt von existingLineIds, weil dort auch der
@@ -575,8 +608,31 @@ public class PgnImportService
         var updated = 0;
         var seen = new HashSet<string>();
 
-        foreach (var p in parsed)
+        // Dieselbe Linie zweimal im Text ergibt EINE Zeile: gleiche Kennung (ohne Kennung: gleiche Nummer) und gleicher Inhalt.
+        static string SameText(ParsedPuzzle p) => "line:" + (p.LessonKey ?? p.Round) + "|" + CourseLineIdentity.ContentOf(p);
+        if (lineRows is not null)
+            for (var i = 0; i < parsed.Count; i++)
+                if (lineRows.Rows[i] is not null) seen.Add(SameText(parsed[i]));
+
+        for (var i = 0; i < parsed.Count; i++)
         {
+            var p = parsed[i];
+            if (lineRows is not null && string.IsNullOrEmpty(p.ChessableOid))
+            {
+                if (lineRows.Rows[i] is { } row)
+                {
+                    if (upgrade && ApplyLine(row, p, ChapterForBook(book.Kind, p.Chapter))) updated++; else skipped++;
+                }
+                else if (!seen.Add(SameText(p))) skipped++;
+                else
+                {
+                    // Die Nummer kann schon vergeben sein — die Linie kommt trotzdem dazu, unter ihrer eigenen Id.
+                    var line = NewLine(book, fileName, p);
+                    line.LineId = FreeLessonLineId(fileName, p, existingLineIds);
+                    toAdd.Add(line);
+                }
+                continue;
+            }
             // Duplikat im selben Stapel — über die oid, wo es eine gibt (dieselbe Linie kann im Stapel
             // unter zwei Nummern auftauchen, etwa Lücken-Füller + echtes getGame).
             if (!seen.Add(string.IsNullOrEmpty(p.ChessableOid) ? p.LineId : "oid:" + p.ChessableOid))
@@ -694,25 +750,10 @@ public class PgnImportService
             // Platz im Kapitel suchen, statt den Import am eindeutigen Index scheitern zu lassen.
             var (neueLineId, neueRound) = FreeLineId(fileName, p.Round, existingLineIds);
             inDiesemImport.Add(neueLineId);
-            toAdd.Add(new BookPuzzle
-            {
-                LineId = neueLineId,
-                BookFileName = PgnParser.Truncate(fileName, 200),
-                BookId = book.Id,
-                Round = neueRound,
-                Fen = p.Fen,
-                Moves = p.Moves,
-                StartPly = p.StartPly,
-                Title = p.Title,
-                Chapter = ChapterForBook(book.Kind, p.Chapter),
-                Comment = p.Comment,
-                MoveComments = p.MoveComments == null ? null : JsonSerializer.Serialize(p.MoveComments),
-                MoveShapes = p.MoveShapes == null ? null : JsonSerializer.Serialize(p.MoveShapes),
-                AltMoves = p.AltMoves == null ? null : JsonSerializer.Serialize(p.AltMoves),
-                IsInfoOnly = p.IsInfoOnly,
-                ChessableOid = p.ChessableOid,
-                Quiz = p.Quiz,
-            });
+            var neu = NewLine(book, fileName, p);
+            neu.LineId = neueLineId;
+            neu.Round = neueRound;
+            toAdd.Add(neu);
         }
 
         if (toAdd.Count > 0) _db.BookPuzzles.AddRange(toAdd);
@@ -722,6 +763,9 @@ public class PgnImportService
         // LONGTEXT-Spalte, keine zweite Instanz neben dem Snapshot).
         if (sourcePgn is not null && !string.Equals(book.Source.SourcePgn, sourcePgn, StringComparison.Ordinal))
             book.Source.SourcePgn = sourcePgn;
+        // Linien, die im neuen Text fehlen, bleiben — dann auch ihre Partie im Roh-PGN (Kennung, spätere Neu-Aufbereitung).
+        if (sourcePgn is not null && lineRows is { KeptSource.Count: > 0 })
+            book.Source.SourcePgn = book.Source.SourcePgn!.TrimEnd() + "\n\n" + string.Join("\n\n", lineRows.KeptSource) + "\n";
         book.ImportVersion = ImportPipeline.CurrentVersion;
         book.UpdatedAt = now;
         // Auch ein bloss umbenannter Titel/Kapitelname zaehlt (Etiketten werden bei jedem Import nachgezogen).
@@ -748,7 +792,49 @@ public class PgnImportService
             Skipped = skipped,
             Updated = updated,
             Invalid = invalid,
+            Kept = kept,
         };
+    }
+
+    private static BookPuzzle NewLine(Book book, string fileName, ParsedPuzzle p)
+    {
+        var line = new BookPuzzle { BookFileName = PgnParser.Truncate(fileName, 200), BookId = book.Id, ChessableOid = p.ChessableOid };
+        ApplyLine(line, p, ChapterForBook(book.Kind, p.Chapter));
+        return line;
+    }
+
+    /// <summary>Inhalt und Etiketten einer gelesenen Linie in die Zeile übernehmen (Id, LineId und Fortschritt bleiben);
+    /// <c>true</c> = es hat sich etwas geändert.</summary>
+    private static bool ApplyLine(BookPuzzle row, ParsedPuzzle p, string? chapter)
+    {
+        string? Json<T>(T? value) where T : class => value == null ? null : JsonSerializer.Serialize(value);
+        var before = (row.Round, row.Fen, row.Moves, row.StartPly, row.Title, row.Chapter, row.Comment,
+            (row.MoveComments, row.MoveShapes, row.AltMoves, row.IsInfoOnly, row.Quiz));
+        row.Round = p.Round;
+        row.Fen = p.Fen;
+        row.Moves = p.Moves;
+        row.StartPly = p.StartPly;
+        row.Title = p.Title;
+        row.Chapter = chapter;
+        row.Comment = p.Comment;
+        row.MoveComments = Json(p.MoveComments);
+        row.MoveShapes = Json(p.MoveShapes);
+        row.AltMoves = Json(p.AltMoves);
+        row.IsInfoOnly = p.IsInfoOnly;
+        row.Quiz = p.Quiz;
+        return before != (row.Round, row.Fen, row.Moves, row.StartPly, row.Title, row.Chapter, row.Comment,
+            (row.MoveComments, row.MoveShapes, row.AltMoves, row.IsInfoOnly, row.Quiz));
+    }
+
+    /// <summary>Global eindeutige <see cref="BookPuzzle.LineId"/> für eine neue Linie: die Nummer aus dem PGN, ist die vergeben,
+    /// die Kennung der Lektion (ohne Kennung die Nummer mit Zusatz). Die Reihenfolge trägt <see cref="BookPuzzle.Round"/>.</summary>
+    private static string FreeLessonLineId(string fileName, ParsedPuzzle p, HashSet<string> taken)
+    {
+        if (taken.Add(p.LineId)) return p.LineId;
+        var name = $"{fileName}:{p.LessonKey ?? p.Round}";
+        var id = PgnParser.Truncate(name, 290);
+        for (var n = 2; !taken.Add(id); n++) id = $"{PgnParser.Truncate(name, 290)}-{n}";
+        return id;
     }
 
     /// <summary>

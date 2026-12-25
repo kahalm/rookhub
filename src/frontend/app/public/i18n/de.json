@@ -1471,6 +1471,8 @@
       "colorAuto": "Automatisch (je Kapitel erkannt)",
       "colorOtherBlack": "Als Schwarz erkannte Kapitel: {{count}}. Sie gelten dann als Weiß.",
       "colorOtherWhite": "Als Weiß erkannte Kapitel: {{count}}. Sie gelten dann als Schwarz.",
+      "colorLostTargetBlack": "„{{name}}“ ist jetzt auf Weiß festgelegt und deshalb nicht mehr dein Schreibziel für Schwarz.",
+      "colorLostTargetWhite": "„{{name}}“ ist jetzt auf Schwarz festgelegt und deshalb nicht mehr dein Schreibziel für Weiß.",
       "useForExtensionHint": "Wenn aktiviert, nutzt die Browser-Erweiterung dieses Repertoire zur Abweichungserkennung, und die Spielervorbereitung bietet seine Linien als Trainingslinien gegen einen Gegner an.",
       "chessableCourseId": "Chessable-Kurs-ID",
       "chessableCourseIdHint": "Numerische Kurs-ID aus der Chessable-URL (z. B. 12345). Verknüpft dieses Repertoire mit einem Chessable-Kurs.",
@@ -1497,7 +1499,10 @@
         "auto": "Automatisch",
         "white": "Weiß",
         "black": "Schwarz",
-        "tooltip": "Mit welcher Farbe du dieses Kapitel trainierst (automatisch erkannt — hier korrigieren, falls falsch)"
+        "tooltip": "Mit welcher Farbe du dieses Kapitel trainierst (automatisch erkannt — hier korrigieren, falls falsch)",
+        "tooltipOwn": "Mit welcher Farbe du dieses Kapitel trainierst (von dir gewählt — im ⋮-Menü änderbar)",
+        "tooltipRepertoire": "Mit welcher Farbe du dieses Kapitel trainierst (vom Repertoire vorgegeben — im ⋮-Menü für dieses Kapitel änderbar)",
+        "saveFailed": "Die Trainingsfarbe konnte nicht in deinem Konto gespeichert werden – bitte erneut versuchen."
       },
       "sr": {
         "reviewAll": "Fällige Linien abfragen",
@@ -4057,6 +4062,12 @@
       "addFenHint": "FEN einfügen, dann hinzufügen",
       "addRejected": "Nicht übernommen: Die Stellung steht schon auf dem Blatt, oder die FEN ist unbrauchbar.",
       "saveError": "Die Änderung konnte nicht gespeichert werden.",
+      "conflictKept": "Jemand anderes hat das Blatt geändert. Dein Text bleibt stehen – bitte wähle unten die Fassung.",
+      "otherVersion": "Jemand anderes hat diese Aufgabe gleichzeitig geändert. Die andere Fassung:",
+      "otherValue": "Das wurde inzwischen auch an anderer Stelle geändert. Die andere Fassung:",
+      "takeOther": "Andere Fassung nehmen",
+      "keepMine": "Meine behalten",
+      "itemRemoved": "Diese Aufgabe steht nicht mehr auf dem Blatt. Dein Text ist noch nicht gespeichert.",
       "rename": "Umbenennen"
     },
     "send": {
@@ -7310,6 +7321,8 @@
       },
       "calcHint": "Zieh Varianten – sie werden als Linien notiert.",
       "calcSaveFailed": "Varianten ließen sich auf diesem Gerät nicht speichern.",
+      "calcNotSynced": "Noch nicht mit dem Konto abgeglichen. Die Varianten liegen auf diesem Gerät.",
+      "calcEarlier": "Die Stellung dieses Diagramms wurde berichtigt. Deine Varianten zur früheren Stellung bleiben erhalten:",
       "afterSolve": "Nach dem Lösen",
       "autoNext": "Automatisch zum nächsten Diagramm",
       "solveStyle": "Art des Lösens",

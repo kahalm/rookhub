@@ -17,7 +17,9 @@ public sealed class EbookDiagramAttempts
     private readonly string? _dir;
 
     /// <summary>Ordner der Marken je Arbeit.</summary>
-    public const string Diagrams = "diagram-attempts", Conversion = "conversion-attempts", Cover = "cover-attempts",
+    /// <remarks><see cref="DiagramFailures"/> zählt anders: geordnet GESCHEITERTE Erkennungen, die wiederholt werden
+    /// (<see cref="EbookDiagramResults.FailedAsync"/>); gelöscht nach Erfolg oder dem letzten Versuch.</remarks>
+    public const string DiagramFailures = "diagram-failures", Diagrams = "diagram-attempts", Conversion = "conversion-attempts", Cover = "cover-attempts",
         Translation = "translation-attempts";
 
     public EbookDiagramAttempts(string? uploadRoot, string work = Diagrams) => _dir = uploadRoot == null ? null : Path.Combine(uploadRoot, work);

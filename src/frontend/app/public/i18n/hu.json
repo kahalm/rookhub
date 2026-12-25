@@ -1086,6 +1086,8 @@
       "colorAuto": "Automatikus (fejezetenként felismerve)",
       "colorOtherBlack": "Sötétként felismert fejezetek: {{count}}. Ezután világosként számítanak.",
       "colorOtherWhite": "Világosként felismert fejezetek: {{count}}. Ezután sötétként számítanak.",
+      "colorLostTargetBlack": "A(z) „{{name}}” színe mostantól világos, ezért sötéttel már nem az írási célod.",
+      "colorLostTargetWhite": "A(z) „{{name}}” színe mostantól sötét, ezért világossal már nem az írási célod.",
       "useForExtensionHint": "Ha be van kapcsolva, a böngészőbővítmény ezt a repertoárt használja az eltérések felismerésére, a játékos-felkészülés pedig a vonalait edzésvonalként kínálja egy ellenfél ellen.",
       "chessableCourseId": "Chessable-tanfolyam azonosítója",
       "chessableCourseIdHint": "A tanfolyam számazonosítója a Chessable-URL-ből (pl. 12345). Ez köti össze a repertoárt egy Chessable-tanfolyammal.",
@@ -1112,7 +1114,10 @@
         "auto": "Automatikus",
         "white": "Világos",
         "black": "Sötét",
-        "tooltip": "Melyik színnel edzed ezt a fejezetet (automatikusan felismerve — itt javíthatod, ha téves)"
+        "tooltip": "Melyik színnel edzed ezt a fejezetet (automatikusan felismerve — itt javíthatod, ha téves)",
+        "tooltipOwn": "Melyik színnel edzed ezt a fejezetet (te választottad — a ⋮ menüben módosítható)",
+        "tooltipRepertoire": "Melyik színnel edzed ezt a fejezetet (a repertoár írja elő — ennél a fejezetnél a ⋮ menüben módosítható)",
+        "saveFailed": "Az edzésszínt nem sikerült a fiókodba menteni – próbáld újra."
       },
       "sr": {
         "reviewAll": "Esedékes változatok ismétlése",
@@ -4569,6 +4574,12 @@
       "addFenHint": "Illessz be egy FEN-t, majd add hozzá",
       "addRejected": "Nem került fel: az állás már a lapon van, vagy a FEN használhatatlan.",
       "saveError": "A módosítást nem sikerült menteni.",
+      "conflictKept": "Valaki más módosította a lapot. A szöveged megmarad – válaszd ki lent a változatot.",
+      "otherVersion": "Valaki más egyidejűleg módosította ezt a feladatot. A másik változat:",
+      "otherValue": "Közben ez máshol is módosult. A másik változat:",
+      "takeOther": "A másik változat átvétele",
+      "keepMine": "Az enyém megtartása",
+      "itemRemoved": "Ez a feladat már nincs a lapon. A szöveged még nincs elmentve.",
       "rename": "Átnevezés"
     },
     "send": {
@@ -7310,6 +7321,8 @@
       },
       "calcHint": "Játssz változatokat – vonalakként jegyzi fel őket.",
       "calcSaveFailed": "A változatokat nem sikerült ezen az eszközön menteni.",
+      "calcNotSynced": "Még nincs szinkronizálva a fiókkal. A változatok ezen az eszközön vannak.",
+      "calcEarlier": "Ennek a diagramnak az állását kijavították. A korábbi álláshoz tartozó változataid megmaradnak:",
       "afterSolve": "Megoldás után",
       "autoNext": "Automatikusan a következő diagramra",
       "solveStyle": "Megoldás módja",

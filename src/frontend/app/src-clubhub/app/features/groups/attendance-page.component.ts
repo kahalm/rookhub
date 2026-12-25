@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, WritableSignal, computed, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '@rh/core/auth.service';
 import { HandoffService } from '@rh/core/handoff.service';
@@ -8,9 +9,14 @@ import { MemberPhotoComponent } from '../../shared/member-photo.component';
 import { SessionPhotosComponent } from '../../shared/session-photos.component';
 import { hasClubAccess } from '../../core/club-access';
 import { ClubApiService, apiErrorText } from '../../core/club-api.service';
-import { Group, SessionDetail, Status } from '../../core/club.models';
+import { Group, SessionBase, SessionDetail, SessionInput, Status } from '../../core/club.models';
 import { dateNeighbours, dayText, longDate, nameHead, nameTail, parseDay, shortDate, trainingDate, weekdayText } from '../../core/club-format';
 import { ClubGateComponent } from '../../shared/club-gate.component';
+
+/** Hat inzwischen jemand anders gespeichert (409)? */
+function isConflict(err: unknown): boolean {
+  return err instanceof HttpErrorResponse && err.status === 409;
+}
 
 /** „7 von 12 da" */
 export function tallyText(present: number, total: number): string {
@@ -28,6 +34,10 @@ export function tallyText(present: number, total: number): string {
  * (`sessionByDate`) — eine leer geöffnete Liste überschriebe sonst die erfasste. Scheitert das, bleibt die Liste gesperrt
  * (Fehlerkarte mit „Erneut laden“); eine geladene Einheit wird mit ihrer Kennung gespeichert (`PUT`), eine neue per `POST`
  * — der Server lehnt ein `POST` auf einen belegten Tag mit 409 ab (Codereview F4-013).
+ *
+ * Zwei Trainer können dieselbe Einheit offen haben: jedes `PUT` trägt den geladenen Stand mit (`base`), der Server übernimmt
+ * nur, was hier geändert wurde. Haben beide dasselbe verschieden geändert, sagt er es (409) — die Eingaben bleiben stehen,
+ * „Neuen Stand laden“ holt den Tag neu.
  *
  * BLÄTTERN (Wunsch 2026-10-02): zwei Knöpfe führen zur Einheit davor und danach — über die Tage, an denen die Gruppe
  * eine Einheit hat (`sessionDates`), plus den Tag, für den die Liste von selbst aufgeht. Wer mit ungespeicherten Haken
@@ -149,6 +159,7 @@ export function tallyText(present: number, total: number): string {
           <button type="button" class="btn primary save" [disabled]="busy() || loading()" (click)="save()">Anwesenheit speichern</button>
           <span class="ok" role="status">{{ saved() ?? '' }}</span>
           <span class="err" role="alert">{{ error() ?? '' }}</span>
+          @if (conflict()) { <button type="button" class="btn slim reload-day" [disabled]="busy()" (click)="retryDate()">Neuen Stand laden</button> }
           @if (session(); as s) { <button type="button" class="btn danger slim delete-session" [disabled]="busy()" (click)="remove(s)">Einheit löschen</button> }
         </div>
       }
@@ -183,6 +194,8 @@ export class AttendancePageComponent implements OnInit {
   readonly error = signal<string | null>(null);
   /** Der Stand des Tages ließ sich nicht laden — die Liste bleibt gesperrt, bis „Erneut laden“ klappt (F4-013). */
   readonly loadFailed = signal<string | null>(null);
+  /** Jemand anders hat dieselbe Stelle geändert — dann gibt es „Neuen Stand laden“. */
+  readonly conflict = signal(false);
   readonly saved = signal<string | null>(null);
   /** „Foto 2 von 5 …" während des Hochladens, sonst leer. */
   readonly uploading = signal('');
@@ -291,6 +304,7 @@ export class AttendancePageComponent implements OnInit {
     this.loading.set(true);
     this.saved.set(null);
     this.error.set(null);
+    this.conflict.set(false);
     this.loadFailed.set(null);
     try {
       const s = await this.api.sessionByDate(g.id, date);
@@ -305,7 +319,7 @@ export class AttendancePageComponent implements OnInit {
     }
   }
 
-  /** „Erneut laden“ auf der Fehlerkarte. */
+  /** „Erneut laden“ auf der Fehlerkarte, „Neuen Stand laden“ nach einem Widerspruch. */
   retryDate(): void {
     void this.loadDate(this.date());
   }
@@ -384,23 +398,41 @@ export class AttendancePageComponent implements OnInit {
     if (!g || this.loading() || this.loadFailed()) return;
     this.busy.set(true);
     this.error.set(null);
+    this.conflict.set(false);
     this.saved.set(null);
     try {
-      const input = {
+      const input: SessionInput = {
         date: this.date(), topic: this.topic().trim() || null, notes: this.notes().trim() || null,
         // Jeder auf der Liste (Kinder der Gruppe + Trainer) bekommt einen Eintrag: wer nicht abgehakt ist, hat gefehlt.
         attendance: this.listed().map(m => ({ memberId: m.id, status: this.marks()[m.id] ?? 'absent' })),
       };
-      // Geladene Einheit: mit ihrer Kennung ändern; sonst neu anlegen — steht am Tag inzwischen eine, sagt der Server 409.
       const current = this.session();
-      const s = current ? await this.api.updateSession(g.id, current.id, input) : await this.api.saveSession(g.id, input);
+      const s = current ? await this.api.updateSession(g.id, current.id, { ...input, base: this.loadedState(current) }) : await this.create(g.id, input);
       this.apply(s);
       this.sessionDates.update(d => d.includes(s.date) ? d : [...d, s.date]);
       this.saved.set(`Gespeichert: ${tallyText(s.present, this.listed().length)}.`);
     } catch (err) {
       this.error.set(apiErrorText(err, 'Speichern hat nicht geklappt — die Liste ist noch nicht gesichert.'));
+      this.conflict.set(isConflict(err));
     } finally {
       this.busy.set(false);
+    }
+  }
+
+  /** Die Einheit, wie sie geladen bzw. zuletzt gespeichert wurde. */
+  private loadedState(s: SessionDetail): SessionBase {
+    return { date: s.date, topic: s.topic ?? null, notes: s.notes ?? null, attendance: s.attendance };
+  }
+
+  /** Neue Einheit anlegen. Hat sie inzwischen jemand anders angelegt (409), kommen die eigenen Haken und Texte dort dazu —
+   *  ausgegangen sind sie von einer leeren Liste. */
+  private async create(groupId: number, input: SessionInput): Promise<SessionDetail> {
+    try {
+      return await this.api.saveSession(groupId, input);
+    } catch (err) {
+      const other = isConflict(err) ? await this.api.sessionByDate(groupId, input.date) : null;
+      if (!other) throw err;
+      return this.api.updateSession(groupId, other.id, { ...input, base: { date: input.date, topic: null, notes: null, attendance: [] } });
     }
   }
 

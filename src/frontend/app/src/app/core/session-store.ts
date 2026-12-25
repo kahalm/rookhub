@@ -6,6 +6,7 @@ import { AuthResponse, isTokenExpired } from './auth-response';
 import { OfflineService } from './offline.service';
 import { SnackbarService } from './snackbar.service';
 import { ClientLogService } from './client-log.service';
+import { claimPrefsFor, dropAccountView, showAccountView } from './account-view';
 import { localStore, readJson, removeKey, sessionStore, writeJson } from './local-json-store';
 
 /**
@@ -31,7 +32,8 @@ export class SessionStore {
   static readonly TabImpersonationKey = 'rookhub_tab_impersonation';
 
   private readonly injector = inject(Injector);
-  private readonly subject = new BehaviorSubject<AuthResponse | null>(this.readTabImpersonation() ?? this.readStored());
+  private readonly subject = new BehaviorSubject<AuthResponse | null>(
+    this.useStorageOf(this.readTabImpersonation() ?? this.readStored()));
   readonly user$ = this.subject.asObservable();
 
   /** Konnte die Sitzung auch nach dem Räumen der Offline-Caches nicht gespeichert werden (Quota voll
@@ -44,11 +46,23 @@ export class SessionStore {
     return this.subject.value;
   }
 
+  /** Den Speicher auf das Konto der Sitzung einstellen — VOR dem Melden, damit niemand den Stand eines anderen liest
+   *  (`account-view.ts`): eine Ansicht bekommt ihren eigenen Bereich, eine Anmeldung ihre eigenen Vorgaben. */
+  private useStorageOf(user: AuthResponse | null): AuthResponse | null {
+    showAccountView(user?.tabScoped ? 'tab' : user?.impersonating ? 'device' : null);
+    if (user && !user.impersonating && user.userId != null) claimPrefsFor(user.userId);
+    return user;
+  }
+
+  private publish(user: AuthResponse | null): void {
+    this.subject.next(this.useStorageOf(user));
+  }
+
   /** Die Sitzung dieses Tabs setzen (und melden), ohne sie zu speichern. Jede andere Sitzung als eine
    *  Tab-Impersonation beendet eine solche (sonst kaeme sie mit dem naechsten Neuladen zurueck). */
   set(user: AuthResponse | null): void {
-    if (!user?.tabScoped) removeKey(sessionStore(), SessionStore.TabImpersonationKey);
-    this.subject.next(user);
+    if (!user?.tabScoped) this.dropTabImpersonation();
+    this.publish(user);
   }
 
   /**
@@ -62,8 +76,14 @@ export class SessionStore {
     const tabUser: AuthResponse = { ...user, impersonating: true, tabScoped: true };
     delete tabUser.adopted;
     const ok = writeJson(sessionStore(), SessionStore.TabImpersonationKey, tabUser);
-    this.subject.next(tabUser);
+    dropAccountView('tab');
+    this.publish(tabUser);
     return ok;
+  }
+
+  private dropTabImpersonation(): void {
+    removeKey(sessionStore(), SessionStore.TabImpersonationKey);
+    dropAccountView('tab');
   }
 
   /**
@@ -74,8 +94,8 @@ export class SessionStore {
    * @returns die Sitzung, die jetzt gilt.
    */
   endTabImpersonation(): AuthResponse | null {
-    removeKey(sessionStore(), SessionStore.TabImpersonationKey);
-    this.subject.next(this.readStored());
+    this.dropTabImpersonation();
+    this.publish(this.readStored());
     return this.validUser();
   }
 
@@ -97,7 +117,7 @@ export class SessionStore {
       // Admin-Sicherung wartet, sondern höchstens die eigene Anmeldung dieser Oberfläche (die bleibt unangetastet).
       if (user.tabScoped) return this.endTabImpersonation();
       this.endExpiredSession(user.token);
-      this.subject.next(null);
+      this.publish(null);
       return null;
     }
     return user;
@@ -191,6 +211,9 @@ export class SessionStore {
    *  Anmeldung eines anderen Kontos, beim Ablauf ({@link endExpiredSession}) und beim Kontowechsel ueber die
    *  Anmeldemaske (alles in `AuthService`). */
   clearLocalTraces(): void {
+    // Lief eine Ansicht, fällt ihr Bereich weg; geräumt wird danach der Gerätespeicher selbst.
+    showAccountView(null);
+    dropAccountView('device');
     removeKey(localStore(), SessionStore.AdminBackupKey);
     // Geräte-lokale Offline-Inhalte (heruntergeladene Repertoires/Kurse, Kursliste, Tagespuzzle,
     // Pools) beim Abmelden löschen — sonst blieben sie für den NÄCHSTEN Nutzer desselben Geräts

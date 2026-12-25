@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
+import { registerLogoutFlush } from './logout-flush';
 import { AuthService } from './auth.service';
 import { OfflineService } from './offline.service';
 import { PushService } from './push.service';
@@ -872,6 +873,15 @@ describe('AuthService: Fassade (Charakterisierung Z34)', () => {
     expect(svc.isAdmin).toBeFalse();
     expect(JSON.parse(localStorage.getItem('rookhub_user')!).impersonating).toBeTrue();
     expect(JSON.parse(localStorage.getItem('rookhub_admin_user')!).username).toBe('admin');
+  });
+
+  it('Impersonation an: Ungesichertes geht vorher mit dem eigenen Token hinauf', () => {
+    svc.adoptSession(admin);
+    const tokens: unknown[] = [];
+    const unregister = registerLogoutFlush(token => tokens.push(token));
+    svc.impersonate(target);
+    unregister();
+    expect(tokens).toEqual([admin.token]);
   });
 
   it('Impersonation in der Impersonation überschreibt die Admin-Sicherung nicht', () => {

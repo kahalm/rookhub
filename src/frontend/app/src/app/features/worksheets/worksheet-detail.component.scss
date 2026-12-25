@@ -79,6 +79,12 @@
 .wd-fields { display: flex; flex-direction: column; gap: 8px; flex: 1 1 320px; min-width: 0; }
 .wd-turn { font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 .wd-field { width: 100%; }
+/* Eigener Text und andere Fassung nebeneinander zur Wahl. */
+.wd-conflict { flex: 0 0 100%; border-left: 3px solid var(--mat-sys-error, #b3261e); padding: 4px 0 4px 12px; }
+.wd-conflict p { margin: 0 0 4px; }
+.wd-conflict blockquote { margin: 0 0 4px; padding: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wd-conflict--sheet { margin: 0 0 0.75rem; }
+.wd-conflict-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Die Knöpfe liegen rechts außen und laufen in EINER Zeile — eine Spalte aus fünf Icon-Knöpfen
    wäre höher als Brett und Felder zusammen. */
 .wd-item--off .wd-board, .wd-item--off .wd-fields { opacity: 0.45; }

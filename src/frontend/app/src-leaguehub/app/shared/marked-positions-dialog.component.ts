@@ -62,7 +62,7 @@ interface Item { game: MarkedPositionsGame; mark: ReplayMark; }
           <span class="mp-where">{{ where() }}</span>
           @if (items().length > 1) { <span class="mp-count">{{ index() + 1 }} / {{ items().length }}</span> }
         </div>
-        <div class="mp-board"><app-chess-board [fen]="m.fen" [flipped]="!!current()!.game.flipped" /></div>
+        <div class="mp-board"><app-chess-board [fen]="m.fen" [flipped]="!!current()!.game.flipped" [taskKey]="index()" /></div>
         @for (m2 of [m]; track current()!.game.clubGameId + ':' + m2.positionKey) {
           <app-mark-notes-editor [(tags)]="tags" [(comment)]="comment" [otherTags]="m2.tags ?? []" [others]="m2.comments ?? []" [fen]="m2.fen"
                                  [(editing)]="editing" />

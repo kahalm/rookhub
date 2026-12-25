@@ -11,6 +11,58 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.206.0', date: '2026-12-25', changes: [
+      {
+        en: 'Repertoires: you can now set the training color of a whole repertoire, either when you create it or later under “Edit”: Automatic, White or Black. It applies to the trainer, the check in RepCheck, the book moves, the opponent preparation and the merged tree. A color you chose for a single chapter still comes first, and a chapter can be set back to “Automatic”.',
+        de: 'Repertoires: Beim Anlegen oder später unter „Bearbeiten“ lässt sich die Trainingsfarbe des ganzen Repertoires festlegen: Automatisch, Weiß oder Schwarz. Sie gilt für den Trainer, die Prüfung in RepCheck, die Buchzüge, die Gegnervorbereitung und den Gesamtbaum. Eine selbst gewählte Kapitelfarbe geht weiter vor, und ein Kapitel lässt sich wieder auf „Automatisch“ stellen.',
+      },
+      {
+        en: 'Repertoires created from the opponent preparation (“Prep: …”) carry the right color from the start. The color label of a chapter now says where its color comes from, and you get a message if a color could not be saved or if the repertoire is no longer your write target.',
+        de: 'Repertoires aus der Gegnervorbereitung („Prep: …“) tragen gleich die richtige Farbe. Die Farbmarke eines Kapitels sagt jetzt, woher die Farbe kommt, und es gibt eine Meldung, wenn eine Farbe nicht gespeichert werden konnte oder das Repertoire dadurch kein Schreibziel mehr ist.',
+      },
+      {
+        en: 'If you turned the board, the next task or line now starts the right way round everywhere, also when it has the same color: replaying mistakes, training lessons, repertoire and deviation trainer, “Practise positions”, worksheets, browsing a course and “Interesting positions” in LeagueHub.',
+        de: 'Wer das Brett gedreht hat, sieht die nächste Aufgabe oder Linie jetzt überall wieder richtig herum, auch bei gleicher Farbe: Fehler nachspielen, Trainerstunden, Repertoire- und Abweichungs-Trainer, „Stellungen üben“, Aufgabenblätter, Kurse durchblättern und „Interessante Stellungen“ im LeagueHub.',
+      },
+    ],
+  },
+  {
+    version: '1.205.0', date: '2026-12-25', changes: [
+      {
+        en: 'Analysis board: opening an entry from the history no longer changes the saved lines of the game that is open. Loading a game again keeps an existing analysis that contains more.',
+        de: 'Analysebrett: Ein Eintrag aus dem Verlauf verändert die gespeicherten Linien der offenen Partie nicht mehr. Lädst du eine Partie noch einmal, bleibt eine umfangreichere Analyse erhalten.',
+      },
+      {
+        en: 'Courses: fetching a Chessly course again keeps every line and its progress, even if new lessons were inserted.',
+        de: 'Kurse: Beim erneuten Holen eines Chessly-Kurses behält jede Linie ihren Fortschritt, auch wenn neue Lektionen dazwischengekommen sind.',
+      },
+      {
+        en: 'E-books: a new recognition of the diagrams keeps your calculations. If you worked on two devices, both versions are merged.',
+        de: 'E-Books: Eine neue Erkennung der Diagramme behält deine Kalkulationen. Hast du auf zwei Geräten gearbeitet, werden beide Stände zusammengeführt.',
+      },
+      {
+        en: 'My games: saving a game again through RepCheck only adds what is missing. Your own comments, names and tournament details stay.',
+        de: 'Meine Partien: Speicherst du eine Partie über RepCheck noch einmal, wird nur Fehlendes ergänzt. Eigene Kommentare, Namen und Turnierangaben bleiben.',
+      },
+      {
+        en: 'Worksheets: texts stay in place if saving fails or someone else edits the sheet at the same time.',
+        de: 'Aufgabenblätter: Texte bleiben stehen, wenn das Speichern scheitert oder jemand anders das Blatt gleichzeitig bearbeitet.',
+      },
+      {
+        en: 'ClubHub: two trainers can edit the attendance of the same session. If both change the same entry, the page points it out.',
+        de: 'ClubHub: Zwei Trainer können die Anwesenheit derselben Einheit bearbeiten. Ändern beide denselben Eintrag, weist die Seite darauf hin.',
+      },
+      {
+        en: 'Games: a variation that consists only of a comment no longer hides the moves after it.',
+        de: 'Partien: Eine Variante, die nur aus einem Kommentar besteht, verdeckt die Züge danach nicht mehr.',
+      },
+      {
+        en: 'Deleting an account now also removes RepCheck guest profiles that were merged into it.',
+        de: 'Beim Löschen eines Kontos verschwinden jetzt auch die RepCheck-Gastprofile, die darin aufgegangen sind.',
+      },
+    ],
+  },
+  {
     version: '1.204.0', date: '2026-12-25', changes: [
       {
         en: 'Videos: if a course or a repertoire is shared with you, also through a group, you now see the owner’s videos for it. They are marked as shared and keep your own playback position.',
