@@ -1,0 +1,154 @@
+using Microsoft.EntityFrameworkCore;
+using RookHub.Api.Data;
+using RookHub.Api.DTOs.Repertoires;
+using RookHub.Api.Exceptions;
+using RookHub.Api.Models;
+using RookHub.Api.Services.Repertoires;
+
+namespace RookHub.Api.Tests.Repertoires;
+
+/// <summary>Seite „Pläne“: Merkregeln festhalten (übernehmen, umformulieren, Notiz, verwerfen, lösen) je Konto, Repertoire und Kapitel.</summary>
+public class RepertoirePlanRuleServiceTests : IDisposable
+{
+    private const string Key = "w|c7|c5|o:Bf4|+";
+    private readonly AppDbContext _db;
+    private readonly RepertoirePlanRuleService _service;
+
+    public RepertoirePlanRuleServiceTests()
+    {
+        _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        _service = new RepertoirePlanRuleService(_db, new RepertoirePlanService(_db));
+    }
+
+    public void Dispose() => _db.Dispose();
+
+    private async Task<int> CreateUserAsync(string name)
+    {
+        var user = new AppUser { Username = name, PasswordHash = "x" };
+        _db.AppUsers.Add(user);
+        await _db.SaveChangesAsync();
+        return user.Id;
+    }
+
+    private async Task<Repertoire> CreateRepertoireAsync(int userId, params string[] pgns)
+    {
+        var rep = new Repertoire { UserId = userId, Name = "Testrepertoire" };
+        foreach (var pgn in pgns) rep.Files.Add(new RepertoireFile { FileName = "a.pgn", PgnContent = pgn });
+        _db.Repertoires.Add(rep);
+        await _db.SaveChangesAsync();
+        return rep;
+    }
+
+    private async Task<(int User, Repertoire Rep)> SetupAsync()
+    {
+        var user = await CreateUserAsync("a");
+        return (user, await CreateRepertoireAsync(user, PlanTestLines.Pgn("Läufer", PlanTestLines.Bishop), PlanTestLines.Pgn("Paar", PlanTestLines.Pair)));
+    }
+
+    [Fact]
+    public async Task SaveAsync_KeepsARule_AndListShowsItWithTodaysNumbers()
+    {
+        var (user, rep) = await SetupAsync();
+
+        var saved = await _service.SaveAsync(user, rep.Id, new SavePlanRuleRequest(" Läufer ", Key, Note: "  erst den Läufer ansehen "), default);
+
+        Assert.False(saved.Dismissed);
+        Assert.Equal("erst den Läufer ansehen", saved.Note);
+        Assert.Null(saved.Text);
+        var listed = Assert.Single(await _service.ListAsync(user, rep.Id, "Läufer", default));
+        Assert.Equal((saved.Id, Key), (listed.Id, listed.Key));
+        Assert.Equal((3, 3), (listed.Rule!.Hits, listed.Rule.Total));
+        Assert.Equal(3, listed.Rule.Evidence.Count);
+        Assert.Empty(await _service.ListAsync(user, rep.Id, "Paar", default));
+    }
+
+    [Fact]
+    public async Task ListAsync_CountsAgainAfterThePgnChanged()
+    {
+        var (user, rep) = await SetupAsync();
+        await _service.SaveAsync(user, rep.Id, new SavePlanRuleRequest("Läufer", Key), default);
+        // Eine vierte Linie mit Lf4, in der Schwarz den c-Bauern NICHT nach c5 stellt: eine Ausnahme mehr.
+        var file = await _db.RepertoireFiles.FirstAsync(f => f.RepertoireId == rep.Id);
+        file.PgnContent += PlanTestLines.Pgn("Läufer", ("Lf4 mit h3", "1. d4 Nf6 2. c4 e6 3. Nf3 d5 4. Nc3 Be7 5. Bf4 O-O 6. h3 c6"));
+        await _db.SaveChangesAsync();
+
+        var rule = Assert.Single(await _service.ListAsync(user, rep.Id, "Läufer", default)).Rule!;
+
+        Assert.Equal((3, 4), (rule.Hits, rule.Total));
+        Assert.Single(rule.Exceptions);
+    }
+
+    [Fact]
+    public async Task SaveAsync_Again_ChangesTheSameRow_TextNoteAndDismissed()
+    {
+        var (user, rep) = await SetupAsync();
+        var first = await _service.SaveAsync(user, rep.Id, new SavePlanRuleRequest("Läufer", Key, Text: "c5 nur gegen Lf4", Note: "n"), default);
+
+        var second = await _service.SaveAsync(user, rep.Id, new SavePlanRuleRequest("Läufer", Key, Dismissed: true, Text: " ", Note: null), default);
+
+        Assert.Equal(first.Id, second.Id);
+        Assert.True(second.Dismissed);
+        Assert.Null(second.Text);
+        Assert.Null(second.Note);
+        Assert.Equal(1, await _db.RepertoirePlanRules.CountAsync());
+    }
+
+    [Fact]
+    public async Task Rules_BelongToTheAccount_AReaderOfASharedRepertoireHasTheirOwn()
+    {
+        var (owner, rep) = await SetupAsync();
+        var reader = await CreateUserAsync("b");
+        var stranger = await CreateUserAsync("c");
+        _db.RepertoireShares.Add(new RepertoireShare { RepertoireId = rep.Id, OwnerId = owner, RecipientId = reader });
+        await _db.SaveChangesAsync();
+        await _service.SaveAsync(owner, rep.Id, new SavePlanRuleRequest("Läufer", Key), default);
+
+        var mine = await _service.SaveAsync(reader, rep.Id, new SavePlanRuleRequest("Läufer", Key, Dismissed: true), default);
+
+        Assert.True(Assert.Single(await _service.ListAsync(reader, rep.Id, "Läufer", default)).Dismissed);
+        Assert.False(Assert.Single(await _service.ListAsync(owner, rep.Id, "Läufer", default)).Dismissed);
+        await Assert.ThrowsAsync<NotFoundException>(() => _service.SaveAsync(stranger, rep.Id, new SavePlanRuleRequest("Läufer", Key), default));
+        await Assert.ThrowsAsync<NotFoundException>(() => _service.ListAsync(stranger, rep.Id, "Läufer", default));
+        await Assert.ThrowsAsync<NotFoundException>(() => _service.DeleteAsync(owner, rep.Id, mine.Id, default));
+    }
+
+    [Fact]
+    public async Task DeleteAsync_ReleasesTheRule()
+    {
+        var (user, rep) = await SetupAsync();
+        var saved = await _service.SaveAsync(user, rep.Id, new SavePlanRuleRequest("Läufer", Key), default);
+
+        await _service.DeleteAsync(user, rep.Id, saved.Id, default);
+
+        Assert.Empty(await _service.ListAsync(user, rep.Id, "Läufer", default));
+        await Assert.ThrowsAsync<NotFoundException>(() => _service.DeleteAsync(user, rep.Id, saved.Id, default));
+    }
+
+    [Fact]
+    public async Task SaveAsync_RejectsUnreadableKeys_UnknownChapters_AndTooLongTexts()
+    {
+        var (user, rep) = await SetupAsync();
+
+        await Assert.ThrowsAsync<DomainValidationException>(() => _service.SaveAsync(user, rep.Id, new SavePlanRuleRequest("Läufer", "x|y"), default));
+        await Assert.ThrowsAsync<DomainValidationException>(() => _service.SaveAsync(user, rep.Id, new SavePlanRuleRequest("Läufer", " "), default));
+        await Assert.ThrowsAsync<DomainValidationException>(() => _service.SaveAsync(user, rep.Id, new SavePlanRuleRequest("Läufer", new string('w', 121)), default));
+        await Assert.ThrowsAsync<DomainValidationException>(() => _service.SaveAsync(user, rep.Id,
+            new SavePlanRuleRequest("Läufer", Key, Text: new string('a', RepertoirePlanRule.MaxText + 1)), default));
+        await Assert.ThrowsAsync<DomainValidationException>(() => _service.SaveAsync(user, rep.Id,
+            new SavePlanRuleRequest("Läufer", Key, Note: new string('a', RepertoirePlanRule.MaxNote + 1)), default));
+        await Assert.ThrowsAsync<NotFoundException>(() => _service.SaveAsync(user, rep.Id, new SavePlanRuleRequest("Gibt es nicht", Key), default));
+        Assert.Equal(0, await _db.RepertoirePlanRules.CountAsync());
+    }
+
+    [Fact]
+    public async Task ChaptersAreToldApartByCase()
+    {
+        var user = await CreateUserAsync("a");
+        var rep = await CreateRepertoireAsync(user, PlanTestLines.Pgn("plan", PlanTestLines.Bishop), PlanTestLines.Pgn("Plan", PlanTestLines.Bishop));
+
+        await _service.SaveAsync(user, rep.Id, new SavePlanRuleRequest("plan", Key), default);
+
+        Assert.Empty(await _service.ListAsync(user, rep.Id, "Plan", default));
+        Assert.Single(await _service.ListAsync(user, rep.Id, "plan", default));
+    }
+}

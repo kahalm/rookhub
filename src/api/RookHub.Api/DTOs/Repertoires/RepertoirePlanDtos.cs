@@ -79,3 +79,18 @@ public sealed class PlanChapterDto
     public List<PlanEventDto> Events { get; set; } = new();
     public List<PlanRuleDto> Rules { get; set; } = new();
 }
+
+/// <summary>Merkregel festhalten: <c>Dismissed</c> = verwerfen, sonst übernehmen; <c>Text</c> = eigener Wortlaut.</summary>
+public sealed record SavePlanRuleRequest(string? Chapter, string? Key, bool Dismissed = false, string? Text = null, string? Note = null);
+
+/// <summary>Eine festgehaltene Merkregel. <c>Rule</c> trägt Zahlen, Belege und Ausnahmen von HEUTE.</summary>
+public sealed class SavedPlanRuleDto
+{
+    public int Id { get; set; }
+    public string Key { get; set; } = "";
+    public bool Dismissed { get; set; }
+    public string? Text { get; set; }
+    public string? Note { get; set; }
+    public DateTime UpdatedAt { get; set; }
+    public PlanRuleDto? Rule { get; set; }
+}

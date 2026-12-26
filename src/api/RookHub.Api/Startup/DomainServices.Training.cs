@@ -106,6 +106,7 @@ public static partial class DomainServicesSetup
         services.AddScoped<RepertoireSimilarityService>();
         // Seite „Pläne“: Merkregeln eines Kapitels, bei Bedarf aus der PGN gerechnet.
         services.AddScoped<RepertoirePlanService>();
+        services.AddScoped<RepertoirePlanRuleService>();
         // Lochfinder: EINE Explorer-Leitung für den ganzen Prozess (Lichess will Anfragen nacheinander
         // und nach 429 eine Minute Ruhe), Antworten 90 Tage in LichessExplorerCacheEntries.
         // Kontingent der Explorer-Leitung, einstellbar ohne neues Image (LichessExplorer__Burst,

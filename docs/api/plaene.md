@@ -11,9 +11,12 @@ keinen Index und nichts neu einzulesen.
 |---------|------|---------|
 | GET | `/api/repertoires/{id}/plans/chapters` | `{ repertoireName, chapters: [{ name, lines, color }] }` in der Reihenfolge der PGN |
 | GET | `/api/repertoires/{id}/plans?chapter=<Name>` | Auswertung des Kapitels, siehe unten |
+| GET | `/api/repertoires/{id}/plans/rules?chapter=<Name>` | festgehaltene Merkregeln des Kapitels, siehe „Merkregeln festhalten“ |
+| PUT | `/api/repertoires/{id}/plans/rules` | Rumpf `{ chapter, key, dismissed, text, note }`: legt an oder ändert, Antwort die Regel |
+| DELETE | `/api/repertoires/{id}/plans/rules/{ruleId}` | löst eine festgehaltene Regel (204) |
 
 Lesen darf, wer das Repertoire lesen darf (Besitzer oder Empfänger einer Freigabe); sonst 404, ebenso bei unbekanntem
-Kapitel.
+Kapitel. Festgehaltene Regeln gehören dem Konto: Besitzer und Empfänger haben je ihre eigenen, keiner sieht die des anderen.
 
 ## Was gelesen wird
 
@@ -67,3 +70,20 @@ Kapitel.
 | **0** (Vorgabe) | 75 % · 70 % · 50 % · 2 | 3 · 100 % | 3 · 75 % | 5 · 80 % · 75 % |
 | 1 | 66 % · 60 % · 40 % · 2 | 3 · 90 % | 3 · 66 % | 4 · 70 % · 65 % |
 | 2 | 60 % · 55 % · 30 % · 2 | 2 · 80 % | 2 · 60 % | 3 · 60 % · 50 % |
+
+## Merkregeln festhalten
+
+Tabelle `RepertoirePlanRules`, eine Zeile je Konto, Repertoire, Kapitel und Kennung (`RepertoirePlanRuleService`).
+
+- **Übernehmen:** `dismissed: false`. **Verwerfen:** `dismissed: true`, der Vorschlag erscheint nicht mehr.
+  **Umformulieren:** `text` (eigener Wortlaut, höchstens 300 Zeichen, leer = der vorgeschlagene Satz). **Notiz:** `note`
+  (höchstens 2 000 Zeichen). **Lösen** (DELETE): die Regel ist wieder ein bloßer Vorschlag.
+- Gespeichert wird nur die Kennung. Jede Antwort trägt unter `rule` die Regel mit den Zahlen, Belegen und Ausnahmen von
+  **heute** (`RepertoirePlanAnalysis.Evaluate`): ändert sich das Repertoire, ändern sich die Zahlen mit. Kommt die Regel im
+  Kapitel nicht mehr vor, sind alle Zahlen 0; liegt sie unter allen Schwellen, ist `level` 99.
+- Neu angelegt wird nur eine lesbare Kennung (sonst 400); je Kapitel höchstens 300 Zeilen. Kapitelname und Kennung
+  unterscheiden Groß- und Kleinschreibung (Spalten in `utf8mb4_bin`).
+- Die Zeilen gehen mit dem Repertoire und mit dem Konto (Fremdschlüssel mit Cascade, dazu `RepertoireDataEraser` für die
+  Regeln zu geteilten fremden Repertoires).
+- In der Oberfläche: eine übernommene Regel nimmt ihre ganze Entscheidung (`group`) aus den Vorschlägen, eine verworfene
+  nur sich selbst; die anderen Formulierungen derselben Entscheidung bleiben.
