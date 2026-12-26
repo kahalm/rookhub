@@ -8918,13 +8918,13 @@
     "home": "Na RookHub"
   },
   "positionDifficulty": {
-    "white": "Težina za bijelog:",
-    "black": "Težina za crnog:",
-    "easy": "lako",
-    "medium": "srednje",
-    "hard": "teško",
+    "white": "Rizik greške za bijelog:",
+    "black": "Rizik greške za crnog:",
+    "easy": "nizak",
+    "medium": "srednji",
+    "hard": "visok",
     "loss": "u prosjeku stoji {{percent}} % izgleda za pobjedu",
-    "info": "Koliko je lako pogriješiti u ovoj poziciji? Ocjena vrijedi za stranu koja je na potezu.\n\nKako nastaje: Maia, neuronska mreža, procjenjuje koje bi poteze odigrao igrač s oko 1600 bodova na Lichessu. Engine kaže koliko izgleda za pobjedu stoji svaki od tih poteza. Zajedno daju prosječni gubitak.\n\nLako: manje od 1 %. Srednje: 1 do 4 %. Teško: od 4 %.\n\nProvjereno na 1500 pozicija iz partija s Lichessa: ozbiljna greška (gubitak od barem 10 % izgleda za pobjedu) uslijedila je u 2 od 100 lakih, 5 od 100 srednjih i 31 od 100 teških pozicija.\n\nTeško ne znači loše: pozicija može biti dobra, a ipak teška za igru. Ocjena je procjena. Koliko je teško drugoj strani, pokazuje „Usporedi obje strane“.",
+    "info": "Koliko je lako pogriješiti u ovoj poziciji? Ocjena vrijedi za stranu koja je na potezu.\n\nKako nastaje: Maia, neuronska mreža, procjenjuje koje bi poteze odigrao igrač s oko 1600 bodova na Lichessu. Engine kaže koliko izgleda za pobjedu stoji svaki od tih poteza. Zajedno daju prosječni gubitak.\n\nNizak: manje od 1 %. Srednji: 1 do 4 %. Visok: od 4 %.\n\nProvjereno na 1500 pozicija iz partija s Lichessa: ozbiljna greška (gubitak od barem 10 % izgleda za pobjedu) uslijedila je u 2 od 100 pozicija s niskim rizikom, 5 od 100 sa srednjim i 31 od 100 s visokim.\n\nVisok rizik ne znači lošu poziciju: pozicija može biti dobra, a ipak je u njoj lako pogriješiti. Ocjena ne govori ni koliko je teško pronaći dobar plan: u mirnoj poziciji u kojoj je mnogo poteza jednako dobro rizik je nizak. Ocjena je procjena. Koliki je rizik za drugu stranu, pokazuje „Usporedi obje strane“.",
     "sides": {
       "button": "Usporedi obje strane",
       "running": "Računa: pozicija {{done}} od {{total}}",
@@ -8932,7 +8932,7 @@
       "white": "Bijeli",
       "black": "Crni",
       "none": "Za ovu poziciju nema usporedbe.",
-      "info": "Koliko su teška sljedeća tri poteza za bijelog i za crnog?\n\nEngine šest polupoteza slijedi svoju glavnu varijantu. U svakoj poziciji težina se određuje kao u retku iznad, a zatim se za svaku stranu računa prosjek.\n\nProvjereno na 399 partija s Lichessa: u sljedeća tri vlastita poteza ozbiljna greška (gubitak od barem 10 % izgleda za pobjedu) uslijedila je u 13 od 100 slučajeva s ocjenom lako, 35 s ocjenom srednje i 59 s ocjenom teško.\n\nČitaj ocjene zasebno. Teško je predvidjeti koja će strana doista više griješiti: čak i kad je razlika bila velika, usporedba je bila točna samo u oko 6 od 10 partija, jer partije brzo napuste glavnu varijantu."
+      "info": "Koliki je rizik greške u sljedeća tri poteza za bijelog i za crnog?\n\nEngine šest polupoteza slijedi svoju glavnu varijantu. U svakoj poziciji rizik se određuje kao u retku iznad, a zatim se za svaku stranu računa prosjek.\n\nProvjereno na 399 partija s Lichessa: u sljedeća tri vlastita poteza ozbiljna greška (gubitak od barem 10 % izgleda za pobjedu) uslijedila je u 13 od 100 slučajeva s ocjenom nizak, 35 s ocjenom srednji i 59 s ocjenom visok.\n\nČitaj ocjene zasebno. Teško je predvidjeti koja će strana doista više griješiti: čak i kad je razlika bila velika, usporedba je bila točna samo u oko 6 od 10 partija, jer partije brzo napuste glavnu varijantu."
     }
   }
 }

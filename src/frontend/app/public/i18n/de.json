@@ -8918,13 +8918,13 @@
     "home": "Zu RookHub"
   },
   "positionDifficulty": {
-    "white": "Schwierigkeit für Weiß:",
-    "black": "Schwierigkeit für Schwarz:",
-    "easy": "leicht",
+    "white": "Fehlergefahr für Weiß:",
+    "black": "Fehlergefahr für Schwarz:",
+    "easy": "gering",
     "medium": "mittel",
-    "hard": "schwer",
+    "hard": "hoch",
     "loss": "kostet im Schnitt {{percent}} % Gewinnchance",
-    "info": "Wie leicht macht man in dieser Stellung einen Fehler? Der Wert gilt für die Seite am Zug.\n\nSo entsteht er: Maia, ein neuronales Netz, schätzt, welche Züge jemand mit etwa 1600 Lichess-Wertung spielen würde. Die Engine sagt, wie viel Gewinnchance jeder dieser Züge kostet. Zusammen ergibt das den Verlust im Schnitt.\n\nLeicht: unter 1 %. Mittel: 1 bis 4 %. Schwer: ab 4 %.\n\nGeprüft an 1.500 Stellungen aus Lichess-Partien: Ein grober Fehler (mindestens 10 % Gewinnchance verloren) folgte bei „leicht“ in 2 von 100 Stellungen, bei „mittel“ in 5 und bei „schwer“ in 31.\n\nSchwer heißt nicht schlecht: Eine Stellung kann gut und trotzdem schwierig zu spielen sein. Der Wert ist eine Schätzung. Wie schwer es die andere Seite hat, zeigt „Beide Seiten vergleichen“.",
+    "info": "Wie leicht macht man in dieser Stellung einen Fehler? Der Wert gilt für die Seite am Zug.\n\nSo entsteht er: Maia, ein neuronales Netz, schätzt, welche Züge jemand mit etwa 1600 Lichess-Wertung spielen würde. Die Engine sagt, wie viel Gewinnchance jeder dieser Züge kostet. Zusammen ergibt das den Verlust im Schnitt.\n\nGering: unter 1 %. Mittel: 1 bis 4 %. Hoch: ab 4 %.\n\nGeprüft an 1.500 Stellungen aus Lichess-Partien: Ein grober Fehler (mindestens 10 % Gewinnchance verloren) folgte bei „gering“ in 2 von 100 Stellungen, bei „mittel“ in 5 und bei „hoch“ in 31.\n\nHoch heißt nicht schlecht: Eine Stellung kann gut sein, und trotzdem verdirbt man sie leicht. Der Wert sagt auch nicht, wie schwer ein guter Plan zu finden ist: In einer ruhigen Stellung, in der viele Züge gleich gut sind, ist die Fehlergefahr gering. Der Wert ist eine Schätzung. Wie groß die Fehlergefahr für die andere Seite ist, zeigt „Beide Seiten vergleichen“.",
     "sides": {
       "button": "Beide Seiten vergleichen",
       "running": "Rechnet: Stellung {{done}} von {{total}}",
@@ -8932,7 +8932,7 @@
       "white": "Weiß",
       "black": "Schwarz",
       "none": "Für diese Stellung gibt es keinen Vergleich.",
-      "info": "Wie schwer sind die nächsten drei Züge für Weiß und für Schwarz?\n\nDie Engine folgt sechs Halbzüge lang ihrer Hauptvariante. In jeder Stellung wird die Schwierigkeit wie in der Zeile darüber bestimmt und dann je Seite gemittelt.\n\nGeprüft an 399 Lichess-Partien: In den nächsten drei eigenen Zügen folgte ein grober Fehler (mindestens 10 % Gewinnchance verloren) bei „leicht“ in 13 von 100 Fällen, bei „mittel“ in 35 und bei „schwer“ in 59.\n\nLies die beiden Werte einzeln. Welche Seite wirklich mehr falsch macht, lässt sich schlecht vorhersagen: Selbst bei deutlichem Unterschied stimmte der Vergleich nur in etwa 6 von 10 Partien, weil Partien die Hauptvariante bald verlassen."
+      "info": "Wie groß ist die Fehlergefahr in den nächsten drei Zügen für Weiß und für Schwarz?\n\nDie Engine folgt sechs Halbzüge lang ihrer Hauptvariante. In jeder Stellung wird die Fehlergefahr wie in der Zeile darüber bestimmt und dann je Seite gemittelt.\n\nGeprüft an 399 Lichess-Partien: In den nächsten drei eigenen Zügen folgte ein grober Fehler (mindestens 10 % Gewinnchance verloren) bei „gering“ in 13 von 100 Fällen, bei „mittel“ in 35 und bei „hoch“ in 59.\n\nLies die beiden Werte einzeln. Welche Seite wirklich mehr falsch macht, lässt sich schlecht vorhersagen: Selbst bei deutlichem Unterschied stimmte der Vergleich nur in etwa 6 von 10 Partien, weil Partien die Hauptvariante bald verlassen."
     }
   }
 }

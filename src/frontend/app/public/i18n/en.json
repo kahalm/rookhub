@@ -8918,13 +8918,13 @@
     "home": "Go to RookHub"
   },
   "positionDifficulty": {
-    "white": "Difficulty for White:",
-    "black": "Difficulty for Black:",
-    "easy": "easy",
+    "white": "Risk of error for White:",
+    "black": "Risk of error for Black:",
+    "easy": "low",
     "medium": "medium",
-    "hard": "hard",
-    "loss": "costs {{percent}} % winning chances on average",
-    "info": "How easy is it to go wrong in this position? The rating is for the side to move.\n\nHow it is worked out: Maia, a neural network, estimates which moves a player rated about 1600 on Lichess would choose. The engine says how much winning chance each of those moves costs. Together they give the average loss.\n\nEasy: less than 1 %. Medium: 1 to 4 %. Hard: 4 % or more.\n\nWe checked this on 1,500 positions from Lichess games. A serious mistake (at least 10 % winning chances lost) followed in 2 of 100 easy positions, 5 of 100 medium ones and 31 of 100 hard ones.\n\nHard does not mean bad: a position can be good and still be difficult to play. The rating is an estimate. “Compare both sides” shows how hard it is for the other side.",
+    "hard": "high",
+    "loss": "costs {{percent}}% winning chances on average",
+    "info": "How easy is it to go wrong in this position? The rating is for the side to move.\n\nHow it is worked out: Maia, a neural network, estimates which moves a player rated about 1600 on Lichess would choose. The engine says how much winning chance each of those moves costs. Together they give the average loss.\n\nLow: less than 1%. Medium: 1 to 4%. High: 4% or more.\n\nWe checked this on 1,500 positions from Lichess games. A serious mistake (at least 10% winning chances lost) followed in 2 of 100 positions rated low, 5 of 100 rated medium and 31 of 100 rated high.\n\nHigh does not mean bad: a position can be good and still easy to spoil. Nor does the rating say how hard it is to find a good plan: in a quiet position where many moves are equally good, the risk of error is low. The rating is an estimate. “Compare both sides” shows the risk for the other side.",
     "sides": {
       "button": "Compare both sides",
       "running": "Working: position {{done}} of {{total}}",
@@ -8932,7 +8932,7 @@
       "white": "White",
       "black": "Black",
       "none": "No comparison available for this position.",
-      "info": "How hard are the next three moves for White and for Black?\n\nThe engine follows its main line for six half-moves. For each position the difficulty is worked out as in the line above, then averaged for each side.\n\nWe checked this on 399 Lichess games. Within their next three moves, players made a serious mistake (at least 10 % winning chances lost) in 13 of 100 cases rated easy, 35 rated medium and 59 rated hard.\n\nRead the two ratings separately. Which side really goes wrong more often is hard to predict: even when the ratings were far apart, the comparison was right in only about 6 of 10 games, because games soon leave the main line."
+      "info": "How high is the risk of error in the next three moves for White and for Black?\n\nThe engine follows its main line for six half-moves. For each position the risk of error is worked out as in the line above, then averaged for each side.\n\nWe checked this on 399 Lichess games. Within their next three moves, players made a serious mistake (at least 10% winning chances lost) in 13 of 100 cases rated low, 35 rated medium and 59 rated high.\n\nRead the two ratings separately. Which side really goes wrong more often is hard to predict: even when the ratings were far apart, the comparison was right in only about 6 of 10 games, because games soon leave the main line."
     }
   }
 }
