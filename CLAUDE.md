@@ -69,19 +69,19 @@ RookHub API (.NET :5001)  -- Crawler__BaseUrl -->  Crawler API (.NET :8080)  -- 
 |-----------|-------------|---------|
 | Backend Runtime | .NET | 10.0 |
 | Web Framework | ASP.NET Core Web API | 10.0 |
-| ORM | EF Core + **Microting-Fork** (MySQL/MariaDB-Provider) | 10.0.9 (Microting) / 10.0.9 (EF Design) |
+| ORM | EF Core + **Microting-Fork** (MySQL/MariaDB-Provider) | 10.0.16 (Microting) / 10.0.16 (EF Design) |
 | Datenbank | MariaDB | 11 |
-| Auth | JWT Bearer + BCrypt.Net-Next | 10.0.9 / 4.2.0 |
-| API Docs | Swashbuckle (Swagger) | 10.2.3 |
-| Frontend | Angular | 22.0 |
-| UI Library | Angular Material | 22.0.4 |
+| Auth | JWT Bearer + BCrypt.Net-Next | 10.0.16 / 4.2.0 |
+| API Docs | Swashbuckle (Swagger) | 10.3.1 |
+| Frontend | Angular | 22.3 |
+| UI Library | Angular Material | 22.3.5 |
 | Frontend Webserver | nginx (alpine) | latest |
 | Logging | Serilog + Elasticsearch Sink | 10.0.0 / 8.x |
 | Log-Speicher | Elasticsearch | 8.17.0 |
 | Log-Visualisierung | Kibana | 8.17.0 |
 | Tests | xUnit + InMemory DB | - |
 
-**Hinweis (DB-Provider)**: Das originale `Pomelo.EntityFrameworkCore.MySql` hat kein EF-Core-10-Release (Issue seit Aug 2025 offen, kein ETA). Alle .NET-Repos (rookhub/crawler/piratechess) nutzen daher den gepflegten **Microting-Fork** `Microting.EntityFrameworkCore.MySql` (MIT, EF Core 10, MySQL/MariaDB) — reiner Kompatibilitäts-Fork, `MySql:`-Annotation-Keys unverändert (bestehende Migrations kompatibel), `UseMySql`/`MariaDbServerVersion` bleiben im `Microsoft.EntityFrameworkCore`-Namespace (kein Code-Change). Sobald das originale Pomelo EF 10 liefert (offizielle WIP-PR #2019), zurückwechseln erwägen. Die Server-Fassung steht fest in `Data/DbServerVersion.cs` (MariaDB 11.8, kein `AutoDetect` mehr) — beim Heben des DB-Images dort mitziehen, `DbServerVersionTests` prüft es (A9-010). **Swashbuckle** ist auf 10.2.3 (net10 zieht `Microsoft.OpenApi` 2.0 → API-Änderung: `OpenApiSecuritySchemeReference` statt `OpenApiReference`, `AddSecurityRequirement`-Factory-Overload; siehe `Startup/ControllersSetup.cs`).
+**Hinweis (DB-Provider)**: Das originale `Pomelo.EntityFrameworkCore.MySql` hat kein EF-Core-10-Release (Issue seit Aug 2025 offen, kein ETA). Alle .NET-Repos (rookhub/crawler/piratechess) nutzen daher den gepflegten **Microting-Fork** `Microting.EntityFrameworkCore.MySql` (MIT, EF Core 10, MySQL/MariaDB) — reiner Kompatibilitäts-Fork, `MySql:`-Annotation-Keys unverändert (bestehende Migrations kompatibel), `UseMySql`/`MariaDbServerVersion` bleiben im `Microsoft.EntityFrameworkCore`-Namespace (kein Code-Change). Sobald das originale Pomelo EF 10 liefert (offizielle WIP-PR #2019), zurückwechseln erwägen. Die Server-Fassung steht fest in `Data/DbServerVersion.cs` (MariaDB 11.8, kein `AutoDetect` mehr) — beim Heben des DB-Images dort mitziehen, `DbServerVersionTests` prüft es (A9-010). **Swashbuckle** ist auf 10.3.1 (net10 zieht `Microsoft.OpenApi` 2.0 → API-Änderung: `OpenApiSecuritySchemeReference` statt `OpenApiReference`, `AddSecurityRequirement`-Factory-Overload; siehe `Startup/ControllersSetup.cs`).
 
 ## Doku-Wegweiser (Detail-Doku liegt in `docs/`, NICHT hier)
 

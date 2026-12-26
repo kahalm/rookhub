@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.213.0', date: '2026-12-26', changes: [
+      {
+        en: 'Behind the scenes: Angular 22.3 and all libraries updated to their current versions, among them the PDF reader, the diagram recognition and the preview images.',
+        de: 'Hinter den Kulissen: Angular 22.3 und alle Bibliotheken auf den aktuellen Stand gebracht, darunter der PDF-Leser, die Diagrammerkennung und die Vorschaubilder.',
+      },
+    ],
+  },
+  {
     version: '1.212.5', date: '2026-12-26', changes: [
       {
         en: 'Leaderboards: anonymous guest profiles no longer appear and no longer take up a rank.',

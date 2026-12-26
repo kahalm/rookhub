@@ -427,9 +427,10 @@ _Nutzen gering_
 - [ ] **M5 · Schwellen `BestMoveTry*` prüfen**
       Der Rechenaufwand passt zur Schätzung (im Mittel 1,29 tiefe Rechnungen). Einmal auszählen, wie oft aus den
       Zeilen `Kind` 4 am Ende ein Block im Text übrig bleibt, dann schließen.
-- [ ] **M6 · zone.js 0.16 und TypeScript 7**
-      zone.js 0.16 bei der nächsten Angular-Runde mitnehmen. TypeScript 7 erst, wenn Angular es unterstützt
-      (`compiler-cli` 22.3.4 verlangt < 6.1).
+- [ ] **M6 · TypeScript 7, Jasmine 7, Swashbuckle 11, Serilog.AspNetCore 11**
+      TypeScript 7 erst, wenn Angular es unterstützt (`compiler-cli` 22.3.4 verlangt < 6.1). Jasmine 7 sperrt `describe`
+      gegen das Überschreiben durch zone.js. Swashbuckle 11 und Serilog.AspNetCore 11 ziehen Pakete für .NET 11 nach
+      (Konflikt mit `Microsoft.AspNetCore.OpenApi` 10 bzw. `System.Text.Json` 11): mit dem Sprung auf .NET 11.
 - [ ] **M7 · Turnierverlauf: Spielerkarte sparen, wenn das Turnier importiert ist**
       Erst bei deutlich mehr Konten in denselben Turnieren (heute 10 Spieler, 330 Turniere). Punkte und Performance
       ließen sich aus `PlayerResults` rechnen, Platz nur ungefähr, Elo-Änderung nicht.
@@ -477,9 +478,10 @@ _Nutzen mittel_
   Zuletzt **2026-11-09** (im Delta-Review; davor 2026-09-29, 2026-08-10, 2026-07-18). Am 2026-12-23 für jetzt nicht
   gewählt.
 - **R6 · Frameworks und Abhängigkeiten aktualisieren**
-  Zuletzt **2026-08-09**. Verfügbar: Angular 22.3.4 (heute 22.1.1). Checkliste: `AngleSharp`, `Anthropic`, .NET-Pakete
-  in drei Repos, Playwright, Frontend-Lock. Beim .NET-Sprung den SDK-Kanal in `test.yml` und `audit.yml` mitziehen.
-  Große Sprünge stehen als eigene Punkte in 1, 2 und 5. Am 2026-12-23 für jetzt nicht gewählt.
+  Zuletzt **2026-12-26** (nur dieses Repo: Angular 22.3, zone.js 0.16, Anthropic 13, SkiaSharp 4, MailKit 5, OnnxRuntime
+  1.32, Playwright 1.66, Frontend-Lock). Checkliste: `AngleSharp`, `Anthropic`, .NET-Pakete in drei Repos, Playwright,
+  Frontend-Lock. SkiaSharp nur mit Bildvergleich (Vorschaubilder, Diagrammerkennung). Beim .NET-Sprung den SDK-Kanal in
+  `test.yml` und `audit.yml` mitziehen. Zurückgestellte Sprünge: M2, M6. Crawler und piratechess stehen noch aus.
 
 _Nutzen gering_
 
