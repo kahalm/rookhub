@@ -177,6 +177,7 @@ public partial class AppDbContext : DbContext
     public DbSet<AnalysisJob> AnalysisJobs => Set<AnalysisJob>();
     public DbSet<EngineThroughputBucket> EngineThroughputBuckets => Set<EngineThroughputBucket>();
     public DbSet<AnalysisHistoryEntry> AnalysisHistoryEntries => Set<AnalysisHistoryEntry>();
+    public DbSet<PositionEvaluation> PositionEvaluations => Set<PositionEvaluation>();
     public DbSet<LineStudy> LineStudies => Set<LineStudy>();
     public DbSet<LineStudyPosition> LineStudyPositions => Set<LineStudyPosition>();
     public DbSet<MoveComparison> MoveComparisons => Set<MoveComparison>();

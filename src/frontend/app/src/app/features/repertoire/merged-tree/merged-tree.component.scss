@@ -16,18 +16,22 @@
 .viewer { --board-size: clamp(400px, calc(100vh - 300px), 640px); display: flex; gap: 16px; align-items: flex-start; }
 .board-section { flex: none; width: var(--board-size); display: flex; flex-direction: column; gap: 8px; }
 .board-section app-chess-board { display: block; width: 100%; }
-.board-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.arrows-toggle[aria-pressed='true'], .database-toggle[aria-pressed='true'] { border-color: currentColor; }
-.board-hint { font-size: 12px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
+.board-bar { display: flex; align-items: center; gap: 8px; }
+.arrows-toggle, .comments-toggle, .engine-toggle { flex: none; }
+.board-bar [aria-pressed='true'], .path-row [aria-pressed='true'] { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+.board-hint { flex: 1; min-width: 0; font-size: 12px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 /* Lange Repertoire-Namen kürzen, voller Name im Tooltip bzw. Auswahlfenster. */
 .write-target, .draft-save { max-width: min(100%, 22rem); }
-.write-target ::ng-deep .mdc-button__label, .draft-save ::ng-deep .mdc-button__label {
+/* Kaum breiter als mit „allen“: ein gewählter Spieler schiebt das Brett nicht nach unten. Sein voller Name steht über der Zugliste. */
+.choose-player { max-width: 12.5rem; }
+.write-target ::ng-deep .mdc-button__label, .choose-player ::ng-deep .mdc-button__label, .draft-save ::ng-deep .mdc-button__label {
   min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .draft-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; border-radius: 4px;
   border: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
 .draft-bar button { min-height: 44px; }
-.remove-own { align-self: flex-start; min-height: 44px; }
+.remove-own, .note-own { min-height: 44px; }
 .draft-text { flex: 1 1 10rem; margin: 0; font-size: 0.9rem; }
+.note-text { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 .reply-missing { display: block; font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
 /* Links oben im schwarzen Balken des Vollbilds, Gegenstück zum Vollbild-Knopf rechts; 44-px-Tippziel. */
 .fs-back { position: fixed; top: 8px; left: 8px; z-index: 90; width: 44px; height: 44px; background: rgba(0, 0, 0, 0.35); }
@@ -35,12 +39,27 @@
 .fs-back:disabled { opacity: 0.35; }
 
 .side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-.tree-panel, .lines-panel { border: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-radius: 4px; }
-/* So hoch wie der Inhalt, höchstens wie das Brett: „Linien dieser Stellung“ bleibt darunter sichtbar. */
-.tree-panel { min-height: 220px; max-height: calc(var(--board-size) - 8px); overflow: hidden; }
-.tree-panel app-repertoire-tree { height: auto; max-height: inherit; }
-.train-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.train-here { min-height: 44px; }
+/* Breit so hoch wie Brett, Werkzeugzeile und Leiste darunter. Die Zugliste nimmt den Rest und scrollt; wird es zu eng, wächst die Spalte. */
+.stack { display: flex; flex-direction: column; gap: 12px; min-height: calc(var(--board-size) + 82px); }
+.path-row, .move-box, .tree-panel, .lines-panel { border: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-radius: 4px; }
+/* Feste Höhe, damit die Liste beim Durchklicken nicht springt. Ausgeblendet bleibt nur die Zeile mit den Knöpfen. */
+.move-box { container-type: inline-size; flex: none; display: flex; flex-direction: column; min-width: 0; background: color-mix(in srgb, var(--mat-sys-primary) 5%, transparent); }
+.move-box.open { height: max(168px, calc(var(--board-size) * 0.32)); }
+.move-text { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px; }
+.own-note { margin: 0; padding: 10px 0; line-height: 1.45; overflow-wrap: anywhere; }
+.move-actions { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 4px; padding: 0 4px 0 12px; }
+.move-box.open .move-actions:has(> *) { border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); padding-block: 2px; }
+/* Flach wie die Knöpfe am Entwurf: drei Rahmen übereinander wären unruhig. */
+.move-actions .note-own, .move-actions .remove-own { border-color: transparent; padding: 0 12px; }
+.move-actions .own-move { margin-right: auto; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
+.move-actions .draft-bar { flex: 1; min-width: 0; padding: 0; border: 0; gap: 0 4px; }
+.move-actions .draft-text { flex-basis: 6rem; }
+.move-actions .note { flex: 1; padding: 6px 0; }
+/* Schmale Spalte (Tablet): nur Symbole, sonst bliebe für den Kommentar nichts. */
+@container (max-width: 439.98px) { .move-actions .label { display: none; } .move-actions mat-icon { margin: 0; } }
+.tree-panel { flex: 1 1 220px; min-height: 220px; display: flex; flex-direction: column; overflow: hidden; }
+.tree-panel app-repertoire-tree { flex: 1 1 0; min-height: 0; height: auto; display: flex; flex-direction: column; }
+.train-here { flex: none; min-height: 44px; }
 .state { display: block; padding: 0 12px; }
 .empty-state { text-align: center; padding: 2rem 1rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
 .empty-state p { margin: 0 0 12px; }
@@ -65,10 +84,14 @@
 .mobile .board-section { justify-self: center; width: min(calc(100% - 24px), max(240px, calc(100dvh - 375px))); }
 .mobile .side { min-height: 0; overflow-y: auto; overscroll-behavior: contain; gap: 8px;
   border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
-.mobile .side > * { flex: none; }
-.mobile .side > .draft-bar { margin: 8px 12px 0; }
-.mobile .side > .remove-own { align-self: flex-start; margin: 8px 12px 0; }
-.mobile .tree-panel { border: 0; min-height: 0; max-height: none; overflow: visible; }
+.mobile .stack { display: contents; }
+.mobile .stack > * { flex: none; }
+.mobile .stack > .draft-bar { margin: 8px 12px 0; }
+.mobile .stack > .note-own { align-self: flex-start; margin: 8px 12px 0; }
+.mobile .stack > .remove-own { align-self: flex-start; margin: 8px 12px 0; }
+.mobile .engine-panel { box-sizing: border-box; padding: 8px 12px 0; }
+.mobile .tree-panel { display: block; border: 0; min-height: 0; overflow: visible; }
+.mobile .tree-panel app-repertoire-tree { display: block; }
 .draft-target { flex: 1 1 100%; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0; border: 0; border-radius: 4px;
   background: none; color: inherit; font: inherit; font-size: 0.9rem; text-align: left; cursor: pointer; }
 .draft-target span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -77,6 +100,8 @@
 .draft-target:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
 .lines-tab { display: block; padding: 0 12px 12px; }
 .lines-tab ::ng-deep .pr-panel { max-height: none; border: 0; padding: 0; }
+.comments-tab { padding: 0 12px 4px; border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
+.lines-title { margin: 0; padding: 4px 12px 0; font-size: 0.92rem; font-weight: 500; line-height: 1.4; }
 .tab-empty { margin: 0; padding: 16px 12px; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
 .train-tab { display: flex; flex-direction: column; gap: 8px; padding: 8px 12px; }
 .train-tab .tab-empty { padding: 8px 0; }
@@ -86,6 +111,9 @@
 .train-mode mat-icon { flex: none; color: var(--mat-sys-primary); }
 .train-mode small { display: block; font-size: 0.8rem; font-weight: 400; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
 .train-mode:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
+/* Eine offene Partie ersetzt die Seite; der Baum bleibt bestehen und ist danach wieder da. */
+.merged-tree.replaying > :not(app-tree-game-replay) { display: none; }
+.merged-tree.mobile.replaying { display: block; overflow-y: auto; overscroll-behavior: contain; }
 @media (min-width: 2400px) {
   .merged-tree { max-width: min(var(--page-max-width-wide, 1880px), 96vw); }
   .viewer { --board-size: clamp(400px, calc(100vh - 300px), 1040px); }

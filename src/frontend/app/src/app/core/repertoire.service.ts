@@ -89,6 +89,15 @@ export interface ConvertedCourse { bookId: number; displayName: string; repertoi
 /** Antwort auf `POST /api/repertoires/{id}/own-lines`. */
 export interface OwnLineResult { result: 'added' | 'extended' | 'unchanged'; lineKey: string; }
 
+/** Zeichen und Kommentar an einem eigenen Zug; Zeichen wie in `PositionMark`. */
+export interface MoveNote { sign?: string | null; evaluation?: string | null; comment?: string | null; }
+
+/** Antwort beim Lesen: `path` = Notizen an allen Zügen bis hierher. */
+export interface OwnLineNote extends MoveNote { path?: OwnLineNoteAt[]; }
+
+/** `ply` = der wievielte Halbzug der Linie, ab 1. */
+export interface OwnLineNoteAt extends MoveNote { ply: number; }
+
 /** So stellt `POST …/own-lines/restore` die eigene Datei wieder her; geht unverändert an den Server zurück. */
 export interface OwnLinesUndo { pgn: string; updatedAt: string; }
 
@@ -112,6 +121,50 @@ export interface MergedTreeResult {
   known: boolean;
   moves: MergedTreeMove[];
   repertoires: MergedTreeRepertoire[];
+}
+
+/** Reihenfolge der Anzeige: Kapitel, Einleitung, Nebenvariante. */
+export type PositionCommentKind = 'chapter' | 'info' | 'variation';
+
+export interface PositionCommentPlace {
+  repertoireId: number;
+  repertoireName: string;
+  shared: boolean;
+  chapter: string;
+  /** Die erste Linie des Kapitels mit diesem Text, `gameIndex`/`ply` wie bei `RepertoireLineMatch`. */
+  lineName: string;
+  gameIndex: number;
+  ply: number;
+  /** So viele Linien des Kapitels tragen ihn. */
+  lineCount: number;
+  kind: PositionCommentKind;
+}
+
+export interface PositionComment {
+  /** Text aus dem PGN, nie als HTML einsetzen. */
+  text: string;
+  /** Züge, um die der Satz herum geschrieben ist, englisch mit Nummer; nur bei einem Text, der mitten im Satz beginnt oder endet. */
+  moveBefore?: string | null;
+  moveAfter?: string | null;
+  kind: PositionCommentKind;
+  places: PositionCommentPlace[];
+}
+
+export interface PositionCommentsResult {
+  pendingRepertoires: number;
+  /** Nicht alle Linien gelesen. */
+  truncated: boolean;
+  comments: PositionComment[];
+  marks: PositionMark[];
+}
+
+/** Ein Urteil über einen Zug aus der Stellung („!“, „±“) und die Repertoires, die es so schreiben. */
+export interface PositionMark {
+  /** Englisch, ohne Zeichen und ohne Schach. */
+  san: string;
+  sign?: string | null;
+  evaluation?: string | null;
+  repertoires: string[];
 }
 
 /** Ein Zug im Baummodus; `children` sind die im Repertoire folgenden Antworten. */
@@ -448,13 +501,18 @@ export class RepertoireService {
     return this.http.get<DetectedColors>(`${this.apiUrl}/${id}/detected-colors`);
   }
 
+  /** Gesamtbaum: was die gewählten Repertoires einer Farbe zu dieser Stellung schreiben, samt Zeichen an ihren Zügen. */
+  positionComments(fen: string, scope: RepertoireScope): Observable<PositionCommentsResult> {
+    return this.http.post<PositionCommentsResult>(`${this.apiUrl}/position-comments`, { fen, ...scope });
+  }
+
   /** Schreibziel im Gesamtbaum: die Farbe(n), für die neue Züge hierhin gehen. */
   setWriteTarget(id: number, color: RepertoireWriteTarget): Observable<unknown> {
     return this.http.put(`${this.apiUrl}/${id}/write-target`, { color });
   }
 
   /** Speichert eine eigene Linie ab der Grundstellung im Schreibziel der Farbe. */
-  saveOwnLine(id: number, body: { moves: readonly string[]; color: 'w' | 'b'; chapter?: string }): Observable<OwnLineResult> {
+  saveOwnLine(id: number, body: { moves: readonly string[]; color: 'w' | 'b'; chapter?: string; notes?: readonly OwnLineNoteAt[] }): Observable<OwnLineResult> {
     return this.http.post<OwnLineResult>(`${this.apiUrl}/${id}/own-lines`, body);
   }
 
@@ -462,6 +520,15 @@ export class RepertoireService {
   removeOwnLine(id: number, body: { moves: readonly string[]; color: 'w' | 'b' }, dryRun = false): Observable<{ removedLines: number; undo: OwnLinesUndo }> {
     return this.http.delete<{ removedLines: number; undo: OwnLinesUndo }>(`${this.apiUrl}/${id}/own-lines`,
       { body, ...(dryRun && { params: { dryRun: true } }) });
+  }
+
+  /** Zeichen und Kommentar am letzten Zug von `moves`; nur an Zügen der eigenen Datei. */
+  ownLineNote(id: number, moves: readonly string[], color: 'w' | 'b'): Observable<OwnLineNote> {
+    return this.http.get<OwnLineNote>(`${this.apiUrl}/${id}/own-lines/note`, { params: { moves: moves.join(','), color } });
+  }
+
+  setOwnLineNote(id: number, body: { moves: readonly string[]; color: 'w' | 'b'; note: MoveNote }): Observable<MoveNote> {
+    return this.http.put<MoveNote>(`${this.apiUrl}/${id}/own-lines/note`, body);
   }
 
   restoreOwnLines(id: number, undo: OwnLinesUndo): Observable<unknown> {

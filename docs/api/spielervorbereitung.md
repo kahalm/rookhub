@@ -26,6 +26,17 @@ nicht). Messung 01.10.: 554 B/Partie, voller Bestand ≈ 15,2 Mio. Zeilen ≈ 8,
 - `GET /api/prep/player/{id}` sowie `/profile`, `/tree`, `/recent`, `/pgn`: Form und Filter der Liga-Karte, dazu
   `games`, `loaded`, `limited`, `limit`, `max`, `since`, `period`, `twin`, `twinIncluded`, `accountSearch`. Gemeinsame Schalter
   `all`, `twin` und (1.051.0) `years`.
+- `/tree` nennt je Zug neben `n`, `score`, `last` auch `w`, `d`, `l` (Siege, Remis, Niederlagen aus Sicht des Spielers; so auch der Baum von
+  LeagueHub). Mehr als 30 Halbzüge in `line`: leeres Ergebnis mit `tooDeep: true`, nicht die Zahlen der Stellung nach 30 Halbzügen.
+- `/tree/games` — die Partien zur Stellung des Baums: Parameter wie `/tree`, dazu `skip` (≥ 0) und `take` (1–50, Vorgabe 20) →
+  `{ id, fide, name, color, line, total, skip, tooDeep?, games[{ key, date, event, vs, vs_elo, color, score, opening, result,
+  online, partial, ply, pgn }] }`. `total` ist das des Baums mit denselben Parametern (`OpeningTreeCounter.Find`: je Stellung,
+  je Partie einmal); `ply` = Halbzüge bis zur Stellung in DIESER Partie (0 = Grundstellung), beim ersten Erreichen; `key` je
+  Partie fest (`p<PrepId>`, `o<OnlineId>`, `l<Prüfsumme über Angaben und Züge>`). Jüngste zuerst, ohne Datum hinten, am selben Tag erst die
+  Brettpartien (wie in der Karte), dann online. Teilpartie: `partial: true`, `pgn: null`. Online-Partie: `online: true`,
+  `event` = „Lichess“ bzw. „chess.com“, PGN aus den gespeicherten Zügen. Verborgenes Konto (Minderjährige): zählt und steht
+  in der Liste, aber `vs`, `event`, `vs_elo` leer und `pgn: null`. Mehr als 30 Halbzüge in `line`: `total: 0`, leer,
+  `tooDeep: true`.
 - **Zeitraum** (1.051.0, Wunsch 2026-11-29 „standardmäßig nur die letzten 10 Jahre, aber nicht als hartes Limit"): `years=n`
   lädt ALLE Bestandspartien ab dem Jahr „heute − n" (bis `Prep:CardMax`, ältere und datumslose gar nicht; `period` = n);
   Profil, Baum und Trainingslinien laden mit dem `years` ihres Filters. Die Karte (LeagueHub wie Vorbereitung) öffnet immer mit

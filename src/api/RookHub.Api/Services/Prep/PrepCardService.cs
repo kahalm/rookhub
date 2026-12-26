@@ -37,7 +37,7 @@ namespace RookHub.Api.Services.Prep;
 /// FIDE-Spieler denselben Namensschlüssel, bietet seine Karte den Zwilling an (<c>twin</c>, mit Partienzahl) und nimmt
 /// dessen Partien nur auf Wunsch dazu — Vorgabe aus, ein gleichnamiger Fremder verfälschte sonst den Eröffnungsbaum.</para>
 /// </summary>
-public sealed class PrepCardService(AppDbContext db, IMemoryCache cache, LeagueService league, int limit = PrepCardService.DefaultLimit,
+public sealed partial class PrepCardService(AppDbContext db, IMemoryCache cache, LeagueService league, int limit = PrepCardService.DefaultLimit,
     int max = PrepCardService.DefaultMax)
 {
     /// <summary>So viele jüngste Bestandspartien lädt eine Karte ohne <c>all</c> — seit 1.050.0 so viele wie mit <c>all</c>
@@ -320,14 +320,14 @@ public sealed class PrepCardService(AppDbContext db, IMemoryCache cache, LeagueS
     private static IEnumerable<CardGame> Board(Loaded l, LeagueProfileStore.TreeFilter filter, DateTime? cutoff) =>
         !filter.Board ? [] : l.Games.Where(g => !g.OwnStart && (cutoff is not { } c || (g.PlayedOn is { } d && d / 10000 >= c.Year)));
 
-    private async Task<List<(string Line, string Result, bool White, DateTime PlayedAt)>> OnlineAsync(Loaded l,
+    private async Task<List<(long Id, string Line, string Result, bool White, DateTime PlayedAt)>> OnlineAsync(Loaded l,
         LeagueProfileStore.TreeFilter filter, DateTime? cutoff, bool? white, CancellationToken ct)
     {
         if (!filter.Online || l.Player.FideId is not { } fide) return [];
         var q = LeagueProfileStore.OnlineGames(db, fide, filter, cutoff);
         if (white is { } w) q = q.Where(g => g.White == w);
-        return (await q.Select(g => new { g.Line, g.Result, g.White, g.PlayedAt }).ToListAsync(ct))
-            .Select(g => (g.Line, g.Result, g.White, g.PlayedAt)).ToList();
+        return (await q.Select(g => new { g.Id, g.Line, g.Result, g.White, g.PlayedAt }).ToListAsync(ct))
+            .Select(g => (g.Id, g.Line, g.Result, g.White, g.PlayedAt)).ToList();
     }
 
     private static DateTime? Cutoff(LeagueProfileStore.TreeFilter f) => f.Years is { } y ? DateTime.UtcNow.AddYears(-y) : null;
@@ -409,28 +409,57 @@ public sealed class PrepCardService(AppDbContext db, IMemoryCache cache, LeagueS
         return o;
     }
 
-    /// <summary>Eröffnungsbaum an der Stellung nach <paramref name="line"/> — Form wie <see cref="LeagueProfileStore.TreeAsync"/>,
-    /// gezählt je Stellung über <see cref="OpeningTreeCounter"/> (Zugumstellungen inklusive, 1.050.0).</summary>
-    public async Task<JsonObject> TreeAsync(Loaded l, string color, string? line, LeagueProfileStore.TreeFilter filter, CancellationToken ct)
+    /// <summary>Was Baum und Partienliste (<see cref="TreeGamesAsync"/>) zählen: erst die Brettpartien dieser Farbe
+    /// (<paramref name="Board"/>, Reihenfolge der Karte), dann die Online-Partien — <paramref name="Games"/> in derselben
+    /// Reihenfolge, als Zugfolgen für <see cref="OpeningTreeCounter"/>.</summary>
+    private sealed record TreePick(List<OpeningTreeCounter.Game> Games, List<CardGame> Board,
+        List<(long Id, string Line, string Result, bool White, DateTime PlayedAt)> Online);
+
+    private async Task<TreePick> TreePickAsync(Loaded l, string color, LeagueProfileStore.TreeFilter filter, CancellationToken ct)
     {
-        color = color is "s" or "b" ? "s" : "w";
         var cutoff = Cutoff(filter);
-        var prefix = (line ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(LeagueProfileStore.TreeMaxPlies).ToList();
-        var pre = string.Join(' ', prefix);
-        var games = new List<OpeningTreeCounter.Game>();
-        foreach (var g in Board(l, filter, cutoff))
-            if (g.Color == color)
-                games.Add(new(g.Moves.Split(' ', StringSplitOptions.RemoveEmptyEntries), Points(g.Result, color), g.Year, false));
+        var board = Board(l, filter, cutoff).Where(g => g.Color == color).ToList();
         // Online-Partien ohne SQL-Präfix: die Stellung kann über jede Zugfolge kommen
-        foreach (var g in await OnlineAsync(l, filter, cutoff, color == "w", ct))
+        var online = await OnlineAsync(l, filter, cutoff, color == "w", ct);
+        var games = new List<OpeningTreeCounter.Game>(board.Count + online.Count);
+        foreach (var g in board)
+            games.Add(new(g.Moves.Split(' ', StringSplitOptions.RemoveEmptyEntries), Points(g.Result, color), g.Year, false));
+        foreach (var g in online)
             games.Add(new(g.Line.Split(' ', StringSplitOptions.RemoveEmptyEntries), OnlinePoints(g.Result, g.White),
                 g.PlayedAt.Year.ToString(CultureInfo.InvariantCulture), true));
-        var r = OpeningTreeCounter.Count(prefix, games, LeagueProfileStore.TreeMaxPlies);
+        return new(games, board, online);
+    }
+
+    private static string TreeColor(string color) => color is "s" or "b" ? "s" : "w";
+
+    private static List<string> TreeLine(string? line) => (line ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
+
+    /// <summary>Eröffnungsbaum an der Stellung nach <paramref name="line"/> — Form wie <see cref="LeagueProfileStore.TreeAsync"/>,
+    /// gezählt je Stellung über <see cref="OpeningTreeCounter"/> (Zugumstellungen inklusive, 1.050.0).
+    /// Geht <paramref name="line"/> über <see cref="LeagueProfileStore.TreeMaxPlies"/> hinaus: leer mit <c>tooDeep: true</c>, statt der
+    /// Zahlen zu einer früheren Stellung.</summary>
+    public async Task<JsonObject> TreeAsync(Loaded l, string color, string? line, LeagueProfileStore.TreeFilter filter, CancellationToken ct)
+    {
+        color = TreeColor(color);
+        var prefix = TreeLine(line);
+        if (prefix.Count > LeagueProfileStore.TreeMaxPlies)
+        {
+            var deep = new JsonObject();
+            Head(deep, l);
+            deep["color"] = color;
+            deep["line"] = string.Join(' ', prefix);
+            LeagueProfileStore.WriteTree(deep, new(0, 0, 0, 0, [], true));
+            deep["tooDeep"] = true;
+            Scope(deep, l);
+            return deep;
+        }
+        var pick = await TreePickAsync(l, color, filter, ct);
+        var r = OpeningTreeCounter.Count(prefix, pick.Games, LeagueProfileStore.TreeMaxPlies);
 
         var o = new JsonObject();
         Head(o, l);
         o["color"] = color;
-        o["line"] = pre;
+        o["line"] = string.Join(' ', prefix);
         LeagueProfileStore.WriteTree(o, r);
         Scope(o, l);
         return o;

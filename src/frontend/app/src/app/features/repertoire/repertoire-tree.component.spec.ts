@@ -48,6 +48,7 @@ describe('RepertoireTreeComponent', () => {
     return (Array.from(fixture.nativeElement.querySelectorAll('.child-item')) as HTMLElement[])
       .find(i => i.querySelector('.child-san')!.textContent!.trim() === san)!;
   }
+  const rowFor = (fixture: any, san: string): HTMLElement => itemFor(fixture, san).closest('.child-row')!;
 
   it('shows how often each move is played in this position — also for the own first move', async () => {
     const fixture = await render(START_STATS);
@@ -61,6 +62,101 @@ describe('RepertoireTreeComponent', () => {
     const fixture = await render(null, 'repertoire.tree.popToken');
     expect(fixture.nativeElement.querySelector('.child-pop')).toBeNull();
     expect(fixture.nativeElement.querySelector('.pop-source.note').textContent).toContain('repertoire.tree.popToken');
+  });
+
+  it('Balken Weiß/Remis/Schwarz nur mit Eingang und Zahlen, Prozent ab 22', async () => {
+    const [e4] = START_STATS.moves;
+    const fixture = await render({ ...START_STATS, moves: [{ ...e4, white: 50, draws: 33, black: 17 }] });
+    expect(fixture.nativeElement.querySelector('.child-results')).toBeNull();
+
+    fixture.componentRef.setInput('resultBars', true);
+    fixture.detectChanges();
+    const bar = itemFor(fixture, 'e4').querySelector('.child-results')!;
+    expect((Array.from(bar.querySelectorAll('span')) as HTMLElement[]).map(s => [s.style.width, s.textContent])).toEqual([['50%', '50'], ['33%', '33'], ['17%', '']]);
+    expect(bar.getAttribute('role')).toBe('img');
+    expect(bar.getAttribute('aria-label')).toBe('repertoire.tree.resultsLabel');
+    expect(itemFor(fixture, 'b4').querySelector('.child-results')).withContext('ohne Zahlen').toBeNull();
+
+    fixture.componentRef.setInput('popularity', START_STATS);   // Partien ohne Ergebnis
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.child-results')).toBeNull();
+  });
+
+  it('nennt auf Wunsch die Zahl der Partien und das Jahr der letzten', async () => {
+    const e4 = START_STATS.moves.find(m => m.san === 'e4')!;
+    const fixture = await render({ ...START_STATS, moves: [{ ...e4, games: 1, lastYear: '2024' }] });
+    expect(fixture.nativeElement.querySelector('.child-games')).toBeNull();
+
+    fixture.componentRef.setInput('twoLines', true);
+    fixture.detectChanges();
+    const text = () => rowFor(fixture, 'e4').querySelector('.child-games')!.textContent!.replace(/\s+/g, ' ').trim();
+    expect(text()).toBe('repertoire.tree.gamesOne · repertoire.tree.lastPlayed');
+    expect(rowFor(fixture, 'b4').querySelector('.child-games')).withContext('ohne Partien').toBeNull();
+
+    fixture.componentRef.setInput('popularity', START_STATS);   // Explorer: kein Jahr
+    fixture.detectChanges();
+    expect(text()).toBe('repertoire.tree.games');
+  });
+
+  it('Bewertung: eigene Spalte aus Sicht von Weiß, Antippen zeigt Engine und Tiefe, ohne den Zug zu spielen', async () => {
+    const fixture = await render(null);
+    fixture.componentRef.setInput('children', ['e4', 'b4', 'g4', 'a3', 'h4'].map(san => ({ san, count: 1 })));
+    fixture.componentRef.setInput('twoLines', true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.child-eval, .eval-open, .with-eval')).toBeNull();
+    fixture.componentRef.setInput('evaluations', new Map<string, unknown>([
+      ['e4', { cp: 34, depth: 24, source: 'browser', engine: 'Stockfish 18' }], ['b4', { cp: -70, depth: 30, source: 'analysis' }],
+      ['g4', { mate: 3, depth: 20, source: 'analysis' }], ['a3', null]]));
+    fixture.detectChanges();
+    const field = (san: string) => rowFor(fixture, san).querySelector('.child-eval');
+    expect(field('e4')!.textContent).toMatch(/^\+0[.,]34$/);
+    expect(field('e4')!.className).not.toMatch(/white|black/);
+    expect(field('b4')!.textContent).toMatch(/^−0[.,]70$/);
+    expect(field('b4')!.classList).toContain('black');
+    expect(field('g4')!.textContent).toBe('#3');
+    expect(field('g4')!.classList).toContain('white');
+    expect(field('a3')!.classList).toContain('running');
+    expect(field('h4')).toBeNull();
+    const played = jasmine.createSpy('played');
+    fixture.componentInstance.nodeSelected.subscribe(played);
+    const open = rowFor(fixture, 'e4').querySelector<HTMLButtonElement>('.eval-open')!;
+    const at = open.getBoundingClientRect(), box = field('e4')!.getBoundingClientRect();
+    expect(at.height).toBeGreaterThanOrEqual(44);
+    expect(at.left <= box.left && at.right >= box.right).withContext('liegt über dem Feld').toBeTrue();
+    open.click();
+    fixture.detectChanges();
+    expect(rowFor(fixture, 'e4').querySelector('.eval-detail')!.textContent).toBe('repertoire.tree.evalBrowser');
+    expect(open.getAttribute('aria-expanded')).toBe('true');
+    expect(played).not.toHaveBeenCalled();
+  });
+
+  it('zwei Zeilen: Linien und Trend stehen unter dem Zug, der Trend ersetzt die Partienzahl', async () => {
+    const fixture = await render(START_STATS);
+    expect(itemFor(fixture, 'e4').querySelector('.child-count')).withContext('eine Zeile').not.toBeNull();
+    fixture.componentRef.setInput('twoLines', true);
+    fixture.componentRef.setInput('trends', new Map([['e4', { from: 19.4, to: 27.6 }]]));
+    fixture.detectChanges();
+    expect(itemFor(fixture, 'e4').querySelector('.child-count')).toBeNull();
+    const row = rowFor(fixture, 'e4');
+    expect(row.querySelector('.child-origin .child-count')).not.toBeNull();
+    expect(row.querySelector('.child-trend')!.textContent).toContain('↑');
+    expect(row.querySelector('.child-trend')!.getAttribute('aria-label')).toBe('repertoire.tree.trendLabel');
+    expect(row.querySelector('.child-games')).toBeNull();
+    expect(rowFor(fixture, 'b4').querySelector('.child-trend')).toBeNull();
+    expect(fixture.componentInstance.trendOf({ san: 'e4' } as any)).toEqual({ up: true, from: '19', to: '28' });
+  });
+
+  it('zwei Zeilen: auch ein Tipp auf die untere Zeile führt den Zug aus', async () => {
+    const fixture = await render(START_STATS);
+    fixture.componentRef.setInput('twoLines', true);
+    fixture.detectChanges();
+    const chosen: string[] = [];
+    fixture.componentInstance.nodeSelected.subscribe(san => chosen.push(san));
+    const count = rowFor(fixture, 'e4').querySelector('.child-origin .child-count')!;
+    count.scrollIntoView();
+    const box = count.getBoundingClientRect();
+    (document.elementFromPoint(box.left + 2, box.top + 4) as HTMLElement).click();
+    expect(chosen).toEqual(['e4']);
   });
 
   it('a position without games says so', async () => {
@@ -126,6 +222,19 @@ describe('RepertoireTreeComponent Herkunft (Gesamtbaum)', () => {
     fixture.componentRef.setInput('breadcrumbs', [{ san: 'd4', depth: 1 }]);
     fixture.detectChanges();
     expect(el.querySelector('.origin-list')).withContext('andere Stellung, gleicher Zug').toBeNull();
+  });
+
+  it('verschiedene Urteile: kein Zeichen am Zug, der Knopf nennt, wer was schreibt', async () => {
+    const mark = { sign: null, evaluation: null, split: [{ text: '!', repertoires: 'A, C' }, { text: '?!', repertoires: 'B' }] };
+    const { fixture, el } = await render([{ san: 'Qc2+', count: 3, sources: [src(1, 2)] }], { marks: new Map([['Qc2', mark]]) });
+    const selected = jasmine.createSpy('nodeSelected');
+    fixture.componentInstance.nodeSelected.subscribe(selected);
+    expect(el.querySelector('.child-san')!.textContent).toBe('Qc2+');
+    expect(el.querySelector('.child-judgement')).toBeNull();
+    (el.querySelector('.split-toggle') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(Array.from(el.querySelectorAll('.split-list li')).map(li => li.textContent)).toEqual(['!A, C', '?!B']);
+    expect(selected).not.toHaveBeenCalled();
   });
 
   it('⚙ an der Statistikzeile nur auf Wunsch, auch neben einem Hinweis', async () => {

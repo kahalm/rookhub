@@ -9,14 +9,16 @@ import { openBoardLookDialog } from '../../../shared/board-look/board-look-butto
 import { copyFen } from '../../../shared/board-tools/board-tools.component';
 import { fullscreenSupported } from '../../../shared/fullscreen/fullscreen.util';
 import { IconLabelDirective } from '../../../shared/icon-label/icon-label.directive';
-import type { TreeSort } from './merged-tree.util';
+import { TreeDisplayService } from './tree-display.service';
+import { TreePlayerRoleComponent } from './tree-player-row.component';
+import { PLAYER_YEARS, PlayerRole, TreePlayer } from './tree-player.util';
 
 /** Reiter „Optionen“ (Handy): Brettwerkzeuge und alles, was breit im Seitenkopf und unter dem Brett steht. */
 @Component({
   selector: 'app-tree-options',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatButtonToggleModule, MatIconModule, TranslatePipe, IconLabelDirective],
+  imports: [MatButtonModule, MatButtonToggleModule, MatIconModule, TranslatePipe, IconLabelDirective, TreePlayerRoleComponent],
   template: `
     <div class="row">
       <span class="label">{{ 'repertoire.mergedTree.boardRow' | translate }}</span>
@@ -53,23 +55,60 @@ import type { TreeSort } from './merged-tree.util';
     }
     <div class="row">
       <span class="label">{{ 'repertoire.mergedTree.sortBy' | translate }}</span>
-      <mat-button-toggle-group class="sort" [value]="sort()" (change)="sortChange.emit($event.value)" hideSingleSelectionIndicator="true"
+      <mat-button-toggle-group class="sort" [value]="display.sort()" (change)="display.setSort($event.value)" hideSingleSelectionIndicator="true"
                                [attr.aria-label]="'repertoire.mergedTree.sortBy' | translate">
         <mat-button-toggle value="lines">{{ 'repertoire.mergedTree.sortLines' | translate }}</mat-button-toggle>
         <mat-button-toggle value="popularity">{{ 'repertoire.mergedTree.sortPopularity' | translate }}</mat-button-toggle>
       </mat-button-toggle-group>
     </div>
+    @if (playerFilter()) {
+      <div class="row">
+        <span class="label">{{ 'repertoire.mergedTree.player.row' | translate }}</span>
+        <button mat-stroked-button type="button" class="opt-player" (click)="choosePlayer.emit()">
+          {{ player()?.name ?? ('repertoire.mergedTree.player.everyone' | translate) }}
+        </button>
+      </div>
+      @if (player(); as p) {
+        <div class="row player-role">
+          <span class="label">{{ 'repertoire.mergedTree.player.roleRow' | translate }}</span>
+          <app-tree-player-role [role]="p.role" (roleChange)="roleChange.emit($event)" />
+        </div>
+        <div class="row">
+          <span class="label">{{ 'repertoire.mergedTree.player.periodRow' | translate }}</span>
+          <button mat-stroked-button type="button" class="all-years" (click)="toggleYears.emit()">
+            {{ (p.allYears ? 'repertoire.mergedTree.player.allYears' : 'repertoire.mergedTree.player.lastYears') | translate: { years } }}
+          </button>
+        </div>
+      }
+    }
+    <!-- Elo und Bedenkzeit gelten nur für die Statistik von allen. -->
     <div class="row">
       <span class="label">{{ 'repertoire.mergedTree.statsRow' | translate }}</span>
-      <button mat-stroked-button type="button" class="opt-stats" (click)="statistics.emit()">{{ statsText() }}</button>
+      <button mat-stroked-button type="button" class="opt-stats" [disabled]="player() !== null" (click)="statistics.emit()">{{ statsText() }}</button>
     </div>
-    <button type="button" class="row switch database-toggle" [attr.aria-pressed]="databaseOn()" (click)="toggleDatabase.emit()">
+    <button type="button" class="row switch database-toggle" [attr.aria-pressed]="display.databaseMovesOn()" (click)="display.toggleDatabaseMoves()">
       <span class="label">{{ 'repertoire.mergedTree.databaseMoves' | translate }}</span>
-      <mat-icon>{{ databaseOn() ? 'toggle_on' : 'toggle_off' }}</mat-icon>
+      <mat-icon>{{ display.databaseMovesOn() ? 'toggle_on' : 'toggle_off' }}</mat-icon>
     </button>
-    <button type="button" class="row switch arrows-toggle" [attr.aria-pressed]="arrowsOn()" (click)="toggleArrows.emit()">
+    <button type="button" class="row switch results-toggle" [attr.aria-pressed]="display.resultsOn()" (click)="display.toggleResults()">
+      <span class="label">{{ 'repertoire.mergedTree.results' | translate }}</span>
+      <mat-icon>{{ display.resultsOn() ? 'toggle_on' : 'toggle_off' }}</mat-icon>
+    </button>
+    <button type="button" class="row switch trend-toggle" [attr.aria-pressed]="display.trendOn()" (click)="display.toggleTrend()">
+      <span class="label">{{ 'repertoire.mergedTree.trend' | translate }}</span>
+      <mat-icon>{{ display.trendOn() ? 'toggle_on' : 'toggle_off' }}</mat-icon>
+    </button>
+    <button type="button" class="row switch evaluation-toggle" [attr.aria-pressed]="display.evaluationOn()" (click)="display.toggleEvaluation()">
+      <span class="label">{{ 'repertoire.mergedTree.evaluation' | translate }}</span>
+      <mat-icon>{{ display.evaluationOn() ? 'toggle_on' : 'toggle_off' }}</mat-icon>
+    </button>
+    <button type="button" class="row switch engine-toggle" [attr.aria-pressed]="display.engineOn()" (click)="display.toggleEngine()">
+      <span class="label">{{ 'repertoire.mergedTree.engine' | translate }}</span>
+      <mat-icon>{{ display.engineOn() ? 'toggle_on' : 'toggle_off' }}</mat-icon>
+    </button>
+    <button type="button" class="row switch arrows-toggle" [attr.aria-pressed]="display.arrowsOn()" (click)="display.toggleArrows()">
       <span class="label">{{ 'repertoire.tree.arrows' | translate }}</span>
-      <mat-icon>{{ arrowsOn() ? 'toggle_on' : 'toggle_off' }}</mat-icon>
+      <mat-icon>{{ display.arrowsOn() ? 'toggle_on' : 'toggle_off' }}</mat-icon>
     </button>
   `,
   styles: [`
@@ -79,7 +118,7 @@ import type { TreeSort } from './merged-tree.util';
     .label { flex: 1 1 auto; }
     .row [mat-icon-button] { --mat-icon-button-state-layer-size: 44px; }
     .row [mat-stroked-button] { min-height: 44px; max-width: 100%; }
-    .write-target ::ng-deep .mdc-button__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .write-target ::ng-deep .mdc-button__label, .opt-player ::ng-deep .mdc-button__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .sort { --mat-button-toggle-height: 44px; }
     .switch { width: 100%; border-width: 0 0 1px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
     .switch mat-icon { flex: none; font-size: 36px; width: 36px; height: 36px; color: var(--mat-sys-on-surface-variant); }
@@ -94,21 +133,23 @@ export class TreeOptionsComponent {
   /** Lesbare Repertoires; 0 = noch keine bekannt, dann fehlen Auswahl und Schreibziel. */
   readonly total = input(0);
   readonly writeName = input<string | null>(null);
-  readonly sort = input<TreeSort>('lines');
   /** Geltende Auswahl der Zugstatistik. */
   readonly statsText = input('');
-  readonly databaseOn = input(false);
-  readonly arrowsOn = input(false);
+  /** Darf die Statistik auf einen Spieler umgestellt werden? */
+  readonly playerFilter = input(false);
+  readonly player = input<TreePlayer | null>(null);
 
   readonly flip = output<void>();
   readonly fullscreen = output<void>();
   readonly chooseRepertoires = output<void>();
   readonly chooseTarget = output<void>();
-  readonly sortChange = output<TreeSort>();
   readonly statistics = output<void>();
-  readonly toggleDatabase = output<void>();
-  readonly toggleArrows = output<void>();
+  readonly choosePlayer = output<void>();
+  readonly roleChange = output<PlayerRole>();
+  readonly toggleYears = output<void>();
 
+  readonly display = inject(TreeDisplayService);
+  readonly years = PLAYER_YEARS;
   readonly canFullscreen = fullscreenSupported();
   private readonly dialog = inject(MatDialog);
   private readonly snackbar = inject(SnackbarService);

@@ -1,10 +1,10 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { firstValueFrom, map } from 'rxjs';
+import { Observable, firstValueFrom, map } from 'rxjs';
 import { filterParams } from '@lh/core/league-api.service';
 import { TrainingLines, TrainingLinesQuery, TrainingRepertoireResult, trainingLinesParams, trainingRepertoireBody, Deviations } from '@rh/shared/player-card/training-lines';
 import { Account, AccountChecks, OpeningTree, ProfileView, RecentGames, TreeFilter } from '@lh/core/league.models';
-import { PrepCardJson, PrepHistoryEntry, PrepHit, PrepOptions, PrepSuggestionList } from './prep.models';
+import { PrepCardJson, PrepHistoryEntry, PrepHit, PrepOptions, PrepSuggestionList, TreeGames } from './prep.models';
 
 /**
  * Die Spielervorbereitung (`/api/prep/*`, Recht `prep.view`): Spieler suchen und seine Karte lesen. Die Filter des
@@ -57,8 +57,20 @@ export class PrepApiService {
   }
 
   tree(id: number, o: PrepOptions, color: 'w' | 's', line: string[], filter?: TreeFilter): Promise<OpeningTree> {
+    return firstValueFrom(this.tree$(id, o, color, line, filter));
+  }
+
+  /** Wie {@link tree}, aber abbrechbar (der Gesamtbaum fragt bei jedem Zug). */
+  tree$(id: number, o: PrepOptions, color: 'w' | 's', line: readonly string[], filter?: TreeFilter): Observable<OpeningTree> {
     const params = opts(filterParams(new HttpParams().set('color', color).set('line', line.join(' ')), filter), o, filter);
-    return firstValueFrom(this.http.get<OpeningTree>(`/api/prep/player/${id}/tree`, { params }));
+    return this.http.get<OpeningTree>(`/api/prep/player/${id}/tree`, { params });
+  }
+
+  /** Die Partien hinter {@link tree$}, seitenweise und neueste zuerst. */
+  treeGames$(id: number, o: PrepOptions, color: 'w' | 's', line: readonly string[], filter: TreeFilter, skip: number, take: number): Observable<TreeGames> {
+    const params = opts(filterParams(new HttpParams().set('color', color).set('line', line.join(' ')), filter), o, filter)
+      .set('skip', skip).set('take', take);
+    return this.http.get<TreeGames>(`/api/prep/player/${id}/tree/games`, { params });
   }
 
   pgn(id: number, o: PrepOptions): Promise<Blob> {
