@@ -40,9 +40,12 @@ const r = (app, url, auth = 'any', o = {}) => {
   return { app, url, auth, label, main, foldExempt, expectedFailures, roles, ready };
 };
 
+/** Angemeldete: „gehört der Teilen-Link mir?“ (core/share-redirect.guard.ts) — 404 heißt nein, die Seite öffnet den Link wie für Gäste. */
+const SHARE_TARGET = /^GET \/api\/share-links\/target\?kind=\w+&token=[\w-]+(&id=\d+)? (→ 404|— net::ERR_ABORTED)$/;
+
 /** Ist diese Fehlantwort (Zeile wie in `failedRequests`, „GET /api/x/1 → 404“ bzw. „GET /api/x/1 — net::ERR_ABORTED“) für die Route erwartet? */
 export function isExpectedFailure(route, line) {
-  return (route?.expectedFailures ?? []).some(re => re.test(line));
+  return (!!route && SHARE_TARGET.test(line)) || (route?.expectedFailures ?? []).some(re => re.test(line));
 }
 
 // Wiederkehrende Hauptsachen.
@@ -207,7 +210,7 @@ export const ROUTES = [
   // an (`gameAnonToken`, `POST /api/games/{id}/summary/anon-share`); die Ungültig-Zeile prüft die Fehlerseite.
   r('rookhub', '/ga/{gameAnonToken}/summary', 'any', { main: SUMMARY }),
   r('rookhub', '/ga/ungueltig/summary', 'any', { label: 'ga-summary-invalid', main: SUMMARY_INVALID, expectedFailures: [
-    /^GET \/api\/games\/anon\/ungueltig(\/summary)? → 404$/, /^GET \/api\/games\/anon\/ungueltig(\/summary)? — net::ERR_ABORTED$/] }),
+    /^GET \/api\/games\/anon\/ungueltig(\/summary)?(\?lang=\w+)? → 404$/, /^GET \/api\/games\/anon\/ungueltig(\/summary)?(\?lang=\w+)? — net::ERR_ABORTED$/] }),
   // 0.939.0/0.925.0: Vereinspartie über eigenen Link (/cg/…) und Zusammenfassung über den Liga-Teilen-Link. Den /cg/-Token
   // legt der Seed an (`clubGameLinkToken`, als claude-dev); die Ungültig-Zeilen prüfen die Fehlerseite (wie /partie/ungueltig).
   r('rookhub', '/s/{leagueShareGameToken}/club-games/{shareClubGameId}/summary', 'any', { main: SUMMARY }),
@@ -224,14 +227,14 @@ export const ROUTES = [
   // Die Zusammenfassung holt Partie und Text gemeinsam (forkJoin, club-game-summary.component.ts): kommt die erste 404, bricht
   // RxJS die zweite ab — Chromium meldet sie als net::ERR_ABORTED. Welche zuerst antwortet, ist Zufall.
   r('rookhub', '/cg/ungueltig/summary', 'any', { label: 'cg-summary-invalid', main: SUMMARY_INVALID, expectedFailures: [
-    /^GET \/api\/league\/s-club-game\/ungueltig(\/summary)? → 404$/, /^GET \/api\/league\/s-club-game\/ungueltig(\/summary)? — net::ERR_ABORTED$/] }),
+    /^GET \/api\/league\/s-club-game\/ungueltig(\/summary)?(\?lang=\w+)? → 404$/, /^GET \/api\/league\/s-club-game\/ungueltig(\/summary)?(\?lang=\w+)? — net::ERR_ABORTED$/] }),
   // Ungültige Teilen-Links der übrigen Token-Seiten (2026-11-09): je die Fehlerseite statt einer leeren Seite.
   r('rookhub', '/g/ungueltig', 'any', { label: 'g-invalid', main: GAME_BOARD, expectedFailures: [/^GET \/api\/games\/shared\/ungueltig(\/[\w-]+)? → 404$/] }),
   r('rookhub', '/g/ungueltig/summary', 'any', { label: 'g-summary-invalid', main: SUMMARY_INVALID, expectedFailures: [
-    /^GET \/api\/games\/shared\/ungueltig(\/summary)? → 404$/, /^GET \/api\/games\/shared\/ungueltig(\/summary)? — net::ERR_ABORTED$/] }),
+    /^GET \/api\/games\/shared\/ungueltig(\/summary)?(\?lang=\w+)? → 404$/, /^GET \/api\/games\/shared\/ungueltig(\/summary)?(\?lang=\w+)? — net::ERR_ABORTED$/] }),
   r('rookhub', '/s/ungueltig/club-games/1', 'any', { label: 's-club-game-invalid', main: GAME_BOARD, expectedFailures: [/^GET \/api\/league\/s\/ungueltig\/club\/games\/1(\/[\w-]+)? → 404$/] }),
   r('rookhub', '/s/ungueltig/club-games/1/summary', 'any', { label: 's-club-game-summary-invalid', main: SUMMARY_INVALID, expectedFailures: [
-    /^GET \/api\/league\/s\/ungueltig\/club\/games\/1(\/summary)? → 404$/, /^GET \/api\/league\/s\/ungueltig\/club\/games\/1(\/summary)? — net::ERR_ABORTED$/] }),
+    /^GET \/api\/league\/s\/ungueltig\/club\/games\/1(\/summary)?(\?lang=\w+)? → 404$/, /^GET \/api\/league\/s\/ungueltig\/club\/games\/1(\/summary)?(\?lang=\w+)? — net::ERR_ABORTED$/] }),
   r('rookhub', '/g/{analyzedShareToken}', 'any', { label: 'g-analyzed', main: GAME_BOARD, expectedFailures: [/^GET \/api\/games\/\d+\/mistakes → 404$/] }),
   r('rookhub', '/reconstruct', 'user', { main: ['.page mat-card.item', '.page .empty-state', '.page mat-card.new-card'] }),
   r('rookhub', '/reconstruct/{reconstructionId}', 'user', { main: ['.parts mat-card.part', '.parts .add-row', '.page > p.muted'] }),
@@ -273,7 +276,7 @@ export const ROUTES = [
   r('rookhub', '/woodpecker/{woodpeckerPlanId}/solve', 'user', { main: [...PUZZLE_BOARD, '.puzzle-page .empty-state', 'mat-card.done', 'app-load-error'], expectedFailures: [/^GET \/api\/woodpecker\/\d+\/next → 404$/] }),
   // Recap (1.127.0): ein Konto mit fertigem Training gibt es im Sweep nicht — die unbekannte Runde zeigt den Fehlerzustand des Lösers.
   r('rookhub', '/woodpecker/{woodpeckerPlanId}/recap/0', 'user', { label: 'woodpecker-recap-unbekannt', main: [...PUZZLE_BOARD, '.puzzle-page .empty-state', 'mat-card.done', 'app-load-error'],
-    expectedFailures: [/^GET \/api\/woodpecker\/\d+\/recaps\/0\/next → 404$/] }),
+    expectedFailures: [/^GET \/api\/woodpecker\/\d+\/recaps\/0\/next(\?\S*)? → 404$/] }),
   r('rookhub', '/catalog', 'user', { main: ['.catalog .item-list .item-row', '.catalog .catalog-empty', '.catalog mat-card:not(.admin-card) .empty-state', '.catalog mat-card:not(.admin-card) app-load-error', '.catalog mat-card:not(.admin-card) p.empty'] }),
   r('rookhub', '/courses/{bookId}', 'user', { main: ['.detail-page .head-card .actions button', '.detail-page .head-card', '.detail-page .center', '.detail-page > mat-card'] }),
   r('rookhub', '/courses/{bookId}/browse', 'user', { main: COURSE_BROWSE }),
@@ -334,7 +337,8 @@ export const ROUTES = [
   // Live-Bretter verfolgter Spieler (1.066.0): Bretter, sonst der leise Hinweis „Gerade spielt niemand …“.
   r('turnier', '/live/followed', 'user', { label: 'live-verfolgt', main: ['app-live-board-card', '.fl-wait', 'p.fl-empty'] }),
   // Lichess-Übertragung live ohne chess-results-Turnier (1.068.0, aus dem Turnierverlauf): WM 2026, Partie 6 (Gukesh–Sindarov).
-  r('turnier', '/live/lichess/b0ACq4LF?fide=14205483', 'any', { label: 'live-lichess', main: ['app-live-board-card', '.ll-wait', 'p.ll-empty', 'app-load-error'] }),
+  r('turnier', '/live/lichess/b0ACq4LF?fide=14205483', 'any', { label: 'live-lichess', main: ['app-live-board-card', '.ll-wait', 'p.ll-empty', 'app-load-error'],
+    ready: 'app-live-board-card, .ll-wait, p.ll-empty, app-load-error' }),
   // „gibt es nicht mehr“ (live-boards.component.ts loadView: 404 → viewMissing).
   r('turnier', '/live/ungueltig', 'any', { label: 'live-geteilt-invalid', main: ['app-share-unavailable'],
     expectedFailures: [/^GET \/api\/live-boards\/views\/ungueltig → 404$/] }),

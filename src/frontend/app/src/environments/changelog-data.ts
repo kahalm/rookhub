@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.212.2', date: '2026-12-26', changes: [
+      {
+        en: 'Behind the scenes: the screenshot check knows more intended “not found” answers and waits for the live boards.',
+        de: 'Hinter den Kulissen: Die Bilderprüfung kennt weitere gewollte „Nicht gefunden“-Antworten und wartet auf die Live-Bretter.',
+      },
+    ],
+  },
+  {
     version: '1.212.1', date: '2026-12-26', changes: [
       {
         en: 'Behind the scenes: checks before a release adjusted to the new texts and the current Chrome.',
