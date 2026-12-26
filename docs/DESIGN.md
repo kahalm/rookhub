@@ -1730,8 +1730,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   fertig“ hinter „Im Analysebrett öffnen“ (nicht während der Abfrage). Offline: Raum gesperrt mit Grund als zweite Zeile,
   Link wird Analysebrett-Link. Ein Link, den erst der Server liefert, geht am Handy ins Teilen-Blatt, am PC in den
   Link-Dialog mit QR-Code (Besitzer) bzw. als Snackbar mit „Kopieren“ (5.7, kein ungefragtes Schreiben).
-- Gesamtbaum, **Ab hier trainieren**: Primärknopf (`fitness_center`, ≥ 44 px) in einer eigenen Zeile zwischen Zugbaum und „Linien
-  dieser Stellung“; er öffnet ein `mat-menu` mit „Stellungen üben“ (`quiz`) und „Linien wiederholen“ (`replay`), die zuletzt
+- Gesamtbaum, **Ab hier trainieren**: Primärknopf (`fitness_center`, ≥ 44 px) rechts in der Zeile unter dem Brett;
+  er öffnet ein `mat-menu` mit „Stellungen üben“ (`quiz`) und „Linien wiederholen“ (`replay`), die zuletzt
   benutzte Art zuerst. Was an der Stellung nicht geht, steht nicht im Menü; ohne beides und während eine Stellung lädt, fehlt
   der Knopf. „Linien wiederholen“ fragt bei mehreren Repertoires in einem Auswahlfenster (560 px): je Repertoire ein
   Rahmenknopf über die volle Breite (≥ 44 px) mit Name links und „bis zu N Linien“ leise rechts; ein Klick startet.
@@ -1803,7 +1803,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   stehen ohne Prozent: sie zählen Linien, nicht Häufigkeit. Hinweise und Leerzustände stehen im Kasten unter dem Zugpfad,
   damit „Zurück“ immer erreichbar bleibt; beim Laden bleibt der alte Baum stehen und nimmt keine Züge an. „Datenbankzüge“
   ergänzt häufige Züge außerhalb der Auswahl: Zug in normaler Stärke und leiser, rechts kursiv
-  „nicht in deiner Auswahl“ statt der Linienzahl. ⚙ am Ende der Statistikzeile wie im Lochfinder, Elo und Tempo als zweite Zeile.
+  „nicht in deiner Auswahl“ statt der Linienzahl. ⚙ am Handy am Ende der Statistikzeile wie im Lochfinder, Elo und Tempo als zweite Zeile.
   „Siege und Remis“ (Vorgabe an) zeigt zwischen Zug und Anteil einen Balken Weiß/Remis/Schwarz (16 px,
   Farben wie im Eröffnungs-Explorer, Prozentzahl ab 22 %, Anteile als `aria-label`); ohne Zahlen kein Balken.
   **Zugzeile in zwei Zeilen**: oben Zug, Balken, Anteil, darunter links Linienzahl und Herkunft (langer Name mit Auslassung), rechts
@@ -1817,14 +1817,19 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   **Zeichen aus den Repertoires**: das Zugzeichen direkt am Zug („Dc2!“), die Bewertung („±“) halbfett vorn in der zweiten Zeile.
   Schreiben die Repertoires Verschiedenes, steht keins davon; „Verschieden beurteilt“ (Knopf in der zweiten Zeile) klappt auf, wer was
   schreibt. Ohne eigene Farbe, ohne Schalter; in der Grundstellung nur an eigenen Zügen.
-  **Schalter der Anzeige** stehen ab 600 px als EINE Zeile Symbolknöpfe unter dem Brett (Name als Tooltip und `aria-label`,
-  `aria-pressed`, an = `secondary-container`): Pfeile (`north_east`), Datenbankzüge (`storage`), Siege und Remis
-  (`stacked_bar_chart`), Trend (`trending_up`), Bewertung (`exposure`); jeder mit eigenem Symbol statt des Auges. Am Handy stehen sie mit Text im Reiter „Optionen“.
+  **Breit (ab 600 px) steht jeder Schalter dort, wo er wirkt**, immer als Symbolknopf (Name als Tooltip und `aria-label`, `aria-pressed`,
+  an = `secondary-container`). *Seitenkopf*: was für die ganze Seite gilt (Farbe, Repertoires, Schreiben in, Statistik von). *Unter dem
+  Brett*: Pfeile (`north_east`) und rechts „Ab hier trainieren“. *Zugzeile* rechts oben (dieselbe wie am Handy, einzeilig wischbar, Zurück als
+  Pfeil am Anfang), an ihrem Ende: Kommentare (`chat_bubble_outline`) und Engine (`memory`). *Leiste über der Zugliste*: Umschalter
+  Linien/Beliebtheit, Datenbankzüge (`storage`), Siege und Remis (`stacked_bar_chart`), Trend (`trending_up`), Bewertung (`exposure`), ⚙. Das
+  Zahnrad öffnet ein Menü mit einem Eintrag, der Quelle, Datenbank, Zahl der Partien, Elo und Tempo nennt; eine eigene Quellenzeile gibt es
+  breit nicht. Rechts reicht die Spalte so weit wie Brett und Leiste darunter; die Zugliste nimmt den Rest (mindestens 220 px) und scrollt.
+  Am Handy stehen die Schalter mit Text im Reiter „Optionen“.
   **Schreiben in**: Rahmenknopf (`edit_note`, „Schreiben in: <Name>“, langer Name mit Auslassung, Tooltip) hinter der
   Repertoire-Auswahl → Auswahlfenster (560 px): je Repertoire ein Rahmenknopf (≥ 44 px), das geltende mit Haken, unten
   „Neues anlegen“; geteilte, Vorbereitungen und gesperrte fehlen. **Entwurf** (unbekannte Züge): im Zugpfad kursiv und
-  leiser; unter dem Brett ein umrandeter Kasten „N neue Züge“ (ggf. zweite Zeile „Deine Antwort fehlt noch“), Primärknopf
-  „In „<Name>“ speichern“ (ohne Ziel „Ziel wählen und speichern“) und Textknopf „Verwerfen“ (≥ 44 px). Ohne Trainings- und
+  leiser; in der Fußzeile des Kommentarkastens (am Handy ein umrandeter Kasten) „N neue Züge“ (ggf. zweite Zeile „Deine Antwort fehlt noch“), Textknopf „Verwerfen“ und dahinter
+  der Primärknopf „Speichern“ (Tooltip „In „<Name>“ speichern“; ohne Ziel „Ziel wählen und speichern“; ≥ 44 px). Ohne Trainings- und
   Linienangebote, solange die Stellung im Entwurf liegt. Gespeichert, aber noch nicht im Baum: derselbe Kasten mit „Gespeichert, der
   Baum wird aktualisiert …“, ohne Knöpfe, Züge im Pfad normal; Verlassen fragt nicht. Fehlt der Zug danach im Baum, sagt es eine Snackbar.
   Hört das Nachfragen auf: „Gespeichert. Der Baum zeigt die Züge noch nicht.“ mit Textknopf „Neu laden“. Solange gespeichert wird, ist
@@ -1938,8 +1943,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Dateiverwaltung steht oben ein Hinweiskasten mit `lock`; Ablage, Zerlegen-Schalter und Löschen sind gesperrt, Herunterladen bleibt.
   „Chessable-Aktualisierungen kommen weiter an.“ nur bei Chessable-Repertoires. Verliert das Repertoire dabei die Rolle als
   Schreibziel, sagt es eine Snackbar.
-- **Gesamtbaum: eigene Züge entfernen und Entwurf sichern**: führt der letzte Zug der Stellung in die eigene Datei des Schreibziels, steht unter
-  dem Brett der Rahmenknopf „Aus meinem Repertoire entfernen“ (≥ 44 px, linksbündig); liegt er nur in einer hochgeladenen Datei oder im Kurs,
+- **Gesamtbaum: eigene Züge entfernen und Entwurf sichern**: führt der letzte Zug der Stellung in die eigene Datei des Schreibziels, steht in der
+  Fußzeile des Kommentarkastens der Rahmenknopf „Entfernen“ (≥ 44 px, `aria-label` „Aus meinem Repertoire entfernen“; am Handy mit diesem Text über der Zugliste); liegt er nur in einer hochgeladenen Datei oder im Kurs,
   steht stattdessen eine leise Hinweiszeile, ebenso (mit eigenem Text), wenn das Ziel ihn nur über eine andere Zugfolge erreicht. Vor dem Löschen eine Rückfrage mit der Zahl der Linien (Knopf „Entfernen“), danach eine
   Snackbar mit „Rückgängig“ (10 s); das Brett geht eine Stellung zurück. Verlassen mit offenem Entwurf fragt nach (Knopf „Verwerfen“).
 - **Gesamtbaum: eigener Zug verdrängt Kurszüge**: steht an einer eigenen Stellung ein Zug des Schreibziels, stehen die übrigen Züge darunter
@@ -1958,16 +1963,19 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Liste ersetzt die Zugliste, Brett, Zugzeile und Spielerzeile bleiben: oben „← Züge“ und „240 Partien, neueste zuerst“, je Zeile Gegner mit Elo,
   darunter leise „Jahr · Turnier“, rechts Ergebnis und Pfeil, am Ende „20 weitere“. Eine Teilpartie hat keinen Pfeil und sagt „nur die ersten Züge“.
   Eine Partie ersetzt die ganze Seite und beginnt an der Stellung; „← Zurück“ und die Zurück-Geste führen zu derselben Zeile der Liste.
-- **Gesamtbaum: Zeichen und Kommentar an eigenen Zügen**: `rate_review`, „Zeichen und Kommentar“, am Entwurf als Textknopf im Entwurfskasten (am
-  Handy eine Zeile wie „Schreiben in“), an einem gespeicherten eigenen Zug als Rahmenknopf vor „Aus meinem Repertoire entfernen“. Das Fenster
+- **Gesamtbaum: Zeichen und Kommentar an eigenen Zügen**: `rate_review`, „Zeichen und Kommentar“, am Entwurf als Textknopf in der Entwurfszeile (am
+  Handy eine Zeile wie „Schreiben in“), an einem gespeicherten eigenen Zug als Rahmenknopf vor „Entfernen“, davor leise „Dein Zug“. Das Fenster
   (440 px) hat die sechs Zugzeichen in einer Reihe (unter 380 px in zwei), darunter acht Bewertungen in zwei, je ≥ 44 px mit `aria-pressed` und Namen im Tooltip; ein
   zweiter Tipp nimmt das Zeichen zurück. Darunter das Kommentarfeld. Am Entwurf steht die Notiz im Kasten (zwei Zeilen); Zugzeichen und Bewertung
   stehen am Zug des Zugpfads („h4!? ±“) und bleiben dort nach dem Speichern. **Überall gleich:** Liste, Zugpfad und die Überschrift
   eines Kommentars zeigen am selben Zug dieselben Zeichen. Gespeichert wird die Notiz mit der Linie.
-- **Gesamtbaum: Engine-Ansicht**: Symbolknopf `memory` in der Zeile unter dem Brett, am Handy der Schalter „Engine“ in den Optionen, Vorgabe
+- **Gesamtbaum: Engine-Ansicht**: Symbolknopf `memory` am Ende der Zugzeile, am Handy der Schalter „Engine“ in den Optionen, Vorgabe
   aus. Eingeschaltet steht die Leiste der Partieseite über der Zugliste (am Handy im Reiter „Züge“, das Brett bleibt stehen), der beste Zug
   als blauer Pfeil. ✕ schaltet sie aus. Ein Zug der Linie führt im Baum bis dorthin, eine eigene Nebenvariante gibt es hier nicht.
-- **Gesamtbaum: Kommentare zur Stellung**: breit eine aufklappbare Zeile über „Linien dieser Stellung“ (gleich gebaut, ≥ 44 px), am Handy
+- **Gesamtbaum: Kommentare zur Stellung**: breit ein leicht getönter Kasten zwischen Zugzeile und Zugliste, fest 32 % der Brettbreite hoch (mindestens
+  168 px), damit die Liste beim Durchklicken nicht springt; der Text scrollt darin, ohne Kommentar sagt er das. Schalter `chat_bubble_outline`, Vorgabe
+  an, je Gerät gemerkt. Unten steht fest, was den letzten Zug betrifft: Entwurf oder „Dein Zug“ mit seinen Knöpfen; sind die Kommentare
+  ausgeblendet, bleibt nur diese Zeile. Unter 440 px Kastenbreite zeigen „Zeichen und Kommentar“ und „Entfernen“ nur ihr Symbol. In der Grundstellung kommen sie erst auf Knopfdruck. Am Handy
   oben im Reiter „Linien“, dort immer offen. Je Kommentar der Text (nach vier Zeilen gekürzt, „mehr“/„weniger“), darunter je Fundstelle
   eine Zeile zum Antippen (≥ 44 px): der Name der Linie unterstrichen, dahinter „und N weitere“ aus demselben Kapitel, darunter leise
   „Repertoire · Kapitel“, Nebenvarianten mit kleinem Rahmen-Etikett. Sie öffnet die Linie im Repertoire an dieser Stelle. Drei Kommentare stehen da, „Alle N Kommentare
@@ -2449,6 +2457,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
 | 2026-12-25 | offen | RookHub, Gesamtbaum und „Stellungen üben“ am Handy: Reiter „Linien“ und „Trainieren“ zeigen Laden, Fehler und Index-Aufbau statt einer Auskunft; Meldungen über der Leiste; „Schreiben in“ im Entwurfskasten antippbar; Kopf und Entwurfsleiste brechen um; feste Plätze für die Aktionen beim Üben (8.1) | Nichts behaupten, was noch offen ist; Knöpfe weder verdecken noch unter dem Finger wegschieben | Durchsicht PR #42 |
+| 2026-12-26 | offen | RookHub, Gesamtbaum ab 600 px: jeder Schalter dort, wo er wirkt; Kommentare als fester Kasten neben dem Brett, Knöpfe zum Zug in seiner Fußzeile, Quelle der Zahlen im Zahnrad (8.1) | Schalter der Zugliste standen teils unter dem Brett, teils als Text im Kopf; für Kommentare blieb wenig Platz | Nutzerwunsch 25.12., #56 |
 | 2026-12-25 | offen | RookHub, Gesamtbaum: Zeichen, Bewertung und Kommentar an eigenen Zügen in einem Fenster, am Entwurf und nachträglich (8.1) | Festhalten, warum man einen Zug gewählt hat; ein Fenster statt Knöpfen im Kasten, dort ist am Handy kein Platz | Issue #39 |
 | 2026-12-25 | offen | RookHub, Gesamtbaum: Engine-Ansicht zuschaltbar, Leiste der Partieseite über der Zugliste; Züge der Linie laufen im Baum (8.1) | Eine Stellung prüfen, ohne die Übersicht über die Repertoires zu verlieren | Issue #40 |
 | 2026-12-23 | offen | Einstellung „Zugschreibweise“ (wie die Sprache, Figurensymbole, Englisch) in „Brett & Figuren“ und im Profil; Vorleser hören bei Figurensymbolen Buchstaben (`appSpokenMoves`); im Fließtext kommt die Anzeige aus dem erkannten Zug (5.14) | Figurensymbole bzw. englische Kürzel sind vielen vertrauter als die der Oberflächensprache | Issue #11 |

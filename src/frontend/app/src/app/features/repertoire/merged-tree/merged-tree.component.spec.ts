@@ -50,7 +50,7 @@ class FakeLinesComponent {
 }
 
 @Component({ selector: 'app-position-comments', standalone: true, template: '' })
-class FakeCommentsComponent { readonly fen = input(''); readonly scope = input<unknown>(null); readonly embedded = input(false); }
+class FakeCommentsComponent { readonly fen = input(''); readonly scope = input<unknown>(null); readonly embedded = input(false); readonly lazy = input(false); }
 
 const rep = (id: number, over: Partial<MergedTreeRepertoire> = {}): MergedTreeRepertoire =>
   ({ id, name: `Rep ${id}`, shared: false, prep: false, selected: true, pending: false, mainlineCount: 0, ...over });
@@ -217,7 +217,7 @@ describe('MergedTreeComponent', () => {
         expect(url()).toContain('games=1');
         expect(treeGames.calls.mostRecent().args[3]).toEqual(['e4']);
         expect(items().length).toBe(0);
-        expect(el().querySelector('.tree-actions')).withContext('nur ein Zurück').toBeNull();
+        expect(el().querySelectorAll('.row-back').length).withContext('nur ein Zurück').toBe(1);
         expect(rows().length).toBe(2);
         expect(rows()[0].textContent).toContain('½–½');
         expect(rows()[0].textContent).toContain('2025 · Testliga');
@@ -439,7 +439,7 @@ describe('MergedTreeComponent', () => {
     page.onBoardMove(board('a7', 'a6', 'a6')); settle();
     expect(url()).toContain('moves=e4,a6');
     expect(page.draft()).toEqual({ knownUntil: 1, newMoves: ['a6'], replyMissing: true, moves: ['e4', 'a6'] });
-    expect([...el().querySelectorAll('.crumb')].map(c => c.classList.contains('draft'))).toEqual([false, false, true]);
+    expect([...el().querySelectorAll('app-tree-move-row .move')].map(c => c.classList.contains('draft'))).toEqual([false, false, true]);
     expect(bar()!.textContent).toContain('repertoire.mergedTree.draftOne');
     expect(bar()!.textContent).toContain('repertoire.mergedTree.replyMissing');
     expect(el().querySelector('app-position-repertoires')).toBeNull();
@@ -772,10 +772,14 @@ describe('MergedTreeComponent', () => {
     expect(mergedTree).toHaveBeenCalledTimes(1);
   }));
 
-  it('Schalter unter dem Brett: Symbolknöpfe mit Namen, an ist sichtbar hinterlegt', fakeAsync(() => {
+  it('Jeder Schalter steht dort, wo er wirkt: Symbolknöpfe mit Namen, an ist sichtbar hinterlegt', fakeAsync(() => {
     setup(); open();
-    const toggles = [...el().querySelectorAll<HTMLButtonElement>('.view-toggles button')];
-    expect(toggles.length).toBeGreaterThan(2);
+    const names = (sel: string) => [...el().querySelectorAll(sel + ' button[aria-pressed]')].map(b => b.className.match(/\w+-toggle(?= |$)/)?.[0]).filter(Boolean);
+    expect(names('.board-bar')).toEqual(['arrows-toggle']);
+    expect(names('.path-row')).toEqual(['comments-toggle', 'engine-toggle']);
+    expect(names('.view-toggles')).toEqual(['database-toggle', 'results-toggle', 'trend-toggle', 'evaluation-toggle']);
+    expect(el().querySelector('.header .sort')).toBeNull();
+    const toggles = [...el().querySelectorAll<HTMLButtonElement>('.board-bar [aria-pressed], .path-row [aria-pressed], .view-toggles [aria-pressed]')];
     for (const b of toggles) {
       expect(b.getAttribute('aria-label')).withContext(b.className).toMatch(/^repertoire\./);
       if (b.getAttribute('aria-pressed') !== 'true') b.click();
@@ -789,6 +793,54 @@ describe('MergedTreeComponent', () => {
     toggles.forEach(b => b.click()); settle();
     Object.keys(localStorage).filter(k => k.startsWith('rh.repertoire.tree')).forEach(k => localStorage.removeItem(k));
   }));
+
+  describe('Kommentarkasten neben dem Brett', () => {
+    const box = () => el().querySelector<HTMLElement>('.move-box');
+    const toggle = () => { el().querySelector<HTMLButtonElement>('.comments-toggle')!.click(); settle(); };
+    const own = (fen: string) => { const r = answer(fen);
+      return of({ ...r, moves: r.moves.map(m => ({ ...m, own: true, ownFile: true })), repertoires: [rep(1, { writeTarget: 'w' }), rep(2)] }); };
+    afterEach(() => localStorage.removeItem('rh.repertoire.treeComments'));
+
+    it('Vorgabe an, abschaltbar und gemerkt; in der Grundstellung fragt er nicht von selbst', fakeAsync(() => {
+      setup(); open();
+      const comments = () => fixture.debugElement.query(d => d.componentInstance instanceof FakeCommentsComponent)?.componentInstance as FakeCommentsComponent;
+      expect(comments().lazy()).toBeTrue();
+      page.play('e4'); settle();
+      expect(comments().lazy()).toBeFalse();
+      toggle();
+      expect(box()).withContext('ohne Knöpfe zum Zug ganz weg').toBeNull();
+      expect(localStorage.getItem('rh.repertoire.treeComments')).toBe('0');
+      toggle();
+      expect(box()).not.toBeNull();
+    }));
+
+    it('die Knöpfe zum eigenen Zug stehen darin und bleiben, wenn die Kommentare ausgeblendet sind', fakeAsync(() => {
+      setup(); mergedTree.and.callFake(own); open('?moves=e4');
+      expect(box()!.querySelector('.own-move')).not.toBeNull();
+      expect(box()!.querySelector('.note-own')).not.toBeNull();
+      expect(box()!.querySelector('.remove-own')!.getAttribute('aria-label')).toBe('repertoire.mergedTree.remove');
+      toggle();
+      expect(box()!.querySelector('.move-text')).toBeNull();
+      expect(box()!.querySelector('.note-own')).not.toBeNull();
+      expect(box()!.querySelector('.remove-own')).not.toBeNull();
+    }));
+
+    it('gleich hoch mit und ohne eigenen Zug, die Zugliste springt nicht', fakeAsync(() => {
+      setup(); open();
+      const empty = box()!.offsetHeight;
+      mergedTree.and.callFake(own);
+      page.reload(); page.play('e4'); settle();
+      expect(box()!.querySelector('.note-own')).not.toBeNull();
+      expect(box()!.offsetHeight).toBe(empty);
+    }));
+
+    it('ein neuer Zug ohne Kommentar sagt das, Verwerfen steht vor Speichern', fakeAsync(() => {
+      setup(); open('?moves=e4');
+      page.play('e5'); settle();
+      expect(box()!.querySelector('.own-note')!.textContent).toBe('repertoire.mergedTree.comments.none');
+      expect([...box()!.querySelectorAll('.draft-bar button')].map(b => b.className.match(/draft-\w+/)![0])).toEqual(['draft-note', 'draft-discard', 'draft-save']);
+    }));
+  });
 
   it('Siege und Remis: Vorgabe an, abschaltbar und gemerkt', fakeAsync(() => {
     localStorage.removeItem('rh.repertoire.treeResults');
@@ -865,8 +917,8 @@ describe('MergedTreeComponent', () => {
       page.play('e5'); settle();
       closeWith({ sign: '!?', evaluation: '=', comment: 'Idee' });
       el().querySelector<HTMLButtonElement>('button.draft-note')!.click(); settle();
-      expect(el().querySelector('.note-text')!.textContent).toBe('!? = Idee');
-      expect(el().querySelector('.crumb.draft')!.textContent).toBe('e5!? =');
+      expect(el().querySelector('.move-text .own-note')!.textContent).toBe('!? = Idee');
+      expect(el().querySelector('.move.draft')!.textContent).toBe('e5!? =');
       page.discardDraft(); settle();
       page.play('e5'); settle();
       expect(page.draftNote()).toBeNull();
@@ -899,7 +951,7 @@ describe('MergedTreeComponent', () => {
       setup(); mergedTree.and.callFake(target({ own: true, ownFile: true }));
       ownLineNote.and.callFake((_id: number, moves: string[]) => of(moves.join() === 'e4' ? { sign: '!?', evaluation: '±', comment: null } : {}));
       open('?moves=e4');
-      expect(el().querySelector('.breadcrumbs .crumb:last-child')!.textContent).toBe('e4!? ±');
+      expect(el().querySelector('app-tree-move-row .move:last-child')!.textContent).toBe('e4!? ±');
       page.back(); settle();
       expect([...items()].map(i => i.querySelector('.child-san')!.textContent)).toEqual(['e4!?', 'd4']);
       expect(el().querySelector('.child-judgement')!.textContent).toBe('±');
@@ -914,7 +966,7 @@ describe('MergedTreeComponent', () => {
       setup(); mergedTree.and.callFake(target({ own: true, ownFile: true }));
       ownLineNote.and.returnValue(of({ sign: '?', evaluation: '−+', path: [{ ply: 1, sign: '!?' }, { ply: 2, sign: '?', evaluation: '−+' }] }));
       open('?moves=e4,c5');
-      const crumbs = () => [...el().querySelectorAll('.breadcrumbs .crumb')].slice(1).map(c => c.textContent);
+      const crumbs = () => [...el().querySelectorAll('app-tree-move-row .move')].slice(1).map(c => c.textContent);
       expect(crumbs()).toEqual(['e4!?', 'c5? −+']);
       expect(ownLineNote).toHaveBeenCalledTimes(1);
       known.set([{ san: 'c5', sign: '!', evaluation: '=', repertoires: ['Rep 2'] }]); settle();
@@ -1017,10 +1069,15 @@ describe('MergedTreeComponent', () => {
     const next = { source: 'online', database: 'lichess', ratings: [1800, 2000], speeds: ['blitz'], thresholdPercent: 5 };
     dialogOpen.and.returnValue({ afterClosed: () => { settings = () => next; return of(next); } });
     el().querySelector<HTMLButtonElement>('.pop-settings')!.click(); settle();
+    const entry = document.querySelector<HTMLButtonElement>('.mat-mdc-menu-panel .stats-open')!;
+    expect(entry.textContent).withContext('nennt die Quelle').toContain('repertoire.tree.popFrom');
+    expect(el().querySelector('.pop-source')).withContext('keine eigene Zeile').toBeNull();
+    entry.click(); settle();
     expect(JSON.parse(localStorage.getItem('rookhub_explorer_settings')!)).toEqual(next);
     expect(calls).toHaveBeenCalledTimes(2);
     expect(mergedTree).toHaveBeenCalledTimes(1);
-    expect(el().querySelector('.pop-filter')!.textContent).toBe('repertoire.holes.summary.elo · repertoire.holes.speed.blitz');
+    el().querySelector<HTMLButtonElement>('.pop-settings')!.click(); settle();
+    expect(document.querySelector('.mat-mdc-menu-panel .pop-filter')!.textContent).toBe('repertoire.holes.summary.elo · repertoire.holes.speed.blitz');
   }));
 
   it('⚙ abgebrochen ändert nichts', fakeAsync(() => {
@@ -1506,7 +1563,7 @@ describe('MergedTreeComponent', () => {
       setup(); openNarrow('?moves=e4');
       expect(el().querySelectorAll('.tab').length).toBe(4);
       expect(pressed()).toEqual(['tab-moves']);
-      expect(el().querySelector('.breadcrumbs, .tree-actions, .board-bar, .train-here, .lines-panel')).toBeNull();
+      expect(el().querySelector('.breadcrumbs, .tree-actions, .board-bar, .train-here, .lines-panel, .move-box, app-tree-list-bar, .comments-toggle')).toBeNull();
       expect(el().querySelector('.header .sort, .header .choose')).toBeNull();
       expect(el().querySelector('.header .color')).not.toBeNull();
       expect([...el().querySelectorAll('app-tree-move-row .move')].map(b => b.textContent!.trim())).toEqual(['repertoire.tree.start', 'e4']);
@@ -1573,7 +1630,7 @@ describe('MergedTreeComponent', () => {
       page.play('e4'); settle();
       tab('lines');
       expect(el().querySelector('app-position-repertoires')).not.toBeNull();
-      expect([...el().querySelectorAll('.side > *')].map(x => x.tagName.toLowerCase())).toEqual(['app-position-comments', 'h2', 'app-position-repertoires']);
+      expect([...el().querySelectorAll('.stack > *')].map(x => x.tagName.toLowerCase())).toEqual(['app-position-comments', 'h2', 'app-position-repertoires']);
       expect(el().querySelector('.tab-empty')).toBeNull();
     }));
 
@@ -1786,8 +1843,8 @@ describe('MergedTreeComponent', () => {
       expect(framed()).toBeTrue();
       narrow.set(false); settle();
       expect(framed()).toBeFalse();
-      expect(el().querySelector('app-tree-bottom-bar, app-tree-move-row')).toBeNull();
-      expect(el().querySelector('.breadcrumbs')).not.toBeNull();
+      expect(el().querySelector('app-tree-bottom-bar')).toBeNull();
+      expect(el().querySelector('.side app-tree-move-row')).not.toBeNull();
       narrow.set(true); settle();
       leave();
       expect(framed()).toBeFalse();

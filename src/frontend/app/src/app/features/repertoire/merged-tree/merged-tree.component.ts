@@ -64,6 +64,7 @@ import { TreeDisplayService } from './tree-display.service';
 import { TreeEngineService } from './tree-engine.service';
 import { TreeEvaluationService } from './tree-evaluation.service';
 import { TREE_NARROW, TreeFrameBarDirective, useTreeFrame } from './tree-frame';
+import { TreeListBarComponent } from './tree-list-bar.component';
 import { TreeMoveRowComponent } from './tree-move-row.component';
 import { TreeOptionsComponent } from './tree-options.component';
 import { TreeGameReplayComponent } from './tree-game-replay.component';
@@ -98,7 +99,7 @@ type View = 'loading' | 'error' | 'noRepertoires' | 'noneSelected' | 'noLines' |
   imports: [
     RouterLink, MatButtonModule, MatButtonToggleModule, MatIconModule, MatMenuModule, MatTooltipModule, TranslatePipe, HelpHintComponent, IconLabelDirective,
     LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, RepertoireTreeComponent, PositionRepertoiresComponent, PositionCommentsComponent,
-    NgTemplateOutlet, TreeBottomBarComponent, TreeFrameBarDirective, TreeMoveRowComponent, TreeOptionsComponent, TreePlayerRowComponent,
+    NgTemplateOutlet, TreeBottomBarComponent, TreeFrameBarDirective, TreeListBarComponent, TreeMoveRowComponent, TreeOptionsComponent, TreePlayerRowComponent,
     TreePlayerGamesComponent, TreeGameReplayComponent, LiveEnginePanelComponent,
   ],
   providers: [TreePopularityService, MergedTreePrefsService, OwnLineRemovalService, TreePlayerGamesService, TreeEvaluationService, TreeEngineService, TreeDisplayService, StockfishService, PositionNotesService, MoveNotesService],
@@ -408,10 +409,13 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     return isStart(a.fen) ? 'noLines' : r.known ? 'end' : 'unknown';
   });
 
-  /** Die Grundstellung steht für normale Linien nicht im Index — dort gäbe die Liste eine falsche Auskunft. */
+  readonly atStart = computed(() => isStart(this.fen()));
   /** Auch in der Grundstellung: dort steht, was vor dem ersten Zug geschrieben ist. */
   readonly canShowComments = computed(() => this.scope() !== null && !this.draft() && (!this.savedWaiting() || this.pollEnded()) && this.selectedIds().size > 0);
-  readonly canShowLines = computed(() => this.canShowComments() && !isStart(this.fen()));
+  /** Die Grundstellung steht für normale Linien nicht im Index: dort gäbe die Liste eine falsche Auskunft. */
+  readonly canShowLines = computed(() => this.canShowComments() && !this.atStart());
+  /** Breit: die Fußzeile des Kommentarkastens steht auch, wenn die Kommentare ausgeblendet sind. */
+  readonly moveActions = computed(() => this.draft() !== null || this.savedWaiting() || this.canRemove());
 
   // ─── Handy ───
 
@@ -975,7 +979,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
       if (document.activeElement !== document.body) return;   // steht noch auf einem Zug, oder jemand hat weitergeklickt
       const host = this.host.nativeElement;
       // Nacheinander: in EINER Abfrage gewänne „Zurück“, es steht im Dokument vor der Liste.
-      (host.querySelector<HTMLElement>('.child-item') ?? host.querySelector<HTMLElement>('.tree-actions .back-btn, .row-back'))
+      (host.querySelector<HTMLElement>('.child-item') ?? host.querySelector<HTMLElement>('.row-back'))
         ?.focus({ preventScroll: true });
     }, { injector: this.injector });
   }

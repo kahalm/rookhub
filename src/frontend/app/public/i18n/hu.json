@@ -1398,6 +1398,7 @@
       "linkTooLarge": "Túl nagy a csak megtekinthető linkhez. Ez a link az elemzőtáblát nyitja meg az állással."
     },
     "mergedTree": {
+      "ownMove": "A te lépésed",
       "writeIn": "Ide írj: {{name}}",
       "writeNone": "Ide írj: még sehova",
       "writeTitle": "Hova kerüljenek az új lépések?",
@@ -1488,7 +1489,8 @@
       "sortPopularity": "Népszerűség",
       "tabsLabel": "Az összesített fa részei",
       "tabs": {"moves": "Lépések", "lines": "Vonalak", "train": "Edzés", "options": "Beállítások"},
-      "comments": {"title": "Megjegyzések", "loading": "Megjegyzések olvasása …", "failed": "A megjegyzéseket nem sikerült betölteni.", "none": "Ehhez az álláshoz nincs megjegyzés.", "variation": "Mellékváltozat", "otherLines": "és még {{count}}", "more": "több", "less": "kevesebb", "all": "Mind a(z) {{count}} megjegyzés megjelenítése", "truncated": "Nem minden változatot olvastunk be, mert nagyon sok van.", "pending": "{{count}} repertoár beolvasása még tart, a megjegyzéseik egyelőre hiányoznak.", "pendingOne": "{{count}} repertoár beolvasása még tart, a megjegyzései egyelőre hiányoznak."},
+      "comments": {
+        "ask": "Megjegyzések az alapálláshoz","title": "Megjegyzések", "loading": "Megjegyzések olvasása …", "failed": "A megjegyzéseket nem sikerült betölteni.", "none": "Ehhez az álláshoz nincs megjegyzés.", "variation": "Mellékváltozat", "otherLines": "és még {{count}}", "more": "több", "less": "kevesebb", "all": "Mind a(z) {{count}} megjegyzés megjelenítése", "truncated": "Nem minden változatot olvastunk be, mert nagyon sok van.", "pending": "{{count}} repertoár beolvasása még tart, a megjegyzéseik egyelőre hiányoznak.", "pendingOne": "{{count}} repertoár beolvasása még tart, a megjegyzései egyelőre hiányoznak."},
       "boardRow": "Tábla",
       "repertoiresRow": "Repertoárok",
       "writeRow": "Írás ide",

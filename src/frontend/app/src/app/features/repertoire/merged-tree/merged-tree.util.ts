@@ -112,6 +112,11 @@ const ENGINE_KEY = 'rh.repertoire.treeEngine';
 export function readEngineOn(): boolean { return readRaw(localStore(), ENGINE_KEY) === '1'; }
 export function writeEngineOn(on: boolean): void { writeRaw(localStore(), ENGINE_KEY, on ? '1' : '0'); }
 
+const COMMENTS_KEY = 'rh.repertoire.treeComments';
+/** Kommentarkasten neben dem Brett, je Gerät gemerkt; Vorgabe an. */
+export function readCommentsOn(): boolean { return readRaw(localStore(), COMMENTS_KEY) !== '0'; }
+export function writeCommentsOn(on: boolean): void { writeRaw(localStore(), COMMENTS_KEY, on ? '1' : '0'); }
+
 /** Die Arten „Ab hier trainieren“: Stellungen quer durch den Baum oder die Linien eines Repertoires. */
 export type TrainMode = 'positions' | 'lines';
 

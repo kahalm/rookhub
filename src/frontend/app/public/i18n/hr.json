@@ -1776,6 +1776,7 @@
       "linkTooLarge": "Preveliko za poveznicu samo za gledanje. Ova poveznica otvara ploču za analizu s pozicijom."
     },
     "mergedTree": {
+      "ownMove": "Tvoj potez",
       "writeIn": "Upisuj u: {{name}}",
       "writeNone": "Upisuj u: još ništa",
       "writeTitle": "Kamo spremati nove poteze?",
@@ -1866,7 +1867,8 @@
       "sortPopularity": "Popularnost",
       "tabsLabel": "Odjeljci zajedničkog stabla",
       "tabs": {"moves": "Potezi", "lines": "Linije", "train": "Trening", "options": "Opcije"},
-      "comments": {"title": "Komentari", "loading": "Čitanje komentara …", "failed": "Komentare nije moguće učitati.", "none": "Za ovu poziciju nema komentara.", "variation": "Sporedna varijanta", "otherLines": "i još {{count}}", "more": "više", "less": "manje", "all": "Prikaži sve komentare ({{count}})", "truncated": "Nisu pročitane sve linije, ima ih jako puno.", "pending": "Još se učitavaju repertoari ({{count}}), njihovi komentari zasad nedostaju.", "pendingOne": "Još se učitava {{count}} repertoar, njegovi komentari zasad nedostaju."},
+      "comments": {
+        "ask": "Prikaži komentare uz početnu poziciju","title": "Komentari", "loading": "Čitanje komentara …", "failed": "Komentare nije moguće učitati.", "none": "Za ovu poziciju nema komentara.", "variation": "Sporedna varijanta", "otherLines": "i još {{count}}", "more": "više", "less": "manje", "all": "Prikaži sve komentare ({{count}})", "truncated": "Nisu pročitane sve linije, ima ih jako puno.", "pending": "Još se učitavaju repertoari ({{count}}), njihovi komentari zasad nedostaju.", "pendingOne": "Još se učitava {{count}} repertoar, njegovi komentari zasad nedostaju."},
       "boardRow": "Ploča",
       "repertoiresRow": "Repertoari",
       "writeRow": "Upisuj u",

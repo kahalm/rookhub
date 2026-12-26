@@ -1776,6 +1776,7 @@
       "linkTooLarge": "Too large for a view-only link. This link opens the analysis board with the position."
     },
     "mergedTree": {
+      "ownMove": "Your move",
       "writeIn": "Write to: {{name}}",
       "writeNone": "Write to: nothing yet",
       "writeTitle": "Where should new moves go?",
@@ -1866,7 +1867,8 @@
       "sortPopularity": "Popularity",
       "tabsLabel": "Sections of the merged tree",
       "tabs": {"moves": "Moves", "lines": "Lines", "train": "Train", "options": "Options"},
-      "comments": {"title": "Comments", "loading": "Reading comments …", "failed": "The comments could not be loaded.", "none": "There are no comments on this position.", "variation": "Side variation", "otherLines": "and {{count}} more", "more": "more", "less": "less", "all": "Show all {{count}} comments", "truncated": "Not all lines were read, there are very many.", "pending": "{{count}} repertoires are still being read in, their comments are missing for now.", "pendingOne": "{{count}} repertoire is still being read in, its comments are missing for now."},
+      "comments": {
+        "ask": "Show comments on the starting position","title": "Comments", "loading": "Reading comments …", "failed": "The comments could not be loaded.", "none": "There are no comments on this position.", "variation": "Side variation", "otherLines": "and {{count}} more", "more": "more", "less": "less", "all": "Show all {{count}} comments", "truncated": "Not all lines were read, there are very many.", "pending": "{{count}} repertoires are still being read in, their comments are missing for now.", "pendingOne": "{{count}} repertoire is still being read in, its comments are missing for now."},
       "boardRow": "Board",
       "repertoiresRow": "Repertoires",
       "writeRow": "Write to",

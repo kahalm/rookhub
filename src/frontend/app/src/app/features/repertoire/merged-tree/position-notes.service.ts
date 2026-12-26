@@ -48,6 +48,11 @@ export class PositionNotesService {
     });
   }
 
+  /** Wie `get`, fragt aber erst, wenn die Stellung kurz steht. Schon Gelesenes kommt sofort. */
+  getSoon(fen: string, scope: RepertoireScope): Observable<PositionCommentsResult> {
+    return defer(() => (this.cache.has(requestKey(fen, scope)) ? of(0) : timer(MARKS_DELAY_MS)).pipe(switchMap(() => this.get(fen, scope))));
+  }
+
   /** Schon gelesene Zeichen einer Stellung, ohne zu fragen; der Zugpfad zeigt, was in der Liste davor stand. */
   known(fen: string, scope: RepertoireScope): readonly PositionMark[] {
     this.version();
@@ -62,7 +67,7 @@ export class PositionNotesService {
     this.request.cancel();
     this.marks.set([]);
     if (!scope) return;
-    this.request.run((this.cache.has(key) ? of(0) : timer(MARKS_DELAY_MS)).pipe(switchMap(() => this.get(fen, scope))), {
+    this.request.run(this.getSoon(fen, scope), {
       next: r => this.marks.set(r.marks),
       error: () => { this.shown = ''; },   // ohne Zeichen geht es auch; die nächste Stellung fragt neu
     });

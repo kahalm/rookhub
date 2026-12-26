@@ -7,7 +7,7 @@ import { PositionComment, PositionCommentPlace, PositionCommentsResult, Repertoi
 import { PENDING_POLL_MS } from '../position-repertoires.component';
 import { lineKeyFromSans } from '../repertoire-line-key.util';
 import { PositionCommentsComponent } from './position-comments.component';
-import { PositionNotesService } from './position-notes.service';
+import { MARKS_DELAY_MS, PositionNotesService } from './position-notes.service';
 
 const SCOPE: RepertoireScope = { color: 'w', include: [], exclude: [] };
 const K = 'repertoire.mergedTree.comments.';
@@ -30,7 +30,7 @@ describe('PositionCommentsComponent', () => {
   const texts = () => [...el().querySelectorAll('.text')].map(t => t.textContent);
   const answer = (r: PositionCommentsResult, i = answers.length - 1) => { answers[i].next(r); fixture.detectChanges(); };
 
-  function create(embedded: boolean): void {
+  function create(embedded: boolean, lazy = false): void {
     answers = [];
     api = jasmine.createSpyObj<RepertoireService>('RepertoireService', ['positionComments', 'getPgnText']);
     router = jasmine.createSpyObj<Router>('Router', ['navigate']);
@@ -44,26 +44,37 @@ describe('PositionCommentsComponent', () => {
     fixture.componentRef.setInput('fen', 'A');
     fixture.componentRef.setInput('scope', SCOPE);
     fixture.componentRef.setInput('embedded', embedded);
+    fixture.componentRef.setInput('lazy', lazy);
     fixture.detectChanges();
   }
 
-  it('fragt als Zeile erst beim Aufklappen, danach bei jeder neuen Stellung', () => {
+  it('fragt neben dem Brett erst, wenn die Stellung kurz steht; schon Gelesenes kommt sofort', fakeAsync(() => {
     create(false);
-    expect(api.positionComments).not.toHaveBeenCalled();
-    el().querySelector<HTMLButtonElement>('.toggle')!.click();
-    fixture.detectChanges();
-    expect(api.positionComments).toHaveBeenCalledOnceWith('A', SCOPE);
-    answer(result([comment('Eins')]));
+    tick(MARKS_DELAY_MS - 1);
+    fixture.componentRef.setInput('fen', 'B'); fixture.detectChanges();
+    tick(MARKS_DELAY_MS - 1);
+    expect(api.positionComments).withContext('durchgeklickt').not.toHaveBeenCalled();
+    tick(1);
+    expect(api.positionComments).toHaveBeenCalledOnceWith('B', SCOPE);
+    answer(result([comment('Eins')])); answers[0].complete(); fixture.detectChanges();
     expect(texts()).toEqual(['Eins']);
     expect(el().querySelector('.places')!.textContent).toContain('Testrepertoire · Kapitel');
-    fixture.componentRef.setInput('fen', 'B');
-    fixture.detectChanges();
-    expect(api.positionComments).toHaveBeenCalledTimes(2);
+    fixture.componentRef.setInput('fen', 'C'); fixture.detectChanges();
     expect(texts()).toEqual([]);
-    el().querySelector<HTMLButtonElement>('.toggle')!.click();
-    fixture.componentRef.setInput('fen', 'C');
-    fixture.detectChanges();
-    expect(api.positionComments).toHaveBeenCalledTimes(2);
+    fixture.componentRef.setInput('fen', 'B'); fixture.detectChanges(); tick(0); fixture.detectChanges();
+    expect(texts()).toEqual(['Eins']);
+    expect(api.positionComments).toHaveBeenCalledTimes(1);
+  }));
+
+  it('mit `lazy` fragt er erst auf Knopfdruck, und nur für diese Stellung', () => {
+    create(false, true);
+    expect(api.positionComments).not.toHaveBeenCalled();
+    expect(el().querySelector('.panel')).toBeNull();
+    el().querySelector<HTMLButtonElement>('.ask')!.click(); fixture.detectChanges();
+    expect(api.positionComments).toHaveBeenCalledOnceWith('A', SCOPE);
+    fixture.componentRef.setInput('fen', 'B'); fixture.detectChanges();
+    expect(el().querySelector('.ask')).not.toBeNull();
+    expect(api.positionComments).toHaveBeenCalledTimes(1);
   });
 
   it('ein Satz um die Züge herum zeigt die Züge davor und danach, gleicher Text mit anderem Zug steht für sich', () => {
