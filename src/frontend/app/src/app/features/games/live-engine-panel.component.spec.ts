@@ -44,6 +44,27 @@ describe('LiveEnginePanelComponent', () => {
     expect((f.nativeElement as HTMLElement).querySelector('.lines .line-san')!.textContent!.trim()).toBe('1. Sf3 d5 2. g3 Lb4+');
   });
 
+  it('external: meldet die Züge bis zum angeklickten, die Sitzung bleibt ohne Nebenvariante', () => {
+    const fen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', extend = jasmine.createSpy('extend');
+    const session = {
+      fallback: () => false, engineName: () => null, depth: () => 0, isLc0: () => false, nodes: () => 0, extend,
+      variation: () => [], canRedo: () => false, variationSan: () => '', activeLine: () => null,
+      lines: signal([{ evalText: '+0.3', san: '1. e4 e5 2. Nf3', positive: true }]), fen: (g: string) => g, lineSlots: () => 3,
+    } as unknown as LiveEngineSession;
+    TestBed.configureTestingModule({ imports: [LiveEnginePanelComponent], providers: [provideTranslateService(), provideHttpClient(), provideHttpClientTesting()] });
+    const f = TestBed.createComponent(LiveEnginePanelComponent), picked: string[][] = [];
+    f.componentRef.setInput('session', session);
+    f.componentRef.setInput('gameFen', fen);
+    f.componentRef.setInput('external', true);
+    f.componentInstance.movesPicked.subscribe(m => picked.push(m));
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('.hint, .variation')).toBeNull();
+    el.querySelectorAll<HTMLButtonElement>('.mv')[1].click();
+    expect(picked).toEqual([['e4', 'e5']]);
+    expect(extend).not.toHaveBeenCalled();
+  });
+
   // Live-Bretter im Vollbild (1.036.0): Linienzahl wählbar, Nebenvariante zeigt dort der Aufrufer.
   it('zeigt so viele Zeilen, wie die Sitzung rechnet, und blendet die Nebenvariante auf Wunsch aus', () => {
     const lines = signal<{ evalText: string; san: string; positive: boolean }[]>([]);
