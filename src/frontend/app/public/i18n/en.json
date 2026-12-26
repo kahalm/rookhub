@@ -8922,5 +8922,199 @@
     "thanksText": "Your feedback has arrived. You can reinstall RepCheck any time.",
     "anonymous": "We store your answer, the version, browser, language and the installation ID of RepCheck for up to 400 days. If RepCheck was connected to RookHub, the answer can be linked to your account; the installation ID with the time of uninstalling is then kept until you delete the account, and after that for up to 400 days without a link to the account. The server log keeps the IP address of the request for 90 days.",
     "home": "Go to RookHub"
+  },
+  "plans": {
+    "title": "Plans",
+    "back": "Back to the repertoire",
+    "help": "Pick a chapter and see where each of your pieces goes, and when.\n\nThe rules are suggestions counted from your own lines: each one shows how often it holds and where it does not.\n\nRules you keep stay in your account, for you only, and are counted again every time you open the page.",
+    "empty": "This repertoire has no chapters with lines.",
+    "chapter": "Chapter of the repertoire",
+    "noChapter": "(no chapter)",
+    "lines": "{{count}} lines",
+    "linesOne": "1 line",
+    "positions": "{{count}} positions",
+    "positionsOne": "1 position",
+    "sideWhite": "you play White",
+    "sideBlack": "you play Black",
+    "allAfter": "all after {{moves}}",
+    "skipped": "{{count}} lines with their own starting position left out",
+    "skippedOne": "1 line with its own starting position left out",
+    "truncated": "only the first {{count}} lines counted",
+    "emptyChapter": "This chapter has no lines that start from the initial position.",
+    "noLineName": "(unnamed line)",
+    "pieces": {
+      "choose": "Choose a piece",
+      "hint": "Click one of your pieces. Blue arrows: where it goes first, with the number of positions. Yellow: its later moves.",
+      "firstIn": "first move in {{count}} positions",
+      "firstInOne": "first move in 1 position",
+      "never": "never moves in this chapter",
+      "stays": "does not move in {{count}} of {{total}} lines",
+      "move": "move {{no}}",
+      "moveRange": "moves {{from}}–{{to}}",
+      "only": "Always [a].",
+      "onlyWhy": "The piece has no other first square in this chapter, so there is nothing to tell apart.",
+      "usual": "The usual square. The rules are at the other squares.",
+      "capture": "A capture: it depends on what stands there, so no rule.",
+      "single": "Only one position: too little for a rule.",
+      "none": "No clear rule found. Compare the positions.",
+      "showAll": "Show all {{count}}",
+      "later": "Later moves of this piece"
+    },
+    "piece": {
+      "K": "King",
+      "Q": "Queen",
+      "R": "Rook {{square}}",
+      "B": "Bishop {{square}}",
+      "N": "Knight {{square}}",
+      "P": "{{file}}-pawn"
+    },
+    "rule": {
+      "where": "[a] [c].",
+      "order": "[a] only after [b].",
+      "reply": "Against [b], play [a].",
+      "pair": "When the opponent plays [b], [a] belongs with it."
+    },
+    "stat": {
+      "where": "holds in {{hits}} of {{total}} positions",
+      "whereMissed": "the move also occurs {{count}} times without this",
+      "orderAll": "in all {{total}} lines with {{move}}",
+      "linesWith": "in {{hits}} of {{total}} lines with {{move}}",
+      "inLines": "{{move}} is in {{count}} of {{total}} lines",
+      "reply": "in {{hits}} of {{total}} positions",
+      "pairAlways": "you play this move in almost every line anyway",
+      "otherwise": "otherwise {{moves}}"
+    },
+    "feature": {
+      "white": {
+        "short": "when White has castled short",
+        "shortNot": "as long as White has not castled short",
+        "long": "when White has castled long",
+        "longNot": "as long as White has not castled long",
+        "kingHome": "while the white king is still on {{square}}",
+        "kingHomeNot": "once the white king has left {{square}}",
+        "P": "when a white pawn is on {{square}}",
+        "PNot": "when no white pawn is on {{square}}",
+        "N": "when a white knight is on {{square}}",
+        "NNot": "when no white knight is on {{square}}",
+        "B": "when a white bishop is on {{square}}",
+        "BNot": "when no white bishop is on {{square}}",
+        "R": "when a white rook is on {{square}}",
+        "RNot": "when no white rook is on {{square}}",
+        "Q": "when the white queen is on {{square}}",
+        "QNot": "when the white queen is not on {{square}}",
+        "K": "when the white king is on {{square}}",
+        "KNot": "when the white king is not on {{square}}"
+      },
+      "black": {
+        "short": "when Black has castled short",
+        "shortNot": "as long as Black has not castled short",
+        "long": "when Black has castled long",
+        "longNot": "as long as Black has not castled long",
+        "kingHome": "while the black king is still on {{square}}",
+        "kingHomeNot": "once the black king has left {{square}}",
+        "P": "when a black pawn is on {{square}}",
+        "PNot": "when no black pawn is on {{square}}",
+        "N": "when a black knight is on {{square}}",
+        "NNot": "when no black knight is on {{square}}",
+        "B": "when a black bishop is on {{square}}",
+        "BNot": "when no black bishop is on {{square}}",
+        "R": "when a black rook is on {{square}}",
+        "RNot": "when no black rook is on {{square}}",
+        "Q": "when the black queen is on {{square}}",
+        "QNot": "when the black queen is not on {{square}}",
+        "K": "when the black king is on {{square}}",
+        "KNot": "when the black king is not on {{square}}"
+      },
+      "me": {
+        "short": "when you have castled short",
+        "shortNot": "as long as you have not castled short",
+        "long": "when you have castled long",
+        "longNot": "as long as you have not castled long",
+        "kingHome": "while your king is still on {{square}}",
+        "kingHomeNot": "once your king has left {{square}}",
+        "P": "when you have a pawn on {{square}}",
+        "PNot": "when you have no pawn on {{square}}",
+        "N": "when you have a knight on {{square}}",
+        "NNot": "when you have no knight on {{square}}",
+        "B": "when you have a bishop on {{square}}",
+        "BNot": "when you have no bishop on {{square}}",
+        "R": "when you have a rook on {{square}}",
+        "RNot": "when you have no rook on {{square}}",
+        "Q": "when your queen is on {{square}}",
+        "QNot": "when your queen is not on {{square}}",
+        "K": "when your king is on {{square}}",
+        "KNot": "when your king is not on {{square}}"
+      },
+      "justPlayed": "right after {{move}}"
+    },
+    "view": {
+      "label": "View",
+      "pieces": "Click a piece",
+      "rules": "Rules"
+    },
+    "level": {
+      "label": "Suggestions",
+      "fewer": "fewer",
+      "more": "more",
+      "value": {
+        "0": "only the surest",
+        "1": "few",
+        "2": "standard",
+        "3": "more",
+        "4": "all, also unsure ones"
+      }
+    },
+    "rules": {
+      "where": {
+        "title": "Where does the piece go?",
+        "desc": "A piece has several first squares, and something on the board decides."
+      },
+      "order": {
+        "title": "Move order",
+        "desc": "A move comes only once another has been played. Counted by lines."
+      },
+      "reply": {
+        "title": "Replies",
+        "desc": "You answer the same move of the opponent the same way in different positions."
+      },
+      "pair": {
+        "title": "Move pairs",
+        "desc": "A move of the opponent and one of yours occur close together in the same lines."
+      },
+      "empty": "No rule here at this setting.",
+      "emptyAll": "No rules at this setting. Move the slider to the right.",
+      "evidence": "Evidence ({{count}})",
+      "exceptions": "Exceptions ({{count}})",
+      "counter": "Other cases ({{count}})",
+      "rephrase": "Say it differently ({{index}}/{{count}})",
+      "emptyTaken": "No further suggestions at this setting: you have kept or dismissed them all."
+    },
+    "pins": {
+      "title": "Side by side",
+      "diffHint": "Circled: squares that differ from the first board.",
+      "clear": "Unpin all",
+      "pin": "Pin this board",
+      "unpin": "Unpin",
+      "full": "Three boards are pinned already",
+      "remove": "Remove this board",
+      "back": "One move back",
+      "forward": "One move forward"
+    },
+    "saved": {
+      "title": "My rules",
+      "keep": "Keep",
+      "isKept": "Kept",
+      "dismiss": "Dismiss",
+      "edit": "Reword or add a note",
+      "release": "Let go",
+      "restore": "Bring back",
+      "text": "Your own wording",
+      "textHint": "Empty: the suggested sentence.",
+      "note": "Note",
+      "dismissedCount": "Dismissed ({{count}})",
+      "gone": "No longer occurs in this chapter.",
+      "loadFailed": "Your saved rules could not be loaded.",
+      "saveFailed": "The rule could not be saved."
+    }
   }
 }

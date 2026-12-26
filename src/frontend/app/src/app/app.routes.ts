@@ -47,6 +47,8 @@ export const routes: Routes = [
   // „Stellungen üben“ im Gesamtbaum: VOR 'repertoires/:id/train', sonst wäre „tree“ eine Id.
   { path: 'repertoires/tree/train', loadComponent: () => import('./features/repertoire/merged-tree/merged-train.component').then(m => m.MergedTrainComponent), canActivate: [authGuard, menuGuard('repertoires')] },
   { path: 'repertoires/:id/train', loadComponent: () => import('./features/repertoire/repertoire-trainer.component').then(m => m.RepertoireTrainerComponent), canActivate: [authGuard, menuGuard('repertoires')] },
+  // „Pläne“ eines Repertoires (#72): Stellungen eines Kapitels nebeneinander, Merkregeln aus den eigenen Linien.
+  { path: 'repertoires/:id/plans', loadComponent: () => import('./features/repertoire/plans/repertoire-plans.component').then(m => m.RepertoirePlansComponent), canActivate: [authGuard, menuGuard('repertoires')] },
   { path: 'repertoires/:id/flashcards', loadComponent: () => import('./features/courses/flashcards/flashcards.component').then(m => m.FlashcardsComponent), canActivate: [authGuard, menuGuard('repertoires')] },
   { path: 'repertoires/:id', loadComponent: () => import('./features/repertoire/repertoire-detail.component').then(m => m.RepertoireDetailComponent), canActivate: [authGuard, menuGuard('repertoires')] },
   { path: 'puzzles/endless/history', loadComponent: () => import('./features/puzzles/endless-history.component').then(m => m.EndlessHistoryComponent), canActivate: [authGuard] },

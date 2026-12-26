@@ -26,6 +26,8 @@ export interface BoardArrow {
   from: string; to: string; brush?: string;
   /** Strichstärke (chessground-Einheiten, Vorgabe des Pinsels 10) — z. B. nach Häufigkeit (Repertoire-Baum). */
   lineWidth?: number;
+  /** Kurzer Text an der Pfeilspitze (eine Zahl: wie oft). `from` = `to` zeichnet statt eines Pfeils einen Kreis ums Feld. */
+  label?: string;
 }
 
 @Component({
@@ -136,6 +138,8 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
   private fenChangedAt = 0;
   private badgeTimer: number | null = null;
   @Output() userMove = new EventEmitter<UserBoardMove>();
+  /** Ein Feld wurde angetippt (Feldname) — auch auf einem reinen Anzeige-Brett, z. B. um eine Figur zu wählen. */
+  @Output() squareSelect = new EventEmitter<string>();
   /** Vollbild-Knopf über dem Brett: `board` = nur das Brett ins Vollbild (Vorgabe), `custom` = Knopf meldet
    *  `fullscreenRequest` und der Aufrufer zeigt eine eigene Vollbild-Ansicht (Live-Bretter, 1.036.0), `flip` = Knopfzeile nur mit
    *  „Brett drehen“, im Druck weg (kleine Bretter im Saisonbericht), `none` = keine Knopfzeile (z. B. das Brett IN dieser
@@ -257,6 +261,7 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
       highlight: { lastMove: true, check: true },
       coordinates: true,
       ...this.interactionConfig(),
+      events: { select: key => this.squareSelect.emit(key) },
       // Pfeile/Kreise per Rechtsklick-Ziehen (wie im Analyse-/Puzzle-Brett).
       drawable: { enabled: true, visible: true },
     });
@@ -391,8 +396,10 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
     }
     this.arrowsPending = false;
     const shapes: DrawShape[] = (this.arrows ?? []).map(a => ({
-      orig: a.from as Key, dest: a.to as Key, brush: a.brush ?? 'green',
+      orig: a.from as Key, brush: a.brush ?? 'green',
+      ...(a.to !== a.from ? { dest: a.to as Key } : {}),
       ...(a.lineWidth != null ? { modifiers: { lineWidth: a.lineWidth } } : {}),
+      ...(a.label != null ? { label: { text: a.label } } : {}),
     }));
     const badge = this.badge;
     const wait = badge ? this.fenChangedAt + ChessBoardComponent.AnimationMs + ChessBoardComponent.BadgeSettleMs - Date.now() : 0;

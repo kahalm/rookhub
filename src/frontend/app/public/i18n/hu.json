@@ -8922,5 +8922,199 @@
     "thanksText": "A visszajelzésed megérkezett. A RepChecket bármikor újra telepítheted.",
     "anonymous": "A válaszodat, a verziót, a böngészőt, a nyelvet és a RepCheck telepítési azonosítóját tároljuk, legfeljebb 400 napig. Ha a RepCheck össze volt kapcsolva a RookHubbal, a válasz a fiókodhoz rendelhető; a telepítési azonosítót az eltávolítás időpontjával ekkor addig őrizzük, amíg nem törlöd a fiókot, utána pedig fiókhoz kötés nélkül még legfeljebb 400 napig. A szervernapló 90 napig őrzi a lekérés IP-címét.",
     "home": "Tovább a RookHubra"
+  },
+  "plans": {
+    "title": "Tervek",
+    "back": "Vissza a repertoárhoz",
+    "help": "Válassz egy fejezetet, és nézd meg, hová lép az egyes bábuid, és mikor.\n\nA szabályok javaslatok, a saját változataidból megszámolva: mindegyik mutatja, milyen gyakran igaz, és hol nem.\n\nA megtartott szabályok a fiókodban maradnak, csak neked, és minden megnyitáskor újraszámoljuk őket.",
+    "empty": "Ebben a repertoárban nincs változatot tartalmazó fejezet.",
+    "chapter": "A repertoár fejezete",
+    "noChapter": "(fejezet nélkül)",
+    "lines": "{{count}} változat",
+    "linesOne": "1 változat",
+    "positions": "{{count}} állás",
+    "positionsOne": "1 állás",
+    "sideWhite": "világossal játszol",
+    "sideBlack": "sötéttel játszol",
+    "allAfter": "mind {{moves}} után",
+    "skipped": "{{count}} saját kezdőállású változat kimaradt",
+    "skippedOne": "1 saját kezdőállású változat kimaradt",
+    "truncated": "csak az első {{count}} változat számít",
+    "emptyChapter": "Ebben a fejezetben nincs olyan változat, amely az alapállásból indul.",
+    "noLineName": "(névtelen változat)",
+    "pieces": {
+      "choose": "Válassz bábut",
+      "hint": "Kattints egy saját bábura. Kék nyilak: hová lép először, az állások számával. Sárga: a későbbi lépései.",
+      "firstIn": "első lépés {{count}} állásban",
+      "firstInOne": "első lépés 1 állásban",
+      "never": "ebben a fejezetben nem lép",
+      "stays": "{{total}} változatból {{count}} esetben nem lép",
+      "move": "{{no}}. lépés",
+      "moveRange": "{{from}}–{{to}}. lépés",
+      "only": "Mindig [a].",
+      "onlyWhy": "A bábunak ebben a fejezetben nincs más első mezője, ezért nincs mit megkülönböztetni.",
+      "usual": "A szokásos mező. A szabályok a többi mezőnél állnak.",
+      "capture": "Ütés: attól függ, mi áll ott, ezért nincs szabály.",
+      "single": "Csak egy állás: kevés egy szabályhoz.",
+      "none": "Nincs egyértelmű szabály. Hasonlítsd össze az állásokat.",
+      "showAll": "Mind a(z) {{count}} megjelenítése",
+      "later": "A bábu későbbi lépései"
+    },
+    "piece": {
+      "K": "Király",
+      "Q": "Vezér",
+      "R": "Bástya {{square}}",
+      "B": "Futó {{square}}",
+      "N": "Huszár {{square}}",
+      "P": "{{file}}-gyalog"
+    },
+    "rule": {
+      "where": "[a], [c].",
+      "order": "[a] csak [b] után.",
+      "reply": "[b] után [a] következik.",
+      "pair": "Ha az ellenfél [b] lépést játszik, [a] tartozik hozzá."
+    },
+    "stat": {
+      "where": "{{total}} állásból {{hits}} esetben igaz",
+      "whereMissed": "a lépés {{count}} alkalommal enélkül is előfordul",
+      "orderAll": "mind a(z) {{total}} változatban, amelyben {{move}} szerepel",
+      "linesWith": "{{total}} olyan változatból, amelyben {{move}} szerepel, {{hits}} esetben",
+      "inLines": "{{move}}: {{total}} változatból {{count}}",
+      "reply": "{{total}} állásból {{hits}} esetben",
+      "pairAlways": "ezt a lépést szinte minden változatban megjátszod",
+      "otherwise": "egyébként {{moves}}"
+    },
+    "feature": {
+      "white": {
+        "short": "ha világos rövidre sáncolt",
+        "shortNot": "amíg világos nem sáncolt rövidre",
+        "long": "ha világos hosszúra sáncolt",
+        "longNot": "amíg világos nem sáncolt hosszúra",
+        "kingHome": "amíg a világos király még a(z) {{square}} mezőn áll",
+        "kingHomeNot": "ha a világos király már nem a(z) {{square}} mezőn áll",
+        "P": "ha világos gyalog áll a(z) {{square}} mezőn",
+        "PNot": "ha nincs világos gyalog a(z) {{square}} mezőn",
+        "N": "ha világos huszár áll a(z) {{square}} mezőn",
+        "NNot": "ha nincs világos huszár a(z) {{square}} mezőn",
+        "B": "ha világos futó áll a(z) {{square}} mezőn",
+        "BNot": "ha nincs világos futó a(z) {{square}} mezőn",
+        "R": "ha világos bástya áll a(z) {{square}} mezőn",
+        "RNot": "ha nincs világos bástya a(z) {{square}} mezőn",
+        "Q": "ha a világos vezér a(z) {{square}} mezőn áll",
+        "QNot": "ha a világos vezér nem a(z) {{square}} mezőn áll",
+        "K": "ha a világos király a(z) {{square}} mezőn áll",
+        "KNot": "ha a világos király nem a(z) {{square}} mezőn áll"
+      },
+      "black": {
+        "short": "ha sötét rövidre sáncolt",
+        "shortNot": "amíg sötét nem sáncolt rövidre",
+        "long": "ha sötét hosszúra sáncolt",
+        "longNot": "amíg sötét nem sáncolt hosszúra",
+        "kingHome": "amíg a sötét király még a(z) {{square}} mezőn áll",
+        "kingHomeNot": "ha a sötét király már nem a(z) {{square}} mezőn áll",
+        "P": "ha sötét gyalog áll a(z) {{square}} mezőn",
+        "PNot": "ha nincs sötét gyalog a(z) {{square}} mezőn",
+        "N": "ha sötét huszár áll a(z) {{square}} mezőn",
+        "NNot": "ha nincs sötét huszár a(z) {{square}} mezőn",
+        "B": "ha sötét futó áll a(z) {{square}} mezőn",
+        "BNot": "ha nincs sötét futó a(z) {{square}} mezőn",
+        "R": "ha sötét bástya áll a(z) {{square}} mezőn",
+        "RNot": "ha nincs sötét bástya a(z) {{square}} mezőn",
+        "Q": "ha a sötét vezér a(z) {{square}} mezőn áll",
+        "QNot": "ha a sötét vezér nem a(z) {{square}} mezőn áll",
+        "K": "ha a sötét király a(z) {{square}} mezőn áll",
+        "KNot": "ha a sötét király nem a(z) {{square}} mezőn áll"
+      },
+      "me": {
+        "short": "ha rövidre sáncoltál",
+        "shortNot": "amíg nem sáncoltál rövidre",
+        "long": "ha hosszúra sáncoltál",
+        "longNot": "amíg nem sáncoltál hosszúra",
+        "kingHome": "amíg a királyod még a(z) {{square}} mezőn áll",
+        "kingHomeNot": "ha a királyod már nem a(z) {{square}} mezőn áll",
+        "P": "ha gyalogod áll a(z) {{square}} mezőn",
+        "PNot": "ha nincs gyalogod a(z) {{square}} mezőn",
+        "N": "ha huszárod áll a(z) {{square}} mezőn",
+        "NNot": "ha nincs huszárod a(z) {{square}} mezőn",
+        "B": "ha futód áll a(z) {{square}} mezőn",
+        "BNot": "ha nincs futód a(z) {{square}} mezőn",
+        "R": "ha bástyád áll a(z) {{square}} mezőn",
+        "RNot": "ha nincs bástyád a(z) {{square}} mezőn",
+        "Q": "ha a vezéred a(z) {{square}} mezőn áll",
+        "QNot": "ha a vezéred nem a(z) {{square}} mezőn áll",
+        "K": "ha a királyod a(z) {{square}} mezőn áll",
+        "KNot": "ha a királyod nem a(z) {{square}} mezőn áll"
+      },
+      "justPlayed": "közvetlenül {{move}} után"
+    },
+    "view": {
+      "label": "Nézet",
+      "pieces": "Kattints egy bábura",
+      "rules": "Szabályok"
+    },
+    "level": {
+      "label": "Javaslatok",
+      "fewer": "kevesebb",
+      "more": "több",
+      "value": {
+        "0": "csak a legbiztosabbak",
+        "1": "kevés",
+        "2": "szokásos",
+        "3": "több javaslat",
+        "4": "mind, a bizonytalanok is"
+      }
+    },
+    "rules": {
+      "where": {
+        "title": "Hová lép a bábu?",
+        "desc": "Egy bábunak több első mezője van, és valami a táblán dönt."
+      },
+      "order": {
+        "title": "Sorrend",
+        "desc": "Egy lépés csak akkor jön, ha egy másik már megtörtént. Változatok szerint számolva."
+      },
+      "reply": {
+        "title": "Válaszok",
+        "desc": "Az ellenfél ugyanarra a lépésére különböző állásokban ugyanúgy válaszolsz."
+      },
+      "pair": {
+        "title": "Lépéspárok",
+        "desc": "Az ellenfél egy lépése és egy sajátod ugyanazokban a változatokban közel esik egymáshoz."
+      },
+      "empty": "Ennél a beállításnál itt nincs szabály.",
+      "emptyAll": "Ennél a beállításnál nincs szabály. Told a csúszkát jobbra.",
+      "evidence": "Példák ({{count}})",
+      "exceptions": "Kivételek ({{count}})",
+      "counter": "Egyéb esetek ({{count}})",
+      "rephrase": "Mondd másképp ({{index}}/{{count}})",
+      "emptyTaken": "Ennél a beállításnál nincs több javaslat: mindet megtartottad vagy elvetetted."
+    },
+    "pins": {
+      "title": "Egymás mellett",
+      "diffHint": "Bekarikázva: az első táblától eltérő mezők.",
+      "clear": "Mind levétele",
+      "pin": "Tábla kitűzése",
+      "unpin": "Levétel",
+      "full": "Már három tábla van kitűzve",
+      "remove": "A tábla eltávolítása",
+      "back": "Egy lépés vissza",
+      "forward": "Egy lépés előre"
+    },
+    "saved": {
+      "title": "Saját szabályaim",
+      "keep": "Megtartás",
+      "isKept": "Megtartva",
+      "dismiss": "Elvetés",
+      "edit": "Átfogalmazás vagy jegyzet",
+      "release": "Elengedés",
+      "restore": "Visszahozás",
+      "text": "Saját megfogalmazás",
+      "textHint": "Üresen: a javasolt mondat.",
+      "note": "Jegyzet",
+      "dismissedCount": "Elvetve ({{count}})",
+      "gone": "Ebben a fejezetben már nem fordul elő.",
+      "loadFailed": "A szabályaidat nem sikerült betölteni.",
+      "saveFailed": "A szabályt nem sikerült menteni."
+    }
   }
 }

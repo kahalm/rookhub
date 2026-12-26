@@ -1,0 +1,75 @@
+<div class="plans">
+  <div class="header">
+    <a mat-icon-button class="back" [routerLink]="['/repertoires', id]" [appIconLabel]="'plans.back' | translate">
+      <mat-icon>arrow_back</mat-icon>
+    </a>
+    <div class="title">
+      <h1>{{ 'plans.title' | translate }}</h1>
+      @if (chapters(); as list) { <span class="sub" [attr.title]="list.repertoireName">{{ list.repertoireName }}</span> }
+    </div>
+    <app-help-hint [text]="'plans.help' | translate" />
+  </div>
+
+  @if (chaptersError() !== null) {
+    <app-load-error [error]="chaptersError()" (retry)="loadChapters()" />
+  } @else if (!chapters()) {
+    <app-loading-spinner />
+  } @else if (!chapters()!.chapters.length) {
+    <p class="empty-state">{{ 'plans.empty' | translate }}</p>
+  } @else {
+    <div class="bar">
+      <mat-form-field class="chapter" appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'plans.chapter' | translate }}</mat-label>
+        <mat-select [value]="selected()" (selectionChange)="choose($event.value)">
+          @for (c of chapters()!.chapters; track c.name) {
+            <mat-option [value]="c.name">
+              {{ chapterLabel(c) ?? ('plans.noChapter' | translate) }}
+              <span class="opt-n">({{ c.lines | count }})</span>
+            </mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-button-toggle-group class="views" [value]="view()" (change)="setView($event.value)" [aria-label]="'plans.view.label' | translate">
+        @for (v of views; track v) {
+          <mat-button-toggle [value]="v">{{ 'plans.view.' + v | translate }}</mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+      <label class="level">
+        <span class="level-name">{{ 'plans.level.label' | translate }}</span>
+        <span class="level-end" aria-hidden="true">{{ 'plans.level.fewer' | translate }}</span>
+        <mat-slider [min]="levelMin" [max]="levelMax" step="1" discrete showTickMarks [displayWith]="levelText">
+          <input matSliderThumb [value]="level()" (valueChange)="setLevel($event)"
+                 [attr.aria-label]="'plans.level.label' | translate" [attr.aria-valuetext]="levelText(level())">
+        </mat-slider>
+        <span class="level-end" aria-hidden="true">{{ 'plans.level.more' | translate }}</span>
+      </label>
+    </div>
+
+    @if (chapterLoading()) { <mat-progress-bar mode="indeterminate" /> }
+    @if (chapterError() !== null) {
+      <app-load-error [error]="chapterError()" (retry)="retryChapter()" />
+    } @else if (chapter(); as c) {
+      <p class="facts rh-dots">
+        <span>{{ (c.lines.length === 1 ? 'plans.linesOne' : 'plans.lines') | translate: { count: c.lines.length | count } }}</span>
+        <span>{{ (c.color === 'w' ? 'plans.sideWhite' : 'plans.sideBlack') | translate }}</span>
+        @if (common()) {
+          <span>{{ 'plans.allAfter' | translate: { moves: common() | san: 'text' } }}</span>
+        }
+        @if (c.skippedLines > 0) {
+          <span>{{ (c.skippedLines === 1 ? 'plans.skippedOne' : 'plans.skipped') | translate: { count: c.skippedLines | count } }}</span>
+        }
+        @if (c.truncated) { <span>{{ 'plans.truncated' | translate: { count: c.lines.length | count } }}</span> }
+      </p>
+      @if (!c.lines.length) {
+        <p class="empty-state">{{ 'plans.emptyChapter' | translate }}</p>
+      } @else {
+        <app-plan-pin-tray [chapter]="c" />
+        @if (view() === 'rules') {
+          <app-plan-rules-view [chapter]="c" [level]="level()" />
+        } @else {
+          <app-plan-piece-view [chapter]="c" [level]="level()" />
+        }
+      }
+    }
+  }
+</div>

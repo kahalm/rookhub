@@ -1,0 +1,172 @@
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { provideTranslateService } from '@ngx-translate/core';
+import { BehaviorSubject } from 'rxjs';
+import { PLANS_LEVEL_KEY, RepertoirePlansComponent } from './repertoire-plans.component';
+import { PlanChapters } from './plans.models';
+import { testChapter } from './plans.util.spec';
+
+const CHAPTERS: PlanChapters = {
+  repertoireName: 'Erfundenes Repertoire',
+  chapters: [{ name: 'Erfundenes Kapitel', lines: 3, color: 'b' }, { name: '?', lines: 1, color: 'b' }],
+};
+
+describe('RepertoirePlansComponent', () => {
+  let http: HttpTestingController;
+  let query: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
+
+  function create(params: Record<string, string> = {}) {
+    query = new BehaviorSubject(convertToParamMap(params));
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideTranslateService(),
+        { provide: ActivatedRoute, useValue: {
+          snapshot: { paramMap: convertToParamMap({ id: '7' }), get queryParamMap() { return query.value; } },
+          queryParamMap: query,
+        } },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(RepertoirePlansComponent);
+    fixture.detectChanges();
+    return fixture;
+  }
+  /** Die Anfrage nach dem Kapitel; die nach seinen festgehaltenen Regeln geht mit hinaus und bekommt hier ihre Antwort. */
+  const chapterRequest = (name: string, saved: unknown[] = []) => {
+    http.expectOne(r => r.url === '/api/repertoires/7/plans/rules' && r.params.get('chapter') === name).flush(saved);
+    return http.expectOne(r => r.url === '/api/repertoires/7/plans' && r.params.get('chapter') === name);
+  };
+
+  afterEach(() => {
+    http.verify();
+    localStorage.removeItem(PLANS_LEVEL_KEY);
+  });
+
+  it('Ansicht aus der Adresse: „Merkregeln“ statt der Figuren, Unbekanntes fällt auf die Figuren zurück', () => {
+    const fixture = create({ view: 'rules' });
+    http.expectOne('/api/repertoires/7/plans/chapters').flush(CHAPTERS);
+    chapterRequest('Erfundenes Kapitel').flush(testChapter());
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('app-plan-rules-view')).not.toBeNull();
+    expect(el.querySelector('app-plan-piece-view')).toBeNull();
+    query.next(convertToParamMap({ view: 'x' }));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.view()).toBe('pieces');
+    expect(el.querySelector('app-plan-piece-view')).not.toBeNull();
+  });
+
+  it('Regler: die Stellung bleibt am Gerät und gilt für beide Ansichten', () => {
+    localStorage.setItem(PLANS_LEVEL_KEY, '2');
+    const fixture = create({ view: 'rules' });
+    http.expectOne('/api/repertoires/7/plans/chapters').flush(CHAPTERS);
+    chapterRequest('Erfundenes Kapitel').flush(testChapter());
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(fixture.componentInstance.level()).toBe(2);
+    expect(el.querySelectorAll('app-plan-rule').length).toBe(3);
+    fixture.componentInstance.setLevel(0);
+    fixture.detectChanges();
+    expect(localStorage.getItem(PLANS_LEVEL_KEY)).toBe('0');
+    expect(el.querySelectorAll('app-plan-rule').length).toBe(1);
+  });
+
+  it('festgehaltene Regeln des Kapitels stehen in „Meine Merkregeln“; ein Kapitelwechsel löst die angepinnten Bretter', () => {
+    const fixture = create({ view: 'rules' });
+    http.expectOne('/api/repertoires/7/plans/chapters').flush(CHAPTERS);
+    chapterRequest('Erfundenes Kapitel', [{ id: 3, key: 'w|f8|Be7|o:Nc3|+', dismissed: false, updatedAt: '', rule: testChapter().rules[0] }])
+      .flush(testChapter());
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelectorAll('app-plan-saved-list app-plan-rule').length).toBe(1);
+    expect(el.querySelectorAll('section.kind app-plan-rule').length).toBe(0);
+
+    el.querySelector<HTMLButtonElement>('app-plan-rule-spots .tools > button')!.click();
+    fixture.detectChanges();
+    el.querySelector<HTMLButtonElement>('app-plan-spot-card button.pin')!.click();
+    fixture.detectChanges();
+    expect(el.querySelectorAll('app-plan-pin-tray .pin').length).toBe(1);
+    fixture.componentInstance.open('?');
+    chapterRequest('?').flush({ ...testChapter(), chapter: '?' });
+    fixture.detectChanges();
+    expect(el.querySelectorAll('app-plan-pin-tray .pin').length).toBe(0);
+    expect(el.querySelectorAll('app-plan-saved-list app-plan-rule').length).toBe(0);
+  });
+
+  it('Regler: ein unlesbarer gespeicherter Wert gilt als Vorgabe', () => {
+    localStorage.setItem(PLANS_LEVEL_KEY, '7');
+    const c = create().componentInstance;
+    http.expectOne('/api/repertoires/7/plans/chapters').flush({ repertoireName: 'R', chapters: [] });
+    expect(c.level()).toBe(0);
+    expect(c.levelText(-2)).toBe('plans.level.value.0');
+  });
+
+  it('lädt die Kapitel und öffnet das erste', () => {
+    const fixture = create();
+    http.expectOne('/api/repertoires/7/plans/chapters').flush(CHAPTERS);
+    chapterRequest('Erfundenes Kapitel').flush(testChapter());
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('.sub')?.textContent).toBe('Erfundenes Repertoire');
+    expect(el.querySelector('app-plan-piece-view')).not.toBeNull();
+    expect(fixture.componentInstance.common()).toBe('1.d4 d5 2.c4 e6');
+    expect(el.querySelector('a.back')?.getAttribute('href')).toBe('/repertoires/7');
+  });
+
+  it('öffnet das Kapitel aus der Adresse', () => {
+    const c = create({ chapter: '?' }).componentInstance;
+    http.expectOne('/api/repertoires/7/plans/chapters').flush(CHAPTERS);
+    chapterRequest('?').flush({ ...testChapter(), chapter: '?' });
+    expect(c.chapter()?.chapter).toBe('?');
+  });
+
+  it('zeigt den Platzhalter „?“ eines Kapitels nie', () => {
+    const c = create().componentInstance;
+    http.expectOne('/api/repertoires/7/plans/chapters').flush({ repertoireName: 'R', chapters: [] });
+    expect(c.chapterLabel({ name: '?' })).toBeNull();
+    expect(c.chapterLabel({ name: '' })).toBeNull();
+    expect(c.chapterLabel({ name: 'Erfundenes Kapitel' })).toBe('Erfundenes Kapitel');
+  });
+
+  it('ein Repertoire ohne Kapitel sagt das, statt leer zu bleiben', () => {
+    const fixture = create();
+    http.expectOne('/api/repertoires/7/plans/chapters').flush({ repertoireName: 'R', chapters: [] });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.empty-state')?.textContent).toContain('plans.empty');
+  });
+
+  it('beim schnellen Umschalten zählt nur die jüngste Antwort', () => {
+    const fixture = create();
+    http.expectOne('/api/repertoires/7/plans/chapters').flush(CHAPTERS);
+    const first = chapterRequest('Erfundenes Kapitel');
+    fixture.componentInstance.open('?');
+    const second = chapterRequest('?');
+    second.flush({ ...testChapter(), chapter: '?' });
+    first.flush(testChapter());
+    expect(fixture.componentInstance.chapter()?.chapter).toBe('?');
+    expect(fixture.componentInstance.chapterLoading()).toBeFalse();
+  });
+
+  it('Fehler beim Laden: Meldung mit „Wiederholen“, das dasselbe Kapitel noch einmal holt', () => {
+    const fixture = create();
+    http.expectOne('/api/repertoires/7/plans/chapters').flush(CHAPTERS);
+    chapterRequest('Erfundenes Kapitel').flush({ message: 'x' }, { status: 500, statusText: 'x' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-load-error')).not.toBeNull();
+    fixture.componentInstance.retryChapter();
+    chapterRequest('Erfundenes Kapitel').flush(testChapter());
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-load-error')).toBeNull();
+  });
+
+  it('Fehler bei der Kapitelliste: Meldung, erneut laden holt sie wieder', () => {
+    const fixture = create();
+    http.expectOne('/api/repertoires/7/plans/chapters').flush({ message: 'x' }, { status: 404, statusText: 'x' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-load-error')).not.toBeNull();
+    fixture.componentInstance.loadChapters();
+    http.expectOne('/api/repertoires/7/plans/chapters').flush({ repertoireName: 'R', chapters: [] });
+  });
+});
