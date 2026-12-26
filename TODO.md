@@ -404,10 +404,6 @@ _Nutzen mittel_
       `GuessScoring` gibt bis zu 2 Punkte, in ruhigen Stellungen auch für Patzer. Zuerst per Abfrage gegen
       `CandidatesJson` zählen, wie oft das vorkam; danach wohl höchstens „schlechter“ (0 Punkte).
 
-- [ ] **M12 · Turniersuche Indien und Russland: Absagen auf Dev ansehen**
-      Seit 1.201.0 wird die Suche an der 2000er-Grenze geteilt, damit läuft dort erstmals die Verschwunden-Erkennung. Auf
-      Dev über zwei Nächte die Absagen für IND und RUS zählen und in der Logzeile „Trefferliste in … Abrufen geholt“
-      prüfen, dass nichts mehr abgeschnitten ist (Deckel 32 Abrufe). [Einzelheiten](docs/todo-archiv.md#k2)
 - [ ] **M13 · Mehrdeutige Orte, Stufe 1: messen und nachlaufen**
       Neue und neu verortete Turniere bekommen den Pin seit 1.201.0 von selbst, der Bestand nicht. Auf Dev
       `geocode-missing` ohne `force` laufen lassen und Pins vorher und nachher vergleichen, danach auf Prod (Schritt des

@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.212.3', date: '2026-12-26', changes: [
+      {
+        en: 'Behind the scenes: the split tournament search for India and Russia was checked, to-do list updated.',
+        de: 'Hinter den Kulissen: Die geteilte Turniersuche für Indien und Russland ist geprüft, Aufgabenliste nachgeführt.',
+      },
+    ],
+  },
+  {
     version: '1.212.2', date: '2026-12-26', changes: [
       {
         en: 'Behind the scenes: the screenshot check knows more intended “not found” answers and waits for the live boards.',
