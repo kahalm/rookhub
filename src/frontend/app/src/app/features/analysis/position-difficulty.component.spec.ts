@@ -94,6 +94,16 @@ describe('PositionDifficultyComponent', () => {
     expect(http.match(URL).length).toBe(1);
   }));
 
+  it('am Handy steht nur die Stufe, ohne Mittelwert', fakeAsync(() => {
+    const { f, el, http, lines, settle } = setup();
+    f.componentRef.setInput('compact', true);
+    lines(W, 14);
+    http.expectOne(URL).flush({ level: 'easy', expectedLoss: 0.004 });
+    settle();
+    expect(el.querySelector('strong')!.textContent).toBe(KEY + 'easy');
+    expect(el.querySelector('.loss')).toBeNull();
+  }));
+
   it('unter einem Prozent steht „< 1“, bei Lc0 zählen Knoten statt Tiefe', () => {
     const { f, http, lines } = setup(true);
     lines(W, 20, 9_999);

@@ -12,7 +12,7 @@ import { LiveEnginePanelComponent } from './live-engine-panel.component';
   template: `
     @if (engine.session(); as s) {
       <app-live-engine-panel [session]="s" [gameFen]="fen()" [external]="true" [compact]="compact()" (movesPicked)="movesPicked.emit($event)" (closed)="engine.toggle()">
-        <app-position-difficulty [session]="s" [fen]="fen()" />
+        <app-position-difficulty [session]="s" [fen]="fen()" [compact]="compact()" />
       </app-live-engine-panel>
     }
   `,

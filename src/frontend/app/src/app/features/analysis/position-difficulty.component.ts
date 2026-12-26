@@ -37,7 +37,7 @@ const URL = '/api/position-character';
         <span class="text" role="status">
           {{ (white() ? 'positionDifficulty.white' : 'positionDifficulty.black') | translate }}
           @if (result(); as r) {
-            <strong>{{ 'positionDifficulty.' + r.level | translate }}</strong>&ngsp;<span class="loss">{{ 'positionDifficulty.loss' | translate: { percent: percent(r.expectedLoss) } }}</span>
+            <strong>{{ 'positionDifficulty.' + r.level | translate }}</strong>@if (!compact()) {&ngsp;<span class="loss">{{ 'positionDifficulty.loss' | translate: { percent: percent(r.expectedLoss) } }}</span>}
           } @else {
             <span class="loss">…</span>
           }
@@ -75,6 +75,8 @@ export class PositionDifficultyComponent implements OnDestroy {
   private readonly engine = inject(StockfishService);
   readonly session = input.required<LiveEngineSession>();
   readonly fen = input.required<string>();
+  /** Am Handy nur die Stufe, der Mittelwert passt nicht mehr in die Zeile. */
+  readonly compact = input(false);
   readonly plies = SIDES_PLIES;
 
   /** Je Stellung; `null` = kein Wert zu bekommen (Fehler oder Maia aus). */

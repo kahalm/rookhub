@@ -908,7 +908,8 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   daneben, dreht sie mit; ein neu gebautes Brett derselben Aufgabe bleibt gedreht. Das Analysebrett dreht ebenfalls hier und behält „FEN kopieren“ im ⋮-Menü; im App-Vollbild steht sein
   Drehknopf bei den Blätter-Pfeilen.
 - **Engine an einem Brett**: Schalter `app-engine-toggle` (`memory`, gefüllt = an) und Fenster `app-board-engine-panel` (Linien, Fehlergefahr)
-  sind EIN Baustein, der Schalter gilt überall gemeinsam; am Handy steht nur die beste Linie. Gesamtbaum und Leseansicht nutzen ihn; neue Bretter bauen keine eigene Fassung.
+  sind EIN Baustein, der Schalter gilt überall gemeinsam; am Handy steht nur die beste Linie
+  und bei der Fehlergefahr nur die Stufe. Gesamtbaum und Leseansicht nutzen ihn; neue Bretter bauen keine eigene Fassung.
 - **Ergebnisbalken** `app-result-bar` (Weiß/Remis/Schwarz; Gesamtbaum, Eröffnungs-Explorer): jeder Teil zeigt seine Zahl, sobald sie
   hineinpasst (ab 16 px), mit Prozentzeichen ab 32 px. Es zählt die gezeichnete Breite, nicht der Anteil.
 - **Brett & Figuren an jedem Brett** (1.090.0): Brett-Design und Figurensatz sind EINE Nutzer-Einstellung
