@@ -39,6 +39,13 @@ html.dark-theme {
   --rh-hint: #ffb74d;
 }
 
+// Ergebnisbalken Weiss/Remis/Schwarz (Eroeffnungs-Explorer, Gesamtbaum): Flaeche und Schrift, hell wie dunkel gleich.
+html {
+  --rh-result-white: #f2f2f2; --rh-on-result-white: #222;
+  --rh-result-draw: #9e9e9e; --rh-on-result-draw: #111;
+  --rh-result-black: #303030; --rh-on-result-black: #eee;
+}
+
 // Grundton fuer abgeschwaechte Schrift (1.151.x): `color: color-mix(in srgb, var(--rh-ink) 60%, transparent)`.
 //
 // NIE `color: color-mix(… var(--rh-ink) …)`: Chrome/WebView 111–118 rechnet var(--rh-ink) dort (nur in `color`, nicht in
