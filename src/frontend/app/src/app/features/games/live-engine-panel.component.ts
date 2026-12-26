@@ -43,7 +43,7 @@ import { SanPipe } from '../../shared/chess/san.pipe';
           <mat-icon>close</mat-icon>
         </button>
       </div>
-      @if (!showVariation()) {
+      @if (!showVariation() || external()) {
         <!-- Nebenvariante zeigt der Aufrufer selbst (Live-Bretter im Vollbild, 1.036.0) -->
       } @else if (s.variation().length || s.canRedo()) {
         <div class="variation">
@@ -123,16 +123,22 @@ export class LiveEnginePanelComponent {
   steps = input(true);
   /** Nebenvariante samt Knöpfen in der Leiste zeigen. Aus, wenn der Aufrufer sie selbst darstellt (Live-Bretter, 1.036.0). */
   readonly showVariation = input(true);
+  /** Der Aufrufer spielt angeklickte Züge selbst ({@link movesPicked}), die Sitzung bekommt keine Nebenvariante (Gesamtbaum). */
+  readonly external = input(false);
+  /** Mit {@link external}: die Züge (SAN) ab der Stellung auf dem Brett bis zum angeklickten. */
+  readonly movesPicked = output<string[]>();
   /** Feste Zeilenzahl der Linienliste (siehe Template) — so viele, wie die Sitzung rechnet (Vorgabe LIVE_LINES). */
   readonly slots = computed(() => Array.from({ length: this.session().lineSlots() }, (_, i) => i));
 
   /** Zug einer Linie angeklickt: die Linie ab der Stellung auf dem Brett anhängen. */
   pickLine(e: EngineLinePick): void {
+    if (this.external()) { this.movesPicked.emit(e.line.slice(0, e.at).map(m => m.san)); return; }
     this.session().extend(this.gameFen(), e.line, e.at);
   }
 
   /** Zug aus der Tablebase-Liste in die eigene Variante spielen (wie am Brett gezogen). */
   playSan(san: string): void {
+    if (this.external()) { this.movesPicked.emit([san]); return; }
     const s = this.session();
     try {
       const c = new Chess(s.fen(this.gameFen()));

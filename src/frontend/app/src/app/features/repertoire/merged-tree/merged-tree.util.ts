@@ -1,10 +1,13 @@
 import { Chess } from 'chess.js';
-import type { MergedTreeRepertoire, RepertoireScope } from '../../../core/repertoire.service';
+import type { MergedTreeMove, MergedTreeRepertoire, MergedTreeResult, RepertoireScope } from '../../../core/repertoire.service';
 import type { RepertoireWriteTarget } from '../../../core/models';
 import { TrainColor } from '../../../shared/repertoire/repertoire-color.util';
 import { localStore, readRaw, writeRaw } from '../../../core/local-json-store';
 import type { ExplorerPosition } from '../repertoire-explorer.service';
 import { canonSan } from '../repertoire-tree-arrows.util';
+import type { TreeMove } from '../repertoire-tree.component';
+import { normalizeFen } from '../position-filter.util';
+import { START_FEN } from '../../../shared/pgn-viewer/pgn-parser';
 
 /** Ein gespielter Zug des Zugpfads; `fen` = Stellung danach, `san` ohne Schach- und Mattzeichen (so steht er in der Adresse). */
 export interface TreeStep { san: string; from: string; to: string; fen: string; }
@@ -89,6 +92,31 @@ const DATABASE_MOVES_KEY = 'rh.repertoire.treeDatabaseMoves';
 export function readDatabaseMovesOn(): boolean { return readRaw(localStore(), DATABASE_MOVES_KEY) === '1'; }
 export function writeDatabaseMovesOn(on: boolean): void { writeRaw(localStore(), DATABASE_MOVES_KEY, on ? '1' : '0'); }
 
+/** Gerät merkt sich „Siege und Remis“ (Vorgabe an). */
+const RESULTS_KEY = 'rh.repertoire.treeResults';
+export function readResultsOn(): boolean { return readRaw(localStore(), RESULTS_KEY) !== '0'; }
+export function writeResultsOn(on: boolean): void { writeRaw(localStore(), RESULTS_KEY, on ? '1' : '0'); }
+
+const TREND_KEY = 'rh.repertoire.treeTrend';
+/** Trend je Zug, je Gerät gemerkt; Vorgabe an. */
+export function readTrendOn(): boolean { return readRaw(localStore(), TREND_KEY) !== '0'; }
+export function writeTrendOn(on: boolean): void { writeRaw(localStore(), TREND_KEY, on ? '1' : '0'); }
+
+const EVALUATION_KEY = 'rh.repertoire.treeEvaluation';
+/** Engine-Bewertung je Zug, je Gerät gemerkt; Vorgabe aus, denn sie rechnet auf diesem Gerät. */
+export function readEvaluationOn(): boolean { return readRaw(localStore(), EVALUATION_KEY) === '1'; }
+export function writeEvaluationOn(on: boolean): void { writeRaw(localStore(), EVALUATION_KEY, on ? '1' : '0'); }
+
+const ENGINE_KEY = 'rh.repertoire.treeEngine';
+/** Engine-Ansicht, je Nutzer gemerkt (`SYNCED_UI_PREF_KEYS`); Vorgabe aus. */
+export function readEngineOn(): boolean { return readRaw(localStore(), ENGINE_KEY) === '1'; }
+export function writeEngineOn(on: boolean): void { writeRaw(localStore(), ENGINE_KEY, on ? '1' : '0'); }
+
+const COMMENTS_KEY = 'rh.repertoire.treeComments';
+/** Kommentarkasten neben dem Brett, je Gerät gemerkt; Vorgabe an. */
+export function readCommentsOn(): boolean { return readRaw(localStore(), COMMENTS_KEY) !== '0'; }
+export function writeCommentsOn(on: boolean): void { writeRaw(localStore(), COMMENTS_KEY, on ? '1' : '0'); }
+
 /** Die Arten „Ab hier trainieren“: Stellungen quer durch den Baum oder die Linien eines Repertoires. */
 export type TrainMode = 'positions' | 'lines';
 
@@ -135,3 +163,16 @@ export function removeWriteColor(current: RepertoireWriteTarget | undefined, col
   const other = color === 'w' ? 'b' : 'w';
   return writesColor(current, other) ? other : 'none';
 }
+
+export function findMove(result: MergedTreeResult, san: string): MergedTreeMove | undefined {
+  return result.moves.find(m => canonSan(m.san) === canonSan(san));
+}
+
+export function isPending(result: MergedTreeResult, id: number): boolean { return result.repertoires.some(r => r.id === id && r.pending); }
+
+/** Verdrängte Züge ans Ende, die Reihenfolge innerhalb beider Gruppen bleibt. */
+export function displacedLast(moves: readonly TreeMove[]): readonly TreeMove[] {
+  return [...moves.filter(m => !m.displaced), ...moves.filter(m => m.displaced)];
+}
+
+export function isStart(fen: string): boolean { return normalizeFen(fen) === normalizeFen(START_FEN); }

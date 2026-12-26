@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
@@ -23,10 +24,24 @@ public sealed record ExplorerQuery(string Database, IReadOnlyList<int> Ratings, 
     public static readonly IReadOnlyList<string> AllowedSpeeds =
         new[] { "ultraBullet", "bullet", "blitz", "rapid", "classical", "correspondence" };
 
-    /// <summary>Speicher-Schlüssel ohne Stellung. Die Meister-Datenbank hat keine Filter.</summary>
-    public string CachePrefix => Database == Masters
+    /// <summary>Nur Partien ab hier (<c>since</c> des Explorers: Meister <c>JJJJ</c>, Lichess <c>JJJJ-MM</c>); <c>null</c> = alle.
+    /// Gesetzt nur von <see cref="Recent"/>, ein freies Datum gibt es nicht.</summary>
+    public string? Since { get; private init; }
+
+    /// <summary>Dieselbe Auswahl für den Trend: Meister die letzten fünf Jahrgänge, Lichess die letzten zwölf Monate.</summary>
+    public ExplorerQuery Recent(DateTime now) => this with
+    {
+        Since = Database == Masters
+            ? (now.Year - 4).ToString("0000", CultureInfo.InvariantCulture)
+            : now.AddMonths(-12).ToString("yyyy-MM", CultureInfo.InvariantCulture),
+    };
+
+    /// <summary>Speicher-Schlüssel ohne Stellung. Die Meister-Datenbank hat keine Filter. Ohne Zeitraum zeichengleich wie vor dem
+    /// Trend, sonst wären alle gespeicherten Antworten verloren. Mit Zeitraum steht fest <c>recent</c> statt des Monats: so wird die
+    /// Zeile überschrieben, statt dass jeden Monat neue dazukommen.</summary>
+    public string CachePrefix => (Database == Masters
         ? "masters|"
-        : $"lichess|{string.Join(',', Ratings)}|{string.Join(',', Speeds)}|";
+        : $"lichess|{string.Join(',', Ratings)}|{string.Join(',', Speeds)}|") + (Since is null ? "" : "recent|");
 
     /// <summary>Prüft und ordnet die Auswahl. Wirft <see cref="DomainValidationException"/> (→ 400) bei unbekannten
     /// Werten; für Lichess braucht es mindestens eine Elo-Stufe und eine Bedenkzeit.</summary>
@@ -162,6 +177,13 @@ public sealed class LichessExplorerGate
         _lastRefill = now;
     }
 
+    /// <summary>So viele Anfragen bleiben für die normale Statistik frei; der Trend fragt nur darüber hinaus.</summary>
+    public const int TrendReserve = 5;
+
+    /// <summary>Darf eine Nebenanfrage (Trend) jetzt raus, ohne dass die normale Statistik ihretwegen wartet?</summary>
+    public bool HasSpare => BlockedFor is null
+        && (RefillInterval <= TimeSpan.Zero || _tokens + (_time.GetUtcNow() - _lastRefill) / RefillInterval > Math.Min(TrendReserve, Burst - 1));
+
     /// <summary>Restliche Sperrzeit nach einem 429, sonst <c>null</c>.</summary>
     public TimeSpan? BlockedFor
     {
@@ -269,11 +291,11 @@ public class LichessExplorerClient
 
     /// <summary>Relativer Pfad samt Abfrage — gilt für den Lichess-Explorer UND den lokalen
     /// (<see cref="LocalExplorerClient"/>, dieselbe Software mit denselben Endpunkten).</summary>
-    internal static string BuildUrl(string fen, ExplorerQuery query) => query.Database == ExplorerQuery.Masters
+    internal static string BuildUrl(string fen, ExplorerQuery query) => (query.Database == ExplorerQuery.Masters
         ? $"masters?fen={Uri.EscapeDataString(fen)}&moves={MaxMoves}&topGames=0"
         : $"lichess?variant=standard&fen={Uri.EscapeDataString(fen)}"
           + $"&ratings={string.Join(',', query.Ratings)}&speeds={string.Join(',', query.Speeds)}"
-          + $"&moves={MaxMoves}&topGames=0&recentGames=0";
+          + $"&moves={MaxMoves}&topGames=0&recentGames=0") + (query.Since is null ? "" : "&since=" + query.Since);
 
     /// <summary>Höchstens so viele Partien je Stellung — „eine Handvoll" für die Anzeige.</summary>
     public const int MaxGames = 5;

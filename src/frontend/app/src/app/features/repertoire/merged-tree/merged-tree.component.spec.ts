@@ -7,17 +7,25 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { Subject, of, throwError } from 'rxjs';
-import { MergedTreeMove, MergedTreeRepertoire, MergedTreeResult, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
+import { MergedTreeMove, MergedTreeRepertoire, MergedTreeResult, PositionMark, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
+import { PositionEvaluationService } from '../../../core/position-evaluation.service';
+import { AuthService } from '../../../core/auth.service';
 import { SnackbarService } from '../../../core/snackbar.service';
+import { PrepApiService } from '../../prep/prep-api.service';
 import { unsavedChangesGuard } from '../../../core/unsaved-changes.guard';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { ViewStateService } from '../../../core/view-state.service';
 import { ChessBoardComponent, UserBoardMove } from '../../../shared/pgn-viewer/chess-board.component';
 import { PENDING_POLL_MAX, PENDING_POLL_MS, PositionRepertoiresComponent } from '../position-repertoires.component';
+import { PositionCommentsComponent } from './position-comments.component';
 import { RepertoireExplorerService } from '../repertoire-explorer.service';
 import { setSanNotation } from '../../../shared/chess/san-notation';
 import { MergedTreeComponent } from './merged-tree.component';
+import { PositionNotesService } from './position-notes.service';
 import { TreeBottomBarComponent } from './tree-bottom-bar.component';
+import { TREE_ENGINE_SESSION } from './tree-engine.service';
+import { LiveEngineSession } from '../../games/live-engine-session';
+import { ExternalEngineService } from '../../analysis/external-engine.service';
 import { TREE_BAR_HEIGHT, TREE_FRAME, TREE_NARROW, TreeFrameBarDirective } from './tree-frame';
 
 let resyncs = 0, turns = 0, fullscreens = 0;
@@ -41,15 +49,21 @@ class FakeLinesComponent {
   readonly embedded = input(false);
 }
 
+@Component({ selector: 'app-position-comments', standalone: true, template: '' })
+class FakeCommentsComponent { readonly fen = input(''); readonly scope = input<unknown>(null); readonly embedded = input(false); readonly lazy = input(false); }
+
 const rep = (id: number, over: Partial<MergedTreeRepertoire> = {}): MergedTreeRepertoire =>
   ({ id, name: `Rep ${id}`, shared: false, prep: false, selected: true, pending: false, mainlineCount: 0, ...over });
 const mv = (san: string, uci: string, over: Partial<MergedTreeMove> = {}): MergedTreeMove =>
   ({ san, uci, lineCount: 2, transposition: false, variationOnly: false, own: false, ownFile: false, repertoires: [{ id: 1, lineCount: 2, transposition: false }], ...over });
+const GAME = (key: string, line: readonly string[]) => ({ key, date: '2025.03.01', event: 'Testliga', vs: 'Beispiel, Robin', vs_elo: '2100', color: 's', score: 1,
+  opening: null, result: '1/2-1/2', online: false, partial: false, ply: line.length, pgn: '[Event "Testliga"]\n[Result "1/2-1/2"]\n\n1. e4 c5 2. Nf3 d6 1/2-1/2' });
 const res = (moves: MergedTreeMove[], over: Partial<MergedTreeResult> = {}): MergedTreeResult =>
   ({ known: true, moves, repertoires: [rep(1), rep(2)], ...over });
 
 describe('MergedTreeComponent', () => {
   let mergedTree: jasmine.Spy, save: jasmine.Spy, quick: jasmine.Spy, warn: jasmine.Spy, dialogOpen: jasmine.Spy;
+  let ownLineNote: jasmine.Spy, setOwnLineNote: jasmine.Spy;
   let saveOwnLine: jasmine.Spy, setWriteTarget: jasmine.Spy;
   let removeOwnLine: jasmine.Spy, restoreOwnLines: jasmine.Spy, ask: jasmine.Spy, show: jasmine.Spy, undo: Subject<void>;
   let fixture: ComponentFixture<unknown>, harness: RouterTestingHarness, page: MergedTreeComponent;
@@ -58,12 +72,32 @@ describe('MergedTreeComponent', () => {
   const answer = (fen: string): MergedTreeResult =>
     fen.includes('PPPPPPPP') ? res([mv('e4', 'e2e4'), mv('d4', 'd2d4')]) : fen.includes(' b ') ? res([mv('c5', 'c7c5')]) : res([]);
 
+  const marks = signal<readonly PositionMark[]>([]);
+  const known = signal<readonly PositionMark[]>([]);   // Zeichen der Stellung davor, schon gelesen
+  let showMarks: jasmine.Spy, clearNotes: jasmine.Spy;
   let position: () => unknown;
+  let recentPosition: jasmine.Spy;
   let settings: () => object;
+  let lookup: jasmine.Spy;
+  let liveEngine: jasmine.SpyObj<any>, engineState: Subject<unknown>;
+  let mayPrep: boolean, playerTree: jasmine.Spy, treeGames: jasmine.Spy;
 
   function setup(saved: unknown = null): void {
     position = () => of({ status: 'ok', total: 0, moves: [] });
+    recentPosition = jasmine.createSpy('recentPosition').and.returnValue(of({ status: 'rateLimited', total: 0, moves: [] }));
     settings = () => ({ source: 'local', database: 'masters', ratings: [], speeds: [], thresholdPercent: 1 });
+    lookup = jasmine.createSpy('lookup').and.callFake((fens: string[]) => of(fens.map(fen => ({ fen, cp: 20, depth: 30, source: 'analysis' }))));
+    marks.set([]); known.set([]);
+    showMarks = jasmine.createSpy('showMarks');
+    clearNotes = jasmine.createSpy('clear');
+    engineState = new Subject();
+    liveEngine = jasmine.createSpyObj('engine', ['setMultiPv', 'setDepth', 'analyze', 'stop', 'destroy']);
+    liveEngine.analysis$ = engineState;
+    mayPrep = false;
+    playerTree = jasmine.createSpy('tree$').and.callFake((_id: number, _o: unknown, color: string) =>
+      of({ color, total: 4, moves: [{ san: 'e4', n: 4, w: 1, d: 1, l: 2 }] }));
+    treeGames = jasmine.createSpy('treeGames$').and.callFake((_id: number, _o: unknown, _c: string, line: string[], _f: unknown, skip: number) =>
+      of({ total: 3, skip, games: skip ? [GAME('c', line)] : [GAME('a', line), { ...GAME('b', line), partial: true, pgn: null }] }));
     resyncs = turns = fullscreens = 0;
     narrow.set(false);
     mergedTree = jasmine.createSpy('mergedTree').and.callFake((fen: string) => of(answer(fen)));
@@ -71,6 +105,8 @@ describe('MergedTreeComponent', () => {
     quick = jasmine.createSpy('quick');
     warn = jasmine.createSpy('warn');
     saveOwnLine = jasmine.createSpy('saveOwnLine').and.returnValue(of({ result: 'added', lineKey: 'k' }));
+    ownLineNote = jasmine.createSpy('ownLineNote').and.returnValue(of({ sign: null, evaluation: null, comment: null }));
+    setOwnLineNote = jasmine.createSpy('setOwnLineNote').and.returnValue(of({}));
     setWriteTarget = jasmine.createSpy('setWriteTarget').and.returnValue(of(null));
     dialogOpen = jasmine.createSpy('open');
     removeOwnLine = jasmine.createSpy('removeOwnLine').and.callFake((_id: number, _body: unknown, dryRun?: boolean) =>
@@ -87,20 +123,27 @@ describe('MergedTreeComponent', () => {
           { path: 'repertoires/tree', component: MergedTreeComponent, canDeactivate: [unsavedChangesGuard] },
           { path: 'other', component: FakeLinesComponent },
         ]),
+        { provide: PositionEvaluationService, useValue: { lookup, save: () => of(undefined) } },
         { provide: ConfirmService, useValue: { ask } },
-        { provide: RepertoireService, useValue: { mergedTree, saveOwnLine, setWriteTarget, removeOwnLine, restoreOwnLines, list: () => of([]) } },
+        { provide: TREE_ENGINE_SESSION, useValue: () => new LiveEngineSession(() => liveEngine) },
+        { provide: ExternalEngineService, useValue: { listEngines: () => of({ engines: [] }) } },
+        { provide: AuthService, useValue: { has: (p: string) => mayPrep && p === 'prep.view' } },
+        { provide: PrepApiService, useValue: { tree$: playerTree, treeGames$: treeGames } },
+        { provide: RepertoireService, useValue: { mergedTree, saveOwnLine, setWriteTarget, removeOwnLine, restoreOwnLines, ownLineNote, setOwnLineNote, list: () => of([]) } },
         { provide: ViewStateService, useValue: { get: () => of(saved), save } },
         { provide: SnackbarService, useValue: { quick, warn, show } },
         { provide: RepertoireExplorerService, useValue: {
           sources: () => of({ online: true, local: false, localRatings: [], localSpeeds: [] }),
           effectiveSettings: () => of(settings()),
           position: () => position(),
+          recentPosition,
         } },
       ],
     });
     TestBed.overrideComponent(MergedTreeComponent, {
-      remove: { imports: [ChessBoardComponent, PositionRepertoiresComponent] },
-      add: { imports: [FakeBoardComponent, FakeLinesComponent], providers: [{ provide: MatDialog, useValue: { open: dialogOpen } }] },
+      remove: { imports: [ChessBoardComponent, PositionRepertoiresComponent, PositionCommentsComponent] },
+      add: { imports: [FakeBoardComponent, FakeLinesComponent, FakeCommentsComponent], providers: [
+        { provide: MatDialog, useValue: { open: dialogOpen } }, { provide: PositionNotesService, useValue: { marks, showMarks, clear: clearNotes, known: (fen: string) => (fen.includes('PPPPPPPP') ? [] : known()) } }] },
     });
   }
 
@@ -120,6 +163,208 @@ describe('MergedTreeComponent', () => {
   afterEach(() => { localStorage.removeItem('rh.repertoire.treeArrows'); localStorage.removeItem('rh.repertoire.treeSort');
     localStorage.removeItem('rh.repertoire.treeDatabaseMoves'); localStorage.removeItem('rh.repertoire.treeTrainMode');
     localStorage.removeItem('rookhub_explorer_settings'); });
+
+  describe('Statistik eines Spielers', () => {
+    const player = { id: 7, name: 'Muster, Kim', allYears: false, role: 'opponent' };
+    const saved = { color: 'w', include: [], exclude: [], player };
+
+    it('ohne Recht fehlt die Auswahl, ein gemerkter Spieler gilt nicht', fakeAsync(() => {
+      setup(saved); open();
+      expect(el().querySelector('.choose-player')).toBeNull();
+      expect(el().querySelector('app-tree-player-row')).toBeNull();
+      expect(playerTree).not.toHaveBeenCalled();
+    }));
+
+    it('wählen, Zeitraum umschalten und wieder abwählen', fakeAsync(() => {
+      setup(); mayPrep = true; open();
+      expect(playerTree).not.toHaveBeenCalled();
+      dialogOpen.and.returnValue({ afterClosed: () => of({ id: 7, name: 'Muster, Kim' }) });
+      el().querySelector<HTMLElement>('.choose-player')!.click(); settle();
+      expect(save.calls.mostRecent().args[1]).toEqual(saved);
+      expect(el().querySelector('.player-name')!.textContent).toContain('Muster, Kim');
+      expect(el().querySelector('.pop-settings')).withContext('Elo gilt hier nicht').toBeNull();
+      expect(page.playerText()).toBe('repertoire.mergedTree.player.against');
+      expect(items()[0].querySelector('.child-pop')!.textContent).toContain('100');
+      expect(items()[0].querySelector('.child-results .w')!.textContent!.trim()).withContext('er spielt Schwarz und gewann eine von vier').toBe('50');
+
+      items()[0].click(); settle();
+      expect(playerTree.calls.mostRecent().args[3]).toEqual(['e4']);
+      expect(page.playerText()).toBe('repertoire.mergedTree.player.by');
+      expect(url()).not.toContain('Muster');
+
+      el().querySelector<HTMLElement>('.all-years')!.click(); settle();
+      expect(playerTree.calls.mostRecent().args[4].years).toBeNull();
+      page.setColor('b'); settle();
+      expect(playerTree.calls.mostRecent().args[2]).toBe('w');
+
+      el().querySelector<HTMLElement>('.clear-player')!.click(); settle();
+      expect(save.calls.mostRecent().args[1]).toEqual({ color: 'b', include: [], exclude: [] });
+      expect(el().querySelector('app-tree-player-row')).toBeNull();
+      expect(el().querySelector('.pop-settings')).not.toBeNull();
+    }));
+
+    describe('Partien zur Stellung', () => {
+      const rows = () => el().querySelectorAll<HTMLElement>('app-tree-player-games .game');
+      const click = (sel: string) => { el().querySelector<HTMLElement>(sel)!.click(); settle(); settle(); };
+      const replay = () => el().querySelector('app-tree-game-replay');
+      /** Ohne Start der Anwendung hört der Router sonst nicht auf „Zurück“ im Verlauf. */
+      function start(query = '?moves=e4&color=w'): void { setup(saved); mayPrep = true; TestBed.inject(Router).setUpLocationChangeListener(); open(query); settle(); }
+
+      it('die Zeile öffnet die Liste statt der Züge, „Züge“ führt zurück', fakeAsync(() => {
+        start();
+        expect(treeGames).withContext('erst auf Zuruf').not.toHaveBeenCalled();
+        click('.pop-open');
+        expect(url()).toContain('games=1');
+        expect(treeGames.calls.mostRecent().args[3]).toEqual(['e4']);
+        expect(items().length).toBe(0);
+        expect(el().querySelectorAll('.row-back').length).withContext('nur ein Zurück').toBe(1);
+        expect(rows().length).toBe(2);
+        expect(rows()[0].textContent).toContain('½–½');
+        expect(rows()[0].textContent).toContain('2025 · Testliga');
+        expect(rows()[1].tagName).withContext('Teilpartie ist kein Knopf').toBe('DIV');
+        click('.more');
+        expect(rows().length).toBe(3);
+        click('.to-moves');
+        expect(url()).not.toContain('games');
+        expect(url()).toContain('moves=e4');
+        expect(items().length).toBeGreaterThan(0);
+      }));
+
+      it('eine Partie ersetzt die Seite, „Zurück“ zeigt Liste und Blätterstand wieder', fakeAsync(() => {
+        start(); click('.pop-open'); click('.more');
+        fixture.autoDetectChanges();   // wie in der Anwendung: erst zeichnen, dann den Fokus setzen
+        click('button.game[data-key="c"]');
+        expect(url()).toContain('game=c');
+        expect(replay()).not.toBeNull();
+        expect(el().querySelector('.merged-tree')!.classList).toContain('replaying');
+        expect(el().querySelector('.mv.on')!.textContent).withContext('steht an der Stellung').toContain('e4');
+        page.onKeyDown(new KeyboardEvent('keydown', { key: 'ArrowLeft' })); settle();
+        expect(url()).withContext('Pfeil links gehört der Partie').toContain('moves=e4');
+        const asked = treeGames.calls.count();
+        click('.close-game');
+        expect(replay()).toBeNull();
+        expect(rows().length).toBe(3);
+        expect(treeGames.calls.count()).toBe(asked);
+        expect(document.activeElement!.getAttribute('data-key')).toBe('c');
+        flush();
+      }));
+
+      it('Zug und Farbe laden die Liste neu, abgewählt ist sie zu', fakeAsync(() => {
+        start(); click('.pop-open');
+        page.onBoardMove({ from: 'c7', to: 'c5', san: 'c5' } as UserBoardMove); settle();
+        expect(url()).toContain('games=1');
+        expect(treeGames.calls.mostRecent().args[3]).toEqual(['e4', 'c5']);
+        page.setColor('b'); settle();
+        expect(treeGames.calls.mostRecent().args[2]).toBe('w');
+        click('.clear-player'); settle();
+        expect(url()).not.toContain('games');
+        expect(el().querySelector('app-tree-player-games')).toBeNull();
+      }));
+
+      it('eine Partie aus der Adresse, die es nicht gibt, führt zur Liste', fakeAsync(() => {
+        start('?moves=e4&color=w&games=1&game=weg'); settle();
+        expect(url()).not.toContain('game=');
+        expect(url()).toContain('games=1');
+        expect(replay()).toBeNull();
+        expect(rows().length).withContext('bis zum Ende gesucht').toBe(3);
+      }));
+
+      it('eine Partie der zweiten Seite bleibt nach dem Neuladen offen', fakeAsync(() => {
+        start('?moves=e4&color=w&games=1&game=c'); settle();
+        expect(url()).toContain('game=c');
+        expect(replay()).not.toBeNull();
+      }));
+
+      it('ohne Recht bleibt der Baum, auch mit der Adresse der Liste', fakeAsync(() => {
+        setup(saved); open('?moves=e4&color=w&games=1'); settle();
+        expect(treeGames).not.toHaveBeenCalled();
+        expect(items().length).toBeGreaterThan(0);
+      }));
+
+      it('Fehler: Hinweis und „Züge“ gehen', fakeAsync(() => {
+        start(); treeGames.and.returnValue(throwError(() => ({ status: 500 })));
+        click('.pop-open');
+        expect(el().querySelector('app-tree-player-games app-load-error')).not.toBeNull();
+        click('.to-moves');
+        expect(items().length).toBeGreaterThan(0);
+      }));
+    });
+
+    it('am Handy steht die Auswahl im Reiter Optionen, Elo und Bedenkzeit sind dann gesperrt', fakeAsync(() => {
+      setup(saved); mayPrep = true; narrow.set(true); open();
+      expect(el().querySelector('app-tree-player-row')).not.toBeNull();
+      expect(el().querySelector('.header .choose-player')).toBeNull();
+      page.tab.set('options'); settle();
+      expect(el().querySelector('.opt-player')!.textContent).toContain('Muster, Kim');
+      expect(el().querySelector<HTMLButtonElement>('.opt-stats')!.disabled).toBeTrue();
+      dialogOpen.and.returnValue({ afterClosed: () => of('everyone') });
+      el().querySelector<HTMLElement>('.opt-player')!.click(); settle();
+      expect(el().querySelector<HTMLButtonElement>('.opt-stats')!.disabled).toBeFalse();
+    }));
+
+    it('„von“ oder „gegen“ richtet sich nach Rolle, eigener Farbe und Seite am Zug', fakeAsync(() => {
+      setup(saved); mayPrep = true; open();
+      const text = () => page.playerText()!.split('.').at(-1);
+      const role = (r: 'opponent' | 'model') => { page.setRole(r); settle(); };
+      // Weiß am Zug
+      expect(text()).toBe('against');
+      role('model');
+      expect(text()).toBe('by');
+      page.setColor('b'); settle();
+      expect(text()).toBe('against');
+      role('opponent');
+      expect(text()).toBe('by');
+      // Schwarz am Zug
+      items()[0].click(); settle();
+      expect(text()).toBe('against');
+      role('model');
+      expect(text()).toBe('by');
+    }));
+
+    it('breit schaltet der Schalter in der Zeile die Rolle um, ein anderer Spieler beginnt als Gegner', fakeAsync(() => {
+      setup(saved); mayPrep = true; open();
+      expect(playerTree.calls.mostRecent().args[2]).toBe('s');
+      el().querySelector<HTMLElement>('app-tree-player-row mat-button-toggle:nth-of-type(2) button')!.click(); settle();
+      expect(playerTree.calls.mostRecent().args[2]).toBe('w');
+      expect(save.calls.mostRecent().args[1]).toEqual({ ...saved, player: { ...player, role: 'model' } });
+      dialogOpen.and.returnValue({ afterClosed: () => of({ id: 7, name: 'Muster, Kim' }) });
+      el().querySelector<HTMLElement>('.choose-player')!.click(); settle();
+      expect(page.player()!.role).withContext('derselbe Spieler behält seine Rolle').toBe('model');
+      dialogOpen.and.returnValue({ afterClosed: () => of({ id: 8, name: 'Beispiel, Alex' }) });
+      el().querySelector<HTMLElement>('.choose-player')!.click(); settle();
+      expect(page.player()).toEqual({ id: 8, name: 'Beispiel, Alex', allYears: false, role: 'opponent' });
+    }));
+
+    it('am Handy zeigt die Zeile nur den Stand und führt zum Schalter in den Optionen', fakeAsync(() => {
+      setup({ ...saved, player: { ...player, role: 'model' } }); mayPrep = true; narrow.set(true); open();
+      document.body.appendChild(el());   // Fokus gibt es nur im Dokument
+      const status = () => el().querySelector<HTMLButtonElement>('app-tree-player-row .status')!;
+      expect(status().textContent).toContain('player.asModel');
+      expect(status().textContent).toContain('player.statusLastYears');
+      expect(el().querySelector('app-tree-player-row mat-button-toggle')).toBeNull();
+      status().click(); settle();
+      expect(page.shownTab()).toBe('options');
+      expect(document.activeElement!.closest('.player-role')).not.toBeNull();
+      el().querySelector<HTMLElement>('.player-role mat-button-toggle:nth-of-type(1) button')!.click(); settle();
+      expect(page.player()!.role).toBe('opponent');
+      el().querySelector<HTMLElement>('app-tree-options .all-years')!.click(); settle();
+      expect(page.player()!.allYears).toBeTrue();
+      page.tab.set('moves'); settle();
+      expect(status().textContent).toContain('player.asOpponent');
+      expect(status().textContent).toContain('player.statusAllYears');
+      el().querySelector<HTMLElement>('app-tree-player-row .clear-player')!.click(); settle();
+      expect(el().querySelector('app-tree-player-row')).toBeNull();
+    }));
+
+    it('ohne Partien sagt es die Zeile', fakeAsync(() => {
+      setup(saved); mayPrep = true;
+      playerTree.and.returnValue(of({ color: 's', total: 0, moves: [] })); open();
+      expect(el().querySelector('.pop-text')!.textContent).toContain('player.none');
+      playerTree.and.returnValue(of({ color: 's', total: 0, moves: [], tooDeep: true }));
+      items()[0].click(); settle();
+      expect(el().querySelector('.pop-text')!.textContent).toContain('player.tooDeep');
+    }));
+  });
 
   it('öffnet mit der Grundstellung, ein Klick spielt den Zug und schreibt ihn in die Adresse', fakeAsync(() => {
     setup(); open();
@@ -194,13 +439,15 @@ describe('MergedTreeComponent', () => {
     page.onBoardMove(board('a7', 'a6', 'a6')); settle();
     expect(url()).toContain('moves=e4,a6');
     expect(page.draft()).toEqual({ knownUntil: 1, newMoves: ['a6'], replyMissing: true, moves: ['e4', 'a6'] });
-    expect([...el().querySelectorAll('.crumb')].map(c => c.classList.contains('draft'))).toEqual([false, false, true]);
+    expect([...el().querySelectorAll('app-tree-move-row .move')].map(c => c.classList.contains('draft'))).toEqual([false, false, true]);
     expect(bar()!.textContent).toContain('repertoire.mergedTree.draftOne');
     expect(bar()!.textContent).toContain('repertoire.mergedTree.replyMissing');
     expect(el().querySelector('app-position-repertoires')).toBeNull();
+    expect(el().querySelector('app-position-comments')).toBeNull();
     expect(el().querySelector('.train-here')).toBeNull();
     page.back(); settle();
     expect(page.draft()).toBeNull();
+    expect(el().querySelector('app-position-comments')).not.toBeNull();
     expect(el().querySelector('app-position-repertoires')).not.toBeNull();
   }));
 
@@ -505,7 +752,7 @@ describe('MergedTreeComponent', () => {
     setup();
     position = () => of({ status: 'failed', total: 0, moves: [] });
     open();
-    expect(page.sort()).toBe('popularity');
+    expect(page.display.sort()).toBe('popularity');
     expect(page.shownMoves().map(m => m.san)).toEqual(['e4', 'd4']);
   }));
 
@@ -518,17 +765,288 @@ describe('MergedTreeComponent', () => {
     el().querySelector<HTMLButtonElement>('.database-toggle')!.click(); settle();
     expect(sansShown()).withContext('a3 unter 1 %').toEqual(['e4', 'd4', 'c4']);
     expect(items()[2].classList).toContain('database-only');
-    expect(items()[2].textContent).toContain('repertoire.tree.databaseOnly');
-    page.setSort('popularity'); settle();
+    expect(items()[2].parentElement!.textContent).toContain('repertoire.tree.databaseOnly');
+    page.display.setSort('popularity'); settle();
     expect(sansShown()).toEqual(['d4', 'c4', 'e4']);
     expect(localStorage.getItem('rh.repertoire.treeDatabaseMoves')).toBe('1');
     expect(mergedTree).toHaveBeenCalledTimes(1);
   }));
 
+  it('Jeder Schalter steht dort, wo er wirkt: Symbolknöpfe mit Namen, an ist sichtbar hinterlegt', fakeAsync(() => {
+    setup(); open();
+    const names = (sel: string) => [...el().querySelectorAll(sel + ' button[aria-pressed]')].map(b => b.className.match(/\w+-toggle(?= |$)/)?.[0]).filter(Boolean);
+    expect(names('.board-bar')).toEqual(['arrows-toggle']);
+    expect(names('.path-row')).toEqual(['comments-toggle', 'engine-toggle']);
+    expect(names('.view-toggles')).toEqual(['database-toggle', 'results-toggle', 'trend-toggle', 'evaluation-toggle']);
+    expect(el().querySelector('.header .sort')).toBeNull();
+    const toggles = [...el().querySelectorAll<HTMLButtonElement>('.board-bar [aria-pressed], .path-row [aria-pressed], .view-toggles [aria-pressed]')];
+    for (const b of toggles) {
+      expect(b.getAttribute('aria-label')).withContext(b.className).toMatch(/^repertoire\./);
+      if (b.getAttribute('aria-pressed') !== 'true') b.click();
+    }
+    settle();
+    const plain = getComputedStyle(el().querySelector('.board-bar')!).backgroundColor;
+    for (const b of toggles) {
+      expect(b.getAttribute('aria-pressed')).withContext(b.className).toBe('true');
+      expect(getComputedStyle(b).backgroundColor).withContext(b.className).not.toBe(plain);
+    }
+    toggles.forEach(b => b.click()); settle();
+    Object.keys(localStorage).filter(k => k.startsWith('rh.repertoire.tree')).forEach(k => localStorage.removeItem(k));
+  }));
+
+  describe('Kommentarkasten neben dem Brett', () => {
+    const box = () => el().querySelector<HTMLElement>('.move-box');
+    const toggle = () => { el().querySelector<HTMLButtonElement>('.comments-toggle')!.click(); settle(); };
+    const own = (fen: string) => { const r = answer(fen);
+      return of({ ...r, moves: r.moves.map(m => ({ ...m, own: true, ownFile: true })), repertoires: [rep(1, { writeTarget: 'w' }), rep(2)] }); };
+    afterEach(() => localStorage.removeItem('rh.repertoire.treeComments'));
+
+    it('Vorgabe an, abschaltbar und gemerkt; in der Grundstellung fragt er nicht von selbst', fakeAsync(() => {
+      setup(); open();
+      const comments = () => fixture.debugElement.query(d => d.componentInstance instanceof FakeCommentsComponent)?.componentInstance as FakeCommentsComponent;
+      expect(comments().lazy()).toBeTrue();
+      page.play('e4'); settle();
+      expect(comments().lazy()).toBeFalse();
+      toggle();
+      expect(box()).withContext('ohne Knöpfe zum Zug ganz weg').toBeNull();
+      expect(localStorage.getItem('rh.repertoire.treeComments')).toBe('0');
+      toggle();
+      expect(box()).not.toBeNull();
+    }));
+
+    it('die Knöpfe zum eigenen Zug stehen darin und bleiben, wenn die Kommentare ausgeblendet sind', fakeAsync(() => {
+      setup(); mergedTree.and.callFake(own); open('?moves=e4');
+      expect(box()!.querySelector('.own-move')).not.toBeNull();
+      expect(box()!.querySelector('.note-own')).not.toBeNull();
+      expect(box()!.querySelector('.remove-own')!.getAttribute('aria-label')).toBe('repertoire.mergedTree.remove');
+      toggle();
+      expect(box()!.querySelector('.move-text')).toBeNull();
+      expect(box()!.querySelector('.note-own')).not.toBeNull();
+      expect(box()!.querySelector('.remove-own')).not.toBeNull();
+    }));
+
+    it('gleich hoch mit und ohne eigenen Zug, die Zugliste springt nicht', fakeAsync(() => {
+      setup(); open();
+      const empty = box()!.offsetHeight;
+      mergedTree.and.callFake(own);
+      page.reload(); page.play('e4'); settle();
+      expect(box()!.querySelector('.note-own')).not.toBeNull();
+      expect(box()!.offsetHeight).toBe(empty);
+    }));
+
+    it('ein neuer Zug ohne Kommentar sagt das, Verwerfen steht vor Speichern', fakeAsync(() => {
+      setup(); open('?moves=e4');
+      page.play('e5'); settle();
+      expect(box()!.querySelector('.own-note')!.textContent).toBe('repertoire.mergedTree.comments.none');
+      expect([...box()!.querySelectorAll('.draft-bar button')].map(b => b.className.match(/draft-\w+/)![0])).toEqual(['draft-note', 'draft-discard', 'draft-save']);
+    }));
+  });
+
+  it('Siege und Remis: Vorgabe an, abschaltbar und gemerkt', fakeAsync(() => {
+    localStorage.removeItem('rh.repertoire.treeResults');
+    setup(); position = () => of({ ...STATS, moves: [{ san: 'd4', games: 500, white: 200, draws: 200, black: 100 }] }); open();
+    const bars = () => el().querySelectorAll('.child-results').length;
+    expect(bars()).toBe(1);
+    el().querySelector<HTMLButtonElement>('.results-toggle')!.click(); settle();
+    expect(bars()).toBe(0);
+    expect(localStorage.getItem('rh.repertoire.treeResults')).toBe('0');
+    localStorage.removeItem('rh.repertoire.treeResults');
+  }));
+
+  it('Trend: Vorgabe an, erscheint unter dem Zug, abschaltbar und gemerkt', fakeAsync(() => {
+    localStorage.removeItem('rh.repertoire.treeTrend');
+    setup(); position = () => of({ ...STATS, total: 1000, moves: [{ san: 'd4', games: 190 }, { san: 'e4', games: 500 }] });
+    recentPosition.and.returnValue(of({ status: 'ok', total: 100, moves: [{ san: 'd4', games: 28 }, { san: 'e4', games: 51 }] }));
+    open(); tick(600); settle();
+    const trends = () => [...el().querySelectorAll('.child-trend')].map(t => t.textContent!.trim().charAt(0));
+    expect(trends()).toEqual(['↑']);
+    expect(page.trends().get('d4')).toEqual({ from: 19, to: 28 });
+    el().querySelector<HTMLButtonElement>('.trend-toggle')!.click(); settle();
+    expect(trends()).toEqual([]);
+    expect(localStorage.getItem('rh.repertoire.treeTrend')).toBe('0');
+    recentPosition.calls.reset();
+    page.onBoardMove({ from: 'e2', to: 'e4', san: 'e4' } as UserBoardMove); settle(); tick(1000);
+    expect(recentPosition).not.toHaveBeenCalled();
+    localStorage.removeItem('rh.repertoire.treeTrend');
+  }));
+
+  it('Zeichen aus den Repertoires stehen am Zug, in der Grundstellung wird nicht danach gefragt', fakeAsync(() => {
+    setup(); open();
+    expect(showMarks.calls.allArgs().every(a => a[1] === null)).toBeTrue();
+    items()[0].click(); settle();
+    expect(showMarks.calls.mostRecent().args[0]).toContain(' b ');
+    expect(showMarks.calls.mostRecent().args[1]).toEqual(page.scope());
+    marks.set([{ san: 'c5', sign: '!', evaluation: '=', repertoires: ['Rep 1'] }]); settle();
+    expect(items()[0].querySelector('.child-san')!.textContent).toBe('c5!');
+    expect(el().querySelector('.child-judgement')!.textContent).toBe('=');
+    page.reload(); settle();
+    expect(clearNotes).toHaveBeenCalledTimes(1);
+  }));
+
+  it('Bewertung: Vorgabe aus, fragt je Stellung einmal, abschaltbar und gemerkt', fakeAsync(() => {
+    localStorage.removeItem('rh.repertoire.treeEvaluation');
+    setup(); open();
+    expect(lookup).not.toHaveBeenCalled();
+    el().querySelector<HTMLButtonElement>('.evaluation-toggle')!.click(); settle();
+    expect(localStorage.getItem('rh.repertoire.treeEvaluation')).toBe('1');
+    expect(lookup).toHaveBeenCalledTimes(1);
+    expect(lookup.calls.mostRecent().args[0].length).toBe(2);
+    expect(el().querySelectorAll('.child-eval').length).toBe(2);
+    page.display.toggleArrows(); page.display.setSort('popularity'); settle();
+    expect(lookup).toHaveBeenCalledTimes(1);
+    page.onBoardMove({ from: 'e2', to: 'e4', san: 'e4' } as UserBoardMove); settle();
+    expect(lookup).toHaveBeenCalledTimes(2);
+    expect(page.evaluations()!.get('c5')!.cp).toBe(20);
+    page.display.toggleEvaluation(); settle();
+    expect(el().querySelector('.child-eval')).toBeNull();
+    expect(localStorage.getItem('rh.repertoire.treeEvaluation')).toBe('0');
+    localStorage.removeItem('rh.repertoire.treeEvaluation');
+    localStorage.removeItem('rh.repertoire.treeSort');
+  }));
+
+  describe('Zeichen und Kommentar', () => {
+    const closeWith = (note: unknown) => dialogOpen.and.returnValue({ afterClosed: () => of(note) });
+    const target = (over: Partial<MergedTreeMove>) => (fen: string) => {
+      const r = answer(fen);
+      return of({ ...r, moves: r.moves.map(m => ({ ...m, ...over })), repertoires: [rep(1, { writeTarget: 'w' }), rep(2)] });
+    };
+
+    it('am Entwurf: steht am Zug und geht mit dem Speichern hinaus; Verwerfen vergisst sie', fakeAsync(() => {
+      setup(); mergedTree.and.callFake(target({}));
+      open('?moves=e4');
+      page.play('e5'); settle();
+      closeWith({ sign: '!?', evaluation: '=', comment: 'Idee' });
+      el().querySelector<HTMLButtonElement>('button.draft-note')!.click(); settle();
+      expect(el().querySelector('.move-text .own-note')!.textContent).toBe('!? = Idee');
+      expect(el().querySelector('.move.draft')!.textContent).toBe('e5!? =');
+      page.discardDraft(); settle();
+      page.play('e5'); settle();
+      expect(page.draftNote()).toBeNull();
+      page.editNote(); settle();
+      page.play('Nf3'); settle();
+      expect(page.draftNote()).toBeNull();
+      page.saveDraft(); settle();
+      expect(saveOwnLine.calls.mostRecent().args[1]).toEqual({ moves: ['e4', 'e5', 'Nf3'], color: 'w',
+        notes: [{ ply: 2, sign: '!?', evaluation: '=', comment: 'Idee' }] });
+    }));
+
+    it('am gespeicherten eigenen Zug: zeigt den Stand des Servers und schreibt nur eine Änderung', fakeAsync(() => {
+      setup(); mergedTree.and.callFake(target({ own: true, ownFile: true }));
+      ownLineNote.and.returnValue(of({ sign: '!', evaluation: null, comment: null }));
+      open('?moves=e4');
+      closeWith({ sign: '!', evaluation: null, comment: null });
+      el().querySelector<HTMLButtonElement>('.note-own')!.click(); settle();
+      expect(ownLineNote).toHaveBeenCalledWith(1, ['e4'], 'w');
+      expect(dialogOpen.calls.mostRecent().args[1].data).toEqual({ san: 'e4', note: { sign: '!', evaluation: null, comment: null } });
+      expect(setOwnLineNote).not.toHaveBeenCalled();
+      const before = mergedTree.calls.count();
+      closeWith({ sign: null, evaluation: null, comment: 'Raum' });
+      page.editNote(); settle();
+      expect(setOwnLineNote).toHaveBeenCalledOnceWith(1, { moves: ['e4'], color: 'w', note: { sign: null, evaluation: null, comment: 'Raum' } });
+      expect(mergedTree.calls.count()).toBeGreaterThan(before);
+      expect(clearNotes).toHaveBeenCalled();
+    }));
+
+    it('nach dem Speichern bleiben Zeichen und Bewertung am Zug, auch am ersten: im Zugpfad und in der Liste davor', fakeAsync(() => {
+      setup(); mergedTree.and.callFake(target({ own: true, ownFile: true }));
+      ownLineNote.and.callFake((_id: number, moves: string[]) => of(moves.join() === 'e4' ? { sign: '!?', evaluation: '±', comment: null } : {}));
+      open('?moves=e4');
+      expect(el().querySelector('app-tree-move-row .move:last-child')!.textContent).toBe('e4!? ±');
+      page.back(); settle();
+      expect([...items()].map(i => i.querySelector('.child-san')!.textContent)).toEqual(['e4!?', 'd4']);
+      expect(el().querySelector('.child-judgement')!.textContent).toBe('±');
+      const asked = ownLineNote.calls.count();
+      page.play('e4'); settle();
+      expect(ownLineNote.calls.count()).toBe(asked);
+      page.reload(); settle();
+      expect(ownLineNote.calls.count()).toBe(asked + 1);
+    }));
+
+    it('der Zugpfad zeigt an jedem Zug die Zeichen: eigene mit einer Anfrage, die der Kurse wie in der Liste', fakeAsync(() => {
+      setup(); mergedTree.and.callFake(target({ own: true, ownFile: true }));
+      ownLineNote.and.returnValue(of({ sign: '?', evaluation: '−+', path: [{ ply: 1, sign: '!?' }, { ply: 2, sign: '?', evaluation: '−+' }] }));
+      open('?moves=e4,c5');
+      const crumbs = () => [...el().querySelectorAll('app-tree-move-row .move')].slice(1).map(c => c.textContent);
+      expect(crumbs()).toEqual(['e4!?', 'c5? −+']);
+      expect(ownLineNote).toHaveBeenCalledTimes(1);
+      known.set([{ san: 'c5', sign: '!', evaluation: '=', repertoires: ['Rep 2'] }]); settle();
+      expect(crumbs()[1]).toBe('c5! =');
+      known.set([{ san: 'c5', sign: '!', repertoires: ['Rep 1'] }, { san: 'c5', sign: '?', repertoires: ['Rep 2'] }]); settle();
+      expect(crumbs()[1]).toBe('c5');
+    }));
+
+    it('an fremden Zügen gibt es sie nicht', fakeAsync(() => {
+      setup(); mergedTree.and.callFake(target({ own: true, ownFile: false }));
+      open('?moves=e4');
+      expect(el().querySelector('.note-own')).toBeNull();
+      page.editNote(); settle();
+      expect(ownLineNote).not.toHaveBeenCalled();
+    }));
+  });
+
+  describe('Engine-Ansicht', () => {
+    const panel = () => el().querySelector('app-live-engine-panel');
+    const rate = (fen: string, pvUci: string[]) => {
+      engineState.next({ fen, depth: 21, nodes: 1, lines: [{ multipv: 1, scoreType: 'cp', score: 30, pvUci }] }); settle();
+    };
+    beforeEach(() => localStorage.removeItem('rh.repertoire.treeEngine'));
+    afterEach(() => { localStorage.removeItem('rh.repertoire.treeEngine'); localStorage.removeItem('rh.repertoire.treeEvaluation'); });
+
+    it('Vorgabe aus, zuschaltbar und gemerkt; folgt dem Brett und zeigt den besten Zug als Pfeil', fakeAsync(() => {
+      setup(); open();
+      expect(panel()).toBeNull();
+      expect(liveEngine.analyze).not.toHaveBeenCalled();
+      el().querySelector<HTMLButtonElement>('.engine-toggle')!.click(); settle();
+      expect(panel()).not.toBeNull();
+      expect(localStorage.getItem('rh.repertoire.treeEngine')).toBe('1');
+      rate(page.fen(), ['e2e4', 'c7c5']);
+      expect(page.arrows()).toEqual([{ from: 'e2', to: 'e4', brush: 'blue' }]);
+      page.play('e4'); settle();
+      expect(liveEngine.analyze.calls.mostRecent().args[0]).toBe(page.fen());
+      expect(page.arrows()).toEqual([]);
+      panel()!.querySelector<HTMLButtonElement>('.close')!.click(); settle();
+      expect(panel()).toBeNull();
+      expect(liveEngine.destroy).toHaveBeenCalled();
+      expect(localStorage.getItem('rh.repertoire.treeEngine')).toBe('0');
+    }));
+
+    it('ein Zug der Linie führt im Baum bis dorthin; Entwurf ist erst, was er nicht kennt', fakeAsync(() => {
+      localStorage.setItem('rh.repertoire.treeEngine', '1');
+      setup(); open();
+      rate(page.fen(), ['e2e4', 'c7c5', 'g1f3']);
+      const moves = el().querySelectorAll<HTMLButtonElement>('app-engine-line .mv');
+      moves[2].click(); settle();
+      expect(url()).toContain('moves=e4,c5,Nf3');
+      expect(page.draft()!.knownUntil).toBe(2);
+      expect(page.draft()!.newMoves.length).toBe(1);
+    }));
+
+    it('beim Verlassen endet sie, und die Bewertung der Züge fragt weiter nur den Server', fakeAsync(() => {
+      localStorage.setItem('rh.repertoire.treeEngine', '1');
+      localStorage.setItem('rh.repertoire.treeEvaluation', '1');
+      setup(); open();
+      expect(page.evaluations()!.get('e4')!.cp).toBe(20);
+      harness.navigateByUrl('/other'); settle();
+      expect(liveEngine.destroy).toHaveBeenCalled();
+    }));
+
+    it('am Handy steht sie über der Zugliste und hält in den anderen Reitern an', fakeAsync(() => {
+      localStorage.setItem('rh.repertoire.treeEngine', '1');
+      setup(); narrow.set(true); open();
+      expect(panel()!.nextElementSibling!.classList).toContain('tree-panel');
+      liveEngine.stop.calls.reset();
+      page.tab.set('options'); settle();
+      expect(panel()).toBeNull();
+      expect(liveEngine.stop).toHaveBeenCalled();
+      el().querySelector<HTMLButtonElement>('.engine-toggle')!.click(); settle();
+      expect(page.display.engineOn()).toBeFalse();
+    }));
+  });
+
   it('ein Datenbankzug in der Liste oder auf dem Brett wird Entwurf', fakeAsync(() => {
     setup(); position = () => of(STATS); open();
     const c4 = { from: 'c2', to: 'c4', san: 'c4', fen: 'x' } as UserBoardMove;
-    page.toggleDatabaseMoves(); settle();
+    page.display.toggleDatabaseMoves(); settle();
     page.onBoardMove(c4); settle();
     expect(url()).toContain('moves=c4');
     page.back(); settle();
@@ -551,10 +1069,15 @@ describe('MergedTreeComponent', () => {
     const next = { source: 'online', database: 'lichess', ratings: [1800, 2000], speeds: ['blitz'], thresholdPercent: 5 };
     dialogOpen.and.returnValue({ afterClosed: () => { settings = () => next; return of(next); } });
     el().querySelector<HTMLButtonElement>('.pop-settings')!.click(); settle();
+    const entry = document.querySelector<HTMLButtonElement>('.mat-mdc-menu-panel .stats-open')!;
+    expect(entry.textContent).withContext('nennt die Quelle').toContain('repertoire.tree.popFrom');
+    expect(el().querySelector('.pop-source')).withContext('keine eigene Zeile').toBeNull();
+    entry.click(); settle();
     expect(JSON.parse(localStorage.getItem('rookhub_explorer_settings')!)).toEqual(next);
     expect(calls).toHaveBeenCalledTimes(2);
     expect(mergedTree).toHaveBeenCalledTimes(1);
-    expect(el().querySelector('.pop-filter')!.textContent).toBe('repertoire.holes.summary.elo · repertoire.holes.speed.blitz');
+    el().querySelector<HTMLButtonElement>('.pop-settings')!.click(); settle();
+    expect(document.querySelector('.mat-mdc-menu-panel .pop-filter')!.textContent).toBe('repertoire.holes.summary.elo · repertoire.holes.speed.blitz');
   }));
 
   it('⚙ abgebrochen ändert nichts', fakeAsync(() => {
@@ -810,20 +1333,20 @@ describe('MergedTreeComponent', () => {
     expect(playAlso()[0].closest('.child-item')).withContext('kein Knopf im Knopf').toBeNull();
     expect(playAlso()[0].closest('.child-origin')!.textContent).toContain('Rep 2');
     expect(playAlso()[0].getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
-    page.toggleArrows(); settle();
+    page.display.toggleArrows(); settle();
     expect(page.arrows().map(a => a.to)).toEqual(['d4']);
-    page.toggleArrows();
+    page.display.toggleArrows();
   }));
 
   it('Sortierung: verdrängte Züge auch nach Beliebtheit hinter den eigenen, untereinander sortiert', fakeAsync(() => {
     setup(); withDisplaced();
     position = () => of({ status: 'ok', total: 1000, moves: [{ san: 'c4', games: 500 }, { san: 'e4', games: 300 }, { san: 'd4', games: 100 }, { san: 'a3', games: 90 }] });
     open();
-    page.toggleDatabaseMoves(); settle();
+    page.display.toggleDatabaseMoves(); settle();
     expect(sanList()).withContext('nach Linien: Datenbankzug am Ende').toEqual(['d4', 'e4', 'c4', 'a3']);
-    page.setSort('popularity'); settle();
+    page.display.setSort('popularity'); settle();
     expect(sanList()).toEqual(['d4', 'a3', 'c4', 'e4']);
-    page.toggleDatabaseMoves(); page.setSort('lines');
+    page.display.toggleDatabaseMoves(); page.display.setSort('lines');
   }));
 
   it('„Auch spielen“ speichert den Pfad samt Zug ins Schreibziel, einmal je Klickfolge, und lädt neu', fakeAsync(() => {
@@ -1040,7 +1563,7 @@ describe('MergedTreeComponent', () => {
       setup(); openNarrow('?moves=e4');
       expect(el().querySelectorAll('.tab').length).toBe(4);
       expect(pressed()).toEqual(['tab-moves']);
-      expect(el().querySelector('.breadcrumbs, .tree-actions, .board-bar, .train-here, .lines-panel')).toBeNull();
+      expect(el().querySelector('.breadcrumbs, .tree-actions, .board-bar, .train-here, .lines-panel, .move-box, app-tree-list-bar, .comments-toggle')).toBeNull();
       expect(el().querySelector('.header .sort, .header .choose')).toBeNull();
       expect(el().querySelector('.header .color')).not.toBeNull();
       expect([...el().querySelectorAll('app-tree-move-row .move')].map(b => b.textContent!.trim())).toEqual(['repertoire.tree.start', 'e4']);
@@ -1101,10 +1624,13 @@ describe('MergedTreeComponent', () => {
       setup(); openNarrow();
       tab('lines');
       expect(el().querySelector('app-position-repertoires')).toBeNull();
+      expect(el().querySelector('app-position-comments')).not.toBeNull();
+      expect(el().querySelector('.lines-title')).toBeNull();
       expect(el().querySelector('.tab-empty')!.textContent).toContain('repertoire.mergedTree.noLinesHere');
       page.play('e4'); settle();
       tab('lines');
       expect(el().querySelector('app-position-repertoires')).not.toBeNull();
+      expect([...el().querySelectorAll('.stack > *')].map(x => x.tagName.toLowerCase())).toEqual(['app-position-comments', 'h2', 'app-position-repertoires']);
       expect(el().querySelector('.tab-empty')).toBeNull();
     }));
 
@@ -1282,13 +1808,24 @@ describe('MergedTreeComponent', () => {
         expect(dialogOpen).withContext(selector).toHaveBeenCalledTimes(1);
       }
       click('.database-toggle');
-      expect(page.databaseMovesOn()).toBeTrue();
-      const arrows = page.arrowsOn();
+      expect(page.display.databaseMovesOn()).toBeTrue();
+      const results = page.display.resultsOn();
+      click('.results-toggle');
+      expect(page.display.resultsOn()).toBe(!results);
+      click('.results-toggle');
+      const trend = page.display.trendOn();
+      click('.trend-toggle');
+      expect(page.display.trendOn()).toBe(!trend);
+      click('.trend-toggle');
+      click('.evaluation-toggle');
+      expect(page.display.evaluationOn()).toBeTrue();
+      click('.evaluation-toggle');
+      const arrows = page.display.arrowsOn();
       click('.arrows-toggle');
-      expect(page.arrowsOn()).toBe(!arrows);
+      expect(page.display.arrowsOn()).toBe(!arrows);
       click('.arrows-toggle');
       click('app-tree-options .sort mat-button-toggle:nth-of-type(2) button');
-      expect(page.sort()).toBe('popularity');
+      expect(page.display.sort()).toBe('popularity');
     }));
 
     it('Ladefehler steht im Inhaltsbereich, die Reiter bleiben bedienbar', fakeAsync(() => {
@@ -1306,8 +1843,8 @@ describe('MergedTreeComponent', () => {
       expect(framed()).toBeTrue();
       narrow.set(false); settle();
       expect(framed()).toBeFalse();
-      expect(el().querySelector('app-tree-bottom-bar, app-tree-move-row')).toBeNull();
-      expect(el().querySelector('.breadcrumbs')).not.toBeNull();
+      expect(el().querySelector('app-tree-bottom-bar')).toBeNull();
+      expect(el().querySelector('.side app-tree-move-row')).not.toBeNull();
       narrow.set(true); settle();
       leave();
       expect(framed()).toBeFalse();

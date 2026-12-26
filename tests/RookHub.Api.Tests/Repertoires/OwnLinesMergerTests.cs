@@ -53,6 +53,61 @@ public class OwnLinesMergerTests
         Assert.Contains("[Event \"Mein Repertoire\"]", result.OwnPgn);
     }
 
+    private const string Noted = "[Event \"a\"]\n[Black \"Meins\"]\n[ChessableColor \"white\"]\n\n1. e4 $1 {Raum} e5 2. Nf3 $16 {Zentrum} *";
+
+    private static string Text(string? pgn) => OwnLineNotes.Split(PgnMoveTree.EventHeaderSplit.Split(pgn!)[^1]).MoveText;
+
+    [Theory]
+    [InlineData("e4 e5 Nf3 Nc6", "1. e4 $1 {Raum} e5 2. Nf3 $16 {Zentrum} Nc6 *")]   // verlängert
+    [InlineData("e4 e5 Bc4", "1. e4 $1 {Raum} e5 2. Bc4 *")]                          // verzweigt
+    [InlineData("d4", "1. d4 *")]
+    public void Merge_TakesOverTheNotesOfTheSharedMoves(string moves, string expected)
+    {
+        var result = Merge(moves, Noted);
+
+        Assert.Equal(expected, Text(result.OwnPgn));
+        Assert.Equal(Key(moves), result.LineKey);
+    }
+
+    [Fact]
+    public void Merge_OtherColour_TakesNoNotes() => Assert.Equal("1. e4 e5 2. Bc4 *", Text(Merge("e4 e5 Bc4", Noted, color: 'b').OwnPgn));
+
+    [Fact]
+    public void Merge_NewNotes_ReachEveryOwnLineWithTheMove_EvenWhenNothingIsAdded()
+    {
+        var notes = new Dictionary<int, MoveNote> { [0] = new("?!", null, null) };
+        OwnLinesMerger.Result With(string moves) =>
+            OwnLinesMerger.Merge(new OwnLinesMerger.Request("R", 'w', moves.Split(' '), null, Notes: notes), [], Noted, NoColors);
+
+        var added = With("e4 e5 Bc4");
+        var unchanged = With("e4 e5");
+
+        Assert.Contains("1. e4 $6 e5 2. Nf3 $16 {Zentrum} *", added.OwnPgn);
+        Assert.Contains("1. e4 $6 e5 2. Bc4 *", added.OwnPgn);
+        Assert.Equal(("unchanged", "1. e4 $6 e5 2. Nf3 $16 {Zentrum} *"), (unchanged.Outcome, Text(unchanged.OwnPgn)));
+        Assert.StartsWith("[Event \"a\"]\n[Black \"Meins\"]", unchanged.OwnPgn);
+    }
+
+    [Fact]
+    public void Remove_TheShortenedLineKeepsItsNotes() =>
+        Assert.Equal("1. e4 $1 {Raum} e5 *", Text(Remove("e4 e5 Nf3", Noted).OwnPgn));
+
+    [Theory]
+    [InlineData("!", "±", "⩲ ist zu wenig")]
+    [InlineData("??", "−+", null)]
+    [InlineData(null, "∞", "{x}")]
+    public void Notes_AreReadByTheCommentReader(string? sign, string? evaluation, string? comment)
+    {
+        var note = new MoveNote(sign, evaluation, OwnLineNotes.Clean(comment));
+        var pgn = OwnLinesMerger.Merge(new OwnLinesMerger.Request("R", 'w', ["e4", "e5"], null, Notes: new Dictionary<int, MoveNote> { [0] = note }), [], null, NoColors).OwnPgn!;
+
+        var mark = Assert.Single(PositionCommentReader.Read(pgn, RepertoireReach.StandardStartKey).Marks);
+
+        Assert.Equal(("e4", sign, evaluation), (mark.San, mark.Sign, mark.Evaluation));
+        Assert.Equal(note, OwnLineNotes.Read(OwnLineNotes.Split(pgn).MoveText).Notes[0]);
+        Assert.True(OwnLineNotes.IsOwnForm(pgn));
+    }
+
     [Theory]
     [InlineData("1. e4 e5 2. Nf3")]
     [InlineData("1.e4! (1. d4 d5) e5 {Kommentar} 2.Nf3")]

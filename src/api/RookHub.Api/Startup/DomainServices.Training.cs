@@ -102,6 +102,7 @@ public static partial class DomainServicesSetup
         services.AddScoped<RepertoirePositionIndexer>();
         services.AddSingleton<RepertoirePositionIndexQueue>();
         services.AddScoped<RepertoirePositionLookupService>();
+        services.AddScoped<PositionCommentService>();
         services.AddScoped<MergedTreeService>();
         services.AddScoped<RepertoireSimilarityService>();
         // Lochfinder: EINE Explorer-Leitung für den ganzen Prozess (Lichess will Anfragen nacheinander
