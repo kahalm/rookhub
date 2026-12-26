@@ -708,7 +708,8 @@ describe('TournamentTablesComponent', () => {
     const mid = (sel: string) => { const r = cards.querySelector(sel)!.getBoundingClientRect(); expect(r.height).toBeGreaterThan(0); return (r.top + r.bottom) / 2; };
     expect(Math.abs(mid('.fav-icon-sm') - mid('.player-snr'))).toBeLessThanOrEqual(2);
     // Ohne geladene Symbolschrift hätte auch „baseline“ die Mitte getroffen
-    expect(getComputedStyle(cards.querySelector('.fav-icon-sm')!).alignSelf).toBe('flex-start');
+    expect(getComputedStyle(cards.querySelector('.fav-icon-sm')!).alignSelf)
+      .toMatch(/^(flex|flow)-start$/);   // Chrome ab 159 meldet flex-start als flow-start
     const name = cards.querySelector<HTMLElement>('.player-name')!;
     name.textContent = 'Mustermann-Oberlechner, Maximilian Alexander';
     cards.style.width = '330px';

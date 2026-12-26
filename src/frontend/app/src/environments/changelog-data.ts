@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.212.1', date: '2026-12-26', changes: [
+      {
+        en: 'Behind the scenes: checks before a release adjusted to the new texts and the current Chrome.',
+        de: 'Hinter den Kulissen: Prüfungen vor einer neuen Fassung an die neuen Texte und das aktuelle Chrome angepasst.',
+      },
+    ],
+  },
+  {
     version: '1.212.0', date: '2026-12-26', changes: [
       {
         en: 'Tournament map: tapping a tournament in the popup of a place opens it again instead of closing the popup, and the popup is readable in the dark design. “Colour by” no longer covers it on phones.',
