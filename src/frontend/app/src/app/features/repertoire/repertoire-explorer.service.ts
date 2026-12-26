@@ -119,6 +119,8 @@ export interface ExplorerPositionMove {
   /** Eröffnung NACH diesem Zug. */
   opening: string | null;
   eco: string | null;
+  /** Jahr der letzten Partie; nur bei den Partien eines Spielers bekannt. */
+  lastYear?: string | null;
 }
 
 export type ExplorerPositionStatus = 'ok' | 'tokenMissing' | 'tokenInvalid' | 'rateLimited' | 'failed';
@@ -293,6 +295,11 @@ export class RepertoireExplorerService {
   /** Zugstatistik einer Stellung — Elo/Tempo gehen nur bei der Lichess-Datenbank mit. */
   position(fen: string, s: ExplorerSettings): Observable<ExplorerPosition> {
     return this.http.get<ExplorerPosition>('/api/explorer/position', { params: this.params(fen, s) });
+  }
+
+  /** Dieselbe Statistik nur für die letzten fünf Jahrgänge (Meister) bzw. zwölf Monate (Lichess). */
+  recentPosition(fen: string, s: ExplorerSettings): Observable<ExplorerPosition> {
+    return this.http.get<ExplorerPosition>('/api/explorer/position', { params: { ...this.params(fen, s), recent: 'true' } });
   }
 
   private params(fen: string, s: ExplorerSettings): Record<string, string> {

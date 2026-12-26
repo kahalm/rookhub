@@ -83,3 +83,35 @@ export type PrepCardJson = Omit<PlayerCard, 'fide'> & PrepScope & { fide: string
 /** Was die Seite umschaltet: `all` = „alle laden", `twin` = Namens-Zwilling dazu, `years` = Zeitraum der Karte (1.051.0; `null` =
  *  alle Jahre — dann lädt der Server immer bis zur Höchstzahl, sonst alle Partien des Zeitraums). */
 export interface PrepOptions { all: boolean; twin: boolean; years: number | null }
+
+/** Eine Partie des Spielers, die eine Stellung erreicht (`GET /api/prep/player/{id}/tree/games`). */
+export interface TreeGame {
+  /** Je Partie fest. */
+  key: string;
+  date: string | null;
+  event: string | null;
+  /** Gegner und PGN fehlen bei Online-Partien eines verborgenen Kontos. */
+  vs: string | null;
+  vs_elo: string | null;
+  /** Seine Farbe. */
+  color: 'w' | 's' | null;
+  score: number | null;
+  opening: string | null;
+  result: string | null;
+  online: boolean;
+  /** Nur die ersten Züge sind bekannt; dann ohne PGN. */
+  partial: boolean;
+  /** Halbzüge bis zur Stellung in DIESER Partie, 0 = Grundstellung. */
+  ply: number;
+  pgn: string | null;
+}
+
+export interface TreeGames {
+  /** Alle Partien zur Stellung, gleich der Zahl des Baums. */
+  total: number;
+  skip: number;
+  /** Die Zugfolge ist länger, als der Server auswertet. */
+  tooDeep?: boolean;
+  /** Neueste zuerst. */
+  games: TreeGame[];
+}

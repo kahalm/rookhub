@@ -1,4 +1,7 @@
-<div class="merged-tree" [class.mobile]="mobile()">
+<div class="merged-tree" [class.mobile]="mobile()" [class.replaying]="openGame()">
+  @if (openGame(); as g) {
+    <app-tree-game-replay [game]="g" [flipped]="scope()?.color === 'b'" (closed)="playerGames.closeGame()" />
+  }
   <div class="header">
     <div class="title-wrap">
       <a mat-icon-button class="back-link" [routerLink]="['/repertoires']" [appIconLabel]="'repertoire.detail.backToList' | translate">
@@ -36,6 +39,12 @@
               }
             </button>
           }
+          @if (canFilterPlayer()) {
+            <button mat-stroked-button type="button" class="choose-player" (click)="choosePlayer()">
+              <mat-icon>person_search</mat-icon>
+              {{ 'repertoire.mergedTree.player.button' | translate: { name: player()?.name ?? ('repertoire.mergedTree.player.everyone' | translate) } }}
+            </button>
+          }
         }
       </div>
     }
@@ -64,14 +73,26 @@
       </app-chess-board>
       @if (!mobile()) {
         <div class="board-bar">
-          <button mat-stroked-button type="button" class="arrows-toggle" [attr.aria-pressed]="arrowsOn()" (click)="toggleArrows()">
-            <mat-icon>{{ arrowsOn() ? 'visibility' : 'visibility_off' }}</mat-icon>
-            {{ 'repertoire.tree.arrows' | translate }}
-          </button>
-          <button mat-stroked-button type="button" class="database-toggle" [attr.aria-pressed]="databaseMovesOn()" (click)="toggleDatabaseMoves()">
-            <mat-icon>{{ databaseMovesOn() ? 'visibility' : 'visibility_off' }}</mat-icon>
-            {{ 'repertoire.mergedTree.databaseMoves' | translate }}
-          </button>
+          <div class="view-toggles">
+            <button mat-icon-button type="button" class="arrows-toggle" [attr.aria-pressed]="arrowsOn()" [appIconLabel]="'repertoire.tree.arrows' | translate" (click)="toggleArrows()">
+              <mat-icon>north_east</mat-icon>
+            </button>
+            <button mat-icon-button type="button" class="database-toggle" [attr.aria-pressed]="databaseMovesOn()" [appIconLabel]="'repertoire.mergedTree.databaseMoves' | translate" (click)="toggleDatabaseMoves()">
+              <mat-icon>storage</mat-icon>
+            </button>
+            <button mat-icon-button type="button" class="results-toggle" [attr.aria-pressed]="resultsOn()" [appIconLabel]="'repertoire.mergedTree.results' | translate" (click)="toggleResults()">
+              <mat-icon>stacked_bar_chart</mat-icon>
+            </button>
+            <button mat-icon-button type="button" class="trend-toggle" [attr.aria-pressed]="trendOn()" [appIconLabel]="'repertoire.mergedTree.trend' | translate" (click)="toggleTrend()">
+              <mat-icon>trending_up</mat-icon>
+            </button>
+            <button mat-icon-button type="button" class="evaluation-toggle" [attr.aria-pressed]="evaluationOn()" [appIconLabel]="'repertoire.mergedTree.evaluation' | translate" (click)="toggleEvaluation()">
+              <mat-icon>exposure</mat-icon>
+            </button>
+            <button mat-icon-button type="button" class="engine-toggle" [attr.aria-pressed]="engineOn()" [appIconLabel]="'repertoire.mergedTree.engine' | translate" (click)="toggleEngine()">
+              <mat-icon>memory</mat-icon>
+            </button>
+          </div>
           <span class="board-hint">{{ 'repertoire.tree.dragHint' | translate }}</span>
         </div>
         @if (draft(); as d) {
@@ -79,7 +100,11 @@
             <p class="draft-text" role="status">
               {{ (d.newMoves.length === 1 ? 'repertoire.mergedTree.draftOne' : 'repertoire.mergedTree.draftMany') | translate: { count: d.newMoves.length } }}
               @if (d.replyMissing) { <span class="reply-missing">{{ 'repertoire.mergedTree.replyMissing' | translate }}</span> }
+              @if (draftNote(); as note) { <span class="note-text">{{ note }}</span> }
             </p>
+            <button mat-button type="button" class="draft-note" [disabled]="saving() !== null" (click)="editNote()">
+              <mat-icon>rate_review</mat-icon>{{ 'repertoire.mergedTree.note.button' | translate }}
+            </button>
             <button mat-flat-button color="primary" type="button" class="draft-save" [disabled]="saveBusy() || loading()" (click)="saveDraft()">
               @if (writeTarget(); as t) {
                 {{ 'repertoire.mergedTree.saveTo' | translate: { name: t.name } }}
@@ -108,6 +133,11 @@
               {{ (d.newMoves.length === 1 ? 'repertoire.mergedTree.draftOne' : 'repertoire.mergedTree.draftMany') | translate: { count: d.newMoves.length } }}
               @if (d.replyMissing) { <span class="reply-missing">{{ 'repertoire.mergedTree.replyMissing' | translate }}</span> }
             </p>
+            <button type="button" class="draft-target draft-note" [disabled]="saving() !== null" (click)="editNote()">
+              <mat-icon>rate_review</mat-icon>
+              <span class="note-text">{{ draftNote() ?? ('repertoire.mergedTree.note.button' | translate) }}</span>
+              <mat-icon>chevron_right</mat-icon>
+            </button>
             <button type="button" class="draft-target" [disabled]="saving() !== null" (click)="chooseTarget()">
               <mat-icon>edit_note</mat-icon>
               <span>
@@ -130,15 +160,32 @@
             <ng-container [ngTemplateOutlet]="notSavedNote" />
             <ng-container [ngTemplateOutlet]="removeBlock" />
           }
-        <div class="tree-panel" [attr.aria-busy]="loading()">
+          @if (engine.session(); as s) {
+            <app-live-engine-panel class="engine-panel" [session]="s" [gameFen]="fen()" [external]="true"
+                                   (movesPicked)="playLine($event)" (closed)="toggleEngine()" />
+          }
+        <div class="tree-panel" [class.filtered]="player()" [attr.aria-busy]="loading()">
+          @if (player(); as p) {
+            <app-tree-player-row [player]="p" [compact]="mobile()" [locked]="draft() !== null" (openOptions)="openPlayerOptions()"
+                                 (toggleYears)="toggleAllYears()" (roleChange)="setRole($event)" (clear)="setPlayer(null)" />
+          }
           <app-repertoire-tree
-            [children]="shownMoves()"
+            [children]="gamesShown() ? [] : shownMoves()"
             [breadcrumbs]="crumbs()"
             [navigation]="!mobile()"
-            [popularity]="shownPopularity()"
-            [popularityLoading]="loading() || popularity.loading()"
-            [popularityNote]="popularity.note()"
-            [statsButton]="true"
+            [popularity]="gamesShown() ? null : shownPopularity()"
+            [popularityLoading]="gamesShown() ? playerGames.loading() || playerGames.loadingMore() : loading() || popularity.loading()"
+            [popularityNote]="gamesShown() ? null : popularity.note()"
+            [resultBars]="resultsOn()"
+            [twoLines]="true"
+            [trends]="trends()"
+            [evaluations]="evaluations()"
+            [marks]="marks()"
+            [popularityText]="playerText()"
+            [popularityOpens]="canOpenGames()"
+            (popularityOpen)="playerGames.openList()"
+            [backButton]="!gamesShown()"
+            [statsButton]="!player()"
             [statsFilter]="statsFilter()"
             (statsSettings)="chooseStatistics()"
             [linesButton]="false"
@@ -149,40 +196,48 @@
             (goUp)="back()"
             (goToRoot)="goTo(0)"
             (goToDepth)="goTo($event)">
-            <ng-container [ngTemplateOutlet]="pendingNote" />
-            @switch (view()) {
-              @case ('loading') { <app-loading-spinner /> }
-              @case ('error') {
-                <app-load-error class="state" [error]="error()" messageKey="repertoire.mergedTree.loadFailed" (retry)="retry()" />
+            @if (gamesShown()) {
+              <app-tree-player-games (opened)="showGame($event)" />
+            } @else {
+              <ng-container [ngTemplateOutlet]="pendingNote" />
+              @switch (view()) {
+                @case ('loading') { <app-loading-spinner /> }
+                @case ('error') {
+                  <app-load-error class="state" [error]="error()" messageKey="repertoire.mergedTree.loadFailed" (retry)="retry()" />
+                }
+                @case ('noRepertoires') {
+                  <div class="empty-state">
+                    <p>{{ 'repertoire.mergedTree.noRepertoires' | translate }}</p>
+                    <a mat-stroked-button [routerLink]="['/repertoires']">{{ 'repertoire.detail.backToList' | translate }}</a>
+                  </div>
+                }
+                @case ('noneSelected') {
+                  <div class="empty-state">
+                    <p>{{ 'repertoire.mergedTree.noneSelected' | translate }}</p>
+                    <button mat-stroked-button type="button" (click)="chooseRepertoires()">{{ 'repertoire.mergedTree.choose' | translate }}</button>
+                  </div>
+                }
+                @case ('noLines') {
+                  <div class="empty-state">
+                    <p>{{ (scope()?.color === 'b' ? 'repertoire.mergedTree.noLinesBlack' : 'repertoire.mergedTree.noLinesWhite') | translate }}</p>
+                    <button mat-stroked-button type="button" (click)="chooseRepertoires()">{{ 'repertoire.mergedTree.choose' | translate }}</button>
+                  </div>
+                }
+                @case ('unknown') { <div class="empty-state"><p>{{ 'repertoire.mergedTree.unknown' | translate }}</p></div> }
+                @case ('unknownWithMoves') { <p class="note">{{ 'repertoire.mergedTree.unknownWithMoves' | translate }}</p> }
+                @case ('end') { <div class="empty-state"><p>{{ 'repertoire.mergedTree.end' | translate }}</p></div> }
               }
-              @case ('noRepertoires') {
-                <div class="empty-state">
-                  <p>{{ 'repertoire.mergedTree.noRepertoires' | translate }}</p>
-                  <a mat-stroked-button [routerLink]="['/repertoires']">{{ 'repertoire.detail.backToList' | translate }}</a>
-                </div>
-              }
-              @case ('noneSelected') {
-                <div class="empty-state">
-                  <p>{{ 'repertoire.mergedTree.noneSelected' | translate }}</p>
-                  <button mat-stroked-button type="button" (click)="chooseRepertoires()">{{ 'repertoire.mergedTree.choose' | translate }}</button>
-                </div>
-              }
-              @case ('noLines') {
-                <div class="empty-state">
-                  <p>{{ (scope()?.color === 'b' ? 'repertoire.mergedTree.noLinesBlack' : 'repertoire.mergedTree.noLinesWhite') | translate }}</p>
-                  <button mat-stroked-button type="button" (click)="chooseRepertoires()">{{ 'repertoire.mergedTree.choose' | translate }}</button>
-                </div>
-              }
-              @case ('unknown') { <div class="empty-state"><p>{{ 'repertoire.mergedTree.unknown' | translate }}</p></div> }
-              @case ('unknownWithMoves') { <p class="note">{{ 'repertoire.mergedTree.unknownWithMoves' | translate }}</p> }
-              @case ('end') { <div class="empty-state"><p>{{ 'repertoire.mergedTree.end' | translate }}</p></div> }
             }
           </app-repertoire-tree>
         </div>
 
         }
         @case ('lines') {
+          @if (canShowComments()) {
+            <app-position-comments class="comments-tab" [embedded]="true" [fen]="fen()" [scope]="scope()" />
+          }
           @if (canShowLines()) {
+            @if (canShowComments()) { <h2 class="lines-title">{{ 'repertoire.tree.filterLines' | translate }}</h2> }
             <app-position-repertoires class="lines-tab" [embedded]="true" [fen]="fen()" [scope]="scope()" />
           } @else if (tabState()) {
             <ng-container [ngTemplateOutlet]="stateBlock" />
@@ -215,7 +270,13 @@
             [writeName]="writeTarget()?.name ?? null"
             [sort]="sort()"
             [statsText]="statsFilter() || ((popularity.settings()?.database === 'masters' ? 'repertoire.holes.masters' : 'repertoire.holes.settings.title') | translate)"
+            [playerFilter]="canFilterPlayer()"
+            [player]="player()"
             [databaseOn]="databaseMovesOn()"
+            [resultsOn]="resultsOn()"
+            [trendOn]="trendOn()"
+            [evaluationOn]="evaluationOn()"
+            [engineOn]="engineOn()"
             [arrowsOn]="arrowsOn()"
             (flip)="board.turn()"
             (fullscreen)="board.enterFullscreen()"
@@ -223,7 +284,14 @@
             (chooseTarget)="chooseTarget()"
             (sortChange)="setSort($event)"
             (statistics)="chooseStatistics()"
+            (choosePlayer)="choosePlayer()"
+            (roleChange)="setRole($event)"
+            (toggleYears)="toggleAllYears()"
             (toggleDatabase)="toggleDatabaseMoves()"
+            (toggleResults)="toggleResults()"
+            (toggleTrend)="toggleTrend()"
+            (toggleEvaluation)="toggleEvaluation()"
+            (toggleEngine)="toggleEngine()"
             (toggleArrows)="toggleArrows()" />
         }
       }
@@ -246,6 +314,9 @@
           }
         </mat-menu>
 
+        @if (canShowComments()) {
+          <div class="comments-panel"><app-position-comments [fen]="fen()" [scope]="scope()" /></div>
+        }
         @if (canShowLines()) {
           <div class="lines-panel">
             <app-position-repertoires appearance="row" labelKey="repertoire.tree.filterLines" [fen]="fen()" [scope]="scope()" />
@@ -303,6 +374,10 @@
 
 <ng-template #removeBlock>
   @if (canRemove()) {
+    <button mat-stroked-button type="button" class="note-own" [disabled]="moveNotes.busy()" (click)="editNote()">
+      <mat-icon>rate_review</mat-icon>
+      {{ 'repertoire.mergedTree.note.button' | translate }}
+    </button>
     <button mat-stroked-button type="button" class="remove-own" [disabled]="removal.busy()" (click)="removeLastMove()">
       <mat-icon>delete_outline</mat-icon>
       {{ 'repertoire.mergedTree.remove' | translate }}
