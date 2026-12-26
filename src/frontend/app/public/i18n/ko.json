@@ -80,8 +80,6 @@
     "linePaused": "라인 일시 중지됨 — 라인 목록에서 다시 시작하세요",
     "pausedNote": "이 라인은 일시 중지되어 있습니다 — 직접 선택했기 때문에 표시됩니다.",
     "reviewNav": "라인 단계별 보기",
-    "reviewStart": "처음으로",
-    "reviewEnd": "최종 포지션으로",
     "reviewEngine": "엔진",
     "reviewEngineTip": "엔진 켜기/끄기(분석 보드와 동일) — 이 기기에 저장됩니다",
     "reviewEngineOffline": "오프라인에서는 엔진 없음 — 단계별 보기는 가능합니다",
@@ -714,8 +712,7 @@
       "first": "첫 수",
       "previous": "이전 수",
       "next": "다음 수",
-      "last": "마지막 수",
-      "flip": "보드 뒤집기"
+      "last": "마지막 수"
     }
   },
   "profile": {
@@ -2110,8 +2107,6 @@
       "line": "라인",
       "infoLine": "설명 라인(출제 안 함)",
       "selectHint": "왼쪽에서 라인을 선택해 보세요.",
-      "first": "첫 수",
-      "last": "마지막 수",
       "play": "자동 재생",
       "pause": "일시 정지",
       "prevLine": "이전 라인",
@@ -3833,7 +3828,6 @@
     "lines": "라인",
     "calculating": "계산 중…",
     "engineOff": "엔진 꺼짐",
-    "start": "시작",
     "flip": "보드 뒤집기",
     "reset": "초기화",
     "noMoves": "아직 수가 없습니다 — 보드에서 수를 두세요.",
@@ -5623,10 +5617,6 @@
     "sideWhite": "백",
     "sideBlack": "흑",
     "plyPosition": "{{total}}수 중 {{shown}}수",
-    "plyPrev": "한 수 뒤로 (왼쪽 화살표)",
-    "plyNext": "한 수 앞으로 (오른쪽 화살표)",
-    "plyFirst": "처음으로",
-    "plyLast": "끝으로",
     "continueHere": "여기서 계속",
     "arrowHint": "화살표 키 ← →로 수를 넘깁니다. 커서가 수 입력란에 있다면 먼저 보드를 클릭하세요.",
     "generated": "생성됨",

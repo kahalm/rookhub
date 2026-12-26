@@ -80,8 +80,6 @@
     "linePaused": "Variantă pe pauză — reia-o din lista de variante",
     "pausedNote": "Această variantă este pe pauză — apare doar pentru că ai ales-o.",
     "reviewNav": "Parcurge varianta",
-    "reviewStart": "La început",
-    "reviewEnd": "La poziția finală",
     "reviewEngine": "Motor",
     "reviewEngineTip": "Motor pornit/oprit (ca pe tabla de analiză) — memorat pe acest dispozitiv",
     "reviewEngineOffline": "Fără motor offline — parcurgerea funcționează în continuare",
@@ -714,8 +712,7 @@
       "first": "Prima mutare",
       "previous": "Mutarea anterioară",
       "next": "Mutarea următoare",
-      "last": "Ultima mutare",
-      "flip": "Întoarce tabla"
+      "last": "Ultima mutare"
     }
   },
   "profile": {
@@ -2110,8 +2107,6 @@
       "line": "Variantă",
       "infoLine": "Variantă explicativă (fără test)",
       "selectHint": "Alege o variantă din stânga ca s-o vezi.",
-      "first": "Prima mutare",
-      "last": "Ultima mutare",
       "play": "Redare automată",
       "pause": "Pauză",
       "prevLine": "Varianta anterioară",
@@ -3833,7 +3828,6 @@
     "lines": "Linii",
     "calculating": "Se calculează…",
     "engineOff": "Motor oprit",
-    "start": "Început",
     "flip": "Întoarce tabla",
     "reset": "Resetează",
     "noMoves": "Nicio mutare încă — joacă mutări pe tablă.",
@@ -5623,10 +5617,6 @@
     "sideWhite": "Alb",
     "sideBlack": "Negru",
     "plyPosition": "Mutarea {{shown}} din {{total}}",
-    "plyPrev": "O mutare înapoi (săgeată stânga)",
-    "plyNext": "O mutare înainte (săgeată dreapta)",
-    "plyFirst": "La început",
-    "plyLast": "La sfârșit",
     "continueHere": "Continuă de aici",
     "arrowHint": "Tastele săgeți ← → parcurg mutările. Dacă cursorul e în câmpul de mutări, dă mai întâi clic pe tablă.",
     "generated": "generat",

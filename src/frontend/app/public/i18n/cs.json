@@ -80,8 +80,6 @@
     "linePaused": "Varianta pozastavena — obnovte ji v seznamu variant",
     "pausedNote": "Tato varianta je pozastavena — zobrazuje se jen proto, že jste ji vybrali.",
     "reviewNav": "Procházet variantu",
-    "reviewStart": "Na začátek",
-    "reviewEnd": "Na konečnou pozici",
     "reviewEngine": "Engine",
     "reviewEngineTip": "Engine zap./vyp. (jako na analytické šachovnici) — pamatuje se v tomto zařízení",
     "reviewEngineOffline": "Offline bez enginu — procházení stále funguje",
@@ -714,8 +712,7 @@
       "first": "První tah",
       "previous": "Předchozí tah",
       "next": "Další tah",
-      "last": "Poslední tah",
-      "flip": "Otočit šachovnici"
+      "last": "Poslední tah"
     }
   },
   "profile": {
@@ -2110,8 +2107,6 @@
       "line": "Varianta",
       "infoLine": "Vysvětlující varianta (bez zkoušení)",
       "selectHint": "Vyberte variantu vlevo a zobrazte ji.",
-      "first": "První tah",
-      "last": "Poslední tah",
       "play": "Automatické přehrávání",
       "pause": "Pauza",
       "prevLine": "Předchozí varianta",
@@ -3833,7 +3828,6 @@
     "lines": "Linie",
     "calculating": "Počítám…",
     "engineOff": "Engine vypnut",
-    "start": "Začátek",
     "flip": "Otočit šachovnici",
     "reset": "Resetovat",
     "noMoves": "Zatím žádné tahy – zahrajte tahy na šachovnici.",
@@ -5623,10 +5617,6 @@
     "sideWhite": "Bílý",
     "sideBlack": "Černý",
     "plyPosition": "Tah {{shown}} z {{total}}",
-    "plyPrev": "O tah zpět (šipka vlevo)",
-    "plyNext": "O tah vpřed (šipka vpravo)",
-    "plyFirst": "Na začátek",
-    "plyLast": "Na konec",
     "continueHere": "Pokračovat odsud",
     "arrowHint": "Šipky ← → procházejí tahy. Je-li kurzor v poli tahů, nejprve klikněte na šachovnici.",
     "generated": "vygenerováno",

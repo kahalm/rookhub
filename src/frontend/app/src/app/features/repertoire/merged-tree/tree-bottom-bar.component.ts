@@ -2,20 +2,20 @@ import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRend
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
+import { BottomTab, BottomTabsComponent } from '../../../shared/bottom-tabs/bottom-tabs.component';
 
 export type TreeTab = 'moves' | 'lines' | 'train' | 'options';
 
-const TABS: readonly { id: TreeTab; icon: string }[] = [
-  { id: 'moves', icon: 'account_tree' }, { id: 'lines', icon: 'filter_list' },
-  { id: 'train', icon: 'fitness_center' }, { id: 'options', icon: 'tune' },
-];
+const TABS: readonly BottomTab<TreeTab>[] = ([
+  ['moves', 'account_tree'], ['lines', 'filter_list'], ['train', 'fitness_center'], ['options', 'tune'],
+] as const).map(([id, icon]) => ({ id, icon, label: `repertoire.mergedTree.tabs.${id}` }));
 
 /** Leiste unten (Handy): die vier Reiter, bei offenem Entwurf stattdessen Zurück, Verwerfen und Speichern. */
 @Component({
   selector: 'app-tree-bottom-bar',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, TranslatePipe],
+  imports: [MatButtonModule, MatIconModule, TranslatePipe, BottomTabsComponent],
   host: { '(focusin)': 'focused = true', '(focusout)': 'onFocusOut($event)' },
   template: `
     @if (draft()) {
@@ -31,28 +31,12 @@ const TABS: readonly { id: TreeTab; icon: string }[] = [
         </button>
       </div>
     } @else {
-      <nav class="tabs" [attr.aria-label]="'repertoire.mergedTree.tabsLabel' | translate">
-        @for (t of tabs; track t.id) {
-          <button type="button" [class]="'tab tab-' + t.id" [attr.aria-pressed]="tab() === t.id" (click)="tabChange.emit(t.id)">
-            <mat-icon>{{ t.icon }}</mat-icon>
-            <span>{{ 'repertoire.mergedTree.tabs.' + t.id | translate }}</span>
-          </button>
-        }
-      </nav>
+      <app-bottom-tabs label="repertoire.mergedTree.tabsLabel" [tabs]="tabs" [selected]="tab()" (selectedChange)="tabChange.emit($event)" />
     }
   `,
   styles: [`
     :host { display: block; min-width: 0; padding-bottom: env(safe-area-inset-bottom);
       background: var(--mat-sys-surface-container); border-top: 1px solid var(--mat-sys-outline-variant); }
-    .tabs { display: flex; }
-    .tab { flex: 1; min-width: 0; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 2px; padding: 4px 2px; border: 0; background: none; font: inherit; font-size: 0.75rem; cursor: pointer;
-      color: var(--mat-sys-on-surface-variant); }
-    .tab span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .tab mat-icon { box-sizing: content-box; padding: 2px 14px; border-radius: 999px; }
-    .tab[aria-pressed='true'] { color: var(--mat-sys-primary); }
-    .tab[aria-pressed='true'] mat-icon { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
-    .tab:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }
     .draft-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-height: 56px; padding: 4px 8px; box-sizing: border-box; }
     .draft-actions button { min-height: 44px; max-width: 100%; }
     .draft-save { flex: 1 1 auto; }   /* Grundmaß ist der Text: bei großer Schrift eine eigene Zeile */
