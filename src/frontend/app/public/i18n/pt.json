@@ -80,8 +80,6 @@
     "linePaused": "Linha em pausa — retome-a na lista de linhas",
     "pausedNote": "Esta linha está em pausa — só aparece porque a escolheu.",
     "reviewNav": "Percorrer a linha",
-    "reviewStart": "Para o início",
-    "reviewEnd": "Para a posição final",
     "reviewEngine": "Motor",
     "reviewEngineTip": "Motor ligado/desligado (como no tabuleiro de análise) — memorizado neste dispositivo",
     "reviewEngineOffline": "Sem motor offline — percorrer a linha continua a funcionar",
@@ -714,8 +712,7 @@
       "first": "Primeiro lance",
       "previous": "Lance anterior",
       "next": "Próximo lance",
-      "last": "Último lance",
-      "flip": "Rodar tabuleiro"
+      "last": "Último lance"
     }
   },
   "profile": {
@@ -2110,8 +2107,6 @@
       "line": "Linha",
       "infoLine": "Linha explicativa (sem pergunta)",
       "selectHint": "Escolha uma linha à esquerda para a ver.",
-      "first": "Primeiro lance",
-      "last": "Último lance",
       "play": "Reprodução automática",
       "pause": "Pausa",
       "prevLine": "Linha anterior",
@@ -3833,7 +3828,6 @@
     "lines": "Linhas",
     "calculating": "A calcular…",
     "engineOff": "Motor desligado",
-    "start": "Início",
     "flip": "Inverter tabuleiro",
     "reset": "Repor",
     "noMoves": "Ainda sem lances — jogue no tabuleiro.",
@@ -5623,10 +5617,6 @@
     "sideWhite": "Brancas",
     "sideBlack": "Pretas",
     "plyPosition": "Lance {{shown}} de {{total}}",
-    "plyPrev": "Um lance atrás (seta esquerda)",
-    "plyNext": "Um lance à frente (seta direita)",
-    "plyFirst": "Para o início",
-    "plyLast": "Para o fim",
     "continueHere": "Continuar a partir daqui",
     "arrowHint": "As teclas de seta ← → percorrem os lances. Se o cursor estiver no campo de lances, clique primeiro no tabuleiro.",
     "generated": "gerado",

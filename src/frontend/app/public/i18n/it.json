@@ -80,8 +80,6 @@
     "linePaused": "Linea in pausa — riprendila nell'elenco linee",
     "pausedNote": "Questa linea è in pausa — compare solo perché l'hai scelta tu.",
     "reviewNav": "Scorri la linea",
-    "reviewStart": "All'inizio",
-    "reviewEnd": "Alla posizione finale",
     "reviewEngine": "Motore",
     "reviewEngineTip": "Motore on/off (come sulla scacchiera d'analisi) — memorizzato su questo dispositivo",
     "reviewEngineOffline": "Nessun motore offline — scorrere funziona comunque",
@@ -714,8 +712,7 @@
       "first": "Prima mossa",
       "previous": "Mossa precedente",
       "next": "Mossa successiva",
-      "last": "Ultima mossa",
-      "flip": "Gira scacchiera"
+      "last": "Ultima mossa"
     }
   },
   "profile": {
@@ -2110,8 +2107,6 @@
       "line": "Linea",
       "infoLine": "Linea esplicativa (senza quiz)",
       "selectHint": "Scegli una linea a sinistra per vederla.",
-      "first": "Prima mossa",
-      "last": "Ultima mossa",
       "play": "Riproduzione automatica",
       "pause": "Pausa",
       "prevLine": "Linea precedente",
@@ -3833,7 +3828,6 @@
     "lines": "Linee",
     "calculating": "Calcolo in corso…",
     "engineOff": "Motore spento",
-    "start": "Inizio",
     "flip": "Ruota scacchiera",
     "reset": "Ricomincia",
     "noMoves": "Nessuna mossa ancora — gioca le mosse sulla scacchiera.",
@@ -5623,10 +5617,6 @@
     "sideWhite": "Bianco",
     "sideBlack": "Nero",
     "plyPosition": "Mossa {{shown}} di {{total}}",
-    "plyPrev": "Una mossa indietro (freccia sinistra)",
-    "plyNext": "Una mossa avanti (freccia destra)",
-    "plyFirst": "All'inizio",
-    "plyLast": "Alla fine",
     "continueHere": "Prosegui da qui",
     "arrowHint": "I tasti freccia ← → scorrono le mosse. Se il cursore è nel campo delle mosse, clicca prima sulla scacchiera.",
     "generated": "generato",

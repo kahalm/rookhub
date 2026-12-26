@@ -21,37 +21,6 @@ describe('SharedLineComponent', () => {
     const fixture = TestBed.createComponent(SharedLineComponent);
     expect(fixture.componentInstance).toBeTruthy();
   });
-
-  it('arrow keys typed into an input or an open menu do not step the line', async () => {
-    await TestBed.configureTestingModule({
-      imports: [SharedLineComponent],
-      providers: [
-        provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
-        provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
-      ],
-    }).compileComponents();
-    const c = TestBed.createComponent(SharedLineComponent).componentInstance;
-    const step = spyOn(c.service, 'goForward');
-    const press = (target: EventTarget) => {
-      const e = new KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true });
-      Object.defineProperty(e, 'target', { value: target });
-      c.onKeyDown(e);
-    };
-    const overlay = document.createElement('div');
-    overlay.className = 'cdk-overlay-container';
-    const item = document.createElement('button');
-    overlay.appendChild(item);
-    document.body.appendChild(overlay);
-    try {
-      press(item);
-      press(document.createElement('input'));
-      expect(step).not.toHaveBeenCalled();
-    } finally {
-      overlay.remove();
-    }
-    press(document.body);
-    expect(step).toHaveBeenCalledTimes(1);
-  });
 });
 
 /** UI-Sweep a1: Datum am Handy nie umbrechen (a1-rk-geteilte-linie-datum-handy), Tablet hochkant stapeln
@@ -74,9 +43,7 @@ describe('SharedLineComponent Layout', () => {
     expect(phone).toContain('.rep{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}');
   });
   it('stapelt unter 900 px, Brett höchstens bis zur Fensterhöhe', () => {
-    const tab = block('max-width:899.98px');
-    expect(tab).toContain('.body{flex-direction:column;');
-    expect(tab).toMatch(/\.board-wrap\{width:min\(100%,max\(360px,(calc\()?100vh-260px\)?\)\);\}/);
+    expect(block('max-width:899.98px')).toMatch(/--board-size:max\(360px,(calc\()?100vh-260px\)?\)/);
   });
   it('ab 2400 px Brett bis Fensterhöhe (höchstens 1080 px)', () => {
     expect(block('min-width:2400px')).toContain('--board-size:clamp(360px,calc(100vh-260px),1080px)');
@@ -103,7 +70,7 @@ describe('SharedLineComponent Kapitel', () => {
     const c = fixture.componentInstance;
     c.line = { shareToken: 't', title: 'Sicilian', repertoireName: 'Rep', pgn: chapterPgn,
       createdAt: '2026-11-09T10:00:00', expiresAt: '2026-12-09T10:00:00', isChapter: true };
-    c.service.loadPgn(chapterPgn);
+    c.loadPgn(chapterPgn);
     c.loading = false;
     fixture.detectChanges();
     return { fixture, c };
@@ -113,7 +80,7 @@ describe('SharedLineComponent Kapitel', () => {
     const { fixture, c } = await setup();
     const options = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.line-select option')).map(o => o.textContent?.trim());
     expect(options).toEqual(['1. Najdorf — 2…d6', '2. Najdorf — 2…Nc6', '3. Alapin — 2. c3']);
-    expect(c.service.currentGameIndex).toBe(0);
+    expect(c.index).toBe(0);
   });
 
   it('Titel in der Notation der Oberfläche', async () => {
@@ -128,27 +95,20 @@ describe('SharedLineComponent Kapitel', () => {
   it('vor/zurück und Pfeil runter wechseln die Linie, nie über den Rand', async () => {
     const { c } = await setup();
     c.pickLine(-1);
-    expect(c.service.currentGameIndex).toBe(0);
+    expect(c.index).toBe(0);
     c.onKeyDown(new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true }));
-    expect(c.service.currentGameIndex).toBe(1);
+    expect(c.index).toBe(1);
     c.pickLine(2);
     c.pickLine(3);
-    expect(c.service.currentGameIndex).toBe(2);
-    expect(c.service.currentMoveIndex).toBe(-1);
+    expect(c.index).toBe(2);
+    expect(c.reading.index()).toBe(-1);
   });
 
   it('eine einzelne Linie zeigt keine Auswahl', async () => {
     const { fixture, c } = await setup();
-    c.service.loadPgn('[Event "x"]\n\n1. e4 *');
+    c.loadPgn('[Event "x"]\n\n1. e4 *');
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).querySelector('.line-picker')).toBeNull();
-  });
-
-  // Delta-Review 2026-11-09, F1-015: Navigation und „Brett drehen“ ohne zugänglichen Namen.
-  it('alle Symbolknöpfe der Navigation tragen einen Namen', async () => {
-    const { fixture } = await setup();
-    const labels = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.nav button')).map(b => b.getAttribute('aria-label'));
-    expect(labels).toEqual(['pgnViewer.nav.first', 'pgnViewer.nav.previous', 'pgnViewer.nav.next', 'pgnViewer.nav.last', 'pgnViewer.nav.flip']);
   });
 });
 

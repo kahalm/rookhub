@@ -80,8 +80,6 @@
     "linePaused": "变化线已暂停 — 可在变化线列表中恢复",
     "pausedNote": "这条变化线已暂停 — 它出现只是因为你选择了它。",
     "reviewNav": "逐步浏览变化线",
-    "reviewStart": "到开头",
-    "reviewEnd": "到最终局面",
     "reviewEngine": "引擎",
     "reviewEngineTip": "引擎开/关（与分析棋盘相同）— 在本设备上记住",
     "reviewEngineOffline": "离线时没有引擎 — 仍可逐步浏览",
@@ -714,8 +712,7 @@
       "first": "第一步",
       "previous": "上一步",
       "next": "下一步",
-      "last": "最后一步",
-      "flip": "翻转棋盘"
+      "last": "最后一步"
     }
   },
   "profile": {
@@ -2110,8 +2107,6 @@
       "line": "变化线",
       "infoLine": "讲解变化线（不出题）",
       "selectHint": "在左侧选择一条变化线查看。",
-      "first": "第一步",
-      "last": "最后一步",
       "play": "自动播放",
       "pause": "暂停",
       "prevLine": "上一条变化线",
@@ -3833,7 +3828,6 @@
     "lines": "变化线",
     "calculating": "计算中…",
     "engineOff": "引擎已关闭",
-    "start": "开始",
     "flip": "翻转棋盘",
     "reset": "重置",
     "noMoves": "尚无走法——请在棋盘上落子。",
@@ -5623,10 +5617,6 @@
     "sideWhite": "白方",
     "sideBlack": "黑方",
     "plyPosition": "第 {{shown}} 步，共 {{total}} 步",
-    "plyPrev": "后退一步（左方向键）",
-    "plyNext": "前进一步（右方向键）",
-    "plyFirst": "到开头",
-    "plyLast": "到结尾",
     "continueHere": "从这里继续",
     "arrowHint": "方向键 ← → 逐步浏览着法。如果光标在着法输入框中，请先点击棋盘。",
     "generated": "已生成",

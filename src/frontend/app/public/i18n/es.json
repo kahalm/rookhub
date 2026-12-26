@@ -80,8 +80,6 @@
     "linePaused": "Línea pausada; reanúdala en la lista de líneas",
     "pausedNote": "Esta línea está pausada; solo aparece porque la elegiste.",
     "reviewNav": "Recorrer la línea",
-    "reviewStart": "Al inicio",
-    "reviewEnd": "A la posición final",
     "reviewEngine": "Motor",
     "reviewEngineTip": "Motor activado/desactivado (como en el tablero de análisis); se recuerda en este dispositivo",
     "reviewEngineOffline": "Sin motor sin conexión; recorrer la línea sigue funcionando",
@@ -714,8 +712,7 @@
       "first": "Primera jugada",
       "previous": "Jugada anterior",
       "next": "Jugada siguiente",
-      "last": "Última jugada",
-      "flip": "Girar tablero"
+      "last": "Última jugada"
     }
   },
   "profile": {
@@ -2110,8 +2107,6 @@
       "line": "Línea",
       "infoLine": "Línea explicativa (sin pregunta)",
       "selectHint": "Elige una línea a la izquierda para verla.",
-      "first": "Primera jugada",
-      "last": "Última jugada",
       "play": "Reproducción automática",
       "pause": "Pausa",
       "prevLine": "Línea anterior",
@@ -3833,7 +3828,6 @@
     "lines": "Líneas",
     "calculating": "Calculando…",
     "engineOff": "Motor apagado",
-    "start": "Inicio",
     "flip": "Girar tablero",
     "reset": "Reiniciar",
     "noMoves": "Sin jugadas aún — juega en el tablero.",
@@ -5623,10 +5617,6 @@
     "sideWhite": "Blancas",
     "sideBlack": "Negras",
     "plyPosition": "Jugada {{shown}} de {{total}}",
-    "plyPrev": "Una jugada atrás (flecha izquierda)",
-    "plyNext": "Una jugada adelante (flecha derecha)",
-    "plyFirst": "Al inicio",
-    "plyLast": "Al final",
     "continueHere": "Continuar desde aquí",
     "arrowHint": "Las flechas ← → recorren las jugadas. Si el cursor está en el campo de jugadas, haz clic primero en el tablero.",
     "generated": "generado",

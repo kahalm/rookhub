@@ -80,8 +80,6 @@
     "linePaused": "Wariant wstrzymany — wznów go na liście wariantów",
     "pausedNote": "Ten wariant jest wstrzymany — pojawia się tylko dlatego, że go wybrałeś.",
     "reviewNav": "Przejdź przez wariant",
-    "reviewStart": "Na początek",
-    "reviewEnd": "Do pozycji końcowej",
     "reviewEngine": "Silnik",
     "reviewEngineTip": "Silnik wł./wył. (jak na szachownicy analizy) — zapamiętywane na tym urządzeniu",
     "reviewEngineOffline": "Offline brak silnika — przechodzenie przez wariant nadal działa",
@@ -714,8 +712,7 @@
       "first": "Pierwszy ruch",
       "previous": "Poprzedni ruch",
       "next": "Następny ruch",
-      "last": "Ostatni ruch",
-      "flip": "Obróć szachownicę"
+      "last": "Ostatni ruch"
     }
   },
   "profile": {
@@ -2110,8 +2107,6 @@
       "line": "Wariant",
       "infoLine": "Wariant objaśniający (bez pytań)",
       "selectHint": "Wybierz wariant po lewej, aby go zobaczyć.",
-      "first": "Pierwszy ruch",
-      "last": "Ostatni ruch",
       "play": "Autoodtwarzanie",
       "pause": "Pauza",
       "prevLine": "Poprzedni wariant",
@@ -3833,7 +3828,6 @@
     "lines": "Linie",
     "calculating": "Obliczanie…",
     "engineOff": "Silnik wyłączony",
-    "start": "Start",
     "flip": "Obróć szachownicę",
     "reset": "Resetuj",
     "noMoves": "Brak ruchów — zagraj ruchy na szachownicy.",
@@ -5623,10 +5617,6 @@
     "sideWhite": "Białe",
     "sideBlack": "Czarne",
     "plyPosition": "Ruch {{shown}} z {{total}}",
-    "plyPrev": "Ruch wstecz (strzałka w lewo)",
-    "plyNext": "Ruch naprzód (strzałka w prawo)",
-    "plyFirst": "Na początek",
-    "plyLast": "Na koniec",
     "continueHere": "Kontynuuj stąd",
     "arrowHint": "Strzałki ← → przechodzą przez ruchy. Jeśli kursor jest w polu ruchów, najpierw kliknij szachownicę.",
     "generated": "wygenerowane",

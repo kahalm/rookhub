@@ -96,10 +96,7 @@
                   <mat-icon>smart_toy</mat-icon>{{ 'deviations.maia' | translate: { elo: maiaElo } }}</a>
                 <p class="small">{{ 'deviations.maiaHint' | translate: { elo: maiaElo, who: whoNom } }}</p>
                 <div class="review-nav" role="group" [attr.aria-label]="'repertoireTrainer.reviewNav' | translate">
-                  <button mat-icon-button (click)="reviewTo(0)" [disabled]="reviewPly === 0" [appIconLabel]="'repertoireTrainer.reviewStart' | translate"><mat-icon>first_page</mat-icon></button>
-                  <button mat-icon-button (click)="reviewTo(reviewPly - 1)" [disabled]="reviewPly === 0" [appIconLabel]="'common.previous' | translate"><mat-icon>chevron_left</mat-icon></button>
-                  <button mat-icon-button (click)="reviewTo(reviewPly + 1)" [disabled]="reviewPly >= s.played.length" [appIconLabel]="'common.next' | translate"><mat-icon>chevron_right</mat-icon></button>
-                  <button mat-icon-button (click)="reviewTo(s.played.length)" [disabled]="reviewPly >= s.played.length" [appIconLabel]="'repertoireTrainer.reviewEnd' | translate"><mat-icon>last_page</mat-icon></button>
+                  <app-move-nav [atStart]="reviewPly === 0" [atEnd]="reviewPly >= s.played.length" (first)="reviewTo(0)" (previous)="reviewTo(reviewPly - 1)" (next)="reviewTo(reviewPly + 1)" (last)="reviewTo(s.played.length)" />
                   <button mat-stroked-button class="engine-toggle" [attr.aria-pressed]="reviewEngineOn" (click)="toggleReviewEngine()"
                           [matTooltip]="'repertoireTrainer.reviewEngineTip' | translate">
                     <mat-icon>{{ reviewEngineOn ? 'check' : 'memory' }}</mat-icon>{{ 'repertoireTrainer.reviewEngine' | translate }}
