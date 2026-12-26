@@ -9050,7 +9050,9 @@
     "view": {
       "label": "View",
       "pieces": "Click a piece",
-      "rules": "Rules"
+      "rules": "Rules",
+      "setups": "Setups",
+      "compare": "Compare moves"
     },
     "level": {
       "label": "Suggestions",
@@ -9115,6 +9117,34 @@
       "gone": "No longer occurs in this chapter.",
       "loadFailed": "Your saved rules could not be loaded.",
       "saveFailed": "The rule could not be saved."
+    },
+    "variations": "Count side lines",
+    "variationCount": "side lines among them: {{count}}",
+    "variationOf": "Side line of {{name}}",
+    "setups": {
+      "desc": "One card for each way the opponent plays, with a typical position. Circled: your pieces that stand like this only here.",
+      "all": "All lines",
+      "always": "Almost always:",
+      "sometimes": "Sometimes:"
+    },
+    "compare": {
+      "choose": "Moves to compare (2 to 4)",
+      "tooFew": "Choose at least two moves.",
+      "differences": "Positions in which this is true",
+      "itself": "The move itself creates this.",
+      "noDifference": "No clear difference found. Compare the positions.",
+      "moreRows": "Show weaker differences too",
+      "fewerRows": "Only clear differences"
+    },
+    "own": {
+      "add": "Rule of your own",
+      "text": "Your rule",
+      "attach": "Attach pinned boards ({{count}})",
+      "attachHint": "Pin boards on this page to attach them as evidence.",
+      "detach": "Detach",
+      "boardGone": "This position is no longer in the lines shown.",
+      "boardsLeft": "{{hits}} of {{total}} attached boards are still in the lines shown",
+      "deleteConfirm": "Delete this rule, including your text and the attached boards?"
     }
   }
 }

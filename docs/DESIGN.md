@@ -2002,7 +2002,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 - **Pläne (`/repertoires/:id/plans`, Issue #72):** Einstieg ist der Rahmenknopf „Pläne“ (`lightbulb`) im Kopf der
   Repertoire-Seite, unter 600 px wie „Abfragen“ nur das Symbol. Seitenkopf nach 5.1 (Zurück-Pfeil, Titel, darunter leise der
   Name des Repertoires, Hilfe-Fragezeichen). Darunter EINE Leiste: Kapitelwahl (`mat-select`, Linienzahl in Klammern),
-  Ansichtswahl als `mat-button-toggle-group` mit Text („Figur anklicken“ | „Merkregeln“) und der Regler „Vorschläge“
+  Ansichtswahl als `mat-button-toggle-group` mit Text („Figur anklicken“ | „Merkregeln“ | „Aufbau“ | „Züge vergleichen“; unter
+  600 px volle Breite, 13 px, ohne Häkchen), nur bei Bedarf das Ankreuzfeld „Nebenvarianten mitzählen“ und, nur in den ersten beiden Ansichten, der Regler „Vorschläge“
   (`mat-slider`, fünf Stufen, „weniger“ links, „mehr“ rechts, Vorgabe die Mitte, am Gerät gemerkt). Kapitel und Ansicht
   stehen in der Adresse. Züge stehen in der gewählten Zugschreibweise (5.14), schwarze mit „…“ davor.
   - **Figur anklicken:** links die Grundstellung (höchstens 420 px, bleibt beim Scrollen stehen; unter 900 px oben), eine
@@ -2026,6 +2027,14 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
     Wortlaut steht groß, der vorgeschlagene Satz klein darunter, die Notiz als Absatz. „Umformulieren oder Notiz“ öffnet
     zwei Felder an Ort und Stelle („Speichern“ ist dort der Primärknopf), „Wieder lösen“ macht die Regel zum Vorschlag.
     Verworfenes liegt eingeklappt unter „Verworfen (n)“ mit „Zurückholen“.
+  - **Eigene Merkregel:** Textknopf `add` neben der Überschrift „Meine Merkregeln“ öffnet das Formular an Ort und Stelle (Satz als
+    Pflichtfeld, Notiz). Belege sind die angepinnten Bretter der Seite, angehängt mit einem Rahmenknopf. Löschen fragt nach,
+    weil der eigene Text danach weg ist.
+  - **Aufbau:** Karten (ab 260 px) mit den Zügen des Gegners als Überschrift und einem Brett ohne Knöpfe; gelbe Kreise um eigene
+    Figuren, die nur hier so stehen, Züge nur dieses Aufbaus als Pille wie auf der Belegkarte. Anpinnen oben rechts.
+  - **Züge vergleichen:** EIN Auswahlfeld (mehrfach, je Figur gruppiert, höchstens vier) oder der Textknopf bei einer Figur. Darunter
+    die Tabelle der Unterschiede („3 / 5“, ab 80 % fett, bis 20 % leise, „–“ = stellt der Zug selbst her), zuerst nur die deutlichen,
+    dann je Zug eine Spalte mit Merkregel und Belegkarten. Unter 900 px werden die Spalten im Kasten seitlich gewischt.
 - **Repertoire gesperrt** („Eigene Änderungen sperren“): an der Karte das Symbol `lock` (18 px, leise) neben dem Titel, Erklärung im
   Tooltip; umgeschaltet im ⋮-Menü als Ankreuzpunkt (`menuitemcheckbox`) und im Bearbeiten-Dialog als Schalter mit Hinweiszeile. In der
   Dateiverwaltung steht oben ein Hinweiskasten mit `lock`; Ablage, Zerlegen-Schalter und Löschen sind gesperrt, Herunterladen bleibt.
@@ -2580,7 +2589,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-26 | 1.212.0 | Design-Durchsicht d14: 165 Funde umgesetzt; neue oder genauere Regeln in 3.5, 4.6, 5.1, 5.3, 5.4, 5.6, 5.8, 5.10, 5.12–5.14, 6 und 8.1–8.6, jeweils mit „(d14)“ markiert | Volle Durchsicht aller 1 228 geänderten Aufnahmen; gleiche Dinge sollen überall gleich aussehen und heißen | /ui-design-check d14 |
 | 2026-12-26 | 1.214.0 | RookHub, Partiefenster am Handy: Brett und Zugleiste stehen fest, darunter Reiter Kommentar / Züge / Extras; „Brett drehen“ in der Brettzeile statt ⇅ in der Zugleiste; Reiterleiste als gemeinsamer Baustein `app-bottom-tabs` (8.1) | Beim Lesen langer Kommentare verschwand das Brett, der Kommentar zum aktuellen Zug war in der Liste zu suchen | Issue #52 |
 | 2026-12-25 | offen | RookHub, Analyseraum: beim privaten Ausprobieren (und gelöst vom Leiter) wirken Löschen, Hochstufen, Hauptlinie nur auf eigene Züge, auf gemeinsamen kommt ein Hinweis (5.12) | „Privat“ gilt für alles, was man im Zugbaum tut | Betreiber |
-| 2026-12-26 | offen | RookHub, neue Seite „Pläne“ je Repertoire: Kapitelwahl, Ansichten „Figur anklicken“ und „Merkregeln“, Regler „Vorschläge“ als erster `mat-slider`, Regelkasten, Belegkarte, bis zu drei angepinnte Bretter, „Meine Merkregeln“ (8.1). Brett: Pfeile können eine Zahl tragen, gleiches Start- und Zielfeld zeichnet einen Kreis, ein Anzeige-Brett meldet das angetippte Feld (5.12) | Wann ein Zug gespielt wird, sieht man erst, wenn die Stellungen eines Kapitels nebeneinander stehen | Issue #72 |
+| 2026-12-26 | offen | RookHub, neue Seite „Pläne“ je Repertoire: Kapitelwahl, Ansichten „Figur anklicken“, „Merkregeln“, „Aufbau“ und „Züge vergleichen“, Regler „Vorschläge“ als erster `mat-slider`, Regelkasten, Belegkarte, bis zu drei angepinnte Bretter, „Meine Merkregeln“, eigene Merkregel, Aufbau-Karten, Zugvergleich (8.1). Brett: Pfeile können eine Zahl tragen, gleiches Start- und Zielfeld zeichnet einen Kreis, ein Anzeige-Brett meldet das angetippte Feld (5.12) | Wann ein Zug gespielt wird, sieht man erst, wenn die Stellungen eines Kapitels nebeneinander stehen | Issue #72 |
 | 2026-12-25 | offen | RookHub, Gesamtbaum und „Stellungen üben“ am Handy: Reiter „Linien“ und „Trainieren“ zeigen Laden, Fehler und Index-Aufbau statt einer Auskunft; Meldungen über der Leiste; „Schreiben in“ im Entwurfskasten antippbar; Kopf und Entwurfsleiste brechen um; feste Plätze für die Aktionen beim Üben (8.1) | Nichts behaupten, was noch offen ist; Knöpfe weder verdecken noch unter dem Finger wegschieben | Durchsicht PR #42 |
 | 2026-12-23 | offen | Einstellung „Zugschreibweise“ (wie die Sprache, Figurensymbole, Englisch) in „Brett & Figuren“ und im Profil; Vorleser hören bei Figurensymbolen Buchstaben (`appSpokenMoves`); im Fließtext kommt die Anzeige aus dem erkannten Zug (5.14) | Figurensymbole bzw. englische Kürzel sind vielen vertrauter als die der Oberflächensprache | Issue #11 |
 | 2026-12-25 | offen | RookHub, Repertoire: Tooltip der Farbmarke nennt die Herkunft; Snackbar, wenn die Farbe ein Schreibziel wegnimmt oder eine Kapitelfarbe nicht gespeichert wurde (8.1). LeagueHub, „Interessante Stellung“: Blättern stellt das Brett zurück (5.12) | „Automatisch erkannt“ stimmte nicht immer; nichts still ändern oder verlieren | Prüfung PR #26/#41 |

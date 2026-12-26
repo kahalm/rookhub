@@ -17,6 +17,7 @@ export class PlanSavedStore {
 
   private repertoireId = 0;
   private chapter = '';
+  private variations = false;
   private request = 0;
 
   readonly items = signal<readonly SavedPlanRule[]>([]);
@@ -31,12 +32,13 @@ export class PlanSavedStore {
   isDismissed(key: string): boolean { return this.get(key)?.dismissed === true; }
 
   /** Regeln eines Kapitels holen; die alten verschwinden sofort, damit nie die eines anderen Kapitels stehen. */
-  load(repertoireId: number, chapter: string): void {
+  load(repertoireId: number, chapter: string, variations = false): void {
     const request = ++this.request;
     this.repertoireId = repertoireId;
     this.chapter = chapter;
+    this.variations = variations;
     this.items.set([]);
-    this.api.savedRules(repertoireId, chapter).subscribe({
+    this.api.savedRules(repertoireId, chapter, variations).subscribe({
       next: items => { if (request === this.request) this.items.set(items); },
       error: err => {
         if (request === this.request) this.snackbar.warn(apiErrorText(err, this.translate, 'plans.saved.loadFailed'));
@@ -48,7 +50,7 @@ export class PlanSavedStore {
   dismiss(key: string): void { this.save(key, { dismissed: true }); }
 
   /** Legt an oder ändert; nicht genannte Felder behalten ihren Wert. `done` läuft nach Erfolg. */
-  save(key: string, change: { dismissed?: boolean; text?: string | null; note?: string | null }, done?: () => void): void {
+  save(key: string, change: { dismissed?: boolean; text?: string | null; note?: string | null; positions?: string[] }, done?: () => void): void {
     const old = this.get(key);
     const request = this.request;
     this.setBusy(key, true);
@@ -57,6 +59,8 @@ export class PlanSavedStore {
       dismissed: change.dismissed ?? old?.dismissed ?? false,
       text: change.text !== undefined ? change.text : old?.text ?? null,
       note: change.note !== undefined ? change.note : old?.note ?? null,
+      ...(change.positions ? { positions: change.positions } : {}),
+      ...(this.variations ? { variations: true } : {}),
     }).subscribe({
       next: saved => {
         this.setBusy(key, false);

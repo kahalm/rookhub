@@ -3,13 +3,14 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { PlanSavedListComponent } from './plan-saved-list.component';
 import { PlanSavedStore } from './plan-saved.store';
+import { PlanPins } from './plan-pins.store';
 import { fakeSavedStore, savedRule } from './plan-rules-view.component.spec';
 import { testChapter, testRule } from './plans.util.spec';
 
 describe('PlanSavedListComponent', () => {
   function create(store: ReturnType<typeof fakeSavedStore>) {
     TestBed.configureTestingModule({
-      providers: [provideTranslateService(), provideNoopAnimations(), { provide: PlanSavedStore, useValue: store }],
+      providers: [provideTranslateService(), provideNoopAnimations(), PlanPins, { provide: PlanSavedStore, useValue: store }],
     });
     const fixture = TestBed.createComponent(PlanSavedListComponent);
     fixture.componentRef.setInput('chapter', testChapter());
@@ -19,7 +20,19 @@ describe('PlanSavedListComponent', () => {
   const text = (el: Element | null) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
   it('bleibt leer, solange nichts festgehalten ist', () => {
-    expect(create(fakeSavedStore()).nativeElement.querySelector('section')).toBeNull();
+    const el: HTMLElement = create(fakeSavedStore()).nativeElement;
+    // Nur die Überschrift mit dem Weg zur eigenen Regel, keine Zahl 0 und keine Regel.
+    expect(el.querySelectorAll('section').length).toBe(1);
+    expect(el.querySelector('.n')).toBeNull();
+    expect(el.querySelector('app-plan-rule, app-plan-own-rule')).toBeNull();
+  });
+
+  it('„Eigene Merkregel“ öffnet das Formular', () => {
+    const fixture = create(fakeSavedStore());
+    (fixture.nativeElement.querySelector('button.add') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-plan-own-rule form')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('button.add')).toBeNull();
   });
 
   it('zeigt eine übernommene Regel mit eigenem Wortlaut, Notiz und den Zahlen von heute', () => {

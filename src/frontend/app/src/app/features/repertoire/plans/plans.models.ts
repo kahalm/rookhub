@@ -1,13 +1,15 @@
 /** Antworten von `/api/repertoires/{id}/plans…` (docs/api/plaene.md). */
 export type PlanColor = 'w' | 'b';
-export type PlanRuleKind = 'where' | 'order' | 'reply' | 'pair';
+/** `own` = eigene Regel ohne Vorschlag (nur unter den festgehaltenen). */
+export type PlanRuleKind = 'where' | 'order' | 'reply' | 'pair' | 'own';
 
 export interface PlanChapterInfo { name: string; lines: number; color: PlanColor; }
 export interface PlanChapters { repertoireName: string; chapters: PlanChapterInfo[]; }
 
 /** Ein Halbzug: SAN (englisch), Felder und die Figurenstellung DANACH (erstes FEN-Feld). */
 export interface PlanMove { san: string; from: string; to: string; fen: string; }
-export interface PlanLine { gameIndex: number; name: string; moves: PlanMove[]; }
+/** `variation`: Nebenvariante der Linie, mit den Zügen davor. */
+export interface PlanLine { gameIndex: number; name: string; moves: PlanMove[]; variation?: boolean; }
 
 /** Ein Zug der trainierten Seite, je Stellung davor einmal. `origin` = Ausgangsfeld der Figur in der Grundstellung. */
 export interface PlanEvent { origin: string; piece: string; san: string; ply: number; first: boolean; lines: number[]; }
@@ -47,7 +49,27 @@ export interface PlanChapter {
   lines: PlanLine[];
   events: PlanEvent[];
   rules: PlanRule[];
+  setups?: PlanSetup[];
+  /** In der PGN stehen Nebenvarianten — auch wenn sie gerade nicht mitgerechnet sind. */
+  hasVariations?: boolean;
 }
+
+/** Aufbau-Karte: Linien, in denen der Gegner gleich spielt (`steps`), mit ihrer typischsten Stellung. */
+export interface PlanSetup {
+  steps: { ply: number; san: string }[];
+  lines: number;
+  spot: PlanSpot;
+  /** Felder eigener Figuren, die nur in diesem Aufbau so stehen. */
+  marks: string[];
+  always: PlanSetupMove[];
+  sometimes: PlanSetupMove[];
+}
+export interface PlanSetupMove { san: string; distinct: boolean; }
+
+export interface PlanCompareColumn { san: string; positions: number; lines: number; spots: PlanSpot[]; rule?: PlanRule | null; }
+/** `counts` je Spalte: Stellungen mit dem Merkmal; `null` = der Zug stellt es selbst her. */
+export interface PlanCompareRow { feature: string; counts: (number | null)[]; strong: boolean; }
+export interface PlanCompare { columns: PlanCompareColumn[]; rows: PlanCompareRow[]; }
 
 export const PLAN_LEVEL_MIN = -2;
 export const PLAN_LEVEL_MAX = 2;
@@ -61,12 +83,23 @@ export interface SavedPlanRule {
   text?: string | null;
   note?: string | null;
   updatedAt: string;
+  /** Angehängte Belege einer eigenen Regel (Figurenstellungen). */
+  positions?: string[];
   rule?: PlanRule | null;
 }
 
-export interface SavePlanRuleRequest { chapter: string; key: string; dismissed: boolean; text?: string | null; note?: string | null; }
+export interface SavePlanRuleRequest {
+  chapter: string; key: string; dismissed: boolean; text?: string | null; note?: string | null;
+  /** Belege einer eigenen Regel; weggelassen = unverändert. */
+  positions?: string[];
+  variations?: boolean;
+}
 
 export const PLAN_TEXT_MAX = 300;
 export const PLAN_NOTE_MAX = 2000;
 /** So viele Bretter lassen sich nebeneinander anpinnen. */
 export const PLAN_PINS_MAX = 3;
+/** Belege je eigener Regel (Server: `RepertoirePlanRule.MaxPositions`). */
+export const PLAN_POSITIONS_MAX = 12;
+export const PLAN_COMPARE_MIN = 2;
+export const PLAN_COMPARE_MAX = 4;

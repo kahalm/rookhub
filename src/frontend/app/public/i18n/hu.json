@@ -9050,7 +9050,9 @@
     "view": {
       "label": "Nézet",
       "pieces": "Kattints egy bábura",
-      "rules": "Szabályok"
+      "rules": "Szabályok",
+      "setups": "Felállás",
+      "compare": "Lépések összevetése"
     },
     "level": {
       "label": "Javaslatok",
@@ -9115,6 +9117,34 @@
       "gone": "Ebben a fejezetben már nem fordul elő.",
       "loadFailed": "A szabályaidat nem sikerült betölteni.",
       "saveFailed": "A szabályt nem sikerült menteni."
+    },
+    "variations": "Mellékváltozatok is",
+    "variationCount": "ebből mellékváltozat: {{count}}",
+    "variationOf": "Mellékváltozat: {{name}}",
+    "setups": {
+      "desc": "Az ellenfél minden játékmódjához egy kártya egy jellemző állással. Bekarikázva: azok a bábuid, amelyek csak itt állnak így.",
+      "all": "Minden változat",
+      "always": "Szinte mindig:",
+      "sometimes": "Néha:"
+    },
+    "compare": {
+      "choose": "Összevetendő lépések (2–4)",
+      "tooFew": "Válassz legalább két lépést.",
+      "differences": "Állások, amelyekben ez igaz",
+      "itself": "Ezt maga a lépés hozza létre.",
+      "noDifference": "Nincs egyértelmű különbség. Hasonlítsd össze az állásokat.",
+      "moreRows": "Gyengébb különbségek is",
+      "fewerRows": "Csak az egyértelmű különbségek"
+    },
+    "own": {
+      "add": "Saját szabály",
+      "text": "A szabályod",
+      "attach": "Kitűzött táblák csatolása ({{count}})",
+      "attachHint": "Tűzz ki táblákat ezen az oldalon, hogy példaként csatolhasd őket.",
+      "detach": "Leválasztás",
+      "boardGone": "Ez az állás már nem szerepel a mutatott változatokban.",
+      "boardsLeft": "a csatolt {{total}} táblából {{hits}} szerepel még a mutatott változatokban",
+      "deleteConfirm": "Törlöd ezt a szabályt a szövegeddel és a csatolt táblákkal együtt?"
     }
   }
 }

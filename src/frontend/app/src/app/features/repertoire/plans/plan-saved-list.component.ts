@@ -7,12 +7,13 @@ import { MatInputModule } from '@angular/material/input';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CountPipe } from '../../../shared/format/count';
 import { PLAN_NOTE_MAX, PLAN_TEXT_MAX, PlanChapter, SavedPlanRule } from './plans.models';
+import { PlanOwnRuleComponent } from './plan-own-rule.component';
 import { PlanRuleComponent } from './plan-rule.component';
 import { PlanRuleSpotsComponent } from './plan-rule-spots.component';
 import { PlanSavedStore } from './plan-saved.store';
 
 /**
- * „Meine Merkregeln“ des Kapitels: jede übernommene Regel mit den Zahlen von heute, eigenem Wortlaut und Notiz
+ * „Meine Merkregeln“ des Kapitels: eigene Regeln (`app-plan-own-rule`) und jede übernommene mit den Zahlen von heute, eigenem Wortlaut und Notiz
  * (bearbeitbar), darunter die verworfenen zum Zurückholen.
  */
 @Component({
@@ -20,13 +21,20 @@ import { PlanSavedStore } from './plan-saved.store';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, TranslatePipe, CountPipe,
-    PlanRuleComponent, PlanRuleSpotsComponent],
+    PlanOwnRuleComponent, PlanRuleComponent, PlanRuleSpotsComponent],
   template: `
-    @if (store.kept().length) {
-      <section class="mine">
-        <h2>{{ 'plans.saved.title' | translate }} <span class="n">{{ store.kept().length | count }}</span></h2>
+    <section class="mine">
+        <div class="head">
+          <h2>{{ 'plans.saved.title' | translate }} @if (store.kept().length) { <span class="n">{{ store.kept().length | count }}</span> }</h2>
+          @if (!creating()) {
+            <button mat-button type="button" class="add" (click)="creating.set(true)"><mat-icon>add</mat-icon>{{ 'plans.own.add' | translate }}</button>
+          }
+        </div>
+        @if (creating()) { <app-plan-own-rule [chapter]="chapter()" (closed)="creating.set(false)" /> }
         @for (s of store.kept(); track s.id) {
-          @if (s.rule; as r) {
+          @if (s.rule?.kind === 'own') {
+            <app-plan-own-rule [chapter]="chapter()" [item]="s" />
+          } @else if (s.rule; as r) {
             <app-plan-rule [rule]="r" [color]="chapter().color" [lineCount]="chapter().lines.length" [text]="s.text ?? null">
               @if (r.total === 0) { <p class="gone">{{ 'plans.saved.gone' | translate }}</p> }
               @if (s.note && editing() !== s.id) { <p class="note">{{ s.note }}</p> }
@@ -57,8 +65,7 @@ import { PlanSavedStore } from './plan-saved.store';
             </app-plan-rule>
           }
         }
-      </section>
-    }
+    </section>
     @if (store.dismissed().length) {
       <section class="dismissed">
         <button mat-button type="button" [attr.aria-expanded]="showDismissed()" (click)="showDismissed.set(!showDismissed())">
@@ -84,6 +91,7 @@ import { PlanSavedStore } from './plan-saved.store';
   styles: [`
     :host { display: block; }
     .mine { margin-bottom: 24px; }
+    .head { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
     h2 { margin: 0; font-size: 1.25rem; display: flex; align-items: baseline; gap: 8px; }
     .n { font-size: 13px; font-weight: 400; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .note { margin: 6px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
@@ -104,6 +112,8 @@ export class PlanSavedListComponent {
   readonly noteMax = PLAN_NOTE_MAX;
   readonly editing = signal<number | null>(null);
   readonly showDismissed = signal(false);
+  /** Das Formular für eine neue eigene Regel steht offen. */
+  readonly creating = signal(false);
   text = '';
   note = '';
 

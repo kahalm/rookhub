@@ -18,6 +18,11 @@ mat-progress-bar { margin-top: 8px; }
 .level-end { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 .level mat-slider { width: 140px; min-width: 96px; }
 @media (max-width: 599.98px) {
+  /* Vier Ansichten in einer Zeile: kleinere Schrift, kein Häkchen, notfalls zweizeilig. */
+  .views { flex: 1 1 100%; --mat-button-toggle-label-text-size: 13px; }
+  .views mat-button-toggle { flex: 1 1 auto; }
+  .views ::ng-deep .mat-button-toggle-label-content { padding: 0 6px; line-height: 1.2; min-height: 44px; display: grid; place-items: center; white-space: normal; }
+  .views ::ng-deep .mat-button-toggle-checkbox-wrapper { display: none; }
   .level { flex: 1 1 100%; }
   .level mat-slider { flex: 1 1 auto; }
 }

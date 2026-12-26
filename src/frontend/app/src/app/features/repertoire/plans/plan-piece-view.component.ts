@@ -1,11 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BoardArrow, ChessBoardComponent } from '../../../shared/pgn-viewer/chess-board.component';
 import { SanPipe } from '../../../shared/chess/san.pipe';
 import { CountPipe } from '../../../shared/format/count';
-import { PlanChapter, PlanRule, START_PLACEMENT } from './plans.models';
+import { PLAN_COMPARE_MAX, PlanChapter, PlanRule, START_PLACEMENT } from './plans.models';
 import { PieceOverview, PieceTarget, boardFen, ownOrigins, pieceOverview, spotOf, targetNote } from './plans.util';
 import { PlanRuleComponent, sentenceParts } from './plan-rule.component';
 import { PlanRuleActionsComponent } from './plan-rule-actions.component';
@@ -53,6 +53,10 @@ export const TARGET_PREVIEW = 4;
               <span>{{ 'plans.pieces.stays' | translate: { count: ov.neverLines | count, total: chapter().lines.length | count } }}</span>
             }
           </p>
+
+          @if (ov.first.length > 1) {
+            <button mat-button type="button" class="compare" (click)="compare.emit(compareMoves(ov))">{{ 'plans.view.compare' | translate }}</button>
+          }
 
           @for (t of ov.first; track t.san + t.to) {
             <section class="target">
@@ -117,6 +121,7 @@ export const TARGET_PREVIEW = 4;
     .pieces:not(:focus-within) { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
       clip-path: inset(50%); white-space: nowrap; }
     .hint, .meta { margin: 6px 0 0; font-size: 13px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
+    .compare { margin-left: -12px; }
     .info { min-width: 0; }
     h2 { margin: 0; font-size: 1.25rem; }
     h3 { margin: 0; font-size: 1.125rem; }
@@ -146,6 +151,8 @@ export class PlanPieceViewComponent {
   readonly chapter = input.required<PlanChapter>();
   /** Reglerstellung „mehr / weniger Vorschläge“. */
   readonly level = input(0);
+  /** „Züge vergleichen“: die ersten Züge der gewählten Figur (englische SAN), höchstens vier. */
+  readonly compare = output<string[]>();
 
   readonly startFen = boardFen(START_PLACEMENT);
   readonly preview = TARGET_PREVIEW;
@@ -218,4 +225,8 @@ export class PlanPieceViewComponent {
   }
 
   shown(t: PieceTarget) { return this.isOpen(t) ? t.events : t.events.slice(0, TARGET_PREVIEW); }
+
+  compareMoves(ov: PieceOverview): string[] {
+    return [...new Set(ov.first.map(t => t.san))].slice(0, PLAN_COMPARE_MAX);
+  }
 }

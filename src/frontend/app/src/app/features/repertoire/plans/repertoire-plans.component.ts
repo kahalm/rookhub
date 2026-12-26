@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -23,10 +24,12 @@ import { PlanPieceViewComponent } from './plan-piece-view.component';
 import { PlanPinTrayComponent } from './plan-pin-tray.component';
 import { PlanPins } from './plan-pins.store';
 import { PlanSavedStore } from './plan-saved.store';
+import { PlanCompareViewComponent } from './plan-compare-view.component';
+import { PlanSetupsViewComponent } from './plan-setups-view.component';
 import { PlanRulesViewComponent } from './plan-rules-view.component';
 
-export type PlanView = 'pieces' | 'rules';
-const VIEWS: readonly PlanView[] = ['pieces', 'rules'];
+export type PlanView = 'pieces' | 'rules' | 'setups' | 'compare';
+const VIEWS: readonly PlanView[] = ['pieces', 'rules', 'setups', 'compare'];
 /** Reglerstellung „mehr / weniger Vorschläge“ — Vorliebe des Geräts. */
 export const PLANS_LEVEL_KEY = 'rh.repertoire.plansLevel';
 
@@ -37,7 +40,8 @@ function storedLevel(): number {
 
 /**
  * Seite „Pläne“ eines Repertoires (`/repertoires/:id/plans`, Issue #72): ein Kapitel wählen, die Stellungen nebeneinander
- * sehen. Kapitel und Ansicht stehen in der Adresse (`?chapter=…&view=…`), damit ein Link dieselbe Stelle öffnet.
+ * sehen. Kapitel, Ansicht, Nebenvarianten und die verglichenen Züge stehen in der Adresse
+ * (`?chapter=…&view=…&vars=1&moves=e5,e6`), damit ein Link dieselbe Stelle öffnet.
  */
 @Component({
   selector: 'app-repertoire-plans',
@@ -45,7 +49,7 @@ function storedLevel(): number {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule,
-    MatSliderModule, PlanRulesViewComponent, PlanPinTrayComponent,
+    MatCheckboxModule, MatSliderModule, PlanRulesViewComponent, PlanSetupsViewComponent, PlanCompareViewComponent, PlanPinTrayComponent,
     TranslatePipe, HelpHintComponent, IconLabelDirective, LoadErrorComponent, LoadingSpinnerComponent, SanPipe, CountPipe,
     PlanPieceViewComponent,
   ],
@@ -72,6 +76,11 @@ export class RepertoirePlansComponent {
   readonly chapterError = signal<unknown>(null);
   readonly selected = signal<string | null>(null);
   readonly view = signal<PlanView>('pieces');
+  /** Nebenvarianten zählen als eigene Linien mit. */
+  readonly variations = signal(false);
+  /** Verglichene Züge aus der Adresse (englische SAN). */
+  readonly moves = signal<readonly string[]>([]);
+  readonly variationCount = computed(() => this.chapter()?.lines.filter(l => l.variation).length ?? 0);
   readonly level = signal(storedLevel());
   readonly levelMin = PLAN_LEVEL_MIN;
   readonly levelMax = PLAN_LEVEL_MAX;
@@ -90,8 +99,13 @@ export class RepertoirePlansComponent {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(q => {
       const view = q.get('view') as PlanView | null;
       this.view.set(view && VIEWS.includes(view) ? view : 'pieces');
+      this.moves.set((q.get('moves') ?? '').split(',').filter(m => m));
+      const variations = q.get('vars') === '1';
+      const changed = variations !== this.variations();
+      this.variations.set(variations);
       const chapter = q.get('chapter');
       if (this.chapters() && chapter !== null && chapter !== this.selected()) this.open(chapter);
+      else if (changed && this.selected() !== null) this.open(this.selected()!);
     });
     this.loadChapters();
   }
@@ -114,10 +128,10 @@ export class RepertoirePlansComponent {
     const request = ++this.request;
     this.selected.set(name);
     this.pins.clear();
-    this.saved.load(this.id, name);
+    this.saved.load(this.id, name, this.variations());
     this.chapterLoading.set(true);
     this.chapterError.set(null);
-    this.api.chapter(this.id, name).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.api.chapter(this.id, name, this.variations()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: chapter => {
         if (request !== this.request) return;
         this.chapter.set(chapter);
@@ -133,12 +147,23 @@ export class RepertoirePlansComponent {
   }
 
   choose(name: string): void {
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { chapter: name }, queryParamsHandling: 'merge', replaceUrl: true });
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { chapter: name, moves: null }, queryParamsHandling: 'merge', replaceUrl: true });
     this.open(name);
   }
 
   setView(view: PlanView): void {
     void this.router.navigate([], { relativeTo: this.route, queryParams: { view }, queryParamsHandling: 'merge', replaceUrl: true });
+  }
+
+  setVariations(on: boolean): void {
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { vars: on ? 1 : null }, queryParamsHandling: 'merge', replaceUrl: true });
+  }
+
+  /** Züge wählen heißt zugleich: die Vergleichsansicht zeigen. */
+  setMoves(moves: readonly string[]): void {
+    void this.router.navigate([], {
+      relativeTo: this.route, queryParams: { view: 'compare', moves: moves.join(',') || null }, queryParamsHandling: 'merge', replaceUrl: true,
+    });
   }
 
   setLevel(level: number): void {

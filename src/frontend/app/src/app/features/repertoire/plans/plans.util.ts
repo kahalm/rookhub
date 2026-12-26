@@ -1,4 +1,4 @@
-import { PlanChapter, PlanColor, PlanEvent, PlanRule, PlanSpot, START_PLACEMENT } from './plans.models';
+import { PLAN_COMPARE_MIN, PlanChapter, PlanColor, PlanEvent, PlanRule, PlanSpot, START_PLACEMENT } from './plans.models';
 
 /** Figurenstellung (erstes FEN-Feld) als FEN fürs Brett; wer am Zug ist, spielt für die Anzeige keine Rolle. */
 export function boardFen(placement: string): string {
@@ -160,6 +160,58 @@ export function targetNote(overview: PieceOverview, target: PieceTarget): Target
   if (target.events.length >= 0.8 * overview.firstCount) return 'usual';
   if (target.san.includes('x')) return 'capture';
   return target.events.length < 2 ? 'single' : 'none';
+}
+
+// ─── Eigene Regeln und Zugvergleich ─────────────────────────────────────
+
+/** Wo eine Figurenstellung im Kapitel steht: erste Linie und Halbzug, dazu die Zahl der Linien; `null` = nirgends. */
+export function spotOfPlacement(chapter: PlanChapter, placement: string): PlanSpot | null {
+  let spot: PlanSpot | null = null;
+  chapter.lines.forEach((l, line) => {
+    const ply = l.moves.findIndex(m => m.fen === placement);
+    if (ply < 0) return;
+    if (spot) spot.lines++; else spot = { line, ply, lines: 1 };
+  });
+  return spot;
+}
+
+/** Eigene Züge des Kapitels nach dem gemeinsamen Anfang, je Figur; `count` = Stellungen. */
+export interface MoveGroup { origin: string; piece: string; moves: { san: string; count: number }[]; }
+
+export function moveGroups(chapter: PlanChapter): MoveGroup[] {
+  const bySan = new Map<string, Map<string, number>>();
+  for (const e of chapter.events) {
+    if (e.ply < chapter.commonPlies) continue;
+    const m = bySan.get(e.san) ?? new Map<string, number>();
+    bySan.set(e.san, m.set(e.origin, (m.get(e.origin) ?? 0) + 1));
+  }
+  const groups = new Map<string, MoveGroup>();
+  for (const [san, origins] of bySan) {
+    // Denselben Zug können zwei Figuren machen (…Nd7): er steht einmal da, bei der, die ihn öfter macht.
+    const [origin] = [...origins].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+    const count = [...origins.values()].reduce((a, b) => a + b, 0);
+    const g = groups.get(origin) ?? { origin, piece: pieceAtStart(origin), moves: [] };
+    g.moves.push({ san, count });
+    groups.set(origin, g);
+  }
+  const order = ownOrigins(chapter.color);
+  return [...groups.values()].sort((a, b) => order.indexOf(a.origin) - order.indexOf(b.origin))
+    .map(g => ({ ...g, moves: g.moves.sort((a, b) => b.count - a.count || a.san.localeCompare(b.san)) }));
+}
+
+/** Vorbelegung des Vergleichs: die zwei häufigsten ersten Züge der Figur mit den meisten verschiedenen. */
+export function defaultComparison(chapter: PlanChapter): string[] {
+  let best: string[] = [];
+  let bestCount = 0;
+  for (const origin of ownOrigins(chapter.color)) {
+    const events = chapter.events.filter(e => e.origin === origin && e.first && e.ply >= chapter.commonPlies);
+    const by = new Map<string, number>();
+    for (const e of events) by.set(e.san, (by.get(e.san) ?? 0) + 1);
+    if (by.size < PLAN_COMPARE_MIN || events.length <= bestCount) continue;
+    bestCount = events.length;
+    best = [...by].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, PLAN_COMPARE_MIN).map(x => x[0]);
+  }
+  return best;
 }
 
 // ─── Angepinnte Bretter ─────────────────────────────────────────────────

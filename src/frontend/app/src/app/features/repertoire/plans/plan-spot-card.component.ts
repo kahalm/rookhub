@@ -31,7 +31,9 @@ import { fenAt, lastMoveAt, sequence } from './plans.util';
     </div>
     <div class="foot">
       <span class="n">{{ (spot().lines === 1 ? 'plans.linesOne' : 'plans.lines') | translate: { count: spot().lines | count } }}</span>
-      <span class="name" [attr.title]="lineName()">{{ lineName() || ('plans.noLineName' | translate) }}</span>
+      @let name = lineName() || ('plans.noLineName' | translate);
+      @let shown = variation() ? ('plans.variationOf' | translate: { name }) : name;
+      <span class="name" [attr.title]="shown">{{ shown }}</span>
     </div>
     @if (pins) {
       <button mat-icon-button type="button" class="pin" [class.on]="pins.isAt(spot())" [attr.aria-pressed]="pins.isAt(spot())"
@@ -81,4 +83,5 @@ export class PlanSpotCardComponent {
     const name = this.chapter().lines[this.spot().line]?.name ?? '';
     return name === '?' ? '' : name;
   });
+  readonly variation = computed(() => this.chapter().lines[this.spot().line]?.variation === true);
 }

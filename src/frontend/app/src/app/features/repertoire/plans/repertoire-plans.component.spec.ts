@@ -95,6 +95,38 @@ describe('RepertoirePlansComponent', () => {
     expect(el.querySelectorAll('app-plan-saved-list app-plan-rule').length).toBe(0);
   });
 
+  it('Nebenvarianten: der Schalter steht nur, wenn es welche gibt, und lädt Kapitel und Regeln neu', () => {
+    const fixture = create();
+    http.expectOne('/api/repertoires/7/plans/chapters').flush(CHAPTERS);
+    chapterRequest('Erfundenes Kapitel').flush({ ...testChapter(), hasVariations: true });
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('mat-checkbox.variations')).not.toBeNull();
+    query.next(convertToParamMap({ vars: '1' }));
+    const again = testChapter();
+    again.lines[2].variation = true;
+    http.expectOne(r => r.url === '/api/repertoires/7/plans/rules' && r.params.get('variations') === 'true').flush([]);
+    http.expectOne(r => r.url === '/api/repertoires/7/plans' && r.params.get('variations') === 'true').flush(again);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.variationCount()).toBe(1);
+    expect(el.querySelector('mat-checkbox.variations')).toBeNull();
+  });
+
+  it('Ansichten „Aufbau“ und „Züge vergleichen“ aus der Adresse, ohne Regler', () => {
+    const fixture = create({ view: 'setups' });
+    http.expectOne('/api/repertoires/7/plans/chapters').flush(CHAPTERS);
+    chapterRequest('Erfundenes Kapitel').flush(testChapter());
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('app-plan-setups-view')).not.toBeNull();
+    expect(el.querySelector('mat-slider')).toBeNull();
+    query.next(convertToParamMap({ view: 'compare', moves: 'Be7,Nf6' }));
+    fixture.detectChanges();
+    const req = http.expectOne(r => r.url === '/api/repertoires/7/plans/compare');
+    expect(req.request.params.getAll('moves')).toEqual(['Be7', 'Nf6']);
+    req.flush({ columns: [], rows: [] });
+  });
+
   it('Regler: ein unlesbarer gespeicherter Wert gilt als Vorgabe', () => {
     localStorage.setItem(PLANS_LEVEL_KEY, '7');
     const c = create().componentInstance;

@@ -9050,7 +9050,9 @@
     "view": {
       "label": "Ansicht",
       "pieces": "Figur anklicken",
-      "rules": "Merkregeln"
+      "rules": "Merkregeln",
+      "setups": "Aufbau",
+      "compare": "Züge vergleichen"
     },
     "level": {
       "label": "Vorschläge",
@@ -9115,6 +9117,34 @@
       "gone": "Kommt in diesem Kapitel nicht mehr vor.",
       "loadFailed": "Deine Merkregeln konnten nicht geladen werden.",
       "saveFailed": "Die Merkregel konnte nicht gespeichert werden."
+    },
+    "variations": "Nebenvarianten mitzählen",
+    "variationCount": "davon Nebenvarianten: {{count}}",
+    "variationOf": "Nebenvariante zu {{name}}",
+    "setups": {
+      "desc": "Je Spielweise des Gegners eine Karte mit einer typischen Stellung. Eingekreist: deine Figuren, die nur hier so stehen.",
+      "all": "Alle Linien",
+      "always": "Fast immer:",
+      "sometimes": "Manchmal:"
+    },
+    "compare": {
+      "choose": "Züge zum Vergleichen (2 bis 4)",
+      "tooFew": "Wähle mindestens zwei Züge.",
+      "differences": "Stellungen, in denen das gilt",
+      "itself": "Das stellt der Zug selbst her.",
+      "noDifference": "Kein deutlicher Unterschied gefunden. Vergleiche die Stellungen.",
+      "moreRows": "Auch schwächere Unterschiede zeigen",
+      "fewerRows": "Nur deutliche Unterschiede"
+    },
+    "own": {
+      "add": "Eigene Merkregel",
+      "text": "Deine Merkregel",
+      "attach": "Angepinnte Bretter anhängen ({{count}})",
+      "attachHint": "Pinne auf dieser Seite Bretter an, um sie als Belege anzuhängen.",
+      "detach": "Abhängen",
+      "boardGone": "Diese Stellung kommt in den gezeigten Linien nicht mehr vor.",
+      "boardsLeft": "{{hits}} von {{total}} angehängten Brettern kommen in den gezeigten Linien noch vor",
+      "deleteConfirm": "Diese Merkregel mit deinem Text und den angehängten Brettern löschen?"
     }
   }
 }

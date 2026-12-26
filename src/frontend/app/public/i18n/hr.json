@@ -9050,7 +9050,9 @@
     "view": {
       "label": "Prikaz",
       "pieces": "Klikni figuru",
-      "rules": "Pravila"
+      "rules": "Pravila",
+      "setups": "Postava",
+      "compare": "Usporedi poteze"
     },
     "level": {
       "label": "Prijedlozi",
@@ -9115,6 +9117,34 @@
       "gone": "Više se ne javlja u ovom poglavlju.",
       "loadFailed": "Tvoja pravila nije bilo moguće učitati.",
       "saveFailed": "Pravilo nije bilo moguće spremiti."
+    },
+    "variations": "Broji i sporedne varijante",
+    "variationCount": "od toga sporednih varijanti: {{count}}",
+    "variationOf": "Sporedna varijanta: {{name}}",
+    "setups": {
+      "desc": "Za svaki način igre protivnika jedna kartica s tipičnom pozicijom. Zaokruženo: tvoje figure koje samo ovdje tako stoje.",
+      "all": "Sve linije",
+      "always": "Gotovo uvijek:",
+      "sometimes": "Ponekad:"
+    },
+    "compare": {
+      "choose": "Potezi za usporedbu (2 do 4)",
+      "tooFew": "Odaberi barem dva poteza.",
+      "differences": "Pozicije u kojima to vrijedi",
+      "itself": "To stvara sam potez.",
+      "noDifference": "Nije nađena jasna razlika. Usporedi pozicije.",
+      "moreRows": "Prikaži i slabije razlike",
+      "fewerRows": "Samo jasne razlike"
+    },
+    "own": {
+      "add": "Vlastito pravilo",
+      "text": "Tvoje pravilo",
+      "attach": "Priloži prikvačene ploče ({{count}})",
+      "attachHint": "Prikvači ploče na ovoj stranici da ih priložiš kao primjere.",
+      "detach": "Ukloni prilog",
+      "boardGone": "Ove pozicije više nema u prikazanim linijama.",
+      "boardsLeft": "u prikazanim linijama još ima priloženih ploča: {{hits}} od {{total}}",
+      "deleteConfirm": "Izbrisati ovo pravilo zajedno s tvojim tekstom i priloženim pločama?"
     }
   }
 }
