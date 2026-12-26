@@ -105,7 +105,7 @@ export interface TreeCrumb {
           <div class="child-item" role="button" tabindex="0" [class.variation-only]="child.variationOnly" [class.database-only]="child.databaseOnly"
                [class.displaced]="child.displaced"
                [class.has-origin]="child.sources?.length" (click)="nodeSelected.emit(child.san)"
-               [attr.aria-label]="figurine() ? (child.san | san:'spoken') + ' ' + (shareOf(child) ?? '') + ' ' + ((child.databaseOnly ? 'repertoire.tree.databaseOnly' : child.count === 1 ? 'repertoire.tree.lineCount' : 'repertoire.tree.lineCountPlural') | translate: { count: child.count }) : null"
+               [attr.aria-label]="figurine() ? (child.san | san:'spoken') + ' ' + (resultsOf(child) ? ('repertoire.tree.resultsLabel' | translate: resultsOf(child)!) + ', ' : '') + (shareOf(child) ?? '') + ' ' + ((child.databaseOnly ? 'repertoire.tree.databaseOnly' : child.count === 1 ? 'repertoire.tree.lineCount' : 'repertoire.tree.lineCountPlural') | translate: { count: child.count }) : null"
                (keydown.enter)="nodeSelected.emit(child.san)" (keydown.space)="$event.preventDefault(); nodeSelected.emit(child.san)">
             <span class="child-san">{{ child.san | san }}</span>
             @if (resultsOf(child); as r) {

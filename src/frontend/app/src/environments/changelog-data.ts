@@ -11,6 +11,26 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.214.0', date: '2026-12-26', changes: [
+      {
+        en: 'Merged tree: a bar next to each move shows how often White wins, draws or Black wins. The option “Wins and draws” turns it off.',
+        de: 'Gesamtbaum: Ein Balken neben jedem Zug zeigt, wie oft Weiß gewinnt, remis spielt oder Schwarz gewinnt. Mit „Siege und Remis“ lässt er sich abschalten.',
+      },
+      {
+        en: 'Master games and similar games on the phone: the board stays in place, and tabs below it switch between comment, moves and extras.',
+        de: 'Meisterpartien und ähnliche Partien am Handy: Das Brett bleibt stehen, darunter wechseln Reiter zwischen Kommentar, Zügen und Extras.',
+      },
+      {
+        en: 'Game window and shared repertoire line on the phone: tapping “Copy FEN” or “Flip board” no longer jumps to another move.',
+        de: 'Partiefenster und geteilte Repertoire-Linie am Handy: Ein Tipp auf „FEN kopieren“ oder „Brett drehen“ blättert nicht mehr weiter.',
+      },
+      {
+        en: 'Game window on large screens: the button “In which repertoires?” is no longer cut off at the bottom.',
+        de: 'Partiefenster am großen Bildschirm: Der Knopf „In welchen Repertoires?“ ist unten nicht mehr abgeschnitten.',
+      },
+    ],
+  },
+  {
     version: '1.213.1', date: '2026-12-26', changes: [
       {
         en: 'LeagueHub: the background list of league games to analyse only reads online accounts with new games and no longer fails when the database is busy.',

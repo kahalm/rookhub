@@ -6,6 +6,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { RepertoireTreeComponent } from './repertoire-tree.component';
 import { MoveTreeService } from './move-tree.service';
+import { setSanNotation } from '../../shared/chess/san-notation';
 
 describe('RepertoireTreeComponent', () => {
   it('creates (template AOT-compiles + DI resolves)', async () => {
@@ -79,6 +80,19 @@ describe('RepertoireTreeComponent', () => {
     fixture.componentRef.setInput('popularity', START_STATS);   // Partien ohne Ergebnis
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.child-results')).toBeNull();
+  });
+
+  it('mit Figurensymbolen nennt das aria-label der Zeile auch den Balken (es überdeckt dessen eigenes)', async () => {
+    const [e4] = START_STATS.moves;
+    setSanNotation('figurine');
+    try {
+      const fixture = await render({ ...START_STATS, moves: [{ ...e4, white: 50, draws: 33, black: 17 }] });
+      expect(itemFor(fixture, 'e4').getAttribute('aria-label')).not.toContain('resultsLabel');
+      fixture.componentRef.setInput('resultBars', true);
+      fixture.detectChanges();
+      expect(itemFor(fixture, 'e4').getAttribute('aria-label')).toContain('repertoire.tree.resultsLabel');
+      expect(itemFor(fixture, 'b4').getAttribute('aria-label')).withContext('ohne Zahlen').not.toContain('resultsLabel');
+    } finally { setSanNotation('language'); }
   });
 
   it('a position without games says so', async () => {
