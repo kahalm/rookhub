@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests fuer scripts/prep-import.py — ohne Server und ohne Docker (Fake-urlopen, Zeilen aus dem Speicher).
+"""Tests fuer scripts/prep-import.py und scripts/prep-dedupe.py — ohne Server und ohne Docker (Fake-urlopen, Zeilen aus dem Speicher).
 
 Prueft die Zusagen des Skripts:
   * Partiegrenzen wie auf dem Server (CRLF + BOM der Megabase, wiederholter Kopf ohne Zuege, „[" im offenen Kommentar)
@@ -10,12 +10,15 @@ Prueft die Zusagen des Skripts:
 
     python3 scripts/tests/test_prep_import.py
 """
+import csv
 import gzip
 import importlib.util
 import io
 import json
 import os
+import shutil
 import sys
+import tempfile
 import unittest
 import urllib.error
 
@@ -23,6 +26,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 _spec = importlib.util.spec_from_file_location("prep_import", os.path.join(HERE, "..", "prep-import.py"))
 pi = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(pi)
+_spec = importlib.util.spec_from_file_location("prep_dedupe", os.path.join(HERE, "..", "prep-dedupe.py"))
+pd = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(pd)
 
 
 def game(white, black, moves="1. e4 e5 2. Nf3 Nc6 1-0", extra=""):
@@ -231,6 +237,64 @@ class RunTests(unittest.TestCase):
         self.assertEqual(2, totals["chunks"])
         self.assertIn("chunk=1&first=3", posted[0])
         self.assertIn("chunk=4&first=12", posted[1])
+
+
+class DedupeTests(unittest.TestCase):
+    """prep-dedupe.py: Portionen bis `next` leer ist, ohne --apply nur der Probelauf."""
+
+    def setUp(self):
+        version = {"id": 1, "white": "Huber, Franz", "whiteFideId": "990001", "black": "Aaberg, Anton", "blackFideId": None, "sources": 1}
+        example = {"playedOn": 20240517, "result": "1-0", "plies": 40, "kept": version, "removed": dict(version, id=2, sources=2)}
+        self.urls = []
+        self.replies = [
+            {"groups": 2, "removed": 2, "moved": 1, "players": 3, "examples": [example, example], "next": "-5", "millis": 1},
+            {"groups": 1, "removed": 1, "moved": 0, "players": 2, "examples": [example], "next": None, "millis": 1},
+        ]
+
+    def run_script(self, *argv):
+        def opener(req, timeout=None):
+            self.urls.append(req.full_url)
+            return FakeResponse(self.replies.pop(0))
+        self.log = os.path.join(tempfile.mkdtemp(), "paare.csv")
+        self.addCleanup(shutil.rmtree, os.path.dirname(self.log))
+        a = pd.parse_args(["--api", "http://api", "--token", "t", *(["--log", self.log] if "--apply" in argv else []), *argv])
+        out = io.StringIO()
+        totals = pd.run(a, pd.Api(a.api, token=a.token, rate=0, opener=opener), out=out)
+        return totals, out.getvalue()
+
+    def test_dry_run_by_default_follows_next(self):
+        totals, out = self.run_script("--examples", "2")
+        self.assertEqual((totals["groups"], totals["removed"], totals["moved"]), (3, 3, 1))
+        self.assertEqual(self.urls, ["http://api/api/prep/admin/dedupe?dryRun=true&take=2000",
+                                     "http://api/api/prep/admin/dedupe?dryRun=true&take=2000&after=-5"])
+        self.assertEqual(out.count("bleibt"), 2)
+        self.assertIn("Probelauf", out)
+
+    def test_apply_and_resume_logs_every_pair_before_merging(self):
+        first = self.replies[0]
+        first["pairs"] = first["examples"]
+        self.replies[1:] = [dict(first)]
+        self.run_script("--apply", "--after=-77", "--take", "50", "--max-portions", "1")
+        self.assertEqual(self.urls, ["http://api/api/prep/admin/dedupe?dryRun=true&take=50&after=-77&pairs=true",
+                                     "http://api/api/prep/admin/dedupe?dryRun=false&take=50&after=-77&to=-5"])
+        with open(self.log, encoding="utf-8-sig", newline="") as f:
+            rows = list(csv.DictReader(f, delimiter=";"))
+        self.assertEqual(len(rows), 2)
+        self.assertEqual((rows[0]["removed_id"], rows[0]["kept_id"], rows[0]["removed_sources"], rows[0]["removed_black"]),
+                         ("2", "1", "Lumbra", "Aaberg, Anton"))
+
+    def test_apply_failure_keeps_the_log(self):
+        self.replies[0]["pairs"] = self.replies[0]["examples"]
+        del self.replies[1:]                                    # der echte Aufruf scheitert
+        with self.assertRaises(IndexError):
+            self.run_script("--apply")
+        with open(self.log, encoding="utf-8-sig") as f:
+            self.assertEqual(len(f.read().splitlines()), 3)
+
+    def test_apply_skips_portions_without_pairs(self):
+        self.replies = [{"groups": 3, "removed": 0, "moved": 0, "players": 0, "examples": [], "pairs": [], "next": None, "millis": 1}]
+        self.run_script("--apply")
+        self.assertEqual(len(self.urls), 1)
 
 
 if __name__ == "__main__":

@@ -67,6 +67,34 @@ public class PrepImportSqlTests(PrepImportSqlFixture fixture) : IAsyncLifetime, 
         Assert.Equal(3, await db.PrepGames.CountAsync());
     }
 
+    [MySqlFact]
+    public async Task ImportChunk_LongGameOtherSpelling_MatchesStoredRowByDayAndResult()
+    {
+        var moves = string.Join(" ", Enumerable.Range(1, 20).Select(i => i % 2 == 1 ? $"{i}. Nf3 Nf6" : $"{i}. Ng1 Ng8"));
+        await Import(PrepSources.Mega, 0, Game("Huber, Franz", "Aaberg, Anton", moves: moves, date: "2024.05.17"));
+        var r = await Import(PrepSources.Lumbra, 0, Game("Huber, Franz", "Aberg, Anton", moves: moves, date: "2024.05.17")
+            + Game("Huber, Franz", "Wagner, Paul", moves: moves, date: "2024.05.18"));   // anderer Tag: neu
+        Assert.Equal((1, 1), (r.Added, r.Duplicates));
+    }
+
+    /// <summary>Unbekannter Gegner und leere Felder werden aus der Dublette nachgetragen, Vorhandenes bleibt.</summary>
+    [MySqlFact]
+    public async Task ImportChunk_Duplicate_FillsOpponentAndEmptyFields()
+    {
+        var moves = string.Join(" ", Enumerable.Range(1, 20).Select(i => i % 2 == 1 ? $"{i}. Nf3 Nf6" : $"{i}. Ng1 Ng8"));
+        await Import(PrepSources.Mega, 0, $"[Date \"2024.05.17\"]\n[White \"Huber, Franz\"]\n[Black \"?\"]\n[Result \"1-0\"]\n\n{moves} 1-0\n\n");
+        var r = await Import(PrepSources.Lumbra, 0, Game("Huber, Franz", "Berger, Milan", moves: moves));
+        Assert.Equal((0, 1), (r.Added, r.Duplicates));
+
+        await using var db = fixture.Schema.NewContext();
+        var row = await db.PrepGames.SingleAsync();
+        Assert.Equal(((short?)2210, "3", "B90"), (row.WhiteElo, row.Round, row.Eco));
+        Assert.Equal((await db.PrepEvents.SingleAsync()).Id, row.EventId);
+        var players = await db.PrepPlayers.ToDictionaryAsync(p => p.Id);
+        Assert.Equal(("Berger, Milan", 1, (short?)2024), (players[row.BlackId!.Value].Name, players[row.BlackId.Value].Games, players[row.BlackId.Value].LastYear));
+        Assert.Equal((1, (short?)2210), (players[row.WhiteId!.Value].Games, players[row.WhiteId.Value].MaxElo));
+    }
+
     /// <summary>Mehr als eine INSERT-Portion (1000 Zeilen) und mehr als eine <c>IN</c>-Liste (2000 Hashes) — beim zweiten Mal
     /// sind alle Partien Dubletten der anderen Quelle.</summary>
     [MySqlFact]
