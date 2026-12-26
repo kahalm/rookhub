@@ -38,7 +38,7 @@ import {
   LIST_TIMEOUT_MS, PENDING_POLL_MAX, PENDING_POLL_MS, PositionRepertoiresComponent,
 } from '../position-repertoires.component';
 import { normalizeFen } from '../position-filter.util';
-import { canonSan, readTreeArrowsOn, sameArrows, treeArrows, writeTreeArrowsOn } from '../repertoire-tree-arrows.util';
+import { canonSan, sameArrows, treeArrows } from '../repertoire-tree-arrows.util';
 import { RepertoireTreeComponent, TreeMove } from '../repertoire-tree.component';
 import { moveTrends } from '../move-trend.util';
 import { TreePopularityService } from '../tree-popularity.service';
@@ -51,15 +51,16 @@ import { openMergedTreeSelectDialog } from './merged-tree-select-dialog.componen
 import { openTrainLinesDialog } from './train-lines-dialog.component';
 import { WriteTargetRef, chooseWriteTarget } from './write-target-dialog.component';
 import {
-  DEFAULT_SCOPE, TreeSort, TreeStep, isSelected, missingDatabaseMoves, movesParam, parseColor, pruneScope, readDatabaseMovesOn, readResultsOn, readTreeSort, readTrendOn,
-  replayMoves, requestKey, scopeForSelection, sortByPopularity, writeDatabaseMovesOn, writeResultsOn, writeTreeSort, writeTrendOn, TrainMode, readTrainMode, writeTrainMode,
-  writesColor, displacedLast, displacedMoves, findMove, isPending, isStart, readEngineOn, readEvaluationOn, writeEngineOn, writeEvaluationOn,
+  DEFAULT_SCOPE, TreeStep, isSelected, missingDatabaseMoves, movesParam, parseColor, pruneScope,
+  replayMoves, requestKey, scopeForSelection, sortByPopularity, TrainMode, readTrainMode, writeTrainMode,
+  writesColor, displacedLast, displacedMoves, findMove, isPending, isStart,
 } from './merged-tree.util';
 import { PositionCommentsComponent } from './position-comments.component';
 import { TreeBottomBarComponent, TreeTab } from './tree-bottom-bar.component';
 import { moveMarks } from './move-mark.util';
 import { MoveNotesService, noteSigns } from './move-notes.service';
 import { PositionNotesService } from './position-notes.service';
+import { TreeDisplayService } from './tree-display.service';
 import { TreeEngineService } from './tree-engine.service';
 import { TreeEvaluationService } from './tree-evaluation.service';
 import { TREE_NARROW, TreeFrameBarDirective, useTreeFrame } from './tree-frame';
@@ -100,7 +101,7 @@ type View = 'loading' | 'error' | 'noRepertoires' | 'noneSelected' | 'noLines' |
     NgTemplateOutlet, TreeBottomBarComponent, TreeFrameBarDirective, TreeMoveRowComponent, TreeOptionsComponent, TreePlayerRowComponent,
     TreePlayerGamesComponent, TreeGameReplayComponent, LiveEnginePanelComponent,
   ],
-  providers: [TreePopularityService, MergedTreePrefsService, OwnLineRemovalService, TreePlayerGamesService, TreeEvaluationService, TreeEngineService, StockfishService, PositionNotesService, MoveNotesService],
+  providers: [TreePopularityService, MergedTreePrefsService, OwnLineRemovalService, TreePlayerGamesService, TreeEvaluationService, TreeEngineService, TreeDisplayService, StockfishService, PositionNotesService, MoveNotesService],
   templateUrl: './merged-tree.component.html',
   styleUrls: ['./merged-tree.component.scss'],
   host: { '[class.frame]': 'mobile()' },
@@ -142,14 +143,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   readonly repertoires = signal<readonly MergedTreeRepertoire[]>([]);
   readonly loading = signal(false);
   readonly error = signal<unknown>(null);
-  readonly arrowsOn = signal(readTreeArrowsOn());
-  /** Auch Züge aus der Zugstatistik zeigen, die in keinem gewählten Repertoire stehen. */
-  readonly databaseMovesOn = signal(readDatabaseMovesOn());
-  readonly resultsOn = signal(readResultsOn());
-  readonly trendOn = signal(readTrendOn());
-  readonly evaluationOn = signal(readEvaluationOn());
-  readonly engineOn = signal(readEngineOn());
-  readonly sort = signal<TreeSort>(readTreeSort());
+  readonly display = inject(TreeDisplayService);
   readonly boardFullscreen = signal(false);
 
   // ─── Entwurf und Schreibziel ───
@@ -246,7 +240,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
 
   /** Trend je Zug, nur zur gezeigten Statistik. */
   readonly trends = computed(() => {
-    const recent = this.trendOn() ? this.popularity.recent() : null, shown = this.shownPopularity();
+    const recent = this.display.trendOn() ? this.popularity.recent() : null, shown = this.shownPopularity();
     return moveTrends(shown, recent && recent.of === shown ? recent.position : null);
   });
 
@@ -255,11 +249,11 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   readonly shownMoves = computed((): readonly TreeMove[] => {
     const popularity = this.shownPopularity();
     const all = [...displacedLast(this.moves()), ...this.databaseMoves()];
-    return this.sort() === 'popularity' ? displacedLast(sortByPopularity(all, popularity)) : all;
+    return this.display.sort() === 'popularity' ? displacedLast(sortByPopularity(all, popularity)) : all;
   });
 
   /** Bewertung je Zug der Liste; `null` = ausgeschaltet. */
-  readonly evaluations = computed(() => (this.evaluationOn() ? this.evaluation.evaluations() : null));
+  readonly evaluations = computed(() => (this.display.evaluationOn() ? this.evaluation.evaluations() : null));
 
   /** Zeichen aus den Repertoires je Zug der Liste („Qc2!“). */
   readonly marks = computed(() => moveMarks(this.steps().length > 0 ? this.notes.marks() : this.firstMoveMarks()));
@@ -277,7 +271,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   private readonly databaseMoves = computed((): TreeMove[] => {
     const settings = this.popularity.settings();
     // Ohne Auswahl fehlte jeder Zug — dann sagt der Leersatz, was zu tun ist.
-    if (!this.databaseMovesOn() || !settings || this.error() !== null || this.selectedIds().size === 0) return [];
+    if (!this.display.databaseMovesOn() || !settings || this.error() !== null || this.selectedIds().size === 0) return [];
     return missingDatabaseMoves(this.moves(), this.shownPopularity(), settings.thresholdPercent)
       .map(san => ({ san, count: 0, databaseOnly: true }));
   });
@@ -368,7 +362,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   readonly arrows = computed(() => [...this.treeMoveArrows(), ...(this.engine.session()?.arrows() ?? [])], { equal: sameArrows });
 
   private readonly treeMoveArrows = computed(() => {
-    if (this.stale() || !(this.arrowsOn() || this.boardFullscreen())) return [];
+    if (this.stale() || !(this.display.arrowsOn() || this.boardFullscreen())) return [];
     const { result, color, fen } = this.answer()!;
     const displaced = new Set(displacedMoves(result.moves, color, fen));   // Pfeile zeigen nur, was man selbst spielt
     const moves = result.moves.filter(m => !displaced.has(m))
@@ -441,7 +435,8 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   }
 
   constructor() {
-    this.popularity.setTrend(this.trendOn());
+    effect(() => { const on = this.display.trendOn(); untracked(() => this.popularity.setTrend(on)); });
+    effect(() => { if (!this.display.evaluationOn()) untracked(() => this.evaluation.release()); });
     useTreeFrame(this.mobile);
     // Anderer Reiter oder andere Stellung: der Inhaltsbereich beginnt wieder oben.
     afterRenderEffect(() => {
@@ -471,7 +466,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
       if (this.gamesShown() && this.playerGames.gameMissing()) untracked(() => this.playerGames.findGame());
     });
     effect(() => {
-      const on = this.engineOn(), fen = this.fen();
+      const on = this.display.engineOn(), fen = this.fen();
       const visible = (this.shownTab() === 'moves' || this.boardFullscreen()) && !this.openGame();
       untracked(() => {
         // Es rechnet immer nur eine Engine: erst die eine anhalten, dann die andere starten.
@@ -481,7 +476,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
       });
     });
     effect(() => {
-      const show = this.evaluationOn() && !this.stale() && !this.gamesShown();
+      const show = this.display.evaluationOn() && !this.stale() && !this.gamesShown();
       const fen = show ? this.answer()!.fen : '', sans = show ? this.shownMoves().map(m => m.san) : [];
       untracked(() => this.evaluation.show(fen, sans));
     });
@@ -757,38 +752,6 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     this.back();
   }
 
-  toggleArrows(): void {
-    this.arrowsOn.update(on => !on);
-    writeTreeArrowsOn(this.arrowsOn());
-  }
-
-  toggleDatabaseMoves(): void {
-    this.databaseMovesOn.update(on => !on);
-    writeDatabaseMovesOn(this.databaseMovesOn());
-  }
-
-  toggleResults(): void {
-    this.resultsOn.update(on => !on);
-    writeResultsOn(this.resultsOn());
-  }
-
-  toggleTrend(): void {
-    this.trendOn.update(on => !on);
-    writeTrendOn(this.trendOn());
-    this.popularity.setTrend(this.trendOn());
-  }
-
-  toggleEvaluation(): void {
-    this.evaluationOn.update(on => !on);
-    writeEvaluationOn(this.evaluationOn());
-    if (!this.evaluationOn()) this.evaluation.release();
-  }
-
-  toggleEngine(): void {
-    this.engineOn.update(on => !on);
-    writeEngineOn(this.engineOn());
-  }
-
   /** ⚙: dieselbe Auswahl wie Lochfinder, Trainer und Analysebrett (je Gerät). */
   chooseStatistics(): void {
     this.explorer.effectiveSettings().pipe(
@@ -799,11 +762,6 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
       saveExplorerSettings(next);
       this.loadPopularity();
     });
-  }
-
-  setSort(sort: TreeSort): void {
-    this.sort.set(sort);
-    writeTreeSort(sort);
   }
 
   setColor(color: TrainColor): void {

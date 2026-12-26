@@ -752,7 +752,7 @@ describe('MergedTreeComponent', () => {
     setup();
     position = () => of({ status: 'failed', total: 0, moves: [] });
     open();
-    expect(page.sort()).toBe('popularity');
+    expect(page.display.sort()).toBe('popularity');
     expect(page.shownMoves().map(m => m.san)).toEqual(['e4', 'd4']);
   }));
 
@@ -766,7 +766,7 @@ describe('MergedTreeComponent', () => {
     expect(sansShown()).withContext('a3 unter 1 %').toEqual(['e4', 'd4', 'c4']);
     expect(items()[2].classList).toContain('database-only');
     expect(items()[2].parentElement!.textContent).toContain('repertoire.tree.databaseOnly');
-    page.setSort('popularity'); settle();
+    page.display.setSort('popularity'); settle();
     expect(sansShown()).toEqual(['d4', 'c4', 'e4']);
     expect(localStorage.getItem('rh.repertoire.treeDatabaseMoves')).toBe('1');
     expect(mergedTree).toHaveBeenCalledTimes(1);
@@ -840,12 +840,12 @@ describe('MergedTreeComponent', () => {
     expect(lookup).toHaveBeenCalledTimes(1);
     expect(lookup.calls.mostRecent().args[0].length).toBe(2);
     expect(el().querySelectorAll('.child-eval').length).toBe(2);
-    page.toggleArrows(); page.setSort('popularity'); settle();
+    page.display.toggleArrows(); page.display.setSort('popularity'); settle();
     expect(lookup).toHaveBeenCalledTimes(1);
     page.onBoardMove({ from: 'e2', to: 'e4', san: 'e4' } as UserBoardMove); settle();
     expect(lookup).toHaveBeenCalledTimes(2);
     expect(page.evaluations()!.get('c5')!.cp).toBe(20);
-    page.toggleEvaluation(); settle();
+    page.display.toggleEvaluation(); settle();
     expect(el().querySelector('.child-eval')).toBeNull();
     expect(localStorage.getItem('rh.repertoire.treeEvaluation')).toBe('0');
     localStorage.removeItem('rh.repertoire.treeEvaluation');
@@ -987,14 +987,14 @@ describe('MergedTreeComponent', () => {
       expect(panel()).toBeNull();
       expect(liveEngine.stop).toHaveBeenCalled();
       el().querySelector<HTMLButtonElement>('.engine-toggle')!.click(); settle();
-      expect(page.engineOn()).toBeFalse();
+      expect(page.display.engineOn()).toBeFalse();
     }));
   });
 
   it('ein Datenbankzug in der Liste oder auf dem Brett wird Entwurf', fakeAsync(() => {
     setup(); position = () => of(STATS); open();
     const c4 = { from: 'c2', to: 'c4', san: 'c4', fen: 'x' } as UserBoardMove;
-    page.toggleDatabaseMoves(); settle();
+    page.display.toggleDatabaseMoves(); settle();
     page.onBoardMove(c4); settle();
     expect(url()).toContain('moves=c4');
     page.back(); settle();
@@ -1276,20 +1276,20 @@ describe('MergedTreeComponent', () => {
     expect(playAlso()[0].closest('.child-item')).withContext('kein Knopf im Knopf').toBeNull();
     expect(playAlso()[0].closest('.child-origin')!.textContent).toContain('Rep 2');
     expect(playAlso()[0].getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
-    page.toggleArrows(); settle();
+    page.display.toggleArrows(); settle();
     expect(page.arrows().map(a => a.to)).toEqual(['d4']);
-    page.toggleArrows();
+    page.display.toggleArrows();
   }));
 
   it('Sortierung: verdrängte Züge auch nach Beliebtheit hinter den eigenen, untereinander sortiert', fakeAsync(() => {
     setup(); withDisplaced();
     position = () => of({ status: 'ok', total: 1000, moves: [{ san: 'c4', games: 500 }, { san: 'e4', games: 300 }, { san: 'd4', games: 100 }, { san: 'a3', games: 90 }] });
     open();
-    page.toggleDatabaseMoves(); settle();
+    page.display.toggleDatabaseMoves(); settle();
     expect(sanList()).withContext('nach Linien: Datenbankzug am Ende').toEqual(['d4', 'e4', 'c4', 'a3']);
-    page.setSort('popularity'); settle();
+    page.display.setSort('popularity'); settle();
     expect(sanList()).toEqual(['d4', 'a3', 'c4', 'e4']);
-    page.toggleDatabaseMoves(); page.setSort('lines');
+    page.display.toggleDatabaseMoves(); page.display.setSort('lines');
   }));
 
   it('„Auch spielen“ speichert den Pfad samt Zug ins Schreibziel, einmal je Klickfolge, und lädt neu', fakeAsync(() => {
@@ -1751,24 +1751,24 @@ describe('MergedTreeComponent', () => {
         expect(dialogOpen).withContext(selector).toHaveBeenCalledTimes(1);
       }
       click('.database-toggle');
-      expect(page.databaseMovesOn()).toBeTrue();
-      const results = page.resultsOn();
+      expect(page.display.databaseMovesOn()).toBeTrue();
+      const results = page.display.resultsOn();
       click('.results-toggle');
-      expect(page.resultsOn()).toBe(!results);
+      expect(page.display.resultsOn()).toBe(!results);
       click('.results-toggle');
-      const trend = page.trendOn();
+      const trend = page.display.trendOn();
       click('.trend-toggle');
-      expect(page.trendOn()).toBe(!trend);
+      expect(page.display.trendOn()).toBe(!trend);
       click('.trend-toggle');
       click('.evaluation-toggle');
-      expect(page.evaluationOn()).toBeTrue();
+      expect(page.display.evaluationOn()).toBeTrue();
       click('.evaluation-toggle');
-      const arrows = page.arrowsOn();
+      const arrows = page.display.arrowsOn();
       click('.arrows-toggle');
-      expect(page.arrowsOn()).toBe(!arrows);
+      expect(page.display.arrowsOn()).toBe(!arrows);
       click('.arrows-toggle');
       click('app-tree-options .sort mat-button-toggle:nth-of-type(2) button');
-      expect(page.sort()).toBe('popularity');
+      expect(page.display.sort()).toBe('popularity');
     }));
 
     it('Ladefehler steht im Inhaltsbereich, die Reiter bleiben bedienbar', fakeAsync(() => {

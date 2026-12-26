@@ -17,7 +17,7 @@
           <mat-button-toggle value="b">{{ 'repertoire.holes.black' | translate }}</mat-button-toggle>
         </mat-button-toggle-group>
         @if (!mobile()) {
-          <mat-button-toggle-group class="sort" [value]="sort()" (change)="setSort($event.value)" hideSingleSelectionIndicator="true"
+          <mat-button-toggle-group class="sort" [value]="display.sort()" (change)="display.setSort($event.value)" hideSingleSelectionIndicator="true"
                                    [matTooltip]="'repertoire.mergedTree.sortBy' | translate"
                                    [attr.aria-label]="'repertoire.mergedTree.sortBy' | translate">
             <mat-button-toggle value="lines">{{ 'repertoire.mergedTree.sortLines' | translate }}</mat-button-toggle>
@@ -74,22 +74,22 @@
       @if (!mobile()) {
         <div class="board-bar">
           <div class="view-toggles">
-            <button mat-icon-button type="button" class="arrows-toggle" [attr.aria-pressed]="arrowsOn()" [appIconLabel]="'repertoire.tree.arrows' | translate" (click)="toggleArrows()">
+            <button mat-icon-button type="button" class="arrows-toggle" [attr.aria-pressed]="display.arrowsOn()" [appIconLabel]="'repertoire.tree.arrows' | translate" (click)="display.toggleArrows()">
               <mat-icon>north_east</mat-icon>
             </button>
-            <button mat-icon-button type="button" class="database-toggle" [attr.aria-pressed]="databaseMovesOn()" [appIconLabel]="'repertoire.mergedTree.databaseMoves' | translate" (click)="toggleDatabaseMoves()">
+            <button mat-icon-button type="button" class="database-toggle" [attr.aria-pressed]="display.databaseMovesOn()" [appIconLabel]="'repertoire.mergedTree.databaseMoves' | translate" (click)="display.toggleDatabaseMoves()">
               <mat-icon>storage</mat-icon>
             </button>
-            <button mat-icon-button type="button" class="results-toggle" [attr.aria-pressed]="resultsOn()" [appIconLabel]="'repertoire.mergedTree.results' | translate" (click)="toggleResults()">
+            <button mat-icon-button type="button" class="results-toggle" [attr.aria-pressed]="display.resultsOn()" [appIconLabel]="'repertoire.mergedTree.results' | translate" (click)="display.toggleResults()">
               <mat-icon>stacked_bar_chart</mat-icon>
             </button>
-            <button mat-icon-button type="button" class="trend-toggle" [attr.aria-pressed]="trendOn()" [appIconLabel]="'repertoire.mergedTree.trend' | translate" (click)="toggleTrend()">
+            <button mat-icon-button type="button" class="trend-toggle" [attr.aria-pressed]="display.trendOn()" [appIconLabel]="'repertoire.mergedTree.trend' | translate" (click)="display.toggleTrend()">
               <mat-icon>trending_up</mat-icon>
             </button>
-            <button mat-icon-button type="button" class="evaluation-toggle" [attr.aria-pressed]="evaluationOn()" [appIconLabel]="'repertoire.mergedTree.evaluation' | translate" (click)="toggleEvaluation()">
+            <button mat-icon-button type="button" class="evaluation-toggle" [attr.aria-pressed]="display.evaluationOn()" [appIconLabel]="'repertoire.mergedTree.evaluation' | translate" (click)="display.toggleEvaluation()">
               <mat-icon>exposure</mat-icon>
             </button>
-            <button mat-icon-button type="button" class="engine-toggle" [attr.aria-pressed]="engineOn()" [appIconLabel]="'repertoire.mergedTree.engine' | translate" (click)="toggleEngine()">
+            <button mat-icon-button type="button" class="engine-toggle" [attr.aria-pressed]="display.engineOn()" [appIconLabel]="'repertoire.mergedTree.engine' | translate" (click)="display.toggleEngine()">
               <mat-icon>memory</mat-icon>
             </button>
           </div>
@@ -162,7 +162,7 @@
           }
           @if (engine.session(); as s) {
             <app-live-engine-panel class="engine-panel" [session]="s" [gameFen]="fen()" [external]="true"
-                                   (movesPicked)="playLine($event)" (closed)="toggleEngine()" />
+                                   (movesPicked)="playLine($event)" (closed)="display.toggleEngine()" />
           }
         <div class="tree-panel" [class.filtered]="player()" [attr.aria-busy]="loading()">
           @if (player(); as p) {
@@ -176,7 +176,7 @@
             [popularity]="gamesShown() ? null : shownPopularity()"
             [popularityLoading]="gamesShown() ? playerGames.loading() || playerGames.loadingMore() : loading() || popularity.loading()"
             [popularityNote]="gamesShown() ? null : popularity.note()"
-            [resultBars]="resultsOn()"
+            [resultBars]="display.resultsOn()"
             [twoLines]="true"
             [trends]="trends()"
             [evaluations]="evaluations()"
@@ -268,31 +268,17 @@
             [selected]="selectedIds().size"
             [total]="repertoires().length"
             [writeName]="writeTarget()?.name ?? null"
-            [sort]="sort()"
             [statsText]="statsFilter() || ((popularity.settings()?.database === 'masters' ? 'repertoire.holes.masters' : 'repertoire.holes.settings.title') | translate)"
             [playerFilter]="canFilterPlayer()"
             [player]="player()"
-            [databaseOn]="databaseMovesOn()"
-            [resultsOn]="resultsOn()"
-            [trendOn]="trendOn()"
-            [evaluationOn]="evaluationOn()"
-            [engineOn]="engineOn()"
-            [arrowsOn]="arrowsOn()"
             (flip)="board.turn()"
             (fullscreen)="board.enterFullscreen()"
             (chooseRepertoires)="chooseRepertoires()"
             (chooseTarget)="chooseTarget()"
-            (sortChange)="setSort($event)"
             (statistics)="chooseStatistics()"
             (choosePlayer)="choosePlayer()"
             (roleChange)="setRole($event)"
-            (toggleYears)="toggleAllYears()"
-            (toggleDatabase)="toggleDatabaseMoves()"
-            (toggleResults)="toggleResults()"
-            (toggleTrend)="toggleTrend()"
-            (toggleEvaluation)="toggleEvaluation()"
-            (toggleEngine)="toggleEngine()"
-            (toggleArrows)="toggleArrows()" />
+            (toggleYears)="toggleAllYears()" />
         }
       }
 
