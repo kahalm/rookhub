@@ -21,6 +21,8 @@ export class PositionNotesService {
   private readonly running = new Map<string, Observable<PositionCommentsResult>>();
   private readonly request = new LatestRequest();
   private shown = '';
+  /** Zählt mit, was sich im Gemerkten ändert: `known` ist sonst nicht beobachtbar. */
+  private readonly version = signal(0);
 
   constructor() { inject(DestroyRef).onDestroy(() => this.request.cancel()); }
 
@@ -46,6 +48,12 @@ export class PositionNotesService {
     });
   }
 
+  /** Schon gelesene Zeichen einer Stellung, ohne zu fragen; der Zugpfad zeigt, was in der Liste davor stand. */
+  known(fen: string, scope: RepertoireScope): readonly PositionMark[] {
+    this.version();
+    return this.cache.get(requestKey(fen, scope))?.marks ?? [];
+  }
+
   /** Zeichen zu dieser Stellung holen; `null` = keine zeigen. */
   showMarks(fen: string, scope: RepertoireScope | null): void {
     const key = scope ? requestKey(fen, scope) : '';
@@ -63,6 +71,7 @@ export class PositionNotesService {
   /** Die Repertoires haben sich geändert. */
   clear(): void {
     this.cache.clear();
+    this.version.update(v => v + 1);
     this.running.clear();
     this.request.cancel();
     this.shown = '';
@@ -72,6 +81,7 @@ export class PositionNotesService {
   private remember(key: string, r: PositionCommentsResult): void {
     if (r.pendingRepertoires > 0) return;
     this.cache.set(key, r);
+    this.version.update(v => v + 1);
     if (this.cache.size > CACHE_MAX) this.cache.delete(this.cache.keys().next().value!);
   }
 }

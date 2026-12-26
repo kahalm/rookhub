@@ -73,6 +73,7 @@ describe('MergedTreeComponent', () => {
     fen.includes('PPPPPPPP') ? res([mv('e4', 'e2e4'), mv('d4', 'd2d4')]) : fen.includes(' b ') ? res([mv('c5', 'c7c5')]) : res([]);
 
   const marks = signal<readonly PositionMark[]>([]);
+  const known = signal<readonly PositionMark[]>([]);   // Zeichen der Stellung davor, schon gelesen
   let showMarks: jasmine.Spy, clearNotes: jasmine.Spy;
   let position: () => unknown;
   let recentPosition: jasmine.Spy;
@@ -86,7 +87,7 @@ describe('MergedTreeComponent', () => {
     recentPosition = jasmine.createSpy('recentPosition').and.returnValue(of({ status: 'rateLimited', total: 0, moves: [] }));
     settings = () => ({ source: 'local', database: 'masters', ratings: [], speeds: [], thresholdPercent: 1 });
     lookup = jasmine.createSpy('lookup').and.callFake((fens: string[]) => of(fens.map(fen => ({ fen, cp: 20, depth: 30, source: 'analysis' }))));
-    marks.set([]);
+    marks.set([]); known.set([]);
     showMarks = jasmine.createSpy('showMarks');
     clearNotes = jasmine.createSpy('clear');
     engineState = new Subject();
@@ -142,7 +143,7 @@ describe('MergedTreeComponent', () => {
     TestBed.overrideComponent(MergedTreeComponent, {
       remove: { imports: [ChessBoardComponent, PositionRepertoiresComponent, PositionCommentsComponent] },
       add: { imports: [FakeBoardComponent, FakeLinesComponent, FakeCommentsComponent], providers: [
-        { provide: MatDialog, useValue: { open: dialogOpen } }, { provide: PositionNotesService, useValue: { marks, showMarks, clear: clearNotes } }] },
+        { provide: MatDialog, useValue: { open: dialogOpen } }, { provide: PositionNotesService, useValue: { marks, showMarks, clear: clearNotes, known: (fen: string) => (fen.includes('PPPPPPPP') ? [] : known()) } }] },
     });
   }
 
@@ -907,6 +908,19 @@ describe('MergedTreeComponent', () => {
       expect(ownLineNote.calls.count()).toBe(asked);
       page.reload(); settle();
       expect(ownLineNote.calls.count()).toBe(asked + 1);
+    }));
+
+    it('der Zugpfad zeigt an jedem Zug die Zeichen: eigene mit einer Anfrage, die der Kurse wie in der Liste', fakeAsync(() => {
+      setup(); mergedTree.and.callFake(target({ own: true, ownFile: true }));
+      ownLineNote.and.returnValue(of({ sign: '?', evaluation: '−+', path: [{ ply: 1, sign: '!?' }, { ply: 2, sign: '?', evaluation: '−+' }] }));
+      open('?moves=e4,c5');
+      const crumbs = () => [...el().querySelectorAll('.breadcrumbs .crumb')].slice(1).map(c => c.textContent);
+      expect(crumbs()).toEqual(['e4!?', 'c5? −+']);
+      expect(ownLineNote).toHaveBeenCalledTimes(1);
+      known.set([{ san: 'c5', sign: '!', evaluation: '=', repertoires: ['Rep 2'] }]); settle();
+      expect(crumbs()[1]).toBe('c5! =');
+      known.set([{ san: 'c5', sign: '!', repertoires: ['Rep 1'] }, { san: 'c5', sign: '?', repertoires: ['Rep 2'] }]); settle();
+      expect(crumbs()[1]).toBe('c5');
     }));
 
     it('an fremden Zügen gibt es sie nicht', fakeAsync(() => {

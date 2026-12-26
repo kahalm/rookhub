@@ -183,6 +183,8 @@ public class PositionCommentServiceTests : IDisposable
     [InlineData("1. e4 {Jetzt kommt} *", null, null)]
     [InlineData("1. e4 {Jetzt kommt:} {[%cal Ge7e5]} $1 1... e5", null, "1...e5")]
     [InlineData("1. e4 (1. d4 d5 2. c4) {greift an.} 1... e5", "1.e4", null)]
+    [InlineData("1. e4 $5 $16 {greift an.} 1... e5", "1.e4!? ±", null)]
+    [InlineData("1. e4! $1 {greift an} 1... e5 $2", "1.e4!", "1...e5?")]
     public async Task Get_OnlyAnUnfinishedSentence_GetsItsMoves(string moves, string? before, string? after)
     {
         var user = await CreateUserAsync("a");
@@ -190,6 +192,16 @@ public class PositionCommentServiceTests : IDisposable
 
         var c = Assert.Single((await AskAsync(user, FenAfter("e4"))).Comments);
         Assert.Equal((before, after), (c.MoveBefore, c.MoveAfter));
+    }
+
+    /// <summary>Derselbe Satz am selben Zug bleibt einer, auch wenn ihn nur eine Linie bewertet.</summary>
+    [Fact]
+    public async Task Get_SameSentence_WithAndWithoutEvaluation_IsOneComment()
+    {
+        var user = await CreateUserAsync("a");
+        await AddAsync(user, "Rep", Line("1. e4 {greift an.} 1... e5"), Line("1. e4 $1 $16 {greift an.} 1... c5"));
+
+        Assert.Single((await AskAsync(user, FenAfter("e4"))).Comments);
     }
 
     [Theory]

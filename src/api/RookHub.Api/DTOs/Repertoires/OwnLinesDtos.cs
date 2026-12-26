@@ -46,6 +46,13 @@ public class OwnLineNoteAtDto : OwnLineNoteDto
     public int Ply { get; set; }
 }
 
+/// <summary>Antwort von <c>GET</c>/<c>PUT …/own-lines/note</c>: die Notiz am letzten Zug, dazu alle auf dem Weg dorthin.</summary>
+public class OwnLineNoteResultDto : OwnLineNoteDto
+{
+    /// <summary>Nur beim Lesen: Notizen an den Zügen von <c>moves</c>, der letzte eingeschlossen.</summary>
+    public List<OwnLineNoteAtDto> Path { get; set; } = [];
+}
+
 /// <summary>Eingabe von <c>PUT /api/repertoires/{id}/own-lines/note</c>: Notiz am letzten Zug von <c>moves</c>.</summary>
 public class SetOwnLineNoteDto : OwnLineDto
 {

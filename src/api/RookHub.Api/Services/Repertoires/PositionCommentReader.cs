@@ -24,7 +24,7 @@ internal static partial class PositionCommentReader
 {
     /// <param name="IsVariation">Aus einer Klammer-Variante statt aus der Hauptlinie.</param>
     /// <param name="Ply">Halbzüge der Hauptlinie bis zum Kommentar; bei einer Variante bis zu dem Zug, unter dem sie steht.</param>
-    /// <param name="MoveBefore">Zug, an den der Satz anschließt, mit Nummer („4.g3“).</param>
+    /// <param name="MoveBefore">Zug, an den der Satz anschließt, mit Nummer und Zeichen („4.g3! ±“).</param>
     /// <param name="MoveAfter">Zug, in den der Satz hineinläuft („4...d5“).</param>
     public readonly record struct Comment(string Text, bool IsVariation, int Ply, string? MoveBefore = null, string? MoveAfter = null);
 
@@ -153,7 +153,7 @@ internal static partial class PositionCommentReader
                     if (marked) marks.Add(mark);
                     now.Played++;
                     now.Last = san;
-                    now.LastShown = $"{ply / 2 + 1}{(ply % 2 == 0 ? "." : "...")}{value}";
+                    now.LastShown = $"{ply / 2 + 1}{(ply % 2 == 0 ? "." : "...")}{value}{Added(value, mark)}";
                     ply++;
                     if (open >= 0) found[open] = found[open] with { MoveAfter = now.LastShown };
                     open = -1;
@@ -185,6 +185,10 @@ internal static partial class PositionCommentReader
         }
         return new Mark(san, sign, evaluation);
     }
+
+    /// <summary>Zeichen, die nicht schon am Zug stehen: „!“ und „ ±“ aus NAGs, wie in der Zugliste.</summary>
+    private static string Added(string written, Mark mark) =>
+        (mark.Sign != null && !written.EndsWith(mark.Sign, StringComparison.Ordinal) ? mark.Sign : "") + (mark.Evaluation != null ? " " + mark.Evaluation : "");
 
     private static bool TryMove(ChessBoard board, string san)
     {

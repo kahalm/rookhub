@@ -29,6 +29,18 @@ describe('PositionNotesService', () => {
     expect(notes.marks()).toEqual([MARK]);
   }));
 
+  it('nennt schon gelesene Zeichen, ohne zu fragen', fakeAsync(() => {
+    expect(notes.known('A', SCOPE)).toEqual([]);
+    notes.showMarks('A', SCOPE);
+    tick(MARKS_DELAY_MS);
+    answer();
+    notes.showMarks('B', null);
+    expect(notes.known('A', SCOPE)).toEqual([MARK]);
+    notes.clear();
+    expect(notes.known('A', SCOPE)).toEqual([]);
+    expect(ask).toHaveBeenCalledTimes(1);
+  }));
+
   it('dieselbe Stellung wird einmal gelesen, auch gleichzeitig', fakeAsync(() => {
     let seen = 0;
     notes.showMarks('A', SCOPE);

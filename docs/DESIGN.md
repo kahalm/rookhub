@@ -1962,7 +1962,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Handy eine Zeile wie „Schreiben in“), an einem gespeicherten eigenen Zug als Rahmenknopf vor „Aus meinem Repertoire entfernen“. Das Fenster
   (440 px) hat die sechs Zugzeichen in einer Reihe (unter 380 px in zwei), darunter acht Bewertungen in zwei, je ≥ 44 px mit `aria-pressed` und Namen im Tooltip; ein
   zweiter Tipp nimmt das Zeichen zurück. Darunter das Kommentarfeld. Am Entwurf steht die Notiz im Kasten (zwei Zeilen); Zugzeichen und Bewertung
-  stehen am Zug des Zugpfads („h4!? ±“) und bleiben dort nach dem Speichern. Gespeichert wird die Notiz mit der Linie.
+  stehen am Zug des Zugpfads („h4!? ±“) und bleiben dort nach dem Speichern. **Überall gleich:** Liste, Zugpfad und die Überschrift
+  eines Kommentars zeigen am selben Zug dieselben Zeichen. Gespeichert wird die Notiz mit der Linie.
 - **Gesamtbaum: Engine-Ansicht**: Symbolknopf `memory` in der Zeile unter dem Brett, am Handy der Schalter „Engine“ in den Optionen, Vorgabe
   aus. Eingeschaltet steht die Leiste der Partieseite über der Zugliste (am Handy im Reiter „Züge“, das Brett bleibt stehen), der beste Zug
   als blauer Pfeil. ✕ schaltet sie aus. Ein Zug der Linie führt im Baum bis dorthin, eine eigene Nebenvariante gibt es hier nicht.

@@ -67,7 +67,7 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
 
     /// <summary>Zeichen und Kommentar am letzten Zug lesen (<paramref name="input"/> <c>null</c>) oder setzen, in allen eigenen Linien, die ihn
     /// enthalten. Züge und Reihenfolge der Linien bleiben, also bleibt auch der Stellungsindex gültig.</summary>
-    public async Task<OwnLineNoteDto> NoteAsync(int userId, int repertoireId, OwnLineDto dto, OwnLineNoteDto? input, CancellationToken ct = default)
+    public async Task<OwnLineNoteResultDto> NoteAsync(int userId, int repertoireId, OwnLineDto dto, OwnLineNoteDto? input, CancellationToken ct = default)
     {
         var color = RepertoireColorFilter.Parse(dto.Color);
         var wanted = input == null ? null : NoteOf(input);
@@ -78,7 +78,7 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
             var moves = Canonical(dto.Moves);
             var (files, chapterColors) = await ContentAsync(rep, ct);
             var own = files.FirstOrDefault(f => f.IsOwnLines);
-            var (note, pgn) = OwnLinesMerger.Note(
+            var (note, pgn, path) = OwnLinesMerger.Note(
                     new OwnLinesMerger.Request(rep.Name, color, moves, null, RepertoireColor: RepertoireChapterColors.Parse(rep.Color)),
                     Courses(files), own?.PgnContent, chapterColors, wanted)
                 ?? throw new ConflictException("This move is not part of your own lines.") { Code = ApiErrorCodes.NotOwnLine };
@@ -88,7 +88,12 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
                 await db.SaveChangesAsync(ct);
                 written = true;
             }
-            return new OwnLineNoteDto { Sign = note.Sign, Evaluation = note.Evaluation, Comment = note.Comment };
+            return new OwnLineNoteResultDto
+            {
+                Sign = note.Sign, Evaluation = note.Evaluation, Comment = note.Comment,
+                Path = path.OrderBy(n => n.Key)
+                    .Select(n => new OwnLineNoteAtDto { Ply = n.Key + 1, Sign = n.Value.Sign, Evaluation = n.Value.Evaluation, Comment = n.Value.Comment }).ToList(),
+            };
         }, ct);
 
         if (written) await repertoires.InvalidateContentCachesAsync(userId, repertoireId);

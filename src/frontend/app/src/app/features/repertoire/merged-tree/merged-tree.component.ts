@@ -211,12 +211,17 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   });
   readonly crumbs = computed(() => {
     const known = this.draft()?.knownUntil ?? Infinity;
-    const color = this.scope()?.color, sans = this.steps().map(s => s.san);
-    return sans.map((san, i) => ({
-      san, depth: i + 1, draft: i >= known,
-      sign: color ? noteSigns(i >= known ? this.moveNotes.draftNote(color, sans.slice(0, i + 1)) : this.moveNotes.savedNote(color, sans.slice(0, i + 1))) : '',
-    }));
+    const scope = this.scope(), steps = this.steps(), sans = steps.map(s => s.san);
+    return sans.map((san, i) => ({ san, depth: i + 1, draft: i >= known, sign: scope ? this.signsAt(scope, steps, i, i >= known) : '' }));
   });
+
+  /** Zeichen am Zug `i` des Zugpfads: dieselben wie in der Liste davor, auch keine, wenn die Repertoires verschieden urteilen. */
+  private signsAt(scope: RepertoireScope, steps: readonly TreeStep[], i: number, draft: boolean): string {
+    const path = steps.slice(0, i + 1).map(s => s.san);
+    if (draft) return noteSigns(this.moveNotes.draftNote(scope.color, path));
+    const listed = moveMarks(this.notes.known(steps[i - 1]?.fen ?? START_FEN, scope)).get(canonSan(steps[i].san));
+    return noteSigns(listed ?? this.moveNotes.savedNote(scope.color, path));
+  }
 
   readonly moves = computed((): TreeMove[] => {
     const a = this.answer();

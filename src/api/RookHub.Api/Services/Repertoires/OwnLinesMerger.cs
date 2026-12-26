@@ -159,9 +159,10 @@ public static class OwnLinesMerger
 
     /// <summary>
     /// Die Notiz am letzten Zug von <see cref="Request.Moves"/>, gelesen und auf Wunsch (<paramref name="note"/>) gesetzt, in allen eigenen Linien, die
-    /// ihn enthalten. <c>null</c> = keine enthält ihn. <c>OwnPgn</c> ist <c>null</c>, wenn sich nichts ändert.
+    /// ihn enthalten. <c>null</c> = keine enthält ihn. <c>OwnPgn</c> ist <c>null</c>, wenn sich nichts ändert. <c>Path</c> = beim Lesen die Notizen des
+    /// ganzen Wegs, je Halbzug ab 0.
     /// </summary>
-    public static (MoveNote Note, string? OwnPgn)? Note(Request request, IEnumerable<string> coursePgns, string? ownPgn,
+    public static (MoveNote Note, string? OwnPgn, IReadOnlyDictionary<int, MoveNote> Path)? Note(Request request, IEnumerable<string> coursePgns, string? ownPgn,
         IReadOnlyDictionary<string, char> chapterColors, MoveNote? note = null)
     {
         var moves = request.Moves;
@@ -173,10 +174,14 @@ public static class OwnLinesMerger
         if (hit.Count == 0) return null;
 
         var at = moves.Count - 1;
-        if (note == null) return (NotesOf(hit, common).GetValueOrDefault(at, MoveNote.Empty), null);
+        if (note == null)
+        {
+            var path = NotesOf(hit, common);
+            return (path.GetValueOrDefault(at, MoveNote.Empty), null, path);
+        }
         var changes = new Dictionary<int, MoveNote> { [at] = note };
         var games = lines.Where(l => l.Own).Select(l => (l.Raw, New: hit.Contains(l) ? WithNotes(l, moves.Count, changes) : l.Raw)).ToList();
-        return (note, games.Any(g => g.New != g.Raw) ? Join(games.Select(g => g.New)) : null);
+        return (note, games.Any(g => g.New != g.Raw) ? Join(games.Select(g => g.New)) : null, NoNotes);
     }
 
     private static readonly IReadOnlyDictionary<int, MoveNote> NoNotes = new Dictionary<int, MoveNote>();

@@ -575,6 +575,24 @@ public class RepertoireOwnLinesServiceTests : IDisposable
         Assert.DoesNotContain("{", await OwnAsync(rep));
     }
 
+    /// <summary>Der Zugpfad zeigt an jedem Zug, was dort steht, mit einer einzigen Anfrage.</summary>
+    [Fact]
+    public async Task Note_Read_NamesTheNotesOnTheWay()
+    {
+        var user = await UserAsync();
+        var rep = await RepertoireAsync(user);
+        await SaveAsync(user, rep, "d4 d5 c4 e6");
+        OwnLineDto To(params string[] moves) => new() { Moves = [.. moves], Color = "w" };
+        await _service.NoteAsync(user, rep, To("d4"), new OwnLineNoteDto { Sign = "!?", Evaluation = "±" });
+        await _service.NoteAsync(user, rep, To("d4", "d5", "c4", "e6"), new OwnLineNoteDto { Comment = "Weiter hinten" });
+
+        var read = await _service.NoteAsync(user, rep, To("d4", "d5", "c4"), null);
+
+        Assert.Null(read.Sign);
+        var first = Assert.Single(read.Path);
+        Assert.Equal((1, "!?", "±"), (first.Ply, first.Sign, first.Evaluation));
+    }
+
     [Fact]
     public async Task Note_OnAnOutdatedIndex_LeavesItOutdated()
     {

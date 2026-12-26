@@ -39,13 +39,20 @@ export class MoveNotesService {
 
   savedNote(color: TrainColor, path: readonly string[]): MoveNote | null { return this.saved().get(draftKey(color, path)) ?? null; }
 
-  /** Was am letzten Zug von `path` im Schreibziel steht. Ohne Antwort bleibt der Zug ohne Zeichen. */
+  /** Was an den Zügen von `path` im Schreibziel steht. Ohne Antwort bleibt der Zug ohne Zeichen. */
   loadSaved(targetId: number, color: TrainColor, path: readonly string[]): void {
     const key = draftKey(color, path), asked = this.asked;
     if (asked.has(key)) return;
     asked.add(key);
     this.api.ownLineNote(targetId, path, color).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: note => { if (asked === this.asked) this.saved.update(all => new Map(all).set(key, note)); },
+      next: note => {
+        if (asked !== this.asked) return;
+        this.saved.update(all => {
+          const next = new Map(all).set(key, note);
+          for (const n of note.path ?? []) next.set(draftKey(color, path.slice(0, n.ply)), n);
+          return next;
+        });
+      },
       error: () => asked.delete(key),
     });
   }

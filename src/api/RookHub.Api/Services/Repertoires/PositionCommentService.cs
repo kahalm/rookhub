@@ -132,7 +132,7 @@ public class PositionCommentService(AppDbContext db, RepertoirePositionLookupSer
         private readonly Dictionary<(string, string, string), Entry> _byText = [];
 
         /// <summary>Nummer und Zeichen zählen nicht: nach einer Zugumstellung ist es derselbe Satz.</summary>
-        private static string Bare(string? move) => move?.TrimStart("0123456789.".ToCharArray()).TrimEnd('!', '?', '+', '#') ?? "";
+        private static string Bare(string? move) => move?.Split(' ')[0].TrimStart("0123456789.".ToCharArray()).TrimEnd('!', '?', '+', '#') ?? "";
 
         public void Add(PositionCommentReader.Comment comment, RepertoirePositionLookupService.Searched rep, int game,
             (string Chapter, string Line) name, PositionCommentKind kind)

@@ -92,6 +92,9 @@ export interface OwnLineResult { result: 'added' | 'extended' | 'unchanged'; lin
 /** Zeichen und Kommentar an einem eigenen Zug; Zeichen wie in `PositionMark`. */
 export interface MoveNote { sign?: string | null; evaluation?: string | null; comment?: string | null; }
 
+/** Antwort beim Lesen: `path` = Notizen an allen Zügen bis hierher. */
+export interface OwnLineNote extends MoveNote { path?: OwnLineNoteAt[]; }
+
 /** `ply` = der wievielte Halbzug der Linie, ab 1. */
 export interface OwnLineNoteAt extends MoveNote { ply: number; }
 
@@ -520,8 +523,8 @@ export class RepertoireService {
   }
 
   /** Zeichen und Kommentar am letzten Zug von `moves`; nur an Zügen der eigenen Datei. */
-  ownLineNote(id: number, moves: readonly string[], color: 'w' | 'b'): Observable<MoveNote> {
-    return this.http.get<MoveNote>(`${this.apiUrl}/${id}/own-lines/note`, { params: { moves: moves.join(','), color } });
+  ownLineNote(id: number, moves: readonly string[], color: 'w' | 'b'): Observable<OwnLineNote> {
+    return this.http.get<OwnLineNote>(`${this.apiUrl}/${id}/own-lines/note`, { params: { moves: moves.join(','), color } });
   }
 
   setOwnLineNote(id: number, body: { moves: readonly string[]; color: 'w' | 'b'; note: MoveNote }): Observable<MoveNote> {
