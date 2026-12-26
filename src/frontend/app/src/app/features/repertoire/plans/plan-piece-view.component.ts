@@ -112,7 +112,10 @@ export const TARGET_PREVIEW = 4;
     .left { position: sticky; top: 8px; min-width: 0; }
     .start-board { width: 100%; aspect-ratio: 1; }
     .start-board app-chess-board { display: block; width: 100%; }
+    /* Gewählt wird am Brett. Die Liste ist der Weg für Tastatur und Vorleser: unsichtbar, bis sie den Fokus hat. */
     .pieces { margin-top: 10px; }
+    .pieces:not(:focus-within) { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
+      clip-path: inset(50%); white-space: nowrap; }
     .hint, .meta { margin: 6px 0 0; font-size: 13px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .info { min-width: 0; }
     h2 { margin: 0; font-size: 1.25rem; }

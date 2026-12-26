@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideTranslateService } from '@ngx-translate/core';
+import { ChessBoardComponent } from '../../../shared/pgn-viewer/chess-board.component';
 import { PlanPieceViewComponent } from './plan-piece-view.component';
 import { testChapter } from './plans.util.spec';
 
@@ -43,6 +45,21 @@ describe('PlanPieceViewComponent', () => {
     c.pick('e2');
     c.pick('e4');
     expect(c.origin()).toBe('g8');
+  });
+
+  it('gewählt wird am Brett; die Figurenliste ist unsichtbar, bis sie den Fokus hat', () => {
+    const fixture = create();
+    const el = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(el);
+    try {
+      fixture.debugElement.query(By.directive(ChessBoardComponent)).triggerEventHandler('squareSelect', 'g8');
+      fixture.detectChanges();
+      expect(fixture.componentInstance.origin()).toBe('g8');
+      const list = el.querySelector('.pieces') as HTMLElement;
+      expect(list.getBoundingClientRect().height).toBeLessThanOrEqual(1);
+      const css = [...document.querySelectorAll('style')].map(x => x.textContent).join('');
+      expect(css).toMatch(/\.pieces[^{,]*:not\(:focus-within\)/);
+    } finally { el.remove(); }
   });
 
   it('eine Figur, die nie zieht, lässt sich wählen und sagt das', () => {

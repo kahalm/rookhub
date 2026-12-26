@@ -2006,7 +2006,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   (`mat-slider`, fünf Stufen, „weniger“ links, „mehr“ rechts, Vorgabe die Mitte, am Gerät gemerkt). Kapitel und Ansicht
   stehen in der Adresse. Züge stehen in der gewählten Zugschreibweise (5.14), schwarze mit „…“ davor.
   - **Figur anklicken:** links die Grundstellung (höchstens 420 px, bleibt beim Scrollen stehen; unter 900 px oben), eine
-    eigene Figur wählt man am Brett oder in der Chip-Liste darunter. Blaue Pfeile zeigen die ersten Züge der Figur mit der
+    eigene Figur wählt man am Brett. Eine Chip-Liste darunter gibt es nur für Tastatur und Vorleser, sichtbar erst mit Fokus. Blaue Pfeile zeigen die ersten Züge der Figur mit der
     Zahl der Stellungen an der Spitze, die Strichstärke folgt dem Anteil; gelbe Pfeile sind ihre späteren Züge, ein Kreis
     markiert die gewählte Figur. Rechts je Zielfeld: Zug als Überschrift, leise Zahlenzeile (`.rh-dots`), Regelkasten,
     Belegkarten (vier, dann „Alle n zeigen“).
