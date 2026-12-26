@@ -80,6 +80,23 @@ public class RepertoirePlanServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task ChapterAsync_StartPositionAsFenHeader_IsAnOrdinaryLine()
+    {
+        var user = await CreateUserAsync("a");
+        const string header = "[Black \"Erstes\"]\n";
+        var pgn = PlanTestLines.Pgn("Erstes", PlanTestLines.Bishop).Replace("\r\n", "\n")
+            .Replace(header, header + "[FEN \"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1\"]\n");
+        Assert.Contains("[FEN ", pgn);
+        var rep = await CreateRepertoireAsync(user, pgn);
+
+        var dto = await _service.ChapterAsync(user, rep.Id, "Erstes", default);
+
+        Assert.Equal((6, 0), (dto.Lines.Count, dto.SkippedLines));
+        Assert.Contains(dto.Rules, r => r.Key == "w|c7|c5|o:Bf4|+");
+        Assert.Equal(6, Assert.Single((await _service.ChaptersAsync(user, rep.Id, default)).Chapters).Lines);
+    }
+
+    [Fact]
     public async Task ChapterAsync_FollowsTheColourFixedForTheRepertoire()
     {
         var user = await CreateUserAsync("a");

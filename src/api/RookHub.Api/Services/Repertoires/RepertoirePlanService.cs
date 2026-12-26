@@ -57,11 +57,15 @@ public class RepertoirePlanService(AppDbContext db)
         var hasVariations = lines.Any(l => RepertoirePlanAnalysis.HasVariations(l.Moves));
         if (variations) lines = lines.SelectMany(RepertoirePlanAnalysis.WithVariations).Take(RepertoirePlanAnalysis.MaxLines + 1).ToList();
         var analysis = RepertoirePlanAnalysis.Build(lines, ColorOf(colors, name), new ReplayBudget(ct: ct));
-        analysis.AddSkipped(all.Count(g => !g.IsInfo && g.Moves.Count > 0 && g.StartFen is not null));
+        analysis.AddSkipped(all.Count(g => !g.IsInfo && g.Moves.Count > 0 && !FromStart(g)));
         return (analysis, name, hasVariations);
     }
 
-    private static bool Usable(RepertoireLineSource.RepGame g) => !g.IsInfo && g.Moves.Count > 0 && g.StartFen is null;
+    private static bool Usable(RepertoireLineSource.RepGame g) => !g.IsInfo && g.Moves.Count > 0 && FromStart(g);
+
+    /// <summary>Kurs-Exporte nennen die Grundstellung in jeder Linie ausdrücklich als <c>[FEN]</c> — das ist keine eigene Startstellung.</summary>
+    private static bool FromStart(RepertoireLineSource.RepGame g) =>
+        g.StartFen is null || (PgnParser.IsStartPosition(g.StartFen) && FenFields.WhiteToMove(g.StartFen));
 
     private static char ColorOf(Dictionary<string, char> colors, string chapter) => colors.GetValueOrDefault(chapter, 'w');
 

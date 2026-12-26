@@ -25,7 +25,7 @@ Kapitel. Festgehaltene Regeln gehören dem Konto: Besitzer und Empfänger haben 
 
 - Hauptlinien ab der Grundstellung, je Linie höchstens 60 Halbzüge, je Kapitel höchstens 400 Linien (`truncated`).
 - Erklär-Abschnitte („Info | …“, `[%info]`) sind keine Linien. Linien mit eigener Startstellung (`[FEN]`) und Linien ohne
-  lesbaren Zug zählt `skippedLines`.
+  lesbaren Zug zählt `skippedLines`. Steht im `[FEN]` die Grundstellung (so in Kurs-Exporten), ist es eine gewöhnliche Linie.
 - Trainierte Farbe wie im Trainer: eigene Festlegung je Kapitel, sonst die des Repertoires, sonst die erkannte.
 - Die PGN wird ausschließlich über `PgnMoveTree` gelesen; Kommentare bleiben draußen.
 - **Nebenvarianten** zählen nur mit `variations=true`: jede wird eine eigene Linie aus den Zügen bis zur Abzweigung und der
