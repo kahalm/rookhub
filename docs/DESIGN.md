@@ -672,7 +672,7 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
 - **Titel kurz**; lange Namen (Buchtitel) als kleine Zeile darunter (`subtitle`, r2-rp-mode-title).
 - Gleiche Frage = gleicher Dialog (Wochenpost nutzt `SolveModeService.openDialog`, r2-rk-weekly-mode-dialog).
 - Im Vollbild hängt `FullscreenOverlayService` die Overlays ins Vollbild-Element (`usePopover: false`).
-- PGN-Viewer-Dialog: ohne Polster, ≤ 768 px randlos (`.pgn-viewer-dialog`, `styles.scss`); am Handy fester Rahmen mit Reitern (8.1 „Partiefenster am Handy“).
+- PGN-Viewer-Dialog: ohne Polster, ≤ 768 px randlos (`.pgn-viewer-dialog`, `styles.scss`); am Handy fester Rahmen mit Reitern (8.1 „Partiefenster“).
 - **Erstes Feld unter dem Titel:** 8 px Luft für die schwebende Beschriftung — global in `styles.scss`
   (`.mat-mdc-dialog-title + .mat-mdc-dialog-content:has(.mat-mdc-form-field) { padding-top: 8px }`); Material setzt dort
   0 und der Inhalt scrollt, das Label des ersten Outline-Felds wurde halb abgeschnitten. Reine Text-Dialoge bleiben
@@ -2007,7 +2007,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   dahinter rechts der Textknopf „Auch spielen“ (`add`, ≥ 44 px, in der Herkunftszeile, nie im Zug-Knopf; gesperrt, solange gespeichert
   wird; scheitert das, Snackbar und der Zug bleibt). Brettpfeile zeigen verdrängte Züge **nicht**: sie zeigen, was man selbst spielt. In
   „Stellungen üben“ ist so ein Zug kein Fehler: eigener Hinweis mit den eigenen Zügen, der Zug geht zurück.
-- **Leseansicht** (`app-reading-view`, `shared/reading/`; bisher Repertoire-Linie und geteilte Linie): eine Partie oder Linie mit
+- **Leseansicht** (`app-reading-view`, `shared/reading/`; Repertoire-Linie, geteilte Linie und Partiefenster): eine Partie oder Linie mit
   Kommentaren und Varianten lesen. Breit steht rechts neben dem Brett oben eine Leiste, wo man ist, darunter der **Kommentar zum Zug auf
   dem Brett** an festem Platz (40 % der Höhe) und darunter die Notation; die Spalte ist so hoch wie Brett und Zugleiste, beide Kästen
   scrollen innen. In der Notation zeigt ein Punkt „hat Kommentar“, Varianten sind zugeklappt (erste Züge, Kommentaranfang) und öffnen
@@ -2016,12 +2016,11 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   nur EINE Linie; unter dem Kommentar „Statt 3.Lc4“ mit einer Zeile je Variante, antippen öffnet sie. In einer Variante führt die farbige
   Leiste (`secondary-container`) eine Ebene zurück, Pfeile und Pfeiltasten bleiben in der Variante. Ein Zug im Kommentar zeigt nur seine
   Stellung, dieselbe Leiste führt zurück. Am Handy steht der Seitenkopf nicht über einer offenen Linie (`reading-hide`), „Alle Linien“ schon.
-- **Partiefenster am Handy** (Nachspiel-Dialog der Meisterpartien und „Ähnliche Partien“, bis 768 px Breite und ab 560 px Höhe): fester
-  Rahmen, von oben Kopf, Brett (so breit wie möglich, nie unter 200 px), Zugleiste, EIN Inhaltsbereich (nie unter 96 px, scrollt allein) und
-  die gemeinsame Reiterleiste `app-bottom-tabs`: **Kommentar** (`chat`, Vorgabe: Zug und Kommentar der Stellung auf dem Brett, aufrecht in
-  normaler Größe; ohne Kommentar ein Satz), **Züge** (`format_list_numbered`, die Notation zum Springen, öffnet beim aktuellen Zug) und
-  **Extras** (`more_horiz`, Bewertungskurve und „In welchen Repertoires?“). Quer und breit bleibt die Zugliste neben dem Brett, ohne Reiter.
-  Gedreht wird überall mit `cached` in der Brettzeile. Tippzonen zum Blättern liegen nur über dem Brett, nie über der Knopfzeile.
+- **Partiefenster** (Nachspiel-Dialog der Meisterpartien und „Ähnliche Partien“): Kopf mit Spielern und Schließen, darunter die
+  Leseansicht. „In welchen Repertoires?“ und die Bewertungskurve stehen breit unter dem Brett, am Handy im dritten Reiter **Extras**
+  (`more_horiz`); dort ist der Dialog der feste Rahmen, das Brett nie unter 200 px, der Inhalt darunter nie unter 90 px. In einer Variante
+  bleibt die Kurve bei dem Zug, den sie ersetzt. Meisterpartien bringen ihre Varianten mit; ist der Kommentar übersetzt, stehen die
+  Varianten, die er schon als Text enthält, nur dort.
 - **Gesamtbaum am Handy** (unter 600 px): fester Rahmen (4.6), Fußzeile aus. Von oben: Kopf (Zurück, Titel, Weiß/Schwarz),
   Brett (so breit wie möglich, höchstens `100dvh − 375px`, nie unter 240 px), Zugzeile („Einen Zug zurück“, Start und Züge
   einzeilig, waagrecht wischbar, das Ende sichtbar, Entwurfszüge kursiv), Inhaltsbereich (nie unter 96 px, scrollt allein),
@@ -2551,6 +2550,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
 | 2026-12-26 | 1.212.0 | Design-Durchsicht d14: 165 Funde umgesetzt; neue oder genauere Regeln in 3.5, 4.6, 5.1, 5.3, 5.4, 5.6, 5.8, 5.10, 5.12–5.14, 6 und 8.1–8.6, jeweils mit „(d14)“ markiert | Volle Durchsicht aller 1 228 geänderten Aufnahmen; gleiche Dinge sollen überall gleich aussehen und heißen | /ui-design-check d14 |
+| 2026-12-26 | offen | RookHub, Partiefenster in der Leseansicht, dritter Reiter „Extras“ (8.1) | Varianten der Meisterpartien waren nur Text oder fehlten; dieselbe Ansicht wie bei Repertoire-Linien | #54 |
 | 2026-12-26 | offen | RookHub, Leseansicht `app-reading-view` für Repertoire-Linie und geteilte Linie: Kommentar zum Zug neben dem Brett, Varianten zum Aufklappen und Durchspielen; am Handy Reiter und immer nur eine Linie (8.1) | Der Kommentar stand weit unter dem Brett, verschachtelte Varianten wurden am Handy immer schmaler | #54 |
 | 2026-12-26 | offen | `app-move-nav` auch in Analysebrett, Analyseraum, Kurs-Durchblättern, Partie rekonstruieren und geteilter Rekonstruktion (dort „Brett drehen“ in der Brettzeile), Repertoire- und Abweichungs-Trainer (5.12) | Schritt 2: überall dieselben Symbole und Namen | #53 |
 | 2026-12-26 | offen | Eine gemeinsame Zugleiste `app-move-nav` und Tippzonen `app-board-tap`, zuerst im Partiefenster und in der geteilten Linie; dort steht „Brett drehen“ in der Brettzeile (5.12) | Rund 19 einzeln gebaute Leisten mit zwei Symbolsätzen; Verbesserungen kamen nicht überall an | #53 |

@@ -1,4 +1,5 @@
-import { DOCUMENT, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, effect, inject, input, signal, viewChild } from '@angular/core';
+import { DOCUMENT, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, TemplateRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -9,6 +10,7 @@ import { isBoardHotkey } from '../keyboard.util';
 import { PHONE_QUERY, mediaSignal } from '../layout/wide-media';
 import { BoardTapComponent } from '../move-nav/board-tap.component';
 import { MoveNavComponent } from '../move-nav/move-nav.component';
+import type { BoardBadge } from '../pgn-viewer/board-badge';
 import { BoardArrow, ChessBoardComponent } from '../pgn-viewer/chess-board.component';
 import { ReadingCommentComponent } from './reading-comment.component';
 import { ReadingCursor } from './reading-cursor';
@@ -20,11 +22,12 @@ export const READING_IN_TEXT_KEY = 'rh.reading.commentsInText';
 /** Hängt am `body`, solange die Ansicht am Handy den festen Rahmen hat (Regeln in `styles.scss`). */
 export const READING_FRAME = 'reading-frame-mode';
 
-export type ReadingTab = 'comment' | 'moves';
+export type ReadingTab = 'comment' | 'moves' | 'more';
 const TABS: readonly BottomTab<ReadingTab>[] = [
   { id: 'comment', icon: 'chat', label: 'pgnViewer.tabs.comment' },
   { id: 'moves', icon: 'format_list_numbered', label: 'pgnViewer.tabs.moves' },
 ];
+const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pgnViewer.tabs.more' };
 
 /**
  * Eine Partie oder Linie lesen (DESIGN 8.1 „Leseansicht“): Brett mit Zugleiste, daneben der Kommentar zum Zug auf dem Brett und die
@@ -35,7 +38,7 @@ const TABS: readonly BottomTab<ReadingTab>[] = [
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    MatButtonModule, MatIconModule, TranslatePipe, SanPipe, IconLabelDirective, ChessBoardComponent, BoardTapComponent, MoveNavComponent,
+    NgTemplateOutlet, MatButtonModule, MatIconModule, TranslatePipe, SanPipe, IconLabelDirective, ChessBoardComponent, BoardTapComponent, MoveNavComponent,
     BottomTabsComponent, ReadingCommentComponent, ReadingMovesComponent,
   ],
   host: { '[class.phone]': 'phone()', '(window:keydown)': 'onKeyDown($event)' },
@@ -43,7 +46,7 @@ const TABS: readonly BottomTab<ReadingTab>[] = [
     @let c = cursor();
     <div class="board-col">
       <div class="board-wrap">
-        <app-chess-board [fen]="c.position().fen" [lastMove]="c.position().lastMove" [flipped]="flipped()" [arrows]="arrows()" />
+        <app-chess-board [fen]="c.position().fen" [lastMove]="c.position().lastMove" [flipped]="flipped()" [arrows]="arrows()" [badge]="badge()" />
         <app-board-tap [always]="phone()" (previous)="c.previous()" (next)="c.next()" />
       </div>
       <div class="nav">
@@ -57,6 +60,7 @@ const TABS: readonly BottomTab<ReadingTab>[] = [
           <app-move-nav [atStart]="c.atStart()" [atEnd]="c.atEnd()" (first)="c.first()" (previous)="c.previous()" (next)="c.next()" (last)="c.last()" />
         </div>
       </div>
+      @if (!phone() && extras(); as more) { <div class="extras"><ng-container [ngTemplateOutlet]="more" /></div> }
     </div>
     <div class="side">
       @if (c.preview()) {
@@ -81,19 +85,23 @@ const TABS: readonly BottomTab<ReadingTab>[] = [
       @if (!phone() || tab() === 'moves') {
         <div class="box moves-box"><app-reading-moves [cursor]="c" [split]="split()" [inText]="!phone() && inText()" [single]="phone()" /></div>
       }
+      @if (phone() && extras(); as more) {
+        <div class="box extras" [class.off]="tab() !== 'more'"><ng-container [ngTemplateOutlet]="more" /></div>
+      }
     </div>
     @if (phone()) {
-      <app-bottom-tabs label="pgnViewer.tabsLabel" [tabs]="tabs" [selected]="tab()" (selectedChange)="tab.set($event)" />
+      <app-bottom-tabs label="pgnViewer.tabsLabel" [tabs]="tabs()" [selected]="tab()" (selectedChange)="tab.set($event)" />
     }
   `,
   styles: [`
-    /* --reading-board: Brettbreite, von der Seite gesetzt. */
+    /* --reading-board: Brettbreite, von der Seite gesetzt; --reading-phone-board: Höchstmaß am Handy, wenn der Rahmen nicht das Fenster ist. */
     :host { display: grid; grid-template-columns: var(--reading-board, 480px) minmax(0, 1fr); gap: 16px; }
     .board-col { min-width: 0; }
     .board-wrap { position: relative; }
     app-chess-board { display: block; width: 100%; }
     .nav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: 8px; }
     .steps { display: flex; gap: 4px; }
+    .extras { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
     .beside.on { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
     /* So hoch wie die Brettspalte, egal wie lang der Inhalt ist; beide Kästen scrollen innen. */
     .side { display: flex; flex-direction: column; gap: 12px; min-width: 0; height: 0; min-height: 100%; }
@@ -121,12 +129,14 @@ const TABS: readonly BottomTab<ReadingTab>[] = [
     /* Handy: Brett, Zugleiste und Reiter stehen fest, dazwischen scrollt EIN Bereich. */
     :host(.phone) { display: flex; flex-direction: column; gap: 0; min-height: 0; }
     :host(.phone) .board-col { flex: none; width: 100%; }
-    :host(.phone) .board-wrap { width: max(200px, min(100%, calc(100dvh - 400px))); margin: 0 auto; }
+    :host(.phone) .board-wrap { width: max(200px, min(100%, var(--reading-phone-board, calc(100dvh - 400px)))); margin: 0 auto; }
     :host(.phone) .nav { margin: 0; padding: 4px 0; }
     :host(.phone) .side { flex: 1 1 0; gap: 0; height: auto; min-height: 0; }
     :host(.phone) .trail { border: 0; border-radius: 0; }
     :host(.phone) .box { flex: 1 1 0; height: auto; min-height: 0; max-height: none; padding: 10px 14px; border: 0; border-radius: 0;
       border-top: 1px solid var(--mat-sys-outline-variant); }
+    :host(.phone) .extras { margin: 0; }
+    :host(.phone) .extras.off { display: none; }
     :host(.phone) app-bottom-tabs { flex: none; padding-bottom: env(safe-area-inset-bottom);
       background: var(--mat-sys-surface-container); border-top: 1px solid var(--mat-sys-outline-variant); }
   `],
@@ -137,15 +147,22 @@ export class ReadingViewComponent {
   /** Macht Züge in Kommentaren antippbar. */
   readonly split = input<CommentSplitter>(text => [{ text }]);
 
+  /** Zeichen am Zielfeld des Zugs, z. B. aus der Auswertung. */
+  readonly badge = input<BoardBadge | null>(null);
+  /** Was zur Stellung noch dazugehört: breit unter dem Brett, am Handy im Reiter „Extras“. */
+  readonly extras = input<TemplateRef<unknown> | null>(null);
+
   readonly phone = mediaSignal(PHONE_QUERY);
-  readonly tabs = TABS;
+  readonly tabs = computed(() => (this.extras() ? [...TABS, MORE] : TABS));
   readonly tab = signal<ReadingTab>('comment');
   readonly inText = signal(readInText());
   private readonly commentBox = viewChild<ElementRef<HTMLElement>>('comment');
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
   constructor() {
     const body = inject(DOCUMENT).body;
-    effect(() => { body.classList.toggle(READING_FRAME, this.phone()); });
+    effect(() => { body.classList.toggle(READING_FRAME, this.phone() && !this.host.closest('.cdk-overlay-container')); });
     inject(DestroyRef).onDestroy(() => body.classList.remove(READING_FRAME));
     // Ein neuer Kommentar beginnt oben, auch wenn der vorige gescrollt war.
     effect(() => {
@@ -172,7 +189,7 @@ export class ReadingViewComponent {
   }
 
   onKeyDown(event: KeyboardEvent): void {
-    if (!isBoardHotkey(event)) return;
+    if (!isBoardHotkey(event, this.host)) return;
     const c = this.cursor();
     const action = { ArrowLeft: () => c.previous(), ArrowRight: () => c.next(), Home: () => c.first(), End: () => c.last() }[event.key];
     if (!action) return;

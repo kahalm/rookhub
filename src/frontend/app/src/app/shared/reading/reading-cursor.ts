@@ -27,6 +27,12 @@ export class ReadingCursor {
     for (let id: number | null = this.lineId(); id; id = this.lines()[id].parent) ids.unshift(id);
     return ids;
   });
+  /** Zug der Hauptlinie, bei dem man steht; in einer Variante der, den sie ersetzt. */
+  readonly mainIndex = computed(() => {
+    let line = this.line(), index = this.index();
+    while (line.parent !== null) { index = line.at; line = this.lines()[line.parent]; }
+    return index;
+  });
   readonly position = computed<ReadingPosition>(() => {
     const preview = this.preview();
     if (preview) return preview;
