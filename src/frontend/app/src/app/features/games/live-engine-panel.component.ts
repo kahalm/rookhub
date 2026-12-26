@@ -129,8 +129,10 @@ export class LiveEnginePanelComponent {
   readonly external = input(false);
   /** Mit {@link external}: die Züge (SAN) ab der Stellung auf dem Brett bis zum angeklickten. */
   readonly movesPicked = output<string[]>();
+  /** Nur die beste Linie: am Handy bleiben sonst kaum Züge zu sehen. */
+  readonly compact = input(false);
   /** Feste Zeilenzahl der Linienliste (siehe Template) — so viele, wie die Sitzung rechnet (Vorgabe LIVE_LINES). */
-  readonly slots = computed(() => Array.from({ length: this.session().lineSlots() }, (_, i) => i));
+  readonly slots = computed(() => Array.from({ length: this.compact() ? 1 : this.session().lineSlots() }, (_, i) => i));
 
   /** Zug einer Linie angeklickt: die Linie ab der Stellung auf dem Brett anhängen. */
   pickLine(e: EngineLinePick): void {

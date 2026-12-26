@@ -153,7 +153,7 @@ describe('ReadingViewComponent', () => {
     const [p] = parsePgnTextWithSource('[Event "x"]\n\n1. e4 e5 2. Nf3 *');
     cursor.load(readingOf(p.game, p.raw), 1);
     fixture.detectChanges();
-    expect([el.querySelector('.comment-box'), el.querySelector('.beside')]).toEqual([null, null]);
+    expect([el.querySelector('.comment-box'), el.querySelector('.beside'), el.querySelector('.trail')]).toEqual([null, null, null]);
     expect(el.querySelector('.m.active')!.textContent).toContain('e5');
   });
 
@@ -233,6 +233,7 @@ describe('Leseansicht mit Engine', () => {
     const { el, fixture, toggle, view } = make(true);
     toggle();
     expect(view.tab()).toBe('moves');
+    expect(el.querySelectorAll('.engine-box .lines li').length).withContext('nur die beste Linie').toBe(1);
     expect(el.querySelector('.engine-box app-live-engine-panel')).not.toBeNull();
     engine.stop.calls.reset();
     view.tab.set('comment');

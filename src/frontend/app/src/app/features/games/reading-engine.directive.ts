@@ -10,7 +10,7 @@ import { BoardEngineService } from './board-engine.service';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [BoardEnginePanelComponent],
-  template: `<app-board-engine-panel [fen]="view.cursor().position().fen" (movesPicked)="show($event)" />`,
+  template: `<app-board-engine-panel [fen]="view.cursor().position().fen" [compact]="view.phone()" (movesPicked)="show($event)" />`,
 })
 export class ReadingEnginePanelComponent {
   readonly view = inject(ReadingViewComponent);

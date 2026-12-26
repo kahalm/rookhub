@@ -151,7 +151,7 @@
             <ng-container [ngTemplateOutlet]="notSavedNote" />
             <ng-container [ngTemplateOutlet]="removeBlock" />
           }
-          @if (engine.session()) { <app-board-engine-panel class="engine-panel" [fen]="fen()" (movesPicked)="playLine($event)" /> }
+          @if (engine.session()) { <app-board-engine-panel class="engine-panel" [fen]="fen()" [compact]="mobile()" (movesPicked)="playLine($event)" /> }
         <div class="tree-panel" [class.filtered]="player()" [attr.aria-busy]="loading()">
           @if (!mobile()) {
             <app-tree-list-bar [popularity]="shownPopularity()" [filter]="statsFilter()" [settings]="!player()" (statistics)="chooseStatistics()" />

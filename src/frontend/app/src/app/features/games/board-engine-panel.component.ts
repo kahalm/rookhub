@@ -11,7 +11,7 @@ import { LiveEnginePanelComponent } from './live-engine-panel.component';
   imports: [LiveEnginePanelComponent, PositionDifficultyComponent],
   template: `
     @if (engine.session(); as s) {
-      <app-live-engine-panel [session]="s" [gameFen]="fen()" [external]="true" (movesPicked)="movesPicked.emit($event)" (closed)="engine.toggle()">
+      <app-live-engine-panel [session]="s" [gameFen]="fen()" [external]="true" [compact]="compact()" (movesPicked)="movesPicked.emit($event)" (closed)="engine.toggle()">
         <app-position-difficulty [session]="s" [fen]="fen()" />
       </app-live-engine-panel>
     }
@@ -21,6 +21,8 @@ import { LiveEnginePanelComponent } from './live-engine-panel.component';
 export class BoardEnginePanelComponent {
   readonly engine = inject(BoardEngineService);
   readonly fen = input.required<string>();
+  /** Am Handy: nur die beste Linie. */
+  readonly compact = input(false);
   /** Züge (SAN) ab der Stellung auf dem Brett bis zum angeklickten. */
   readonly movesPicked = output<string[]>();
 }

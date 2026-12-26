@@ -85,7 +85,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
             @if (c.line().parent) { {{ 'reading.backToVariation' | translate:{ move: (first(c.line().parent!) | san:'text') } }} }
             @else { {{ 'reading.backToMain' | translate }} }</span>
         </button>
-      } @else if (!phone()) {
+      } @else if (!phone() && c.lines().length > 1) {
         <div class="trail"><span>{{ 'reading.main' | translate }}</span></div>
       }
       @if (phone() ? shownTab() === 'comment' : commented() && !inText()) {

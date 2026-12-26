@@ -908,7 +908,7 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   daneben, dreht sie mit; ein neu gebautes Brett derselben Aufgabe bleibt gedreht. Das Analysebrett dreht ebenfalls hier und behält „FEN kopieren“ im ⋮-Menü; im App-Vollbild steht sein
   Drehknopf bei den Blätter-Pfeilen.
 - **Engine an einem Brett**: Schalter `app-engine-toggle` (`memory`, gefüllt = an) und Fenster `app-board-engine-panel` (Linien, Fehlergefahr)
-  sind EIN Baustein, der Schalter gilt überall gemeinsam. Gesamtbaum und Leseansicht nutzen ihn; neue Bretter bauen keine eigene Fassung.
+  sind EIN Baustein, der Schalter gilt überall gemeinsam; am Handy steht nur die beste Linie. Gesamtbaum und Leseansicht nutzen ihn; neue Bretter bauen keine eigene Fassung.
 - **Ergebnisbalken** `app-result-bar` (Weiß/Remis/Schwarz; Gesamtbaum, Eröffnungs-Explorer): jeder Teil zeigt seine Zahl, sobald sie
   hineinpasst (ab 16 px), mit Prozentzeichen ab 32 px. Es zählt die gezeichnete Breite, nicht der Anteil.
 - **Brett & Figuren an jedem Brett** (1.090.0): Brett-Design und Figurensatz sind EINE Nutzer-Einstellung
@@ -2077,7 +2077,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Leiste (`secondary-container`) eine Ebene zurück, Pfeile und Pfeiltasten bleiben in der Variante. Ein Zug im Kommentar zeigt nur seine
   Stellung, dieselbe Leiste führt zurück. Daneben schaltet `app-engine-toggle` die Engine zu (5.12): breit über der Notation, am Handy
   im Reiter Züge; ein Zug ihrer Linie zeigt ebenfalls nur seine Stellung. Hat eine Partie keinen einzigen Kommentar, entfallen Kasten
-  und Schalter, am Handy ohne Varianten auch die Reiter. Am Handy steht der Seitenkopf nicht über einer offenen Linie (`reading-hide`), „Alle Linien“ schon.
+  und Schalter, ohne Varianten die Leiste „Hauptlinie“, am Handy ohne Varianten auch die Reiter. Am Handy steht der Seitenkopf nicht über einer offenen Linie (`reading-hide`), „Alle Linien“ schon.
 - **Partiefenster** (Nachspiel-Dialog der Meisterpartien und „Ähnliche Partien“): Kopf mit Spielern und Schließen, darunter die
   Leseansicht. „In welchen Repertoires?“ und die Bewertungskurve stehen breit unter dem Brett, am Handy im dritten Reiter **Extras**
   (`more_horiz`); dort ist der Dialog der feste Rahmen, das Brett nie unter 200 px, der Inhalt darunter nie unter 90 px. In einer Variante
