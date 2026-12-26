@@ -55,6 +55,7 @@ export function sentenceParts(template: string): { slot: 'a' | 'b' | 'c' | null;
         <span>{{ 'plans.stat.otherwise' | translate: { moves: otherwise() | san: 'text' } }}</span>
       }
     </p>
+    @if (rule().obvious) { <p class="stat">{{ 'plans.stat.obvious' | translate: { move: ownDots() + (rule().san | san) } }}</p> }
     <ng-content />
   `,
   styles: [`

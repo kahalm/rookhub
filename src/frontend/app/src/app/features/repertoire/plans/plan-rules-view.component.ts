@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -13,6 +14,8 @@ import { PlanSavedStore } from './plan-saved.store';
 
 const KINDS: readonly PlanRuleKind[] = ['where', 'order', 'reply', 'pair'];
 
+const isObvious = (g: RuleGroup): boolean => g.rules.every(r => !!r.obvious);
+
 /**
  * Ansicht „Merkregeln“: oben die übernommenen Regeln des Kapitels, darunter die Vorschläge in vier Abschnitten. Jede
  * Regel nennt ihre Zahlen; Belege und Ausnahmen klappen als Stellungen auf. Gibt es zu einer Entscheidung mehrere
@@ -22,7 +25,7 @@ const KINDS: readonly PlanRuleKind[] = ['where', 'order', 'reply', 'pair'];
   selector: 'app-plan-rules-view',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, TranslatePipe, CountPipe, PlanRuleComponent, PlanRuleActionsComponent,
+  imports: [NgTemplateOutlet, MatButtonModule, MatIconModule, TranslatePipe, CountPipe, PlanRuleComponent, PlanRuleActionsComponent,
     PlanRuleSpotsComponent, PlanSavedListComponent],
   template: `
     @if (saved) { <app-plan-saved-list [chapter]="chapter()" /> }
@@ -38,21 +41,36 @@ const KINDS: readonly PlanRuleKind[] = ['where', 'order', 'reply', 'pair'];
           <p class="none">{{ 'plans.rules.empty' | translate }}</p>
         }
         @for (g of s.groups; track g.group) {
-          @let r = current(g);
-          <app-plan-rule [rule]="r" [color]="chapter().color" [lineCount]="chapter().lines.length">
-            <app-plan-rule-spots [chapter]="chapter()" [rule]="r">
-              <app-plan-rule-actions [ruleKey]="r.key" />
-              @if (g.rules.length > 1) {
-                <button mat-button type="button" class="rephrase" (click)="rephrase(g)">
-                  <mat-icon>autorenew</mat-icon>
-                  {{ 'plans.rules.rephrase' | translate: { index: index(g) + 1, count: g.rules.length } }}
-                </button>
-              }
-            </app-plan-rule-spots>
-          </app-plan-rule>
+          <ng-container [ngTemplateOutlet]="ruleBox" [ngTemplateOutletContext]="{ $implicit: g }" />
+        }
+        @if (s.obvious.length) {
+          <button mat-button type="button" class="obvious" [attr.aria-expanded]="showObvious()" (click)="showObvious.set(!showObvious())">
+            <mat-icon>{{ showObvious() ? 'expand_less' : 'expand_more' }}</mat-icon>
+            {{ 'plans.rules.obvious' | translate: { count: s.obvious.length | count } }}
+          </button>
+          @if (showObvious()) {
+            <p class="desc">{{ 'plans.rules.obviousDesc' | translate }}</p>
+            @for (g of s.obvious; track g.group) {
+              <ng-container [ngTemplateOutlet]="ruleBox" [ngTemplateOutletContext]="{ $implicit: g }" />
+            }
+          }
         }
       </section>
     }
+    <ng-template #ruleBox let-g>
+    @let r = current(g);
+    <app-plan-rule [rule]="r" [color]="chapter().color" [lineCount]="chapter().lines.length">
+      <app-plan-rule-spots [chapter]="chapter()" [rule]="r">
+        <app-plan-rule-actions [ruleKey]="r.key" />
+        @if (g.rules.length > 1) {
+          <button mat-button type="button" class="rephrase" (click)="rephrase(g)">
+            <mat-icon>autorenew</mat-icon>
+            {{ 'plans.rules.rephrase' | translate: { index: index(g) + 1, count: g.rules.length } }}
+          </button>
+        }
+      </app-plan-rule-spots>
+    </app-plan-rule>
+    </ng-template>
   `,
   styles: [`
     :host { display: block; }
@@ -61,6 +79,7 @@ const KINDS: readonly PlanRuleKind[] = ['where', 'order', 'reply', 'pair'];
     h2 { margin: 0; font-size: 1.25rem; display: flex; align-items: baseline; gap: 8px; }
     .n { font-size: 13px; font-weight: 400; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .desc, .none { margin: 2px 0 8px; font-size: 13px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
+    .obvious { margin-left: -12px; }
     .empty-state { text-align: center; padding: 2rem 1rem; }
   `],
 })
@@ -81,10 +100,15 @@ export class PlanRulesViewComponent {
       .map(g => ({ ...g, rules: g.rules.filter(r => !store.isDismissed(r.key)) }))
       .filter(g => g.rules.length > 0);
   });
-  readonly sections = computed(() => KINDS.map(kind => ({ kind, groups: this.open().filter(g => g.kind === kind) })));
-  readonly total = computed(() => this.open().length);
+  /** Selbstverständliche Entscheidungen stehen eingeklappt am Ende ihres Abschnitts und zählen nicht mit. */
+  readonly sections = computed(() => KINDS.map(kind => {
+    const all = this.open().filter(g => g.kind === kind);
+    return { kind, groups: all.filter(g => !isObvious(g)), obvious: all.filter(isObvious) };
+  }));
+  readonly showObvious = signal(false);
+  readonly total = computed(() => this.open().filter(g => !isObvious(g)).length);
   /** Stehen nur deshalb keine Vorschläge da, weil alle festgehalten sind? */
-  readonly taken = computed(() => this.total() === 0 && ruleGroups(this.chapter().rules, this.level()).length > 0);
+  readonly taken = computed(() => this.total() === 0 && ruleGroups(this.chapter().rules, this.level()).some(g => !isObvious(g)));
 
   /** Welche Formulierung der Entscheidung gerade steht (bleibt in den Grenzen, wenn der Regler welche wegnimmt). */
   index(g: RuleGroup): number { return (this.chosen().get(g.group) ?? 0) % g.rules.length; }

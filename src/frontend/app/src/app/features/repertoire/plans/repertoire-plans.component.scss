@@ -23,6 +23,7 @@ mat-progress-bar { margin-top: 8px; }
   .views mat-button-toggle { flex: 1 1 auto; }
   .views ::ng-deep .mat-button-toggle-label-content { padding: 0 6px; line-height: 1.2; min-height: 44px; display: grid; place-items: center; white-space: normal; }
   .views ::ng-deep .mat-button-toggle-checkbox-wrapper { display: none; }
+  .views ::ng-deep .mat-button-toggle-checked .mat-button-toggle-button:has(.mat-button-toggle-checkbox-wrapper) { padding-left: 0; }
   .level { flex: 1 1 100%; }
   .level mat-slider { flex: 1 1 auto; }
 }

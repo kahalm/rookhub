@@ -8982,7 +8982,8 @@
       "inLines": "{{move}} steht in {{count}} von {{total}} Linien",
       "reply": "in {{hits}} von {{total}} Stellungen",
       "pairAlways": "den Zug spielst du ohnehin in fast jeder Linie",
-      "otherwise": "sonst {{moves}}"
+      "otherwise": "sonst {{moves}}",
+      "obvious": "Selbstverständlich: Sonst ginge {{move}} nicht oder kostete eine Figur."
     },
     "feature": {
       "white": {
@@ -9089,7 +9090,9 @@
       "exceptions": "Ausnahmen ({{count}})",
       "counter": "Andere Fälle ({{count}})",
       "rephrase": "Anders sagen ({{index}}/{{count}})",
-      "emptyTaken": "Keine weiteren Vorschläge bei dieser Einstellung: Du hast alle übernommen oder verworfen."
+      "emptyTaken": "Keine weiteren Vorschläge bei dieser Einstellung: Du hast alle übernommen oder verworfen.",
+      "obvious": "Selbstverständlich ({{count}})",
+      "obviousDesc": "Sonst ginge der Zug nicht oder kostete eine Figur. Das muss man sich nicht extra merken."
     },
     "pins": {
       "title": "Nebeneinander",

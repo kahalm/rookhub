@@ -2016,6 +2016,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
     an derselben Stelle ein neutraler Kasten mit dem Grund. Werkzeuge als Textknöpfe unter den Zahlen: „Belege (n)“,
     „Ausnahmen (n)“, „Andere Fälle (n)“ klappen Belegkarten auf (immer nur eine Liste), „Anders sagen (i/n)“ wechselt die
     Formulierung, „Übernehmen“ (`bookmark_add`) und „Verwerfen“ (`close`) halten fest. Ohne Rückfrage, weil umkehrbar.
+  - **Selbstverständliches:** Regeln, bei denen der Zug sonst unmöglich wäre oder eine Figur kostete, stehen nicht unter den Vorschlägen,
+    sondern eingeklappt am Ende des Abschnitts unter „Selbstverständlich (n)“ (Textknopf, `expand_more`), mit dem Grund als leise Zeile.
   - **Belegkarte:** kleines Brett (160–199 px, ohne Brettknöpfe und Koordinaten: groß und drehbar wird es angepinnt) aus Sicht der trainierten Seite,
     darunter die Zugfolge ab dem gemeinsamen Anfang mit dem gemeinten Zug als Pille in `--rh-accent` 22 %, dann leise
     Linienzahl und Linienname (gekürzt, nie „?“). Unten rechts der Symbolknopf „Brett anpinnen“ (`push_pin`).

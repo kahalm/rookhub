@@ -8982,7 +8982,8 @@
       "inLines": "{{move}}: {{total}} változatból {{count}}",
       "reply": "{{total}} állásból {{hits}} esetben",
       "pairAlways": "ezt a lépést szinte minden változatban megjátszod",
-      "otherwise": "egyébként {{moves}}"
+      "otherwise": "egyébként {{moves}}",
+      "obvious": "Magától értetődő: különben {{move}} nem lenne lehetséges, vagy egy tisztbe kerülne."
     },
     "feature": {
       "white": {
@@ -9089,7 +9090,9 @@
       "exceptions": "Kivételek ({{count}})",
       "counter": "Egyéb esetek ({{count}})",
       "rephrase": "Mondd másképp ({{index}}/{{count}})",
-      "emptyTaken": "Ennél a beállításnál nincs több javaslat: mindet megtartottad vagy elvetetted."
+      "emptyTaken": "Ennél a beállításnál nincs több javaslat: mindet megtartottad vagy elvetetted.",
+      "obvious": "Magától értetődő ({{count}})",
+      "obviousDesc": "Különben a lépés nem lenne lehetséges, vagy egy tisztbe kerülne. Ezt nem kell külön megjegyezni."
     },
     "pins": {
       "title": "Egymás mellett",

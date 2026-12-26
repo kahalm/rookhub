@@ -34,6 +34,8 @@ export interface PlanRule {
   /** −2 (streng) … 2 (großzügig), 0 = Vorgabe; 99 = unter allen Schwellen. */
   level: number;
   weak: boolean;
+  /** Selbstverständlich (nur `where`): anders ginge es kaum, sonst wäre der Zug unmöglich oder kostete eine Figur. */
+  obvious?: boolean;
   evidence: PlanSpot[];
   exceptions: PlanSpot[];
   counter: PlanSpot[];

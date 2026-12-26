@@ -57,6 +57,8 @@ public sealed class PlanRuleDto
     public int Level { get; set; }
     /// <summary>Stimmt, sagt aber wenig (der Zug kommt ohnehin fast immer) oder liegt knapp über der Schwelle.</summary>
     public bool Weak { get; set; }
+    /// <summary>Selbstverständlich (nur <c>where</c>): wo die Figur woanders hinzieht, ginge dieser Zug fast nie oder kostete eine Figur.</summary>
+    public bool Obvious { get; set; }
     public List<PlanSpotDto> Evidence { get; set; } = new();
     public List<PlanSpotDto> Exceptions { get; set; } = new();
     /// <summary>Gegenprobe (nur <c>where</c>): Merkmal fehlt, anderer Zug.</summary>

@@ -405,6 +405,7 @@ public sealed partial class RepertoirePlanAnalysis
             Missed = nA - a,
             Level = level,
             Weak = all.Count > 0 && (a + nB - b) / (double)all.Count < .85,
+            Obvious = IsObvious(mine, other),
             Evidence = Spots(hit),
             Exceptions = Spots(mine.Where(e => !Holds(e, feature, negated)).Concat(wrong)),
             Counter = Spots(counter),

@@ -55,6 +55,20 @@ describe('PlanRulesViewComponent', () => {
     expect(fixture.componentInstance.total()).toBe(0);
   });
 
+  it('legt Selbstverständliches eingeklappt ans Ende des Abschnitts und zählt es nicht mit', () => {
+    const fixture = create(0, c => c.rules.filter(r => r.level <= 0).forEach(r => r.obvious = true));
+    const el: HTMLElement = fixture.nativeElement;
+    expect(count(el, 'app-plan-rule')).toBe(0);
+    expect(fixture.componentInstance.total()).toBe(0);
+    const toggle = el.querySelector<HTMLButtonElement>('button.obvious')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(count(el, 'app-plan-rule')).toBe(1);
+    expect(el.querySelector('app-plan-rule')!.textContent).toContain('plans.stat.obvious');
+  });
+
   it('klappt Belege und andere Fälle als Stellungen auf, immer nur eine Liste je Regel', () => {
     const fixture = create(0);
     const el: HTMLElement = fixture.nativeElement;

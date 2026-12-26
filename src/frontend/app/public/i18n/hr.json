@@ -8982,7 +8982,8 @@
       "inLines": "{{move}} je u {{count}} od {{total}} linija",
       "reply": "u {{hits}} od {{total}} pozicija",
       "pairAlways": "taj potez ionako igraš u gotovo svakoj liniji",
-      "otherwise": "inače {{moves}}"
+      "otherwise": "inače {{moves}}",
+      "obvious": "Samo po sebi jasno: inače {{move}} ne bi bilo moguće ili bi stajalo figuru."
     },
     "feature": {
       "white": {
@@ -9089,7 +9090,9 @@
       "exceptions": "Iznimke ({{count}})",
       "counter": "Ostali slučajevi ({{count}})",
       "rephrase": "Reci drugačije ({{index}}/{{count}})",
-      "emptyTaken": "Uz ovu postavku nema daljnjih prijedloga: sve je preuzeto ili odbačeno."
+      "emptyTaken": "Uz ovu postavku nema daljnjih prijedloga: sve je preuzeto ili odbačeno.",
+      "obvious": "Samo po sebi jasno ({{count}})",
+      "obviousDesc": "Inače potez ne bi bio moguć ili bi stajao figuru. To ne treba posebno pamtiti."
     },
     "pins": {
       "title": "Jedno uz drugo",

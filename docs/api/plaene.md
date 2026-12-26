@@ -61,6 +61,10 @@ Kapitel. Festgehaltene Regeln gehören dem Konto: Besitzer und Empfänger haben 
 - Schlagzüge und der Normalfall (ein Zielfeld in mindestens 80 % der Stellungen) bekommen keine `where`-Regel;
   Zurückschlagen auf demselben Feld keine `reply`-Regel; eine Voraussetzung, die in mindestens 90 % der Linien steht,
   keine `order`-Regel.
+- `obvious` (nur `where`, je Entscheidung für alle Formulierungen gleich): In mindestens 80 % der Stellungen, in denen die Figur
+  woanders hinzieht, ginge dieser Zug nicht oder verlöre auf dem Zielfeld mindestens zwei Bauerneinheiten (Figur gegen Bauer). „…Sc6,
+  wenn kein weißer Bauer auf d5 steht“ ist so ein Fall, „…Sa6, wenn einer dort steht“ nicht. Ein bloßer Bauer zählt nicht als
+  Verlust. Geprüft wird nur die Schlagfolge auf dem Zielfeld (`TacticsBoard`), keine Engine. Die Seite zeigt sie eingeklappt.
 - `weak`: stimmt, sagt aber wenig (knapp über der Schwelle, mit Ausnahmen, oder der Zug steht ohnehin in fast jeder
   Linie).
 
