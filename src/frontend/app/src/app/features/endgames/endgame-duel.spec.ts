@@ -2,6 +2,7 @@ import { Chess } from 'chess.js';
 import { of } from 'rxjs';
 import { TablebaseResult } from '../analysis/tablebase.service';
 import { seeded } from '../../testing/seeded-random';
+import { chooseHumanMove } from './endgame-duel-bot';
 import { DuelGame } from './endgame-duel';
 import { DUEL_POSITIONS, ENDGAME_DUELS, duelById, duelStart, transformed } from './endgame-duels';
 import { EndgameOracle, JudgedMove, Outcome, OracleUnavailable, TableOracle, TablebaseOracle, Verdict } from './endgame-oracle';
@@ -113,7 +114,7 @@ describe('Endspiele mit Figuren auf beiden Seiten', () => {
       expect(chess.moves().length).toBeGreaterThan(0);
       expect(chess.board().flat().filter(Boolean).length).toBe(5);
     }
-    for (const d of ENDGAME_DUELS.filter(x => !x.local)) for (const side of ['strong', 'weak'] as const) for (const kind of d.kinds[side])
+    for (const d of ENDGAME_DUELS.filter(x => !x.local)) for (const side of ['strong', 'weak'] as const) for (const kind of d.kinds[side].filter(k => k !== 'anyway'))
       expect(DUEL_POSITIONS[`${d.id}-${side}-${kind}`]?.length).withContext(kind).toBeGreaterThan(0);
   });
 
@@ -121,6 +122,57 @@ describe('Endspiele mit Figuren auf beiden Seiten', () => {
     const duel = duelById('rook-bishop')!, random = seeded(1);
     let fen = '';
     for (let i = 0; i < 30; i++) { const next = duelStart(duel, 'strong', 'philidor', null, random, fen).fen; expect(next).not.toBe(fen); fen = next; }
+  });
+
+  describe('Remis-Endspiele: fehlbarer Bot', () => {
+    const FEN = '4k3/R7/8/3K4/3B4/8/8/3r4 b - - 0 1';
+    const m = (from: string, to: string, outcome: Outcome, mate: number | null = null): JudgedMove => ({ from, to, san: `${from}${to}`, outcome, mate });
+    const tight: Verdict = { outcome: 0, mate: null, moves: [m('e8', 'd8', 0), m('e8', 'f8', -1, 9), m('d1', 'd2', -1, 21), m('d1', 'd3', -1, 5)] };
+
+    it('Verteidiger: patzt nach Stärke und Enge der Stellung, und zwar mit dem Zug, der am spätesten verliert', () => {
+      const chess = new Chess(FEN);
+      expect(chooseHumanMove(chess, tight, 'easy', () => 0.59)!.to).toBe('d2');    // 0,8 × 3/4
+      expect(chooseHumanMove(chess, tight, 'medium', () => 0.59)!.to).toBe('d8');
+      expect(chooseHumanMove(chess, tight, 'strong', () => 0.11)!.to).toBe('d2');  // 0,15 × 3/4
+      expect(chooseHumanMove(chess, tight, 'strong', () => 0.12)!.to).toBe('d8');
+      expect(chooseHumanMove(chess, { ...tight, moves: [tight.moves[0]] }, 'easy', () => 0)!.to).toBe('d8');
+    });
+
+    it('stellt den Turm nie einfach ein', () => {
+      const v: Verdict = { outcome: 0, mate: null, moves: [m('e8', 'd8', 0), m('d1', 'd4', -1, 30), m('d1', 'c1', -1, 5)] };   // Txd4+ Kxd4
+      expect(chooseHumanMove(new Chess(FEN), v, 'easy', () => 0)!.to).toBe('c1');
+      expect(chooseHumanMove(new Chess(FEN), { ...v, moves: v.moves.slice(0, 2) }, 'easy', () => 0)!.to).toBe('d8');
+    });
+
+    it('mit der Mehrfigur verschenkt er nie das Remis', () => {
+      const chess = new Chess(FEN.replace(' b ', ' w '));
+      const v: Verdict = { outcome: 0, mate: null, moves: [m('a7', 'b7', 0), m('d5', 'd6', -1, 8), m('a7', 'c7', 0)] };
+      for (let i = 0; i < 20; i++) expect(chooseHumanMove(chess, v, 'easy')!.outcome).toBe(0);
+    });
+
+    it('„Trotzdem gewinnen“: der Bot beginnt, sein Patzer wird als Chance gemerkt, und nur ein Sieg zählt als geschafft', async () => {
+      const after: Verdict = { outcome: 1, mate: 21, moves: [m('a7', 'a8', 1, 20), m('a7', 'b7', 0)] };
+      const slips: EndgameOracle = { judge: fen => Promise.resolve(fen.includes(' b ') ? tight : after) };
+      const g = new DuelGame({ fen: FEN, user: 'w', goal: 'try' }, slips, (c, v) => chooseHumanMove(c, v, 'easy', () => 0));
+      await g.advance();
+      expect(g.chances.map(c => [c.no, c.san])).toEqual([[1, 'd1d2']]);
+      expect([g.goal, g.ready, g.passed]).toEqual(['try', true, false]);
+      g.play('a7', 'b7');
+      expect(g.mistake?.before).toBe(1);
+      expect(g.onlyMoves).toEqual({ found: 0, all: 1 });
+      g.takeBack();
+      expect(g.chances.length).toBe(1);
+      await g.advance();
+      g.play('a7', 'a8');
+      expect(g.onlyMoves).toEqual({ found: 1, all: 1 });
+    });
+
+    it('Startstellungen für „Trotzdem gewinnen“ sind die Remisstellungen der Verteidigung', () => {
+      for (const id of ['rook-bishop', 'rook-knight']) {
+        const s = duelStart(duelById(id)!, 'strong', 'anyway', null, seeded(4));
+        expect([s.user, s.goal, s.fen.split(' ')[1]]).toEqual(['w', 'try', 'b']);
+      }
+    });
   });
 
   describe('Endspiel-Datenbank als Quelle', () => {

@@ -6057,6 +6057,12 @@
         "text": "Meist remis, in der Praxis oft verloren. Gewinn die berühmten Ausnahmen oder halte das Remis.",
         "strong": "Turm und Läufer",
         "weak": "Turm"
+      },
+      "rook-knight": {
+        "title": "Turm und Springer gegen Turm",
+        "text": "Theoretisch remis. Halte es als Verteidiger oder überspiel einen fehlbaren Gegner.",
+        "strong": "Turm und Springer",
+        "weak": "Turm"
       }
     },
     "kinds": {
@@ -6083,6 +6089,10 @@
       "hard": {
         "title": "Schwer",
         "text": "Selbst bei bestem Spiel dauert das Matt 28 bis 35 Züge."
+      },
+      "anyway": {
+        "title": "Trotzdem gewinnen",
+        "text": "Theoretisch remis. Der Bot verteidigt wie ein Mensch: Je enger die Stellung, desto öfter greift er daneben."
       }
     },
     "side": "Deine Seite",
@@ -6091,7 +6101,8 @@
     "goal": {
       "win": "Du bist am Zug: Diese Stellung ist gewonnen.",
       "hold": "Du bist am Zug: Halte das Remis.",
-      "resist": "Du bist am Zug: Die Stellung ist verloren. Halte so lange durch, wie du kannst."
+      "resist": "Du bist am Zug: Die Stellung ist verloren. Halte so lange durch, wie du kannst.",
+      "try": "Du bist am Zug: Theoretisch ist es remis. Stell Probleme und spiel auf Gewinn."
     },
     "checking": "Stellung wird geprüft …",
     "database": {
@@ -6127,7 +6138,15 @@
       "solved": "Gespielt: {{count}}×",
       "best": "bestes Ergebnis: beste Verteidigung −{{count}} Züge",
       "perfect": "bestes Ergebnis: beste Verteidigung"
-    }
+    },
+    "strength": {
+      "label": "Stärke des Bots",
+      "easy": "Leicht",
+      "medium": "Mittel",
+      "strong": "Stark"
+    },
+    "onlyMoves": "Einzige Züge gefunden: {{found}} von {{all}}",
+    "chance": "Nach {{move}} war die Stellung für dich gewonnen."
   },
   "masterGames": {
     "title": "Meisterpartien",

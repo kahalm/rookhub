@@ -4,10 +4,10 @@ import { QueenRookTable, queenRookValue } from './endgame-queen-rook';
 
 /** Seite des Nutzers: die mit der stärkeren Figur (Weiß) oder die Verteidigung (Schwarz). */
 export type DuelSide = 'strong' | 'weak';
-export type DuelKind = 'philidor' | 'third' | 'cochrane' | 'second' | 'random' | 'hard';
+export type DuelKind = 'philidor' | 'third' | 'cochrane' | 'second' | 'random' | 'hard' | 'anyway';
 
 /**
- * Endspiele mit Figuren auf beiden Seiten (Issue #33), `/endgames/duel/:duel`. Texte unter `endgames.duels.<id>` und
+ * Endspiele mit Figuren auf beiden Seiten (Issues #33, #34), `/endgames/duel/:duel`. Texte unter `endgames.duels.<id>` und
  * `endgames.kinds.<Art>`. `local` = Tabelle im Browser, sonst Endspiel-Datenbank über die API.
  */
 export interface EndgameDuel {
@@ -19,8 +19,12 @@ export interface EndgameDuel {
 
 export const ENDGAME_DUELS: readonly EndgameDuel[] = [
   { id: 'queen-rook', glyphs: '♕ : ♜', local: true, kinds: { strong: ['philidor', 'third', 'random', 'hard'], weak: ['philidor', 'third', 'random', 'hard'] } },
-  { id: 'rook-bishop', glyphs: '♖♗ : ♜', local: false, kinds: { strong: ['philidor', 'random'], weak: ['cochrane', 'second', 'random'] } },
+  { id: 'rook-bishop', glyphs: '♖♗ : ♜', local: false, kinds: { strong: ['philidor', 'random', 'anyway'], weak: ['cochrane', 'second', 'random'] } },
+  { id: 'rook-knight', glyphs: '♖♘ : ♜', local: false, kinds: { strong: ['anyway'], weak: ['random'] } },
 ];
+
+/** Hier darf der Bot danebengreifen, und seine Stärke ist wählbar: theoretisch remis, praktisch offen. */
+export const isDrawn = (duel: EndgameDuel, side: DuelSide, kind: DuelKind): boolean => !duel.local && (side === 'weak' || kind === 'anyway');
 
 export const duelById = (id: string | null | undefined): EndgameDuel | null => ENDGAME_DUELS.find(d => d.id === id) ?? null;
 export const duelKey = (duel: EndgameDuel, side: DuelSide, kind: DuelKind): string => `${duel.id}-${side}-${kind}`;
@@ -47,6 +51,11 @@ export const DUEL_POSITIONS: Readonly<Record<string, readonly string[]>> = {
     '7R/r1k5/4B3/8/4K3/8/8/8 b - - 0 1', '5k2/1R1K4/8/5B2/8/8/7r/8 b - - 0 1', '6k1/8/2R5/3K4/2B5/8/8/7r b - - 0 1',
     '8/k7/7R/BK6/8/8/5r2/8 b - - 0 1', '4k3/8/1B6/1K6/6r1/8/R7/8 b - - 0 1', '1kB5/3K4/1r6/2R5/8/8/8/8 b - - 0 1',
     '8/r2k4/8/4K1B1/8/8/8/5R2 b - - 0 1', '8/2B2k2/7r/2R5/4K3/8/8/8 b - - 0 1',
+  ],
+  'rook-knight-weak-random': [
+    '1R6/5k2/3K4/7N/8/8/8/6r1 b - - 0 1', '8/1rk5/8/3RK3/8/2N5/8/8 b - - 0 1', '8/2K2k2/8/5r2/6N1/8/4R3/8 b - - 0 1',
+    '3k4/5r2/6N1/3K4/8/3R4/8/8 b - - 0 1', '8/4k3/8/2K5/2N5/1R6/8/4r3 b - - 0 1', '4k1K1/8/8/8/N7/6R1/3r4/8 b - - 0 1',
+    '8/1k6/1N6/2K5/8/r7/8/5R2 b - - 0 1', '3k4/8/3r4/1K2R3/5N2/8/8/8 b - - 0 1',
   ],
 };
 
@@ -89,8 +98,10 @@ export function duelStart(
 ): DuelStart {
   const user = side === 'strong' ? 'w' : 'b';
   if (duel.local && kind !== 'philidor') return { fen: queenRookStart(table!, kind, user, random), user };
-  const list = duel.local ? [`${QUEEN_ROOK_PHILIDOR} ${user} - - 0 1`] : DUEL_POSITIONS[duelKey(duel, side, kind)];
+  const list = duel.local ? [`${QUEEN_ROOK_PHILIDOR} ${user} - - 0 1`] 
+    // „Trotzdem gewinnen“ sind dieselben Remisstellungen von der anderen Seite; der Bot macht den ersten Zug.
+    : kind === 'anyway' ? duel.kinds.weak.flatMap(k => DUEL_POSITIONS[duelKey(duel, 'weak', k)]) : DUEL_POSITIONS[duelKey(duel, side, kind)];
   let fen: string;
   do fen = transformed(list[Math.floor(random() * list.length)], Math.floor(random() * 8)); while (fen === not);
-  return { fen, user };
+  return kind === 'anyway' ? { fen, user, goal: 'try' } : { fen, user };
 }

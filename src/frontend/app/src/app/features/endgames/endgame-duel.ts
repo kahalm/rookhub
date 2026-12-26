@@ -2,10 +2,20 @@ import { Chess, Move, Square } from 'chess.js';
 import { chooseDuelMove } from './endgame-duel-bot';
 import { EndgameOracle, JudgedMove, Outcome, Verdict } from './endgame-oracle';
 
-export interface DuelStart { fen: string; user: 'w' | 'b'; }
+/** `goal` nur, wenn das Ziel nicht aus der Stellung folgt („trotzdem gewinnen“ in einer Remisstellung). */
+export interface DuelStart { fen: string; user: 'w' | 'b'; goal?: DuelGoal; }
 
-/** Was die Stellung verlangt: gewinnen, das Remis halten oder in verlorener Stellung möglichst lange durchhalten. */
-export type DuelGoal = 'win' | 'hold' | 'resist';
+/**
+ * Was die Stellung verlangt: gewinnen, das Remis halten oder in verlorener Stellung möglichst lange durchhalten; `try` = in
+ * einer Remisstellung gegen einen fehlbaren Gegner auf Gewinn spielen.
+ */
+export type DuelGoal = 'win' | 'hold' | 'resist' | 'try';
+
+/** Der Bot hat in einer Remisstellung danebengegriffen: ab hier war gewonnen. */
+export interface DuelChance { ply: number; no: number; san: string; }
+
+/** Wählt den Zug des Bots; austauschbar für fehlbare Gegner. */
+export type DuelBot = (chess: Chess, verdict: Verdict, random?: () => number) => JudgedMove | null | Promise<JudgedMove | null>;
 
 /** Ende der Übung aus Sicht des Nutzers. `capture` = eine Figur fiel, der Rest ist entschieden oder klar remis. */
 export interface DuelEnd { result: 'won' | 'drawn' | 'lost'; reason: 'mate' | 'capture' | 'stalemate' | 'material' | 'repetition' | 'fifty'; }
@@ -27,13 +37,15 @@ export class DuelGame {
   private generation = 0;
   takebacks = 0;
   readonly played: DuelMove[] = [];
+  /** Fehler des Bots in dieser Partie. */
+  readonly chances: DuelChance[] = [];
   /** Der letzte eigene Zug hat das Ergebnis verschlechtert; der Bot wartet auf „weiter“ oder „noch einmal“. */
   mistake: DuelMove | null = null;
   goal: DuelGoal | null = null;
   /** Züge der Gewinnerseite bis zum Matt bei bestem Spiel ab der Startstellung. */
   par: number | null = null;
 
-  constructor(readonly start: DuelStart, private readonly oracle: EndgameOracle) { this.chess = new Chess(start.fen); }
+  constructor(readonly start: DuelStart, private readonly oracle: EndgameOracle, private readonly bot: DuelBot = chooseDuelMove) { this.chess = new Chess(start.fen); }
 
   get fen(): string { return this.chess.fen(); }
   get turn(): 'w' | 'b' { return this.chess.turn(); }
@@ -62,7 +74,7 @@ export class DuelGame {
   /** Aufgabe erfüllt? Beim Durchhalten gibt es kein „geschafft“, dort zählt {@link total}. */
   get passed(): boolean {
     const r = this.end?.result;
-    return r === 'won' || (r === 'drawn' && this.goal !== 'win');
+    return r === 'won' || (r === 'drawn' && this.goal !== 'win' && this.goal !== 'try');
   }
 
   /** Züge der Gewinnerseite bis zum Matt: gespielte plus die, die nach dem letzten Schlagen noch fehlen. */
@@ -76,6 +88,12 @@ export class DuelGame {
 
   /** Alle eigenen Züge, nach denen das Ergebnis schlechter war als davor. */
   get mistakes(): DuelMove[] { return this.played.filter(m => m.after < m.before); }
+
+  /** Stellungen, in denen genau ein Zug das Ergebnis hielt: gefunden von allen. */
+  get onlyMoves(): { found: number; all: number } {
+    const only = this.played.filter(m => m.right.length === 1 && m.legal > 1 && m.before > -1);
+    return { found: only.filter(m => m.after === m.before).length, all: only.length };
+  }
 
   dests(): Map<Square, Square[]> {
     const out = new Map<Square, Square[]>();
@@ -112,12 +130,17 @@ export class DuelGame {
     if (generation !== this.generation) return false;
     if (!this.goal) {
       const outcome = this.userToMove ? this.verdict!.outcome : -this.verdict!.outcome;
-      this.goal = outcome > 0 ? 'win' : outcome < 0 ? 'resist' : 'hold';
+      this.goal = this.start.goal ?? (outcome > 0 ? 'win' : outcome < 0 ? 'resist' : 'hold');
       this.par = this.verdict!.mate;
     }
     if (this.userToMove) return true;
-    const reply = chooseDuelMove(this.chess, this.verdict!, random);
-    if (reply) this.apply(reply);
+    const before = this.verdict!.outcome;
+    const reply = await this.bot(this.chess, this.verdict!, random);
+    if (generation !== this.generation) return false;
+    if (reply) {
+      if (before === 0 && reply.outcome < 0) this.chances.push({ ply: this.chess.history().length, no: moveNumber(this.chess.fen()), san: reply.san });
+      this.apply(reply);
+    }
     if (this.end) return true;
     this.verdict = await this.ask(generation);
     return generation === this.generation;
@@ -142,6 +165,7 @@ export class DuelGame {
     this.generation++;
     while (this.chess.history().length > to.ply) this.chess.undo();
     this.played.splice(this.played.findIndex(m => m.ply === to.ply));
+    while ((this.chances.at(-1)?.ply ?? -1) > to.ply) this.chances.pop();
     this.verdict = null;
     this.last = null;
     this.mistake = null;

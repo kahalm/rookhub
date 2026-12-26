@@ -92,7 +92,7 @@ describe('Endspieltrainer: Seiten', () => {
     await h.navigateByUrl('/endgames', EndgamesComponent);
     const cards = Array.from(h.routeNativeElement!.querySelectorAll('.theme'));
     expect(cards.map(c => c.querySelector('a')!.getAttribute('href'))).toEqual(['/endgames/queen', '/endgames/rook', '/endgames/rooks', '/endgames/bishops', '/endgames/bishop-knight',
-      '/endgames/duel/queen-rook', '/endgames/duel/rook-bishop']);
+      '/endgames/duel/queen-rook', '/endgames/duel/rook-bishop', '/endgames/duel/rook-knight']);
     expect(text(cards[0].querySelector('app-endgame-progress'))).toContain('Gelöst: 1× · bestes Ergebnis: kürzestes Matt');
     expect(text(cards[1].querySelector('app-endgame-progress'))).toBe('Noch nicht gelöst');
   });

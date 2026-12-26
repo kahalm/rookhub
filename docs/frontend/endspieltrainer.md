@@ -2,7 +2,8 @@
 
 Wunsch: Issue #37 (Übersicht), Stufe 1 = #30 „Grundmatts“ (1.215.0), Stufe 2 = #31 Läuferpaar (1.216.0),
 Stufe 3 = #32 Läufer + Springer (1.217.0),
-Stufe 4 = #33 Dame gegen Turm und Turm + Läufer gegen Turm, je von beiden Seiten (1.218.0). Der Nutzer hat die Figuren und beginnt, ein Bot spielt den blanken
+Stufe 4 = #33 Dame gegen Turm und Turm + Läufer gegen Turm, je von beiden Seiten (1.218.0),
+Stufe 5 = #34 Remis-Endspiele halten oder trotzdem gewinnen (1.219.0). Der Nutzer hat die Figuren und beginnt, ein Bot spielt den blanken
 König. Ohne Konto nutzbar, alles im Browser: kein Endpunkt, keine Migration. Am Server liegen nur der Menü-Schlüssel `endgames`
 (Vorgabe „alle“) und der reservierte Kurs-Alias.
 
@@ -92,3 +93,16 @@ stärkere Seite; wer die Verteidigung wählt, spielt Schwarz und sieht das Brett
   König dahinter, Matt in 18 oder mehr). Für fünf Steine gibt es eine feste Liste `DUEL_POSITIONS`, jede Stellung über die Endspiel-Datenbank
   geprüft, gezeigt in acht Spiegelungen: Philidor, Cochrane (Turm fesselt den Läufer), zweite Reihe und weitere. Neue nur mit derselben Prüfung.
 * **Fortschritt** je Art und Seite (`queen-rook-strong-philidor` …); die Übersicht zählt je Seite zusammen.
+
+### Remis halten oder trotzdem gewinnen (1.219.0)
+
+* Turm + Springer gegen Turm (`rook-knight`) kommt dazu; Turm + Läufer hat die Art „Trotzdem gewinnen“ (`anyway`). Das sind dieselben geprüften
+  Remisstellungen wie für die Verteidigung, von der anderen Seite; der Bot macht den ersten Zug. Ziel `try`: nur ein Sieg zählt.
+* **Stärke** des Bots (`leicht`, `mittel`, `stark`; gemerkt, gilt ab dem nächsten Zug) nur in diesen Remis-Endspielen (`isDrawn`):
+  * verteidigt der Bot, greift er mit Wahrscheinlichkeit „Anteil der falschen Züge × 0,8 / 0,4 / 0,15“ daneben: enge Stellungen kosten Fehler,
+    bequeme nicht. Er wählt den falschen Zug, der am spätesten verliert, und nie einen, nach dem sofort etwas geschlagen werden kann;
+  * hat der Bot die Mehrfigur, zieht er in 60 / 25 / 0 % der Fälle irgendeinen Remiszug statt den mit dem meisten Druck. Das Remis verschenkt er nie.
+* **Am Ende**: gefundene „einzige Züge“ (Stellungen, in denen genau ein Zug das Ergebnis hielt), jede Chance, die der Bot gab, und jeder eigene
+  Fehler mit den richtigen Zügen. Während der Partie verrät die Seite eine Chance nicht, erst ihr Verpassen.
+* **Quelle der Stellungen**: durch zufälliges Aufstellen gesucht und über die Endspiel-Datenbank geprüft, nicht aus Büchern übernommen.
+  Aus der Literatur sind nur die Namen und Aufstellungen Philidor, Cochrane und zweite Reihe.

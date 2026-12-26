@@ -15,8 +15,9 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
 import { TablebaseService } from '../analysis/tablebase.service';
 import { PuzzleBoardComponent } from '../puzzles/puzzle-board.component';
-import { DuelEnd, DuelGame, DuelGoal, DuelMove, DuelStart } from './endgame-duel';
-import { DuelKind, DuelSide, EndgameDuel, duelById, duelKey, duelStart } from './endgame-duels';
+import { BOT_STRENGTHS, BotStrength, chooseHumanMove } from './endgame-duel-bot';
+import { DuelChance, DuelEnd, DuelGame, DuelGoal, DuelMove, DuelStart } from './endgame-duel';
+import { DuelKind, DuelSide, EndgameDuel, duelById, duelKey, duelStart, isDrawn } from './endgame-duels';
 import { EndgameOracle, OracleUnavailable, TableOracle, TablebaseOracle } from './endgame-oracle';
 import { EndgameProgress, NO_PROGRESS } from './endgame-progress';
 import { EndgameProgressComponent } from './endgame-progress.component';
@@ -42,6 +43,8 @@ interface View {
   total: number | null;
   mistake: DuelMove | null;
   mistakes: DuelMove[];
+  chances: DuelChance[];
+  onlyMoves: { found: number; all: number };
   userMoves: number;
   movesLeft: number;
   takebacks: number;
@@ -67,6 +70,10 @@ export class EndgameDuelComponent {
   readonly side = signal<DuelSide>('strong');
   readonly kind = signal<DuelKind>('random');
   readonly kinds = computed(() => this.duel()?.kinds[this.side()] ?? []);
+  readonly strength = signal<BotStrength>(this.store.choice('strength', ['medium', 'easy', 'strong']));
+  protected readonly strengths = BOT_STRENGTHS;
+  /** Remis-Endspiel: Stärke wählbar, der Bot darf danebengreifen. */
+  readonly drawn = computed(() => { const d = this.duel(); return !!d && isDrawn(d, this.side(), this.kind()); });
   readonly start = signal<DuelStart | null>(null);
   readonly view = signal<View | null>(null);
   readonly failed = signal(false);
@@ -122,6 +129,12 @@ export class EndgameDuelComponent {
     this.newPosition();
   }
 
+  /** Gilt ab dem nächsten Zug des Bots. */
+  setStrength(strength: BotStrength): void {
+    this.strength.set(strength);
+    this.store.setChoice('strength', strength);
+  }
+
   newPosition(): void { this.begin(duelStart(this.duel()!, this.side(), this.kind(), this.table, Math.random, this.start()?.fen)); }
   samePosition(): void { this.begin({ ...this.start()! }); }
 
@@ -129,7 +142,7 @@ export class EndgameDuelComponent {
     this.start.set(start);
     this.result.set(null);
     this.progress.set(this.store.of(this.key()));
-    this.game = new DuelGame(start, this.oracle!);
+    this.game = new DuelGame(start, this.oracle!, this.drawn() ? (c, v, r) => chooseHumanMove(c, v, this.strength(), r) : undefined);
     this.advance();
   }
 
@@ -181,7 +194,7 @@ export class EndgameDuelComponent {
   private finish(): void {
     const g = this.game!, total = g.total;
     if (this.result() || (!g.passed && g.goal !== 'resist')) return;
-    const over = total === null || g.par === null || g.goal === 'hold' ? null : Math.max(0, g.goal === 'win' ? total - g.par : g.par - total);
+    const over = total === null || g.par === null || (g.goal !== 'win' && g.goal !== 'resist') ? null : Math.max(0, g.goal === 'win' ? total - g.par : g.par - total);
     this.result.set(this.store.recordMate(this.key(), over, g.takebacks === 0));
     this.progress.set(this.store.of(this.key()));
   }
@@ -197,7 +210,7 @@ export class EndgameDuelComponent {
       fen: g.fen, sans, ready: g.ready, userToMove: g.userToMove, end: g.end, passed: g.passed, goal: g.goal, par: g.par, total: g.total,
       dests: g.dests() as Map<Key, Key[]>,
       lastMove: last && [last.from, last.to],
-      check: g.inCheck, mistake: g.mistake, mistakes: g.mistakes, userMoves: g.played.length, movesLeft: g.movesLeft, takebacks: g.takebacks,
+      check: g.inCheck, mistake: g.mistake, mistakes: g.mistakes, chances: [...g.chances], onlyMoves: g.onlyMoves, userMoves: g.played.length, movesLeft: g.movesLeft, takebacks: g.takebacks,
     });
   }
 }

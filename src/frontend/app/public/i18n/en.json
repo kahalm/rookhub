@@ -6057,6 +6057,12 @@
         "text": "Usually a draw, often lost in practice. Win the famous exceptions or hold the draw.",
         "strong": "Rook and bishop",
         "weak": "Rook"
+      },
+      "rook-knight": {
+        "title": "Rook and knight against rook",
+        "text": "A draw in theory. Hold it as the defender or outplay a fallible opponent.",
+        "strong": "Rook and knight",
+        "weak": "Rook"
       }
     },
     "kinds": {
@@ -6083,6 +6089,10 @@
       "hard": {
         "title": "Hard",
         "text": "Mate takes 28 to 35 moves even with best play."
+      },
+      "anyway": {
+        "title": "Win it anyway",
+        "text": "A theoretical draw. The bot defends like a human: the tighter the position, the more often it goes wrong."
       }
     },
     "side": "Your side",
@@ -6091,7 +6101,8 @@
     "goal": {
       "win": "Your move: this position is won.",
       "hold": "Your move: hold the draw.",
-      "resist": "Your move: the position is lost. Hold out as long as you can."
+      "resist": "Your move: the position is lost. Hold out as long as you can.",
+      "try": "Your move: a theoretical draw. Set problems and play for a win."
     },
     "checking": "Checking the position …",
     "database": {
@@ -6127,7 +6138,15 @@
       "solved": "Played: {{count}}×",
       "best": "best result: {{count}} moves short of the best defence",
       "perfect": "best result: the best defence"
-    }
+    },
+    "strength": {
+      "label": "Strength of the bot",
+      "easy": "Easy",
+      "medium": "Medium",
+      "strong": "Strong"
+    },
+    "onlyMoves": "Only moves found: {{found}} of {{all}}",
+    "chance": "After {{move}} the position was won for you."
   },
   "masterGames": {
     "title": "Master games",

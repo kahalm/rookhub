@@ -5640,6 +5640,12 @@
         "text": "Többnyire döntetlen, a gyakorlatban mégis sokszor elvész. Nyerd meg a híres kivételeket, vagy tartsd a döntetlent.",
         "strong": "Bástya és futó",
         "weak": "Bástya"
+      },
+      "rook-knight": {
+        "title": "Bástya és huszár bástya ellen",
+        "text": "Elméletileg döntetlen. Tartsd meg védőként, vagy játszd ki a hibázó ellenfelet.",
+        "strong": "Bástya és huszár",
+        "weak": "Bástya"
       }
     },
     "kinds": {
@@ -5666,6 +5672,10 @@
       "hard": {
         "title": "Nehéz",
         "text": "A matt a legjobb játékkal is 28–35 lépés."
+      },
+      "anyway": {
+        "title": "Nyerd meg mégis",
+        "text": "Elméletileg döntetlen. A bot emberként védekezik: minél szorosabb az állás, annál többször hibázik."
       }
     },
     "side": "A te oldalad",
@@ -5674,7 +5684,8 @@
     "goal": {
       "win": "Te lépsz: ez az állás nyert.",
       "hold": "Te lépsz: tartsd a döntetlent.",
-      "resist": "Te lépsz: az állás vesztett. Tarts ki, ameddig csak tudsz."
+      "resist": "Te lépsz: az állás vesztett. Tarts ki, ameddig csak tudsz.",
+      "try": "Te lépsz: elméletileg döntetlen. Állítsd nehéz feladatok elé, és játssz nyerésre."
     },
     "checking": "Állás ellenőrzése …",
     "database": {
@@ -5710,7 +5721,15 @@
       "solved": "Lejátszva: {{count}}×",
       "best": "legjobb eredmény: legjobb védekezés −{{count}} lépés",
       "perfect": "legjobb eredmény: legjobb védekezés"
-    }
+    },
+    "strength": {
+      "label": "A bot ereje",
+      "easy": "Könnyű",
+      "medium": "Közepes",
+      "strong": "Erős"
+    },
+    "onlyMoves": "Megtalált egyetlen lépések: {{found}} / {{all}}",
+    "chance": "{{move}} után az állás nyert volt számodra."
   },
   "masterGames": {
     "title": "Mesterjátszmák",

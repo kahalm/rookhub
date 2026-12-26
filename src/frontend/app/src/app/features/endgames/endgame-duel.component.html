@@ -21,11 +21,19 @@
             <mat-button-toggle value="strong">{{ 'endgames.duels.' + duel()!.id + '.strong' | translate }}</mat-button-toggle>
             <mat-button-toggle value="weak">{{ 'endgames.duels.' + duel()!.id + '.weak' | translate }}</mat-button-toggle>
           </mat-button-toggle-group>
+          @if (kinds().length > 1) {
           <mat-button-toggle-group class="kinds" [value]="kind()" (change)="setKind($event.value)" hideSingleSelectionIndicator="true"
                                    [attr.aria-label]="'endgames.startPosition' | translate">
             @for (k of kinds(); track k) { <mat-button-toggle [value]="k">{{ 'endgames.kinds.' + k + '.title' | translate }}</mat-button-toggle> }
           </mat-button-toggle-group>
+          }
           <p class="hint">{{ 'endgames.kinds.' + kind() + '.text' | translate }}</p>
+          @if (drawn()) {
+            <mat-button-toggle-group class="strength" [value]="strength()" (change)="setStrength($event.value)" hideSingleSelectionIndicator="true"
+                                     [attr.aria-label]="'endgames.strength.label' | translate">
+              @for (s of strengths; track s) { <mat-button-toggle [value]="s">{{ 'endgames.strength.' + s | translate }}</mat-button-toggle> }
+            </mat-button-toggle-group>
+          }
         </div>
         <mat-card class="status-card" [class.won]="v.passed" [class.drawn]="v.mistake || (v.end && !v.passed)">
           <div class="status" role="status">
@@ -33,7 +41,7 @@
               <h2><mat-icon aria-hidden="true">{{ v.passed ? 'check_circle' : 'info' }}</mat-icon>
                 <span>{{ 'endgames.duelEnd.' + end.result | translate }}</span></h2>
               <p>{{ 'endgames.duelReason.' + end.reason | translate }}</p>
-              @if (v.total !== null && v.par !== null && v.goal !== 'hold' && (end.result === 'won') === (v.goal === 'win')) {
+              @if (v.total !== null && v.par !== null && (v.goal === 'win' || v.goal === 'resist') && (end.result === 'won') === (v.goal === 'win')) {
                 <dl class="numbers">
                   <div><dt>{{ (v.goal === 'win' ? 'endgames.yourMate' : 'endgames.held') | translate }}</dt><dd>{{ v.total }}</dd></div>
                   <div><dt>{{ (v.goal === 'win' ? 'endgames.shortest' : 'endgames.bestDefence') | translate }}</dt><dd>{{ v.par }}</dd></div>
@@ -42,6 +50,10 @@
               @if (v.takebacks) { <p>{{ 'endgames.takenBack' | translate: { count: v.takebacks } }}</p> }
               @else if (result()?.newBest) { <p>{{ 'endgames.newBest' | translate }}</p> }
               @if (result()?.saved === false) { <p class="warn">{{ 'endgames.notSaved' | translate }}</p> }
+              @if (v.onlyMoves.all) { <p class="only">{{ 'endgames.onlyMoves' | translate: v.onlyMoves }}</p> }
+              @for (c of v.chances; track c.ply) {
+                <p class="chance">{{ 'endgames.chance' | translate: { move: c.no + '… ' + (c.san | san) } }}</p>
+              }
               @for (m of v.mistakes; track m.ply) {
                 <p class="turning">{{ (m.before === 1 ? 'endgames.lostWin' : 'endgames.lostDraw') | translate: { move: m.no + '. ' + (m.san | san) } }}
                   {{ 'endgames.rightMoves' | translate }}

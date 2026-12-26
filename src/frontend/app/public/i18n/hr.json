@@ -6057,6 +6057,12 @@
         "text": "Uglavnom remi, u praksi često izgubljeno. Dobij poznate iznimke ili zadrži remi.",
         "strong": "Top i lovac",
         "weak": "Top"
+      },
+      "rook-knight": {
+        "title": "Top i skakač protiv topa",
+        "text": "Teorijski remi. Zadrži ga u obrani ili nadigraj protivnika koji griješi.",
+        "strong": "Top i skakač",
+        "weak": "Top"
       }
     },
     "kinds": {
@@ -6083,6 +6089,10 @@
       "hard": {
         "title": "Teško",
         "text": "Čak i uz najbolju igru mat traje 28 do 35 poteza."
+      },
+      "anyway": {
+        "title": "Ipak pobijedi",
+        "text": "Teorijski remi. Bot se brani kao čovjek: što je pozicija tješnja, to češće griješi."
       }
     },
     "side": "Tvoja strana",
@@ -6091,7 +6101,8 @@
     "goal": {
       "win": "Ti si na potezu: ova je pozicija dobivena.",
       "hold": "Ti si na potezu: zadrži remi.",
-      "resist": "Ti si na potezu: pozicija je izgubljena. Izdrži što dulje možeš."
+      "resist": "Ti si na potezu: pozicija je izgubljena. Izdrži što dulje možeš.",
+      "try": "Ti si na potezu: teorijski je remi. Postavljaj probleme i igraj na pobjedu."
     },
     "checking": "Provjera pozicije …",
     "database": {
@@ -6127,7 +6138,15 @@
       "solved": "Odigrano: {{count}}×",
       "best": "najbolji rezultat: najbolja obrana −{{count}} poteza",
       "perfect": "najbolji rezultat: najbolja obrana"
-    }
+    },
+    "strength": {
+      "label": "Snaga bota",
+      "easy": "Lako",
+      "medium": "Srednje",
+      "strong": "Snažno"
+    },
+    "onlyMoves": "Pronađeni jedini potezi: {{found}} od {{all}}",
+    "chance": "Nakon {{move}} pozicija je bila dobivena za tebe."
   },
   "masterGames": {
     "title": "Majstorske partije",

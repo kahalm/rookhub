@@ -11,6 +11,18 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.219.0', date: '2026-12-26', changes: [
+      {
+        en: 'Endgame trainer: rook and knight against rook, plus “Win it anyway” for drawn endgames. The bot defends with human mistakes in three strengths.',
+        de: 'Endspieltrainer: Turm und Springer gegen Turm, dazu „Trotzdem gewinnen“ in Remis-Endspielen. Der Bot verteidigt mit menschlichen Fehlern in drei Stärken.',
+      },
+      {
+        en: 'Endgame trainer: at the end you see how many only moves you found and which chances the bot gave you.',
+        de: 'Endspieltrainer: Am Ende siehst du, wie viele einzige Züge du gefunden hast und welche Chancen dir der Bot gab.',
+      },
+    ],
+  },
+  {
     version: '1.218.0', date: '2026-12-26', changes: [
       {
         en: 'Endgame trainer: queen against rook and rook and bishop against rook, from either side. Start from textbook positions (Philidor, Cochrane, second and third rank) or random ones.',

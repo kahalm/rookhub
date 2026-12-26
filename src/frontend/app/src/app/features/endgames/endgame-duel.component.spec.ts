@@ -103,13 +103,24 @@ describe('Endspieltrainer: Figuren auf beiden Seiten, Seite', () => {
     expect(cmp.view()!.ready).toBeTrue();
   });
 
+  it('Turm und Springer: Stärke wählbar und gemerkt; bei nur einer Art keine Auswahl der Startstellung', async () => {
+    const { cmp, el, settle } = await open('/endgames/duel/rook-knight');
+    expect(cmp.start()!.goal).toBe('try');
+    expect(el.querySelector('.kinds')).toBeNull();
+    expect(Array.from(el.querySelectorAll('.strength mat-button-toggle')).map(text)).toEqual(['Leicht', 'Mittel', 'Stark']);
+    expect(cmp.strength()).toBe('medium');
+    (el.querySelectorAll('.strength button')[2] as HTMLButtonElement).click(); await settle();
+    expect(JSON.parse(localStorage.getItem(KEY)!).stages.strength).toBe('strong');
+    clearTimeout((cmp as unknown as { timer: number }).timer);
+  });
+
   it('unbekanntes Endspiel führt zur Übersicht, dort stehen beide mit ihren zwei Seiten', async () => {
     const h = await RouterTestingHarness.create();
     await h.navigateByUrl('/endgames/duel/nix');
     await h.fixture.whenStable(); h.detectChanges();
     expect(TestBed.inject(Router).url).toBe('/endgames');
     const el = h.routeNativeElement!;
-    expect(Array.from(el.querySelectorAll('.duels h3')).map(text)).toEqual(['Dame gegen Turm', 'Turm und Läufer gegen Turm']);
+    expect(Array.from(el.querySelectorAll('.duels h3')).map(text)).toEqual(['Dame gegen Turm', 'Turm und Läufer gegen Turm', 'Turm und Springer gegen Turm']);
     expect(Array.from(el.querySelectorAll('.duels app-endgame-progress')).map(text).slice(0, 2)).toEqual(['Dame: Noch nicht gelöst', 'Turm: Noch nicht gespielt']);
   });
 });
