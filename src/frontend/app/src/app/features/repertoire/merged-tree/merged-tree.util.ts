@@ -107,6 +107,11 @@ const EVALUATION_KEY = 'rh.repertoire.treeEvaluation';
 export function readEvaluationOn(): boolean { return readRaw(localStore(), EVALUATION_KEY) === '1'; }
 export function writeEvaluationOn(on: boolean): void { writeRaw(localStore(), EVALUATION_KEY, on ? '1' : '0'); }
 
+const COMMENT_PLACES_KEY = 'rh.repertoire.treeCommentPlaces';
+/** Unter einem Kommentar die Linien aufzählen, aus denen er stammt, je Gerät gemerkt; Vorgabe aus. */
+export function readCommentPlacesOn(): boolean { return readRaw(localStore(), COMMENT_PLACES_KEY) === '1'; }
+export function writeCommentPlacesOn(on: boolean): void { writeRaw(localStore(), COMMENT_PLACES_KEY, on ? '1' : '0'); }
+
 const COMMENTS_KEY = 'rh.repertoire.treeComments';
 /** Kommentarkasten neben dem Brett, je Gerät gemerkt; Vorgabe an. */
 export function readCommentsOn(): boolean { return readRaw(localStore(), COMMENTS_KEY) !== '0'; }

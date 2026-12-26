@@ -11,6 +11,7 @@ import { LatestRequest } from '../../../shared/latest-request.util';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { PENDING_POLL_MAX, PENDING_POLL_MS } from '../position-repertoires.component';
 import { LineKeyResolver } from '../repertoire-line-link';
+import { readCommentPlacesOn, writeCommentPlacesOn } from './merged-tree.util';
 import { PositionNotesService } from './position-notes.service';
 
 /** So viele Kommentare stehen ohne „Alle anzeigen“ da, so viele Fundstellen ohne „mehr“. */
@@ -44,6 +45,11 @@ export const PLACES_SHOWN = 3;
             @let open = expanded().has(keyOf(c));
             <div class="comment">
               <p class="text" [class.short]="!open" [attr.data-index]="i">@if (c.moveBefore; as m) {<span class="move">{{ m | san:'text' }}</span>{{ glued(c.text) ? '' : ' ' }}}{{ c.text }}@if (c.moveAfter; as m) {{{ ' ' }}<span class="move">{{ m | san:'text' }}</span>}</p>
+              <button type="button" class="origin" [attr.aria-expanded]="placesOn()" (click)="togglePlaces()">
+                {{ (linesOf(c) === 1 ? 'repertoire.mergedTree.comments.fromOne' : 'repertoire.mergedTree.comments.from') | translate: { count: linesOf(c) } }}
+                <mat-icon aria-hidden="true">{{ placesOn() ? 'expand_less' : 'expand_more' }}</mat-icon>
+              </button>
+              @if (placesOn()) {
               <ul class="places">
                 @for (p of open ? c.places : c.places.slice(0, placesShown); track $index) {
                   <li>
@@ -57,7 +63,8 @@ export const PLACES_SHOWN = 3;
                   </li>
                 }
               </ul>
-              @if (open || cut().has(keyOf(c)) || c.places.length > placesShown) {
+              }
+              @if (open || cut().has(keyOf(c)) || (placesOn() && c.places.length > placesShown)) {
                 <button mat-button type="button" class="more" [attr.aria-expanded]="open" (click)="toggle(keyOf(c))">
                   {{ (open ? 'repertoire.mergedTree.comments.less' : 'repertoire.mergedTree.comments.more') | translate }}
                 </button>
@@ -89,6 +96,13 @@ export const PLACES_SHOWN = 3;
     /* Vom Zug ergänzt, steht nicht im Kommentar selbst. */
     .move { font-weight: 500; white-space: nowrap; }
     .text.short { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+    /* Woher der Kommentar kommt, steht erst auf Wunsch da: der Text ist wichtiger. */
+    .origin { display: inline-flex; align-items: center; gap: 2px; min-height: 28px; margin: 2px 0 -4px; padding: 0; border: 0; background: none; font: inherit;
+      font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); cursor: pointer; }
+    .origin mat-icon { font-size: 18px; width: 18px; height: 18px; }
+    .origin:hover { color: var(--rh-ink); }
+    .origin:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
+    @media (pointer: coarse) { .origin { min-height: 44px; } }
     .places { list-style: none; margin: 4px 0 0; padding: 0; font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .place { display: flex; flex-wrap: wrap; align-items: center; align-content: center; column-gap: 8px; width: 100%; min-height: 44px; padding: 4px 0;
       border: 0; background: none; color: inherit; font: inherit; line-height: 1.4; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
@@ -122,6 +136,8 @@ export class PositionCommentsComponent {
   readonly lazy = input(false);
 
   readonly placesShown = PLACES_SHOWN;
+  /** Gilt für alle Kommentare und bleibt beim Weiterklicken. */
+  readonly placesOn = signal(readCommentPlacesOn());
   /** Stellung, für die der Knopf gedrückt wurde. */
   readonly asked = signal<string | null>(null);
   readonly active = computed(() => !this.lazy() || this.asked() === this.fen());
@@ -210,6 +226,10 @@ export class PositionCommentsComponent {
   toggle(key: string): void {
     this.expanded.update(set => { const next = new Set(set); if (!next.delete(key)) next.add(key); return next; });
   }
+
+  togglePlaces(): void { this.placesOn.update(on => !on); writeCommentPlacesOn(this.placesOn()); }
+
+  linesOf(c: PositionComment): number { return c.places.reduce((n, p) => n + Math.max(p.lineCount, 1), 0); }
 
   openLine(p: PositionCommentPlace): void {
     this.opening.set(p);

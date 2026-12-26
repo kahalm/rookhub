@@ -2059,12 +2059,14 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 - **Gesamtbaum: Engine-Ansicht**: Symbolknopf `memory` am Ende der Zugzeile, am Handy der Schalter „Engine“ in den Optionen, Vorgabe
   aus. Eingeschaltet steht die Leiste der Partieseite über der Zugliste (am Handy im Reiter „Züge“, das Brett bleibt stehen), der beste Zug
   als blauer Pfeil. ✕ schaltet sie aus. Ein Zug der Linie führt im Baum bis dorthin, eine eigene Nebenvariante gibt es hier nicht.
+- **Gesamtbaum und Leseansicht breit**: Brett samt Leiste darunter passt immer ganz ins
+  Fenster und bleibt stehen, wenn die Spalte daneben länger ist. Kommentar und Engine stehen nebeneinander, sobald die Spalte 660 px breit ist.
 - **Gesamtbaum: Kommentare zur Stellung**: breit ein leicht getönter Kasten zwischen Zugzeile und Zugliste, fest 32 % der Brettbreite hoch (mindestens
   168 px), damit die Liste beim Durchklicken nicht springt; der Text scrollt darin, ohne Kommentar sagt er das. Schalter `chat_bubble_outline`, Vorgabe
   an, je Gerät gemerkt. Unten steht fest, was den letzten Zug betrifft: Entwurf oder „Dein Zug“ mit seinen Knöpfen; sind die Kommentare
   ausgeblendet, bleibt nur diese Zeile. Unter 440 px Kastenbreite zeigen „Zeichen und Kommentar“ und „Entfernen“ nur ihr Symbol. In der Grundstellung kommen sie erst auf Knopfdruck. Am Handy
-  oben im Reiter „Linien“, dort immer offen. Je Kommentar der Text (nach vier Zeilen gekürzt, „mehr“/„weniger“), darunter je Fundstelle
-  eine Zeile zum Antippen (≥ 44 px): der Name der Linie unterstrichen, dahinter „und N weitere“ aus demselben Kapitel, darunter leise
+  oben im Reiter „Linien“, dort immer offen. Je Kommentar der Text (nach vier Zeilen gekürzt, „mehr“/„weniger“), darunter „aus N Linien“
+  (eingeklappt, gilt für alle Kommentare, je Gerät gemerkt), aufgeklappt je Fundstelle eine Zeile zum Antippen (≥ 44 px): der Name der Linie unterstrichen, dahinter „und N weitere“ aus demselben Kapitel, darunter leise
   „Repertoire · Kapitel“, Nebenvarianten mit kleinem Rahmen-Etikett. Sie öffnet die Linie im Repertoire an dieser Stelle. Drei Kommentare stehen da, „Alle N Kommentare
   anzeigen“ bringt den Rest. Reihenfolge: Kapitel, Einleitung, Nebenvariante. Beginnt oder endet ein Text mitten im Satz, steht der Zug
   davor bzw. danach halbfett mit dabei („**4.Sc3**, und das zählt, wenn Schwarz **4...d5**“).
@@ -2614,6 +2616,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
 | 2026-12-26 | 1.212.0 | Design-Durchsicht d14: 165 Funde umgesetzt; neue oder genauere Regeln in 3.5, 4.6, 5.1, 5.3, 5.4, 5.6, 5.8, 5.10, 5.12–5.14, 6 und 8.1–8.6, jeweils mit „(d14)“ markiert | Volle Durchsicht aller 1 228 geänderten Aufnahmen; gleiche Dinge sollen überall gleich aussehen und heißen | /ui-design-check d14 |
+| 2026-12-26 | offen | RookHub, Gesamtbaum und Leseansicht breit: Brett immer ganz im Fenster, Kommentar und Engine nebeneinander, Herkunft der Kommentare eingeklappt (8.1) | Mit Engine blieb für die Züge kaum Platz, beim Scrollen war das Brett abgeschnitten | Test des Gesamtbaums, #56 |
 | 2026-12-26 | offen | Engine als gemeinsamer Baustein, neu in der Leseansicht; Partien eines Spielers im Gesamtbaum ebenfalls in der Leseansicht; Ergebnisbalken als gemeinsamer Baustein, Zahl nach Platz statt ab 22 % (5.12, 8.1) | Aus dem Gesamtbaum in eine Linie gesprungen fehlte die Engine; unter 22 % blieb der schwarze Teil auch breit leer | #53 |
 | 2026-12-26 | offen | RookHub, Partiefenster in der Leseansicht, dritter Reiter „Extras“ (8.1) | Varianten der Meisterpartien waren nur Text oder fehlten; dieselbe Ansicht wie bei Repertoire-Linien | #54 |
 | 2026-12-26 | offen | RookHub, Leseansicht `app-reading-view` für Repertoire-Linie und geteilte Linie: Kommentar zum Zug neben dem Brett, Varianten zum Aufklappen und Durchspielen; am Handy Reiter und immer nur eine Linie (8.1) | Der Kommentar stand weit unter dem Brett, verschachtelte Varianten wurden am Handy immer schmaler | #54 |

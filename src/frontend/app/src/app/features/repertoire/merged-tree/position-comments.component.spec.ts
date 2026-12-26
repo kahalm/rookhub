@@ -30,6 +30,10 @@ describe('PositionCommentsComponent', () => {
   const texts = () => [...el().querySelectorAll('.text')].map(t => t.textContent);
   const answer = (r: PositionCommentsResult, i = answers.length - 1) => { answers[i].next(r); fixture.detectChanges(); };
 
+  const PLACES_KEY = 'rh.repertoire.treeCommentPlaces';
+  beforeEach(() => localStorage.setItem(PLACES_KEY, '1'));   // die meisten Fälle prüfen die Fundstellen
+  afterEach(() => localStorage.removeItem(PLACES_KEY));
+
   function create(embedded: boolean, lazy = false): void {
     answers = [];
     api = jasmine.createSpyObj<RepertoireService>('RepertoireService', ['positionComments', 'getPgnText']);
@@ -105,6 +109,20 @@ describe('PositionCommentsComponent', () => {
     answer(result([comment('<b>fett</b><img src=x>')]));
     expect(texts()).toEqual(['<b>fett</b><img src=x>']);
     expect(el().querySelector('.text b, .text img')).toBeNull();
+  });
+
+  it('die Herkunft ist eingeklappt, ein Klick öffnet sie bei allen Kommentaren und merkt es sich', () => {
+    localStorage.removeItem(PLACES_KEY);
+    create(true);
+    answer(result([comment('Eins', { places: [place({ lineCount: 1 }), place({ lineCount: 13 })] }), comment('Zwei', { places: [place({ lineCount: 1 })] })]));
+    const origin = () => [...el().querySelectorAll<HTMLButtonElement>('.origin')];
+    expect(origin().map(b => [b.textContent!.includes(K + 'fromOne'), b.getAttribute('aria-expanded')])).toEqual([[false, 'false'], [true, 'false']]);
+    expect(fixture.componentInstance.linesOf(fixture.componentInstance.comments()[0])).toBe(14);
+    expect(el().querySelector('.place')).toBeNull();
+    origin()[0].click();
+    fixture.detectChanges();
+    expect(el().querySelectorAll('.place').length).toBe(3);
+    expect(localStorage.getItem(PLACES_KEY)).toBe('1');
   });
 
   it('„mehr“ nur bei Texten über vier Zeilen oder vielen Fundstellen', async () => {

@@ -86,12 +86,14 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
             @else { {{ 'reading.backToMain' | translate }} }</span>
         </button>
       }
+      <div class="info">
       @if (phone() ? shownTab() === 'comment' : commented() && !inText()) {
         <div class="box comment-box" #comment><app-reading-comment [cursor]="c" [split]="split()" /></div>
       }
       @if (engine(); as e) {
         @if (e.on() && engineVisible()) { <div class="engine-box"><ng-container [ngComponentOutlet]="e.panel" [ngComponentOutletInjector]="e.injector" /></div> }
       }
+      </div>
       @if (!phone() || shownTab() === 'moves') {
         <div class="box moves-box"><app-reading-moves [cursor]="c" [split]="split()" [inText]="!phone() && inText()" [single]="phone()" /></div>
       }
@@ -115,7 +117,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
     .extras { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
     .beside.on { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
     /* So hoch wie die Brettspalte, egal wie lang der Inhalt ist; beide Kästen scrollen innen. */
-    .side { display: flex; flex-direction: column; gap: 12px; min-width: 0; height: 0; min-height: 100%; }
+    .side { container: reading-side / inline-size; display: flex; flex-direction: column; gap: 12px; min-width: 0; height: 0; min-height: 100%; }
     .trail { flex: none; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 52px; padding: 4px 12px;
       border: 1px solid var(--mat-sys-outline-variant); border-radius: 4px; background: none; font: inherit; font-size: 0.875rem; text-align: left;
       color: var(--mat-sys-on-surface-variant); }
@@ -131,6 +133,12 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
     .trail { order: 1; }
     .moves-box { order: 2; }
     .engine-box { flex: none; }
+    .info { display: contents; }
+    /* Breit genug: Kommentar und Engine nebeneinander, die Züge bekommen den Rest. */
+    @container reading-side (min-width: 660px) {
+      :host(.engine-on:not(.phone)) .info { flex: 0 0 max(160px, 30%); display: flex; gap: 12px; min-height: 0; }
+      :host(.engine-on:not(.phone)) .info > * { flex: 1 1 0; min-width: 0; height: auto; overflow-y: auto; }
+    }
     .moves-box { flex: 1 1 0; min-height: 0; padding: 8px 12px; }
 
     @media (max-width: 899.98px) {

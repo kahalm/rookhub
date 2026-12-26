@@ -102,19 +102,24 @@
           </button>
           <app-engine-toggle [on]="engine.on()" (toggled)="engine.toggle()" />
         </app-tree-move-row>
-        @if (display.commentsOn() || moveActions()) {
-          <section class="move-box" [class.open]="display.commentsOn()" [attr.aria-label]="'repertoire.mergedTree.comments.title' | translate">
-            @if (display.commentsOn()) {
-              <div class="move-text">
-                @if (canShowComments()) {
-                  <app-position-comments [fen]="fen()" [scope]="scope()" [lazy]="atStart()" />
-                } @else if (!loading()) {
-                  <p class="own-note">{{ draftNote() ?? ('repertoire.mergedTree.comments.none' | translate) }}</p>
+        @if (display.commentsOn() || moveActions() || engine.session()) {
+          <div class="info">
+            @if (display.commentsOn() || moveActions()) {
+              <section class="move-box" [class.open]="display.commentsOn()" [attr.aria-label]="'repertoire.mergedTree.comments.title' | translate">
+                @if (display.commentsOn()) {
+                  <div class="move-text">
+                    @if (canShowComments()) {
+                      <app-position-comments [fen]="fen()" [scope]="scope()" [lazy]="atStart()" />
+                    } @else if (!loading()) {
+                      <p class="own-note">{{ draftNote() ?? ('repertoire.mergedTree.comments.none' | translate) }}</p>
+                    }
+                  </div>
                 }
-              </div>
+                <ng-container [ngTemplateOutlet]="moveFooter" />
+              </section>
             }
-            <ng-container [ngTemplateOutlet]="moveFooter" />
-          </section>
+            @if (engine.session()) { <app-board-engine-panel class="engine-panel" [fen]="fen()" (movesPicked)="playLine($event)" /> }
+          </div>
         }
       }
       @if (mobile()) {
@@ -151,7 +156,7 @@
             <ng-container [ngTemplateOutlet]="notSavedNote" />
             <ng-container [ngTemplateOutlet]="removeBlock" />
           }
-          @if (engine.session()) { <app-board-engine-panel class="engine-panel" [fen]="fen()" [compact]="mobile()" (movesPicked)="playLine($event)" /> }
+          @if (mobile() && engine.session()) { <app-board-engine-panel class="engine-panel" [fen]="fen()" [compact]="true" (movesPicked)="playLine($event)" /> }
         <div class="tree-panel" [class.filtered]="player()" [attr.aria-busy]="loading()">
           @if (!mobile()) {
             <app-tree-list-bar [popularity]="shownPopularity()" [filter]="statsFilter()" [settings]="!player()" (statistics)="chooseStatistics()" />
