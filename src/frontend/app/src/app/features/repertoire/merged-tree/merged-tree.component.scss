@@ -17,7 +17,8 @@
 .board-section { flex: none; width: var(--board-size); display: flex; flex-direction: column; gap: 8px; }
 .board-section app-chess-board { display: block; width: 100%; }
 .board-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.arrows-toggle[aria-pressed='true'], .database-toggle[aria-pressed='true'] { border-color: currentColor; }
+.view-toggles { display: flex; gap: 4px; }
+.view-toggles [aria-pressed='true'] { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
 .board-hint { font-size: 12px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 /* Lange Repertoire-Namen kürzen, voller Name im Tooltip bzw. Auswahlfenster. */
 .write-target, .draft-save { max-width: min(100%, 22rem); }
