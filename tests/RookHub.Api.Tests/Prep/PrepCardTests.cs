@@ -235,6 +235,24 @@ public class PrepCardTests : IDisposable
     }
 
     [Fact]
+    public async Task Tree_WinsDrawsLosses_AndEmptyBeyondTheDepthLimit()
+    {
+        await SeedHuberAsync();
+        var cards = Cards();
+        var l = (await cards.LoadAsync((await Player("990001")).Id, false, false, default))!;
+        var e4 = (await cards.TreeAsync(l, "w", null, Board, default))["moves"]!.AsArray()[0]!;
+        Assert.Equal((2, 1, 0), (e4["w"]!.GetValue<int>(), e4["d"]!.GetValue<int>(), e4["l"]!.GetValue<int>()));
+
+        // Springer hin und her: 30 Halbzüge gehen noch, beim 31. wäre die Antwort sonst die der Stellung davor
+        var line = Enumerable.Range(0, 31).Select(i => (i % 4) switch { 0 => "Nf3", 1 => "Nf6", 2 => "Ng1", _ => "Ng8" }).ToList();
+        Assert.Null((await cards.TreeAsync(l, "w", string.Join(' ', line.Take(30)), Board, default))["tooDeep"]);
+        var deep = await cards.TreeAsync(l, "w", string.Join(' ', line), Board, default);
+        Assert.True(deep["tooDeep"]!.GetValue<bool>());
+        Assert.Equal(0, deep["total"]!.GetValue<int>());
+        Assert.Empty(deep["moves"]!.AsArray());
+    }
+
+    [Fact]
     public async Task Tree_YearsFilter_DropsOlderGames()
     {
         await SeedHuberAsync();

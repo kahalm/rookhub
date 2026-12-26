@@ -1,6 +1,6 @@
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, Injector, OnInit, afterNextRender, afterRenderEffect,
-  computed, inject, linkedSignal, signal, viewChild,
+  computed, inject, linkedSignal, signal, untracked, viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -15,6 +15,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, finalize, switchMap, timeout } from 'rxjs';
 import { MergedTreeMove, MergedTreeRepertoire, MergedTreeResult, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
 import { apiErrorText } from '../../../core/api-error';
+import { AuthService } from '../../../core/auth.service';
 import { SnackbarService } from '../../../core/snackbar.service';
 import type { LeaveConfirm } from '../../../core/unsaved-changes.guard';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
@@ -47,14 +48,17 @@ import { openMergedTreeSelectDialog } from './merged-tree-select-dialog.componen
 import { openTrainLinesDialog } from './train-lines-dialog.component';
 import { WriteTargetRef, chooseWriteTarget } from './write-target-dialog.component';
 import {
-  DEFAULT_SCOPE, TreeSort, TreeStep, isSelected, missingDatabaseMoves, movesParam, parseColor, pruneScope, readDatabaseMovesOn, readTreeSort,
-  replayMoves, requestKey, scopeForSelection, sortByPopularity, writeDatabaseMovesOn, writeTreeSort, TrainMode, readTrainMode, writeTrainMode,
+  DEFAULT_SCOPE, TreeSort, TreeStep, isSelected, missingDatabaseMoves, movesParam, parseColor, pruneScope, readDatabaseMovesOn, readResultsOn, readTreeSort,
+  replayMoves, requestKey, scopeForSelection, sortByPopularity, writeDatabaseMovesOn, writeResultsOn, writeTreeSort, TrainMode, readTrainMode, writeTrainMode,
   writesColor, displacedMoves,
 } from './merged-tree.util';
 import { TreeBottomBarComponent, TreeTab } from './tree-bottom-bar.component';
 import { TREE_NARROW, TreeFrameBarDirective, useTreeFrame } from './tree-frame';
 import { TreeMoveRowComponent } from './tree-move-row.component';
 import { TreeOptionsComponent } from './tree-options.component';
+import { openTreePlayerDialog } from './tree-player-dialog.component';
+import { TreePlayerRowComponent } from './tree-player-row.component';
+import { PlayerRole, TreePlayer, playerColor } from './tree-player.util';
 
 /** So viele Antworten merkt sich die Seite (je Stellung, Farbe und Auswahl). */
 const CACHE_MAX = 300;
@@ -81,7 +85,7 @@ type View = 'loading' | 'error' | 'noRepertoires' | 'noneSelected' | 'noLines' |
   imports: [
     RouterLink, MatButtonModule, MatButtonToggleModule, MatIconModule, MatMenuModule, MatTooltipModule, TranslatePipe, HelpHintComponent, IconLabelDirective,
     LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, RepertoireTreeComponent, PositionRepertoiresComponent,
-    NgTemplateOutlet, TreeBottomBarComponent, TreeFrameBarDirective, TreeMoveRowComponent, TreeOptionsComponent,
+    NgTemplateOutlet, TreeBottomBarComponent, TreeFrameBarDirective, TreeMoveRowComponent, TreeOptionsComponent, TreePlayerRowComponent,
   ],
   providers: [TreePopularityService, MergedTreePrefsService, OwnLineRemovalService],
   templateUrl: './merged-tree.component.html',
@@ -104,6 +108,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   readonly prefs = inject(MergedTreePrefsService);
   readonly popularity = inject(TreePopularityService);
   private readonly explorer = inject(RepertoireExplorerService);
+  private readonly auth = inject(AuthService);
   private readonly sources = toSignal(this.explorer.sources(), { initialValue: null });
   private readonly board = viewChild<ChessBoardComponent>('board');
 
@@ -122,6 +127,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   readonly arrowsOn = signal(readTreeArrowsOn());
   /** Auch Züge aus der Zugstatistik zeigen, die in keinem gewählten Repertoire stehen. */
   readonly databaseMovesOn = signal(readDatabaseMovesOn());
+  readonly resultsOn = signal(readResultsOn());
   readonly sort = signal<TreeSort>(readTreeSort());
   readonly boardFullscreen = signal(false);
 
@@ -219,11 +225,56 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
       .map(san => ({ san, count: 0, databaseOnly: true }));
   });
 
-  /** Elo und Tempo der Statistik; Meisterpartien kennen beides nicht. */
+  // ─── Statistik eines Spielers ───
+
+  /** Seine Partien stehen in der Spielervorbereitung; ohne deren Recht fehlt die Auswahl, ein gemerkter Spieler gilt nicht. */
+  readonly canFilterPlayer = computed(() => this.auth.has('prep.view'));
+  readonly player = computed(() => (this.canFilterPlayer() ? this.prefs.player() : null));
+  /** Seine Züge oder die seiner Gegner, je nachdem, wer am Zug ist. */
+  readonly playerText = computed((): string | null => {
+    const player = this.player(), a = this.answer(), position = this.shownPopularity();
+    if (!player || !a || !position) return null;
+    this.translate.currentLang();
+    if (this.popularity.tooDeep()) return this.translate.instant('repertoire.mergedTree.player.tooDeep');
+    const key = position.total === 0 ? 'none' : whiteToMove(a.fen) === (playerColor(a.color, player.role) === 'w') ? 'by' : 'against';
+    return this.translate.instant(`repertoire.mergedTree.player.${key}`, { name: player.name, count: position.total });
+  });
+
+  choosePlayer(): void {
+    openTreePlayerDialog(this.dialog, this.player()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(choice => {
+      if (choice === 'everyone') this.setPlayer(null);
+      else if (choice && choice.id !== this.player()?.id) this.setPlayer({ id: choice.id, name: choice.name, allYears: false, role: 'opponent' });
+    });
+  }
+
+  toggleAllYears(): void {
+    const player = this.player();
+    if (player) this.setPlayer({ ...player, allYears: !player.allYears });
+  }
+
+  setRole(role: PlayerRole): void {
+    const player = this.player();
+    if (player && player.role !== role) this.setPlayer({ ...player, role });
+  }
+
+  setPlayer(player: TreePlayer | null): void {
+    const scope = this.scope();
+    if (!scope) return;
+    this.prefs.player.set(player);
+    this.prefs.save(scope);
+    this.loadPopularity();
+  }
+
+  private loadPopularity(): void {
+    const player = this.player();
+    this.popularity.load(this.fen(), player && { player, mine: this.scope()!.color, sans: this.steps().map(s => s.san) });
+  }
+
+  /** Elo und Tempo der Statistik; Meisterpartien und die Partien eines Spielers kennen beides nicht. */
   readonly statsFilter = computed((): string | null => {
     const s = this.popularity.settings();
     const lang = this.translate.currentLang();
-    if (!s || s.database === 'masters') return null;
+    if (!s || s.database === 'masters' || this.player()) return null;
     const src = this.sources();
     // Quelle und Datenbank stehen schon in der Zeile darüber, der Grenzwert (letzter Teil) nur im Dialog.
     return explorerSummary(s, src, lang).slice(src?.local ? 2 : 1, -1)
@@ -291,6 +342,15 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   readonly tabState = computed((): 'error' | 'loading' | 'saved' | 'pending' | null =>
     this.error() !== null ? 'error' : this.stale() ? 'loading' : this.savedWaiting() ? 'saved' : this.pendingCount() > 0 ? 'pending' : null);
   private readonly side = viewChild<ElementRef<HTMLElement>>('side');
+  private readonly options = viewChild(TreeOptionsComponent);
+  /** Der nächste Wechsel in die Optionen zeigt den Schalter „Spieler als“ statt des Anfangs. */
+  private toPlayerRole = false;
+
+  /** Die Statuszeile des Spielers führt zu seinem Schalter. */
+  openPlayerOptions(): void {
+    this.toPlayerRole = true;
+    this.tab.set('options');
+  }
 
   constructor() {
     useTreeFrame(this.mobile);
@@ -299,7 +359,14 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
       this.shownTab();
       this.fen();
       const el = this.side()?.nativeElement;
-      if (el) el.scrollTop = 0;
+      if (!el) return;
+      el.scrollTop = 0;
+      const row = this.options() && this.toPlayerRole ? el.querySelector<HTMLElement>('.player-role') : null;
+      if (!row) return;
+      this.toPlayerRole = false;
+      el.scrollTop = row.getBoundingClientRect().top - el.getBoundingClientRect().top;
+      // Die Klasse „checked“ setzt Material erst nach dem ersten Zeichnen.
+      row.querySelectorAll<HTMLElement>('button')[untracked(this.player)?.role === 'model' ? 1 : 0]?.focus({ preventScroll: true });
     });
   }
 
@@ -523,6 +590,11 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     writeDatabaseMovesOn(this.databaseMovesOn());
   }
 
+  toggleResults(): void {
+    this.resultsOn.update(on => !on);
+    writeResultsOn(this.resultsOn());
+  }
+
   /** ⚙: dieselbe Auswahl wie Lochfinder, Trainer und Analysebrett (je Gerät). */
   chooseStatistics(): void {
     this.explorer.effectiveSettings().pipe(
@@ -531,7 +603,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     ).subscribe(next => {
       if (!next || JSON.stringify(next) === JSON.stringify(readExplorerSettings())) return;
       saveExplorerSettings(next);
-      this.popularity.load(this.fen());
+      this.loadPopularity();
     });
   }
 
@@ -695,7 +767,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     this.stopPolling();
     this.polls = 0;
     this.pollEnded.set(false);
-    this.popularity.load(this.fen());
+    this.loadPopularity();
     this.fetch();
   }
 
