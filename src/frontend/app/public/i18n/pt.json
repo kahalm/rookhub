@@ -361,6 +361,7 @@
     "groupLibrary": "Análise e coleção",
     "groupCommunity": "Comunidade",
     "guess": "Jogo de pontos",
+    "endgames": "Treinador de finais",
     "tournamentCalendar": "Calendário de torneios",
     "tournamentHistory": "Os meus torneios",
     "tournamentBookmarks": "Marcados",
@@ -2941,6 +2942,7 @@
         "training-videos": "Aulas com o treinador",
         "favorites": "Favoritos",
         "guess": "Jogo de pontos",
+        "endgames": "Treinador de finais",
         "games": "Partidas",
         "reconstruct": "Reconstruir partida",
         "remembered": "Memorizadas",
@@ -4394,6 +4396,13 @@
           "As “Partidas de mestres” estão abertas a todos, mesmo sem conta; aí joga pelo lado do vencedor. Com sessão iniciada, pode também jogar as suas próprias partidas em “As suas análises” e escolher o lado – adicione uma partida em PGN e ela é analisada em segundo plano."
         ]
       },
+      "endgames": {
+        "t": "Treinador de finais",
+        "p": [
+          "Jogue finais básicos contra um bot que resiste o máximo possível.",
+          "Tem as peças e joga primeiro; o bot joga com o rei sozinho. O mate ganha; afogamento, 50 lances sem capturas, três vezes a mesma posição ou perder a última peça dão empate. Pode voltar atrás nos lances, mas essa partida não conta para o seu melhor resultado. O progresso fica só neste dispositivo."
+        ]
+      },
       "games": {
         "t": "Partidas e folhas de partida",
         "p": [
@@ -4947,6 +4956,70 @@
       "moveFailed": "Esse lance não é possível nesta posição.",
       "games": "Partidas ({{count}})",
       "anonHint": "Pode navegar sem conta. Pedir o cálculo de uma partida exige sessão iniciada, porque usa tempo de motor de alguém."
+    }
+  },
+  "endgames": {
+    "title": "Treinador de finais",
+    "intro": "Jogue finais básicos contra um bot que resiste o máximo possível.",
+    "help": "Tem as peças e joga primeiro; o bot joga com o rei sozinho. O mate ganha; afogamento, 50 lances sem capturas, três vezes a mesma posição ou perder a última peça dão empate. Pode voltar atrás nos lances, mas essa partida não conta para o seu melhor resultado. O progresso fica só neste dispositivo.",
+    "back": "Voltar aos finais",
+    "computing": "A calcular o final …",
+    "tableFailed": "Não foi possível calcular o final neste dispositivo.",
+    "yourTurn": "É a sua vez: dê mate ao rei preto.",
+    "botTurn": "O bot está a jogar …",
+    "yourMoves": "Os seus lances",
+    "shortest": "Mate mais curto",
+    "perfect": "É o mate mais curto possível.",
+    "newBest": "Novo melhor resultado!",
+    "notSaved": "Não foi possível guardar o seu progresso neste dispositivo.",
+    "takeBack": "Voltar atrás um lance",
+    "takenBack": "Anulados: {{count}}",
+    "takenBackResult": "Lances anulados: {{count}}. Resolvido, mas não conta para o seu melhor resultado.",
+    "newPosition": "Nova posição",
+    "samePosition": "A mesma posição outra vez",
+    "hard": "Difícil: rei no centro",
+    "hardNext": "Aplica-se a partir da próxima posição.",
+    "moves": "Lances",
+    "progress": {
+      "none": "Ainda não resolvido",
+      "solved": "Resolvido: {{count}}×",
+      "best": "melhor resultado: mate mais curto +{{count}}",
+      "perfect": "melhor resultado: mate mais curto"
+    },
+    "themes": {
+      "queen": {
+        "title": "Rei e dama",
+        "text": "Leve o rei para a borda e dê mate sem o afogar."
+      },
+      "rook": {
+        "title": "Rei e torre",
+        "text": "Corte o caminho ao rei com a torre e aproxime o seu rei."
+      },
+      "rooks": {
+        "title": "Rei e duas torres",
+        "text": "Empurre o rei fila a fila com as duas torres."
+      }
+    },
+    "end": {
+      "mate": {
+        "title": "Xeque-mate!"
+      },
+      "stalemate": {
+        "title": "Empate por afogamento",
+        "text": "O rei preto não está em xeque, mas não tem lances legais: todas as casas marcadas lhe estão vedadas. Por isso a partida acaba empatada. Anule o lance e deixe uma casa ao rei, ou dê xeque."
+      },
+      "material": {
+        "title": "Empate: sem peças",
+        "text": "O rei capturou a sua última peça, e um rei sozinho não pode dar mate. Anule o lance e mantenha a peça protegida ou longe do rei."
+      },
+      "repetition": {
+        "title": "Empate por repetição",
+        "text": "A mesma posição surgiu três vezes. Anule o lance e tente outro plano."
+      },
+      "fifty": {
+        "title": "Empate pela regra dos 50 lances",
+        "text": "Passaram 50 lances sem capturas. Recomece e use o rei e as peças em conjunto."
+      }
     }
   },
   "tournamentDirectory": {

@@ -48,7 +48,7 @@ describe('PgnViewerComponent', () => {
     const board = el.querySelector('.board-wrap') as HTMLElement;
     const moves = el.querySelector('.moves-section') as HTMLElement;
     if (window.innerWidth > 768) {
-      const expected = Math.min(720, Math.max(360, Math.min(window.innerHeight - 280, window.innerWidth - 480)));
+      const expected = Math.min(720, Math.max(300, Math.min(window.innerHeight * 0.9 - 224, window.innerWidth - 480)));
       expect(Math.round(board.getBoundingClientRect().width)).toBe(Math.round(expected));
       expect(Math.round(moves.getBoundingClientRect().width)).toBe(320);
       expect(Math.abs(moves.getBoundingClientRect().top - board.getBoundingClientRect().top)).toBeLessThan(2);
@@ -57,6 +57,22 @@ describe('PgnViewerComponent', () => {
       expect(Math.round(board.getBoundingClientRect().width)).toBe(Math.round(section.getBoundingClientRect().width));
       expect(moves.getBoundingClientRect().top).toBeGreaterThanOrEqual(board.getBoundingClientRect().bottom);
     }
+  });
+
+  // 26.12.2026: bei 1280 × 900 schnitt das Fenster den Knopf „In welchen Repertoires?“ unten ab.
+  it('breit: Zugleiste und Repertoire-Knopf liegen ganz im Fenster', async () => {
+    const fixture = await setup({ pgn: '[White "a"]\n[Black "b"]\n\n1. e4 e5 *' });
+    document.body.appendChild(fixture.nativeElement);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    if (window.innerWidth > 768 && window.innerHeight >= 600) {
+      const body = el.querySelector('.viewer-body')!.getBoundingClientRect();
+      const section = el.querySelector('.board-section')!;
+      el.querySelector<HTMLElement>('.pr-slot')!.style.height = '40px';   // der Knopf steht nur für Angemeldete da
+      expect(el.querySelector('.pr-slot')!.getBoundingClientRect().bottom).toBeLessThanOrEqual(body.bottom + 1);
+      expect(section.scrollHeight).toBeLessThanOrEqual(section.clientHeight + 1);
+    }
+    el.remove();
   });
 
   it('d14: Ergebnis im Kopf als „½–½“, offen („*“) gar nicht', async () => {

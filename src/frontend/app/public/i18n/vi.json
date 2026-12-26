@@ -361,6 +361,7 @@
     "groupLibrary": "Phân tích & bộ sưu tập",
     "groupCommunity": "Cộng đồng",
     "guess": "Trò chơi tính điểm",
+    "endgames": "Luyện tàn cuộc",
     "tournamentCalendar": "Lịch giải đấu",
     "tournamentHistory": "Giải đấu của tôi",
     "tournamentBookmarks": "Đã đánh dấu",
@@ -2941,6 +2942,7 @@
         "training-videos": "Buổi học với huấn luyện viên",
         "favorites": "Yêu thích",
         "guess": "Trò chơi tính điểm",
+        "endgames": "Luyện tàn cuộc",
         "games": "Ván cờ",
         "reconstruct": "Dựng lại ván cờ",
         "remembered": "Đã ghi nhớ",
@@ -4394,6 +4396,13 @@
           "“Ván danh thủ” mở cho mọi người, kể cả không có tài khoản; ở đó bạn cầm bên thắng. Khi đăng nhập, bạn còn có thể chơi các ván của chính mình trong “Phân tích của riêng bạn” và chọn bên – thêm ván dưới dạng PGN và nó sẽ được phân tích ở chế độ nền."
         ]
       },
+      "endgames": {
+        "t": "Luyện tàn cuộc",
+        "p": [
+          "Chơi các tàn cuộc cơ bản với bot phòng thủ lâu nhất có thể.",
+          "Bạn có quân và đi trước; bot chỉ có một vua. Chiếu hết là thắng; hết nước đi, 50 nước không ăn quân, lặp lại thế cờ ba lần hoặc mất quân cuối cùng là hòa. Bạn có thể đi lại, nhưng ván đó không tính vào kết quả tốt nhất. Tiến độ chỉ được lưu trên thiết bị này."
+        ]
+      },
       "games": {
         "t": "Ván cờ & biên bản",
         "p": [
@@ -4947,6 +4956,70 @@
       "moveFailed": "Nước đó không đi được trong thế cờ này.",
       "games": "Ván cờ ({{count}})",
       "anonHint": "Bạn có thể duyệt xem không cần tài khoản. Yêu cầu tính một ván thì cần đăng nhập, vì việc đó dùng thời gian công cụ của người khác."
+    }
+  },
+  "endgames": {
+    "title": "Luyện tàn cuộc",
+    "intro": "Chơi các tàn cuộc cơ bản với bot phòng thủ lâu nhất có thể.",
+    "help": "Bạn có quân và đi trước; bot chỉ có một vua. Chiếu hết là thắng; hết nước đi, 50 nước không ăn quân, lặp lại thế cờ ba lần hoặc mất quân cuối cùng là hòa. Bạn có thể đi lại, nhưng ván đó không tính vào kết quả tốt nhất. Tiến độ chỉ được lưu trên thiết bị này.",
+    "back": "Về danh sách tàn cuộc",
+    "computing": "Đang tính tàn cuộc …",
+    "tableFailed": "Không thể tính tàn cuộc trên thiết bị này.",
+    "yourTurn": "Đến lượt bạn: chiếu hết vua đen.",
+    "botTurn": "Bot đang đi …",
+    "yourMoves": "Số nước của bạn",
+    "shortest": "Chiếu hết ngắn nhất",
+    "perfect": "Đó là cách chiếu hết ngắn nhất.",
+    "newBest": "Kết quả tốt nhất mới!",
+    "notSaved": "Không thể lưu tiến độ trên thiết bị này.",
+    "takeBack": "Đi lại nước",
+    "takenBack": "Đã đi lại: {{count}}",
+    "takenBackResult": "Số nước đi lại: {{count}}. Đã giải, nhưng không tính vào kết quả tốt nhất.",
+    "newPosition": "Thế cờ mới",
+    "samePosition": "Chơi lại thế cờ này",
+    "hard": "Khó: vua ở trung tâm",
+    "hardNext": "Áp dụng từ thế cờ tiếp theo.",
+    "moves": "Các nước đi",
+    "progress": {
+      "none": "Chưa giải",
+      "solved": "Đã giải: {{count}}×",
+      "best": "kết quả tốt nhất: chiếu hết ngắn nhất +{{count}}",
+      "perfect": "kết quả tốt nhất: chiếu hết ngắn nhất"
+    },
+    "themes": {
+      "queen": {
+        "title": "Vua và hậu",
+        "text": "Dồn vua ra biên và chiếu hết mà không để hòa do hết nước đi."
+      },
+      "rook": {
+        "title": "Vua và xe",
+        "text": "Dùng xe chặn đường vua và đưa vua của bạn lại gần."
+      },
+      "rooks": {
+        "title": "Vua và hai xe",
+        "text": "Dùng hai xe đẩy lùi vua từng hàng một."
+      }
+    },
+    "end": {
+      "mate": {
+        "title": "Chiếu hết!"
+      },
+      "stalemate": {
+        "title": "Hòa do hết nước đi",
+        "text": "Vua đen không bị chiếu nhưng không có nước đi hợp lệ: mọi ô được đánh dấu đều bị chặn. Vì vậy ván cờ hòa. Hãy đi lại và chừa cho vua một ô, hoặc chiếu vua."
+      },
+      "material": {
+        "title": "Hòa: không còn quân",
+        "text": "Vua đã ăn quân cuối cùng của bạn, và một vua đơn độc không thể chiếu hết. Hãy đi lại và giữ quân được bảo vệ hoặc xa tầm vua."
+      },
+      "repetition": {
+        "title": "Hòa do lặp lại",
+        "text": "Cùng một thế cờ đã xuất hiện ba lần. Hãy đi lại và thử kế hoạch khác."
+      },
+      "fifty": {
+        "title": "Hòa theo luật 50 nước",
+        "text": "Đã qua 50 nước không ăn quân. Hãy bắt đầu lại và phối hợp vua với các quân."
+      }
     }
   },
   "tournamentDirectory": {

@@ -361,6 +361,7 @@
     "groupLibrary": "Analyse et collection",
     "groupCommunity": "Communauté",
     "guess": "Jeu de points",
+    "endgames": "Entraîneur de finales",
     "tournamentCalendar": "Calendrier des tournois",
     "tournamentHistory": "Mes tournois",
     "tournamentBookmarks": "Marqués",
@@ -2941,6 +2942,7 @@
         "training-videos": "Séances avec l’entraîneur",
         "favorites": "Favoris",
         "guess": "Jeu de points",
+        "endgames": "Entraîneur de finales",
         "games": "Parties",
         "reconstruct": "Reconstruire une partie",
         "remembered": "Mémorisés",
@@ -4394,6 +4396,13 @@
           "Les « Parties de maîtres » sont ouvertes à tous, même sans compte ; vous y jouez le camp du vainqueur. Connecté, vous pouvez aussi jouer vos propres parties sous « Vos propres analyses » et choisir le camp – ajoutez une partie en PGN et elle est analysée en arrière-plan."
         ]
       },
+      "endgames": {
+        "t": "Entraîneur de finales",
+        "p": [
+          "Jouez des finales de base contre un bot qui résiste le plus longtemps possible.",
+          "Vous avez les pièces et jouez en premier ; le bot joue le roi seul. Le mat gagne ; le pat, 50 coups sans prise, trois fois la même position ou la perte de votre dernière pièce donnent la nulle. Vous pouvez reprendre des coups, mais la partie ne compte alors pas pour votre meilleur résultat. La progression reste sur cet appareil."
+        ]
+      },
       "games": {
         "t": "Parties et feuilles de partie",
         "p": [
@@ -4947,6 +4956,70 @@
       "moveFailed": "Ce coup ne fonctionne pas dans cette position.",
       "games": "Parties ({{count}})",
       "anonHint": "Vous pouvez naviguer sans compte. Demander le calcul d'une partie nécessite une connexion, car cela utilise le temps moteur de quelqu'un."
+    }
+  },
+  "endgames": {
+    "title": "Entraîneur de finales",
+    "intro": "Jouez des finales de base contre un bot qui résiste le plus longtemps possible.",
+    "help": "Vous avez les pièces et jouez en premier ; le bot joue le roi seul. Le mat gagne ; le pat, 50 coups sans prise, trois fois la même position ou la perte de votre dernière pièce donnent la nulle. Vous pouvez reprendre des coups, mais la partie ne compte alors pas pour votre meilleur résultat. La progression reste sur cet appareil.",
+    "back": "Retour aux finales",
+    "computing": "Calcul de la finale …",
+    "tableFailed": "La finale n'a pas pu être calculée sur cet appareil.",
+    "yourTurn": "À vous de jouer : matez le roi noir.",
+    "botTurn": "Le bot joue …",
+    "yourMoves": "Vos coups",
+    "shortest": "Mat le plus court",
+    "perfect": "C'est le mat le plus court possible.",
+    "newBest": "Nouveau meilleur résultat !",
+    "notSaved": "Votre progression n'a pas pu être enregistrée sur cet appareil.",
+    "takeBack": "Reprendre le coup",
+    "takenBack": "Repris : {{count}}",
+    "takenBackResult": "Coups repris : {{count}}. Résolu, mais ne compte pas pour votre meilleur résultat.",
+    "newPosition": "Nouvelle position",
+    "samePosition": "Rejouer la même position",
+    "hard": "Difficile : roi au centre",
+    "hardNext": "Valable dès la prochaine position.",
+    "moves": "Coups",
+    "progress": {
+      "none": "Pas encore résolu",
+      "solved": "Résolu : {{count}}×",
+      "best": "meilleur résultat : mat le plus court +{{count}}",
+      "perfect": "meilleur résultat : mat le plus court"
+    },
+    "themes": {
+      "queen": {
+        "title": "Roi et dame",
+        "text": "Repoussez le roi au bord et matez-le sans le mettre pat."
+      },
+      "rook": {
+        "title": "Roi et tour",
+        "text": "Coupez la route du roi avec la tour et rapprochez votre propre roi."
+      },
+      "rooks": {
+        "title": "Roi et deux tours",
+        "text": "Repoussez le roi rangée par rangée avec les deux tours."
+      }
+    },
+    "end": {
+      "mate": {
+        "title": "Échec et mat !"
+      },
+      "stalemate": {
+        "title": "Nulle par pat",
+        "text": "Le roi noir n'est pas en échec, mais il n'a aucun coup légal : toutes les cases marquées lui sont interdites. La partie est donc nulle. Reprenez le coup et laissez une case au roi, ou donnez échec."
+      },
+      "material": {
+        "title": "Nulle : plus de pièce",
+        "text": "Le roi a pris votre dernière pièce, et un roi seul ne peut pas mater. Reprenez le coup et gardez la pièce protégée ou hors de portée du roi."
+      },
+      "repetition": {
+        "title": "Nulle par répétition",
+        "text": "La même position est apparue trois fois. Reprenez le coup et essayez un autre plan."
+      },
+      "fifty": {
+        "title": "Nulle par la règle des 50 coups",
+        "text": "50 coups sont passés sans prise. Recommencez et faites agir le roi et les pièces ensemble."
+      }
     }
   },
   "tournamentDirectory": {

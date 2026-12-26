@@ -361,6 +361,7 @@
     "groupLibrary": "Análisis y colección",
     "groupCommunity": "Comunidad",
     "guess": "Juego de puntos",
+    "endgames": "Entrenador de finales",
     "tournamentCalendar": "Calendario de torneos",
     "tournamentHistory": "Mis torneos",
     "tournamentBookmarks": "Guardados",
@@ -2941,6 +2942,7 @@
         "training-videos": "Clases con el entrenador",
         "favorites": "Favoritos",
         "guess": "Juego de puntos",
+        "endgames": "Entrenador de finales",
         "games": "Partidas",
         "reconstruct": "Reconstruir partida",
         "remembered": "Recordadas",
@@ -4394,6 +4396,13 @@
           "Las “Partidas de maestros” están abiertas a todos, incluso sin cuenta; allí juegas con el bando ganador. Con la sesión iniciada también puedes jugar tus propias partidas en “Tus propios análisis” y elegir el bando: añade una partida como PGN y se analizará en segundo plano."
         ]
       },
+      "endgames": {
+        "t": "Entrenador de finales",
+        "p": [
+          "Juega finales básicos contra un bot que resiste todo lo posible.",
+          "Tú tienes las piezas y mueves primero; el bot juega con el rey solo. El mate gana; el ahogado, 50 jugadas sin capturas, tres veces la misma posición o perder tu última pieza son tablas. Puedes deshacer jugadas, pero esa partida no cuenta para tu mejor resultado. El progreso se guarda solo en este dispositivo."
+        ]
+      },
       "games": {
         "t": "Partidas y planillas",
         "p": [
@@ -4947,6 +4956,70 @@
       "moveFailed": "Esa jugada no es posible en esta posición.",
       "games": "Partidas ({{count}})",
       "anonHint": "Puedes explorar sin cuenta. Para pedir que se calcule una partida hay que iniciar sesión, porque usa el tiempo de motor de alguien."
+    }
+  },
+  "endgames": {
+    "title": "Entrenador de finales",
+    "intro": "Juega finales básicos contra un bot que resiste todo lo posible.",
+    "help": "Tú tienes las piezas y mueves primero; el bot juega con el rey solo. El mate gana; el ahogado, 50 jugadas sin capturas, tres veces la misma posición o perder tu última pieza son tablas. Puedes deshacer jugadas, pero esa partida no cuenta para tu mejor resultado. El progreso se guarda solo en este dispositivo.",
+    "back": "Volver a los finales",
+    "computing": "Calculando el final …",
+    "tableFailed": "No se pudo calcular el final en este dispositivo.",
+    "yourTurn": "Te toca: da mate al rey negro.",
+    "botTurn": "El bot mueve …",
+    "yourMoves": "Tus jugadas",
+    "shortest": "Mate más corto",
+    "perfect": "Es el mate más corto posible.",
+    "newBest": "¡Nuevo mejor resultado!",
+    "notSaved": "No se pudo guardar tu progreso en este dispositivo.",
+    "takeBack": "Deshacer jugada",
+    "takenBack": "Deshechas: {{count}}",
+    "takenBackResult": "Jugadas deshechas: {{count}}. Resuelto, pero no cuenta para tu mejor resultado.",
+    "newPosition": "Nueva posición",
+    "samePosition": "La misma posición otra vez",
+    "hard": "Difícil: rey en el centro",
+    "hardNext": "Se aplica desde la próxima posición.",
+    "moves": "Jugadas",
+    "progress": {
+      "none": "Aún sin resolver",
+      "solved": "Resuelto: {{count}}×",
+      "best": "mejor resultado: mate más corto +{{count}}",
+      "perfect": "mejor resultado: mate más corto"
+    },
+    "themes": {
+      "queen": {
+        "title": "Rey y dama",
+        "text": "Lleva al rey al borde y dale mate sin ahogarlo."
+      },
+      "rook": {
+        "title": "Rey y torre",
+        "text": "Corta el paso al rey con la torre y acerca tu propio rey."
+      },
+      "rooks": {
+        "title": "Rey y dos torres",
+        "text": "Empuja al rey fila a fila con las dos torres."
+      }
+    },
+    "end": {
+      "mate": {
+        "title": "¡Jaque mate!"
+      },
+      "stalemate": {
+        "title": "Tablas por ahogado",
+        "text": "El rey negro no está en jaque, pero no tiene ninguna jugada legal: todas las casillas marcadas le están vedadas. Por eso la partida es tablas. Deshaz la jugada y déjale una casilla al rey, o da jaque."
+      },
+      "material": {
+        "title": "Tablas: sin piezas",
+        "text": "El rey ha capturado tu última pieza, y un rey solo no puede dar mate. Deshaz la jugada y mantén la pieza protegida o lejos del rey."
+      },
+      "repetition": {
+        "title": "Tablas por repetición",
+        "text": "La misma posición se ha dado tres veces. Deshaz la jugada y prueba otro plan."
+      },
+      "fifty": {
+        "title": "Tablas por la regla de las 50 jugadas",
+        "text": "Han pasado 50 jugadas sin capturas. Empieza de nuevo y usa el rey y las piezas juntos."
+      }
     }
   },
   "tournamentDirectory": {

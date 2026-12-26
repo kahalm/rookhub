@@ -35,6 +35,7 @@ export const MENU_HELP: Readonly<Record<string, string>> = {
   'training-goals': 'trainingGoals',
   'analysis': 'analysis',
   'guess': 'guess',
+  'endgames': 'endgames',
   'games': 'games',
   'master-games': 'masterGames',
   'reconstruct': 'reconstruct',
@@ -313,6 +314,7 @@ export class HelpComponent implements AfterViewInit, OnDestroy {
     { id: 'trainingGoals', icon: '\u{1F3AF}' },
     { id: 'repertoires', icon: '\u{1F5C2}' },
     { id: 'guess', icon: '\u{1F914}' },
+    { id: 'endgames', icon: '\u{1F451}' },
     { id: 'worksheets', icon: '\u{1F5A8}' },
     // Analyse & Sammlung
     { id: 'analysis', icon: '\u{1F52C}' },

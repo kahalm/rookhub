@@ -195,9 +195,10 @@ export interface PgnViewerData {
       gap: 16px;
       /* Das Brett wächst mit dem Fenster (gemeldet 2026-09-23: im Dialog blieb es am PC bei 400 px, zwei Drittel
          des Bildschirms leer) — so hoch, dass Kopfzeile, Steuerleiste und Repertoire-Knopf im 90-vh-Dialog Platz
-         haben, so breit, dass die Zugliste daneben passt, nie über 720 px und nie unter 360 px. Der Dialog selbst
+         haben (zusammen rund 220 px), so breit, dass die Zugliste daneben passt, nie über 720 px und nie unter 300 px; in
+         noch niedrigeren Fenstern scrollt die Brettspalte. Der Dialog selbst
          hat keine feste Breite mehr (games-list öffnet ihn mit maxWidth 96vw), er umschließt den Inhalt. */
-      --board-size: clamp(360px, min(calc(100vh - 280px), calc(100vw - 480px)), 720px);
+      --board-size: clamp(300px, min(calc(90vh - 224px), calc(100vw - 480px)), 720px);
     }
     /* Feste Breite, sonst kollabiert die Spalte in der Flex-Zeile auf Nav-Breite. */
     .board-section {
@@ -207,6 +208,7 @@ export interface PgnViewerData {
       align-items: center;
       gap: 8px;
       flex-shrink: 0;
+      overflow-x: hidden; overflow-y: auto;
     }
     .board-wrap { position: relative; width: var(--board-size); }
     .board-wrap app-chess-board { display: block; width: var(--board-size); }
@@ -215,10 +217,8 @@ export interface PgnViewerData {
     .extras { width: 100%; display: flex; flex-direction: column; gap: 8px; }
     /* Mit Kurve darunter braucht die Brett-Spalte rund 240 px mehr Höhe; der Dialog ist fest 90 vh hoch
        und schneidet ab (overflow hidden). Deshalb wird das Brett um genau das kleiner — auf hohen Schirmen
-       greift weiter die 720-px-Obergrenze, gespart wird nur, wo es sonst nicht passt. Die Spalte darf
-       zusätzlich scrollen, falls Kopfzeile oder Schrift größer ausfallen. */
+       greift weiter die 720-px-Obergrenze, gespart wird nur, wo es sonst nicht passt. */
     .viewer-body.with-review { --board-size: clamp(300px, min(calc(100vh - 520px), calc(100vw - 480px)), 720px); }
-    .viewer-body.with-review .board-section { overflow-y: auto; overflow-x: hidden; }
     /* Feste Breite statt „der Rest des Dialogs": mit einer Spalte, die alles Übrige füllt, standen die zwei
        Zugspalten mit einer Handbreit Luft auseinander. */
     .moves-section {
@@ -237,7 +237,7 @@ export interface PgnViewerData {
         align-items: stretch;
         padding: 0;
       }
-      .board-section { width: 100%; max-width: 100%; align-items: center; }
+      .board-section { width: 100%; max-width: 100%; align-items: center; overflow: visible; }
       .board-wrap { width: 100%; }
       .board-wrap app-chess-board { width: 100%; }
       .nav-buttons { justify-content: center; padding: 4px 0; }

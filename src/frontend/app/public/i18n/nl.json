@@ -361,6 +361,7 @@
     "groupLibrary": "Analyse & verzameling",
     "groupCommunity": "Community",
     "guess": "Puntenspel",
+    "endgames": "Eindspeltrainer",
     "tournamentCalendar": "Toernooikalender",
     "tournamentHistory": "Mijn toernooien",
     "tournamentBookmarks": "Gemarkeerd",
@@ -2941,6 +2942,7 @@
         "training-videos": "Trainingslessen",
         "favorites": "Favorieten",
         "guess": "Puntenspel",
+        "endgames": "Eindspeltrainer",
         "games": "Partijen",
         "reconstruct": "Partij reconstrueren",
         "remembered": "Onthouden",
@@ -4394,6 +4396,13 @@
           "De \"Meesterpartijen\" staan voor iedereen open, ook zonder account; daar speel je de kant van de winnaar. Ingelogd kun je ook je eigen partijen spelen onder \"Je eigen analyses\" en de kant kiezen – voeg een partij toe als PGN en hij wordt op de achtergrond geanalyseerd."
         ]
       },
+      "endgames": {
+        "t": "Eindspeltrainer",
+        "p": [
+          "Speel basiseindspelen uit tegen een bot die zich zo lang mogelijk verdedigt.",
+          "Jij hebt de stukken en begint; de bot speelt de kale koning. Mat wint; pat, 50 zetten zonder slaan, driemaal dezelfde stelling of het verlies van je laatste stuk is remise. Je kunt zetten terugnemen, maar zo'n partij telt niet voor je beste resultaat. De voortgang staat alleen op dit apparaat."
+        ]
+      },
       "games": {
         "t": "Partijen & notatieformulieren",
         "p": [
@@ -4947,6 +4956,70 @@
       "moveFailed": "Die zet werkt niet in deze stelling.",
       "games": "Partijen ({{count}})",
       "anonHint": "Je kunt zonder account bladeren. Een partij laten berekenen vereist inloggen, omdat dat de enginetijd van iemand gebruikt."
+    }
+  },
+  "endgames": {
+    "title": "Eindspeltrainer",
+    "intro": "Speel basiseindspelen uit tegen een bot die zich zo lang mogelijk verdedigt.",
+    "help": "Jij hebt de stukken en begint; de bot speelt de kale koning. Mat wint; pat, 50 zetten zonder slaan, driemaal dezelfde stelling of het verlies van je laatste stuk is remise. Je kunt zetten terugnemen, maar zo'n partij telt niet voor je beste resultaat. De voortgang staat alleen op dit apparaat.",
+    "back": "Terug naar de eindspelen",
+    "computing": "Eindspel wordt doorgerekend …",
+    "tableFailed": "Het eindspel kon op dit apparaat niet worden doorgerekend.",
+    "yourTurn": "Jij bent aan zet: zet de zwarte koning mat.",
+    "botTurn": "De bot zet …",
+    "yourMoves": "Jouw zetten",
+    "shortest": "Kortste mat",
+    "perfect": "Dat is het kortst mogelijke mat.",
+    "newBest": "Nieuw beste resultaat!",
+    "notSaved": "Je voortgang kon op dit apparaat niet worden opgeslagen.",
+    "takeBack": "Zet terugnemen",
+    "takenBack": "Teruggenomen: {{count}}",
+    "takenBackResult": "Teruggenomen zetten: {{count}}. Opgelost, maar telt niet voor je beste resultaat.",
+    "newPosition": "Nieuwe stelling",
+    "samePosition": "Dezelfde stelling nog eens",
+    "hard": "Moeilijk: koning in het centrum",
+    "hardNext": "Geldt vanaf de volgende stelling.",
+    "moves": "Zetten",
+    "progress": {
+      "none": "Nog niet opgelost",
+      "solved": "Opgelost: {{count}}×",
+      "best": "beste resultaat: kortste mat +{{count}}",
+      "perfect": "beste resultaat: kortste mat"
+    },
+    "themes": {
+      "queen": {
+        "title": "Koning en dame",
+        "text": "Drijf de koning naar de rand en zet hem mat zonder pat."
+      },
+      "rook": {
+        "title": "Koning en toren",
+        "text": "Snijd de koning af met de toren en breng je eigen koning dichterbij."
+      },
+      "rooks": {
+        "title": "Koning en twee torens",
+        "text": "Drijf de koning met beide torens rij voor rij terug."
+      }
+    },
+    "end": {
+      "mate": {
+        "title": "Schaakmat!"
+      },
+      "stalemate": {
+        "title": "Remise door pat",
+        "text": "De zwarte koning staat niet schaak, maar heeft geen legale zet: elk gemarkeerd veld is voor hem verboden. Daarom eindigt de partij in remise. Neem de zet terug en laat de koning een veld, of geef schaak."
+      },
+      "material": {
+        "title": "Remise: geen stukken meer",
+        "text": "De koning heeft je laatste stuk geslagen, en een koning alleen kan niet mat geven. Neem de zet terug en houd het stuk gedekt of buiten bereik van de koning."
+      },
+      "repetition": {
+        "title": "Remise door herhaling",
+        "text": "Dezelfde stelling kwam drie keer voor. Neem de zet terug en probeer een ander plan."
+      },
+      "fifty": {
+        "title": "Remise door de 50-zettenregel",
+        "text": "Er zijn 50 zetten gespeeld zonder slaan. Begin opnieuw en gebruik koning en stukken samen."
+      }
     }
   },
   "tournamentDirectory": {
