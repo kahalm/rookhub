@@ -47,8 +47,8 @@ import { openMergedTreeSelectDialog } from './merged-tree-select-dialog.componen
 import { openTrainLinesDialog } from './train-lines-dialog.component';
 import { WriteTargetRef, chooseWriteTarget } from './write-target-dialog.component';
 import {
-  DEFAULT_SCOPE, TreeSort, TreeStep, isSelected, missingDatabaseMoves, movesParam, parseColor, pruneScope, readDatabaseMovesOn, readTreeSort,
-  replayMoves, requestKey, scopeForSelection, sortByPopularity, writeDatabaseMovesOn, writeTreeSort, TrainMode, readTrainMode, writeTrainMode,
+  DEFAULT_SCOPE, TreeSort, TreeStep, isSelected, missingDatabaseMoves, movesParam, parseColor, pruneScope, readDatabaseMovesOn, readResultsOn, readTreeSort,
+  replayMoves, requestKey, scopeForSelection, sortByPopularity, writeDatabaseMovesOn, writeResultsOn, writeTreeSort, TrainMode, readTrainMode, writeTrainMode,
   writesColor, displacedMoves,
 } from './merged-tree.util';
 import { TreeBottomBarComponent, TreeTab } from './tree-bottom-bar.component';
@@ -122,6 +122,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   readonly arrowsOn = signal(readTreeArrowsOn());
   /** Auch Züge aus der Zugstatistik zeigen, die in keinem gewählten Repertoire stehen. */
   readonly databaseMovesOn = signal(readDatabaseMovesOn());
+  readonly resultsOn = signal(readResultsOn());
   readonly sort = signal<TreeSort>(readTreeSort());
   readonly boardFullscreen = signal(false);
 
@@ -521,6 +522,11 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   toggleDatabaseMoves(): void {
     this.databaseMovesOn.update(on => !on);
     writeDatabaseMovesOn(this.databaseMovesOn());
+  }
+
+  toggleResults(): void {
+    this.resultsOn.update(on => !on);
+    writeResultsOn(this.resultsOn());
   }
 
   /** ⚙: dieselbe Auswahl wie Lochfinder, Trainer und Analysebrett (je Gerät). */
