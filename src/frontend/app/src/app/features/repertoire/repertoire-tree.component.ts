@@ -5,7 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslatePipe } from '@ngx-translate/core';
-import { ExplorerPosition, formatPercent } from './repertoire-explorer.service';
+import { ExplorerPosition, ExplorerPositionMove, formatPercent } from './repertoire-explorer.service';
 import { canonSan } from './repertoire-tree-arrows.util';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { figurineNotation } from '../../shared/chess/san-notation';
@@ -64,7 +64,9 @@ export interface TreeCrumb {
             @if (popularityNote) {
               {{ popularityNote | translate }}
             } @else if (popularity) {
-              @if (popularity.total > 0) {
+              @if (popularityText(); as text) {
+                {{ text }}
+              } @else if (popularity.total > 0) {
                 {{ 'repertoire.tree.popFrom' | translate: { source: sourceLabel | translate, db: databaseLabel | translate, count: compact(popularity.total) } }}
               } @else {
                 {{ 'repertoire.tree.popNone' | translate }}
@@ -108,8 +110,19 @@ export interface TreeCrumb {
                [attr.aria-label]="figurine() ? (child.san | san:'spoken') + ' ' + (shareOf(child) ?? '') + ' ' + ((child.databaseOnly ? 'repertoire.tree.databaseOnly' : child.count === 1 ? 'repertoire.tree.lineCount' : 'repertoire.tree.lineCountPlural') | translate: { count: child.count }) : null"
                (keydown.enter)="nodeSelected.emit(child.san)" (keydown.space)="$event.preventDefault(); nodeSelected.emit(child.san)">
             <span class="child-san">{{ child.san | san }}</span>
+            @if (resultsOf(child); as r) {
+              <span class="child-results" role="img" [attr.aria-label]="'repertoire.tree.resultsLabel' | translate: r">
+                <span class="w" [style.width.%]="r.w">{{ r.w >= 22 ? r.white : '' }}</span>
+                <span class="d" [style.width.%]="r.d">{{ r.d >= 22 ? r.draws : '' }}</span>
+                <span class="b" [style.width.%]="r.b">{{ r.b >= 22 ? r.black : '' }}</span>
+              </span>
+            }
             @if (shareOf(child); as share) {
-              <span class="child-pop" [matTooltip]="'repertoire.tree.popTip' | translate">{{ share }}</span>
+              <span class="child-pop" [matTooltip]="'repertoire.tree.popTip' | translate">{{ share }}
+                @if (gamesOf(child); as g) {
+                  <span class="child-games">{{ (g.games === 1 ? 'repertoire.tree.gamesOne' : 'repertoire.tree.games') | translate: { count: compact(g.games) } }}@if (g.lastYear) { · {{ 'repertoire.tree.lastPlayed' | translate: { year: g.lastYear } }}}</span>
+                }
+              </span>
             }
             <span class="child-count">{{ child.databaseOnly ? ('repertoire.tree.databaseOnly' | translate) : (child.count === 1 ? 'repertoire.tree.lineCount' : 'repertoire.tree.lineCountPlural') | translate: { count: child.count } }}</span>
           </div>
@@ -204,7 +217,16 @@ export interface TreeCrumb {
       font-size: 15px;
     }
     .child-pop { margin-left: auto; margin-right: 12px; font-size: 13px; font-variant-numeric: tabular-nums;
-      color: var(--mat-sys-primary); }
+      color: var(--mat-sys-primary); text-align: right; }
+    .child-games { display: block; font-size: 11px; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
+    /* Farben wie der Balken im Eröffnungs-Explorer. */
+    .child-results { flex: 1 1 60px; min-width: 60px; max-width: 220px; height: 16px; margin: 0 12px; display: flex; overflow: hidden;
+      box-sizing: border-box; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 3px;
+      font-size: 10px; line-height: 14px; text-align: center; font-variant-numeric: tabular-nums; }
+    .child-results span { overflow: hidden; white-space: nowrap; }
+    .child-results .w { background: var(--rh-result-white); color: var(--rh-on-result-white); }
+    .child-results .d { background: var(--rh-result-draw); color: var(--rh-on-result-draw); }
+    .child-results .b { background: var(--rh-result-black); color: var(--rh-on-result-black); }
     .pop-bar { height: 3px; }
     .pop-source { padding: 4px 12px; font-size: 11px; color: color-mix(in srgb, var(--rh-ink) 55%, transparent);
       border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent); }
@@ -257,10 +279,19 @@ export class RepertoireTreeComponent implements OnChanges {
   /** Satz ohne Fortsetzung; `null` = keiner (die Seite sagt es selbst). */
   readonly emptyKey = input<string | null>('repertoire.tree.empty');
 
+  /** Fertiger Satz statt Quelle und Datenbank (Gesamtbaum: Partien eines Spielers). */
+  readonly popularityText = input<string | null>(null);
+
   /** ⚙ an der Statistikzeile (Quelle, Elo, Tempo …). */
   readonly statsButton = input(false);
   /** Geltende Elo-/Tempo-Auswahl als Text, eigene Zeile unter der Quelle. */
   readonly statsFilter = input<string | null>(null);
+
+  /** Balken Weiß/Remis/Schwarz neben jedem Zug mit Statistik. */
+  readonly resultBars = input(false);
+
+  /** Unter dem Anteil: Zahl der Partien und, wo bekannt, das Jahr der letzten. */
+  readonly gameCounts = input(false);
 
   /** Solange gespeichert wird, ist „Auch spielen“ gesperrt. */
   readonly playAlsoBusy = input(false);
@@ -287,8 +318,26 @@ export class RepertoireTreeComponent implements OnChanges {
   shareOf(child: TreeMove): string | null {
     const p = this.popularity;
     if (!p || p.total <= 0) return null;
-    const move = p.moves.find(m => canonSan(m.san) === canonSan(child.san));
+    const move = this.statOf(child);
     return move ? formatPercent(move.games / p.total) : '—';
+  }
+
+  gamesOf(child: TreeMove): ExplorerPositionMove | null {
+    return (this.gameCounts() && this.statOf(child)) || null;
+  }
+
+  /** Ergebnisse nach diesem Zug in Prozent (`w`/`d`/`b` genau, der Rest gerundet für die Anzeige); null = keine Zahlen. */
+  resultsOf(child: TreeMove): { w: number; d: number; b: number; white: string; draws: string; black: string } | null {
+    if (!this.resultBars()) return null;
+    const move = this.statOf(child);
+    const games = move ? move.white + move.draws + move.black : 0;
+    if (!move || !(games > 0)) return null;
+    const [w, d, b] = [move.white, move.draws, move.black].map(n => 100 * n / games);
+    return { w, d, b, white: w.toFixed(0), draws: d.toFixed(0), black: b.toFixed(0) };
+  }
+
+  private statOf(child: TreeMove): ExplorerPositionMove | undefined {
+    return this.popularity?.moves.find(m => canonSan(m.san) === canonSan(child.san));
   }
 
   get sourceLabel(): string {

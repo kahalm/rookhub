@@ -33,6 +33,17 @@ public class OpeningTreeCounterTests
         }
     }
 
+    [Theory]
+    [InlineData("d4 d5 c4 e6 Nf3 Nf6 g3")]
+    [InlineData("d4 Zz9")]                        // unlesbar: Zählung über den Textpräfix
+    public void Count_WinsDrawsLosses_FromThePlayersView(string line)
+    {
+        var other = line.Contains("Zz9") ? line : "d4 d5 Nf3 Nf6 c4 e6 g3";
+        var games = new[] { G(line + " Bb4+"), G(other + " Bb4+", 0.5), G(other + " Bb4+", 0.5), G(line + " Bb4+", 0), G(line + " Bb4+", null) };
+        var m = Assert.Single(OpeningTreeCounter.Count(L(line), games, 30).Moves);
+        Assert.Equal((5, 4, 1, 2, 1), (m.N, m.Scored, m.Wins, m.Draws, m.Losses));
+    }
+
     [Fact]
     public void Count_SameMoveDifferentSpelling_IsOneContinuation()
     {

@@ -24,6 +24,22 @@ describe('MergedTreePrefsService', () => {
     expect(svc.notSaved()).toBeFalse();
   });
 
+  it('merkt sich den Spieler neben der Auswahl und lässt ihn wieder weg', () => {
+    const player = { id: 7, name: 'Muster, Kim', allYears: true };
+    const { svc, save, loaded } = make({ color: 'b', include: [], exclude: [], player });
+    expect(loaded).toEqual({ color: 'b', include: [], exclude: [] });
+    expect(svc.player()).toEqual(player);
+    svc.save(scope([1]));
+    expect(save.calls.mostRecent().args[1]).toEqual({ ...scope([1]), player });
+    svc.player.set(null);
+    svc.save(scope([1]));
+    expect(save.calls.mostRecent().args[1]).toEqual(scope([1]));
+  });
+
+  it('unbrauchbarer Spieler zählt als keiner', () => {
+    expect(make({ color: 'w', player: { id: 'x', name: 'Muster' } }).svc.player()).toBeNull();
+  });
+
   it('nichts gespeichert: Vorgabe, Speichern erlaubt', () => {
     const { svc, save, loaded } = make(null);
     expect(loaded).toBeNull();

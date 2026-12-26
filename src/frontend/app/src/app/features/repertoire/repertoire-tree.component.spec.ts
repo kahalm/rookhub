@@ -63,6 +63,40 @@ describe('RepertoireTreeComponent', () => {
     expect(fixture.nativeElement.querySelector('.pop-source.note').textContent).toContain('repertoire.tree.popToken');
   });
 
+  it('Balken Weiß/Remis/Schwarz nur mit Eingang und Zahlen, Prozent ab 22', async () => {
+    const [e4] = START_STATS.moves;
+    const fixture = await render({ ...START_STATS, moves: [{ ...e4, white: 50, draws: 33, black: 17 }] });
+    expect(fixture.nativeElement.querySelector('.child-results')).toBeNull();
+
+    fixture.componentRef.setInput('resultBars', true);
+    fixture.detectChanges();
+    const bar = itemFor(fixture, 'e4').querySelector('.child-results')!;
+    expect((Array.from(bar.querySelectorAll('span')) as HTMLElement[]).map(s => [s.style.width, s.textContent])).toEqual([['50%', '50'], ['33%', '33'], ['17%', '']]);
+    expect(bar.getAttribute('role')).toBe('img');
+    expect(bar.getAttribute('aria-label')).toBe('repertoire.tree.resultsLabel');
+    expect(itemFor(fixture, 'b4').querySelector('.child-results')).withContext('ohne Zahlen').toBeNull();
+
+    fixture.componentRef.setInput('popularity', START_STATS);   // Partien ohne Ergebnis
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.child-results')).toBeNull();
+  });
+
+  it('nennt auf Wunsch die Zahl der Partien und das Jahr der letzten', async () => {
+    const e4 = START_STATS.moves.find(m => m.san === 'e4')!;
+    const fixture = await render({ ...START_STATS, moves: [{ ...e4, games: 1, lastYear: '2024' }] });
+    expect(fixture.nativeElement.querySelector('.child-games')).toBeNull();
+
+    fixture.componentRef.setInput('gameCounts', true);
+    fixture.detectChanges();
+    const text = () => itemFor(fixture, 'e4').querySelector('.child-games')!.textContent!.replace(/\s+/g, ' ').trim();
+    expect(text()).toBe('repertoire.tree.gamesOne · repertoire.tree.lastPlayed');
+    expect(itemFor(fixture, 'b4').querySelector('.child-games')).withContext('ohne Partien').toBeNull();
+
+    fixture.componentRef.setInput('popularity', START_STATS);   // Explorer: kein Jahr
+    fixture.detectChanges();
+    expect(text()).toBe('repertoire.tree.games');
+  });
+
   it('a position without games says so', async () => {
     const fixture = await render({ ...START_STATS, total: 0, moves: [] });
     expect(fixture.nativeElement.querySelector('.child-pop')).toBeNull();

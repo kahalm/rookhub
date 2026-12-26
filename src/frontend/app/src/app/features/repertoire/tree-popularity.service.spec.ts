@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
 import { START_FEN } from '../../shared/pgn-viewer/pgn-parser';
+import { PrepApiService } from '../prep/prep-api.service';
 import { RepertoireExplorerService } from './repertoire-explorer.service';
 import { TreePopularityService } from './tree-popularity.service';
 
@@ -8,10 +9,12 @@ const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
 const STATS = (total: number, status = 'ok') => ({ status, total, moves: [] });
 
 describe('TreePopularityService', () => {
+  let tree$: jasmine.Spy;
   function make(position: jasmine.Spy, settings: object = { source: 'local', database: 'masters', ratings: [], speeds: [] }) {
     const effectiveSettings = jasmine.createSpy('effectiveSettings').and.callFake(() => of(settings));
+    tree$ = jasmine.createSpy('tree$');
     TestBed.configureTestingModule({
-      providers: [TreePopularityService, { provide: RepertoireExplorerService, useValue: { effectiveSettings, position } }],
+      providers: [TreePopularityService, { provide: PrepApiService, useValue: { tree$ } }, { provide: RepertoireExplorerService, useValue: { effectiveSettings, position } }],
     });
     return { svc: TestBed.inject(TreePopularityService), effectiveSettings };
   }
@@ -53,5 +56,61 @@ describe('TreePopularityService', () => {
     svc.load(START_FEN);
     expect(svc.note()).toBeNull();
     expect(svc.position()!.total).toBe(5);
+  });
+
+  describe('Partien eines Spielers', () => {
+    const from = (over: object = {}, mine: 'w' | 'b' = 'w') =>
+      ({ player: { id: 7, name: 'Muster, Kim', allYears: false, ...over }, mine, sans: ['e4'] });
+    const TREE = (color: 'w' | 's', over: object = {}) =>
+      ({ fide: '', name: '', color, line: 'e4', total: 6, ended: 1, moves: [{ san: 'c5', n: 5, score: 60, last: '2024', w: 2, d: 1, l: 1 }], ...over });
+
+    it('fragt nach der anderen Farbe und dreht seine Siege auf Weiß und Schwarz', () => {
+      const position = jasmine.createSpy('position');
+      const { svc } = make(position);
+      tree$.and.callFake((_id: number, _o: unknown, color: 'w' | 's') => of(TREE(color)));
+      svc.load(AFTER_E4, from());
+      expect(tree$).toHaveBeenCalledOnceWith(7, { all: false, twin: false, years: 10 }, 's', ['e4'],
+        { source: 'both', speeds: [], years: 10, withUnsure: false });
+      expect(svc.position()!.total).toBe(6);
+      expect(svc.position()!.moves[0]).toEqual(jasmine.objectContaining({ san: 'c5', games: 5, white: 1, draws: 1, black: 2, lastYear: '2024' }));
+
+      svc.load(AFTER_E4, from({}, 'b'));
+      expect(tree$.calls.mostRecent().args[2]).toBe('w');
+      expect(svc.position()!.moves[0]).toEqual(jasmine.objectContaining({ white: 2, draws: 1, black: 1 }));
+
+      svc.load(AFTER_E4, from({ allYears: true }));
+      expect(tree$.calls.mostRecent().args[4].years).toBeNull();
+      svc.load(AFTER_E4, from());
+      expect(tree$).withContext('schon geholt').toHaveBeenCalledTimes(3);
+      expect(position).not.toHaveBeenCalled();
+    });
+
+    it('zeigt beim Umschalten nie die Zahlen des vorigen Spielers und verwirft dessen späte Antwort', () => {
+      const slow = new Subject<any>(), next = new Subject<any>();
+      const { svc } = make(jasmine.createSpy('position').and.returnValue(of(STATS(100))));
+      tree$.and.returnValues(slow, next);
+      svc.load(AFTER_E4);
+      svc.load(AFTER_E4, from());
+      expect(svc.position()).toBeNull();
+      svc.load(AFTER_E4, from({ id: 8 }));
+      slow.next(TREE('s'));
+      expect(svc.position()).toBeNull();
+      next.next(TREE('s', { total: 9 }));
+      expect(svc.position()!.total).toBe(9);
+      svc.load(AFTER_E4);
+      expect(svc.position()!.total).toBe(100);
+    });
+
+    it('sagt, wenn die Stellung zu tief liegt oder es den Spieler nicht mehr gibt', () => {
+      const { svc } = make(jasmine.createSpy('position'));
+      tree$.and.returnValues(of(TREE('s', { total: 0, moves: [], tooDeep: true })), throwError(() => ({ status: 404 })), throwError(() => ({ status: 500 })));
+      svc.load(AFTER_E4, from());
+      expect(svc.tooDeep()).toBeTrue();
+      svc.load(START_FEN, from());
+      expect(svc.tooDeep()).toBeFalse();
+      expect(svc.note()).toBe('repertoire.mergedTree.player.gone');
+      svc.load(START_FEN, from());
+      expect(svc.note()).toBe('repertoire.tree.popFailed');
+    });
   });
 });
