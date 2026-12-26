@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
@@ -7,6 +7,8 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { By } from '@angular/platform-browser';
 import { GameReviewComponent } from './game-review.component';
+import { READING_FRAME, ReadingViewComponent } from '../../shared/reading/reading-view.component';
+import { PHONE_QUERY } from '../../shared/layout/wide-media';
 import { PgnViewerComponent } from './pgn-viewer.component';
 
 /** Die Auswertung fragt zweimal: schnell ohne Buchzüge (`?book=0`), danach einmal voll (0.664.0) — beide bekommen dieselbe Antwort. */
@@ -40,22 +42,20 @@ describe('PgnViewerComponent', () => {
   // Gemeldet 2026-09-23: im Dialog blieb das Brett am PC bei 400 px in einer 900-px-Kiste. Jetzt wächst es mit
   // dem Fenster, die Zugliste hat eine feste Breite daneben. Welche Regeln gelten, entscheidet der Viewport des
   // Karma-Browsers (Media-Query bei 768 px; der Launcher stellt 1400 × 900 ein) — der Spec prüft beide.
-  it('uses the window: board follows the viewport formula, move list keeps a fixed width beside it', async () => {
+  it('uses the window: board follows the viewport formula, move list keeps a room beside it', async () => {
     const fixture = await setup({ pgn: '[White "a"]\n[Black "b"]\n\n1. e4 e5 2. Nf3 Nc6 *' });
     fixture.detectChanges();
 
     const el: HTMLElement = fixture.nativeElement;
-    const board = el.querySelector('.board-wrap') as HTMLElement;
-    const moves = el.querySelector('.moves-section') as HTMLElement;
-    if (window.innerWidth > 768) {
-      const expected = Math.min(720, Math.max(360, Math.min(window.innerHeight - 280, window.innerWidth - 480)));
-      expect(Math.round(board.getBoundingClientRect().width)).toBe(Math.round(expected));
-      expect(Math.round(moves.getBoundingClientRect().width)).toBe(320);
-      expect(Math.abs(moves.getBoundingClientRect().top - board.getBoundingClientRect().top)).toBeLessThan(2);
+    const board = el.querySelector('.board-wrap')!.getBoundingClientRect();
+    const side = el.querySelector('.side')!.getBoundingClientRect();
+    if (window.innerWidth >= 900) {
+      const expected = Math.min(720, Math.max(360, Math.min(window.innerHeight - 320, window.innerWidth - 480)));
+      expect(Math.round(board.width)).toBe(Math.round(expected));
+      expect(side.width).toBeGreaterThanOrEqual(320);
+      expect(side.left).toBeGreaterThan(board.right);
     } else {
-      const section = el.querySelector('.board-section') as HTMLElement;
-      expect(Math.round(board.getBoundingClientRect().width)).toBe(Math.round(section.getBoundingClientRect().width));
-      expect(moves.getBoundingClientRect().top).toBeGreaterThanOrEqual(board.getBoundingClientRect().bottom);
+      expect(side.top).toBeGreaterThanOrEqual(board.bottom);
     }
   });
 
@@ -64,7 +64,7 @@ describe('PgnViewerComponent', () => {
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector('.game-info .result')!.textContent).toBe('½–½');
-    fixture.componentInstance.service.selectGame(1);
+    fixture.componentInstance.selectGame(1);
     fixture.detectChanges();
     expect(el.querySelector('.game-info .result')).toBeNull();
   });
@@ -102,7 +102,7 @@ describe('PgnViewerComponent', () => {
     flushEvals(http, '/api/games/4/evals', running);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('.board-section app-game-review .review')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.board-col app-game-review .review')).not.toBeNull();
     // Läuft die Analyse, ist der Knopf gesperrt (gleiche Regel wie auf /g/).
     expect((fixture.nativeElement.querySelector('button.analyze') as HTMLButtonElement).disabled).toBeTrue();
   });
@@ -135,7 +135,7 @@ describe('PgnViewerComponent', () => {
     expect(body.classList).toContain('with-review');
     if (window.innerWidth > 768) {
       const board = fixture.nativeElement.querySelector('.board-wrap') as HTMLElement;
-      const expected = Math.min(720, Math.max(300, Math.min(window.innerHeight - 520, window.innerWidth - 480)));
+      const expected = Math.min(720, Math.max(300, Math.min(window.innerHeight - 560, window.innerWidth - 480)));
       expect(Math.round(board.getBoundingClientRect().width)).toBe(Math.round(expected));
     }
   });
@@ -153,7 +153,10 @@ describe('PgnViewerComponent', () => {
     return pane;
   }
 
-  function arrowRight(viewer: PgnViewerComponent, target: EventTarget, prevented = false): void {
+  const readingView = (f: ComponentFixture<PgnViewerComponent>) =>
+    f.debugElement.query(By.directive(ReadingViewComponent)).componentInstance as ReadingViewComponent;
+
+  function arrowRight(viewer: ReadingViewComponent, target: EventTarget, prevented = false): void {
     const e = new KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true });
     Object.defineProperty(e, 'target', { value: target });
     if (prevented) e.preventDefault();
@@ -165,10 +168,11 @@ describe('PgnViewerComponent', () => {
     fixture.detectChanges();
     const pane = overlayPane();
     pane.appendChild(fixture.nativeElement);   // wie im echten Dialog: der Betrachter liegt im Overlay-Fenster
-    const step = spyOn(fixture.componentInstance.service, 'goForward');
+    const step = spyOn(fixture.componentInstance.reading, 'next');
+    const view = readingView(fixture);
 
-    arrowRight(fixture.componentInstance, fixture.nativeElement.querySelector('button') ?? fixture.nativeElement);
-    arrowRight(fixture.componentInstance, pane);   // Fokus auf dem Dialog-Rahmen
+    arrowRight(view, fixture.nativeElement.querySelector('button') ?? fixture.nativeElement);
+    arrowRight(view, pane);   // Fokus auf dem Dialog-Rahmen
     expect(step).toHaveBeenCalledTimes(2);
     pane.parentElement!.remove();
   });
@@ -176,19 +180,75 @@ describe('PgnViewerComponent', () => {
   it('a menu opened over the viewer, an input or an already handled key does not step the game', async () => {
     const fixture = await setup({ pgn });
     fixture.detectChanges();
-    const step = spyOn(fixture.componentInstance.service, 'goForward');
+    const step = spyOn(fixture.componentInstance.reading, 'next');
+    const view = readingView(fixture);
 
     const menu = overlayPane();
     const item = document.createElement('button');
     menu.appendChild(item);
-    arrowRight(fixture.componentInstance, item);
+    arrowRight(view, item);
     const input = document.createElement('input');
     document.body.appendChild(input);
-    arrowRight(fixture.componentInstance, input);
-    arrowRight(fixture.componentInstance, document.body, true);   // geschlossenes mat-select wechselt mit ←/→ die Partie (preventDefault)
+    arrowRight(view, input);
+    arrowRight(view, document.body, true);   // geschlossenes mat-select wechselt mit ←/→ die Partie (preventDefault)
 
     expect(step).not.toHaveBeenCalled();
     menu.parentElement!.remove();
     input.remove();
+  });
+
+  // Lesen, Varianten und Tippzonen prüft reading-view.spec.ts; hier nur, was am Dialog hängt.
+  const annotated = '[White "a"]\n[Black "b"]\n\n1. e4 {Der Königsbauer.} e5 (1... c5 {Schärfer.} 2. Nf3) 2. Nf3 Nc6 *';
+
+  it('eine Variante lässt sich durchspielen; die Kurve bleibt beim Zug, den sie ersetzt', async () => {
+    const fixture = await setup({ pgn: annotated, evalsUrl: '/api/games/4/evals' });
+    fixture.detectChanges();
+    flushEvals(TestBed.inject(HttpTestingController), '/api/games/4/evals', running);
+    const { reading } = fixture.componentInstance;
+    reading.goTo(0, 1);
+    reading.open(reading.move()!.alternatives[0]);
+    reading.next();
+    fixture.detectChanges();
+
+    expect(reading.move()!.san).toBe('Nf3');
+    expect(fixture.nativeElement.querySelector('.comment-box').textContent).toContain('2.');
+    const review = fixture.debugElement.query(By.directive(GameReviewComponent)).componentInstance as GameReviewComponent;
+    expect(review.currentIndex()).toBe(1);
+    review.moveClicked.emit(2);
+    expect([reading.lineId(), reading.index()]).toEqual([0, 2]);
+  });
+
+  it('am Handy: fester Rahmen im Dialog, drei Reiter, das Brett bleibt stehen', async () => {
+    const real = window.matchMedia.bind(window);
+    spyOn(window, 'matchMedia').and.callFake((q: string) => q === PHONE_QUERY
+      ? { matches: true, media: q, addEventListener() {}, removeEventListener() {} } as unknown as MediaQueryList : real(q));
+    const fixture = await setup({ pgn: annotated });
+    const pane = overlayPane();
+    pane.appendChild(fixture.nativeElement);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    const tabs = [...el.querySelectorAll<HTMLButtonElement>('.tabs .tab')];
+    const visible = () => [...el.querySelectorAll('.side .box')].filter(b => getComputedStyle(b).display !== 'none').map(b => b.classList[1]);
+    const top = () => el.querySelector('.board-wrap')!.getBoundingClientRect().top;
+
+    // Der Rahmen gehört dem Dialog: die Seite dahinter behält ihre Fußzeile und ihren Rollstand.
+    expect(document.body.classList).not.toContain(READING_FRAME);
+    expect(tabs.map(b => b.querySelector('span')!.textContent!.trim())).toEqual(['pgnViewer.tabs.comment', 'pgnViewer.tabs.moves', 'pgnViewer.tabs.more']);
+    expect(visible()).toEqual(['comment-box']);
+    const before = top();
+    tabs[1].click(); fixture.detectChanges();
+    expect(visible()).toEqual(['moves-box']);
+    tabs[2].click(); fixture.detectChanges();
+    expect(visible()).toEqual(['extras']);
+    expect(el.querySelector('.extras app-position-repertoires')).not.toBeNull();
+    expect(top()).toBe(before);
+
+    const frame = el.querySelector('.viewer-container')!.getBoundingClientRect();
+    const area = el.querySelector('.extras')!.getBoundingClientRect();
+    const bar = el.querySelector('app-bottom-tabs')!.getBoundingClientRect();
+    expect(area.height).toBeGreaterThanOrEqual(90);
+    expect(bar.top).toBeGreaterThanOrEqual(area.bottom - 1);
+    expect(bar.bottom).toBeLessThanOrEqual(frame.bottom + 1);
+    pane.parentElement!.remove();
   });
 });

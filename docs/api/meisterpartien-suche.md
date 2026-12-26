@@ -8,7 +8,7 @@ siehe `rohbestand.md`) — nicht nur über die eigenen Partien. Dienst: `Service
 | Methode | Endpoint | Auth | Zweck |
 |---|---|---|---|
 | GET | `/api/library-games/search?q=&player=&event=&yearFrom=&yearTo=&result=&eco=&sort=&page=&pageSize=` | **AllowAnonymous** + RL `anonymous-puzzle` | Eine Seite Treffer (Kopfdaten, OHNE Züge), dazu `total`, `maxPage`, `ignored` |
-| GET | `/api/library-games/{id}/view?lang=` | Auth | (bestehend) die Partie mit Anmerkungen — das öffnet ein Klick auf eine Trefferzeile im Nachspiel-Dialog |
+| GET | `/api/library-games/{id}/view?lang=` | Auth | die Partie mit Anmerkungen und Nebenvarianten als PGN; in einer Übersetzung stehen Varianten, die an einen Kommentar anschließen, weiter als Text in ihm (`MasterVariations`) — das öffnet ein Klick auf eine Trefferzeile im Nachspiel-Dialog |
 
 **Sichtbarkeit wie die bestehende Bestandssuche** (`GET /api/library-games`): Kopfdaten für jeden, Dubletten, zum Raten angeforderte gewöhnliche Lichess-Partien und
 Aussortiertes fallen heraus; die Züge gibt es erst angemeldet über `/view`. Ohne Konto führt der Klick zur Anmeldung.

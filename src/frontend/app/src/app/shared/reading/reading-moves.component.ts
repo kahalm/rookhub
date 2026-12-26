@@ -1,0 +1,178 @@
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, linkedSignal } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
+import { TranslatePipe } from '@ngx-translate/core';
+import { SanPipe } from '../chess/san.pipe';
+import { scrollIntoContainer } from '../pgn-viewer/move-list.component';
+import { CommentTextComponent } from './comment-text.component';
+import { ReadingCursor } from './reading-cursor';
+import { CommentSplitter, ReadingLine, firstComment, lineStart, moveLabel } from './reading.util';
+
+/** Eine Zeile der Notation; `text` und `lines` stehen darunter. */
+interface Row { number: number; white: number | null; black: number | null; text: string; lines: readonly number[] }
+type Piece = { kind: 'move'; index: number; number: boolean } | { kind: 'text'; text: string; index: number } | { kind: 'lines'; ids: readonly number[] };
+
+/**
+ * Die Notation. `single`: nur die Linie, in der man steht (Handy). Sonst die Hauptlinie, Varianten zugeklappt unter ihrem Zug.
+ * `inText`: Kommentare an ihrer Stelle; sonst nur ein Punkt am Zug.
+ */
+@Component({
+  selector: 'app-reading-moves',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgTemplateOutlet, MatIconModule, TranslatePipe, SanPipe, CommentTextComponent],
+  template: `
+    <ng-template #mv let-id="id" let-i="i" let-number="number">
+      @let m = cursor().lines()[id].moves[i];
+      @let here = id === cursor().lineId() && i === cursor().index();
+      <button type="button" class="m" [class.active]="here" [attr.aria-current]="here ? 'true' : null" (click)="cursor().goTo(id, i)">
+        {{ (number === null ? m.san : label(m, number)) | san:'text' }}
+        @if (m.comment && !inText()) { <i class="dot" role="img" [attr.aria-label]="'reading.hasComment' | translate"></i> }
+        @if (single() && m.alternatives.length) { <span class="fork"><mat-icon aria-hidden="true">call_split</mat-icon>{{ m.alternatives.length }}</span> }
+      </button>
+    </ng-template>
+
+    <ng-template #block let-id="id">
+      @let line = cursor().lines()[id];
+      @let open = isOpen(id);
+      <div class="variation" [class.here]="id === cursor().lineId()">
+        <button type="button" class="head" [attr.aria-expanded]="open" (click)="toggle(id)">
+          <mat-icon aria-hidden="true">{{ open ? 'expand_more' : 'chevron_right' }}</mat-icon>
+          <span><b>{{ (open ? label(line.moves[0]) : start(line)) | san:'text' }}</b>
+            @if (open && instead(line); as other) { {{ 'reading.instead' | translate:{ move: (other | san:'text') } }} }
+            @else if (!open && preview(line)) { – {{ preview(line) }} }</span>
+        </button>
+        @if (open) {
+          <div class="flow">
+            @for (p of pieces(line); track $index) {
+              @switch (p.kind) {
+                @case ('move') { <ng-container *ngTemplateOutlet="mv; context: { id, i: p.index, number: p.number }" /> }
+                @case ('text') { <span class="inline"><app-comment-text [cursor]="cursor()" [split]="split()" [text]="p.text" [line]="id" [index]="p.index" /></span> }
+                @case ('lines') { @for (sub of p.ids; track sub) { <ng-container *ngTemplateOutlet="block; context: { id: sub }" /> } }
+              }
+            }
+          </div>
+        }
+      </div>
+    </ng-template>
+
+    @if (inText() && shown().intro) { <p class="comment"><app-comment-text [cursor]="cursor()" [split]="split()" [text]="shown().intro" [line]="shownId()" [index]="-1" /></p> }
+    @for (id of shown().loose; track id) { <ng-container *ngTemplateOutlet="block; context: { id }" /> }
+    @for (r of rows(); track $index) {
+      <div class="row">
+        <span class="no">{{ r.number }}.</span>
+        @if (r.white !== null) { <ng-container *ngTemplateOutlet="mv; context: { id: shownId(), i: r.white, number: null }" /> } @else { <span class="gap">…</span> }
+        @if (r.black !== null) { <ng-container *ngTemplateOutlet="mv; context: { id: shownId(), i: r.black, number: null }" /> }
+      </div>
+      @if (r.text) { <p class="comment"><app-comment-text [cursor]="cursor()" [split]="split()" [text]="r.text" [line]="shownId()" [index]="(r.black ?? r.white)!" /></p> }
+      @for (id of r.lines; track id) { <ng-container *ngTemplateOutlet="block; context: { id }" /> }
+    }
+  `,
+  styles: [`
+    :host { display: block; overflow-wrap: anywhere; }
+    .row { display: grid; grid-template-columns: 40px 1fr 1fr; align-items: center; }
+    .no, .gap { color: var(--mat-sys-on-surface-variant); font-variant-numeric: tabular-nums; }
+    .gap { padding: 0 8px; }
+    .m { position: relative; min-height: 34px; padding: 2px 8px; border: 0; border-radius: 4px; background: none; color: inherit; font: inherit;
+      font-weight: 500; text-align: left; cursor: pointer; }
+    .m:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+    .m.active { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
+    .dot { display: inline-block; width: 6px; height: 6px; margin-left: 4px; border-radius: 50%; background: var(--mat-sys-primary); vertical-align: middle; }
+    .m.active .dot { background: currentColor; }
+    .fork { margin-left: 6px; font-size: 0.75rem; color: var(--mat-sys-on-surface-variant); }
+    .m.active .fork { color: inherit; }
+    .fork mat-icon { width: 14px; height: 14px; font-size: 14px; vertical-align: middle; }
+    .comment { margin: 0; padding: 4px 8px 8px 48px; line-height: 1.5; color: var(--mat-sys-on-surface-variant); }
+    .variation { margin: 0 0 4px 40px; border-left: 2px solid var(--mat-sys-outline-variant); }
+    .variation .variation { margin-left: 8px; }
+    .variation.here { border-color: var(--mat-sys-primary); background: color-mix(in srgb, var(--mat-sys-primary) 8%, transparent); }
+    .head { display: flex; align-items: center; gap: 4px; width: 100%; min-height: 36px; padding: 4px 8px; border: 0; background: none;
+      color: var(--mat-sys-on-surface-variant); font: inherit; text-align: left; cursor: pointer; }
+    .head span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .head b { font-weight: 600; color: var(--mat-sys-on-surface); }
+    .head mat-icon { flex: none; width: 20px; height: 20px; font-size: 20px; }
+    .flow { padding: 0 8px 6px 12px; line-height: 1.7; }
+    .flow .m { min-height: 0; padding: 3px 5px; }
+    .inline { padding: 0 4px; color: var(--mat-sys-on-surface-variant); }
+    button:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }
+    @media (pointer: coarse) { .m, .head { min-height: 44px; } .flow .m { min-height: 40px; min-width: 40px; } }
+  `],
+})
+export class ReadingMovesComponent {
+  readonly cursor = input.required<ReadingCursor>();
+  readonly split = input<CommentSplitter>(text => [{ text }]);
+  readonly inText = input(false);
+  readonly single = input(false);
+
+  readonly label = moveLabel;
+  readonly start = lineStart;
+  readonly preview = firstComment;
+
+  readonly shownId = computed(() => (this.single() ? this.cursor().lineId() : 0));
+  readonly shown = computed(() => this.cursor().lines()[this.shownId()]);
+  readonly rows = computed(() => {
+    const { moves } = this.shown();
+    const inText = this.inText();
+    const single = this.single();
+    const rows: Row[] = [];
+    for (let i = 0; i < moves.length; i++) {
+      const m = moves[i];
+      const breaks = (inText && !!m.comment) || (!single && m.alternatives.length > 0);
+      const pair = m.white && !breaks && i + 1 < moves.length;
+      const last = pair ? moves[i + 1] : m;
+      rows.push({
+        number: m.number, white: m.white ? i : null, black: m.white ? (pair ? i + 1 : null) : i,
+        text: inText ? last.comment : '', lines: single ? [] : last.alternatives,
+      });
+      if (pair) i++;
+    }
+    return rows;
+  });
+
+  /** Aufgeklappte Varianten; eine neue Partie beginnt zugeklappt. */
+  private readonly opened = linkedSignal<readonly ReadingLine[], ReadonlySet<number>>({ source: () => this.cursor().lines(), computation: () => new Set() });
+
+  /** Wo man steht, ist immer offen. */
+  isOpen(id: number): boolean { return this.opened().has(id) || this.cursor().trail().includes(id); }
+
+  toggle(id: number): void {
+    const open = this.isOpen(id);
+    const next = new Set(this.opened());
+    if (open) next.delete(id); else next.add(id);
+    this.opened.set(next);
+    const { parent, at } = this.cursor().lines()[id];
+    if (open && this.cursor().trail().includes(id) && parent !== null) this.cursor().goTo(parent, at);
+  }
+
+  instead(line: ReadingLine): string {
+    const other = line.parent === null ? undefined : this.cursor().lines()[line.parent].moves[line.at];
+    return other ? moveLabel(other) : '';
+  }
+
+  pieces(line: ReadingLine): Piece[] {
+    const out: Piece[] = [];
+    if (this.inText() && line.intro) out.push({ kind: 'text', text: line.intro, index: -1 });
+    let number = true;
+    line.moves.forEach((m, index) => {
+      out.push({ kind: 'move', index, number });
+      number = false;
+      if (this.inText() && m.comment) { out.push({ kind: 'text', text: m.comment, index }); number = true; }
+      if (m.alternatives.length) { out.push({ kind: 'lines', ids: m.alternatives }); number = true; }
+    });
+    return out;
+  }
+
+  constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const injector = inject(Injector);
+    effect(() => {
+      this.cursor().lineId();
+      this.cursor().index();
+      this.inText();
+      afterNextRender(() => {
+        const active = host.querySelector<HTMLElement>('.m.active');
+        if (active) scrollIntoContainer(active);
+      }, { injector });
+    });
+  }
+}

@@ -92,8 +92,6 @@
     "linePaused": "Varijanta pauzirana — nastavi je u popisu varijanti",
     "pausedNote": "Ova varijanta je pauzirana — prikazuje se samo jer si je odabrao.",
     "reviewNav": "Prođi kroz varijantu",
-    "reviewStart": "Na početak",
-    "reviewEnd": "Na završnu poziciju",
     "reviewEngine": "Engine",
     "reviewEngineTip": "Engine uklj./isklj. (kao na ploči za analizu) — pamti se na ovom uređaju",
     "reviewEngineOffline": "Bez enginea offline — prolazak kroz poteze i dalje radi",
@@ -837,14 +835,32 @@
     "gameOpensBook": "Stranica nepoznata: otvara knjigu",
     "pending": "{{count}} partija iz knjiga još se indeksira, popis možda nije potpun."
   },
+  "reading": {
+    "commentBeside": "Komentar pokraj ploče",
+    "insteadOf": "Umjesto {{move}}",
+    "instead": "umjesto {{move}}",
+    "variation": "Varijanta: {{move}}",
+    "main": "Glavna linija",
+    "backToMain": "natrag na glavnu liniju",
+    "backToVariation": "natrag na varijantu {{move}}",
+    "backToMove": "natrag na potez linije",
+    "hasComment": "s komentarom"
+  },
   "pgnViewer": {
+    "tabsLabel": "Prikaz ispod ploče",
+    "tabs": {
+      "comment": "Komentar",
+      "moves": "Potezi",
+      "more": "Dodatno"
+    },
+    "commentStart": "Listaj partiju: ovdje stoji komentar poteza koji je na ploči.",
+    "commentNone": "Nema komentara za ovaj potez.",
     "gameLabel": "Partija",
     "nav": {
       "first": "Prvi potez",
       "previous": "Prethodni potez",
       "next": "Sljedeći potez",
-      "last": "Posljednji potez",
-      "flip": "Okreni ploču"
+      "last": "Posljednji potez"
     },
     "clockChart": {
       "title": "Potrošnja vremena",
@@ -2564,8 +2580,6 @@
       "line": "Linija",
       "infoLine": "Linija objašnjenja (bez kviza)",
       "selectHint": "Odaberi liniju lijevo za pregled.",
-      "first": "Prvi potez",
-      "last": "Zadnji potez",
       "play": "Automatska reprodukcija",
       "pause": "Pauza",
       "prevLine": "Prethodna linija",
@@ -4644,7 +4658,6 @@
     "lines": "Linije",
     "calculating": "Računam…",
     "engineOff": "Engine isključen",
-    "start": "Početak",
     "flip": "Okreni ploču",
     "reset": "Poništi",
     "noMoves": "Još nema poteza — odigraj poteze na ploči.",
@@ -6702,10 +6715,6 @@
     "sideWhite": "Bijeli",
     "sideBlack": "Crni",
     "plyPosition": "Potez {{shown}} od {{total}}",
-    "plyPrev": "Jedan potez natrag (strelica lijevo)",
-    "plyNext": "Jedan potez naprijed (strelica desno)",
-    "plyFirst": "Na početak",
-    "plyLast": "Na kraj",
     "continueHere": "Nastavi odavde",
     "arrowHint": "Strelice ← → listaju kroz poteze. Ako je pokazivač u polju s potezima, prvo klikni na ploču.",
     "generated": "generirano",

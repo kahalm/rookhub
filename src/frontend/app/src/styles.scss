@@ -431,6 +431,16 @@ body.tree-frame-mode {
   .cdk-overlay-pane:has(> .mat-mdc-snack-bar-container) { pointer-events: none; }
 }
 
+/* Leseansicht am Handy (`reading-view.component.ts`): dieselbe Idee für jede Seite, in der sie steht. Alles vom Rahmen bis zu ihr
+   wird eine Spalte in Fensterhöhe; ein Seitenkopf mit `reading-hide` macht dem Brett Platz. */
+body.reading-frame-mode {
+  app-root { height: 100vh; height: 100dvh; }
+  main, main :has(app-reading-view), app-reading-view { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
+  /* `margin: auto` am Seitenrahmen schrumpft ihn in einer Flex-Spalte sonst auf den Inhalt. */
+  main :has(app-reading-view) { box-sizing: border-box; width: 100%; }
+  .app-footer, .reading-hide { display: none; }
+}
+
 /* UI-Welle 3: EINE Seitenbreite für alle Inhaltsseiten (statt page-individueller 1400px/96vw-
    Werte). Seiten binden ihren Container an var(--page-max-width) — zentriert, ruhige Ränder
    statt randloser Fläche mit toter Info-Spalte (gemessen 1440x900). */

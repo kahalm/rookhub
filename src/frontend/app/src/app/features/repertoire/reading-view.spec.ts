@@ -1,0 +1,144 @@
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideTranslateService } from '@ngx-translate/core';
+import { splitLineComment } from './reading-comment.util';
+import { PHONE_QUERY } from '../../shared/layout/wide-media';
+import { parsePgnTextWithSource } from '../../shared/pgn-viewer/pgn-parser';
+import { ReadingCursor } from '../../shared/reading/reading-cursor';
+import { READING_FRAME, READING_IN_TEXT_KEY, ReadingViewComponent } from '../../shared/reading/reading-view.component';
+import { readingOf } from '../../shared/reading/reading.util';
+
+const PGN = `[Event "x"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bc4 {Der Läufer zielt auf f7.} (3. Bb5 {Spanisch, greift den Springer an, der e5 deckt.} a6 4. Ba4 (4. Bxc6 dxc6) 4... Nf6) 3... Bc5 {Statt 3... Nf6.} *`;
+
+// Liegt hier und nicht in shared/: geprüft wird mit dem Kommentar-Zerleger der Repertoires.
+describe('ReadingViewComponent', () => {
+  function make(phone = false) {
+    spyOn(window, 'matchMedia').and.callFake((q: string) => ({ matches: phone && q === PHONE_QUERY, media: q,
+      addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList);
+    TestBed.configureTestingModule({
+      imports: [ReadingViewComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' })],
+    });
+    const cursor = new ReadingCursor();
+    const [p] = parsePgnTextWithSource(PGN);
+    cursor.load(readingOf(p.game, p.raw));
+    const fixture = TestBed.createComponent(ReadingViewComponent);
+    fixture.componentRef.setInput('cursor', cursor);
+    fixture.componentRef.setInput('split', splitLineComment);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const text = (sel: string) => el.querySelector(sel)?.textContent?.replace(/\s+/g, ' ').trim() ?? null;
+    const click = (sel: string) => { el.querySelector<HTMLElement>(sel)!.click(); fixture.detectChanges(); };
+    return { fixture, cursor, el, text, click };
+  }
+  beforeEach(() => localStorage.removeItem(READING_IN_TEXT_KEY));
+  afterEach(() => localStorage.removeItem(READING_IN_TEXT_KEY));
+
+  it('breit: der Kommentar zum Zug steht im Kasten, die Notation zeigt nur einen Punkt', () => {
+    const { cursor, fixture, el, text } = make();
+    cursor.goTo(0, 4);
+    fixture.detectChanges();
+    expect(text('.comment-box .move')).toBe('3.Bc4');
+    expect(text('.comment-box .text')).toBe('Der Läufer zielt auf f7.');
+    expect(el.querySelector('.moves-box')!.textContent).not.toContain('zielt auf f7');
+    expect(el.querySelector('.m.active .dot')).not.toBeNull();
+    expect(el.querySelector('app-bottom-tabs')).toBeNull();
+  });
+
+  it('der Schalter holt die Kommentare in den Text und merkt es sich', () => {
+    const { el, click } = make();
+    expect(el.querySelector('.beside')!.getAttribute('aria-pressed')).toBe('true');
+    click('.beside');
+    expect(el.querySelector('.comment-box')).toBeNull();
+    expect(el.querySelector('.moves-box')!.textContent).toContain('Der Läufer zielt auf f7.');
+    expect(el.querySelector('.beside')!.getAttribute('aria-pressed')).toBe('false');
+    expect(localStorage.getItem(READING_IN_TEXT_KEY)).toBe('1');
+  });
+
+  it('eine Variante ist zugeklappt, öffnet unter ihrem Zug und schließt mit Rückkehr zur Hauptlinie', () => {
+    const { cursor, el, text, click } = make();
+    expect(el.querySelectorAll('.variation .m').length).toBe(0);
+    expect(text('.variation .head b')).toBe('3.Bb5 a6 4.Ba4 Nf6');
+    click('.variation .head');
+    expect(el.querySelectorAll('.variation').length).toBe(2);
+    click('.variation .m');
+    expect(cursor.lineId()).toBe(1);
+    expect(el.querySelector('.trail.on')).not.toBeNull();
+    click('.variation .head');
+    expect([cursor.lineId(), cursor.move()?.san]).toEqual([0, 'Bc4']);
+    expect(el.querySelectorAll('.variation .m').length).toBe(0);
+  });
+
+  it('die farbige Leiste führt eine Ebene zurück', () => {
+    const { cursor, fixture, click } = make();
+    cursor.open(2);
+    fixture.detectChanges();
+    click('.trail.on');
+    expect([cursor.lineId(), cursor.move()?.san]).toEqual([1, 'Ba4']);
+    click('.trail.on');
+    expect(cursor.lineId()).toBe(0);
+  });
+
+  it('ein Zug im Kommentar zeigt seine Stellung; die Leiste führt zum Zug der Linie zurück', () => {
+    const { cursor, fixture, click } = make();
+    cursor.last();
+    fixture.detectChanges();
+    click('.cmt-move');
+    expect(cursor.preview()?.lastMove).toEqual(['g8', 'f6']);
+    click('.trail.on');
+    expect(cursor.position().fen).toBe(cursor.move()!.fen);
+  });
+
+  it('auch im Text der Notation zeigt ein Zug im Kommentar seine Stellung', () => {
+    const { cursor, click } = make();
+    click('.beside');
+    click('.moves-box .cmt-move');
+    expect(cursor.preview()?.lastMove).toEqual(['g8', 'f6']);
+  });
+
+  it('ein Feldname im Kommentar ist kein Zug', () => {
+    const { cursor, fixture, el, text } = make();
+    cursor.open(1);
+    fixture.detectChanges();
+    expect(text('.comment-box .text')).toBe('Spanisch, greift den Springer an, der e5 deckt.');
+    expect(el.querySelector('.comment-box .cmt-move')).toBeNull();
+  });
+
+  it('Pfeiltasten blättern, aber nicht aus einem Eingabefeld', () => {
+    const { cursor } = make();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    expect(cursor.index()).toBe(0);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }));
+    expect(cursor.index()).toBe(5);
+    const input = document.body.appendChild(document.createElement('input'));
+    try { input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true })); } finally { input.remove(); }
+    expect(cursor.index()).toBe(5);
+  });
+
+  it('Handy: fester Rahmen, Reiter, nur die offene Linie; antippen öffnet eine Variante', () => {
+    const { cursor, fixture, el, text, click } = make(true);
+    expect(document.body.classList).toContain(READING_FRAME);
+    cursor.goTo(0, 4);
+    fixture.detectChanges();
+    expect(el.querySelector('.moves-box')).toBeNull();
+    expect(el.querySelector('.beside')).toBeNull();
+    expect(text('.other b')).toBe('3.Bb5 a6 4.Ba4 Nf6');
+    click('.other');
+    expect(cursor.move()?.san).toBe('Bb5');
+    click('.tab-moves');
+    expect([...el.querySelectorAll('.m')].map(b => b.firstChild!.textContent!.trim())).toEqual(['Bb5', 'a6', 'Ba4', 'Nf6']);
+    expect(el.querySelector('.variation')).toBeNull();
+    fixture.destroy();
+    expect(document.body.classList).not.toContain(READING_FRAME);
+  });
+
+  it('alle Symbolknöpfe der Zugleiste tragen einen Namen', () => {
+    const { el } = make();
+    expect([...el.querySelectorAll('.nav button')].map(b => b.getAttribute('aria-label')))
+      .toEqual(['reading.commentBeside', 'pgnViewer.nav.first', 'pgnViewer.nav.previous', 'pgnViewer.nav.next', 'pgnViewer.nav.last']);
+  });
+});

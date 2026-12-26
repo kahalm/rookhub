@@ -161,10 +161,7 @@
 
         <mat-card class="moves-card"><mat-card-content>
           <div class="controls">
-            <button mat-icon-button (click)="goTo(0)" [disabled]="ply === 0" [appIconLabel]="'analysis.start' | translate"><mat-icon>first_page</mat-icon></button>
-            <button mat-icon-button (click)="prev()" [disabled]="ply === 0" [appIconLabel]="'pgnViewer.nav.previous' | translate"><mat-icon>chevron_left</mat-icon></button>
-            <button mat-icon-button (click)="next()" [disabled]="ply >= lineLength" [appIconLabel]="'pgnViewer.nav.next' | translate"><mat-icon>chevron_right</mat-icon></button>
-            <button mat-icon-button (click)="goTo(lineLength)" [disabled]="ply >= lineLength" [appIconLabel]="'pgnViewer.nav.last' | translate"><mat-icon>last_page</mat-icon></button>
+            <app-move-nav [atStart]="ply === 0" [atEnd]="ply >= lineLength" (first)="goTo(0)" (previous)="prev()" (next)="next()" (last)="goTo(lineLength)" />
             <span class="spacer"></span>
             <button mat-icon-button (click)="flip()" [appIconLabel]="'analysis.flip' | translate"><mat-icon>cached</mat-icon></button>
           </div>

@@ -80,8 +80,6 @@
     "linePaused": "Ligne en pause — reprenez-la dans la liste des lignes",
     "pausedNote": "Cette ligne est en pause — elle n'apparaît que parce que vous l'avez choisie.",
     "reviewNav": "Parcourir la ligne",
-    "reviewStart": "Au début",
-    "reviewEnd": "À la position finale",
     "reviewEngine": "Moteur",
     "reviewEngineTip": "Moteur activé/désactivé (comme sur l'échiquier d'analyse) — mémorisé sur cet appareil",
     "reviewEngineOffline": "Pas de moteur hors ligne — le parcours fonctionne quand même",
@@ -714,8 +712,7 @@
       "first": "Premier coup",
       "previous": "Coup précédent",
       "next": "Coup suivant",
-      "last": "Dernier coup",
-      "flip": "Retourner l'échiquier"
+      "last": "Dernier coup"
     }
   },
   "profile": {
@@ -2110,8 +2107,6 @@
       "line": "Ligne",
       "infoLine": "Ligne d'explication (pas de quiz)",
       "selectHint": "Choisissez une ligne à gauche pour l'afficher.",
-      "first": "Premier coup",
-      "last": "Dernier coup",
       "play": "Lecture auto",
       "pause": "Pause",
       "prevLine": "Ligne précédente",
@@ -3833,7 +3828,6 @@
     "lines": "Lignes",
     "calculating": "Calcul en cours…",
     "engineOff": "Moteur désactivé",
-    "start": "Départ",
     "flip": "Retourner l'échiquier",
     "reset": "Réinitialiser",
     "noMoves": "Aucun coup — jouez des coups sur l'échiquier.",
@@ -5623,10 +5617,6 @@
     "sideWhite": "Blancs",
     "sideBlack": "Noirs",
     "plyPosition": "Coup {{shown}} sur {{total}}",
-    "plyPrev": "Un coup en arrière (flèche gauche)",
-    "plyNext": "Un coup en avant (flèche droite)",
-    "plyFirst": "Au début",
-    "plyLast": "À la fin",
     "continueHere": "Continuer à partir d'ici",
     "arrowHint": "Les flèches ← → parcourent les coups. Si votre curseur est dans le champ des coups, cliquez d'abord sur l'échiquier.",
     "generated": "généré",

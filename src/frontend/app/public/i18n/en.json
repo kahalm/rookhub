@@ -92,8 +92,6 @@
     "linePaused": "Line paused — resume it in the line list",
     "pausedNote": "This line is paused — it only shows up because you picked it.",
     "reviewNav": "Step through the line",
-    "reviewStart": "To the start",
-    "reviewEnd": "To the final position",
     "reviewEngine": "Engine",
     "reviewEngineTip": "Engine on/off (as on the analysis board) — remembered on this device",
     "reviewEngineOffline": "No engine offline — stepping through still works",
@@ -837,14 +835,32 @@
     "gameOpensBook": "Page unknown: opens the book",
     "pending": "{{count}} book games are still being indexed, so the list may be incomplete."
   },
+  "reading": {
+    "commentBeside": "Comment next to the board",
+    "insteadOf": "Instead of {{move}}",
+    "instead": "instead of {{move}}",
+    "variation": "Variation: {{move}}",
+    "main": "Main line",
+    "backToMain": "back to the main line",
+    "backToVariation": "back to the variation {{move}}",
+    "backToMove": "back to the move of the line",
+    "hasComment": "with comment"
+  },
   "pgnViewer": {
+    "tabsLabel": "View below the board",
+    "tabs": {
+      "comment": "Comment",
+      "moves": "Moves",
+      "more": "Extras"
+    },
+    "commentStart": "Step through the game: the comment on the move shown on the board appears here.",
+    "commentNone": "No comment on this move.",
     "gameLabel": "Game",
     "nav": {
       "first": "First move",
       "previous": "Previous move",
       "next": "Next move",
-      "last": "Last move",
-      "flip": "Flip board"
+      "last": "Last move"
     },
     "clockChart": {
       "title": "Time usage",
@@ -2564,8 +2580,6 @@
       "line": "Line",
       "infoLine": "Explanation line (no quiz)",
       "selectHint": "Pick a line on the left to view it.",
-      "first": "First move",
-      "last": "Last move",
       "play": "Auto-play",
       "pause": "Pause",
       "prevLine": "Previous line",
@@ -4644,7 +4658,6 @@
     "lines": "Lines",
     "calculating": "Calculating…",
     "engineOff": "Engine off",
-    "start": "Start",
     "flip": "Flip board",
     "reset": "Reset",
     "noMoves": "No moves yet — play moves on the board.",
@@ -6702,10 +6715,6 @@
     "sideWhite": "White",
     "sideBlack": "Black",
     "plyPosition": "Move {{shown}} of {{total}}",
-    "plyPrev": "One move back (arrow left)",
-    "plyNext": "One move forward (arrow right)",
-    "plyFirst": "To the start",
-    "plyLast": "To the end",
     "continueHere": "Carry on from here",
     "arrowHint": "Arrow keys ← → step through the moves. If your cursor is in the move field, click the board first.",
     "generated": "generated",

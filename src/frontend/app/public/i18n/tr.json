@@ -80,8 +80,6 @@
     "linePaused": "Varyant duraklatıldı — varyant listesinde sürdürün",
     "pausedNote": "Bu varyant duraklatılmış — yalnızca siz seçtiğiniz için görünüyor.",
     "reviewNav": "Varyantta adım adım ilerle",
-    "reviewStart": "Başa",
-    "reviewEnd": "Son pozisyona",
     "reviewEngine": "Motor",
     "reviewEngineTip": "Motor açık/kapalı (analiz tahtasındaki gibi) — bu cihazda hatırlanır",
     "reviewEngineOffline": "Çevrimdışıyken motor yok — adım adım ilerleme yine çalışır",
@@ -714,8 +712,7 @@
       "first": "İlk hamle",
       "previous": "Önceki hamle",
       "next": "Sonraki hamle",
-      "last": "Son hamle",
-      "flip": "Tahtayı çevir"
+      "last": "Son hamle"
     }
   },
   "profile": {
@@ -2110,8 +2107,6 @@
       "line": "Varyant",
       "infoLine": "Açıklama varyantı (soru yok)",
       "selectHint": "Görüntülemek için soldan bir varyant seçin.",
-      "first": "İlk hamle",
-      "last": "Son hamle",
       "play": "Otomatik oynat",
       "pause": "Duraklat",
       "prevLine": "Önceki varyant",
@@ -3833,7 +3828,6 @@
     "lines": "Varyantlar",
     "calculating": "Hesaplanıyor…",
     "engineOff": "Motor kapalı",
-    "start": "Başlangıç",
     "flip": "Tahtayı döndür",
     "reset": "Sıfırla",
     "noMoves": "Henüz hamle yok — tahtada hamle yapın.",
@@ -5623,10 +5617,6 @@
     "sideWhite": "Beyaz",
     "sideBlack": "Siyah",
     "plyPosition": "Hamle {{shown}} / {{total}}",
-    "plyPrev": "Bir hamle geri (sol ok)",
-    "plyNext": "Bir hamle ileri (sağ ok)",
-    "plyFirst": "Başa",
-    "plyLast": "Sona",
     "continueHere": "Buradan devam et",
     "arrowHint": "← → ok tuşları hamlelerde ilerler. İmleciniz hamle alanındaysa önce tahtaya tıklayın.",
     "generated": "üretildi",

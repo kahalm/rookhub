@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, OnChanges, OnInit, SimpleChanges, computed, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnChanges, OnInit, computed, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatListModule } from '@angular/material/list';
@@ -8,10 +8,6 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
-import { Move } from 'chess.js';
-import { MoveListComponent, MoveListCommentSegment } from '../../shared/pgn-viewer/move-list.component';
-import { PgnVariationMap } from '../../shared/pgn-viewer/pgn-variations';
-import { buildCommentSegments } from '../puzzles/comment-variation.util';
 import { RepertoireLine } from './repertoire-viewer.service';
 import { RepertoireTrainingService, LineStateDto } from './repertoire-training.service';
 import {
@@ -29,7 +25,6 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { openTrainOrderDialog } from './train-order-dialog.component';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
-import { formatResult } from '../../shared/format/result';
 
 /** Ein Chapter-Bucket mit seinen Linien. Reihenfolge = erstes Auftreten im PGN (die Gruppierung
  *  selbst liegt in `shared/lines/chapter-groups.util`, geteilt mit der Kurs-Durchsicht). */
@@ -48,31 +43,9 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
   standalone: true,
   imports: [SpokenMovesDirective, IconLabelDirective,
     CommonModule, RouterLink, MatListModule, MatIconModule, MatButtonModule, MatMenuModule,
-    MatTooltipModule, TranslatePipe, MoveListComponent, SanPipe,
+    MatTooltipModule, TranslatePipe, SanPipe,
   ],
   template: `
-    @if (selectedIndex >= 0) {
-      <div class="move-view">
-        <button mat-button (click)="lineDeselected.emit()" class="back-btn">
-          <mat-icon>arrow_back</mat-icon> {{ 'repertoire.lines.allLines' | translate }}
-        </button>
-        <div class="line-header">
-          <span class="players">{{ playersOf(lines[selectedIndex]) || ('repertoire.lines.lineN' | translate:{ n: selectedIndex + 1 }) }}</span>
-          <span class="result">{{ formatResult(lines[selectedIndex].result) }}</span>
-        </div>
-        <div class="move-list-wrap">
-          <app-move-list
-            [moves]="moves"
-            [currentMoveIndex]="currentMoveIndex"
-            [comments]="comments"
-            [commentSegments]="commentSegments"
-            [variations]="variations"
-            [variationPreviewActive]="variationPreviewActive"
-            (moveClicked)="moveClicked.emit($event)"
-            (commentMoveClicked)="commentMovePreview.emit($event)" />
-        </div>
-      </div>
-    } @else {
       <div class="lines-list">
         @if (repertoireId != null && chapterGroups().length > 0) {
           <div class="course-bar">
@@ -220,7 +193,6 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
           }
         }
       </div>
-    }
   `,
   styles: [`
     /* b1-rk-linienliste-auswahl-klein: Tippziel 44 px (DESIGN 1.5), Kästchen 18 px mittig darin. */
@@ -290,18 +262,10 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
     .sr-badge.paused { background: color-mix(in srgb, var(--rh-warn) 18%, transparent); color: var(--rh-warn); }
     /* d3-rk-info-abzeichen-kontrast-dunkel: Token statt festem Grau (#616161 war im dunklen Design ≈ 2,5:1). */
     .sr-badge.info { background: color-mix(in srgb, currentColor 12%, transparent); color: var(--mat-sys-on-surface-variant); }
-    .move-view { display: flex; flex-direction: column; height: 100%; }
-    .back-btn { align-self: flex-start; margin: 4px; }
-    .line-header { display: flex; justify-content: space-between; padding: 4px 16px 8px;
-      font-size: 14px; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
-    .players { font-weight: 500; }
-    .result { color: var(--rh-accent); font-weight: 600; }
-    .move-list-wrap { flex: 1; overflow: hidden; }
     .empty-state { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); }
   `],
 })
 export class RepertoireLinesComponent implements OnInit, OnChanges {
-  protected readonly formatResult = formatResult;
   // `lines` liegt hinter einem Signal, damit das `chapterGroups`-computed darauf reagiert (die
   // Linien werden async nachgeladen; ein plain @Input() würde das computed nicht invalidieren).
   private linesSig = signal<RepertoireLine[]>([]);
@@ -310,7 +274,6 @@ export class RepertoireLinesComponent implements OnInit, OnChanges {
     this.initCollapsed();
   }
   get lines(): RepertoireLine[] { return this.linesSig(); }
-  @Input() selectedIndex = -1;
   /** Stellungsfilter aktiv: dann alle Treffer offen, ohne Kapitel-Zuklappen und ohne „Weitere …“. */
   private readonly filteredSig = signal(false);
   @Input() set filtered(v: boolean) { this.filteredSig.set(!!v); }
@@ -338,21 +301,12 @@ export class RepertoireLinesComponent implements OnInit, OnChanges {
     });
   }
 
-  @Input() moves: Move[] = [];
-  @Input() currentMoveIndex = -1;
-  @Input() comments: { [moveIndex: number]: string } = {};
-  /** Varianten der gewählten Linie als Baum (1.051.1) — eingerückt unter ihrem Zug, jeder Zug klickbar. */
-  @Input() variations: PgnVariationMap | null = null;
-  /** Steht gerade eine Varianten-/Kommentarstellung auf dem Brett? (Markierung des Variantenzugs) */
-  @Input() variationPreviewActive = false;
   /** Repertoire-Id (für Deep-Links + SR-Aktionen). Ohne Id keine SR-UI. */
   @Input() repertoireId: number | null = null;
 
   @Output() lineSelected = new EventEmitter<number>();
   /** Trainingsfarbe eines Kapitels festgelegt — die Detailseite dreht ihr Brett danach (d3-rk-schwarz-repertoire-brett-nicht-gedreht). */
   @Output() chapterColorChanged = new EventEmitter<void>();
-  @Output() lineDeselected = new EventEmitter<void>();
-  @Output() moveClicked = new EventEmitter<number>();
   /** „Diese Linie als öffentlichen Link teilen" — der Container baut das PGN + ruft die API. */
   @Output() shareLine = new EventEmitter<RepertoireLine>();
   @Output() downloadLine = new EventEmitter<RepertoireLine>();
@@ -360,11 +314,6 @@ export class RepertoireLinesComponent implements OnInit, OnChanges {
   @Output() shareChapter = new EventEmitter<{ chapter: string; lines: RepertoireLine[] }>();
   /** „Neues Repertoire aus Auswahl…" — mit den gerade markierten Linien-Schlüsseln als Vorauswahl. */
   @Output() createSubset = new EventEmitter<string[]>();
-  /** Ein Zug in einem Kommentar (auch einer eingefalteten Variante) wurde angeklickt → Brett-Vorschau. */
-  @Output() commentMovePreview = new EventEmitter<MoveListCommentSegment>();
-  /** Kommentare der gewählten Linie in Stücken mit anklickbaren Zügen (verankert über ihre Zugnummer). */
-  commentSegments: { [moveIndex: number]: MoveListCommentSegment[] } = {};
-
   busy = false;
   private readonly states = signal<Map<string, LineStateDto>>(new Map());
   private readonly collapsed = signal<Set<string>>(new Set());
@@ -412,23 +361,8 @@ export class RepertoireLinesComponent implements OnInit, OnChanges {
     }
   }
 
-  ngOnChanges(changes: SimpleChanges): void {
+  ngOnChanges(): void {
     this.ensureMarksLoaded();
-    if (changes['moves'] || changes['comments'] || changes['selectedIndex'] || changes['lines']) {
-      this.rebuildCommentSegments();
-    }
-  }
-
-  private rebuildCommentSegments(): void {
-    const line = this.lines?.[this.selectedIndex];
-    const map: { [moveIndex: number]: MoveListCommentSegment[] } = {};
-    if (line) {
-      const ucis = this.moves.map(m => m.from + m.to + (m.promotion ?? ''));
-      for (const [key, text] of Object.entries(this.comments ?? {})) {
-        if (text) map[Number(key)] = buildCommentSegments(text, line.startFen, ucis);
-      }
-    }
-    this.commentSegments = map;
   }
 
   private loadStates(): void {
@@ -545,11 +479,6 @@ export class RepertoireLinesComponent implements OnInit, OnChanges {
     if (line.chapter && line.black === line.chapter) return white || black;
     if (!white || !black) return white || black;
     return `${white} vs ${black}`;
-  }
-
-  /** „Weiß vs Schwarz" der Kopfzeilen ohne Platzhalter (UI-Sweep 2026-10-11, r2-rg-rep-question). */
-  playersOf(line: RepertoireLine): string {
-    return [pgnHeaderText(line.white), pgnHeaderText(line.black)].filter(s => s).join(' vs ');
   }
 
   /** Anzeige-Name eines Kapitels: der PGN-Platzhalter „?" zählt als „ohne Kapitel" (leer). */

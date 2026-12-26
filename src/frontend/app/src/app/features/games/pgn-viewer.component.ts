@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, Inject, OnInit, ChangeDetectionStrategy, inject, signal, viewChild } from '@angular/core';
+import { Component, Inject, OnInit, ChangeDetectionStrategy, computed, inject, signal, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
@@ -7,17 +7,18 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
-import { ChessBoardComponent } from '../../shared/pgn-viewer/chess-board.component';
-import { MoveListComponent } from '../../shared/pgn-viewer/move-list.component';
-import { PgnViewerService } from '../../shared/pgn-viewer/pgn-viewer.service';
-import { PreferencesService } from '../../core/preferences.service';
+import { ParsedGameWithSource, parsePgnTextWithSource } from '../../shared/pgn-viewer/pgn-parser';
+import { ReadingCursor } from '../../shared/reading/reading-cursor';
+import { readingOf } from '../../shared/reading/reading.util';
+import { ReadingViewComponent } from '../../shared/reading/reading-view.component';
+import { splitLineComment } from '../repertoire/reading-comment.util';
+import { PHONE_QUERY, mediaSignal } from '../../shared/layout/wide-media';
 import { PositionRepertoiresComponent } from '../repertoire/position-repertoires.component';
 import { GameReviewComponent } from './game-review.component';
 import { BoardBadge } from './move-badge.util';
 import { GameEvalsStatus } from './game-review.util';
 import { AnalyzeGameService } from './analyze-game.service';
 import { GuessUploadStatus } from '../analysis/game-analysis.service';
-import { isBoardHotkey } from '../../shared/keyboard.util';
 import { formatResult } from '../../shared/format/result';
 
 export interface PgnViewerData {
@@ -36,29 +37,28 @@ export interface PgnViewerData {
   standalone: true,
   imports: [
     CommonModule, MatDialogModule, MatButtonModule, MatIconModule,
-    MatSelectModule, MatFormFieldModule, MatTooltipModule, TranslatePipe, ChessBoardComponent, MoveListComponent,
-    PositionRepertoiresComponent, GameReviewComponent,
+    MatSelectModule, MatFormFieldModule, MatTooltipModule, TranslatePipe,
+    PositionRepertoiresComponent, GameReviewComponent, ReadingViewComponent,
   ],
-  providers: [PgnViewerService],
   template: `
-    <div class="viewer-container">
+    <div class="viewer-container" [class.phone]="phone()">
       <div class="viewer-header">
         <div class="header-info">
-          @if (service.games.length > 1) {
+          @if (games().length > 1) {
             <mat-form-field appearance="outline" class="game-select">
               <mat-label>{{ 'pgnViewer.gameLabel' | translate }}</mat-label>
-              <mat-select [value]="service.currentGameIndex" (selectionChange)="service.selectGame($event.value)"
+              <mat-select [value]="gameIndex()" (selectionChange)="selectGame($event.value)"
                           [attr.aria-label]="'pgnViewer.gameLabel' | translate">
-                @for (game of service.games; track $index) {
+                @for (g of games(); track $index) {
                   <mat-option [value]="$index">
-                    {{ game.headers['White'] || '?' }} vs {{ game.headers['Black'] || '?' }}
-                    @if (formatResult(game.headers['Result']); as r) { ({{ r }}) }
+                    {{ g.game.headers['White'] || '?' }} vs {{ g.game.headers['Black'] || '?' }}
+                    @if (formatResult(g.game.headers['Result']); as r) { ({{ r }}) }
                   </mat-option>
                 }
               </mat-select>
             </mat-form-field>
           }
-          @if (service.currentGame; as game) {
+          @if (currentGame(); as game) {
             <div class="game-info">
               <span class="players">
                 <strong>{{ game.headers['White'] || '?' }}</strong>
@@ -93,60 +93,17 @@ export interface PgnViewerData {
       </div>
 
       <div class="viewer-body" [class.with-review]="reviewStatus() !== 'none'">
-        <div class="board-section">
-          <div class="board-wrap">
-            <app-chess-board [flipTool]="false" [fen]="service.currentFen" [lastMove]="service.lastMove" [flipped]="flipped"
-                             [badge]="moveBadge()" />
-            <div class="board-tap board-tap-prev" (click)="service.goBack()"></div>
-            <div class="board-tap board-tap-next" (click)="service.goForward()"></div>
-          </div>
-          <div class="nav-buttons">
-            <button mat-icon-button (click)="service.goToStart()" [disabled]="service.currentMoveIndex < 0"
-                    [attr.aria-label]="'pgnViewer.nav.first' | translate"
-                    [attr.title]="'pgnViewer.nav.first' | translate">
-              <mat-icon>skip_previous</mat-icon>
-            </button>
-            <button mat-icon-button (click)="service.goBack()" [disabled]="service.currentMoveIndex < 0"
-                    [attr.aria-label]="'pgnViewer.nav.previous' | translate"
-                    [attr.title]="'pgnViewer.nav.previous' | translate">
-              <mat-icon>navigate_before</mat-icon>
-            </button>
-            <button mat-icon-button (click)="service.goForward()"
-                    [disabled]="!service.currentGame || service.currentMoveIndex >= service.currentGame.moves.length - 1"
-                    [attr.aria-label]="'pgnViewer.nav.next' | translate"
-                    [attr.title]="'pgnViewer.nav.next' | translate">
-              <mat-icon>navigate_next</mat-icon>
-            </button>
-            <button mat-icon-button (click)="service.goToEnd()"
-                    [disabled]="!service.currentGame || service.currentMoveIndex >= service.currentGame.moves.length - 1"
-                    [attr.aria-label]="'pgnViewer.nav.last' | translate"
-                    [attr.title]="'pgnViewer.nav.last' | translate">
-              <mat-icon>skip_next</mat-icon>
-            </button>
-            <button mat-icon-button (click)="flipped = !flipped"
-                    [attr.aria-label]="'pgnViewer.nav.flip' | translate"
-                    [attr.title]="'pgnViewer.nav.flip' | translate">
-              <mat-icon>swap_vert</mat-icon>
-            </button>
-          </div>
-          @if (data.evalsUrl && service.currentGame; as game) {
-            <app-game-review class="review-slot" [evalsUrl]="data.evalsUrl" [fens]="game.fens" [moves]="game.moves"
-                             [currentIndex]="service.currentMoveIndex"
-                             (moveClicked)="service.goToMove($event)"
-                             (statusChange)="reviewStatus.set($event)" (badgeChange)="moveBadge.set($event)" />
-          }
-          <app-position-repertoires class="pr-slot" [fen]="service.currentFen" (navigated)="dialogRef.close()" />
-        </div>
-        <div class="moves-section">
-          @if (service.currentGame; as game) {
-            <app-move-list
-              [moves]="game.moves"
-              [currentMoveIndex]="service.currentMoveIndex"
-              [comments]="game.comments"
-              (moveClicked)="service.goToMove($event)" />
-          }
-        </div>
+        <app-reading-view [cursor]="reading" [split]="splitComment" [flipped]="flipped" [extras]="extras"
+                          [badge]="reading.lineId() === 0 && !reading.preview() ? moveBadge() : null" />
       </div>
+      <ng-template #extras>
+        @if (data.evalsUrl && currentGame(); as game) {
+          <app-game-review [evalsUrl]="data.evalsUrl" [fens]="game.fens" [moves]="game.moves" [currentIndex]="reading.mainIndex()"
+                           (moveClicked)="reading.goTo(0, $event)"
+                           (statusChange)="reviewStatus.set($event)" (badgeChange)="moveBadge.set($event)" />
+        }
+        <app-position-repertoires [fen]="reading.position().fen" (navigated)="dialogRef.close()" />
+      </ng-template>
     </div>
   `,
   styles: [`
@@ -179,83 +136,36 @@ export interface PgnViewerData {
     .result { color: var(--rh-accent); font-weight: 500; }
     .event, .date { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 
+    /* Das Brett wächst mit dem Fenster: so hoch, dass Kopfzeile, Zugleiste und Repertoire-Knopf im 90-vh-Dialog Platz haben, so breit,
+       dass Kommentar und Notation daneben passen. Der Dialog hat keine feste Breite, er umschließt den Inhalt. */
     .viewer-body {
-      display: flex;
-      flex: 1;
-      overflow: hidden;
-      padding: 16px;
-      gap: 16px;
-      /* Das Brett wächst mit dem Fenster (gemeldet 2026-09-23: im Dialog blieb es am PC bei 400 px, zwei Drittel
-         des Bildschirms leer) — so hoch, dass Kopfzeile, Steuerleiste und Repertoire-Knopf im 90-vh-Dialog Platz
-         haben, so breit, dass die Zugliste daneben passt, nie über 720 px und nie unter 360 px. Der Dialog selbst
-         hat keine feste Breite mehr (games-list öffnet ihn mit maxWidth 96vw), er umschließt den Inhalt. */
-      --board-size: clamp(360px, min(calc(100vh - 280px), calc(100vw - 480px)), 720px);
+      flex: 1; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 16px;
+      width: min(96vw, calc(var(--board-size) + 508px));
+      --board-size: clamp(360px, min(calc(100vh - 320px), calc(100vw - 480px)), 720px);
+      --reading-board: var(--board-size);
     }
-    /* Feste Breite, sonst kollabiert die Spalte in der Flex-Zeile auf Nav-Breite. */
-    .board-section {
-      width: var(--board-size);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-    .board-wrap { position: relative; width: var(--board-size); }
-    .board-wrap app-chess-board { display: block; width: var(--board-size); }
-    .board-tap {
-      display: none;
-      position: absolute;
-      top: 0; bottom: 0;
-      width: 40%;
-      z-index: 10;
-      cursor: pointer;
-    }
-    .board-tap-prev { left: 0; }
-    .board-tap-next { right: 0; }
-    .nav-buttons { display: flex; gap: 4px; }
-    .pr-slot, .review-slot { display: block; width: 100%; }
-    /* Mit Kurve darunter braucht die Brett-Spalte rund 240 px mehr Höhe; der Dialog ist fest 90 vh hoch
-       und schneidet ab (overflow hidden). Deshalb wird das Brett um genau das kleiner — auf hohen Schirmen
-       greift weiter die 720-px-Obergrenze, gespart wird nur, wo es sonst nicht passt. Die Spalte darf
-       zusätzlich scrollen, falls Kopfzeile oder Schrift größer ausfallen. */
-    .viewer-body.with-review { --board-size: clamp(300px, min(calc(100vh - 520px), calc(100vw - 480px)), 720px); }
-    .viewer-body.with-review .board-section { overflow-y: auto; overflow-x: hidden; }
-    /* Feste Breite statt „der Rest des Dialogs": mit einer Spalte, die alles Übrige füllt, standen die zwei
-       Zugspalten mit einer Handbreit Luft auseinander. */
-    .moves-section {
-      width: 320px;
-      flex-shrink: 0;
-      box-sizing: border-box;
-      overflow: hidden;
-      border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
-      border-radius: 4px;
-    }
+    /* Die Kurve unter dem Brett braucht rund 240 px; um so viel wird das Brett kleiner, wo es sonst nicht passt. */
+    .viewer-body.with-review { --board-size: clamp(300px, min(calc(100vh - 560px), calc(100vw - 480px)), 720px); }
+    @media (max-width: 768px) { .viewer-body { width: 100%; padding: 8px 0; } }
 
-    @media (max-width: 768px) {
-      .viewer-body {
-        flex-direction: column;
-        overflow-y: auto;
-        align-items: stretch;
-        padding: 0;
-      }
-      .board-section { width: 100%; max-width: 100%; align-items: center; }
-      .board-wrap { width: 100%; }
-      .board-wrap app-chess-board { width: 100%; }
-      .board-tap { display: block; }
-      .nav-buttons { justify-content: center; padding: 4px 0; }
-      .moves-section {
-        min-height: 200px; flex-shrink: 0; width: 100%;
-        border-left: none; border-right: none; border-radius: 0;
-      }
-    }
+    /* Handy (DESIGN 8.1 „Leseansicht“): der Dialog ist der feste Rahmen. Unter Kopf, Zugleiste und Reitern bleiben gut 96 px Inhalt. */
+    .viewer-container.phone { height: 90vh; height: 90dvh; max-height: 90dvh; }
+    .phone .viewer-body { display: flex; flex-direction: column; padding: 0; overflow: hidden; --reading-phone-board: calc(90dvh - 340px); }
+    .phone app-reading-view { flex: 1 1 0; }
   `]
 })
 export class PgnViewerComponent implements OnInit {
   protected readonly formatResult = formatResult;
   private analyzeGame = inject(AnalyzeGameService);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   flipped = false;
+  readonly games = signal<ParsedGameWithSource[]>([]);
+  readonly gameIndex = signal(0);
+  readonly currentGame = computed(() => this.games()[this.gameIndex()]?.game ?? null);
+  readonly reading = new ReadingCursor();
+  readonly splitComment = splitLineComment;
+  /** Handy im Hochformat: der Dialog wird zum festen Rahmen der Leseansicht. */
+  readonly phone = mediaSignal(PHONE_QUERY);
   // Signale: sie ändern sich in HTTP-Antworten und in der Ausgabe der Kurve, und nur ein gelesenes
   // Signal markiert die Ansicht zuverlässig zum Neuzeichnen.
   /** Läuft der Aufruf „Partie analysieren"? Sperrt den Knopf gegen den Doppelklick. */
@@ -267,16 +177,21 @@ export class PgnViewerComponent implements OnInit {
   private readonly review = viewChild(GameReviewComponent);
 
   constructor(
-    public service: PgnViewerService,
     public dialogRef: MatDialogRef<PgnViewerComponent>,
     @Inject(MAT_DIALOG_DATA) readonly data: PgnViewerData,
-    public preferences: PreferencesService,
   ) {}
 
   ngOnInit(): void {
     this.flipped = this.data.flipped ?? false;
-    this.service.loadPgn(this.data.pgn);
+    this.games.set(parsePgnTextWithSource(this.data.pgn));
+    this.selectGame(0);
     if (this.data.analyzeUrl) this.analyzeGame.status().subscribe(u => this.uploadStatus.set(u));
+  }
+
+  selectGame(index: number): void {
+    this.gameIndex.set(index);
+    const game = this.games()[index];
+    this.reading.load(game ? readingOf(game.game, game.raw) : []);
   }
 
   analysisRunning(): boolean {
@@ -298,30 +213,5 @@ export class PgnViewerComponent implements OnInit {
       this.analyzing.set(false);
       if (ok) this.review()?.reload();
     });
-  }
-
-  @HostListener('window:keydown', ['$event'])
-  onKeyDown(event: KeyboardEvent): void {
-    // Der Betrachter lebt selbst in einem Dialog: Tasten im EIGENEN Fenster gehoeren ihm, ein darueber
-    // geoeffnetes Menue (Partie-Auswahl) und Eingabefelder nicht.
-    if (!isBoardHotkey(event, this.host.nativeElement)) return;
-    switch (event.key) {
-      case 'ArrowLeft':
-        event.preventDefault();
-        this.service.goBack();
-        break;
-      case 'ArrowRight':
-        event.preventDefault();
-        this.service.goForward();
-        break;
-      case 'Home':
-        event.preventDefault();
-        this.service.goToStart();
-        break;
-      case 'End':
-        event.preventDefault();
-        this.service.goToEnd();
-        break;
-    }
   }
 }

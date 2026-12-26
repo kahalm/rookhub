@@ -15,7 +15,6 @@ import { CourseService } from './course.service';
 import { BookPuzzleDto } from '../puzzles/puzzle.service';
 import { bookShareUrl } from '../puzzles/book-share-ref';
 import { PuzzleBoardComponent } from '../puzzles/puzzle-board.component';
-import { ReviewNavComponent } from '../puzzles/review-nav.component';
 import { parseMoveShapes } from '../puzzles/move-shapes.util';
 import { applyUci, fenSideToMove, moveNumberLabels, tryLoadFen } from '../../shared/chess/puzzle-move.util';
 import { CommentSegment } from '../puzzles/comment-variation.util';
@@ -41,6 +40,7 @@ import { SanPipe } from '../../shared/chess/san.pipe';
 import { singleColumnSignal } from '../../shared/fullscreen/single-column';
 import { publicOrigin } from '../../core/partner-site';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
+import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
 
 /** Eine Gruppe von Linien unter einem Kapitel (name=null → „ohne Kapitel"). Die Gruppierung selbst
  *  liegt in `shared/lines/chapter-groups.util` — sie teilt sich diese Ansicht mit der
@@ -69,10 +69,9 @@ interface ChapterGroup {
   standalone: true,
   imports: [
     SpokenMovesDirective, CommonModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule, MatMenuModule, IconLabelDirective,
-    MatDialogModule, TranslatePipe, PuzzleBoardComponent, ReviewNavComponent, LoadingSpinnerComponent,
+    MatDialogModule, TranslatePipe, PuzzleBoardComponent, LoadingSpinnerComponent,
     SendToWorksheetComponent, CourseLangPickerComponent, MachineNoteComponent, SanPipe, LoadErrorComponent,
-    LineWhyComponent,
-  ],
+    LineWhyComponent, MoveNavComponent],
   template: `
     <div class="browse-container">
       <div class="browse-head">
@@ -225,12 +224,9 @@ interface ChapterGroup {
                    App-Vollbild quer wird daraus die Spalte neben dem Brett. -->
               <div class="board-side">
               <div class="controls">
-                <button mat-icon-button (click)="first()" [disabled]="plyIndex === 0"
-                        [appIconLabel]="'courses.browse.first' | translate"><mat-icon>first_page</mat-icon></button>
-                <app-review-nav [currentIndex]="plyIndex" [totalSteps]="totalPlies"
-                                (prev)="prevPly()" (next)="nextPly()" />
-                <button mat-icon-button (click)="last()" [disabled]="plyIndex >= totalPlies"
-                        [appIconLabel]="'courses.browse.last' | translate"><mat-icon>last_page</mat-icon></button>
+                <app-move-nav [atStart]="plyIndex === 0" [atEnd]="plyIndex >= totalPlies" (first)="first()" (previous)="prevPly()" (next)="nextPly()" (last)="last()">
+                  <span class="ply-count">{{ plyIndex }} / {{ totalPlies }}</span>
+                </app-move-nav>
                 <button mat-icon-button (click)="toggleAutoplay()"
                         [appIconLabel]="(autoplay ? 'courses.browse.pause' : 'courses.browse.play') | translate">
                   <mat-icon>{{ autoplay ? 'pause' : 'play_arrow' }}</mat-icon>
@@ -383,6 +379,7 @@ interface ChapterGroup {
        das Brett dort der Höhe folgt (≈ 468 px). */
     .board-wrap { width: 100%; max-width: min(60vw, max(400px, calc(100vh - 300px)), 820px); }
     .board-side { display: contents; }
+    .ply-count { min-width: 56px; text-align: center; font-variant-numeric: tabular-nums; }
     .controls { display: flex; align-items: center; gap: 6px; }
     /* Unter 320 px (Handy mit UI-Größe 125–200 %, DESIGN 3.7) bricht die Leiste um, statt aus dem Fenster zu ragen. */
     @media (max-width: 319.98px) { .controls { flex-wrap: wrap; justify-content: center; } }

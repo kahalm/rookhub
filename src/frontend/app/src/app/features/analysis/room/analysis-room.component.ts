@@ -50,6 +50,7 @@ import {
   RoomEngineCardComponent, sharedDisplayLines, sharedToAnalysisLines, toSharedLines,
 } from './room-engine-card.component';
 import { RoomShareDialogComponent } from './room-share-dialog.component';
+import { MoveNavComponent } from '../../../shared/move-nav/move-nav.component';
 
 /** So oft meldet der Browser seine Stelle (freier Modus) höchstens. */
 export const ROOM_CURSOR_MS = 1500;
@@ -103,8 +104,7 @@ function flatNodes(root: AnalysisNode): AnalysisNode[] {
     FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule,
     MatSlideToggleModule, TranslatePipe, IconLabelDirective, HelpHintComponent, LoadErrorComponent, ShareUnavailableComponent, AnalysisBoardComponent,
     AnalysisEngineCardComponent, AnalysisMoveTreeComponent, AnalysisGameActionsComponent, EvalPeekComponent,
-    RoomNotesCardComponent, RoomEngineCardComponent,
-  ],
+    RoomNotesCardComponent, RoomEngineCardComponent, MoveNavComponent],
   templateUrl: './analysis-room.component.html',
   styleUrl: './analysis-room.component.scss',
 })

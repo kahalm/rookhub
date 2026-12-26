@@ -80,8 +80,6 @@
     "linePaused": "Lini dijeda — lanjutkan di daftar lini",
     "pausedNote": "Lini ini dijeda — hanya muncul karena Anda memilihnya.",
     "reviewNav": "Telusuri lini",
-    "reviewStart": "Ke awal",
-    "reviewEnd": "Ke posisi akhir",
     "reviewEngine": "Mesin",
     "reviewEngineTip": "Mesin aktif/nonaktif (seperti di papan analisis) — diingat di perangkat ini",
     "reviewEngineOffline": "Tidak ada mesin saat offline — penelusuran tetap berfungsi",
@@ -714,8 +712,7 @@
       "first": "Langkah pertama",
       "previous": "Langkah sebelumnya",
       "next": "Langkah berikutnya",
-      "last": "Langkah terakhir",
-      "flip": "Balik papan"
+      "last": "Langkah terakhir"
     }
   },
   "profile": {
@@ -2110,8 +2107,6 @@
       "line": "Lini",
       "infoLine": "Lini penjelasan (tanpa kuis)",
       "selectHint": "Pilih lini di sebelah kiri untuk melihatnya.",
-      "first": "Langkah pertama",
-      "last": "Langkah terakhir",
       "play": "Putar otomatis",
       "pause": "Jeda",
       "prevLine": "Lini sebelumnya",
@@ -3833,7 +3828,6 @@
     "lines": "Jalur",
     "calculating": "Menghitung…",
     "engineOff": "Mesin mati",
-    "start": "Mulai",
     "flip": "Balik papan",
     "reset": "Ulang",
     "noMoves": "Belum ada langkah — mainkan langkah di papan.",
@@ -5623,10 +5617,6 @@
     "sideWhite": "Putih",
     "sideBlack": "Hitam",
     "plyPosition": "Langkah {{shown}} dari {{total}}",
-    "plyPrev": "Mundur satu langkah (panah kiri)",
-    "plyNext": "Maju satu langkah (panah kanan)",
-    "plyFirst": "Ke awal",
-    "plyLast": "Ke akhir",
     "continueHere": "Lanjutkan dari sini",
     "arrowHint": "Tombol panah ← → menelusuri langkah. Jika kursor Anda di kolom langkah, klik papan dulu.",
     "generated": "dihasilkan",

@@ -166,8 +166,8 @@ describe('RepertoireDetailComponent Kapitel teilen', () => {
   });
 });
 
-describe('RepertoireDetailComponent Kommentar-Vorschau', () => {
-  const PGN = '[Event "Rep"]\n[Result "*"]\n\n1. e4 e6 2. Nf3 d5 *\n';
+describe('RepertoireDetailComponent Linie lesen', () => {
+  const PGN = '[Event "Rep"]\n[White "Kapitel 1"]\n[Result "*"]\n\n1. e4 e6 2. Nf3 {Ruhig.} d5 *\n\n[Event "Rep"]\n[White "Kapitel 2"]\n[Result "*"]\n\n1. d4 d5 *\n';
 
   async function make() {
     await TestBed.configureTestingModule({
@@ -177,40 +177,43 @@ describe('RepertoireDetailComponent Kommentar-Vorschau', () => {
         provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
       ],
     }).compileComponents();
-    const comp = TestBed.createComponent(RepertoireDetailComponent).componentInstance;
-    comp.mode = 'lines';
+    const fixture = TestBed.createComponent(RepertoireDetailComponent);
+    const comp = fixture.componentInstance;
+    spyOn(comp as any, 'loadRepertoire');
+    comp.repertoire = { id: 13, name: 'Rep' } as any;
+    comp.loading = false;
     comp.viewerService.loadPgn(PGN);
-    comp.viewerService.selectLine(0);
-    comp.viewerService.goToMove(1);
-    return comp;
+    fixture.detectChanges();
+    const refresh = () => { fixture.changeDetectorRef.markForCheck(); fixture.detectChanges(); };
+    return { comp, refresh, el: fixture.nativeElement as HTMLElement };
   }
 
-  it('zeigt die Stellung des angeklickten Zugs auf dem Brett', async () => {
-    const comp = await make();
-    comp.onCommentMovePreview({ fen: 'PREVIEW-FEN', from: 'd2', to: 'd4' });
-    comp.ngDoCheck();
-    expect(comp.boardFen).toBe('PREVIEW-FEN');
-    expect(comp.boardLastMove).toEqual(['d2', 'd4']);
+  it('eine gewählte Linie öffnet die Leseansicht statt Brett und Liste, die Liste behält ihren Zustand', async () => {
+    const { comp, refresh, el } = await make();
+    const list = el.querySelector('app-repertoire-lines');
+    expect(el.querySelectorAll('app-chess-board').length).toBe(1);
+    comp.onLineSelected(0);
+    comp.viewerService.goToMove(2);
+    refresh();
+    expect(el.querySelectorAll('app-chess-board').length).toBe(1);
+    expect(el.querySelector('app-reading-view .comment-box')!.textContent).toContain('Ruhig.');
+    expect(el.querySelector('.line-title')!.textContent).toContain('Kapitel 1');
+    expect(getComputedStyle(el.querySelector('.viewer-layout')!).display).toBe('none');
 
-    comp.exitCommentPreview();
-    expect(comp.boardFen).toBe(comp.viewerService.currentFen);
+    el.querySelector<HTMLElement>('.all-lines')!.click();
+    refresh();
+    expect(el.querySelector('app-reading-view')).toBeNull();
+    expect(el.querySelector('app-repertoire-lines')).toBe(list);
+    expect(getComputedStyle(el.querySelector('.viewer-layout')!).display).toBe('flex');
   });
 
-  it('beendet die Vorschau, sobald sich die Stellung ändert', async () => {
-    const comp = await make();
-    comp.onCommentMovePreview({ fen: 'PREVIEW-FEN', from: 'd2', to: 'd4' });
-
-    comp.viewerService.goForward();
-    comp.ngDoCheck();
-
-    expect(comp.commentPreview).toBeNull();
-    expect(comp.boardFen).toBe(comp.viewerService.currentFen);
-  });
-
-  it('ignoriert Stücke ohne Stellung', async () => {
-    const comp = await make();
-    comp.onCommentMovePreview({ fen: undefined });
-    expect(comp.commentPreview).toBeNull();
+  it('im Baum bleibt die gewählte Linie verborgen', async () => {
+    const { comp, refresh, el } = await make();
+    comp.onLineSelected(0);
+    comp.mode = 'tree';
+    refresh();
+    expect(el.querySelector('app-reading-view')).toBeNull();
+    expect(el.querySelectorAll('app-chess-board').length).toBe(1);
   });
 });
 
