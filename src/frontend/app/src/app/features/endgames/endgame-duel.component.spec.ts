@@ -1,3 +1,4 @@
+import { WritableSignal, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideHttpClient } from '@angular/common/http';
@@ -7,6 +8,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslationObject, provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { applyTranslations, loadTranslations } from '../../testing/real-translations';
+import { MaiaEngineService } from '../analysis/maia/maia-engine.service';
 import { TablebaseService } from '../analysis/tablebase.service';
 import { PuzzleBoardComponent } from '../puzzles/puzzle-board.component';
 import { DuelStart } from './endgame-duel';
@@ -23,15 +25,22 @@ describe('Endspieltrainer: Figuren auf beiden Seiten, Seite', () => {
   let de: TranslationObject;
   const tables = queenRookTables();
   let lookup: jasmine.Spy;
+  let maia: { status: WritableSignal<string>; chooseMove: jasmine.Spy; prepare: jasmine.Spy; download: jasmine.Spy } & Record<string, unknown>;
 
   beforeAll(async () => { de = await loadTranslations('de'); });
   beforeEach(() => {
     localStorage.removeItem(KEY);
     lookup = jasmine.createSpy('lookup').and.returnValue(of({ status: 'unavailable', category: null, moves: [] }));
+    maia = {
+      status: signal('missing'), progress: signal(0), error: signal(null), canStore: signal(true), release: () => undefined,
+      prepare: jasmine.createSpy('prepare').and.resolveTo(false), download: jasmine.createSpy('download').and.resolveTo(true),
+      chooseMove: jasmine.createSpy('chooseMove').and.resolveTo('d1d2'),
+    };
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), provideTranslateService({ fallbackLang: 'en' }),
         provideRouter([{ path: 'endgames', component: EndgamesComponent }, { path: 'endgames/duel/:duel', component: EndgameDuelComponent }]),
         { provide: EndgameTablesService, useValue: { loadQueenRook: () => Promise.resolve(tables) } },
+        { provide: MaiaEngineService, useValue: maia },
         { provide: TablebaseService, useValue: { lookup, forget: () => undefined } }],
     });
     applyTranslations('de', de);
@@ -55,7 +64,7 @@ describe('Endspieltrainer: Figuren auf beiden Seiten, Seite', () => {
   it('Seite und Startstellung wählen; Schwarz sieht das Brett von seiner Seite, die Wahl bleibt gemerkt', async () => {
     const { cmp, el, settle } = await open('/endgames/duel/queen-rook');
     expect(Array.from(el.querySelectorAll('.sides mat-button-toggle')).map(text)).toEqual(['Dame', 'Turm']);
-    expect(Array.from(el.querySelectorAll('.kinds mat-button-toggle')).map(text)).toEqual(['Philidor', 'Dritte Reihe', 'Zufällig', 'Schwer']);
+    expect(Array.from(el.querySelectorAll('.kinds mat-button-toggle')).map(text)).toEqual(['Philidor', 'Dritte Reihe', 'Zufällig', 'Schwer', 'Kritisch']);
     expect(text(el.querySelector('.turn'))).toBe('Du bist am Zug: Diese Stellung ist gewonnen.');
     (el.querySelectorAll('.sides button')[1] as HTMLButtonElement).click(); await settle();
     expect(cmp.start()!.user).toBe('b');
@@ -112,6 +121,36 @@ describe('Endspieltrainer: Figuren auf beiden Seiten, Seite', () => {
     (el.querySelectorAll('.strength button')[2] as HTMLButtonElement).click(); await settle();
     expect(JSON.parse(localStorage.getItem(KEY)!).stages.strength).toBe('strong');
     clearTimeout((cmp as unknown as { timer: number }).timer);
+  });
+
+  it('trickreicher Bot: Schalter nur, wo der Bot nicht gewonnen steht; menschlicher Gegner fragt vor dem Laden', async () => {
+    const { el, settle } = await open('/endgames/duel/queen-rook');
+    (el.querySelector('.tricky button') as HTMLButtonElement).click(); await settle();
+    expect(JSON.parse(localStorage.getItem(KEY)!).stages.tricky).toBe('on');
+    (el.querySelectorAll('.sides button')[1] as HTMLButtonElement).click(); await settle();
+    expect(el.querySelector('.tricky')).toBeNull();
+    expect(el.querySelector('.human')).toBeNull();
+  });
+
+  it('Maia: Schalter bei „Trotzdem gewinnen“, Modell erst auf Knopfdruck; ihr Zug kommt aufs Brett, ihr Fehler zählt als Chance', async () => {
+    const move = (uci: string, san: string, category: string) => ({ uci, san, category, dtm: category === 'draw' ? 0 : 30 });
+    const answers: Record<string, unknown> = {
+      b: { status: 'ok', category: 'draw', dtm: 0, moves: [move('d1d2', 'Rd2', 'loss'), move('e8d8', 'Kd8', 'draw')] },
+      w: { status: 'ok', category: 'win', dtm: 29, moves: [move('a7b7', 'Rb7', 'win')] },
+    };
+    lookup.and.callFake((fen: string) => of(answers[fen.split(' ')[1]]));
+    const { cmp, el, settle } = await open('/endgames/duel/rook-knight');
+    (el.querySelector('.human button') as HTMLButtonElement).click(); await settle();
+    expect(maia.prepare).toHaveBeenCalled();
+    expect(maia.download).not.toHaveBeenCalled();
+    expect(text(el)).toContain('46 MB');
+    (el.querySelector('.maia-download') as HTMLButtonElement).click();
+    expect(maia.download).toHaveBeenCalled();
+    maia.status.set('ready');
+    begin(cmp, { fen: '4k3/R7/8/3K4/3B4/8/8/3r4 b - - 0 1', user: 'w', goal: 'try' }); await settle();
+    expect(maia.chooseMove).toHaveBeenCalledWith(jasmine.any(String), 1600);
+    expect(cmp.view()!.sans[0].black).toBe('Rd2');
+    expect(cmp.view()!.chances.length).toBe(1);
   });
 
   it('unbekanntes Endspiel führt zur Übersicht, dort stehen beide mit ihren zwei Seiten', async () => {

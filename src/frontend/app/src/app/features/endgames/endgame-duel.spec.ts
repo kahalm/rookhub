@@ -2,7 +2,7 @@ import { Chess } from 'chess.js';
 import { of } from 'rxjs';
 import { TablebaseResult } from '../analysis/tablebase.service';
 import { seeded } from '../../testing/seeded-random';
-import { chooseHumanMove } from './endgame-duel-bot';
+import { chooseDuelMove, chooseHumanMove, chooseTrickyMove } from './endgame-duel-bot';
 import { DuelGame } from './endgame-duel';
 import { DUEL_POSITIONS, ENDGAME_DUELS, duelById, duelStart, transformed } from './endgame-duels';
 import { EndgameOracle, JudgedMove, Outcome, OracleUnavailable, TableOracle, TablebaseOracle, Verdict } from './endgame-oracle';
@@ -96,10 +96,11 @@ describe('Endspiele mit Figuren auf beiden Seiten', () => {
   it('Startstellungen halten ihre Art ein: Züge bis Matt, dritte Reihe, Seite am Zug', async () => {
     const random = seeded(3), duel = duelById('queen-rook')!;
     for (const side of ['strong', 'weak'] as const) for (const kind of duel.kinds[side]) for (let i = 0; i < 8; i++) {
-      const s = duelStart(duel, side, kind, tables.qr, random);
+      const s = duelStart(duel, side, kind, oracle, random);
       const v = await oracle.judge(s.fen);
       expect(s.fen.split(' ')[1]).toBe(s.user);
-      expect(v.outcome).withContext(s.fen).toBe(side === 'strong' ? 1 : -1);
+      expect(v.outcome).withContext(s.fen).toBe(side === 'strong' ? 1 : kind === 'critical' ? 0 : -1);
+      if (kind === 'critical') expect(v.moves.filter(m => m.outcome === v.outcome).length).withContext(s.fen).toBe(1);
       if (kind === 'hard') expect(v.mate!).toBeGreaterThanOrEqual(28);
       if (kind === 'random') expect(v.mate!).toBeGreaterThanOrEqual(12);
       if (kind === 'third') expect(new Chess(s.fen).findPiece({ type: 'r', color: 'b' })[0][1]).toBe('6');
@@ -112,7 +113,7 @@ describe('Endspiele mit Figuren auf beiden Seiten', () => {
       const chess = new Chess(transformed(fen, n));
       expect(chess.turn()).withContext(key).toBe(key.includes('-strong-') ? 'w' : 'b');
       expect(chess.moves().length).toBeGreaterThan(0);
-      expect(chess.board().flat().filter(Boolean).length).toBe(5);
+      expect(chess.board().flat().filter(Boolean).length).toBe(key.startsWith('queen-') ? 4 : 5);
     }
     for (const d of ENDGAME_DUELS.filter(x => !x.local)) for (const side of ['strong', 'weak'] as const) for (const kind of d.kinds[side].filter(k => k !== 'anyway'))
       expect(DUEL_POSITIONS[`${d.id}-${side}-${kind}`]?.length).withContext(kind).toBeGreaterThan(0);
@@ -172,6 +173,35 @@ describe('Endspiele mit Figuren auf beiden Seiten', () => {
         const s = duelStart(duelById(id)!, 'strong', 'anyway', null, seeded(4));
         expect([s.user, s.goal, s.fen.split(' ')[1]]).toEqual(['w', 'try', 'b']);
       }
+    });
+  });
+
+  describe('Trickreicher Bot', () => {
+    const wrongShare = async (fen: string) => { const v = await oracle.judge(fen); return v.moves.filter(m => m.outcome < v.outcome).length / v.moves.length; };
+
+    it('Turm gegen Dame: nimmt unter den ernsthaften Zügen den mit den meisten falschen Antworten und wird nicht viel kürzer', async () => {
+      const random = seeded(12), duel = duelById('queen-rook')!;
+      let tricky = 0, plain = 0;
+      for (let i = 0; i < 12; i++) {
+        const { fen } = duelStart(duel, 'weak', 'random', oracle, random);
+        const v = await oracle.judge(fen), chess = new Chess(fen);
+        const move = (await chooseTrickyMove(chess, v, oracle, random))!, long = chooseDuelMove(chess, v, random)!;
+        expect(chess.fen()).toBe(fen);
+        expect(move.mate! * 2).toBeGreaterThanOrEqual(long.mate!);
+        const after = (m: JudgedMove) => { const c = new Chess(fen); c.move(m.san); return wrongShare(c.fen()); };
+        tricky += await after(move); plain += await after(long);
+      }
+      expect(tricky).toBeGreaterThan(plain);
+    });
+
+    it('fragt höchstens drei Stellungen voraus und zieht ohne Tricks, wenn die Quelle ausfällt', async () => {
+      const chess = new Chess('4k3/R7/8/3K4/3B4/8/8/3r4 w - - 0 1');
+      const v: Verdict = { outcome: 0, mate: null, moves: chess.moves({ verbose: true }).map(x => ({ from: x.from, to: x.to, san: x.san, outcome: 0, mate: null })) };
+      const judge = jasmine.createSpy('judge').and.resolveTo({ outcome: 0, mate: null, moves: [] } as Verdict);
+      expect(await chooseTrickyMove(chess, v, { judge })).not.toBeNull();
+      expect(judge).toHaveBeenCalledTimes(3);
+      judge.and.rejectWith(new OracleUnavailable(true));
+      expect(await chooseTrickyMove(chess, v, { judge })).not.toBeNull();
     });
   });
 

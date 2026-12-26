@@ -6093,6 +6093,10 @@
       "anyway": {
         "title": "Ipak pobijedi",
         "text": "Teorijski remi. Bot se brani kao čovjek: što je pozicija tješnja, to češće griješi."
+      },
+      "critical": {
+        "title": "Kritično",
+        "text": "Točno jedan potez čuva rezultat. Pronađi ga i igraj dalje."
       }
     },
     "side": "Tvoja strana",
@@ -6146,7 +6150,13 @@
       "strong": "Snažno"
     },
     "onlyMoves": "Pronađeni jedini potezi: {{found}} od {{all}}",
-    "chance": "Nakon {{move}} pozicija je bila dobivena za tebe."
+    "chance": "Nakon {{move}} pozicija je bila dobivena za tebe.",
+    "tricky": "Lukavi bot",
+    "trickyHint": "Bot traži poteze nakon kojih je većina tvojih odgovora pogrešna. Takve se partije ne broje za tvoj najbolji rezultat.",
+    "trap": "Ispravni potezi: {{right}} od {{legal}}.",
+    "human": "Ljudski protivnik (Maia)",
+    "humanReady": "Maia igra kao čovjek s oko {{elo}} bodova na Lichessu.",
+    "humanFallback": "Do tada igra ugrađeni bot."
   },
   "masterGames": {
     "title": "Majstorske partije",

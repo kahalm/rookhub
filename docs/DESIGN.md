@@ -1523,7 +1523,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   sagt dasselbe. Zurückgenommene Züge werden immer genannt. Viele markierte Felder auf einmal (gesperrte Felder, 1.216.0) = kleine
   Kreuze statt Kreise oder Flächen; Kreise bleiben für wenige, gemeinte Felder. Etappen einer Übung (1.217.0) = Umschalter über
   der Karte mit einem erklärenden Satz darunter, kein Untermenü. Kippt ein Zug das Ergebnis (1.218.0), hält die Übung an: Meldung als
-  Kartenkopf mit Warnsymbol, Hauptknopf „Noch einmal versuchen“, daneben „Weiterspielen“.
+  Kartenkopf mit Warnsymbol, Hauptknopf „Noch einmal versuchen“, daneben „Weiterspielen“. Umschaltergruppen brechen am Handy um;
+  Eigenschaften des Bots (1.220.0) sind Schalter unten in der Karte mit einer Hinweiszeile, solange sie an sind.
 - **Gleichartige Übersichten** (`/repertoires`, `/courses`, künftig jede weitere Liste derselben Art; 1.058.0): EIN
   Aktualisieren-Banner (`app-reprocess-banner`, ohne hineingereichten Zusatz) samt Laufanzeige, EINE Markierung
   „braucht neuen Import“ an der Karte (`app-stale-badge`: (!) `error_outline` in `--rh-warn`, 18 px, 8 px neben dem
@@ -2553,6 +2554,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-26 | 1.220.0 | RookHub, Endspieltrainer: „Trickreicher Bot“ und „Menschlicher Gegner (Maia)“ als Schalter in der Karte (8.1) | Seltene Zusatzwahl, soll die Startstellungen nicht verdrängen | Issue #35, Claude |
 | 2026-12-26 | 1.218.0 | RookHub, Endspieltrainer: Fehler hält die Übung an, Wiederholen ist der Hauptknopf (8.1) | Gelernt wird an der Stelle, an der das Ergebnis kippt | Issue #33, Claude |
 | 2026-12-26 | 1.217.0 | RookHub, Endspieltrainer: Etappen als Umschalter über der Karte (8.1) | Drei Etappen gehören zu einem Endspiel, nicht zu drei Kacheln | Issue #32, Claude |
 | 2026-12-26 | 1.216.0 | RookHub, Endspieltrainer: gesperrte Felder als kleine Kreuze (8.1) | 25 und mehr Kreise verdecken das Brett, Farbflächen verschwinden auf E-Ink | Issue #31, Claude |

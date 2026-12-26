@@ -19,7 +19,11 @@ export interface JudgedMove {
 export interface Verdict { outcome: Outcome; mate: number | null; moves: JudgedMove[]; }
 
 /** Kennt den theoretischen Wert jeder Stellung einer Übung: Tabelle im Browser oder Endspiel-Datenbank. */
-export interface EndgameOracle { judge(fen: string): Promise<Verdict>; }
+export interface EndgameOracle {
+  judge(fen: string): Promise<Verdict>;
+  /** So viele eigene Züge darf der trickreiche Bot vorausprüfen (je einer Anfrage); Vorgabe 3. */
+  readonly candidates?: number;
+}
 
 /** Die Quelle antwortet gerade nicht; die Übung wartet und fragt später noch einmal. */
 export class OracleUnavailable extends Error {
@@ -30,9 +34,13 @@ const index = (square: string) => square.charCodeAt(0) - 97 + (Number(square[1])
 
 /** Dame gegen Turm samt dem, was nach dem Schlagen übrig bleibt. */
 export class TableOracle implements EndgameOracle {
-  constructor(private readonly tables: QueenRookTables) {}
+  /** Kostet nur Rechenzeit, keine Anfrage. */
+  readonly candidates = 12;
+  constructor(readonly tables: QueenRookTables) {}
 
-  judge(fen: string): Promise<Verdict> {
+  judge(fen: string): Promise<Verdict> { return Promise.resolve(this.now(fen)); }
+
+  now(fen: string): Verdict {
     const chess = new Chess(fen);
     const moves = chess.moves({ verbose: true }).map((m): JudgedMove => {
       chess.move(m);
@@ -40,7 +48,7 @@ export class TableOracle implements EndgameOracle {
       chess.undo();
       return { from: m.from, to: m.to, san: m.san, outcome: -after.outcome as Outcome, mate: after.mate };
     });
-    return Promise.resolve({ ...this.value(chess), moves });
+    return { ...this.value(chess), moves };
   }
 
   private value(chess: Chess): { outcome: Outcome; mate: number | null } {

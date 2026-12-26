@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js';
-import { JudgedMove, Verdict } from './endgame-oracle';
+import { EndgameOracle, JudgedMove, Verdict } from './endgame-oracle';
 
 const steps = (a: string, b: string) => Math.max(Math.abs(a.charCodeAt(0) - b.charCodeAt(0)), Math.abs(Number(a[1]) - Number(b[1])));
 const toEdge = (s: string) => Math.min(s.charCodeAt(0) - 97, 104 - s.charCodeAt(0), Number(s[1]) - 1, 8 - Number(s[1]));
@@ -45,11 +45,17 @@ function hangs(chess: Chess, move: JudgedMove): boolean {
   return loses;
 }
 
+const VALUE: Readonly<Record<string, number>> = { q: 9, r: 5, b: 3, n: 3 };
+/** Hat die Seite am Zug das stärkere Material? */
+function ahead(chess: Chess): boolean {
+  const side = chess.turn();
+  return chess.board().flat().reduce((sum, p) => sum + (p ? (VALUE[p.type] ?? 0) * (p.color === side ? 1 : -1) : 0), 0) > 0;
+}
+
 /** Fehlbarer Bot in einer Remisstellung: Er verteidigt mit Patzern oder drückt mal mehr, mal weniger. Sonst zieht er wie {@link chooseDuelMove}. */
 export function chooseHumanMove(chess: Chess, verdict: Verdict, strength: BotStrength, random: () => number = Math.random): JudgedMove | null {
   if (verdict.outcome !== 0) return chooseDuelMove(chess, verdict, random);
-  const pieces = chess.board().flat().filter(p => p), own = pieces.filter(p => p!.color === chess.turn()).length;
-  if (own * 2 > pieces.length) {
+  if (ahead(chess)) {
     const keep = verdict.moves.filter(m => m.outcome === 0 && !m.san.includes('x'));
     return keep.length && random() < AIMLESS[strength] ? keep[Math.floor(random() * keep.length)] : chooseDuelMove(chess, verdict, random);
   }
@@ -67,14 +73,44 @@ export function chooseDuelMove(chess: Chess, verdict: Verdict, random: () => num
   const top = Math.max(...verdict.moves.map(m => m.outcome));
   const keep = verdict.moves.filter(m => m.outcome === top);
   if (!keep.length) return null;
-  const count = (color: 'w' | 'b') => chess.board().flat().filter(p => p?.color === color).length;
-  const ahead = count(chess.turn()) > count(chess.turn() === 'w' ? 'b' : 'w');
+  const pressing = top === 0 && ahead(chess);
   const cost = (m: JudgedMove): number => {
     if (top === 1) return m.mate ?? 999;
     if (top === -1) return -(m.mate ?? 0) * 10 + apart(chess, m);
-    return ahead ? pressure(chess, m) : m.san.includes('x') ? 0 : 1;
+    return pressing ? pressure(chess, m) : m.san.includes('x') ? 0 : 1;
   };
   const costs = keep.map(cost), low = Math.min(...costs);
   const best = keep.filter((_, i) => costs[i] === low);
   return best[Math.floor(random() * best.length)];
+}
+
+/**
+ * Trickreicher Bot: Unter den Zügen, die das Ergebnis halten, nimmt er den, nach dem der größte Anteil der gegnerischen Antworten
+ * falsch ist (docs/frontend/endspieltrainer.md, „Was trickreich heißt“). Geprüft werden nur die besten Kandidaten nach
+ * {@link chooseDuelMove}: mit der Mehrfigur die mit dem meisten Druck, in verlorener Stellung die, die mindestens halb so lange
+ * halten wie der beste und nichts einstellen. Wer gewonnen steht, braucht keine Tricks.
+ */
+export async function chooseTrickyMove(chess: Chess, verdict: Verdict, oracle: EndgameOracle, random: () => number = Math.random): Promise<JudgedMove | null> {
+  const plain = () => chooseDuelMove(chess, verdict, random);
+  if (verdict.outcome === 1 || (verdict.outcome === 0 && !ahead(chess))) return plain();
+  const keep = verdict.moves.filter(m => m.outcome === verdict.outcome);
+  let candidates: JudgedMove[];
+  if (verdict.outcome === 0) {
+    candidates = keep.filter(m => !m.san.includes('x')).map(m => ({ m, cost: pressure(chess, m) })).sort((a, b) => a.cost - b.cost).map(c => c.m);
+  } else {
+    const longest = Math.max(...keep.map(m => m.mate ?? 0));
+    candidates = keep.filter(m => (m.mate ?? 0) * 2 >= longest && !hangs(chess, m)).sort((a, b) => (b.mate ?? 0) - (a.mate ?? 0));
+  }
+  let best: JudgedMove | null = null, most = 0;
+  try {
+    for (const move of candidates.slice(0, oracle.candidates ?? 3)) {
+      chess.move({ from: move.from, to: move.to });
+      const fen = chess.fen();
+      chess.undo();
+      const reply = await oracle.judge(fen);
+      const share = reply.moves.filter(m => m.outcome < reply.outcome).length / (reply.moves.length || 1);
+      if (share > most) { most = share; best = move; }
+    }
+  } catch { return plain(); }   // Datenbank bremst: ohne Tricks weiter, die nächste Frage meldet den Ausfall
+  return best ?? plain();
 }

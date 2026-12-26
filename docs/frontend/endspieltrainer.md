@@ -3,7 +3,8 @@
 Wunsch: Issue #37 (Übersicht), Stufe 1 = #30 „Grundmatts“ (1.215.0), Stufe 2 = #31 Läuferpaar (1.216.0),
 Stufe 3 = #32 Läufer + Springer (1.217.0),
 Stufe 4 = #33 Dame gegen Turm und Turm + Läufer gegen Turm, je von beiden Seiten (1.218.0),
-Stufe 5 = #34 Remis-Endspiele halten oder trotzdem gewinnen (1.219.0). Der Nutzer hat die Figuren und beginnt, ein Bot spielt den blanken
+Stufe 5 = #34 Remis-Endspiele halten oder trotzdem gewinnen (1.219.0),
+Stufe 6 = #35 kritische Stellungen, trickreicher und menschlicher Bot (1.220.0). Der Nutzer hat die Figuren und beginnt, ein Bot spielt den blanken
 König. Ohne Konto nutzbar, alles im Browser: kein Endpunkt, keine Migration. Am Server liegen nur der Menü-Schlüssel `endgames`
 (Vorgabe „alle“) und der reservierte Kurs-Alias.
 
@@ -106,3 +107,26 @@ stärkere Seite; wer die Verteidigung wählt, spielt Schwarz und sieht das Brett
   Fehler mit den richtigen Zügen. Während der Partie verrät die Seite eine Chance nicht, erst ihr Verpassen.
 * **Quelle der Stellungen**: durch zufälliges Aufstellen gesucht und über die Endspiel-Datenbank geprüft, nicht aus Büchern übernommen.
   Aus der Literatur sind nur die Namen und Aufstellungen Philidor, Cochrane und zweite Reihe.
+
+### Kritische Stellungen und trickreicher Bot (1.220.0)
+
+* **Kritisch** (Art `critical`) heißt messbar: genau EIN Zug hält das Ergebnis, er schlägt nichts, und es gibt mindestens neun legale Züge.
+  Danach geht die Übung normal weiter.
+  * Dame gegen Turm, Damenseite: die Tabelle ist vollständig durchgezählt. Es gibt bis auf Spiegelungen nur vier solche Stellungen ohne
+    Schlagmöglichkeit (Matt in 31 und 32), alle stehen in der Liste.
+  * Turmseite: Tausende, sie werden gewürfelt (Remis, ein einziger Zug hält es); im Browser unter einer Sekunde.
+  * Fünf Steine: feste Liste, zufällig aufgestellt und über die Endspiel-Datenbank geprüft (rund 280 Anfragen, eine je Sekunde).
+* **Was trickreich heißt** (offene Frage aus #35): der Anteil falscher Antworten. Der Bot nimmt unter den Zügen, die sein Ergebnis halten, den,
+  nach dem der größte Teil der legalen Züge des Nutzers das Ergebnis verschlechtert (`chooseTrickyMove`). Der Anteil statt der bloßen Zahl, weil
+  ein erzwungener Zug (einer von einem) keine Falle ist. Verworfen: Tiefe der Kette einziger Züge und Wahrscheinlichkeit menschlicher Fehler, beides
+  bräuchte ein Vielfaches an Anfragen.
+  * **Kosten**: nur die besten Kandidaten werden vorausgeprüft, zwölf mit der Tabelle im Browser, drei über die API (also bis zu fünf Anfragen je
+    Zugpaar, das Ergebnis des gewählten liegt danach schon im Zwischenspeicher). Bremst die Datenbank, zieht er ohne Tricks.
+  * In verlorener Stellung nur Züge, die mindestens halb so lange halten wie der beste und nichts einstellen.
+  * Schalter „Trickreicher Bot“, Vorgabe aus: überall, wo der Bot nicht gewonnen steht. Solche Partien zählen als gelöst, aber nicht für den Bestwert, denn
+    der vergleicht mit dem längsten Widerstand.
+  * Nach einem Fehler steht dabei, wie viele Züge richtig waren, wenn es weniger als die Hälfte waren.
+* **Menschlicher Gegner (Maia)**: Schalter bei „Trotzdem gewinnen“. Der Verteidiger zieht dann mit dem Netz des Maia-Sparrings
+  (`docs/api/maia-sparring-im-analysebrett.md`), Leicht / Mittel / Stark = 1000 / 1600 / 2200 Punkte auf Lichess, solange die Stellung remis ist; danach wehrt er sich
+  mit dem längsten Widerstand. Das Modell (46 MB) lädt erst auf Knopfdruck; ohne es spielt der eingebaute fehlbare Bot. Beim Verlassen der Seite wird es freigegeben.
+* **Offen gelassen**: Stellungen aus echten Partien (bräuchte eine Auswertung des Partiebestands) und Gewinne nahe der 50-Züge-Grenze.

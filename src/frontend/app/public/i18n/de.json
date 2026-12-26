@@ -6093,6 +6093,10 @@
       "anyway": {
         "title": "Trotzdem gewinnen",
         "text": "Theoretisch remis. Der Bot verteidigt wie ein Mensch: Je enger die Stellung, desto öfter greift er daneben."
+      },
+      "critical": {
+        "title": "Kritisch",
+        "text": "Genau ein Zug hält das Ergebnis. Finde ihn und spiel dann weiter."
       }
     },
     "side": "Deine Seite",
@@ -6146,7 +6150,13 @@
       "strong": "Stark"
     },
     "onlyMoves": "Einzige Züge gefunden: {{found}} von {{all}}",
-    "chance": "Nach {{move}} war die Stellung für dich gewonnen."
+    "chance": "Nach {{move}} war die Stellung für dich gewonnen.",
+    "tricky": "Trickreicher Bot",
+    "trickyHint": "Der Bot sucht die Züge, nach denen die meisten deiner Antworten falsch sind. Solche Partien zählen nicht für dein bestes Ergebnis.",
+    "trap": "Richtige Züge: {{right}} von {{legal}}.",
+    "human": "Menschlicher Gegner (Maia)",
+    "humanReady": "Maia zieht wie ein Mensch mit etwa {{elo}} Punkten auf Lichess.",
+    "humanFallback": "Bis dahin spielt der eingebaute Bot."
   },
   "masterGames": {
     "title": "Meisterpartien",

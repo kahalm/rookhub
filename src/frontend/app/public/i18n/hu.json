@@ -5676,6 +5676,10 @@
       "anyway": {
         "title": "Nyerd meg mégis",
         "text": "Elméletileg döntetlen. A bot emberként védekezik: minél szorosabb az állás, annál többször hibázik."
+      },
+      "critical": {
+        "title": "Kritikus",
+        "text": "Pontosan egy lépés tartja meg az eredményt. Találd meg, aztán játssz tovább."
       }
     },
     "side": "A te oldalad",
@@ -5729,7 +5733,13 @@
       "strong": "Erős"
     },
     "onlyMoves": "Megtalált egyetlen lépések: {{found}} / {{all}}",
-    "chance": "{{move}} után az állás nyert volt számodra."
+    "chance": "{{move}} után az állás nyert volt számodra.",
+    "tricky": "Trükkös bot",
+    "trickyHint": "A bot azokat a lépéseket keresi, amelyek után a legtöbb válaszod hibás. Az ilyen játszmák nem számítanak a legjobb eredményedbe.",
+    "trap": "Helyes lépések: {{right}} / {{legal}}.",
+    "human": "Emberi ellenfél (Maia)",
+    "humanReady": "Maia úgy játszik, mint egy kb. {{elo}} pontos ember a Lichessen.",
+    "humanFallback": "Addig a beépített bot játszik."
   },
   "masterGames": {
     "title": "Mesterjátszmák",

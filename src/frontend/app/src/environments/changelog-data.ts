@@ -11,6 +11,18 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.220.0', date: '2026-12-26', changes: [
+      {
+        en: 'Endgame trainer: critical positions in which exactly one move keeps the result.',
+        de: 'Endspieltrainer: Kritische Stellungen, in denen genau ein Zug das Ergebnis hält.',
+      },
+      {
+        en: 'Endgame trainer: a tricky bot that looks for the moves after which most of your replies are wrong, and Maia as a human-like opponent in “Win it anyway”.',
+        de: 'Endspieltrainer: Ein trickreicher Bot, der die Züge sucht, nach denen die meisten deiner Antworten falsch sind, und Maia als menschlicher Gegner bei „Trotzdem gewinnen“.',
+      },
+    ],
+  },
+  {
     version: '1.219.0', date: '2026-12-26', changes: [
       {
         en: 'Endgame trainer: rook and knight against rook, plus “Win it anyway” for drawn endgames. The bot defends with human mistakes in three strengths.',

@@ -41,7 +41,7 @@
               <h2><mat-icon aria-hidden="true">{{ v.passed ? 'check_circle' : 'info' }}</mat-icon>
                 <span>{{ 'endgames.duelEnd.' + end.result | translate }}</span></h2>
               <p>{{ 'endgames.duelReason.' + end.reason | translate }}</p>
-              @if (v.total !== null && v.par !== null && (v.goal === 'win' || v.goal === 'resist') && (end.result === 'won') === (v.goal === 'win')) {
+              @if (v.total !== null && v.par !== null && !tricky() && (v.goal === 'win' || v.goal === 'resist') && (end.result === 'won') === (v.goal === 'win')) {
                 <dl class="numbers">
                   <div><dt>{{ (v.goal === 'win' ? 'endgames.yourMate' : 'endgames.held') | translate }}</dt><dd>{{ v.total }}</dd></div>
                   <div><dt>{{ (v.goal === 'win' ? 'endgames.shortest' : 'endgames.bestDefence') | translate }}</dt><dd>{{ v.par }}</dd></div>
@@ -62,7 +62,8 @@
             } @else if (v.mistake; as m) {
               <h2><mat-icon aria-hidden="true">warning</mat-icon>
                 <span>{{ (m.before === 1 ? 'endgames.lostWin' : 'endgames.lostDraw') | translate: { move: m.no + '. ' + (m.san | san) } }}</span></h2>
-              <p>{{ (m.after === 0 ? 'endgames.nowDraw' : 'endgames.nowLost') | translate }}</p>
+              <p>{{ (m.after === 0 ? 'endgames.nowDraw' : 'endgames.nowLost') | translate }}
+                @if (m.right.length < m.legal / 2) { {{ 'endgames.trap' | translate: { right: m.right.length, legal: m.legal } }} }</p>
             } @else {
               <p class="turn">{{ (v.ready ? 'endgames.goal.' + v.goal : v.userToMove ? 'endgames.checking' : 'endgames.botTurn') | translate }}</p>
               @if (waiting(); as w) { <p class="warn">{{ 'endgames.database.' + w | translate }}</p> }
@@ -95,7 +96,32 @@
               <button mat-stroked-button type="button" class="new" (click)="newPosition()"><mat-icon>casino</mat-icon>{{ 'endgames.newPosition' | translate }}</button>
             }
           </div>
-          <app-endgame-progress [progress]="progress()" [texts]="duel()!.local && side() === 'weak' ? 'resisted' : 'progress'" />
+          @if (canTrick()) {
+            <mat-slide-toggle class="tricky" [checked]="tricky()" (change)="setTricky($event.checked)">{{ 'endgames.tricky' | translate }}</mat-slide-toggle>
+            @if (tricky()) { <p class="hint">{{ 'endgames.trickyHint' | translate }}</p> }
+          }
+          @if (kind() === 'anyway') {
+            <mat-slide-toggle class="human" [checked]="human()" (change)="setHuman($event.checked)">{{ 'endgames.human' | translate }}</mat-slide-toggle>
+            @if (human()) {
+              @switch (maia.status()) {
+                @case ('missing') {
+                  <p class="hint">{{ (maia.canStore() ? 'analysis.maia.downloadInfo' : 'analysis.maia.downloadInfoNoStore') | translate }}</p>
+                  <div class="actions"><button mat-stroked-button type="button" class="maia-download" (click)="maia.download()">{{ 'analysis.maia.download' | translate }}</button></div>
+                }
+                @case ('downloading') {
+                  <mat-progress-bar mode="determinate" [value]="maia.progress()" />
+                  <p class="hint">{{ 'analysis.maia.downloading' | translate: { percent: maia.progress() } }}</p>
+                }
+                @case ('loading') { <p class="hint">{{ 'analysis.maia.loading' | translate }}</p> }
+                @case ('error') {
+                  <p class="hint">{{ (maia.error() === 'unavailable' ? 'analysis.maia.errorUnavailable' : 'analysis.maia.errorFailed') | translate }} {{ 'endgames.humanFallback' | translate }}</p>
+                  <div class="actions"><button mat-stroked-button type="button" class="maia-download" (click)="maia.download()">{{ 'common.retry' | translate }}</button></div>
+                }
+                @case ('ready') { <p class="hint">{{ 'endgames.humanReady' | translate: { elo: maiaElo() } }}</p> }
+              }
+            }
+          }
+          <app-endgame-progress [progress]="progress()" [texts]="resisting() ? 'resisted' : 'progress'" />
         </mat-card>
         @if (v.sans.length) {
           <section class="moves" [attr.aria-label]="'endgames.moves' | translate">
