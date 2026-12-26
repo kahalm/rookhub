@@ -11,6 +11,7 @@ import { ParsedGame, parsePgnTextWithSource } from '../../shared/pgn-viewer/pgn-
 import { ReadingCursor } from '../../shared/reading/reading-cursor';
 import { readingOf } from '../../shared/reading/reading.util';
 import { ReadingViewComponent } from '../../shared/reading/reading-view.component';
+import { ReadingEngineDirective } from '../games/reading-engine.directive';
 import { splitLineComment } from './reading-comment.util';
 import { RepertoireService, SharedLine } from '../../core/repertoire.service';
 import { isBoardHotkey } from '../../shared/keyboard.util';
@@ -28,7 +29,7 @@ import { spokenNotation } from '../../shared/chess/san-notation';
   standalone: true,
   imports: [
     CommonModule, MatButtonModule, MatIconModule, MatCardModule, MatProgressSpinnerModule,
-    TranslatePipe, SanPipe, RouterLink, ShareUnavailableComponent, LoadErrorComponent, ReadingViewComponent,
+    TranslatePipe, SanPipe, RouterLink, ShareUnavailableComponent, LoadErrorComponent, ReadingEngineDirective, ReadingViewComponent,
   ],
   template: `
     <div class="shared-page">
@@ -71,7 +72,7 @@ import { spokenNotation } from '../../shared/chess/san-notation';
               </div>
             }
           </div>
-          <app-reading-view [cursor]="reading" [split]="splitComment" />
+          <app-reading-view appReadingEngine [cursor]="reading" [split]="splitComment" />
         </mat-card>
       }
     </div>

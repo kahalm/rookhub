@@ -1,8 +1,14 @@
+import { Component, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
+import { ExternalEngineService } from '../analysis/external-engine.service';
+import { BOARD_ENGINE_SESSION } from '../games/board-engine.service';
+import { LiveEngineSession } from '../games/live-engine-session';
+import { ReadingEngineDirective } from '../games/reading-engine.directive';
 import { splitLineComment } from './reading-comment.util';
 import { PHONE_QUERY } from '../../shared/layout/wide-media';
 import { parsePgnTextWithSource } from '../../shared/pgn-viewer/pgn-parser';
@@ -140,5 +146,100 @@ describe('ReadingViewComponent', () => {
     const { el } = make();
     expect([...el.querySelectorAll('.nav button')].map(b => b.getAttribute('aria-label')))
       .toEqual(['reading.commentBeside', 'pgnViewer.nav.first', 'pgnViewer.nav.previous', 'pgnViewer.nav.next', 'pgnViewer.nav.last']);
+  });
+
+  it('ohne Kommentare entfallen Kasten, Schalter und am Handy der Reiter', () => {
+    const { cursor, el, fixture } = make();
+    const [p] = parsePgnTextWithSource('[Event "x"]\n\n1. e4 e5 2. Nf3 *');
+    cursor.load(readingOf(p.game, p.raw), 1);
+    fixture.detectChanges();
+    expect([el.querySelector('.comment-box'), el.querySelector('.beside')]).toEqual([null, null]);
+    expect(el.querySelector('.m.active')!.textContent).toContain('e5');
+  });
+
+  it('Handy ohne Kommentare und Varianten: nur die Züge, keine Reiterleiste', () => {
+    const { cursor, el, fixture } = make(true);
+    const [p] = parsePgnTextWithSource('[Event "x"]\n\n1. e4 e5 2. Nf3 *');
+    cursor.load(readingOf(p.game, p.raw), 1);
+    fixture.detectChanges();
+    expect(el.querySelector('.moves-box')).not.toBeNull();
+    expect([el.querySelector('.comment-box'), el.querySelector('app-bottom-tabs')]).toEqual([null, null]);
+  });
+});
+
+@Component({ standalone: true, imports: [ReadingViewComponent, ReadingEngineDirective], template: `<app-reading-view appReadingEngine [cursor]="cursor" />` })
+class WithEngineComponent {
+  readonly cursor = new ReadingCursor();
+  readonly view = viewChild.required(ReadingViewComponent);
+}
+
+describe('Leseansicht mit Engine', () => {
+  const KEY = 'rh.repertoire.treeEngine';
+  let engine: jasmine.SpyObj<any>;
+  const analyzed = () => engine.analyze.calls.allArgs().map((a: unknown[]) => a[0]);
+
+  function make(phone = false) {
+    spyOn(window, 'matchMedia').and.callFake((q: string) => ({ matches: phone && q === PHONE_QUERY, media: q,
+      addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList);
+    engine = jasmine.createSpyObj('engine', ['setMultiPv', 'setDepth', 'analyze', 'stop', 'destroy', 'setRemoteEngine']);
+    engine.analysis$ = of();
+    TestBed.configureTestingModule({
+      imports: [WithEngineComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: BOARD_ENGINE_SESSION, useValue: () => new LiveEngineSession(() => engine) },
+        { provide: ExternalEngineService, useValue: { listEngines: () => of({ engines: [], backgroundEngineIds: [] }), analyse: () => null } }],
+    });
+    const fixture = TestBed.createComponent(WithEngineComponent);
+    const { cursor } = fixture.componentInstance;
+    const [p] = parsePgnTextWithSource(PGN);
+    cursor.load(readingOf(p.game, p.raw));
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const toggle = () => { el.querySelector<HTMLElement>('.engine-toggle')!.click(); fixture.detectChanges(); fixture.detectChanges(); };
+    return { fixture, cursor, el, toggle, view: fixture.componentInstance.view() };
+  }
+  beforeEach(() => localStorage.removeItem(KEY));
+  afterEach(() => localStorage.removeItem(KEY));
+
+  it('ist aus, bis man sie einschaltet, und rechnet dann die Stellung auf dem Brett, auch in einer Variante', () => {
+    const { cursor, el, fixture, toggle } = make();
+    expect(el.querySelector('app-live-engine-panel')).toBeNull();
+    toggle();
+    expect(el.querySelector('.engine-box app-live-engine-panel')).not.toBeNull();
+    expect(el.querySelector('.engine-toggle')!.getAttribute('aria-pressed')).toBe('true');
+    expect(localStorage.getItem(KEY)).toBe('1');
+    cursor.open(1);
+    fixture.detectChanges();
+    expect(analyzed().at(-1)).toBe(cursor.position().fen);
+    toggle();
+    expect(engine.destroy).toHaveBeenCalled();
+    expect(el.querySelector('app-live-engine-panel')).toBeNull();
+  });
+
+  it('ein Zug der Engine-Linie zeigt nur seine Stellung, der Platz in der Partie bleibt', () => {
+    const { cursor, el, fixture, toggle } = make();
+    toggle();
+    const panel = fixture.debugElement.query(d => d.name === 'app-live-engine-panel').componentInstance;
+    panel.movesPicked.emit(['d4', 'd5']);
+    fixture.detectChanges();
+    expect([cursor.index(), cursor.preview()?.lastMove]).toEqual([-1, ['d7', 'd5']]);
+    el.querySelector<HTMLElement>('.trail.on')!.click();
+    expect(cursor.preview()).toBeNull();
+    panel.movesPicked.emit(['Kd5']);
+    expect(cursor.preview()).withContext('Zug passt nicht mehr zur Stellung').toBeNull();
+  });
+
+  it('Handy: sie steht im Reiter „Züge“, der Knopf holt sie aus „Kommentar“ her, verdeckt hält sie an', () => {
+    const { el, fixture, toggle, view } = make(true);
+    toggle();
+    expect(view.tab()).toBe('moves');
+    expect(el.querySelector('.engine-box app-live-engine-panel')).not.toBeNull();
+    engine.stop.calls.reset();
+    view.tab.set('comment');
+    fixture.detectChanges();
+    expect(el.querySelector('.engine-box')).toBeNull();
+    expect(engine.stop).toHaveBeenCalled();
+    toggle();
+    expect([view.tab(), localStorage.getItem(KEY)]).toEqual(['moves', '1']);
   });
 });

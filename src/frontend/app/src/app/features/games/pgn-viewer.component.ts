@@ -11,6 +11,7 @@ import { ParsedGameWithSource, parsePgnTextWithSource } from '../../shared/pgn-v
 import { ReadingCursor } from '../../shared/reading/reading-cursor';
 import { readingOf } from '../../shared/reading/reading.util';
 import { ReadingViewComponent } from '../../shared/reading/reading-view.component';
+import { ReadingEngineDirective } from './reading-engine.directive';
 import { splitLineComment } from '../repertoire/reading-comment.util';
 import { PHONE_QUERY, mediaSignal } from '../../shared/layout/wide-media';
 import { PositionRepertoiresComponent } from '../repertoire/position-repertoires.component';
@@ -38,7 +39,7 @@ export interface PgnViewerData {
   imports: [
     CommonModule, MatDialogModule, MatButtonModule, MatIconModule,
     MatSelectModule, MatFormFieldModule, MatTooltipModule, TranslatePipe,
-    PositionRepertoiresComponent, GameReviewComponent, ReadingViewComponent,
+    PositionRepertoiresComponent, GameReviewComponent, ReadingEngineDirective, ReadingViewComponent,
   ],
   template: `
     <div class="viewer-container" [class.phone]="phone()">
@@ -93,7 +94,7 @@ export interface PgnViewerData {
       </div>
 
       <div class="viewer-body" [class.with-review]="reviewStatus() !== 'none'">
-        <app-reading-view [cursor]="reading" [split]="splitComment" [flipped]="flipped" [extras]="extras"
+        <app-reading-view appReadingEngine [cursor]="reading" [split]="splitComment" [flipped]="flipped" [extras]="extras"
                           [badge]="reading.lineId() === 0 && !reading.preview() ? moveBadge() : null" />
       </div>
       <ng-template #extras>

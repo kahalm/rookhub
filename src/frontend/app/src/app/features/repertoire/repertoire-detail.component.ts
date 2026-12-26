@@ -36,6 +36,7 @@ import { downloadBlob } from '../../shared/download.util';
 import { pgnFileName, repertoireDownloadPgn } from '../../shared/pgn-export.util';
 import { isBoardHotkey } from '../../shared/keyboard.util';
 import { ReadingViewComponent } from '../../shared/reading/reading-view.component';
+import { ReadingEngineDirective } from '../games/reading-engine.directive';
 import { formatResult } from '../../shared/format/result';
 import { splitLineComment } from './reading-comment.util';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
@@ -58,7 +59,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
     CommonModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatButtonToggleModule,
     TranslatePipe, SanPipe, LoadingSpinnerComponent, LoadErrorComponent, ChessBoardComponent,
     RepertoireLinesComponent, RepertoireTreeComponent, RepertoireEditComponent, RepertoireHolesComponent,
-    RepertoireShareButtonComponent, UserVideosPanelComponent, ReadingViewComponent,
+    RepertoireShareButtonComponent, UserVideosPanelComponent, ReadingEngineDirective, ReadingViewComponent,
   ],
   // Komponenten-bezogen (nicht providedIn:'root') — jede Instanz hat ihren eigenen
   // Viewer-/Tree-Zustand; per DI statt `new` für Testbarkeit.
@@ -164,7 +165,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
               <span class="line-title">{{ (lineTitle | san:'text') || ('repertoire.lines.lineN' | translate:{ n: viewerService.selectedLineIndex + 1 }) }}</span>
               <span class="line-result">{{ formatResult(viewerService.lines[viewerService.selectedLineIndex].result) }}</span>
             </div>
-            <app-reading-view [cursor]="viewerService.reading" [flipped]="boardFlipped" [split]="splitComment" />
+            <app-reading-view appReadingEngine [cursor]="viewerService.reading" [flipped]="boardFlipped" [split]="splitComment" />
           }
           <!-- Beim Lesen nur ausgeblendet: „Alle Linien“ kommt auf dieselben offenen Kapitel zurück. -->
           <div class="viewer-layout" [class.off]="reading" [class.holes-idle]="mode === 'holes' && !holeView" [class.viewer-layout--tree]="mode === 'tree'">

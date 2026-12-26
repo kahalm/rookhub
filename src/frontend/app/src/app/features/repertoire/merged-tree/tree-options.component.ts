@@ -10,6 +10,7 @@ import { copyFen } from '../../../shared/board-tools/board-tools.component';
 import { fullscreenSupported } from '../../../shared/fullscreen/fullscreen.util';
 import { IconLabelDirective } from '../../../shared/icon-label/icon-label.directive';
 import { TreeDisplayService } from './tree-display.service';
+import { BoardEngineService } from '../../games/board-engine.service';
 import { TreePlayerRoleComponent } from './tree-player-row.component';
 import { PLAYER_YEARS, PlayerRole, TreePlayer } from './tree-player.util';
 
@@ -102,9 +103,9 @@ import { PLAYER_YEARS, PlayerRole, TreePlayer } from './tree-player.util';
       <span class="label">{{ 'repertoire.mergedTree.evaluation' | translate }}</span>
       <mat-icon>{{ display.evaluationOn() ? 'toggle_on' : 'toggle_off' }}</mat-icon>
     </button>
-    <button type="button" class="row switch engine-toggle" [attr.aria-pressed]="display.engineOn()" (click)="display.toggleEngine()">
+    <button type="button" class="row switch engine-toggle" [attr.aria-pressed]="engine.on()" (click)="engine.toggle()">
       <span class="label">{{ 'repertoire.mergedTree.engine' | translate }}</span>
-      <mat-icon>{{ display.engineOn() ? 'toggle_on' : 'toggle_off' }}</mat-icon>
+      <mat-icon>{{ engine.on() ? 'toggle_on' : 'toggle_off' }}</mat-icon>
     </button>
     <button type="button" class="row switch arrows-toggle" [attr.aria-pressed]="display.arrowsOn()" (click)="display.toggleArrows()">
       <span class="label">{{ 'repertoire.tree.arrows' | translate }}</span>
@@ -149,6 +150,7 @@ export class TreeOptionsComponent {
   readonly toggleYears = output<void>();
 
   readonly display = inject(TreeDisplayService);
+  readonly engine = inject(BoardEngineService);
   readonly years = PLAYER_YEARS;
   readonly canFullscreen = fullscreenSupported();
   private readonly dialog = inject(MatDialog);

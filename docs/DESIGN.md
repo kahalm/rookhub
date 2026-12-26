@@ -907,6 +907,10 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   jede Karte beginnt in ihrer eigenen Ausrichtung, die Druckblätter zeigen immer diese. Steht eine Bewertungsleiste
   daneben, dreht sie mit; ein neu gebautes Brett derselben Aufgabe bleibt gedreht. Das Analysebrett dreht ebenfalls hier und behält „FEN kopieren“ im ⋮-Menü; im App-Vollbild steht sein
   Drehknopf bei den Blätter-Pfeilen.
+- **Engine an einem Brett**: Schalter `app-engine-toggle` (`memory`, gefüllt = an) und Fenster `app-board-engine-panel` (Linien, Fehlergefahr)
+  sind EIN Baustein, der Schalter gilt überall gemeinsam. Gesamtbaum und Leseansicht nutzen ihn; neue Bretter bauen keine eigene Fassung.
+- **Ergebnisbalken** `app-result-bar` (Weiß/Remis/Schwarz; Gesamtbaum, Eröffnungs-Explorer): jeder Teil zeigt seine Zahl, sobald sie
+  hineinpasst (ab 16 px), mit Prozentzeichen ab 32 px. Es zählt die gezeichnete Breite, nicht der Anteil.
 - **Brett & Figuren an jedem Brett** (1.090.0): Brett-Design und Figurensatz sind EINE Nutzer-Einstellung
   (`PreferencesService.boardLook`, Gerät + Konto) für alle Bretter aller Oberflächen. Jedes Brett mit Knopfzeile über dem
   Brett trägt links neben dem Vollbild-Knopf den Knopf „Brett & Figuren“ (`palette`, gleiche Größe/Blässe, Abstand 4 px,
@@ -2038,7 +2042,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 - **Gesamtbaum: Partien des Spielers**: die Zeile „Züge von … · 240 Partien ansehen“ ist ein Knopf (≥ 44 px, Pfeil rechts), sobald es Partien gibt. Die
   Liste ersetzt die Zugliste, Brett, Zugzeile und Spielerzeile bleiben: oben „← Züge“ und „240 Partien, neueste zuerst“, je Zeile Gegner mit Elo,
   darunter leise „Jahr · Turnier“, rechts Ergebnis und Pfeil, am Ende „20 weitere“. Eine Teilpartie hat keinen Pfeil und sagt „nur die ersten Züge“.
-  Eine Partie ersetzt die ganze Seite und beginnt an der Stellung; „← Zurück“ und die Zurück-Geste führen zu derselben Zeile der Liste.
+  Eine Partie ersetzt die ganze Seite, steht in der Leseansicht und beginnt an der Stellung; „← Zurück“ und die Zurück-Geste führen zu derselben Zeile der Liste.
 - **Gesamtbaum: Zeichen und Kommentar an eigenen Zügen**: `rate_review`, „Zeichen und Kommentar“, am Entwurf als Textknopf in der Entwurfszeile (am
   Handy eine Zeile wie „Schreiben in“), an einem gespeicherten eigenen Zug als Rahmenknopf vor „Entfernen“, davor leise „Dein Zug“. Das Fenster
   (440 px) hat die sechs Zugzeichen in einer Reihe (unter 380 px in zwei), darunter acht Bewertungen in zwei, je ≥ 44 px mit `aria-pressed` und Namen im Tooltip; ein
@@ -2067,11 +2071,13 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Kommentaren und Varianten lesen. Breit steht rechts neben dem Brett oben eine Leiste, wo man ist, darunter der **Kommentar zum Zug auf
   dem Brett** an festem Platz (40 % der Höhe) und darunter die Notation; die Spalte ist so hoch wie Brett und Zugleiste, beide Kästen
   scrollen innen. In der Notation zeigt ein Punkt „hat Kommentar“, Varianten sind zugeklappt (erste Züge, Kommentaranfang) und öffnen
-  unter ihrem Zug. Der Symbolschalter `chat` links unter dem Brett („Kommentar neben dem Brett“, je Gerät gemerkt) holt die Kommentare in
+  unter ihrem Zug. Der Symbolschalter `chat_bubble_outline` links unter dem Brett („Kommentar neben dem Brett“, je Gerät gemerkt) holt die Kommentare in
   den Text der Notation, der Kasten entfällt. Handy (bis 768 px Breite, ab 560 px Höhe): fester Rahmen, Reiter Kommentar / Züge, immer
   nur EINE Linie; unter dem Kommentar „Statt 3.Lc4“ mit einer Zeile je Variante, antippen öffnet sie. In einer Variante führt die farbige
   Leiste (`secondary-container`) eine Ebene zurück, Pfeile und Pfeiltasten bleiben in der Variante. Ein Zug im Kommentar zeigt nur seine
-  Stellung, dieselbe Leiste führt zurück. Am Handy steht der Seitenkopf nicht über einer offenen Linie (`reading-hide`), „Alle Linien“ schon.
+  Stellung, dieselbe Leiste führt zurück. Daneben schaltet `app-engine-toggle` die Engine zu (5.12): breit über der Notation, am Handy
+  im Reiter Züge; ein Zug ihrer Linie zeigt ebenfalls nur seine Stellung. Hat eine Partie keinen einzigen Kommentar, entfallen Kasten
+  und Schalter, am Handy ohne Varianten auch die Reiter. Am Handy steht der Seitenkopf nicht über einer offenen Linie (`reading-hide`), „Alle Linien“ schon.
 - **Partiefenster** (Nachspiel-Dialog der Meisterpartien und „Ähnliche Partien“): Kopf mit Spielern und Schließen, darunter die
   Leseansicht. „In welchen Repertoires?“ und die Bewertungskurve stehen breit unter dem Brett, am Handy im dritten Reiter **Extras**
   (`more_horiz`); dort ist der Dialog der feste Rahmen, das Brett nie unter 200 px, der Inhalt darunter nie unter 90 px. In einer Variante
@@ -2606,6 +2612,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
 | 2026-12-26 | 1.212.0 | Design-Durchsicht d14: 165 Funde umgesetzt; neue oder genauere Regeln in 3.5, 4.6, 5.1, 5.3, 5.4, 5.6, 5.8, 5.10, 5.12–5.14, 6 und 8.1–8.6, jeweils mit „(d14)“ markiert | Volle Durchsicht aller 1 228 geänderten Aufnahmen; gleiche Dinge sollen überall gleich aussehen und heißen | /ui-design-check d14 |
+| 2026-12-26 | offen | Engine als gemeinsamer Baustein, neu in der Leseansicht; Partien eines Spielers im Gesamtbaum ebenfalls in der Leseansicht; Ergebnisbalken als gemeinsamer Baustein, Zahl nach Platz statt ab 22 % (5.12, 8.1) | Aus dem Gesamtbaum in eine Linie gesprungen fehlte die Engine; unter 22 % blieb der schwarze Teil auch breit leer | #53 |
 | 2026-12-26 | offen | RookHub, Partiefenster in der Leseansicht, dritter Reiter „Extras“ (8.1) | Varianten der Meisterpartien waren nur Text oder fehlten; dieselbe Ansicht wie bei Repertoire-Linien | #54 |
 | 2026-12-26 | offen | RookHub, Leseansicht `app-reading-view` für Repertoire-Linie und geteilte Linie: Kommentar zum Zug neben dem Brett, Varianten zum Aufklappen und Durchspielen; am Handy Reiter und immer nur eine Linie (8.1) | Der Kommentar stand weit unter dem Brett, verschachtelte Varianten wurden am Handy immer schmaler | #54 |
 | 2026-12-26 | offen | `app-move-nav` auch in Analysebrett, Analyseraum, Kurs-Durchblättern, Partie rekonstruieren und geteilter Rekonstruktion (dort „Brett drehen“ in der Brettzeile), Repertoire- und Abweichungs-Trainer (5.12) | Schritt 2: überall dieselben Symbole und Namen | #53 |

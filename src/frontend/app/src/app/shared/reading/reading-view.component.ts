@@ -1,10 +1,11 @@
-import { DOCUMENT, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, TemplateRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
+import { DOCUMENT, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, Signal, TemplateRef, Type, computed, effect, inject, input, signal, viewChild } from '@angular/core';
+import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BottomTab, BottomTabsComponent } from '../bottom-tabs/bottom-tabs.component';
 import { SanPipe } from '../chess/san.pipe';
+import { EngineToggleComponent } from '../engine-toggle/engine-toggle.component';
 import { IconLabelDirective } from '../icon-label/icon-label.directive';
 import { isBoardHotkey } from '../keyboard.util';
 import { PHONE_QUERY, mediaSignal } from '../layout/wide-media';
@@ -22,6 +23,13 @@ export const READING_IN_TEXT_KEY = 'rh.reading.commentsInText';
 /** Hängt am `body`, solange die Ansicht am Handy den festen Rahmen hat (Regeln in `styles.scss`). */
 export const READING_FRAME = 'reading-frame-mode';
 
+/** Engine zur Ansicht, kommt von `appReadingEngine` (features/games): `shared/` kennt sie nicht. */
+export interface ReadingEngine {
+  on: Signal<boolean>; toggle(): void; arrows(): readonly BoardArrow[];
+  /** Fenster mit Linien und Fehlergefahr. */
+  panel: Type<unknown>; injector: Injector;
+}
+
 export type ReadingTab = 'comment' | 'moves' | 'more';
 const TABS: readonly BottomTab<ReadingTab>[] = [
   { id: 'comment', icon: 'chat', label: 'pgnViewer.tabs.comment' },
@@ -38,7 +46,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    NgTemplateOutlet, MatButtonModule, MatIconModule, TranslatePipe, SanPipe, IconLabelDirective, ChessBoardComponent, BoardTapComponent, MoveNavComponent,
+    NgComponentOutlet, NgTemplateOutlet, EngineToggleComponent, MatButtonModule, MatIconModule, TranslatePipe, SanPipe, IconLabelDirective, ChessBoardComponent, BoardTapComponent, MoveNavComponent,
     BottomTabsComponent, ReadingCommentComponent, ReadingMovesComponent,
   ],
   host: { '[class.phone]': 'phone()', '(window:keydown)': 'onKeyDown($event)' },
@@ -51,10 +59,11 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
       </div>
       <div class="nav">
         <div class="switches">
-          @if (!phone()) {
+          @if (!phone() && commented()) {
             <button mat-icon-button type="button" class="beside" [class.on]="!inText()" [attr.aria-pressed]="!inText()" (click)="toggleInText()"
-                    [appIconLabel]="'reading.commentBeside' | translate"><mat-icon>chat</mat-icon></button>
+                    [appIconLabel]="'reading.commentBeside' | translate"><mat-icon>chat_bubble_outline</mat-icon></button>
           }
+          @if (engine(); as e) { <app-engine-toggle [on]="e.on()" (toggled)="toggleEngine(e)" /> }
         </div>
         <div class="steps">
           <app-move-nav [atStart]="c.atStart()" [atEnd]="c.atEnd()" (first)="c.first()" (previous)="c.previous()" (next)="c.next()" (last)="c.last()" />
@@ -79,18 +88,21 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
       } @else if (!phone()) {
         <div class="trail"><span>{{ 'reading.main' | translate }}</span></div>
       }
-      @if (phone() ? tab() === 'comment' : !inText()) {
+      @if (phone() ? shownTab() === 'comment' : commented() && !inText()) {
         <div class="box comment-box" #comment><app-reading-comment [cursor]="c" [split]="split()" /></div>
       }
-      @if (!phone() || tab() === 'moves') {
+      @if (engine(); as e) {
+        @if (e.on() && engineVisible()) { <div class="engine-box"><ng-container [ngComponentOutlet]="e.panel" [ngComponentOutletInjector]="e.injector" /></div> }
+      }
+      @if (!phone() || shownTab() === 'moves') {
         <div class="box moves-box"><app-reading-moves [cursor]="c" [split]="split()" [inText]="!phone() && inText()" [single]="phone()" /></div>
       }
       @if (phone() && extras(); as more) {
-        <div class="box extras" [class.off]="tab() !== 'more'"><ng-container [ngTemplateOutlet]="more" /></div>
+        <div class="box extras" [class.off]="shownTab() !== 'more'"><ng-container [ngTemplateOutlet]="more" /></div>
       }
     </div>
-    @if (phone()) {
-      <app-bottom-tabs label="pgnViewer.tabsLabel" [tabs]="tabs()" [selected]="tab()" (selectedChange)="tab.set($event)" />
+    @if (phone() && tabs().length > 1) {
+      <app-bottom-tabs label="pgnViewer.tabsLabel" [tabs]="tabs()" [selected]="shownTab()" (selectedChange)="tab.set($event)" />
     }
   `,
   styles: [`
@@ -101,6 +113,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
     app-chess-board { display: block; width: 100%; }
     .nav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: 8px; }
     .steps { display: flex; gap: 4px; }
+    .switches { display: flex; }
     .extras { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
     .beside.on { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
     /* So hoch wie die Brettspalte, egal wie lang der Inhalt ist; beide Kästen scrollen innen. */
@@ -115,6 +128,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
     .trail:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }
     .box { box-sizing: border-box; overflow-y: auto; border: 1px solid var(--mat-sys-outline-variant); border-radius: 4px; }
     .comment-box { flex: 0 0 40%; padding: 12px 16px; }
+    .engine-box { flex: none; }
     .moves-box { flex: 1 1 0; min-height: 0; padding: 8px 12px; }
 
     @media (max-width: 899.98px) {
@@ -135,6 +149,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
     :host(.phone) .trail { border: 0; border-radius: 0; }
     :host(.phone) .box { flex: 1 1 0; height: auto; min-height: 0; max-height: none; padding: 10px 14px; border: 0; border-radius: 0;
       border-top: 1px solid var(--mat-sys-outline-variant); }
+    :host(.phone) .engine-box { padding: 8px 12px 0; border-top: 1px solid var(--mat-sys-outline-variant); }
     :host(.phone) .extras { margin: 0; }
     :host(.phone) .extras.off { display: none; }
     :host(.phone) app-bottom-tabs { flex: none; padding-bottom: env(safe-area-inset-bottom);
@@ -152,10 +167,17 @@ export class ReadingViewComponent {
   /** Was zur Stellung noch dazugehört: breit unter dem Brett, am Handy im Reiter „Extras“. */
   readonly extras = input<TemplateRef<unknown> | null>(null);
 
+  readonly engine = signal<ReadingEngine | null>(null);
+
   readonly phone = mediaSignal(PHONE_QUERY);
-  readonly tabs = computed(() => (this.extras() ? [...TABS, MORE] : TABS));
+  /** Ohne einen einzigen Kommentar entfallen Kasten und Schalter; am Handy bleibt der Reiter, solange er Varianten anbietet. */
+  readonly commented = computed(() => this.cursor().lines().some(l => l.intro || l.moves.some(m => m.comment)));
+  readonly tabs = computed(() => [...(this.commented() || this.cursor().lines().length > 1 ? TABS : TABS.slice(1)), ...(this.extras() ? [MORE] : [])]);
   readonly tab = signal<ReadingTab>('comment');
+  readonly shownTab = computed(() => (this.tabs().some(t => t.id === this.tab()) ? this.tab() : 'moves'));
   readonly inText = signal(readInText());
+  /** Am Handy steht die Engine über den Zügen. */
+  readonly engineVisible = computed(() => !this.phone() || this.shownTab() === 'moves');
   private readonly commentBox = viewChild<ElementRef<HTMLElement>>('comment');
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -172,7 +194,17 @@ export class ReadingViewComponent {
     });
   }
 
-  arrows(): BoardArrow[] { return this.cursor().position().arrows as BoardArrow[]; }
+  arrows(): BoardArrow[] {
+    const engine = this.engine(), own = this.cursor().position().arrows as BoardArrow[];
+    return engine?.on() && this.engineVisible() ? [...own, ...engine.arrows()] : own;
+  }
+
+  toggleEngine(engine: ReadingEngine): void {
+    // Am Handy im Reiter „Kommentar“ ist sie nicht zu sehen: dann holt der Knopf sie her, statt sie auszuschalten.
+    const hidden = !this.engineVisible();
+    if (hidden) this.tab.set('moves');
+    if (!(hidden && engine.on())) engine.toggle();
+  }
 
   first(lineId: number): string { return moveLabel(this.cursor().lines()[lineId].moves[0]); }
 

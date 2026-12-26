@@ -1,29 +1,47 @@
 import { Injectable, InjectionToken, OnDestroy, inject, signal } from '@angular/core';
-import { ExternalEngineService } from '../../analysis/external-engine.service';
-import { LiveEngineSession } from '../../games/live-engine-session';
-import { storedEngineDepth, useStoredEngine } from '../../games/stored-engine';
+import { ExternalEngineService } from '../analysis/external-engine.service';
+import { LiveEngineSession } from './live-engine-session';
+import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
+import { storedEngineDepth, useStoredEngine } from './stored-engine';
+
+/** „Engine an“, je Nutzer gemerkt (`SYNCED_UI_PREF_KEYS`), für alle Bretter mit diesem Baustein; Vorgabe aus. */
+const ENGINE_KEY = 'rh.repertoire.treeEngine';
+
+/** Der eine Schalter „Engine an“ für alle Bretter: aus dem Gesamtbaum in eine Linie gesprungen, bleibt sie, wie sie war. */
+@Injectable({ providedIn: 'root' })
+export class BoardEngineSwitch {
+  readonly on = signal(readRaw(localStore(), ENGINE_KEY) === '1');
+  toggle(): void {
+    this.on.update(on => !on);
+    writeRaw(localStore(), ENGINE_KEY, this.on() ? '1' : '0');
+  }
+}
 
 /** Eigene Engine-Instanz der Seite; in Tests ersetzbar. */
-export const TREE_ENGINE_SESSION = new InjectionToken<() => LiveEngineSession>('TREE_ENGINE_SESSION', {
+export const BOARD_ENGINE_SESSION = new InjectionToken<() => LiveEngineSession>('BOARD_ENGINE_SESSION', {
   providedIn: 'root', factory: () => () => new LiveEngineSession(undefined, storedEngineDepth()),
 });
 
 /**
- * Engine-Ansicht des Gesamtbaums: dieselbe Live-Engine wie auf der Partieseite, für die Stellung auf dem Brett. Eigene Züge
- * gehören hier dem Baum, die Nebenvariante der Sitzung bleibt leer. Sie rechnet nur, solange man sie sieht.
+ * Engine zu einem Brett (Gesamtbaum, Leseansicht): dieselbe Live-Engine wie auf der Partieseite, für die Stellung auf dem Brett.
+ * Züge gehören der Seite, die Nebenvariante der Sitzung bleibt leer. Sie rechnet nur, solange man sie sieht.
  */
 @Injectable()
-export class TreeEngineService implements OnDestroy {
-  private readonly create = inject(TREE_ENGINE_SESSION);
+export class BoardEngineService implements OnDestroy {
+  private readonly power = inject(BoardEngineSwitch);
+  private readonly create = inject(BOARD_ENGINE_SESSION);
   private readonly engines = inject(ExternalEngineService);
   private visible = false;
   private fen = '';
   private readonly onVisibility = () => this.apply();
 
+  readonly on = this.power.on.asReadonly();
   /** `null` = ausgeschaltet oder noch nie gezeigt. */
   readonly session = signal<LiveEngineSession | null>(null);
 
   constructor() { document.addEventListener('visibilitychange', this.onVisibility); }
+
+  toggle(): void { this.power.toggle(); }
 
   /** `visible` = die Leiste steht auf dem Bildschirm (am Handy nur in einem der Reiter). */
   show(fen: string, visible: boolean): void {

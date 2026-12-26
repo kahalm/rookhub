@@ -100,9 +100,7 @@
           <button mat-icon-button type="button" class="comments-toggle" [attr.aria-pressed]="display.commentsOn()" [appIconLabel]="'repertoire.mergedTree.comments.title' | translate" (click)="display.toggleComments()">
             <mat-icon>chat_bubble_outline</mat-icon>
           </button>
-          <button mat-icon-button type="button" class="engine-toggle" [attr.aria-pressed]="display.engineOn()" [appIconLabel]="'repertoire.mergedTree.engine' | translate" (click)="display.toggleEngine()">
-            <mat-icon>memory</mat-icon>
-          </button>
+          <app-engine-toggle [on]="engine.on()" (toggled)="engine.toggle()" />
         </app-tree-move-row>
         @if (display.commentsOn() || moveActions()) {
           <section class="move-box" [class.open]="display.commentsOn()" [attr.aria-label]="'repertoire.mergedTree.comments.title' | translate">
@@ -153,12 +151,7 @@
             <ng-container [ngTemplateOutlet]="notSavedNote" />
             <ng-container [ngTemplateOutlet]="removeBlock" />
           }
-          @if (engine.session(); as s) {
-            <app-live-engine-panel class="engine-panel" [session]="s" [gameFen]="fen()" [external]="true"
-                                   (movesPicked)="playLine($event)" (closed)="display.toggleEngine()">
-              <app-position-difficulty [session]="s" [fen]="fen()" />
-            </app-live-engine-panel>
-          }
+          @if (engine.session()) { <app-board-engine-panel class="engine-panel" [fen]="fen()" (movesPicked)="playLine($event)" /> }
         <div class="tree-panel" [class.filtered]="player()" [attr.aria-busy]="loading()">
           @if (!mobile()) {
             <app-tree-list-bar [popularity]="shownPopularity()" [filter]="statsFilter()" [settings]="!player()" (statistics)="chooseStatistics()" />

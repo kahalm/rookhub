@@ -23,7 +23,7 @@ import { setSanNotation } from '../../../shared/chess/san-notation';
 import { MergedTreeComponent } from './merged-tree.component';
 import { PositionNotesService } from './position-notes.service';
 import { TreeBottomBarComponent } from './tree-bottom-bar.component';
-import { TREE_ENGINE_SESSION } from './tree-engine.service';
+import { BOARD_ENGINE_SESSION } from '../../games/board-engine.service';
 import { LiveEngineSession } from '../../games/live-engine-session';
 import { ExternalEngineService } from '../../analysis/external-engine.service';
 import { TREE_BAR_HEIGHT, TREE_FRAME, TREE_NARROW, TreeFrameBarDirective } from './tree-frame';
@@ -125,7 +125,7 @@ describe('MergedTreeComponent', () => {
         ]),
         { provide: PositionEvaluationService, useValue: { lookup, save: () => of(undefined) } },
         { provide: ConfirmService, useValue: { ask } },
-        { provide: TREE_ENGINE_SESSION, useValue: () => new LiveEngineSession(() => liveEngine) },
+        { provide: BOARD_ENGINE_SESSION, useValue: () => new LiveEngineSession(() => liveEngine) },
         { provide: ExternalEngineService, useValue: { listEngines: () => of({ engines: [] }) } },
         { provide: AuthService, useValue: { has: (p: string) => mayPrep && p === 'prep.view' } },
         { provide: PrepApiService, useValue: { tree$: playerTree, treeGames$: treeGames } },
@@ -185,7 +185,7 @@ describe('MergedTreeComponent', () => {
       expect(el().querySelector('.pop-settings')).withContext('Elo gilt hier nicht').toBeNull();
       expect(page.playerText()).toBe('repertoire.mergedTree.player.against');
       expect(items()[0].querySelector('.child-pop')!.textContent).toContain('100');
-      expect(items()[0].querySelector('.child-results .w')!.textContent!.trim()).withContext('er spielt Schwarz und gewann eine von vier').toBe('50');
+      expect(items()[0].querySelector('.child-results .white .short')!.textContent!.trim()).withContext('er spielt Schwarz und gewann eine von vier').toBe('50');
 
       items()[0].click(); settle();
       expect(playerTree.calls.mostRecent().args[3]).toEqual(['e4']);
@@ -237,7 +237,7 @@ describe('MergedTreeComponent', () => {
         expect(url()).toContain('game=c');
         expect(replay()).not.toBeNull();
         expect(el().querySelector('.merged-tree')!.classList).toContain('replaying');
-        expect(el().querySelector('.mv.on')!.textContent).withContext('steht an der Stellung').toContain('e4');
+        expect(el().querySelector('.m.active')!.textContent).withContext('steht an der Stellung').toContain('e4');
         page.onKeyDown(new KeyboardEvent('keydown', { key: 'ArrowLeft' })); settle();
         expect(url()).withContext('Pfeil links gehört der Partie').toContain('moves=e4');
         const asked = treeGames.calls.count();
@@ -1033,13 +1033,13 @@ describe('MergedTreeComponent', () => {
     it('am Handy steht sie über der Zugliste und hält in den anderen Reitern an', fakeAsync(() => {
       localStorage.setItem('rh.repertoire.treeEngine', '1');
       setup(); narrow.set(true); open();
-      expect(panel()!.nextElementSibling!.classList).toContain('tree-panel');
+      expect(panel()!.closest('app-board-engine-panel')!.nextElementSibling!.classList).toContain('tree-panel');
       liveEngine.stop.calls.reset();
       page.tab.set('options'); settle();
       expect(panel()).toBeNull();
       expect(liveEngine.stop).toHaveBeenCalled();
       el().querySelector<HTMLButtonElement>('.engine-toggle')!.click(); settle();
-      expect(page.display.engineOn()).toBeFalse();
+      expect(page.engine.on()).toBeFalse();
     }));
   });
 

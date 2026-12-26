@@ -107,11 +107,6 @@ const EVALUATION_KEY = 'rh.repertoire.treeEvaluation';
 export function readEvaluationOn(): boolean { return readRaw(localStore(), EVALUATION_KEY) === '1'; }
 export function writeEvaluationOn(on: boolean): void { writeRaw(localStore(), EVALUATION_KEY, on ? '1' : '0'); }
 
-const ENGINE_KEY = 'rh.repertoire.treeEngine';
-/** Engine-Ansicht, je Nutzer gemerkt (`SYNCED_UI_PREF_KEYS`); Vorgabe aus. */
-export function readEngineOn(): boolean { return readRaw(localStore(), ENGINE_KEY) === '1'; }
-export function writeEngineOn(on: boolean): void { writeRaw(localStore(), ENGINE_KEY, on ? '1' : '0'); }
-
 const COMMENTS_KEY = 'rh.repertoire.treeComments';
 /** Kommentarkasten neben dem Brett, je Gerät gemerkt; Vorgabe an. */
 export function readCommentsOn(): boolean { return readRaw(localStore(), COMMENTS_KEY) !== '0'; }
