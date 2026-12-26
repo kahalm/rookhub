@@ -26,7 +26,7 @@ describe('ui-prefs-sync', () => {
       'rookhub_game_arrow', 'rookhub_game_badges', 'rookhub_game_engine_view', 'rookhub_game_lines',
       'rookhub_analysis_compare', 'rookhub_analysis_depth', 'rookhub_analysis_nodes', 'rookhub_analysis_lines', 'rookhub_analysis_maia_elo',
       'rookhub_analysis_maia_evalbar', 'rookhub_analysis_maia_warn', 'rh.ebooks.solveStyle', 'rh.ebooks.autoNext',
-      'rh.repertoire.treeArrows', 'rookhub_live_eval', 'rh.turnier.historyView', 'lh-club', 'lh-training-lines',
+      'rh.repertoire.treeArrows', 'rh.repertoire.treeEngine', 'rookhub_live_eval', 'rh.turnier.historyView', 'lh-club', 'lh-training-lines',
       'lh-tree-filter', 'lh-auto-my-games', 'lh-all-leagues', 'lh-overview-newest-first',
     ].sort());
   });

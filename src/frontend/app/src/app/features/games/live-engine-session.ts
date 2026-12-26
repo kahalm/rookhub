@@ -1,7 +1,7 @@
 import { computed, signal } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { BoardArrow, UserBoardMove } from '../../shared/pgn-viewer/chess-board.component';
-import { AnalysisEngineService, RemoteAnalyseTransport, RemoteEngine } from '../analysis/analysis-engine.service';
+import { AnalysisEngineService, AnalysisLine, RemoteAnalyseTransport, RemoteEngine } from '../analysis/analysis-engine.service';
 import { EngineDisplayLine, toDisplayLines, uciLineToSan } from '../analysis/engine-lines.util';
 import { isLc0Engine } from '../analysis/external-engine.service';
 
@@ -58,6 +58,8 @@ export class LiveEngineSession {
   readonly activeLine = computed(() => this.source() === 'engine' && this.moves().length
     ? { key: this.moves().map(m => m.uci).join(' '), at: this.cursor() } : null);
   readonly lines = signal<EngineDisplayLine[]>([]);
+  /** Dieselben Linien mit Zahlen und die Stellung, zu der sie gehören; `null` = noch keine. */
+  readonly rated = signal<{ fen: string; lines: AnalysisLine[] } | null>(null);
   readonly depth = signal(0);
   /** Bester Zug der gerechneten Stellung (UCI) — für den Pfeil. */
   private readonly bestUci = signal<string | null>(null);
@@ -106,6 +108,7 @@ export class LiveEngineSession {
       if (!s.fen || s.fen !== this.analyzedFen) return;
       this.depth.set(s.depth);
       this.nodes.set(s.nodes ?? 0);
+      this.rated.set({ fen: s.fen, lines: s.lines });
       this.lines.set(toDisplayLines(s.fen, s.lines, LIVE_LINE_PLIES));
       this.bestUci.set(s.lines[0]?.pvUci[0] ?? null);
       const top = s.lines[0];
@@ -244,7 +247,7 @@ export class LiveEngineSession {
     this.paused.set(on);
     if (on) {
       this.engine.stop();
-      this.lines.set([]); this.depth.set(0); this.nodes.set(0); this.bestUci.set(null); this.topEval.set(null);
+      this.lines.set([]); this.rated.set(null); this.depth.set(0); this.nodes.set(0); this.bestUci.set(null); this.topEval.set(null);
     } else {
       this.restart();
     }
@@ -268,6 +271,7 @@ export class LiveEngineSession {
     if (!fen || fen === this.analyzedFen) return;
     this.analyzedFen = fen;
     this.lines.set([]);
+    this.rated.set(null);
     this.depth.set(0);
     this.nodes.set(0);
     this.bestUci.set(null);

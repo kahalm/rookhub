@@ -79,10 +79,10 @@ export class TreeBottomBarComponent {
     effect(() => {
       this.draft();
       if (!this.focused) return;
-      afterNextRender(() => {
+      afterNextRender(() => queueMicrotask(() => {   // im Zeichnen selbst löste focus() ein zweites aus (NG0101)
         if (document.activeElement !== document.body) return;
         this.host.querySelector<HTMLElement>('.tab[aria-pressed="true"], .bar-back')?.focus({ preventScroll: true });
-      }, { injector: this.injector });
+      }), { injector: this.injector });
     });
   }
 
