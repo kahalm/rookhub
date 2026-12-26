@@ -184,6 +184,9 @@ public static partial class PgnTreeMerger
         return false;
     }
 
+    /// <summary>Kommentar ohne <c>[%…]</c>-Befehle, Leerraum zusammengezogen.</summary>
+    internal static string PlainText(string comment) => Whitespace().Replace(CommandPattern().Replace(comment, " "), " ").Trim();
+
     // NonBacktracking: „\w+\s*[^\]]*" überlappt, ohne „]" wäre die Suche quadratisch (dieselbe Klasse wie in PgnParser).
     [GeneratedRegex(@"\[%(\w+)\s*([^\]]*)\]", RegexOptions.NonBacktracking)]
     private static partial Regex CommandPattern();
@@ -399,7 +402,7 @@ public static partial class PgnTreeMerger
     }
 
     /// <summary>Token des Zugtexts: c = Kommentar, n = NAG, m = Zug, ( ) = Variante. Zugnummern und Ergebnis fallen weg.</summary>
-    private static IEnumerable<(char Kind, string Value)> Tokens(string text)
+    internal static IEnumerable<(char Kind, string Value)> Tokens(string text)
     {
         var i = 0;
         while (i < text.Length)
@@ -455,7 +458,7 @@ public static partial class PgnTreeMerger
     }
 
     /// <summary>Halbzug-Zähler der Startstellung: 0 = Weiß im 1. Zug; ungerade = Schwarz am Zug.</summary>
-    private static (int Ply, bool BlackToMove) StartPly(string? fen)
+    internal static (int Ply, bool BlackToMove) StartPly(string? fen)
     {
         if (string.IsNullOrWhiteSpace(fen)) return (0, false);
         var parts = fen.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);

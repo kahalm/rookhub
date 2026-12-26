@@ -738,6 +738,90 @@ public class RepertoireExplorerServiceTests : IDisposable
         await Assert.ThrowsAsync<DomainValidationException>(() => Service().GamesAsync(userId, "e4", null, Blitz, CancellationToken.None));
     }
 
+    [Theory]
+    [InlineData("2026-12-24", "2022", "2025-12")]
+    [InlineData("2027-01-01", "2023", "2026-01")]
+    [InlineData("2028-02-29", "2024", "2027-02")]
+    public void Query_Recent_FiveYearsOrTwelveMonths(string today, string masters, string lichess)
+    {
+        var now = DateTime.Parse(today, System.Globalization.CultureInfo.InvariantCulture);
+        var m = ExplorerQuery.Create("masters", null, null).Recent(now);
+        var l = Blitz.Recent(now);
+        Assert.Equal(("masters|recent|", Blitz.CachePrefix + "recent|"), (m.CachePrefix, l.CachePrefix));
+        Assert.EndsWith("&topGames=0&since=" + masters, LichessExplorerClient.BuildUrl(StartFen, m));
+        Assert.EndsWith("&recentGames=0&since=" + lichess, LichessExplorerClient.BuildUrl(StartFen, l));
+    }
+
+    [Fact]
+    public void Query_WithoutPeriod_UrlAndKeyAreUnchanged()
+    {
+        var masters = ExplorerQuery.Create("masters", null, null);
+        var lichess = ExplorerQuery.Create("lichess", [1600], ["blitz"]);
+        Assert.Equal("masters?fen=a&moves=40&topGames=0", LichessExplorerClient.BuildUrl("a", masters));
+        Assert.Equal("lichess?variant=standard&fen=a&ratings=1600&speeds=blitz&moves=40&topGames=0&recentGames=0", LichessExplorerClient.BuildUrl("a", lichess));
+        Assert.Equal(("masters|", "lichess|1600|blitz|"), (masters.CachePrefix, lichess.CachePrefix));
+    }
+
+    [Fact]
+    public void Query_LongestKeyWithPeriod_FitsTheColumn()
+    {
+        var all = ExplorerQuery.Create("lichess", ExplorerQuery.AllowedRatings, ExplorerQuery.AllowedSpeeds).Recent(new DateTime(2026, 12, 24));
+        var longest = string.Join('/', Enumerable.Repeat("1p1p1p1p", 8)) + " w KQkq";
+        Assert.InRange((all.CachePrefix + longest).Length, 1, 255);
+    }
+
+    [Theory]
+    [InlineData("online")]
+    [InlineData("local")]
+    public async Task Position_Recent_AsksForThePeriod_AndStoresItSeparately(string source)
+    {
+        var userId = await UserAsync();
+        var handler = source == "local" ? _localHandler : _handler;
+        handler.Respond(StartKey, StartJson);
+
+        var r = await Service().PositionAsync(userId, StartFen, source, Blitz, CancellationToken.None, recent: true);
+        Assert.Equal("ok", r.Status);
+        Assert.EndsWith("&since=2025-09", Assert.Single(handler.Urls));
+        await Service().PositionAsync(userId, StartFen, source, Blitz, CancellationToken.None, recent: true);
+        Assert.Single(handler.Urls);
+        await Service().PositionAsync(userId, StartFen, source, Blitz, CancellationToken.None);
+        Assert.Equal(2, handler.Urls.Count);
+        Assert.DoesNotContain("since", handler.Urls[1]);
+        if (source == "online")
+            Assert.Equal([Blitz.CachePrefix + StartKey, Blitz.CachePrefix + "recent|" + StartKey],
+                (await _db.LichessExplorerCacheEntries.Select(e => e.CacheKey).ToListAsync()).OrderBy(k => k.Length));
+    }
+
+    [Fact]
+    public async Task Position_Recent_AfterAMonth_IsFetchedAgainIntoTheSameRow()
+    {
+        var userId = await UserAsync();
+        _handler.Respond(StartKey, StartJson);
+        await Service().PositionAsync(userId, StartFen, "online", Blitz, CancellationToken.None, recent: true);
+
+        _time.Advance(RepertoireExplorerService.RecentCacheTtl + TimeSpan.FromDays(1));
+        await Service().PositionAsync(userId, StartFen, "online", Blitz, CancellationToken.None, recent: true);
+
+        Assert.Equal(2, _handler.Urls.Count);
+        Assert.NotEqual(_handler.Urls[0], _handler.Urls[1]);
+        Assert.Equal(1, await _db.LichessExplorerCacheEntries.CountAsync());
+    }
+
+    [Fact]
+    public async Task Gate_HasSpare_KeepsRequestsForTheNormalStatistics()
+    {
+        var gate = new LichessExplorerGate(_time, burst: 7, refillInterval: TimeSpan.FromSeconds(4));
+        Assert.True(gate.HasSpare);
+        await gate.PaceAsync(CancellationToken.None);
+        Assert.True(gate.HasSpare);
+        await gate.PaceAsync(CancellationToken.None);   // noch 5 = die Reserve
+        Assert.False(gate.HasSpare);
+        _time.Advance(TimeSpan.FromSeconds(4));
+        Assert.True(gate.HasSpare);
+        gate.Block();
+        Assert.False(gate.HasSpare);
+    }
+
     [Fact]
     public void Query_ValidatesAndOrders()
     {

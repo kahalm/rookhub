@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs;
 using RookHub.Api.DTOs.Repertoires;
+using RookHub.Api.Models;
 using static RookHub.Api.Services.Repertoires.RepertoireLineSource;
 
 namespace RookHub.Api.Services.Repertoires;
@@ -115,41 +116,9 @@ public class RepertoirePositionLookupService
             ? OverviewLinesPerRepertoire
             : take <= 0 ? MaxLinesSingle : Math.Min(take, MaxPage);
         if (repertoireId == null) skip = 0;
-        var readable = RepertoireAccess.ReadableBy(_db, userId).AsNoTracking();
-        if (repertoireId != null) readable = readable.Where(r => r.Id == repertoireId.Value);
-        var reps = await readable
-            .Select(r => new
-            {
-                r.Id,
-                r.Name,
-                r.Kind,
-                r.OpponentJson,
-                r.WriteTarget,
-                Owned = r.UserId == userId,
-                r.UpdatedAt,
-                Bytes = r.Files.Sum(f => (long?)f.FileSize) ?? 0,
-            })
-            .ToListAsync(ct);
-        if (selection != null) reps = reps.Where(r => selection.Contains(r.Id, r.Owned, r.Name, r.OpponentJson, r.WriteTarget)).ToList();
-        var result = new PositionLookupResultDto { ReadableRepertoires = reps.Count };
-        if (reps.Count == 0) return result;
-
-        var fresh = await _readiness.FreshAsync(
-            reps.Select(r => new RepertoireIndexReadiness.Source(r.Id, r.UpdatedAt, r.Bytes)).ToList(), ct);
-        result.PendingRepertoires = reps.Count - fresh.Count;
-        if (fresh.Count == 0) return result;
-
-        var hash = RepertoirePositionIndexer.HashKey(NormalizeKey(fen));
-        var freshIds = fresh.ToList();
-        var hits = await _db.RepertoireIndexPositions.AsNoTracking()
-            .Where(p => p.KeyHash == hash && freshIds.Contains(p.RepertoireId))
-            .Select(p => new { p.RepertoireId, p.GameIndex, p.Ply })
-            .ToListAsync(ct);
-        if (color is { } wanted && hits.Count > 0)
-        {
-            var ofColor = await LinesOfColorAsync(userId, wanted, hash, freshIds, ct);
-            hits = hits.Where(h => ofColor.Contains((h.RepertoireId, h.GameIndex))).ToList();
-        }
+        var found = await FindAsync(userId, fen, repertoireId, selection, color, ct);
+        var (reps, hits) = (found.Searched, found.Hits);
+        var result = new PositionLookupResultDto { ReadableRepertoires = reps.Count, PendingRepertoires = reps.Count - found.Fresh.Count };
         if (hits.Count == 0) return result;
 
         // Je Repertoire: Gesamtzahl + die gewünschte Scheibe (nach Linien-Index). Namen nur für diese Scheibe laden —
@@ -184,11 +153,11 @@ public class RepertoirePositionLookupService
             };
             foreach (var hit in lines)
             {
-                var found = names.TryGetValue((hit.RepertoireId, hit.GameIndex), out var name);
+                var named = names.TryGetValue((hit.RepertoireId, hit.GameIndex), out var name);
                 rep.Lines.Add(new RepertoireLineMatchDto
                 {
-                    Chapter = found ? name.Chapter : string.Empty,
-                    LineName = found ? name.LineName : string.Empty,
+                    Chapter = named ? name.Chapter : string.Empty,
+                    LineName = named ? name.LineName : string.Empty,
                     GameIndex = hit.GameIndex,
                     Ply = hit.Ply,
                 });
@@ -197,6 +166,48 @@ public class RepertoirePositionLookupService
             result.Repertoires.Add(rep);
         }
         return result;
+    }
+
+    /// <summary>Durchsuchtes Repertoire samt Angaben für Auswahl und Anzeige.</summary>
+    internal sealed record Searched(int Id, string Name, RepertoireKind Kind, string? OpponentJson, RepertoireWriteTarget WriteTarget,
+        bool Owned, DateTime UpdatedAt, long Bytes);
+
+    /// <summary>Eine Linie mit der gesuchten Stellung; <c>Ply</c> −1 = nur in einer Variante.</summary>
+    internal readonly record struct Hit(int RepertoireId, int GameIndex, int Ply);
+
+    /// <param name="Fresh">Ids mit gültigem Index; die übrigen aus <paramref name="Searched"/> stehen noch aus.</param>
+    internal sealed record Found(List<Searched> Searched, HashSet<int> Fresh, List<Hit> Hits);
+
+    /// <summary>Alle Linien mit der Stellung <paramref name="fen"/> in den gewählten Repertoires: die Suche hinter
+    /// <c>position-lookup</c> und <c>position-comments</c>.</summary>
+    internal async Task<Found> FindAsync(int userId, string fen, int? repertoireId, RepertoireSelection? selection, char? color,
+        CancellationToken ct)
+    {
+        var readable = RepertoireAccess.ReadableBy(_db, userId).AsNoTracking();
+        if (repertoireId != null) readable = readable.Where(r => r.Id == repertoireId.Value);
+        var reps = await readable
+            .Select(r => new Searched(r.Id, r.Name, r.Kind, r.OpponentJson, r.WriteTarget, r.UserId == userId, r.UpdatedAt,
+                r.Files.Sum(f => (long?)f.FileSize) ?? 0))
+            .ToListAsync(ct);
+        if (selection != null) reps = reps.Where(r => selection.Contains(r.Id, r.Owned, r.Name, r.OpponentJson, r.WriteTarget)).ToList();
+        if (reps.Count == 0) return new Found(reps, [], []);
+
+        var fresh = await _readiness.FreshAsync(
+            reps.Select(r => new RepertoireIndexReadiness.Source(r.Id, r.UpdatedAt, r.Bytes)).ToList(), ct);
+        if (fresh.Count == 0) return new Found(reps, fresh, []);
+
+        var hash = RepertoirePositionIndexer.HashKey(NormalizeKey(fen));
+        var freshIds = fresh.ToList();
+        var hits = await _db.RepertoireIndexPositions.AsNoTracking()
+            .Where(p => p.KeyHash == hash && freshIds.Contains(p.RepertoireId))
+            .Select(p => new Hit(p.RepertoireId, p.GameIndex, p.Ply))
+            .ToListAsync(ct);
+        if (color is { } wanted && hits.Count > 0)
+        {
+            var ofColor = await LinesOfColorAsync(userId, wanted, hash, freshIds, ct);
+            hits = hits.Where(h => ofColor.Contains((h.RepertoireId, h.GameIndex))).ToList();
+        }
+        return new Found(reps, fresh, hits);
     }
 
     /// <summary>Die Linien mit der Stellung <paramref name="hash"/>, deren Kapitel für den Nutzer die Farbe hat.</summary>

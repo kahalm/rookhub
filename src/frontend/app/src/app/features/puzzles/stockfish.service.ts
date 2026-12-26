@@ -114,6 +114,20 @@ export class StockfishService implements OnDestroy {
     return top;
   }
 
+  /** Bewertung aus Sicht von Weiß bis `depth`, höchstens `moveTimeMs` lang; `depth` im Ergebnis ist die erreichte Tiefe. */
+  async evaluate(fen: string, depth: number, moveTimeMs: number, signal?: AbortSignal): Promise<{ cp?: number; mate?: number; depth: number } | null> {
+    let last: { cp?: number; mate?: number; depth: number } | null = null;
+    const side = whiteToMove(fen) ? 1 : -1;
+    await this.enqueue(fen, {
+      depth, moveTimeMs, signal,
+      onLine: line => {
+        const m = line.includes('bound ') ? null : line.match(/^info depth (\d+) .*?score (cp|mate) (-?\d+)/);
+        if (m) last = { [m[2]]: side * Number(m[3]) || 0, depth: Number(m[1]) };
+      },
+    });
+    return last;
+  }
+
   private enqueue(fen: string, options: SearchOptions): Promise<StockfishResult> {
     // init() INNERHALB der Kette: stürzt eine vorherige Suche ab (Worker weg), initialisiert
     // die nächste gequeuete Suche einen frischen Worker, statt mit „not initialized" zu scheitern.
@@ -202,7 +216,7 @@ export class StockfishService implements OnDestroy {
         this.reportEngineEvent?.('search_timeout', `depth=${depth}`);
         done(() => reject('Stockfish timeout'));
         this.drainSearch(worker);
-      }, SEARCH_TIMEOUT_MS);
+      }, Math.max(SEARCH_TIMEOUT_MS, moveTimeMs + 2000));
       // Damit ein Crash (handleCrash) diese Suche sofort sauber beenden kann (Timeout+Listener weg).
       this.currentAbort = () => done(() => reject('Stockfish worker crashed'));
 
