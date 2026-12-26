@@ -77,6 +77,10 @@ public sealed class MariaDbSchema : IAsyncDisposable
     {
         try
         {
+            // Ruhende Verbindungen schließen: jedes Schema hat eigene Pools (Tests und hochgefahrene Anwendung), und
+            // die bleiben sonst drei Minuten offen. Läuft die Suite schnell, sind die 151 Verbindungen des Servers
+            // nach einigen Dutzend Klassen verbraucht („Too many connections“). Benutzte Verbindungen enden bei Rückgabe.
+            await MySqlConnector.MySqlConnection.ClearAllPoolsAsync();
             await using var admin = new MySqlConnector.MySqlConnection(_baseConn);
             await admin.OpenAsync();
             await using var cmd = admin.CreateCommand();
