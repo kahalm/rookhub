@@ -80,8 +80,6 @@
     "linePaused": "ラインを一時停止しました — ライン一覧で再開できます",
     "pausedNote": "このラインは一時停止中です — 選択したので表示されています。",
     "reviewNav": "ラインを順に見る",
-    "reviewStart": "最初へ",
-    "reviewEnd": "最終局面へ",
     "reviewEngine": "エンジン",
     "reviewEngineTip": "エンジンのオン/オフ（解析ボードと同じ）— この端末に保存されます",
     "reviewEngineOffline": "オフラインではエンジンなし — 順に見ることはできます",
@@ -714,8 +712,7 @@
       "first": "最初の手",
       "previous": "前の手",
       "next": "次の手",
-      "last": "最後の手",
-      "flip": "盤を反転"
+      "last": "最後の手"
     }
   },
   "profile": {
@@ -2110,8 +2107,6 @@
       "line": "ライン",
       "infoLine": "解説ライン（出題なし）",
       "selectHint": "左側からラインを選んで表示します。",
-      "first": "最初の手",
-      "last": "最後の手",
       "play": "自動再生",
       "pause": "一時停止",
       "prevLine": "前のライン",
@@ -3833,7 +3828,6 @@
     "lines": "候補手",
     "calculating": "計算中…",
     "engineOff": "エンジン オフ",
-    "start": "開始",
     "flip": "盤を反転",
     "reset": "リセット",
     "noMoves": "まだ手がありません — 盤上で手を指してください。",
@@ -5623,10 +5617,6 @@
     "sideWhite": "白",
     "sideBlack": "黒",
     "plyPosition": "{{total}} 手中 {{shown}} 手目",
-    "plyPrev": "1 手戻る（左矢印）",
-    "plyNext": "1 手進む（右矢印）",
-    "plyFirst": "最初へ",
-    "plyLast": "最後へ",
     "continueHere": "ここから続ける",
     "arrowHint": "矢印キー ← → で手を進めます。カーソルが手の入力欄にある場合は、先に盤をクリックしてください。",
     "generated": "生成",

@@ -21,7 +21,6 @@ import { cardLang, cardSan } from '../../../shared/player-card/card-lang';
 import { spokenNotation } from '../../../shared/chess/san-notation';
 import { localStore, readRaw, writeRaw } from '../../../core/local-json-store';
 import { isBoardHotkey } from '../../../shared/keyboard.util';
-import { IconLabelDirective } from '../../../shared/icon-label/icon-label.directive';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { loadErrorKind } from '../../../shared/load-error/load-error-cause';
 import { destsAt } from '../repertoire-trainer.util';
@@ -31,6 +30,7 @@ import { DEFAULT_THRESHOLD_CP, DeviationJudge, THRESHOLD_OPTIONS } from './devia
 import { DeviationSession, linesOf } from './deviation-session';
 import { titleHintQuery } from '../../analysis/analysis-title.util';
 import { SanPipe } from '../../../shared/chess/san.pipe';
+import { MoveNavComponent } from '../../../shared/move-nav/move-nav.component';
 
 /** Schwelle „gut" in Zentibauern — je Gerät (Vorgabe 30). */
 export const DEVIATION_THRESHOLD_KEY = 'rookhub_deviation_threshold';
@@ -51,8 +51,7 @@ function readThreshold(): number {
   selector: 'app-deviation-trainer',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatFormFieldModule, MatSelectModule, MatTooltipModule, TranslatePipe, SanPipe, PuzzleBoardComponent,
-    IconLabelDirective, LoadErrorComponent],
+  imports: [RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatFormFieldModule, MatSelectModule, MatTooltipModule, TranslatePipe, SanPipe, PuzzleBoardComponent, LoadErrorComponent, MoveNavComponent],
   templateUrl: './deviation-trainer.component.html',
   styleUrls: ['./deviation-trainer.component.scss'],
 })

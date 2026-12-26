@@ -42,8 +42,6 @@ const EXCEPTIONS: Readonly<Record<string, readonly FlipException[]>> = {
     { match: 'cursorFen', why: 'Knopf ⇅ unter dem Brett', ownButton: '(click)="flipped.set(!flipped())"' }],
   'src/app/features/games/summary/summary-inline-board.component.ts': [
     { match: 'fen()', why: 'Knopf in der Leiste unter dem kleinen Brett', ownButton: '(click)="turned.set(!turned())"' }],
-  'src/app/features/reconstruct/shared-reconstruction.component.ts': [
-    { match: 'boardFen()', why: 'Knopf in der Zugleiste', ownButton: '(click)="flipped = !flipped"' }],
   'src/app/features/repertoire/merged-tree/merged-tree.component.html': [
     { match: '[fullscreenMode]', why: 'Breit Knopf in der Brettzeile, am Handy Knopf im Reiter Optionen', ownButton: '(flip)="board.turn()"' }],
   'src/app/features/training-videos/training-lesson.component.ts': [

@@ -22,17 +22,11 @@ const OWN: Readonly<Record<string, string>> = {
   'src/app/features/games/shared-game.component.html': 'acht Knöpfe: „zurück“ und „vor“ groß in der Mitte, Sprünge mit Abstand gegen Fehlgriffe',
   'src/app/features/games/summary/summary-game-board.component.ts': 'gleiche Reihenfolge wie auf der Partieseite',
 
+  'src/app/features/ebooks/ebook-board.component.html': '„Ende“ führt auch aus einer eigenen Nebenlinie in die Partie zurück, „vor“ nicht',
+  'src-turnier/app/features/tournaments/live/live-board-study.component.ts': 'folgt der laufenden Partie: „Ende“ ist die Live-Stellung, „vor“ geht auch in die eigene Variante',
+
   // ── noch nicht umgestellt ──
-  'src/app/features/analysis/analysis.component.html': TODO,
-  'src/app/features/analysis/room/analysis-room.component.html': TODO,
-  'src/app/features/courses/course-browse.component.ts': TODO,
-  'src/app/features/ebooks/ebook-board.component.html': TODO,
-  'src/app/features/reconstruct/part-editor.component.ts': TODO,
-  'src/app/features/reconstruct/shared-reconstruction.component.ts': TODO,
-  'src/app/features/repertoire/deviations/deviation-trainer.component.html': TODO,
   'src/app/features/repertoire/repertoire-detail.component.ts': TODO,
-  'src/app/features/repertoire/repertoire-trainer.component.html': TODO,
-  'src-turnier/app/features/tournaments/live/live-board-study.component.ts': TODO,
 };
 
 /** Hat dieser Quelltext eine eigene Leiste? Kommentare zählen nicht. */

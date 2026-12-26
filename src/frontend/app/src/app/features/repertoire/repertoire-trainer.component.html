@@ -409,10 +409,7 @@
               <!-- Nachbetrachtung (0.890.0): durch die Linie klicken, Engine zuschalten — wie im Analysebrett -->
               <div class="review" (click)="$event.stopPropagation()">
                 <div class="review-nav" role="group" [attr.aria-label]="'repertoireTrainer.reviewNav' | translate">
-                  <button mat-icon-button (click)="reviewTo(0)" [disabled]="reviewPly === 0" [appIconLabel]="'repertoireTrainer.reviewStart' | translate"><mat-icon>first_page</mat-icon></button>
-                  <button mat-icon-button (click)="reviewStep(-1)" [disabled]="reviewPly === 0" [appIconLabel]="'common.previous' | translate"><mat-icon>chevron_left</mat-icon></button>
-                  <button mat-icon-button (click)="reviewStep(1)" [disabled]="reviewPly >= reviewMax" [appIconLabel]="'common.next' | translate"><mat-icon>chevron_right</mat-icon></button>
-                  <button mat-icon-button (click)="reviewTo(reviewMax)" [disabled]="reviewPly >= reviewMax" [appIconLabel]="'repertoireTrainer.reviewEnd' | translate"><mat-icon>last_page</mat-icon></button>
+                  <app-move-nav [atStart]="reviewPly === 0" [atEnd]="reviewPly >= reviewMax" (first)="reviewTo(0)" (previous)="reviewStep(-1)" (next)="reviewStep(1)" (last)="reviewTo(reviewMax)" />
                   <button mat-stroked-button class="engine-toggle" [class.on]="reviewEngineOn && reviewEngineAvailable" [attr.aria-pressed]="reviewEngineOn"
                           (click)="toggleReviewEngine()" [disabled]="!reviewEngineAvailable"
                           [matTooltip]="(reviewEngineAvailable ? 'repertoireTrainer.reviewEngineTip' : 'repertoireTrainer.reviewEngineOffline') | translate">

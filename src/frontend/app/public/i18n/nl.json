@@ -80,8 +80,6 @@
     "linePaused": "Lijn gepauzeerd — hervat hem in de lijnenlijst",
     "pausedNote": "Deze lijn is gepauzeerd — hij verschijnt alleen omdat je hem hebt gekozen.",
     "reviewNav": "Door de lijn bladeren",
-    "reviewStart": "Naar het begin",
-    "reviewEnd": "Naar de eindstelling",
     "reviewEngine": "Engine",
     "reviewEngineTip": "Engine aan/uit (zoals op het analysebord) — onthouden op dit apparaat",
     "reviewEngineOffline": "Geen engine offline — bladeren werkt nog steeds",
@@ -714,8 +712,7 @@
       "first": "Eerste zet",
       "previous": "Vorige zet",
       "next": "Volgende zet",
-      "last": "Laatste zet",
-      "flip": "Bord draaien"
+      "last": "Laatste zet"
     }
   },
   "profile": {
@@ -2110,8 +2107,6 @@
       "line": "Lijn",
       "infoLine": "Uitleglijn (geen quiz)",
       "selectHint": "Kies links een lijn om hem te bekijken.",
-      "first": "Eerste zet",
-      "last": "Laatste zet",
       "play": "Automatisch afspelen",
       "pause": "Pauze",
       "prevLine": "Vorige lijn",
@@ -3833,7 +3828,6 @@
     "lines": "Lijnen",
     "calculating": "Berekenen…",
     "engineOff": "Motor uit",
-    "start": "Start",
     "flip": "Bord omdraaien",
     "reset": "Opnieuw",
     "noMoves": "Nog geen zetten — speel zetten op het bord.",
@@ -5623,10 +5617,6 @@
     "sideWhite": "Wit",
     "sideBlack": "Zwart",
     "plyPosition": "Zet {{shown}} van {{total}}",
-    "plyPrev": "Eén zet terug (pijl links)",
-    "plyNext": "Eén zet vooruit (pijl rechts)",
-    "plyFirst": "Naar het begin",
-    "plyLast": "Naar het einde",
     "continueHere": "Hier verdergaan",
     "arrowHint": "Pijltjestoetsen ← → stappen door de zetten. Als je cursor in het zetveld staat, klik dan eerst op het bord.",
     "generated": "gegenereerd",
