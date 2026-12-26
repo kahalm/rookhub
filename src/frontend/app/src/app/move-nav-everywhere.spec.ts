@@ -1,6 +1,6 @@
 /**
  * Unter jedem Brett dieselbe Zugleiste (`app-move-nav`, DESIGN 5.12). Eine Datei mit eigener Leiste, erkannt am Symbol für
- * „Anfang“, steht in OWN: mit dem fachlichen Grund oder als noch nicht umgestellt. Eine neue Leiste ohne Eintrag macht den Test
+ * „Anfang“, steht in OWN: mit dem fachlichen Grund. Eine neue Leiste ohne Eintrag macht den Test
  * rot, ein Eintrag, der nicht mehr gebraucht wird, ebenfalls.
  *
  * Gelesen werden die Quelltexte wie in board-flip-everywhere.spec.ts.
@@ -8,7 +8,6 @@
 type Served = { __karma__?: { files?: Record<string, unknown> } };
 
 const START_ICON = /<mat-icon[^>]*>\s*(first_page|skip_previous)\s*<\/mat-icon>/;
-const TODO = 'noch nicht umgestellt';
 
 const OWN: Readonly<Record<string, string>> = {
   'src/app/shared/move-nav/move-nav.component.ts': 'die gemeinsame Leiste selbst',
@@ -21,12 +20,8 @@ const OWN: Readonly<Record<string, string>> = {
   'src/app/features/training-videos/training-lesson.component.ts': 'springt im Video zum Sprecher, nicht zum Zug',
   'src/app/features/games/shared-game.component.html': 'acht Knöpfe: „zurück“ und „vor“ groß in der Mitte, Sprünge mit Abstand gegen Fehlgriffe',
   'src/app/features/games/summary/summary-game-board.component.ts': 'gleiche Reihenfolge wie auf der Partieseite',
-
   'src/app/features/ebooks/ebook-board.component.html': '„Ende“ führt auch aus einer eigenen Nebenlinie in die Partie zurück, „vor“ nicht',
   'src-turnier/app/features/tournaments/live/live-board-study.component.ts': 'folgt der laufenden Partie: „Ende“ ist die Live-Stellung, „vor“ geht auch in die eigene Variante',
-
-  // ── noch nicht umgestellt ──
-  'src/app/features/repertoire/repertoire-detail.component.ts': TODO,
 };
 
 /** Hat dieser Quelltext eine eigene Leiste? Kommentare zählen nicht. */

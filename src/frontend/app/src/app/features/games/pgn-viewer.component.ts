@@ -13,7 +13,7 @@ import { SanPipe } from '../../shared/chess/san.pipe';
 import { BottomTab, BottomTabsComponent } from '../../shared/bottom-tabs/bottom-tabs.component';
 import { BoardTapComponent } from '../../shared/move-nav/board-tap.component';
 import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
-import { mediaSignal } from '../../shared/layout/wide-media';
+import { PHONE_QUERY, mediaSignal } from '../../shared/layout/wide-media';
 import { PgnViewerService } from '../../shared/pgn-viewer/pgn-viewer.service';
 import { PreferencesService } from '../../core/preferences.service';
 import { PositionRepertoiresComponent } from '../repertoire/position-repertoires.component';
@@ -32,9 +32,6 @@ const TABS: readonly BottomTab<ViewerTab>[] = [
   { id: 'moves', icon: 'format_list_numbered', label: 'pgnViewer.tabs.moves' },
   { id: 'more', icon: 'more_horiz', label: 'pgnViewer.tabs.more' },
 ];
-
-/** Ab hier gilt die Handy-Ansicht des Fensters. */
-export const PHONE_QUERY = '(max-width: 768px) and (min-height: 560px)';
 
 export interface PgnViewerData {
   pgn: string;

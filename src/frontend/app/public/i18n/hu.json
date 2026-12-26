@@ -459,6 +459,17 @@
       "open": "LeagueHub megnyitása"
     }
   },
+  "reading": {
+    "commentBeside": "Megjegyzés a tábla mellett",
+    "insteadOf": "{{move}} helyett",
+    "instead": "{{move}} helyett",
+    "variation": "Változat: {{move}}",
+    "main": "Fővonal",
+    "backToMain": "vissza a fővonalhoz",
+    "backToVariation": "vissza a változathoz: {{move}}",
+    "backToMove": "vissza a vonal lépéséhez",
+    "hasComment": "megjegyzéssel"
+  },
   "pgnViewer": {
     "tabsLabel": "Nézet a tábla alatt",
     "tabs": {

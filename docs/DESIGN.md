@@ -2007,6 +2007,15 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   dahinter rechts der Textknopf „Auch spielen“ (`add`, ≥ 44 px, in der Herkunftszeile, nie im Zug-Knopf; gesperrt, solange gespeichert
   wird; scheitert das, Snackbar und der Zug bleibt). Brettpfeile zeigen verdrängte Züge **nicht**: sie zeigen, was man selbst spielt. In
   „Stellungen üben“ ist so ein Zug kein Fehler: eigener Hinweis mit den eigenen Zügen, der Zug geht zurück.
+- **Leseansicht** (`app-reading-view`, `shared/reading/`; bisher Repertoire-Linie und geteilte Linie): eine Partie oder Linie mit
+  Kommentaren und Varianten lesen. Breit steht rechts neben dem Brett oben eine Leiste, wo man ist, darunter der **Kommentar zum Zug auf
+  dem Brett** an festem Platz (40 % der Höhe) und darunter die Notation; die Spalte ist so hoch wie Brett und Zugleiste, beide Kästen
+  scrollen innen. In der Notation zeigt ein Punkt „hat Kommentar“, Varianten sind zugeklappt (erste Züge, Kommentaranfang) und öffnen
+  unter ihrem Zug. Der Symbolschalter `chat` links unter dem Brett („Kommentar neben dem Brett“, je Gerät gemerkt) holt die Kommentare in
+  den Text der Notation, der Kasten entfällt. Handy (bis 768 px Breite, ab 560 px Höhe): fester Rahmen, Reiter Kommentar / Züge, immer
+  nur EINE Linie; unter dem Kommentar „Statt 3.Lc4“ mit einer Zeile je Variante, antippen öffnet sie. In einer Variante führt die farbige
+  Leiste (`secondary-container`) eine Ebene zurück, Pfeile und Pfeiltasten bleiben in der Variante. Ein Zug im Kommentar zeigt nur seine
+  Stellung, dieselbe Leiste führt zurück. Am Handy steht der Seitenkopf nicht über einer offenen Linie (`reading-hide`), „Alle Linien“ schon.
 - **Partiefenster am Handy** (Nachspiel-Dialog der Meisterpartien und „Ähnliche Partien“, bis 768 px Breite und ab 560 px Höhe): fester
   Rahmen, von oben Kopf, Brett (so breit wie möglich, nie unter 200 px), Zugleiste, EIN Inhaltsbereich (nie unter 96 px, scrollt allein) und
   die gemeinsame Reiterleiste `app-bottom-tabs`: **Kommentar** (`chat`, Vorgabe: Zug und Kommentar der Stellung auf dem Brett, aufrecht in
@@ -2542,6 +2551,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
 | 2026-12-26 | 1.212.0 | Design-Durchsicht d14: 165 Funde umgesetzt; neue oder genauere Regeln in 3.5, 4.6, 5.1, 5.3, 5.4, 5.6, 5.8, 5.10, 5.12–5.14, 6 und 8.1–8.6, jeweils mit „(d14)“ markiert | Volle Durchsicht aller 1 228 geänderten Aufnahmen; gleiche Dinge sollen überall gleich aussehen und heißen | /ui-design-check d14 |
+| 2026-12-26 | offen | RookHub, Leseansicht `app-reading-view` für Repertoire-Linie und geteilte Linie: Kommentar zum Zug neben dem Brett, Varianten zum Aufklappen und Durchspielen; am Handy Reiter und immer nur eine Linie (8.1) | Der Kommentar stand weit unter dem Brett, verschachtelte Varianten wurden am Handy immer schmaler | #54 |
 | 2026-12-26 | offen | `app-move-nav` auch in Analysebrett, Analyseraum, Kurs-Durchblättern, Partie rekonstruieren und geteilter Rekonstruktion (dort „Brett drehen“ in der Brettzeile), Repertoire- und Abweichungs-Trainer (5.12) | Schritt 2: überall dieselben Symbole und Namen | #53 |
 | 2026-12-26 | offen | Eine gemeinsame Zugleiste `app-move-nav` und Tippzonen `app-board-tap`, zuerst im Partiefenster und in der geteilten Linie; dort steht „Brett drehen“ in der Brettzeile (5.12) | Rund 19 einzeln gebaute Leisten mit zwei Symbolsätzen; Verbesserungen kamen nicht überall an | #53 |
 | 2026-12-26 | offen | RookHub, Partiefenster am Handy: Brett und Zugleiste stehen fest, darunter Reiter Kommentar / Züge / Extras; „Brett drehen“ in der Brettzeile statt ⇅ in der Zugleiste; Reiterleiste als gemeinsamer Baustein `app-bottom-tabs` (8.1) | Beim Lesen langer Kommentare verschwand das Brett, der Kommentar zum aktuellen Zug war in der Liste zu suchen | Issue #52 |

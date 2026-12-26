@@ -7,7 +7,8 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { By } from '@angular/platform-browser';
 import { GameReviewComponent } from './game-review.component';
-import { PHONE_QUERY, PgnViewerComponent } from './pgn-viewer.component';
+import { PHONE_QUERY } from '../../shared/layout/wide-media';
+import { PgnViewerComponent } from './pgn-viewer.component';
 
 /** Die Auswertung fragt zweimal: schnell ohne Buchzüge (`?book=0`), danach einmal voll (0.664.0) — beide bekommen dieselbe Antwort. */
 function flushEvals(http: HttpTestingController, url: string, body: object): void {

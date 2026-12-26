@@ -835,6 +835,17 @@
     "gameOpensBook": "Stranica nepoznata: otvara knjigu",
     "pending": "{{count}} partija iz knjiga još se indeksira, popis možda nije potpun."
   },
+  "reading": {
+    "commentBeside": "Komentar pokraj ploče",
+    "insteadOf": "Umjesto {{move}}",
+    "instead": "umjesto {{move}}",
+    "variation": "Varijanta: {{move}}",
+    "main": "Glavna linija",
+    "backToMain": "natrag na glavnu liniju",
+    "backToVariation": "natrag na varijantu {{move}}",
+    "backToMove": "natrag na potez linije",
+    "hasComment": "s komentarom"
+  },
   "pgnViewer": {
     "tabsLabel": "Prikaz ispod ploče",
     "tabs": {

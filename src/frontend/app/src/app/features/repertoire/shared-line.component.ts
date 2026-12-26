@@ -6,13 +6,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { ChessBoardComponent } from '../../shared/pgn-viewer/chess-board.component';
 import { SanPipe } from '../../shared/chess/san.pipe';
-import { MoveListComponent } from '../../shared/pgn-viewer/move-list.component';
-import { BoardTapComponent } from '../../shared/move-nav/board-tap.component';
-import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
-import { PgnViewerService } from '../../shared/pgn-viewer/pgn-viewer.service';
-import { PreferencesService } from '../../core/preferences.service';
+import { ParsedGame, parsePgnTextWithSource } from '../../shared/pgn-viewer/pgn-parser';
+import { ReadingCursor } from '../../shared/reading/reading-cursor';
+import { readingOf } from '../../shared/reading/reading.util';
+import { ReadingViewComponent } from '../../shared/reading/reading-view.component';
+import { splitLineComment } from './reading-comment.util';
 import { RepertoireService, SharedLine } from '../../core/repertoire.service';
 import { isBoardHotkey } from '../../shared/keyboard.util';
 import { ShareUnavailableComponent } from '../../shared/share-unavailable/share-unavailable.component';
@@ -22,20 +21,15 @@ import { AuthService } from '../../core/auth.service';
 import { localizeSan } from '../../shared/chess/keyboard-move.util';
 import { spokenNotation } from '../../shared/chess/san-notation';
 
-/**
- * Öffentliche Nur-Ansehen-Seite einer geteilten Repertoire-Linie (Route <c>/l/:token</c>, kein
- * Login nötig). Spiegelt die geteilte-Partie-Seite (<c>/g/:token</c>): reused den PgnViewerService
- * + chess-board/move-list.
- */
+/** Öffentliche Nur-Ansehen-Seite einer geteilten Repertoire-Linie (Route <c>/l/:token</c>, kein Login nötig), in der Leseansicht. */
 @Component({
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-shared-line',
   standalone: true,
   imports: [
     CommonModule, MatButtonModule, MatIconModule, MatCardModule, MatProgressSpinnerModule,
-    TranslatePipe, SanPipe, ChessBoardComponent, MoveListComponent, RouterLink, ShareUnavailableComponent, LoadErrorComponent, MoveNavComponent, BoardTapComponent,
+    TranslatePipe, SanPipe, RouterLink, ShareUnavailableComponent, LoadErrorComponent, ReadingViewComponent,
   ],
-  providers: [PgnViewerService],
   template: `
     <div class="shared-page">
       @if (loading) {
@@ -61,39 +55,23 @@ import { spokenNotation } from '../../shared/chess/san-notation';
               }
             </span>
             <!-- Geteiltes Kapitel: je Linie eine Partie im PGN → Linie wählen, vor/zurück. -->
-            @if (service.games.length > 1) {
+            @if (games.length > 1) {
               <div class="line-picker">
-                <button mat-icon-button (click)="pickLine(service.currentGameIndex - 1)" [disabled]="service.currentGameIndex <= 0"
+                <button mat-icon-button (click)="pickLine(index - 1)" [disabled]="index <= 0"
                         [attr.aria-label]="'repertoire.shareLine.prevLine' | translate"><mat-icon>chevron_left</mat-icon></button>
-                <select class="line-select" [value]="service.currentGameIndex" (change)="pickLine(+$any($event.target).value)"
+                <select class="line-select" [value]="index" (change)="pickLine(+$any($event.target).value)"
                         [attr.aria-label]="'repertoire.shareLine.pickLine' | translate">
-                  @for (g of service.games; track $index) {
-                    <option [value]="$index" [selected]="$index === service.currentGameIndex">{{ lineLabel($index) }}</option>
+                  @for (g of games; track $index) {
+                    <option [value]="$index" [selected]="$index === index">{{ lineLabel($index) }}</option>
                   }
                 </select>
-                <button mat-icon-button (click)="pickLine(service.currentGameIndex + 1)" [disabled]="service.currentGameIndex >= service.games.length - 1"
+                <button mat-icon-button (click)="pickLine(index + 1)" [disabled]="index >= games.length - 1"
                         [attr.aria-label]="'repertoire.shareLine.nextLine' | translate"><mat-icon>chevron_right</mat-icon></button>
-                <span class="line-count">{{ 'repertoire.shareLine.lineOf' | translate: { n: service.currentGameIndex + 1, total: service.games.length } }}</span>
+                <span class="line-count">{{ 'repertoire.shareLine.lineOf' | translate: { n: index + 1, total: games.length } }}</span>
               </div>
             }
           </div>
-          <div class="body">
-            <div class="board-section">
-              <div class="board-wrap">
-                <app-chess-board [fen]="service.currentFen" [lastMove]="service.lastMove" [flipped]="flipped" />
-                <app-board-tap (previous)="service.goBack()" (next)="service.goForward()" />
-              </div>
-              <div class="nav">
-                <app-move-nav [atStart]="service.currentMoveIndex < 0" [atEnd]="!service.currentGame || service.currentMoveIndex >= service.currentGame.moves.length - 1"
-                              (first)="service.goToStart()" (previous)="service.goBack()" (next)="service.goForward()" (last)="service.goToEnd()" />
-              </div>
-            </div>
-            <div class="moves-section">
-              @if (service.currentGame; as g) {
-                <app-move-list [moves]="g.moves" [currentMoveIndex]="service.currentMoveIndex" [comments]="g.comments" (moveClicked)="service.goToMove($event)" />
-              }
-            </div>
-          </div>
+          <app-reading-view [cursor]="reading" [split]="splitComment" />
         </mat-card>
       }
     </div>
@@ -118,23 +96,8 @@ import { spokenNotation } from '../../shared/chess/san-notation';
     .line-select { flex: 1 1 auto; min-width: 0; max-width: 420px; padding: 6px 8px; border-radius: 4px; font: inherit;
       border: 1px solid color-mix(in srgb, currentColor 20%, transparent); background: var(--mat-sys-surface-container); color: inherit; }
     .line-count { white-space: nowrap; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin-left: 4px; }
-    .body { display: flex; gap: 16px; align-items: flex-start; }
-    .board-section { width: var(--board-size); display: flex; flex-direction: column; align-items: center; gap: 8px; flex-shrink: 0; }
-    .board-wrap { position: relative; width: var(--board-size); }
-    .board-wrap app-chess-board { display: block; width: var(--board-size); }
-    .nav { display: flex; gap: 4px; }
-    .moves-section { flex: 1; border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 4px; min-width: 180px; overflow: auto; max-height: 60vh; }
-    /* a1-rk-geteilt-recon-tablet: zweispaltig erst ab 900 px (DESIGN 4.2). Tablet hochkant (769–899 px) stapelt Brett
-       über Zugliste — nebeneinander blieb das Brett beim Mindestwert 360 px und die untere Hälfte leer. Das Brett nimmt
-       die Kartenbreite, höchstens bis zur Fensterhöhe. */
-    @media (max-width: 899.98px) {
-      .body { flex-direction: column; align-items: stretch; }
-      .board-section { width: 100%; max-width: 100%; align-items: center; }
-      .board-wrap { width: min(100%, max(360px, calc(100vh - 260px))); }
-      .board-wrap app-chess-board { width: 100%; }
-      .nav { justify-content: center; padding: 4px 0; }
-      .moves-section { width: 100%; max-height: 40vh; }
-    }
+    app-reading-view { --reading-board: var(--board-size); }
+    @media (max-width: 899.98px) { .shared-page { --board-size: max(360px, calc(100vh - 260px)); } }
     .load-card { padding: 8px 24px; }
     @media (max-width: 768px) {
       /* Randlos nur der Betrachter — Fehler-/Leerkarte behält 16 px Seitenrand (d12-rk-l-invalid-karte-ohne-rand). */
@@ -147,10 +110,8 @@ import { spokenNotation } from '../../shared/chess/san-notation';
       .line-count { display: none; }
       .rep { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .date { flex: none; }
-      .board-wrap { width: 100%; }
-      .moves-section { border-left: none; border-right: none; border-radius: 0; border-bottom: none; }
     }
-    @media (max-width: 299.98px) { .meta, .nav { flex-wrap: wrap; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
+    @media (max-width: 299.98px) { .meta { flex-wrap: wrap; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     /* a1-rk-geteilt-brett-ultrawide: Breitbild-Stufe (DESIGN 4.1) — Brett bis zur Fensterhöhe statt höchstens 680 px;
        die Seite rechnet weiter Brett + 520 px. */
     @media (min-width: 2400px) {
@@ -164,19 +125,30 @@ export class SharedLineComponent implements OnInit {
   notFound = false;
   /** Netz/5xx: „Erneut versuchen“ statt „gibt es nicht“ (loadErrorKind). */
   loadFailed = false;
-  flipped = false;
+  /** Die geteilten Linien; `index` ist die offene. */
+  games: ParsedGame[] = [];
+  private raw: string[] = [];
+  index = 0;
+  readonly reading = new ReadingCursor();
+  readonly splitComment = splitLineComment;
   private readonly auth = inject(AuthService);
   private readonly translate = inject(TranslateService);
   get loggedIn(): boolean { return this.auth.isLoggedIn; }
 
   constructor(
-    public service: PgnViewerService,
     private route: ActivatedRoute,
     private repertoires: RepertoireService,
-    public preferences: PreferencesService,
   ) {}
 
   ngOnInit(): void { this.fetch(); }
+
+  loadPgn(pgn: string): void {
+    const parsed = parsePgnTextWithSource(pgn);
+    this.games = parsed.map(p => p.game);
+    this.raw = parsed.map(p => p.raw);
+    this.index = 0;
+    if (this.games.length) this.pickLine(0); else this.reading.load([]);
+  }
 
   /** „Erneut versuchen“ nach einem Netz-/Serverfehler. */
   load(): void {
@@ -187,7 +159,7 @@ export class SharedLineComponent implements OnInit {
   private fetch(): void {
     const token = this.route.snapshot.paramMap.get('token') || '';
     this.repertoires.getSharedLine(token).subscribe({
-      next: l => { this.line = l; this.service.loadPgn(l.pgn); this.loading = false; },
+      next: l => { this.line = l; this.loadPgn(l.pgn); this.loading = false; },
       error: err => {
         if (loadErrorKind(err) === 'missing') this.notFound = true; else this.loadFailed = true;
         this.loading = false;
@@ -198,20 +170,20 @@ export class SharedLineComponent implements OnInit {
   @HostListener('window:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {
     if (!isBoardHotkey(event)) return;
-    if (event.key === 'ArrowLeft') { event.preventDefault(); this.service.goBack(); }
-    else if (event.key === 'ArrowRight') { event.preventDefault(); this.service.goForward(); }
-    else if (event.key === 'ArrowUp' && this.service.games.length > 1) { event.preventDefault(); this.pickLine(this.service.currentGameIndex - 1); }
-    else if (event.key === 'ArrowDown' && this.service.games.length > 1) { event.preventDefault(); this.pickLine(this.service.currentGameIndex + 1); }
+    if (event.key === 'ArrowUp' && this.games.length > 1) { event.preventDefault(); this.pickLine(this.index - 1); }
+    else if (event.key === 'ArrowDown' && this.games.length > 1) { event.preventDefault(); this.pickLine(this.index + 1); }
   }
 
   /** Linie eines geteilten Kapitels wählen (außerhalb des Bereichs: nichts). */
   pickLine(index: number): void {
-    this.service.selectGame(index);
+    if (index < 0 || index >= this.games.length) return;
+    this.index = index;
+    this.reading.load(readingOf(this.games[index], this.raw[index]));
   }
 
   /** Eintrag der Linienauswahl: „3. Sizilianisch, Najdorf — 6. Lg5“ (Titel + letzter Zug, damit gleiche Titel unterscheidbar sind). */
   lineLabel(index: number): string {
-    const g = this.service.games[index];
+    const g = this.games[index];
     if (!g) return '';
     const title = g.headers['Event'] && g.headers['Event'] !== '?' ? g.headers['Event'] : '';
     const last = g.moves.length > 0 ? g.moves[g.moves.length - 1] : null;

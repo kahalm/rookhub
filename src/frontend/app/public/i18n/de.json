@@ -835,6 +835,17 @@
     "gameOpensBook": "Seite unbekannt: öffnet das Buch",
     "pending": "{{count}} Buchpartien werden noch eingelesen, die Liste kann unvollständig sein."
   },
+  "reading": {
+    "commentBeside": "Kommentar neben dem Brett",
+    "insteadOf": "Statt {{move}}",
+    "instead": "statt {{move}}",
+    "variation": "Variante: {{move}}",
+    "main": "Hauptlinie",
+    "backToMain": "zurück zur Hauptlinie",
+    "backToVariation": "zurück zur Variante {{move}}",
+    "backToMove": "zurück zum Zug der Linie",
+    "hasComment": "mit Kommentar"
+  },
   "pgnViewer": {
     "tabsLabel": "Ansicht unter dem Brett",
     "tabs": {
