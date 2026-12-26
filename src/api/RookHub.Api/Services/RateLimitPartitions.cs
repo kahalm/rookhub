@@ -122,9 +122,9 @@ public static class RateLimitPartitions
     public const int ExtensionAnalyzePermitPerMinute = 30;
 
     /// <summary>Policy-Name des Baummodus und der Ähnlichkeitssuche im Repertoire (<c>position-tree</c>,
-    /// <c>similar-positions</c>).</summary>
+    /// <c>similar-positions</c>) und der Kommentare zur Stellung (<c>position-comments</c>).</summary>
     public const string RepertoireScanPolicy = "repertoire-scan";
-    /// <summary>Anfragen je Konto und Minute (beide Endpunkte teilen EIN Fenster). Jede spielt alle lesbaren
+    /// <summary>Anfragen je Konto und Minute (alle drei Endpunkte teilen EIN Fenster). Jede spielt alle lesbaren
     /// Repertoire-Linien nach (bis zum Zeitbudget der Dienste); vorher galt nur der globale Deckel von 100/min je
     /// Adresse (Codereview 2026-09-29, N7-001). Bewusst ÜBER diesem Deckel: das Panel lädt im Baum- und im
     /// Ähnlich-Modus bei JEDEM Schritt durch eine Partie neu (Pfeiltasten in Analyse, PGN-Viewer, geteilter
