@@ -292,6 +292,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
     .viewer-layout.off { display: none; }
     /* Beim Lesen einer Linie gehört das Fenster Brett und Text; „Alle Linien“ bringt den Kopf zurück. */
     .detail-header.reading-hide { display: none; }
+    @media (max-width: 2399.98px) { .detail-container:has(app-reading-view.columns) { max-width: min(var(--page-max-width-columns), 96vw); } }
     :host { --reading-around: 300px; }
     :host-context(.app-fullscreen) { --reading-around: 210px; }
     app-reading-view { --reading-board: clamp(400px, calc(100vh - var(--reading-around)), 640px); }

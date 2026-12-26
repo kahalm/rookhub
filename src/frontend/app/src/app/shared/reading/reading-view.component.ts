@@ -1,8 +1,11 @@
 import { DOCUMENT, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, Signal, TemplateRef, Type, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
+import { BoardLayoutMenuComponent } from '../board-layout/board-layout-menu.component';
+import { BoardLayoutService } from '../board-layout/board-layout.service';
 import { BottomTab, BottomTabsComponent } from '../bottom-tabs/bottom-tabs.component';
 import { SanPipe } from '../chess/san.pipe';
 import { EngineToggleComponent } from '../engine-toggle/engine-toggle.component';
@@ -48,9 +51,9 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     NgComponentOutlet, NgTemplateOutlet, EngineToggleComponent, MatButtonModule, MatIconModule, TranslatePipe, SanPipe, IconLabelDirective, ChessBoardComponent, BoardTapComponent, MoveNavComponent,
-    BottomTabsComponent, ReadingCommentComponent, ReadingMovesComponent, HeightHandleComponent,
+    BottomTabsComponent, ReadingCommentComponent, ReadingMovesComponent, HeightHandleComponent, BoardLayoutMenuComponent,
   ],
-  host: { '[class.phone]': 'phone()', '[class.engine-on]': '!!engine()?.on()', '(window:keydown)': 'onKeyDown($event)' },
+  host: { '[class.phone]': 'phone()', '[class.engine-on]': '!!engine()?.on()', '[class.below]': "layout() === 'below'", '[class.columns]': "layout() === 'columns'", '(window:keydown)': 'onKeyDown($event)' },
   template: `
     @let c = cursor();
     <div class="board-col">
@@ -65,13 +68,18 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
                     [appIconLabel]="'reading.commentBeside' | translate"><mat-icon>chat_bubble_outline</mat-icon></button>
           }
           @if (engine(); as e) { <app-engine-toggle [on]="e.on()" (toggled)="toggleEngine(e)" /> }
+          @if (!phone() && !inDialog) { <app-board-layout-menu /> }
         </div>
         <div class="steps">
           <app-move-nav [atStart]="c.atStart()" [atEnd]="c.atEnd()" (first)="c.first()" (previous)="c.previous()" (next)="c.next()" (last)="c.last()" />
         </div>
       </div>
+      @if (layout() === 'below') { <ng-container [ngTemplateOutlet]="commentBox" /> }
       @if (!phone() && extras(); as more) { <div class="extras"><ng-container [ngTemplateOutlet]="more" /></div> }
     </div>
+    @if (layout() === 'columns' && ((commented() && !inText()) || engine()?.on())) {
+      <div class="middle"><ng-container [ngTemplateOutlet]="commentBox" /><ng-container [ngTemplateOutlet]="engineBox" /></div>
+    }
     <div class="side">
       @if (c.preview()) {
         <button type="button" class="trail on" (click)="c.preview.set(null)">
@@ -88,14 +96,10 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
         </button>
       }
       <div class="info" #info>
-      @if (phone() ? shownTab() === 'comment' : commented() && !inText()) {
-        <div class="box comment-box" #comment><app-reading-comment [cursor]="c" [split]="split()" /></div>
-      }
-      @if (engine(); as e) {
-        @if (e.on() && engineVisible()) { <div class="engine-box"><ng-container [ngComponentOutlet]="e.panel" [ngComponentOutletInjector]="e.injector" /></div> }
-      }
+        @if (layout() === 'beside') { <ng-container [ngTemplateOutlet]="commentBox" /> }
+        @if (layout() !== 'columns') { <ng-container [ngTemplateOutlet]="engineBox" /> }
       </div>
-      @if (!phone() && ((commented() && !inText()) || engine()?.on())) { <app-height-handle [box]="info" [withEngine]="!!engine()?.on()" /> }
+      @if (!phone() && layout() === 'beside' && ((commented() && !inText()) || engine()?.on())) { <app-height-handle [box]="info" [withEngine]="!!engine()?.on()" /> }
       @if (!phone() || shownTab() === 'moves') {
         <div class="box moves-box"><app-reading-moves [cursor]="c" [split]="split()" [inText]="!phone() && inText()" [single]="phone()" /></div>
       }
@@ -106,6 +110,16 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
     @if (phone() && tabs().length > 1) {
       <app-bottom-tabs label="pgnViewer.tabsLabel" [tabs]="tabs()" [selected]="shownTab()" (selectedChange)="tab.set($event)" />
     }
+    <ng-template #commentBox>
+      @if (phone() ? shownTab() === 'comment' : commented() && !inText()) {
+        <div class="box comment-box" #comment><app-reading-comment [cursor]="c" [split]="split()" /></div>
+      }
+    </ng-template>
+    <ng-template #engineBox>
+      @if (engine(); as e) {
+        @if (e.on() && engineVisible()) { <div class="engine-box"><ng-container [ngComponentOutlet]="e.panel" [ngComponentOutletInjector]="e.injector" /></div> }
+      }
+    </ng-template>
   `,
   styles: [`
     /* --reading-board: Brettbreite, von der Seite gesetzt; --reading-phone-board: Höchstmaß am Handy, wenn der Rahmen nicht das Fenster ist. */
@@ -140,10 +154,23 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
     @media (min-width: 900px) {
       :host(:not(.phone)) .side .info.sized { flex: 0 1 var(--info-height); display: flex; flex-direction: column; gap: 12px; min-height: 0; }
       :host(:not(.phone)) .side .info.sized > .comment-box { flex: 1 1 0; min-height: 60px; }
-      :host(:not(.phone)) .side .info.sized > .engine-box { flex: 0 1 auto; min-height: 60px; }
+      :host(:not(.phone)) .side .info.sized > .engine-box { flex: 0 1 auto; min-height: 92px; }
+      :host(:not(.phone)) .side .info.sized:has(> .engine-box) { min-height: 164px; }
+      :host(:not(.phone)) .side .info.sized:not(:has(> .comment-box)) { flex-basis: auto; min-height: 92px; max-height: var(--info-height); }
       :host(:not(.phone)) .side:has(.info.sized) .moves-box { min-height: 120px; }
     }
     .moves-box { flex: 1 1 0; min-height: 0; padding: 8px 12px; }
+
+    /* Andere Aufteilungen (BoardLayoutService). Alles endet am unteren Fensterrand, im hohen Fenster mit dem Brett. */
+    :host { --bottom: 138px; }
+    :host-context(.app-fullscreen) { --bottom: 58px; }
+    :host(.below) { --beside: min(var(--reading-board, 480px), max(300px, calc(100vh - var(--bottom) - 226px))); grid-template-columns: var(--beside) minmax(0, 1fr); }
+    :host(.below) .comment-box, :host(.below.engine-on) .comment-box { margin-top: 8px; height: clamp(124px, calc(100vh - var(--beside) - var(--bottom) - 90px), 260px); }
+    :host(.columns) { --beside: min(var(--reading-board, 480px), max(460px, 33vw)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: var(--beside);
+      grid-template-rows: minmax(min(calc(100vh - var(--bottom)), calc(var(--beside) + 340px)), auto); }
+    .middle { display: flex; flex-direction: column; gap: 12px; min-width: 0; height: 0; min-height: 100%; }
+    .middle .comment-box, :host(.engine-on) .middle .comment-box { flex: 1 1 0; min-height: 120px; }
+    .middle .engine-box { flex: 0 1 auto; min-height: 60px; }
 
     @media (max-width: 899.98px) {
       :host { grid-template-columns: minmax(0, 1fr); }
@@ -196,6 +223,10 @@ export class ReadingViewComponent {
   private readonly commentBox = viewChild<ElementRef<HTMLElement>>('comment');
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly layouts = inject(BoardLayoutService);
+  /** Im Partiefenster (Dialog) ist die Höhe eine andere, dort bleibt es bei der Vorgabe. */
+  readonly inDialog = !!inject(MatDialogRef, { optional: true });
+  readonly layout = computed(() => this.phone() || this.inDialog ? 'beside' : this.layouts.layout());
 
   constructor() {
     const body = inject(DOCUMENT).body;

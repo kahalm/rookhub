@@ -2063,6 +2063,10 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Fenster und bleibt stehen, wenn die Spalte daneben länger ist. Kommentar und Engine stehen über die ganze Breite untereinander.
   Der Griff darunter (`app-height-handle`, wie der Trenner im E-Book-Leser: ziehen, ↑/↓, Doppelklick = Vorgabe) verteilt die Höhe zwischen
   ihnen und den Zügen; gemerkt je Gerät und für beide Ansichten gemeinsam, mit und ohne Engine getrennt. Unter 900 px gibt es ihn nicht.
+  Knopf „Aufteilung“ (`app-board-layout-menu`, `view_quilt`) neben den Schaltern für Kommentar und Engine: alles neben dem Brett (Vorgabe),
+  Kommentar unter dem Brett (ab 900 px) oder drei Spalten Brett | Kommentar und Engine | Züge (ab 1 180 px, die Seite wird dafür bis 1 720 px breit,
+  `--page-max-width-columns`); je Gerät gemerkt. Passt die Wahl
+  nicht ins Fenster, gilt die Vorgabe. Den Griff gibt es nur in der Vorgabe, im Dialog keine Auswahl.
 - **Gesamtbaum: Kommentare zur Stellung**: breit ein leicht getönter Kasten zwischen Zugzeile und Zugliste, fest 32 % der Brettbreite hoch (mindestens
   168 px, mit Engine 24 % und 124 px), damit die Liste beim Durchklicken nicht springt; der Text scrollt darin, ohne Kommentar sagt er das. Schalter `chat_bubble_outline`, Vorgabe
   an, je Gerät gemerkt. Unten steht fest, was den letzten Zug betrifft: Entwurf oder „Dein Zug“ mit seinen Knöpfen; sind die Kommentare
@@ -2619,7 +2623,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
 | 2026-12-26 | 1.212.0 | Design-Durchsicht d14: 165 Funde umgesetzt; neue oder genauere Regeln in 3.5, 4.6, 5.1, 5.3, 5.4, 5.6, 5.8, 5.10, 5.12–5.14, 6 und 8.1–8.6, jeweils mit „(d14)“ markiert | Volle Durchsicht aller 1 228 geänderten Aufnahmen; gleiche Dinge sollen überall gleich aussehen und heißen | /ui-design-check d14 |
-| 2026-12-26 | offen | RookHub, Gesamtbaum und Leseansicht breit: Brett immer ganz im Fenster, Höhe von Kommentar und Engine mit einem Griff verstellbar, Herkunft der Kommentare in einer Zeile (8.1) | Mit Engine blieb für die Züge kaum Platz, beim Scrollen war das Brett abgeschnitten | Test des Gesamtbaums, #56 |
+| 2026-12-26 | offen | RookHub, Gesamtbaum und Leseansicht breit: Brett immer ganz im Fenster, Höhe von Kommentar und Engine mit einem Griff verstellbar, drei Aufteilungen zur Wahl, Herkunft der Kommentare in einer Zeile (8.1) | Mit Engine blieb für die Züge kaum Platz, beim Scrollen war das Brett abgeschnitten | Test des Gesamtbaums, #56 |
 | 2026-12-26 | offen | Engine als gemeinsamer Baustein, neu in der Leseansicht; Partien eines Spielers im Gesamtbaum ebenfalls in der Leseansicht; Ergebnisbalken als gemeinsamer Baustein, Zahl nach Platz statt ab 22 % (5.12, 8.1) | Aus dem Gesamtbaum in eine Linie gesprungen fehlte die Engine; unter 22 % blieb der schwarze Teil auch breit leer | #53 |
 | 2026-12-26 | offen | RookHub, Partiefenster in der Leseansicht, dritter Reiter „Extras“ (8.1) | Varianten der Meisterpartien waren nur Text oder fehlten; dieselbe Ansicht wie bei Repertoire-Linien | #54 |
 | 2026-12-26 | offen | RookHub, Leseansicht `app-reading-view` für Repertoire-Linie und geteilte Linie: Kommentar zum Zug neben dem Brett, Varianten zum Aufklappen und Durchspielen; am Handy Reiter und immer nur eine Linie (8.1) | Der Kommentar stand weit unter dem Brett, verschachtelte Varianten wurden am Handy immer schmaler | #54 |

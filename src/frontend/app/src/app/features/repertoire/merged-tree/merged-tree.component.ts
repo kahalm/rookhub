@@ -43,6 +43,8 @@ import { RepertoireTreeComponent, TreeMove } from '../repertoire-tree.component'
 import { moveTrends } from '../move-trend.util';
 import { TreePopularityService } from '../tree-popularity.service';
 import { BoardEnginePanelComponent } from '../../games/board-engine-panel.component';
+import { BoardLayoutMenuComponent } from '../../../shared/board-layout/board-layout-menu.component';
+import { BoardLayoutService } from '../../../shared/board-layout/board-layout.service';
 import { EngineToggleComponent } from '../../../shared/engine-toggle/engine-toggle.component';
 import { HeightHandleComponent } from '../../../shared/height-handle/height-handle.component';
 import { draftKey, draftOf, knownLength } from './draft.util';
@@ -102,7 +104,7 @@ type View = 'loading' | 'error' | 'noRepertoires' | 'noneSelected' | 'noLines' |
     RouterLink, MatButtonModule, MatButtonToggleModule, MatIconModule, MatMenuModule, MatTooltipModule, TranslatePipe, HelpHintComponent, IconLabelDirective,
     LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, RepertoireTreeComponent, PositionRepertoiresComponent, PositionCommentsComponent,
     NgTemplateOutlet, TreeBottomBarComponent, TreeFrameBarDirective, TreeListBarComponent, TreeMoveRowComponent, TreeOptionsComponent, TreePlayerRowComponent,
-    TreePlayerGamesComponent, TreeGameReplayComponent, BoardEnginePanelComponent, EngineToggleComponent, HeightHandleComponent,
+    TreePlayerGamesComponent, TreeGameReplayComponent, BoardEnginePanelComponent, EngineToggleComponent, HeightHandleComponent, BoardLayoutMenuComponent,
   ],
   providers: [TreePopularityService, MergedTreePrefsService, OwnLineRemovalService, TreePlayerGamesService, TreeEvaluationService, BoardEngineService, TreeDisplayService, StockfishService, PositionNotesService, MoveNotesService],
   templateUrl: './merged-tree.component.html',
@@ -423,6 +425,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
 
   /** Unter 600 px: fester Rahmen mit Reitern. */
   readonly mobile = inject(TREE_NARROW);
+  readonly layouts = inject(BoardLayoutService);
   readonly tab = signal<TreeTab>('moves');
   /** Breit gibt es keine Reiter, und ein Entwurf zeigt immer die Züge. */
   readonly shownTab = computed((): TreeTab => !this.mobile() || this.draft() ? 'moves' : this.tab());

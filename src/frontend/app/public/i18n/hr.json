@@ -836,6 +836,7 @@
     "pending": "{{count}} partija iz knjiga još se indeksira, popis možda nije potpun."
   },
   "reading": {
+    "layout": {"title": "Raspored", "beside": "Sve pokraj ploče", "below": "Komentar ispod ploče", "columns": "Tri stupca"},
     "resize": "Povuci za promjenu visine (dvoklik: zadana visina)",
     "commentBeside": "Komentar pokraj ploče",
     "insteadOf": "Umjesto {{move}}",

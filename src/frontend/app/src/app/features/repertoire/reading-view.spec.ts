@@ -1,4 +1,5 @@
-import { Component, viewChild } from '@angular/core';
+import { Component, viewChild, signal } from '@angular/core';
+import { BoardLayout, BoardLayoutService } from '../../shared/board-layout/board-layout.service';
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { provideHttpClient } from '@angular/common/http';
@@ -22,12 +23,13 @@ const PGN = `[Event "x"]
 
 // Liegt hier und nicht in shared/: geprüft wird mit dem Kommentar-Zerleger der Repertoires.
 describe('ReadingViewComponent', () => {
-  function make(phone = false) {
+  function make(phone = false, layouts?: object) {
     spyOn(window, 'matchMedia').and.callFake((q: string) => ({ matches: phone && q === PHONE_QUERY, media: q,
       addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList);
     TestBed.configureTestingModule({
       imports: [ReadingViewComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' })],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+        ...(layouts ? [{ provide: BoardLayoutService, useValue: layouts }] : [])],
     });
     const cursor = new ReadingCursor();
     const [p] = parsePgnTextWithSource(PGN);
@@ -53,6 +55,19 @@ describe('ReadingViewComponent', () => {
     expect(el.querySelector('.moves-box')!.textContent).not.toContain('zielt auf f7');
     expect(el.querySelector('.m.active .dot')).not.toBeNull();
     expect(el.querySelector('app-bottom-tabs')).toBeNull();
+  });
+
+  it('Aufteilung: Kommentar unter dem Brett oder in der mittleren Spalte, ohne Griff', () => {
+    const wanted = signal<BoardLayout>('beside');
+    const { el, fixture } = make(false, { layout: wanted, available: signal([]) });
+    const at = () => el.querySelector('.comment-box')!.closest('.info, .board-col, .middle')!.className;
+    expect(at()).toBe('info');
+    for (const [layout, place] of [['below', 'board-col'], ['columns', 'middle']] as const) {
+      wanted.set(layout);
+      fixture.detectChanges();
+      expect(at()).toBe(place);
+      expect(el.querySelector('app-height-handle')).toBeNull();
+    }
   });
 
   it('der Schalter holt die Kommentare in den Text und merkt es sich', () => {

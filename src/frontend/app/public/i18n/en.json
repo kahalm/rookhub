@@ -836,6 +836,7 @@
     "pending": "{{count}} book games are still being indexed, so the list may be incomplete."
   },
   "reading": {
+    "layout": {"title": "Layout", "beside": "Everything next to the board", "below": "Comment below the board", "columns": "Three columns"},
     "resize": "Drag to change the height (double-click: default height)",
     "commentBeside": "Comment next to the board",
     "insteadOf": "Instead of {{move}}",

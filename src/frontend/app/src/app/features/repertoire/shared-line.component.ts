@@ -98,6 +98,7 @@ import { spokenNotation } from '../../shared/chess/san-notation';
       border: 1px solid color-mix(in srgb, currentColor 20%, transparent); background: var(--mat-sys-surface-container); color: inherit; }
     .line-count { white-space: nowrap; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin-left: 4px; }
     app-reading-view { --reading-board: var(--board-size); }
+    @media (max-width: 2399.98px) { .shared-page:has(app-reading-view.columns) { max-width: min(var(--page-max-width-columns), 96vw); } }
     @media (max-width: 899.98px) { .shared-page { --board-size: max(360px, calc(100vh - 260px)); } }
     .load-card { padding: 8px 24px; }
     @media (max-width: 768px) {

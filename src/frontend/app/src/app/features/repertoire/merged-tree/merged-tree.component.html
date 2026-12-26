@@ -46,7 +46,7 @@
 
   @if (!mobile()) { <ng-container [ngTemplateOutlet]="notSavedNote" /> }
 
-  <div class="viewer">
+  <div class="viewer" [class.below]="!mobile() && layouts.layout() === 'below'" [class.columns]="!mobile() && layouts.layout() === 'columns'">
     <div class="board-section">
       <app-chess-board #board
         [fen]="fen()"
@@ -86,8 +86,12 @@
             }
           </mat-menu>
         </div>
+        @if (layouts.layout() === 'below') { <ng-container [ngTemplateOutlet]="commentBox" /> }
       }
     </div>
+    @if (!mobile() && layouts.layout() === 'columns' && (display.commentsOn() || moveActions() || engine.session())) {
+      <div class="middle"><ng-container [ngTemplateOutlet]="commentBox" /><ng-container [ngTemplateOutlet]="engineBox" /></div>
+    }
 
     @if (mobile()) {
       <app-tree-move-row [crumbs]="crumbs()" (back)="back()" (depth)="goTo($event)" />
@@ -101,24 +105,12 @@
             <mat-icon>chat_bubble_outline</mat-icon>
           </button>
           <app-engine-toggle [on]="engine.on()" (toggled)="engine.toggle()" />
+          <app-board-layout-menu />
         </app-tree-move-row>
-        @if (display.commentsOn() || moveActions() || engine.session()) {
+        @if (layouts.layout() === 'below') { <ng-container [ngTemplateOutlet]="engineBox" /> }
+        @else if (layouts.layout() === 'beside' && (display.commentsOn() || moveActions() || engine.session())) {
           <div class="info" #info>
-            @if (display.commentsOn() || moveActions()) {
-              <section class="move-box" [class.open]="display.commentsOn()" [attr.aria-label]="'repertoire.mergedTree.comments.title' | translate">
-                @if (display.commentsOn()) {
-                  <div class="move-text">
-                    @if (canShowComments()) {
-                      <app-position-comments [fen]="fen()" [scope]="scope()" [lazy]="atStart()" />
-                    } @else if (!loading()) {
-                      <p class="own-note">{{ draftNote() ?? ('repertoire.mergedTree.comments.none' | translate) }}</p>
-                    }
-                  </div>
-                }
-                <ng-container [ngTemplateOutlet]="moveFooter" />
-              </section>
-            }
-            @if (engine.session()) { <app-board-engine-panel class="engine-panel" [fen]="fen()" (movesPicked)="playLine($event)" /> }
+            <ng-container [ngTemplateOutlet]="commentBox" /><ng-container [ngTemplateOutlet]="engineBox" />
           </div>
           @if (display.commentsOn() || engine.session()) { <app-height-handle [box]="info" [withEngine]="!!engine.session()" /> }
         }
@@ -374,4 +366,25 @@
       <ng-container [ngTemplateOutlet]="removeBlock" />
     }
   </div>
+</ng-template>
+
+<!-- Breit: wohin Kommentar und Engine kommen, sagt die Aufteilung (`BoardLayoutService`). -->
+<ng-template #commentBox>
+    @if (display.commentsOn() || moveActions()) {
+      <section class="move-box" [class.open]="display.commentsOn()" [attr.aria-label]="'repertoire.mergedTree.comments.title' | translate">
+        @if (display.commentsOn()) {
+          <div class="move-text">
+            @if (canShowComments()) {
+              <app-position-comments [fen]="fen()" [scope]="scope()" [lazy]="atStart()" />
+            } @else if (!loading()) {
+              <p class="own-note">{{ draftNote() ?? ('repertoire.mergedTree.comments.none' | translate) }}</p>
+            }
+          </div>
+        }
+        <ng-container [ngTemplateOutlet]="moveFooter" />
+      </section>
+    }
+</ng-template>
+<ng-template #engineBox>
+    @if (engine.session()) { <app-board-engine-panel class="engine-panel" [fen]="fen()" (movesPicked)="playLine($event)" /> }
 </ng-template>

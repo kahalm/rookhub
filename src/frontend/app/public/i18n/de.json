@@ -836,6 +836,7 @@
     "pending": "{{count}} Buchpartien werden noch eingelesen, die Liste kann unvollständig sein."
   },
   "reading": {
+    "layout": {"title": "Aufteilung", "beside": "Alles neben dem Brett", "below": "Kommentar unter dem Brett", "columns": "Drei Spalten"},
     "resize": "Ziehen ändert die Höhe (Doppelklick: Standardhöhe)",
     "commentBeside": "Kommentar neben dem Brett",
     "insteadOf": "Statt {{move}}",

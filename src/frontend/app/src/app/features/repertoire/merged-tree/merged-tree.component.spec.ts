@@ -799,7 +799,7 @@ describe('MergedTreeComponent', () => {
     const toggle = () => { el().querySelector<HTMLButtonElement>('.comments-toggle')!.click(); settle(); };
     const own = (fen: string) => { const r = answer(fen);
       return of({ ...r, moves: r.moves.map(m => ({ ...m, own: true, ownFile: true })), repertoires: [rep(1, { writeTarget: 'w' }), rep(2)] }); };
-    afterEach(() => localStorage.removeItem('rh.repertoire.treeComments'));
+    afterEach(() => { localStorage.removeItem('rh.repertoire.treeComments'); localStorage.removeItem('rh.board.layout'); });
 
     it('Vorgabe an, abschaltbar und gemerkt; in der Grundstellung fragt er nicht von selbst', fakeAsync(() => {
       setup(); open();
@@ -814,6 +814,19 @@ describe('MergedTreeComponent', () => {
       expect(localStorage.getItem('rh.repertoire.treeComments')).toBe('0');
       toggle();
       expect(box()).not.toBeNull();
+    }));
+
+    it('steht je nach Aufteilung neben, unter dem Brett oder in der mittleren Spalte', fakeAsync(() => {
+      spyOn(window, 'matchMedia').and.callFake((q: string) => ({ matches: q.includes('min-width: 900px') || q.includes('min-width: 1180px'), media: q,
+        addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }) as unknown as MediaQueryList);
+      setup(); open('?moves=e4');
+      const at = () => box()!.closest('.info, .board-section, .middle')!.className;
+      expect(at()).toBe('info');
+      page.layouts.choose('below'); settle();
+      expect(at()).toBe('board-section');
+      expect(el().querySelector('app-height-handle')).toBeNull();
+      page.layouts.choose('columns'); settle();
+      expect(at()).toBe('middle');
     }));
 
     it('die Knöpfe zum eigenen Zug stehen darin und bleiben, wenn die Kommentare ausgeblendet sind', fakeAsync(() => {

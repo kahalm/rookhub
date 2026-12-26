@@ -445,6 +445,8 @@ body.reading-frame-mode {
    Werte). Seiten binden ihren Container an var(--page-max-width) — zentriert, ruhige Ränder
    statt randloser Fläche mit toter Info-Spalte (gemessen 1440x900). */
 :root { --page-max-width: 1240px; }
+/* Nur mit der gewählten Aufteilung „Drei Spalten“ neben einem Brett (BoardLayoutService); ab 2400 px gilt --page-max-width-wide. */
+:root { --page-max-width-columns: 1720px; }
 
 /* Breitbild-Stufe (UI-Sweep u1, 0.762.0): ab 2400 px Fensterbreite dürfen Raster-, Tabellen- und Brettseiten
    breiter werden — opt-in je Seite über var(--page-max-width-wide) INNERHALB von @media (min-width: 2400px).
