@@ -69,6 +69,7 @@ describe('app.routes', () => {
     expect(await matchedPath('/year-review')).toBe('year-review');
     expect(await matchedPath('/endgames')).toBe('endgames');
     expect(await matchedPath('/endgames/rook')).toBe('endgames/:theme');
+    expect(await matchedPath('/endgames/duel/queen-rook')).toBe('endgames/duel/:duel');
     expect(await matchedPath('/year-review/2026')).toBe('year-review/:year');
     expect(await matchedPath('/year/abc')).toBe('year/:token');
   });

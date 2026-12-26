@@ -6042,7 +6042,92 @@
     },
     "tip": "Prikaži savjet",
     "movesLeft": "Pravilo 50 poteza: preostalo poteza: {{count}}",
-    "computingLong": "Na mobitelu to može trajati do pola minute."
+    "computingLong": "Na mobitelu to može trajati do pola minute.",
+    "matesTitle": "Osnovni matovi",
+    "duelsTitle": "Figure na obje strane",
+    "duels": {
+      "queen-rook": {
+        "title": "Dama protiv topa",
+        "text": "Teorijski dobiveno, ali protiv najbolje obrane težak posao.",
+        "strong": "Dama",
+        "weak": "Top"
+      },
+      "rook-bishop": {
+        "title": "Top i lovac protiv topa",
+        "text": "Uglavnom remi, u praksi često izgubljeno. Dobij poznate iznimke ili zadrži remi.",
+        "strong": "Top i lovac",
+        "weak": "Top"
+      }
+    },
+    "kinds": {
+      "philidor": {
+        "title": "Philidor",
+        "text": "Poznata pozicija iz udžbenika, nasumično zrcaljena."
+      },
+      "third": {
+        "title": "Treći red",
+        "text": "Top odsijeca kralja na trećem redu, gledano od strane koja se brani."
+      },
+      "cochrane": {
+        "title": "Cochrane",
+        "text": "Top veže lovca uz njegova kralja, a tvoj se kralj miče u stranu."
+      },
+      "second": {
+        "title": "Drugi red",
+        "text": "Kralj i top stoje jedan do drugoga na pretposljednjem redu ili liniji."
+      },
+      "random": {
+        "title": "Nasumično",
+        "text": "Nasumična pozicija ove vrste."
+      },
+      "hard": {
+        "title": "Teško",
+        "text": "Čak i uz najbolju igru mat traje 28 do 35 poteza."
+      }
+    },
+    "side": "Tvoja strana",
+    "startPosition": "Početna pozicija",
+    "duelHelp": "Bot zna teorijsku vrijednost svake pozicije. Promijeni li neki tvoj potez rezultat, stranica to odmah kaže i možeš pokušati ponovno od tog mjesta. Vježba završava matom, remijem ili čim se neka figura uzme. Napredak se sprema samo na ovom uređaju.",
+    "goal": {
+      "win": "Ti si na potezu: ova je pozicija dobivena.",
+      "hold": "Ti si na potezu: zadrži remi.",
+      "resist": "Ti si na potezu: pozicija je izgubljena. Izdrži što dulje možeš."
+    },
+    "checking": "Provjera pozicije …",
+    "database": {
+      "busy": "Baza završnica trenutačno je zauzeta. Vježba se sama nastavlja za otprilike minutu.",
+      "down": "Baza završnica ne odgovara. Vježba se nastavlja čim se javi."
+    },
+    "lostWin": "{{move}} ispušta pobjedu.",
+    "lostDraw": "{{move}} ispušta remi.",
+    "nowDraw": "Uz najbolju igru pozicija je sada remi.",
+    "nowLost": "Uz najbolju igru pozicija je sada izgubljena.",
+    "rightMoves": "Ispravno:",
+    "tryAgain": "Pokušaj ponovno",
+    "goOn": "Igraj dalje",
+    "fromMistake": "Ponovno od pogreške",
+    "duelEnd": {
+      "won": "Pobjeda!",
+      "drawn": "Remi",
+      "lost": "Poraz"
+    },
+    "duelReason": {
+      "mate": "Šah-mat.",
+      "capture": "Figura je uzeta i time je rezultat odlučen.",
+      "stalemate": "Pat: nema legalnog poteza, ali nema ni šaha.",
+      "material": "Nema više dovoljno materijala za mat.",
+      "repetition": "Ista se pozicija pojavila tri puta.",
+      "fifty": "50 poteza bez uzimanja."
+    },
+    "yourMate": "Tvoji potezi do mata",
+    "held": "Izdržano do mata",
+    "bestDefence": "Najbolja obrana",
+    "resisted": {
+      "none": "Još nije odigrano",
+      "solved": "Odigrano: {{count}}×",
+      "best": "najbolji rezultat: najbolja obrana −{{count}} poteza",
+      "perfect": "najbolji rezultat: najbolja obrana"
+    }
   },
   "masterGames": {
     "title": "Majstorske partije",

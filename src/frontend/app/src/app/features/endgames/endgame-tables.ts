@@ -33,7 +33,7 @@ const file = (s: number) => s & 7;
 const rank = (s: number) => s >> 3;
 
 /** Die acht Drehungen/Spiegelungen je Feld. */
-const SYM: Uint8Array[] = Array.from({ length: 8 }, (_, t) => Uint8Array.from({ length: 64 }, (_x, s) => {
+export const SYM: Uint8Array[] = Array.from({ length: 8 }, (_, t) => Uint8Array.from({ length: 64 }, (_x, s) => {
   let f = file(s), r = rank(s);
   if (t & 1) f = 7 - f;
   if (t & 2) r = 7 - r;
@@ -42,16 +42,16 @@ const SYM: Uint8Array[] = Array.from({ length: 8 }, (_, t) => Uint8Array.from({ 
 }));
 
 /** Dreieck a1–d1–d4: Feld → 0…9, sonst 255. */
-const TRIANGLE: number[] = [];
-const TRI_INDEX = new Uint8Array(64).fill(255);
+export const TRIANGLE: number[] = [];
+export const TRI_INDEX = new Uint8Array(64).fill(255);
 for (let r = 0; r < 4; r++) for (let f = r; f < 4; f++) { TRI_INDEX[r * 8 + f] = TRIANGLE.length; TRIANGLE.push(r * 8 + f); }
 /** Je Königsfeld die Abbildung, die es ins Dreieck bringt. */
-const TO_TRI = Uint8Array.from({ length: 64 }, (_, s) => SYM.findIndex(m => TRI_INDEX[m[s]] !== 255));
-const ON_DIAGONAL = (s: number) => file(s) === rank(s);
+export const TO_TRI = Uint8Array.from({ length: 64 }, (_, s) => SYM.findIndex(m => TRI_INDEX[m[s]] !== 255));
+export const ON_DIAGONAL = (s: number) => file(s) === rank(s);
 /** Spiegelung an der Diagonale a1–h8. */
-const FLIP = SYM[4];
+export const FLIP = SYM[4];
 
-const KING: number[][] = Array.from({ length: 64 }, (_, s) => {
+export const KING: number[][] = Array.from({ length: 64 }, (_, s) => {
   const out: number[] = [];
   for (let t = 0; t < 64; t++) {
     if (t !== s && Math.abs(file(t) - file(s)) <= 1 && Math.abs(rank(t) - rank(s)) <= 1) out.push(t);
@@ -69,13 +69,13 @@ const raysOf = (dirs: number[][]): number[][][] => Array.from({ length: 64 }, (_
 }).filter(ray => ray.length));
 const KNIGHT = [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]];
 /** Je Feld die Zugrichtungen einer Figur; ein Springersprung ist eine Richtung mit einem Feld. */
-const RAYS: Record<EndgamePiece, number[][][]> = {
+export const RAYS: Record<EndgamePiece, number[][][]> = {
   r: raysOf(ROOK_DIRS), q: raysOf(QUEEN_DIRS), b: raysOf(BISHOP_DIRS),
   n: raysOf(KNIGHT).map(rays => rays.map(ray => ray.slice(0, 1))),
 };
 
 /** Greift `piece` auf `from` das Feld `to` an? `x`, `y` sind die übrigen Steine im Weg (-1 = keiner). */
-function attacks(piece: EndgamePiece, from: number, to: number, x: number, y: number): boolean {
+export function attacks(piece: EndgamePiece, from: number, to: number, x: number, y: number): boolean {
   if (from === to) return false;
   const df = file(to) - file(from), dr = rank(to) - rank(from);
   if (piece === 'n') return Math.abs(df * dr) === 2;
@@ -86,7 +86,7 @@ function attacks(piece: EndgamePiece, from: number, to: number, x: number, y: nu
 }
 
 /** Liegen zwei Felder nebeneinander (oder aufeinander)? */
-const NEAR = Uint8Array.from({ length: 64 * 64 }, (_, i) => {
+export const NEAR = Uint8Array.from({ length: 64 * 64 }, (_, i) => {
   const a = i >> 6, b = i & 63;
   return Math.abs(file(a) - file(b)) <= 1 && Math.abs(rank(a) - rank(b)) <= 1 ? 1 : 0;
 });

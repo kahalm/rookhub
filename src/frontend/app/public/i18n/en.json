@@ -6042,7 +6042,92 @@
     },
     "tip": "Show tip",
     "movesLeft": "50-move rule: moves left: {{count}}",
-    "computingLong": "This can take up to half a minute on a phone."
+    "computingLong": "This can take up to half a minute on a phone.",
+    "matesTitle": "Basic checkmates",
+    "duelsTitle": "Pieces on both sides",
+    "duels": {
+      "queen-rook": {
+        "title": "Queen against rook",
+        "text": "A theoretical win, but hard work against the best defence.",
+        "strong": "Queen",
+        "weak": "Rook"
+      },
+      "rook-bishop": {
+        "title": "Rook and bishop against rook",
+        "text": "Usually a draw, often lost in practice. Win the famous exceptions or hold the draw.",
+        "strong": "Rook and bishop",
+        "weak": "Rook"
+      }
+    },
+    "kinds": {
+      "philidor": {
+        "title": "Philidor",
+        "text": "The famous textbook position, mirrored at random."
+      },
+      "third": {
+        "title": "Third rank",
+        "text": "The rook cuts off the king on the third rank, counted from the defender’s side."
+      },
+      "cochrane": {
+        "title": "Cochrane",
+        "text": "The rook pins the bishop to its king, and your king steps aside."
+      },
+      "second": {
+        "title": "Second rank",
+        "text": "King and rook stand side by side on the second-last rank or file."
+      },
+      "random": {
+        "title": "Random",
+        "text": "A random position of this kind."
+      },
+      "hard": {
+        "title": "Hard",
+        "text": "Mate takes 28 to 35 moves even with best play."
+      }
+    },
+    "side": "Your side",
+    "startPosition": "Starting position",
+    "duelHelp": "The bot knows the theoretical value of every position. If one of your moves changes the result, the page says so at once and you can try again from there. The exercise ends with mate, a draw or as soon as a piece is captured. Progress is stored on this device only.",
+    "goal": {
+      "win": "Your move: this position is won.",
+      "hold": "Your move: hold the draw.",
+      "resist": "Your move: the position is lost. Hold out as long as you can."
+    },
+    "checking": "Checking the position …",
+    "database": {
+      "busy": "The endgame database is busy. The exercise continues by itself in about a minute.",
+      "down": "The endgame database is not answering. The exercise continues as soon as it does."
+    },
+    "lostWin": "{{move}} gives away the win.",
+    "lostDraw": "{{move}} gives away the draw.",
+    "nowDraw": "With best play the position is now a draw.",
+    "nowLost": "With best play the position is now lost.",
+    "rightMoves": "Correct:",
+    "tryAgain": "Try again",
+    "goOn": "Play on",
+    "fromMistake": "Try again from the mistake",
+    "duelEnd": {
+      "won": "Won!",
+      "drawn": "Draw",
+      "lost": "Lost"
+    },
+    "duelReason": {
+      "mate": "Checkmate.",
+      "capture": "A piece has been captured, which decides the result.",
+      "stalemate": "Stalemate: no legal move, but no check either.",
+      "material": "There is not enough material left to mate.",
+      "repetition": "The same position came up three times.",
+      "fifty": "50 moves without a capture."
+    },
+    "yourMate": "Your moves to mate",
+    "held": "Held until mate",
+    "bestDefence": "Best defence",
+    "resisted": {
+      "none": "Not played yet",
+      "solved": "Played: {{count}}×",
+      "best": "best result: {{count}} moves short of the best defence",
+      "perfect": "best result: the best defence"
+    }
   },
   "masterGames": {
     "title": "Master games",

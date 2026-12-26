@@ -1,7 +1,8 @@
 # Endspieltrainer (`/endgames`, `features/endgames/`, 1.215.0)
 
 Wunsch: Issue #37 (Übersicht), Stufe 1 = #30 „Grundmatts“ (1.215.0), Stufe 2 = #31 Läuferpaar (1.216.0),
-Stufe 3 = #32 Läufer + Springer (1.217.0). Der Nutzer hat die Figuren und beginnt, ein Bot spielt den blanken
+Stufe 3 = #32 Läufer + Springer (1.217.0),
+Stufe 4 = #33 Dame gegen Turm und Turm + Läufer gegen Turm, je von beiden Seiten (1.218.0). Der Nutzer hat die Figuren und beginnt, ein Bot spielt den blanken
 König. Ohne Konto nutzbar, alles im Browser: kein Endpunkt, keine Migration. Am Server liegen nur der Menü-Schlüssel `endgames`
 (Vorgabe „alle“) und der reservierte Kurs-Alias.
 
@@ -67,3 +68,27 @@ König. Ohne Konto nutzbar, alles im Browser: kein Endpunkt, keine Migration. Am
 ## Prüfen
 
 `npx ng test app --watch=false --include='src/app/features/endgames/**/*.spec.ts'`; Ansicht: `tools/ui-sweep`, Bereich `endspiele`.
+
+## Figuren auf beiden Seiten (`/endgames/duel/:duel`, 1.218.0)
+
+Eigene Seite (`endgame-duel.component`), eigene Partie-Logik (`endgame-duel.ts`), Einträge in `endgame-duels.ts`. Weiß hat immer die
+stärkere Seite; wer die Verteidigung wählt, spielt Schwarz und sieht das Brett von dort. Der Nutzer beginnt.
+
+* **Quelle** (`EndgameOracle`): sagt zu jeder Stellung den Ausgang und zu jedem Zug, was er daraus macht. Dame gegen Turm rechnet der
+  Browser selbst (`endgame-queen-rook.ts`, im selben Worker; höchstens Matt in 35, Philidor Matt in 10, im Zugzwang 7; 6000 Stichproben gegen die
+  Züge von chess.js ohne Abweichung). Gemessen: 1,6–2,1 s in Node, 2,4 s bis zum Brett im Chromium. Fünf Steine kommen von `GET /api/tablebase` (`docs/api/endspiel-datenbank.md`): zwei Anfragen je
+  Zugpaar, gefragt mit Zugzähler 0, damit der Zwischenspeicher trifft. „cursed“/„blessed“ zählt als remis.
+* **Ausfall oder Drosselung**: Hinweis in der Karte, die Partie bleibt stehen. Die Seite fragt von selbst noch fünfmal (alle 15 s, gebremst
+  alle 60 s), danach auf Knopfdruck; `DuelGame.advance()` setzt an derselben Stelle fort.
+* **Fehler** = ein Zug verschlechtert den theoretischen Ausgang. Der Bot wartet dann, „Noch einmal versuchen“ ist der Hauptknopf,
+  „Weiterspielen“ der zweite. Am Ende stehen alle Fehler mit den richtigen Zügen da und „Ab dem Fehler noch einmal“.
+* **Ziel** folgt aus der Startstellung: gewinnen, Remis halten oder (verloren) durchhalten.
+* **Ende**: Matt, Remis oder das erste Schlagen, denn danach steht das Ergebnis fest. Gezählt wird bis zum Matt: gespielte
+  Züge der Gewinnerseite plus die, die laut Tabelle noch fehlen. Beim Durchhalten steht das neben der besten Verteidigung; der Bestwert ist
+  der kleinste Rückstand darauf.
+* **Bot**: verschenkt nie etwas. Gewonnen = schnellstes Matt, verloren = längster Widerstand (Gleichstand: König und Turm beisammen), remis mit
+  der Mehrfigur = König heran und den gegnerischen an den Rand, ohne Tausch und ohne Wiederholung.
+* **Startstellungen**: Dame gegen Turm wird ausgewürfelt (zufällig Matt in 12–27, schwer 28–35, dritte Reihe = Turm auf der sechsten Reihe,
+  König dahinter, Matt in 18 oder mehr). Für fünf Steine gibt es eine feste Liste `DUEL_POSITIONS`, jede Stellung über die Endspiel-Datenbank
+  geprüft, gezeigt in acht Spiegelungen: Philidor, Cochrane (Turm fesselt den Läufer), zweite Reihe und weitere. Neue nur mit derselben Prüfung.
+* **Fortschritt** je Art und Seite (`queen-rook-strong-philidor` …); die Übersicht zählt je Seite zusammen.

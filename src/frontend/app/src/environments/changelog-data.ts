@@ -11,6 +11,18 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.218.0', date: '2026-12-26', changes: [
+      {
+        en: 'Endgame trainer: queen against rook and rook and bishop against rook, from either side. Start from textbook positions (Philidor, Cochrane, second and third rank) or random ones.',
+        de: 'Endspieltrainer: Dame gegen Turm sowie Turm und Läufer gegen Turm, jeweils von beiden Seiten. Du startest aus Lehrbuchstellungen (Philidor, Cochrane, zweite und dritte Reihe) oder zufälligen.',
+      },
+      {
+        en: 'Endgame trainer: if a move gives away the win or the draw, the page says so at once and you can try again from there.',
+        de: 'Endspieltrainer: Verschenkt ein Zug den Gewinn oder das Remis, sagt es die Seite sofort, und du kannst es ab dort noch einmal versuchen.',
+      },
+    ],
+  },
+  {
     version: '1.217.0', date: '2026-12-26', changes: [
       {
         en: 'Endgame trainer: king, bishop and knight against king, in three stages: mate in the right corner, the W manoeuvre out of the wrong corner, and free positions. A tip shows the right corners and where the knight goes next.',

@@ -40,19 +40,23 @@ export class EndgameProgress {
   setTip(tip: boolean): boolean { return this.write({ ...this.read(), tip }); }
 
   /** Zuletzt geübte Etappe eines Themas, sonst die erste. */
-  stage(theme: EndgameTheme): EndgameStage | null {
-    const last = this.read().stages?.[theme.id];
-    return theme.stages?.find(s => s === last) ?? theme.stages?.[0] ?? null;
+  stage(theme: EndgameTheme): EndgameStage | null { return theme.stages ? this.choice(theme.id, theme.stages) : null; }
+  setStage(theme: EndgameTheme, stage: EndgameStage): boolean { return this.setChoice(theme.id, stage); }
+
+  /** Zuletzt gewählte Möglichkeit unter einem Schlüssel, sonst die erste. */
+  choice<T extends string>(key: string, options: readonly T[]): T {
+    const last = this.read().stages?.[key];
+    return options.find(o => o === last) ?? options[0];
   }
-  setStage(theme: EndgameTheme, stage: EndgameStage): boolean {
+  setChoice(key: string, value: string): boolean {
     const all = this.read();
-    return this.write({ ...all, stages: { ...all.stages, [theme.id]: stage } });
+    return this.write({ ...all, stages: { ...all.stages, [key]: value } });
   }
 
-  /** Matt gesetzt: `over` = Züge über dem kürzesten Matt. Mit Zurücknehmen zählt es als gelöst, nicht als Bestwert. */
-  recordMate(theme: string, over: number, clean: boolean): { saved: boolean; newBest: boolean } {
+  /** Übung geschafft: `over` = Züge über dem kürzesten Matt (beim Durchhalten: unter der besten Verteidigung), `null` = ohne Zahl. Mit Zurücknehmen zählt es als gelöst, nicht als Bestwert. */
+  recordMate(theme: string, over: number | null, clean: boolean): { saved: boolean; newBest: boolean } {
     const before = this.of(theme);
-    const newBest = clean && (before.best === null || over < before.best);
+    const newBest = clean && over !== null && (before.best === null || over < before.best);
     const all = this.read();
     const themes = { ...all.themes, [theme]: { solved: before.solved + 1, best: newBest ? over : before.best } };
     return { saved: this.write({ ...all, themes }), newBest };

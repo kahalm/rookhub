@@ -78,6 +78,7 @@ export const routes: Routes = [
   // Menue-Sichtbarkeit, die dafuer auf „All" steht (MenuRegistry).
   { path: 'master-games', loadComponent: () => import('./features/master-games/master-games.component').then(m => m.MasterGamesComponent), canActivate: [menuGuard('master-games')] },
   { path: 'endgames', loadComponent: () => import('./features/endgames/endgames.component').then(m => m.EndgamesComponent), canActivate: [menuGuard('endgames')] },
+  { path: 'endgames/duel/:duel', loadComponent: () => import('./features/endgames/endgame-duel.component').then(m => m.EndgameDuelComponent), canActivate: [menuGuard('endgames')] },
   { path: 'endgames/:theme', loadComponent: () => import('./features/endgames/endgame-play.component').then(m => m.EndgamePlayComponent), canActivate: [menuGuard('endgames')] },
   { path: 'guess/:id', loadComponent: () => import('./features/guess/guess-board.component').then(m => m.GuessBoardComponent), canActivate: [menuGuard('guess')] },
   { path: 'guess', loadComponent: () => import('./features/guess/guess-list.component').then(m => m.GuessListComponent), canActivate: [menuGuard('guess')] },

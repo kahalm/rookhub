@@ -1,0 +1,166 @@
+import { Chess } from 'chess.js';
+import { of } from 'rxjs';
+import { TablebaseResult } from '../analysis/tablebase.service';
+import { seeded } from '../../testing/seeded-random';
+import { DuelGame } from './endgame-duel';
+import { DUEL_POSITIONS, ENDGAME_DUELS, duelById, duelStart, transformed } from './endgame-duels';
+import { EndgameOracle, JudgedMove, Outcome, OracleUnavailable, TableOracle, TablebaseOracle, Verdict } from './endgame-oracle';
+import { QR_DRAW, queenRookTables } from './endgame-queen-rook';
+
+describe('Endspiele mit Figuren auf beiden Seiten', () => {
+  const tables = queenRookTables();
+  const oracle = new TableOracle(tables);
+  const PHILIDOR = '1k6/1r6/2K5/Q7/8/8/8/8';
+
+  it('Dame gegen Turm: Höchstwert 35 mit Weiß am Zug, Philidor Matt in 10 (dtm 19) und im Zugzwang Matt in 7 (dtm 14)', async () => {
+    expect(tables.qr.white.reduce((x, v) => v < 100 && v > x ? v : x, 0)).toBe(35);
+    expect(tables.qr.white).toContain(QR_DRAW);
+    const w = await oracle.judge(`${PHILIDOR} w - - 0 1`), b = await oracle.judge(`${PHILIDOR} b - - 0 1`);
+    expect([w.outcome, w.mate]).toEqual([1, 10]);
+    expect([b.outcome, b.mate]).toEqual([-1, 7]);
+  });
+
+  it('jeder Wert folgt aus den Werten nach den Zügen, die chess.js erzeugt', async () => {
+    const random = seeded(5);
+    let checked = 0;
+    while (checked < 300) {
+      const [K, k, q, r] = Array.from({ length: 4 }, () => Math.floor(random() * 64));
+      if (new Set([K, k, q, r]).size < 4) continue;
+      const cells = Array(64).fill('1'); cells[K] = 'K'; cells[k] = 'k'; cells[q] = 'Q'; cells[r] = 'r';
+      const side = random() < 0.5 ? 'w' : 'b';
+      const board = [7, 6, 5, 4, 3, 2, 1, 0].map(y => cells.slice(y * 8, y * 8 + 8).join('').replace(/1+/g, m => `${m.length}`)).join('/');
+      let chess: Chess;
+      try { chess = new Chess(`${board} ${side} - - 0 1`); } catch { continue; }
+      if (chess.isAttacked(chess.findPiece({ type: 'k', color: side === 'w' ? 'b' : 'w' })[0], side) || !chess.moves().length) continue;
+      const v = await oracle.judge(chess.fen());
+      const top = Math.max(...v.moves.map(m => m.outcome));
+      const mates = v.moves.filter(m => m.outcome === top).map(m => m.mate!);
+      expect(v.outcome).withContext(chess.fen()).toBe(top as Outcome);
+      expect(v.mate).withContext(chess.fen()).toBe(top === 0 ? null : top > 0 ? Math.min(...mates) + 1 : Math.max(...mates));
+      checked++;
+    }
+  });
+
+  it('bestes Spiel gewinnt genau in der kürzesten Zeit, und das Schlagen des Turms beendet die Übung', async () => {
+    const g = new DuelGame({ fen: `${PHILIDOR} w - - 0 1`, user: 'w' }, oracle);
+    await g.advance();
+    expect(g.goal).toBe('win');
+    while (!g.end) {
+      const v = await oracle.judge(g.fen);
+      const best = v.moves.filter(m => m.outcome === 1).sort((a, b) => a.mate! - b.mate!)[0];
+      expect(g.play(best.from, best.to)).toBeTrue();
+      expect(g.mistake).toBeNull();
+      await g.advance(() => 0);
+    }
+    expect(g.end.result).toBe('won');
+    expect([g.total, g.par]).toEqual([10, 10]);
+  });
+
+  it('meldet den Zug, der den Gewinn verschenkt, und spielt ab dort noch einmal', async () => {
+    const start = `${PHILIDOR} w - - 0 1`;
+    const g = new DuelGame({ fen: start, user: 'w' }, oracle);
+    await g.advance();
+    const bad = (await oracle.judge(start)).moves.find(m => m.outcome < 1)!;
+    g.play(bad.from, bad.to);
+    expect(g.mistake?.san).toBe(bad.san);
+    expect(g.mistake!.right.length).toBeGreaterThan(0);
+    expect(g.mistake!.right).not.toContain(bad.san);
+    g.goOn();
+    await g.advance(() => 0);
+    expect(g.mistakes.length).toBe(1);
+    g.takeBack(g.mistakes[0]);
+    await g.advance();
+    expect(g.fen).toBe(start);
+    expect([g.ready, g.takebacks, g.mistakes.length]).toEqual([true, 1, 0]);
+  });
+
+  it('Durchhalten: der Turm verliert, gezählt werden die Züge bis zum Matt gegen die beste Verteidigung', async () => {
+    const g = new DuelGame({ fen: `${PHILIDOR} b - - 0 1`, user: 'b' }, oracle);
+    await g.advance();
+    expect([g.goal, g.par]).toEqual(['resist', 7]);
+    const worst = (await oracle.judge(g.fen)).moves.sort((a, b) => a.mate! - b.mate!)[0];
+    g.play(worst.from, worst.to);
+    expect(g.mistake).toBeNull();
+    while (!g.end) {
+      await g.advance(() => 0);
+      if (g.end) break;
+      const m = (await oracle.judge(g.fen)).moves[0];
+      g.play(m.from, m.to);
+    }
+    expect(g.end!.result).toBe('lost');
+    expect(g.total!).toBeLessThanOrEqual(7);
+    expect(g.passed).toBeFalse();
+  });
+
+  it('Startstellungen halten ihre Art ein: Züge bis Matt, dritte Reihe, Seite am Zug', async () => {
+    const random = seeded(3), duel = duelById('queen-rook')!;
+    for (const side of ['strong', 'weak'] as const) for (const kind of duel.kinds[side]) for (let i = 0; i < 8; i++) {
+      const s = duelStart(duel, side, kind, tables.qr, random);
+      const v = await oracle.judge(s.fen);
+      expect(s.fen.split(' ')[1]).toBe(s.user);
+      expect(v.outcome).withContext(s.fen).toBe(side === 'strong' ? 1 : -1);
+      if (kind === 'hard') expect(v.mate!).toBeGreaterThanOrEqual(28);
+      if (kind === 'random') expect(v.mate!).toBeGreaterThanOrEqual(12);
+      if (kind === 'third') expect(new Chess(s.fen).findPiece({ type: 'r', color: 'b' })[0][1]).toBe('6');
+      if (kind === 'philidor') expect(v.mate).toBe(side === 'strong' ? 10 : 7);
+    }
+  });
+
+  it('jede feste Stellung ist legal, hat die richtige Seite am Zug und bleibt gespiegelt legal; jede Art hat Stellungen', () => {
+    for (const [key, list] of Object.entries(DUEL_POSITIONS)) for (const fen of list) for (let n = 0; n < 8; n++) {
+      const chess = new Chess(transformed(fen, n));
+      expect(chess.turn()).withContext(key).toBe(key.includes('-strong-') ? 'w' : 'b');
+      expect(chess.moves().length).toBeGreaterThan(0);
+      expect(chess.board().flat().filter(Boolean).length).toBe(5);
+    }
+    for (const d of ENDGAME_DUELS.filter(x => !x.local)) for (const side of ['strong', 'weak'] as const) for (const kind of d.kinds[side])
+      expect(DUEL_POSITIONS[`${d.id}-${side}-${kind}`]?.length).withContext(kind).toBeGreaterThan(0);
+  });
+
+  it('nach „Neue Stellung“ kommt nicht dieselbe noch einmal', () => {
+    const duel = duelById('rook-bishop')!, random = seeded(1);
+    let fen = '';
+    for (let i = 0; i < 30; i++) { const next = duelStart(duel, 'strong', 'philidor', null, random, fen).fen; expect(next).not.toBe(fen); fen = next; }
+  });
+
+  describe('Endspiel-Datenbank als Quelle', () => {
+    const result = (over: Partial<TablebaseResult>): TablebaseResult => ({
+      status: 'ok', category: 'win', dtz: 29, dtm: 41, checkmate: false, stalemate: false, insufficientMaterial: false,
+      moves: [{ uci: 'f1f8', san: 'Rf8+', category: 'win', dtz: -28, dtm: -40, zeroing: false, checkmate: false, stalemate: false },
+        { uci: 'f1f2', san: 'Rf2', category: 'cursed-win', dtz: -110, dtm: -120, zeroing: false, checkmate: false, stalemate: false }], ...over });
+
+    it('übersetzt Halbzüge in Züge, wertet „cursed“ als remis und fragt ohne Zugzähler', async () => {
+      const lookup = jasmine.createSpy('lookup').and.returnValue(of(result({})));
+      const v = await new TablebaseOracle({ lookup, forget: () => undefined }).judge('3k4/4r3/3K4/3B4/8/8/8/5R2 w - - 7 12');
+      expect(lookup).toHaveBeenCalledOnceWith('3k4/4r3/3K4/3B4/8/8/8/5R2 w - - 0 1');
+      expect([v.outcome, v.mate]).toEqual([1, 21]);
+      expect(v.moves.map(m => [m.from, m.to, m.outcome, m.mate])).toEqual([['f1', 'f8', 1, 20], ['f1', 'f2', 0, null]]);
+    });
+
+    it('Ausfall: wirft, merkt sich die Antwort nicht, und advance() macht danach weiter', async () => {
+      const forget = jasmine.createSpy('forget');
+      const answers = [result({ status: 'rateLimited', category: null, moves: [] }), result({})];
+      const g = new DuelGame({ fen: DUEL_POSITIONS['rook-bishop-strong-philidor'][0], user: 'w' }, new TablebaseOracle({ lookup: () => of(answers.shift()!), forget }));
+      await expectAsync(g.advance()).toBeRejectedWith(jasmine.objectContaining({ rateLimited: true }) as unknown as OracleUnavailable);
+      expect(forget).toHaveBeenCalled();
+      expect(g.ready).toBeFalse();
+      await g.advance();
+      expect([g.ready, g.goal, g.par]).toEqual([true, 'win', 21]);
+    });
+
+    it('eine Antwort, die nach dem Zurücknehmen kommt, zieht nicht mehr', async () => {
+      const move = (from: string, to: string, san: string): JudgedMove => ({ from, to, san, outcome: 0, mate: null });
+      const start = '4k3/R7/8/3K4/3B4/8/8/3r4 b - - 0 1';
+      let release: ((v: Verdict) => void) | null = null;
+      const slow: EndgameOracle = { judge: fen => fen === start ? Promise.resolve({ outcome: 0, mate: null, moves: [move('e8', 'd8', 'Kd8')] }) : new Promise(r => { release = r; }) };
+      const g = new DuelGame({ fen: start, user: 'b' }, slow);
+      await g.advance();
+      g.play('e8', 'd8');
+      const pending = g.advance();
+      g.takeBack();
+      release!({ outcome: 0, mate: null, moves: [move('a7', 'a8', 'Ra8+')] });
+      expect(await pending).toBeFalse();
+      expect(g.fen).toBe(start);
+    });
+  });
+});

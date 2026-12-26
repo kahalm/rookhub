@@ -11,10 +11,10 @@ import { ThemeProgress } from './endgame-progress';
   template: `
     @if (progress().solved) {
       <mat-icon class="done" aria-hidden="true">check_circle</mat-icon>
-      <span>@if (label()) {{{ label() }}: }{{ 'endgames.progress.solved' | translate: { count: progress().solved } }}@if (progress().best !== null) {
-        · {{ (progress().best ? 'endgames.progress.best' : 'endgames.progress.perfect') | translate: { count: progress().best } }}}</span>
+      <span>@if (label()) {{{ label() }}: }{{ 'endgames.' + texts() + '.solved' | translate: { count: progress().solved } }}@if (progress().best !== null) {
+        · {{ ('endgames.' + texts() + (progress().best ? '.best' : '.perfect')) | translate: { count: progress().best } }}}</span>
     } @else {
-      <span>@if (label()) {{{ label() }}: }{{ 'endgames.progress.none' | translate }}</span>
+      <span>@if (label()) {{{ label() }}: }{{ 'endgames.' + texts() + '.none' | translate }}</span>
     }
   `,
   styles: [`
@@ -24,6 +24,8 @@ import { ThemeProgress } from './endgame-progress';
 })
 export class EndgameProgressComponent {
   readonly progress = input.required<ThemeProgress>();
+  /** Durchhalten in verlorener Stellung zählt anders als ein Matt. */
+  readonly texts = input<'progress' | 'resisted'>('progress');
   /** Name der Etappe davor. */
   readonly label = input('');
 }

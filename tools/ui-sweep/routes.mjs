@@ -163,6 +163,7 @@ export const ROUTES = [
   r('rookhub', '/guess', 'any', { main: ['.game-row', '.lists .start-card', '.gl-container .start-card'] }),
   r('rookhub', '/endgames', 'any', { main: ['app-endgames .theme'] }),
   r('rookhub', '/endgames/queen', 'any', { main: ['app-endgame-play .board-section app-puzzle-board'] }),
+  r('rookhub', '/endgames/duel/queen-rook', 'any', { main: ['app-endgame-duel .board-section app-puzzle-board'] }),
   r('rookhub', '/guess/{guessId}', 'any', { main: ['.board-col app-chess-board', '.gb-container mat-card'] }),
   r('rookhub', '/analysis', 'any', { main: ['.board-wrap app-analysis-board', '.board-col app-position-setup.editor-full'] }),
   // „Analysieren“ an einem Live-Brett der Turnierseite (1.026.0): PGN der Live-Partie samt Zügen, Kopf und Uhren.
