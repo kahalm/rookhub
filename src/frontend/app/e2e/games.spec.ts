@@ -240,7 +240,7 @@ test.describe('Partie korrigieren', () => {
     await expect(move(page, 6)).toHaveText('d3');
     await page.reload();
     await expect(move(page, 6)).toHaveText('d3');
-    await expect(page.locator('.header .result')).toHaveText('1/2-1/2');
+    await expect(page.locator('.header .result')).toHaveText('½–½');
     await page.locator('.nav .nav-end').click();
     await expectPosition(board(page), fenAfter(changed, 8));
     expect(await savedMoves(api, id)).toEqual(changed);

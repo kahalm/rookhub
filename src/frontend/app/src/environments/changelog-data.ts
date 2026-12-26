@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.212.4', date: '2026-12-26', changes: [
+      {
+        en: 'Behind the scenes: five end-to-end tests adjusted to the new result notation and menus.',
+        de: 'Hinter den Kulissen: Fünf Gesamttests an die neue Ergebnis-Schreibweise und die geänderten Menüs angepasst.',
+      },
+    ],
+  },
+  {
     version: '1.212.3', date: '2026-12-26', changes: [
       {
         en: 'Behind the scenes: the split tournament search for India and Russia was checked, to-do list updated.',
