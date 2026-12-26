@@ -1,4 +1,5 @@
 import { localStore, readJson, writeJson } from '../../core/local-json-store';
+import { EndgameStage, EndgameTheme } from './endgame-themes';
 
 /** Je Konto-Id (0 = ohne Konto) ein Eintrag, nur auf diesem Gerät; bleibt beim Abmelden, weil es keine Serverkopie gibt. */
 const KEY_PREFIX = 'rookhub_endgames_';
@@ -10,7 +11,7 @@ export interface ThemeProgress {
   best: number | null;
 }
 
-interface Stored { hard?: unknown; covered?: unknown; themes?: Record<string, { solved?: unknown; best?: unknown } | undefined>; }
+interface Stored { hard?: unknown; covered?: unknown; tip?: unknown; stages?: Record<string, unknown>; themes?: Record<string, { solved?: unknown; best?: unknown } | undefined>; }
 
 export const NO_PROGRESS: ThemeProgress = { solved: 0, best: null };
 
@@ -34,6 +35,19 @@ export class EndgameProgress {
   /** Gesperrte Felder auf dem Brett zeigen. */
   get covered(): boolean { return this.read().covered === true; }
   setCovered(covered: boolean): boolean { return this.write({ ...this.read(), covered }); }
+
+  get tip(): boolean { return this.read().tip === true; }
+  setTip(tip: boolean): boolean { return this.write({ ...this.read(), tip }); }
+
+  /** Zuletzt geübte Etappe eines Themas, sonst die erste. */
+  stage(theme: EndgameTheme): EndgameStage | null {
+    const last = this.read().stages?.[theme.id];
+    return theme.stages?.find(s => s === last) ?? theme.stages?.[0] ?? null;
+  }
+  setStage(theme: EndgameTheme, stage: EndgameStage): boolean {
+    const all = this.read();
+    return this.write({ ...all, stages: { ...all.stages, [theme.id]: stage } });
+  }
 
   /** Matt gesetzt: `over` = Züge über dem kürzesten Matt. Mit Zurücknehmen zählt es als gelöst, nicht als Bestwert. */
   recordMate(theme: string, over: number, clean: boolean): { saved: boolean; newBest: boolean } {

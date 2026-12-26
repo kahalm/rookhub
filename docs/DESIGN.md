@@ -1521,7 +1521,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Zugliste steht darunter. Während der Partie kein Primärknopf; am Ende genau einer: nach dem Matt „Neue Stellung“, nach jedem
   Remis „Zug zurücknehmen“ (weiterlernen vor neu anfangen). Beim Patt sind die dem König verwehrten Felder eingekreist, der Text
   sagt dasselbe. Zurückgenommene Züge werden immer genannt. Viele markierte Felder auf einmal (gesperrte Felder, 1.216.0) = kleine
-  Kreuze statt Kreise oder Flächen; Kreise bleiben für wenige, gemeinte Felder.
+  Kreuze statt Kreise oder Flächen; Kreise bleiben für wenige, gemeinte Felder. Etappen einer Übung (1.217.0) = Umschalter über
+  der Karte mit einem erklärenden Satz darunter, kein Untermenü.
 - **Gleichartige Übersichten** (`/repertoires`, `/courses`, künftig jede weitere Liste derselben Art; 1.058.0): EIN
   Aktualisieren-Banner (`app-reprocess-banner`, ohne hineingereichten Zusatz) samt Laufanzeige, EINE Markierung
   „braucht neuen Import“ an der Karte (`app-stale-badge`: (!) `error_outline` in `--rh-warn`, 18 px, 8 px neben dem
@@ -2551,6 +2552,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-26 | 1.217.0 | RookHub, Endspieltrainer: Etappen als Umschalter über der Karte (8.1) | Drei Etappen gehören zu einem Endspiel, nicht zu drei Kacheln | Issue #32, Claude |
 | 2026-12-26 | 1.216.0 | RookHub, Endspieltrainer: gesperrte Felder als kleine Kreuze (8.1) | 25 und mehr Kreise verdecken das Brett, Farbflächen verschwinden auf E-Ink | Issue #31, Claude |
 | 2026-12-26 | 1.215.0 | RookHub, Endspieltrainer: Aufbau von Übersicht und Übung, ein Primärknopf je Ausgang (8.1) | Nach einem Patt ist „noch einmal versuchen“ die Hauptsache, nach dem Matt die nächste Stellung | Issue #30, Claude |
 | 2026-12-26 | 1.212.5 | ClubHub: Rahmen von Eingabefeldern in eigener Farbe `--field-line` mit mindestens 3:1, Trennlinien bleiben in `--line` (7, 8.5); Bestenlisten ohne Gastprofile | Feldrahmen mit 1,3–1,4:1 kaum zu sehen; „gast-…“ sagt anderen nichts und belegte einen Platz | vom User entschieden; d14-c-feldrahmen-kontrast, d14-rk-bestenlisten-gastprofil-kennung |

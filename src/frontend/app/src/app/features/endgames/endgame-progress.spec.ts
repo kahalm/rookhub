@@ -1,4 +1,5 @@
 import { EndgameProgress } from './endgame-progress';
+import { themeById } from './endgame-themes';
 
 describe('EndgameProgress', () => {
   const clear = () => ['rookhub_endgames_0', 'rookhub_endgames_7'].forEach(k => localStorage.removeItem(k));
@@ -29,6 +30,17 @@ describe('EndgameProgress', () => {
     expect(new EndgameProgress(7).of('queen').solved).toBe(1);
     expect(new EndgameProgress(undefined).hard).toBeFalse();
     expect(new EndgameProgress(undefined).of('queen').solved).toBe(0);
+  });
+
+  it('merkt sich die Etappe je Thema und fällt bei Unbekanntem auf die erste zurück', () => {
+    const p = new EndgameProgress(undefined);
+    const bn = themeById('bishop-knight')!;
+    expect(p.stage(themeById('queen')!)).toBeNull();
+    expect(p.stage(bn)).toBe('corner');
+    p.setStage(bn, 'free');
+    expect(p.stage(bn)).toBe('free');
+    localStorage.setItem('rookhub_endgames_0', '{"stages":{"bishop-knight":"x"}}');
+    expect(p.stage(bn)).toBe('corner');
   });
 
   it('verträgt kaputten Inhalt und meldet einen gescheiterten Schreibversuch', () => {

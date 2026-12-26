@@ -1,6 +1,7 @@
 # Endspieltrainer (`/endgames`, `features/endgames/`, 1.215.0)
 
-Wunsch: Issue #37 (Übersicht), Stufe 1 = #30 „Grundmatts“ (1.215.0), Stufe 2 = #31 Läuferpaar (1.216.0). Der Nutzer hat die Figuren und beginnt, ein Bot spielt den blanken
+Wunsch: Issue #37 (Übersicht), Stufe 1 = #30 „Grundmatts“ (1.215.0), Stufe 2 = #31 Läuferpaar (1.216.0),
+Stufe 3 = #32 Läufer + Springer (1.217.0). Der Nutzer hat die Figuren und beginnt, ein Bot spielt den blanken
 König. Ohne Konto nutzbar, alles im Browser: kein Endpunkt, keine Migration. Am Server liegen nur der Menü-Schlüssel `endgames`
 (Vorgabe „alle“) und der reservierte Kurs-Alias.
 
@@ -23,16 +24,17 @@ König. Ohne Konto nutzbar, alles im Browser: kein Endpunkt, keine Migration. Am
   Stellung ihren Wert, sinken die Zähler ihrer Vorgänger. Jede Stellung wird so einmal angefasst statt je Stufe neu geprüft. Für
   Dame, Turm und zwei Türme bitgleich mit der ersten Fassung.
 * **Darstellung**: je Seite am Zug ein `Uint8Array`. Der weiße König steht durch Spiegeln im Dreieck a1–d1–d4 (10 statt 64
-  Felder), zwei gleiche Türme sind sortiert. Speicher: Dame und Turm je 2 × 41 KB, zwei Türme und Läuferpaar je 2 × 2,6 MB.
-* **Rechenzeit** (gemessen 26.12.2026, Server unter Last ~35): Dame 145 ms, Turm 106 ms, zwei Türme 1,0–1,5 s, Läuferpaar 1,0 s. Im Chromium mit
+  Felder), zwei gleiche Türme sind sortiert. Speicher: Dame und Turm je 2 × 41 KB, zwei Türme, Läuferpaar und Läufer + Springer je 2 × 2,6 MB.
+* **Rechenzeit** (gemessen 26.12.2026, Server unter Last ~35): Dame 145 ms, Turm 106 ms, zwei Türme 1,0–1,5 s, Läuferpaar 1,0 s, Läufer + Springer 2,8–4,1 s. Im Chromium mit
   gedrosselter CPU, vom Tipp auf die Karte bis zum Brett: zwei Türme 1,4 s ungedrosselt, 4,9 s bei Faktor 4, 7,3 s bei Faktor 6;
-  Dame und Turm um 1 s bei Faktor 4. Solange steht der Ladekreis mit „Endspiel wird durchgerechnet“.
+  Dame und Turm um 1 s bei Faktor 4; Läufer + Springer 1,5 s, 7,6 s (Faktor 4), 11 s (Faktor 6), deshalb steht dort ein Hinweis. Solange steht der Ladekreis mit „Endspiel wird durchgerechnet“.
 * **Warum nicht mitliefern**: eine Tabelle für zwei Türme wäre ein Download von mehreren MB, müsste gebaut, versioniert und im
   Service Worker gehalten werden. Gerechnet wird offline, ohne Server und ohne Lichess.
 * **Werte**: Weiß am Zug n = Matt in n; Schwarz am Zug 0 = matt, `DRAW` = Patt oder eine Figur geht verloren und der Rest reicht
   nicht. Schlägt der König einen von zwei Türmen, geht es mit der Turmtabelle weiter (`rr` braucht `r`).
-* **Geprüft**: Höchstwerte Weiß am Zug Dame 10, Turm 16, zwei Türme 7, Läuferpaar 19 (dazu vier
-  Läuferpaar-Stellungen mit 19, 19, 10 und 5 Zügen über `/api/tablebase`, dtm stimmt). Für zwei Türme außerdem 24 000 Zufallsstellungen (alle
+* **Geprüft**: Höchstwerte Weiß am Zug Dame 10, Turm 16, zwei Türme 7, Läuferpaar 19, Läufer + Springer 33 (dazu vier
+  Läuferpaar-Stellungen mit 19, 19, 10 und 5 und vier mit Läufer + Springer mit 33, 33, 17 und 5 Zügen über `/api/tablebase`,
+  dtm stimmt). Für zwei Türme außerdem 24 000 Zufallsstellungen (alle
   Themen, beide Seiten) gegen den Zuggenerator von chess.js ohne Abweichung und drei Stellungen mit Matt in 7 gegen die
   Lichess-Endspieldatenbank (dtm 13 Halbzüge). Die Höchstwerte, Stichproben und die drei Stellungen stehen im Spec.
 
@@ -46,6 +48,13 @@ König. Ohne Konto nutzbar, alles im Browser: kein Endpunkt, keine Migration. Am
   Lage („König entwischt: Matt in 12 statt in 9“, der Zug selbst zählt mit). Nach dem Matt steht der erste Zug mit Zeitverlust.
 * **„Gesperrte Felder zeigen“**: Kreuze auf allen Feldern, die Weiß dem König gerade nimmt (auch hinter ihm auf der Linie), solange
   die Partie läuft. Form statt Farbe, damit es auf E-Ink lesbar ist.
+* **Etappen** (Läufer + Springer, statt „schwer“), je mit eigenem Fortschritt (`bishop-knight-corner`, `-w`, `-free`): „Ecke“ = König
+  am Rand in oder neben einer Ecke der Läuferfarbe, Matt in 3 bis 10; „W-Manöver“ = dasselbe in der falschen Ecke mit dem Springer
+  höchstens drei Felder entfernt, Matt in 17 bis 24 (die Lehrbuchstellung Kf6, Le4, Sf7 gegen Kg8 ist laut Tabelle Matt in 19);
+  „Freie Stellung“ = beliebig. Der Bot läuft von selbst in die falsche Ecke, weil das am längsten dauert.
+* **Tipp** (nur mit Etappen): Kreise auf den zwei Ecken der Läuferfarbe und ein Pfeil auf das nächste Springerfeld. Der Pfeil ist der
+  erste Springerzug im besten Spiel beider Seiten (`knightTarget`), kein fest verdrahtetes W.
+* **50-Züge-Regel**: die verbleibenden Züge stehen bei Läufer + Springer immer da, sonst ab 25.
 * **Bot**: ein sofortiges Remis (letzte Figur schlagen, dreifache Wiederholung, 50 Züge) geht vor, sonst das längste Matt; unter
   gleich guten Zügen Zufall.
 * **Ende**: Matt vor allem anderen, dann Patt, ungenügendes Material, dreifache Wiederholung, 50-Züge-Regel. Bei jedem Remis ist

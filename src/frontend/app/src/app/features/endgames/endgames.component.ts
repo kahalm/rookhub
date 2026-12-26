@@ -6,7 +6,7 @@ import { AuthService } from '../../core/auth.service';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { EndgameProgress } from './endgame-progress';
 import { EndgameProgressComponent } from './endgame-progress.component';
-import { ENDGAME_THEMES } from './endgame-themes';
+import { ENDGAME_THEMES, progressKey } from './endgame-themes';
 
 /** Endspieltrainer `/endgames`: Themen mit Fortschritt (Issue #30, Übersicht #37). Ohne Anmeldung, alles im Browser. */
 @Component({
@@ -24,7 +24,9 @@ import { ENDGAME_THEMES } from './endgame-themes';
             <div class="body">
               <h2><a class="rh-tile-target" [routerLink]="['/endgames', t.id]">{{ 'endgames.themes.' + t.id + '.title' | translate }}</a></h2>
               <p>{{ 'endgames.themes.' + t.id + '.text' | translate }}</p>
-              <app-endgame-progress [progress]="progress.of(t.id)" />
+              @for (s of t.stages ?? [null]; track s) {
+                <app-endgame-progress [progress]="progress.of(key(t, s))" [label]="s ? ('endgames.stages.' + s + '.title' | translate) : ''" />
+              }
             </div>
           </mat-card>
         }
@@ -48,5 +50,6 @@ import { ENDGAME_THEMES } from './endgame-themes';
 })
 export class EndgamesComponent {
   readonly themes = ENDGAME_THEMES;
+  protected readonly key = progressKey;
   protected readonly progress = new EndgameProgress(inject(AuthService).currentUser?.userId);
 }

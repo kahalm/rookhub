@@ -5991,6 +5991,10 @@
       "bishops": {
         "title": "Kralj i dva lovca",
         "text": "S oba lovca napravi zid i otjeraj kralja u kut."
+      },
+      "bishop-knight": {
+        "title": "Kralj, lovac i skakač",
+        "text": "Najteži osnovni mat: moguć je samo u kutu iste boje kao tvoj lovac."
       }
     },
     "end": {
@@ -6017,7 +6021,28 @@
     "hardFar": "Teško: kralj u centru, tvoje figure daleko",
     "covered": "Prikaži polja nedostupna kralju",
     "escaped": "Nakon {{move}} kralj ti je pobjegao: mat u {{to}} umjesto u {{best}}.",
-    "firstLoss": "Prvi potez koji je izgubio vrijeme: {{move}} (mat u {{to}} umjesto u {{best}})."
+    "firstLoss": "Prvi potez koji je izgubio vrijeme: {{move}} (mat u {{to}} umjesto u {{best}}).",
+    "stage": "Etapa",
+    "stages": {
+      "corner": {
+        "title": "Kut",
+        "text": "Kralj je već u pravom kutu. Matiraj ga.",
+        "tip": "Zaokruženo: kutovi u kojima je mat moguć. Strelica pokazuje kamo skakač ide sljedeće."
+      },
+      "w": {
+        "title": "W-manevar",
+        "text": "Kralj je u krivom kutu. Potjeraj ga uz rub u pravi.",
+        "tip": "Zaokruženo: kutovi u koje kralj mora. Strelica pokazuje kamo skakač ide sljedeće; njegov put crta slovo W."
+      },
+      "free": {
+        "title": "Slobodno",
+        "text": "Bilo koja pozicija: najprije potisni kralja na rub, zatim u pravi kut.",
+        "tip": "Zaokruženo: kutovi u kojima je mat moguć. Strelica pokazuje kamo skakač ide sljedeće."
+      }
+    },
+    "tip": "Prikaži savjet",
+    "movesLeft": "Pravilo 50 poteza: preostalo poteza: {{count}}",
+    "computingLong": "Na mobitelu to može trajati do pola minute."
   },
   "masterGames": {
     "title": "Majstorske partije",

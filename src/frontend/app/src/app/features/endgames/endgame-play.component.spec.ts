@@ -91,7 +91,7 @@ describe('Endspieltrainer: Seiten', () => {
     expect(JSON.parse(localStorage.getItem(KEY)!).themes.queen).toEqual({ solved: 1, best: 0 });
     await h.navigateByUrl('/endgames', EndgamesComponent);
     const cards = Array.from(h.routeNativeElement!.querySelectorAll('.theme'));
-    expect(cards.map(c => c.querySelector('a')!.getAttribute('href'))).toEqual(['/endgames/queen', '/endgames/rook', '/endgames/rooks', '/endgames/bishops']);
+    expect(cards.map(c => c.querySelector('a')!.getAttribute('href'))).toEqual(['/endgames/queen', '/endgames/rook', '/endgames/rooks', '/endgames/bishops', '/endgames/bishop-knight']);
     expect(text(cards[0].querySelector('app-endgame-progress'))).toContain('Gelöst: 1× · bestes Ergebnis: kürzestes Matt');
     expect(text(cards[1].querySelector('app-endgame-progress'))).toBe('Noch nicht gelöst');
   });
@@ -163,6 +163,30 @@ describe('Endspieltrainer: Seiten', () => {
     expect(cmp.view()!.escaped!.to).toBeGreaterThanOrEqual(4);
     cmp.takeBack(); f.detectChanges();
     expect(el.querySelector('.escaped')).toBeNull();
+  });
+
+  it('Läufer + Springer: Etappe wählen, eigener Fortschritt, Zähler der 50-Züge-Regel, Tipp mit Ecken und Springerpfeil', async () => {
+    load.and.resolveTo(tablesFor('bn'));
+    const { cmp, f, el } = await open('/endgames/bishop-knight');
+    expect(Array.from(el.querySelectorAll('mat-button-toggle')).map(text)).toEqual(['Ecke', 'W-Manöver', 'Freie Stellung']);
+    expect(cmp.stage()).toBe('corner');
+    expect(cmp.start()!.shortest).toBeLessThanOrEqual(10);
+    expect(el.querySelector('.hard')).toBeNull();
+    expect(text(el.querySelector('.fifty'))).toBe('50-Züge-Regel: verbleibende Züge: 50');
+    (el.querySelectorAll('mat-button-toggle button')[1] as HTMLButtonElement).click(); f.detectChanges();
+    expect(cmp.stage()).toBe('w');
+    expect(cmp.start()!.shortest).toBeGreaterThanOrEqual(17);
+    expect(JSON.parse(localStorage.getItem(KEY)!).stages).toEqual({ 'bishop-knight': 'w' });
+    setup(cmp, '6k1/5N2/5K2/8/4B3/8/8/8 w - - 0 1', 19); f.detectChanges();
+    cmp.setTip(true); f.detectChanges();
+    const shapes = cmp.view()!.shapes;
+    expect(shapes.filter(s => !s.dest).map(s => s.orig)).toEqual(['a8', 'h1']);
+    expect(shapes.filter(s => s.dest).map(s => s.orig)).toEqual(['f7']);
+    // Matt zählt nur für die Etappe.
+    setup(cmp, 'k7/8/NK6/8/8/7B/8/8 w - - 0 1', 1); f.detectChanges();
+    move(f, 'h3', 'g2');
+    expect(cmp.view()!.end).toBe('mate');
+    expect(Object.keys(JSON.parse(localStorage.getItem(KEY)!).themes)).toEqual(['bishop-knight-w']);
   });
 
   it('gescheiterte Berechnung: Meldung mit Wiederholen', async () => {

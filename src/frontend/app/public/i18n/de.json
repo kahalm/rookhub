@@ -5991,6 +5991,10 @@
       "bishops": {
         "title": "König und zwei Läufer",
         "text": "Bau mit beiden Läufern eine Wand und führ den König in eine Ecke."
+      },
+      "bishop-knight": {
+        "title": "König, Läufer und Springer",
+        "text": "Das schwerste Grundmatt: Es geht nur in einer Ecke, die die Farbe deines Läufers hat."
       }
     },
     "end": {
@@ -6017,7 +6021,28 @@
     "hardFar": "Schwer: König im Zentrum, deine Figuren weit weg",
     "covered": "Gesperrte Felder zeigen",
     "escaped": "Nach {{move}} ist dir der König entwischt: Matt in {{to}} statt in {{best}}.",
-    "firstLoss": "Erster Zug mit Zeitverlust: {{move}} (Matt in {{to}} statt in {{best}})."
+    "firstLoss": "Erster Zug mit Zeitverlust: {{move}} (Matt in {{to}} statt in {{best}}).",
+    "stage": "Etappe",
+    "stages": {
+      "corner": {
+        "title": "Ecke",
+        "text": "Der König steht schon in der richtigen Ecke. Setz ihn matt.",
+        "tip": "Eingekreist: die Ecken, in denen das Matt geht. Der Pfeil zeigt, wohin der Springer als Nächstes gehört."
+      },
+      "w": {
+        "title": "W-Manöver",
+        "text": "Der König steht in der falschen Ecke. Treib ihn am Rand entlang in die richtige.",
+        "tip": "Eingekreist: die Ecken, in die der König muss. Der Pfeil zeigt, wohin der Springer als Nächstes gehört; sein Weg zeichnet ein W."
+      },
+      "free": {
+        "title": "Freie Stellung",
+        "text": "Beliebige Stellung: Dräng den König zuerst an den Rand, dann in die richtige Ecke.",
+        "tip": "Eingekreist: die Ecken, in denen das Matt geht. Der Pfeil zeigt, wohin der Springer als Nächstes gehört."
+      }
+    },
+    "tip": "Tipp zeigen",
+    "movesLeft": "50-Züge-Regel: verbleibende Züge: {{count}}",
+    "computingLong": "Am Handy kann das bis zu einer halben Minute dauern."
   },
   "masterGames": {
     "title": "Meisterpartien",

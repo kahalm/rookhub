@@ -1,11 +1,11 @@
 import { Chess } from 'chess.js';
-import { boardDistance, chooseBotMove } from './endgame-bot';
+import { boardDistance, chooseBotMove, knightTarget } from './endgame-bot';
 import { EndgameGame } from './endgame-game';
 import { CENTRE, MIN_SHORTEST, randomStart } from './endgame-start';
 import { EndgameTables, isLoose, tablesFor } from './endgame-tables';
 import { seeded } from '../../testing/seeded-random';
 
-const tables: EndgameTables = { ...tablesFor('q'), ...tablesFor('rr'), ...tablesFor('bb') };
+const tables: EndgameTables = { ...tablesFor('q'), ...tablesFor('rr'), ...tablesFor('bb'), ...tablesFor('bn') };
 const W = ' w - - 0 1';
 const game = (board: string) => new EndgameGame({ fen: board + W, shortest: 3 }, tables);
 /** Bester Zug des Nutzers laut Tabelle. */
@@ -60,6 +60,18 @@ describe('Endspiel: Startstellungen', () => {
     }
   });
 
+  it('Läufer + Springer: Etappe „Ecke“ in der Farbe des Läufers kurz vor dem Matt, „W“ in der falschen Ecke', () => {
+    const random = seeded(8);
+    const corner = (s: string) => (s[0] <= 'd' ? 'a' : 'h') + (+s[1] <= 4 ? '1' : '8');
+    for (let i = 0; i < 60; i++) for (const stage of ['corner', 'w'] as const) {
+      const s = randomStart(tables.bn!, false, random, stage);
+      const c = new Chess(s.fen);
+      const same = c.squareColor(corner(c.findPiece({ type: 'k', color: 'b' })[0]) as never) === c.squareColor(c.findPiece({ type: 'b', color: 'w' })[0]);
+      expect(same).withContext(s.fen).toBe(stage === 'corner');
+      if (stage === 'corner') expect(s.shortest).toBeLessThanOrEqual(10); else expect(s.shortest).toBeGreaterThanOrEqual(17);
+    }
+  });
+
   it('hängende Figuren fallen auf (Gegenprobe)', () => expect(isLoose('q', { wk: 0, bk: 36, pieces: [35] })).toBeTrue());
 });
 
@@ -83,6 +95,12 @@ describe('Endspiel: Bot', () => {
     const random = seeded(3);
     for (let i = 0; i < 60; i++) picks.add(chooseBotMove(c, tables, random)!.san);
     expect([...picks].sort()).toEqual(c.moves().filter(m => value(m) === best).sort());
+  });
+
+  it('Tipp: der Springer beginnt das W-Manöver der Lehrbuchstellung (Matt in 19) von f7 aus', () => {
+    const t = knightTarget('6k1/5N2/5K2/8/4B3/8/8/8 w - - 0 1', tables)!;
+    expect(t.from).toBe('f7');
+    expect(boardDistance(new Chess('6k1/5N2/5K2/8/4B3/8/8/8 w - - 0 1'), tables)).toBe(19);
   });
 
   it('nimmt ein Remis durch dreifache Wiederholung mit', () => {

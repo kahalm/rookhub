@@ -40,6 +40,9 @@ export class EndgameGame {
     return null;
   }
 
+  /** So viele Züge ohne Schlagen gehen noch, bis die 50-Züge-Regel die Partie beendet. */
+  get movesLeft(): number { return Math.ceil((100 - Number(this.chess.fen().split(' ')[4])) / 2); }
+
   /** Legale Ziele des Nutzers je Ausgangsfeld; leer, wenn er nicht am Zug oder die Partie aus ist. */
   dests(): Map<Square, Square[]> {
     const out = new Map<Square, Square[]>();
@@ -92,6 +95,12 @@ export class EndgameGame {
   private lostAt(i: number): LostTime | null {
     const q = this.quality[i];
     return q && q.best !== null && q.to !== null && q.to > q.best ? { no: i + 1, san: q.san, best: q.best + 1, to: q.to + 1 } : null;
+  }
+
+  /** Feldfarbe des (einzigen) weißen Läufers. */
+  get bishopColor(): 'light' | 'dark' {
+    const [square] = this.chess.findPiece({ type: 'b', color: 'w' });
+    return (square && this.chess.squareColor(square)) ?? 'light';
   }
 
   /** Felder ohne weiße Figur, die Weiß dem König gerade nimmt (auch hinter ihm, darum ohne ihn gerechnet). */

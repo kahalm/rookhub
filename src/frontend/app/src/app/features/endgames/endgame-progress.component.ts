@@ -11,10 +11,10 @@ import { ThemeProgress } from './endgame-progress';
   template: `
     @if (progress().solved) {
       <mat-icon class="done" aria-hidden="true">check_circle</mat-icon>
-      <span>{{ 'endgames.progress.solved' | translate: { count: progress().solved } }}@if (progress().best !== null) {
+      <span>@if (label()) {{{ label() }}: }{{ 'endgames.progress.solved' | translate: { count: progress().solved } }}@if (progress().best !== null) {
         · {{ (progress().best ? 'endgames.progress.best' : 'endgames.progress.perfect') | translate: { count: progress().best } }}}</span>
     } @else {
-      <span>{{ 'endgames.progress.none' | translate }}</span>
+      <span>@if (label()) {{{ label() }}: }{{ 'endgames.progress.none' | translate }}</span>
     }
   `,
   styles: [`
@@ -24,4 +24,6 @@ import { ThemeProgress } from './endgame-progress';
 })
 export class EndgameProgressComponent {
   readonly progress = input.required<ThemeProgress>();
+  /** Name der Etappe davor. */
+  readonly label = input('');
 }

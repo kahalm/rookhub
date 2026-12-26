@@ -5991,6 +5991,10 @@
       "bishops": {
         "title": "King and two bishops",
         "text": "Build a wall with both bishops and walk the king into a corner."
+      },
+      "bishop-knight": {
+        "title": "King, bishop and knight",
+        "text": "The hardest basic mate: it only works in a corner of the same colour as your bishop."
       }
     },
     "end": {
@@ -6017,7 +6021,28 @@
     "hardFar": "Hard: king in the centre, your pieces far away",
     "covered": "Show squares the king cannot enter",
     "escaped": "{{move}} let the king slip away: mate in {{to}} instead of {{best}}.",
-    "firstLoss": "First move that lost time: {{move}} (mate in {{to}} instead of {{best}})."
+    "firstLoss": "First move that lost time: {{move}} (mate in {{to}} instead of {{best}}).",
+    "stage": "Stage",
+    "stages": {
+      "corner": {
+        "title": "Corner",
+        "text": "The king is already in the right corner. Finish the mate.",
+        "tip": "Circled: the corners where mate is possible. The arrow shows where the knight goes next."
+      },
+      "w": {
+        "title": "W manoeuvre",
+        "text": "The king is in the wrong corner. Drive it along the edge to the right one.",
+        "tip": "Circled: the corners the king has to go to. The arrow shows where the knight goes next; its path draws a W."
+      },
+      "free": {
+        "title": "Free start",
+        "text": "Any position: force the king to the edge first, then into the right corner.",
+        "tip": "Circled: the corners where mate is possible. The arrow shows where the knight goes next."
+      }
+    },
+    "tip": "Show tip",
+    "movesLeft": "50-move rule: moves left: {{count}}",
+    "computingLong": "This can take up to half a minute on a phone."
   },
   "masterGames": {
     "title": "Master games",

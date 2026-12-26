@@ -5574,6 +5574,10 @@
       "bishops": {
         "title": "Király és két futó",
         "text": "Építs falat a két futóval, és tereld a királyt a sarokba."
+      },
+      "bishop-knight": {
+        "title": "Király, futó és huszár",
+        "text": "A legnehezebb alapmatt: csak a futód színével egyező sarokban lehetséges."
       }
     },
     "end": {
@@ -5600,7 +5604,28 @@
     "hardFar": "Nehéz: király a centrumban, a tisztjeid messze",
     "covered": "A király elől elzárt mezők mutatása",
     "escaped": "{{move}} után kicsúszott a király: matt {{to}} lépésben {{best}} helyett.",
-    "firstLoss": "Az első időt vesztő lépés: {{move}} (matt {{to}} lépésben {{best}} helyett)."
+    "firstLoss": "Az első időt vesztő lépés: {{move}} (matt {{to}} lépésben {{best}} helyett).",
+    "stage": "Szakasz",
+    "stages": {
+      "corner": {
+        "title": "Sarok",
+        "text": "A király már a jó sarokban áll. Adj mattot.",
+        "tip": "Bekarikázva: a sarkok, ahol a matt lehetséges. A nyíl mutatja, hová megy legközelebb a huszár."
+      },
+      "w": {
+        "title": "W-manőver",
+        "text": "A király a rossz sarokban áll. Tereld a tábla szélén a jó sarokba.",
+        "tip": "Bekarikázva: a sarkok, ahová a királynak mennie kell. A nyíl mutatja, hová megy legközelebb a huszár; útja egy W betűt rajzol."
+      },
+      "free": {
+        "title": "Szabad állás",
+        "text": "Tetszőleges állás: előbb szorítsd a királyt a tábla szélére, aztán a jó sarokba.",
+        "tip": "Bekarikázva: a sarkok, ahol a matt lehetséges. A nyíl mutatja, hová megy legközelebb a huszár."
+      }
+    },
+    "tip": "Tipp mutatása",
+    "movesLeft": "50 lépéses szabály: hátralévő lépések: {{count}}",
+    "computingLong": "Telefonon ez akár fél percig is tarthat."
   },
   "masterGames": {
     "title": "Mesterjátszmák",

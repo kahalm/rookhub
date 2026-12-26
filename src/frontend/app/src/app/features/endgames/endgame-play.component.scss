@@ -20,6 +20,7 @@
 .numbers dd { margin: 0; font-size: 1.75rem; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .count, .hint { margin: 0; font-size: 0.875rem; color: var(--mat-sys-on-surface-variant); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.stages { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .moves { display: flex; flex-wrap: wrap; gap: 4px 12px; line-height: 1.5; font-variant-numeric: tabular-nums; }
 .pair { white-space: nowrap; }
 .computing { text-align: center; }

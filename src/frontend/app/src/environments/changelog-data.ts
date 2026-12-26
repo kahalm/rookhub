@@ -11,6 +11,18 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.217.0', date: '2026-12-26', changes: [
+      {
+        en: 'Endgame trainer: king, bishop and knight against king, in three stages: mate in the right corner, the W manoeuvre out of the wrong corner, and free positions. A tip shows the right corners and where the knight goes next.',
+        de: 'Endspieltrainer: König, Läufer und Springer gegen König in drei Etappen: Matt in der richtigen Ecke, W-Manöver aus der falschen Ecke und freie Stellung. Ein Tipp zeigt die richtigen Ecken und wohin der Springer als Nächstes gehört.',
+      },
+      {
+        en: 'Endgame trainer: the page shows how many moves are left under the 50-move rule.',
+        de: 'Endspieltrainer: Die Seite zeigt, wie viele Züge nach der 50-Züge-Regel noch bleiben.',
+      },
+    ],
+  },
+  {
     version: '1.216.0', date: '2026-12-26', changes: [
       {
         en: 'Endgame trainer: new exercise king and two bishops, with a hard mode where your pieces start far away.',
