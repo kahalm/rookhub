@@ -45,8 +45,9 @@
   `build-push-action`. Ein uebriggebliebener `ci-*`-Tag ist ein Lauf mit roten Tests; Wegraeumen ist
   Kosmetik und gehoert in einen eigenen zeitgesteuerten Workflow, nicht hierher.
   **Test-Gate parallel** (seit 0.803.5/0.804.0, gemessen 7:10 → 5:44 vor der zweiten Stufe): die Integrations-DB
-  (`test-rookhub-integration`) läuft per `--tmpfs` im RAM — jede Fixture spielt alle Migrationen ein, InnoDB
-  fsynct bei jedem DDL; die Migrations-Tests stehen in drei Klassen (xUnit: Tests einer Klasse seriell, Klassen
+  (`test-rookhub-integration`) läuft per `--tmpfs` im RAM (InnoDB fsynct bei jedem DDL). Die Migrationen laufen einmal je
+  Testprozess in ein Vorlage-Schema, jede Fixture kopiert es (`MariaDbTemplate`; `MariaDbTemplateTests` vergleicht die Kopie
+  mit einem migrierten Schema). Die Testjobs übersetzen die API mit `-p:SlimMigrations=true`, die Images nicht; die Migrations-Tests stehen in drei Klassen (xUnit: Tests einer Klasse seriell, Klassen
   parallel). `build-frontend` prüft nur `app` + Linter, `build-frontend-hubs` die vier Hubs. `test-rookhub` ist
   eine Matrix aus zwei Hälften: `scoresheet-accounts` (die langsamsten Klassen, je 30–70 s) und `rest` = deren
   exakte Verneinung. Wächter in `CiWorkflowTests`: jedes Angular-Projekt wird in einem der Frontend-Jobs getestet
