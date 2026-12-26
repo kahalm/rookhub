@@ -460,6 +460,14 @@
     }
   },
   "pgnViewer": {
+    "tabsLabel": "Nézet a tábla alatt",
+    "tabs": {
+      "comment": "Megjegyzés",
+      "moves": "Lépések",
+      "more": "Extrák"
+    },
+    "commentStart": "Lapozd végig a játszmát: itt áll a táblán látható lépés megjegyzése.",
+    "commentNone": "Ehhez a lépéshez nincs megjegyzés.",
     "gameLabel": "Játszma",
     "nav": {
       "first": "Első lépés",

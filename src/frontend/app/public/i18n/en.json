@@ -838,6 +838,14 @@
     "pending": "{{count}} book games are still being indexed, so the list may be incomplete."
   },
   "pgnViewer": {
+    "tabsLabel": "View below the board",
+    "tabs": {
+      "comment": "Comment",
+      "moves": "Moves",
+      "more": "Extras"
+    },
+    "commentStart": "Step through the game: the comment on the move shown on the board appears here.",
+    "commentNone": "No comment on this move.",
     "gameLabel": "Game",
     "nav": {
       "first": "First move",

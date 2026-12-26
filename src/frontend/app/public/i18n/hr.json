@@ -838,6 +838,14 @@
     "pending": "{{count}} partija iz knjiga još se indeksira, popis možda nije potpun."
   },
   "pgnViewer": {
+    "tabsLabel": "Prikaz ispod ploče",
+    "tabs": {
+      "comment": "Komentar",
+      "moves": "Potezi",
+      "more": "Dodatno"
+    },
+    "commentStart": "Listaj partiju: ovdje stoji komentar poteza koji je na ploči.",
+    "commentNone": "Nema komentara za ovaj potez.",
     "gameLabel": "Partija",
     "nav": {
       "first": "Prvi potez",

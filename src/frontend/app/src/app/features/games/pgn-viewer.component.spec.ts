@@ -7,7 +7,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { By } from '@angular/platform-browser';
 import { GameReviewComponent } from './game-review.component';
-import { PgnViewerComponent } from './pgn-viewer.component';
+import { PHONE_QUERY, PgnViewerComponent } from './pgn-viewer.component';
 
 /** Die Auswertung fragt zweimal: schnell ohne Buchzüge (`?book=0`), danach einmal voll (0.664.0) — beide bekommen dieselbe Antwort. */
 function flushEvals(http: HttpTestingController, url: string, body: object): void {
@@ -190,5 +190,141 @@ describe('PgnViewerComponent', () => {
     expect(step).not.toHaveBeenCalled();
     menu.parentElement!.remove();
     input.remove();
+  });
+
+  // Wunsch 2026-12-26: am Handy bleibt das Brett stehen, darunter der Kommentar zum Zug; die Zugliste und der Rest liegen
+  // hinter festen Reitern unten. Die Handy-Ansicht hängt an der Klasse .phone (aus matchMedia), deshalb lässt sie sich
+  // hier im breiten Karma-Fenster einschalten.
+  describe('am Handy', () => {
+    const annotated = '[White "a"]\n[Black "b"]\n\n{Vor der Partie.} 1. e4 {Der Königsbauer.} e5 2. Nf3 Nc6 {Entwickelt.} *';
+
+    async function phone(data: object = { pgn: annotated }) {
+      const real = window.matchMedia.bind(window);
+      spyOn(window, 'matchMedia').and.callFake((q: string) => q === PHONE_QUERY
+        ? { matches: true, media: q, addEventListener() {}, removeEventListener() {} } as unknown as MediaQueryList
+        : real(q));
+      const fixture = await setup(data);
+      document.body.appendChild(fixture.nativeElement);
+      fixture.detectChanges();
+      return fixture;
+    }
+    const shown = (el: HTMLElement, sel: string) => {
+      const n = el.querySelector<HTMLElement>(sel);
+      return !!n && getComputedStyle(n).display !== 'none';
+    };
+
+    it('zeigt den Kommentar zum Zug auf dem Brett und folgt beim Blättern', async () => {
+      const fixture = await phone();
+      const el: HTMLElement = fixture.nativeElement;
+      const pane = () => [...el.querySelectorAll('.comment-pane > *')].map(n => n.textContent!.replace(/\s+/g, ' ').trim()).join(' | ');
+
+      expect(pane()).toBe('Vor der Partie.');
+      fixture.componentInstance.service.goForward();
+      fixture.detectChanges();
+      expect(pane()).toBe('1. e4 | Der Königsbauer.');
+      fixture.componentInstance.service.goForward();
+      fixture.detectChanges();
+      expect(pane()).toBe('1… e5 | pgnViewer.commentNone');
+      fixture.componentInstance.service.goToEnd();
+      fixture.detectChanges();
+      expect(pane()).toBe('2… Nc6 | Entwickelt.');
+      el.remove();
+    });
+
+    it('ohne Kommentar vor dem ersten Zug steht der Hinweis, wozu der Bereich da ist', async () => {
+      const fixture = await phone({ pgn: '[White "a"]\n[Black "b"]\n\n1. e4 e5 *' });
+      expect(fixture.nativeElement.querySelector('.comment-pane').textContent.trim()).toBe('pgnViewer.commentStart');
+      fixture.nativeElement.remove();
+    });
+
+    it('die Tippzonen zum Blättern liegen nur über dem Brett: die Knopfzeile darüber bleibt antippbar', async () => {
+      const fixture = await phone();
+      const el: HTMLElement = fixture.nativeElement;
+      const square = el.querySelector('.cg-square')!.getBoundingClientRect();
+      for (const zone of el.querySelectorAll('.board-tap')) {
+        const z = zone.getBoundingClientRect();
+        expect(Math.abs(z.top - square.top)).toBeLessThan(2);
+        expect(Math.abs(z.bottom - square.bottom)).toBeLessThan(2);
+      }
+      const flip = el.querySelector<HTMLElement>('[data-testid="board-flip"]')!;
+      const r = flip.getBoundingClientRect();
+      expect(flip.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))).toBeTrue();
+      el.remove();
+    });
+
+    it('ein neuer Kommentar beginnt oben; „Züge“ öffnet beim Zug auf dem Brett', async () => {
+      const long = 'Langer Text. '.repeat(120).trim();
+      const fixture = await phone({ pgn: `[White "a"]\n[Black "b"]\n\n{${long}} 1. e4 {${long}} e5 {${long}} 2. Nf3 {Kurz.} Nc6 *` });
+      const el: HTMLElement = fixture.nativeElement;
+      const pane = el.querySelector('.comment-pane')!;
+      fixture.componentInstance.service.goForward();
+      fixture.detectChanges();
+      pane.scrollTop = 80;
+      expect(pane.scrollTop).toBe(80);
+      fixture.componentInstance.service.goForward();
+      fixture.detectChanges();
+      expect(pane.scrollTop).toBe(0);
+
+      fixture.componentInstance.service.goForward();
+      fixture.detectChanges();
+      el.querySelector<HTMLButtonElement>('.tab-moves')!.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const inView = () => {
+        const box = el.querySelector('.moves-section')!.getBoundingClientRect();
+        const a = el.querySelector('.move.active')!.getBoundingClientRect();
+        return a.top >= box.top - 1 && a.bottom <= box.bottom + 1;
+      };
+      for (let i = 0; i < 60 && !inView(); i++) await new Promise(r => setTimeout(r, 50));   // die Liste scrollt weich
+      expect(inView()).toBeTrue();
+      el.remove();
+    });
+
+    it('drei Reiter unten: genau ein Bereich ist zu sehen, das Brett bleibt an seiner Stelle', async () => {
+      const fixture = await phone();
+      const el: HTMLElement = fixture.nativeElement;
+      const tabs = [...el.querySelectorAll<HTMLButtonElement>('.tabs .tab')];
+      const board = () => el.querySelector('.board-wrap')!.getBoundingClientRect();
+      const visible = () => ['.comment-pane', '.moves-section', '.extras'].filter(s => shown(el, s));
+
+      expect(tabs.map(b => b.querySelector('span')!.textContent!.trim())).toEqual(['pgnViewer.tabs.comment', 'pgnViewer.tabs.moves', 'pgnViewer.tabs.more']);
+      expect(tabs.map(b => b.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false']);
+      expect(visible()).toEqual(['.comment-pane']);
+      const before = board();
+
+      tabs[1].click();
+      fixture.detectChanges();
+      expect(visible()).toEqual(['.moves-section']);
+      expect(tabs[1].getAttribute('aria-pressed')).toBe('true');
+      tabs[2].click();
+      fixture.detectChanges();
+      expect(visible()).toEqual(['.extras']);
+      expect(el.querySelector('.extras app-position-repertoires')).not.toBeNull();
+
+      expect(board().top).toBe(before.top);
+      expect(board().height).toBe(before.height);
+      // Rahmen: Brett, Zugleiste, Bereich und Leiste stehen untereinander im Fenster, nichts ragt heraus.
+      const frame = el.querySelector('.viewer-container')!.getBoundingClientRect();
+      const bar = el.querySelector('app-bottom-tabs')!.getBoundingClientRect();
+      const area = el.querySelector('.extras')!.getBoundingClientRect();
+      expect(area.top).toBeGreaterThanOrEqual(el.querySelector('.nav-buttons')!.getBoundingClientRect().bottom - 1);
+      expect(area.height).toBeGreaterThanOrEqual(96);
+      expect(bar.top).toBeGreaterThanOrEqual(area.bottom - 1);
+      expect(bar.bottom).toBeLessThanOrEqual(frame.bottom + 1);
+      el.remove();
+    });
+  });
+
+  it('breit: keine Reiter, kein eigener Kommentarbereich; gedreht wird mit dem Knopf der Brettzeile', async () => {
+    const fixture = await setup({ pgn: '[White "a"]\n[Black "b"]\n\n1. e4 {Der Königsbauer.} e5 *' });
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    if (window.innerWidth <= 768) return;
+
+    expect(el.querySelector('.tabs')).toBeNull();
+    expect(el.querySelector('.comment-pane')).toBeNull();
+    expect(el.querySelector('.nav-buttons')!.textContent).not.toContain('swap_vert');
+    expect(el.querySelectorAll('.nav-buttons button').length).toBe(4);
+    expect(el.querySelector('[data-testid="board-flip"]')).not.toBeNull();
   });
 });

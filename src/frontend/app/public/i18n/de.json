@@ -838,6 +838,14 @@
     "pending": "{{count}} Buchpartien werden noch eingelesen, die Liste kann unvollständig sein."
   },
   "pgnViewer": {
+    "tabsLabel": "Ansicht unter dem Brett",
+    "tabs": {
+      "comment": "Kommentar",
+      "moves": "Züge",
+      "more": "Extras"
+    },
+    "commentStart": "Blättere durch die Partie: Der Kommentar zum Zug auf dem Brett steht hier.",
+    "commentNone": "Kein Kommentar zu diesem Zug.",
     "gameLabel": "Partie",
     "nav": {
       "first": "Erster Zug",
