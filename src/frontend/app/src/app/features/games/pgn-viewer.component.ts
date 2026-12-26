@@ -11,6 +11,8 @@ import { ChessBoardComponent } from '../../shared/pgn-viewer/chess-board.compone
 import { MoveListComponent, scrollIntoContainer } from '../../shared/pgn-viewer/move-list.component';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { BottomTab, BottomTabsComponent } from '../../shared/bottom-tabs/bottom-tabs.component';
+import { BoardTapComponent } from '../../shared/move-nav/board-tap.component';
+import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
 import { mediaSignal } from '../../shared/layout/wide-media';
 import { PgnViewerService } from '../../shared/pgn-viewer/pgn-viewer.service';
 import { PreferencesService } from '../../core/preferences.service';
@@ -51,7 +53,7 @@ export interface PgnViewerData {
   imports: [
     CommonModule, MatDialogModule, MatButtonModule, MatIconModule,
     MatSelectModule, MatFormFieldModule, MatTooltipModule, TranslatePipe, ChessBoardComponent, MoveListComponent,
-    PositionRepertoiresComponent, GameReviewComponent, SanPipe, BottomTabsComponent,
+    PositionRepertoiresComponent, GameReviewComponent, SanPipe, BottomTabsComponent, MoveNavComponent, BoardTapComponent,
   ],
   providers: [PgnViewerService],
   template: `
@@ -111,32 +113,11 @@ export interface PgnViewerData {
           <div class="board-wrap">
             <app-chess-board [fen]="service.currentFen" [lastMove]="service.lastMove" [flipped]="flipped"
                              [badge]="moveBadge()" />
-            <div class="board-tap board-tap-prev" (click)="service.goBack()"></div>
-            <div class="board-tap board-tap-next" (click)="service.goForward()"></div>
+            <app-board-tap [always]="phone()" (previous)="service.goBack()" (next)="service.goForward()" />
           </div>
           <div class="nav-buttons">
-            <button mat-icon-button (click)="service.goToStart()" [disabled]="service.currentMoveIndex < 0"
-                    [attr.aria-label]="'pgnViewer.nav.first' | translate"
-                    [attr.title]="'pgnViewer.nav.first' | translate">
-              <mat-icon>skip_previous</mat-icon>
-            </button>
-            <button mat-icon-button (click)="service.goBack()" [disabled]="service.currentMoveIndex < 0"
-                    [attr.aria-label]="'pgnViewer.nav.previous' | translate"
-                    [attr.title]="'pgnViewer.nav.previous' | translate">
-              <mat-icon>navigate_before</mat-icon>
-            </button>
-            <button mat-icon-button (click)="service.goForward()"
-                    [disabled]="!service.currentGame || service.currentMoveIndex >= service.currentGame.moves.length - 1"
-                    [attr.aria-label]="'pgnViewer.nav.next' | translate"
-                    [attr.title]="'pgnViewer.nav.next' | translate">
-              <mat-icon>navigate_next</mat-icon>
-            </button>
-            <button mat-icon-button (click)="service.goToEnd()"
-                    [disabled]="!service.currentGame || service.currentMoveIndex >= service.currentGame.moves.length - 1"
-                    [attr.aria-label]="'pgnViewer.nav.last' | translate"
-                    [attr.title]="'pgnViewer.nav.last' | translate">
-              <mat-icon>skip_next</mat-icon>
-            </button>
+            <app-move-nav [atStart]="service.currentMoveIndex < 0" [atEnd]="!service.currentGame || service.currentMoveIndex >= service.currentGame.moves.length - 1"
+                          (first)="service.goToStart()" (previous)="service.goBack()" (next)="service.goForward()" (last)="service.goToEnd()" />
           </div>
           <div class="extras">
             @if (data.evalsUrl && service.currentGame; as game) {
@@ -229,18 +210,6 @@ export interface PgnViewerData {
     }
     .board-wrap { position: relative; width: var(--board-size); }
     .board-wrap app-chess-board { display: block; width: var(--board-size); }
-    /* Nur über dem Brett selbst (quadratisch, unten in der Hülle: 40 % breit, 2,5-mal so hoch). Mit top: 0 lagen die Zonen
-       auch über der Knopfzeile, ein Tipp auf „Brett drehen“ oder „FEN kopieren“ blätterte dann nur weiter. */
-    .board-tap {
-      display: none;
-      position: absolute;
-      bottom: 0;
-      width: 40%; aspect-ratio: 2 / 5;
-      z-index: 10;
-      cursor: pointer;
-    }
-    .board-tap-prev { left: 0; }
-    .board-tap-next { right: 0; }
     .nav-buttons { display: flex; gap: 4px; }
     .pr-slot, .review-slot { display: block; width: 100%; }
     .extras { width: 100%; display: flex; flex-direction: column; gap: 8px; }
@@ -271,7 +240,6 @@ export interface PgnViewerData {
       .board-section { width: 100%; max-width: 100%; align-items: center; }
       .board-wrap { width: 100%; }
       .board-wrap app-chess-board { width: 100%; }
-      .board-tap { display: block; }
       .nav-buttons { justify-content: center; padding: 4px 0; }
       .moves-section {
         min-height: 200px; flex-shrink: 0; width: 100%;
@@ -287,10 +255,8 @@ export interface PgnViewerData {
     .phone .board-section { display: contents; }
     .phone .board-wrap, .phone .board-wrap app-chess-board { width: var(--board-size); }
     .phone .board-wrap { align-self: center; flex-shrink: 0; }
-    .phone .board-tap { display: block; }
     .phone .nav-buttons { flex-shrink: 0; justify-content: center; padding: 4px 0; }
     .phone .moves-section { width: 100%; border-left: none; border-right: none; border-radius: 0; }
-    .phone .nav-buttons button { width: 48px; height: 48px; }
     .phone .extras, .phone .comment-pane, .phone .moves-section {
       display: none; flex: 1 1 0; min-height: 96px; overflow-y: auto; box-sizing: border-box;
     }
