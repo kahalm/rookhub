@@ -17,6 +17,7 @@ import { CalcEdition } from './calc-editions.service';
 import { FlashcardBoardComponent } from './flashcards/flashcard-board.component';
 import { PreferencesService } from '../../core/preferences.service';
 import { flatBoardTheme, lineLink, lineOrientation, lineSideKey } from './line-diagram.util';
+import { CountPipe } from '../../shared/format/count';
 import { stripSolution } from '../../shared/course-text';
 
 /**
@@ -35,7 +36,7 @@ import { stripSolution } from '../../shared/course-text';
   imports: [
     DatePipe, FormsModule, RouterLink, MatButtonModule, MatCheckboxModule, MatIconModule, MatMenuModule, MatProgressBarModule,
     MatProgressSpinnerModule, MatTooltipModule, IconLabelDirective, TranslatePipe, SendToWorksheetComponent,
-    FlashcardBoardComponent,
+    FlashcardBoardComponent, CountPipe,
   ],
   templateUrl: './chapter-row.component.html',
   styleUrls: ['./chapter-row.component.scss'],

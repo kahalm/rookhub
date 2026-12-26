@@ -366,4 +366,50 @@ describe('AdminGroupsTabComponent – Darstellung', () => {
     expect(el.querySelector('tr.selected-group')).not.toBeNull();
     expect(el.textContent).toContain('mitglied');
   });
+
+  it('d14: Handy-Karten je Gruppe, beide Knöpfe in einer Zeile; die Systemgruppe übersetzt und ohne Löschen', async () => {
+    TestBed.configureTestingModule({
+      imports: [AdminGroupsTabComponent],
+      providers: [
+        AdminGroupsStore,
+        provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }), provideRouter([]),
+        { provide: AdminService, useValue: {
+          getUsers: () => of({ items: [], totalCount: 0 }),
+          getGroups: () => of([
+            { id: 1, name: 'Everyone', isEveryone: true, description: 'Alle Nutzer sind automatisch Mitglied.', memberCount: 9 },
+            { id: 2, name: 'Jugend', description: 'Eine lange Beschreibung, die am Handy über mehrere Zeilen läuft', memberCount: 3 },
+          ]),
+          getGroupMembers: () => of([]),
+          getGroupTrainingGoal: () => of({ source: 'none', dailyMinutes: 0, playGames: 0, weeklyDaysTarget: 0 }),
+        } },
+        { provide: AuthService, useValue: { currentUser: { userId: 1 }, has: () => true, isAdminLive: true } },
+      ],
+    });
+    TestBed.inject(AdminGroupsStore).loadGroups();
+    const fixture = TestBed.createComponent(AdminGroupsTabComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    // Das Testfenster ist breit: die Handy-Ansicht (Media-Query) hier von Hand einschalten.
+    const list = el.querySelector<HTMLElement>('.group-cards')!;
+    list.style.cssText = 'display: flex; flex-direction: column; width: 358px';
+    const cards = [...list.querySelectorAll('.group-card')];
+    expect(cards.length).toBe(2);
+    expect(cards.map(c => c.querySelectorAll('.gc-actions button').length)).toEqual([1, 2]);
+    const [members, remove] = [...cards[1].querySelectorAll('.gc-actions button')].map(b => b.getBoundingClientRect());
+    expect(members.top).toBe(remove.top);
+    expect(remove.right).toBeLessThanOrEqual(cards[1].getBoundingClientRect().right);
+    expect(cards[1].querySelector('.gc-actions button')!.getAttribute('aria-label')).toBe('admin.groups.manageMembers');
+
+    for (const box of [cards[0], el.querySelector('tr.mat-mdc-row')!]) {
+      expect(box.textContent).toContain('ebooks.visibility.everyone');
+      expect(box.textContent).toContain('admin.groups.everyoneDescription');
+      expect(box.textContent).not.toContain('Everyone');
+    }
+
+    cards[1].querySelector<HTMLButtonElement>('.gc-actions button')!.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.selectedGroup()!.id).toBe(2);
+    expect(cards[1].classList).toContain('selected-group');
+  });
 });

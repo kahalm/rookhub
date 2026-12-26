@@ -197,7 +197,7 @@ export function buildThemeRows(mine: ThemeStat[], theirs: ThemeStat[], limit = 1
     .you-col { color: var(--mat-sys-primary) !important; }
     td.win { font-weight: 700; color: var(--mat-sys-primary); }
     td.win::after { content: ' ▲'; font-size: 0.7em; }
-    .sub { font-size: 0.75rem; color: color-mix(in srgb, var(--rh-ink) 45%, transparent); }
+    .sub { font-size: 0.75rem; font-weight: 400; color: var(--mat-sys-on-surface-variant); }
     @media (max-width: 768px) {
       .fs-container { padding: 0.75rem; }
       .compare-table th, .compare-table td { padding: 0.5rem 0.35rem; }

@@ -50,7 +50,7 @@ export function positionKey(x: number, y: number): string {
       @if (books().length) {
         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="book-filter">
           <mat-label>{{ 'admin.diagrams.book' | translate }}</mat-label>
-          <mat-select [value]="bookId()" (selectionChange)="bookId.set($event.value)">
+          <mat-select canSelectNullableOptions [value]="bookId()" (selectionChange)="bookId.set($event.value)">
             <mat-option [value]="null">{{ 'admin.diagrams.allBooks' | translate }}</mat-option>
             @for (b of books(); track b.id) {
               <mat-option [value]="b.id">{{ b.title }}</mat-option>
@@ -88,8 +88,9 @@ export function positionKey(x: number, y: number): string {
                       } @placeholder {
                         <div class="board-ph"></div>
                       }
-                      <figcaption>{{ side(r.fen) | translate }}
-                        <button mat-icon-button type="button" (click)="copy(r.fen)" [appIconLabel]="'ebooks.reader.copyFen' | translate"><mat-icon>content_copy</mat-icon></button>
+                      <figcaption>
+                        <div class="cap"><span>{{ side(r.fen) | translate }}</span>
+                          <button mat-icon-button type="button" (click)="copy(r.fen)" [appIconLabel]="'ebooks.reader.copyFen' | translate"><mat-icon>content_copy</mat-icon></button></div>
                         @if (r.fontFamily) { <div class="font">{{ r.fontFamily }}</div> }</figcaption>
                     </figure>
                   </td>
@@ -150,6 +151,7 @@ export function positionKey(x: number, y: number): string {
     .tbl { width: 100%; min-width: 760px; border-collapse: collapse; }
     .tbl.reports { min-width: 640px; }
     .tbl .book { min-width: 16ch; }
+    .tbl .book a { color: var(--rh-accent); }
     /* Erste Spalte bleibt beim Querscrollen stehen (DESIGN 4.4, d13-rk-admin-tabellen-ohne-scrollhinweis) */
     .tbl th:first-child, .tbl td:first-child { position: sticky; left: 0; z-index: 1; background: var(--rh-scroll-bg, var(--mat-sys-surface)); }
     @media (max-width: 599.98px) {
@@ -159,15 +161,19 @@ export function positionKey(x: number, y: number): string {
     .tbl .num { text-align: right; white-space: nowrap; }
     .note { max-width: 40ch; overflow-wrap: anywhere; }
     /* isolation: die Figuren des Bretts haben eigene z-index-Werte und lägen sonst über der klebenden Spalte */
-    figure { margin: 0; width: 140px; isolation: isolate; }
-    .board-ph { width: 140px; height: 140px; background: color-mix(in srgb, currentColor 8%, transparent); }
+    figure { margin: 0; width: 160px; isolation: isolate; }
+    .board-ph { width: 160px; height: 160px; background: color-mix(in srgb, currentColor 8%, transparent); }
     figcaption { font-size: .85em; color: var(--mat-sys-on-surface-variant); }
+    /* 160 px: „Schwarz am Zug“ und der Knopf passen in eine Zeile, der Knopf steht immer rechts */
+    .cap { display: flex; justify-content: space-between; align-items: center; }
+    .cap span { flex: 1; min-width: 0; }
+    .cap button { flex: none; }
     .font { overflow-wrap: anywhere; }
     .when, .place { white-space: nowrap; }
     .muted { opacity: .7; }
     /* Verwaiste Meldung bzw. Antwort „nein“: gedämpft, aber lesbar. In der klebenden Spalte nur der Inhalt, sonst
-       schiene der Text dahinter durch. */
-    tr.gone td:not(:first-child), tr.gone td:first-child > * { opacity: .6; }
+       schiene der Text dahinter durch. Der Buchlink bleibt voll lesbar, er ist der Weg ins Buch. */
+    tr.gone td:not(:first-child), tr.gone td:first-child > :not(a) { opacity: .6; }
   `],
 })
 export class AdminDiagramReportsComponent implements OnInit {

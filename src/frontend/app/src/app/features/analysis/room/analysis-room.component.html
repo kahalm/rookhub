@@ -96,7 +96,7 @@
         @if (needsName) {
           <mat-card class="name-card"><mat-card-content>
             <form class="name-form" (ngSubmit)="submitName()">
-              <mat-form-field appearance="outline" class="name-field">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="name-field">
                 <mat-label>{{ 'analysisRoom.name.label' | translate }}</mat-label>
                 <input matInput name="guestName" [(ngModel)]="nameInput" maxlength="32" autocomplete="nickname" required>
               </mat-form-field>

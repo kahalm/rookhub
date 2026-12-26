@@ -369,6 +369,36 @@ describe('CourseListComponent offline fallback', () => {
     expect(comp.courses.map(c => c.bookId)).toEqual([1]);
   });
 
+  // d14-rk-offline-aktionen-angeboten + d14-rk-kurs-themen-fokus-erstes-haekchen
+  it('Offline-Liste bietet weder Anlegen/Hochladen noch das Aktualisieren-Banner an', async () => {
+    const items = [item({ bookId: 1, fileName: 'a.pgn', displayName: 'Offline-Kurs' })];
+    saveBookOffline('a.pgn', [], 1);
+    let fail = false;
+    await TestBed.configureTestingModule({
+      imports: [CourseListComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: CourseService, useValue: { cachedCourses: () => null, getCourses: () => (fail ? throwError(() => ({ status: 504 })) : of(items)) } }],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(CourseListComponent);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelectorAll('.header-actions button').length).toBe(2);
+    fail = true;
+    fixture.componentInstance.loadCourses();
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(el.querySelector('.offline-banner')).not.toBeNull();
+    expect(el.querySelector('.header-actions')).toBeNull();
+    expect(el.querySelector('app-reprocess-banner')).toBeNull();
+  });
+
+  it('Themen-Dialog öffnet ohne Fokus auf dem ersten Häkchen', () => {
+    const open = jasmine.createSpy('open').and.returnValue({ afterClosed: () => of(undefined) });
+    const comp = new CourseListComponent({ cachedCourses: () => null } as any, {} as any, {} as any, { open } as any, { isAdmin: false } as any, {} as any, courseLang(), {} as any);
+    comp.openThemesDialog(item({ bookId: 1 }));
+    expect(open.calls.mostRecent().args[1].autoFocus).toBe('dialog');
+  });
+
   // d3-rk-ladefehler-endlos-spinner: ohne Offline-Vorrat ist ein gescheitertes Laden ein Ladefehler (app-load-error an
   // der Stelle des Leerhinweises), nicht „keine Kurse" mit einer flüchtigen Snackbar.
   it('marks a load error when nothing is downloaded, and clears it on the next successful load', () => {

@@ -771,12 +771,9 @@
       "createFailed": "Vytvoření tokenu se nezdařilo",
       "never": "—",
       "col": {
-        "name": "Název",
-        "prefix": "Předpona",
         "created": "Vytvořeno",
         "lastUsed": "Naposledy použito",
-        "expires": "Vyprší",
-        "scope": "Rozsah"
+        "expires": "Vyprší"
       },
       "dialog": {
         "title": "Nový API token",
@@ -1683,7 +1680,7 @@
       "addSearch": "Hledat hráče nebo družstvo",
       "addNoMatch": "Žádná partie nenalezena.",
       "addOther": "Z jiného přenosu (Lichess nebo chess.com)",
-      "addLinkLabel": "Odkaz na partii nebo kolo",
+      "addLinkLabel": "Odkaz",
       "addLinkHint": "např. lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 nebo chess.com/events/…/03/…",
       "addLoad": "Načíst",
       "addLoadFailed": "Přenos se nepodařilo načíst.",
@@ -1694,6 +1691,7 @@
       "removeBoard": "Odebrat šachovnici",
       "resultOverlay": "Partie skončila: {{result}}",
       "extLoading": "Načítá se přenos …",
+      "extUnnamed": "Přenos",
       "extPending": "Čekající partie: {{count}} …",
       "extPendingOne": "Čeká se na {{count}} partii …",
       "eloAvgTip": "Průměr z {{count}} šachovnic",
@@ -2472,11 +2470,11 @@
       "title": "Nekonečný mód úloh",
       "open": "Nápověda k režimu Nekonečno",
       "gameplayHeading": "Jak to funguje",
-      "gameplayP1": "Řešíte šachové úlohy narůstající obtížnosti. Začínáte na nastavitelném hodnocení a postupujete výše. Hodnocení automaticky roste podél fází Fasttrack (viz níže).",
+      "gameplayP1": "Řešíte šachové úlohy narůstající obtížnosti. Začínáte na nastavitelném hodnocení a postupujete výše. Hodnocení přitom roste samo, nejdřív rychle, později pomaleji (viz „Zvyšování obtížnosti“).",
       "gameplayP2": "Máte <strong>3 životy</strong>. Při 0 životech je hra ukončena.",
       "movesHeading": "Tahy a Stockfish",
       "movesP1": "Každá úloha má <strong>zamýšlené řešení</strong> (sekvenci tahů). Pokud hrajete správné tahy, sledujete tuto linii řešení.",
-      "movesP2": "Zahrajete-li <strong>špatný tah</strong>, převezme druhou stranu <strong>Stockfish</strong> (šachový engine). Poté hrajete volně proti Stockfishi. Jeho sílu lze nastavit přes Hloubku Stockfishe.",
+      "movesP2": "Zahrajete-li <strong>špatný tah</strong>, převezme druhou stranu <strong>Stockfish</strong> (šachový engine). Poté hrajete volně proti Stockfishi. Jeho sílu nastavíte přes „Hloubku propočtu počítače“.",
       "movesItem1": "<strong>Mat Stockfishe</strong> se počítá jako alternativní řešení – žádný ztracený život!",
       "movesItem2": "<strong>Stockfish vás dá mat</strong> – ztratíte život",
       "movesItem3": "Hra proti Stockfishi pokračuje donekonečna až do matu nebo vzdání se",
@@ -2487,9 +2485,9 @@
       "buttonsGiveUp": "<strong>Vzdát se</strong> – Vzdát se, stojí život",
       "settingsHeading": "Nastavení",
       "settingsStartRating": "<strong>Počáteční hodnocení</strong> – Hodnocení úloh, na kterém začínáte",
-      "settingsStockfishDepth": "<strong>Hloubka Stockfishe</strong> – Síla enginu (1 = velmi slabý, 24 = maximální síla)",
+      "settingsStockfishDepth": "<strong>Hloubka propočtu počítače</strong> – Síla enginu (1 = velmi slabý, 24 = maximální síla)",
       "settingsThemes": "<strong>Témata</strong> – Volitelné: pouze určitá taktická témata (např. \"vidlička špendlík\")",
-      "fasttrackHeading": "Zvyšování obtížnosti (Fasttrack)",
+      "fasttrackHeading": "Zvyšování obtížnosti",
       "fasttrackP1": "Zvyšování se přizpůsobuje vašemu minulému výkonu: analyzuje vaše nedávné sezení a vypočítá hodnocení, při kterém obvykle ztrácíte životy.",
       "fasttrackPhase1": "<strong>Fáze 1 (Úlohy 1–{{p1End}})</strong> – Rychlý nárůst k 1. prahu",
       "fasttrackPhase2": "<strong>Fáze 2 (Úlohy {{p2Start}}–{{p2End}})</strong> – Nárůst od 1. ke 2. prahu",
@@ -2501,7 +2499,7 @@
       "livesHint": "3 životy – tři chyby a série končí",
       "subtitle": "Postupná obtížnost – jak daleko dojdete?",
       "startRating": "Počáteční hodnocení",
-      "stockfishDepth": "Hloubka Stockfishe",
+      "stockfishDepth": "Hloubka propočtu počítače",
       "stockfishDepthHint": "1 (slabý) – 24 (silný)",
       "themes": "Témata",
       "themesPlaceholder": "např. vidlička špendlík",
@@ -2679,7 +2677,7 @@
       "puzzles": "Úlohy",
       "menu": "Nabídka",
       "messages": "Zprávy",
-      "courseDl": "Stahování kurzů",
+      "courseDl": "Převzít kurzy",
       "ci": "CI / Actions",
       "roles": "Role",
       "uploads": "Nahrané",
@@ -2756,8 +2754,8 @@
         "modeUntil": "Do určitého dne",
         "modeIndefinite": "Na neurčito",
         "dateLabel": "Zablokováno včetně dne",
-        "reasonLabel": "Důvod (volitelné)",
-        "reasonHint": "Zapíše se jen do serverového logu; daná osoba jej nevidí.",
+        "reasonLabel": "Důvod",
+        "reasonHint": "Volitelné. Zapíše se jen do serverového logu; daná osoba jej nevidí.",
         "invalidDate": "Vyberte prosím den od dneška.",
         "confirm": "Zablokovat",
         "statusUntil": "Zablokováno do {{date}}",
@@ -2825,7 +2823,6 @@
         "study": "Studijní kniha"
       },
       "filters": {
-        "title": "Filtr",
         "reset": "Obnovit filtry",
         "all": "Vše",
         "yes": "Ano",
@@ -2835,12 +2832,11 @@
     "groups": {
       "newGroup": "Nová skupina",
       "namePlaceholder": "Název",
-      "descriptionOptional": "Popis (volitelné)",
+      "descriptionOptional": "Popis",
       "create": "Vytvořit",
       "empty": "Zatím žádné skupiny nebyly vytvořeny.",
       "manageMembers": "Spravovat členy",
       "deleteGroup": "Smazat skupinu",
-      "everyoneBadge": "Všichni",
       "everyoneHint": "Každý uživatel je automaticky členem této skupiny. Členství nelze upravovat. Sdílejte knihu/kurz s touto skupinou, aby byly viditelné pro všechny.",
       "membersOf": "Členové · {{name}}",
       "addUser": "Přidat uživatele",
@@ -2905,11 +2901,11 @@
     },
     "puzzles": {
       "title": "Úlohy",
-      "backfillBtn": "Sestavit tabulku štítků",
+      "backfillBtn": "Znovu sestavit filtr témat",
       "backfillRunning": "Spouštím…",
-      "backfillConfirm": "Sestavit / obnovit teď tabulku štítků úloh? Běží to jako úloha na pozadí.",
-      "backfillStarted": "Doplňování štítků spuštěno (běží na pozadí).",
-      "backfillError": "Doplňování se nepodařilo spustit."
+      "backfillConfirm": "Znovu sestavit filtr témat? Běží to na pozadí.",
+      "backfillStarted": "Filtr témat se na pozadí znovu sestavuje.",
+      "backfillError": "Sestavení se nepodařilo spustit."
     },
     "menu": {
       "title": "Viditelnost nabídky",
@@ -2972,7 +2968,7 @@
       "release": "Uvolnit"
     },
     "courseDl": {
-      "title": "Stahovat kurzy od uživatelů",
+      "title": "Převzít kurzy od uživatelů",
       "intro": "Převezměte kurz Chessable některého uživatele do svého účtu jako repertoár nebo knihu.",
       "introHelp": "Kurz se načte přes přístup tohoto uživatele k Chessable. V seznamu jsou jen uživatelé, kteří svůj přístup uložili.",
       "selectUser": "Uživatel",
@@ -2981,7 +2977,7 @@
       "noUsers": "Zatím žádný uživatel neuložil přístup k Chessable.",
       "noCourses": "Pro tohoto uživatele nebyly nalezeny žádné kurzy.",
       "loadError": "Seznam kurzů se nepodařilo načíst.",
-      "importError": "Stahování se nepodařilo spustit.",
+      "importError": "Kurz se nepodařilo převzít.",
       "done": "Ve vašich repertoárech",
       "failed": "Selhalo",
       "queued": "pozice {{n}} ve frontě",
@@ -3047,7 +3043,7 @@
         "rct_access": "Real Chess Training: přihlásit se tam účtem RookHub a otevřít kapitoly kurzu"
       },
       "groupTitle": "Přiřadit role skupině",
-      "groupHint": "Každý člen skupiny má tyto role — kdo se připojí, má práva hned, kdo odejde, ztratí je. Role admina a „Všichni“ zde nejsou k dispozici.",
+      "groupHint": "Každý člen skupiny má tyto role — kdo se připojí, má práva hned, kdo odejde, ztratí je. Role admina a „Všichni přihlášení uživatelé“ zde nejsou k dispozici.",
       "rolesForGroup": "Role skupiny {{name}}",
       "groups": "Skupiny: {{names}}",
       "groupRolesSaved": "Role skupiny uloženy — platí okamžitě."
@@ -3528,6 +3524,7 @@
       "storedDepth": "Uloženo · hloubka {{depth}} — nové varianty se objeví, až bude hlouběji",
       "storedNodes": "Uloženo · uzly: {{nodes}} — nové varianty se objeví, až bude dál",
       "live": "Živě",
+      "result": "Výsledek",
       "noLines": "Zatím žádné varianty",
       "noLc0": "Není připojen žádný engine Lc0.",
       "pruned": "Lc0 se sám zastavil při {{nodes}} uzlech — jeho tah je rozhodnut.",
@@ -3872,8 +3869,8 @@
       "result": "Výsledek",
       "resultOpen": "Neznámý (*)",
       "date": "Datum",
-      "event": "Akce (volitelné)",
-      "round": "Kolo (volitelné)",
+      "event": "Akce",
+      "round": "Kolo",
       "entryHint": "Zadejte partii na šachovnici a pak ji přidejte do oddílové databáze. Hráče zkontrolujete na další stránce.",
       "entryNoRight": "Váš účet nesmí přidávat partie do oddílové databáze. Partii si zde přesto můžete přehrát a stáhnout."
     },
@@ -4054,7 +4051,7 @@
     "byTheme": "Podle tématu",
     "worstThemes": "Nejslabší motivy",
     "byRating": "Podle hodnocení (vyřešeno)",
-    "byRatingHint": "Vyřešené úlohy podle pásma hodnocení – najeďte myší pro přesnost.",
+    "byRatingHint": "Vyřešené úlohy podle pásma hodnocení, pod nimi přesnost.",
     "activity": "Aktivita",
     "levelEmpty": "Úroveň {{level}} zatím nemá žádné pokusy",
     "levelOther": "Úroveň {{level}}: {{count}} pokusů",
@@ -4077,7 +4074,7 @@
       "title": "Zapsat offline aktivitu",
       "intro": "Trénovali jste mimo obrazovku? Zapisujte partie u šachovnice, studium na šachovnici, řešení úloh nebo lekce — počítají se do cílů stejně jako online aktivita.",
       "kind": "Druh",
-      "note": "Poznámka (volitelné)",
+      "note": "Poznámka",
       "add": "Přidat",
       "saved": "Aktivita uložena",
       "deleted": "Aktivita smazána",
@@ -4120,7 +4117,7 @@
       "startedAt": "Začátek",
       "endedAt": "Konec",
       "startEndHint": "Úprava jednoho pole automaticky aktualizuje ostatní; konec nikdy nemůže být v budoucnosti.",
-      "noteLabel": "Poznámka (volitelné)",
+      "noteLabel": "Poznámka",
       "notePlaceholder": "např. „lekce s Alicí, drily zahájení“",
       "saveEntry": "Uložit záznam",
       "savedEntry": "Uloženo: {{minutes}} min",
@@ -4300,7 +4297,7 @@
       "endless": {
         "t": "Režim Nekonečno",
         "p": [
-          "V nekonečném režimu řešíte souvislou sérii stále těžších úloh, dokud neuděláte příliš mnoho chyb. Počáteční Elo, motivy, prahy rychlého postupu a hloubku Stockfishe si nastavíte sami.",
+          "V nekonečném režimu řešíte souvislou sérii stále těžších úloh, dokud neuděláte příliš mnoho chyb. Počáteční Elo, motivy, prahy a hloubku propočtu počítače si nastavíte sami.",
           "Váš rekord a dokončené série se ukládají; historii najdete v ☰ → Účet → Historie úloh, kde můžete staré série archivovat."
         ]
       },
@@ -4615,7 +4612,7 @@
   "solveMode": {
     "title": "Jak tu chcete hrát?",
     "titleFor": "Jak chcete hrát „{{scope}}“?",
-    "intro": "Vaše volba se v tomto zařízení zapamatuje — můžete ji kdykoli změnit.",
+    "intro": "Vaše volba se v tomto zařízení zapamatuje.",
     "training": "Tréninkový režim",
     "trainingDesc": "Figury zůstávají na místě: klepnete na výchozí a cílové pole a tahy dál hrajete v hlavě.",
     "easy": "Snadný režim",
@@ -4670,7 +4667,7 @@
       "title": "Analyzovat na pozadí",
       "depth": "Cílová hloubka",
       "lines": "Varianty",
-      "titleLabel": "Název (volitelné)",
+      "titleLabel": "Název",
       "hint": "Spustí se, jakmile je engine na pozadí volný, a pozastaví se, když živě analyzujete s externím enginem. Výsledek najdete v „Úlohy analýzy“.",
       "costHint": "Praktické pravidlo: každá hloubka nad ~27 trvá násobek té předchozí; 4+ varianty čas znovu násobí.",
       "noEngine": "Ve vašem profilu není nastaven žádný engine na pozadí.",
@@ -5316,7 +5313,7 @@
   "kids": {
     "endless": {
       "title": "Nekonečno",
-      "tileHint": "Co nejdál – se třemi srdíčky",
+      "tileHint": "Co nejdál – se třemi srdíčky",
       "task": "Najdi nejlepší tah!",
       "hearts": "Zbývající srdíčka: {{count}}",
       "heartsOne": "Zbývající srdíčka: {{count}}",
@@ -5329,8 +5326,8 @@
     },
     "home": {
       "title": "KidHub",
-      "subtitle": "Šachové úlohy k rozlousknutí – začni úplně lehce, úroveň po úrovni.",
-      "savedAccount": "Tvůj pokrok je uložen v účtu – stejný na každém zařízení.",
+      "subtitle": "Šachové úlohy k rozlousknutí – začni úplně lehce, úroveň po úrovni.",
+      "savedAccount": "Tvůj pokrok je uložen v účtu – stejný na každém zařízení.",
       "savedDevice": "Tvůj pokrok zůstává v tomto zařízení. Přihlas se a budeš ho mít na každém zařízení.",
       "start": "Jdeme na to: úroveň {{level}}",
       "continue": "Pokračovat úrovní {{level}}",
@@ -5350,7 +5347,7 @@
       "lockedHint": "Tato úroveň je ještě zamčená. Nejdřív dokonči tu předchozí!",
       "runAt": "Úloha {{n}} z {{total}}",
       "runAtShort": "{{n}} z {{total}}",
-      "empty": "Úrovně se připravují – podívej se za chvilku.",
+      "empty": "Úrovně se připravují – podívej se za chvilku.",
       "progress": "Úlohy: {{done}} z {{total}}",
       "completed": "Úroveň dokončena!",
       "stars": "Hvězdičky: {{stars}}",
@@ -5374,7 +5371,7 @@
     "themes": {
       "mate1": {
         "name": "Mat 1. tahem",
-        "task": "Dej králi mat – jen jedním tahem!"
+        "task": "Dej králi mat – jen jedním tahem!"
       },
       "promote": {
         "name": "Proměna",
@@ -5382,7 +5379,7 @@
       },
       "capture": {
         "name": "Volná figura",
-        "task": "Jedna figura zůstala nekrytá – seber ji! Pak je třeba najít ještě jeden tah."
+        "task": "Jedna figura zůstala nekrytá – seber ji! Pak je třeba najít ještě jeden tah."
       },
       "fork": {
         "name": "Vidlička",
@@ -5390,11 +5387,11 @@
       },
       "skewer": {
         "name": "Průstřel",
-        "task": "Napadni velkou figuru – za ní čeká další!"
+        "task": "Napadni velkou figuru – za ní čeká další!"
       },
       "mate2": {
         "name": "Mat 2. tahem",
-        "task": "Dej mat – potřebuješ na to dva tahy!"
+        "task": "Dej mat – potřebuješ na to dva tahy!"
       },
       "pin": {
         "name": "Vazba",
@@ -5402,7 +5399,7 @@
       },
       "discovered": {
         "name": "Odtažný útok",
-        "task": "Odtáhni jednu figuru – a ta za ní útočí!"
+        "task": "Odtáhni jednu figuru – a ta za ní útočí!"
       },
       "other": {
         "name": "Úloha",
@@ -5410,14 +5407,14 @@
       }
     },
     "feedback": {
-      "yourTurnWhite": "Jsi na tahu – hraješ za bílé!",
-      "yourTurnBlack": "Jsi na tahu – hraješ za černé!",
+      "yourTurnWhite": "Jsi na tahu – hraješ za bílé!",
+      "yourTurnBlack": "Jsi na tahu – hraješ za černé!",
       "good": "Správně! Pokračuj …",
-      "wrong": "Jejda – tenhle ne. Zkus to znovu!",
+      "wrong": "Jejda – tenhle ne. Zkus to znovu!",
       "alternative": "To je taky dobrý tah! Ale tady hledáme jiný.",
       "solved1": "Skvělé!",
       "solved2": "Výborně!",
-      "solved3": "Bezva – vyřešeno!",
+      "solved3": "Bezva – vyřešeno!",
       "solved4": "Úžasné!"
     },
     "hint": "Nápověda",
@@ -5441,10 +5438,10 @@
     "stars": {
       "title": "Lov hvězdiček",
       "tileHint": "Jedna figura, spousta hvězdiček",
-      "intro": "Sněz všechny hvězdičky – každým tahem právě jednu!",
+      "intro": "Sněz všechny hvězdičky – každým tahem právě jednu!",
       "stage": "Etapa {{stage}}",
       "round": "Úloha {{n}} z {{total}}",
-      "task": "Sněz všechny hvězdičky – každým tahem právě jednu!",
+      "task": "Sněz všechny hvězdičky – každým tahem právě jednu!",
       "left": "Zbývající hvězdičky: {{count}}",
       "leftOne": "Zbývající hvězdičky: {{count}}",
       "completed": "Etapa dokončena!",
@@ -5459,7 +5456,7 @@
         "playOne": "Jsi na tahu! Zbývající hvězdičky: {{count}}.",
         "good": "Mňam! Zbývající hvězdičky: {{count}}.",
         "goodOne": "Mňam! Zbývající hvězdičky: {{count}}.",
-        "empty": "Jejda – každý tah musí sníst hvězdičku!",
+        "empty": "Jejda – každý tah musí sníst hvězdičku!",
         "deadEnd": "Odtud nedosáhneš na všechny hvězdičky. Zkus jinou!",
         "solved": "Všechny hvězdičky snědeny! 🌟"
       },
@@ -5469,8 +5466,8 @@
         "hint": "Vyber si sám figuru a počet hvězdiček",
         "piece": "Figura",
         "count": "Počet hvězdiček",
-        "manyWays": "Hodně hvězdiček: cest je víc — počítá se každá, která sní všechny hvězdičky.",
-        "tooMany": "To je teď pro tuto figuru moc hvězdiček — zkus méně.",
+        "manyWays": "Hodně hvězdiček: cest je víc — počítá se každá, která sní všechny hvězdičky.",
+        "tooMany": "To je teď pro tuto figuru moc hvězdiček — zkus méně.",
         "less": "Méně hvězdiček",
         "more": "Více hvězdiček",
         "range": "2 až {{max}} hvězdiček · podrž a počítá se rychleji",
@@ -5478,7 +5475,7 @@
       }
     },
     "authIntro": {
-      "login": "Hrát můžeš i bez účtu. S účtem zdarma máš pokrok na každém zařízení – je to stejný účet jako v RookHub.",
+      "login": "Hrát můžeš i bez účtu. S účtem zdarma máš pokrok na každém zařízení – je to stejný účet jako v RookHub.",
       "register": "Hrát můžeš i bez účtu. Účet přenese tvůj pokrok na každé zařízení a funguje i v RookHub."
     }
   },
@@ -5558,7 +5555,8 @@
     },
     "shared": {
       "notFound": "Tato sdílená partie (už) neexistuje.",
-      "intro": "Partie poskládaná z paměti: tahy, jednotlivé pozice a mezery mezi nimi. Klikáním procházejte, nebo použijte šipky.",
+      "intro": "Partie poskládaná z paměti: tahy, jednotlivé pozice a mezery mezi nimi.",
+      "introKeys": "Klikáním procházejte, nebo použijte šipky.",
       "position": "Zapamatovaná pozice",
       "nothing": "Pro tuto partii zatím nebylo nic zaznamenáno.",
       "gapToPosition": "cesta k zapamatované pozici je neznámá",
@@ -5612,7 +5610,7 @@
       "here": "Mezera",
       "needPosition": "Zapište pozici po mezeře, pak lze hledat tahy mezi nimi.",
       "discard": "Zahodit návrhy",
-      "walkHint": "Procházejte variantu šipkami ← → a zastavte tam, kde pozici poznáte.",
+      "walkHint": "Procházejte variantu a zastavte tam, kde pozici poznáte.",
       "positionFits": "Tato pozice je správná",
       "positionCorrect": "Opravit tuto pozici",
       "acceptLine": "Převzít celou variantu"
@@ -6004,7 +6002,8 @@
       "deviationItemOne": "{{move}} místo {{instead}} — hráno {{n}}×"
     },
     "title": "Příprava na soupeře",
-    "intro": "Vyhledejte libovolného hráče v databázi partií (ChessBase Megabase a Lumbra’s GigaBase): profil zahájení, strom zahájení a nejnovější partie k přehrání.",
+    "intro": "Prohlédněte si zahájení a poslední partie soupeře.",
+    "introMore": "Vyhledejte libovolného hráče v databázi partií (ChessBase Megabase a Lumbra’s GigaBase): profil zahájení, strom zahájení a nejnovější partie k přehrání.",
     "searchLabel": "Jméno nebo FIDE ID",
     "searchHint": "Začátek jména: „Carlsen“, „Carlsen, M“ nebo „Magnus Carlsen“",
     "searchError": "Hledání se nezdařilo. Zkuste to prosím znovu.",

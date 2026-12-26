@@ -346,21 +346,6 @@ export function coarseCfi(cfi: string | null | undefined): string | null {
 }
 
 
-/**
- * „1,2 MB" — Bytes lesbar, ohne Nachkommastelle unter 10 in der Einheit. Binär gerechnet (÷ 1024, Einheiten wie im
- * Betriebssystem „kB/MB/GB“): die Upload-Grenze des Servers ist 300 MiB und soll überall als „300 MB“ erscheinen,
- * nicht als „315 MB“ neben einem Hinweis „bis 300 MB“ (UI-Sweep c2-eb-upload-limit-315-300).
- */
-export function formatBytes(bytes: number, lang: string = 'en'): string {
-  if (!Number.isFinite(bytes) || bytes < 0) return '';
-  const units = ['B', 'kB', 'MB', 'GB'];
-  let value = bytes;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit++; }
-  const digits = unit === 0 ? 0 : value < 10 ? 1 : 0;
-  return `${value.toLocaleString(lang, { maximumFractionDigits: digits, minimumFractionDigits: digits })} ${units[unit]}`;
-}
-
 /** Wie viel Vorlauf der Ausweis haben soll, bevor er neu geholt wird (er lebt 12 h). */
 const TOKEN_MARGIN_MS = 5 * 60 * 1000;
 /** Vorlauf beim Öffnen des Lesers (F2-005): eine Lesesitzung baut die Adressen einmal — der Ausweis soll sie überdauern. */

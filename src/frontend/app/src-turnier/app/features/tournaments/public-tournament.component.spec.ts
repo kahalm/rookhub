@@ -157,6 +157,9 @@ describe('PublicTournamentComponent', () => {
       fixture.detectChanges();
       const full = (fixture.nativeElement as HTMLElement).querySelector('.action-bar .full-view') as HTMLElement;
       expect(getComputedStyle(full).display).toBe('none');
+      const el = fixture.nativeElement as HTMLElement;
+      const gap = el.querySelector('.action-bar .keep-label')!.getBoundingClientRect().top - el.querySelector('mat-card-title')!.getBoundingClientRect().bottom;
+      expect(gap).withContext('Knöpfe kleben nicht am Titel (d14)').toBeGreaterThanOrEqual(8);
     } finally {
       frame!.style.width = prev;
     }

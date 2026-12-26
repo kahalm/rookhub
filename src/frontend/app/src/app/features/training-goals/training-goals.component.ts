@@ -31,6 +31,7 @@ import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-sp
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { heatmapWeeksFor } from '../../shared/heatmap.util';
+import { ScrollEndDirective } from '../../shared/scroll-end.directive';
 import { layoutViewport } from '../../core/ui-scale';
 import { SnackbarService } from '../../core/snackbar.service';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -106,7 +107,7 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
     MatFormFieldModule, MatInputModule, MatProgressBarModule, MatTooltipModule, MatTabsModule,
     TranslatePipe, LoadingSpinnerComponent, LoadErrorComponent, HelpHintComponent,
     ManualActivitiesCardComponent, ActivityPresetsCardComponent, ChessableThemesCardComponent,
-    PeriodBreakdownCardComponent, UndatedBoardGamesComponent, OnlineGamesToggleComponent,
+    PeriodBreakdownCardComponent, UndatedBoardGamesComponent, OnlineGamesToggleComponent, ScrollEndDirective,
   ],
   template: `
     <div class="tg-container">
@@ -257,12 +258,12 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
                   <mat-card>
                     <mat-card-header><mat-card-title>{{ 'trainingGoals.tracker' | translate }}</mat-card-title></mat-card-header>
                     <mat-card-content>
-                      <div class="heatmap">
+                      <div class="heatmap rh-scroll-hint-x" appScrollEnd>
                         @for (week of tracker; track $index) {
                           <div class="hm-col">
                             @for (cell of week; track cell.date) {
                               <div class="hm-cell" [class]="'gl' + cell.level" [class.manual]="cell.manual"
-                                   [matTooltip]="cell.level >= 0 ? (cell.date + ' · ' + (('trainingGoals.status.' + cell.status) | translate) + (cell.manual ? ' · ' + ('trainingGoals.manual.marker' | translate) : '')) : ''"></div>
+                                   [matTooltip]="cell.level >= 0 ? ((cell.date | date:'mediumDate') + ' · ' + (('trainingGoals.status.' + cell.status) | translate) + (cell.manual ? ' · ' + ('trainingGoals.manual.marker' | translate) : '')) : ''"></div>
                             }
                           </div>
                         }
@@ -301,7 +302,7 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
                           <tbody>
                             @for (d of historyDays; track d.date) {
                               <tr>
-                                <td class="td-date">{{ d.date }}</td>
+                                <td class="td-date">{{ d.date | date:'mediumDate' }}</td>
                                 <td class="strong">{{ durValue(d.totalSeconds) }} <span class="unit">{{ durUnit(d.totalSeconds) | translate }}</span></td>
                                 @for (c of historyColumns; track c.key) { <td>{{ durValue(d.bySource[c.key]) }} <span class="unit">{{ durUnit(d.bySource[c.key]) | translate }}</span></td> }
                                 <td>{{ d.playGames }} <span class="unit">{{ 'trainingGoals.games' | translate }}</span></td>
@@ -315,7 +316,7 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
                         @for (d of historyDays; track d.date) {
                           <li class="hc">
                             <div class="hc-head">
-                              <span class="td-date">{{ d.date }}</span>
+                              <span class="td-date">{{ d.date | date:'mediumDate' }}</span>
                               <span class="strong">{{ durValue(d.totalSeconds) }} <span class="unit">{{ durUnit(d.totalSeconds) | translate }}</span></span>
                             </div>
                             <div class="hc-parts">
@@ -377,6 +378,8 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
     }
     .intro { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin-top: -8px; }
     mat-card { margin-bottom: 16px; }
+    /* Abstand zwischen Kartentitel und Inhalt wie in /stats (d14-rk-trainingsziele-titel-klebt). */
+    mat-card > mat-card-header + mat-card-content { padding-top: 8px; }
     .muted { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); font-style: italic; }
     .small { font-size: .8rem; }
     .today-head { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
@@ -427,7 +430,8 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
        Zurücksetzen-Knopf als Ganzes in die nächste Zeile. */
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
     .actions button { white-space: nowrap; }
-    .heatmap { display: flex; gap: 3px; overflow-x: auto; padding-bottom: 4px; }
+    .heatmap { display: flex; gap: 3px; overflow-x: auto; padding-bottom: 4px;
+      --rh-scroll-bg: var(--mat-card-elevated-container-color, var(--mat-sys-surface-container-low)); }
     .hm-col { display: flex; flex-direction: column; gap: 3px; }
     .hm-cell { width: 12px; height: 12px; border-radius: 2px; background: color-mix(in srgb, currentColor 10%, transparent); }
     /* d12: ab Laptop 53 Wochen; 14-px-Zellen füllen die 1000-px-Seite (53 × 17 px ≈ 900 px), ohne zu scrollen. */
@@ -436,7 +440,8 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
     }
     .hm-cell.gl-1 { background: transparent; }
     .hm-cell.gl0 { background: color-mix(in srgb, currentColor 10%, transparent); }
-    .hm-cell.gl2 { background: #fdd835; }
+    /* „Teilweise“ ist halb gefüllt, „alle“ ganz (d14-rk-ziele-tracker-stufen-aehnlich): zwei Gelbtöne hatten nur 1,33:1. */
+    .hm-cell.gl2, .sw.gl2 { background: linear-gradient(to top right, #f5b301 50%, color-mix(in srgb, currentColor 10%, transparent) 50%); }
     .hm-cell.gl4 { background: #f5b301; }
     /* Manuell (selbst) gemeldete Tage: dezenter Punkt/Rahmen, unabhängig vom Status */
     .hm-cell.manual { box-shadow: inset 0 0 0 1.5px #1976d2; }
@@ -444,7 +449,7 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
     .legend { display: flex; gap: 16px; margin-top: 8px; flex-wrap: wrap; }
     .legend-item { display: inline-flex; align-items: center; gap: 5px; font-size: .8rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .sw { width: 12px; height: 12px; border-radius: 2px; display: inline-block; }
-    .sw.gl0 { background: color-mix(in srgb, currentColor 10%, transparent); } .sw.gl2 { background: #fdd835; } .sw.gl4 { background: #f5b301; }
+    .sw.gl0 { background: color-mix(in srgb, currentColor 10%, transparent); } .sw.gl4 { background: #f5b301; }
     /* E-Ink (DESIGN 3.6, wie das Aktivitäts-Raster in /stats): Helligkeitsstufen mit Rahmen statt Gelbtönen; „manuell“ als
        weiß-schwarzer Doppelrahmen innen, auf jeder Stufe zu erkennen. */
     :host-context(html.eink) .hm-cell,

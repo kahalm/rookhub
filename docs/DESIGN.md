@@ -151,6 +151,8 @@ Dialoge: Material-Vorgabe; der Spielweise-Dialog 20 px, als Blatt am Handy `20px
 - Zahlen in Tabellen: `font-variant-numeric: tabular-nums` (LeagueHub/ClubHub global auf `body`).
 - Codes, FEN, Formular-Rohtext: `ui-monospace, SFMono-Regular, Menlo, monospace`.
 - Eingabefelder auf Touch mindestens **16 px** Schrift (sonst zoomt iOS beim Antippen).
+- Native Knöpfe und Felder (button, input, select, textarea) erben die Schrift über `:where(…) { font-family: inherit
+  }` in styles.scss; keine Komponente setzt dafür eine eigene Schrift. (d14)
 
 ### 3.6 E-Ink-Modus
 
@@ -398,6 +400,8 @@ hochkant, Tablet und Laptop greifen nicht).
   „Zusammenfassung angefordert“ ist sichtbar verborgen (bleibt für Vorleser; d12).
 - Prüfung: UI-Sweep `--viewport boox --theme eink --ui-scale 200`; Regeltexte in `features/low-window-fold.spec.ts`
   (samt Wirkung im 480 × 640-iframe), Turnier-Kopf in `tournament-detail.component.spec.ts`/`tournament-tables…spec.ts`.
+- Auch Filterkästen im Adminbereich sind auf jeder Breite zugeklappt (Bücherverwaltung wie Meisterpartien): Suche und
+  „Filter“ mit Anzahl in einer Zeile, gesetzte Filter als Chips. Ein Von-bis-Paar zählt als ein Filter. (d14)
 
 ---
 
@@ -427,6 +431,9 @@ Ist: Klassen `.head` (15×) und `.header` (11×) — **Regel ab jetzt:** `.heade
 Rahmenknopf „← Zurück“. Kurse: Durchsehen, Löser (Kontextkarte) und Kalkulieren → Kursseite → `/courses`; Repertoire:
 gewählte Linie → „Alle Linien“ (in der Seite, nimmt `?line`/`?ply` aus der Adresse) → Kopfpfeil `/repertoires`; Trainer
 und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) gehen zur Startseite (UX-024).
+- Aktionen eines Abschnittskopfs stehen in einer Gruppe (`.section-actions`). Passen zwei Knöpfe am Handy nicht neben
+  den Titel, brechen sie gemeinsam in eine Zeile darunter und tragen dort Kurztexte (voller Name im aria-label); ein
+  einzelner Knopf bleibt neben dem Titel. (d14)
 
 ### 5.2 Karten
 
@@ -546,6 +553,22 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
   Symbolknopf das Hauptziel, und Tönung und Fokusring gelten der ganzen Zeile. Führt eine Zeile ausnahmsweise nicht
   zum Ziel, sondern löst etwas auf der Seite aus (Suche füllen), ist sie ein `<button>` und sagt es in der Meta-Zeile mit
   Symbol + Text (Lupe + „Spieler suchen“), nicht nur durch anderes Aussehen.
+- Steht eine Tabelle in einer Karte, die auf keiner Breite genug Platz für alle Spalten hat, wird sie auf allen
+  Breiten zur Liste; die Zeilenaktion bleibt immer im Bild (Beispiel: API-Tokens im Profil). (d14)
+- Zuglisten: eine Zeile je Vollzug, nie mehrspaltig im Rollkasten. Neben dem Brett rollt die Liste im eigenen Kasten
+  und trägt den Weiterscroll-Schatten unten (Klasse `rh-scroll-hint-y`, `--rh-scroll-bg` = Fläche des Behälters). Auf
+  einspaltigen Seiten läuft sie ohne eigenen Kasten mit der Seite (Seitenbrett: `flow`). (d14)
+- Rahmen des gewählten Zugs in einem Rollkasten liegen im Knopf (`outline-offset` negativ), sonst schneidet der Kasten
+  sie ab. (d14)
+- Aktionen, die der Server am eigenen Konto immer ablehnt (Löschen, Einsteigen, Sperren), entfallen in der eigenen
+  Zeile der Nutzertabelle. Ein leerer Platzhalter in Knopfbreite hält die Spalten, damit kein anderer Knopf an ihre
+  Stelle rückt. (d14)
+- Tabelle UND Blätterleiste in einer Karte haben keinen eigenen Grund (--mat-paginator-container-background-color:
+  transparent). (d14)
+- Archivierte Zeilen werden nicht per opacity verblasst: Text gedämpft mit mindestens 4,5:1, dazu das Abzeichen
+  „Archiviert“. (d14)
+- Bestenliste am Handy: Der Name steht einzeilig mit „…“, Nebenwerte (Genauigkeit, Zeit) stehen als Unterzeile unter
+  dem Namen statt in eigenen Spalten. (d14)
 
 ### 5.4 Aktionen und Knöpfe
 
@@ -593,6 +616,9 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
 - LeagueHub: `.btn-pri` (gefüllt in `--ink`), `.btn-sec` (1.5 px Rahmen), `.btn-link`, `.icon-btn` (30 px);
   ClubHub: `.btn` (min. 44 px), `.btn.primary` (eine je Seite), `.btn.danger`, `.btn.slim`; KidHub: Pillen und
   `.big` (Abschnitt 8.3).
+- Kleine Knöpfe mit Symbol (Seitenpolster 10–12 px) setzen den Material-Symbolversatz zurück
+  (`--mat-button-filled-icon-offset`/`--mat-button-outlined-icon-offset` 0 px, bei 12 px Polster −2 px), damit das
+  Symbol so weit vom Rand steht wie der Text. (d14)
 
 ### 5.5 ⋮-Menüs
 
@@ -702,6 +728,11 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
   (`warn`-Snackbar) — nie ein vorgetäuschtes „gespeichert“. Holt der Dialog den Stand selbst und scheitert das, steht
   `app-load-error` (Erneut versuchen) STATT der Auswahl und es gibt keinen Speichern-Knopf — eine Vorgabe sähe sonst wie
   die gespeicherte Wahl aus. Jede Stelle, die die Einstellung anbietet, öffnet DENSELBEN Dialog (Grundsatz 9).
+- Der Weiterscroll-Schatten (rh-scroll-hint) gilt auch für eigene Overlays außerhalb von MatDialog
+  (.changelog-content). Ihre Flächenfarbe setzen sie mit background-color, nie mit der Kurzform background, sonst
+  verschwindet der Schatten. (d14)
+- Brechen die Knöpfe eines Dialogs in eine zweite Zeile um, stehen mindestens 8 px zwischen den Zeilen (`html
+  .mat-mdc-dialog-actions { row-gap }` in styles.scss, gilt für alle Dialoge). (d14)
 
 ### 5.7 Snackbars
 
@@ -737,6 +768,9 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
 - Dateiauswahl in deutschsprachigen Oberflächen nicht mit dem Browser-Text („Choose File“): `FilePickDirective`
   (LeagueHub, l-filepicker).
 - `mat-select` mit leerem Wert zeigt einen sichtbaren Eintrag („Überall“), nicht nichts (r2-t-radius-empty).
+- Ein mat-select, dessen Eintrag „Alle“ oder „Keine“ den Wert null hat, braucht canSelectNullableOptions, sonst bleibt
+  das Feld leer. Ausnahme: Der Eintrag löscht nur eine Zuordnung. (d14)
+- Filter mit getipptem Datum laden erst mit Enter oder beim Verlassen des Felds, bei Wahl im Kalender sofort. (d14)
 
 ### 5.9 Chips, Pillen, Abzeichen
 
@@ -796,6 +830,8 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   Update-Meldung bei VPN/DNS/Internet weg. Nach 2 min ohne Rückkehr der API ebenso.
 - Hinweiszeilen **im** Leerzustand (`.muted`, `.empty-hint`) erben dessen 60 % und werden nicht ein zweites Mal
   abgeblasst (sonst 36 %, hell ≈ 2,5:1) — Unterschied nur über die Größe (≈ .85–.9em) (a1-rk-leer-hinweis-blass).
+- Ungültiger Teilen-Link: auch die Partieseiten (/g/, /cg/, /s/…/club-games/:id, /club-games/:id, /games/:id) und ihre
+  Zusammenfassungen zeigen „app-share-unavailable“ in der Seitenbreite 1240 px, keine eigene Karte. (d14)
 
 ### 5.11 Hinweise, Banner, Sperrkarten
 
@@ -1160,8 +1196,8 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
 - **Lösezeit** in der Status-Karte mit Uhr-Symbol `timer` und Namen „Lösezeit“ (Tooltip, `role="timer"` + `aria-label`),
   nie als nackte Zahl; „Tipps melden“ trägt den Daumen (`thumb_down_off_alt`/`thumb_down`), die Flagge gehört
   „Aufgeben“ (alle drei Modi, d3). Endlos: Rating, Level und Leben nur in den Quick-Stats, die Statistik-Karte zeigt
-  „Gelöst“ und „Sitzung“ (d3); die Stufe steht einmal als „Level n (min–max)“ mit Treppen-Symbol in den Quick-Stats
-  (nicht noch in der Aktionszeile, kein Fähnchen), der Tiefen-Regler trägt die sichtbare Beschriftung „Stockfish-Tiefe“
+  „Gelöst“ und „Sitzung“ (d3); die Stufe steht einmal als „Stufe n (min–max)“, ab 1 gezählt, mit Treppen-Symbol in den Quick-Stats
+  (nicht noch in der Aktionszeile, kein Fähnchen), der Tiefen-Regler trägt die sichtbare Beschriftung „Rechentiefe des Computers“
   (d4). Endlos am Handy mit demselben 1-rem-Seitenrand wie Standard/Buch.
 - **„Uhr auf 0 setzen“** (1.129.0): neben JEDER sichtbaren hochzählenden Löse-Uhr derselbe Baustein
   `app-clock-reset-button` (`autorenew`, 44 px, ohne eigene Zeilenhöhe; die Uhr bleibt mittig), ein Klick ohne Rückfrage, der
@@ -1297,6 +1333,17 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   Brett-Vollbild). Der Hauptknopf „Nächstes Puzzle“ (ohne Zahl) bleibt und startet auf Klick die Zufallspuzzles
   (`/puzzles`, wie „Puzzles lösen“ auf der Startseite); Tage blättert weiter die Datumsleiste (1.013.1).
 - Gleiche Erweiterung in allen drei Puzzle-Modi prüfen (Standard, Endless, Buch/Kurs; `rookhub/CLAUDE.md`).
+- Endlos: Die Stufe wird überall ab 1 gezählt („Stufe n (min–max)“), im Lauf, auf der Startkarte und im Ergebnis;
+  gespeichert bleibt sie ab 0. (d14)
+- Der Tiefen-Regler heißt in allen Puzzle-Modi „Rechentiefe des Computers“ (en “Computer search depth”), nicht
+  „Stockfish-Tiefe“; auch ins Glossar (Abschnitt 6). Interne Begriffe wie „Fasttrack“ stehen nicht in Hilfetexten.
+  (d14)
+- Endlos auf Zeit: Die Segmente der Umschaltgruppen füllen die Zeile (flex: 1 1 auto) und sind 44 px hoch über
+  --mat-button-toggle-height, nicht über min-height. (d14)
+- Eine Matt-Bewertung in einem Satz wird ausgeschrieben („Matt in 4“), nie als „#4“; bei einem Matt gegen den Spieler
+  entfällt die Klammer mit den Bewertungen. (d14)
+- Tippzone „Zug zurück“ am Handy liegt über der Bewertungsleiste; fehlt die Leiste („Ohne Engine“), bekommt sie eine
+  eigene Spalte neben dem Brett und liegt nie auf der a-Linie. (d14)
 
 ### 5.13 Zahlen, Mehrzahl, Datum
 
@@ -1348,6 +1395,20 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   anhängen, nie `toLocaleString(undefined)` (Browser- statt App-Sprache).
   Die Gesamt-Trefferquote (Puzzles) steht überall mit höchstens einer Nachkommastelle (`pct:1`: Startseite, Statistik,
   Freundesvergleich, Puzzle-Löser); Themen- und Bandwerte ganzzahlig (0.808.x, d4-rk-dashboard-prozent-rundung).
+- Ein Ergänzungsstrich nach Schrägstrich („Abos/-Favoriten“) bekommt U+2060 hinter dem Strich, damit er nicht vom Wort
+  abbricht (Wache in i18n-parity.spec.ts für de und hu). (d14)
+- Das Verbot nativer Datumsfelder (type="date") und von toLocaleDateString() ohne Sprache gilt auch für die
+  Turnierseite; date-format-usage.spec prüft beides. Dauern nutzen common.durationSec und common.durationMinSec, ab
+  einer Stunde „1 h 5 min“. Auch Blätterleiste und Trefferzahlen laufen über formatCount. (d14)
+- Partieergebnis in der RookHub-Oberfläche immer „1–0“, „0–1“, „½–½“ (Halbgeviertstrich) über formatResult
+  (shared/format/result.ts); offen („*“) bleibt leer. PGN-Daten und Formularwerte behalten die PGN-Schreibweise. Die
+  Bewertungsanzeige der Engine ist davon nicht berührt. (d14)
+- Eine Dauer über 0, aber unter einer Minute heißt „< 1 Min“, nie „0 Min“; „0 Min“ steht nur bei wirklich null. (d14)
+- Dateigrößen immer über `formatBytes(bytes, sprache)` aus shared/format/bytes.ts (÷ 1024, B/kB/MB/GB, Komma nach
+  App-Sprache, geschütztes Leerzeichen); Anzahlen im Template über die Pipe `count` (Tausendertrenner der
+  App-Sprache). (d14)
+- Personennamen im Format „Nachname, Vorname“ bekommen das Leerzeichen nach dem Komma über `personName`. Zahlen nie
+  mit `toLocaleString()` ohne Sprache (Wache date-format-usage.spec). (d14)
 
 ### 5.14 Notation
 
@@ -1366,6 +1427,8 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
 - **Nie** für Eingabe, Speicherung, PGN-Export oder Schlüssel — dort bleibt Englisch.
 - Gilt für Zuglisten, Explorer, Repertoires, Punktepartie, Engine-Linien, Zugbaum, Analyse-Aufträge, Korrektur
   (0.750.0/0.750.1).
+- Züge in Texten von Trainer und Trainerstunde (Zusammenfassung, Kommentare, Suchtreffer, Notizen, Fragen) laufen über
+  die SAN-Pipe (Figurenbuchstaben der Oberflächensprache); wörtliche Zitate bleiben unverändert. (d14)
 
 ### 5.15 Daten nach HTTP
 
@@ -1415,6 +1478,12 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 - **Glossar (eine Form je Begriff):** „Schlagwörter“ (nie „Schlagworte“; d7-rk-schlagworte-schlagwoerter-uneinheitlich,
   `ebook-edit-dialog.component.spec`); „Anmelden“ / „Konto anlegen“, englisch „Log in“ / „Create account“ (nie „Registrieren“, „Register“
   oder „Login“ als Beschriftung; d13-rk-konto-anlegen-registrieren-zwei-namen); „Lc0“ mit großem L (d7-rk-lc0-dialog-info-icon-abgeschnitten).
+- Die Browser-Erweiterung heißt in deutschen Texten „RepCheck“ (im Satz auch „RepCheck-Erweiterung“), nie „Extension“.
+  (d14)
+- „Angemeldet bleiben“, nie „eingeloggt bleiben“. (d14)
+- Die Systemgruppe aller Konten erscheint überall übersetzt als „Alle Angemeldeten“ (Schlüssel
+  ebooks.visibility.everyone), nie mit dem gespeicherten Namen „Everyone“; auch ihre Beschreibung kommt aus der
+  Übersetzung. (d14)
 
 ---
 
@@ -1950,6 +2019,26 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Leiste unten (≥ 44 px, nur Text) auf drei festen Plätzen, ein fehlender bleibt leer; die Zusammenfassung scrollt im Inhaltsbereich.
   Auf beiden Seiten stehen Meldungen (5.7) über der Leiste; ihre Höhe wird gemessen, und die Leiste bleibt antippbar. Kopf und Entwurfsleiste brechen bei großer Schrift
   oder 320 px um. Ab 600 px gilt die breite Ansicht.
+- Partieformular-Werkbank (RookHub und LeagueHub): neben dem Brett endet die Zuglisten-Karte auf Höhe der Brettkarte
+  (mindestens 320 px), die Liste rollt darin; einspaltig ohne eigenen Rollkasten. (d14)
+- Punktepartie: „Auch auf Lichess suchen“ erscheint auch im niedrigen Laptop-Fenster (Höhe bis 800 px) erst mit
+  Suchtext, wie schon am Handy. (d14)
+- „Wer löst“: Ist das Zugrecht eines Diagramms unbekannt (sideKnown = false), nennt der Satz über dem Brett die
+  angenommene Farbe („Du bist am Zug mit Weiß/Schwarz“) statt nur „Du bist am Zug“. (d14)
+- Ziele-Tracker: Stufen unterscheiden sich durch die Form, nicht durch zwei ähnliche Töne: „teilweise“ = halb gefüllte
+  Zelle, „alle Ziele“ = ganz gefüllt, in der Legende genauso. Der Tracker beginnt am Handy bei der laufenden Woche
+  (appScrollEnd) und zeigt mit rh-scroll-hint-x, dass er scrollt. (d14)
+- `.overview-card-meta` gilt für alle leisen Zeilen der Karte: Angaben, Herkunft, Beschreibung (höchstens zwei Zeilen,
+  voller Text im title) und Leer-Satz. (d14)
+- Abzeichen der Karte (Thema des Kurses, Art des Repertoires) nutzen `.overview-card-chip` (getönte Primärfarbe);
+  keine eigene Farbe je Art. (d14)
+- Kopfknöpfe am Handy bekommen ihr Maß aus `.overview-head` (12 px Polster, Kurztext `.overview-short` mit 4 px
+  Abstand). Steht ein zweiter Knopf mit langem Titel daneben (Repertoires), zeigt der Hauptknopf bis 420 px nur „+“
+  (Name in aria-label und title). (d14)
+- Offline-Liste (Server nicht erreichbar): nur Aktionen, die ohne Server gehen; Anlegen, Hochladen und das
+  Aktualisieren-Banner fehlen. (d14)
+- Woodpecker im Zustand „bereit“: Zyklusnummer und Zieldauer gehören zu dem Zyklus, den der Startknopf beginnt, nicht
+  zum beendeten. (d14)
 
 ### 8.2 Turnierseite (`src-turnier/`)
 
@@ -2130,6 +2219,28 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   dann.
 - Profil: erste Karte „Darstellung“ = RookHubs `app-theme-card` (`@rh/features/profile/theme-card.component`), auch
   beim Ladefehler. Spieltermine einer Liga mit „·“-Trenner in der Lücke (`overflow-x: clip`, wie ClubHub `.kid-meta`).
+- Karten-Pins: Solange ein Popup offen ist, blendet die Karte den Kasten „Einfärben nach“ aus (er liegt über Leaflets
+  Karten-Ebene und verdeckte am Handy die Turnierliste). Im E-Ink-Modus steht er unter der Karte und bleibt. Die
+  Turnierliste im Popup trägt den Weiterscroll-Schatten (Deckfarbe surface-container-high). (d14)
+- Live-Bretter und Lichess-Übertragung: Steht genau ein Brett im Raster (ohne großes Brett), wächst die Karte ab 600
+  px Fensterbreite bis 640 px, begrenzt durch die Fensterhöhe (100dvh − 380 px), linksbündig. Ab zwei Brettern gilt
+  das normale Raster. (d14)
+- Live-Bretter: Alle Karten einer Reihe enden gleich hoch. Mit Engine-Balken steht die Wertzeile immer da, ohne Wert
+  mit „Keine Bewertung“ (auch bei fertigen Partien). (d14)
+- Live-Bretter: Matt auf dem Brett zeigt in der Wertzeile das Ergebnis („1–0“ / „0–1“) ohne Tiefe, der Balken steht
+  ganz auf der Seite des Siegers. Eine gerundete Null trägt kein Vorzeichen („0.0“). (d14)
+- Live-Bretter: Scheitert der Strom vor dem ersten Stand oder kennt der Server keine Runde, steht statt des
+  Ladekreises der Ladefehler mit „Erneut versuchen“ (lädt Rundenliste und Strom neu). Eine gescheiterte fremde
+  Übertragung ohne Namen heißt „Übertragung“, nie „wird geladen …“. (d14)
+- Brettnummer der Lichess-Bretter: nur der Teil nach dem Punkt im Round-Kopf („6.1“ ergibt Brett 1). Ohne Punkt ist
+  die Zahl die Runde, dann zählt die Lage der Partie in der Liste. (d14)
+- Mannschaftsfenster ohne Übertragung: der Satz „Keine Live-Übertragung verknüpft“ steht als leiser Hinweis (.why)
+  links, daneben der Textknopf „Übertragung verknüpfen“. (d14)
+- Umkreis-Regler: leere Spur in on-surface-variant mit 65 % Deckkraft, mindestens 3:1 gegen die Dialogfläche, hell und
+  dunkel (E-Ink unverändert). (d14)
+- Karten-Popups (Leaflet) tragen die Dialogfläche: surface-container-high mit on-surface, auch im dunklen Design;
+  Zeilen erben die Textfarbe. Ein Tipp im Popup schließt es nie von selbst, auch wenn der Inhalt ausgetauscht wird.
+  (d14)
 
 ### 8.3 KidHub (`src-kidhub/`)
 
@@ -2182,6 +2293,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   neuerer Fassung ist „Aktualisieren“ grün und „Zur Startseite“ eine Pille (`shared/kids-not-found.ts`).
 - Sprachwahl als Pille mit 🌐 über einem nativen `select`; Anmeldemasken mit „← Start“ über der Karte;
   Datenschutz kindgerecht, kein Impressum.
+- KidHub-Texte (`kids.*`) tragen vor „–“ und „—“ ein geschütztes Leerzeichen, in allen Sprachen. (d14)
 
 ### 8.4 LeagueHub (`src-leaguehub/`, `leaguehub.scss`)
 
@@ -2288,6 +2400,13 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Modell und Backtest. Nach der letzten Runde fehlt die Spalte (feste Platzierung).
 - Aufstellungen der Runde (`lh-round-lineups`): eigene Begegnung zuerst, darüber Sprungchips (eigene umrahmt), jede Begegnung
   ein `<details>` mit Kopf + Ergebnis; am Handy (≤ 640 px) fremde zugeklappt (d8-l-fold-long-aufstellungen-handy).
+- Aufstellungen: ein leerer Platz heißt „offen“, solange das Brett kein Ergebnis hat, sonst „nicht besetzt“. Eine
+  Begegnung ganz ohne Namen, Ergebnis, Züge und Partie zeigt „Noch keine Aufstellung.“, eine spielfreie „Spielfrei in
+  dieser Runde.“. (d14)
+- Farbpunkt am Brett nur bei bekannter Farbe, sonst ein unsichtbarer Platzhalter. Bis 640 px, wo der Gast unter dem
+  Heimspieler steht, hat auch der Gast einen Punkt; beide Namen beginnen auf derselben Linie. (d14)
+- Farbpunkte für Weiß/Schwarz nehmen immer `--sq-white`/`--sq-black`/`--sq-border`, nie `--paper`/`--ink` (die drehen
+  sich im dunklen Modus um). (d14)
 
 ### 8.5 ClubHub (`src-clubhub/`, `clubhub.scss`)
 
@@ -2353,10 +2472,13 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Oberfläche | Wie |
 |---|---|
-| RookHub, Turnierseite | Material unverändert; **Datenschutz zuklappen** (RookHub, LeagueHub, ClubHub; vom User freigegeben, Rechtstext unverändert): unter `PrivacyComponent.SECTIONS_OPEN_QUERY` = 1440 × 900 — also auch am Laptop und auf dem Boox — bleiben Verantwortlicher und der zweite Abschnitt offen, alle weiteren stehen als `details.legal-fold` (h2 als `<summary>`); Verzeichnis-Sprung, `#…` und Druck klappen auf (d7-rk-privacy-seite-zu-lang, d7-l-datenschutz-laptop-zu-lang). Turnierseite und KidHub bleiben offen |
+| RookHub, Turnierseite | Material unverändert; **Datenschutz zuklappen** (RookHub, LeagueHub, ClubHub; vom User freigegeben, Rechtstext unverändert): unter `PrivacyComponent.SECTIONS_OPEN_QUERY` = 1440 × 1300 — also auch am Laptop, auf dem Boox und auf Full-HD-Schirmen — bleiben Verantwortlicher und der zweite Abschnitt offen, alle weiteren stehen als `details.legal-fold` (h2 als `<summary>`); Verzeichnis-Sprung, `#…` und Druck klappen auf (d7-rk-privacy-seite-zu-lang, d7-l-datenschutz-laptop-zu-lang). Turnierseite und KidHub bleiben offen |
 | LeagueHub | `lh-root :is(app-login, …, app-account-deletion) .mat-mdc-card { --mat-sys-primary: var(--red); --mat-card-elevated-container-shape: 10px; --mat-button-*-container-shape: 6px; … }`, Schrift Barlow, Rechtsseiten-Köpfe rot (r2-l-legal-style) |
-| ClubHub | dieselbe Technik mit `:is(…) .mat-mdc-card`, Primär grün, Köpfe Zilla Slab in `--rule` (r2-c-privacy-style); Knöpfe auf Rechtsseiten wie `.btn` (Radius 8, 44 px); Datenschutz unter 1440 × 900 (Handy, Tablet, Laptop) wie LeagueHub ab dem dritten Abschnitt zugeklappt (`details.legal-fold`, `PrivacyComponent.FOLDING_KINDS`, Linie in `--line`; d6-c-privacy-mobile-zu-lang, d7) |
+| ClubHub | dieselbe Technik mit `:is(…) .mat-mdc-card`, Primär grün, Köpfe Zilla Slab in `--rule` (r2-c-privacy-style); Knöpfe auf Rechtsseiten wie `.btn` (Radius 8, 44 px); Datenschutz unter 1440 × 1300 (Handy, Tablet, Laptop) wie LeagueHub ab dem dritten Abschnitt zugeklappt (`details.legal-fold`, `PrivacyComponent.FOLDING_KINDS`, Linie in `--line`; d6-c-privacy-mobile-zu-lang, d7) |
 | KidHub | `KID_AUTH_STYLES` / `KID_PRIVACY_STYLES` in der Hülle + „← Start“-Pille; Rechtsseiten = `/privacy` **und** `/account-deletion` (`isLegalUrl`, Breite `KID_PAGE_WIDTH.legal`); Fachbegriff-Listen für Eltern zugeklappt (`details.kid-parent`), davor ein Kindersatz (`foldPrivacy`, `foldAccountDeletion`: Kindersatz unter „Was entfernt wird“, Löschknopf nach „Was bleibt“); „Passwort vergessen“: beide Eltern-Hinweise in einem `details.kid-parent` (`foldForgotPassword`) |
+
+- Datenschutz-Abschnitte bleiben erst ab 1440 × 1300 px alle offen (vorher ab 1440 × 900); darunter ab dem dritten
+  Abschnitt zugeklappt. Gilt für RookHub, LeagueHub und ClubHub. (d14)
 
 ---
 
@@ -2408,6 +2530,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-26 | offen | Design-Durchsicht d14: 165 Funde umgesetzt; neue oder genauere Regeln in 3.5, 4.6, 5.1, 5.3, 5.4, 5.6, 5.8, 5.10, 5.12–5.14, 6 und 8.1–8.6, jeweils mit „(d14)“ markiert | Volle Durchsicht aller 1 228 geänderten Aufnahmen; gleiche Dinge sollen überall gleich aussehen und heißen | /ui-design-check d14 |
 | 2026-12-25 | offen | RookHub, Analyseraum: beim privaten Ausprobieren (und gelöst vom Leiter) wirken Löschen, Hochstufen, Hauptlinie nur auf eigene Züge, auf gemeinsamen kommt ein Hinweis (5.12) | „Privat“ gilt für alles, was man im Zugbaum tut | Betreiber |
 | 2026-12-25 | offen | RookHub, Gesamtbaum und „Stellungen üben“ am Handy: Reiter „Linien“ und „Trainieren“ zeigen Laden, Fehler und Index-Aufbau statt einer Auskunft; Meldungen über der Leiste; „Schreiben in“ im Entwurfskasten antippbar; Kopf und Entwurfsleiste brechen um; feste Plätze für die Aktionen beim Üben (8.1) | Nichts behaupten, was noch offen ist; Knöpfe weder verdecken noch unter dem Finger wegschieben | Durchsicht PR #42 |
 | 2026-12-23 | offen | Einstellung „Zugschreibweise“ (wie die Sprache, Figurensymbole, Englisch) in „Brett & Figuren“ und im Profil; Vorleser hören bei Figurensymbolen Buchstaben (`appSpokenMoves`); im Fließtext kommt die Anzeige aus dem erkannten Zug (5.14) | Figurensymbole bzw. englische Kürzel sind vielen vertrauter als die der Oberflächensprache | Issue #11 |

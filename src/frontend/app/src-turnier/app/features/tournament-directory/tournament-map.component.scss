@@ -15,7 +15,7 @@
   .map-host { max-height: 55vh; max-height: 55svh; }
 }
 
-/* Mitten auf der Karte, ueber den Punkten und unter Leaflets Popups (700); faengt keine
+/* Mitten auf der Karte, ueber Punkten und Popups (Leaflets 700 gelten nur innerhalb seiner Karten-Ebene, die selbst auf 400 liegt); faengt keine
    Ereignisse ab, damit die Geste, die ihn ausgeloest hat, ungestoert weiterlaeuft. */
 .gesture-hint {
   position: absolute;
@@ -40,7 +40,7 @@
   position: absolute;
   left: 10px;
   bottom: 10px;
-  z-index: 500;                 /* ueber den Kacheln, unter Leaflets Popups (700) */
+  z-index: 500;                 /* ueber der ganzen Karten-Ebene (400), also auch ueber offenen Popups — siehe .behind */
   max-width: min(42%, 240px);
   padding: 6px 8px;
   border-radius: 8px;
@@ -52,6 +52,9 @@
   line-height: 1.35;
 }
 
+/* Offenes Popup: der Kasten macht Platz. Ein kleinerer z-index laege unter den Kacheln. Im E-Ink-Modus steht er unter der Karte. */
+.map-wrap:not(.eink) .map-chrome.behind { visibility: hidden; }
+
 /* E-Ink (DESIGN 8.2): die Legende ist dort anfangs offen — ueber der Karte verdeckte sie am Boox die Haelfte. Deshalb UNTER der
    Karte, die am kleinen Schirm dafuer etwas niedriger wird: beides bleibt im ersten Bildschirm. */
 .eink .map-chrome { position: static; max-width: none; margin-top: 4px; padding: 4px 8px; box-shadow: none; }
@@ -61,6 +64,14 @@
 
 /* Leaflet haengt den Popup-Inhalt in einen EIGENEN Container ausserhalb dieses Templates —
    die View-Encapsulation erreicht ihn nicht. Deshalb ::ng-deep, auf den Host beschraenkt. */
+/* Leaflets Popup ist fest weiß; im Dunkeln standen Namen (hellblau) und Daten (weiß) unlesbar darauf (d14). */
+:host ::ng-deep .leaflet-popup-content-wrapper,
+:host ::ng-deep .leaflet-popup-tip {
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface);
+}
+:host ::ng-deep .leaflet-container .leaflet-popup-close-button { color: var(--mat-sys-on-surface-variant); }
+
 :host ::ng-deep .tm-popup { display: flex; flex-direction: column; gap: 4px; }
 
 :host ::ng-deep .tm-popup-title {
@@ -117,6 +128,11 @@
      werden. */
   max-height: 38vh;
   overflow-y: auto;
+  /* Weiterscroll-Schatten wie rh-scroll-hint (styles.scss), Deckfarbe = Popup-Flaeche. */
+  background:
+    linear-gradient(to bottom, transparent, var(--mat-sys-surface-container-high) 70%) center bottom / 100% 32px no-repeat local,
+    radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, currentColor 30%, transparent), transparent)
+      center bottom / 100% 14px no-repeat scroll;
 }
 
 :host ::ng-deep .tm-group-row {
@@ -129,6 +145,7 @@
   border-left: 3px solid transparent;
   border-radius: 4px;
   background: none;
+  color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;

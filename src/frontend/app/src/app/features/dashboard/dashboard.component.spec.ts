@@ -16,6 +16,7 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { WoodpeckerPlan, WoodpeckerService } from '../woodpecker/woodpecker.service';
 import { HandoffService } from '../../core/handoff.service';
 import { Router } from '@angular/router';
+import { inFrame } from '../../testing/phone-frame';
 import { clickCenter, clickFreeSpot, expectTileNotClickable, expectWholeTileClickable } from '../../testing/tile-hit';
 
 const MENU = new Set<string>([
@@ -791,6 +792,8 @@ describe('DashboardComponent Woodpecker-Kachel', () => {
     TestBed.resetTestingModule();
     const ok = mount({ menu: [...MENU, 'woodpecker'], plans: () => of([wp(6, 'ready')]) });
     expect(ok.component.woodpeckerPlan?.id).toBe(6);
+    // d14: bereit → die Kachel nennt den Zyklus, den ihr Knopf startet
+    expect(ok.component.visibleTiles.find(t => t.id === 'woodpecker')!.subtitle().parts![0].params).toEqual({ n: 3, max: 7 });
     expect(JSON.parse(localStorage.getItem(CACHE_KEY)!).woodpeckerPlan.id).toBe(6);
   });
 
@@ -928,6 +931,14 @@ describe('DashboardComponent: ganze Kachel klickbar', () => {
     const card = tile('dashboard.pinnedCourses.title');
     const rows = Array.from(card.querySelectorAll<HTMLElement>('.pinned-course'));
     expect(rows.length).toBe(2);
+    // d14: „Der Reihe nach“ passt am Handy und in der schmalsten Rasterspalte (260 px) in den Knopf
+    for (const width of [390, 360, 320]) inFrame(card.closest<HTMLElement>('.dashboard')!, width, root => {
+      const b = root.querySelector<HTMLElement>('.pc-btn-primary')!, label = b.querySelector('.mdc-button__label')!;
+      label.textContent = 'Der Reihe nach';
+      expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth + 1);
+      expect(label.getBoundingClientRect().height).withContext(`${width} px: eine Zeile`).toBeLessThan(30);
+      expect(label.getBoundingClientRect().right).toBeLessThanOrEqual(b.getBoundingClientRect().right - 7);
+    });
     for (const row of rows) expectWholeTileClickable(row, row.querySelector('a.pc-name')!);
     clickFreeSpot(rows[0], rows[0].querySelector('a.pc-name')!);
     clickCenter(rows[0].querySelector('.pc-prog')!);

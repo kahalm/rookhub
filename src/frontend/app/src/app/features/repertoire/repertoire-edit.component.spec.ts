@@ -151,6 +151,35 @@ describe('RepertoireEditComponent Symbolknöpfe (F1-015)', () => {
   });
 });
 
+/** Design-Check d14: Dateizeile mit „·“ und App-Sprache, Knöpfe mittig, Schalter mit Abstand zur Ablage. */
+describe('RepertoireEditComponent Design-Check d14', () => {
+  it('Größe und Datum als .rh-dots, Knöpfe und Symbol mittig zur Zeile, Luft unter der Ablage', () => {
+    TestBed.configureTestingModule({
+      imports: [RepertoireEditComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'de' })],
+    });
+    TestBed.inject(TranslateService).use('de');
+    const fixture = TestBed.createComponent(RepertoireEditComponent);
+    fixture.componentInstance.files = [{ id: 1, fileName: 'a.pgn', fileSize: 1536, uploadedAt: '2026-11-09T10:00:00' } as any];
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.files .rh-dots > span')!.textContent).toBe('1,5\xa0kB');
+    expect(el.querySelector('.files')!.textContent).not.toContain('|');
+    const mid = (sel: string) => { const r = el.querySelector(sel)!.getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+    expect(Math.abs(mid('.file-actions button') - mid('mat-list-item'))).toBeLessThanOrEqual(2);
+    expect(Math.abs(mid('.files mat-icon[matListItemIcon]') - mid('mat-list-item'))).toBeLessThanOrEqual(2);
+    // Größe und Datum stehen ganz in ihrer Zeile, nicht darunter abgeschnitten.
+    const dots = el.querySelector('.files .rh-dots')!.getBoundingClientRect();
+    const line = el.querySelector('.files [matListItemLine]')!.getBoundingClientRect();
+    expect(line.height).toBeLessThan(30); // eine Zeile (Material: 20 px über der Grundlinie + Unterlänge)
+    expect(dots.top).toBeGreaterThanOrEqual(line.top - 1);
+    expect(dots.bottom).toBeLessThanOrEqual(line.bottom + 1);
+    expect(line.bottom).toBeLessThanOrEqual(el.querySelector('mat-list-item')!.getBoundingClientRect().bottom);
+    const toggle = el.querySelector('[data-testid="split-lines"]')!.getBoundingClientRect();
+    expect(toggle.top - el.querySelector('.upload-area')!.getBoundingClientRect().bottom).toBeGreaterThanOrEqual(12);
+  });
+});
+
 /** C-012: gesperrtes Repertoire — Hochladen und Dateilöschen von Hand sind aus. */
 describe('RepertoireEditComponent gesperrt', () => {
   function make(inputs: Record<string, unknown>) {

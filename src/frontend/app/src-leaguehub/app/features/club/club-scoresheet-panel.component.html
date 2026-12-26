@@ -104,7 +104,7 @@
         <li>
           <span>{{ store().title(sc.scan) }}</span>
           <span class="muted">{{ store().stateText(sc.scan) }}@if (store().isOpen(sc.scan)) {
-            <span class="scan-clock" [attr.aria-label]="'läuft seit ' + store().clockOf(sc.scan)"> · {{ store().clockOf(sc.scan) }}</span> }</span>
+            <span class="scan-clock" [attr.aria-label]="'läuft seit ' + store().clockOf(sc.scan)">&nbsp;· {{ store().clockOf(sc.scan) }}</span> }</span>
           @if (sc.scan.status === 'done') { <a class="btn-sec" [routerLink]="store().scanLink(sc)">Prüfen und übernehmen</a> }
           <!-- 0.659.2: auch ein fertig gelesenes Formular lässt sich verwerfen (mit Rückfrage), nicht nur ein gescheitertes -->
           @if (sc.scan.status === 'done' || sc.scan.status === 'failed') {
@@ -124,8 +124,8 @@
       @for (o of store().othersOpen(); track o.scan.id) {
         <li>
           <span>{{ store().title(o.scan) }}</span>
-          <span class="muted">{{ store().stateText(o.scan) }}@if (store().isOpen(o.scan)) { <span class="scan-clock"> · {{ store().clockOf(o.scan) }}</span> }
-            · {{ o.viaShareLink ? 'über Teilen-Link' : 'mit Konto' }} · {{ store().when(o.scan.createdAt) }}</span>
+          <span class="muted">{{ store().stateText(o.scan) }}@if (store().isOpen(o.scan)) {<span class="scan-clock">&nbsp;· {{ store().clockOf(o.scan) }}</span>}&nbsp;· {{
+            o.viaShareLink ? 'über Teilen-Link' : 'mit Konto' }}&nbsp;· <span class="scan-when">{{ store().when(o.scan.createdAt) }}</span></span>
           @if (o.scan.status === 'done') { <a class="btn-sec" [routerLink]="['/verein/formular', o.scan.id]">Prüfen und übernehmen</a> }
           <button type="button" class="btn-link" (click)="store().discardOther(o)">Verwerfen</button>
         </li>

@@ -287,4 +287,15 @@ describe('StarsPlayComponent – freier Modus', () => {
     expect(f.componentInstance.puzzle()?.piece).toBe('Q');
     expect(f.componentInstance.puzzle()?.stars.length).toBe(7);
   });
+
+  it('Zähler steht mit Abstand unter der Figurenleiste (d14)', () => {
+    const f = TestBed.createComponent(StarsPlayComponent);
+    const el = f.nativeElement as HTMLElement;
+    document.body.appendChild(el);
+    try {
+      f.detectChanges();
+      const row = el.querySelector('.picker-row')!;
+      expect(row.querySelector('.stepper')!.getBoundingClientRect().top - row.querySelector('.seg')!.getBoundingClientRect().bottom).toBeGreaterThanOrEqual(12);
+    } finally { el.remove(); }
+  });
 });

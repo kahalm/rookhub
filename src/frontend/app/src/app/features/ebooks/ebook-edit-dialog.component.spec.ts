@@ -108,8 +108,8 @@ describe('EbookEditDialogComponent', () => {
     translate.use('en');
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelector('p.hint')?.textContent?.trim()).toBe('up to 300 MB');
-    expect(el.querySelector('.anon-hint')?.textContent?.trim()).toBe('person_outlinedevice (300 MB)');
+    expect(el.querySelector('p.hint')?.textContent?.trim()).toBe('up to 300\xa0MB');
+    expect(el.querySelector('.anon-hint')?.textContent?.trim()).toBe('person_outlinedevice (300\xa0MB)');
   });
 
   it('c2-eb-upload-jahr-drehpfeile: Jahr ohne Drehpfeile (WebKit) und mit Ziffernblock', async () => {

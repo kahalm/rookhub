@@ -39,7 +39,7 @@ describe('AdminLeagueUploadsComponent', () => {
     const rows = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr'));
     expect(rows.length).toBe(2);
     expect(rows[0].textContent).toContain('admin.uploads.viaShare');
-    expect(rows[0].textContent).toContain('3.0 MB');
+    expect(rows[0].textContent).toMatch(/3[.,]0\sMB/);
     expect(rows[1].textContent).toContain('mitglied');
     expect(rows[1].textContent).toContain('admin.uploads.open');
 

@@ -17,6 +17,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 import { CourseDetail, CourseLine, CourseManageChapter, CourseService } from './course.service';
 import { formatScore, maxPoints } from './calc/calc-review.util';
+import { CountPipe } from '../../shared/format/count';
 import { CalcSeriesController } from './calc-series.controller';
 import { CalculationService } from './calc/calculation.service';
 import { CalcEdition, CalcEditionsService } from './calc-editions.service';
@@ -61,7 +62,7 @@ import { TreeScope, askTreeScope } from '../../shared/tree-scope-dialog/tree-sco
     MatMenuModule, MatProgressBarModule, MatProgressSpinnerModule, MatSlideToggleModule,
     MatTooltipModule, IconLabelDirective, MatDialogModule, TranslatePipe, SendToWorksheetComponent,
     CourseLangPickerComponent, CourseTranslationsComponent, ClampMoreDirective, ChapterRowComponent,
-    UserVideosPanelComponent,
+    UserVideosPanelComponent, CountPipe,
   ],
   templateUrl: './course-detail.component.html',
   styleUrls: ['./course-detail.component.scss'],

@@ -1,6 +1,6 @@
-import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { PositionLookupTabsComponent } from './position-lookup-tabs.component';
@@ -116,6 +116,46 @@ describe('PositionGamesComponent', () => {
     expect(f.componentInstance.start()).toBeTrue();
   }));
 
+  it('d14: Trefferzahl mit Tausendertrenner in der Sprache der Oberfläche', fakeAsync(() => {
+    const { api } = setup();
+    api.games.and.returnValue(of({ source: 'library', total: 10000, totalCapped: true, hasMore: false, games: [
+      { id: 1, white: 'A', black: 'B', whiteElo: null, blackElo: null, result: '1-0', event: null, year: 1985, ply: 3, nextSan: 'Nf3', path: null }] }));
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('de', { positionGames: { countCapped: 'Mehr als {{count}} Partien' } });
+    translate.use('de');
+    const f = TestBed.createComponent(PositionGamesComponent);
+    f.componentRef.setInput('fen', AFTER_E4_C5);
+    f.detectChanges();
+    tick(GAMES_DEBOUNCE_MS + 10);
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('.pg-count').textContent).toBe('Mehr als 10.000 Partien');
+  }));
+
+  it('d14: „Elo ab“/„Ab Jahr“ als Material-Felder; 2400+ schickt minElo, „alle“ keinen Wert', fakeAsync(() => {
+    const { api } = setup();
+    const f = TestBed.createComponent(PositionGamesComponent);
+    f.componentRef.setInput('fen', AFTER_E4_C5);
+    f.detectChanges();
+    tick(GAMES_DEBOUNCE_MS + 10);
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('select')).toBeNull();
+    expect(el.querySelectorAll('.pg-filters mat-form-field.mat-form-field-appearance-outline').length).toBe(2);
+    // Die Beschriftung ragt über den Rahmen: 14 px Abstand, sonst sitzt sie auf der Quellen-Reihe.
+    expect(Math.round(el.querySelector('.pg-min-elo')!.getBoundingClientRect().top
+      - el.querySelector('.pg-sources')!.getBoundingClientRect().bottom)).toBe(14);
+    const pick = (i: number) => {
+      (el.querySelector('.pg-min-elo .mat-mdc-select-trigger') as HTMLElement).click();
+      f.detectChanges(); tick();
+      (document.querySelectorAll('mat-option')[i] as HTMLElement).click();
+      f.detectChanges(); tick(GAMES_DEBOUNCE_MS + 10);
+      return api.games.calls.mostRecent().args[1].minElo;
+    };
+    expect(pick(3)).toBe(2400);
+    expect(pick(0)).toBeNull();
+    flush();
+  }));
+
   it('bündelt schnelles Durchklicken zu einer Anfrage und blättert weiter', fakeAsync(() => {
     const { api } = setup();
     const f = TestBed.createComponent(PositionGamesComponent);
@@ -160,7 +200,7 @@ describe('PositionGamesComponent', () => {
   it('Zeilen: Spieler mit Elo, Ergebnis · Jahr · Turnier · Zug an der Stellung', () => {
     const r = libraryRow({ id: 1, white: 'A', black: 'B', whiteElo: 2500, blackElo: null, result: '½-½', event: 'Open', year: 2001, ply: 3, nextSan: 'Nf6', path: '/guess/9' }, 'library');
     expect(r.players).toBe('A (2500) – B');
-    expect(r.meta).toBe('½-½ · 2001 · Open');
+    expect(r.meta).toBe('½–½ · 2001 · Open');
     expect(r.next).toBe('2… Nf6');
     expect(r.queryParams).toEqual({ ply: 3 });
     const x = explorerRow({ id: 'm1', white: 'C', whiteRating: null, black: 'D', blackRating: null, winner: null, date: null, speed: null, url: null, path: '/explorer/game/masters/m1' }, 5);

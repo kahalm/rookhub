@@ -137,6 +137,8 @@ import { woodpeckerCycleStats, woodpeckerDailyGoal, woodpeckerSchedule } from '.
     mat-card-actions { margin-top: auto; flex-wrap: wrap; gap: 8px; }
     /* d13-rk-woodpecker-kachel-knopf-versatz: gefüllter Knopf bündig mit dem Text; Textknöpfe behalten Materials 8 px. */
     mat-card-actions:has(> .wp-primary) { padding-inline: 16px; }
+    /* Sichtbare Knöpfe (gefüllt, umrandet) unten so weit vom Rand wie seitlich (DESIGN 5.2). */
+    mat-card-actions:has(> .wp-primary, > .wp-stats) { padding-bottom: 16px; }
     mat-card-actions > a, mat-card-actions > button { min-width: 0; white-space: nowrap; }
     .wp-spin { display: inline-block; margin-right: 8px; vertical-align: middle; }
   `],

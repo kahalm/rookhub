@@ -108,6 +108,8 @@ export const BACKTEST = { mid: '1,1', late: '0,5', base: '1,5' } as const;
     .st-note { margin: 0 0 6px; font-size: 15px; }
     .st-scroll { overflow-x: auto; }
     .st-table { margin-top: 4px; }
+    /* der 44-px-Knopf der Prognose rückte seinen Text tiefer — alle Werte einer Zeile auf einer Grundlinie (d14) */
+    .st-table tbody tr:not(.fc-row) td { vertical-align: baseline; }
     .st-table td.team { overflow-wrap: anywhere; }
     .st-table tr.own td { font-weight: 700; }
     .st-table td.fc { white-space: nowrap; }

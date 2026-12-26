@@ -3,7 +3,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '@rh/core/auth.service';
-import { ClubOverview, GameMarkers, LineupBoard, LineupMatch, LineupsApiService, points } from '../../core/lineups';
+import { ClubOverview, GameMarkers, LineupBoard, LineupMatch, LineupsApiService, points, seatColor, seatText } from '../../core/lineups';
 import { tn } from '../../core/league-format';
 import { ownsTeam, ClubContextService } from '../../core/club-context.service';
 import { BoardGameComponent } from '../../shared/board-game.component';
@@ -95,12 +95,18 @@ function storedNewestFirst(): boolean {
                         <li class="lu-board">
                           <span class="lu-no" [attr.aria-label]="'Brett ' + b.board">{{ b.board }}</span>
                           <span class="lu-home">
-                            <span class="sq" [class.w]="b.homeColor !== 's'" [class.s]="b.homeColor === 's'" role="img"
-                                  [attr.aria-label]="b.homeColor === 's' ? 'Heim hat Schwarz' : 'Heim hat Weiß'"></span>
-                            {{ player(b.homePlayer, b.homeTitle) }}@if (b.homeElo) { <span class="muted lu-elo">{{ b.homeElo }}</span>}
+                            @if (color(b, 'home'); as c) {
+                              <span class="sq" [class.w]="c === 'w'" [class.s]="c === 's'" role="img" [attr.aria-label]="c === 's' ? 'Heim hat Schwarz' : 'Heim hat Weiß'"></span>
+                            } @else { <span class="sq none" aria-hidden="true"></span> }
+                            {{ seat(b, 'home') }}@if (b.homeElo) { <span class="muted lu-elo">{{ b.homeElo }}</span>}
                           </span>
                           <span class="lu-res">{{ b.result || '–' }}</span>
-                          <span class="lu-away">{{ player(b.awayPlayer, b.awayTitle) }}@if (b.awayElo) { <span class="muted lu-elo">{{ b.awayElo }}</span>}</span>
+                          <span class="lu-away">
+                            @if (color(b, 'away'); as c) {
+                              <span class="sq" [class.w]="c === 'w'" [class.s]="c === 's'" role="img" [attr.aria-label]="c === 's' ? 'Gast hat Schwarz' : 'Gast hat Weiß'"></span>
+                            } @else { <span class="sq none" aria-hidden="true"></span> }
+                            {{ seat(b, 'away') }}@if (b.awayElo) { <span class="muted lu-elo">{{ b.awayElo }}</span>}
+                          </span>
                           @if (b.game; as g) {
                             <span class="lu-moves">
                               <lh-board-game [game]="g" [tnr]="l.tnr" [round]="r.number" [team]="m.home" [board]="b.board"
@@ -159,10 +165,15 @@ function storedNewestFirst(): boolean {
     .lu-away { grid-area: away; overflow-wrap: anywhere; text-align: right; }
     .lu-moves { grid-area: moves; display: grid; gap: 2px; min-width: 0; }
     .lu-elo { font-size: 13px; margin-left: 3px; }
-    .lu-home .sq { display: inline-block; width: 11px; height: 11px; margin: 0 4px 0 0; vertical-align: baseline; }
+    .lu-board .sq { display: inline-block; width: 11px; height: 11px; margin: 0 4px 0 0; vertical-align: baseline; }
+    /* Farbe unbekannt: leerer Platz, damit die Namen bündig bleiben */
+    .sq.none { visibility: hidden; }
+    /* Der Gast trägt seinen Punkt nur am Handy — dort steht er unter dem Heimspieler (d14-l-aufstellung-handy-gast-versetzt) */
+    .lu-board .lu-away .sq { display: none; }
     @media (max-width: 640px) {
       .lu-board { grid-template-columns: 1.6em minmax(0, 1fr) auto; grid-template-areas: "no home res" ". away ." ". moves moves"; }
       .lu-away { text-align: left; }
+      .lu-board .lu-away .sq { display: inline-block; }
     }
   `],
 })
@@ -276,10 +287,8 @@ export class ClubOverviewPageComponent implements OnInit {
     return this.onlyMarked() ? matches.filter(m => this.boards(m).length > 0) : matches;
   }
 
-  player(name: string | null, title: string | null): string {
-    if (!name) return 'nicht besetzt';
-    return title ? `${title} ${name}` : name;
-  }
+  readonly seat = seatText;
+  readonly color = seatColor;
 
   /** „2026-10-24" → „24.10.2026". */
   date(iso: string): string {

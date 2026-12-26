@@ -75,7 +75,7 @@ export interface StopDialogResult {
 
         <mat-form-field appearance="outline">
           <mat-label>{{ 'trainingGoals.presets.kindLabel' | translate }}</mat-label>
-          <mat-select [(ngModel)]="theme">
+          <mat-select canSelectNullableOptions [(ngModel)]="theme">
             <mat-option [value]="null">{{ 'trainingGoals.theme.unset' | translate }}</mat-option>
             @for (t of themes; track t) {
               <mat-option [value]="t">{{ ('trainingGoals.theme.' + t) | translate }}</mat-option>
@@ -87,6 +87,7 @@ export interface StopDialogResult {
           <mat-label>{{ 'trainingGoals.timer.noteLabel' | translate }}</mat-label>
           <input matInput [(ngModel)]="note" [maxlength]="noteMaxLength"
                  [placeholder]="'trainingGoals.timer.notePlaceholder' | translate">
+          <mat-hint>{{ 'common.optional' | translate }}</mat-hint>
           <mat-hint align="end" class="note-count">{{ note.length }} / {{ noteMaxLength }}</mat-hint>
         </mat-form-field>
       </div>

@@ -60,7 +60,7 @@ export function filterGroups<T extends { name: string; team: string | null }>(gr
               wirklich ihm gehört, entscheidest du: übernehmen (unsicher oder gesichert) oder verwerfen; Verworfenes kommt nicht wieder.</p>
             <!-- UI-Sweep 2026-10-11 (r2-l-minor-intro): seit 0.610.0 werden auch Minderjährige gesucht (nur für Admins sichtbar) -->
             <p class="note">Konten Minderjähriger werden ebenfalls gesucht, sind aber nur für Admins sichtbar (Etikett
-              „minderjährig") und erscheinen nirgends sonst.</p>
+              „minderjährig“) und erscheinen nirgends sonst.</p>
           </div>
         }
         @if (error()) { <p class="err" role="alert">{{ error() }}</p> }

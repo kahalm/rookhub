@@ -45,7 +45,7 @@ des Kurses (`ChessableCourseId == bid`, `RepertoireService.ChessableRepertoireId
 (nur Eröffnung) — Ziel `book` und fehlendes Feld lassen alles wie bisher (aus). Anlass (Prod 20.12.2026): 27 externe Konten hatten
 RepCheck verbunden, nur 5 ein markiertes Repertoire; die Prüfung fand nichts, und die Nutzer kamen nicht wieder.
 
-`UseForExtension` heißt in der Oberfläche seit 0.700.1 „Für Extension und Vorbereitung verwenden": solche Repertoires
+`UseForExtension` heißt in der Oberfläche „Für RepCheck und Vorbereitung verwenden": solche Repertoires
 nutzt RepCheck UND die Spielervorbereitung (Trainingslinien gegen einen Gegner, siehe „Spielervorbereitung (Prep)").
 Feld- und API-Name bleiben.
 

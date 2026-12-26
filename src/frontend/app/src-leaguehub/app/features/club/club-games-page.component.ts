@@ -182,7 +182,7 @@ type Side = 'white' | 'black';
                                                   (textChange)="typed(k, $event)" (picked)="picked(k, $event)" />
                                 @if (e[k]; as d) { <span class="small ok-text">{{ d.fide ? d.name + ' (FIDE ' + d.fide + ')' : 'getippt: ' + d.name }}</span> }
                                 <label class="anon-inline small"><input type="checkbox" [checked]="!!e[k]?.replace" (change)="setReplace(g, k, $any($event.target).checked)" />
-                                  durch „{{ anon }}" ersetzen</label>
+                                  durch „{{ anon }}“ ersetzen</label>
                               }
                             </div>
                           }
@@ -372,7 +372,7 @@ export class ClubGamesPageComponent implements OnInit {
 
   countText(): string {
     const n = this.total() ?? 0;
-    return `${n} ${n === 1 ? 'Partie' : 'Partien'}${this.query() ? ` zu „${this.query()}"` : ''}`;
+    return `${n} ${n === 1 ? 'Partie' : 'Partien'}${this.query() ? ` zu „${this.query()}“` : ''}`;
   }
 
   resultText(r: string): string {

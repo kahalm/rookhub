@@ -6,15 +6,10 @@ export const SHARED_GAME_STYLES = `
     /* Breiter als die übrigen Seiten (0.714.0): Brett, Zugliste und Auswertung stehen nebeneinander. */
     .shared-page { max-width: min(1760px, 96vw); margin: 0 auto; padding: 16px; }
     .center { display: flex; justify-content: center; padding: 40px; }
-    .empty-state { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px; text-align: center; }
-    .empty-state mat-icon { font-size: 40px; width: 40px; height: 40px; opacity: 0.5; }
-    .empty-state p { margin: 0; }
-    /* a1-rk-vereinspartie-fehler-sackgasse: Weg zurück als Knopfreihe (DESIGN 5.11 Sperrkarte); Ladefehler mit „Erneut versuchen". */
-    .gate-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
     .load-card { padding: 8px 24px; }
     /* b1-rk-vereinspartie-sperrkarte-ultrawide: Sperr-/Fehlerkarte bleibt bei der Seitenbreite (DESIGN 4.1/5.11) — die
        breite Hülle (bis 2 560 px) ist nur für Brett + Zugliste + Auswertung gedacht. */
-    .shared-page > .empty-state, .shared-page > .load-card {
+    .shared-page > app-share-unavailable, .shared-page > .load-card {
       max-width: min(var(--page-max-width, 1240px), 96vw); margin-inline: auto; box-sizing: border-box;
     }
     /* Die Karte umschließt ihren Inhalt und steht mittig. Das Brett wächst mit dem Fenster: so hoch, dass
@@ -72,8 +67,10 @@ export const SHARED_GAME_STYLES = `
     /* b1-rk-partie-grund-unter-knopf: die Hülle ist so breit wie der Knopf (mindestens 220 px), nicht wie der Satz —
        der Grund nimmt keine eigene Breite (width 0 + min-width 100 %) und bricht ausgewogen (keine Waise „later.“);
        so steht das ⋮ direkt neben dem Knopf statt ~120 px abgesetzt. */
-    .analyze-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 220px; max-width: 280px; }
-    @media (max-width: 299.98px) { .analyze-wrap { min-width: 0; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
+    .analyze-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; max-width: 280px; }
+    /* Die 220 px braucht nur der Grund — ohne ihn blieb neben dem Knopf ein leerer Streifen (d14-rk-partiekopf-knopfluecke). */
+    .analyze-wrap:has(> .analyze-no-engine) { min-width: 220px; }
+    @media (max-width: 299.98px) { .analyze-wrap:has(> .analyze-no-engine) { min-width: 0; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .analyze-no-engine { margin: 0; text-align: right; font-size: 12px; width: 0; min-width: 100%; text-wrap: balance;
       color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     /* a1-rk-partie-kopf-tablet: zwischen Handy und PC stehen die Knöpfe in einer eigenen Zeile unter dem Titel — als
@@ -224,7 +221,7 @@ export const SHARED_GAME_STYLES = `
       .shared-page { padding: 0; }
       /* d5-rk-mobile-karte-randabstand: das randlose Polster gilt nur der Partieansicht — die Sperr-/Fehlerkarte behält
          16 px Seitenpolster und Abstand zur Kopfleiste (DESIGN 3.2). */
-      .shared-page:has(> .empty-state, > .load-card) { max-width: none; padding: 16px; }
+      .shared-page:has(> app-share-unavailable, > .load-card) { max-width: none; padding: 16px; }
       .viewer { width: auto; padding: 0; border-radius: 0; }
       .header { position: relative; grid-template-columns: auto minmax(0, 1fr); padding: 12px 52px 12px 16px; margin-bottom: 4px; }
       /* Eine Zeile statt einer 48-px-Zeile je Knopf (v1-rk-first-view-lead-long-mobile, DESIGN 4.6 Regel 3): das

@@ -2,9 +2,9 @@ import { formatPuzzleTime } from './puzzle-format.util';
 
 describe('formatPuzzleTime', () => {
   it('shows seconds with an s suffix below a minute', () => {
-    expect(formatPuzzleTime(0)).toBe('0s');
-    expect(formatPuzzleTime(45)).toBe('45s');
-    expect(formatPuzzleTime(59)).toBe('59s');
+    expect(formatPuzzleTime(0)).toBe('0\u00a0s');
+    expect(formatPuzzleTime(45)).toBe('45\u00a0s');
+    expect(formatPuzzleTime(59)).toBe('59\u00a0s');
   });
 
   it('shows m:ss from a minute upwards, zero-padding seconds', () => {

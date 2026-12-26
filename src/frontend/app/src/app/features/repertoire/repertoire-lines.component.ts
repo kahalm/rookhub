@@ -29,6 +29,7 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { openTrainOrderDialog } from './train-order-dialog.component';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
+import { formatResult } from '../../shared/format/result';
 
 /** Ein Chapter-Bucket mit seinen Linien. Reihenfolge = erstes Auftreten im PGN (die Gruppierung
  *  selbst liegt in `shared/lines/chapter-groups.util`, geteilt mit der Kurs-Durchsicht). */
@@ -57,7 +58,7 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
         </button>
         <div class="line-header">
           <span class="players">{{ playersOf(lines[selectedIndex]) || ('repertoire.lines.lineN' | translate:{ n: selectedIndex + 1 }) }}</span>
-          <span class="result">{{ lines[selectedIndex].result }}</span>
+          <span class="result">{{ formatResult(lines[selectedIndex].result) }}</span>
         </div>
         <div class="move-list-wrap">
           <app-move-list
@@ -193,8 +194,6 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
                               (click)="$event.stopPropagation()"
                               [attr.aria-label]="'repertoire.lines.sr.lineActions' | translate"><mat-icon>more_vert</mat-icon></button>
                       <mat-menu #lineMenu="matMenu">
-                        <button mat-menu-item (click)="shareLine.emit(line)"><mat-icon>share</mat-icon>{{ 'repertoire.shareLine.action' | translate }}</button>
-                        <button mat-menu-item (click)="downloadLine.emit(line)"><mat-icon>download</mat-icon>{{ 'repertoire.downloadLine' | translate }}</button>
                         @if (!line.isInfo) {
                           <a mat-menu-item [routerLink]="['/repertoires', repertoireId, 'train']" [queryParams]="{ mode: 'learn', line: line.lineKey }"><mat-icon>school</mat-icon>{{ 'repertoire.lines.sr.learn' | translate }}</a>
                           <button mat-menu-item (click)="promote([line.lineKey])"><mat-icon>playlist_add</mat-icon>{{ 'repertoire.lines.sr.addToPool' | translate }}</button>
@@ -205,6 +204,8 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
                             <button mat-menu-item (click)="setPaused([line.lineKey], true)"><mat-icon>pause_circle</mat-icon>{{ 'repertoire.lines.sr.pause' | translate }}</button>
                           }
                         }
+                        <button mat-menu-item (click)="shareLine.emit(line)"><mat-icon>share</mat-icon>{{ 'repertoire.shareLine.action' | translate }}</button>
+                        <button mat-menu-item (click)="downloadLine.emit(line)"><mat-icon>download</mat-icon>{{ 'repertoire.downloadLine' | translate }}</button>
                       </mat-menu>
                     }
                   </div>
@@ -229,7 +230,7 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
     .show-more { display: block; margin: 4px auto 8px; }
     :host { display: block; height: 100%; }
     .lines-list { overflow-y: auto; height: 100%; }
-    .course-bar { display: flex; align-items: center; gap: 6px; padding: 6px 8px;
+    .course-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px;
       border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); position: sticky; top: 0;
       /* Material-M3-Surface-Token (adaptiert an Light/Dark); die alte --mat-app-background-color
          existiert in diesem Theme nicht → fiel im Dark-Mode auf Weiß zurück (heller Balken). */
@@ -237,7 +238,9 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
     .course-bar .spacer { flex: 1; }
     /* UI-Sweep 2026-10-11 (r2-rg-rep-toolbar): Icon + kurze Beschriftung; ganz schmal nur das Icon. */
     .bar-btn mat-icon { margin-right: 4px; }
-    @media (max-width: 380px) { .bar-btn .bar-label { display: none; } .bar-btn mat-icon { margin-right: 0; } }
+    /* Am Handy passen Symbol UND Wort nicht in die Zeile (der Inhalt lief über das Polster auf den Rahmen): nur das Wort. */
+    @media (min-width: 380.02px) and (max-width: 599.98px) { .bar-btn { flex: 0 0 auto; padding: 0 14px; } .bar-btn mat-icon { display: none; } }
+    @media (max-width: 380px) { .bar-btn { padding: 0 12px; } .bar-btn .bar-label { display: none; } .bar-btn mat-icon { margin: 0; } }
     .chapter-block { border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent); }
     .chapter-head { display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 4px;
       background: color-mix(in srgb, currentColor 5%, transparent); }
@@ -298,6 +301,7 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
   `],
 })
 export class RepertoireLinesComponent implements OnInit, OnChanges {
+  protected readonly formatResult = formatResult;
   // `lines` liegt hinter einem Signal, damit das `chapterGroups`-computed darauf reagiert (die
   // Linien werden async nachgeladen; ein plain @Input() würde das computed nicht invalidieren).
   private linesSig = signal<RepertoireLine[]>([]);

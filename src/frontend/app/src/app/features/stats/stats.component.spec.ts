@@ -1,3 +1,4 @@
+import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
@@ -5,7 +6,8 @@ import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { Subject, of } from 'rxjs';
-import { StatsComponent } from './stats.component';
+import { registerFormatLocaleData } from '../../core/locale-data';
+import { StatsComponent, buildEloCurve, buildOverlay } from './stats.component';
 import { setEinkActive } from '../../core/eink';
 
 describe('StatsComponent', () => {
@@ -59,6 +61,11 @@ describe('StatsComponent', () => {
 
     const bands = host.querySelector('.bands') as HTMLElement | null;
     expect(bands).withContext('Baender-Streifen gerendert').toBeTruthy();
+    // d14-rk-statistik-hinweis-ueberfahren: Genauigkeit steht sichtbar unter jeder Säule, nicht nur im Tooltip.
+    const accs = Array.from(bands!.querySelectorAll('.band .band-acc')).map(e => e.textContent!.trim());
+    expect(accs.length).toBe(18);
+    expect(accs.every(a => /\d.*%/.test(a))).toBeTrue();
+    expect((await (await fetch('/i18n/de.json')).json()).stats.byRatingHint).not.toContain('Überfahren');
     // Der Streifen selbst ist breiter als der Platz — genau deshalb MUSS er scrollen koennen …
     expect(bands!.scrollWidth).toBeGreaterThan(bands!.clientWidth);
     expect(getComputedStyle(bands!).overflowX).toBe('auto');
@@ -182,7 +189,7 @@ describe('StatsComponent', () => {
     const c = fixture.componentInstance as unknown as { loading: boolean; heatmap: unknown[][]; recentRows: unknown[] };
     c.loading = false;
     c.heatmap = Array.from({ length: 27 }, (_, w) =>
-      Array.from({ length: 7 }, (_, d) => ({ date: `w${w}d${d}`, count: 0, level: 0 })));
+      Array.from({ length: 7 }, (_, d) => ({ date: new Date(Date.UTC(2026, 5, 1 + w * 7 + d)).toISOString().slice(0, 10), count: 0, level: 0 })));
     c.recentRows = [{ rating: 1490, solved: true, time: 64, attemptedAt: '2026-10-11T00:20:00Z', eloChange: 28, link: ['/puzzles', 1] }];
     fixture.detectChanges();
     await new Promise(r => requestAnimationFrame(() => r(null)));
@@ -203,7 +210,7 @@ describe('StatsComponent', () => {
     expect(title.textContent!.trim()).toBe('stats.puzzleRating');
     expect(title.scrollWidth).toBeLessThanOrEqual(title.clientWidth + 1);
     const sub = item.querySelector('.ri-sub')!.textContent!;
-    expect(sub).toContain('64 s');
+    expect(sub).toContain('common.durationSec');
     expect(sub).toContain('·');
     expect(sub).toMatch(/26/);   // Kurzdatum (10/11/26 …)
   });
@@ -390,7 +397,7 @@ describe('StatsComponent b1', () => {
     expect(wide).toMatch(/\.heatmap[^{]*, ?\.hm-col[^{]*\{ ?gap: 6px/);
     const { fixture, c, el } = render();
     c.stats = { totalAttempts: 3, solved: 2, accuracy: 66, currentStreak: 1, bestStreak: 2, puzzleElo: 1510 } as never;
-    c.heatmap = [[{ date: 'd', count: 1, level: 1 }]];
+    c.heatmap = [[{ date: '2026-12-20', count: 1, level: 1 }]];
     fixture.detectChanges();
     expect(getComputedStyle(el.querySelector('.hm-cell')!).width).toBe('17px');   // Karma 1 400 px
   });
@@ -412,7 +419,7 @@ describe('StatsComponent E-Ink (d3)', () => {
     const c = fixture.componentInstance as StatsComponent & { loading: boolean };
     c.loading = false;
     c.stats = { totalAttempts: 3, solved: 2, accuracy: 66, currentStreak: 1, bestStreak: 2, puzzleElo: 1510 } as never;
-    c.heatmap = [[0, 1, 2, 3, 4].map(level => ({ date: 'd' + level, count: level, level }))];
+    c.heatmap = [[0, 1, 2, 3, 4].map(level => ({ date: '2026-12-0' + (level + 1), count: level, level }))];
     fixture.detectChanges();
     const cells = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.hm-cell'));
     expect(getComputedStyle(cells[1]).backgroundColor).toBe('rgb(198, 228, 139)');   // ohne Modus: Grün
@@ -441,7 +448,7 @@ describe('StatsComponent d4', () => {
     c.loading = false;
     c.stats = { totalAttempts: 30, solved: 20, accuracy: 66, currentStreak: 1, bestStreak: 2, puzzleElo: 1510 };
     c.level = -1;
-    c.overlay = { w: 100, h: 50, minElo: 1000, maxElo: 1600, first: 'a', last: 'b',
+    c.overlay = { w: 100, h: 50, minElo: 1000, maxElo: 1600, first: '2026-12-03T12:00:00Z', last: '2026-12-21T12:00:00Z',
       lines: [0, 1, 2].map(level => ({ level, poly: '', path: 'M0 10 L100 40', color: '#1976d2' })) };
     c.themes = Array.from({ length: 6 }, (_, i) => ({ theme: 'fork' + i, attempts: 10, solved: 5 }));
     c.worstThemes = [{ theme: 'pin', attempts: 10, solved: 2 }];
@@ -449,6 +456,26 @@ describe('StatsComponent d4', () => {
     fixture.detectChanges();
     return { fixture, el: fixture.nativeElement as HTMLElement };
   }
+
+  // d14: Achsendaten in der App-Sprache (vorher Browsersprache „12/3/2026“), Sekunden mit Leerzeichen zur Einheit.
+  it('Achse „Alle“ und Einzelkurve „03.12.2026“; Spalte „Zeit“ mit Einheit', () => {
+    registerFormatLocaleData();
+    TestBed.configureTestingModule({ providers: [{ provide: LOCALE_ID, useValue: 'de' }] });
+    const { fixture, el } = renderFull();
+    TestBed.inject(TranslateService).setTranslation('en', { common: { durationSec: '{{s}} s' } });
+    const c = fixture.componentInstance as any;
+    const pts = ['2026-12-03T12:00:00Z', '2026-12-21T12:00:00Z'].map((attemptedAt, i) => ({ attemptedAt, elo: 1500 + i, vizLevel: 0 })) as any;
+    const axis = () => Array.from(el.querySelectorAll('.x-axis span')).map(s => s.textContent);
+    c.recentRows = [{ rating: 1490, solved: true, time: 89, attemptedAt: '2026-10-11T00:20:00Z', eloChange: 28, link: ['/puzzles', 1] }];
+    c.overlay = buildOverlay(pts);
+    fixture.detectChanges();
+    expect(axis()).toEqual(['03.12.2026', '21.12.2026']);
+    expect(el.querySelector('td.mat-column-time')!.textContent).toBe('89 s');
+    c.level = 0;
+    c.curve = buildEloCurve(pts);
+    fixture.detectChanges();
+    expect(axis()).toEqual(['03.12.2026', '21.12.2026']);
+  });
 
   // d4-rk-eink-diagramm-farbe
   it('E-Ink: Säulen/Themenbalken grau auf weißer, umrandeter Bahn, „schwach“ schraffiert; Überlagerung schwarz mit Strichart', () => {

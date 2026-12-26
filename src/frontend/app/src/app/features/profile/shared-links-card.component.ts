@@ -36,20 +36,28 @@ import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
               <li class="row">
                 <div class="what">
                   <span class="title">{{ label(l) }}</span>
-                  <span class="meta">
-                    {{ l.repertoireId === null ? ('profile.sharedLinks.fromExtension' | translate) : (l.repertoireName || '') }}
-                    · {{ l.createdAt | date:'mediumDate' }}
+                  <!-- .rh-dots: der Trennpunkt verschwindet am Umbruch, statt eine Zeile zu beginnen (DESIGN 5.13). -->
+                  <span class="meta rh-dots">
+                    @if (l.repertoireId === null) {
+                      <span>{{ 'profile.sharedLinks.fromExtension' | translate }}</span>
+                    } @else if (l.repertoireName) {
+                      <span>{{ l.repertoireName }}</span>
+                    }
+                    <span class="when">{{ l.createdAt | date:'mediumDate' }}</span>
                     @if (l.expiresAt) {
-                      · <span [class.expired]="isExpired(l)">{{ (isExpired(l) ? 'profile.sharedLinks.expired' : 'profile.sharedLinks.validUntil') | translate: { date: (l.expiresAt | date:'mediumDate') } }}</span>
+                      <span class="when" [class.expired]="isExpired(l)">{{ (isExpired(l) ? 'profile.sharedLinks.expired' : 'profile.sharedLinks.validUntil') | translate: { date: (l.expiresAt | date:'mediumDate') } }}</span>
                     }
                   </span>
                 </div>
-                <a mat-button class="open" [href]="'/l/' + l.shareToken" target="_blank" rel="noopener">
-                  {{ 'profile.sharedLinks.open' | translate }}
-                </a>
-                <button mat-stroked-button color="warn" type="button" class="revoke" [disabled]="busy() === l.id" (click)="revoke(l)">
-                  <mat-icon>link_off</mat-icon> {{ 'profile.sharedLinks.revoke' | translate }}
-                </button>
+                <div class="actions">
+                  <a mat-button class="open" [href]="'/l/' + l.shareToken" target="_blank" rel="noopener">
+                    {{ 'profile.sharedLinks.open' | translate }}
+                  </a>
+                  <button mat-stroked-button color="warn" type="button" class="revoke" [disabled]="busy() === l.id" (click)="revoke(l)"
+                          [attr.aria-label]="'profile.sharedLinks.revoke' | translate" [attr.title]="'profile.sharedLinks.revoke' | translate">
+                    <mat-icon>link_off</mat-icon><span class="lbl">{{ 'profile.sharedLinks.revoke' | translate }}</span>
+                  </button>
+                </div>
               </li>
             }
           </ul>
@@ -60,11 +68,19 @@ import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
   styles: [`
     .shared-links h4 { margin: 0 0 0.5rem; color: var(--rh-accent); }
     .hint { margin: 0.25rem 0; color: var(--rh-text-secondary); font-size: 0.9em; }
-    .list { list-style: none; margin: 0.5rem 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
-    .row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-    .what { flex: 1 1 12rem; min-width: 0; display: flex; flex-direction: column; }
+    .list { list-style: none; margin: 0.5rem 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; container-type: inline-size; }
+    .row { display: flex; align-items: center; gap: 0.5rem; }
+    .actions { display: flex; align-items: center; gap: 4px; flex: none; align-self: flex-start; }
+    /* d14-rk-profil-teilen-link-knoepfe-getrennt: in der schmalen Karte (Handy) „Widerrufen“ nur als Symbol (DESIGN 5.4). */
+    @container (max-width: 440px) {
+      .actions .revoke { min-width: 44px; width: 44px; height: 44px; padding: 0; }
+      .actions .revoke mat-icon { margin: 0; }
+      .actions .lbl { display: none; }
+    }
+    .what { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
     .title { overflow-wrap: anywhere; }
     .meta { font-size: 0.85em; color: var(--rh-text-secondary); }
+    .meta .when { white-space: nowrap; }
     .meta .expired { color: var(--rh-error); }
   `],
 })

@@ -64,10 +64,12 @@ export interface GameDialogResult { details: GameDetails; clubId: number | null;
         <mat-form-field appearance="outline">
           <mat-label>{{ 'analysis.gameActions.event' | translate }}</mat-label>
           <input matInput name="event" [ngModel]="event()" (ngModelChange)="event.set($event)" />
+          <mat-hint>{{ 'common.optional' | translate }}</mat-hint>
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>{{ 'analysis.gameActions.round' | translate }}</mat-label>
           <input matInput name="round" [ngModel]="round()" (ngModelChange)="round.set($event)" />
+          <mat-hint>{{ 'common.optional' | translate }}</mat-hint>
         </mat-form-field>
       </div>
       @if (data.kind !== 'download') {

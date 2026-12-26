@@ -915,4 +915,43 @@ describe('AnalysisRoomComponent', () => {
       expect(fixture.nativeElement.querySelector('.private-toggle')).toBeNull();
     });
   });
+
+  // Design-Durchsicht d14 (DESIGN 5.12, 3.2): gemessen im Testfenster 1400 × 900.
+  describe('Maße der Raumseite (d14)', () => {
+    const el = () => fixture.nativeElement as HTMLElement;
+    const rect = (sel: string) => el().querySelector(sel)!.getBoundingClientRect();
+    function show(d: AnalysisRoomDto): void {
+      document.body.appendChild(el());
+      load(d);
+      fixture.detectChanges();
+    }
+    afterEach(() => el().remove());
+
+    it('Kopf und Seitenspalte enden an derselben Kante', async () => {
+      await setup({ guestName: 'Ben' });
+      show(dto());
+      expect(Math.abs(rect('.header-actions').right - rect('.side-col').right)).toBeLessThanOrEqual(1);
+    });
+
+    it('nichts zu zeigen: die Raum-Engine-Karte belegt keine zweite Lücke', async () => {
+      await setup({ guestName: 'Ben' });
+      show(dto({ canEdit: false }));
+      const people = el().querySelector('.people-card') ?? el().querySelector('.people')!.closest('mat-card')!;
+      expect(rect('app-analysis-engine-card').top - people.getBoundingClientRect().bottom).toBeCloseTo(12, 0);
+      expect(rect('app-room-engine-card').height).toBe(0);
+    });
+
+    it('für den Besitzer steht die Raum-Engine-Karte da', async () => {
+      await setup({ guestName: 'Ben' });
+      show(dto({ canEdit: true, isOwner: true }));
+      expect(rect('app-room-engine-card').height).toBeGreaterThan(0);
+    });
+
+    it('„Raum betreten“ steht mittig zum Namensfeld', async () => {
+      await setup();
+      show(dto());
+      const mid = (r: DOMRect) => r.top + r.height / 2;
+      expect(Math.abs(mid(rect('.name-form .mat-mdc-text-field-wrapper')) - mid(rect('.name-form button')))).toBeLessThanOrEqual(1);
+    });
+  });
 });

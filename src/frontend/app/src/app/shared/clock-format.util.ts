@@ -4,7 +4,7 @@
  * Timer-Zeiten (vorher sechs gleiche Kopien unter vier Namen, Codereview F5-025).
  *
  * Nicht zu verwechseln mit `formatClock` (features/games/scoresheet-timing.ts, nur `m:ss` ohne
- * Stunden) und `formatPuzzleTime` (puzzle-format.util.ts, „45s" unter einer Minute).
+ * Stunden) und `formatPuzzleTime` (puzzle-format.util.ts, „45 s" unter einer Minute).
  */
 export function formatSecondsClock(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds || 0));

@@ -11,6 +11,7 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { GameAnalysis, GameAnalysisService } from '../analysis/game-analysis.service';
 import { GuessService } from '../guess/guess.service';
 import { LibraryService } from '../guess/library.service';
+import { personName } from '../master-games/master-games.util';
 import { GamesService, SimilarGame, SimilarGames } from './games.service';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { SanPipe } from '../../shared/chess/san.pipe';
@@ -49,8 +50,8 @@ import { localizeSanText } from '../../shared/chess/keyboard-move.util';
           @for (s of d.items; track s.game.id) {
             <div class="row">
               <div class="who">
-                <strong>{{ s.game.white || '?' }} – {{ s.game.black || '?' }}</strong>
-                <span class="meta">{{ meta(s) }}</span>
+                <strong>{{ personName(s.game.white) || '?' }} – {{ personName(s.game.black) || '?' }}</strong>
+                <span class="meta rh-dots">@for (m of meta(s); track $index) { <span>{{ m }}</span> }</span>
                 <span class="branch">{{ branch(s) }}</span>
               </div>
               <div class="actions">
@@ -118,6 +119,7 @@ import { localizeSanText } from '../../shared/chess/keyboard-move.util';
   `],
 })
 export class SimilarGamesComponent {
+  protected readonly personName = personName;
   private games = inject(GamesService);
   private guess = inject(GuessService);
   private library = inject(LibraryService);
@@ -236,13 +238,14 @@ export class SimilarGamesComponent {
     });
   }
 
-  /** „London 2001 · kommentiert von X". */
-  meta(s: SimilarGame): string {
+  /** „London 2001 · kommentiert von X" — je Angabe ein Eintrag (.rh-dots). */
+  meta(s: SimilarGame): string[] {
     const g = s.game;
     const year = g.playedOn ? g.playedOn.slice(0, 4) : '';
     const place = [g.event && g.event !== '?' ? g.event : '', year].filter(Boolean).join(' ');
-    const by = g.annotator ? this.translate.instant('games.review.masterBy', { name: g.annotator }) : '';
-    return [place, by].filter(Boolean).join(' · ');
+    const annotator = personName(g.annotator);
+    const by = annotator ? this.translate.instant('games.review.masterBy', { name: annotator }) : '';
+    return [place, by].filter(Boolean);
   }
 
   /** „gleich bis 7.Bb3, dann 7...O-O statt 7...d6". */

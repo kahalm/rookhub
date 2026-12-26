@@ -230,12 +230,12 @@ public class AnalysisRoomNotesTests : IDisposable
     {
         var (token, _) = await CreateAsync();
         var s = Service();
-        var b = await s.JoinAsync(token, B, "Ben", false, null, default);
-        var c = await s.JoinAsync(token, C, "Cleo", false, null, default);
+        var b = await s.JoinAsync(token, B, "Ben", null, default);
+        var c = await s.JoinAsync(token, C, "Cleo", null, default);
         Assert.Equal(1, AnalysisRoomHub.Participants(b.Handle!.Room).Single(p => p.Id == B).Color);
         Assert.Equal(2, AnalysisRoomHub.Participants(b.Handle!.Room).Single(p => p.Id == C).Color);
         AnalysisRoomService.Leave(b, B);
-        var again = await s.JoinAsync(token, B, "Ben", false, null, default);
+        var again = await s.JoinAsync(token, B, "Ben", null, default);
         Assert.Equal(1, AnalysisRoomHub.Participants(again.Handle!.Room).Single(p => p.Id == B).Color);
         var frames = new List<string>();
         while (again.Subscriber!.Frames.TryRead(out var f)) frames.Add(f);
@@ -249,11 +249,11 @@ public class AnalysisRoomNotesTests : IDisposable
     {
         var (token, key) = await CreateAsync();
         var s = Service();
-        var join = await s.JoinAsync(token, B, "Ben", false, null, default);
+        var join = await s.JoinAsync(token, B, "Ben", null, default);
         await Op(token, key, new() { Op = "comment", Path = ["e2e4"], Text = "eins" });
         await Op(token, key, new() { Op = "shapes", Path = ["e2e4"], Shapes = [new() { O = "e7", D = "e5" }] });
         await Op(token, key, new() { Op = "glyph", Path = ["e2e4"], Glyph = "!" });
-        var again = await s.JoinAsync(token, B, "Ben", false, 1, default);
+        var again = await s.JoinAsync(token, B, "Ben", 1, default);
         var frames = new List<string>();
         while (again.Subscriber!.Frames.TryRead(out var f)) frames.Add(f);
         Assert.DoesNotContain(frames, f => f.Contains("event: snapshot"));

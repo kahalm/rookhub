@@ -10,6 +10,7 @@ import { SnackbarService } from '../../../core/snackbar.service';
 import { HelpHintComponent } from '../../../shared/help-hint/help-hint.component';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
+import { formatBytes } from '../../../shared/format/bytes';
 import { leagueHubUrl } from '../../../core/partner-site';
 
 /** Ein LeagueHub-Stapel-Upload (`GET /api/admin/league-uploads`). */
@@ -153,7 +154,7 @@ export class AdminLeagueUploadsComponent implements OnInit {
   }
 
   mb(bytes: number): string {
-    return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+    return formatBytes(bytes, this.translate.getCurrentLang());
   }
 
   async download(b: LeagueUploadBatch): Promise<void> {

@@ -228,7 +228,7 @@ export type StarsStatus = 'play' | 'good' | 'empty' | 'deadEnd' | 'solved';
                background: transparent; color: var(--kid-title); cursor: pointer; font-variant-emoji: text; }
     .seg-btn.on { background: var(--kid-green-strong); color: #fff; }
     .stepper { display: flex; align-items: center; justify-content: center; gap: 16px; }
-    .picker-row { display: flex; flex-direction: column; gap: 6px; }
+    .picker-row { display: flex; flex-direction: column; gap: 12px; }   /* 3 px davon nimmt der Schatten der Leiste */
     .step { font: inherit; font-size: 1.8rem; font-weight: 800; width: 52px; height: 52px; border: 0; border-radius: 50%;
             background: var(--kid-card); color: inherit; cursor: pointer; box-shadow: 0 3px 0 var(--kid-shadow);
             touch-action: manipulation; user-select: none; }

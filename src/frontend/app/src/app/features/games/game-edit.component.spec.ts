@@ -606,4 +606,32 @@ describe('GameEditComponent', () => {
     }
   });
 
+  // d14-rk-korrektur-hilfe-neben-umbruch (DESIGN 5.11): das ? hängt am Titelende, nicht lose daneben.
+  it('d14: das ? steht im Titel in .rh-nowrap, am Handy in der letzten Titelzeile direkt hinter dem Text', async () => {
+    const { fixture, http } = await setup();
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('en', { games: { edit: { title: 'Partie korrigieren' } }, common: { save: 'Speichern' } });
+    translate.use('en');
+    const el = fixture.nativeElement as HTMLElement;
+    el.style.width = '300px';
+    document.body.appendChild(el);
+    try {
+      fixture.detectChanges();
+      http.expectOne('/api/games/5').flush(detail({ result: '1/2-1/2' }));
+      fixture.detectChanges();
+      const h1 = el.querySelector('.header h1') as HTMLElement;
+      const hint = h1.querySelector('.rh-nowrap app-help-hint') as HTMLElement;
+      expect(hint).not.toBeNull();
+      const range = document.createRange();
+      range.selectNodeContents(h1.firstChild!);
+      const lines = Array.from(range.getClientRects());
+      expect(lines.length).withContext('Titel umbrochen').toBeGreaterThan(1);
+      const last = lines[lines.length - 1], q = hint.getBoundingClientRect();
+      expect(q.top + q.height / 2).toBeGreaterThan(last.top);
+      expect(q.top + q.height / 2).toBeLessThan(last.bottom);
+      expect(q.left - last.right).toBeLessThan(16);
+      expect(el.querySelector('.ht-result')!.textContent).toBe('½–½');   // Anzeige, der Formularwert bleibt PGN
+      expect(fixture.componentInstance.header.result).toBe('1/2-1/2');
+    } finally { el.remove(); }
+  });
 });

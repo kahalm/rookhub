@@ -31,6 +31,7 @@ import { WoodpeckerSolvePointComponent } from './woodpecker-solve-point.componen
 import { tryLoadFen, fenSideToMove } from './puzzle-move.util';
 import { BookReviewController, ReviewFrame } from './book-review';
 import { BasePuzzleSolver } from './base-puzzle-solver';
+import { evalInWords } from './off-path-policy';
 import { epForcedHintTexts, offPathHintTexts, offPathWarningText } from './solver-texts';
 import { CourseService } from '../courses/course.service';
 import { LongSolveService } from './long-solve.service';
@@ -376,7 +377,8 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     const kind = this.returnToLineKind;
     if (kind === 'close') {
       const ev = this.backOfferEvals;
-      return ev ? this.t('puzzles.offPath.alsoGood', ev) : this.t('puzzles.offPath.alsoGoodPlain');
+      const now = ev && evalInWords(ev.now, this.orientation, this.t), book = ev && evalInWords(ev.book, this.orientation, this.t);
+      return now && book ? this.t('puzzles.offPath.alsoGood', { now, book }) : this.t('puzzles.offPath.alsoGoodPlain');
     }
     return kind === 'winning' ? this.t('puzzles.offPath.stillWinning') : null;
   }

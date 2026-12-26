@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -77,6 +78,33 @@ public sealed partial class AnalysisRoomService
     /// <summary>Zusatz am Nachweis für Leute mit Bearbeitungsrecht: ihr Strom zählt nicht gegen die Obergrenze des Raums (der Strom
     /// selbst trägt weder Konto noch Schlüssel). Aus dem nie ausgegebenen Hash des Bearbeitungsschlüssels abgeleitet.</summary>
     private static string EditorMark(AnalysisRoom row, string proof) => Hash($"room-editor:{row.EditKeyHash}:{proof}")[..ProofLength];
+
+    /// <summary>Zusatz am Nachweis für Angemeldete: der Strom kennt das Konto nur von hier und zeigt dessen Namen. Kontonummer
+    /// (8 Hex-Stellen) + Marke aus dem nie ausgegebenen Hash des Bearbeitungsschlüssels, also nicht selbst zu bilden.</summary>
+    private static string AccountMark(AnalysisRoom row, string proof, int userId)
+    {
+        var id = userId.ToString("x8", CultureInfo.InvariantCulture);
+        return id + Hash($"room-account:{row.EditKeyHash}:{proof}:{id}")[..ProofLength];
+    }
+
+    private const int AccountMarkLength = 8 + ProofLength;
+
+    /// <summary>Nachweis zerlegen: Kennungs-Nachweis, Bearbeitungsrecht, Konto. Jeder Zusatz gilt nur mit seiner Marke; ein
+    /// Nachweis ohne Konto (Gast, vor dem Zusatz ausgestellt) gilt weiter.</summary>
+    private static (string? Identity, bool Editor, int? UserId) ReadProof(AnalysisRoom row, string? proof)
+    {
+        if (proof is not { Length: >= ProofLength }) return (null, false, null);
+        var (identity, rest) = (proof[..ProofLength], proof[ProofLength..]);
+        int? userId = null;
+        if (rest.Length is AccountMarkLength or AccountMarkLength + ProofLength)
+        {
+            var account = rest[^AccountMarkLength..];
+            if (int.TryParse(account[..8], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var id)
+                && Same(account, AccountMark(row, identity, id))) userId = id;
+            rest = rest[..^AccountMarkLength];
+        }
+        return (identity, Same(rest, EditorMark(row, identity)), userId);
+    }
 
     internal static bool Same(string a, string b) =>
         CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(a), Encoding.ASCII.GetBytes(b));
@@ -581,7 +609,7 @@ public sealed partial class AnalysisRoomService
             _db.AnalysisRoomMembers.Add(new AnalysisRoomMember { RoomId = row.Id, UserId = uid, JoinedAt = Clock() });
             await _db.SaveChangesAsync(ct);
         }
-        return (OpResult.Ok, editor ? proof + EditorMark(row, proof) : proof);
+        return (OpResult.Ok, proof + (editor ? EditorMark(row, proof) : "") + (userId is { } account ? AccountMark(row, proof, account) : ""));
     }
 
     /// <summary>
@@ -635,9 +663,10 @@ public sealed partial class AnalysisRoomService
     /// Beitritt eines Stroms unter der Schleuse: aktueller Stand, Platz im Raum, die ersten Rahmen (nichts, Nachschub ab
     /// <paramref name="since"/> oder Vollstand) und „zuletzt aktiv“ höchstens stündlich. Speichert
     /// sonst nichts: wer nur zusieht, belegt keinen dauerhaften Platz. Voll (<see cref="AnalysisRoomHub.MaxConnectionsPerRoom"/>
-    /// Ströme) gilt nicht für Leute mit Bearbeitungsrecht (Nachweis aus <see cref="ClaimAsync"/>).
+    /// Ströme) gilt nicht für Leute mit Bearbeitungsrecht (Nachweis aus <see cref="ClaimAsync"/>). Der Name kommt vom Konto im
+    /// Nachweis, ohne Konto gilt <paramref name="guestName"/>.
     /// </summary>
-    public async Task<JoinResult> JoinAsync(string token, string participantId, string name, bool user, int? since, CancellationToken ct,
+    public async Task<JoinResult> JoinAsync(string token, string participantId, string? guestName, int? since, CancellationToken ct,
         string? proof = null)
     {
         var handle = _hub.Acquire(token);
@@ -647,8 +676,7 @@ public sealed partial class AnalysisRoomService
             {
                 var row = await _db.AnalysisRooms.FirstOrDefaultAsync(r => r.Token == token, ct);
                 if (row is null || Expired(row)) { handle.Dispose(); return new JoinResult(JoinStatus.NotFound, null, null); }
-                var identity = proof is { Length: >= ProofLength } ? proof[..ProofLength] : null;
-                var editor = identity is not null && Same(proof![ProofLength..], EditorMark(row, identity));
+                var (identity, editor, account) = ReadProof(row, proof);
                 if (!editor && AnalysisRoomHub.Connections(handle.Room) >= AnalysisRoomHub.MaxConnectionsPerRoom)
                 {
                     handle.Dispose();
@@ -669,6 +697,9 @@ public sealed partial class AnalysisRoomService
                 var color = notes.Colors.TryGetValue(participantId, out var stored) ? stored
                     : AnalysisRoomHub.ColorOf(handle.Room, participantId) ?? notes.NextColor(AnalysisRoomHub.OtherColors(handle.Room, notes.Colors));
                 AnalysisRoomHub.Remember(handle.Room, participantId, identity, color);
+                account = _hub.Enter(handle.Room, account);
+                AnalysisRoomHub.Link(handle.Room, participantId, account);
+                var (name, user) = await DisplayNameAsync(account, guestName, ct);
                 if (Clock() - row.LastActivityAt > TouchEvery) row.LastActivityAt = Clock();
                 if (_db.Entry(row).State == EntityState.Modified) await _db.SaveChangesAsync(ct);
                 var first = new List<string> { "retry: 3000\n\n" };

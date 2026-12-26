@@ -71,6 +71,8 @@ export interface CourseSection {
             }
           </mat-form-field>
         }
+        <!-- Offline-Liste: nur, was ohne Server geht (DESIGN 8.1) — Anlegen und Hochladen fehlen. -->
+        @if (!offlineList) {
         <div class="header-actions">
           <!-- UI-Sweep z2 (z2-rk-courses-kopf-symbole): Import am Handy als Symbolknopf mit Tooltip (appIconLabel);
                der Hauptknopf behält zwischen 381 und 599 px den Kurztext „Neu", erst ≤ 380 px nur „+" (DESIGN 5.4). -->
@@ -84,14 +86,15 @@ export interface CourseSection {
                   [attr.aria-label]="(creating ? 'courses.create.creating' : 'courses.create.button') | translate">
             <mat-icon>{{ creating ? 'hourglass_empty' : 'add' }}</mat-icon>
             <span class="btn-label">{{ (creating ? 'courses.create.creating' : 'courses.create.button') | translate }}</span>
-            @if (!creating) { <span class="btn-label-short">{{ 'courses.create.short' | translate }}</span> }
+            @if (!creating) { <span class="btn-label-short overview-short">{{ 'courses.create.short' | translate }}</span> }
           </button>
         </div>
+        }
       </div>
 
       <!-- Dasselbe Banner wie die Repertoire-Übersicht, ohne Zusatz (DESIGN 8, „Gleichartige Übersichten“, 30.11.2026):
            welcher Kurs einen neuen Import braucht, steht als (!) an seiner Karte (app-stale-badge). -->
-      <app-reprocess-banner section="courses" (done)="loadCourses()" />
+      @if (!offlineList) { <app-reprocess-banner section="courses" (done)="loadCourses()" /> }
 
       @if (offlineList) {
         <div class="offline-banner">
@@ -167,9 +170,6 @@ export interface CourseSection {
     @media (max-width: 599.98px) {
       .header-actions .btn-label { display: none; }
       .header-actions .btn-label-short { display: inline; }
-      .header-actions button { min-width: 0; padding: 0 12px; }
-      .header-actions button mat-icon { margin: 0; }
-      .header-actions .btn-label-short { margin-left: 4px; }
     }
     @media (max-width: 380px) {
       .header-actions .btn-label-short { display: none; }
@@ -259,7 +259,7 @@ export class CourseListComponent implements OnInit {
   openThemesDialog(course: CourseListItem): void {
     const ref = this.dialog.open<CourseThemesDialogComponent, CourseThemesDialogData, string[] | undefined>(
       CourseThemesDialogComponent, {
-        width: '360px', maxWidth: '95vw',
+        width: '360px', maxWidth: '95vw', autoFocus: 'dialog',   // sonst wirkt das erste Häkchen vorausgewählt (DESIGN 5.6)
         data: { bookId: course.bookId, displayName: course.displayName, themes: course.themes ?? [] },
       });
     ref.afterClosed().subscribe(themes => {

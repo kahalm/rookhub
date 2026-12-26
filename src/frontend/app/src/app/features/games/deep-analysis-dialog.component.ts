@@ -68,7 +68,7 @@ class DeepSide {
             <p class="hint">{{ 'games.deep.pruned' | translate: { nodes: (p.now | number) } }}</p>
           }
           @if (ahead(s)) {
-            <div class="label">{{ 'games.deep.live' | translate }}</div>
+            <div class="label">{{ (s.open ? 'games.deep.live' : 'games.deep.result') | translate }}</div>
           } @else if (s.kind === 'sf' && data.stored.sf; as st) {
             <div class="label">{{ 'games.deep.storedDepth' | translate: { depth: st.depth } }}</div>
           } @else if (s.kind === 'lc0' && data.stored.lc0; as st) {
@@ -85,7 +85,7 @@ class DeepSide {
           @if (j?.lastError && j?.status !== 'done') { <p class="error">{{ j?.lastError }}</p> }
         </section>
       }
-      <p class="muted small">{{ 'games.deep.keeps' | translate }}</p>
+      @if (sides[0].open || sides[1].open) { <p class="muted small">{{ 'games.deep.keeps' | translate }}</p> }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <a mat-button routerLink="/analysis/jobs" mat-dialog-close><mat-icon>list</mat-icon> {{ 'analysisJobs.view.toJobs' | translate }}</a>

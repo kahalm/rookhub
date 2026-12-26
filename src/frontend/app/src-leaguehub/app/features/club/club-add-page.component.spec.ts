@@ -722,6 +722,8 @@ describe('ClubAddPageComponent', () => {
     expect(text).toContain('Offene Formulare anderer');
     expect(text).toContain('Fremd – Hengl');
     expect(text).toContain('über Teilen-Link');
+    // schmaler Status: kein „· Datum“ am Zeilenanfang, Datum und Uhrzeit bleiben beisammen
+    expect(el.querySelector('.scan-list li > span.muted:has(.scan-when)')?.textContent).toMatch(/\S\xa0· über Teilen-Link\xa0· \S/);
     expect(text).not.toContain('Meins – Hengl');                                     // die eigenen stehen oben
     expect((el.querySelector('a[href="/verein/formular/8"]'))).not.toBeNull();
     (Array.from(el.querySelectorAll('button')).filter(b => b.textContent?.trim() === 'Verwerfen').pop() as HTMLButtonElement).click();

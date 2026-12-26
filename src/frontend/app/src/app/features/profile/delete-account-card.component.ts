@@ -29,7 +29,7 @@ import { PasswordToggleComponent } from '../../shared/password-toggle/password-t
       <h4>{{ 'profile.delete.title' | translate }}</h4>
       <p class="danger-hint">{{ 'profile.delete.hint' | translate }}</p>
       @if (!showDelete) {
-        <button mat-stroked-button color="warn" type="button" (click)="showDelete = true">
+        <button mat-flat-button color="warn" type="button" class="danger-start" (click)="showDelete = true">
           <mat-icon>delete_forever</mat-icon> {{ 'profile.delete.button' | translate }}
         </button>
       } @else {

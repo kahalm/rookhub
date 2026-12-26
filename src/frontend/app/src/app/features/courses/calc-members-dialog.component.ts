@@ -47,6 +47,8 @@ export interface CalcMembersDialogData { bookId: number; }
         <mat-form-field appearance="outline" class="grow">
           <mat-label>{{ 'calc.series.username' | translate }}</mat-label>
           <input matInput [(ngModel)]="newUsername" (keydown.enter)="add()" [disabled]="busy">
+          <!-- Grund für das gesperrte „Hinzufügen“ (DESIGN 5.4). -->
+          @if (!newUsername.trim()) { <mat-hint>{{ 'calc.series.usernameRequired' | translate }}</mat-hint> }
         </mat-form-field>
         <mat-slide-toggle [(ngModel)]="newIsTester" [disabled]="busy">{{ 'calc.series.tester' | translate }}</mat-slide-toggle>
         <button mat-flat-button color="primary" [disabled]="busy || !newUsername.trim()" (click)="add()">

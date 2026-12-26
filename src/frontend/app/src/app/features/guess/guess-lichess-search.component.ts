@@ -79,6 +79,11 @@ export const LICHESS_USER = /^[A-Za-z0-9_-]{2,30}$/;
       /* d13-rk-vorlauf-boox-uebersichten: ohne Suchtext hat der Schalter nichts zu tun — er kommt mit dem ersten Buchstaben. */
       .lichess-search.idle { display: none; }
     }
+    /* d14-rk-punktepartie-vorlauf-laptop: am Laptop genauso. */
+    @media (min-width: 769px) and (max-height: 800px) {
+      .lichess-search { margin-top: 0; }
+      .lichess-search.idle { display: none; }
+    }
     .muted { color: var(--mat-sys-on-surface-variant); }
     .small { font-size: 0.8125rem; }
     .error { color: var(--rh-error); }

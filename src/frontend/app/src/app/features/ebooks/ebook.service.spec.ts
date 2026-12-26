@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { BehaviorSubject } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
-import { EbookService, ebookDisplayTitle, ebookReadableLanguages, formatBytes } from './ebook.service';
+import { EbookService, ebookDisplayTitle, ebookReadableLanguages } from './ebook.service';
 import { READER_TOKEN_MIN_MS, coarseCfi, epubPageAt } from './ebook.service';
 
 describe('EbookService', () => {
@@ -178,18 +178,6 @@ describe('EbookService', () => {
     expect((body.get('file') as File).name).toBe('buch.pdf');
     expect(req.request.reportProgress).toBeTrue();
     req.flush({});
-  });
-
-  it('formatBytes rundet lesbar', () => {
-    expect(formatBytes(0)).toBe('0 B');
-    expect(formatBytes(999)).toBe('999 B');
-    expect(formatBytes(1_500)).toBe('1.5 kB');
-    // Binär (c2-eb-upload-limit-315-300): 300 MiB = die Server-Grenze = „300 MB“, nicht „315 MB“.
-    expect(formatBytes(300 * 1024 * 1024)).toBe('300 MB');
-    expect(formatBytes(25_000_000)).toBe('24 MB');
-    expect(formatBytes(1023)).toBe('1,023 B');
-    expect(formatBytes(1_470_585_020)).toBe('1.4 GB');
-    expect(formatBytes(-1)).toBe('');
   });
 
   it('epubPageAt: Druckseite aus dem letzten Seitenanker davor (Absatz-Id oder Seitenbild), echte EPUBs ohne Anker → null', () => {

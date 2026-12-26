@@ -151,6 +151,14 @@ describe('i18n Sprachdateien', () => {
     expect(de['legal.privacy.dataUsage']).toContain('Endlos-\u2060/Kurs-Fortschritt');
   });
 
+  /** d14-rk-konto-loeschen-ergaenzungsstrich (DESIGN 5.13): „Turnier-Abos/-Favoriten“ brach nach dem Strich um. */
+  it('de/hu: „Wort/-Wort“ hält den Ergänzungsstrich am Wort (U+2060)', async () => {
+    for (const lang of ['de', 'hu']) {
+      const bad = Object.entries(await load(lang)).filter(([, v]) => /\/-\p{L}/u.test(v)).map(([k]) => k);
+      expect(bad).withContext(`${lang}: „/-“ ohne U+2060`).toEqual([]);
+    }
+  });
+
   /**
    * d3-rk-partie-grund-strich-zeilenanfang (DESIGN 5.13): der Grund unter „Partie analysieren“ brach mit text-wrap:
    * balance genau vor dem Gedankenstrich um — die zweite Zeile begann mit „— versuch es …“. Kurze Gründe
@@ -162,6 +170,22 @@ describe('i18n Sprachdateien', () => {
       const bad = Object.entries(all).filter(([k, v]) => k.endsWith('NoEngine') && / [—–]/.test(v)).map(([k]) => k);
       expect(bad).withContext(`${lang}: „ —“ mit normalem Leerzeichen`).toEqual([]);
       expect(all['games.analyzeNoEngine']).toContain(' —');
+    }
+  });
+
+  /** d14-rk-raum-ungueltig-tage-umbruch (DESIGN 5.13): „nach 7 / Tagen“ brach zwischen Zahl und Einheit um. */
+  it('analysisRoom.notFound: nach der 7 ein geschütztes Leerzeichen, in allen Sprachen', async () => {
+    for (const lang of SUPPORTED_LANGS) {
+      const text = (await load(lang))['analysisRoom.notFound'];
+      if (text) expect(text).withContext(lang).not.toContain('7 ');
+    }
+  });
+
+  /** d14-k-endlos-kachel-gedankenstrich: in KidHubs großen, kurzen Texten begann die zweite Zeile mit dem Gedankenstrich. */
+  it('KidHub (kids.*): vor „–“/„—“ ein geschütztes Leerzeichen, in allen Sprachen', async () => {
+    for (const lang of SUPPORTED_LANGS) {
+      const bad = Object.entries(await load(lang)).filter(([k, v]) => k.startsWith('kids.') && / [—–]/.test(v)).map(([k]) => k);
+      expect(bad).withContext(lang).toEqual([]);
     }
   });
 

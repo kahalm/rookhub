@@ -18,6 +18,7 @@ import { GameEvalsStatus } from './game-review.util';
 import { AnalyzeGameService } from './analyze-game.service';
 import { GuessUploadStatus } from '../analysis/game-analysis.service';
 import { isBoardHotkey } from '../../shared/keyboard.util';
+import { formatResult } from '../../shared/format/result';
 
 export interface PgnViewerData {
   pgn: string;
@@ -51,7 +52,7 @@ export interface PgnViewerData {
                 @for (game of service.games; track $index) {
                   <mat-option [value]="$index">
                     {{ game.headers['White'] || '?' }} vs {{ game.headers['Black'] || '?' }}
-                    @if (game.headers['Result']) { ({{ game.headers['Result'] }}) }
+                    @if (formatResult(game.headers['Result']); as r) { ({{ r }}) }
                   </mat-option>
                 }
               </mat-select>
@@ -64,8 +65,8 @@ export interface PgnViewerData {
                 vs
                 <strong>{{ game.headers['Black'] || '?' }}</strong>
               </span>
-              @if (game.headers['Result']) {
-                <span class="result">{{ game.headers['Result'] }}</span>
+              @if (formatResult(game.headers['Result']); as r) {
+                <span class="result">{{ r }}</span>
               }
               @if (game.headers['Event']) {
                 <span class="event">{{ game.headers['Event'] }}</span>
@@ -250,6 +251,7 @@ export interface PgnViewerData {
   `]
 })
 export class PgnViewerComponent implements OnInit {
+  protected readonly formatResult = formatResult;
   private analyzeGame = inject(AnalyzeGameService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 

@@ -188,7 +188,7 @@ public class AnalysisRoomServiceTests : IDisposable
     {
         var (token, key) = await CreateAsync();
         var s = Service();
-        var join = await s.JoinAsync(token, B, "Ben", false, null, default);
+        var join = await s.JoinAsync(token, B, "Ben", null, default);
         Assert.Equal(AnalysisRoomService.JoinStatus.Ok, join.Status);
         await Op(token, "addMove", key, [], "e2e4");
         var frames = await Drain(join.Subscriber!);
@@ -199,7 +199,7 @@ public class AnalysisRoomServiceTests : IDisposable
         // Wiederverbinden: der Raum lebt (B ist noch da), zwei Züge verpasst → genau die zwei, kein Vollstand
         await Op(token, "addMove", key, ["e2e4"], "e7e5");
         await Op(token, "addMove", key, ["e2e4", "e7e5"], "g1f3");
-        var again = await s.JoinAsync(token, B, "Ben", false, 1, default);
+        var again = await s.JoinAsync(token, B, "Ben", 1, default);
         var replay = await Drain(again.Subscriber!);
         Assert.DoesNotContain(replay, f => f.Contains("event: snapshot"));
         Assert.Contains(replay, f => f.StartsWith("id: 2\nevent: op", StringComparison.Ordinal));
@@ -208,7 +208,7 @@ public class AnalysisRoomServiceTests : IDisposable
 
         // Lücke größer als der Ring → Vollstand
         for (var i = 0; i < AnalysisRoomHub.RingSize + 2; i++) await Op(token, "goto", key, i % 2 == 0 ? [] : ["e2e4"]);
-        var late = await s.JoinAsync(token, B, "Ben", false, 1, default);
+        var late = await s.JoinAsync(token, B, "Ben", 1, default);
         Assert.Contains(await Drain(late.Subscriber!), f => f.Contains("event: snapshot"));
         AnalysisRoomService.Leave(late, B);
         AnalysisRoomService.Leave(join, B);
@@ -223,8 +223,8 @@ public class AnalysisRoomServiceTests : IDisposable
         Assert.False(s.SetCursor(token, new AnalysisRoomOpRequest { Op = "cursor", ParticipantId = B, Path = ["e2e4"] }, Sec(B)));
         var (claimed, proof) = await s.ClaimAsync(token, B, Sec(B), default);
         Assert.Equal(AnalysisRoomService.OpResult.Ok, claimed);
-        var a = await s.JoinAsync(token, A, "Anna", false, null, default);
-        var b = await s.JoinAsync(token, B, "Ben", false, null, default, proof);
+        var a = await s.JoinAsync(token, A, "Anna", null, default);
+        var b = await s.JoinAsync(token, B, "Ben", null, default, proof);
         await Drain(a.Subscriber!);
         await Op(token, "addMove", key, [], "e2e4");
         Assert.False(s.SetCursor(token, new AnalysisRoomOpRequest { Op = "cursor", ParticipantId = B, Path = ["e2e4"] }, Sec(A)));
@@ -235,6 +235,59 @@ public class AnalysisRoomServiceTests : IDisposable
         AnalysisRoomService.Leave(b, B);
         Assert.Contains(await Drain(a.Subscriber!), f => f.StartsWith("event: presence", StringComparison.Ordinal) && !f.Contains("Ben"));
         AnalysisRoomService.Leave(a, A);
+    }
+
+    /// <summary>d14: Der Strom trägt keine Anmeldung — das Konto kommt fälschungssicher mit dem Nachweis aus <c>join</c>.</summary>
+    [Fact]
+    public async Task Join_WithAccountInProof_ShowsAccountName_TamperedOrGuestDoesNot()
+    {
+        var (token, key) = await CreateAsync(userId: OwnerId);
+        var s = Service();
+        async Task<(string Name, bool User)> Shown(string pid, string? guestName, string proof)
+        {
+            var join = await s.JoinAsync(token, pid, guestName, null, default, proof);
+            Assert.Equal(AnalysisRoomService.JoinStatus.Ok, join.Status);
+            var p = AnalysisRoomHub.Participants(join.Handle!.Room).Single(x => x.Id == pid);
+            AnalysisRoomService.Leave(join, pid);
+            return (p.Name, p.User);
+        }
+
+        var (_, owner) = await s.ClaimAsync(token, A, Sec(A), default, OwnerId);
+        Assert.Equal(("Trainerin", true), await Shown(A, null, owner!));
+        // Mit Konto, aber ohne Bearbeitungsrecht
+        var (_, viewer) = await s.ClaimAsync(token, B, Sec(B), default, OtherId);
+        Assert.Equal(("Fremd", true), await Shown(B, null, viewer!));
+
+        // Andere Kontonummer im Nachweis: nicht das fremde Konto
+        var forged = viewer!.Replace(OtherId.ToString("x8"), OwnerId.ToString("x8"), StringComparison.Ordinal);
+        Assert.NotEqual(viewer, forged);
+        Assert.Equal(("Gast", false), await Shown(B, null, forged));
+        // Der Kontozusatz einer anderen Kennung gilt nicht
+        Assert.Equal(("Gast", false), await Shown(B, null, viewer[..32] + owner![^40..]));
+
+        // Gast bleibt Gast, auch mit und ohne Bearbeitungsschlüssel
+        const string guest = "pidCCCCCCCC3";
+        var (_, plain) = await s.ClaimAsync(token, guest, Sec(guest), default);
+        Assert.Equal(32, plain!.Length);
+        Assert.Equal(("Ben", false), await Shown(guest, "Ben", plain));
+        var (_, editor) = await s.ClaimAsync(token, guest, Sec(guest), default, key: key);
+        Assert.Equal(("Ben", false), await Shown(guest, "Ben", editor!));
+    }
+
+    /// <summary>d14: Kommentare und „hat gezogen“ nehmen den Namen aus der Anwesenheit — dort steht jetzt der Kontoname.</summary>
+    [Fact]
+    public async Task Comment_WhileInStream_CarriesAccountName()
+    {
+        var (token, _) = await CreateAsync(userId: OwnerId);
+        var s = Service();
+        var (_, proof) = await s.ClaimAsync(token, A, Sec(A), default, OwnerId);
+        var join = await s.JoinAsync(token, A, null, null, default, proof);
+        var (result, _) = await s.ApplyAsync(token, new AnalysisRoomOpRequest { Op = "comment", Path = [], Text = "Plan", ParticipantId = A },
+            OwnerId, null, default, Sec(A));
+        Assert.Equal(AnalysisRoomService.OpResult.Ok, result);
+        var row = await s.GetAsync(token, default);
+        Assert.Equal("Trainerin", Assert.Single(RoomNotes.Parse(row!.NotesJson).Comments).Name);
+        AnalysisRoomService.Leave(join, A);
     }
 
     [Fact]
@@ -300,7 +353,7 @@ public class AnalysisRoomServiceTests : IDisposable
     public async Task Pump_WritesFramesInOrder_AndHeartbeat()
     {
         var (token, key) = await CreateAsync();
-        var join = await Service().JoinAsync(token, B, "Ben", false, null, default);
+        var join = await Service().JoinAsync(token, B, "Ben", null, default);
         await Op(token, "addMove", key, [], "e2e4");
         using var body = new MemoryStream();
         using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(400));

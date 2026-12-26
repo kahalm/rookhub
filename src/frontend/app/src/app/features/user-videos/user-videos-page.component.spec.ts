@@ -80,6 +80,8 @@ describe('UserVideosPageComponent', () => {
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.player-title')?.textContent).toContain('Intro');
+    const mid = (s: string) => { const r = el.querySelector(s)!.getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+    expect(Math.abs(mid('.player-title') - mid('.player-close'))).withContext('Titel auf der Höhe des ✕').toBeLessThan(2);
     expect(el.querySelector('app-user-video-player')).not.toBeNull();
     http.expectOne('/api/user-videos/1');
     http.expectOne('/api/user-videos/access-token');

@@ -7,17 +7,9 @@
     @if (errorKind === 'failed') {
       <mat-card class="load-card"><app-load-error [messageKey]="'games.loadError'" (retry)="reload()" /></mat-card>
     } @else {
-      <mat-card class="empty-state" [class.gate]="errorKind === 'locked'">
-        <mat-icon>{{ errorKind === 'locked' ? 'lock' : 'link_off' }}</mat-icon>
-        <p>{{ notFoundKey | translate }}</p>
-        <div class="gate-actions">
-          @if (own) {
-            <a mat-stroked-button routerLink="/games" class="to-games">{{ 'games.toMyGames' | translate }}</a>
-          } @else {
-            <a mat-stroked-button routerLink="/" class="to-home">{{ 'app.notFound.home' | translate }}</a>
-          }
-        </div>
-      </mat-card>
+      <app-share-unavailable [icon]="errorKind === 'locked' ? 'lock' : 'link_off'" [textKey]="notFoundKey" [showHome]="!own">
+        @if (own) { <a mat-stroked-button routerLink="/games" class="to-games">{{ 'games.toMyGames' | translate }}</a> }
+      </app-share-unavailable>
     }
   } @else if (game) {
     <mat-card class="viewer">
@@ -36,7 +28,7 @@
             <span class="pl"><strong>@if (game.blackTitle) {<span class="ptitle">{{ game.blackTitle }}</span> }{{ game.black || '?' }}</strong>@if (game.blackElo) { <span class="elo"> (Elo {{ game.blackElo }})</span> }</span>
           </span>
           <span class="meta">
-            @if (game.result && game.result !== '*') { <span class="result">{{ game.result }}</span> }
+            @if (formatResult(game.result); as r) { <span class="result">{{ r }}</span> }
             <span class="source">{{ sourceLabel() }}</span>
             @if (club) {
               @if (game.year) { <span class="date">{{ game.year }}</span> }

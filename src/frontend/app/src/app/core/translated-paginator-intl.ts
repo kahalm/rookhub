@@ -2,6 +2,7 @@ import { Injectable, OnDestroy, inject } from '@angular/core';
 import { MatPaginatorIntl } from '@angular/material/paginator';
 import { TranslateService } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
+import { formatCount } from '../shared/format/count';
 
 /** Schlüssel der Blätterleiste in `common.paginator.*` (alle 25 Sprachdateien). */
 const KEYS = {
@@ -38,13 +39,14 @@ export class TranslatedPaginatorIntl extends MatPaginatorIntl implements OnDestr
   }
 
   override getRangeLabel = (page: number, pageSize: number, length: number): string => {
+    const num = (n: number) => formatCount(n, this.translate.currentLang());   // „1–25 von 5.000“ (DESIGN 5.13)
     if (length === 0 || pageSize === 0) {
-      return this.translate.instant('common.paginator.rangeEmpty', { length });
+      return this.translate.instant('common.paginator.rangeEmpty', { length: num(length) });
     }
     const start = page * pageSize;
     // Wie Material: liegt der Seitenanfang hinter dem Ende, gilt die volle Seitengröße.
     const end = start < length ? Math.min(start + pageSize, length) : start + pageSize;
-    return this.translate.instant('common.paginator.range', { start: start + 1, end, length });
+    return this.translate.instant('common.paginator.range', { start: num(start + 1), end: num(end), length: num(length) });
   };
 
   ngOnDestroy(): void {

@@ -59,6 +59,16 @@ describe('PgnViewerComponent', () => {
     }
   });
 
+  it('d14: Ergebnis im Kopf als „½–½“, offen („*“) gar nicht', async () => {
+    const fixture = await setup({ pgn: '[Event "x"]\n[White "a"]\n[Black "b"]\n[Result "1/2-1/2"]\n\n1. e4 e5 1/2-1/2\n\n[Event "y"]\n[White "c"]\n[Black "d"]\n[Result "*"]\n\n1. d4 *' });
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('.game-info .result')!.textContent).toBe('½–½');
+    fixture.componentInstance.service.selectGame(1);
+    fixture.detectChanges();
+    expect(el.querySelector('.game-info .result')).toBeNull();
+  });
+
   // ----- Bewertungskurve + „Partie analysieren" (eigene Partie aus /games, seit 0.512.0) -----
 
   const pgn = '[White "a"]\n[Black "b"]\n\n1. e4 e5 2. Nf3 Nc6 *';

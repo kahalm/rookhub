@@ -58,6 +58,17 @@ describe('SummaryGameBoardComponent', () => {
     fixture.detectChanges();
   });
 
+  it('Zugliste als Rollkasten mit Weiterscroll-Schatten, einspaltig (flow) ohne beides (d14)', () => {
+    const box = el().querySelector<HTMLElement>('.moves')!;
+    expect(box.classList).toContain('rh-scroll-hint-y');
+    expect(getComputedStyle(box).overflowY).toBe('auto');
+    fixture.componentRef.setInput('flow', true);
+    fixture.detectChanges();
+    expect(box.classList).not.toContain('rh-scroll-hint-y');
+    expect(getComputedStyle(box).overflowY).toBe('visible');
+    expect(getComputedStyle(box).maxHeight).toBe('none');
+  });
+
   it('blättert mit den Knöpfen und bleibt an den Enden stehen', () => {
     expect(c.ply()).toBe(0);
     expect(el().querySelector<HTMLButtonElement>('.nav-back')!.disabled).toBeTrue();
@@ -444,7 +455,7 @@ describe('ClubGameSummaryComponent mit Seitenbrett', () => {
     expect(Array.from(line.querySelectorAll('.gm-no')).map(n => n.textContent)).toEqual(['1.', '2.', '3.']);
     expect(Array.from(line.querySelectorAll('button.gm')).map(b => b.textContent)).toEqual(['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6']);
     expect(line.lastElementChild!.classList).toContain('gm-result');
-    expect(line.lastElementChild!.textContent).toBe('1-0');
+    expect(line.lastElementChild!.textContent).toBe('1–0');
     // keine Zug-Knöpfe des Textes (.mv) dazugekommen
     expect(host.querySelectorAll('.game-line button.mv').length).toBe(0);
   });

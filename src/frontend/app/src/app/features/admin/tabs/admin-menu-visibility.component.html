@@ -21,7 +21,7 @@
               <mat-label>{{ 'admin.menu.groups' | translate }}</mat-label>
               <mat-select multiple [(ngModel)]="item.groupIds">
                 @for (g of groups ?? []; track g.id) {
-                  <mat-option [value]="g.id">{{ g.name }}</mat-option>
+                  <mat-option [value]="g.id">{{ g.isEveryone ? ('ebooks.visibility.everyone' | translate) : g.name }}</mat-option>
                 }
               </mat-select>
             </mat-form-field>

@@ -31,6 +31,8 @@ import { formatDuration } from './duration.util';
        das mat-card-margin der Elternseite ist kapselungsbedingt wirkungslos, wodurch
        die letzten drei Karten der Trainingsziele stumpf aneinanderstießen (0px Abstand). */
     :host { display: block; margin-bottom: 16px; }
+    /* Abstand zwischen Kartentitel und Inhalt wie auf der Seite darum (d14-rk-trainingsziele-titel-klebt). */
+    mat-card-header + mat-card-content { padding-top: 8px; }
     /* Kein negativer Rand: in der Karte (direkt unter mat-card-title) kollidierte der Text sonst
        mit der Überschrift — die -8px stammen aus dem Seiten-Kontext unter einer h1. */
     .intro { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin-top: 0; }

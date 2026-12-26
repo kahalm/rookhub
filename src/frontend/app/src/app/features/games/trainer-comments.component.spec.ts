@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { TrainerCommentsComponent, plyLabel } from './trainer-comments.component';
 import { TrainingGameComment, TrainingVideosService } from '../training-videos/training-videos.service';
@@ -68,6 +68,15 @@ describe('TrainerCommentsComponent', () => {
     expect([...marks].map(m => m.textContent!.trim())).toEqual(['1.e4', '1…e5']);
     marks[1].click();
     expect(fixture.componentInstance.jumped).toBe(1);
+  });
+
+  it('d14: Züge im Kommentar in der Sprache der Oberfläche', async () => {
+    items = [comment({ comment: 'Besser Nf3' })];
+    const fixture = await render();
+    TestBed.inject(TranslateService).use('de');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.tc-card .text')!.textContent).toContain('Besser Sf3');
   });
 
   it('rendert ohne Kommentare gar nichts', async () => {

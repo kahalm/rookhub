@@ -66,8 +66,9 @@ lh-online-accounts { display: block; }
   color: var(--muted); font: italic 700 13px/1 Georgia, "Times New Roman", serif; cursor: pointer; align-self: center; }
 .chk-btn:hover, .chk-btn[aria-expanded="true"] { color: var(--surface); background: var(--ink); border-color: var(--ink); }
 .chk-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.chk { margin-top: 8px; padding: 8px 10px; background: var(--paper); border-radius: 6px; }
-.chk > p { margin: 0 0 6px; }
+/* section.chk: td.chk ist die Häkchen-Zelle der Import-Übersicht */
+section.chk { margin-top: 8px; padding: 8px 10px; background: var(--paper); border-radius: 6px; }
+section.chk > p { margin: 0 0 6px; }
 .chk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
 .chk .chk-list li { display: grid; grid-template-columns: 26px minmax(96px, 11em) 1fr; gap: 2px 8px; align-items: baseline;
   padding: 0; border: 0; border-radius: 0; font-size: 14px; line-height: 1.35; }

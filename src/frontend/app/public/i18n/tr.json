@@ -771,12 +771,9 @@
       "createFailed": "Token oluşturulamadı",
       "never": "—",
       "col": {
-        "name": "Ad",
-        "prefix": "Önek",
         "created": "Oluşturulma",
         "lastUsed": "Son kullanım",
-        "expires": "Son kullanma",
-        "scope": "Kapsam"
+        "expires": "Son kullanma"
       },
       "dialog": {
         "title": "Yeni API token'ı",
@@ -1683,7 +1680,7 @@
       "addSearch": "Oyuncu veya takım ara",
       "addNoMatch": "Oyun bulunamadı.",
       "addOther": "Başka bir yayından (Lichess veya chess.com)",
-      "addLinkLabel": "Bir oyun veya tur bağlantısı",
+      "addLinkLabel": "Bağlantı",
       "addLinkHint": "ör. lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 veya chess.com/events/…/03/…",
       "addLoad": "Yükle",
       "addLoadFailed": "Yayın yüklenemedi.",
@@ -1694,6 +1691,7 @@
       "removeBoard": "Tahtayı kaldır",
       "resultOverlay": "Oyun bitti: {{result}}",
       "extLoading": "Yayın yükleniyor …",
+      "extUnnamed": "Yayın",
       "extPending": "{{count}} oyun bekleniyor …",
       "extPendingOne": "{{count}} oyun bekleniyor …",
       "eloAvgTip": "{{count}} tahta üzerinden ortalama",
@@ -2472,11 +2470,11 @@
       "title": "Sonsuz Problem Modu",
       "open": "Sonsuz mod hakkında yardım",
       "gameplayHeading": "Nasıl çalışır",
-      "gameplayP1": "Artan zorlukta satranç problemleri çözersiniz. Ayarlanabilir bir dereceden başlayıp yükselirsiniz. Derece, Hızlı Geçiş aşamaları boyunca otomatik olarak artar (aşağıya bakın).",
+      "gameplayP1": "Artan zorlukta satranç problemleri çözersiniz. Ayarlanabilir bir dereceden başlayıp yükselirsiniz. Derece otomatik olarak artar, önce hızlı, sonra daha yavaş (bkz. “Zorluk artışı”).",
       "gameplayP2": "<strong>3 canınız</strong> var. 0 canda oyun biter.",
       "movesHeading": "Hamleler ve Stockfish",
       "movesP1": "Her problemin bir <strong>amaçlanan çözümü</strong> (hamle dizisi) vardır. Doğru hamleleri oynadığınız sürece bu çözüm varyantını takip edersiniz.",
-      "movesP2": "<strong>Yanlış hamle</strong> oynarsanız <strong>Stockfish</strong> (satranç motoru) karşı tarafı devralır. Ardından Stockfish'e karşı serbestçe oynarsınız. Gücü Stockfish Derinliği ile ayarlanabilir.",
+      "movesP2": "<strong>Yanlış hamle</strong> oynarsanız <strong>Stockfish</strong> (satranç motoru) karşı tarafı devralır. Ardından Stockfish'e karşı serbestçe oynarsınız. Gücü “Bilgisayar arama derinliği” ile ayarlanabilir.",
       "movesItem1": "<strong>Stockfish'i mat etmek</strong> alternatif çözüm sayılır — can kaybetmezsiniz!",
       "movesItem2": "<strong>Stockfish sizi mat ederse</strong> — bir can kaybedersiniz",
       "movesItem3": "Stockfish'e karşı oyun mat veya Vazgeç'e kadar sürer",
@@ -2487,9 +2485,9 @@
       "buttonsGiveUp": "<strong>Vazgeç</strong> — Teslim olur, bir can harcar",
       "settingsHeading": "Ayarlar",
       "settingsStartRating": "<strong>Başlangıç Derecesi</strong> — Başladığınız problem derecesi",
-      "settingsStockfishDepth": "<strong>Stockfish Derinliği</strong> — Motor gücü (1 = çok zayıf, 24 = maksimum güç)",
+      "settingsStockfishDepth": "<strong>Bilgisayar arama derinliği</strong> — Motor gücü (1 = çok zayıf, 24 = maksimum güç)",
       "settingsThemes": "<strong>Temalar</strong> — İsteğe bağlı: yalnızca belirli taktik temalar (örn. \"çatal bağlama\")",
-      "fasttrackHeading": "Zorluk artışı (Hızlı Geçiş)",
+      "fasttrackHeading": "Zorluk artışı",
       "fasttrackP1": "Artış geçmiş performansınıza göre uyarlanır: son oturumlarınızı analiz eder ve genellikle can kaybettiğiniz dereceyi hesaplar.",
       "fasttrackPhase1": "<strong>Aşama 1 (Problem 1–{{p1End}})</strong> — 1. eşiğe kadar hızlı artış",
       "fasttrackPhase2": "<strong>Aşama 2 (Problem {{p2Start}}–{{p2End}})</strong> — 1. eşikten 2. eşiğe artış",
@@ -2501,7 +2499,7 @@
       "livesHint": "3 can – üç hata ve tur biter",
       "subtitle": "Artan zorluk — ne kadar ileri gidebilirsiniz?",
       "startRating": "Başlangıç Derecesi",
-      "stockfishDepth": "Stockfish Derinliği",
+      "stockfishDepth": "Bilgisayar arama derinliği",
       "stockfishDepthHint": "1 (zayıf) – 24 (güçlü)",
       "themes": "Temalar",
       "themesPlaceholder": "örn. çatal bağlama",
@@ -2679,7 +2677,7 @@
       "puzzles": "Problemler",
       "menu": "Menü",
       "messages": "Mesajlar",
-      "courseDl": "Kurs indirme",
+      "courseDl": "Kurs al",
       "ci": "CI / Actions",
       "roles": "Roller",
       "uploads": "Yüklemeler",
@@ -2756,8 +2754,8 @@
         "modeUntil": "Belirli bir güne kadar",
         "modeIndefinite": "Süresiz",
         "dateLabel": "Şu gün dahil kilitli",
-        "reasonLabel": "Neden (isteğe bağlı)",
-        "reasonHint": "Yalnızca sunucu günlüğüne yazılır; kişi bunu görmez.",
+        "reasonLabel": "Neden",
+        "reasonHint": "İsteğe bağlı. Yalnızca sunucu günlüğüne yazılır; kişi bunu görmez.",
         "invalidDate": "Lütfen bugünden itibaren bir gün seçin.",
         "confirm": "Kilitle",
         "statusUntil": "{{date}} tarihine kadar kilitli",
@@ -2825,7 +2823,6 @@
         "study": "Çalışma kitabı"
       },
       "filters": {
-        "title": "Filtre",
         "reset": "Filtreleri sıfırla",
         "all": "Tümü",
         "yes": "Evet",
@@ -2835,12 +2832,11 @@
     "groups": {
       "newGroup": "Yeni grup",
       "namePlaceholder": "Ad",
-      "descriptionOptional": "Açıklama (isteğe bağlı)",
+      "descriptionOptional": "Açıklama",
       "create": "Oluştur",
       "empty": "Henüz grup oluşturulmamış.",
       "manageMembers": "Üyeleri yönet",
       "deleteGroup": "Grubu sil",
-      "everyoneBadge": "Herkes",
       "everyoneHint": "Her kullanıcı otomatik olarak bu grubun üyesidir. Üyelik düzenlenemez. Bir kitabı/kursu herkese görünür yapmak için bu grupla paylaşın.",
       "membersOf": "Üyeler · {{name}}",
       "addUser": "Kullanıcı ekle",
@@ -2905,11 +2901,11 @@
     },
     "puzzles": {
       "title": "Problemler",
-      "backfillBtn": "Etiket tablosunu oluştur",
+      "backfillBtn": "Tema filtresini yeniden oluştur",
       "backfillRunning": "Başlatılıyor…",
-      "backfillConfirm": "Problem etiket tablosu şimdi oluşturulsun / yenilensin mi? Bu bir arka plan işi olarak çalışır.",
-      "backfillStarted": "Etiket doldurma başlatıldı (arka planda çalışıyor).",
-      "backfillError": "Doldurma başlatılamadı."
+      "backfillConfirm": "Tema filtresi şimdi yeniden oluşturulsun mu? Bu, arka planda çalışır.",
+      "backfillStarted": "Tema filtresi arka planda yeniden oluşturuluyor.",
+      "backfillError": "Yeniden oluşturma başlatılamadı."
     },
     "menu": {
       "title": "Menü görünürlüğü",
@@ -2972,7 +2968,7 @@
       "release": "Bırak"
     },
     "courseDl": {
-      "title": "Kullanıcılardan kurs indir",
+      "title": "Kullanıcılardan kurs al",
       "intro": "Bir kullanıcının Chessable kursunu repertuar veya kitap olarak hesabınıza alın.",
       "introHelp": "Kurs, o kullanıcının Chessable erişimiyle yüklenir. Yalnızca erişimini kaydetmiş kullanıcılar listelenir.",
       "selectUser": "Kullanıcı",
@@ -2981,7 +2977,7 @@
       "noUsers": "Henüz hiçbir kullanıcı Chessable erişimi kaydetmedi.",
       "noCourses": "Bu kullanıcı için kurs bulunamadı.",
       "loadError": "Kurs listesi yüklenemedi.",
-      "importError": "İndirme başlatılamadı.",
+      "importError": "Kurs alınamadı.",
       "done": "Repertuarlarınızda",
       "failed": "Başarısız",
       "queued": "kuyrukta {{n}}. sırada",
@@ -3047,7 +3043,7 @@
         "rct_access": "Real Chess Training: orada RookHub hesabıyla oturum açma ve kurs bölümlerini açma"
       },
       "groupTitle": "Gruba rol ata",
-      "groupHint": "Grubun her üyesi bu rollere sahiptir — katılan hakları hemen alır, ayrılan kaybeder. Admin rolü ve “Herkes” burada kullanılamaz.",
+      "groupHint": "Grubun her üyesi bu rollere sahiptir — katılan hakları hemen alır, ayrılan kaybeder. Admin rolü ve “Oturum açmış tüm kullanıcılar” burada kullanılamaz.",
       "rolesForGroup": "{{name}} grubunun rolleri",
       "groups": "Gruplar: {{names}}",
       "groupRolesSaved": "Grup rolleri kaydedildi — hemen geçerli olur."
@@ -3528,6 +3524,7 @@
       "storedDepth": "Kayıtlı · derinlik {{depth}} — daha derine inilince yeni varyantlar görünür",
       "storedNodes": "Kayıtlı · {{nodes}} düğüm — daha ileri gidilince yeni varyantlar görünür",
       "live": "Canlı",
+      "result": "Sonuç",
       "noLines": "Henüz varyant yok",
       "noLc0": "Bağlı Lc0 motoru yok.",
       "pruned": "Lc0 {{nodes}} düğümde kendiliğinden durdu — hamlesi kesinleşti.",
@@ -3872,8 +3869,8 @@
       "result": "Sonuç",
       "resultOpen": "Bilinmiyor (*)",
       "date": "Tarih",
-      "event": "Etkinlik (isteğe bağlı)",
-      "round": "Tur (isteğe bağlı)",
+      "event": "Etkinlik",
+      "round": "Tur",
       "entryHint": "Oyunu tahtada girin, ardından kulüp veritabanına ekleyin. Oyuncuları sonraki sayfada kontrol edeceksiniz.",
       "entryNoRight": "Hesabınız kulüp veritabanına oyun ekleyemez. Oyunu burada yine de baştan sona oynayabilir ve indirebilirsiniz."
     },
@@ -4054,7 +4051,7 @@
     "byTheme": "Temaya göre",
     "worstThemes": "En zayıf temalar",
     "byRating": "Dereceye göre (çözülenler)",
-    "byRatingHint": "Derece bandına göre çözülen problemler — isabeti görmek için üzerine gelin.",
+    "byRatingHint": "Derece bandına göre çözülen problemler, altında isabet oranı.",
     "activity": "Aktivite",
     "levelEmpty": "Seviye {{level}} için henüz deneme yok",
     "levelOther": "Seviye {{level}}: {{count}} deneme",
@@ -4077,7 +4074,7 @@
       "title": "Çevrimdışı etkinlik kaydet",
       "intro": "Ekrandan uzakta mı çalıştınız? OTB oyunlarını, tahta başında çalışmayı, problem çözmeyi veya dersleri kaydedin — çevrimiçi etkinlik gibi hedeflerinize sayılır.",
       "kind": "Tür",
-      "note": "Not (isteğe bağlı)",
+      "note": "Not",
       "add": "Ekle",
       "saved": "Etkinlik kaydedildi",
       "deleted": "Etkinlik silindi",
@@ -4120,7 +4117,7 @@
       "startedAt": "Başlangıç",
       "endedAt": "Bitiş",
       "startEndHint": "Bir alanı değiştirmek diğerlerini otomatik günceller; bitiş asla gelecekte olamaz.",
-      "noteLabel": "Not (isteğe bağlı)",
+      "noteLabel": "Not",
       "notePlaceholder": "örn. “Alice ile ders, açılış alıştırmaları”",
       "saveEntry": "Kaydı kaydet",
       "savedEntry": "Kaydedildi: {{minutes}} dakika",
@@ -4300,7 +4297,7 @@
       "endless": {
         "t": "Sonsuz mod",
         "p": [
-          "Sonsuz modda çok fazla hata yapana kadar giderek zorlaşan kesintisiz bir problem serisi çözersiniz. Başlangıç Elo'sunu, temaları, hızlı ilerleme eşiklerini ve Stockfish derinliğini kendiniz belirlersiniz.",
+          "Sonsuz modda çok fazla hata yapana kadar giderek zorlaşan kesintisiz bir problem serisi çözersiniz. Başlangıç Elo'sunu, temaları, eşikleri ve bilgisayar arama derinliğini kendiniz belirlersiniz.",
           "En yüksek skorunuz ve tamamlanan turlarınız kaydedilir; geçmişi ☰ → Hesap → Problem Geçmişi altında görün ve eski turları arşivleyin."
         ]
       },
@@ -4615,7 +4612,7 @@
   "solveMode": {
     "title": "Burada nasıl oynamak istersiniz?",
     "titleFor": "“{{scope}}” için nasıl oynamak istersiniz?",
-    "intro": "Seçiminiz bu cihazda hatırlanır — istediğiniz zaman değiştirebilirsiniz.",
+    "intro": "Seçiminiz bu cihazda hatırlanır.",
     "training": "Antrenman modu",
     "trainingDesc": "Taşlar yerinde kalır: başlangıç ve hedef kareye dokunur, hamleleri kafanızda oynamaya devam edersiniz.",
     "easy": "Kolay mod",
@@ -4670,7 +4667,7 @@
       "title": "Arka planda analiz et",
       "depth": "Hedef derinlik",
       "lines": "Varyantlar",
-      "titleLabel": "Başlık (isteğe bağlı)",
+      "titleLabel": "Başlık",
       "hint": "Arka plan motoru boşalır boşalmaz çalışır ve harici bir motorla canlı analiz yaparken duraklar. Sonucu “Analiz işleri” altında bulursunuz.",
       "costHint": "Genel kural: ~27'nin ötesindeki her derinlik bir öncekinin katları kadar sürer; 4+ varyant süreyi yeniden katlar.",
       "noEngine": "Profilinizde arka plan motoru ayarlanmamış.",
@@ -5316,7 +5313,7 @@
   "kids": {
     "endless": {
       "title": "Sonsuz",
-      "tileHint": "Gidebildiğin kadar – üç kalple",
+      "tileHint": "Gidebildiğin kadar – üç kalple",
       "task": "En iyi hamleyi bul!",
       "hearts": "Kalan kalp: {{count}}",
       "heartsOne": "Kalan kalp: {{count}}",
@@ -5329,8 +5326,8 @@
     },
     "home": {
       "title": "KidHub",
-      "subtitle": "Çözülecek satranç problemleri – çok kolay başla, seviye seviye ilerle.",
-      "savedAccount": "İlerlemen hesabına kaydedilir – her cihazda aynı.",
+      "subtitle": "Çözülecek satranç problemleri – çok kolay başla, seviye seviye ilerle.",
+      "savedAccount": "İlerlemen hesabına kaydedilir – her cihazda aynı.",
       "savedDevice": "İlerlemen bu cihazda kalır. Her cihazda olması için giriş yap.",
       "start": "Haydi başla: seviye {{level}}",
       "continue": "Seviye {{level}} ile devam et",
@@ -5350,7 +5347,7 @@
       "lockedHint": "Bu seviye henüz kilitli. Önce bir öncekini bitir!",
       "runAt": "Problem {{n}} / {{total}}",
       "runAtShort": "{{n}} / {{total}}",
-      "empty": "Seviyeler hazırlanıyor – birazdan tekrar bak.",
+      "empty": "Seviyeler hazırlanıyor – birazdan tekrar bak.",
       "progress": "{{done}} / {{total}} problem",
       "completed": "Seviye tamam!",
       "stars": "{{stars}} yıldız",
@@ -5374,7 +5371,7 @@
     "themes": {
       "mate1": {
         "name": "1 hamlede mat",
-        "task": "Şahı mat et – tek bir hamleyle!"
+        "task": "Şahı mat et – tek bir hamleyle!"
       },
       "promote": {
         "name": "Terfi",
@@ -5382,7 +5379,7 @@
       },
       "capture": {
         "name": "Boştaki taş",
-        "task": "Bir taş korumasız kalmış – onu al! Sonra bulunacak bir hamle daha var."
+        "task": "Bir taş korumasız kalmış – onu al! Sonra bulunacak bir hamle daha var."
       },
       "fork": {
         "name": "Çatal",
@@ -5390,11 +5387,11 @@
       },
       "skewer": {
         "name": "Şiş",
-        "task": "Büyük bir taşa saldır – arkasında bir tane daha bekliyor!"
+        "task": "Büyük bir taşa saldır – arkasında bir tane daha bekliyor!"
       },
       "mate2": {
         "name": "2 hamlede mat",
-        "task": "Mat et – bunun için iki hamleye ihtiyacın var!"
+        "task": "Mat et – bunun için iki hamleye ihtiyacın var!"
       },
       "pin": {
         "name": "Açmaz",
@@ -5402,7 +5399,7 @@
       },
       "discovered": {
         "name": "Açarak saldırı",
-        "task": "Bir taşı çek – arkasındaki saldırsın!"
+        "task": "Bir taşı çek – arkasındaki saldırsın!"
       },
       "other": {
         "name": "Problem",
@@ -5410,14 +5407,14 @@
       }
     },
     "feedback": {
-      "yourTurnWhite": "Sıra sende – Beyaz oynuyorsun!",
-      "yourTurnBlack": "Sıra sende – Siyah oynuyorsun!",
+      "yourTurnWhite": "Sıra sende – Beyaz oynuyorsun!",
+      "yourTurnBlack": "Sıra sende – Siyah oynuyorsun!",
       "good": "Doğru! Şimdi devam et …",
-      "wrong": "Hay aksi – o değil. Tekrar dene!",
+      "wrong": "Hay aksi – o değil. Tekrar dene!",
       "alternative": "Bu da iyi bir hamle! Ama burada başka bir hamle arıyoruz.",
       "solved1": "Harika!",
       "solved2": "Aferin!",
-      "solved3": "Muhteşem – çözüldü!",
+      "solved3": "Muhteşem – çözüldü!",
       "solved4": "Süper!"
     },
     "hint": "İpucu",
@@ -5441,10 +5438,10 @@
     "stars": {
       "title": "Yıldız Avı",
       "tileHint": "Tek taş, bir sürü yıldız",
-      "intro": "Bütün yıldızları ye – her hamlede tam bir tane!",
+      "intro": "Bütün yıldızları ye – her hamlede tam bir tane!",
       "stage": "Aşama {{stage}}",
       "round": "Problem {{n}} / {{total}}",
-      "task": "Bütün yıldızları ye – her hamlede tam bir tane!",
+      "task": "Bütün yıldızları ye – her hamlede tam bir tane!",
       "left": "Kalan yıldız: {{count}}",
       "leftOne": "Kalan yıldız: {{count}}",
       "completed": "Aşama tamam!",
@@ -5459,7 +5456,7 @@
         "playOne": "Sıra sende! Kalan yıldız: {{count}}.",
         "good": "Nefis! Kalan yıldız: {{count}}.",
         "goodOne": "Nefis! Kalan yıldız: {{count}}.",
-        "empty": "Hay aksi – her hamle bir yıldız yemeli!",
+        "empty": "Hay aksi – her hamle bir yıldız yemeli!",
         "deadEnd": "Oradan bütün yıldızlara ulaşamazsın. Başka birini dene!",
         "solved": "Bütün yıldızlar yendi! 🌟"
       },
@@ -5469,8 +5466,8 @@
         "hint": "Taşı ve yıldız sayısını kendin seç",
         "piece": "Taş",
         "count": "Yıldız sayısı",
-        "manyWays": "Çok yıldız: birkaç yol var — bütün yıldızları yiyen her yol sayılır.",
-        "tooMany": "Bu taş için şu an bu kadar yıldız çok fazla — daha azını dene.",
+        "manyWays": "Çok yıldız: birkaç yol var — bütün yıldızları yiyen her yol sayılır.",
+        "tooMany": "Bu taş için şu an bu kadar yıldız çok fazla — daha azını dene.",
         "less": "Daha az yıldız",
         "more": "Daha çok yıldız",
         "range": "2 ile {{max}} arası yıldız · daha hızlı saymak için basılı tut",
@@ -5478,7 +5475,7 @@
       }
     },
     "authIntro": {
-      "login": "Hesap olmadan oynayabilirsin. Ücretsiz bir hesapla ilerlemen her cihazda olur – RookHub'daki hesapla aynıdır.",
+      "login": "Hesap olmadan oynayabilirsin. Ücretsiz bir hesapla ilerlemen her cihazda olur – RookHub'daki hesapla aynıdır.",
       "register": "Hesap olmadan oynayabilirsin. Hesap ilerlemeni her cihaza taşır ve RookHub'da da çalışır."
     }
   },
@@ -5558,7 +5555,8 @@
     },
     "shared": {
       "notFound": "Bu paylaşılan oyun (artık) mevcut değil.",
-      "intro": "Hafızadan bir araya getirilmiş bir oyun: hamleler, tek tek pozisyonlar ve aradaki boşluklar. Adım adım ilerlemek için tıklayın veya ok tuşlarını kullanın.",
+      "intro": "Hafızadan bir araya getirilmiş bir oyun: hamleler, tek tek pozisyonlar ve aradaki boşluklar.",
+      "introKeys": "Adım adım ilerlemek için tıklayın veya ok tuşlarını kullanın.",
       "position": "Hatırlanan pozisyon",
       "nothing": "Bu oyun için henüz bir şey kaydedilmedi.",
       "gapToPosition": "hatırlanan pozisyona giden yol bilinmiyor",
@@ -5612,7 +5610,7 @@
       "here": "Boşluk",
       "needPosition": "Boşluktan sonraki pozisyonu kaydedin, ardından aradaki hamleler aranabilir.",
       "discard": "Önerileri at",
-      "walkHint": "Varyantta ← → ile ilerleyin ve pozisyonu tanıdığınız yerde durun.",
+      "walkHint": "Varyantta ilerleyin ve pozisyonu tanıdığınız yerde durun.",
       "positionFits": "Bu pozisyon doğru",
       "positionCorrect": "Bu pozisyonu düzelt",
       "acceptLine": "Tüm varyantı al"
@@ -6004,7 +6002,8 @@
       "deviationItemOne": "{{instead}} yerine {{move}} — {{n}}× oynandı"
     },
     "title": "Rakibe hazırlan",
-    "intro": "Oyun veritabanındaki (ChessBase Megabase ve Lumbra’s GigaBase) herhangi bir oyuncuyu arayın: açılış profili, açılış ağacı ve yeniden oynamak için son oyunlar.",
+    "intro": "Rakibinin açılışlarını ve son oyunlarını gör.",
+    "introMore": "Oyun veritabanındaki (ChessBase Megabase ve Lumbra’s GigaBase) herhangi bir oyuncuyu arayın: açılış profili, açılış ağacı ve yeniden oynamak için son oyunlar.",
     "searchLabel": "Ad veya FIDE ID",
     "searchHint": "Adın başı: “Carlsen”, “Carlsen, M” veya “Magnus Carlsen”",
     "searchError": "Arama başarısız. Lütfen tekrar deneyin.",

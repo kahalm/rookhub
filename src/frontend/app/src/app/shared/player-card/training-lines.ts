@@ -9,7 +9,7 @@ import type { OpponentPositions } from './opponent-positions';
 /**
  * Trainingslinien gegen einen Gegner (2026-10-07): Antwort von `GET /api/prep/player/{id}/training-lines` bzw.
  * `GET /api/league/player/{fide}/training-lines` (ein Dienst am Server, `TrainingLinesService`). Die Linien sind die des
- * eigenen Repertoires („Für Extension und Vorbereitung verwenden"), wahrscheinlichste zuerst.
+ * eigenen Repertoires („Für RepCheck und Vorbereitung verwenden"), wahrscheinlichste zuerst.
  */
 export interface TrainingLine {
   /** Linien-Schlüssel wie im Trainer (`?line=`). */

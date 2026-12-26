@@ -9,6 +9,7 @@ import { AuthService } from '../../../core/auth.service';
 import { SnackbarService } from '../../../core/snackbar.service';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { PromptService } from '../../../shared/prompt-dialog/prompt-dialog.component';
+import { contrast, effectiveBackground, parseColor, setDarkTheme } from '../../../testing/contrast';
 import { AdminGroupsStore } from '../admin-groups.store';
 import { AdminBooksTabComponent } from './admin-books-tab.component';
 
@@ -242,7 +243,7 @@ describe('AdminBooksTabComponent – Darstellung', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelectorAll('tr.mat-mdc-row').length).toBe(1);
     expect(el.querySelector('.book-name')!.textContent).toContain('Endgame');
-    expect(el.querySelector('.book-filters')).not.toBeNull();
+    expect(el.querySelector('.search-row .filters-toggle')).not.toBeNull();
     // d13-rk-admin-buecher-tabelle-abgeschnitten: Weiterscroll-Schatten, Buchname klebt auf deckender Fläche, Stift daneben
     expect(el.querySelector('.table-responsive')!.classList).toContain('rh-scroll-hint-x');
     const cell = el.querySelector('td.mat-column-displayName')!;
@@ -251,6 +252,119 @@ describe('AdminBooksTabComponent – Darstellung', () => {
     expect(getComputedStyle(el.querySelector('table.books-table')!).backgroundColor).toBe('rgba(0, 0, 0, 0)');
     expect(cell.querySelector('.book-head > .book-rename-btn')).not.toBeNull();
     expect(el.querySelector('td.mat-column-kind .kind-select')).not.toBeNull();
+  });
+});
+
+describe('AdminBooksTabComponent – Filter und Felder (d14)', () => {
+  const EVERYONE = 'ebooks.visibility.everyone';
+
+  async function render() {
+    TestBed.configureTestingModule({
+      imports: [AdminBooksTabComponent],
+      providers: [
+        AdminGroupsStore,
+        provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }), provideRouter([]),
+        { provide: AdminService, useValue: { getBooks: () => of([
+          { id: 1, displayName: 'Endgame', fileName: 'e.pgn', kind: 'Puzzle', puzzleCount: 3, minElo: 1500, accessGroupIds: [4], isPublic: true },
+          { id: 2, displayName: 'Tactics', fileName: 't.pgn', kind: 'Study', puzzleCount: 9, minElo: null, accessGroupIds: [] },
+        ]) } },
+        { provide: AuthService, useValue: { currentUser: { userId: 1 }, has: () => true, isAdminLive: true } },
+      ],
+    });
+    TestBed.inject(AdminGroupsStore).groupOptions.set([{ id: 4, name: 'Everyone', isEveryone: true, memberCount: 9 }]);
+    const fixture = TestBed.createComponent(AdminBooksTabComponent);
+    const draw = async () => { fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges(); };
+    await draw();
+    const el = fixture.nativeElement as HTMLElement;
+    return { fixture, el, draw, toggle: el.querySelector<HTMLButtonElement>('.filters-toggle')! };
+  }
+
+  it('der Filterkasten ist zu; „Filter ▾“ öffnet ihn, alle Felder sind Material-Felder', async () => {
+    const { el, draw, toggle } = await render();
+    expect(el.querySelector('.book-filters')).toBeNull();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    await draw();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(toggle.getAttribute('aria-controls')).toBe(el.querySelector('.book-filters')!.id);
+    const inputs = [...el.querySelectorAll('.book-filters input')];
+    expect(inputs.length).toBe(6);
+    expect(inputs.filter(i => !i.closest('mat-form-field'))).toEqual([]);
+  });
+
+  it('Von-bis-Felder: die Beschriftung passt im leeren Feld ganz hinein (en/de/hr/hu)', async () => {
+    const { fixture, el, draw, toggle } = await render();
+    const translate = TestBed.inject(TranslateService);
+    toggle.click();
+    await draw();
+    for (const lang of ['en', 'de', 'hr', 'hu']) {
+      translate.setTranslation(lang, await (await fetch(`/i18n/${lang}.json`)).json());
+      translate.use(lang);
+      fixture.changeDetectorRef.markForCheck();
+      await draw();
+      const labels = [...el.querySelectorAll<HTMLElement>('.bf-pair label')];
+      expect(labels.length).toBe(4);
+      const pair = getComputedStyle(el.querySelector('.bf-pair')!);
+      expect(pair.columnGap).withContext('Paare fluchten mit dem Raster').toBe(getComputedStyle(el.querySelector('.bf-grid')!).columnGap);
+      for (const l of labels) expect(l.scrollWidth).withContext(`${lang}: ${l.textContent}`).toBeLessThanOrEqual(l.clientWidth);
+    }
+  });
+
+  it('„Elo von“ filtert auch zugeklappt weiter; Zahl am Knopf, Chip nimmt den Filter zurück', async () => {
+    const { el, draw, toggle } = await render();
+    toggle.click();
+    await draw();
+    const eloFrom = [...el.querySelectorAll('.book-filters mat-form-field')]
+      .find(f => f.textContent!.includes('admin.books.filters.eloFrom'))!.querySelector('input')!;
+    eloFrom.value = '1400';
+    eloFrom.dispatchEvent(new Event('input'));
+    toggle.click();
+    await draw();
+    expect(el.querySelector('.book-filters')).toBeNull();
+    expect(toggle.textContent).toContain('(1)');
+    expect(el.querySelectorAll('tr.mat-mdc-row').length).toBe(1);
+    const chip = el.querySelector<HTMLButtonElement>('.filter-chip')!;
+    expect(chip.textContent).toContain('admin.books.filters.eloFrom 1400');
+    chip.click();
+    await draw();
+    expect(el.querySelector('.filter-chip')).toBeNull();
+    expect(el.querySelectorAll('tr.mat-mdc-row').length).toBe(2);
+  });
+
+  it('filterChips: ein Von-bis-Paar ist ein Filter, die Systemgruppe steht übersetzt', async () => {
+    const { fixture } = await render();
+    const c = fixture.componentInstance;
+    c.bookFilters = { ...c.bookFilters, puzzlesMin: 0, puzzlesMax: 5, public: 'yes', group: 4 };
+    expect(c.filterChips().map(x => x.key)).toEqual(['puzzles', 'public', 'group']);
+    expect(c.filterChips()[2].label).toContain(EVERYONE);
+    c.bookFilters = { ...c.bookFilters, group: 'none' };
+    expect(c.filterChips()[2].label).toContain('admin.books.adminOnly');
+  });
+
+  it('Spalte „Sichtbar für“: die Systemgruppe heißt nicht „Everyone“', async () => {
+    const { el } = await render();
+    const cell = el.querySelector('td.mat-column-groups')!;
+    expect(cell.textContent).toContain(EVERYONE);
+    expect(cell.textContent).not.toContain('Everyone');
+  });
+
+  it('Elo- und Kurzadress-Feld: Platzhalter mindestens 4,5:1 in hell und dunkel, Elo-Felder mit Namen', async () => {
+    const { el } = await render();
+    const elo = [...el.querySelector('td.mat-column-elo')!.querySelectorAll('input')];
+    expect(elo.map(i => i.getAttribute('aria-label')))
+      .toEqual(['admin.books.filters.eloFrom – Endgame', 'admin.books.filters.eloTo – Endgame']);
+    const was = setDarkTheme(false);
+    try {
+      for (const dark of [false, true]) {
+        setDarkTheme(dark);
+        for (const field of [elo[1], el.querySelector('.slug-input')!]) {
+          const ratio = contrast(parseColor(getComputedStyle(field, '::placeholder').color), effectiveBackground(field));
+          expect(ratio).withContext(`${field.className} ${dark ? 'dunkel' : 'hell'}`).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    } finally {
+      setDarkTheme(was);
+    }
   });
 });
 

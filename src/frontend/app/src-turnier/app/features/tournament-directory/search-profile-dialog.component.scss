@@ -39,6 +39,10 @@
    waagrecht (d13-t-suchprofil-dialog-scrollt-waagrecht). Die Flex-Spalte streckt ihn auf Feldbreite. */
 .radius mat-slider { width: auto; }
 
+/* Materials Vorgabe (surface-variant, 24 %) ist auf der dunklen Dialogfläche unsichtbar; so mindestens 3:1, hell und dunkel (d14). */
+.radius mat-slider { --mat-slider-inactive-track-color: var(--mat-sys-on-surface-variant); }
+.radius mat-slider ::ng-deep .mdc-slider__track--inactive { opacity: 0.65; }
+
 .ok { color: var(--mat-sys-primary); }
 
 /* Kein Treffer, Suche weg oder Standort gescheitert: ein Satz unter dem Ortsfeld (F6-007). */

@@ -33,7 +33,8 @@ beginnen oft mit leeren Vorsatzblättern; 480 px, dazu die Seitenzahl aus `pdfin
 Seiten → `pdftoppm`; Migration `EbookCoverSkipBlankPages` rendert vorhandene PDF-/DJVU-Titelbilder neu, EPUB/CBZ als Bild aus dem Zip
 (OPF-Cover bzw. erstes Bild, beim Lesen gezählt, höchstens 40 MB — `EbookCoverRenderer.MaxCoverBytes`; größer → `Failed`).
 Vor `ddjvu` werden die Seitengrößen geprüft (`EbookDjvuPages`, siehe „Obergrenzen beim Rendern“). Werkzeuge liegen im API-Image (`poppler-utils`, `djvulibre-bin`); fehlen sie, bleibt das Buch
-auf `CoverState = Failed` (kein weiterer Versuch) und die Karte zeigt den Titel statt eines Bilds.
+auf `CoverState = Failed` (kein weiterer Versuch) und die Karte zeigt den Titel statt eines Bilds. Ist die Buchdatei neuer als
+das Titelbild (ersetzt oder erst später vollständig), merkt „Bibliothek vom Server einlesen“ es neu vor.
 
 **Datei-Endpunkte sind `[AllowAnonymous]` mit Ausweis**: `<img>`, Download-Links und der PDF-Leser (Bereichsanfragen) können
 keinen Bearer schicken. `GET /api/ebooks/access-token` gibt einen 12-h-Ausweis (`EbookAccessTokens`: DataProtection-

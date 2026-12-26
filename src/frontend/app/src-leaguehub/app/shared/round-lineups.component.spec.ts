@@ -107,6 +107,80 @@ describe('RoundLineupsComponent', () => {
     expect(el.querySelectorAll('.lu-match')[2].textContent).toContain('Noch keine Aufstellung');
   });
 
+  // UI-Sweep d14 (aufstellung-offen-nicht-besetzt, -farbpunkt-unbekannt, -handy-gast-versetzt)
+  describe('leere Plätze und Farbpunkte (d14)', () => {
+    const board = (over: object) => ({ board: 1, homePlayer: 'Ackermann, Anna', homeTitle: null, homeElo: null, awayPlayer: 'Brunner, Bert',
+      awayTitle: null, awayElo: null, homeColor: 'w', result: '', forfeit: 0, moves: null, canEditMoves: false, ...over });
+    const withBoards = (over: object[], away = 'Bergheim') => api.lineups.and.resolveTo({ ...DATA, matches: [{ matchNo: 1, home: 'Testdorf 1', away,
+      homePts: null, awayPts: null, own: true, boards: over.map(board) }] } as RoundLineups);
+
+    it('offene Runde mit leeren Brettern: ein Satz statt „nicht besetzt“ je Brett', async () => {
+      withBoards([1, 2].map(n => ({ board: n, homePlayer: null, awayPlayer: null, homeColor: null })));
+      const el = await render();
+      expect(el.querySelector('.lu-none')?.textContent).toContain('Noch keine Aufstellung.');
+      expect(el.querySelector('.lu-board')).toBeNull();
+      expect(el.textContent).not.toContain('nicht besetzt');
+    });
+
+    it('spielfrei: eigener Satz', async () => {
+      withBoards([{ homePlayer: null, awayPlayer: null, homeColor: null }], 'spielfrei');
+      const el = await render();
+      expect(el.querySelector('.lu-none')?.textContent).toContain('Spielfrei in dieser Runde.');
+      expect(el.querySelector('.lu-board')).toBeNull();
+    });
+
+    it('„offen“ ohne Ergebnis, „nicht besetzt“ mit Ergebnis', async () => {
+      withBoards([{ awayPlayer: null }, { board: 2, awayPlayer: null, result: '+ - -', forfeit: 1 }]);
+      const seats = Array.from((await render()).querySelectorAll('.lu-away')).map(s => s.textContent!.trim());
+      expect(seats).toEqual(['offen', 'nicht besetzt']);
+    });
+
+    it('Farbe unbekannt: kein Punkt; bekannt: Gast mit der Gegenfarbe', async () => {
+      withBoards([{ homeColor: null }, { board: 2, homeColor: 'w' }]);
+      const rows = (await render()).querySelectorAll('.lu-board');
+      expect(rows[0].querySelector('.sq.w, .sq.s, [role="img"]')).toBeNull();
+      expect(getComputedStyle(rows[0].querySelector('.lu-home .sq')!).visibility).toBe('hidden');
+      expect(rows[1].querySelector('.lu-home .sq.w')?.getAttribute('aria-label')).toBe('Heim hat Weiß');
+      expect(rows[1].querySelector('.lu-away .sq.s')?.getAttribute('aria-label')).toBe('Gast hat Schwarz');
+    });
+
+    it('am Handy beginnen beide Namen auf derselben Linie, Sprungchips ≥ 44 px; breit ohne Punkt beim Gast', async () => {
+      withBoards([{}]);
+      const one = await api.lineups(4711, 2);
+      api.lineups.and.resolveTo({ ...one, matches: [...one.matches, DATA.matches[1]] });   // Chips erst ab zwei Begegnungen
+      const el = await render();
+      const measure = async (width: number) => {
+        const frame = document.createElement('iframe');
+        frame.style.cssText = `width:${width}px;height:844px`;
+        document.body.appendChild(frame);
+        const doc = frame.contentDocument!;
+        const styles = Array.from(document.querySelectorAll('link[rel="stylesheet"], style')).map(n =>
+          n instanceof HTMLLinkElement ? `<link rel="stylesheet" href="${n.href}">` : `<style>${n.textContent}</style>`).join('');
+        const loaded = new Promise(r => frame.addEventListener('load', r, { once: true }));
+        doc.open();
+        doc.write(`<!doctype html><html><head>${styles}</head><body>${el.outerHTML}</body></html>`);
+        doc.close();
+        await loaded;
+        const nameLeft = (sel: string) => {
+          const text = Array.from(doc.querySelector(sel)!.childNodes).find(n => n.nodeType === 3 && n.textContent!.trim())!;
+          const r = doc.createRange();
+          const at = text.textContent!.search(/\S/);
+          r.setStart(text, at);
+          r.setEnd(text, at + 1);
+          return r.getBoundingClientRect().left;
+        };
+        const res = { home: nameLeft('.lu-home'), away: nameLeft('.lu-away'), dot: getComputedStyle(doc.querySelector('.lu-away .sq')!).display,
+          chip: doc.querySelector('.lu-chip')!.getBoundingClientRect().height };
+        frame.remove();
+        return res;
+      };
+      const phone = await measure(390);
+      expect(Math.abs(phone.home - phone.away)).toBeLessThanOrEqual(1);
+      expect(phone.chip).toBeGreaterThanOrEqual(44);
+      expect((await measure(1000)).dot).toBe('none');
+    });
+  });
+
   it('dreht das Brett aus Sicht des eigenen Spielers (Gast, Heim hat Weiß → wir Schwarz)', async () => {
     await render();
     const c = fixture.componentInstance;

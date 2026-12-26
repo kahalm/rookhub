@@ -1382,6 +1382,7 @@ describe('TournamentDirectoryComponent', () => {
     // d12-t-karte-hinweis-punkt-am-zeilenanfang: Trenner per .rh-dots, kein „·“ als Text
     expect(count?.classList).toContain('rh-dots');
     expect(count?.textContent).not.toContain('·');
+    expect(getComputedStyle(count!).marginTop).withContext('klebt nicht am Kartenrand (d14)').toBe('8px');
     http.verify();
   });
 

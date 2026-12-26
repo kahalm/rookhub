@@ -46,9 +46,9 @@
 }
 /* d13-rk-buchkommentar-ohne-weiterscroll-schatten: Weiterscroll-Schatten wie .rh-scroll-hint (styles.scss) — die
    Deckfläche (local) liegt HINTER dem Text und verdeckt den Schatten (scroll) erst am Textende; ohne Überlauf zeigt sich
-   nichts. Deckfarbe = Fläche des Kastens (.ctx-comment, 6 % über der Seite). */
-.ctx-comment-long .ctx-comment-text,
-.ctx-comment-fit .ctx-comment-text {
+   nichts. Deckfarbe = Fläche des Kastens (.ctx-comment, 6 % über der Seite). Auch zweispaltig nur mit `long` (= Text
+   läuft über): am kurzen Kommentar blieb durch Rundung eine helle Pixelzeile unter der Deckfläche stehen. */
+.ctx-comment-long .ctx-comment-text {
   --rh-scroll-bg: color-mix(in srgb, currentColor 6%, var(--mat-sys-surface));
   background:
     linear-gradient(to bottom, transparent, var(--rh-scroll-bg) 70%) center bottom / 100% 32px no-repeat local,

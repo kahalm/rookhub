@@ -28,25 +28,33 @@ export function resultLabel(result: string): string {
   return result === '1/2-1/2' ? '½–½' : result.replace('-', '–');
 }
 
+/** Matt steht auf dem Brett (`mate 0`, ohne Vorzeichen): die Seite am Zug hat verloren. */
+export function isMated(ev: LiveEval | null | undefined): boolean {
+  return ev?.mate === 0;
+}
+
 /**
  * Weißanteil des Balkens in Prozent (0–100), dieselbe Kurve wie Lichess (Gewinnwahrscheinlichkeit aus Centipawns).
- * Matt → 100 bzw. 0; keine Bewertung → `null` (Balken leer).
+ * Matt → 100 bzw. 0, Matt auf dem Brett nach der Seite am Zug; keine Bewertung → `null` (Balken leer).
  */
-export function whiteShare(ev: LiveEval | null | undefined): number | null {
+export function whiteShare(ev: LiveEval | null | undefined, whiteToMove: boolean): number | null {
   if (!ev) return null;
-  if (ev.mate !== null && ev.mate !== undefined) return ev.mate > 0 ? 100 : ev.mate < 0 ? 0 : 50;
+  if (isMated(ev)) return whiteToMove ? 0 : 100;
+  if (ev.mate !== null && ev.mate !== undefined) return ev.mate > 0 ? 100 : 0;
   if (ev.cp === null || ev.cp === undefined) return null;
   const cp = Math.max(-1000, Math.min(1000, ev.cp));
   return Math.round(50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1));
 }
 
-/** „+0.4", „−1.2", „#3", „#−2" (Weiß-Sicht). */
-export function evalText(ev: LiveEval | null | undefined): string {
+/** „+0.4", „−1.2", „#3", „#−2" (Weiß-Sicht); Matt auf dem Brett als Ergebnis („1–0“, DESIGN 5.12), gerundete Null ohne Vorzeichen. */
+export function evalText(ev: LiveEval | null | undefined, whiteToMove: boolean): string {
   if (!ev) return '';
+  if (isMated(ev)) return resultLabel(whiteToMove ? '0-1' : '1-0');
   if (ev.mate !== null && ev.mate !== undefined) return ev.mate < 0 ? `#−${-ev.mate}` : `#${ev.mate}`;
   if (ev.cp === null || ev.cp === undefined) return '';
   const p = (Math.abs(ev.cp) / 100).toFixed(1);
-  return ev.cp > 0 ? `+${p}` : ev.cp < 0 ? `−${p}` : '0.0';
+  if (p === '0.0') return p;
+  return ev.cp > 0 ? `+${p}` : `−${p}`;
 }
 
 /** Letzter Zug als Chessground-Paar (Rochade „e1g1" bleibt der Königszug). */

@@ -1,6 +1,19 @@
 import {
-  backToLineOffer, bookLineTolerance, isCloseToBookLine, OffPathPolicy, playerEvalText, whiteEvalToPlayerPawns,
+  backToLineOffer, bookLineTolerance, evalInWords, isCloseToBookLine, OffPathPolicy, playerEvalText, whiteEvalToPlayerPawns,
 } from './off-path-policy';
+
+describe('evalInWords (d14-rk-matt-kuerzel-auch-gut)', () => {
+  const t = (k: string, p?: any) => `${k}:${p?.n}`;
+  it('schreibt ein Matt des Spielers aus (Weiß-Sicht, auch mit Schwarz), Zahlen bleiben', () => {
+    expect(evalInWords('#4', 'white', t)).toBe('puzzles.offPath.mateIn:4');
+    expect(evalInWords('#-2', 'black', t)).toBe('puzzles.offPath.mateIn:2');
+    expect(evalInWords('+1.1', 'white', t)).toBe('+1.1');
+  });
+  it('Matt gegen den Spieler: null', () => {
+    expect(evalInWords('#-2', 'white', t)).toBeNull();
+    expect(evalInWords('#4', 'black', t)).toBeNull();
+  });
+});
 
 describe('OffPathPolicy', () => {
   it('warnt ab dem Schwellwert-Zug genau einmal, wenn es nicht mehr klar gewonnen ist', () => {

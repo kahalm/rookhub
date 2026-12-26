@@ -148,6 +148,14 @@ describe('AdminEnginesComponent', () => {
     expect(text.top).toBeLessThan(icon.bottom);
   });
 
+  it('d14: ohne Namen steht die Kennung genau einmal, mit Namen Name und Kennung', async () => {
+    await loaded();
+    const [named, unnamed] = all('engine').map(c => c.textContent!);
+    expect(named).toContain('Server 1');
+    expect(named).toContain('rhe_ovA000000001');
+    expect(unnamed.split('eei_ovLichess01').length - 1).toBe(1);
+  });
+
   it('blendet Offline-Engines per Knopf ein', async () => {
     await loaded();
     (q('toggle-offline') as HTMLButtonElement).click();

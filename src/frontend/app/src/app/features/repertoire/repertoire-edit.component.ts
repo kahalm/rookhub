@@ -14,6 +14,7 @@ import { RepertoireFile } from '../../core/models';
 import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { downloadBlob } from '../../shared/download.util';
+import { formatBytes } from '../../shared/format/bytes';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.Default,
@@ -56,8 +57,8 @@ import { downloadBlob } from '../../shared/download.util';
           <mat-list-item>
             <mat-icon matListItemIcon>description</mat-icon>
             <span matListItemTitle>{{ file.fileName }}</span>
-            <span matListItemLine>{{ formatSize(file.fileSize) }} | {{ file.uploadedAt | date }}</span>
-            <div matListItemMeta>
+            <span matListItemLine><span class="rh-dots"><span>{{ size(file.fileSize) }}</span><span>{{ file.uploadedAt | date }}</span></span></span>
+            <div matListItemMeta class="file-actions">
               <button mat-icon-button (click)="downloadFile(file.id, file.fileName)"
                       [appIconLabel]="'common.downloadPgn' | translate">
                 <mat-icon>download</mat-icon>
@@ -108,12 +109,16 @@ import { downloadBlob } from '../../shared/download.util';
     .lock-note mat-icon { flex: 0 0 auto; }
     .upload-area mat-icon { font-size: 48px; width: 48px; height: 48px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .files h3 { margin-top: 0; }
+    /* Material setzt Symbol und Endbereich zweizeiliger Einträge oben an (für kurzen Text gedacht) — hier mittig zur Zeile. */
+    .files .file-actions { display: flex; align-self: center; margin-top: 0; }
+    .files mat-icon[matListItemIcon] { align-self: center; margin-top: 0; }
+    /* Materials Zeile hat einen 20 px hohen Stützkasten davor: als Block rutschte die Angabe darunter und war abgeschnitten. */
+    .files .rh-dots { display: inline-flex; max-width: 100%; }
     .split-option { margin: 0 0 1rem; }
     .split-hint { margin: 4px 0 0; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     /* a1-rk-repertoire-edit-breite: ab 900 px Ablage links, Dateiliste rechts — beide in der Kopfbreite. */
     @media (min-width: 900px) {
       .edit-container { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
-      .upload-area { margin: 0; }
     }
     .empty-state { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); }
     .chessable-empty { line-height: 1.4; }
@@ -230,9 +235,5 @@ export class RepertoireEditComponent {
     });
   }
 
-  formatSize(bytes: number): string {
-    if (bytes < 1024) return bytes + ' B';
-    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
-  }
+  size(bytes: number): string { return formatBytes(bytes, this.translate.currentLang()); }
 }

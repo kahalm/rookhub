@@ -69,6 +69,33 @@ public class EbookLibraryImporterTests : IDisposable
         Assert.Equal(["epub", "pdf"], (await _kit.Db.EbookFiles.Where(f => f.EbookId == kotov.Id).Select(f => f.Format).ToListAsync()).Order());
     }
 
+    // d14-rk-ebook-titelbild-veraltet-grau: Datei beim ersten Einlesen unvollständig → Titelbild halb grau, und es blieb so.
+    [Theory]
+    [InlineData(1, EbookCoverState.Pending)]
+    [InlineData(-1, EbookCoverState.Done)]
+    public async Task Import_CoverOlderThanFile_IsQueuedAgain(int fileHoursAfterCover, EbookCoverState expected)
+    {
+        var admin = await _kit.UserAsync("admin", admin: true);
+        Put("Kotov, Alexander/Buch.pdf", "pdf");
+        await Importer.ImportAsync(admin.Id);
+        var book = await _kit.Db.Ebooks.SingleAsync();
+        var cover = _kit.Storage.CoverPath(book.Id);
+        Directory.CreateDirectory(Path.GetDirectoryName(cover)!);
+        File.WriteAllText(cover, "bild");
+        var rendered = DateTime.UtcNow.AddDays(-2);
+        File.SetLastWriteTimeUtc(cover, rendered);
+        File.SetLastWriteTimeUtc(Path.Combine(_kit.LibraryRoot, "Kotov, Alexander", "Buch.pdf"), rendered.AddHours(fileHoursAfterCover));
+        book.CoverState = EbookCoverState.Done;
+        book.UpdatedAt = rendered;
+        await _kit.Db.SaveChangesAsync();
+
+        var again = await Importer.ImportAsync(admin.Id);
+
+        Assert.Equal(1, again.Skipped);
+        Assert.Equal(expected, book.CoverState);
+        Assert.Equal(expected == EbookCoverState.Pending, book.UpdatedAt > rendered);
+    }
+
     // d3-rk-reader-titel-ohne-ellipse: Punkte im Namen kosteten Titelende, Autor und Jahr; „Gemeinfrei“ war der Autor.
     [Fact]
     public async Task Import_CollectionFolderWithDotsInName_KeepsTitle_TakesAuthorFromSubfolder_AndYear()

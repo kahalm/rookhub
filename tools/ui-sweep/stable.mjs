@@ -183,7 +183,7 @@ export const RULES = [
   { name: 'kurs-zufall', method: 'GET', path: /^\/api\/courses\/\d+\/next$/, query: /\bmode=random\b/, why: 'zufällige Kurslinie',
     apply: (real, { url }) => overlay(real, url.searchParams.has('chapterIndex') ? only(COURSE_NEXT, { puzzle: 1, solvedCount: 1 }) : COURSE_NEXT) },
   { name: 'kurs-zuletzt', method: 'GET', path: /^\/api\/courses(\/\d+)?$/,
-    why: '„zuletzt gelernt“ und die letzte Reihenfolge (Zufällig/Sequenziell) — der Sweep verstellt beides selbst, wenn er die Löser öffnet',
+    why: '„zuletzt gelernt“ und die letzte Reihenfolge (Zufällig/Der Reihe nach) — der Sweep verstellt beides selbst, wenn er die Löser öffnet',
     apply: real => clampDates(Array.isArray(real) ? real.map(fixLastMode) : fixLastMode(real)) },
   { name: 'turnier-liste', method: 'GET', path: /^\/api\/tournament-directory$/, query: UNFILTERED, why: 'der Crawler trägt täglich Turniere nach',
     apply: tournaments('items') },

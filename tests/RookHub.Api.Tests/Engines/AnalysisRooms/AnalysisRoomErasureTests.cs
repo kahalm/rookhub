@@ -76,7 +76,7 @@ public class AnalysisRoomErasureTests : IDisposable
     private async Task<AnalysisRoomService.JoinResult> JoinAsync(string token, string pid, string name, int? userId = null, int? since = null)
     {
         var (_, proof) = await Service().ClaimAsync(token, pid, Sec(pid), default, userId);
-        var join = await Service().JoinAsync(token, pid, name, userId != null, since, default, proof);
+        var join = await Service().JoinAsync(token, pid, name, since, default, proof);
         Assert.Equal(AnalysisRoomService.JoinStatus.Ok, join.Status);
         return join;
     }

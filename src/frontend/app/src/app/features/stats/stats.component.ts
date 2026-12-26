@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy, ViewChild, ElementRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -20,6 +20,7 @@ import { LatestRequest } from '../../shared/latest-request.util';
 import { PctPipe } from '../../shared/format/pct';
 import { PuzzleThemePipe } from '../puzzles/puzzle-theme.pipe';
 import { heatmapWeeksFor } from '../../shared/heatmap.util';
+import { ScrollEndDirective } from '../../shared/scroll-end.directive';
 import { YearReviewEntryComponent } from '../year-review/year-review-entry.component';
 import { defaultReviewYear } from '../year-review/year-review.service';
 import { layoutViewport } from '../../core/ui-scale';
@@ -101,6 +102,9 @@ export function buildHeatmap(activity: ActivityDay[], today: Date, weeks = 27): 
   return cols;
 }
 
+/** ISO-Zeitpunkt für die Datumsachse, Ungültiges leer; formatiert wird im Template in der App-Sprache. */
+const axisDate = (iso: string): string => isNaN(Date.parse(iso)) ? '' : iso;
+
 /** Baut aus den Elo-Punkten eine SVG-Polyline + Achsenwerte (rein, testbar). null bei < 2 Punkten. */
 export function buildEloCurve(points: EloHistoryPoint[], w = 600, h = 180, pad = 6): Curve | null {
   if (points.length < 2) return null;
@@ -113,8 +117,7 @@ export function buildEloCurve(points: EloHistoryPoint[], w = 600, h = 180, pad =
   const y = (elo: number) => h - pad - ((elo - minElo) / (maxElo - minElo)) * (h - 2 * pad);
   const poly = points.map((p, i) => `${x(i).toFixed(1)},${y(p.elo).toFixed(1)}`).join(' ');
   const path = smoothPath(sm.map((e, i) => ({ x: x(i), y: y(e) })));
-  const fmt = (s: string) => { const d = new Date(s); return isNaN(d.getTime()) ? '' : d.toLocaleDateString(); };
-  return { poly, path, minElo, maxElo, w, h, first: fmt(points[0].attemptedAt), last: fmt(points[n - 1].attemptedAt) };
+  return { poly, path, minElo, maxElo, w, h, first: axisDate(points[0].attemptedAt), last: axisDate(points[n - 1].attemptedAt) };
 }
 
 /**
@@ -179,8 +182,7 @@ export function buildOverlay(points: EloHistoryPoint[], w = 600, h = 180, pad = 
   });
 
   const byTime = [...all].sort((a, b) => Date.parse(a.attemptedAt) - Date.parse(b.attemptedAt));
-  const fmt = (s: string) => { const d = new Date(s); return isNaN(d.getTime()) ? '' : d.toLocaleDateString(); };
-  return { lines, minElo, maxElo, w, h, first: fmt(byTime[0].attemptedAt), last: fmt(byTime[byTime.length - 1].attemptedAt) };
+  return { lines, minElo, maxElo, w, h, first: axisDate(byTime[0].attemptedAt), last: axisDate(byTime[byTime.length - 1].attemptedAt) };
 }
 
 @Component({
@@ -189,7 +191,7 @@ export function buildOverlay(points: EloHistoryPoint[], w = 600, h = 180, pad = 
   standalone: true,
   imports: [
     CommonModule, FormsModule, RouterModule, MatCardModule, MatIconModule,
-    MatFormFieldModule, MatSelectModule, MatButtonModule, MatButtonToggleModule, MatTableModule, MatTooltipModule, TranslatePipe, LoadingSpinnerComponent, LoadErrorComponent, PuzzleThemePipe, PctPipe, YearReviewEntryComponent
+    MatFormFieldModule, MatSelectModule, MatButtonModule, MatButtonToggleModule, MatTableModule, MatTooltipModule, TranslatePipe, LoadingSpinnerComponent, LoadErrorComponent, PuzzleThemePipe, PctPipe, YearReviewEntryComponent, ScrollEndDirective
   ],
   template: `
     <div class="stats-container">
@@ -257,7 +259,7 @@ export function buildOverlay(points: EloHistoryPoint[], w = 600, h = 180, pad = 
                     }
                   </svg>
                 </div>
-                <div class="x-axis"><span>{{ overlay.first }}</span><span>{{ overlay.last }}</span></div>
+                <div class="x-axis"><span>{{ overlay.first | date:'mediumDate' }}</span><span>{{ overlay.last | date:'mediumDate' }}</span></div>
                 <div class="legend">
                   @for (l of overlay.lines; track l.level) {
                     <!-- d4-rk-eink-diagramm-farbe: Musterstrich wie die Kurve — im E-Ink-Modus unterscheiden sich die Stufen über
@@ -275,7 +277,7 @@ export function buildOverlay(points: EloHistoryPoint[], w = 600, h = 180, pad = 
                   <path class="elo-line" [attr.d]="curve.path" fill="none" stroke="#1976d2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
                 </svg>
               </div>
-              <div class="x-axis"><span>{{ curve.first }}</span><span>{{ curve.last }}</span></div>
+              <div class="x-axis"><span>{{ curve.first | date:'mediumDate' }}</span><span>{{ curve.last | date:'mediumDate' }}</span></div>
             } @else {
               <p class="muted">{{ 'stats.noData' | translate }}</p>
             }
@@ -353,6 +355,7 @@ export function buildOverlay(points: EloHistoryPoint[], w = 600, h = 180, pad = 
                     <div class="band-bar"><div class="band-fill" [style.height.%]="barPct(b.solved)"></div></div>
                     <span class="band-lbl">{{ b.from }}</span>
                     <span class="band-cnt">{{ b.solved }}</span>
+                    <span class="band-acc">{{ acc(b.solved, b.attempts) | pct }}</span>
                   </div>
                 }
               </div>
@@ -365,12 +368,12 @@ export function buildOverlay(points: EloHistoryPoint[], w = 600, h = 180, pad = 
           <mat-card>
             <mat-card-header><mat-card-title>{{ 'stats.activity' | translate }}</mat-card-title></mat-card-header>
             <mat-card-content>
-              <div class="heatmap" #heatmapEl>
+              <div class="heatmap rh-scroll-hint-x" appScrollEnd>
                 @for (week of heatmap; track $index) {
                   <div class="hm-col">
                     @for (cell of week; track cell.date) {
                       <div class="hm-cell" [class]="'lvl' + cell.level"
-                           [matTooltip]="cell.level >= 0 ? (cell.date + ': ' + cell.count) : ''"></div>
+                           [matTooltip]="cell.level >= 0 ? ((cell.date | date:'mediumDate') + ': ' + cell.count) : ''"></div>
                     }
                   </div>
                 }
@@ -415,7 +418,7 @@ export function buildOverlay(points: EloHistoryPoint[], w = 600, h = 180, pad = 
                 </ng-container>
                 <ng-container matColumnDef="time">
                   <th mat-header-cell *matHeaderCellDef>{{ 'stats.time' | translate }}</th>
-                  <td mat-cell *matCellDef="let a">{{ a.time }}s</td>
+                  <td mat-cell *matCellDef="let a">{{ 'common.durationSec' | translate:{ s: a.time } }}</td>
                 </ng-container>
                 <ng-container matColumnDef="open">
                   <th mat-header-cell *matHeaderCellDef></th>
@@ -438,7 +441,7 @@ export function buildOverlay(points: EloHistoryPoint[], w = 600, h = 180, pad = 
                       <span class="ri-title">{{ mode === 'course'
                         ? (a.label || (a.rating ? ('stats.puzzleRating' | translate: { rating: a.rating }) : ('stats.courseTask' | translate)))
                         : ('stats.puzzleRating' | translate: { rating: a.rating || '–' }) }}</span>
-                      <span class="ri-sub">{{ a.attemptedAt | date:'short' }} · {{ a.time }} s</span>
+                      <span class="ri-sub">{{ a.attemptedAt | date:'short' }} · {{ 'common.durationSec' | translate:{ s: a.time } }}</span>
                     </span>
                     <span class="ri-res" [class.res-ok]="a.solved" [class.res-fail]="!a.solved">
                       <mat-icon [attr.aria-label]="'stats.result' | translate">{{ a.solved ? 'check_circle' : 'cancel' }}</mat-icon>
@@ -546,16 +549,18 @@ export function buildOverlay(points: EloHistoryPoint[], w = 600, h = 180, pad = 
        Dokument rechnen, landeten die Untermenues des Hamburger-Menues unten rechts ausserhalb des
        Sichtfelds. Breite Inhalte scrollen deshalb IN IHREM Container, wie die Heatmap darunter.
        ACHTUNG: keine Backticks in diesen Kommentaren - der styles-Block ist ein Template-Literal. */
-    .bands { display: flex; align-items: stretch; gap: 6px; height: 140px; overflow-x: auto; }
+    .bands { display: flex; align-items: stretch; gap: 6px; height: 154px; overflow-x: auto; }
     /* flex: 1 0 34px - fuellt die Karte, wenn Platz ist, schrumpft aber NICHT unter die
        Beschriftung (sonst ueberlappen Zahl und Rating-Grenze); dann scrollt der Streifen. */
     .band { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: 1 0 34px; height: 100%; }
-    .band-lbl, .band-cnt { white-space: nowrap; }
+    .band-lbl, .band-cnt, .band-acc { white-space: nowrap; }
     .band-bar { width: 60%; flex: 1; display: flex; align-items: flex-end; background: color-mix(in srgb, currentColor 8%, transparent); border-radius: 3px; }
     .band-fill { width: 100%; background: #43a047; border-radius: 3px; min-height: 2px; }
     .band-lbl { font-size: .65rem; color: color-mix(in srgb, var(--rh-ink) 47%, transparent); }
     .band-cnt { font-size: .75rem; font-weight: 600; }
-    .heatmap { display: flex; gap: 3px; overflow-x: auto; padding-bottom: 4px; }
+    .band-acc { font-size: .65rem; color: var(--mat-sys-on-surface-variant); }
+    .heatmap { display: flex; gap: 3px; overflow-x: auto; padding-bottom: 4px;
+      --rh-scroll-bg: var(--mat-card-elevated-container-color, var(--mat-sys-surface-container-low)); }
     .hm-col { display: flex; flex-direction: column; gap: 3px; }
     .hm-cell { width: 12px; height: 12px; border-radius: 2px; background: color-mix(in srgb, currentColor 10%, transparent); }
     .hm-cell.lvl-1 { background: transparent; }
@@ -654,15 +659,6 @@ export class StatsComponent implements OnInit {
    *  Zeilen (recentRows/Themen teilen sich beide Modi) unter der neuen Überschrift. */
   private loadRequest = new LatestRequest();
 
-  /** UI-Sweep 2026-10-11 (r2-rp-stats-mobile): die Heatmap beginnt links mit den ältesten Wochen —
-   *  am Handy lag „heute" rechts außerhalb des Sichtbereichs. Sobald sie gerendert ist, ganz nach rechts. */
-  @ViewChild('heatmapEl') set heatmapEl(ref: ElementRef<HTMLElement> | undefined) {
-    const el = ref?.nativeElement;
-    if (!el || el === this.scrolledHeatmap) return;
-    this.scrolledHeatmap = el;
-    requestAnimationFrame(() => { el.scrollLeft = el.scrollWidth; });
-  }
-  private scrolledHeatmap: HTMLElement | null = null;
 
   constructor(private puzzles: PuzzleService, private prefs: PreferencesService) {
     this.level = prefs.visualization;

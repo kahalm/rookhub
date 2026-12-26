@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output, viewChild } from '@angular/core';
+import { Component, EventEmitter, LOCALE_ID, Output, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
@@ -8,6 +8,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { AppFooterComponent } from './app-footer.component';
 import { DISCORD_INVITE_URL } from '../../core/community';
 import { environment } from '../../../environments/environment';
+import { registerFormatLocaleData } from '../../core/locale-data';
 import { LEGAL_SITE } from '../../core/legal-site';
 import { setDarkTheme, textContrast } from '../../testing/contrast';
 import { FooterPresenceService } from './footer-presence';
@@ -349,6 +350,22 @@ describe('AppFooterComponent am Handy (UX-072)', () => {
 /** Codereview W5 F8-008 (Teil): das Overlay renderte alle ~1500 Versionen auf einmal — jetzt die neuesten 30. */
 describe('AppFooterComponent Changelog seitenweise (F8-008)', () => {
   afterEach(() => TestBed.resetTestingModule());
+
+  it('d14: Datum in der App-Sprache, Weiterscroll-Schatten auf der Dialogfläche', async () => {
+    registerFormatLocaleData();
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideTranslateService({ fallbackLang: 'en' }), ...FOOTER_PROVIDERS, { provide: LOCALE_ID, useValue: 'de' }],
+    });
+    const fixture = TestBed.createComponent(AppFooterComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    (el.querySelector('.version-link') as HTMLElement).click();
+    await answerChangelog(fixture.componentInstance, fakeChangelog(3));
+    fixture.detectChanges();
+    expect(el.querySelector('.changelog-date')!.textContent).toBe('26.10.2026');
+    const box = getComputedStyle(el.querySelector('.changelog-content.rh-scroll-hint')!);
+    expect(box.backgroundImage).toContain('radial-gradient');   // die gekapselte Regel löscht ihn nicht
+  });
 
   it('zeigt die neuesten 30 Versionen und auf Wunsch die naechsten 30', async () => {
     TestBed.configureTestingModule({

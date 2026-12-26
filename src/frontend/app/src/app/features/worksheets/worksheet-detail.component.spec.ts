@@ -20,6 +20,13 @@ const sheet = (over: Partial<Worksheet> = {}): Worksheet => ({
 });
 
 describe('WorksheetDetailComponent', () => {
+  it('d14: „Hinzufügen“ bleibt mittig zum Feld, auch mit Hinweis darunter', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const css = ((WorksheetDetailComponent as any).ɵcmp.styles as string[]).join('\n').replace(/\s+/g, ' ');
+    expect(css).toMatch(/\.wd-save-row[^{ ]* \{ ?display: flex; align-items: flex-start/);
+    expect(css).toMatch(/\.wd-save-row[^{]*> button[^{]*\{ ?margin-top: 8px/);
+  });
+
   let worksheets: any;
   let router: { navigate: jasmine.Spy };
   /** Die Route ist ein STROM: „Als Blatt speichern" wechselt die Id, ohne die Komponente neu zu bauen. */

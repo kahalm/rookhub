@@ -97,6 +97,7 @@ export type PlyStep = number | 'start' | 'end';
   styles: [`
     /* Kein eigener Kasten: die Teile stehen direkt im Editor-Abschnitt wie vor der Zerlegung. */
     :host { display: contents; }
+    @media (pointer: coarse) { .arrow-hint { display: none; } }   /* DESIGN 5.11 */
     .muted { opacity: 0.75; }
     .wide { width: 100%; }
 

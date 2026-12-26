@@ -38,6 +38,7 @@ import { SheetWorkbenchComponent } from './sheet-workbench/sheet-workbench.compo
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { mediaSignal } from '../../shared/layout/wide-media';
 import { loadErrorKind } from '../../shared/load-error/load-error-cause';
+import { formatResult } from '../../shared/format/result';
 
 /**
  * Partie korrigieren (`/games/:id/edit`, 0.529.0). Für jede eigene Partie: Züge und Kopfdaten. Bei einer aus
@@ -69,10 +70,9 @@ import { loadErrorKind } from '../../shared/load-error/load-error-cause';
           <a mat-icon-button [routerLink]="['/games', gameId]" [appIconLabel]="'common.back' | translate">
             <mat-icon>arrow_back</mat-icon>
           </a>
-          <h1>{{ 'games.edit.title' | translate }}</h1>
-          <!-- Der Hinweis zu Seite/Liga und Tags steht mit hinter dem ⓘ (d2-rk-edit-handy-angaben). -->
-          <app-help-hint [text]="((isScoresheet() ? 'games.edit.helpScoresheet' : 'games.edit.help') | translate) + paraSep
-            + ('games.edit.classifierHint' | translate) + ' · ' + ('games.tags.hint' | translate: { max: maxTags })" />
+          <!-- Der Hinweis zu Seite/Liga und Tags steht mit hinter dem ? (d2-rk-edit-handy-angaben); das ? hängt am Titelende (DESIGN 5.11). -->
+          <h1>{{ 'games.edit.title' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="((isScoresheet() ? 'games.edit.helpScoresheet' : 'games.edit.help') | translate) + paraSep
+            + ('games.edit.classifierHint' | translate) + ' · ' + ('games.tags.hint' | translate: { max: maxTags })" /></span></h1>
           <span class="spacer"></span>
           <button mat-flat-button color="primary" (click)="save()" [disabled]="saving() || busy()">
             <mat-icon>{{ saving() ? 'hourglass_top' : 'save' }}</mat-icon> {{ 'common.save' | translate }}
@@ -93,9 +93,9 @@ import { loadErrorKind } from '../../shared/load-error/load-error-cause';
           <!-- z2-rk-edit-angaben-ergebnis: Namen und Ergebnis getrennt — gekürzt werden nur die Namen, das Ergebnis bleibt
                sichtbar; der volle Satz „Angaben: … · 1-0" bleibt als Vorlesetext. -->
           <button type="button" class="headers-toggle" (click)="headersOpen.set(!headersOpen())" [attr.aria-expanded]="headersOpen()"
-                  [attr.aria-label]="'games.edit.headersSummary' | translate: { white: header.white || '?', black: header.black || '?', result: header.result }">
+                  [attr.aria-label]="'games.edit.headersSummary' | translate: { white: header.white || '?', black: header.black || '?', result: formatResult(header.result) || header.result }">
             <span class="ht-names" [title]="(header.white || '?') + ' – ' + (header.black || '?')">{{ header.white || '?' }} – {{ header.black || '?' }}</span>
-            <span class="ht-result">{{ header.result }}</span>
+            <span class="ht-result">{{ formatResult(header.result) || header.result }}</span>
             <mat-icon>{{ headersOpen() ? 'expand_less' : 'expand_more' }}</mat-icon>
           </button>
           <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>{{ 'games.edit.white' | translate }}</mat-label>
@@ -219,6 +219,7 @@ import { loadErrorKind } from '../../shared/load-error/load-error-cause';
   `],
 })
 export class GameEditComponent implements OnInit, OnDestroy, LeaveConfirm {
+  protected readonly formatResult = formatResult;
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private games = inject(GamesService);

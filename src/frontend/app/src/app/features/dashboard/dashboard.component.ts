@@ -26,7 +26,8 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { ActivityTimerTileComponent } from '../training-goals/activity-timer-tile.component';
 import { formatPct } from '../../shared/format/pct';
-import { activeWoodpeckerPlan, WoodpeckerPlan, WoodpeckerService } from '../woodpecker/woodpecker.service';
+import { CountPipe } from '../../shared/format/count';
+import { activeWoodpeckerPlan, shownCycle, WoodpeckerPlan, WoodpeckerService } from '../woodpecker/woodpecker.service';
 import { WoodpeckerTileComponent } from './woodpecker-tile.component';
 import { HandoffService } from '../../core/handoff.service';
 import { YearReviewEntryComponent } from '../year-review/year-review-entry.component';
@@ -98,7 +99,7 @@ const DEFAULT_HIDDEN = DEFAULT_ORDER.filter(id => !DEFAULT_VISIBLE.includes(id))
   imports: [
     CommonModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule,
     MatListModule, MatProgressBarModule, IconLabelDirective, DragDropModule, TranslatePipe,
-    ActivityTimerTileComponent, WoodpeckerTileComponent, YearReviewEntryComponent,
+    ActivityTimerTileComponent, WoodpeckerTileComponent, YearReviewEntryComponent, CountPipe,
   ],
   template: `
     <div class="dashboard">
@@ -188,7 +189,7 @@ const DEFAULT_HIDDEN = DEFAULT_ORDER.filter(id => !DEFAULT_VISIBLE.includes(id))
                            [title]="c.displayName">{{ c.displayName }}</a>
                         <span class="pc-prog" [class.pc-prog-done]="done">
                           @if (done) { <mat-icon class="pc-done-icon">emoji_events</mat-icon> }
-                          {{ c.solvedCount }}/{{ c.puzzleCount }}
+                          {{ c.solvedCount | count }}/{{ c.puzzleCount | count }}
                         </span>
                       </div>
                       <mat-progress-bar class="pc-bar" mode="determinate" [value]="c.progressPercent"></mat-progress-bar>
@@ -354,6 +355,10 @@ const DEFAULT_HIDDEN = DEFAULT_ORDER.filter(id => !DEFAULT_VISIBLE.includes(id))
     .pc-actions { display: flex; gap: 0.5rem; margin-top: 0.15rem; }
     .pc-btn { flex: 1; min-width: 0; }
     @media (max-width: 299.98px) { .pc-actions { flex-wrap: wrap; } .pc-btn { flex-basis: 100%; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
+    /* Schmale Kurs-Zeile (Handy unter 390 px, Rasterspalte ab 260 px): „Der Reihe nach“ bleibt einzeilig im Knopf. */
+    .pinned-course { container-type: inline-size; }
+    @container (max-width: 359.98px) { .pc-btn { padding: 0 12px; --mat-button-filled-icon-offset: -2px; --mat-button-outlined-icon-offset: -2px; } }
+    @container (max-width: 319.98px) { .pc-btn { padding: 0 8px; } .pc-btn mat-icon { display: none; } }
     .pc-btn mat-icon { font-size: 18px; width: 18px; height: 18px; margin-right: 4px; vertical-align: middle; }
     @media (max-width: 768px) {
       .dashboard { padding: 0.75rem; }
@@ -451,7 +456,7 @@ export class DashboardComponent implements OnInit {
         const p = this.woodpeckerPlan;
         if (!p) return { key: 'dashboard.woodpecker.subtitle' };
         return { key: 'woodpecker.cycleOf', parts: [
-          { key: 'woodpecker.cycleOf', params: { n: p.currentCycle, max: p.maxCycles } },
+          { key: 'woodpecker.cycleOf', params: { n: shownCycle(p), max: p.maxCycles } },
           { key: 'woodpecker.status.' + p.status },
         ] };
       },

@@ -195,6 +195,45 @@ describe('LichessLiveComponent (Lichess-Übertragung live, 1.068.0)', () => {
     discardPeriodicTasks();
   }));
 
+  // d14-t-lichess-brettnummer-ist-runde: Round-Kopf „6“ ohne Brett — die Karte hieß „Brett 6“
+  it('Kopf ohne Brettangabe: Nummer aus der Lage in der Runde, auch wenn das Brett des Spielers vorn steht', fakeAsync(async () => {
+    await setup('b0ACq4LF', '1002');
+    tick();
+    http.expectOne('/api/live-boards/lichess/b0ACq4LF').flush(openPage(2));
+    tick();
+    FakeEventSource.last().emit('ext-snapshot', { round: 'b0ACq4LF', tourName: 'WM', roundName: 'Game 6', url: '', state: 'live',
+      games: [{ ...GAME, id: 'game0001', boardTag: '6' }, { ...GAME, id: 'game0002', boardTag: '6' }] });
+    fixture.detectChanges();
+    expect(fixture.componentInstance.boards().map(b => [b.id, b.board])).toEqual([['game0002', 2], ['game0001', 1]]);
+    fixture.destroy();
+    discardPeriodicTasks();
+  }));
+
+  // d14-t-live-einzelbrett-klein (DESIGN 4.6): eine Partie stand als 254-px-Karte links oben auf leerer Seite
+  // Breite aus der Fensterhöhe (Karma-Fenster je nach Browser 700–900 px hoch); zwei Partien stehen im normalen Raster unter 300 px.
+  const single = Math.max(240, Math.min(640, window.innerHeight - 380));
+  for (const [count, host, min, max] of [[1, 1920, Math.max(300, single - 1), single + 1], [2, 1920, 240, 300], [1, 390, 240, 390]]) {
+    it(`${count} Partie(n) bei ${host} px: ${count === 1 ? 'die Karte wächst mit der Fensterhöhe' : 'normales Raster'}, kein Seiten-Scroll`, fakeAsync(async () => {
+      await setup();
+      el().style.cssText = `display: block; width: ${host}px`;
+      document.body.appendChild(el());
+      tick();
+      http.expectOne('/api/live-boards/lichess/b0ACq4LF').flush(openPage(count));
+      tick();
+      FakeEventSource.last().emit('ext-snapshot', { round: 'b0ACq4LF', tourName: 'WM', roundName: 'Game 6', url: '', state: 'live',
+        games: openPage(count).games.map(g => ({ ...GAME, id: g.id })) });
+      fixture.detectChanges();
+      const width = el().querySelector('.lb-card')!.getBoundingClientRect().width;
+      const overflow = el().scrollWidth - el().clientWidth;
+      el().remove();
+      fixture.destroy();
+      discardPeriodicTasks();
+      expect(width).toBeGreaterThan(min);
+      expect(width).toBeLessThanOrEqual(max);
+      expect(overflow).toBeLessThanOrEqual(0);
+    }));
+  }
+
   it('ungültige Kennung fragt gar nicht', fakeAsync(async () => {
     await setup('../etc');
     tick();

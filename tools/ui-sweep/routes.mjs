@@ -259,6 +259,9 @@ export const ROUTES = [
   r('rookhub', '/training-videos/questions', 'user', { roles: ['admin'], main: ['app-chess-board', '.page .empty-state', '.page app-load-error'] }),
   r('rookhub', '/training-videos/{trainingLessonId}', 'user', { roles: ['admin'], main: ['.segments', '.page app-load-error'] }),
   r('rookhub', '/training-videos/{trainingLessonId}/drill', 'user', { roles: ['admin'], main: ['app-chess-board', '.page .empty-state', '.page app-load-error'] }),
+  // Video-Archiv „Meine Videos“ (1.178.0): /my-videos/{id} leitet auf ?v={id} um, der Player steht oben.
+  r('rookhub', '/my-videos', 'user', { main: ['.page .lessons .lesson', '.page .empty-state', '.page app-load-error'] }),
+  r('rookhub', '/my-videos/{userVideoId}', 'user', { main: ['.page .player-card', '.page app-load-error'] }),
   // Teilen-Link eines Eintrags (/tl/{token}, ohne Anmeldung, zeitlich begrenzt): die Ungültig-Zeile prüft „Link abgelaufen“.
   // Nachspielen über den Teilen-Link (/tl/{token}/drill): ungültig → „Link abgelaufen“ wie /tl/ungueltig.
   r('rookhub', '/tl/ungueltig/drill', 'any', { label: 'tl-drill-invalid', main: ['app-share-unavailable', '.page app-load-error', '.page .empty-state'], expectedFailures: [
@@ -436,7 +439,7 @@ export const ROUTES = [
 // ohne Treffer gehört zu „sonstiges". Neue Seite → passt sie nicht in einen Bereich, hier eine Regel ergänzen.
 export const AREAS = [
   ['woodpecker', r => r.app === 'rookhub' && /^\/woodpecker/.test(r.url)],
-  ['trainerstunden', r => r.app === 'rookhub' && /^\/(training-videos|tl\/)/.test(r.url)],
+  ['trainerstunden', r => r.app === 'rookhub' && /^\/(training-videos|my-videos|tl\/)/.test(r.url)],
   ['kurse', r => r.app === 'rookhub' && (/^\/(courses|catalog|puzzles\/book|chessable)/.test(r.url) || /slug/.test(r.label ?? ''))],
   ['repertoire', r => r.app === 'rookhub' && /^\/(repertoires|remembered|l\/)/.test(r.url)],
   ['puzzles', r => r.app === 'rookhub' && /^\/(puzzles|favorites|stats|year|leaderboards|visitors)/.test(r.url)],

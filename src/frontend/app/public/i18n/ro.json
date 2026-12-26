@@ -771,12 +771,9 @@
       "createFailed": "Crearea token-ului a eșuat",
       "never": "—",
       "col": {
-        "name": "Nume",
-        "prefix": "Prefix",
         "created": "Creat",
         "lastUsed": "Ultima utilizare",
-        "expires": "Expiră",
-        "scope": "Domeniu"
+        "expires": "Expiră"
       },
       "dialog": {
         "title": "Token API nou",
@@ -1683,7 +1680,7 @@
       "addSearch": "Caută jucător sau echipă",
       "addNoMatch": "Nicio partidă găsită.",
       "addOther": "Dintr-o altă transmisiune (Lichess sau chess.com)",
-      "addLinkLabel": "Link către o partidă sau rundă",
+      "addLinkLabel": "Link",
       "addLinkHint": "de ex. lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 sau chess.com/events/…/03/…",
       "addLoad": "Încarcă",
       "addLoadFailed": "Transmisia nu a putut fi încărcată.",
@@ -1694,6 +1691,7 @@
       "removeBoard": "Elimină tabla",
       "resultOverlay": "Partidă încheiată: {{result}}",
       "extLoading": "Se încarcă transmisia …",
+      "extUnnamed": "Transmisie",
       "extPending": "Se așteaptă {{count}} partide …",
       "extPendingOne": "Se așteaptă {{count}} partidă …",
       "eloAvgTip": "Medie pe {{count}} table",
@@ -2472,11 +2470,11 @@
       "title": "Mod probleme infinite",
       "open": "Ajutor pentru modul Fără sfârșit",
       "gameplayHeading": "Cum funcționează",
-      "gameplayP1": "Rezolvi probleme de șah cu dificultate crescătoare. Pornești de la un rating configurabil și urci treptat. Ratingul crește automat de-a lungul fazelor Fasttrack (vezi mai jos).",
+      "gameplayP1": "Rezolvi probleme de șah cu dificultate crescătoare. Pornești de la un rating configurabil și urci treptat. Ratingul crește automat, la început repede, apoi mai încet (vezi „Creșterea dificultății”).",
       "gameplayP2": "Ai <strong>3 vieți</strong>. La 0 vieți jocul se termină.",
       "movesHeading": "Mutări și Stockfish",
       "movesP1": "Fiecare problemă are o <strong>soluție intenționată</strong> (o secvență de mutări). Cât timp joci mutările corecte, urmezi linia soluției.",
-      "movesP2": "Dacă joci o <strong>mutare greșită</strong>, <strong>Stockfish</strong> (un motor de șah) preia cealaltă parte. Joci liber împotriva Stockfish. Puterea acestuia poate fi setată prin adâncimea Stockfish.",
+      "movesP2": "Dacă joci o <strong>mutare greșită</strong>, <strong>Stockfish</strong> (un motor de șah) preia cealaltă parte. Joci liber împotriva Stockfish. Puterea acestuia se setează prin „Adâncimea de căutare a computerului”.",
       "movesItem1": "<strong>Șah mat dat lui Stockfish</strong> contează ca soluție alternativă — nicio viață pierdută!",
       "movesItem2": "<strong>Stockfish îți dă șah mat</strong> — pierzi o viață",
       "movesItem3": "Jocul împotriva Stockfish continuă la infinit până la șah mat sau Renunță",
@@ -2487,9 +2485,9 @@
       "buttonsGiveUp": "<strong>Renunță</strong> — Cedează, costă o viață",
       "settingsHeading": "Setări",
       "settingsStartRating": "<strong>Rating de start</strong> — Ratingul problemelor de la care pornești",
-      "settingsStockfishDepth": "<strong>Adâncime Stockfish</strong> — Puterea motorului (1 = foarte slab, 24 = putere maximă)",
+      "settingsStockfishDepth": "<strong>Adâncimea de căutare a computerului</strong> — Puterea motorului (1 = foarte slab, 24 = putere maximă)",
       "settingsThemes": "<strong>Teme</strong> — Opțional: doar anumite teme tactice (ex. „furculiță ac“)",
-      "fasttrackHeading": "Creșterea dificultății (Fasttrack)",
+      "fasttrackHeading": "Creșterea dificultății",
       "fasttrackP1": "Creșterea se adaptează la performanța ta anterioară: analizează sesiunile recente și calculează ratingul la care pierzi de obicei vieți.",
       "fasttrackPhase1": "<strong>Faza 1 (Problemele 1–{{p1End}})</strong> — Creștere rapidă până la primul prag",
       "fasttrackPhase2": "<strong>Faza 2 (Problemele {{p2Start}}–{{p2End}})</strong> — Creștere de la primul la al doilea prag",
@@ -2501,7 +2499,7 @@
       "livesHint": "3 vieți – trei greșeli și seria se termină",
       "subtitle": "Dificultate progresivă — cât de departe poți ajunge?",
       "startRating": "Rating de start",
-      "stockfishDepth": "Adâncime Stockfish",
+      "stockfishDepth": "Adâncimea de căutare a computerului",
       "stockfishDepthHint": "1 (slab) – 24 (puternic)",
       "themes": "Teme",
       "themesPlaceholder": "ex. furculiță ac",
@@ -2679,7 +2677,7 @@
       "puzzles": "Probleme",
       "menu": "Meniu",
       "messages": "Mesaje",
-      "courseDl": "Descărcare cursuri",
+      "courseDl": "Preia cursuri",
       "ci": "CI / Actions",
       "roles": "Roluri",
       "uploads": "Încărcări",
@@ -2756,8 +2754,8 @@
         "modeUntil": "Până la o zi",
         "modeIndefinite": "Pe termen nelimitat",
         "dateLabel": "Blocat până la (inclusiv)",
-        "reasonLabel": "Motiv (opțional)",
-        "reasonHint": "Scris doar în jurnalul serverului; persoana nu îl vede.",
+        "reasonLabel": "Motiv",
+        "reasonHint": "Opțional. Scris doar în jurnalul serverului; persoana nu îl vede.",
         "invalidDate": "Alege o zi începând de azi.",
         "confirm": "Blochează",
         "statusUntil": "Blocat până la {{date}}",
@@ -2825,7 +2823,6 @@
         "study": "Carte de studiu"
       },
       "filters": {
-        "title": "Filtru",
         "reset": "Resetează filtrele",
         "all": "Toate",
         "yes": "Da",
@@ -2835,12 +2832,11 @@
     "groups": {
       "newGroup": "Grup nou",
       "namePlaceholder": "Nume",
-      "descriptionOptional": "Descriere (opțional)",
+      "descriptionOptional": "Descriere",
       "create": "Creează",
       "empty": "Niciun grup creat încă.",
       "manageMembers": "Gestionează membri",
       "deleteGroup": "Șterge grupul",
-      "everyoneBadge": "Toată lumea",
       "everyoneHint": "Fiecare utilizator este automat membru al acestui grup. Apartenența nu poate fi editată. Partajează o carte/un curs cu acest grup ca să fie vizibil pentru toți.",
       "membersOf": "Membri · {{name}}",
       "addUser": "Adaugă utilizator",
@@ -2905,11 +2901,11 @@
     },
     "puzzles": {
       "title": "Probleme",
-      "backfillBtn": "Construiește tabelul de etichete",
+      "backfillBtn": "Reconstruiește filtrul de teme",
       "backfillRunning": "Se pornește…",
-      "backfillConfirm": "Construiești / reîmprospătezi acum tabelul de etichete al problemelor? Rulează ca sarcină în fundal.",
-      "backfillStarted": "Completarea etichetelor a pornit (rulează în fundal).",
-      "backfillError": "Completarea nu a putut fi pornită."
+      "backfillConfirm": "Reconstruiești acum filtrul de teme? Rulează în fundal.",
+      "backfillStarted": "Filtrul de teme este reconstruit în fundal.",
+      "backfillError": "Reconstruirea nu a putut fi pornită."
     },
     "menu": {
       "title": "Vizibilitatea meniului",
@@ -2972,7 +2968,7 @@
       "release": "Eliberează"
     },
     "courseDl": {
-      "title": "Descarcă cursuri de la utilizatori",
+      "title": "Preia cursuri de la utilizatori",
       "intro": "Preia în contul tău un curs Chessable al unui utilizator, ca repertoriu sau carte.",
       "introHelp": "Cursul se încarcă prin accesul Chessable al acelui utilizator. Sunt listați doar utilizatorii care și-au salvat accesul.",
       "selectUser": "Utilizator",
@@ -2981,7 +2977,7 @@
       "noUsers": "Încă niciun utilizator nu a salvat acces Chessable.",
       "noCourses": "Nu s-au găsit cursuri pentru acest utilizator.",
       "loadError": "Lista de cursuri nu a putut fi încărcată.",
-      "importError": "Descărcarea nu a putut fi pornită.",
+      "importError": "Cursul nu a putut fi preluat.",
       "done": "În repertoriile tale",
       "failed": "Eșuat",
       "queued": "poziția {{n}} în coadă",
@@ -3047,7 +3043,7 @@
         "rct_access": "Real Chess Training: autentificare acolo cu contul RookHub și deschiderea capitolelor cursului"
       },
       "groupTitle": "Atribuie roluri unui grup",
-      "groupHint": "Fiecare membru al grupului are aceste roluri — cine intră are drepturile imediat, cine pleacă le pierde. Rolul de admin și „Toată lumea” nu sunt disponibile aici.",
+      "groupHint": "Fiecare membru al grupului are aceste roluri — cine intră are drepturile imediat, cine pleacă le pierde. Rolul de admin și „Toți utilizatorii conectați” nu sunt disponibile aici.",
       "rolesForGroup": "Rolurile grupului {{name}}",
       "groups": "Grupuri: {{names}}",
       "groupRolesSaved": "Rolurile grupului au fost salvate — se aplică imediat."
@@ -3528,6 +3524,7 @@
       "storedDepth": "Stocat · adâncime {{depth}} — variantele noi apar când e mai adânc",
       "storedNodes": "Stocat · {{nodes}} noduri — variantele noi apar când e mai departe",
       "live": "Live",
+      "result": "Rezultat",
       "noLines": "Încă nicio variantă",
       "noLc0": "Niciun motor Lc0 nu este conectat.",
       "pruned": "Lc0 s-a oprit singur la {{nodes}} noduri — mutarea lui este stabilită.",
@@ -3872,8 +3869,8 @@
       "result": "Rezultat",
       "resultOpen": "Necunoscut (*)",
       "date": "Dată",
-      "event": "Eveniment (opțional)",
-      "round": "Rundă (opțional)",
+      "event": "Eveniment",
+      "round": "Rundă",
       "entryHint": "Introdu partida pe tablă, apoi adaug-o în baza de date a clubului. Verifici jucătorii pe pagina următoare.",
       "entryNoRight": "Contul tău nu poate adăuga partide în baza de date a clubului. Poți totuși parcurge și descărca partida aici."
     },
@@ -4054,7 +4051,7 @@
     "byTheme": "Pe temă",
     "worstThemes": "Cele mai slabe teme",
     "byRating": "Pe rating (rezolvate)",
-    "byRatingHint": "Probleme rezolvate per bandă de rating — plasează cursorul pentru precizie.",
+    "byRatingHint": "Probleme rezolvate per bandă de rating, dedesubt precizia.",
     "activity": "Activitate",
     "levelEmpty": "Nivelul {{level}} nu are încă încercări",
     "levelOther": "Nivelul {{level}}: {{count}} încercări",
@@ -4077,7 +4074,7 @@
       "title": "Înregistrează activitate offline",
       "intro": "Te-ai antrenat departe de ecran? Înregistrează partide la tablă, studiu pe tablă, rezolvări de probleme sau lecții — contează pentru obiective la fel ca activitatea online.",
       "kind": "Tip",
-      "note": "Notă (opțional)",
+      "note": "Notă",
       "add": "Adaugă",
       "saved": "Activitate salvată",
       "deleted": "Activitate ștearsă",
@@ -4120,7 +4117,7 @@
       "startedAt": "Început la",
       "endedAt": "Încheiat la",
       "startEndHint": "Editarea unui câmp le actualizează automat pe celelalte; sfârșitul nu poate fi niciodată în viitor.",
-      "noteLabel": "Notă (opțional)",
+      "noteLabel": "Notă",
       "notePlaceholder": "de ex. „lecție cu Alice, exerciții de deschidere”",
       "saveEntry": "Salvează intrarea",
       "savedEntry": "Salvat: {{minutes}} minute",
@@ -4300,7 +4297,7 @@
       "endless": {
         "t": "Modul Fără sfârșit",
         "p": [
-          "În modul fără sfârșit rezolvi o serie continuă de probleme tot mai grele până faci prea multe greșeli. Elo-ul de pornire, temele, pragurile de avans rapid și adâncimea Stockfish le setezi singur.",
+          "În modul fără sfârșit rezolvi o serie continuă de probleme tot mai grele până faci prea multe greșeli. Elo-ul de pornire, temele, pragurile și adâncimea de căutare a computerului le setezi singur.",
           "Recordul și seriile încheiate sunt salvate; istoricul îl vezi în ☰ → Cont → Istoric probleme, unde poți arhiva seriile vechi."
         ]
       },
@@ -4615,7 +4612,7 @@
   "solveMode": {
     "title": "Cum vrei să joci aici?",
     "titleFor": "Cum vrei să joci „{{scope}}”?",
-    "intro": "Alegerea ta este memorată pe acest dispozitiv — o poți schimba oricând.",
+    "intro": "Alegerea ta este memorată pe acest dispozitiv.",
     "training": "Mod antrenament",
     "trainingDesc": "Piesele rămân pe loc: atingi câmpul de plecare și cel de sosire și continui mutările în minte.",
     "easy": "Mod ușor",
@@ -4670,7 +4667,7 @@
       "title": "Analizează în fundal",
       "depth": "Adâncime țintă",
       "lines": "Variante",
-      "titleLabel": "Titlu (opțional)",
+      "titleLabel": "Titlu",
       "hint": "Rulează imediat ce motorul de fundal e liber și se oprește temporar cât analizezi live cu un motor extern. Rezultatul îl găsești la „Sarcini de analiză”.",
       "costHint": "Regulă practică: fiecare adâncime peste ~27 durează de câteva ori mai mult decât precedenta; 4+ variante înmulțesc din nou timpul.",
       "noEngine": "Nu este setat niciun motor de fundal în profilul tău.",
@@ -5316,7 +5313,7 @@
   "kids": {
     "endless": {
       "title": "Fără sfârșit",
-      "tileHint": "Cât de departe poți – cu trei inimioare",
+      "tileHint": "Cât de departe poți – cu trei inimioare",
       "task": "Găsește cea mai bună mutare!",
       "hearts": "Inimioare rămase: {{count}}",
       "heartsOne": "Inimioare rămase: {{count}}",
@@ -5329,8 +5326,8 @@
     },
     "home": {
       "title": "KidHub",
-      "subtitle": "Probleme de șah de spart – începe foarte ușor, nivel cu nivel.",
-      "savedAccount": "Progresul tău este salvat în cont – același pe fiecare dispozitiv.",
+      "subtitle": "Probleme de șah de spart – începe foarte ușor, nivel cu nivel.",
+      "savedAccount": "Progresul tău este salvat în cont – același pe fiecare dispozitiv.",
       "savedDevice": "Progresul tău rămâne pe acest dispozitiv. Conectează-te ca să-l ai pe fiecare dispozitiv.",
       "start": "Hai să începem: nivelul {{level}}",
       "continue": "Continuă cu nivelul {{level}}",
@@ -5350,7 +5347,7 @@
       "lockedHint": "Acest nivel este încă blocat. Termină-l mai întâi pe cel dinainte!",
       "runAt": "Problema {{n}} din {{total}}",
       "runAtShort": "{{n}} din {{total}}",
-      "empty": "Nivelurile se pregătesc – revino puțin mai târziu.",
+      "empty": "Nivelurile se pregătesc – revino puțin mai târziu.",
       "progress": "{{done}} din {{total}} probleme",
       "completed": "Nivel terminat!",
       "stars": "{{stars}} stele",
@@ -5374,7 +5371,7 @@
     "themes": {
       "mate1": {
         "name": "Mat în 1",
-        "task": "Fă-i mat regelui – cu o singură mutare!"
+        "task": "Fă-i mat regelui – cu o singură mutare!"
       },
       "promote": {
         "name": "Promovare",
@@ -5382,7 +5379,7 @@
       },
       "capture": {
         "name": "Piesă liberă",
-        "task": "O piesă a rămas neapărată – ia-o! Apoi mai e o mutare de găsit."
+        "task": "O piesă a rămas neapărată – ia-o! Apoi mai e o mutare de găsit."
       },
       "fork": {
         "name": "Furculiță",
@@ -5390,11 +5387,11 @@
       },
       "skewer": {
         "name": "Frigare",
-        "task": "Atacă o piesă mare – în spatele ei așteaptă alta!"
+        "task": "Atacă o piesă mare – în spatele ei așteaptă alta!"
       },
       "mate2": {
         "name": "Mat în 2",
-        "task": "Dă mat – ai nevoie de două mutări!"
+        "task": "Dă mat – ai nevoie de două mutări!"
       },
       "pin": {
         "name": "Legare",
@@ -5402,7 +5399,7 @@
       },
       "discovered": {
         "name": "Atac descoperit",
-        "task": "Mută o piesă din drum – și cea din spatele ei atacă!"
+        "task": "Mută o piesă din drum – și cea din spatele ei atacă!"
       },
       "other": {
         "name": "Problemă",
@@ -5410,14 +5407,14 @@
       }
     },
     "feedback": {
-      "yourTurnWhite": "E rândul tău – joci cu albele!",
-      "yourTurnBlack": "E rândul tău – joci cu negrele!",
+      "yourTurnWhite": "E rândul tău – joci cu albele!",
+      "yourTurnBlack": "E rândul tău – joci cu negrele!",
       "good": "Corect! Acum continuă …",
-      "wrong": "Hopa – nu asta. Mai încearcă!",
+      "wrong": "Hopa – nu asta. Mai încearcă!",
       "alternative": "Și asta e o mutare bună! Dar aici căutăm alta.",
       "solved1": "Grozav!",
       "solved2": "Bravo!",
-      "solved3": "Genial – rezolvat!",
+      "solved3": "Genial – rezolvat!",
       "solved4": "Super!"
     },
     "hint": "Indiciu",
@@ -5441,10 +5438,10 @@
     "stars": {
       "title": "Vânătoarea de stele",
       "tileHint": "O piesă, multe stele",
-      "intro": "Mănâncă toate stelele – exact una la fiecare mutare!",
+      "intro": "Mănâncă toate stelele – exact una la fiecare mutare!",
       "stage": "Etapa {{stage}}",
       "round": "Problema {{n}} din {{total}}",
-      "task": "Mănâncă toate stelele – exact una la fiecare mutare!",
+      "task": "Mănâncă toate stelele – exact una la fiecare mutare!",
       "left": "Stele rămase: {{count}}",
       "leftOne": "Stele rămase: {{count}}",
       "completed": "Etapă terminată!",
@@ -5459,7 +5456,7 @@
         "playOne": "E rândul tău! Stele rămase: {{count}}.",
         "good": "Ham! Stele rămase: {{count}}.",
         "goodOne": "Ham! Stele rămase: {{count}}.",
-        "empty": "Hopa – fiecare mutare trebuie să mănânce o stea!",
+        "empty": "Hopa – fiecare mutare trebuie să mănânce o stea!",
         "deadEnd": "De acolo nu poți ajunge la toate stelele. Încearcă alta!",
         "solved": "Toate stelele mâncate! 🌟"
       },
@@ -5469,8 +5466,8 @@
         "hint": "Alege singur piesa și numărul de stele",
         "piece": "Piesă",
         "count": "Număr de stele",
-        "manyWays": "Multe stele: există mai multe drumuri — contează orice drum care mănâncă toate stelele.",
-        "tooMany": "Sunt prea multe stele pentru această piesă acum — încearcă mai puține.",
+        "manyWays": "Multe stele: există mai multe drumuri — contează orice drum care mănâncă toate stelele.",
+        "tooMany": "Sunt prea multe stele pentru această piesă acum — încearcă mai puține.",
         "less": "Mai puține stele",
         "more": "Mai multe stele",
         "range": "De la 2 la {{max}} stele · ține apăsat ca să numeri mai repede",
@@ -5478,7 +5475,7 @@
       }
     },
     "authIntro": {
-      "login": "Poți juca fără cont. Cu un cont gratuit, progresul tău e pe fiecare dispozitiv – este același cont ca pe RookHub.",
+      "login": "Poți juca fără cont. Cu un cont gratuit, progresul tău e pe fiecare dispozitiv – este același cont ca pe RookHub.",
       "register": "Poți juca fără cont. Contul îți duce progresul pe fiecare dispozitiv și funcționează și pe RookHub."
     }
   },
@@ -5558,7 +5555,8 @@
     },
     "shared": {
       "notFound": "Această partidă partajată nu (mai) există.",
-      "intro": "O partidă refăcută din memorie: mutări, poziții izolate și golurile dintre ele. Dă clic ca să parcurgi sau folosește tastele săgeți.",
+      "intro": "O partidă refăcută din memorie: mutări, poziții izolate și golurile dintre ele.",
+      "introKeys": "Dă clic ca să parcurgi sau folosește tastele săgeți.",
       "position": "Poziție memorată",
       "nothing": "Încă nu s-a înregistrat nimic pentru această partidă.",
       "gapToPosition": "drumul spre poziția memorată este necunoscut",
@@ -5612,7 +5610,7 @@
       "here": "Gol",
       "needPosition": "Înregistrează poziția de după gol, apoi pot fi căutate mutările dintre ele.",
       "discard": "Renunță la propuneri",
-      "walkHint": "Parcurge varianta cu ← → și oprește-te unde recunoști poziția.",
+      "walkHint": "Parcurge varianta și oprește-te unde recunoști poziția.",
       "positionFits": "Această poziție este corectă",
       "positionCorrect": "Corectează această poziție",
       "acceptLine": "Preia toată varianta"
@@ -6004,7 +6002,8 @@
       "deviationItemOne": "{{move}} în loc de {{instead}} — jucată {{n}}×"
     },
     "title": "Pregătire pentru adversar",
-    "intro": "Caută orice jucător din baza de partide (ChessBase Megabase și Lumbra’s GigaBase): profil de deschideri, arbore de deschideri și cele mai recente partide de rejucat.",
+    "intro": "Vezi deschiderile și ultimele partide ale adversarului tău.",
+    "introMore": "Caută orice jucător din baza de partide (ChessBase Megabase și Lumbra’s GigaBase): profil de deschideri, arbore de deschideri și cele mai recente partide de rejucat.",
     "searchLabel": "Nume sau ID FIDE",
     "searchHint": "Începutul numelui: „Carlsen”, „Carlsen, M” sau „Magnus Carlsen”",
     "searchError": "Căutarea a eșuat. Încearcă din nou.",

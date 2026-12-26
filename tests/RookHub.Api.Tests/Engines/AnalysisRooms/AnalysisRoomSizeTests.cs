@@ -266,7 +266,7 @@ public class AnalysisRoomSizeTests : IDisposable
         var (claimed, proof) = await svc.ClaimAsync(room!.Token, b, Sec(b), default, address: "ip1", key: key);
         Assert.Equal(AnalysisRoomService.OpResult.Ok, claimed);
         Assert.Equal(used, await StoredAsync(room.Id));
-        var join = await svc.JoinAsync(room.Token, b, "Ben", false, null, default, proof);
+        var join = await svc.JoinAsync(room.Token, b, "Ben", null, default, proof);
         Assert.Equal(AnalysisRoomService.JoinStatus.Ok, join.Status);
         Assert.Equal(used, await StoredAsync(room.Id));
         AnalysisRoomService.Leave(join, b);

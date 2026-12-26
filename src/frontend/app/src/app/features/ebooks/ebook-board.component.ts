@@ -772,12 +772,12 @@ export class EbookBoardComponent implements OnChanges {
   }
 
   /** Statuszeile während des Lösens — die Sätze des Puzzle-Lösers; auf dem Lösungsweg der des Buchs (mit der Farbe, die
-   *  man spielt, bei „Gegner zuerst“). */
+   *  man spielt, bei „Gegner zuerst“ und bei unbekanntem Zugrecht). */
   get statusKey(): string {
     if (this.leadPending) return 'solver.status.watchOpponent';
     if (this.checking()) return 'solver.status.stockfishThinking';
     if (this.wrongAt() != null) return 'book.status.yourMoveVsStockfish';
-    if (!this.diagram.opponentFirst) return 'ebooks.reader.yourMove';
+    if (!this.diagram.opponentFirst && this.diagram.sideKnown !== false) return 'ebooks.reader.yourMove';
     return this.userColor === 'w' ? 'ebooks.board.yourMoveWhite' : 'ebooks.board.yourMoveBlack';
   }
 

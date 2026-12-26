@@ -121,5 +121,9 @@ describe('Admin-Reiter unter der OnPush-Admin-Seite (Direktlink, UI-Sweep 10.11.
     await f.whenStable();
     expect(text(f)).toContain('admin.courseDl.noUsers');
     expect((f.nativeElement as HTMLElement).querySelector('p.hint app-help-hint')).not.toBeNull();   // ein Satz, Rest hinter dem ?
+    // d14: ohne reservierten Hinweisplatz sitzen Feldrahmen und Häkchen auf gleicher Höhe
+    const root = f.nativeElement as HTMLElement;
+    const mid = (sel: string) => { const r = root.querySelector(sel)!.getBoundingClientRect(); return r.top + r.height / 2; };
+    expect(Math.abs(mid('.dl-user .mat-mdc-text-field-wrapper') - mid('.dl-controls .mdc-checkbox'))).toBeLessThanOrEqual(1);
   });
 });

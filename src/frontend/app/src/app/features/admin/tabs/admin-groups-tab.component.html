@@ -7,6 +7,7 @@
     <mat-form-field appearance="outline" class="group-desc-field" subscriptSizing="dynamic">
       <mat-label>{{ 'admin.groups.descriptionOptional' | translate }}</mat-label>
       <input matInput [(ngModel)]="newGroupDescription" (keyup.enter)="createGroup()">
+      <mat-hint>{{ 'common.optional' | translate }}</mat-hint>
     </mat-form-field>
     <button mat-flat-button color="primary" (click)="createGroup()" [disabled]="!newGroupName().trim()">
       <mat-icon>add</mat-icon> {{ 'admin.groups.create' | translate }}
@@ -19,19 +20,51 @@
   } @else if (groups().length === 0) {
     <p class="empty-state">{{ 'admin.groups.empty' | translate }}</p>
   } @else {
+    <ng-template #groupName let-g>
+      <strong class="group-name">{{ g.isEveryone ? ('ebooks.visibility.everyone' | translate) : g.name }}</strong>
+    </ng-template>
+    <!-- Systemgruppe: Name und Beschreibung aus der Übersetzung, nicht aus der Datenbank (DESIGN 6) -->
+    <ng-template #groupInfo let-g>
+      @if (g.isEveryone) {
+        <div class="group-desc">{{ 'admin.groups.everyoneDescription' | translate }}</div>
+      } @else if (g.description) { <div class="group-desc">{{ g.description }}</div> }
+      @if (g.includedGroupIds?.length) {
+        <div class="group-desc">{{ 'admin.groups.includesShort' | translate: { names: includedNames(g) } }}</div>
+      }
+    </ng-template>
+    <ng-template #groupActions let-g>
+      <button mat-icon-button (click)="selectGroup(g)" [appIconLabel]="'admin.groups.manageMembers' | translate">
+        <mat-icon>group</mat-icon>
+      </button>
+      @if (!g.isEveryone) {
+        <button mat-icon-button color="warn" (click)="deleteGroup(g)" [appIconLabel]="'admin.groups.deleteGroup' | translate">
+          <mat-icon>delete</mat-icon>
+        </button>
+      }
+    </ng-template>
+
     <div class="group-layout">
+      <!-- Handy (<600px): Karten statt Tabelle (DESIGN 5.3, wie die Nutzerliste) -->
+      <ul class="group-cards">
+        @for (g of groups(); track g.id) {
+          <li class="group-card" [class.selected-group]="selectedGroup()?.id === g.id">
+            <div class="gc-main">
+              <div class="gc-title">
+                <ng-container [ngTemplateOutlet]="groupName" [ngTemplateOutletContext]="{ $implicit: g }" />
+                <span class="gc-members">{{ 'admin.groups.columns.members' | translate }}: {{ g.memberCount }}</span>
+              </div>
+              <ng-container [ngTemplateOutlet]="groupInfo" [ngTemplateOutletContext]="{ $implicit: g }" />
+            </div>
+            <div class="gc-actions"><ng-container [ngTemplateOutlet]="groupActions" [ngTemplateOutletContext]="{ $implicit: g }" /></div>
+          </li>
+        }
+      </ul>
       <table mat-table [dataSource]="groups()" class="full-width group-table">
         <ng-container matColumnDef="name">
           <th mat-header-cell *matHeaderCellDef>{{ 'admin.groups.columns.group' | translate }}</th>
           <td mat-cell *matCellDef="let g">
-            <strong>{{ g.name }}</strong>
-            @if (g.isEveryone) {
-              <mat-chip class="everyone-chip" disabled>{{ 'admin.groups.everyoneBadge' | translate }}</mat-chip>
-            }
-            @if (g.description) { <div class="group-desc">{{ g.description }}</div> }
-            @if (g.includedGroupIds?.length) {
-              <div class="group-desc">{{ 'admin.groups.includesShort' | translate: { names: includedNames(g) } }}</div>
-            }
+            <ng-container [ngTemplateOutlet]="groupName" [ngTemplateOutletContext]="{ $implicit: g }" />
+            <ng-container [ngTemplateOutlet]="groupInfo" [ngTemplateOutletContext]="{ $implicit: g }" />
           </td>
         </ng-container>
         <ng-container matColumnDef="memberCount">
@@ -41,14 +74,7 @@
         <ng-container matColumnDef="actions">
           <th mat-header-cell *matHeaderCellDef>{{ 'admin.groups.columns.actions' | translate }}</th>
           <td mat-cell *matCellDef="let g">
-            <button mat-icon-button (click)="selectGroup(g)" [attr.title]="'admin.groups.manageMembers' | translate">
-              <mat-icon>group</mat-icon>
-            </button>
-            @if (!g.isEveryone) {
-              <button mat-icon-button color="warn" (click)="deleteGroup(g)" [attr.title]="'admin.groups.deleteGroup' | translate">
-                <mat-icon>delete</mat-icon>
-              </button>
-            }
+            <ng-container [ngTemplateOutlet]="groupActions" [ngTemplateOutletContext]="{ $implicit: g }" />
           </td>
         </ng-container>
 
@@ -60,7 +86,7 @@
       @if (selectedGroup(); as sel) {
         <mat-card class="member-panel">
           <mat-card-header>
-            <mat-card-title>{{ 'admin.groups.membersOf' | translate: { name: sel.name } }}</mat-card-title>
+            <mat-card-title>{{ 'admin.groups.membersOf' | translate: { name: (sel.isEveryone ? ('ebooks.visibility.everyone' | translate) : sel.name) } }}</mat-card-title>
           </mat-card-header>
           <mat-card-content>
             @if (sel.isEveryone) {

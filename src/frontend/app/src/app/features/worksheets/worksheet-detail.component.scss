@@ -61,7 +61,9 @@
 }
 
 .wd-save, .wd-add { margin: 1rem 0; }
-.wd-save-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* Oben ausgerichtet: der 40-px-Knopf steht mittig zum 56-px-Feld, auch wenn darunter ein Hinweis erscheint. */
+.wd-save-row { display: flex; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+.wd-save-row > button { margin-top: 8px; }
 .wd-save-row mat-form-field { flex: 1 1 240px; }
 
 .wd-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px; text-align: center; }

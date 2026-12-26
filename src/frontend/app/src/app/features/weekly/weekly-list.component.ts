@@ -205,7 +205,10 @@ interface WeeklyPostRow extends WeeklyPost {
                           @for (p of board[r.id]; track $index; let i = $index) {
                             <tr>
                               <td class="lb-rank">{{ i + 1 }}</td>
-                              <td class="lb-player">{{ p.discordUsername || p.name }}@if (p.completed) {<mat-icon class="lb-done" [attr.title]="'weekly.leaderboard.completed' | translate">emoji_events</mat-icon>}</td>
+                              <td class="lb-player">
+                                <div class="lb-who"><span class="lb-name" [attr.title]="p.discordUsername || p.name">{{ p.discordUsername || p.name }}</span>@if (p.completed) {<mat-icon class="lb-done" [attr.title]="'weekly.leaderboard.completed' | translate">emoji_events</mat-icon>}</div>
+                                <div class="lb-sub">{{ p.solvedCount }}/{{ boardTotal[r.id] }} · {{ accuracyPct(p, boardTotal[r.id]) | pct }} · ⏱ {{ fmtTime(p.totalSeconds) }}</div>
+                              </td>
                               <td class="lb-acc">{{ p.solvedCount }}/{{ boardTotal[r.id] }} · {{ accuracyPct(p, boardTotal[r.id]) | pct }}</td>
                               <td class="lb-time">⏱ {{ fmtTime(p.totalSeconds) }}</td>
                               @if (canManage) {
@@ -260,7 +263,7 @@ interface WeeklyPostRow extends WeeklyPost {
     .wp-edit { display: flex; flex-direction: column; gap: 8px; }
     .wp-edit-actions { display: flex; justify-content: flex-end; gap: 8px; }
     .wp-sched { color: color-mix(in srgb, var(--rh-ink) 70%, transparent); font-size: 0.85rem; }
-    .wp-actions { display: flex; align-items: center; flex-shrink: 0; }
+    .wp-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 
     @media (max-width: 299.98px) { .wp-actions { flex-wrap: wrap; max-width: 100%; } .wp-play { flex: none; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .wp-prog { font-variant-numeric: tabular-nums; }
@@ -278,12 +281,15 @@ interface WeeklyPostRow extends WeeklyPost {
     .lb-table th, .lb-table td { text-align: left; padding: 4px 8px; border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
     .lb-table th { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); font-weight: 600; font-size: 0.8rem; }
     .lb-rank { width: 2.5em; color: color-mix(in srgb, var(--rh-ink) 40%, transparent); }
-    /* Lange Usernamen umbrechen, statt die Zeile zu verbreitern und die (i)-Spalte aus dem Bildschirm zu schieben */
-    .lb-player { word-break: break-word; overflow-wrap: anywhere; }
-    .lb-acc, .lb-time { white-space: nowrap; }
-    .lb-acc { text-align: right; }
-    .lb-time { text-align: right; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
-    .lb-done { font-size: 16px; height: 16px; width: 16px; vertical-align: text-bottom; color: #f9a825; margin-left: 4px; }
+    /* Namen einzeilig mit „…“ (DESIGN 5.3): die Spalte nimmt den Rest, ohne die Tabelle zu verbreitern — sonst rutschte
+       die (i)-Spalte aus dem Bildschirm. Am Handy stehen Genauigkeit und Zeit unter dem Namen. */
+    .lb-player { width: 100%; max-width: 0; }
+    .lb-who { display: flex; align-items: center; }
+    .lb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lb-sub { display: none; font-size: 0.8rem; color: var(--mat-sys-on-surface-variant); }
+    .lb-table .lb-acc, .lb-table .lb-time { white-space: nowrap; text-align: right; }
+    td.lb-time { color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
+    .lb-done { font-size: 16px; height: 16px; width: 16px; flex: none; color: #f9a825; margin-left: 4px; }
     .lb-empty { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); font-style: italic; padding: 8px 0; display: inline-block; }
 
     @media (max-width: 599.98px) {
@@ -293,6 +299,9 @@ interface WeeklyPostRow extends WeeklyPost {
       .wp-row { flex-direction: column; align-items: stretch; }
       .wp-actions { justify-content: flex-end; }
       .wp-prog { white-space: nowrap; }
+      .lb-table .lb-acc, .lb-table .lb-time { display: none; }
+      .lb-sub { display: block; }
+      .lb-rank { width: 1.5em; }
     }
   `]
 })

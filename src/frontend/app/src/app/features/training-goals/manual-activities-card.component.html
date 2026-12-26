@@ -26,7 +26,7 @@
       @if (manualMinutes) {
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'trainingGoals.theme.label' | translate }}</mat-label>
-          <mat-select [(ngModel)]="manualEdit.theme">
+          <mat-select canSelectNullableOptions [(ngModel)]="manualEdit.theme">
             <mat-option [value]="null">{{ 'trainingGoals.theme.unset' | translate }}</mat-option>
             @for (t of activityThemes; track t) {
               <mat-option [value]="t">{{ ('trainingGoals.theme.' + t) | translate }}</mat-option>
@@ -37,6 +37,7 @@
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="note-field">
         <mat-label>{{ 'trainingGoals.manual.note' | translate }}</mat-label>
         <input matInput maxlength="200" [(ngModel)]="manualEdit.note" />
+        <mat-hint>{{ 'common.optional' | translate }}</mat-hint>
       </mat-form-field>
     </div>
     <div class="actions">
@@ -52,7 +53,7 @@
       <ul class="manual-list">
         @for (m of manualList; track m.id) {
           <li>
-            <span class="m-date">{{ m.date }}</span>
+            <span class="m-date">{{ m.date | date:'mediumDate' }}</span>
             <span class="m-kind">{{ ('trainingGoals.manual.kinds.' + m.kind) | translate }}</span>
             <span class="m-amount">{{ m.amount }} <span class="unit">{{ (isMinutes(m.kind) ? 'trainingGoals.min' : 'trainingGoals.games') | translate }}</span></span>
             @if (m.theme) {

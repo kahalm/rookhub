@@ -9,13 +9,13 @@ import { TeamPlayersDialogComponent } from './team-players-dialog.component';
 import { TournamentPlayer } from '@rh/core/models';
 
 describe('TeamPlayersDialogComponent', () => {
-  async function render(players: Partial<TournamentPlayer>[], onPlayer?: () => void): Promise<HTMLElement> {
+  async function render(players: Partial<TournamentPlayer>[], onPlayer?: () => void, live?: { linked: boolean; link: string[]; query: Record<string, string> }): Promise<HTMLElement> {
     await TestBed.configureTestingModule({
       imports: [TeamPlayersDialogComponent],
       providers: [
-        provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+        provideNoopAnimations(), provideRouter([]), provideTranslateService({ fallbackLang: 'en' }),
         { provide: MatDialogRef, useValue: { close: () => {} } },
-        { provide: MAT_DIALOG_DATA, useValue: { teamName: 'Reinter Snina', players, onPlayer } },
+        { provide: MAT_DIALOG_DATA, useValue: { teamName: 'Reinter Snina', players, onPlayer, live } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(TeamPlayersDialogComponent);
@@ -51,6 +51,26 @@ describe('TeamPlayersDialogComponent', () => {
     expect(el.querySelector('mat-dialog-content')?.classList).toContain('rh-scroll-hint');
     expect(el.querySelector('mat-dialog-actions button')).not.toBeNull();
     expect(getComputedStyle(el.querySelector('table')!).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+  });
+
+  // d14-t-mannschaftsfenster-hinweis-ist-link: der Zustandssatz war selbst der Link
+  it('ohne Übertragung: Satz als Hinweis, daneben ein Knopf mit seiner Handlung', async () => {
+    const el = await render([], undefined, { linked: false, link: ['/tournaments', '7', 'live'], query: {} });
+    const why = el.querySelector('mat-dialog-actions > .why')!;
+    expect(why.textContent).toBe('tournaments.live.noBroadcastShort');
+    expect(why.tagName).toBe('SPAN');
+    const links = [...el.querySelectorAll('mat-dialog-actions a')];
+    expect(links.map(a => a.textContent!.trim())).toEqual(['tournaments.live.link']);
+    expect(links[0].getAttribute('href')).toBe('/tournaments/7/live');
+  });
+
+  it('mit Übertragung nur „Live-Bretter“; Stand unbekannt: weder Satz noch Link', async () => {
+    let el = await render([], undefined, { linked: true, link: ['/tournaments', '7', 'live'], query: { team: 'A' } });
+    expect(el.querySelector('mat-dialog-actions .why')).toBeNull();
+    expect([...el.querySelectorAll('mat-dialog-actions a')].map(a => a.className.includes('live-team'))).toEqual([true]);
+    TestBed.resetTestingModule();
+    el = await render([]);
+    expect(el.querySelector('mat-dialog-actions .why, mat-dialog-actions a')).toBeNull();
   });
 
   it('ohne echten Titel fehlt die Spalte „Titel“', async () => {

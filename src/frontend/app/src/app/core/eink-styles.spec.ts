@@ -295,10 +295,11 @@ describe('_eink.scss (E-Ink-Modus)', () => {
   });
   it('d12-rk-eink-changelog-dunkel-boox: Changelog-Fenster weiß mit schwarzem Text und Rahmen', () => {
     document.documentElement.classList.add('dark-theme');
-    const host = mount('<div class="changelog-content" style="background: rgb(30, 30, 30); color: rgb(204, 204, 204)">x</div>');
+    const host = mount('<div class="changelog-content rh-scroll-hint" style="background-color: rgb(30, 30, 30); color: rgb(204, 204, 204)">x</div>');
     setEinkActive(true);
     const cs = getComputedStyle(host.firstElementChild as HTMLElement);
     expect(cs.backgroundColor).toBe('rgb(255, 255, 255)');
+    expect(cs.backgroundImage).withContext('d14: Weiterscroll-Schatten').toContain('radial-gradient');
     expect(cs.color).toBe('rgb(0, 0, 0)');
     expect(cs.borderTopStyle).toBe('solid');
     expect(cs.borderTopColor).toBe('rgb(0, 0, 0)');

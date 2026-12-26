@@ -47,13 +47,14 @@ import { chessTitle } from './tournament-table.util';
       </table>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <!-- Live-Bretter (1.014.0): mit verknüpfter Übertragung die Bretter dieser Mannschaft, sonst ein leiser Hinweis. -->
+      <!-- Live-Bretter (1.014.0): mit verknüpfter Übertragung die Bretter dieser Mannschaft, sonst ein leiser Hinweis und der Weg zum Verknüpfen. -->
       @if (data.live?.linked) {
         <a mat-stroked-button class="live-team" [routerLink]="data.live!.link" [queryParams]="data.live!.query" mat-dialog-close>
           <mat-icon>live_tv</mat-icon> {{ 'tournaments.live.title' | translate }}
         </a>
       } @else if (data.live) {
-        <a mat-button class="live-hint" [routerLink]="data.live.link" mat-dialog-close>{{ 'tournaments.live.noBroadcastShort' | translate }}</a>
+        <span class="why">{{ 'tournaments.live.noBroadcastShort' | translate }}</span>
+        <a mat-button class="live-link" [routerLink]="data.live.link" mat-dialog-close>{{ 'tournaments.live.link' | translate }}</a>
       }
       <button mat-button mat-dialog-close>{{ 'common.close' | translate }}</button>
     </mat-dialog-actions>
@@ -71,7 +72,6 @@ import { chessTitle } from './tournament-table.util';
        Akzentfarbe ohne Unterstreichung, unterstrichen erst beim Darüberfahren (DESIGN 8.2). */
     .player-link:hover { text-decoration: underline; }
     .player-link:focus-visible { outline: 2px solid var(--rh-accent); outline-offset: 2px; }
-    .live-hint { color: var(--mat-sys-on-surface-variant); }
   `]
 })
 export class TeamPlayersDialogComponent {

@@ -3222,3 +3222,38 @@ describe('AnalysisComponent Bewertungsleiste fluchtet mit dem Brett (d9-rk-analy
   });
 });
 
+// d14-rk-ohne-engine-tippzone-auf-brett: ohne Bewertungsleiste lag „Zug zurück“ auf der a-Linie.
+describe('AnalysisComponent Tippzonen am Handy (d14-rk-ohne-engine-tippzone-auf-brett)', () => {
+  /** Seite in 390 px Breite; die Handy-Regeln (≤ 768 px) gelten dafür im breiten Testfenster. */
+  async function measure(params: Record<string, string>) {
+    const fixture = await renderAnalysis(params, undefined, true);
+    const el: HTMLElement = fixture.nativeElement;
+    el.style.width = '390px';
+    document.body.appendChild(el);
+    const style = Array.from(document.head.querySelectorAll('style')).filter(s => s.textContent!.includes('.board-tap-prev')).pop()!;
+    const css = style.textContent!;
+    style.textContent = css.replace(/min-width: ?\d+px\)/g, 'min-width: 99999px)').replace(/max-width: ?768px/g, 'max-width: 99999px');
+    try {
+      fixture.detectChanges();
+      await new Promise(r => setTimeout(r, 50));
+      const rect = (sel: string) => el.querySelector(sel)!.getBoundingClientRect();
+      return { bar: el.querySelector('.eval-bar')?.getBoundingClientRect(), prev: rect('.board-tap-prev'), next: rect('.board-tap-next'),
+        wrap: rect('.board-wrap'), col: rect('.board-col') };
+    } finally { style.textContent = css; fixture.destroy(); el.remove(); }
+  }
+
+  it('ohne Engine: „Zug zurück“ steht neben dem Brett, die Ränder sind gleich', async () => {
+    const m = await measure({ blind: '1' });
+    expect(m.bar).toBeUndefined();
+    expect(m.prev.width).toBeCloseTo(15, 0);
+    expect(m.prev.right).toBeLessThanOrEqual(m.wrap.left);
+    expect(m.next.left).toBeGreaterThanOrEqual(m.wrap.right);
+    expect(Math.abs((m.wrap.left - m.col.left) - (m.col.right - m.wrap.right))).toBeLessThanOrEqual(1);
+  });
+
+  it('mit Engine: die Zone bleibt über der Bewertungsleiste', async () => {
+    const m = await measure({});
+    expect(m.prev.left).toBeCloseTo(m.bar!.left, 0);
+    expect(m.prev.right).toBeLessThanOrEqual(m.wrap.left);
+  });
+});

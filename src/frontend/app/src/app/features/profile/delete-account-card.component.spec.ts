@@ -1,4 +1,9 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { provideTranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
+import { AuthService } from '../../core/auth.service';
+import { SnackbarService } from '../../core/snackbar.service';
 import { DeleteAccountCardComponent } from './delete-account-card.component';
 
 function make(authOverride?: any) {
@@ -12,6 +17,19 @@ function make(authOverride?: any) {
 }
 
 describe('DeleteAccountCardComponent', () => {
+  it('d14-rk-profil-konto-loeschen-nicht-rot: der Einstieg ist der gefüllte Gefahrknopf', () => {
+    TestBed.configureTestingModule({
+      imports: [DeleteAccountCardComponent],
+      providers: [provideRouter([]), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: AuthService, useValue: {} }, { provide: SnackbarService, useValue: {} }],
+    });
+    const fixture = TestBed.createComponent(DeleteAccountCardComponent);
+    fixture.detectChanges();
+    const classes = (fixture.nativeElement as HTMLElement).querySelector('button')!.classList;
+    expect(classes).toContain('mat-mdc-unelevated-button');
+    expect(classes).toContain('mat-warn');
+  });
+
   it('is a no-op without a password, and calls auth.deleteAccount otherwise', () => {
     const { c, auth } = make();
     c.deletePassword = '';

@@ -88,11 +88,15 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
               <mat-icon>account_tree</mat-icon><span class="new-long">{{ 'repertoire.mergedTree.title' | translate }}</span>
             </a>
           }
-          <button mat-flat-button color="primary" (click)="openCreateDialog()" [attr.aria-label]="'repertoire.list.new' | translate">
-            <mat-icon>add</mat-icon>
-            <span class="new-long">{{ 'repertoire.list.new' | translate }}</span>
-            <span class="new-short">{{ 'repertoire.list.newShort' | translate }}</span>
-          </button>
+          <!-- Offline-Liste: nur, was ohne Server geht (DESIGN 8.1). -->
+          @if (!offlineList) {
+            <button mat-flat-button color="primary" class="new-btn" (click)="openCreateDialog()"
+                    [attr.aria-label]="'repertoire.list.new' | translate" [attr.title]="'repertoire.list.new' | translate">
+              <mat-icon>add</mat-icon>
+              <span class="new-long">{{ 'repertoire.list.new' | translate }}</span>
+              <span class="new-short overview-short">{{ 'repertoire.list.newShort' | translate }}</span>
+            </button>
+          }
         </div>
       </div>
       @if (!loading && extensionRepertoires.length === 0 && infoOpen) { <ng-container [ngTemplateOutlet]="infoPanel" /> }
@@ -111,7 +115,7 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
         </div>
       </ng-template>
 
-      <app-reprocess-banner section="repertoires" (done)="loadRepertoires()" />
+      @if (!offlineList) { <app-reprocess-banner section="repertoires" (done)="loadRepertoires()" /> }
 
       @if (offlineList) {
         <div class="offline-banner">
@@ -219,7 +223,7 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
           <mat-card-subtitle class="overview-card-meta">
             @let kind = kindOf(rep);
             @if (kind !== Kind.None) {
-              <span class="kind-chip" [class.kind-opening]="kind === Kind.Opening" [class.kind-middlegame]="kind === Kind.Middlegame" [class.kind-endgame]="kind === Kind.Endgame">{{ kindLabel(kind) | translate }}</span>
+              <span class="kind-chip overview-card-chip">{{ kindLabel(kind) | translate }}</span>
             }
             {{ (rep.fileCount === 1 ? 'repertoire.list.fileCountOne' : 'repertoire.list.fileCount') | translate: { count: rep.fileCount } }} · {{ (rep.isPublic ? 'repertoire.list.public' : 'repertoire.list.private') | translate }}
             @if (rep.isShared && rep.sharedByUsername) {
@@ -230,7 +234,7 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
         <!-- b1-rk-keine-beschreibung: ohne Beschreibung keine Füllzeile „Keine Beschreibung“. -->
         @if (rep.description) {
           <mat-card-content>
-            <p>{{ rep.description }}</p>
+            <p class="rep-desc overview-card-meta" [title]="rep.description">{{ rep.description }}</p>
           </mat-card-content>
         }
         <mat-card-actions class="rep-actions">
@@ -305,9 +309,10 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
     @media (max-width: 599.98px) {
       .new-long { display: none; }
       .new-short { display: inline; }
-      .merged-tree-link { min-width: 48px; padding: 0 12px; }
-      .merged-tree-link mat-icon { margin: 0; }
+      .header-actions .mdc-button { min-width: 48px; }
     }
+    /* Neben „Gesamtbaum“ passt der Kurztext bei Handybreite nicht mehr in die Titelzeile: nur „+“ (DESIGN 5.4). */
+    @media (max-width: 420px) { .new-short { display: none; } }
     /* Niedrige Fenster (Boox 200 % = 480 × 640, DESIGN 4.6): oben 8 px wie bei den Kursen. */
     @media (max-width: 768px) and (max-height: 720px) {
       .repertoire-container { padding-top: 8px; }
@@ -352,12 +357,9 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
     @media (min-width: 2400px) {
       .rep-name { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
     }
-    .kind-chip { display: inline-block; font-size: 0.72rem; line-height: 18px; padding: 0 8px; margin-right: 6px;
-                 border-radius: 9px; vertical-align: middle; font-weight: 500;
-                 background: color-mix(in srgb, currentColor 14%, transparent); }
-    .kind-chip.kind-opening { background-color: #1976d2; color: #fff; }
-    .kind-chip.kind-middlegame { background-color: #7b1fa2; color: #fff; }
-    .kind-chip.kind-endgame { background-color: #c62828; color: #fff; }
+    .kind-chip { margin-right: 6px; vertical-align: middle; }
+    /* Leise Unterzeile (.overview-card-meta), höchstens zwei Zeilen; der volle Text steht auf der Detailseite. */
+    .rep-desc { margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
     /* Kleiner „RepCheck ok"-Marker im Karten-Titel, in Primärfarbe. */
     .ext-badge { color: var(--mat-sys-primary); font-size: 18px; width: 18px; height: 18px; margin-left: 8px; vertical-align: middle; opacity: 0.9; }
     .lock-badge { font-size: 18px; width: 18px; height: 18px; margin-left: 8px; opacity: 0.7; }
@@ -398,7 +400,7 @@ export class RepertoireListComponent implements OnInit {
   get sharedRepertoires(): Repertoire[] {
     return this.filteredRepertoires.filter(r => r.isShared);
   }
-  /** Enum im Template referenzierbar (statt Magic-Numbers 1/2/3 für die Kind-Chip-Klassen). */
+  /** Enum im Template referenzierbar („keine Art“ zeigt kein Abzeichen). */
   readonly Kind = RepertoireKind;
   /** id des Repertoires, das gerade in einen Kurs umgewandelt wird (Button-Sperre). */
   converting: number | null = null;

@@ -414,6 +414,11 @@ export function nextCycleDays(p: WoodpeckerPlan): number {
   return p.nextTargetDays ?? Math.ceil((p.cycles[p.cycles.length - 1]?.targetDays ?? 2) / 2);
 }
 
+/** Zyklus für „Zyklus N von M“: bereit → der, den der Startknopf startet; der Server meldet dort noch den fertigen. */
+export function shownCycle(p: WoodpeckerPlan): number {
+  return p.status === 'ready' ? Math.min(p.currentCycle + 1, p.maxCycles) : p.currentCycle;
+}
+
 /** Frist vorbei? Ohne Frist nie. */
 export function isOverdue(deadline: string | null | undefined, now = Date.now()): boolean {
   return !!deadline && new Date(deadline).getTime() < now;

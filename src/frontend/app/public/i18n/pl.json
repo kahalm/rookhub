@@ -771,12 +771,9 @@
       "createFailed": "Nie udało się utworzyć tokenu",
       "never": "—",
       "col": {
-        "name": "Nazwa",
-        "prefix": "Prefiks",
         "created": "Utworzono",
         "lastUsed": "Ostatnie użycie",
-        "expires": "Wygasa",
-        "scope": "Zakres"
+        "expires": "Wygasa"
       },
       "dialog": {
         "title": "Nowy token API",
@@ -1683,7 +1680,7 @@
       "addSearch": "Szukaj zawodnika lub drużyny",
       "addNoMatch": "Nie znaleziono partii.",
       "addOther": "Z innej transmisji (Lichess lub chess.com)",
-      "addLinkLabel": "Link do partii lub rundy",
+      "addLinkLabel": "Link",
       "addLinkHint": "np. lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 lub chess.com/events/…/03/…",
       "addLoad": "Wczytaj",
       "addLoadFailed": "Nie udało się wczytać transmisji.",
@@ -1694,6 +1691,7 @@
       "removeBoard": "Usuń szachownicę",
       "resultOverlay": "Partia zakończona: {{result}}",
       "extLoading": "Wczytywanie transmisji …",
+      "extUnnamed": "Transmisja",
       "extPending": "Oczekiwanie na {{count}} partii …",
       "extPendingOne": "Oczekiwanie na {{count}} partię …",
       "eloAvgTip": "Średnia z {{count}} szachownic",
@@ -2472,11 +2470,11 @@
       "title": "Tryb nieskończonych zadań",
       "open": "Pomoc do trybu Bez końca",
       "gameplayHeading": "Jak to działa",
-      "gameplayP1": "Rozwiązujesz zadania szachowe o rosnącym poziomie trudności. Zaczynasz od konfigurowalnej oceny i piętrzysz się w górę. Ocena rośnie automatycznie wraz z fazami Fasttrack (patrz poniżej).",
+      "gameplayP1": "Rozwiązujesz zadania szachowe o rosnącym poziomie trudności. Zaczynasz od konfigurowalnej oceny i piętrzysz się w górę. Ocena rośnie automatycznie, najpierw szybko, później wolniej (patrz „Wzrost trudności”).",
       "gameplayP2": "Masz <strong>3 życia</strong>. Po utracie wszystkich gra się kończy.",
       "movesHeading": "Ruchy i Stockfish",
       "movesP1": "Każde zadanie ma <strong>zamierzone rozwiązanie</strong> (sekwencję ruchów). Dopóki grasz prawidłowe ruchy, podążasz tą linią rozwiązania.",
-      "movesP2": "Jeśli zagrasz <strong>zły ruch</strong>, <strong>Stockfish</strong> (silnik szachowy) przejmuje stronę przeciwnika. Następnie grasz swobodnie przeciwko Stockfishowi. Jego siłę można ustawić poprzez głębokość Stockfisha.",
+      "movesP2": "Jeśli zagrasz <strong>zły ruch</strong>, <strong>Stockfish</strong> (silnik szachowy) przejmuje stronę przeciwnika. Następnie grasz swobodnie przeciwko Stockfishowi. Jego siłę ustawisz przez „Głębokość analizy komputera”.",
       "movesItem1": "<strong>Zamatowanie Stockfisha</strong> liczy się jako alternatywne rozwiązanie — bez utraty życia!",
       "movesItem2": "<strong>Stockfish daje Ci mata</strong> — tracisz życie",
       "movesItem3": "Gra przeciwko Stockfishowi trwa nieskończenie aż do mata lub poddania się",
@@ -2487,9 +2485,9 @@
       "buttonsGiveUp": "<strong>Poddaj się</strong> — Kapitulacja, kosztuje życie",
       "settingsHeading": "Ustawienia",
       "settingsStartRating": "<strong>Ocena startowa</strong> — Ocena zadań, od której zaczynasz",
-      "settingsStockfishDepth": "<strong>Głębokość Stockfisha</strong> — Siła silnika (1 = bardzo słaby, 24 = maksymalna siła)",
+      "settingsStockfishDepth": "<strong>Głębokość analizy komputera</strong> — Siła silnika (1 = bardzo słaby, 24 = maksymalna siła)",
       "settingsThemes": "<strong>Motywy</strong> — Opcjonalnie: tylko określone motywy taktyczne (np. „widelec szpila”)",
-      "fasttrackHeading": "Wzrost trudności (Fasttrack)",
+      "fasttrackHeading": "Wzrost trudności",
       "fasttrackP1": "Wzrost dostosowuje się do Twoich ostatnich wyników: analizuje ostatnie sesje i oblicza ocenę, przy której zazwyczaj tracisz życia.",
       "fasttrackPhase1": "<strong>Faza 1 (zadania 1–{{p1End}})</strong> — Szybki wzrost do Twojego 1. progu",
       "fasttrackPhase2": "<strong>Faza 2 (zadania {{p2Start}}–{{p2End}})</strong> — Wzrost od 1. do 2. progu",
@@ -2501,7 +2499,7 @@
       "livesHint": "3 życia – trzy błędy i seria się kończy",
       "subtitle": "Rosnąca trudność — jak daleko zajdziesz?",
       "startRating": "Ocena startowa",
-      "stockfishDepth": "Głębokość Stockfisha",
+      "stockfishDepth": "Głębokość analizy komputera",
       "stockfishDepthHint": "1 (słabe) – 24 (silne)",
       "themes": "Motywy",
       "themesPlaceholder": "np. widelec szpila",
@@ -2679,7 +2677,7 @@
       "puzzles": "Zadania",
       "menu": "Menu",
       "messages": "Wiadomości",
-      "courseDl": "Pobieranie kursów",
+      "courseDl": "Kopiuj kursy",
       "ci": "CI / Actions",
       "roles": "Role",
       "uploads": "Przesłane",
@@ -2756,8 +2754,8 @@
         "modeUntil": "Do dnia",
         "modeIndefinite": "Bezterminowo",
         "dateLabel": "Zablokowane do (włącznie)",
-        "reasonLabel": "Powód (opcjonalnie)",
-        "reasonHint": "Zapisywany tylko w logu serwera; osoba go nie widzi.",
+        "reasonLabel": "Powód",
+        "reasonHint": "Opcjonalnie. Zapisywany tylko w logu serwera; osoba go nie widzi.",
         "invalidDate": "Wybierz dzień od dziś.",
         "confirm": "Zablokuj",
         "statusUntil": "Zablokowane do {{date}}",
@@ -2825,7 +2823,6 @@
         "study": "Książka do nauki"
       },
       "filters": {
-        "title": "Filtr",
         "reset": "Resetuj filtry",
         "all": "Wszystkie",
         "yes": "Tak",
@@ -2835,12 +2832,11 @@
     "groups": {
       "newGroup": "Nowa grupa",
       "namePlaceholder": "Nazwa",
-      "descriptionOptional": "Opis (opcjonalny)",
+      "descriptionOptional": "Opis",
       "create": "Utwórz",
       "empty": "Nie utworzono jeszcze żadnych grup.",
       "manageMembers": "Zarządzaj członkami",
       "deleteGroup": "Usuń grupę",
-      "everyoneBadge": "Wszyscy",
       "everyoneHint": "Każdy użytkownik jest automatycznie członkiem tej grupy. Członkostwa nie można edytować. Udostępnij książkę/kurs tej grupie, aby była widoczna dla wszystkich.",
       "membersOf": "Członkowie · {{name}}",
       "addUser": "Dodaj użytkownika",
@@ -2905,11 +2901,11 @@
     },
     "puzzles": {
       "title": "Zadania",
-      "backfillBtn": "Zbuduj tabelę tagów",
+      "backfillBtn": "Przebuduj filtr motywów",
       "backfillRunning": "Uruchamianie…",
-      "backfillConfirm": "Zbudować / odświeżyć teraz tabelę tagów zadań? Działa to jako zadanie w tle.",
-      "backfillStarted": "Uzupełnianie tagów rozpoczęte (działa w tle).",
-      "backfillError": "Nie udało się rozpocząć uzupełniania."
+      "backfillConfirm": "Przebudować teraz filtr motywów? Działa to w tle.",
+      "backfillStarted": "Filtr motywów jest przebudowywany w tle.",
+      "backfillError": "Nie udało się rozpocząć przebudowy."
     },
     "menu": {
       "title": "Widoczność menu",
@@ -2972,7 +2968,7 @@
       "release": "Zwolnij"
     },
     "courseDl": {
-      "title": "Pobieraj kursy od użytkowników",
+      "title": "Kopiuj kursy użytkowników",
       "intro": "Przejmij kurs Chessable użytkownika na swoje konto jako repertuar lub książkę.",
       "introHelp": "Kurs jest wczytywany przez dostęp tego użytkownika do Chessable. Na liście są tylko użytkownicy, którzy zapisali swój dostęp.",
       "selectUser": "Użytkownik",
@@ -2981,7 +2977,7 @@
       "noUsers": "Żaden użytkownik nie zapisał jeszcze dostępu do Chessable.",
       "noCourses": "Nie znaleziono kursów tego użytkownika.",
       "loadError": "Nie udało się załadować listy kursów.",
-      "importError": "Nie udało się rozpocząć pobierania.",
+      "importError": "Nie udało się skopiować kursu.",
       "done": "W twoich repertuarach",
       "failed": "Nieudane",
       "queued": "pozycja {{n}} w kolejce",
@@ -3047,7 +3043,7 @@
         "rct_access": "Real Chess Training: logowanie tam kontem RookHub i otwieranie rozdziałów kursu"
       },
       "groupTitle": "Przypisz role grupie",
-      "groupHint": "Każdy członek grupy ma te role — kto dołącza, od razu ma uprawnienia, kto odchodzi, traci je. Rola admina i „Wszyscy” nie są tu dostępne.",
+      "groupHint": "Każdy członek grupy ma te role — kto dołącza, od razu ma uprawnienia, kto odchodzi, traci je. Rola admina i „Wszyscy zalogowani użytkownicy” nie są tu dostępne.",
       "rolesForGroup": "Role grupy {{name}}",
       "groups": "Grupy: {{names}}",
       "groupRolesSaved": "Role grupy zapisane — obowiązują od razu."
@@ -3528,6 +3524,7 @@
       "storedDepth": "Zapisane · głębokość {{depth}} — nowe warianty pojawią się, gdy będzie głębiej",
       "storedNodes": "Zapisane · węzły: {{nodes}} — nowe warianty pojawią się, gdy będzie dalej",
       "live": "Na żywo",
+      "result": "Wynik",
       "noLines": "Brak wariantów",
       "noLc0": "Nie podłączono silnika Lc0.",
       "pruned": "Lc0 zatrzymał się sam przy węzłach: {{nodes}} — jego ruch jest ustalony.",
@@ -3872,8 +3869,8 @@
       "result": "Wynik",
       "resultOpen": "Nieznany (*)",
       "date": "Data",
-      "event": "Wydarzenie (opcjonalnie)",
-      "round": "Runda (opcjonalnie)",
+      "event": "Wydarzenie",
+      "round": "Runda",
       "entryHint": "Wprowadź partię na szachownicy, a potem dodaj ją do bazy klubowej. Zawodników sprawdzisz na następnej stronie.",
       "entryNoRight": "Twoje konto nie może dodawać partii do bazy klubowej. Nadal możesz tu przejrzeć i pobrać partię."
     },
@@ -4054,7 +4051,7 @@
     "byTheme": "Według motywu",
     "worstThemes": "Najsłabsze motywy",
     "byRating": "Według oceny (rozwiązane)",
-    "byRatingHint": "Rozwiązane zadania na pasmo ocen — najedź, aby zobaczyć dokładność.",
+    "byRatingHint": "Rozwiązane zadania na pasmo ocen, poniżej dokładność.",
     "activity": "Aktywność",
     "levelEmpty": "Poziom {{level}} nie ma jeszcze prób",
     "levelOther": "Poziom {{level}}: {{count}} prób",
@@ -4077,7 +4074,7 @@
       "title": "Zapisz aktywność offline",
       "intro": "Trenowałeś z dala od ekranu? Zapisuj partie na żywo, naukę przy szachownicy, rozwiązywanie zadań lub lekcje — liczą się do celów tak samo jak aktywność online.",
       "kind": "Rodzaj",
-      "note": "Notatka (opcjonalnie)",
+      "note": "Notatka",
       "add": "Dodaj",
       "saved": "Aktywność zapisana",
       "deleted": "Aktywność usunięta",
@@ -4120,7 +4117,7 @@
       "startedAt": "Początek",
       "endedAt": "Koniec",
       "startEndHint": "Zmiana jednego pola automatycznie aktualizuje pozostałe; koniec nigdy nie może być w przyszłości.",
-      "noteLabel": "Notatka (opcjonalnie)",
+      "noteLabel": "Notatka",
       "notePlaceholder": "np. „lekcja z Alicją, ćwiczenia debiutowe”",
       "saveEntry": "Zapisz wpis",
       "savedEntry": "Zapisano: {{minutes}} min",
@@ -4300,7 +4297,7 @@
       "endless": {
         "t": "Tryb Bez końca",
         "p": [
-          "W trybie bez końca rozwiązujesz ciągłą serię coraz trudniejszych zadań, aż popełnisz zbyt wiele błędów. Początkowe Elo, motywy, progi szybkiej ścieżki i głębokość Stockfisha ustawiasz sam.",
+          "W trybie bez końca rozwiązujesz ciągłą serię coraz trudniejszych zadań, aż popełnisz zbyt wiele błędów. Początkowe Elo, motywy, progi i głębokość analizy komputera ustawiasz sam.",
           "Twój rekord i ukończone serie są zapisywane; historię zobaczysz w ☰ → Konto → Historia zadań, gdzie możesz też archiwizować stare serie."
         ]
       },
@@ -4615,7 +4612,7 @@
   "solveMode": {
     "title": "Jak chcesz tu grać?",
     "titleFor": "Jak chcesz grać „{{scope}}”?",
-    "intro": "Twój wybór jest zapamiętywany na tym urządzeniu — możesz go zmienić w każdej chwili.",
+    "intro": "Twój wybór jest zapamiętywany na tym urządzeniu.",
     "training": "Tryb treningowy",
     "trainingDesc": "Figury zostają na miejscu: stukasz pole startowe i docelowe, a ruchy rozgrywasz dalej w głowie.",
     "easy": "Tryb łatwy",
@@ -4670,7 +4667,7 @@
       "title": "Analizuj w tle",
       "depth": "Docelowa głębokość",
       "lines": "Warianty",
-      "titleLabel": "Tytuł (opcjonalnie)",
+      "titleLabel": "Tytuł",
       "hint": "Rusza, gdy tylko silnik w tle jest wolny, i wstrzymuje się, gdy analizujesz na żywo z zewnętrznym silnikiem. Wynik znajdziesz w „Zadania analizy”.",
       "costHint": "Zasada praktyczna: każda głębokość powyżej ~27 trwa wielokrotność poprzedniej; 4+ warianty ponownie mnożą czas.",
       "noEngine": "W twoim profilu nie ustawiono silnika w tle.",
@@ -5316,7 +5313,7 @@
   "kids": {
     "endless": {
       "title": "Bez końca",
-      "tileHint": "Jak najdalej – z trzema serduszkami",
+      "tileHint": "Jak najdalej – z trzema serduszkami",
       "task": "Znajdź najlepszy ruch!",
       "hearts": "Pozostałe serduszka: {{count}}",
       "heartsOne": "Pozostałe serduszka: {{count}}",
@@ -5329,8 +5326,8 @@
     },
     "home": {
       "title": "KidHub",
-      "subtitle": "Zadania szachowe do rozgryzienia – zacznij naprawdę łatwo, poziom po poziomie.",
-      "savedAccount": "Twój postęp jest zapisany na koncie – taki sam na każdym urządzeniu.",
+      "subtitle": "Zadania szachowe do rozgryzienia – zacznij naprawdę łatwo, poziom po poziomie.",
+      "savedAccount": "Twój postęp jest zapisany na koncie – taki sam na każdym urządzeniu.",
       "savedDevice": "Twój postęp zostaje na tym urządzeniu. Zaloguj się, aby mieć go na każdym urządzeniu.",
       "start": "Zaczynamy: poziom {{level}}",
       "continue": "Kontynuuj poziom {{level}}",
@@ -5350,7 +5347,7 @@
       "lockedHint": "Ten poziom jest jeszcze zablokowany. Najpierw ukończ poprzedni!",
       "runAt": "Zadanie {{n}} z {{total}}",
       "runAtShort": "{{n}} z {{total}}",
-      "empty": "Poziomy są przygotowywane – zajrzyj za chwilę.",
+      "empty": "Poziomy są przygotowywane – zajrzyj za chwilę.",
       "progress": "Zadania: {{done}} z {{total}}",
       "completed": "Poziom ukończony!",
       "stars": "Gwiazdki: {{stars}}",
@@ -5374,7 +5371,7 @@
     "themes": {
       "mate1": {
         "name": "Mat w 1",
-        "task": "Daj mata królowi – jednym ruchem!"
+        "task": "Daj mata królowi – jednym ruchem!"
       },
       "promote": {
         "name": "Promocja",
@@ -5382,7 +5379,7 @@
       },
       "capture": {
         "name": "Wolna figura",
-        "task": "Jedna figura nie jest broniona – zbij ją! Potem trzeba znaleźć jeszcze jeden ruch."
+        "task": "Jedna figura nie jest broniona – zbij ją! Potem trzeba znaleźć jeszcze jeden ruch."
       },
       "fork": {
         "name": "Widełki",
@@ -5390,11 +5387,11 @@
       },
       "skewer": {
         "name": "Przeszycie",
-        "task": "Zaatakuj dużą figurę – za nią czeka kolejna!"
+        "task": "Zaatakuj dużą figurę – za nią czeka kolejna!"
       },
       "mate2": {
         "name": "Mat w 2",
-        "task": "Daj mata – potrzebujesz do tego dwóch ruchów!"
+        "task": "Daj mata – potrzebujesz do tego dwóch ruchów!"
       },
       "pin": {
         "name": "Związanie",
@@ -5402,7 +5399,7 @@
       },
       "discovered": {
         "name": "Odsłona",
-        "task": "Odsuń jedną figurę – a ta za nią atakuje!"
+        "task": "Odsuń jedną figurę – a ta za nią atakuje!"
       },
       "other": {
         "name": "Zadanie",
@@ -5410,14 +5407,14 @@
       }
     },
     "feedback": {
-      "yourTurnWhite": "Twój ruch – grasz białymi!",
-      "yourTurnBlack": "Twój ruch – grasz czarnymi!",
+      "yourTurnWhite": "Twój ruch – grasz białymi!",
+      "yourTurnBlack": "Twój ruch – grasz czarnymi!",
       "good": "Dobrze! Graj dalej …",
-      "wrong": "Ups – nie ten. Spróbuj jeszcze raz!",
+      "wrong": "Ups – nie ten. Spróbuj jeszcze raz!",
       "alternative": "To też dobry ruch! Ale tutaj szukamy innego.",
       "solved1": "Super!",
       "solved2": "Brawo!",
-      "solved3": "Genialnie – rozwiązane!",
+      "solved3": "Genialnie – rozwiązane!",
       "solved4": "Rewelacja!"
     },
     "hint": "Podpowiedź",
@@ -5441,10 +5438,10 @@
     "stars": {
       "title": "Łowy na gwiazdki",
       "tileHint": "Jedna figura, wiele gwiazdek",
-      "intro": "Zjedz wszystkie gwiazdki – dokładnie jedną każdym ruchem!",
+      "intro": "Zjedz wszystkie gwiazdki – dokładnie jedną każdym ruchem!",
       "stage": "Etap {{stage}}",
       "round": "Zadanie {{n}} z {{total}}",
-      "task": "Zjedz wszystkie gwiazdki – dokładnie jedną każdym ruchem!",
+      "task": "Zjedz wszystkie gwiazdki – dokładnie jedną każdym ruchem!",
       "left": "Pozostałe gwiazdki: {{count}}",
       "leftOne": "Pozostałe gwiazdki: {{count}}",
       "completed": "Etap ukończony!",
@@ -5459,7 +5456,7 @@
         "playOne": "Twój ruch! Pozostałe gwiazdki: {{count}}.",
         "good": "Mniam! Pozostałe gwiazdki: {{count}}.",
         "goodOne": "Mniam! Pozostałe gwiazdki: {{count}}.",
-        "empty": "Ups – każdy ruch musi zjeść gwiazdkę!",
+        "empty": "Ups – każdy ruch musi zjeść gwiazdkę!",
         "deadEnd": "Stamtąd nie dosięgniesz wszystkich gwiazdek. Spróbuj inną!",
         "solved": "Wszystkie gwiazdki zjedzone! 🌟"
       },
@@ -5469,8 +5466,8 @@
         "hint": "Sam wybierz figurę i liczbę gwiazdek",
         "piece": "Figura",
         "count": "Liczba gwiazdek",
-        "manyWays": "Dużo gwiazdek: jest kilka dróg — liczy się każda, która zjada wszystkie gwiazdki.",
-        "tooMany": "To teraz za dużo gwiazdek dla tej figury — spróbuj mniej.",
+        "manyWays": "Dużo gwiazdek: jest kilka dróg — liczy się każda, która zjada wszystkie gwiazdki.",
+        "tooMany": "To teraz za dużo gwiazdek dla tej figury — spróbuj mniej.",
         "less": "Mniej gwiazdek",
         "more": "Więcej gwiazdek",
         "range": "Od 2 do {{max}} gwiazdek · przytrzymaj, aby liczyć szybciej",
@@ -5478,7 +5475,7 @@
       }
     },
     "authIntro": {
-      "login": "Możesz grać bez konta. Z darmowym kontem twój postęp jest na każdym urządzeniu – to to samo konto co w RookHub.",
+      "login": "Możesz grać bez konta. Z darmowym kontem twój postęp jest na każdym urządzeniu – to to samo konto co w RookHub.",
       "register": "Możesz grać bez konta. Konto przenosi twój postęp na każde urządzenie i działa też w RookHub."
     }
   },
@@ -5558,7 +5555,8 @@
     },
     "shared": {
       "notFound": "Ta udostępniona partia nie istnieje (już).",
-      "intro": "Partia złożona z pamięci: ruchy, pojedyncze pozycje i luki pomiędzy nimi. Klikaj, aby przechodzić, lub używaj strzałek.",
+      "intro": "Partia złożona z pamięci: ruchy, pojedyncze pozycje i luki pomiędzy nimi.",
+      "introKeys": "Klikaj, aby przechodzić, lub używaj strzałek.",
       "position": "Zapamiętana pozycja",
       "nothing": "Dla tej partii nic jeszcze nie zapisano.",
       "gapToPosition": "droga do zapamiętanej pozycji jest nieznana",
@@ -5612,7 +5610,7 @@
       "here": "Luka",
       "needPosition": "Zapisz pozycję po luce, wtedy można szukać ruchów pomiędzy.",
       "discard": "Odrzuć propozycje",
-      "walkHint": "Przechodź przez wariant strzałkami ← → i zatrzymaj się tam, gdzie rozpoznajesz pozycję.",
+      "walkHint": "Przechodź przez wariant i zatrzymaj się tam, gdzie rozpoznajesz pozycję.",
       "positionFits": "Ta pozycja jest właściwa",
       "positionCorrect": "Popraw tę pozycję",
       "acceptLine": "Przyjmij cały wariant"
@@ -6004,7 +6002,8 @@
       "deviationItemOne": "{{move}} zamiast {{instead}} — zagrano {{n}}×"
     },
     "title": "Przygotuj się do przeciwnika",
-    "intro": "Wyszukaj dowolnego gracza z bazy partii (ChessBase Megabase i Lumbra’s GigaBase): profil debiutowy, drzewo debiutów i najnowsze partie do przejrzenia.",
+    "intro": "Zobacz debiuty i ostatnie partie przeciwnika.",
+    "introMore": "Wyszukaj dowolnego gracza z bazy partii (ChessBase Megabase i Lumbra’s GigaBase): profil debiutowy, drzewo debiutów i najnowsze partie do przejrzenia.",
     "searchLabel": "Nazwisko lub FIDE ID",
     "searchHint": "Początek nazwiska: „Carlsen”, „Carlsen, M” lub „Magnus Carlsen”",
     "searchError": "Wyszukiwanie nie powiodło się. Spróbuj ponownie.",

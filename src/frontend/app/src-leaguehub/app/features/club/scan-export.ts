@@ -38,7 +38,7 @@ export class ScanExport {
         : copyText(text).then(ok => { if (!ok) throw new Error('clipboard'); }));
       this.pgnMsg.set({ text: 'PGN kopiert.', err: false });
     } catch {
-      this.pgnMsg.set({ text: 'Kopieren ging nicht — bitte „PGN herunterladen".', err: true });
+      this.pgnMsg.set({ text: 'Kopieren ging nicht — bitte „PGN herunterladen“.', err: true });
     }
   }
 

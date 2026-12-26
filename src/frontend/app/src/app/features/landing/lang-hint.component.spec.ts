@@ -76,6 +76,19 @@ describe('Sprachhinweis (1.097.0)', () => {
       }
     });
 
+    it('d14: oben und unten gleich viel Luft, ein- wie zweizeilig; der Link bleibt 44 px hoch', () => {
+      const bar = mount().nativeElement.querySelector('.rh-lang-hint') as HTMLElement;
+      const rows = (e: Element) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
+      const texts = Array.from(bar.querySelectorAll('.rh-lang-hint-text, a'));
+      for (const width of [374, 900]) {
+        bar.style.width = `${width}px`;
+        const box = bar.getBoundingClientRect(), t = texts.map(rows);
+        const top = Math.min(...t.map(r => r.top)) - box.top, bottom = box.bottom - Math.max(...t.map(r => r.bottom));
+        expect(Math.abs(top - bottom)).withContext(`${width}`).toBeLessThanOrEqual(2);
+        expect(bar.querySelector('a')!.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+      }
+    });
+
     it('Schließen blendet aus und merkt es sich', () => {
       const fixture = mount();
       (fixture.nativeElement.querySelector('button') as HTMLButtonElement).click();

@@ -69,7 +69,7 @@ const TITLES = ['GM', 'IM', 'FM', 'CM', 'NM', 'WGM', 'WIM', 'WFM', 'WCM'] as con
           <div class="fields">
             <mat-form-field appearance="outline" class="wide">
               <mat-label>{{ 'yearReview.own.game' | translate }}</mat-label>
-              <mat-select name="game" [value]="game()" (valueChange)="pick($event)" #gameSelect>
+              <mat-select name="game" canSelectNullableOptions [value]="game()" (valueChange)="pick($event)" #gameSelect>
                 <mat-select-trigger><span class="chosen">{{ gameSelect.triggerValue }}</span></mat-select-trigger>
                 <mat-option [value]="null">{{ 'yearReview.own.gameAuto' | translate }}</mat-option>
                 @for (w of list; track w.id) {
@@ -79,7 +79,7 @@ const TITLES = ['GM', 'IM', 'FM', 'CM', 'NM', 'WGM', 'WIM', 'WFM', 'WCM'] as con
             </mat-form-field>
             <mat-form-field appearance="outline">
               <mat-label>{{ 'yearReview.own.opponentTitle' | translate }}</mat-label>
-              <mat-select name="title" [value]="title()" (valueChange)="title.set($event)">
+              <mat-select name="title" canSelectNullableOptions [value]="title()" (valueChange)="title.set($event)">
                 <mat-option [value]="null">{{ 'yearReview.own.titleAuto' | translate }}</mat-option>
                 @for (t of titles; track t) { <mat-option [value]="t">{{ t }}</mat-option> }
               </mat-select>

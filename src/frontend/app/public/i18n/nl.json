@@ -771,12 +771,9 @@
       "createFailed": "Token aanmaken mislukt",
       "never": "—",
       "col": {
-        "name": "Naam",
-        "prefix": "Voorvoegsel",
         "created": "Aangemaakt",
         "lastUsed": "Laatst gebruikt",
-        "expires": "Verloopt",
-        "scope": "Bereik"
+        "expires": "Verloopt"
       },
       "dialog": {
         "title": "Nieuw API-token",
@@ -1683,7 +1680,7 @@
       "addSearch": "Speler of team zoeken",
       "addNoMatch": "Geen partij gevonden.",
       "addOther": "Uit een andere uitzending (Lichess of chess.com)",
-      "addLinkLabel": "Link naar een partij of ronde",
+      "addLinkLabel": "Link",
       "addLinkHint": "bijv. lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 of chess.com/events/…/03/…",
       "addLoad": "Laden",
       "addLoadFailed": "De uitzending kon niet worden geladen.",
@@ -1694,6 +1691,7 @@
       "removeBoard": "Bord verwijderen",
       "resultOverlay": "Partij afgelopen: {{result}}",
       "extLoading": "Uitzending wordt geladen …",
+      "extUnnamed": "Uitzending",
       "extPending": "Wachten op {{count}} partijen …",
       "extPendingOne": "Wachten op {{count}} partij …",
       "eloAvgTip": "Gemiddelde over {{count}} borden",
@@ -2472,11 +2470,11 @@
       "title": "Eindeloze puzzelmodus",
       "open": "Hulp bij de modus Eindeloos",
       "gameplayHeading": "Hoe het werkt",
-      "gameplayP1": "Je lost schaakpuzzels op van toenemende moeilijkheid. Je begint bij een instelbare rating en werkt je omhoog. De rating stijgt automatisch via de Fasttrack-fasen (zie hieronder).",
+      "gameplayP1": "Je lost schaakpuzzels op van toenemende moeilijkheid. Je begint bij een instelbare rating en werkt je omhoog. De rating stijgt vanzelf, eerst snel, later langzamer (zie ‘Moeilijkheidstoename’).",
       "gameplayP2": "Je hebt <strong>3 levens</strong>. Bij 0 levens is het spel voorbij.",
       "movesHeading": "Zetten & Stockfish",
       "movesP1": "Elke puzzel heeft een <strong>bedoelde oplossing</strong> (een reeks zetten). Zolang je de juiste zetten speelt, volg je die oplossingslijn.",
-      "movesP2": "Als je een <strong>verkeerde zet</strong> speelt, neemt <strong>Stockfish</strong> (een schaakprogramma) de andere kant over. Je speelt dan vrij verder tegen Stockfish. De sterkte is instelbaar via de Stockfish-diepte.",
+      "movesP2": "Als je een <strong>verkeerde zet</strong> speelt, neemt <strong>Stockfish</strong> (een schaakprogramma) de andere kant over. Je speelt dan vrij verder tegen Stockfish. De sterkte is instelbaar via de ‘Zoekdiepte van de computer’.",
       "movesItem1": "<strong>Stockfish schaakmat zetten</strong> telt als alternatieve oplossing — geen leven verloren!",
       "movesItem2": "<strong>Stockfish zet jou schaakmat</strong> — je verliest een leven",
       "movesItem3": "De partij tegen Stockfish gaat eindeloos door totdat er schaakmat is of je opgeeft",
@@ -2487,9 +2485,9 @@
       "buttonsGiveUp": "<strong>Opgeven</strong> — Geef op, kost een leven",
       "settingsHeading": "Instellingen",
       "settingsStartRating": "<strong>Startrating</strong> — De puzzelrating waarmee je begint",
-      "settingsStockfishDepth": "<strong>Stockfish-diepte</strong> — Motorsterkte (1 = zeer zwak, 24 = maximale sterkte)",
+      "settingsStockfishDepth": "<strong>Zoekdiepte van de computer</strong> — Motorsterkte (1 = zeer zwak, 24 = maximale sterkte)",
       "settingsThemes": "<strong>Thema's</strong> — Optioneel: alleen bepaalde tactische thema's (bijv. \"vork pen\")",
-      "fasttrackHeading": "Moeilijkheidstoename (Fasttrack)",
+      "fasttrackHeading": "Moeilijkheidstoename",
       "fasttrackP1": "De toename past zich aan je eerdere prestaties aan: het analyseert je recente sessies en berekent de rating waarbij je doorgaans levens verliest.",
       "fasttrackPhase1": "<strong>Fase 1 (puzzels 1–{{p1End}})</strong> — Snelle toename tot je 1e drempelwaarde",
       "fasttrackPhase2": "<strong>Fase 2 (puzzels {{p2Start}}–{{p2End}})</strong> — Toename van de 1e naar de 2e drempelwaarde",
@@ -2501,7 +2499,7 @@
       "livesHint": "3 levens – drie fouten en de run is voorbij",
       "subtitle": "Toenemende moeilijkheid — hoe ver kom jij?",
       "startRating": "Startrating",
-      "stockfishDepth": "Stockfish-diepte",
+      "stockfishDepth": "Zoekdiepte van de computer",
       "stockfishDepthHint": "1 (zwak) – 24 (sterk)",
       "themes": "Thema's",
       "themesPlaceholder": "bijv. vork pen",
@@ -2679,7 +2677,7 @@
       "puzzles": "Puzzels",
       "menu": "Menu",
       "messages": "Berichten",
-      "courseDl": "Cursusdownload",
+      "courseDl": "Cursussen ophalen",
       "ci": "CI / Actions",
       "roles": "Rollen",
       "uploads": "Uploads",
@@ -2756,8 +2754,8 @@
         "modeUntil": "Tot een dag",
         "modeIndefinite": "Voor onbepaalde tijd",
         "dateLabel": "Geblokkeerd tot en met",
-        "reasonLabel": "Reden (optioneel)",
-        "reasonHint": "Alleen in de serverlog geschreven; de persoon ziet het niet.",
+        "reasonLabel": "Reden",
+        "reasonHint": "Optioneel. Alleen in de serverlog geschreven; de persoon ziet het niet.",
         "invalidDate": "Kies een dag vanaf vandaag.",
         "confirm": "Blokkeren",
         "statusUntil": "Geblokkeerd tot {{date}}",
@@ -2825,7 +2823,6 @@
         "study": "Studieboek"
       },
       "filters": {
-        "title": "Filter",
         "reset": "Filters resetten",
         "all": "Alle",
         "yes": "Ja",
@@ -2835,12 +2832,11 @@
     "groups": {
       "newGroup": "Nieuwe groep",
       "namePlaceholder": "Naam",
-      "descriptionOptional": "Beschrijving (optioneel)",
+      "descriptionOptional": "Beschrijving",
       "create": "Aanmaken",
       "empty": "Nog geen groepen aangemaakt.",
       "manageMembers": "Leden beheren",
       "deleteGroup": "Groep verwijderen",
-      "everyoneBadge": "Iedereen",
       "everyoneHint": "Elke gebruiker is automatisch lid van deze groep. Het lidmaatschap kan niet worden bewerkt. Deel een boek/cursus met deze groep om het voor iedereen zichtbaar te maken.",
       "membersOf": "Leden · {{name}}",
       "addUser": "Gebruiker toevoegen",
@@ -2905,11 +2901,11 @@
     },
     "puzzles": {
       "title": "Puzzels",
-      "backfillBtn": "Tagtabel bouwen",
+      "backfillBtn": "Themafilter opnieuw opbouwen",
       "backfillRunning": "Starten…",
-      "backfillConfirm": "De puzzeltagtabel nu bouwen / vernieuwen? Dit loopt als achtergrondtaak.",
-      "backfillStarted": "Tag-backfill gestart (loopt op de achtergrond).",
-      "backfillError": "Kon de backfill niet starten."
+      "backfillConfirm": "Het themafilter nu opnieuw opbouwen? Dit loopt op de achtergrond.",
+      "backfillStarted": "Het themafilter wordt op de achtergrond opnieuw opgebouwd.",
+      "backfillError": "Kon het opbouwen niet starten."
     },
     "menu": {
       "title": "Menuzichtbaarheid",
@@ -2972,7 +2968,7 @@
       "release": "Vrijgeven"
     },
     "courseDl": {
-      "title": "Cursussen van gebruikers downloaden",
+      "title": "Cursussen van gebruikers ophalen",
       "intro": "Neem een Chessable-cursus van een gebruiker over in je account, als repertoire of boek.",
       "introHelp": "De cursus wordt geladen met de Chessable-toegang van die gebruiker. Alleen gebruikers die hun toegang hebben opgeslagen, worden vermeld.",
       "selectUser": "Gebruiker",
@@ -2981,7 +2977,7 @@
       "noUsers": "Nog geen enkele gebruiker heeft Chessable-toegang opgeslagen.",
       "noCourses": "Geen cursussen gevonden voor deze gebruiker.",
       "loadError": "Kon de cursuslijst niet laden.",
-      "importError": "Kon de download niet starten.",
+      "importError": "Kon de cursus niet ophalen.",
       "done": "In je repertoires",
       "failed": "Mislukt",
       "queued": "positie {{n}} in de wachtrij",
@@ -3047,7 +3043,7 @@
         "rct_access": "Real Chess Training: daar inloggen met het RookHub-account en de cursushoofdstukken openen"
       },
       "groupTitle": "Rollen toewijzen aan een groep",
-      "groupHint": "Elk lid van de groep heeft deze rollen — wie erbij komt heeft meteen de rechten, wie vertrekt verliest ze. De rol admin en \"Iedereen\" zijn hier niet beschikbaar.",
+      "groupHint": "Elk lid van de groep heeft deze rollen — wie erbij komt heeft meteen de rechten, wie vertrekt verliest ze. De rol admin en \"Alle ingelogde gebruikers\" zijn hier niet beschikbaar.",
       "rolesForGroup": "Rollen van de groep {{name}}",
       "groups": "Groepen: {{names}}",
       "groupRolesSaved": "Groepsrollen opgeslagen — ze gelden meteen."
@@ -3528,6 +3524,7 @@
       "storedDepth": "Opgeslagen · diepte {{depth}} — nieuwe lijnen verschijnen zodra hij dieper is",
       "storedNodes": "Opgeslagen · {{nodes}} knopen — nieuwe lijnen verschijnen zodra hij verder is",
       "live": "Live",
+      "result": "Resultaat",
       "noLines": "Nog geen lijnen",
       "noLc0": "Er is geen Lc0-engine verbonden.",
       "pruned": "Lc0 stopte vanzelf bij {{nodes}} knopen — zijn zet staat vast.",
@@ -3872,8 +3869,8 @@
       "result": "Uitslag",
       "resultOpen": "Onbekend (*)",
       "date": "Datum",
-      "event": "Evenement (optioneel)",
-      "round": "Ronde (optioneel)",
+      "event": "Evenement",
+      "round": "Ronde",
       "entryHint": "Voer de partij in op het bord en voeg hem dan toe aan de clubdatabase. Op de volgende pagina controleer je de spelers.",
       "entryNoRight": "Je account mag geen partijen aan de clubdatabase toevoegen. Je kunt de partij hier wel naspelen en downloaden."
     },
@@ -4054,7 +4051,7 @@
     "byTheme": "Per thema",
     "worstThemes": "Zwakste thema's",
     "byRating": "Per rating (opgelost)",
-    "byRatingHint": "Opgeloste puzzels per ratingband — wijs aan voor nauwkeurigheid.",
+    "byRatingHint": "Opgeloste puzzels per ratingband, met de nauwkeurigheid eronder.",
     "activity": "Activiteit",
     "levelEmpty": "Niveau {{level}} heeft nog geen pogingen",
     "levelOther": "Niveau {{level}}: {{count}} pogingen",
@@ -4077,7 +4074,7 @@
       "title": "Offline activiteit registreren",
       "intro": "Getraind zonder scherm? Registreer partijen aan het bord, bordstudie, puzzelwerk of lessen — ze tellen net als online activiteit mee voor je doelen.",
       "kind": "Soort",
-      "note": "Notitie (optioneel)",
+      "note": "Notitie",
       "add": "Add",
       "saved": "Activiteit opgeslagen",
       "deleted": "Activiteit verwijderd",
@@ -4120,7 +4117,7 @@
       "startedAt": "Gestart om",
       "endedAt": "Geëindigd om",
       "startEndHint": "Een veld wijzigen werkt de andere automatisch bij; het einde kan nooit in de toekomst liggen.",
-      "noteLabel": "Notitie (optioneel)",
+      "noteLabel": "Notitie",
       "notePlaceholder": "bijv. \"les met Alice, openingsoefeningen\"",
       "saveEntry": "Item opslaan",
       "savedEntry": "Opgeslagen: {{minutes}} minuten",
@@ -4300,7 +4297,7 @@
       "endless": {
         "t": "Modus Eindeloos",
         "p": [
-          "In de modus Eindeloos los je een doorlopende reeks steeds moeilijkere puzzels op tot je te veel fouten maakt. Je stelt zelf de start-Elo, thema's, snelstartdrempels en Stockfish-diepte in.",
+          "In de modus Eindeloos los je een doorlopende reeks steeds moeilijkere puzzels op tot je te veel fouten maakt. Je stelt zelf de start-Elo, thema's, drempelwaarden en zoekdiepte van de computer in.",
           "Je record en afgeronde runs worden opgeslagen; bekijk de geschiedenis onder ☰ → Account → Puzzelgeschiedenis en archiveer oude runs."
         ]
       },
@@ -4615,7 +4612,7 @@
   "solveMode": {
     "title": "Hoe wil je hier spelen?",
     "titleFor": "Hoe wil je \"{{scope}}\" spelen?",
-    "intro": "Je keuze wordt op dit apparaat onthouden — je kunt op elk moment wisselen.",
+    "intro": "Je keuze wordt op dit apparaat onthouden.",
     "training": "Trainingsmodus",
     "trainingDesc": "De stukken blijven staan: je tikt het begin- en doelveld aan en speelt de zetten in je hoofd verder.",
     "easy": "Makkelijke modus",
@@ -4670,7 +4667,7 @@
       "title": "Op de achtergrond analyseren",
       "depth": "Doeldiepte",
       "lines": "Lijnen",
-      "titleLabel": "Titel (optioneel)",
+      "titleLabel": "Titel",
       "hint": "Loopt zodra de achtergrondengine vrij is en pauzeert terwijl je live met een externe engine analyseert. Je vindt het resultaat onder \"Analysetaken\".",
       "costHint": "Vuistregel: elke diepte boven ~27 kost een veelvoud van de vorige; 4+ lijnen vermenigvuldigen de tijd nog eens.",
       "noEngine": "Er is geen achtergrondengine ingesteld in je profiel.",
@@ -5316,7 +5313,7 @@
   "kids": {
     "endless": {
       "title": "Eindeloos",
-      "tileHint": "Zo ver als je kunt – met drie hartjes",
+      "tileHint": "Zo ver als je kunt – met drie hartjes",
       "task": "Vind de beste zet!",
       "hearts": "Nog {{count}} hartjes",
       "heartsOne": "Nog {{count}} hartje",
@@ -5329,8 +5326,8 @@
     },
     "home": {
       "title": "KidHub",
-      "subtitle": "Schaakpuzzels om te kraken – we beginnen heel makkelijk, niveau voor niveau.",
-      "savedAccount": "Je voortgang wordt in je account bewaard – op elk apparaat hetzelfde.",
+      "subtitle": "Schaakpuzzels om te kraken – we beginnen heel makkelijk, niveau voor niveau.",
+      "savedAccount": "Je voortgang wordt in je account bewaard – op elk apparaat hetzelfde.",
       "savedDevice": "Je voortgang blijft op dit apparaat. Log in om hem op elk apparaat te hebben.",
       "start": "Daar gaan we: niveau {{level}}",
       "continue": "Verder met niveau {{level}}",
@@ -5350,7 +5347,7 @@
       "lockedHint": "Dit niveau zit nog op slot. Maak eerst het niveau ervoor af!",
       "runAt": "Puzzel {{n}} van {{total}}",
       "runAtShort": "{{n}} van {{total}}",
-      "empty": "De niveaus worden klaargemaakt – kijk zo nog eens.",
+      "empty": "De niveaus worden klaargemaakt – kijk zo nog eens.",
       "progress": "{{done}} van {{total}} puzzels",
       "completed": "Niveau klaar!",
       "stars": "{{stars}} sterren",
@@ -5374,7 +5371,7 @@
     "themes": {
       "mate1": {
         "name": "Mat in 1",
-        "task": "Zet de koning mat – met maar één zet!"
+        "task": "Zet de koning mat – met maar één zet!"
       },
       "promote": {
         "name": "Promoveren",
@@ -5382,7 +5379,7 @@
       },
       "capture": {
         "name": "Gratis stuk",
-        "task": "Een stuk staat onbeschermd – pak het! Daarna is er nog één zet te vinden."
+        "task": "Een stuk staat onbeschermd – pak het! Daarna is er nog één zet te vinden."
       },
       "fork": {
         "name": "Vork",
@@ -5390,11 +5387,11 @@
       },
       "skewer": {
         "name": "Spies",
-        "task": "Val een groot stuk aan – er wacht er nog een achter!"
+        "task": "Val een groot stuk aan – er wacht er nog een achter!"
       },
       "mate2": {
         "name": "Mat in 2",
-        "task": "Zet mat – je hebt er twee zetten voor nodig!"
+        "task": "Zet mat – je hebt er twee zetten voor nodig!"
       },
       "pin": {
         "name": "Penning",
@@ -5402,7 +5399,7 @@
       },
       "discovered": {
         "name": "Aftrekaanval",
-        "task": "Zet één stuk weg – en het stuk erachter valt aan!"
+        "task": "Zet één stuk weg – en het stuk erachter valt aan!"
       },
       "other": {
         "name": "Puzzel",
@@ -5410,14 +5407,14 @@
       }
     },
     "feedback": {
-      "yourTurnWhite": "Jij bent aan de beurt – je speelt met wit!",
-      "yourTurnBlack": "Jij bent aan de beurt – je speelt met zwart!",
+      "yourTurnWhite": "Jij bent aan de beurt – je speelt met wit!",
+      "yourTurnBlack": "Jij bent aan de beurt – je speelt met zwart!",
       "good": "Goed! Ga nu verder …",
-      "wrong": "Oeps – die niet. Probeer het nog eens!",
+      "wrong": "Oeps – die niet. Probeer het nog eens!",
       "alternative": "Dat is ook een goede zet! Maar hier zoeken we een andere.",
       "solved1": "Super!",
       "solved2": "Goed gedaan!",
-      "solved3": "Geweldig – opgelost!",
+      "solved3": "Geweldig – opgelost!",
       "solved4": "Fantastisch!"
     },
     "hint": "Hint",
@@ -5441,10 +5438,10 @@
     "stars": {
       "title": "Sterrenjacht",
       "tileHint": "Eén stuk, veel sterren",
-      "intro": "Eet alle sterren op – precies één bij elke zet!",
+      "intro": "Eet alle sterren op – precies één bij elke zet!",
       "stage": "Etappe {{stage}}",
       "round": "Puzzel {{n}} van {{total}}",
-      "task": "Eet alle sterren op – precies één bij elke zet!",
+      "task": "Eet alle sterren op – precies één bij elke zet!",
       "left": "Nog {{count}} sterren",
       "leftOne": "Nog {{count}} ster",
       "completed": "Etappe klaar!",
@@ -5459,7 +5456,7 @@
         "playOne": "Jouw beurt! Nog {{count}} ster.",
         "good": "Lekker! Nog {{count}} sterren.",
         "goodOne": "Lekker! Nog {{count}} ster.",
-        "empty": "Oeps – elke zet moet een ster opeten!",
+        "empty": "Oeps – elke zet moet een ster opeten!",
         "deadEnd": "Vanaf daar kun je niet alle sterren bereiken. Probeer een andere!",
         "solved": "Alle sterren opgegeten! 🌟"
       },
@@ -5469,8 +5466,8 @@
         "hint": "Kies zelf het stuk en het aantal sterren",
         "piece": "Stuk",
         "count": "Aantal sterren",
-        "manyWays": "Veel sterren: er zijn meerdere wegen — elke weg die alle sterren opeet, telt.",
-        "tooMany": "Dat zijn nu te veel sterren voor dit stuk — probeer er minder.",
+        "manyWays": "Veel sterren: er zijn meerdere wegen — elke weg die alle sterren opeet, telt.",
+        "tooMany": "Dat zijn nu te veel sterren voor dit stuk — probeer er minder.",
         "less": "Minder sterren",
         "more": "Meer sterren",
         "range": "2 tot {{max}} sterren · ingedrukt houden om sneller te tellen",
@@ -5478,7 +5475,7 @@
       }
     },
     "authIntro": {
-      "login": "Je kunt zonder account spelen. Met een gratis account staat je voortgang op elk apparaat – het is hetzelfde account als op RookHub.",
+      "login": "Je kunt zonder account spelen. Met een gratis account staat je voortgang op elk apparaat – het is hetzelfde account als op RookHub.",
       "register": "Je kunt zonder account spelen. Met het account heb je je voortgang op elk apparaat en het werkt ook op RookHub."
     }
   },
@@ -5558,7 +5555,8 @@
     },
     "shared": {
       "notFound": "Deze gedeelde partij bestaat niet (meer).",
-      "intro": "Een partij uit het geheugen samengesteld: zetten, losse stellingen en de gaten ertussen. Klik om door te stappen, of gebruik de pijltjestoetsen.",
+      "intro": "Een partij uit het geheugen samengesteld: zetten, losse stellingen en de gaten ertussen.",
+      "introKeys": "Klik om door te stappen, of gebruik de pijltjestoetsen.",
       "position": "Onthouden stelling",
       "nothing": "Voor deze partij is nog niets vastgelegd.",
       "gapToPosition": "de weg naar de onthouden stelling is onbekend",
@@ -5612,7 +5610,7 @@
       "here": "Gat",
       "needPosition": "Leg de stelling na het gat vast, dan kunnen de zetten ertussen worden gezocht.",
       "discard": "Voorstellen weggooien",
-      "walkHint": "Stap met ← → door de lijn en stop waar je de stelling herkent.",
+      "walkHint": "Stap door de lijn en stop waar je de stelling herkent.",
       "positionFits": "Deze stelling klopt",
       "positionCorrect": "Deze stelling corrigeren",
       "acceptLine": "De hele lijn overnemen"
@@ -6004,7 +6002,8 @@
       "deviationItemOne": "{{move}} in plaats van {{instead}} — {{n}}× gespeeld"
     },
     "title": "Voorbereiden op een tegenstander",
-    "intro": "Zoek elke speler uit de partijdatabase (ChessBase Megabase en Lumbra's GigaBase): openingsprofiel, openingsboom en de laatste partijen om na te spelen.",
+    "intro": "Bekijk de openingen en laatste partijen van je tegenstander.",
+    "introMore": "Zoek elke speler uit de partijdatabase (ChessBase Megabase en Lumbra's GigaBase): openingsprofiel, openingsboom en de laatste partijen om na te spelen.",
     "searchLabel": "Naam of FIDE-ID",
     "searchHint": "Begin van de naam: \"Carlsen\", \"Carlsen, M\" of \"Magnus Carlsen\"",
     "searchError": "Het zoeken is mislukt. Probeer het opnieuw.",

@@ -52,8 +52,21 @@ describe('DeepAnalysisDialogComponent', () => {
     fixture.detectChanges();
     expect(sans(el)[0]).toContain('c5');
     expect(el.textContent).toContain('games.deep.live');
+    expect(el.textContent).toContain('games.deep.keeps');
     expect(el.textContent).toContain('games.deep.noLc0');
   });
+  it('d14: beide Aufträge fertig — „Ergebnis“ statt „Live“, kein „Läuft weiter“', () => {
+    const { fixture, http, el } = setup();
+    http.expectOne('/api/deep-analysis').flush({
+      stockfish: job(1, { status: 'done', reachedDepth: 40, resultJson: '{"depth":40,"pvs":[{"moves":["c7c5"],"cp":28}]}' }),
+      lc0: job(2, { status: 'done', resultJson: '{"depth":12,"nodes":500000,"pvs":[{"moves":["c7c5"],"cp":20}]}' }),
+      stockfishDepth: 40, lc0Nodes: 500000 });
+    fixture.detectChanges();
+    expect(el.textContent).toContain('games.deep.result');
+    expect(el.textContent).not.toContain('games.deep.live');
+    expect(el.textContent).not.toContain('games.deep.keeps');
+  });
+
   // UI-Sweep 2026-11-10 (d10-rk-sanpipe-dialoge-ebook-zugliste): Engine-Linien in den Figurenbuchstaben der Oberflächensprache.
   it('zeigt die Linien auf Deutsch mit deutschen Figurenbuchstaben (Sf3 statt Nf3)', () => {
     const { fixture, http, el } = setup();

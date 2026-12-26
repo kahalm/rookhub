@@ -226,6 +226,7 @@ describe('ClubGameSummaryComponent — verschmolzener Abschnitt „Die Partie“
     expect(p.querySelectorAll('.gt-var').length).toBe(1);
     expect(p.querySelector('button.gt-good')!.textContent).toBe('a6!');
     expect(p.querySelector('.gt-result')!.textContent).toBe('½–½');
+    expect(el.querySelector('.players .result')!.textContent).toBe('½–½');   // d14: Kopf in derselben Form
     // übrige Abschnitte wie bisher: Zug-Knopf im Listenpunkt
     expect(el.querySelector('li button.mv')!.textContent).toBe('2.Nf3');
   });
@@ -298,6 +299,8 @@ describe('ClubGameSummaryComponent — Design-Runde d10', () => {
     // d13-rk-zusammenfassung-sperrkarte-eigene-form: gemeinsame Karte — umrandeter Knopf, 40-px-Symbol wie auf der Partieseite.
     expect(home.classList).toContain('mat-mdc-outlined-button');
     expect(getComputedStyle(el.querySelector('app-share-unavailable mat-icon')!).width).toBe('40px');
+    // d14: so breit wie die Karte der Partieseite (Seitenbreite 1240 px), nicht 860 px wie der Text.
+    expect(el.querySelector('app-share-unavailable')!.getBoundingClientRect().width).toBeCloseTo(1240, 0);
     f.nativeElement.remove();
   });
 
@@ -744,6 +747,12 @@ describe('ClubGameSummaryComponent — Teilen-Menü', () => {
     const url = `${window.location.origin}/cg/cgtok/summary`;
     expect(written).toEqual([]);
     expect(snack.offerCopy).toHaveBeenCalledWith(url, 'games.shareCopied', url);
+  });
+
+  it('d14: Vereinspartie nur mit ⋮ (kein Admin): die leere Knopfzeile entfällt am Handy', () => {
+    const { el } = render(undefined, { id: '5' }, { perms: ['league.view'] });
+    expect(el.querySelector('.head-actions')!.classList).toContain('menu-only');
+    expect(el.querySelector('.head-actions a.summary-link, .head-actions .summary-request')).toBeNull();
   });
 
   it('Vereinspartie ohne league.view: kein Menü', () => {

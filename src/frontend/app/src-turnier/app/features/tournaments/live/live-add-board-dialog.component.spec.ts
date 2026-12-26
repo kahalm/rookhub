@@ -6,6 +6,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { AddBoardDialogData, LiveAddBoardDialogComponent } from './live-add-board-dialog.component';
 import { ExternalRoundView } from './live-boards.models';
+import { useRealTranslations } from '@rh/testing/real-translations';
 
 const WM: ExternalRoundView = {
   roundId: 'fnmEB1kH', roundName: 'Game 3', tourName: 'FIDE World Championship 2026', url: 'https://lichess.org/broadcast/-/-/fnmEB1kH',
@@ -153,6 +154,11 @@ describe('LiveAddBoardDialogComponent', () => {
     try {
       const c = fixture.componentInstance;
       expect(el.querySelector('mat-dialog-content')!.classList).toContain('rh-scroll-hint');
+      // d14-t-live-dialog-linkfeld-abgeschnitten: mit echtem Text passt die Beschriftung neben „Laden“
+      await useRealTranslations('de');
+      await fixture.whenStable();
+      const label = el.querySelector('.ab-link mat-label')!.parentElement!;
+      expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
       c.link.set('https://lichess.org/broadcast/fide-world-chess-championship-2026/game-3/fnmEB1kH/RD8sbYw1');
       c.lookup();
       http.expectOne(r => r.url === '/api/live-boards/external').flush({ ...WM, games: [{ ...WM.games[0], result: '1/2-1/2' }] });

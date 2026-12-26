@@ -84,7 +84,7 @@ export interface WoodpeckerDeadlineDialogData { plan: WoodpeckerPlan; }
     .wdl-name { margin: 0 0 8px; font-size: .85rem; color: var(--mat-sys-on-surface-variant); overflow-wrap: anywhere; }
     .wdl-intro { margin: 0 0 8px; }
     .wdl-head { margin: 12px 0 8px; font-size: 1rem; font-weight: 500; }
-    .wdl-days { width: 160px; max-width: 100%; }
+    .wdl-days { width: 100%; }
     .hint { margin: 4px 0 0; font-size: .85rem; color: var(--mat-sys-on-surface-variant); }
   `],
 })

@@ -152,7 +152,7 @@ interface SearchState {
                       }
                     </div>
                     @if (h.move || h.text) {
-                      <p class="snippet">@if (h.move) {<strong>{{ h.move | san }}</strong> }{{ h.text }}</p>
+                      <p class="snippet">@if (h.move) {<strong>{{ h.move | san }}</strong> }{{ h.text | san: 'text' }}</p>
                     }
                     <div class="hit-actions">
                       <a mat-button class="tv-hit-watch rh-tile-target" [routerLink]="['/training-videos', h.lessonId]" [queryParams]="hitParams(h)">
@@ -206,7 +206,7 @@ interface SearchState {
                 </div>
               </div>
               @if (l.summary) {
-                <p class="summary" [id]="'tv-sum-' + l.id" [appClampMore]="l.summary" [clampLines]="3" [clampExpanded]="open().has(l.id)">
+                <p class="summary" [id]="'tv-sum-' + l.id" [appClampMore]="l.summary | san: 'text'" [clampLines]="3" [clampExpanded]="open().has(l.id)">
                   <span class="clamp-text"></span>
                   <button type="button" class="clamp-more" [attr.aria-controls]="'tv-sum-' + l.id" [attr.aria-expanded]="open().has(l.id)"
                           (click)="toggle(l.id)">{{ (open().has(l.id) ? 'common.showLess' : 'common.showMore') | translate }}</button>
@@ -215,7 +215,7 @@ interface SearchState {
               @if (l.games.length) {
                 <ul class="games">
                   @for (g of l.games; track g.key) {
-                    <li><span class="game-name">{{ label(g) }}</span> <span class="chip kind">{{ kindKey(g) | translate }}</span></li>
+                    <li><span class="game-name">{{ label(g) }}</span>&ngsp;<span class="chip kind">{{ kindKey(g) | translate }}</span></li>
                   }
                 </ul>
               }
@@ -270,6 +270,8 @@ interface SearchState {
     .clamp-more { background: none; border: 0; padding: 0 2px; color: var(--rh-accent); cursor: pointer; font: inherit; text-decoration: underline; }
     .games { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: .9rem; }
     .games li { min-width: 0; overflow-wrap: anywhere; }
+    /* Abstand am Namen, nicht an der Art: rutscht sie in die nächste Zeile, steht sie bündig. */
+    .games .game-name { margin-inline-end: 4px; }
     .chip { font-size: .72rem; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, currentColor 10%, transparent); white-space: nowrap; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 4px; }
     /* Handy: Titel + zwei Symbolknöpfe in einer Zeile, Suchfeld + zwei Symbolknöpfe in der nächsten (erst unter ~270 px

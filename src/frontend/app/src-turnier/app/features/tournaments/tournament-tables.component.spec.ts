@@ -698,6 +698,24 @@ describe('TournamentTablesComponent', () => {
     expect(Math.abs((s.top + s.bottom) / 2 - (r.top + r.bottom) / 2)).toBeLessThanOrEqual(2);
   });
 
+  // d14-t-startliste-stern-versetzt: in der Flex-Zeile der Handy-Karte wirkte das vertical-align der Tabellen nicht
+  it('Favoriten-Stern sitzt auch in der Handy-Karte auf der Mitte der Nummer', () => {
+    component.players = component.displayedPlayers = [player()];
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const cards = el.querySelector<HTMLElement>('.player-cards')!;
+    for (let e: HTMLElement | null = cards; e && e !== el; e = e.parentElement) if (e.classList.contains('mobile-only')) e.style.display = 'block';
+    const mid = (sel: string) => { const r = cards.querySelector(sel)!.getBoundingClientRect(); expect(r.height).toBeGreaterThan(0); return (r.top + r.bottom) / 2; };
+    expect(Math.abs(mid('.fav-icon-sm') - mid('.player-snr'))).toBeLessThanOrEqual(2);
+    // Ohne geladene Symbolschrift hätte auch „baseline“ die Mitte getroffen
+    expect(getComputedStyle(cards.querySelector('.fav-icon-sm')!).alignSelf).toBe('flex-start');
+    const name = cards.querySelector<HTMLElement>('.player-name')!;
+    name.textContent = 'Mustermann-Oberlechner, Maximilian Alexander';
+    cards.style.width = '330px';
+    expect(name.offsetHeight).withContext('Name bricht um').toBeGreaterThan(25);
+    expect(Math.abs(mid('.fav-icon-sm') - mid('.player-snr'))).withContext('zweizeiliger Name').toBeLessThanOrEqual(2);
+  });
+
   // d4-t-teams-tabelle-spalten-gestreckt: ohne Punkte-Spalte wurde die Rangspalte bei 1920 px ≈ 220 px breit.
   it('Teams-Tabelle breit: Rangspalte höchstens 80 px, der Name nimmt den Rest', async () => {
     const host = fixture.nativeElement as HTMLElement;

@@ -771,12 +771,9 @@
       "createFailed": "Impossibile creare il token",
       "never": "—",
       "col": {
-        "name": "Nome",
-        "prefix": "Prefisso",
         "created": "Creato",
         "lastUsed": "Ultimo utilizzo",
-        "expires": "Scade",
-        "scope": "Ambito"
+        "expires": "Scade"
       },
       "dialog": {
         "title": "Nuovo token API",
@@ -1683,7 +1680,7 @@
       "addSearch": "Cerca giocatore o squadra",
       "addNoMatch": "Nessuna partita trovata.",
       "addOther": "Da un’altra trasmissione (Lichess o chess.com)",
-      "addLinkLabel": "Link a una partita o a un turno",
+      "addLinkLabel": "Link",
       "addLinkHint": "ad es. lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 o chess.com/events/…/03/…",
       "addLoad": "Carica",
       "addLoadFailed": "Impossibile caricare la trasmissione.",
@@ -1694,6 +1691,7 @@
       "removeBoard": "Rimuovi scacchiera",
       "resultOverlay": "Partita terminata: {{result}}",
       "extLoading": "Caricamento della trasmissione …",
+      "extUnnamed": "Trasmissione",
       "extPending": "In attesa di {{count}} partite …",
       "extPendingOne": "In attesa di {{count}} partita …",
       "eloAvgTip": "Media su {{count}} scacchiere",
@@ -2472,11 +2470,11 @@
       "title": "Modalità puzzle infinita",
       "open": "Aiuto sulla modalità infinita",
       "gameplayHeading": "Come funziona",
-      "gameplayP1": "Risolvi puzzle di scacchi a difficoltà crescente. Inizi con una valutazione configurabile e sali sempre più in alto. La valutazione aumenta automaticamente lungo le fasi Fasttrack (vedi sotto).",
+      "gameplayP1": "Risolvi puzzle di scacchi a difficoltà crescente. Inizi con una valutazione configurabile e sali sempre più in alto. La valutazione aumenta automaticamente, prima in fretta, poi più lentamente (vedi «Aumento della difficoltà»).",
       "gameplayP2": "Hai <strong>3 vite</strong>. A 0 vite la partita è terminata.",
       "movesHeading": "Mosse & Stockfish",
       "movesP1": "Ogni puzzle ha una <strong>soluzione prevista</strong> (una sequenza di mosse). Finché giochi le mosse giuste, segui quella linea.",
-      "movesP2": "Se giochi una <strong>mossa sbagliata</strong>, <strong>Stockfish</strong> (un motore scacchistico) prende il controllo dell'altro lato. Giochi poi liberamente contro Stockfish. La sua forza è regolabile tramite la Profondità Stockfish.",
+      "movesP2": "Se giochi una <strong>mossa sbagliata</strong>, <strong>Stockfish</strong> (un motore scacchistico) prende il controllo dell'altro lato. Giochi poi liberamente contro Stockfish. La sua forza è regolabile tramite la «Profondità di ricerca del computer».",
       "movesItem1": "<strong>Dare scacco matto a Stockfish</strong> vale come soluzione alternativa — nessuna vita persa!",
       "movesItem2": "<strong>Stockfish ti dà scacco matto</strong> — perdi una vita",
       "movesItem3": "La partita contro Stockfish continua all'infinito fino allo scacco matto o alla rinuncia",
@@ -2487,9 +2485,9 @@
       "buttonsGiveUp": "<strong>Rinuncia</strong> — Concedi, costa una vita",
       "settingsHeading": "Impostazioni",
       "settingsStartRating": "<strong>Valutazione iniziale</strong> — La valutazione dei puzzle da cui si parte",
-      "settingsStockfishDepth": "<strong>Profondità Stockfish</strong> — Forza del motore (1 = molto debole, 24 = forza massima)",
+      "settingsStockfishDepth": "<strong>Profondità di ricerca del computer</strong> — Forza del motore (1 = molto debole, 24 = forza massima)",
       "settingsThemes": "<strong>Temi</strong> — Facoltativo: solo certi temi tattici (es. \"forchetta inchiodatura\")",
-      "fasttrackHeading": "Aumento della difficoltà (Fasttrack)",
+      "fasttrackHeading": "Aumento della difficoltà",
       "fasttrackP1": "L'aumento si adatta alle prestazioni passate: analizza le sessioni recenti e calcola la valutazione alla quale si perdono tipicamente le vite.",
       "fasttrackPhase1": "<strong>Fase 1 (Puzzle 1–{{p1End}})</strong> — Aumento rapido fino alla 1ª soglia",
       "fasttrackPhase2": "<strong>Fase 2 (Puzzle {{p2Start}}–{{p2End}})</strong> — Aumento dalla 1ª alla 2ª soglia",
@@ -2501,7 +2499,7 @@
       "livesHint": "3 vite – tre errori e la sessione finisce",
       "subtitle": "Difficoltà progressiva — fin dove riesci ad arrivare?",
       "startRating": "Valutazione iniziale",
-      "stockfishDepth": "Profondità Stockfish",
+      "stockfishDepth": "Profondità di ricerca del computer",
       "stockfishDepthHint": "1 (debole) – 24 (forte)",
       "themes": "Temi",
       "themesPlaceholder": "es. forchetta inchiodatura",
@@ -2679,7 +2677,7 @@
       "puzzles": "Puzzle",
       "menu": "Menu",
       "messages": "Messaggi",
-      "courseDl": "Download corsi",
+      "courseDl": "Recupera corsi",
       "ci": "CI / Actions",
       "roles": "Ruoli",
       "uploads": "Caricamenti",
@@ -2756,8 +2754,8 @@
         "modeUntil": "Fino a un giorno",
         "modeIndefinite": "A tempo indeterminato",
         "dateLabel": "Bloccato fino al giorno incluso",
-        "reasonLabel": "Motivo (facoltativo)",
-        "reasonHint": "Scritto solo nel log del server; la persona non lo vede.",
+        "reasonLabel": "Motivo",
+        "reasonHint": "Facoltativo. Scritto solo nel log del server; la persona non lo vede.",
         "invalidDate": "Scegli un giorno da oggi in poi.",
         "confirm": "Blocca",
         "statusUntil": "Bloccato fino al {{date}}",
@@ -2825,7 +2823,6 @@
         "study": "Libro di studio"
       },
       "filters": {
-        "title": "Filtro",
         "reset": "Azzera filtri",
         "all": "Tutti",
         "yes": "Sì",
@@ -2835,12 +2832,11 @@
     "groups": {
       "newGroup": "Nuovo gruppo",
       "namePlaceholder": "Nome",
-      "descriptionOptional": "Descrizione (facoltativa)",
+      "descriptionOptional": "Descrizione",
       "create": "Crea",
       "empty": "Nessun gruppo creato ancora.",
       "manageMembers": "Gestisci membri",
       "deleteGroup": "Elimina gruppo",
-      "everyoneBadge": "Tutti",
       "everyoneHint": "Ogni utente è automaticamente membro di questo gruppo. L'appartenenza non si può modificare. Condividi un libro/corso con questo gruppo per renderlo visibile a tutti.",
       "membersOf": "Membri · {{name}}",
       "addUser": "Aggiungi utente",
@@ -2905,11 +2901,11 @@
     },
     "puzzles": {
       "title": "Puzzle",
-      "backfillBtn": "Costruisci tabella tag",
+      "backfillBtn": "Ricostruisci filtro dei temi",
       "backfillRunning": "Avvio…",
-      "backfillConfirm": "Costruire / aggiornare ora la tabella dei tag dei puzzle? Viene eseguita come lavoro in background.",
-      "backfillStarted": "Backfill dei tag avviato (in background).",
-      "backfillError": "Impossibile avviare il backfill."
+      "backfillConfirm": "Ricostruire ora il filtro dei temi? Viene eseguito in background.",
+      "backfillStarted": "Il filtro dei temi viene ricostruito in background.",
+      "backfillError": "Impossibile avviare la ricostruzione."
     },
     "menu": {
       "title": "Visibilità del menu",
@@ -2972,7 +2968,7 @@
       "release": "Rilascia"
     },
     "courseDl": {
-      "title": "Scarica corsi dagli utenti",
+      "title": "Recupera corsi dagli utenti",
       "intro": "Copia nel tuo account un corso Chessable di un utente, come repertorio o libro.",
       "introHelp": "Il corso viene caricato con l'accesso Chessable di quell'utente. Sono elencati solo gli utenti che hanno salvato il proprio accesso.",
       "selectUser": "Utente",
@@ -2981,7 +2977,7 @@
       "noUsers": "Nessun utente ha ancora salvato un accesso Chessable.",
       "noCourses": "Nessun corso trovato per questo utente.",
       "loadError": "Impossibile caricare l'elenco dei corsi.",
-      "importError": "Impossibile avviare il download.",
+      "importError": "Impossibile recuperare il corso.",
       "done": "Nei tuoi repertori",
       "failed": "Non riuscito",
       "queued": "posizione {{n}} in coda",
@@ -3047,7 +3043,7 @@
         "rct_access": "Real Chess Training: accedere lì con l’account RookHub e aprire i capitoli del corso"
       },
       "groupTitle": "Assegna ruoli a un gruppo",
-      "groupHint": "Ogni membro del gruppo ha questi ruoli — chi entra ottiene subito i diritti, chi esce li perde. Il ruolo admin e “Tutti” non sono disponibili qui.",
+      "groupHint": "Ogni membro del gruppo ha questi ruoli — chi entra ottiene subito i diritti, chi esce li perde. Il ruolo admin e “Tutti gli utenti connessi” non sono disponibili qui.",
       "rolesForGroup": "Ruoli del gruppo {{name}}",
       "groups": "Gruppi: {{names}}",
       "groupRolesSaved": "Ruoli del gruppo salvati — valgono subito."
@@ -3528,6 +3524,7 @@
       "storedDepth": "Salvata · profondità {{depth}} — le nuove linee compaiono quando si va più a fondo",
       "storedNodes": "Salvata · {{nodes}} nodi — le nuove linee compaiono quando si va oltre",
       "live": "Live",
+      "result": "Risultato",
       "noLines": "Ancora nessuna linea",
       "noLc0": "Nessun motore Lc0 collegato.",
       "pruned": "Lc0 si è fermato da solo a {{nodes}} nodi — la sua mossa è decisa.",
@@ -3872,8 +3869,8 @@
       "result": "Risultato",
       "resultOpen": "Sconosciuto (*)",
       "date": "Data",
-      "event": "Evento (facoltativo)",
-      "round": "Turno (facoltativo)",
+      "event": "Evento",
+      "round": "Turno",
       "entryHint": "Inserisci la partita sulla scacchiera, poi aggiungila al database del club. Verificherai i giocatori nella pagina successiva.",
       "entryNoRight": "Il tuo account non può aggiungere partite al database del club. Qui puoi comunque ripercorrere e scaricare la partita."
     },
@@ -4054,7 +4051,7 @@
     "byTheme": "Per tema",
     "worstThemes": "Temi più deboli",
     "byRating": "Per valutazione (risolti)",
-    "byRatingHint": "Puzzle risolti per fascia di valutazione — passa il mouse per la precisione.",
+    "byRatingHint": "Puzzle risolti per fascia di valutazione, sotto la precisione.",
     "activity": "Attività",
     "levelEmpty": "Il livello {{level}} non ha ancora tentativi",
     "levelOther": "Livello {{level}}: {{count}} tentativi",
@@ -4077,7 +4074,7 @@
       "title": "Registra attività offline",
       "intro": "Ti sei allenato lontano dallo schermo? Registra partite a tavolino, studio sulla scacchiera, puzzle o lezioni — contano per i tuoi obiettivi come l'attività online.",
       "kind": "Tipo",
-      "note": "Nota (facoltativa)",
+      "note": "Nota",
       "add": "Add",
       "saved": "Attività salvata",
       "deleted": "Attività eliminata",
@@ -4120,7 +4117,7 @@
       "startedAt": "Iniziato alle",
       "endedAt": "Terminato alle",
       "startEndHint": "Modificando un campo gli altri si aggiornano automaticamente; la fine non può mai essere nel futuro.",
-      "noteLabel": "Nota (facoltativa)",
+      "noteLabel": "Nota",
       "notePlaceholder": "es. “lezione con Alice, esercizi d'apertura”",
       "saveEntry": "Salva voce",
       "savedEntry": "Salvato: {{minutes}} minuti",
@@ -4300,7 +4297,7 @@
       "endless": {
         "t": "Modalità infinita",
         "p": [
-          "Nella modalità infinita risolvi una serie continua di puzzle sempre più difficili finché non commetti troppi errori. Imposti tu Elo iniziale, temi, soglie di avanzamento rapido e profondità di Stockfish.",
+          "Nella modalità infinita risolvi una serie continua di puzzle sempre più difficili finché non commetti troppi errori. Imposti tu Elo iniziale, temi, soglie e profondità di ricerca del computer.",
           "Il tuo record e le sessioni concluse vengono salvati; consulta la cronologia in ☰ → Account → Cronologia puzzle e archivia le sessioni vecchie."
         ]
       },
@@ -4615,7 +4612,7 @@
   "solveMode": {
     "title": "Come vuoi giocare qui?",
     "titleFor": "Come vuoi giocare “{{scope}}”?",
-    "intro": "La tua scelta viene ricordata su questo dispositivo — puoi cambiarla in qualsiasi momento.",
+    "intro": "La tua scelta viene ricordata su questo dispositivo.",
     "training": "Modalità allenamento",
     "trainingDesc": "I pezzi restano dove sono: tocchi la casa di partenza e quella di arrivo e continui a giocare le mosse a mente.",
     "easy": "Modalità facile",
@@ -4670,7 +4667,7 @@
       "title": "Analizza in background",
       "depth": "Profondità obiettivo",
       "lines": "Linee",
-      "titleLabel": "Titolo (facoltativo)",
+      "titleLabel": "Titolo",
       "hint": "Parte appena il motore in background è libero e va in pausa mentre analizzi dal vivo con un motore esterno. Troverai il risultato sotto “Lavori di analisi”.",
       "costHint": "Regola pratica: ogni livello di profondità oltre ~27 richiede un multiplo del precedente; 4+ linee moltiplicano di nuovo il tempo.",
       "noEngine": "Nel tuo profilo non è impostato alcun motore in background.",
@@ -5316,7 +5313,7 @@
   "kids": {
     "endless": {
       "title": "Infinito",
-      "tileHint": "Più lontano che puoi – con tre cuori",
+      "tileHint": "Più lontano che puoi – con tre cuori",
       "task": "Trova la mossa migliore!",
       "hearts": "Ti restano {{count}} cuori",
       "heartsOne": "Ti resta {{count}} cuore",
@@ -5329,8 +5326,8 @@
     },
     "home": {
       "title": "KidHub",
-      "subtitle": "Puzzle di scacchi da risolvere – si comincia facilissimo, livello dopo livello.",
-      "savedAccount": "I tuoi progressi sono salvati nel tuo account – uguali su ogni dispositivo.",
+      "subtitle": "Puzzle di scacchi da risolvere – si comincia facilissimo, livello dopo livello.",
+      "savedAccount": "I tuoi progressi sono salvati nel tuo account – uguali su ogni dispositivo.",
       "savedDevice": "I tuoi progressi restano su questo dispositivo. Accedi per averli su ogni dispositivo.",
       "start": "Si parte: livello {{level}}",
       "continue": "Continua con il livello {{level}}",
@@ -5350,7 +5347,7 @@
       "lockedHint": "Questo livello è ancora bloccato. Prima finisci quello precedente!",
       "runAt": "Puzzle {{n}} di {{total}}",
       "runAtShort": "{{n}} di {{total}}",
-      "empty": "Stiamo preparando i livelli – riprova tra un attimo.",
+      "empty": "Stiamo preparando i livelli – riprova tra un attimo.",
       "progress": "{{done}} di {{total}} puzzle",
       "completed": "Livello completato!",
       "stars": "{{stars}} stelle",
@@ -5374,7 +5371,7 @@
     "themes": {
       "mate1": {
         "name": "Matto in 1",
-        "task": "Dai scacco matto al re – con una sola mossa!"
+        "task": "Dai scacco matto al re – con una sola mossa!"
       },
       "promote": {
         "name": "Promozione",
@@ -5382,7 +5379,7 @@
       },
       "capture": {
         "name": "Pezzo libero",
-        "task": "Un pezzo è rimasto senza protezione – prendilo! Poi c'è ancora una mossa da trovare."
+        "task": "Un pezzo è rimasto senza protezione – prendilo! Poi c'è ancora una mossa da trovare."
       },
       "fork": {
         "name": "Forchetta",
@@ -5390,11 +5387,11 @@
       },
       "skewer": {
         "name": "Infilata",
-        "task": "Attacca un pezzo grande – dietro ce n'è un altro che aspetta!"
+        "task": "Attacca un pezzo grande – dietro ce n'è un altro che aspetta!"
       },
       "mate2": {
         "name": "Matto in 2",
-        "task": "Dai scacco matto – ti servono due mosse!"
+        "task": "Dai scacco matto – ti servono due mosse!"
       },
       "pin": {
         "name": "Inchiodatura",
@@ -5402,7 +5399,7 @@
       },
       "discovered": {
         "name": "Attacco di scoperta",
-        "task": "Sposta un pezzo – e quello dietro attacca!"
+        "task": "Sposta un pezzo – e quello dietro attacca!"
       },
       "other": {
         "name": "Puzzle",
@@ -5410,14 +5407,14 @@
       }
     },
     "feedback": {
-      "yourTurnWhite": "Tocca a te – giochi col Bianco!",
-      "yourTurnBlack": "Tocca a te – giochi col Nero!",
+      "yourTurnWhite": "Tocca a te – giochi col Bianco!",
+      "yourTurnBlack": "Tocca a te – giochi col Nero!",
       "good": "Giusto! Ora continua …",
-      "wrong": "Ops – non quella. Riprova!",
+      "wrong": "Ops – non quella. Riprova!",
       "alternative": "Anche questa è una buona mossa! Ma qui ne cerchiamo un'altra.",
       "solved1": "Grande!",
       "solved2": "Ben fatto!",
-      "solved3": "Fantastico – risolto!",
+      "solved3": "Fantastico – risolto!",
       "solved4": "Fortissimo!"
     },
     "hint": "Aiuto",
@@ -5441,10 +5438,10 @@
     "stars": {
       "title": "Caccia alle stelle",
       "tileHint": "Un pezzo, tante stelle",
-      "intro": "Mangia tutte le stelle – esattamente una a ogni mossa!",
+      "intro": "Mangia tutte le stelle – esattamente una a ogni mossa!",
       "stage": "Tappa {{stage}}",
       "round": "Puzzle {{n}} di {{total}}",
-      "task": "Mangia tutte le stelle – esattamente una a ogni mossa!",
+      "task": "Mangia tutte le stelle – esattamente una a ogni mossa!",
       "left": "Restano {{count}} stelle",
       "leftOne": "Resta {{count}} stella",
       "completed": "Tappa completata!",
@@ -5459,7 +5456,7 @@
         "playOne": "Tocca a te! Resta {{count}} stella.",
         "good": "Gnam! Restano {{count}} stelle.",
         "goodOne": "Gnam! Resta {{count}} stella.",
-        "empty": "Ops – ogni mossa deve mangiare una stella!",
+        "empty": "Ops – ogni mossa deve mangiare una stella!",
         "deadEnd": "Da lì non riesci a raggiungere tutte le stelle. Provane un'altra!",
         "solved": "Tutte le stelle mangiate! 🌟"
       },
@@ -5469,8 +5466,8 @@
         "hint": "Scegli tu il pezzo e il numero di stelle",
         "piece": "Pezzo",
         "count": "Numero di stelle",
-        "manyWays": "Tante stelle: ci sono più strade — vale ogni strada che mangia tutte le stelle.",
-        "tooMany": "Per ora sono troppe stelle per questo pezzo — provane di meno.",
+        "manyWays": "Tante stelle: ci sono più strade — vale ogni strada che mangia tutte le stelle.",
+        "tooMany": "Per ora sono troppe stelle per questo pezzo — provane di meno.",
         "less": "Meno stelle",
         "more": "Più stelle",
         "range": "Da 2 a {{max}} stelle · tieni premuto per contare più veloce",
@@ -5478,7 +5475,7 @@
       }
     },
     "authIntro": {
-      "login": "Puoi giocare senza account. Con un account gratuito i tuoi progressi sono su ogni dispositivo – è lo stesso account di RookHub.",
+      "login": "Puoi giocare senza account. Con un account gratuito i tuoi progressi sono su ogni dispositivo – è lo stesso account di RookHub.",
       "register": "Puoi giocare senza account. L'account porta i tuoi progressi su ogni dispositivo e funziona anche su RookHub."
     }
   },
@@ -5558,7 +5555,8 @@
     },
     "shared": {
       "notFound": "Questa partita condivisa non esiste (più).",
-      "intro": "Una partita ricomposta a memoria: mosse, singole posizioni e le lacune tra di esse. Clicca per scorrerla o usa i tasti freccia.",
+      "intro": "Una partita ricomposta a memoria: mosse, singole posizioni e le lacune tra di esse.",
+      "introKeys": "Clicca per scorrerla o usa i tasti freccia.",
       "position": "Posizione ricordata",
       "nothing": "Per questa partita non è ancora stato registrato nulla.",
       "gapToPosition": "il percorso fino alla posizione ricordata è sconosciuto",
@@ -5612,7 +5610,7 @@
       "here": "Lacuna",
       "needPosition": "Registra la posizione dopo la lacuna, poi si potranno cercare le mosse intermedie.",
       "discard": "Scarta le proposte",
-      "walkHint": "Scorri la linea con ← → e fermati dove riconosci la posizione.",
+      "walkHint": "Scorri la linea e fermati dove riconosci la posizione.",
       "positionFits": "Questa posizione è giusta",
       "positionCorrect": "Correggi questa posizione",
       "acceptLine": "Prendi l'intera linea"
@@ -6004,7 +6002,8 @@
       "deviationItemOne": "{{move}} invece di {{instead}} — giocata {{n}}×"
     },
     "title": "Prepararsi a un avversario",
-    "intro": "Cerca qualsiasi giocatore del database di partite (ChessBase Megabase e Lumbra’s GigaBase): profilo d'apertura, albero delle aperture e le ultime partite da rigiocare.",
+    "intro": "Guarda le aperture e le ultime partite del tuo avversario.",
+    "introMore": "Cerca qualsiasi giocatore del database di partite (ChessBase Megabase e Lumbra’s GigaBase): profilo d'apertura, albero delle aperture e le ultime partite da rigiocare.",
     "searchLabel": "Nome o ID FIDE",
     "searchHint": "Inizio del nome: “Carlsen”, “Carlsen, M” o “Magnus Carlsen”",
     "searchError": "La ricerca non è riuscita. Riprova.",

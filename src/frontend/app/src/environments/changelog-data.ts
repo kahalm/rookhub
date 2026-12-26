@@ -11,6 +11,70 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.212.0', date: '2026-12-26', changes: [
+      {
+        en: 'Tournament map: tapping a tournament in the popup of a place opens it again instead of closing the popup, and the popup is readable in the dark design. “Colour by” no longer covers it on phones.',
+        de: 'Turnierkarte: Ein Tipp auf ein Turnier im Fenster eines Ortes zeigt es wieder an, statt das Fenster zu schließen, und das Fenster ist im dunklen Design lesbar. „Einfärben nach“ verdeckt es am Handy nicht mehr.',
+      },
+      {
+        en: 'Live boards: after a checkmate you see the result instead of “#0”, a failed connection shows an error with “Try again” instead of an endless spinner, and a single board is shown larger.',
+        de: 'Live-Bretter: Nach einem Matt steht das Ergebnis da statt „#0“, bei gescheiterter Verbindung kommt eine Meldung mit „Erneut versuchen“ statt eines endlosen Ladekreises, und ein einzelnes Brett wird größer gezeigt.',
+      },
+      {
+        en: 'Profile: “Revoke” for API tokens can be reached at every screen width, and the button for deleting your account is clearly red.',
+        de: 'Profil: „Widerrufen“ bei API-Tokens ist auf jeder Bildschirmbreite erreichbar, und der Knopf zum Löschen des Kontos ist deutlich rot.',
+      },
+      {
+        en: 'Analyse together: signed-in users appear under their name instead of as “Guest”.',
+        de: 'Gemeinsam analysieren: Wer angemeldet ist, steht mit seinem Namen in der Liste statt als „Gast“.',
+      },
+      {
+        en: 'Training goals: on phones the tracker starts at the current week, dates follow your language, and “partly reached” is easy to tell from “all goals”.',
+        de: 'Trainingsziele: Am Handy beginnt der Tracker bei der aktuellen Woche, Datumsangaben folgen deiner Sprache, und „teilweise erreicht“ ist gut von „alle Ziele“ zu unterscheiden.',
+      },
+      {
+        en: 'Trainer lessons: moves in summaries, comments and search results use the piece letters of your language.',
+        de: 'Trainerstunden: Züge in Zusammenfassungen, Kommentaren und Suchtreffern stehen mit den Figurenbuchstaben deiner Sprache.',
+      },
+      {
+        en: 'Weekly post: names in the leaderboard are no longer broken in the middle of a word on phones.',
+        de: 'Wochenpost: In der Bestenliste werden Namen am Handy nicht mehr mitten im Wort umgebrochen.',
+      },
+      {
+        en: 'Endless: levels count from 1 everywhere, and archived runs are easy to read and carry an “Archived” badge.',
+        de: 'Endlos: Die Stufe zählt überall ab 1, und archivierte Läufe sind gut lesbar und tragen das Abzeichen „Archiviert“.',
+      },
+      {
+        en: 'Woodpecker: when a cycle is ready, you see its number and target length, not those of the finished one.',
+        de: 'Woodpecker: Ist ein Zyklus bereit, stehen seine Nummer und seine Zieldauer da, nicht die des beendeten.',
+      },
+      {
+        en: 'Courses and repertoires: cards, badges and buttons share one style; without a connection only what works offline is offered. In German, “Sequenziell” is now “Der Reihe nach”.',
+        de: 'Kurse und Repertoires: Karten, Abzeichen und Knöpfe sind einheitlich, und ohne Verbindung steht nur da, was auch offline geht. „Sequenziell“ heißt jetzt „Der Reihe nach“.',
+      },
+      {
+        en: 'LeagueHub: open rounds say so instead of marking every board as not filled, shared games show every move in the list, and colour dots only appear once the colour is known.',
+        de: 'LeagueHub: Offene Runden sagen das auch, statt jedes Brett als „nicht besetzt“ zu zeigen. Geteilte Partien zeigen alle Züge in der Liste, und Farbpunkte erscheinen erst, wenn die Farbe feststeht.',
+      },
+      {
+        en: 'Dates, large numbers, durations, file sizes and game results look the same everywhere and follow the selected language.',
+        de: 'Datum, große Zahlen, Dauern, Dateigrößen und Partieergebnisse sehen überall gleich aus und folgen der eingestellten Sprache.',
+      },
+      {
+        en: 'Dialogs: buttons that wrap onto a second line no longer stick together. Many small fixes to spacing, alignment and wording on all sites.',
+        de: 'Dialoge: Knöpfe, die in eine zweite Zeile umbrechen, kleben nicht mehr aneinander. Dazu viele kleine Korrekturen an Abständen, Ausrichtung und Texten auf allen Seiten.',
+      },
+      {
+        en: 'Admin: collapsible filters in book management, groups as cards on phones, permission names shown in full.',
+        de: 'Admin: Filter der Bücherverwaltung zugeklappt, Gruppen am Handy als Karten, Namen von Rechten vollständig lesbar.',
+      },
+      {
+        en: 'RepCheck farewell page: feedback is kept even if the page reports twice at the same moment.',
+        de: 'RepCheck-Abschiedsseite: Die Rückmeldung bleibt erhalten, auch wenn sich die Seite zweimal im selben Moment meldet.',
+      },
+    ],
+  },
+  {
     version: '1.211.0', date: '2026-12-25', changes: [
       {
         en: 'Analysis room: while trying things out privately you can no longer delete or reorder the shared moves by accident; your own moves can be rearranged just for you.',

@@ -1,0 +1,23 @@
+/**
+ * Echte Handybreite im Karma-Fenster (1400 × 900): das fertige Element samt aller geladenen Stile in einen Rahmen der
+ * Breite `width` kopieren — Media-Queries richten sich dort nach dem Rahmen. Nur zum Messen, die Kopie ist nicht bedienbar.
+ */
+export function inFrame<T>(el: HTMLElement, width: number, measure: (root: HTMLElement) => T, height = 844): T {
+  const frame = document.createElement('iframe');
+  frame.style.cssText = `width:${width}px;height:${height}px;border:0`;
+  document.body.appendChild(frame);
+  try {
+    const doc = frame.contentDocument!;
+    const style = doc.createElement('style');
+    style.textContent = Array.from(document.styleSheets).flatMap(s => {
+      try { return Array.from(s.cssRules).map(r => r.cssText); } catch { return []; }   // fremde Herkunft
+    }).join('\n');
+    doc.head.appendChild(style);
+    doc.body.style.overflow = 'hidden';   // kein Platz für einen Rollbalken, wie am Handy
+    doc.documentElement.className = document.documentElement.className;
+    doc.body.appendChild(doc.importNode(el, true));
+    return measure(doc.body.lastElementChild as HTMLElement);
+  } finally {
+    frame.remove();
+  }
+}

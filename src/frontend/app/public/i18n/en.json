@@ -795,7 +795,7 @@
       "masters": "Lichess masters"
     },
     "minElo": "Elo from",
-    "fromYear": "from year",
+    "fromYear": "From year",
     "any": "all",
     "hint": {
       "library": "All master games in the point game collection, including ones not analysed yet; positions up to move 15, also via other move orders.",
@@ -808,9 +808,9 @@
     "error": "The games could not be loaded.",
     "retry": "Try again",
     "none": "No game with this position found.",
-    "count": "{{count}} games",
+    "count": "{{count}} games",
     "countOne": "{{count}} game",
-    "countCapped": "More than {{count}} games",
+    "countCapped": "More than {{count}} games",
     "more": "Show more games",
     "request": "Request games not analysed yet in the point game"
   },
@@ -894,8 +894,8 @@
     },
     "tokens": {
       "title": "API tokens",
-      "subtitle": "For the browser extension (Chess.com, lichess.org, Chessable) or your own engine computer.",
-      "subtitleHelp": "Each token only works for its scope: “Extension” for the browser extension (Chess.com, lichess.org, Chessable), “Engine” for the engine provider on your computer.",
+      "subtitle": "For the RepCheck browser extension (Chess.com, lichess.org, Chessable) or your own engine computer.",
+      "subtitleHelp": "Each token only works for its scope: “RepCheck” for the RepCheck browser extension (Chess.com, lichess.org, Chessable), “Engine” for the engine provider on your computer.",
       "empty": "No tokens yet.",
       "create": "Create token",
       "revoke": "Revoke token",
@@ -906,36 +906,33 @@
       "createFailed": "Failed to create token",
       "never": "—",
       "col": {
-        "name": "Name",
-        "prefix": "Prefix",
         "created": "Created",
         "lastUsed": "Last used",
-        "expires": "Expires",
-        "scope": "Scope"
+        "expires": "Expires"
       },
       "dialog": {
         "title": "New API token",
         "name": "Name",
-        "nameHint": "e.g. “Chess.com extension (laptop)”",
+        "nameHint": "e.g. “RepCheck (laptop)”",
         "needName": "Enter a name first.",
         "expires": "Expires",
         "create": "Create",
         "scope": "Scope",
-        "scopeExtension": "Extension (Chess.com, lichess.org, Chessable)",
-        "scopeExtensionShort": "Extension",
+        "scopeExtension": "RepCheck (Chess.com, lichess.org, Chessable)",
+        "scopeExtensionShort": "RepCheck",
         "scopeEngine": "Engine (engine provider on your computer)",
         "scopeEngineShort": "Engine",
         "scopeDiagrams": "Diagram worker (recognise book diagrams on another computer, library managers only)",
         "scopeDiagramsShort": "Diagram worker",
-        "scopeHint": "A token only works for its scope: an extension token cannot register engines, an engine token cannot read your repertoires."
+        "scopeHint": "A token only works for its scope: a RepCheck token cannot register engines, an engine token cannot read your repertoires."
       },
       "show": {
         "title": "Token created",
-        "warning": "This token is shown ONLY once, right now. Copy it into your extension — it cannot be retrieved later.",
+        "warning": "This token is shown ONLY once, right now. Copy it into your RepCheck extension or engine provider — it cannot be retrieved later.",
         "copied": "Copied to clipboard"
       },
       "scope": {
-        "extension": "Extension",
+        "extension": "RepCheck",
         "engine": "Engine",
         "diagrams": "Diagram worker"
       }
@@ -1391,7 +1388,7 @@
       "solve": "Solve",
       "emptyInbox": "No open challenges.",
       "emptySent": "No challenges sent yet.",
-      "statusSolved": "solved in {{time}}s",
+      "statusSolved": "solved in {{time}} s",
       "statusFailed": "failed",
       "statusPending": "pending"
     },
@@ -1474,7 +1471,7 @@
       "sectionExtension": "For RepCheck and preparation",
       "sectionExtensionHint": "Repertoires that the RepCheck extension checks against on Chess.com / Lichess and that player preparation offers as training lines against an opponent.",
       "sectionOther": "Other repertoires",
-      "sectionOtherHint": "Used neither by RepCheck nor by player preparation. Toggle “Use for extension and preparation” in the edit dialog to move a repertoire up.",
+      "sectionOtherHint": "Used neither by RepCheck nor by player preparation. Toggle “Use for RepCheck and preparation” in the edit dialog to move a repertoire up.",
       "extensionBadge": "Used by the RepCheck extension and by player preparation",
       "sectionSharedWithMe": "Shared with me",
       "sectionSharedWithMeHint": "Repertoires other members have shared with you.",
@@ -1503,14 +1500,14 @@
       "kind": "Category",
       "create": "Create",
       "editTitle": "Edit Repertoire",
-      "useForExtension": "Use for extension and preparation",
+      "useForExtension": "Use for RepCheck and preparation",
       "color": "Color",
       "colorAuto": "Automatic (detected per chapter)",
       "colorOtherBlack": "Chapters detected as Black: {{count}}. They will count as White.",
       "colorOtherWhite": "Chapters detected as White: {{count}}. They will count as Black.",
       "colorLostTargetBlack": "“{{name}}” is now set to White and therefore no longer your write target for Black.",
       "colorLostTargetWhite": "“{{name}}” is now set to Black and therefore no longer your write target for White.",
-      "useForExtensionHint": "When enabled, the browser extension uses this repertoire for deviation detection, and player preparation offers its lines as training lines against an opponent.",
+      "useForExtensionHint": "When enabled, the RepCheck extension uses this repertoire for deviation detection, and player preparation offers its lines as training lines against an opponent.",
       "chessableCourseId": "Chessable Course ID",
       "chessableCourseIdHint": "Numeric course ID from the Chessable URL (e.g. 12345). Links this repertoire to a Chessable course.",
       "needName": "Enter a name first."
@@ -2050,7 +2047,7 @@
       "addSearch": "Search player or team",
       "addNoMatch": "No game found.",
       "addOther": "From another broadcast (Lichess or chess.com)",
-      "addLinkLabel": "Link to a game or round",
+      "addLinkLabel": "Link",
       "addLinkHint": "e.g. lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 or chess.com/events/…/03/…",
       "addLoad": "Load",
       "addLoadFailed": "The broadcast could not be loaded.",
@@ -2080,6 +2077,7 @@
       },
       "resultOverlay": "Game over: {{result}}",
       "extLoading": "Broadcast is loading …",
+      "extUnnamed": "Broadcast",
       "extPending": "Waiting for {{count}} games …",
       "extPendingOne": "Waiting for {{count}} game …",
       "eloAvgTip": "Average over {{count}} boards",
@@ -2212,7 +2210,8 @@
       "stillWinning": "You've left the solution line – but you're still winning.",
       "backToLine": "Back to the line",
       "alsoGood": "Also good ({{now}} instead of {{book}}) — back to the book line?",
-      "alsoGoodPlain": "Also good — back to the book line?"
+      "alsoGoodPlain": "Also good — back to the book line?",
+      "mateIn": "mate in {{n}}"
     },
     "anarchyHint1": "Holy hell! 🇫🇷 En passant is forced — if an en passant capture is on the board, you MUST play it. No exceptions.",
     "anarchyHint2": "Google en passant. 📖 Your pawn can take en passant, and under the sacred anarchy rule that's the only legal move.",
@@ -2281,9 +2280,9 @@
       "level4Name": "Invisible",
       "level0Desc": "Drag & drop — board visible, no restrictions.",
       "level1Desc": "Board frozen, moves shown only as text.",
-      "level2Desc": "Pieces are replaced by coloured checkers after 3s.",
-      "level3Desc": "Pieces are replaced by black tokens after 3s.",
-      "level4Desc": "Pieces disappear completely after 3s."
+      "level2Desc": "Pieces are replaced by coloured checkers after 3 s.",
+      "level3Desc": "Pieces are replaced by black tokens after 3 s.",
+      "level4Desc": "Pieces disappear completely after 3 s."
     },
     "share": {
       "title": "Share Puzzle",
@@ -2364,6 +2363,7 @@
     "completed": "Course completed",
     "detail": {
       "addChapter": "Add chapter",
+      "addChapterShort": "Chapter",
       "addChapterTitle": "Add chapter",
       "addLines": "Add positions",
       "addLinesHint": "The positions are appended to the chapter “{{chapter}}”.",
@@ -2418,6 +2418,7 @@
       "positionLines": "Positions without a solution",
       "positionOnly": "Position only",
       "positions": "Positions (one per line)",
+      "positionsRequired": "Enter a position first.",
       "progressCalc": "Progress = positions you have worked on (own analysis tree saved).",
       "progressSolve": "Progress = solved lines.",
       "public": "Public",
@@ -2449,6 +2450,7 @@
       "source": "Source",
       "addLinesFailed": "The lines could not be added.",
       "selectLines": "Select lines",
+      "selectLinesShort": "Select",
       "selectedCount": "{{n}} selected",
       "selectHint": "Expand a chapter and tick lines.",
       "selectChapter": "All lines in this chapter",
@@ -2803,6 +2805,7 @@
       "members": "Series distribution list",
       "membersHint": "Add members by username.",
       "membersHelp": "When you switch the book from public to private, only listed members can open it. Testers also see a week already from its tester preview.",
+      "usernameRequired": "Enter a username first.",
       "membersLoadFailed": "Could not load the members.",
       "username": "Username",
       "tester": "Tester",
@@ -2925,11 +2928,11 @@
       "title": "Endless Puzzle Mode",
       "open": "Help on Endless mode",
       "gameplayHeading": "How it works",
-      "gameplayP1": "You solve chess puzzles of increasing difficulty. You start at a configurable rating and work your way up. The rating rises automatically along the Fasttrack phases (see below).",
+      "gameplayP1": "You solve chess puzzles of increasing difficulty. You start at a configurable rating and work your way up. The rating rises automatically, quickly at first and more slowly later (see “Difficulty increase”).",
       "gameplayP2": "You have <strong>3 lives</strong>. At 0 lives the game is over.",
       "movesHeading": "Moves & Stockfish",
       "movesP1": "Each puzzle has an <strong>intended solution</strong> (a sequence of moves). As long as you play the right moves, you follow that solution line.",
-      "movesP2": "If you play a <strong>wrong move</strong>, <strong>Stockfish</strong> (a chess engine) takes over the other side. You then play on freely against Stockfish. Its strength can be set via the Stockfish Depth.",
+      "movesP2": "If you play a <strong>wrong move</strong>, <strong>Stockfish</strong> (a chess engine) takes over the other side. You then play on freely against Stockfish. Its strength can be set via “Computer search depth”.",
       "movesItem1": "<strong>Checkmating Stockfish</strong> counts as an alternative solution — no life lost!",
       "movesItem2": "<strong>Stockfish checkmates you</strong> — you lose a life",
       "movesItem3": "The game against Stockfish continues endlessly until checkmate or Give Up",
@@ -2940,9 +2943,9 @@
       "buttonsGiveUp": "<strong>Give Up</strong> — Concede, costs a life",
       "settingsHeading": "Settings",
       "settingsStartRating": "<strong>Start Rating</strong> — The puzzle rating you start at",
-      "settingsStockfishDepth": "<strong>Stockfish Depth</strong> — Engine strength (1 = very weak, 24 = maximum strength)",
+      "settingsStockfishDepth": "<strong>Computer search depth</strong> — Engine strength (1 = very weak, 24 = maximum strength)",
       "settingsThemes": "<strong>Themes</strong> — Optional: only certain tactical themes (e.g. “fork pin”)",
-      "fasttrackHeading": "Difficulty increase (Fasttrack)",
+      "fasttrackHeading": "Difficulty increase",
       "fasttrackP1": "The increase adapts to your past performance: it analyses your recent runs and calculates the rating at which you typically lose lives.",
       "fasttrackPhase1": "<strong>Phase 1 (Puzzles 1–{{p1End}})</strong> — Fast increase up to your 1st threshold",
       "fasttrackPhase2": "<strong>Phase 2 (Puzzles {{p2Start}}–{{p2End}})</strong> — Increase from the 1st to the 2nd threshold",
@@ -2960,7 +2963,7 @@
       "livesHint": "3 lives – three mistakes and the run is over",
       "subtitle": "Progressive difficulty — how far can you go?",
       "startRating": "Start rating",
-      "stockfishDepth": "Stockfish depth",
+      "stockfishDepth": "Computer search depth",
       "stockfishDepthHint": "1 (weak) – 24 (strong)",
       "themes": "Themes",
       "themesPlaceholder": "e.g. fork pin (any of them)",
@@ -3057,13 +3060,13 @@
       "minutes": "{{n}} min",
       "custom": "Custom time",
       "customLabel": "Minutes",
-      "rules": "Each puzzle is {{step}} points harder than the one before – no adapting to you. The run ends after three mistakes or when time is up; your score is the number of puzzles solved.",
+      "rules": "Each puzzle is {{step}} points harder than the one before; the run ends after three mistakes or when time is up.",
       "best": "Best ({{time}}): {{solved}} solved · up to rating {{rating}}",
       "bestShort": "Best ({{time}}): {{solved}} solved",
       "newBest": "New best for {{time}}!",
       "startHint": "keep it low to warm up",
       "curveHint": "Timed rating curve (+{{step}} per puzzle):",
-      "livesHint": "3 lives – three mistakes or time is up, and the run is over",
+      "livesHint": "3 lives",
       "resumeLeft": "timed, {{time}} left",
       "timeLeftAria": "Time left {{time}}",
       "timeUpTitle": "Time is up",
@@ -3247,7 +3250,7 @@
       "puzzles": "Puzzles",
       "menu": "Menu",
       "messages": "Messages",
-      "courseDl": "Course download",
+      "courseDl": "Get courses",
       "ci": "CI / Actions",
       "roles": "Roles",
       "uploads": "Uploads",
@@ -3258,7 +3261,7 @@
     },
     "ci": {
       "title": "GitHub Actions",
-      "subtitle": "Last 5 runs per repo · live via webhook, refresh every 20s (click 👁 to watch a repo every 10s)",
+      "subtitle": "Last 5 runs per repo · live via webhook, refresh every 20 s (click 👁 to watch a repo every 10 s)",
       "updated": "updated",
       "runningBuild": "running frontend",
       "live": "live",
@@ -3276,7 +3279,7 @@
       "etaSoon": "finishing…",
       "etaUnknown": "running…",
       "etaTooltip": "Estimated completion — the typical duration of successful runs of THIS workflow (upper quarter), minus the time already elapsed.",
-      "watchStart": "Watch closely: check this repo every 10s for a minute (or until the running action finishes)",
+      "watchStart": "Watch closely: check this repo every 10 s for a minute (or until the running action finishes)",
       "watchStop": "Stop watching (back to the 20-second check)",
       "etaOverdue": "taking longer than usual"
     },
@@ -3326,8 +3329,8 @@
         "modeUntil": "Until a day",
         "modeIndefinite": "Indefinitely",
         "dateLabel": "Locked up to and including",
-        "reasonLabel": "Reason (optional)",
-        "reasonHint": "Only written to the server log; the person does not see it.",
+        "reasonLabel": "Reason",
+        "reasonHint": "Optional. Only written to the server log; the person does not see it.",
         "invalidDate": "Please pick a day from today on.",
         "confirm": "Lock",
         "statusUntil": "Locked until {{date}}",
@@ -3395,8 +3398,11 @@
         "study": "Study book"
       },
       "filters": {
-        "title": "Filter",
         "reset": "Reset filters",
+        "puzzlesFrom": "Puzzles from",
+        "puzzlesTo": "Puzzles to",
+        "eloFrom": "Elo from",
+        "eloTo": "Elo to",
         "all": "All",
         "yes": "Yes",
         "no": "No"
@@ -3405,13 +3411,13 @@
     "groups": {
       "newGroup": "New group",
       "namePlaceholder": "Name",
-      "descriptionOptional": "Description (optional)",
+      "descriptionOptional": "Description",
       "create": "Create",
       "empty": "No groups created yet.",
       "manageMembers": "Manage members",
       "deleteGroup": "Delete group",
-      "everyoneBadge": "Everyone",
       "everyoneHint": "Every user is automatically a member of this group. Membership can't be edited. Share a book/course with this group to make it visible to all.",
+      "everyoneDescription": "Every user is a member automatically. Whatever is shared with this group is visible to everyone.",
       "membersOf": "Members · {{name}}",
       "addUser": "Add user",
       "noMembers": "No members.",
@@ -3477,11 +3483,11 @@
       "title": "Puzzles",
       "backfillHint": "Rebuilds the theme filter for “Train worst themes” – only needed if it is empty or outdated.",
       "backfillHelp": "New puzzles get their themes automatically on import. The rebuild keeps running in the background, even if you leave the page.",
-      "backfillBtn": "Build tag table",
+      "backfillBtn": "Rebuild theme filter",
       "backfillRunning": "Starting…",
-      "backfillConfirm": "Build / refresh the puzzle tag table now? This runs as a background job.",
-      "backfillStarted": "Tag backfill started (running in the background).",
-      "backfillError": "Could not start the backfill."
+      "backfillConfirm": "Rebuild the theme filter now? This runs in the background.",
+      "backfillStarted": "The theme filter is being rebuilt in the background.",
+      "backfillError": "Could not start the rebuild."
     },
     "menu": {
       "title": "Menu visibility",
@@ -3545,7 +3551,7 @@
       "release": "Release"
     },
     "courseDl": {
-      "title": "Download courses from users",
+      "title": "Get courses from users",
       "intro": "Copy a user's Chessable course into your account as a repertoire or book.",
       "introHelp": "The course is loaded with that user's Chessable access. Only users who have saved their access are listed.",
       "selectUser": "User",
@@ -3554,7 +3560,7 @@
       "noUsers": "No user has stored Chessable access yet.",
       "noCourses": "No courses found for this user.",
       "loadError": "Could not load the course list.",
-      "importError": "Could not start the download.",
+      "importError": "Could not get the course.",
       "done": "In your repertoires",
       "failed": "Failed",
       "queued": "position {{n}} in queue",
@@ -3620,7 +3626,7 @@
         "rct_access": "Real Chess Training: sign in there with the RookHub account and open the course chapters"
       },
       "groupTitle": "Assign roles to a group",
-      "groupHint": "Every member of the group has these roles — whoever joins has the rights at once, whoever leaves loses them. The admin role and “Everyone” are not available here.",
+      "groupHint": "Every member of the group has these roles — whoever joins has the rights at once, whoever leaves loses them. The admin role and “All signed-in users” are not available here.",
       "rolesForGroup": "Roles of the group {{name}}",
       "groups": "Groups: {{names}}",
       "groupRolesSaved": "Group roles saved — they apply immediately."
@@ -4264,6 +4270,7 @@
       "storedDepth": "Stored · depth {{depth}} — new lines appear once deeper",
       "storedNodes": "Stored · {{nodes}} nodes — new lines appear once further",
       "live": "Live",
+      "result": "Result",
       "noLines": "No lines yet",
       "noLc0": "No Lc0 engine is connected.",
       "pruned": "Lc0 stopped by itself at {{nodes}} nodes — its move is settled.",
@@ -4329,7 +4336,7 @@
       "master": "Written with a master's comment on this position: {{game}}",
       "masterBy": "annotated by {{name}}",
       "explaining": "Writing explanations …",
-      "bookHint": "In your repertoire (marked for extension and preparation)",
+      "bookHint": "In your repertoire (marked for RepCheck and preparation)",
       "masterBookHint": "Opening theory (established in master games)",
       "lines": "Computer lines",
       "arrow": "Best-move arrow",
@@ -4673,8 +4680,8 @@
       "result": "Result",
       "resultOpen": "Unknown (*)",
       "date": "Date",
-      "event": "Event (optional)",
-      "round": "Round (optional)",
+      "event": "Event",
+      "round": "Round",
       "entryHint": "Enter the game on the board, then add it to the club database. You will check the players on the next page.",
       "entryNoRight": "Your account may not add games to the club database. You can still play through and download the game here."
     },
@@ -4931,7 +4938,7 @@
     "byTheme": "By theme",
     "worstThemes": "Weakest themes",
     "byRating": "By rating (solved)",
-    "byRatingHint": "Solved puzzles per rating band — hover for accuracy.",
+    "byRatingHint": "Solved puzzles per rating band, with the accuracy below.",
     "activity": "Activity",
     "levelEmpty": "Level {{level}} has no attempts yet",
     "levelOther": "Level {{level}}: {{count}} attempts",
@@ -4954,7 +4961,7 @@
       "title": "Log offline activity",
       "intro": "Trained away from the screen? Log OTB games, board study, puzzle work or lessons — they count toward your goals just like online activity.",
       "kind": "Type",
-      "note": "Note (optional)",
+      "note": "Note",
       "add": "Add",
       "saved": "Activity saved",
       "deleted": "Activity deleted",
@@ -5009,7 +5016,7 @@
       "startedAt": "Started at",
       "endedAt": "Ended at",
       "startEndHint": "Editing one field updates the others automatically; the end can never be in the future.",
-      "noteLabel": "Note (optional)",
+      "noteLabel": "Note",
       "notePlaceholder": "e.g. “lesson with Alice, opening drills”",
       "saveEntry": "Save entry",
       "savedEntry": "Saved: {{minutes}} minutes",
@@ -5093,7 +5100,7 @@
       "auto": "auto",
       "autoHint": "Theme derived automatically from a matching RookHub repertoire.",
       "lines": "{{count}} lines",
-      "linesHint": "Completed variations (counted by the extension since v1.34) — with average time per line.",
+      "linesHint": "Completed variations (counted by RepCheck since v1.34) — with average time per line.",
       "unassigned": "not assigned",
       "saved": "Theme saved"
     },
@@ -5129,7 +5136,7 @@
     },
     "pwa": {
       "title": "Install as an app (PWA)",
-      "desc": "Installs RookHub straight from the browser and then runs in its own window, even offline.",
+      "desc": "Install RookHub straight from the browser – it then runs in its own window, even offline.",
       "recommended": "Recommended: no download, no security warning",
       "button": "Install now",
       "installed": "RookHub is already installed as an app on this device.",
@@ -5203,7 +5210,7 @@
       "endless": {
         "t": "Endless mode",
         "p": [
-          "In endless mode you solve a continuous series of increasingly harder puzzles until you make too many mistakes. You set the starting Elo, themes, fast-track thresholds and Stockfish depth yourself.",
+          "In endless mode you solve a continuous series of increasingly harder puzzles until you make too many mistakes. You set the starting Elo, themes, thresholds and computer search depth yourself.",
           "Your high score and finished runs are saved; see the history under ☰ → Account → Puzzle History and archive old runs.",
           "With “Timed” you play against the clock (3 or 5 minutes or a custom time): each puzzle is 40 points harder than the previous one, and the run ends after three mistakes or when time is up. The best result is saved separately for each time."
         ]
@@ -5275,7 +5282,7 @@
       "tokens": {
         "t": "API tokens",
         "p": [
-          "In your profile under “API tokens” you create personal tokens for tools that access RookHub on your behalf. RepCheck usually fetches its token itself via “Connect to RookHub”; a manually created token (scope “extension”) is the fallback. The raw token is shown only once at creation – copy it immediately.",
+          "In your profile under “API tokens” you create personal tokens for tools that access RookHub on your behalf. RepCheck usually fetches its token itself via “Connect to RookHub”; a manually created token (scope “RepCheck”) is the fallback. The raw token is shown only once at creation – copy it immediately.",
           "Tokens have a scope and an optional expiry date and can be revoked at any time."
         ]
       },
@@ -5284,7 +5291,7 @@
         "p": [
           "RepCheck highlights, on Chess.com and lichess.org analysis pages, the move at which your game leaves your stored opening repertoire. The repertoire stays on the server – the extension only sends the current game’s move list and gets the deviation back.",
           "RepCheck is a browser extension, available in the [Chrome Web Store]({{chromeUrl}}) and as a [signed Firefox add-on]({{firefoxUrl}}). Besides the repertoire check it saves games to RookHub, brings your Chessable courses over and keeps positions via “Remember line”.",
-          "Setup: in the extension popup choose “Settings” → “Connect to RookHub” – RepCheck opens RookHub, waits for your sign-in and creates its access token itself. Entering a token by hand (created under “API tokens” in your profile, scope “extension”) remains as a fallback.",
+          "Setup: in the extension popup choose “Settings” → “Connect to RookHub” – RepCheck opens RookHub, waits for your sign-in and creates its access token itself. Entering a token by hand (created under “API tokens” in your profile, scope “RepCheck”) remains as a fallback.",
           "Source code, version history and details on [GitHub](https://github.com/kahalm/repcheck)."
         ]
       },
@@ -5529,7 +5536,7 @@
   "solveMode": {
     "title": "How do you want to play here?",
     "titleFor": "How do you want to play “{{scope}}”?",
-    "intro": "Your choice is remembered on this device — you can switch at any time.",
+    "intro": "Your choice is remembered on this device.",
     "training": "Training mode",
     "trainingDesc": "The pieces stay where they are: you tap the start and target square and keep playing the moves in your head. While your opponent replies, you can already queue your next move.",
     "easy": "Easy mode",
@@ -5584,7 +5591,7 @@
       "title": "Analyse in the background",
       "depth": "Target depth",
       "lines": "Lines",
-      "titleLabel": "Title (optional)",
+      "titleLabel": "Title",
       "hint": "Runs as soon as the background engine is free and pauses while you analyse live with an external engine. You will find the result under “Analysis jobs”.",
       "costHint": "Rule of thumb: every depth beyond ~27 takes a multiple of the previous one; 4+ lines multiply the time again.",
       "noEngine": "No background engine is set in your profile.",
@@ -6385,7 +6392,7 @@
   "kids": {
     "endless": {
       "title": "Endless",
-      "tileHint": "As far as you can go – with three hearts",
+      "tileHint": "As far as you can go – with three hearts",
       "task": "Find the best move!",
       "hearts": "{{count}} hearts left",
       "heartsOne": "1 heart left",
@@ -6398,8 +6405,8 @@
     },
     "home": {
       "title": "KidHub",
-      "subtitle": "Chess puzzles to crack – start really easy, level by level.",
-      "savedAccount": "Your progress is saved in your account – the same on every device.",
+      "subtitle": "Chess puzzles to crack – start really easy, level by level.",
+      "savedAccount": "Your progress is saved in your account – the same on every device.",
       "savedDevice": "Your progress stays on this device. Sign in to have it on every device.",
       "start": "Let's go: level {{level}}",
       "continue": "Continue with level {{level}}",
@@ -6419,7 +6426,7 @@
       "lockedHint": "This level is still locked. Finish the one before it first!",
       "runAt": "Puzzle {{n}} of {{total}}",
       "runAtShort": "{{n}} of {{total}}",
-      "empty": "The levels are being prepared – check back in a moment.",
+      "empty": "The levels are being prepared – check back in a moment.",
       "progress": "{{done}} of {{total}} puzzles",
       "completed": "Level complete!",
       "stars": "{{stars}} stars",
@@ -6443,7 +6450,7 @@
     "themes": {
       "mate1": {
         "name": "Mate in 1",
-        "task": "Checkmate the king – with just one move!"
+        "task": "Checkmate the king – with just one move!"
       },
       "promote": {
         "name": "Promote",
@@ -6451,7 +6458,7 @@
       },
       "capture": {
         "name": "Free piece",
-        "task": "A piece is left unprotected – grab it! Then there is one more move to find."
+        "task": "A piece is left unprotected – grab it! Then there is one more move to find."
       },
       "fork": {
         "name": "Fork",
@@ -6459,11 +6466,11 @@
       },
       "skewer": {
         "name": "Skewer",
-        "task": "Attack a big piece – there is another one waiting behind it!"
+        "task": "Attack a big piece – there is another one waiting behind it!"
       },
       "mate2": {
         "name": "Mate in 2",
-        "task": "Checkmate – you need two moves for it!"
+        "task": "Checkmate – you need two moves for it!"
       },
       "pin": {
         "name": "Pin",
@@ -6471,7 +6478,7 @@
       },
       "discovered": {
         "name": "Discovered attack",
-        "task": "Move one piece away – and the one behind it attacks!"
+        "task": "Move one piece away – and the one behind it attacks!"
       },
       "other": {
         "name": "Puzzle",
@@ -6479,14 +6486,14 @@
       }
     },
     "feedback": {
-      "yourTurnWhite": "Your turn – you play White!",
-      "yourTurnBlack": "Your turn – you play Black!",
+      "yourTurnWhite": "Your turn – you play White!",
+      "yourTurnBlack": "Your turn – you play Black!",
       "good": "Right! Now keep going …",
-      "wrong": "Oops – not that one. Try again!",
+      "wrong": "Oops – not that one. Try again!",
       "alternative": "That's a good move too! But here we are looking for another one.",
       "solved1": "Great!",
       "solved2": "Well done!",
-      "solved3": "Brilliant – solved!",
+      "solved3": "Brilliant – solved!",
       "solved4": "Awesome!"
     },
     "hint": "Hint",
@@ -6510,10 +6517,10 @@
     "stars": {
       "title": "Star Hunt",
       "tileHint": "One piece, many stars",
-      "intro": "Eat all the stars – exactly one with every move!",
+      "intro": "Eat all the stars – exactly one with every move!",
       "stage": "Stage {{stage}}",
       "round": "Puzzle {{n}} of {{total}}",
-      "task": "Eat all the stars – exactly one with every move!",
+      "task": "Eat all the stars – exactly one with every move!",
       "left": "{{count}} stars left",
       "leftOne": "1 star left",
       "completed": "Stage complete!",
@@ -6528,7 +6535,7 @@
         "playOne": "Your turn! 1 star left.",
         "good": "Yummy! {{count}} stars left.",
         "goodOne": "Yummy! 1 star left.",
-        "empty": "Oops – every move has to eat a star!",
+        "empty": "Oops – every move has to eat a star!",
         "deadEnd": "From there you can't reach all the stars. Try another one!",
         "solved": "All stars eaten! 🌟"
       },
@@ -6538,8 +6545,8 @@
         "hint": "Choose the piece and the number of stars yourself",
         "piece": "Piece",
         "count": "Number of stars",
-        "manyWays": "Many stars: there are several ways — any way that eats all the stars counts.",
-        "tooMany": "That's too many stars for this piece right now — try fewer.",
+        "manyWays": "Many stars: there are several ways — any way that eats all the stars counts.",
+        "tooMany": "That's too many stars for this piece right now — try fewer.",
         "less": "Fewer stars",
         "more": "More stars",
         "range": "2 to {{max}} stars · hold to count faster",
@@ -6547,7 +6554,7 @@
       }
     },
     "authIntro": {
-      "login": "You can play without an account. With a free account your progress is on every device – it is the same account as on RookHub.",
+      "login": "You can play without an account. With a free account your progress is on every device – it is the same account as on RookHub.",
       "register": "You can play without an account. The account brings your progress to every device and also works on RookHub."
     }
   },
@@ -6627,7 +6634,8 @@
     },
     "shared": {
       "notFound": "This shared game does not exist (any more).",
-      "intro": "A game pieced together from memory: moves, single positions and the gaps in between. Click to step through, or use the arrow keys.",
+      "intro": "A game pieced together from memory: moves, single positions and the gaps in between.",
+      "introKeys": "Click to step through, or use the arrow keys.",
       "position": "Remembered position",
       "nothing": "Nothing has been recorded for this game yet.",
       "gapToPosition": "the way to the remembered position is unknown",
@@ -6681,7 +6689,7 @@
       "here": "Gap",
       "needPosition": "Record the position after the gap, then the moves in between can be searched for.",
       "discard": "Discard proposals",
-      "walkHint": "Step through the line with ← → and stop where you recognise the position.",
+      "walkHint": "Step through the line and stop where you recognise the position.",
       "positionFits": "This position is right",
       "positionCorrect": "Correct this position",
       "acceptLine": "Accept the whole line"
@@ -6920,7 +6928,7 @@
       "against": "Training lines against {{who}}",
       "title": "Training lines",
       "sub": "— your lines, most likely first",
-      "noRepertoire": "No repertoire is enabled for preparation. In RookHub under “Repertoires” → Edit, tick “Use for extension and preparation”.",
+      "noRepertoire": "No repertoire is enabled for preparation. In RookHub under “Repertoires” → Edit, tick “Use for RepCheck and preparation”.",
       "repertoire": "Repertoire",
       "count": "Lines",
       "countAll": "All",
@@ -7155,7 +7163,8 @@
       "deviationItemOne": "{{move}} instead of {{instead}} — played {{n}}×"
     },
     "title": "Prepare for an opponent",
-    "intro": "Search any player of the game database (ChessBase Megabase and Lumbra’s GigaBase): opening profile, opening tree and the latest games to replay.",
+    "intro": "See your opponent’s openings and latest games.",
+    "introMore": "Search any player of the game database (ChessBase Megabase and Lumbra’s GigaBase): opening profile, opening tree and the latest games to replay.",
     "searchLabel": "Name or FIDE ID",
     "searchHint": "Start of the name: “Carlsen”, “Carlsen, M” or “Magnus Carlsen”",
     "searchError": "The search failed. Please try again.",
@@ -8205,7 +8214,7 @@
     "viz": {
       "show": "Show",
       "showing": "Showing…",
-      "countdown": "Pieces disappear in {{seconds}}s…"
+      "countdown": "Pieces disappear in {{seconds}} s…"
     },
     "hints": {
       "show": "Hint",
@@ -8257,7 +8266,7 @@
     "skip": "Skip line",
     "locked": "Player preparation is not enabled for your account.",
     "notFound": "This preparation does not exist (any more).",
-    "noRepertoire": "No matching repertoire: in a repertoire’s settings, turn on “Use for extension and preparation”."
+    "noRepertoire": "No matching repertoire: in a repertoire’s settings, turn on “Use for RepCheck and preparation”."
   },
   "maxims": {
     "label": "Rule of thumb:",
@@ -8530,7 +8539,7 @@
     },
     "viewer": "You are watching",
     "viewOnly": "To make moves you need the link to join in.",
-    "notFound": "This room does not exist (any more). Guest rooms expire after 7 days without activity.",
+    "notFound": "This room does not exist (any more). Guest rooms expire after 7 days without activity.",
     "toBoard": "Analysis board",
     "name": {
       "label": "Your name",
@@ -8689,7 +8698,7 @@
     "external": {
       "pending": "Ratings and games are being fetched. They will appear here on their own.",
       "failed": "No answer from {{sources}} yet. It will be tried again later.",
-      "missing": "Not linked: {{sources}}. Add it to see those ratings and games.",
+      "missing": "Not linked: {{sources}}. Once linked, the ratings and games from there show up here too.",
       "toProfile": "Open profile"
     },
     "images": {
@@ -8772,6 +8781,7 @@
       },
       "days": {
         "title": "Training days",
+        "titleOne": "Training day",
         "unit": "of {{total}} days",
         "sub": "One cell per day: green for short, red for the longest days."
       },
@@ -8783,6 +8793,7 @@
       },
       "solved": {
         "title": "Solved puzzles",
+        "titleOne": "Solved puzzle",
         "sub": "{{percent}} solved correctly."
       },
       "hours": {
@@ -8802,6 +8813,7 @@
       },
       "games": {
         "title": "Games {{year}}",
+        "titleOne": "Game {{year}}",
         "unitBoth": "games online and over the board",
         "unitOnline": "rated rapid games online",
         "unitBoard": "games over the board",
@@ -8811,6 +8823,7 @@
         "title": "{{year}} overall",
         "streak": "Days in a row",
         "moves": "Chessable moves",
+        "movesOne": "Chessable move",
         "accuracy": "Solved correctly"
       },
       "glance": {
@@ -8891,7 +8904,7 @@
       "not_needed": "I don’t need it anymore",
       "other": "Something else"
     },
-    "textLabel": "Anything else you want to tell us? (optional)",
+    "textLabel": "Anything else you want to tell us?",
     "empty": "Pick a reason or write a few words first.",
     "submit": "Send",
     "sendFailed": "Sending failed. Please try again.",

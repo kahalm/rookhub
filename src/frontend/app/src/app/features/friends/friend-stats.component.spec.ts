@@ -150,6 +150,20 @@ describe('FriendStatsComponent a1 (Spalten, Breitbild)', () => {
     const [a, b] = Array.from(host.querySelectorAll('.fs-cards > mat-card')).map(c => c.getBoundingClientRect());
     expect(b.top).toBeGreaterThanOrEqual(a.bottom);
   });
+  it('d14: Anzahl in Klammern ≥ 4,5:1, auch in der hervorgehobenen Zelle, hell und dunkel', async () => {
+    const { FriendStatsComponent } = await import('./friend-stats.component');
+    const { mountWithComponentStyles, setDarkTheme, textContrast } = await import('../../testing/contrast');
+    for (const dark of [false, true]) {
+      const was = setDarkTheme(dark);
+      const done = mountWithComponentStyles(FriendStatsComponent,
+        '<table class="compare-table"><tr><td><span class="sub">(3)</span></td><td class="win"><span class="sub">(4)</span></td></tr></table>',
+        'var(--mat-sys-surface-container-low)');
+      try {
+        document.querySelectorAll('.compare-table .sub').forEach(e => expect(textContrast(e)).withContext(`${dark} ${e.textContent}`).toBeGreaterThanOrEqual(4.5));
+      } finally { done(); setDarkTheme(was); }
+    }
+  });
+
   it('d12-rk-freundesvergleich-name-gekuerzt: voller Name im Kartenkopf, Freundesspalte am Laptop breiter als „Du“', async () => {
     const { host } = await render('1000px', 'claude-dev-user');
     const title = host.querySelector('.compare-card h2.vs-title') as HTMLElement;

@@ -8,7 +8,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 import { ParsedGame } from '../../shared/pgn-viewer/pgn-parser';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
@@ -21,6 +21,7 @@ import {
 import { explorerSummary } from './explorer-rating-range';
 import { openExplorerSettingsDialog } from './explorer-settings-dialog.component';
 import { SanPipe } from '../../shared/chess/san.pipe';
+import { formatCount } from '../../shared/format/count';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 
 /** Was das Brett zeigen soll, wenn ein Loch angewählt ist: die Stellung NACH dem fehlenden Zug. */
@@ -133,7 +134,7 @@ export interface HoleBoardView {
               <div class="hole-path">{{ (path(h) | san:'text') || ('repertoire.holes.startPosition' | translate) }}</div>
               <div class="hole-meta">
                 @if (h.opening) { <span>{{ h.eco }} {{ h.opening }}</span> · }
-                <span>{{ (h.games === 1 ? 'repertoire.holes.gamesOne' : 'repertoire.holes.games') | translate: { count: h.games.toLocaleString() } }}</span>
+                <span>{{ (h.games === 1 ? 'repertoire.holes.gamesOne' : 'repertoire.holes.games') | translate: { count: num(h.games) } }}</span>
               </div>
             </button>
           }
@@ -223,6 +224,11 @@ export class RepertoireHolesComponent implements OnInit, OnChanges, OnDestroy {
   private sub: Subscription | null = null;
 
   private readonly dialog = inject(MatDialog);
+  private readonly translate = inject(TranslateService, { optional: true });
+
+  /** Zahl in der App-Sprache gruppiert (DESIGN 5.13). */
+  num(n: number): string { return formatCount(n, this.translate?.currentLang()); }
+
 
   constructor(private explorer: RepertoireExplorerService) {}
 

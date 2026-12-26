@@ -771,12 +771,9 @@
       "createFailed": "Falha ao criar token",
       "never": "—",
       "col": {
-        "name": "Nome",
-        "prefix": "Prefixo",
         "created": "Criado",
         "lastUsed": "Último uso",
-        "expires": "Expira",
-        "scope": "Âmbito"
+        "expires": "Expira"
       },
       "dialog": {
         "title": "Novo token de API",
@@ -1683,7 +1680,7 @@
       "addSearch": "Pesquisar jogador ou equipa",
       "addNoMatch": "Nenhuma partida encontrada.",
       "addOther": "De outra transmissão (Lichess ou chess.com)",
-      "addLinkLabel": "Link para uma partida ou ronda",
+      "addLinkLabel": "Link",
       "addLinkHint": "p. ex. lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 ou chess.com/events/…/03/…",
       "addLoad": "Carregar",
       "addLoadFailed": "Não foi possível carregar a transmissão.",
@@ -1694,6 +1691,7 @@
       "removeBoard": "Remover tabuleiro",
       "resultOverlay": "Partida terminada: {{result}}",
       "extLoading": "A carregar a transmissão …",
+      "extUnnamed": "Transmissão",
       "extPending": "À espera de {{count}} partidas …",
       "extPendingOne": "À espera de {{count}} partida …",
       "eloAvgTip": "Média de {{count}} tabuleiros",
@@ -2472,11 +2470,11 @@
       "title": "Modo Puzzle Sem Fim",
       "open": "Ajuda sobre o modo sem fim",
       "gameplayHeading": "Como funciona",
-      "gameplayP1": "Resolve puzzles de xadrez com dificuldade crescente. Começa numa classificação configurável e vai subindo. A classificação aumenta automaticamente ao longo das fases Fasttrack (ver abaixo).",
+      "gameplayP1": "Resolve puzzles de xadrez com dificuldade crescente. Começa numa classificação configurável e vai subindo. A classificação aumenta automaticamente, primeiro depressa e depois mais devagar (ver «Aumento de dificuldade»).",
       "gameplayP2": "Tem <strong>3 vidas</strong>. Com 0 vidas o jogo termina.",
       "movesHeading": "Lances e Stockfish",
       "movesP1": "Cada puzzle tem uma <strong>solução prevista</strong> (uma sequência de lances). Enquanto jogar os lances corretos, segue essa linha de solução.",
-      "movesP2": "Se jogar um <strong>lance errado</strong>, o <strong>Stockfish</strong> (um motor de xadrez) toma conta do outro lado. Passa então a jogar livremente contra o Stockfish. A sua força pode ser ajustada através da Profundidade do Stockfish.",
+      "movesP2": "Se jogar um <strong>lance errado</strong>, o <strong>Stockfish</strong> (um motor de xadrez) toma conta do outro lado. Passa então a jogar livremente contra o Stockfish. A sua força ajusta-se através da «Profundidade de pesquisa do computador».",
       "movesItem1": "<strong>Dar xeque-mate ao Stockfish</strong> conta como solução alternativa — sem perda de vida!",
       "movesItem2": "<strong>O Stockfish dá-lhe xeque-mate</strong> — perde uma vida",
       "movesItem3": "O jogo contra o Stockfish continua indefinidamente até xeque-mate ou Desistir",
@@ -2487,9 +2485,9 @@
       "buttonsGiveUp": "<strong>Desistir</strong> — Conceder, custa uma vida",
       "settingsHeading": "Definições",
       "settingsStartRating": "<strong>Classificação inicial</strong> — A classificação de puzzle com que começa",
-      "settingsStockfishDepth": "<strong>Profundidade Stockfish</strong> — Força do motor (1 = muito fraco, 24 = força máxima)",
+      "settingsStockfishDepth": "<strong>Profundidade de pesquisa do computador</strong> — Força do motor (1 = muito fraco, 24 = força máxima)",
       "settingsThemes": "<strong>Temas</strong> — Opcional: apenas determinados temas táticos (ex.: \"garfo pregado\")",
-      "fasttrackHeading": "Aumento de dificuldade (Fasttrack)",
+      "fasttrackHeading": "Aumento de dificuldade",
       "fasttrackP1": "O aumento adapta-se ao seu desempenho anterior: analisa as suas sessões recentes e calcula a classificação à qual normalmente perde vidas.",
       "fasttrackPhase1": "<strong>Fase 1 (Puzzles 1–{{p1End}})</strong> — Aumento rápido até ao 1.º limiar",
       "fasttrackPhase2": "<strong>Fase 2 (Puzzles {{p2Start}}–{{p2End}})</strong> — Aumento do 1.º para o 2.º limiar",
@@ -2501,7 +2499,7 @@
       "livesHint": "3 vidas – três erros e a partida termina",
       "subtitle": "Dificuldade progressiva — até onde consegue chegar?",
       "startRating": "Classificação inicial",
-      "stockfishDepth": "Profundidade Stockfish",
+      "stockfishDepth": "Profundidade de pesquisa do computador",
       "stockfishDepthHint": "1 (fraco) – 24 (forte)",
       "themes": "Temas",
       "themesPlaceholder": "ex. garfo pregado",
@@ -2679,7 +2677,7 @@
       "puzzles": "Puzzles",
       "menu": "Menu",
       "messages": "Mensagens",
-      "courseDl": "Transferência de cursos",
+      "courseDl": "Obter cursos",
       "ci": "CI / Actions",
       "roles": "Funções",
       "uploads": "Carregamentos",
@@ -2756,8 +2754,8 @@
         "modeUntil": "Até um dia",
         "modeIndefinite": "Por tempo indeterminado",
         "dateLabel": "Bloqueado até ao dia (inclusive)",
-        "reasonLabel": "Motivo (opcional)",
-        "reasonHint": "Apenas escrito no registo do servidor; a pessoa não o vê.",
+        "reasonLabel": "Motivo",
+        "reasonHint": "Opcional. Apenas escrito no registo do servidor; a pessoa não o vê.",
         "invalidDate": "Escolha um dia a partir de hoje.",
         "confirm": "Bloquear",
         "statusUntil": "Bloqueado até {{date}}",
@@ -2825,7 +2823,6 @@
         "study": "Livro de estudo"
       },
       "filters": {
-        "title": "Filtro",
         "reset": "Repor filtros",
         "all": "Todos",
         "yes": "Sim",
@@ -2835,12 +2832,11 @@
     "groups": {
       "newGroup": "Novo grupo",
       "namePlaceholder": "Nome",
-      "descriptionOptional": "Descrição (opcional)",
+      "descriptionOptional": "Descrição",
       "create": "Criar",
       "empty": "Nenhum grupo criado ainda.",
       "manageMembers": "Gerir membros",
       "deleteGroup": "Eliminar grupo",
-      "everyoneBadge": "Todos",
       "everyoneHint": "Todos os utilizadores são automaticamente membros deste grupo. A pertença não pode ser editada. Partilhe um livro/curso com este grupo para o tornar visível para todos.",
       "membersOf": "Membros · {{name}}",
       "addUser": "Adicionar utilizador",
@@ -2905,11 +2901,11 @@
     },
     "puzzles": {
       "title": "Puzzles",
-      "backfillBtn": "Construir tabela de etiquetas",
+      "backfillBtn": "Reconstruir filtro de temas",
       "backfillRunning": "A iniciar…",
-      "backfillConfirm": "Construir / atualizar agora a tabela de etiquetas de puzzles? Isto corre como tarefa em segundo plano.",
-      "backfillStarted": "Preenchimento de etiquetas iniciado (a correr em segundo plano).",
-      "backfillError": "Não foi possível iniciar o preenchimento."
+      "backfillConfirm": "Reconstruir agora o filtro de temas? Isto corre em segundo plano.",
+      "backfillStarted": "O filtro de temas está a ser reconstruído em segundo plano.",
+      "backfillError": "Não foi possível iniciar a reconstrução."
     },
     "menu": {
       "title": "Visibilidade do menu",
@@ -2972,7 +2968,7 @@
       "release": "Libertar"
     },
     "courseDl": {
-      "title": "Descarregar cursos de utilizadores",
+      "title": "Obter cursos de utilizadores",
       "intro": "Copie um curso Chessable de um utilizador para a sua conta, como repertório ou livro.",
       "introHelp": "O curso é carregado com o acesso Chessable desse utilizador. Só são listados os utilizadores que guardaram o seu acesso.",
       "selectUser": "Utilizador",
@@ -2981,7 +2977,7 @@
       "noUsers": "Ainda nenhum utilizador guardou acesso ao Chessable.",
       "noCourses": "Nenhum curso encontrado para este utilizador.",
       "loadError": "Não foi possível carregar a lista de cursos.",
-      "importError": "Não foi possível iniciar a transferência.",
+      "importError": "Não foi possível obter o curso.",
       "done": "Nos seus repertórios",
       "failed": "Falhou",
       "queued": "posição {{n}} na fila",
@@ -3047,7 +3043,7 @@
         "rct_access": "Real Chess Training: iniciar sessão lá com a conta RookHub e abrir os capítulos do curso"
       },
       "groupTitle": "Atribuir funções a um grupo",
-      "groupHint": "Todos os membros do grupo têm estas funções — quem entra recebe os direitos de imediato, quem sai perde-os. A função admin e “Todos” não estão disponíveis aqui.",
+      "groupHint": "Todos os membros do grupo têm estas funções — quem entra recebe os direitos de imediato, quem sai perde-os. A função admin e “Todos os utilizadores com sessão iniciada” não estão disponíveis aqui.",
       "rolesForGroup": "Funções do grupo {{name}}",
       "groups": "Grupos: {{names}}",
       "groupRolesSaved": "Funções do grupo guardadas — aplicam-se de imediato."
@@ -3528,6 +3524,7 @@
       "storedDepth": "Guardado · profundidade {{depth}} — novas linhas aparecem quando for mais fundo",
       "storedNodes": "Guardado · {{nodes}} nós — novas linhas aparecem quando for mais longe",
       "live": "Ao vivo",
+      "result": "Resultado",
       "noLines": "Ainda sem linhas",
       "noLc0": "Nenhum motor Lc0 está ligado.",
       "pruned": "O Lc0 parou sozinho aos {{nodes}} nós — o seu lance está decidido.",
@@ -3872,8 +3869,8 @@
       "result": "Resultado",
       "resultOpen": "Desconhecido (*)",
       "date": "Data",
-      "event": "Evento (opcional)",
-      "round": "Ronda (opcional)",
+      "event": "Evento",
+      "round": "Ronda",
       "entryHint": "Introduza a partida no tabuleiro e depois adicione-a à base de dados do clube. Verificará os jogadores na página seguinte.",
       "entryNoRight": "A sua conta não pode adicionar partidas à base de dados do clube. Pode ainda assim reproduzir e descarregar a partida aqui."
     },
@@ -4054,7 +4051,7 @@
     "byTheme": "Por tema",
     "worstThemes": "Temas mais fracos",
     "byRating": "Por classificação (resolvidos)",
-    "byRatingHint": "Puzzles resolvidos por intervalo de classificação — passe o rato para ver a precisão.",
+    "byRatingHint": "Puzzles resolvidos por intervalo de classificação, com a precisão por baixo.",
     "activity": "Atividade",
     "levelEmpty": "O nível {{level}} ainda não tem tentativas",
     "levelOther": "Nível {{level}}: {{count}} tentativas",
@@ -4077,7 +4074,7 @@
       "title": "Registar atividade offline",
       "intro": "Treinou longe do ecrã? Registe partidas sobre o tabuleiro, estudo com tabuleiro, puzzles ou aulas — contam para os seus objetivos tal como a atividade online.",
       "kind": "Tipo",
-      "note": "Nota (opcional)",
+      "note": "Nota",
       "add": "Add",
       "saved": "Atividade guardada",
       "deleted": "Atividade eliminada",
@@ -4120,7 +4117,7 @@
       "startedAt": "Iniciado às",
       "endedAt": "Terminado às",
       "startEndHint": "Editar um campo atualiza os outros automaticamente; o fim nunca pode estar no futuro.",
-      "noteLabel": "Nota (opcional)",
+      "noteLabel": "Nota",
       "notePlaceholder": "p. ex. “aula com a Alice, treino de aberturas”",
       "saveEntry": "Guardar entrada",
       "savedEntry": "Guardado: {{minutes}} minutos",
@@ -4300,7 +4297,7 @@
       "endless": {
         "t": "Modo sem fim",
         "p": [
-          "No modo sem fim resolve uma série contínua de puzzles cada vez mais difíceis até cometer demasiados erros. Define você mesmo o Elo inicial, os temas, os limiares de avanço rápido e a profundidade do Stockfish.",
+          "No modo sem fim resolve uma série contínua de puzzles cada vez mais difíceis até cometer demasiados erros. Define você mesmo o Elo inicial, os temas, os limiares e a profundidade de pesquisa do computador.",
           "O seu recorde e as partidas terminadas são guardados; veja o histórico em ☰ → Conta → Histórico de Puzzles e arquive partidas antigas."
         ]
       },
@@ -4615,7 +4612,7 @@
   "solveMode": {
     "title": "Como quer jogar aqui?",
     "titleFor": "Como quer jogar “{{scope}}”?",
-    "intro": "A sua escolha fica memorizada neste dispositivo — pode mudar a qualquer momento.",
+    "intro": "A sua escolha fica memorizada neste dispositivo.",
     "training": "Modo de treino",
     "trainingDesc": "As peças ficam onde estão: toca na casa de partida e na de destino e continua a jogar os lances de cabeça.",
     "easy": "Modo fácil",
@@ -4670,7 +4667,7 @@
       "title": "Analisar em segundo plano",
       "depth": "Profundidade alvo",
       "lines": "Linhas",
-      "titleLabel": "Título (opcional)",
+      "titleLabel": "Título",
       "hint": "Corre assim que o motor de segundo plano estiver livre e faz pausa enquanto analisa ao vivo com um motor externo. Encontra o resultado em “Trabalhos de análise”.",
       "costHint": "Regra prática: cada nível de profundidade acima de ~27 demora um múltiplo do anterior; 4+ linhas multiplicam novamente o tempo.",
       "noEngine": "Não há motor de segundo plano definido no seu perfil.",
@@ -5316,7 +5313,7 @@
   "kids": {
     "endless": {
       "title": "Sem fim",
-      "tileHint": "Até onde conseguires – com três corações",
+      "tileHint": "Até onde conseguires – com três corações",
       "task": "Encontra o melhor lance!",
       "hearts": "Restam {{count}} corações",
       "heartsOne": "Resta {{count}} coração",
@@ -5329,8 +5326,8 @@
     },
     "home": {
       "title": "KidHub",
-      "subtitle": "Puzzles de xadrez para resolver – começa bem fácil, nível a nível.",
-      "savedAccount": "O teu progresso fica guardado na tua conta – igual em todos os dispositivos.",
+      "subtitle": "Puzzles de xadrez para resolver – começa bem fácil, nível a nível.",
+      "savedAccount": "O teu progresso fica guardado na tua conta – igual em todos os dispositivos.",
       "savedDevice": "O teu progresso fica neste dispositivo. Entra para o teres em todos os dispositivos.",
       "start": "Vamos lá: nível {{level}}",
       "continue": "Continuar no nível {{level}}",
@@ -5350,7 +5347,7 @@
       "lockedHint": "Este nível ainda está bloqueado. Termina primeiro o anterior!",
       "runAt": "Puzzle {{n}} de {{total}}",
       "runAtShort": "{{n}} de {{total}}",
-      "empty": "Os níveis estão a ser preparados – volta daqui a pouco.",
+      "empty": "Os níveis estão a ser preparados – volta daqui a pouco.",
       "progress": "{{done}} de {{total}} puzzles",
       "completed": "Nível concluído!",
       "stars": "{{stars}} estrelas",
@@ -5374,7 +5371,7 @@
     "themes": {
       "mate1": {
         "name": "Mate em 1",
-        "task": "Dá xeque-mate ao rei – com apenas um lance!"
+        "task": "Dá xeque-mate ao rei – com apenas um lance!"
       },
       "promote": {
         "name": "Promover",
@@ -5382,7 +5379,7 @@
       },
       "capture": {
         "name": "Peça livre",
-        "task": "Há uma peça desprotegida – captura-a! Depois falta encontrar mais um lance."
+        "task": "Há uma peça desprotegida – captura-a! Depois falta encontrar mais um lance."
       },
       "fork": {
         "name": "Garfo",
@@ -5390,11 +5387,11 @@
       },
       "skewer": {
         "name": "Espeto",
-        "task": "Ataca uma peça grande – há outra à espera atrás dela!"
+        "task": "Ataca uma peça grande – há outra à espera atrás dela!"
       },
       "mate2": {
         "name": "Mate em 2",
-        "task": "Dá xeque-mate – precisas de dois lances!"
+        "task": "Dá xeque-mate – precisas de dois lances!"
       },
       "pin": {
         "name": "Cravada",
@@ -5402,7 +5399,7 @@
       },
       "discovered": {
         "name": "Ataque descoberto",
-        "task": "Afasta uma peça – e a que está atrás dela ataca!"
+        "task": "Afasta uma peça – e a que está atrás dela ataca!"
       },
       "other": {
         "name": "Puzzle",
@@ -5410,14 +5407,14 @@
       }
     },
     "feedback": {
-      "yourTurnWhite": "É a tua vez – jogas com as brancas!",
-      "yourTurnBlack": "É a tua vez – jogas com as pretas!",
+      "yourTurnWhite": "É a tua vez – jogas com as brancas!",
+      "yourTurnBlack": "É a tua vez – jogas com as pretas!",
       "good": "Certo! Agora continua …",
-      "wrong": "Ups – esse não. Tenta outra vez!",
+      "wrong": "Ups – esse não. Tenta outra vez!",
       "alternative": "Esse também é um bom lance! Mas aqui procuramos outro.",
       "solved1": "Ótimo!",
       "solved2": "Muito bem!",
-      "solved3": "Brilhante – resolvido!",
+      "solved3": "Brilhante – resolvido!",
       "solved4": "Espetacular!"
     },
     "hint": "Dica",
@@ -5441,10 +5438,10 @@
     "stars": {
       "title": "Caça às Estrelas",
       "tileHint": "Uma peça, muitas estrelas",
-      "intro": "Come todas as estrelas – exatamente uma em cada lance!",
+      "intro": "Come todas as estrelas – exatamente uma em cada lance!",
       "stage": "Etapa {{stage}}",
       "round": "Puzzle {{n}} de {{total}}",
-      "task": "Come todas as estrelas – exatamente uma em cada lance!",
+      "task": "Come todas as estrelas – exatamente uma em cada lance!",
       "left": "Restam {{count}} estrelas",
       "leftOne": "Resta {{count}} estrela",
       "completed": "Etapa concluída!",
@@ -5459,7 +5456,7 @@
         "playOne": "É a tua vez! Resta {{count}} estrela.",
         "good": "Delícia! Restam {{count}} estrelas.",
         "goodOne": "Delícia! Resta {{count}} estrela.",
-        "empty": "Ups – cada lance tem de comer uma estrela!",
+        "empty": "Ups – cada lance tem de comer uma estrela!",
         "deadEnd": "A partir daí não consegues chegar a todas as estrelas. Tenta outro!",
         "solved": "Todas as estrelas comidas! 🌟"
       },
@@ -5469,8 +5466,8 @@
         "hint": "Escolhe tu a peça e o número de estrelas",
         "piece": "Peça",
         "count": "Número de estrelas",
-        "manyWays": "Muitas estrelas: há vários caminhos — qualquer caminho que coma todas as estrelas conta.",
-        "tooMany": "Por agora são estrelas a mais para esta peça — tenta menos.",
+        "manyWays": "Muitas estrelas: há vários caminhos — qualquer caminho que coma todas as estrelas conta.",
+        "tooMany": "Por agora são estrelas a mais para esta peça — tenta menos.",
         "less": "Menos estrelas",
         "more": "Mais estrelas",
         "range": "2 a {{max}} estrelas · mantém premido para contar mais depressa",
@@ -5478,7 +5475,7 @@
       }
     },
     "authIntro": {
-      "login": "Podes jogar sem conta. Com uma conta gratuita o teu progresso está em todos os dispositivos – é a mesma conta do RookHub.",
+      "login": "Podes jogar sem conta. Com uma conta gratuita o teu progresso está em todos os dispositivos – é a mesma conta do RookHub.",
       "register": "Podes jogar sem conta. A conta leva o teu progresso para todos os dispositivos e também funciona no RookHub."
     }
   },
@@ -5558,7 +5555,8 @@
     },
     "shared": {
       "notFound": "Esta partida partilhada não existe (já não existe).",
-      "intro": "Uma partida reconstruída de memória: lances, posições isoladas e as lacunas entre eles. Clique para avançar ou use as teclas de seta.",
+      "intro": "Uma partida reconstruída de memória: lances, posições isoladas e as lacunas entre eles.",
+      "introKeys": "Clique para avançar ou use as teclas de seta.",
       "position": "Posição recordada",
       "nothing": "Ainda não foi registado nada para esta partida.",
       "gapToPosition": "o caminho até à posição recordada é desconhecido",
@@ -5612,7 +5610,7 @@
       "here": "Lacuna",
       "needPosition": "Registe a posição após a lacuna; depois os lances intermédios podem ser procurados.",
       "discard": "Descartar propostas",
-      "walkHint": "Percorra a linha com ← → e pare onde reconhecer a posição.",
+      "walkHint": "Percorra a linha e pare onde reconhecer a posição.",
       "positionFits": "Esta posição está certa",
       "positionCorrect": "Corrigir esta posição",
       "acceptLine": "Aceitar a linha inteira"
@@ -6004,7 +6002,8 @@
       "deviationItemOne": "{{move}} em vez de {{instead}} — jogado {{n}}×"
     },
     "title": "Preparar-se para um adversário",
-    "intro": "Pesquise qualquer jogador da base de dados de partidas (ChessBase Megabase e Lumbra’s GigaBase): perfil de aberturas, árvore de aberturas e as partidas mais recentes para reproduzir.",
+    "intro": "Veja as aberturas e as últimas partidas do seu adversário.",
+    "introMore": "Pesquise qualquer jogador da base de dados de partidas (ChessBase Megabase e Lumbra’s GigaBase): perfil de aberturas, árvore de aberturas e as partidas mais recentes para reproduzir.",
     "searchLabel": "Nome ou ID FIDE",
     "searchHint": "Início do nome: “Carlsen”, “Carlsen, M” ou “Magnus Carlsen”",
     "searchError": "A pesquisa falhou. Tente novamente.",

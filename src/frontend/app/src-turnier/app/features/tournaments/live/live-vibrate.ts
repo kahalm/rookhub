@@ -1,4 +1,5 @@
 import { LiveEval, LiveGame } from './live-boards.models';
+import { isMated } from './live-boards.util';
 
 /**
  * Vibration der Live-Bretter (Wunsch 2026-11-27): das Handy meldet sich, wenn eine Partie entschieden ist oder die Bewertung
@@ -38,10 +39,11 @@ export type LiveAlert = 'result' | 'swing';
  */
 export interface LiveAlertEvent { kind: LiveAlert; from: number | null; to: number | null }
 
-/** Bewertung in Bauern aus Weiß-Sicht, gekappt auf ±{@link LIVE_EVAL_CAP}; `null` ohne Wert. Matt = ±Kappe. */
-export function evalPawns(ev: LiveEval | null | undefined): number | null {
+/** Bewertung in Bauern aus Weiß-Sicht, gekappt auf ±{@link LIVE_EVAL_CAP}; `null` ohne Wert. Matt = ±Kappe, auf dem Brett nach der Seite am Zug. */
+export function evalPawns(ev: LiveEval | null | undefined, whiteToMove: boolean): number | null {
   if (!ev) return null;
-  if (ev.mate !== null && ev.mate !== undefined) return ev.mate > 0 ? LIVE_EVAL_CAP : ev.mate < 0 ? -LIVE_EVAL_CAP : 0;
+  if (isMated(ev)) return whiteToMove ? -LIVE_EVAL_CAP : LIVE_EVAL_CAP;
+  if (ev.mate !== null && ev.mate !== undefined) return ev.mate > 0 ? LIVE_EVAL_CAP : -LIVE_EVAL_CAP;
   if (ev.cp === null || ev.cp === undefined) return null;
   return Math.max(-LIVE_EVAL_CAP, Math.min(LIVE_EVAL_CAP, ev.cp / 100));
 }
@@ -65,7 +67,7 @@ export class LiveAlertTracker {
   /** Anfangsstand übernehmen, ohne zu melden. */
   seed(game: LiveGame): void {
     const t: Track = { decided: decided(game.result) || game.finished, evals: [] };
-    const v = evalPawns(game.eval);
+    const v = evalPawns(game.eval, game.whiteToMove);
     if (v !== null && !t.decided) t.evals.push({ ply: game.plies, v });
     this.games.set(game.id, t);
   }
@@ -85,7 +87,7 @@ export class LiveAlertTracker {
       t.evals = [];
       return decided(game.result) ? { kind: 'result', from: null, to: null } : null;
     }
-    const v = evalPawns(game.eval);
+    const v = evalPawns(game.eval, game.whiteToMove);
     if (v === null) return null;
     const ply = game.plies;
     // Frühere Halbzüge im Fenster; dieselbe Stellung (oder eine zurückgenommene spätere) fällt heraus.

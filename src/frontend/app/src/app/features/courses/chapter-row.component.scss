@@ -88,7 +88,8 @@
   .chapter-row > .chapter-name { order: 1; flex: 1 1 calc(100% - 9rem); }
   .chapter-row > .chapter-actions { order: 2; margin-left: auto; }
   .chapter-row > .chapter-progress { order: 3; flex: 1 1 0; min-width: 6rem; margin-left: 1.9rem; }
-  .chapter-row > .chapter-counts { order: 4; }
+  /* Feste Breite auch hinter dem flexiblen Balken — „6 Linien“ und „19 Linien“ versetzten sonst Balkenende und Zähler. */
+  .chapter-row > .chapter-counts { order: 4; min-width: 4.5rem; text-align: right; font-variant-numeric: tabular-nums; }
   .chapter-row > .chapter-progress--none { display: none; }
   /* d8-rk-kapitel-menue-spalte-versetzt: ohne sichtbaren Balken (Studienbuch, Kapitel ohne Aufgaben) rutscht der
      Linienzähler in Zeile 1 — vor das ⋮ und in fester Breite rechtsbündig, sonst schob „6 Linien“ das ⋮ anders weit als

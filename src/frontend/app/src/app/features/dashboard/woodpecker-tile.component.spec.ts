@@ -327,6 +327,16 @@ describe('WoodpeckerTileComponent (Dashboard-Kachel)', () => {
     expect(left('.wp-primary')).toBeCloseTo(left('.wp-name'), 0);
   });
 
+  it('d14: unter den Knöpfen so viel Rand wie seitlich', () => {
+    const { el } = render(plan('solving', [cycle(1, { attempted: 3 })]));
+    TestBed.createComponent(MatCard);   // Kartenstile; nimmt die erste Ansicht aus dem Dokument
+    document.body.appendChild(el);
+    const s = getComputedStyle(el.querySelector('mat-card-actions')!);
+    expect(s.paddingBottom).toBe('16px');
+    expect(s.paddingBottom).toBe(s.paddingLeft);
+    el.remove();
+  });
+
   it('kein laufendes Training: ein Satz und „Neues Training“ zur Übersicht', () => {
     const { el, actions, text } = render(null);
     expect(el.querySelector('.wp-name')).toBeNull();

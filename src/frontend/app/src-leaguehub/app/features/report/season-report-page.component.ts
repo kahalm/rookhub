@@ -355,6 +355,7 @@ const KIND_PUBLIC: Record<string, string> = {
     .sr-chip { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; min-height: 36px;
       padding: 4px 12px; font: 500 14px/1.2 var(--body); cursor: pointer; }
     .sr-chip:hover { background: var(--paper); }
+    @media (pointer: coarse), (max-width: 640px) { .sr-chip { min-height: 44px; } }   /* Tippziel (DESIGN 7) */
     section.panel[id] { scroll-margin-top: 12px; }
     /* Elo/Prozent neben dem Namen: Abstand per CSS — Angular entfernt das Leerzeichen im @if-Block (d12-l-bericht-elo-klebt-am-namen). */
     .sr-elo { margin-left: .35em; white-space: nowrap; }

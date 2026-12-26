@@ -5,12 +5,12 @@ function make(offlineOverride?: any) {
     puzzleCount: 10, endlessRuns: 2,
     setPuzzleCount: jasmine.createSpy('setPuzzleCount'),
     setEndlessRuns: jasmine.createSpy('setEndlessRuns'),
-    formatSize: () => '0 B', cacheSizeBytes: () => 0, cachedBookCount: () => 0, cachedRepertoireCount: () => 0,
+    cacheSizeBytes: () => 0, cachedBookCount: () => 0, cachedRepertoireCount: () => 0,
     clearAll: jasmine.createSpy('clearAll'),
   };
   const offlineQueue = { pendingCount: () => 0 };
   const snackbar = { success: jasmine.createSpy('success') };
-  const translate = { instant: (k: string) => k };
+  const translate = { instant: (k: string) => k, currentLang: () => 'de' };
   const c = new OfflineSettingsCardComponent(offline as any, offlineQueue as any, snackbar as any, translate as any);
   return { c, offline, snackbar };
 }
@@ -21,7 +21,7 @@ describe('OfflineSettingsCardComponent', () => {
     c.ngOnInit();
     expect(c.offlinePuzzleCount).toBe(10);
     expect(c.offlineEndlessRuns).toBe(2);
-    expect(c.offlineSize).toBe('0 B');
+    expect(c.offlineSize).toBe('0\xa0B');
   });
 
   it('saveOffline pushes the counts into the offline service and reflects clamped values', () => {
@@ -29,7 +29,7 @@ describe('OfflineSettingsCardComponent', () => {
       puzzleCount: 20, endlessRuns: 5,
       setPuzzleCount: jasmine.createSpy('setPuzzleCount'),
       setEndlessRuns: jasmine.createSpy('setEndlessRuns'),
-      formatSize: () => '0 B', cacheSizeBytes: () => 0, cachedBookCount: () => 0, cachedRepertoireCount: () => 0,
+      cacheSizeBytes: () => 0, cachedBookCount: () => 0, cachedRepertoireCount: () => 0,
       clearAll: jasmine.createSpy('clearAll'),
     };
     const { c } = make(offline);
@@ -56,12 +56,13 @@ describe('OfflineSettingsCardComponent cacheDetail', () => {
     const offline = {
       puzzleCount: 10, endlessRuns: 2,
       setPuzzleCount: () => {}, setEndlessRuns: () => {},
-      formatSize: () => '1.0 KB', cacheSizeBytes: () => 1024,
+      cacheSizeBytes: () => 1024,
       cachedBookCount: () => 2, cachedRepertoireCount: () => 1,
       clearAll: () => {},
     };
     const { c } = make(offline);
     c.ngOnInit();
+    expect(c.offlineSize).withContext('in der App-Sprache (d14-rk-dateigroesse-app-sprache)').toBe('1,0\xa0kB');
     expect(c.cacheDetail).toBe(' (profile.offline.books, profile.offline.repertoiresOne)');
     c.offlineBooks = 0;
     c.offlineRepertoires = 0;

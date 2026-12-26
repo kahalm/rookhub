@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
@@ -102,6 +102,20 @@ describe('Trainerstunden teilen', () => {
       await fixture.whenStable();
       return fixture;
     }
+
+    it('d14: Züge im Text in der Sprache der Oberfläche; Trennpunkt des Titels gehört nicht zum Teil-Namen', async () => {
+      const l = lesson({ summary: 'Nach 14.Qe3? Nc6', otherParts: [] });
+      l.segments[0].comment = 'Besser Rxe5';
+      const fixture = await render({ getShared: () => of(l) }, { token: 'tok' }, { mode: 'share' });
+      TestBed.inject(TranslateService).use('de');
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.textContent).toContain('Nach 14.De3? Sc6');
+      expect(el.querySelector('.seg-comment')!.textContent).toContain('Besser Txe5');
+      expect(el.querySelector('.header h1')!.classList).toContain('rh-dots');
+      expect(el.querySelector('.part-label')!.textContent).not.toContain('·');
+    });
 
     it('Gast: Stunde über das Token, Video über den Teilen-Weg, kein Zurück/anderer Teil/eigene Partie/Teilen; Nachspielen bleibt am Link', async () => {
       const getShared = jasmine.createSpy('getShared').and.returnValue(of(lesson({ otherParts: [], games: [{ ...lesson().games[0], rookhubGameId: null }] })));

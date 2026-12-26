@@ -69,7 +69,7 @@ public class AnalysisRoomPhase3Tests : IDisposable
     {
         var (claim, proof) = await Service().ClaimAsync(token, pid, Sec(pid), default);
         Assert.Equal(AnalysisRoomService.OpResult.Ok, claim);
-        var join = await Service().JoinAsync(token, pid, name, false, null, default, proof);
+        var join = await Service().JoinAsync(token, pid, name, null, default, proof);
         Assert.Equal(AnalysisRoomService.JoinStatus.Ok, join.Status);
         return join;
     }
@@ -111,8 +111,8 @@ public class AnalysisRoomPhase3Tests : IDisposable
         var (token, _) = await CreateAsync();
         var s = Service();
         // Ohne Nachweis (oder mit falschem) kein Beitritt unter Annas Kennung — sonst stünde Ben unter ihrem Namen in der Liste.
-        Assert.Equal(AnalysisRoomService.JoinStatus.Forbidden, (await s.JoinAsync(token, A, "Ben", false, null, default)).Status);
-        Assert.Equal(AnalysisRoomService.JoinStatus.Forbidden, (await s.JoinAsync(token, A, "Ben", false, null, default, "falsch")).Status);
+        Assert.Equal(AnalysisRoomService.JoinStatus.Forbidden, (await s.JoinAsync(token, A, "Ben", null, default)).Status);
+        Assert.Equal(AnalysisRoomService.JoinStatus.Forbidden, (await s.JoinAsync(token, A, "Ben", null, default, "falsch")).Status);
         Assert.Equal(AnalysisRoomService.OpResult.ParticipantMismatch, (await s.ClaimAsync(token, A, Sec(B), default)).Result);
         Assert.Equal(AnalysisRoomService.OpResult.BadRequest, (await s.ClaimAsync(token, A, "kurz", default)).Result);
         var a = await JoinAsync(token, A, "Anna");
@@ -313,14 +313,14 @@ public class AnalysisRoomPhase3Tests : IDisposable
 
         // Solange der Raum offen ist, gehört die Kennung ihrem Token.
         Assert.Equal(AnalysisRoomService.OpResult.ParticipantMismatch, (await Service().ClaimAsync(token, B, Sec(C), default)).Result);
-        Assert.Equal(AnalysisRoomService.JoinStatus.Forbidden, (await Service().JoinAsync(token, B, "X", false, null, default)).Status);
+        Assert.Equal(AnalysisRoomService.JoinStatus.Forbidden, (await Service().JoinAsync(token, B, "X", null, default)).Status);
         Assert.True(Service().SetCursor(token, new AnalysisRoomOpRequest { Op = "cursor", ParticipantId = B, Path = [] }, Sec(B)));
 
         // Auch wenn zwischendurch niemand im Raum war, kommt er unter Kennung und Farbe zurück — und kein anderer.
         AnalysisRoomService.Leave(a, A);
         AnalysisRoomService.Leave(b, B);
         Assert.Equal(0, _hub.RoomCount);
-        Assert.Equal(AnalysisRoomService.JoinStatus.Forbidden, (await Service().JoinAsync(token, B, "X", false, null, default)).Status);
+        Assert.Equal(AnalysisRoomService.JoinStatus.Forbidden, (await Service().JoinAsync(token, B, "X", null, default)).Status);
         a = await JoinAsync(token, A, "Anna");
         b = await JoinAsync(token, B, "Ben");
         Assert.Equal(1, AnalysisRoomHub.Participants(b.Handle!.Room).Single(p => p.Id == B).Color);
@@ -377,11 +377,11 @@ public class AnalysisRoomPhase3Tests : IDisposable
         for (var i = 0; i < AnalysisRoomHub.MaxConnectionsPerRoom; i++) joined.Add((Pid(i), await JoinAsync(token, Pid(i), "Z")));
         var s = Service();
         var (_, viewer) = await s.ClaimAsync(token, C, Sec(C), default);
-        Assert.Equal(AnalysisRoomService.JoinStatus.Full, (await s.JoinAsync(token, C, "Cleo", false, null, default, viewer)).Status);
+        Assert.Equal(AnalysisRoomService.JoinStatus.Full, (await s.JoinAsync(token, C, "Cleo", null, default, viewer)).Status);
         // Den Zusatz für Leute mit Bearbeitungsrecht gibt nur der Server aus.
-        Assert.Equal(AnalysisRoomService.JoinStatus.Full, (await s.JoinAsync(token, C, "Cleo", false, null, default, viewer + viewer)).Status);
+        Assert.Equal(AnalysisRoomService.JoinStatus.Full, (await s.JoinAsync(token, C, "Cleo", null, default, viewer + viewer)).Status);
         var (_, editor) = await s.ClaimAsync(token, B, Sec(B), default, key: key);
-        var join = await s.JoinAsync(token, B, "Ben", false, null, default, editor);
+        var join = await s.JoinAsync(token, B, "Ben", null, default, editor);
         Assert.Equal(AnalysisRoomService.JoinStatus.Ok, join.Status);
         AnalysisRoomService.Leave(join, B);
         foreach (var (pid, j) in joined) AnalysisRoomService.Leave(j, pid);

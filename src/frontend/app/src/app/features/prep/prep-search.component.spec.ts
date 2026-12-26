@@ -279,6 +279,17 @@ describe('PrepSearchComponent', () => {
     });
   });
 
+  it('d14: kurzer Einleitungssatz, Datenbanken hinter dem Hilfe-Symbol am Titel', async () => {
+    await create();
+    expect(el().querySelector('h1 app-help-hint')).not.toBeNull();
+    for (const lang of ['de', 'en', 'hr', 'hu']) {
+      const t = (await (await fetch(`/i18n/${lang}.json`)).json()).prep;
+      expect(t.intro).withContext(lang).not.toMatch(/Megabase|GigaBase/);
+      expect(t.intro.length).withContext(lang).toBeLessThanOrEqual(64);
+      expect(t.introMore).withContext(lang).toContain('GigaBase');
+    }
+  });
+
   // b1-rk-h1-uneinheitlich: „Gegner vorbereiten" stand mit 26 px/500 kleiner und leichter als die übrigen Seitentitel.
   it('setzt keine eigene Titelschrift und lässt dem Erklärtext Luft', () => {
     const css = ((PrepSearchComponent as any).ɵcmp.styles as string[]).join('\n').replace(/\s/g, '');

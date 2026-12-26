@@ -298,6 +298,8 @@ describe('TournamentDetailComponent', () => {
       expect(getComputedStyle(more).display).not.toBe('none');
       const bar = (fixture.nativeElement as HTMLElement).querySelector('.action-bar') as HTMLElement;
       expect(getComputedStyle(bar).gridTemplateColumns.split(' ').length).toBe(2);
+      const title = (fixture.nativeElement as HTMLElement).querySelector('mat-card-title')!.getBoundingClientRect();
+      expect(bar.querySelector('.keep-label')!.getBoundingClientRect().top - title.bottom).withContext('Knöpfe kleben nicht am Titel (d14)').toBeGreaterThanOrEqual(8);
 
       const strip = (fixture.nativeElement as HTMLElement).querySelector('.group-switch') as HTMLElement;
       const style = getComputedStyle(strip);

@@ -217,4 +217,15 @@ describe('StandingsTableComponent', () => {
     const scroll = el.querySelector('.st-scroll') as HTMLElement;
     expect(scroll.scrollWidth).toBeLessThanOrEqual(scroll.clientWidth + 1);
   });
+
+  // d14-l-tabelle-prognose-versetzt: der 44-px-Knopf schob seinen Text unter die übrigen Werte der Zeile
+  it('Prognose steht auf der Linie der übrigen Werte, der Knopf bleibt 44 px hoch', () => {
+    const el = render(OPEN, 900);
+    const row = el.querySelector('tbody tr')!;
+    const mid = (n: Element) => { const r = document.createRange(); r.selectNodeContents(n); const b = r.getBoundingClientRect(); return (b.top + b.bottom) / 2; };
+    const btn = row.querySelector('.fc-btn')!;
+    expect(btn.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    expect(Math.abs(mid(btn) - mid(row.querySelector('td.team')!))).toBeLessThanOrEqual(2);
+    expect(Math.abs(mid(btn) - mid(row.querySelector('td')!))).toBeLessThanOrEqual(2);
+  });
 });

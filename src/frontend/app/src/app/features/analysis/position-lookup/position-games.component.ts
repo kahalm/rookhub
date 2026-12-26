@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, signal, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { TranslatePipe } from '@ngx-translate/core';
+import { MatSelectModule } from '@angular/material/select';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, Subject, Subscription, debounceTime, of, switchMap, catchError, map } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PositionGame, PositionSearchService, isStartPosition } from './position-search.service';
@@ -12,6 +14,8 @@ import {
 } from '../../repertoire/repertoire-explorer.service';
 import { plyOfFen } from '../../explorer/explorer-game.util';
 import { localStore, readRaw, writeRaw } from '../../../core/local-json-store';
+import { formatCount } from '../../../shared/format/count';
+import { formatResult } from '../../../shared/format/result';
 import { SanPipe } from '../../../shared/chess/san.pipe';
 
 export type GamesSource = 'library' | 'mine' | 'lichess' | 'masters';
@@ -52,7 +56,7 @@ interface GameRow {
   selector: 'app-position-games',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule, TranslatePipe, SanPipe],
+  imports: [RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatProgressSpinnerModule, MatSelectModule, TranslatePipe, SanPipe],
   template: `
     <div class="pg">
       <div class="pg-sources" role="radiogroup" [attr.aria-label]="'positionGames.source' | translate">
@@ -63,16 +67,18 @@ interface GameRow {
       </div>
       @if (source() === 'library') {
         <div class="pg-filters">
-          <label>{{ 'positionGames.minElo' | translate }}
-            <select [value]="minElo()" (change)="minElo.set(+$any($event.target).value); reload()">
-              @for (e of minElos; track e) { <option [value]="e">{{ e ? e + '+' : ('positionGames.any' | translate) }}</option> }
-            </select>
-          </label>
-          <label>{{ 'positionGames.fromYear' | translate }}
-            <select [value]="fromYear()" (change)="fromYear.set(+$any($event.target).value); reload()">
-              @for (y of fromYears; track y) { <option [value]="y">{{ y || ('positionGames.any' | translate) }}</option> }
-            </select>
-          </label>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="pg-min-elo">
+            <mat-label>{{ 'positionGames.minElo' | translate }}</mat-label>
+            <mat-select [value]="minElo()" (selectionChange)="minElo.set($event.value); reload()">
+              @for (e of minElos; track e) { <mat-option [value]="e">{{ e ? e + '+' : ('positionGames.any' | translate) }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="pg-from-year">
+            <mat-label>{{ 'positionGames.fromYear' | translate }}</mat-label>
+            <mat-select [value]="fromYear()" (selectionChange)="fromYear.set($event.value); reload()">
+              @for (y of fromYears; track y) { <mat-option [value]="y">{{ y || ('positionGames.any' | translate) }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
         </div>
       } @else if (source() === 'lichess') {
         <div class="pg-filters pg-wrap">
@@ -99,7 +105,7 @@ interface GameRow {
         <div class="pg-muted">{{ 'positionGames.none' | translate }}</div>
       } @else {
         @if (total() != null) {
-          <div class="pg-count">{{ (capped() ? 'positionGames.countCapped' : total() === 1 ? 'positionGames.countOne' : 'positionGames.count') | translate:{ count: total() } }}</div>
+          <div class="pg-count">{{ (capped() ? 'positionGames.countCapped' : total() === 1 ? 'positionGames.countOne' : 'positionGames.count') | translate:{ count: num(total()!) } }}</div>
         }
         <ul class="pg-list">
           @for (r of rows(); track r.key) {
@@ -133,8 +139,9 @@ interface GameRow {
   styles: [`
     :host { display: block; }
     .pg-sources, .pg-filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; align-items: center; }
-    .pg-filters label { display: inline-flex; gap: 6px; align-items: center; font-size: .82rem; }
-    .pg-filters select { font: inherit; color: inherit; background: var(--mat-sys-surface-container, transparent); border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 6px; padding: 2px 4px; }
+    /* Platz für die schwebende Beschriftung über dem Rahmen (ragt rund 6 px hoch; der Abstand der Quellen-Reihe fällt mit diesem zusammen). */
+    .pg-filters:has(> mat-form-field) { gap: 8px; margin: 14px 0 8px; }
+    .pg-filters > mat-form-field { flex: 0 1 160px; min-width: 120px; }
     .pg-chip { font: inherit; font-size: .82rem; color: inherit; background: none; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 14px; padding: 3px 10px; cursor: pointer; min-height: 30px; }
     .pg-chip.small { font-size: .75rem; padding: 1px 8px; min-height: 26px; }
     .pg-chip.on { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); border-color: transparent; }
@@ -146,6 +153,7 @@ interface GameRow {
     .pg-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 4px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent); }
     .pg-players { font-size: .88rem; overflow-wrap: anywhere; }
     .pg-meta { font-size: .76rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); flex-basis: 100%; }
+    .pg-ext { color: var(--rh-accent); }
     .pg-ext mat-icon { font-size: 14px; width: 14px; height: 14px; vertical-align: middle; }
     .pg-more, .pg-guess { margin-top: 4px; }
   `],
@@ -155,6 +163,10 @@ export class PositionGamesComponent {
 
   private readonly api = inject(PositionSearchService);
   private readonly explorer = inject(RepertoireExplorerService);
+  private readonly translate = inject(TranslateService);
+
+  /** Zahl in der Sprache der Oberfläche gruppiert („10.000“, DESIGN 5.13). */
+  num(n: number): string { return formatCount(n, this.translate.currentLang()); }
 
   readonly sources = GAMES_SOURCES;
   readonly minElos = LIBRARY_MIN_ELO;
@@ -286,7 +298,7 @@ function name(n: string | null, elo: number | null): string {
 export function libraryRow(g: PositionGame, src: 'library' | 'mine'): GameRow {
   const moveNo = Math.floor(g.ply / 2) + 1;
   const next = g.nextSan ? `${moveNo}${g.ply % 2 === 0 ? '.' : '…'} ${g.nextSan}` : '';
-  const meta = [g.result, g.year, g.event].filter(x => x != null && x !== '').join(' · ');
+  const meta = [formatResult(g.result), g.year, g.event].filter(x => x != null && x !== '').join(' · ');
   return {
     key: `${src}:${g.id}`,
     players: `${name(g.white, g.whiteElo)} – ${name(g.black, g.blackElo)}`,
@@ -300,7 +312,7 @@ export function libraryRow(g: PositionGame, src: 'library' | 'mine'): GameRow {
 
 /** Lichess-/Meisterpartie aus dem Explorer → Zeile; Link wie im Eröffnungsbuch (RookHub-Seite, Lichess daneben). */
 export function explorerRow(g: ExplorerGame, ply: number): GameRow {
-  const res = g.winner === 'white' ? '1-0' : g.winner === 'black' ? '0-1' : '½-½';
+  const res = g.winner === 'white' ? '1–0' : g.winner === 'black' ? '0–1' : '½–½';
   return {
     key: `x:${g.id}`,
     players: `${name(g.white, g.whiteRating)} – ${name(g.black, g.blackRating)}`,

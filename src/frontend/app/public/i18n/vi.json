@@ -771,12 +771,9 @@
       "createFailed": "Không thể tạo token",
       "never": "—",
       "col": {
-        "name": "Tên",
-        "prefix": "Tiền tố",
         "created": "Ngày tạo",
         "lastUsed": "Lần dùng cuối",
-        "expires": "Hết hạn",
-        "scope": "Phạm vi"
+        "expires": "Hết hạn"
       },
       "dialog": {
         "title": "Token API mới",
@@ -1683,7 +1680,7 @@
       "addSearch": "Tìm kỳ thủ hoặc đội",
       "addNoMatch": "Không tìm thấy ván nào.",
       "addOther": "Từ một buổi phát sóng khác (Lichess hoặc chess.com)",
-      "addLinkLabel": "Liên kết tới một ván hoặc vòng",
+      "addLinkLabel": "Liên kết",
       "addLinkHint": "vd. lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 hoặc chess.com/events/…/03/…",
       "addLoad": "Tải",
       "addLoadFailed": "Không tải được buổi phát sóng.",
@@ -1694,6 +1691,7 @@
       "removeBoard": "Gỡ bàn cờ",
       "resultOverlay": "Ván đấu kết thúc: {{result}}",
       "extLoading": "Đang tải buổi phát sóng …",
+      "extUnnamed": "Buổi phát sóng",
       "extPending": "Đang chờ {{count}} ván …",
       "extPendingOne": "Đang chờ {{count}} ván …",
       "eloAvgTip": "Trung bình trên {{count}} bàn",
@@ -2472,11 +2470,11 @@
       "title": "Chế độ bài tập vô tận",
       "open": "Trợ giúp chế độ Vô tận",
       "gameplayHeading": "Cách thức hoạt động",
-      "gameplayP1": "Bạn giải các bài tập cờ vua với độ khó tăng dần. Bạn bắt đầu ở xếp hạng có thể cấu hình và tiến dần lên. Xếp hạng tự động tăng theo các giai đoạn Fasttrack (xem bên dưới).",
+      "gameplayP1": "Bạn giải các bài tập cờ vua với độ khó tăng dần. Bạn bắt đầu ở xếp hạng có thể cấu hình và tiến dần lên. Xếp hạng tự động tăng, lúc đầu nhanh, về sau chậm hơn (xem “Tăng độ khó”).",
       "gameplayP2": "Bạn có <strong>3 mạng</strong>. Khi hết mạng, trò chơi kết thúc.",
       "movesHeading": "Nước đi & Stockfish",
       "movesP1": "Mỗi bài tập có một <strong>lời giải dự kiến</strong> (một chuỗi nước đi). Miễn là bạn đi đúng, bạn đang theo dõi đường lời giải đó.",
-      "movesP2": "Nếu bạn đi <strong>nước sai</strong>, <strong>Stockfish</strong> (một công cụ cờ vua) tiếp quản bên kia. Bạn sau đó chơi tự do chống lại Stockfish. Sức mạnh của nó có thể được đặt qua Độ sâu Stockfish.",
+      "movesP2": "Nếu bạn đi <strong>nước sai</strong>, <strong>Stockfish</strong> (một công cụ cờ vua) tiếp quản bên kia. Bạn sau đó chơi tự do chống lại Stockfish. Sức mạnh của nó được đặt qua “Độ sâu tìm kiếm của máy”.",
       "movesItem1": "<strong>Chiếu hết Stockfish</strong> được tính là lời giải thay thế — không mất mạng!",
       "movesItem2": "<strong>Stockfish chiếu hết bạn</strong> — bạn mất một mạng",
       "movesItem3": "Trận đấu với Stockfish tiếp tục vô tận cho đến khi chiếu hết hoặc bỏ cuộc",
@@ -2487,9 +2485,9 @@
       "buttonsGiveUp": "<strong>Bỏ cuộc</strong> — Chịu thua, mất một mạng",
       "settingsHeading": "Cài đặt",
       "settingsStartRating": "<strong>Xếp hạng khởi đầu</strong> — Xếp hạng bài tập bạn bắt đầu",
-      "settingsStockfishDepth": "<strong>Độ sâu Stockfish</strong> — Sức mạnh công cụ (1 = rất yếu, 24 = tối đa)",
+      "settingsStockfishDepth": "<strong>Độ sâu tìm kiếm của máy</strong> — Sức mạnh công cụ (1 = rất yếu, 24 = tối đa)",
       "settingsThemes": "<strong>Chủ đề</strong> — Tùy chọn: chỉ các chủ đề chiến thuật nhất định (ví dụ: \"nĩa ghim\")",
-      "fasttrackHeading": "Tăng độ khó (Fasttrack)",
+      "fasttrackHeading": "Tăng độ khó",
       "fasttrackP1": "Mức tăng thích nghi theo hiệu suất gần đây của bạn: nó phân tích các phiên chơi gần đây và tính toán xếp hạng mà bạn thường mất mạng.",
       "fasttrackPhase1": "<strong>Giai đoạn 1 (Bài 1–{{p1End}})</strong> — Tăng nhanh đến ngưỡng thứ 1",
       "fasttrackPhase2": "<strong>Giai đoạn 2 (Bài {{p2Start}}–{{p2End}})</strong> — Tăng từ ngưỡng thứ 1 đến thứ 2",
@@ -2501,7 +2499,7 @@
       "livesHint": "3 mạng – ba lỗi là hết lượt",
       "subtitle": "Độ khó tăng dần — bạn có thể đi bao xa?",
       "startRating": "Xếp hạng khởi đầu",
-      "stockfishDepth": "Độ sâu Stockfish",
+      "stockfishDepth": "Độ sâu tìm kiếm của máy",
       "stockfishDepthHint": "1 (yếu) – 24 (mạnh)",
       "themes": "Chủ đề",
       "themesPlaceholder": "ví dụ: nĩa ghim",
@@ -2679,7 +2677,7 @@
       "puzzles": "Bài tập",
       "menu": "Menu",
       "messages": "Tin nhắn",
-      "courseDl": "Tải khóa học",
+      "courseDl": "Lấy khóa học",
       "ci": "CI / Actions",
       "roles": "Vai trò",
       "uploads": "Tải lên",
@@ -2756,8 +2754,8 @@
         "modeUntil": "Đến một ngày",
         "modeIndefinite": "Vô thời hạn",
         "dateLabel": "Khóa đến hết ngày",
-        "reasonLabel": "Lý do (tùy chọn)",
-        "reasonHint": "Chỉ ghi vào nhật ký máy chủ; người đó không thấy.",
+        "reasonLabel": "Lý do",
+        "reasonHint": "Tùy chọn. Chỉ ghi vào nhật ký máy chủ; người đó không thấy.",
         "invalidDate": "Vui lòng chọn một ngày từ hôm nay trở đi.",
         "confirm": "Khóa",
         "statusUntil": "Bị khóa đến {{date}}",
@@ -2825,7 +2823,6 @@
         "study": "Sách nghiên cứu"
       },
       "filters": {
-        "title": "Bộ lọc",
         "reset": "Đặt lại bộ lọc",
         "all": "Tất cả",
         "yes": "Có",
@@ -2835,12 +2832,11 @@
     "groups": {
       "newGroup": "Nhóm mới",
       "namePlaceholder": "Tên",
-      "descriptionOptional": "Mô tả (tùy chọn)",
+      "descriptionOptional": "Mô tả",
       "create": "Tạo",
       "empty": "Chưa có nhóm nào được tạo.",
       "manageMembers": "Quản lý thành viên",
       "deleteGroup": "Xóa nhóm",
-      "everyoneBadge": "Mọi người",
       "everyoneHint": "Mọi người dùng tự động là thành viên của nhóm này. Không thể sửa thành viên. Chia sẻ sách/khóa học với nhóm này để mọi người đều thấy.",
       "membersOf": "Thành viên · {{name}}",
       "addUser": "Thêm người dùng",
@@ -2905,11 +2901,11 @@
     },
     "puzzles": {
       "title": "Bài tập",
-      "backfillBtn": "Tạo bảng thẻ",
+      "backfillBtn": "Tạo lại bộ lọc chủ đề",
       "backfillRunning": "Đang bắt đầu…",
-      "backfillConfirm": "Tạo / làm mới bảng thẻ bài tập ngay bây giờ? Việc này chạy như tác vụ nền.",
-      "backfillStarted": "Đã bắt đầu bổ sung thẻ (chạy nền).",
-      "backfillError": "Không thể bắt đầu bổ sung."
+      "backfillConfirm": "Tạo lại bộ lọc chủ đề ngay bây giờ? Việc này chạy nền.",
+      "backfillStarted": "Bộ lọc chủ đề đang được tạo lại trong nền.",
+      "backfillError": "Không thể bắt đầu tạo lại."
     },
     "menu": {
       "title": "Hiển thị menu",
@@ -2972,7 +2968,7 @@
       "release": "Trả lại"
     },
     "courseDl": {
-      "title": "Tải khóa học từ người dùng",
+      "title": "Lấy khóa học từ người dùng",
       "intro": "Đưa khóa học Chessable của một người dùng vào tài khoản của bạn dưới dạng repertoire hoặc sách.",
       "introHelp": "Khóa học được tải bằng quyền truy cập Chessable của người dùng đó. Chỉ liệt kê người dùng đã lưu quyền truy cập.",
       "selectUser": "Người dùng",
@@ -2981,7 +2977,7 @@
       "noUsers": "Chưa có người dùng nào lưu quyền truy cập Chessable.",
       "noCourses": "Không tìm thấy khóa học nào cho người dùng này.",
       "loadError": "Không tải được danh sách khóa học.",
-      "importError": "Không thể bắt đầu tải xuống.",
+      "importError": "Không thể lấy khóa học.",
       "done": "Trong repertoire của bạn",
       "failed": "Thất bại",
       "queued": "vị trí {{n}} trong hàng đợi",
@@ -3047,7 +3043,7 @@
         "rct_access": "Real Chess Training: đăng nhập ở đó bằng tài khoản RookHub và mở các chương khóa học"
       },
       "groupTitle": "Gán vai trò cho nhóm",
-      "groupHint": "Mọi thành viên của nhóm đều có các vai trò này — ai gia nhập sẽ có quyền ngay, ai rời đi sẽ mất. Vai trò admin và “Mọi người” không có ở đây.",
+      "groupHint": "Mọi thành viên của nhóm đều có các vai trò này — ai gia nhập sẽ có quyền ngay, ai rời đi sẽ mất. Vai trò admin và “Mọi người dùng đã đăng nhập” không có ở đây.",
       "rolesForGroup": "Vai trò của nhóm {{name}}",
       "groups": "Nhóm: {{names}}",
       "groupRolesSaved": "Đã lưu vai trò nhóm — áp dụng ngay."
@@ -3528,6 +3524,7 @@
       "storedDepth": "Đã lưu · độ sâu {{depth}} — biến mới hiện khi sâu hơn",
       "storedNodes": "Đã lưu · {{nodes}} nút — biến mới hiện khi đi xa hơn",
       "live": "Trực tiếp",
+      "result": "Kết quả",
       "noLines": "Chưa có biến",
       "noLc0": "Chưa có công cụ Lc0 nào được kết nối.",
       "pruned": "Lc0 tự dừng ở {{nodes}} nút — nước đi của nó đã chắc chắn.",
@@ -3872,8 +3869,8 @@
       "result": "Kết quả",
       "resultOpen": "Không rõ (*)",
       "date": "Ngày",
-      "event": "Sự kiện (tùy chọn)",
-      "round": "Vòng (tùy chọn)",
+      "event": "Sự kiện",
+      "round": "Vòng",
       "entryHint": "Nhập ván trên bàn cờ, rồi thêm vào cơ sở dữ liệu câu lạc bộ. Bạn sẽ kiểm tra kỳ thủ ở trang tiếp theo.",
       "entryNoRight": "Tài khoản của bạn không được thêm ván vào cơ sở dữ liệu câu lạc bộ. Bạn vẫn có thể xem và tải ván ở đây."
     },
@@ -4054,7 +4051,7 @@
     "byTheme": "Theo chủ đề",
     "worstThemes": "Chủ đề yếu nhất",
     "byRating": "Theo xếp hạng (đã giải)",
-    "byRatingHint": "Bài tập đã giải theo dải xếp hạng — di chuột để xem độ chính xác.",
+    "byRatingHint": "Bài tập đã giải theo dải xếp hạng, bên dưới là độ chính xác.",
     "activity": "Hoạt động",
     "levelEmpty": "Cấp {{level}} chưa có lần thử nào",
     "levelOther": "Cấp {{level}}: {{count}} lần thử",
@@ -4077,7 +4074,7 @@
       "title": "Ghi hoạt động ngoại tuyến",
       "intro": "Luyện tập không dùng màn hình? Hãy ghi lại ván OTB, học trên bàn cờ, luyện bài tập hoặc buổi học — chúng được tính vào mục tiêu như hoạt động trực tuyến.",
       "kind": "Loại",
-      "note": "Ghi chú (tùy chọn)",
+      "note": "Ghi chú",
       "add": "Thêm",
       "saved": "Đã lưu hoạt động",
       "deleted": "Đã xóa hoạt động",
@@ -4120,7 +4117,7 @@
       "startedAt": "Bắt đầu lúc",
       "endedAt": "Kết thúc lúc",
       "startEndHint": "Sửa một ô sẽ tự cập nhật các ô khác; giờ kết thúc không thể ở tương lai.",
-      "noteLabel": "Ghi chú (tùy chọn)",
+      "noteLabel": "Ghi chú",
       "notePlaceholder": "vd. “học với Alice, luyện khai cuộc”",
       "saveEntry": "Lưu mục",
       "savedEntry": "Đã lưu: {{minutes}} phút",
@@ -4300,7 +4297,7 @@
       "endless": {
         "t": "Chế độ vô tận",
         "p": [
-          "Ở chế độ vô tận, bạn giải một chuỗi bài tập ngày càng khó cho đến khi mắc quá nhiều lỗi. Bạn tự đặt Elo bắt đầu, chủ đề, ngưỡng tăng tốc và độ sâu Stockfish.",
+          "Ở chế độ vô tận, bạn giải một chuỗi bài tập ngày càng khó cho đến khi mắc quá nhiều lỗi. Bạn tự đặt Elo bắt đầu, chủ đề, ngưỡng và độ sâu tìm kiếm của máy.",
           "Kỷ lục và các lượt đã xong được lưu; xem lịch sử ở ☰ → Tài khoản → Lịch sử bài tập và lưu trữ các lượt cũ."
         ]
       },
@@ -4615,7 +4612,7 @@
   "solveMode": {
     "title": "Bạn muốn chơi ở đây thế nào?",
     "titleFor": "Bạn muốn chơi “{{scope}}” thế nào?",
-    "intro": "Lựa chọn của bạn được ghi nhớ trên thiết bị này — bạn có thể đổi bất cứ lúc nào.",
+    "intro": "Lựa chọn của bạn được ghi nhớ trên thiết bị này.",
     "training": "Chế độ luyện tập",
     "trainingDesc": "Quân cờ đứng yên: bạn chạm ô xuất phát và ô đích rồi tiếp tục đi các nước trong đầu.",
     "easy": "Chế độ dễ",
@@ -4670,7 +4667,7 @@
       "title": "Phân tích ở chế độ nền",
       "depth": "Độ sâu mục tiêu",
       "lines": "Số biến",
-      "titleLabel": "Tiêu đề (tùy chọn)",
+      "titleLabel": "Tiêu đề",
       "hint": "Chạy ngay khi công cụ nền rảnh và tạm dừng khi bạn phân tích trực tiếp bằng công cụ bên ngoài. Bạn sẽ thấy kết quả ở “Tác vụ phân tích”.",
       "costHint": "Kinh nghiệm: mỗi độ sâu vượt ~27 mất gấp nhiều lần độ sâu trước; 4+ biến lại nhân thời gian lên nữa.",
       "noEngine": "Chưa đặt công cụ nền trong hồ sơ của bạn.",
@@ -5316,7 +5313,7 @@
   "kids": {
     "endless": {
       "title": "Vô tận",
-      "tileHint": "Đi xa nhất có thể – với ba trái tim",
+      "tileHint": "Đi xa nhất có thể – với ba trái tim",
       "task": "Tìm nước đi hay nhất!",
       "hearts": "Còn {{count}} trái tim",
       "heartsOne": "Còn {{count}} trái tim",
@@ -5329,8 +5326,8 @@
     },
     "home": {
       "title": "KidHub",
-      "subtitle": "Những bài cờ để giải – bắt đầu thật dễ, từng cấp một.",
-      "savedAccount": "Tiến độ của bạn được lưu trong tài khoản – giống nhau trên mọi thiết bị.",
+      "subtitle": "Những bài cờ để giải – bắt đầu thật dễ, từng cấp một.",
+      "savedAccount": "Tiến độ của bạn được lưu trong tài khoản – giống nhau trên mọi thiết bị.",
       "savedDevice": "Tiến độ của bạn chỉ ở trên thiết bị này. Đăng nhập để có trên mọi thiết bị nhé.",
       "start": "Bắt đầu nào: cấp {{level}}",
       "continue": "Tiếp tục cấp {{level}}",
@@ -5350,7 +5347,7 @@
       "lockedHint": "Cấp này vẫn còn khóa. Hãy hoàn thành cấp trước đó đã nhé!",
       "runAt": "Bài {{n}}/{{total}}",
       "runAtShort": "{{n}}/{{total}}",
-      "empty": "Các cấp đang được chuẩn bị – lát nữa quay lại nhé.",
+      "empty": "Các cấp đang được chuẩn bị – lát nữa quay lại nhé.",
       "progress": "{{done}}/{{total}} bài",
       "completed": "Hoàn thành cấp!",
       "stars": "{{stars}} ngôi sao",
@@ -5374,7 +5371,7 @@
     "themes": {
       "mate1": {
         "name": "Chiếu hết sau 1 nước",
-        "task": "Chiếu hết vua – chỉ với một nước!"
+        "task": "Chiếu hết vua – chỉ với một nước!"
       },
       "promote": {
         "name": "Phong cấp",
@@ -5382,7 +5379,7 @@
       },
       "capture": {
         "name": "Quân miễn phí",
-        "task": "Có một quân không được bảo vệ – ăn nó đi! Sau đó còn một nước nữa phải tìm."
+        "task": "Có một quân không được bảo vệ – ăn nó đi! Sau đó còn một nước nữa phải tìm."
       },
       "fork": {
         "name": "Đòn chĩa đôi",
@@ -5390,11 +5387,11 @@
       },
       "skewer": {
         "name": "Đòn xiên",
-        "task": "Tấn công một quân lớn – phía sau nó còn một quân khác đang chờ!"
+        "task": "Tấn công một quân lớn – phía sau nó còn một quân khác đang chờ!"
       },
       "mate2": {
         "name": "Chiếu hết sau 2 nước",
-        "task": "Chiếu hết – bạn cần hai nước để làm được!"
+        "task": "Chiếu hết – bạn cần hai nước để làm được!"
       },
       "pin": {
         "name": "Ghim",
@@ -5402,7 +5399,7 @@
       },
       "discovered": {
         "name": "Tấn công mở",
-        "task": "Dời một quân đi – và quân phía sau nó tấn công!"
+        "task": "Dời một quân đi – và quân phía sau nó tấn công!"
       },
       "other": {
         "name": "Bài tập",
@@ -5410,14 +5407,14 @@
       }
     },
     "feedback": {
-      "yourTurnWhite": "Đến lượt bạn – bạn cầm quân Trắng!",
-      "yourTurnBlack": "Đến lượt bạn – bạn cầm quân Đen!",
+      "yourTurnWhite": "Đến lượt bạn – bạn cầm quân Trắng!",
+      "yourTurnBlack": "Đến lượt bạn – bạn cầm quân Đen!",
       "good": "Đúng rồi! Giờ đi tiếp nào …",
-      "wrong": "Ối – không phải nước đó. Thử lại nhé!",
+      "wrong": "Ối – không phải nước đó. Thử lại nhé!",
       "alternative": "Đó cũng là nước hay! Nhưng ở đây mình đang tìm nước khác.",
       "solved1": "Tuyệt!",
       "solved2": "Giỏi lắm!",
-      "solved3": "Xuất sắc – giải được rồi!",
+      "solved3": "Xuất sắc – giải được rồi!",
       "solved4": "Quá đỉnh!"
     },
     "hint": "Gợi ý",
@@ -5441,10 +5438,10 @@
     "stars": {
       "title": "Săn sao",
       "tileHint": "Một quân cờ, nhiều ngôi sao",
-      "intro": "Ăn hết các ngôi sao – mỗi nước đúng một ngôi!",
+      "intro": "Ăn hết các ngôi sao – mỗi nước đúng một ngôi!",
       "stage": "Chặng {{stage}}",
       "round": "Bài {{n}}/{{total}}",
-      "task": "Ăn hết các ngôi sao – mỗi nước đúng một ngôi!",
+      "task": "Ăn hết các ngôi sao – mỗi nước đúng một ngôi!",
       "left": "Còn {{count}} ngôi sao",
       "leftOne": "Còn {{count}} ngôi sao",
       "completed": "Hoàn thành chặng!",
@@ -5459,7 +5456,7 @@
         "playOne": "Đến lượt bạn! Còn {{count}} ngôi sao.",
         "good": "Ngon quá! Còn {{count}} ngôi sao.",
         "goodOne": "Ngon quá! Còn {{count}} ngôi sao.",
-        "empty": "Ối – nước nào cũng phải ăn một ngôi sao!",
+        "empty": "Ối – nước nào cũng phải ăn một ngôi sao!",
         "deadEnd": "Từ đó bạn không thể ăn hết các ngôi sao. Thử ngôi khác nhé!",
         "solved": "Đã ăn hết các ngôi sao! 🌟"
       },
@@ -5469,8 +5466,8 @@
         "hint": "Tự chọn quân cờ và số ngôi sao",
         "piece": "Quân cờ",
         "count": "Số ngôi sao",
-        "manyWays": "Nhiều sao: có nhiều cách — cách nào ăn hết các ngôi sao đều được tính.",
-        "tooMany": "Với quân này hiện quá nhiều sao — thử ít hơn nhé.",
+        "manyWays": "Nhiều sao: có nhiều cách — cách nào ăn hết các ngôi sao đều được tính.",
+        "tooMany": "Với quân này hiện quá nhiều sao — thử ít hơn nhé.",
         "less": "Ít sao hơn",
         "more": "Nhiều sao hơn",
         "range": "2 đến {{max}} ngôi sao · giữ để đếm nhanh hơn",
@@ -5478,7 +5475,7 @@
       }
     },
     "authIntro": {
-      "login": "Bạn có thể chơi không cần tài khoản. Với tài khoản miễn phí, tiến độ của bạn có trên mọi thiết bị – đó cũng là tài khoản trên RookHub.",
+      "login": "Bạn có thể chơi không cần tài khoản. Với tài khoản miễn phí, tiến độ của bạn có trên mọi thiết bị – đó cũng là tài khoản trên RookHub.",
       "register": "Bạn có thể chơi không cần tài khoản. Tài khoản đưa tiến độ của bạn đến mọi thiết bị và cũng dùng được trên RookHub."
     }
   },
@@ -5558,7 +5555,8 @@
     },
     "shared": {
       "notFound": "Ván được chia sẻ này không (còn) tồn tại.",
-      "intro": "Một ván được ghép lại từ trí nhớ: nước đi, từng thế cờ và các khoảng trống ở giữa. Bấm để duyệt, hoặc dùng phím mũi tên.",
+      "intro": "Một ván được ghép lại từ trí nhớ: nước đi, từng thế cờ và các khoảng trống ở giữa.",
+      "introKeys": "Bấm để duyệt, hoặc dùng phím mũi tên.",
       "position": "Thế cờ đã nhớ",
       "nothing": "Chưa ghi lại gì cho ván này.",
       "gapToPosition": "không rõ đường đến thế cờ đã nhớ",
@@ -5612,7 +5610,7 @@
       "here": "Khoảng trống",
       "needPosition": "Hãy ghi thế cờ sau khoảng trống, rồi có thể tìm các nước ở giữa.",
       "discard": "Bỏ các đề xuất",
-      "walkHint": "Duyệt biến bằng ← → và dừng ở chỗ bạn nhận ra thế cờ.",
+      "walkHint": "Duyệt biến và dừng ở chỗ bạn nhận ra thế cờ.",
       "positionFits": "Thế cờ này đúng",
       "positionCorrect": "Sửa thế cờ này",
       "acceptLine": "Lấy cả biến"
@@ -6004,7 +6002,8 @@
       "deviationItemOne": "{{move}} thay vì {{instead}} — đã đi {{n}}×"
     },
     "title": "Chuẩn bị cho đối thủ",
-    "intro": "Tìm bất kỳ kỳ thủ nào trong cơ sở dữ liệu ván cờ (ChessBase Megabase và Lumbra’s GigaBase): hồ sơ khai cuộc, cây khai cuộc và các ván gần nhất để xem lại.",
+    "intro": "Xem khai cuộc và các ván gần nhất của đối thủ.",
+    "introMore": "Tìm bất kỳ kỳ thủ nào trong cơ sở dữ liệu ván cờ (ChessBase Megabase và Lumbra’s GigaBase): hồ sơ khai cuộc, cây khai cuộc và các ván gần nhất để xem lại.",
     "searchLabel": "Tên hoặc FIDE ID",
     "searchHint": "Phần đầu của tên: “Carlsen”, “Carlsen, M” hoặc “Magnus Carlsen”",
     "searchError": "Tìm kiếm thất bại. Vui lòng thử lại.",

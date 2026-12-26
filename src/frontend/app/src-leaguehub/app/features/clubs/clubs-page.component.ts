@@ -43,7 +43,7 @@ export function clubErrorText(reason: string | undefined, status = 400): string 
     case 'duplicate': return 'Einen Verein mit diesem Namen gibt es schon.';
     case 'notFound': case 'clubNotFound': return 'Diesen Verein gibt es nicht mehr — die Liste ist neu geladen.';
     case 'groupNotFound': return 'Diese Gruppe gibt es nicht mehr — die Liste ist neu geladen.';
-    case 'everyone': return '„Everyone" kann keinem Verein gehören — sonst gehörte jedes Konto dazu.';
+    case 'everyone': return 'Die Gruppe „Alle Angemeldeten“ kann keinem Verein gehören — sonst gehörte jedes Konto dazu.';
     default: return status === 403 ? 'Das dürfen nur Admins.' : 'Das hat nicht geklappt — der Server antwortet gerade nicht.';
   }
 }
@@ -113,7 +113,7 @@ const EMPTY: ClubInput = { name: '', teamPrefix: '', anonName: '', region: 'tiro
               @for (c of clubs(); track c.id) {
                 <tr [class.sel]="editing() === c.id">
                   <td class="club-name">{{ c.name }}
-                    <span class="small show-s">{{ regionText(c.region) }} · anonym „{{ c.anonName }}"</span>
+                    <span class="small show-s">{{ regionText(c.region) }} · anonym „{{ c.anonName }}“</span>
                   </td>
                   <td class="hide-s nowrap">{{ c.anonName }}</td>
                   <td class="hide-s nowrap">{{ c.teamPrefix }}</td>
@@ -141,8 +141,8 @@ const EMPTY: ClubInput = { name: '', teamPrefix: '', anonName: '', region: 'tiro
               <label class="field">Mannschafts-Präfix
                 <input name="teamPrefix" autocomplete="off" [maxLength]="limits.teamPrefix" [value]="form().teamPrefix"
                        (input)="set('teamPrefix', $any($event.target).value)" placeholder="SK Weilheim" />
-                <span class="field-hint">So beginnen die Mannschaften in Spielplan und Meldeliste, z. B. „SK Weilheim" für
-                  „SK Weilheim 1" und „SK Weilheim 2".</span>
+                <span class="field-hint">So beginnen die Mannschaften in Spielplan und Meldeliste, z. B. „SK Weilheim“ für
+                  „SK Weilheim 1“ und „SK Weilheim 2“.</span>
               </label>
               <label class="field">Anzeigename anonymisierter Spieler
                 <input name="anonName" autocomplete="off" [maxLength]="limits.anonName" [value]="form().anonName"
@@ -318,8 +318,8 @@ export class ClubsPageComponent implements OnInit {
     const old = this.selected();
     // Die Region nachträglich ändern: die Startseite des Vereins zeigt danach die Ligen der anderen Region.
     if (old && (old.region || 'tirol') !== input.region && !(await firstValueFrom(this.confirm.ask(
-      `Region von „${old.name}" auf ${clubRegionText(input.region)} umstellen? Die Startseite des Vereins zeigt dann ` +
-      `nur noch Ligen dieser Region, und „einer von uns" wird dort gesucht. Vereinspartien und Formulare bleiben.`)))) return;
+      `Region von „${old.name}“ auf ${clubRegionText(input.region)} umstellen? Die Startseite des Vereins zeigt dann ` +
+      `nur noch Ligen dieser Region, und „einer von uns“ wird dort gesucht. Vereinspartien und Formulare bleiben.`)))) return;
     this.saving.set(true);
     this.formError.set(null);
     try {
@@ -327,7 +327,7 @@ export class ClubsPageComponent implements OnInit {
       await this.load();
       // ein neuer Verein bleibt offen — als Nächstes kommt die Gruppe
       if (id === 'new') this.edit(this.clubs().find(c => c.id === club.id) ?? { ...club, groups: [], clubGames: 0, createdAt: null });
-      this.msg.set({ text: id === 'new' ? `Verein „${club.name}" angelegt — jetzt eine Gruppe zuordnen.` : `„${club.name}" gespeichert.`, err: false });
+      this.msg.set({ text: id === 'new' ? `Verein „${club.name}“ angelegt — jetzt eine Gruppe zuordnen.` : `„${club.name}“ gespeichert.`, err: false });
       this.refreshContext();
     } catch (err) {
       const e = err instanceof HttpErrorResponse ? err : null;
@@ -343,7 +343,7 @@ export class ClubsPageComponent implements OnInit {
     this.msg.set(null);
     try {
       await this.api.addClubGroup(club.id, group.id);
-      this.msg.set({ text: `Gruppe „${group.name}" gehört jetzt zu ${club.name}.`, err: false });
+      this.msg.set({ text: `Gruppe „${group.name}“ gehört jetzt zu ${club.name}.`, err: false });
       this.query.set('');
       await this.load();
       this.refreshContext();
@@ -358,13 +358,13 @@ export class ClubsPageComponent implements OnInit {
 
   async removeGroup(club: AdminClub, group: { id: number; name: string; members: number }): Promise<void> {
     if (!(await firstValueFrom(this.confirm.ask(
-      `Gruppe „${group.name}" von ${club.name} lösen? Ihre ${group.members} ${group.members === 1 ? 'Konto sieht' : 'Konten sehen'} ` +
+      `Gruppe „${group.name}“ von ${club.name} lösen? Ihre ${group.members} ${group.members === 1 ? 'Konto sieht' : 'Konten sehen'} ` +
       `die Vereins-Datenbank dann nicht mehr, und die Freigabe des Taktik-Kurses fällt weg.`)))) return;
     this.busyGroup.set(group.id);
     this.msg.set(null);
     try {
       await this.api.removeClubGroup(club.id, group.id);
-      this.msg.set({ text: `Gruppe „${group.name}" gehört nicht mehr zu ${club.name}.`, err: false });
+      this.msg.set({ text: `Gruppe „${group.name}“ gehört nicht mehr zu ${club.name}.`, err: false });
       await this.load();
       this.refreshContext();
     } catch (err) {

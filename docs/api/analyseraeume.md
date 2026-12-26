@@ -106,6 +106,10 @@ schickt es mit jeder Operation im Header `X-Analysis-Room-Participant` — nie i
 - Der Strom (EventSource kann keine Header schicken) trägt `proof` — aus dem gespeicherten Hash abgeleitet
   (`AnalysisRoomService.Proof`). Er taugt nur zum Beitreten unter der eigenen Kennung, nicht für Operationen; landet er in
   einem Protokoll, kann man damit höchstens in der Anwesenheitsliste unter fremdem Namen stehen.
+- **Aufbau des Nachweises:** 32 Zeichen Kennung, bei Bearbeitungsrecht + 32 Zeichen Marke, mit Konto + 40 Zeichen
+  (Kontonummer als 8 Hex-Stellen + Marke aus `EditKeyHash`, Kennung und Kontonummer). Nur so weiß der Strom, wer angemeldet
+  ist, und zeigt den Kontonamen (Liste, „Leitung“, „hat gezogen“, Kommentare). Eine veränderte Kontonummer zählt als Gast;
+  Nachweise ohne Kontoteil gelten weiter.
 - Die öffentliche Kennung bleibt die Anzeige-Kennung (Farben, Marken, Leiter, Autor).
 - Übergang: Räume aus Phase 2 haben noch keine Tokens — die erste Benutzung nach dem Deploy bindet die Kennung. Ein alter,
   noch geladener Browser (ohne Token) bekommt 403, bis die Seite neu geladen ist.
@@ -252,7 +256,7 @@ gemeinsamen Stellung „Von hier weiterführen“) und „Zurück zur geteilten 
   Turnierseite selbst: Teilnehmer-Kennung, Token und Bearbeitungsschlüssel liegen im Speicher der Domain — auf der
   Turnierseite angelegt, wäre der Ersteller im Raum ein Fremder und nicht Leiter.
 - **Live-Bretter** (Turnierseite, alle drei Seiten über `app-live-board-card`): Symbolknopf „Gemeinsam analysieren“
-  (`groups`) im Kartenkopf (seit 1.103.0 auch in der kleinen Karte, außer bei hinzugefügten Brettern mit ✕ — dort fehlt der Platz; vorher nur im Vollbild) →
+  (`groups`, nur angemeldet) im Kartenkopf (seit 1.103.0 auch in der kleinen Karte, außer bei hinzugefügten Brettern mit ✕ — dort fehlt der Platz; vorher nur im Vollbild) →
   `/analysis/room/new?live=…&ply=<gezeigter Zug>` (neuer Tab bzw. in der App dasselbe Fenster, wie das Mikroskop).
 - **ClubHub** (Anwesenheit einer Gruppe): Abschnitt „Gemeinsam analysieren“ → RookHub `/analysis/room/new` in neuem Tab
   über den Einmal-Code (Trainer ist angemeldet = Besitzer: darf Engine sperren, Leitung übernehmen). Siehe `clubhub.md`.

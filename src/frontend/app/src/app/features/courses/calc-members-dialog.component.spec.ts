@@ -201,6 +201,19 @@ describe('CalcMembersDialogComponent (OnPush zeichnet nach HTTP neu)', () => {
     expect(warn).toHaveBeenCalledWith('calc.series.saveFailed');
     expect(quick).not.toHaveBeenCalled();             // kein „hinzugefügt" und kein Nachladen
   });
+  it('d14: gesperrtes „Hinzufügen“ nennt unter dem Feld den Grund', () => {
+    const fixture = create();
+    flushReload([]);
+    fixture.detectChanges();
+    const hint = () => (fixture.nativeElement as HTMLElement).querySelector('.add-row mat-hint')?.textContent?.trim();
+    expect(hint()).toBe('calc.series.usernameRequired');
+    const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('.add-row input')!;
+    input.value = 'anna';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(hint()).toBeUndefined();
+  });
+
   it('Handy: kein Überlauf — Feld oben voll breit, Tester links, „Hinzufügen“ rechts (d7-rk-verteiler-tester-rand)', () => {
     const fixture = create();
     flushReload([]);

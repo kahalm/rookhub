@@ -1,6 +1,8 @@
 /* Bretterwand (Wunsch 2026-11-26): breiter als die Lese-Seiten — bei 1920 px sieben Karten nebeneinander, acht
    Bretter samt zweiter Reihe ohne Scrollen; ab 2400 px nicht noch breiter (das Raster nimmt dann mehr Spalten). */
 .live-page { max-width: 1880px; margin: 0 auto; padding: 8px 16px 24px; box-sizing: border-box; }
+/* Ungültiger Link: Seitenkopf auf der Breite der Karte (4.1), sonst steht er am breiten Schirm links abgehängt; 32 px = Seitenpolster */
+.live-page:has(> app-share-unavailable) { max-width: calc(var(--page-max-width, 1240px) + 32px); }
 .live-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .live-head-text { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 1 1 auto; }
 .view-hint { display: none; flex: none; }
@@ -64,6 +66,10 @@ a.match-head[href]:hover .mh-team { text-decoration: underline; }
    Seiten-Scroll auf ganz schmalen Geräten. */
 .board-grid { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
 .board-grid.has-main { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 8px; }
+/* Genau eine Karte (d14): sie wächst bis 640 px, so weit die Fensterhöhe reicht, statt in einer 240-px-Spalte zu stehen; linksbündig. */
+@media (min-width: 600px) {
+  .board-grid:not(.has-main):has(> :only-child) { grid-template-columns: minmax(0, min(100%, clamp(240px, calc(100dvh - 380px), 640px))); }
+}
 /* Je Begegnung ein Aufklapper (nur Handy/niedrige Fenster, live-match-sections.ts): Kopf in voller Breite, Stand wie in der Liste */
 .match-sec { border-top: 1px solid var(--mat-sys-outline-variant); }
 .match-sec .board-grid { padding-bottom: 12px; }
@@ -88,6 +94,7 @@ a.match-head[href]:hover .mh-team { text-decoration: underline; }
   .tool-icon .tool-label { display: none; }
   .tool-icon mat-icon { margin: 0; }
   .live-main { padding: 0 12px; }
+  .live-main mat-icon { margin-inline-start: 0; }   /* Material zieht das Symbol 8 px nach links — passt nur zum 24-px-Polster */
   .live-state { flex: 1 1 0; min-width: 4.5rem; font-size: 0.8rem; line-height: 1.15; }
   .live-state mat-icon { flex: none; }
   .view-note { display: none; }

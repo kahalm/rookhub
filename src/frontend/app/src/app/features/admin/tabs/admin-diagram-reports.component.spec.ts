@@ -4,7 +4,7 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { renderAfterHttpInterceptor } from '../../../core/render-after-http.interceptor';
 import {
   AdminDiagramReportsComponent, EbookDiagramReportRow, EbookMissedDiagramRow, positionKey,
@@ -109,8 +109,33 @@ describe('AdminDiagramReportsComponent', () => {
     const el = await answer([{ ...report(1, 7, 'Silman', null), diagramExists: false }], []);
     const row = el.querySelector('table.reports tbody tr')!;
     expect(getComputedStyle(row.querySelector('td.book')!).opacity).toBe('1');
-    expect(getComputedStyle(row.querySelector('td.book a')!).opacity).toBe('0.6');
+    // d14: der Buchlink ist der Weg ins Buch — volle Deckkraft, Akzentfarbe; nur der Hinweis darunter ist gedämpft.
+    const link = row.querySelector('td.book a')!;
+    expect(getComputedStyle(link).opacity).toBe('1');
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--rh-accent)';
+    el.appendChild(probe);
+    expect(getComputedStyle(link).color).toBe(getComputedStyle(probe).color);
+    expect(getComputedStyle(row.querySelector('td.book .gone-note')!).opacity).toBe('0.6');
     expect(getComputedStyle(row.querySelector('td.position')!).opacity).toBe('0.6');
+  });
+
+  it('d14: the book filter shows „all books“ while nothing is chosen', async () => {
+    const el = await answer([report(1, 7, 'Silman', null)], []);
+    expect(el.querySelector('.book-filter .mat-mdc-select-value')!.textContent).toContain('admin.diagrams.allBooks');
+  });
+
+  it('d14: the copy button sits right of the side to move, at the same place for White and Black', async () => {
+    TestBed.inject(TranslateService).setTranslation('en', { common: { whiteToMove: 'Weiß am Zug', blackToMove: 'Schwarz am Zug' } });
+    const el = await answer([report(1, 7, 'Silman', null), { ...report(2, 7, 'Silman', null), fen: '8/8/8/8/8/8/8/K6k b - - 0 1' }], []);
+    const caps = Array.from(el.querySelectorAll('table.reports .cap'));
+    expect(caps.map(c => c.querySelector('span')!.textContent)).toEqual(['Weiß am Zug', 'Schwarz am Zug']);
+    const btn = caps.map(c => c.querySelector('button')!.getBoundingClientRect());
+    expect(Math.abs(btn[0].left - btn[1].left)).toBeLessThanOrEqual(1);
+    for (const c of caps) {
+      const mid = (r: DOMRect) => r.top + r.height / 2;
+      expect(Math.abs(mid(c.querySelector('span')!.getBoundingClientRect()) - mid(c.querySelector('button')!.getBoundingClientRect()))).toBeLessThanOrEqual(1);
+    }
   });
 
   it('shows the load error instead of an empty state when a list fails', async () => {

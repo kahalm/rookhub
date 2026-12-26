@@ -36,7 +36,7 @@ function localInputToIso(local: string): string | null {
     <mat-dialog-content class="ced">
       <mat-form-field appearance="outline" class="full">
         <mat-label>{{ 'calc.series.videoUrl' | translate }}</mat-label>
-        <input matInput [(ngModel)]="videoUrl" placeholder="https://www.youtube.com/watch?v=…">
+        <input matInput [(ngModel)]="videoUrl" placeholder="https://youtu.be/…">
       </mat-form-field>
       <!-- d8-rk-ausgabe-datetime-us-format: Datum + Uhrzeit in der App-Sprache statt datetime-local (DESIGN 5.13). -->
       <app-date-time-fields class="full" [(value)]="publishLocal" [required]="true"

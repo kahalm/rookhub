@@ -43,7 +43,7 @@ import { leagueWithSeason, tn } from '../../core/league-format';
         </h2>
         <p class="when">{{ leagueWithSeason(g.league, g.season) }} · Runde {{ g.round }}@if (g.board) { · Brett {{ g.board }}}</p>
         @if (g.home && g.away) { <p class="when">{{ tn(g.home) }} – {{ tn(g.away) }}</p> }
-        <lh-game-replay [pgn]="g.pgn" />
+        <lh-game-replay [pgn]="g.pgn" [showHead]="false" />
         <p class="stand share-stand game-stand">Nur zum Ansehen · Link gültig bis {{ until(g.expires) }}</p>
       </article>
     } @else {

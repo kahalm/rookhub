@@ -83,9 +83,40 @@ describe('SheetWorkbenchComponent', () => {
   it('Zugliste einspaltig ohne eigenen Rollbereich, sonst als Kasten; Brett höchstens 62vh', () => {
     const css = ((SheetWorkbenchComponent as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles).join('\n')
       .replace(/\[_ngcontent-[^\]]*\]/g, '').replace(/\s+/g, ' ');
-    expect(css).toMatch(/\.moves \{[^}]*max-height: 52vh; overflow-y: auto;/);
-    expect(css).toMatch(/@container \(max-width: 720px\) \{ \.moves \{ max-height: none; overflow-y: visible; \} \}/);
+    const wide = css.indexOf('@container (min-width: 720.02px)');
+    expect(css.slice(wide)).toMatch(/^@[^@]*\.moves \{[^}]*overflow-y: auto;/);
+    expect(css.slice(0, wide)).not.toContain('overflow-y: auto');
     expect(css).toContain('.scan-board app-chess-board, .scan-board .eval-curve { width: min(100%, 62vh); }');
+  });
+
+  // UI-Sweep d14 (zugrahmen-/auswahlrahmen-abgeschnitten, zugliste-hoehe-hinweis)
+  it('lange Zugliste: Karte endet neben dem Brett auf dessen Höhe und rollt, einspaltig läuft sie mit; Rahmen im Knopf', async () => {
+    const { f, h, el } = setup();
+    h.s.loadSheet({
+      plies: Array.from({ length: 80 }, (_, i) => {
+        const [san, uci] = [['Nf3', 'g1f3'], ['Nf6', 'g8f6'], ['Ng1', 'f3g1'], ['Ng8', 'f6g8']][i % 4];
+        return { w: i, written: san, san, uci, match: 'written' as const, uncertain: false };
+      }),
+      unresolved: [], unresolvedFrom: null, boxes: [], written: [], pages: [],
+    });
+    document.body.appendChild(el);
+    try {
+      el.style.cssText = 'display:block;width:1300px';
+      f.detectChanges();
+      await new Promise(r => requestAnimationFrame(() => r(null)));
+      const rect = (s: string) => el.querySelector(s)!.getBoundingClientRect();
+      const list = el.querySelector<HTMLElement>('.moves')!;
+      expect(list.classList).toContain('rh-scroll-hint-y');
+      expect(list.scrollHeight).withContext('Voraussetzung: Liste länger als ihr Platz').toBeGreaterThan(list.clientHeight);
+      expect(Math.abs(rect('.scan-moves').bottom - rect('.scan-board').bottom)).toBeLessThanOrEqual(2);
+      expect(rect('.moves').bottom).toBeLessThanOrEqual(rect('.scan-moves').bottom);
+      const cursor = getComputedStyle(el.querySelector('.ply.cursor')!);
+      expect(parseFloat(cursor.outlineWidth) + parseFloat(cursor.outlineOffset)).toBeLessThanOrEqual(0);
+
+      el.style.width = '390px';
+      await new Promise(r => requestAnimationFrame(() => r(null)));
+      expect(list.scrollHeight).toBeLessThanOrEqual(list.clientHeight + 1);
+    } finally { el.remove(); }
   });
 
   it('Foto 1 / Foto 2 wechselt auf das zweite Exemplar; die Markierung gehört nur zum ersten', async () => {

@@ -54,6 +54,9 @@ export class MapPopupContent {
 
     const host = document.createElement('div');
     host.className = 'tm-group';
+    // Zeile und „Zurück“ tauschen den Inhalt aus und hängen sich dabei selbst ab. Leaflet sucht danach vom Klickziel aus nach
+    // oben, ob es in einem Popup lag, findet am abgehängten Knopf nichts und schloss das Popup wie bei einem Klick auf die Karte.
+    host.addEventListener('click', e => e.stopPropagation());
     this.group = group;
     this.host = host;
 

@@ -43,12 +43,22 @@ describe('EndlessHelpDialogComponent', () => {
     try {
       const body = el.querySelector<HTMLElement>('.help-body')!;
       expect(getComputedStyle(body).paddingTop).toBe('0px');
+      expect(body.classList).toContain('rh-scroll-hint');   // Weiterscroll-Schatten (d14-rk-endlos-hilfe-ohne-weiterscroll-schatten)
       const h3s = el.querySelectorAll<HTMLElement>('.help-body h3');
       expect(getComputedStyle(h3s[0]).marginTop).toBe('0px');
       expect(getComputedStyle(h3s[1]).marginTop).not.toBe('0px');   // spätere Abschnitte behalten ihren Abstand
     } finally {
       el.remove();
       TestBed.resetTestingModule();
+    }
+  });
+
+  it('d14: keine internen Begriffe („Fasttrack“) in der Hilfe, die Rechentiefe heißt überall gleich', async () => {
+    for (const lang of ['de', 'en', 'hr', 'hu']) {
+      const t = await (await fetch(`/i18n/${lang}.json`)).json();
+      expect(JSON.stringify([Object.values(t.endless.help), t.help.s.endless])).withContext(lang).not.toMatch(/fast-?track|gyorsított|brzog napretka/i);
+      expect(t.endless.config.stockfishDepth).withContext(lang).toBe(t.puzzles.settings.stockfishDepth);
+      expect(t.endless.help.settingsStockfishDepth).withContext(lang).toContain(t.puzzles.settings.stockfishDepth);
     }
   });
 });

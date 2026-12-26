@@ -31,6 +31,9 @@ html.dark-theme {
 
 html, body { height: 100%; }
 body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
+/* Native Felder und Knöpfe erben die Schrift nicht von selbst (standen in der Browser-Schrift). `:where()` ohne Gewicht:
+   Material und bewusste Festbreiten-Schriften gewinnen weiter. */
+:where(button, input, select, textarea) { font-family: inherit; }
 /* Die Seite malt ihre Flaeche selbst (UX-055): vorher kam das Dunkel nur aus `color-scheme: dark` (Leinwand
    #121212). axe wertet die Leinwand nicht aus und rechnete gegen Weiss — Messfehler zuhauf, echte Verstoesse
    blieben unsichtbar. Die Textfarbe bleibt bewusst die des Browsers: die vielen `color-mix(var(--rh-ink) …)`-Toene
@@ -324,11 +327,26 @@ html.dark-theme .mat-mdc-dialog-surface { border: 1px solid var(--mat-sys-outlin
     radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, currentColor 30%, transparent), transparent)
       right center / 12px 100% no-repeat scroll;
 }
-.mat-mdc-dialog-content.rh-scroll-hint {
+/* Senkrecht scrollender Kasten außerhalb eines Dialogs (Zugliste neben dem Brett, DESIGN 5.3): Schatten am unteren Rand,
+   solange noch etwas kommt. --rh-scroll-bg = Fläche des Behälters. */
+.rh-scroll-hint-y {
   background:
-    linear-gradient(to bottom, transparent, var(--mat-dialog-container-color, var(--mat-sys-surface)) 70%) center bottom / 100% 32px no-repeat local,
+    linear-gradient(to bottom, transparent, var(--rh-scroll-bg, var(--mat-sys-surface)) 70%) center bottom / 100% 32px no-repeat local,
     radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, currentColor 30%, transparent), transparent)
       center bottom / 100% 14px no-repeat scroll;
+}
+/* Changelog und Schnellstart sind eigene Overlays in Dialogform (d14): einzelne background-Eigenschaften, damit ihre
+   Flächenfarbe stehen bleibt. */
+.changelog-content.rh-scroll-hint { --mat-dialog-container-color: var(--mat-sys-surface-container-high); }
+.mat-mdc-dialog-content.rh-scroll-hint,
+.changelog-content.rh-scroll-hint {
+  background-image:
+    linear-gradient(to bottom, transparent, var(--mat-dialog-container-color, var(--mat-sys-surface)) 70%),
+    radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, currentColor 30%, transparent), transparent);
+  background-position: center bottom;
+  background-size: 100% 32px, 100% 14px;
+  background-repeat: no-repeat;
+  background-attachment: local, scroll;
 }
 
 /* - Gesperrter Dialogknopf mit Grund (DESIGN 5.6, d8-rk-dialog-aktionen-umbruch / -zweite-zeile / d8-rk-ausgabe-dialog-
@@ -337,7 +355,8 @@ html.dark-theme .mat-mdc-dialog-surface { border: 1px solid var(--mat-sys-outlin
      Zeile 2. Jetzt schrumpft der Grund (`flex: 1 1 0`, bricht in sich um), die Knöpfe bleiben zusammen in einer Zeile.
      Steht ein Knopf VOR dem Grund (Löschen links) oder ist das Fenster schmal, bekommt der Grund eine eigene Zeile über
      den Knöpfen. */
-html .mat-mdc-dialog-actions:has(> .why) { flex-wrap: wrap; row-gap: 4px; }
+html .mat-mdc-dialog-actions { row-gap: 8px; }   /* brechen Knöpfe um, klebten sie ohne Abstand aneinander (d14) */
+html .mat-mdc-dialog-actions:has(> .why) { flex-wrap: wrap; }
 html .mat-mdc-dialog-actions > .why {
   flex: 1 1 0; min-width: 0; max-width: 280px; margin-right: auto;
   text-align: start; text-wrap: pretty;

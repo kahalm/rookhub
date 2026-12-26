@@ -156,7 +156,7 @@ describe('FollowedLiveComponent', () => {
 
   it('Brettnummer aus dem Lichess-Tag, sonst die Lage', () => {
     expect(boardNumber(GAME, 4)).toBe(1);
-    expect(boardNumber({ ...GAME, boardTag: '7' }, 0)).toBe(7);
+    expect(boardNumber({ ...GAME, boardTag: '7' }, 0)).toBe(1);                 // ohne Punkt ist die Zahl die Runde (d14)
     expect(boardNumber(null, 2)).toBe(3);
   });
 

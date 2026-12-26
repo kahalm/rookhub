@@ -41,6 +41,15 @@ describe('TranslatedPaginatorIntl', () => {
     expect(intl.getRangeLabel(2, 10, 25)).toBe('21–25 of 25');
   });
 
+  it('d14: groups thousands in the active language', () => {
+    const { intl, translate } = setup();
+    translate.use('de');
+    expect(intl.getRangeLabel(0, 25, 5000)).toBe('1–25 von 5.000');
+    expect(intl.getRangeLabel(199, 25, 5000)).toBe('4.976–5.000 von 5.000');
+    translate.use('en');
+    expect(intl.getRangeLabel(0, 25, 5000)).toBe('1–25 of 5,000');
+  });
+
   it('is provided app-wide', () => {
     const provided = (appConfig.providers as unknown[]).some(p =>
       !!p && typeof p === 'object' && (p as { provide?: unknown }).provide === MatPaginatorIntl

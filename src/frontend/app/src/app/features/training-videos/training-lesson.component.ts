@@ -27,6 +27,7 @@ import {
   TrainingGame, TrainingLesson, TrainingSegment, TrainingVideosService, trainingGameLabel, trainingPartKey,
 } from './training-videos.service';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
+import { formatResult } from '../../shared/format/result';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'endgame', 'tactic']);
@@ -69,8 +70,7 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
               <a mat-icon-button routerLink="/training-videos" [queryParams]="{ part: l.part ?? 'private' }"
                  [appIconLabel]="'common.back' | translate"><mat-icon>arrow_back</mat-icon></a>
             }
-            <h1>{{ 'trainingVideos.lesson.title' | translate: { date: (l.date | date: 'mediumDate') } }}
-              <span class="part-label">· {{ partKey(l.part) | translate }}</span></h1>
+            <h1 class="rh-dots"><span>{{ 'trainingVideos.lesson.title' | translate: { date: (l.date | date: 'mediumDate') } }}</span><span class="part-label">{{ partKey(l.part) | translate }}</span></h1>
           </div>
           <div class="header-actions">
             @for (o of shareToken ? [] : (l.otherParts ?? []); track o.id) {
@@ -91,7 +91,7 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
         </div>
         @if (shareToken) { <p class="guest-note">{{ 'trainingVideos.share.guestNote' | translate }}</p> }
         @if (l.summary) {
-          <p class="summary" id="tv-lesson-sum" [appClampMore]="l.summary" [clampLines]="3" [clampExpanded]="summaryOpen()">
+          <p class="summary" id="tv-lesson-sum" [appClampMore]="l.summary | san: 'text'" [clampLines]="3" [clampExpanded]="summaryOpen()">
             <span class="clamp-text"></span>
             <button type="button" class="clamp-more" aria-controls="tv-lesson-sum" [attr.aria-expanded]="summaryOpen()"
                     (click)="summaryOpen.set(!summaryOpen())">{{ (summaryOpen() ? 'common.showLess' : 'common.showMore') | translate }}</button>
@@ -152,7 +152,7 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
             @if (current(); as s) {
               <div class="current" aria-live="polite">
                 @if (s.move) { <strong class="cur-move">{{ s.move | san:'spoken' }}</strong> }
-                @if (s.comment) { <p>{{ s.comment }}</p> }
+                @if (s.comment) { <p>{{ s.comment | san: 'spokenText' }}</p> }
                 @if (s.quote) { <p class="quote">{{ 'trainingVideos.quote' | translate: { text: s.quote } }}</p> }
                 @if (s.variations) { <p class="variations"><span class="lbl">{{ 'trainingVideos.drill.variations' | translate }}:</span> {{ s.variations | san: 'spokenText' }}</p> }
               </div>
@@ -173,7 +173,7 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
                       @for (t of knownTags(s); track t) { <span class="chip">{{ 'trainingVideos.tags.' + t | translate }}</span> }
                       @if (!s.fen) { <span class="chip">{{ 'trainingVideos.lesson.noPosition' | translate }}</span> }
                     </span>
-                    @if (s.comment) { <span class="seg-comment">{{ s.comment }}</span> }
+                    @if (s.comment) { <span class="seg-comment">{{ s.comment | san: 'text' }}</span> }
                   </button>
                 </li>
               }
@@ -193,7 +193,7 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
                       <span class="chip">{{ kindKey(g) | translate }}</span>
                       @if (g.event) { <span>{{ g.event }}</span> }
                       @if (g.year) { <span>{{ g.year }}</span> }
-                      @if (g.result) { <span>{{ g.result }}</span> }
+                      @if (formatResult(g.result); as r) { <span>{{ r }}</span> }
                     </span>
                   </div>
                   <div class="game-actions">
@@ -230,7 +230,7 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
     .page { max-width: min(var(--page-max-width), 96vw); margin: 0 auto; padding: 16px; }
     .header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
     .title { display: flex; align-items: center; gap: 4px; min-width: 0; }
-    .header h1 { margin: 0; font-size: 1.4rem; overflow-wrap: anywhere; }
+    .header h1 { margin: 0; font-size: 1.4rem; overflow-wrap: anywhere; align-items: baseline; }
     .header-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
     .part-label { font-weight: 400; font-size: .7em; color: var(--mat-sys-on-surface-variant); white-space: nowrap; }
     .meta { font-size: .85rem; color: var(--mat-sys-on-surface-variant); font-variant-numeric: tabular-nums; margin: 4px 0 8px; }
@@ -296,6 +296,7 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
   `],
 })
 export class TrainingLessonComponent implements OnInit {
+  protected readonly formatResult = formatResult;
   private readonly svc = inject(TrainingVideosService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);

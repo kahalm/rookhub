@@ -197,10 +197,43 @@ public class EbookLibraryImporter
             }
         }
         await _db.SaveChangesAsync(ct);
+        await RequeueStaleCoversAsync(ct);
         await QueueEpubRelinkAsync(epubAdded, ct);
         _logger.LogInformation("E-Book-Bibliothek eingelesen: {Added} neue Bücher, {FilesAdded} Dateien, {Skipped} schon bekannt, {Seen} Dateien gesehen",
             result.Added, result.FilesAdded, result.Skipped, result.FilesSeen);
         return result;
+    }
+
+    /// <summary>Buchdatei neuer als das Titelbild (ersetzt oder beim ersten Mal noch unvollständig, dann war das Bild halb grau):
+    /// neu vormerken. Verglichen wird das Datum, nicht die Größe — die stimmt bei einer unvollständigen Datei oft schon.</summary>
+    private async Task RequeueStaleCoversAsync(CancellationToken ct)
+    {
+        if (_storage.Root == null) return;
+        var books = await _db.Ebooks.Include(b => b.Files)
+            .Where(b => b.Source == EbookSource.Library && b.CoverState == EbookCoverState.Done).ToListAsync(ct);
+        var stale = books.Where(CoverIsStale).ToList();
+        if (stale.Count == 0) return;
+        foreach (var b in stale)
+        {
+            b.CoverState = EbookCoverState.Pending;
+            b.UpdatedAt = DateTime.UtcNow;   // steht in der Bildadresse, sonst zeigt der Browser das alte Bild weiter
+        }
+        await _db.SaveChangesAsync(ct);
+        _logger.LogInformation("E-Book-Bibliothek: {Count} Titelbilder älter als ihre Buchdatei, neu vorgemerkt", stale.Count);
+    }
+
+    private bool CoverIsStale(Ebook book)
+    {
+        if (EbookCoverRenderer.PickSource(book.Files) is not { } source || !_storage.CoverExists(book.Id)) return false;
+        try
+        {
+            var input = _storage.ResolveFile(book, source);
+            return File.Exists(input) && File.GetLastWriteTimeUtc(input) > File.GetLastWriteTimeUtc(_storage.CoverPath(book.Id));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Exceptions.DomainValidationException)
+        {
+            return false;
+        }
     }
 
     /// <summary>EPUB an ein Buch gehängt, dessen Diagramme schon aus dem PDF erkannt sind: die Erkennung läuft dafür nicht neu

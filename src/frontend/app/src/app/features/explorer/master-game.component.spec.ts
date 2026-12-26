@@ -9,6 +9,7 @@ import { AuthService } from '../../core/auth.service';
 import { routes } from '../../app.routes';
 import { MasterGameComponent, masterGameHeaders } from './master-game.component';
 import { plyOfFen } from './explorer-game.util';
+import { parseColor, resolveColor } from '../../testing/contrast';
 
 const PGN = `[Event "7. Sinquefield Cup 2019"]
 [Site "Saint Louis USA"]
@@ -180,6 +181,34 @@ describe('MasterGameComponent', () => {
     const route = routes.find(r => r.path === 'explorer/game/lichess/:id');
     expect(route?.canActivate).toBeUndefined();
     expect(route?.data?.['source']).toBe('lichess');
+  });
+
+  it('d14: „auf Lichess öffnen“ trägt die Akzentfarbe statt der Browser-Linkfarbe', () => {
+    const { fixture, http, el } = render('NqQzxGhB', {}, { source: 'lichess' });
+    http.expectOne('/api/explorer-games/lichess/NqQzxGhB').flush({ id: 'NqQzxGhB', pgn: PGN });
+    http.match(() => true);
+    document.body.appendChild(el);
+    try {
+      fixture.detectChanges();
+      expect(parseColor(getComputedStyle(el.querySelector('a.external')!).color)).toEqual(resolveColor('var(--rh-accent)'));
+    } finally { el.remove(); }
+  });
+
+  // d14-rk-partieseite-zugliste-abgeschnitten: die Seite ist einspaltig — die Zugliste läuft mit, kein Kasten im Kasten
+  it('lange Partie: die ganze Zugliste steht in der Karte, ohne eigenen Rollkasten', () => {
+    const { fixture, http, el } = render('LZBtv84I');
+    const moves = Array.from({ length: 80 }, (_, i) => `${i + 1}. ${i % 2 ? 'Ng1 Ng8' : 'Nf3 Nf6'}`).join(' ');
+    http.expectOne('/api/explorer-games/masters/LZBtv84I').flush({ id: 'LZBtv84I', pgn: `[White "A"]\n[Black "B"]\n[Result "*"]\n\n${moves} *` });
+    document.body.appendChild(el);
+    try {
+      fixture.detectChanges();
+      const box = el.querySelector<HTMLElement>('app-summary-game-board .moves')!;
+      expect(box.scrollHeight).withContext('nichts abgeschnitten').toBeLessThanOrEqual(box.clientHeight + 1);
+      expect(box.classList).not.toContain('rh-scroll-hint-y');
+      const card = el.querySelector('app-summary-game-board .side-card')!.getBoundingClientRect();
+      expect(card.height).toBeGreaterThan(1200);
+      expect(box.getBoundingClientRect().bottom).toBeLessThanOrEqual(card.bottom + 1);
+    } finally { el.remove(); }
   });
 
   it('plyOfFen: Zugnummer und Zugrecht', () => {

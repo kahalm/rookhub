@@ -3,8 +3,10 @@ import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyR
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { AuthService } from '@rh/core/auth.service';
 import { uiZoomFactor } from '@rh/core/ui-scale';
 import { BoardArrow, ChessBoardComponent } from '@rh/shared/pgn-viewer/chess-board.component';
+import { whiteToMove } from '@rh/shared/chess/fen-side';
 import { localizeSan } from '@rh/shared/chess/keyboard-move.util';
 import { formatSecondsClock } from '@rh/shared/clock-format.util';
 import { exitFullscreen, fullscreenSupported, isFullscreen, onFullscreenChange, requestFullscreen } from '@rh/shared/fullscreen/fullscreen.util';
@@ -18,7 +20,7 @@ import { LiveStudy, readLiveFsPrefs } from './live-study';
 import { chessTitle } from '../tournament-table.util';
 import { LiveEval, LiveGame, LivePlayer } from './live-boards.models';
 import { LiveAlert } from './live-vibrate';
-import { analysisLinkTarget, evalText, lastMovePair, liveBestMove, liveMoveNumber, resultLabel, shownClock, whiteShare } from './live-boards.util';
+import { analysisLinkTarget, evalText, isMated, lastMovePair, liveBestMove, liveMoveNumber, resultLabel, shownClock, whiteShare } from './live-boards.util';
 
 /**
  * Ein Brett der Live-Ansicht: oben die Gegenseite, unten die eigene Seite (Name, Titel, Elo, Uhr), dazwischen das
@@ -71,8 +73,8 @@ import { analysisLinkTarget, evalText, lastMovePair, liveBestMove, liveMoveNumbe
             <mat-icon>biotech</mat-icon>
           </a>
         }
-        @if ((fs() || main() || !removable()) && roomUrl(); as url) {
-          <!-- Gemeinsam analysieren (1.085.0, seit 1.103.0 auch in der kleinen Karte): RookHub fragt nach dem Namen des Raums
+        @if (loggedIn && (fs() || main() || !removable()) && roomUrl(); as url) {
+          <!-- Gemeinsam analysieren (1.085.0, seit 1.103.0 auch in der kleinen Karte), nur angemeldet (DESIGN 5.12): RookHub fragt nach dem Namen des Raums
                (Vorschlag aus der Paarung + Turnier) und legt ihn mit der Partie bis zum gezeigten Zug an, dann Teilen-Dialog.
                Kleine Karte eines hinzugefügten Bretts (mit ✕): kein Platz für einen vierten Knopf — dort nur im Vollbild. -->
           <a mat-icon-button class="lb-icon lb-room" [href]="url" [target]="linkTarget" rel="noopener"
@@ -156,8 +158,10 @@ import { analysisLinkTarget, evalText, lastMovePair, liveBestMove, liveMoveNumbe
           @if (evalLine()) {
             <!-- Quelle dezent (1.015.0): Tooltip „Übertragung / Lichess-Cloud / RookHub-Engine“, Tiefe in der Zeile. -->
             <div class="lb-evaltext" [title]="('tournaments.live.evalSource.' + shownEval()!.source) | translate">
-              {{ evalLabel() }}@if (shownEval()!.depth; as d) { · {{ 'tournaments.live.depth' | translate:{ depth: d } }} }@if (bestSan(); as san) { · <span class="lb-best" [title]="'tournaments.live.bestMoveLabel' | translate:{ move: san }">{{ san }}</span> }
+              {{ evalLabel() }}@if (evalDepth(); as d) { · {{ 'tournaments.live.depth' | translate:{ depth: d } }} }@if (bestSan(); as san) { · <span class="lb-best" [title]="'tournaments.live.bestMoveLabel' | translate:{ move: san }">{{ san }}</span> }
             </div>
+          } @else if (noEval()) {
+            <div class="lb-evaltext">{{ 'tournaments.live.noEval' | translate }}</div>
           }
           @if (pinnable() && (!compact() || pin())) {
             <app-live-board-pin class="lb-pin" [class.on]="!!pin()" [board]="pinned" [pin]="pin()" [target]="pinTarget()" [readonly]="compact()" [small]="compact()" />
@@ -172,7 +176,8 @@ import { analysisLinkTarget, evalText, lastMovePair, liveBestMove, liveMoveNumbe
   `,
   styles: [`
     :host { display: block; min-width: 0; }
-    .lb-card {
+    /* height 100 %: der Rahmen füllt die Rasterzelle — alle Karten einer Reihe enden gleich (DESIGN 5.2, d14) */
+    .lb-card { height: 100%; box-sizing: border-box;
       border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 8px; padding: 8px;
       display: flex; flex-direction: column; gap: 4px; background: var(--mat-sys-surface-container-low);
     }
@@ -322,6 +327,9 @@ export class LiveBoardCardComponent {
   /** Normale Karte: der Zusatz steht in eigener Zeile (Vollbild/großes Brett: Platz im Kopf; kleines Brett: niedrig halten). */
   readonly subRow = computed(() => !this.fs() && !this.main() && !this.compact());
 
+  private readonly auth = inject(AuthService);
+  get loggedIn(): boolean { return this.auth.isLoggedIn; }
+
   private readonly engines = inject(LiveBoardEnginesService);
   /** Feste Engine dieses Bretts (1.119.0): Wahl (je Gerät) und Rechenstand. */
   readonly pinned = new PinnedBoard();
@@ -329,8 +337,10 @@ export class LiveBoardCardComponent {
     { equal: (a, b) => a.roundId === b.roundId && a.gameId === b.gameId && a.fide === b.fide });
   readonly pin = computed(() => this.game().finished ? null : this.engines.pinOf(this.pinTarget()));
   readonly pinnable = computed(() => !this.game().finished && !this.study());
+  /** Balken an, aber (noch) kein Wert: die Zeile steht mit „Keine Bewertung“ da — auch bei einer fertigen Partie. */
+  readonly noEval = computed(() => this.showEval() && !this.evalLine() && !this.study() && !this.pin());
   /** Fußzeile der Karte: mit Balken immer (kein Sprung, wenn der erste Wert kommt), sonst nur mit fester Engine. */
-  readonly footOn = computed(() => this.evalLine() || (this.pinnable() && (this.showEval() || !!this.pin())));
+  readonly footOn = computed(() => this.evalLine() || this.noEval() || (this.pinnable() && !!this.pin()));
   private releaseFocus?: () => void;
   private shareSub?: Subscription;
   /** Wusste das Seitenteil beim letzten Abgleich von einer festen Engine? */
@@ -383,10 +393,11 @@ export class LiveBoardCardComponent {
   readonly bottomPlayer = computed<LivePlayer>(() => this.flipped() ? this.game().black : this.game().white);
   readonly lastMove = computed(() => lastMovePair(this.game().lastMove));
   /** Der Balken hält nach einem Zug den letzten Wert, bis für die neue Stellung einer da ist (Wunsch 2026-11-26: kein
-   *  Leerlauf/Ausschlag direkt nach dem Zug). Eine neue Partie auf der Karte beginnt leer. */
+   *  Leerlauf/Ausschlag direkt nach dem Zug). Eine neue Partie auf der Karte beginnt leer; ein Matt wird nicht gehalten
+   *  (Zug zurückgenommen: sonst stünde das Ergebnis der falschen Seite da). */
   readonly shownEval = linkedSignal<{ id: string; eval: LiveEval | null }, LiveEval | null>({
     source: () => ({ id: this.game().id, eval: this.game().eval }),
-    computation: (src, prev) => src.eval ?? (prev && prev.source.id === src.id ? prev.value : null),
+    computation: (src, prev) => src.eval ?? (prev && prev.source.id === src.id && !isMated(prev.value) ? prev.value : null),
   });
   /** Wie {@link shownEval}, aber die feste Engine geht vor, sobald sie für die aktuelle Stellung einen Wert hat. */
   private readonly boardEval = linkedSignal<{ id: string; eval: LiveEval | null }, LiveEval | null>({
@@ -394,7 +405,7 @@ export class LiveBoardCardComponent {
       const own = this.pin() ? this.pinned.eval() : null;
       return { id: this.game().id, eval: own ? { ...own, source: 'engine', depth: null } : this.game().eval };
     },
-    computation: (src, prev) => src.eval ?? (prev && prev.source.id === src.id ? prev.value : null),
+    computation: (src, prev) => src.eval ?? (prev && prev.source.id === src.id && !isMated(prev.value) ? prev.value : null),
   });
   /** Wert des Balkens: Browser-Engine (Vollbild, an) → ihre beste Linie; abseits der Live-Stellung ohne sie leer. */
   readonly barEval = computed<LiveEval | null>(() => {
@@ -404,8 +415,10 @@ export class LiveBoardCardComponent {
     const own = this.pin() ? this.pinned.eval() : null;
     return own ? { ...own, source: 'engine', depth: null } : null;
   });
-  readonly share = computed(() => whiteShare(this.barEval()));
-  readonly evalLabel = computed(() => evalText(this.shownEval()));
+  readonly share = computed(() => whiteShare(this.barEval(), whiteToMove(this.boardFen())));
+  readonly evalLabel = computed(() => evalText(this.shownEval(), this.game().whiteToMove));
+  /** Rechentiefe hinter dem Wert; bei Matt auf dem Brett steht dort das Ergebnis, ohne Tiefe. */
+  readonly evalDepth = computed(() => isMated(this.shownEval()) ? null : this.shownEval()?.depth);
   /** Zugnummer aus den Halbzügen: läuft die Partie, der Zug am Brett (`plies/2 + 1`), fertig der letzte gespielte; vor dem ersten Zug nichts. */
   readonly moveNo = computed(() => liveMoveNumber(this.game()));
   /** Bester Zug NUR aus der Bewertung der aktuellen Stellung (`game().eval`) — der nach einem Zug gehaltene alte Wert
@@ -428,8 +441,8 @@ export class LiveBoardCardComponent {
   readonly onlyMove = computed(() => this.showEval() && !this.game().finished && this.game().eval?.onlyMove === true);
   /** Tooltip-Werte (Weiß-Sicht wie die Wertzeile): „bester +0.3, nächstbester −1.2“. */
   readonly onlyMoveTip = computed(() => {
-    const ev = this.game().eval;
-    return { best: evalText(ev), second: evalText(ev ? { ...ev, cp: ev.secondCp ?? null, mate: ev.secondMate ?? null } : null) };
+    const { eval: ev, whiteToMove: white } = this.game();
+    return { best: evalText(ev, white), second: evalText(ev ? { ...ev, cp: ev.secondCp ?? null, mate: ev.secondMate ?? null } : null, white) };
   });
   readonly resultText = computed(() => resultLabel(this.game().result));
 

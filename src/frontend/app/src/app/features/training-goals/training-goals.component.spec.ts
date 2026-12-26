@@ -1,3 +1,4 @@
+import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
@@ -6,6 +7,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { setEinkActive } from '../../core/eink';
+import { registerFormatLocaleData } from '../../core/locale-data';
 import { TrainingGoalsComponent } from './training-goals.component';
 import { PeriodBreakdownCardComponent } from './period-breakdown-card.component';
 
@@ -290,7 +292,7 @@ describe('TrainingGoalsComponent E-Ink (d13)', () => {
     const comp = fixture.componentInstance;
     spyOn(comp, 'reload');
     comp.loading = false;
-    comp.tracker = [[0, 2, 4].map(level => ({ date: 'd' + level, status: 'none' as const, level, manual: level === 4 }))];
+    comp.tracker = [[0, 2, 4].map(level => ({ date: '2026-12-0' + (level + 1), status: 'none' as const, level, manual: level === 4 }))];
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -312,5 +314,58 @@ describe('TrainingGoalsComponent E-Ink (d13)', () => {
       expect(css).toMatch(/html\.eink[^{]*\.bd-bar[^{]*\{ ?background: white; outline: 1px solid black/);
       expect(css).toMatch(/html\.eink[^{]*\.bd-fill\.thm[^{]*\{ ?background: var\(--[^)]*mat-sys-on-surface-variant\)/);
     }
+  });
+});
+
+describe('TrainingGoalsComponent Verlauf (d14)', () => {
+  async function render(weeks: number) {
+    registerFormatLocaleData();
+    await TestBed.configureTestingModule({
+      imports: [TrainingGoalsComponent],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(), provideRouter([]),
+        { provide: LOCALE_ID, useValue: 'de' },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ tab: 'history' }) } } },
+        provideTranslateService({ fallbackLang: 'en' }),
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(TrainingGoalsComponent);
+    const el = fixture.nativeElement as HTMLElement;
+    el.style.width = '390px';
+    const comp = fixture.componentInstance;
+    spyOn(comp, 'reload');
+    comp.loading = false;
+    comp.tracker = Array.from({ length: weeks }, () => [0, 2, 4].map(level => ({ date: '2026-12-20', status: 'none' as const, level, manual: false })));
+    comp.historyDays = [{ date: '2026-12-20', status: 'none', totalSeconds: 600, playGames: 0, bySource: {}, byTheme: {}, hasManual: false }] as never;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    await new Promise(r => requestAnimationFrame(() => r(null)));
+    return el;
+  }
+
+  it('Datum in der Sprache der Oberfläche, nirgends 2026-12-20', async () => {
+    const el = await render(1);
+    const dates = Array.from(el.querySelectorAll('.td-date')).map(e => e.textContent!.trim());
+    expect(dates.length).toBeGreaterThan(0);
+    expect(new Set(dates)).toEqual(new Set(['20.12.2026']));
+    expect(el.textContent).not.toContain('2026-12-20');
+  });
+
+  it('am Handy beginnt der Tracker bei der laufenden Woche', async () => {
+    const hm = (await render(27)).querySelector('.heatmap') as HTMLElement;
+    expect(hm.scrollWidth).toBeGreaterThan(hm.clientWidth);
+    expect(hm.scrollLeft).toBeGreaterThan(0);
+    expect(hm.classList).toContain('rh-scroll-hint-x');
+  });
+
+  it('„teilweise“ ist halb gefüllt, „alle“ ganz, auch in der Legende; Kartentitel klebt nicht am Inhalt', async () => {
+    const el = await render(1);
+    for (const kind of ['.hm-cell', '.sw']) {
+      expect(getComputedStyle(el.querySelector(kind + '.gl2')!).backgroundImage).withContext(kind).toContain('linear-gradient');
+      expect(getComputedStyle(el.querySelector(kind + '.gl4')!).backgroundImage).withContext(kind).toBe('none');
+    }
+    const content = el.querySelector('.heatmap')!.closest('mat-card-content')!;
+    expect(getComputedStyle(content).paddingTop).toBe('8px');
   });
 });

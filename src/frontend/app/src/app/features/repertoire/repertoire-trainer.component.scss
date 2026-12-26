@@ -137,6 +137,7 @@
     .comment-hold { display: flex; flex-direction: column; align-items: center; gap: 8px; }
     .comment-hold .comment-box { width: 100%; }
     .tap-hint { font-size: 12px; opacity: .7; margin: 0; }
+    @media (pointer: coarse) { .keys-hint { display: none; } }   /* Tastaturhinweis nur mit Maus/Trackpad (DESIGN 5.11) */
     .repeat-due { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: var(--mat-sys-primary, #1565c0); }
     .repeat-due mat-icon { font-size: 18px; width: 18px; height: 18px; }
     .hint { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); display: flex; align-items: center; gap: 6px; }

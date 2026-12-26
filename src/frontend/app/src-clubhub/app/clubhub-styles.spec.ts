@@ -114,6 +114,23 @@ describe('clubhub.scss', () => {
     expect(meta.marginBottom).toBe('0px');
   });
 
+  it('Gruppenkarte am Handy einspaltig (die Handy-Regel greift trotz .groups > .group)', async () => {
+    const restore = await narrow(390);
+    try {
+      const el = mount(`<ul class="groups"><li class="group"><div><h2>Anfänger</h2></div><div>Aktion</div></li></ul>`);
+      expect(getComputedStyle(el.querySelector('.group')!).gridTemplateColumns.split(' ').length).toBe(1);
+    } finally { restore(); }
+  });
+
+  // d14-c-datenschutz-gruppenzeile-als-karte: die Fristen-Tabelle hat Zeilen mit der Klasse „group“
+  it('Gruppenzeile einer Tabelle (Datenschutz) wird nicht zur Karte', () => {
+    const el = mount(`<table style="width:500px"><tbody><tr class="group"><th colspan="2">Konto</th></tr><tr><td>a</td><td>b</td></tr></tbody></table>`);
+    const row = getComputedStyle(el.querySelector('tr.group')!);
+    expect(row.display).toBe('table-row');
+    expect(row.borderTopWidth).toBe('0px');
+    expect(row.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+  });
+
   // UI-Sweep 2026-10-12 (z3-c-fuss-umbruch): die Links bilden eine Gruppe mit demselben Abstand wie die Fußzeile.
   it('Fußzeile: Linkgruppe umbricht geschlossen und übernimmt den Abstand der Fußzeile', () => {
     const el = mount(`<footer class="wrap foot"><span>v1</span><span class="foot-links"><a>Impressum</a><a>Datenschutz</a></span></footer>`);

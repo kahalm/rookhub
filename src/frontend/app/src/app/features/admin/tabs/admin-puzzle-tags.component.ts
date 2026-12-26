@@ -20,7 +20,7 @@ import { HelpHintComponent } from '../../../shared/help-hint/help-hint.component
   standalone: true,
   imports: [CommonModule, MatCardModule, MatButtonModule, MatIconModule, TranslatePipe, HelpHintComponent],
   templateUrl: './admin-puzzle-tags.component.html',
-  styles: ['.tab-content { padding: 16px 0; }'],
+  styles: ['.tab-content { padding: 16px 0; } mat-card-content p { margin: 0 0 16px; }'],
 })
 export class AdminPuzzleTagsComponent {
   puzzleTagsBackfilling = false;

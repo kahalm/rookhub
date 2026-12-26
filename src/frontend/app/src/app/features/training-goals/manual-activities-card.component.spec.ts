@@ -1,4 +1,7 @@
+import { LOCALE_ID } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
+import { registerFormatLocaleData } from '../../core/locale-data';
 import { ManualActivitiesCardComponent } from './manual-activities-card.component';
 
 function make(confirmAnswer = true) {
@@ -10,7 +13,9 @@ function make(confirmAnswer = true) {
   const snackbar = { success: () => {}, warn: () => {} } as any;
   const translate = { instant: (k: string) => k } as any;
   const confirm = { ask: jasmine.createSpy('ask').and.returnValue(of(confirmAnswer)) } as any;
-  return { c: new ManualActivitiesCardComponent(service, snackbar, translate, confirm), service, confirm };
+  registerFormatLocaleData();
+  return { c: TestBed.configureTestingModule({ providers: [{ provide: LOCALE_ID, useValue: 'de' }] })
+    .runInInjectionContext(() => new ManualActivitiesCardComponent(service, snackbar, translate, confirm)), service, confirm };
 }
 
 describe('ManualActivitiesCardComponent', () => {
@@ -48,7 +53,7 @@ describe('ManualActivitiesCardComponent', () => {
     c.changed.subscribe(spy);
     c.deleteManual({ id: 5, kind: 'OtbGame', date: '2026-07-01', amount: 90, note: null, theme: null } as any);
     expect(confirm.ask).toHaveBeenCalledWith('trainingGoals.manual.deleteConfirm',
-      { kind: 'trainingGoals.manual.kinds.OtbGame', date: '2026-07-01' });
+      { kind: 'trainingGoals.manual.kinds.OtbGame', date: '01.07.2026' });
     expect(service.deleteManual).not.toHaveBeenCalled();
     expect(spy).not.toHaveBeenCalled();
   });

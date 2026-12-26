@@ -31,17 +31,23 @@
 :host-context(.app-fullscreen) .board-col.fs-row .eval-bar { margin-top: 0; }
 .eval-white { position: absolute; bottom: 0; left: 0; right: 0; background: rgb(245 245 245); }
 .side-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+/* Ohne Inhalt belegte die Karte sonst eine zweite Lücke (d14-rk-raum-engine-karte-doppelter-abstand). */
+.side-col > app-room-engine-card:empty { display: none; }
 
 /* Ab 900 px Brett und Seitenspalte nebeneinander, das Brett klebt (wie das Analysebrett, DESIGN 5.12). */
 @media (min-width: 900px) {
   .room-layout { flex-direction: row; align-items: flex-start; }
   .board-col { flex: 1 1 auto; max-width: min(760px, calc(100vh - 160px)); margin: 0; position: sticky; top: 72px; }
   .side-col { flex: 0 1 440px; }
+  /* Niedrige Fenster begrenzen das Brett: die Seite wird so breit wie Brett + 16 + 440 + Polster 32, Kopf und Spalten enden
+     gemeinsam (d14-rk-raum-kopf-breiter-als-spalten). */
+  .room-page:has(> .room-layout) { max-width: min(var(--page-max-width, 1440px), calc(min(760px, 100vh - 160px) + 488px)); }
 }
 
 .name-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .name-field { flex: 1 1 200px; }
 .lead { margin: 4px 0 0; color: var(--mat-sys-on-surface-variant); font-size: 0.875rem; }
+.name-form + .lead { margin-top: 8px; }
 .mode-line, .leader-line { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; }
 .last-move { margin: 0; color: var(--mat-sys-on-surface-variant); }
 .follow-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }

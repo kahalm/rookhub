@@ -8,11 +8,12 @@ const DURATION_DAYS_FROM_SECONDS = 48 * 3600;   // ab 48 h → Tage
 
 /**
  * Formatiert eine Dauer (Sekunden) gestuft als Zahl + i18n-Einheitenschlüssel:
- * < 120 min → Minuten (ganzzahlig), < 48 h → Stunden, sonst Tage (je 1 Nachkommastelle).
+ * < 1 min → „< 1“ (sonst stünde „0 Min“ neben einem sichtbaren Balken), < 120 min → Minuten (ganzzahlig), < 48 h → Stunden, sonst Tage (je 1 Nachkommastelle).
  * `lang` steuert nur das Dezimaltrennzeichen.
  */
 export function formatDuration(seconds: number, lang: string | null | undefined = 'en'): { value: string; unitKey: string } {
   const s = Math.max(0, seconds);
+  if (s > 0 && s < 60) return { value: '<\u00a01', unitKey: 'trainingGoals.min' };
   if (s < DURATION_HOURS_FROM_SECONDS) {
     return { value: String(Math.round(s / 60)), unitKey: 'trainingGoals.min' };
   }

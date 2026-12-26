@@ -9,6 +9,9 @@
   </div>
 
   @if (!booksLoading() && books().length > 0) {
+    <!-- d14-rk-admin-buecher-filter-immer-offen: Suche + „Filter ▾“ in einer Zeile, die Felder auf jeder Breite zugeklappt
+         (DESIGN 4.6 Nr. 7, wie Meisterpartien). -->
+    <div class="search-row">
     <mat-form-field appearance="outline" class="book-search" subscriptSizing="dynamic">
       <mat-icon matPrefix>search</mat-icon>
       <input matInput [(ngModel)]="bookSearch" (ngModelChange)="applyBookFilter()"
@@ -20,16 +23,14 @@
       }
     </mat-form-field>
 
-    <div class="book-filters">
-      <div class="bf-head">
-        <mat-icon>filter_list</mat-icon>
-        <span>{{ 'admin.books.filters.title' | translate }}</span>
-        @if (hasActiveBookFilters()) {
-          <button mat-button color="primary" (click)="resetBookFilters()">
-            <mat-icon>filter_alt_off</mat-icon> {{ 'admin.books.filters.reset' | translate }}
-          </button>
-        }
-      </div>
+    <button mat-stroked-button type="button" class="filters-toggle" [attr.aria-expanded]="filtersOpen()"
+            [attr.aria-controls]="filtersOpen() ? 'admin-book-filters' : null" (click)="filtersOpen.set(!filtersOpen())">
+      {{ 'games.filtersToggle' | translate }}@if (filterChips().length; as n) {&nbsp;({{ n }})} {{ filtersOpen() ? '▴' : '▾' }}
+    </button>
+    </div>
+
+    @if (filtersOpen()) {
+    <div class="book-filters" id="admin-book-filters">
       <div class="bf-grid">
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'admin.books.columns.book' | translate }}</mat-label>
@@ -50,26 +51,26 @@
           <input matInput [(ngModel)]="bookFilters.difficulty" (ngModelChange)="applyBookFilter()">
         </mat-form-field>
 
-        <div class="bf-range">
-          <span class="bf-range-label">{{ 'admin.books.columns.puzzles' | translate }}</span>
-          <div class="bf-nums">
-            <input type="number" class="bf-num" [(ngModel)]="bookFilters.puzzlesMin" (ngModelChange)="applyBookFilter()"
-                   [placeholder]="'admin.books.eloFrom' | translate">
-            <span class="bf-sep">–</span>
-            <input type="number" class="bf-num" [(ngModel)]="bookFilters.puzzlesMax" (ngModelChange)="applyBookFilter()"
-                   [placeholder]="'admin.books.eloTo' | translate">
-          </div>
+        <div class="bf-pair">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'admin.books.filters.puzzlesFrom' | translate }}</mat-label>
+            <input matInput type="number" inputmode="numeric" [(ngModel)]="bookFilters.puzzlesMin" (ngModelChange)="applyBookFilter()">
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'admin.books.filters.puzzlesTo' | translate }}</mat-label>
+            <input matInput type="number" inputmode="numeric" [(ngModel)]="bookFilters.puzzlesMax" (ngModelChange)="applyBookFilter()">
+          </mat-form-field>
         </div>
 
-        <div class="bf-range">
-          <span class="bf-range-label">{{ 'admin.books.columns.elo' | translate }}</span>
-          <div class="bf-nums">
-            <input type="number" class="bf-num" [(ngModel)]="bookFilters.eloMin" (ngModelChange)="applyBookFilter()"
-                   [placeholder]="'admin.books.eloFrom' | translate">
-            <span class="bf-sep">–</span>
-            <input type="number" class="bf-num" [(ngModel)]="bookFilters.eloMax" (ngModelChange)="applyBookFilter()"
-                   [placeholder]="'admin.books.eloTo' | translate">
-          </div>
+        <div class="bf-pair">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'admin.books.filters.eloFrom' | translate }}</mat-label>
+            <input matInput type="number" inputmode="numeric" [(ngModel)]="bookFilters.eloMin" (ngModelChange)="applyBookFilter()">
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'admin.books.filters.eloTo' | translate }}</mat-label>
+            <input matInput type="number" inputmode="numeric" [(ngModel)]="bookFilters.eloMax" (ngModelChange)="applyBookFilter()">
+          </mat-form-field>
         </div>
 
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -114,12 +115,31 @@
             <mat-option value="">{{ 'admin.books.filters.all' | translate }}</mat-option>
             <mat-option value="none">{{ 'admin.books.adminOnly' | translate }}</mat-option>
             @for (g of groupOptions(); track g.id) {
-              <mat-option [value]="g.id">{{ g.name }}</mat-option>
+              <mat-option [value]="g.id">{{ g.isEveryone ? ('ebooks.visibility.everyone' | translate) : g.name }}</mat-option>
             }
           </mat-select>
         </mat-form-field>
       </div>
     </div>
+    }
+
+    @if (filterChips(); as chips) {
+      @if (chips.length) {
+        <div class="chip-row">
+          @if (!filtersOpen()) {
+            @for (c of chips; track c.key) {
+              <button type="button" class="filter-chip" (click)="clearBookFilter(c)"
+                      [attr.aria-label]="'games.filterRemove' | translate: { value: c.label }">
+                <span class="chip-label">{{ c.label }}</span> <span aria-hidden="true">✕</span>
+              </button>
+            }
+          }
+          <button mat-button type="button" class="filters-reset" (click)="resetBookFilters()">
+            <mat-icon>filter_alt_off</mat-icon> {{ 'admin.books.filters.reset' | translate }}
+          </button>
+        </div>
+      }
+    }
   }
 
   @if (booksLoading()) {
@@ -170,9 +190,11 @@
       <ng-container matColumnDef="elo">
         <th mat-header-cell *matHeaderCellDef>{{ 'admin.books.columns.elo' | translate }}</th>
         <td mat-cell *matCellDef="let b">
-          <input type="number" class="elo-input" [(ngModel)]="b.minElo" (change)="saveBook(b)" [placeholder]="'admin.books.eloFrom' | translate">
+          <input type="number" class="elo-input" [(ngModel)]="b.minElo" (change)="saveBook(b)" [placeholder]="'admin.books.eloFrom' | translate"
+                 [attr.aria-label]="('admin.books.filters.eloFrom' | translate) + ' – ' + b.displayName">
           <span class="elo-sep">–</span>
-          <input type="number" class="elo-input" [(ngModel)]="b.maxElo" (change)="saveBook(b)" [placeholder]="'admin.books.eloTo' | translate">
+          <input type="number" class="elo-input" [(ngModel)]="b.maxElo" (change)="saveBook(b)" [placeholder]="'admin.books.eloTo' | translate"
+                 [attr.aria-label]="('admin.books.filters.eloTo' | translate) + ' – ' + b.displayName">
         </td>
       </ng-container>
       <ng-container matColumnDef="forDaily">
@@ -227,7 +249,7 @@
             <mat-select multiple [(ngModel)]="b.accessGroupIds" (selectionChange)="saveBookGroups(b)"
                         [placeholder]="'admin.books.adminOnly' | translate">
               @for (g of groupOptions(); track g.id) {
-                <mat-option [value]="g.id">{{ g.name }}</mat-option>
+                <mat-option [value]="g.id">{{ g.isEveryone ? ('ebooks.visibility.everyone' | translate) : g.name }}</mat-option>
               }
             </mat-select>
           </mat-form-field>

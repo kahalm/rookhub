@@ -906,6 +906,14 @@ describe('EbookReaderComponent', () => {
     expect(CSS.supports('flex-basis', 'calc(100% - 96px - var(--rh-nav-w, 96px))')).toBeTrue();
   });
 
+  it('d14: das Seitenfeld macht die Leiste nicht höher als 48 px', async () => {
+    const fixture = await make(book());
+    const field = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.rd-page-input')!;
+    expect(field.getBoundingClientRect().height).toBeLessThanOrEqual(40);
+    expect(field.closest('.rd-toolbar')!.getBoundingClientRect().height).toBeLessThanOrEqual(49);
+    fixture.destroy();
+  });
+
   it('Brett-Kopf: Zugrecht + Bewertung + Herkunft als zweite Kopfzeile, Melden im ⋮ des Bretts, „fraglich“ bleibt sichtbar', async () => {
     const fixture = await make(book({ diagramState: 'done', diagramCount: 3 }));
     const c = fixture.componentInstance;

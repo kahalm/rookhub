@@ -136,6 +136,10 @@ interface LichessBoard { key: string; id: string; white: string; black: string; 
     .ll-ext { font-size: 16px; width: 16px; height: 16px; flex: none; }
     .ll-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
     .ll-grid.has-main { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 8px; }
+    /* Genau eine Karte (d14): sie wächst bis 640 px, so weit die Fensterhöhe reicht, statt in einer 240-px-Spalte zu stehen; linksbündig. */
+    @media (min-width: 600px) {
+      .ll-grid:not(.has-main):has(> :only-child) { grid-template-columns: minmax(0, min(100%, clamp(240px, calc(100dvh - 380px), 640px))); }
+    }
     .ll-wait { border: 1px dashed color-mix(in srgb, currentColor 24%, transparent); border-radius: 8px; padding: 12px;
       display: flex; flex-direction: column; gap: 4px; min-height: 80px; justify-content: center; }
     .ll-wait-names { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -200,9 +204,10 @@ export class LichessLiveComponent {
   readonly boards = computed<LichessBoard[]>(() => {
     const live = this.games();
     const p = this.page();
-    const list = this.shown().map((row, i) => {
+    const order = p?.games ?? [];
+    const list = this.shown().map(row => {
       const game = live[row.id] ?? null;
-      return { key: `${p?.roundId}.${row.id}`, id: row.id, white: row.white, black: row.black, game, board: boardNumber(game, i) };
+      return { key: `${p?.roundId}.${row.id}`, id: row.id, white: row.white, black: row.black, game, board: boardNumber(game, order.indexOf(row)) };
     });
     return finishedLast(list, b => !!b.game?.finished);
   });

@@ -530,4 +530,59 @@ describe('LeagueHub: Gestaltung nach dem UI-Sweep 2026-10-10', () => {
     const gapB = box(doc, 'b2').top - box(doc, 'b1').top;
     expect(Math.abs(gapA - gapB)).toBeLessThan(1);
   });
+
+  // UI-Sweep 2026-12-25 (d14)
+  const longReplay = `<div class="replay-body"><div class="replay-board" style="height:320px"></div><div class="replay-moves rh-scroll-hint-y" id="mv"><ol>${
+    Array.from({ length: 46 }, (_, i) => `<li id="m${i}"><span class="muted">${i + 1}.</span> <button type="button" class="mv">Sf3</button> <button type="button" class="mv" id="b${i}">Sf6</button></li>`).join('')}</ol></div></div>`;
+
+  it('Nachspielen: eine Zeile je Vollzug untereinander, breit im Rollkasten, am Handy ohne', async () => {
+    const desk = await render(1000, longReplay);
+    for (let i = 1; i < 46; i++) expect(box(desk, `m${i}`).top).toBeGreaterThanOrEqual(box(desk, `m${i - 1}`).bottom - 0.5);
+    expect(Math.abs(box(desk, 'b0').top - box(desk, 'm0').top)).toBeLessThan(6);      // Schwarz in derselben Zeile
+    expect(box(desk, 'mv').height).toBeLessThanOrEqual(360);
+    frame!.remove();
+    const phone = await render(390, longReplay);
+    expect(phone.getElementById('mv')!.scrollHeight).toBe(phone.getElementById('mv')!.clientHeight);
+    expect(box(phone, 'm45').bottom).toBeLessThanOrEqual(box(phone, 'mv').bottom + 1);
+  });
+
+  it('Formularliste: langer Status bricht um, die Knöpfe bleiben in derselben Zeile rechts', async () => {
+    const doc = await render(1000, `<ul class="scan-list" style="width:700px"><li id="li"><span>formular.jpg</span><span class="muted" id="st">${
+      'gelesen, wartet auf die Prüfung durch einen Verwalter '.repeat(3)}</span><button class="btn" id="go">Prüfen</button><button class="btn-link" id="x">Verwerfen</button></li></ul>`);
+    expect(box(doc, 'go').top).toBeLessThan(box(doc, 'st').bottom);
+    expect(box(doc, 'x').top).toBeLessThan(box(doc, 'st').bottom);
+    expect(box(doc, 'x').left).toBeGreaterThan(box(doc, 'st').right);
+  });
+
+  it('Weiterscroll-Schatten: Deckfläche in der grauen Zeile der Vereinspartien wie die Zeile, sonst Kartenfläche', async () => {
+    const doc = await render(1000, `<table class="club-table"><tbody><tr class="edit-row"><td id="td"><div class="replay-moves" id="a"></div></td></tr></tbody></table>
+      <div class="replay-moves" id="b"></div>`);
+    const bg = (id: string) => style(doc, id).getPropertyValue('--rh-scroll-bg').trim();
+    const root = doc.defaultView!.getComputedStyle(doc.documentElement);
+    expect(bg('a')).toBe(root.getPropertyValue('--paper').trim());
+    expect(bg('b')).toBe(root.getPropertyValue('--surface').trim());
+  });
+
+  it('Formularliste wie im Fund: „Verwerfen“ endet überall rechts, am Handy neben dem Status', async () => {
+    const list = (w: number) => `<ul class="scan-list" id="ul" style="width:${w}px">${['0:00 · über Teilen-Link', 'seit 63 Tagen 16 Std. · mit Konto'].map((t, i) =>
+      `<li><span id="t${i}">Formular vom 25.12., 21:59</span><span class="muted" id="s${i}">wartet aufs Einlesen · ${t} · 25.12., 21:59</span><button class="btn-link" id="x${i}">Verwerfen</button></li>`).join('')}</ul>`;
+    const desk = await render(1000, list(710));
+    expect(Math.abs(box(desk, 'x0').right - box(desk, 'x1').right)).toBeLessThan(1);
+    for (const i of [0, 1]) expect(box(desk, `x${i}`).top).toBeLessThan(box(desk, `t${i}`).bottom);
+    frame!.remove();
+    const phone = await render(390, list(322));
+    for (const i of [0, 1]) {
+      expect(box(phone, `x${i}`).top).toBeLessThan(box(phone, `s${i}`).bottom);
+      expect(box(phone, `x${i}`).right).toBeLessThanOrEqual(box(phone, 'ul').right + 1);
+    }
+  });
+
+  it('Import-Übersicht: Häkchen-Zelle ohne eigenen Block, Prüfkasten behält seine Fläche; Filterleiste so breit wie ihr Inhalt', async () => {
+    const doc = await render(1000, `<table class="rtable review-table"><tbody><tr><td class="chk" id="td"><input type="checkbox"></td></tr></tbody></table>
+      <section class="chk" id="sec"><p>Text</p></section><div class="review-head" id="rh"><div class="seg" id="seg"><button>Alle</button><button>Offen</button></div></div>`);
+    expect(style(doc, 'td').backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(style(doc, 'td').borderTopLeftRadius).toBe('0px');
+    expect(style(doc, 'sec').borderTopLeftRadius).toBe('6px');
+    expect(box(doc, 'seg').width).toBeLessThan(box(doc, 'rh').width / 2);
+  });
 });

@@ -3,7 +3,8 @@
 .full-width { width: 100%; }
 .empty-hint { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-style: italic; padding: 16px 0; }
 
-.group-create { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 16px; }
+.group-create { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; margin-bottom: 16px; }
+.group-create > button { margin-top: 8px; }   /* mittig zum 56-px-Feld, der Hinweis steht darunter */
 .group-name-field { min-width: 220px; }
 .group-desc-field { flex: 1; min-width: 220px; }
 /* Grund des gesperrten Knopfs in eigener Zeile darunter (DESIGN 5.4) */
@@ -14,6 +15,20 @@
 .group-layout { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
 .group-table { flex: 1; min-width: 320px; }
 .group-desc { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: 0.8rem; }
+.group-table .mat-column-actions { white-space: nowrap; }
+/* d14-rk-admin-gruppen-handy-karten: unter 600 px Karten statt der gequetschten Tabelle */
+.group-cards { display: none; list-style: none; margin: 0; padding: 0; }
+.group-card { display: flex; align-items: flex-start; gap: 8px; padding: 4px 4px 8px 12px;
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 8px; }
+.gc-main { flex: 1 1 auto; min-width: 0; padding-top: 8px; display: flex; flex-direction: column; gap: 2px; }
+.gc-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; }
+.group-name { min-width: 0; overflow-wrap: anywhere; }
+.gc-members { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: 0.8rem; white-space: nowrap; }
+.gc-actions { flex: none; display: flex; }
+@media (max-width: 599.98px) {
+  .group-table { display: none; }
+  .group-cards { display: flex; flex-direction: column; gap: 8px; flex: 1 1 100%; min-width: 0; }
+}
 .selected-group { background: rgba(25,118,210,0.15); }
 .member-panel { flex: 1; min-width: 300px; }
 .member-add { margin-bottom: 12px; }
@@ -37,5 +52,4 @@
 .goal-actions { display: flex; gap: 8px; }
 
 /* Everyone-Gruppe */
-.everyone-chip { font-size: 0.7rem; min-height: 20px; margin-left: 6px; opacity: 0.85; }
 .everyone-hint { font-size: 0.85rem; opacity: 0.8; margin: 0 0 0.5rem; }

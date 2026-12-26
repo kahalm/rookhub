@@ -666,6 +666,10 @@ button.pl:hover { text-decoration-color: var(--ink); }
 .scan-list { list-style: none; margin: 0; padding: 0; }
 .scan-list li { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
 .scan-list li > span:first-child { font-weight: 600; }
+/* der Status bricht in sich um, die Knöpfe bleiben rechts daneben (d14-l-formularliste-verwerfen-platz) */
+.scan-list li > span.muted { flex: 1 1 0; min-width: 12rem; }
+/* Datum und Uhrzeit bleiben beisammen; der Trennpunkt davor hängt per geschütztem Leerzeichen an der Zeile darüber */
+.scan-when { white-space: nowrap; }
 
 .club-table .anon { color: var(--muted); font-style: italic; }
 /* Vereinspartien am Handy (UX-035): unter 640 px Containerbreite stehen die Aktionen einer Partie in einer eigenen Zeile

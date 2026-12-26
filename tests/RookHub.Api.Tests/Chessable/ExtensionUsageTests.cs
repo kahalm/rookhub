@@ -222,6 +222,31 @@ public class ExtensionUsageTests : IDisposable
         Assert.NotNull((await _db.ExtensionInstalls.SingleAsync()).UninstalledAt);
     }
 
+    /// <summary>Dev 25.12.2026: zwei gleichzeitige Meldungen derselben Installation → 500 „Duplicate entry … IX_ExtensionInstalls_InstallId“.</summary>
+    [Fact]
+    public async Task Uninstall_ParallelInsertOfSameInstall_RetriesAndKeepsFeedback()
+    {
+        var dbName = Guid.NewGuid().ToString();
+        AppDbContext NewDb(params Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor[] interceptors) => new(
+            new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(dbName).AddInterceptors(interceptors).Options);
+        var parallel = new BeforeSaveInterceptor(
+            db => db.ChangeTracker.Entries<ExtensionInstall>().Any(e => e.State == EntityState.Added),
+            async () =>
+            {
+                await using var other = NewDb();
+                await ExtensionUsage.RecordUninstallAsync(other, new RepCheckUninstallInputDto { InstallId = Install, Version = "1.86.0" }, T0);
+                throw new DbUpdateException("save failed", new InvalidOperationException("Duplicate entry for key 'IX_ExtensionInstalls_InstallId'"));
+            });
+
+        await using (var db = NewDb(parallel))
+            await ExtensionUsage.RecordUninstallAsync(db, new RepCheckUninstallInputDto { InstallId = Install, Reason = "bug", Text = "ging nicht" }, T0.AddSeconds(1));
+
+        await using var check = NewDb();
+        Assert.Equal(T0, (await check.ExtensionInstalls.SingleAsync()).UninstalledAt);
+        var row = await check.ExtensionUninstallFeedbacks.SingleAsync();
+        Assert.Equal(("bug", "ging nicht", "1.86.0"), (row.Reason, row.Text, row.Version));
+    }
+
     [Fact]
     public async Task Funnel_CohortStagesDerivedValuesFiltersAndReasons()
     {

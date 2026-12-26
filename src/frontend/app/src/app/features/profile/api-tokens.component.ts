@@ -16,6 +16,7 @@ import { apiErrorText } from '../../core/api-error';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { AuthService } from '../../core/auth.service';
 import { copyText } from '../../shared/clipboard.util';
+import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 
 interface ApiToken {
   id: number;
@@ -175,7 +176,7 @@ export class ShowTokenDialogComponent implements OnDestroy {
 @Component({
   selector: 'app-api-tokens',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatIconModule, MatDialogModule, TranslatePipe, HelpHintComponent],
+  imports: [CommonModule, MatButtonModule, MatIconModule, MatDialogModule, TranslatePipe, HelpHintComponent, IconLabelDirective],
   // Gleiches Muster wie die übrigen Abschnitte der Profilseite (Discord, Engine, Design): kleine farbige
   // Überschrift, grauer Erklärsatz, keine eigene Karte, Knopf bündig mit dem Text.
   template: `
@@ -190,38 +191,29 @@ export class ShowTokenDialogComponent implements OnDestroy {
                zentrierten globalen .empty-state mit großem Polster. -->
           <p class="tokens-empty">{{ 'profile.tokens.empty' | translate }}</p>
         } @else {
-          <div class="tokens-scroll">
-          <table class="tokens-table">
-            <thead>
-              <tr>
-                <th>{{ 'profile.tokens.col.name' | translate }}</th>
-                <th>{{ 'profile.tokens.col.prefix' | translate }}</th>
-                <th>{{ 'profile.tokens.col.scope' | translate }}</th>
-                <th>{{ 'profile.tokens.col.created' | translate }}</th>
-                <th>{{ 'profile.tokens.col.lastUsed' | translate }}</th>
-                <th>{{ 'profile.tokens.col.expires' | translate }}</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (t of tokens(); track t.id) {
-                <tr>
-                  <td>{{ t.name }}</td>
-                  <td><code>{{ t.prefix }}…</code></td>
-                  <td>{{ scopeLabel(t.scope) | translate }}</td>
-                  <td>{{ t.createdAt | date:'short' }}</td>
-                  <td>{{ t.lastUsedAt ? (t.lastUsedAt | date:'short') : ('profile.tokens.never' | translate) }}</td>
-                  <td>{{ t.expiresAt ? (t.expiresAt | date:'short') : ('profile.tokens.never' | translate) }}</td>
-                  <td>
-                    <button mat-icon-button color="warn" (click)="revoke(t)" [attr.title]="'profile.tokens.revoke' | translate">
-                      <mat-icon>delete</mat-icon>
-                    </button>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-          </div>
+          <!-- d14-rk-profil-token-tabelle-widerrufen-unsichtbar: Liste statt Tabelle — die Karte ist nie breit genug für
+               sieben Spalten, der Papierkorb lag immer außerhalb. -->
+          <ul class="tokens-list">
+            @for (t of tokens(); track t.id) {
+              <li class="row">
+                <div class="what">
+                  <span class="name">{{ t.name }}</span>
+                  <span class="meta rh-dots">
+                    <span>{{ scopeLabel(t.scope) | translate }}</span>
+                    <span><code>{{ t.prefix }}…</code></span>
+                  </span>
+                  <span class="meta rh-dots">
+                    <span class="when">{{ 'profile.tokens.col.created' | translate }} {{ t.createdAt | date:'short' }}</span>
+                    <span class="when">{{ 'profile.tokens.col.lastUsed' | translate }} {{ t.lastUsedAt ? (t.lastUsedAt | date:'short') : ('profile.tokens.never' | translate) }}</span>
+                    <span class="when">{{ 'profile.tokens.col.expires' | translate }} {{ t.expiresAt ? (t.expiresAt | date:'short') : ('profile.tokens.never' | translate) }}</span>
+                  </span>
+                </div>
+                <button mat-icon-button color="warn" class="revoke" (click)="revoke(t)" [appIconLabel]="'profile.tokens.revoke' | translate">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </li>
+            }
+          </ul>
         }
       <button mat-stroked-button class="tokens-create" (click)="openCreateDialog()">
         <mat-icon>add</mat-icon> {{ 'profile.tokens.create' | translate }}
@@ -233,10 +225,14 @@ export class ShowTokenDialogComponent implements OnDestroy {
     .tokens-empty { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: .85rem; margin: 0 0 .5rem; text-align: left; }
     .tokens-hint { color: color-mix(in srgb, var(--rh-ink) 70%, transparent); font-size: 0.85rem; margin: 0 0 0.5rem; }
     .tokens-create { margin-top: 0.25rem; }
-    .tokens-scroll { overflow-x: auto; }
-    .tokens-table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 0.9rem; }
-    .tokens-table th, .tokens-table td { padding: 6px 10px; border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent); text-align: left; }
-    .tokens-table code { font-family: monospace; background: color-mix(in srgb, currentColor 6%, transparent); padding: 2px 6px; border-radius: 3px; }
+    .tokens-list { list-style: none; margin: 0 0 0.5rem; padding: 0; }
+    .row { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
+    .what { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .name { overflow-wrap: anywhere; }
+    .meta { font-size: 0.85rem; color: var(--rh-text-secondary); }
+    .meta code, .when { white-space: nowrap; }
+    .meta code { font-family: monospace; }
+    .revoke { flex: none; margin-right: 4px; }   /* die 48-px-Tippfläche ragt 4 px über den Knopf */
   `]
 })
 export class ApiTokensComponent implements OnInit {

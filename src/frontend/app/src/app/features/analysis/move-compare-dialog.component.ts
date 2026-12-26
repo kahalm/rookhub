@@ -100,6 +100,7 @@ const KNOWN_REASONS = new Set(['too-many-open', 'no-engine', 'too-many-jobs', 'i
     </mat-dialog-actions>
   `,
   styles: [`
+    .to-profile a { color: var(--mat-sys-primary); }
     .hint { margin: 0 0 8px; }
     .muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .small { font-size: .8rem; margin: 2px 0; }

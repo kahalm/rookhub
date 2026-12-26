@@ -214,4 +214,14 @@ describe('ClubOverviewPageComponent', () => {
     expect(el.querySelector('lh-access-gate')).not.toBeNull();
     expect(api.overview).not.toHaveBeenCalled();
   });
+
+  // UI-Sweep d14: dieselben Regeln wie in „Aufstellungen“ (core/lineups.ts)
+  it('leerer Platz ohne Ergebnis heißt „offen“, unbekannte Farbe zeigt keinen Punkt', async () => {
+    const data: ClubOverview = JSON.parse(JSON.stringify(DATA));
+    Object.assign(data.leagues[0].rounds[1].matches[0].boards[0], { awayPlayer: null, homeColor: null });
+    const el = await createWith(data, {});
+    const row = Array.from(el.querySelectorAll('.lu-board')).find(b => b.textContent!.includes('Fink, Franz'))!;
+    expect(row.querySelector('.lu-away')!.textContent!.trim()).toBe('offen');
+    expect(row.querySelector('.sq.w, .sq.s')).toBeNull();
+  });
 });

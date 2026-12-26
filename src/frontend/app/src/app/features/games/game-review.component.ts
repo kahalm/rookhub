@@ -20,6 +20,7 @@ import { formatEta } from '../../shared/eta.util';
 import { BoardArrow } from '../../shared/pgn-viewer/chess-board.component';
 import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
 import { bestMoveArrowAt, computerLinesAt } from './computer-lines.util';
+import { personName } from '../master-games/master-games.util';
 import { GameExplanationMaster, GameExplanations, GamesService } from './games.service';
 import { GameAnalysisAlternative, GameAnalysisService } from '../analysis/game-analysis.service';
 import { isLc0Engine } from '../analysis/external-engine.service';
@@ -203,7 +204,7 @@ const MATE_GAP_PAWNS = 100;
             @if (ex.master; as m) {
               <details class="explain-master">
                 <summary>📖 {{ 'games.review.master' | translate: { game: masterGame(m) } }}
-                  @if (m.annotator) { · {{ 'games.review.masterBy' | translate: { name: m.annotator } }} }</summary>
+                  @if (personName(m.annotator); as by) { · {{ 'games.review.masterBy' | translate: { name: by } }} }</summary>
                 <q>{{ m.text }}</q>
               </details>
             }
@@ -410,6 +411,7 @@ export class GameReviewComponent {
   private analyses = inject(GameAnalysisService);
   private jobsApi = inject(AnalysisJobsService);
   private translate = inject(TranslateService);
+  protected readonly personName = personName;
   private snackbar = inject(SnackbarService);
   private locale = inject(LOCALE_ID);
 
@@ -742,7 +744,7 @@ export class GameReviewComponent {
   masterGame(m: GameExplanationMaster): string {
     const event = m.event ? `, ${m.event}` : '';
     const year = m.year ? ` ${m.year}` : '';
-    return `${m.white || '?'} – ${m.black || '?'}${event}${year}`;
+    return `${personName(m.white) || '?'} – ${personName(m.black) || '?'}${event}${year}`;
   }
   /** Knopf „Fehler erklären lassen": nur der Besitzer, nur wenn es Fehler gibt und noch keine Erklärung. Keine Sperrzeit
    *  — ein Auftrag auf Zuruf, dafür steht die Spark auch tagsüber bereit (0.585.0). */
