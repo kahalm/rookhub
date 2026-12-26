@@ -42,6 +42,7 @@ import { canonSan, sameArrows, treeArrows } from '../repertoire-tree-arrows.util
 import { RepertoireTreeComponent, TreeMove } from '../repertoire-tree.component';
 import { moveTrends } from '../move-trend.util';
 import { TreePopularityService } from '../tree-popularity.service';
+import { PositionDifficultyComponent } from '../../analysis/position-difficulty.component';
 import { LiveEnginePanelComponent } from '../../games/live-engine-panel.component';
 import { draftKey, draftOf, knownLength } from './draft.util';
 import { StockfishService } from '../../puzzles/stockfish.service';
@@ -100,7 +101,7 @@ type View = 'loading' | 'error' | 'noRepertoires' | 'noneSelected' | 'noLines' |
     RouterLink, MatButtonModule, MatButtonToggleModule, MatIconModule, MatMenuModule, MatTooltipModule, TranslatePipe, HelpHintComponent, IconLabelDirective,
     LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, RepertoireTreeComponent, PositionRepertoiresComponent, PositionCommentsComponent,
     NgTemplateOutlet, TreeBottomBarComponent, TreeFrameBarDirective, TreeListBarComponent, TreeMoveRowComponent, TreeOptionsComponent, TreePlayerRowComponent,
-    TreePlayerGamesComponent, TreeGameReplayComponent, LiveEnginePanelComponent,
+    TreePlayerGamesComponent, TreeGameReplayComponent, PositionDifficultyComponent, LiveEnginePanelComponent,
   ],
   providers: [TreePopularityService, MergedTreePrefsService, OwnLineRemovalService, TreePlayerGamesService, TreeEvaluationService, TreeEngineService, TreeDisplayService, StockfishService, PositionNotesService, MoveNotesService],
   templateUrl: './merged-tree.component.html',
@@ -975,12 +976,13 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
 
   private focusList(): void {
     this.refocusList = false;
-    afterNextRender(() => {
+    // Erst nach dem Zeichnen: focus() stößt über den FocusMonitor selbst ein Zeichnen an (sonst NG0101).
+    afterNextRender(() => queueMicrotask(() => {
       if (document.activeElement !== document.body) return;   // steht noch auf einem Zug, oder jemand hat weitergeklickt
       const host = this.host.nativeElement;
       // Nacheinander: in EINER Abfrage gewänne „Zurück“, es steht im Dokument vor der Liste.
       (host.querySelector<HTMLElement>('.child-item') ?? host.querySelector<HTMLElement>('.row-back'))
         ?.focus({ preventScroll: true });
-    }, { injector: this.injector });
+    }), { injector: this.injector });
   }
 }

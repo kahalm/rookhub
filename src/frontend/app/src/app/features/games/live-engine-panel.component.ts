@@ -81,6 +81,8 @@ import { SanPipe } from '../../shared/chess/san.pipe';
           }
         }
       </ol>
+      <!-- Zeile des Aufrufers unter den Linien (Schwierigkeit im Gesamtbaum) -->
+      <ng-content />
       <!-- Ab 7 Steinen das genaue Ergebnis von Lichess (0.729.0); ein Klick spielt den Zug in die eigene Variante. -->
       <app-tablebase-panel [fen]="s.fen(gameFen())" (playSan)="playSan($event)" />
     </section>

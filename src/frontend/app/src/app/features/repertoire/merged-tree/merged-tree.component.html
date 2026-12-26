@@ -155,7 +155,9 @@
           }
           @if (engine.session(); as s) {
             <app-live-engine-panel class="engine-panel" [session]="s" [gameFen]="fen()" [external]="true"
-                                   (movesPicked)="playLine($event)" (closed)="display.toggleEngine()" />
+                                   (movesPicked)="playLine($event)" (closed)="display.toggleEngine()">
+              <app-position-difficulty [session]="s" [fen]="fen()" />
+            </app-live-engine-panel>
           }
         <div class="tree-panel" [class.filtered]="player()" [attr.aria-busy]="loading()">
           @if (!mobile()) {
