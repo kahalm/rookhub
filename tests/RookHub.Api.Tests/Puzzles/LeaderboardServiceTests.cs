@@ -224,6 +224,40 @@ public class LeaderboardServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task GetAsync_GuestProfile_IsLeftOutOfEveryCategory_RanksStayWithoutGap()
+    {
+        // Gastprofile (RepCheck ohne Konto) heißen „gast-<Kennung>" und belegten sonst einen Platz in der Liste.
+        var guest = await CreateUserAsync("gast-0123456789");
+        guest.IsGuest = true;
+        var anna = await CreateUserAsync("anna");
+        var now = DateTime.UtcNow;
+        AddDaily(DateOnly.FromDateTime(now), 500);
+
+        foreach (var (user, times) in new[] { (guest, 3), (anna, 1) })
+        {
+            for (var i = 0; i < times; i++)
+            {
+                AddPuzzleSolve(user.Id, 1 + i, true, now);
+                AddEndlessRun(user.Id, now);
+                AddCourseLine(user.Id, 100 + i, now);
+            }
+            AddWeeklySolve(user.Id, 1, 0, true, now);
+            AddBookSolve(user.Id, 500, true, now);
+        }
+        await _db.SaveChangesAsync();
+
+        var res = await _service.GetAsync("alltime", viewerId: anna.Id);
+
+        foreach (var list in new[] { res.Puzzles, res.EndlessRuns, res.CourseLines, res.DailyPuzzles })
+        {
+            var only = Assert.Single(list);
+            Assert.Equal("anna", only.Name);
+            Assert.Equal(1, only.Rank);
+            Assert.True(only.IsMe);
+        }
+    }
+
+    [Fact]
     public async Task GetAsync_CourseLines_SurviveProgressReset_AndCountEachLineOnce()
     {
         // Frühere Quelle war `CoursePuzzleResults` — eine Menge, die Kurs-Reset, Kapitel-Reset und

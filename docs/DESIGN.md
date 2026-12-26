@@ -1492,6 +1492,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 - **Kontrast ≥ 4,5:1** für Text in beiden Modi: Tokens (`design-tokens.spec.ts`), Löser
   (`features/puzzles/puzzle-contrast.spec.ts`), KidHub (`src-kidhub/app/kids-contrast.spec.ts`). Gesperrte
   Elemente nicht pauschal auf 55 % Deckkraft setzen (k-locked-contrast).
+- **Rahmen von Eingabefeldern ≥ 3:1** gegen ihre Fläche in ClubHub: eigene Farbe `--field-line`, Trennlinien und
+  Kartenränder bleiben zart in `--line` (8.5, `clubhub-styles.spec.ts`; d14-c-feldrahmen-kontrast).
 - **Reine Symbolknöpfe:** `[appIconLabel]="'…' | translate"` (`shared/icon-label/icon-label.directive.ts`) setzt
   Tooltip **und** `aria-label` — statt `matTooltip` (nicht zusätzlich, NG0309). Ist: 18× `appIconLabel` gegen
   262× `matTooltip` (oft mit Hand-`aria-label`). **Regel ab jetzt:** bei neuen und angefassten Symbolknöpfen
@@ -2418,6 +2420,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 |---|---|---|---|
 | `--paper` / `--card` | #eef1ec / #ffffff | #0f1513 / #18201d | Tisch / Karte |
 | `--ink` / `--muted` / `--line` | #1b2a26 / #5a6963 / #d2d9d3 | #e4ebe7 / #9aaaa3 / #2b3632 | Text |
+| `--field-line` | #7d8b85 | #6b7a74 | Rahmen der Eingabefelder und Anmeldemasken, ≥ 3:1 (7) |
 | `--linen` (+ `-ink`, `-muted`) | #1f4d43 | #173a33 | Kopf („Einband“) |
 | `--primary` | #1f4d43 | #57c48c | **der eine gefüllte Knopf je Seite** |
 | `--rule` | #c4453a | #e0695e | rote Kopflinie, Abschnittsköpfe |
@@ -2530,6 +2533,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-26 | 1.212.5 | ClubHub: Rahmen von Eingabefeldern in eigener Farbe `--field-line` mit mindestens 3:1, Trennlinien bleiben in `--line` (7, 8.5); Bestenlisten ohne Gastprofile | Feldrahmen mit 1,3–1,4:1 kaum zu sehen; „gast-…“ sagt anderen nichts und belegte einen Platz | vom User entschieden; d14-c-feldrahmen-kontrast, d14-rk-bestenlisten-gastprofil-kennung |
 | 2026-12-26 | 1.212.0 | Design-Durchsicht d14: 165 Funde umgesetzt; neue oder genauere Regeln in 3.5, 4.6, 5.1, 5.3, 5.4, 5.6, 5.8, 5.10, 5.12–5.14, 6 und 8.1–8.6, jeweils mit „(d14)“ markiert | Volle Durchsicht aller 1 228 geänderten Aufnahmen; gleiche Dinge sollen überall gleich aussehen und heißen | /ui-design-check d14 |
 | 2026-12-25 | offen | RookHub, Analyseraum: beim privaten Ausprobieren (und gelöst vom Leiter) wirken Löschen, Hochstufen, Hauptlinie nur auf eigene Züge, auf gemeinsamen kommt ein Hinweis (5.12) | „Privat“ gilt für alles, was man im Zugbaum tut | Betreiber |
 | 2026-12-25 | offen | RookHub, Gesamtbaum und „Stellungen üben“ am Handy: Reiter „Linien“ und „Trainieren“ zeigen Laden, Fehler und Index-Aufbau statt einer Auskunft; Meldungen über der Leiste; „Schreiben in“ im Entwurfskasten antippbar; Kopf und Entwurfsleiste brechen um; feste Plätze für die Aktionen beim Üben (8.1) | Nichts behaupten, was noch offen ist; Knöpfe weder verdecken noch unter dem Finger wegschieben | Durchsicht PR #42 |

@@ -11,6 +11,18 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.212.5', date: '2026-12-26', changes: [
+      {
+        en: 'Leaderboards: anonymous guest profiles no longer appear and no longer take up a rank.',
+        de: 'Bestenlisten: Anonyme Gastprofile erscheinen nicht mehr und belegen keinen Platz mehr.',
+      },
+      {
+        en: 'ClubHub: the borders of input fields are clearly visible, in light and dark mode.',
+        de: 'ClubHub: Die Rahmen der Eingabefelder sind deutlich zu sehen, hell wie dunkel.',
+      },
+    ],
+  },
+  {
     version: '1.212.4', date: '2026-12-26', changes: [
       {
         en: 'Behind the scenes: five end-to-end tests adjusted to the new result notation and menus.',
