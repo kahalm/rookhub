@@ -416,6 +416,7 @@
     "groupLibrary": "Analiza i zbirka",
     "groupCommunity": "Zajednica",
     "guess": "Bodovna partija",
+    "endgames": "Trener završnica",
     "tournamentCalendar": "Kalendar turnira",
     "tournamentHistory": "Moji turniri",
     "tournamentBookmarks": "Zabilježeno",
@@ -3538,6 +3539,7 @@
         "training-videos": "Satovi s trenerom",
         "favorites": "Favoriti",
         "guess": "Bodovna partija",
+        "endgames": "Trener završnica",
         "games": "Partije",
         "master-games": "Majstorske partije",
         "reconstruct": "Rekonstrukcija partije",
@@ -5324,6 +5326,13 @@
           "„Majstorske partije“ otvorene su svima, i bez računa; ondje igraš stranu pobjednika. Kad si prijavljen, pod „Vlastite analize“ igraš i svoje partije i biraš stranu – dodaj partiju kao PGN i ona se analizira u pozadini."
         ]
       },
+      "endgames": {
+        "t": "Trener završnica",
+        "p": [
+          "Odigraj osnovne završnice protiv bota koji se brani što dulje može.",
+          "Ti imaš figure i vučeš prvi, a bot igra samim kraljem. Mat pobjeđuje; pat, 50 poteza bez uzimanja, tri puta ista pozicija ili gubitak zadnje figure je remi. Poteze možeš vratiti, ali takva partija se ne računa za tvoj najbolji rezultat. Napredak se sprema samo na ovom uređaju."
+        ]
+      },
       "games": {
         "t": "Partije i zapisnici",
         "p": [
@@ -5936,6 +5945,70 @@
       "noAccount": "Lichess račun „{{user}}“ ne postoji.",
       "noGames": "Lichess račun „{{user}}“ nema partija.",
       "title": "Posljednje partije Lichess računa „{{user}}“"
+    }
+  },
+  "endgames": {
+    "title": "Trener završnica",
+    "intro": "Odigraj osnovne završnice protiv bota koji se brani što dulje može.",
+    "help": "Ti imaš figure i vučeš prvi, a bot igra samim kraljem. Mat pobjeđuje; pat, 50 poteza bez uzimanja, tri puta ista pozicija ili gubitak zadnje figure je remi. Poteze možeš vratiti, ali takva partija se ne računa za tvoj najbolji rezultat. Napredak se sprema samo na ovom uređaju.",
+    "back": "Natrag na završnice",
+    "computing": "Završnica se izračunava …",
+    "tableFailed": "Završnicu nije bilo moguće izračunati na ovom uređaju.",
+    "yourTurn": "Ti si na potezu: matiraj crnog kralja.",
+    "botTurn": "Bot vuče …",
+    "yourMoves": "Tvoji potezi",
+    "shortest": "Najkraći mat",
+    "perfect": "To je najkraći mogući mat.",
+    "newBest": "Novi najbolji rezultat!",
+    "notSaved": "Tvoj napredak nije bilo moguće spremiti na ovom uređaju.",
+    "takeBack": "Vrati potez",
+    "takenBack": "Vraćeno: {{count}}",
+    "takenBackResult": "Vraćeni potezi: {{count}}. Riješeno, ali se ne računa za tvoj najbolji rezultat.",
+    "newPosition": "Nova pozicija",
+    "samePosition": "Ista pozicija ponovno",
+    "hard": "Teško: kralj u centru",
+    "hardNext": "Vrijedi od sljedeće pozicije.",
+    "moves": "Potezi",
+    "progress": {
+      "none": "Još nije riješeno",
+      "solved": "Riješeno: {{count}}×",
+      "best": "najbolji rezultat: najkraći mat +{{count}}",
+      "perfect": "najbolji rezultat: najkraći mat"
+    },
+    "themes": {
+      "queen": {
+        "title": "Kralj i dama",
+        "text": "Potisni kralja na rub i matiraj ga, a da ne nastane pat."
+      },
+      "rook": {
+        "title": "Kralj i top",
+        "text": "Topom odsijeci kralja i približi svojega kralja."
+      },
+      "rooks": {
+        "title": "Kralj i dva topa",
+        "text": "S oba topa potiskuj kralja red po red."
+      }
+    },
+    "end": {
+      "mate": {
+        "title": "Šah-mat!"
+      },
+      "stalemate": {
+        "title": "Remi zbog pata",
+        "text": "Crni kralj nije u šahu, ali nema dopuštenog poteza: svako označeno polje mu je nedostupno. Partija zato završava remijem. Vrati potez i ostavi kralju polje ili daj šah."
+      },
+      "material": {
+        "title": "Remi: nema više figura",
+        "text": "Kralj je uzeo tvoju zadnju figuru, a sam kralj ne može matirati. Vrati potez i drži figuru branjenom ili izvan dosega kralja."
+      },
+      "repetition": {
+        "title": "Remi zbog ponavljanja",
+        "text": "Ista se pozicija pojavila tri puta. Vrati potez i pokušaj s drugim planom."
+      },
+      "fifty": {
+        "title": "Remi po pravilu 50 poteza",
+        "text": "Prošlo je 50 poteza bez uzimanja. Kreni ispočetka i koristi kralja i figure zajedno."
+      }
     }
   },
   "masterGames": {

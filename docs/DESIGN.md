@@ -1516,6 +1516,11 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 ### 8.1 RookHub (`src/`)
 
+- **Endspieltrainer** (`/endgames`, 1.215.0): Übersicht als Kacheln (5.2) mit Figurenzeichen, Titel, einem Satz und einer leisen
+  Fortschrittszeile. Übung = Brett links, EINE Karte rechts (am Handy darunter): Lage, Zugzahl, Knöpfe, Schalter, Fortschritt; die
+  Zugliste steht darunter. Während der Partie kein Primärknopf; am Ende genau einer: nach dem Matt „Neue Stellung“, nach jedem
+  Remis „Zug zurücknehmen“ (weiterlernen vor neu anfangen). Beim Patt sind die dem König verwehrten Felder eingekreist, der Text
+  sagt dasselbe. Zurückgenommene Züge werden immer genannt.
 - **Gleichartige Übersichten** (`/repertoires`, `/courses`, künftig jede weitere Liste derselben Art; 1.058.0): EIN
   Aktualisieren-Banner (`app-reprocess-banner`, ohne hineingereichten Zusatz) samt Laufanzeige, EINE Markierung
   „braucht neuen Import“ an der Karte (`app-stale-badge`: (!) `error_outline` in `--rh-warn`, 18 px, 8 px neben dem
@@ -2545,6 +2550,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-26 | 1.215.0 | RookHub, Endspieltrainer: Aufbau von Übersicht und Übung, ein Primärknopf je Ausgang (8.1) | Nach einem Patt ist „noch einmal versuchen“ die Hauptsache, nach dem Matt die nächste Stellung | Issue #30, Claude |
 | 2026-12-26 | 1.212.5 | ClubHub: Rahmen von Eingabefeldern in eigener Farbe `--field-line` mit mindestens 3:1, Trennlinien bleiben in `--line` (7, 8.5); Bestenlisten ohne Gastprofile | Feldrahmen mit 1,3–1,4:1 kaum zu sehen; „gast-…“ sagt anderen nichts und belegte einen Platz | vom User entschieden; d14-c-feldrahmen-kontrast, d14-rk-bestenlisten-gastprofil-kennung |
 | 2026-12-26 | 1.212.0 | Design-Durchsicht d14: 165 Funde umgesetzt; neue oder genauere Regeln in 3.5, 4.6, 5.1, 5.3, 5.4, 5.6, 5.8, 5.10, 5.12–5.14, 6 und 8.1–8.6, jeweils mit „(d14)“ markiert | Volle Durchsicht aller 1 228 geänderten Aufnahmen; gleiche Dinge sollen überall gleich aussehen und heißen | /ui-design-check d14 |
 | 2026-12-26 | 1.214.0 | RookHub, Partiefenster am Handy: Brett und Zugleiste stehen fest, darunter Reiter Kommentar / Züge / Extras; „Brett drehen“ in der Brettzeile statt ⇅ in der Zugleiste; Reiterleiste als gemeinsamer Baustein `app-bottom-tabs` (8.1) | Beim Lesen langer Kommentare verschwand das Brett, der Kommentar zum aktuellen Zug war in der Liste zu suchen | Issue #52 |

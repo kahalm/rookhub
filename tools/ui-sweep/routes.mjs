@@ -161,6 +161,8 @@ export const ROUTES = [
   r('rookhub', '/master-games', 'any', { main: ['.mg-page .game', '.mg-page .empty-state', '.mg-page app-load-error'] }),
   r('rookhub', '/master-games?player=Carlsen&result=white', 'any', { label: 'master-games-filtered', main: ['.mg-page .game', '.mg-page .empty-state'] }),
   r('rookhub', '/guess', 'any', { main: ['.game-row', '.lists .start-card', '.gl-container .start-card'] }),
+  r('rookhub', '/endgames', 'any', { main: ['app-endgames .theme'] }),
+  r('rookhub', '/endgames/queen', 'any', { main: ['app-endgame-play .board-section app-puzzle-board'] }),
   r('rookhub', '/guess/{guessId}', 'any', { main: ['.board-col app-chess-board', '.gb-container mat-card'] }),
   r('rookhub', '/analysis', 'any', { main: ['.board-wrap app-analysis-board', '.board-col app-position-setup.editor-full'] }),
   // „Analysieren“ an einem Live-Brett der Turnierseite (1.026.0): PGN der Live-Partie samt Zügen, Kopf und Uhren.
@@ -450,6 +452,7 @@ export const AREAS = [
   ['wochenpost', r => r.app === 'rookhub' && /^\/weekly/.test(r.url)],
   ['partien', r => r.app === 'rookhub' && /^\/(games|g\/|ga\/|club-games|cg\/|s\/|explorer\/)/.test(r.url)],
   ['analyse', r => r.app === 'rookhub' && /^\/analysis/.test(r.url)],
+  ['endspiele', r => r.app === 'rookhub' && /^\/endgames/.test(r.url)],
   ['punktepartie', r => r.app === 'rookhub' && /^\/(guess|master-games)/.test(r.url)],
   ['vorbereitung', r => r.app === 'rookhub' && /^\/prep/.test(r.url)],
   ['aufgabenblaetter', r => r.app === 'rookhub' && /^\/(worksheets|w\/)/.test(r.url)],

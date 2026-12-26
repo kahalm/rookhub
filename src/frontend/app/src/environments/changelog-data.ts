@@ -11,6 +11,18 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.215.0', date: '2026-12-26', changes: [
+      {
+        en: 'New: endgame trainer in the training menu, also without an account. Checkmate the lone king with king and queen, king and rook or king and two rooks. The bot holds out as long as possible.',
+        de: 'Neu: Endspieltrainer im Trainingsmenü, auch ohne Konto. Setz den blanken König mit König und Dame, König und Turm oder König und zwei Türmen matt. Der Bot hält so lange wie möglich durch.',
+      },
+      {
+        en: 'Endgame trainer: after a stalemate you see why it is a draw and can take the move back. After checkmate, your move count is shown next to the shortest possible one.',
+        de: 'Endspieltrainer: Nach einem Patt siehst du, warum es remis ist, und kannst den Zug zurücknehmen. Nach dem Matt steht deine Zugzahl neben der kürzesten möglichen.',
+      },
+    ],
+  },
+  {
     version: '1.214.0', date: '2026-12-26', changes: [
       {
         en: 'Merged tree: a bar next to each move shows how often White wins, draws or Black wins. The option “Wins and draws” turns it off.',

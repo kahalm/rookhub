@@ -26,6 +26,8 @@ public static class MenuRegistry
         // „All": die Punktepartie laeuft seit 0.459.0 auch ohne Anmeldung (kuratierter Bestand,
         // Fortschritt an einer anonymen Sitzung) — genau wie die Puzzles.
         new MenuItemDef("guess", MenuVisibilityLevel.All),
+        // Endspieltrainer (/endgames): läuft ganz im Browser, ohne Konto.
+        new MenuItemDef("endgames", MenuVisibilityLevel.All),
         new MenuItemDef("games", MenuVisibilityLevel.Registered),
         // Meisterpartien-Suche (1.038.0): Kopfdaten des Rohbestands sind ohnehin offen; die Züge erst nach Anmeldung.
         new MenuItemDef("master-games", MenuVisibilityLevel.All),

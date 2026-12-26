@@ -1,0 +1,48 @@
+import { localStore, readJson, writeJson } from '../../core/local-json-store';
+
+/** Je Konto-Id (0 = ohne Konto) ein Eintrag, nur auf diesem Gerät; bleibt beim Abmelden, weil es keine Serverkopie gibt. */
+const KEY_PREFIX = 'rookhub_endgames_';
+
+export interface ThemeProgress {
+  /** So oft matt gesetzt. */
+  solved: number;
+  /** Kleinster Abstand zum kürzesten Matt in Zügen, nur aus Partien ohne zurückgenommenen Zug. */
+  best: number | null;
+}
+
+interface Stored { hard?: unknown; themes?: Record<string, { solved?: unknown; best?: unknown } | undefined>; }
+
+export const NO_PROGRESS: ThemeProgress = { solved: 0, best: null };
+
+const count = (v: unknown): number | null => typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : null;
+
+/** Fortschritt des Endspieltrainers im Browser. Schreibwege melden `false`, wenn nichts gespeichert wurde. */
+export class EndgameProgress {
+  private readonly key: string;
+
+  constructor(userId: number | undefined) { this.key = `${KEY_PREFIX}${userId ?? 0}`; }
+
+  of(theme: string): ThemeProgress {
+    const t = this.read().themes?.[theme];
+    const solved = count(t?.solved) ?? 0;
+    return solved ? { solved, best: count(t?.best) } : NO_PROGRESS;
+  }
+
+  get hard(): boolean { return this.read().hard === true; }
+  setHard(hard: boolean): boolean { return this.write({ ...this.read(), hard }); }
+
+  /** Matt gesetzt: `over` = Züge über dem kürzesten Matt. Mit Zurücknehmen zählt es als gelöst, nicht als Bestwert. */
+  recordMate(theme: string, over: number, clean: boolean): { saved: boolean; newBest: boolean } {
+    const before = this.of(theme);
+    const newBest = clean && (before.best === null || over < before.best);
+    const all = this.read();
+    const themes = { ...all.themes, [theme]: { solved: before.solved + 1, best: newBest ? over : before.best } };
+    return { saved: this.write({ ...all, themes }), newBest };
+  }
+
+  private read(): Stored {
+    const v = readJson<Stored>(localStore(), this.key);
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  }
+  private write(v: Stored): boolean { return writeJson(localStore(), this.key, v); }
+}

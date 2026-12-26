@@ -363,6 +363,7 @@
     "groupLibrary": "Analiz ve koleksiyon",
     "groupCommunity": "Topluluk",
     "guess": "Puan oyunu",
+    "endgames": "Oyunsonu antrenörü",
     "tournamentCalendar": "Turnuva takvimi",
     "tournamentHistory": "Turnuvalarım",
     "tournamentBookmarks": "Yer imleri",
@@ -2946,6 +2947,7 @@
         "training-videos": "Antrenör dersleri",
         "favorites": "Favoriler",
         "guess": "Puan oyunu",
+        "endgames": "Oyunsonu antrenörü",
         "games": "Oyunlar",
         "reconstruct": "Oyunu yeniden kur",
         "remembered": "Hatırlananlar",
@@ -4400,6 +4402,13 @@
           "“Usta oyunları” hesap olmadan bile herkese açıktır; orada kazanan tarafı oynarsınız. Giriş yaptıysanız “Kendi analizleriniz” altında kendi oyunlarınızı da oynayabilir ve tarafı seçebilirsiniz – bir oyunu PGN olarak ekleyin, arka planda analiz edilir."
         ]
       },
+      "endgames": {
+        "t": "Oyunsonu antrenörü",
+        "p": [
+          "Mümkün olduğunca uzun direnen bir bota karşı temel oyunsonlarını oynayın.",
+          "Taşlar sizde ve ilk hamle sizin; bot yalnız şahla oynar. Mat kazandırır; pat, taş alınmadan 50 hamle, aynı konumun üç kez oluşması ya da son taşınızı kaybetmek beraberliktir. Hamleleri geri alabilirsiniz, ama o oyun en iyi sonucunuza sayılmaz. İlerleme yalnızca bu cihazda saklanır."
+        ]
+      },
       "games": {
         "t": "Oyunlar ve skor kâğıtları",
         "p": [
@@ -4953,6 +4962,70 @@
       "moveFailed": "Bu hamle bu pozisyonda çalışmıyor.",
       "games": "Oyunlar ({{count}})",
       "anonHint": "Hesap olmadan göz atabilirsiniz. Bir oyunun hesaplanmasını talep etmek için giriş gerekir, çünkü bu birinin motor süresini kullanır."
+    }
+  },
+  "endgames": {
+    "title": "Oyunsonu antrenörü",
+    "intro": "Mümkün olduğunca uzun direnen bir bota karşı temel oyunsonlarını oynayın.",
+    "help": "Taşlar sizde ve ilk hamle sizin; bot yalnız şahla oynar. Mat kazandırır; pat, taş alınmadan 50 hamle, aynı konumun üç kez oluşması ya da son taşınızı kaybetmek beraberliktir. Hamleleri geri alabilirsiniz, ama o oyun en iyi sonucunuza sayılmaz. İlerleme yalnızca bu cihazda saklanır.",
+    "back": "Oyunsonlarına dön",
+    "computing": "Oyunsonu hesaplanıyor …",
+    "tableFailed": "Oyunsonu bu cihazda hesaplanamadı.",
+    "yourTurn": "Sıra sizde: siyah şahı mat edin.",
+    "botTurn": "Bot oynuyor …",
+    "yourMoves": "Hamleleriniz",
+    "shortest": "En kısa mat",
+    "perfect": "Bu mümkün olan en kısa mat.",
+    "newBest": "Yeni en iyi sonuç!",
+    "notSaved": "İlerlemeniz bu cihaza kaydedilemedi.",
+    "takeBack": "Hamleyi geri al",
+    "takenBack": "Geri alınan: {{count}}",
+    "takenBackResult": "Geri alınan hamleler: {{count}}. Çözüldü, ama en iyi sonucunuza sayılmaz.",
+    "newPosition": "Yeni konum",
+    "samePosition": "Aynı konum bir daha",
+    "hard": "Zor: şah merkezde",
+    "hardNext": "Sonraki konumdan itibaren geçerli.",
+    "moves": "Hamleler",
+    "progress": {
+      "none": "Henüz çözülmedi",
+      "solved": "Çözüldü: {{count}}×",
+      "best": "en iyi sonuç: en kısa mat +{{count}}",
+      "perfect": "en iyi sonuç: en kısa mat"
+    },
+    "themes": {
+      "queen": {
+        "title": "Şah ve vezir",
+        "text": "Şahı kenara sürün ve pat yapmadan mat edin."
+      },
+      "rook": {
+        "title": "Şah ve kale",
+        "text": "Kaleyle şahın yolunu kesin ve kendi şahınızı yaklaştırın."
+      },
+      "rooks": {
+        "title": "Şah ve iki kale",
+        "text": "İki kaleyle şahı yatay yatay geri sürün."
+      }
+    },
+    "end": {
+      "mate": {
+        "title": "Şah mat!"
+      },
+      "stalemate": {
+        "title": "Pat ile beraberlik",
+        "text": "Siyah şah tehdit altında değil ama yapabileceği yasal hamle yok: işaretli karelerin hepsi ona kapalı. Bu yüzden oyun berabere biter. Hamleyi geri alın ve şaha bir kare bırakın ya da şah çekin."
+      },
+      "material": {
+        "title": "Beraberlik: taş kalmadı",
+        "text": "Şah son taşınızı aldı ve tek başına şah mat edemez. Hamleyi geri alın ve taşı korunmuş ya da şahtan uzak tutun."
+      },
+      "repetition": {
+        "title": "Tekrarla beraberlik",
+        "text": "Aynı konum üç kez oluştu. Hamleyi geri alın ve başka bir plan deneyin."
+      },
+      "fifty": {
+        "title": "50 hamle kuralıyla beraberlik",
+        "text": "Taş alınmadan 50 hamle geçti. Yeniden başlayın, şahı ve taşları birlikte kullanın."
+      }
     }
   },
   "tournamentDirectory": {

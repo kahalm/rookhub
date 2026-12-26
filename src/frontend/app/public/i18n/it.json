@@ -363,6 +363,7 @@
     "groupLibrary": "Analisi e raccolta",
     "groupCommunity": "Community",
     "guess": "Gioco a punti",
+    "endgames": "Allenatore di finali",
     "tournamentCalendar": "Calendario tornei",
     "tournamentHistory": "I miei tornei",
     "tournamentBookmarks": "Salvati",
@@ -2946,6 +2947,7 @@
         "training-videos": "Lezioni con l’istruttore",
         "favorites": "Preferiti",
         "guess": "Gioco a punti",
+        "endgames": "Allenatore di finali",
         "games": "Partite",
         "reconstruct": "Ricostruisci partita",
         "remembered": "Memorizzati",
@@ -4400,6 +4402,13 @@
           "Le “Partite di maestri” sono aperte a tutti, anche senza account; lì giochi dalla parte del vincitore. Con l'accesso puoi giocare anche le tue partite sotto “Le tue analisi” e scegliere la parte – aggiungi una partita come PGN e verrà analizzata in background."
         ]
       },
+      "endgames": {
+        "t": "Allenatore di finali",
+        "p": [
+          "Gioca finali di base contro un bot che resiste il più a lungo possibile.",
+          "Tu hai i pezzi e muovi per primo; il bot gioca con il re solo. Il matto vince; lo stallo, 50 mosse senza catture, tre volte la stessa posizione o la perdita dell'ultimo pezzo sono patta. Puoi ritirare le mosse, ma quella partita non conta per il tuo miglior risultato. I progressi restano solo su questo dispositivo."
+        ]
+      },
       "games": {
         "t": "Partite e formulari",
         "p": [
@@ -4953,6 +4962,70 @@
       "moveFailed": "Quella mossa non funziona in questa posizione.",
       "games": "Partite ({{count}})",
       "anonHint": "Puoi navigare senza account. Per richiedere il calcolo di una partita serve l'accesso, perché usa il tempo di motore di qualcuno."
+    }
+  },
+  "endgames": {
+    "title": "Allenatore di finali",
+    "intro": "Gioca finali di base contro un bot che resiste il più a lungo possibile.",
+    "help": "Tu hai i pezzi e muovi per primo; il bot gioca con il re solo. Il matto vince; lo stallo, 50 mosse senza catture, tre volte la stessa posizione o la perdita dell'ultimo pezzo sono patta. Puoi ritirare le mosse, ma quella partita non conta per il tuo miglior risultato. I progressi restano solo su questo dispositivo.",
+    "back": "Torna ai finali",
+    "computing": "Calcolo del finale …",
+    "tableFailed": "Non è stato possibile calcolare il finale su questo dispositivo.",
+    "yourTurn": "Tocca a te: dai matto al re nero.",
+    "botTurn": "Il bot muove …",
+    "yourMoves": "Le tue mosse",
+    "shortest": "Matto più breve",
+    "perfect": "È il matto più breve possibile.",
+    "newBest": "Nuovo miglior risultato!",
+    "notSaved": "Non è stato possibile salvare i progressi su questo dispositivo.",
+    "takeBack": "Ritira la mossa",
+    "takenBack": "Ritirate: {{count}}",
+    "takenBackResult": "Mosse ritirate: {{count}}. Risolto, ma non conta per il tuo miglior risultato.",
+    "newPosition": "Nuova posizione",
+    "samePosition": "Di nuovo la stessa posizione",
+    "hard": "Difficile: re al centro",
+    "hardNext": "Vale dalla prossima posizione.",
+    "moves": "Mosse",
+    "progress": {
+      "none": "Non ancora risolto",
+      "solved": "Risolto: {{count}}×",
+      "best": "miglior risultato: matto più breve +{{count}}",
+      "perfect": "miglior risultato: matto più breve"
+    },
+    "themes": {
+      "queen": {
+        "title": "Re e donna",
+        "text": "Spingi il re al bordo e dagli matto senza stallo."
+      },
+      "rook": {
+        "title": "Re e torre",
+        "text": "Taglia la strada al re con la torre e avvicina il tuo re."
+      },
+      "rooks": {
+        "title": "Re e due torri",
+        "text": "Spingi indietro il re traversa dopo traversa con le due torri."
+      }
+    },
+    "end": {
+      "mate": {
+        "title": "Scacco matto!"
+      },
+      "stalemate": {
+        "title": "Patta per stallo",
+        "text": "Il re nero non è sotto scacco, ma non ha mosse legali: tutte le case segnate gli sono vietate. La partita finisce quindi patta. Ritira la mossa e lascia una casa al re, oppure dai scacco."
+      },
+      "material": {
+        "title": "Patta: nessun pezzo rimasto",
+        "text": "Il re ha catturato il tuo ultimo pezzo, e un re solo non può dare matto. Ritira la mossa e tieni il pezzo protetto o lontano dal re."
+      },
+      "repetition": {
+        "title": "Patta per ripetizione",
+        "text": "La stessa posizione si è presentata tre volte. Ritira la mossa e prova un altro piano."
+      },
+      "fifty": {
+        "title": "Patta per la regola delle 50 mosse",
+        "text": "Sono passate 50 mosse senza catture. Ricomincia e usa insieme il re e i pezzi."
+      }
     }
   },
   "tournamentDirectory": {

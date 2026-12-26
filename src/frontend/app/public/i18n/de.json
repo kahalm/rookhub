@@ -416,6 +416,7 @@
     "groupLibrary": "Analyse & Sammlung",
     "groupCommunity": "Community",
     "guess": "Punktepartie",
+    "endgames": "Endspieltrainer",
     "tournamentCalendar": "Turnierkalender",
     "tournamentHistory": "Meine Turniere",
     "tournamentBookmarks": "Gemerkt",
@@ -3538,6 +3539,7 @@
         "training-videos": "Trainerstunden",
         "favorites": "Favoriten",
         "guess": "Punktepartie",
+        "endgames": "Endspieltrainer",
         "games": "Partien",
         "master-games": "Meisterpartien",
         "reconstruct": "Partie rekonstruieren",
@@ -5324,6 +5326,13 @@
           "Die „Meisterpartien“ stehen allen offen, auch ohne Konto; dort spielst du die Seite des Gewinners. Angemeldet spielst du unter „Eigene Analysen“ auch deine eigenen Partien und wählst die Seite – wirf eine Partie als PGN ein, sie wird im Hintergrund analysiert."
         ]
       },
+      "endgames": {
+        "t": "Endspieltrainer",
+        "p": [
+          "Spiel Grundendspiele gegen einen Bot aus, der sich so lange wie möglich wehrt.",
+          "Du hast die Figuren und ziehst zuerst, der Bot spielt den blanken König. Matt gewinnt; Patt, 50 Züge ohne Schlagen, dreimal dieselbe Stellung oder der Verlust der letzten Figur ist Remis. Züge kannst du zurücknehmen, dann zählt die Partie aber nicht für dein bestes Ergebnis. Der Fortschritt liegt nur auf diesem Gerät."
+        ]
+      },
       "games": {
         "t": "Partien & Partieformulare",
         "p": [
@@ -5936,6 +5945,70 @@
       "noAccount": "Ein Lichess-Konto „{{user}}“ gibt es nicht.",
       "noGames": "Das Lichess-Konto „{{user}}“ hat keine Partien.",
       "title": "Letzte Partien des Lichess-Kontos „{{user}}“"
+    }
+  },
+  "endgames": {
+    "title": "Endspieltrainer",
+    "intro": "Spiel Grundendspiele gegen einen Bot aus, der sich so lange wie möglich wehrt.",
+    "help": "Du hast die Figuren und ziehst zuerst, der Bot spielt den blanken König. Matt gewinnt; Patt, 50 Züge ohne Schlagen, dreimal dieselbe Stellung oder der Verlust der letzten Figur ist Remis. Züge kannst du zurücknehmen, dann zählt die Partie aber nicht für dein bestes Ergebnis. Der Fortschritt liegt nur auf diesem Gerät.",
+    "back": "Zurück zu den Endspielen",
+    "computing": "Endspiel wird durchgerechnet …",
+    "tableFailed": "Das Endspiel ließ sich auf diesem Gerät nicht durchrechnen.",
+    "yourTurn": "Du bist am Zug: Setz den schwarzen König matt.",
+    "botTurn": "Der Bot zieht …",
+    "yourMoves": "Deine Züge",
+    "shortest": "Kürzestes Matt",
+    "perfect": "Das ist das kürzeste mögliche Matt.",
+    "newBest": "Neues bestes Ergebnis!",
+    "notSaved": "Dein Fortschritt konnte auf diesem Gerät nicht gespeichert werden.",
+    "takeBack": "Zug zurücknehmen",
+    "takenBack": "Zurückgenommen: {{count}}",
+    "takenBackResult": "Zurückgenommene Züge: {{count}}. Gelöst, zählt aber nicht für dein bestes Ergebnis.",
+    "newPosition": "Neue Stellung",
+    "samePosition": "Dieselbe Stellung noch einmal",
+    "hard": "Schwer: König im Zentrum",
+    "hardNext": "Gilt ab der nächsten Stellung.",
+    "moves": "Züge",
+    "progress": {
+      "none": "Noch nicht gelöst",
+      "solved": "Gelöst: {{count}}×",
+      "best": "bestes Ergebnis: kürzestes Matt +{{count}}",
+      "perfect": "bestes Ergebnis: kürzestes Matt"
+    },
+    "themes": {
+      "queen": {
+        "title": "König und Dame",
+        "text": "Dräng den König an den Rand und setz ihn matt, ohne ihn patt zu setzen."
+      },
+      "rook": {
+        "title": "König und Turm",
+        "text": "Schneide dem König mit dem Turm den Weg ab und führe deinen König heran."
+      },
+      "rooks": {
+        "title": "König und zwei Türme",
+        "text": "Dräng den König mit beiden Türmen Reihe um Reihe zurück."
+      }
+    },
+    "end": {
+      "mate": {
+        "title": "Schachmatt!"
+      },
+      "stalemate": {
+        "title": "Remis durch Patt",
+        "text": "Der schwarze König steht nicht im Schach, hat aber keinen legalen Zug: Jedes markierte Feld ist ihm verwehrt. Damit endet die Partie remis. Nimm den Zug zurück und lass dem König ein Feld oder gib Schach."
+      },
+      "material": {
+        "title": "Remis: keine Figur mehr",
+        "text": "Der König hat deine letzte Figur geschlagen, und ein König allein kann nicht mattsetzen. Nimm den Zug zurück und halte die Figur gedeckt oder außer Reichweite des Königs."
+      },
+      "repetition": {
+        "title": "Remis durch Wiederholung",
+        "text": "Dieselbe Stellung kam dreimal vor. Nimm den Zug zurück und versuch einen anderen Plan."
+      },
+      "fifty": {
+        "title": "Remis durch die 50-Züge-Regel",
+        "text": "50 Züge lang wurde nichts geschlagen. Fang noch einmal an und setz König und Figuren gemeinsam ein."
+      }
     }
   },
   "masterGames": {

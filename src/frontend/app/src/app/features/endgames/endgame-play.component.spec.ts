@@ -1,0 +1,162 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { Router, provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { TranslationObject, provideTranslateService } from '@ngx-translate/core';
+import { applyTranslations, loadTranslations } from '../../testing/real-translations';
+import { PuzzleBoardComponent } from '../puzzles/puzzle-board.component';
+import { BOT_DELAY_MS, EndgamePlayComponent } from './endgame-play.component';
+import { EndgamesComponent } from './endgames.component';
+import { EndgameTables, tablesFor } from './endgame-tables';
+import { EndgameTablesService } from './endgame-tables.service';
+
+const KEY = 'rookhub_endgames_0';
+const QUEEN = 'k7/8/2K5/2Q5/8/8/8/8 w - - 0 1';   // Db6 ist patt, Db5/Da5+ → Matt
+
+describe('Endspieltrainer: Seiten', () => {
+  let de: TranslationObject;
+  const tables: EndgameTables = tablesFor('q');
+  let load: jasmine.Spy;
+
+  beforeAll(async () => { de = await loadTranslations('de'); });
+  beforeEach(() => {
+    localStorage.removeItem(KEY);
+    load = jasmine.createSpy('load').and.resolveTo(tables);
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideTranslateService({ fallbackLang: 'en' }),
+        provideRouter([{ path: 'endgames', component: EndgamesComponent }, { path: 'endgames/:theme', component: EndgamePlayComponent }]),
+        { provide: EndgameTablesService, useValue: { load } }],
+    });
+    applyTranslations('de', de);
+  });
+  afterEach(() => localStorage.removeItem(KEY));
+
+  type Internals = { begin(s: { fen: string; shortest: number }): void };
+  async function open(url = '/endgames/queen') {
+    const h = await RouterTestingHarness.create();
+    const cmp = await h.navigateByUrl(url, EndgamePlayComponent);
+    await h.fixture.whenStable();
+    h.detectChanges();
+    return { h, cmp, f: h.fixture as ComponentFixture<unknown>, el: h.routeNativeElement! };
+  }
+  const setup = (cmp: EndgamePlayComponent, fen: string, shortest = 3) => (cmp as unknown as Internals).begin({ fen, shortest });
+  const move = (f: ComponentFixture<unknown>, orig: string, dest: string) => {
+    f.debugElement.query(By.directive(PuzzleBoardComponent)).componentInstance.moveMade.emit({ orig, dest });
+    f.detectChanges();
+  };
+  const primaries = (el: HTMLElement) => Array.from(el.querySelectorAll('button.mat-mdc-unelevated-button')).map(b => b.className.match(/\b(new|same|back)\b/)?.[1]);
+  const text = (el: Element | null) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
+
+  it('zeigt eine Stellung mit dem Nutzer am Zug, noch ohne Zurücknehmen und ohne Primärknopf', async () => {
+    const { el, cmp } = await open();
+    expect(load).toHaveBeenCalledOnceWith('q');
+    expect(text(el.querySelector('h1'))).toBe('König und Dame');
+    expect(text(el.querySelector('.status'))).toBe('Du bist am Zug: Setz den schwarzen König matt.');
+    expect(cmp.view()!.dests.size).toBeGreaterThan(0);
+    expect(el.querySelector('.back')).toBeNull();
+    expect(primaries(el)).toEqual([]);
+  });
+
+  it('Patt: erklärt es, markiert die verwehrten Felder und nimmt den Zug zurück; danach zählt das Matt nicht als Bestwert', async () => {
+    const { el, cmp, f } = await open();
+    setup(cmp, QUEEN, 2); f.detectChanges();
+    move(f, 'c5', 'b6');
+    expect(text(el.querySelector('.status h2 span'))).toBe('Remis durch Patt');
+    expect(text(el.querySelector('.status p'))).toContain('keinen legalen Zug');
+    expect(cmp.view()!.shapes.map(s => s.orig).sort()).toEqual(['a7', 'b7', 'b8']);
+    expect(primaries(el)).toEqual(['back']);
+    (el.querySelector('.back') as HTMLButtonElement).click(); f.detectChanges();
+    expect(cmp.view()!.fen).toBe(QUEEN);
+    expect(text(el.querySelector('.count'))).toContain('Zurückgenommen: 1');
+    // Dc7?? wäre wieder patt; Db5, Ka7, Db7#
+    move(f, 'c5', 'b5');
+    await new Promise(r => setTimeout(r, BOT_DELAY_MS + 50)); f.detectChanges();
+    expect(cmp.view()!.userToMove).toBeTrue();
+    move(f, 'b5', 'b7');
+    expect(cmp.view()!.end).toBe('mate');
+    expect(Array.from(el.querySelectorAll('.numbers dd')).map(text)).toEqual(['2', '2']);
+    expect(text(el.querySelector('.status'))).toContain('Zurückgenommene Züge: 1');
+    expect(primaries(el)).toEqual(['new']);
+    expect(cmp.progress()).toEqual({ solved: 1, best: null });
+  });
+
+  it('Matt ohne Zurücknehmen: Bestwert gespeichert, auf der Übersicht zu sehen', async () => {
+    const { el, cmp, f, h } = await open();
+    setup(cmp, 'k7/8/2K5/1Q6/8/8/8/8 w - - 0 1', 1); f.detectChanges();
+    move(f, 'b5', 'b7');
+    expect(text(el.querySelector('.status h2 span'))).toBe('Schachmatt!');
+    expect(text(el.querySelector('.status'))).toContain('Das ist das kürzeste mögliche Matt.');
+    expect(JSON.parse(localStorage.getItem(KEY)!).themes.queen).toEqual({ solved: 1, best: 0 });
+    await h.navigateByUrl('/endgames', EndgamesComponent);
+    const cards = Array.from(h.routeNativeElement!.querySelectorAll('.theme'));
+    expect(cards.map(c => c.querySelector('a')!.getAttribute('href'))).toEqual(['/endgames/queen', '/endgames/rook', '/endgames/rooks']);
+    expect(text(cards[0].querySelector('app-endgame-progress'))).toContain('Gelöst: 1× · bestes Ergebnis: kürzestes Matt');
+    expect(text(cards[1].querySelector('app-endgame-progress'))).toBe('Noch nicht gelöst');
+  });
+
+  it('nicht gespeichert wird gesagt', async () => {
+    const { el, cmp, f } = await open();
+    setup(cmp, 'k7/8/2K5/1Q6/8/8/8/8 w - - 0 1', 1); f.detectChanges();
+    spyOn(Storage.prototype, 'setItem').and.throwError('QuotaExceededError');
+    move(f, 'b5', 'b7');
+    expect(text(el.querySelector('.warn'))).toContain('nicht gespeichert');
+  });
+
+  it('verlorene Dame ist Remis; „Dieselbe Stellung noch einmal“ stellt sie wieder auf und beginnt die Zählung neu', async () => {
+    const { el, cmp, f } = await open();
+    const fen = '8/8/8/3k4/8/8/4Q3/K7 w - - 0 1';
+    setup(cmp, fen); f.detectChanges();
+    move(f, 'e2', 'e5');
+    expect(text(el.querySelector('.status'))).toContain('Der Bot zieht');
+    await new Promise(r => setTimeout(r, BOT_DELAY_MS + 50)); f.detectChanges();
+    expect(text(el.querySelector('.status h2 span'))).toBe('Remis: keine Figur mehr');
+    (el.querySelector('.same') as HTMLButtonElement).click(); f.detectChanges();
+    expect(cmp.view()!.fen).toBe(fen);
+    expect(cmp.view()!.takebacks).toBe(0);
+    expect(cmp.view()!.end).toBeNull();
+  });
+
+  it('Zurücknehmen und Neustart vor der Antwort halten den Bot an', async () => {
+    const { cmp, f } = await open();
+    setup(cmp, QUEEN); f.detectChanges();
+    move(f, 'c5', 'b5'); cmp.takeBack();
+    move(f, 'c5', 'b5'); cmp.samePosition();
+    await new Promise(r => setTimeout(r, BOT_DELAY_MS + 50));
+    expect(cmp.view()!.fen).toBe(QUEEN);
+  });
+
+  it('„Schwer“ gilt sofort, solange nicht gezogen wurde, sonst ab der nächsten Stellung', async () => {
+    const { el, cmp, f } = await open();
+    cmp.setHard(true); f.detectChanges();
+    const king = () => cmp.view()!.fen.split(' ')[0].split('/').map(r => r.replace(/\d/g, d => '1'.repeat(+d)));
+    const inCentre = () => [3, 4].some(r => [3, 4].some(c => king()[r][c] === 'k'));
+    expect(inCentre()).toBeTrue();
+    expect(JSON.parse(localStorage.getItem(KEY)!).hard).toBeTrue();
+    setup(cmp, QUEEN); f.detectChanges();
+    move(f, 'c5', 'b5');
+    cmp.setHard(false); f.detectChanges();
+    expect(cmp.view()!.sans.length).toBe(1);
+    expect(text(el)).toContain('Gilt ab der nächsten Stellung.');
+    cmp.newPosition(); f.detectChanges();
+    expect(text(el)).not.toContain('Gilt ab der nächsten Stellung.');
+  });
+
+  it('gescheiterte Berechnung: Meldung mit Wiederholen', async () => {
+    load.and.rejectWith(new Error('kein Speicher'));
+    const { el, cmp, f } = await open();
+    expect(text(el.querySelector('app-load-error'))).toContain('nicht durchrechnen');
+    load.and.resolveTo(tables);
+    (el.querySelector('app-load-error .retry') as HTMLButtonElement).click();
+    await f.whenStable(); f.detectChanges();
+    expect(cmp.view()).not.toBeNull();
+  });
+
+  it('unbekanntes Thema führt auf die Übersicht', async () => {
+    const h = await RouterTestingHarness.create();
+    await h.navigateByUrl('/endgames/pawn');
+    await h.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/endgames');
+  });
+});

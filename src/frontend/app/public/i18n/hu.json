@@ -188,6 +188,7 @@
     "groupLibrary": "Elemzés és gyűjtemény",
     "groupCommunity": "Közösség",
     "guess": "Pontjátszma",
+    "endgames": "Végjátéktréner",
     "tournamentCalendar": "Versenynaptár",
     "tournamentHistory": "Versenyeim",
     "tournamentBookmarks": "Megjelölt",
@@ -3003,6 +3004,7 @@
         "training-videos": "Edzői órák",
         "favorites": "Kedvencek",
         "guess": "Pontjátszma",
+        "endgames": "Végjátéktréner",
         "games": "Játszmák",
         "master-games": "Mesterjátszmák",
         "reconstruct": "Játszma rekonstruálása",
@@ -5528,6 +5530,70 @@
       "title": "A(z) „{{user}}” Lichess-fiók legutóbbi játszmái"
     }
   },
+  "endgames": {
+    "title": "Végjátéktréner",
+    "intro": "Játssz le alapvető végjátékokat egy bot ellen, amely a lehető legtovább védekezik.",
+    "help": "Nálad vannak a tisztek, és te lépsz először; a bot a magányos királlyal játszik. A matt győzelem; a patt, az ütés nélküli 50 lépés, a háromszor ismétlődő állás vagy az utolsó tiszt elvesztése döntetlen. A lépéseket visszavonhatod, de az ilyen játszma nem számít a legjobb eredményedbe. A haladás csak ezen az eszközön tárolódik.",
+    "back": "Vissza a végjátékokhoz",
+    "computing": "A végjáték kiszámítása …",
+    "tableFailed": "A végjátékot nem sikerült kiszámítani ezen az eszközön.",
+    "yourTurn": "Te lépsz: adj mattot a sötét királynak.",
+    "botTurn": "A bot lép …",
+    "yourMoves": "A lépéseid",
+    "shortest": "Legrövidebb matt",
+    "perfect": "Ez a lehető legrövidebb matt.",
+    "newBest": "Új legjobb eredmény!",
+    "notSaved": "A haladásodat nem sikerült menteni ezen az eszközön.",
+    "takeBack": "Lépés visszavonása",
+    "takenBack": "Visszavonva: {{count}}",
+    "takenBackResult": "Visszavont lépések: {{count}}. Megoldva, de nem számít a legjobb eredményedbe.",
+    "newPosition": "Új állás",
+    "samePosition": "Ugyanaz az állás újra",
+    "hard": "Nehéz: király a centrumban",
+    "hardNext": "A következő állástól érvényes.",
+    "moves": "Lépések",
+    "progress": {
+      "none": "Még nincs megoldva",
+      "solved": "Megoldva: {{count}}×",
+      "best": "legjobb eredmény: legrövidebb matt +{{count}}",
+      "perfect": "legjobb eredmény: legrövidebb matt"
+    },
+    "themes": {
+      "queen": {
+        "title": "Király és vezér",
+        "text": "Szorítsd a királyt a tábla szélére, és adj mattot patt nélkül."
+      },
+      "rook": {
+        "title": "Király és bástya",
+        "text": "Vágd el a király útját a bástyával, és hozd közelebb a saját királyodat."
+      },
+      "rooks": {
+        "title": "Király és két bástya",
+        "text": "Szorítsd vissza a királyt sorról sorra a két bástyával."
+      }
+    },
+    "end": {
+      "mate": {
+        "title": "Matt!"
+      },
+      "stalemate": {
+        "title": "Döntetlen patt miatt",
+        "text": "A sötét király nincs sakkban, de nincs szabályos lépése: minden megjelölt mező tiltott számára. Ezért a játszma döntetlen. Vond vissza a lépést, és hagyj egy mezőt a királynak, vagy adj sakkot."
+      },
+      "material": {
+        "title": "Döntetlen: nincs több tiszt",
+        "text": "A király leütötte az utolsó tisztedet, és egy magányos király nem tud mattot adni. Vond vissza a lépést, és tartsd a tisztet védve vagy a királytól távol."
+      },
+      "repetition": {
+        "title": "Döntetlen ismétlés miatt",
+        "text": "Ugyanaz az állás háromszor fordult elő. Vond vissza a lépést, és próbálj másik tervet."
+      },
+      "fifty": {
+        "title": "Döntetlen az 50 lépéses szabály szerint",
+        "text": "50 lépés telt el ütés nélkül. Kezdd újra, és használd együtt a királyt és a tiszteket."
+      }
+    }
+  },
   "masterGames": {
     "title": "Mesterjátszmák",
     "intro": "Elemzett mesterjátszmák keresése könyvekből és gyűjteményekből.",
@@ -6335,6 +6401,13 @@
         "p": [
           "A pontjátszmában egy elemzett játszmát lépésről lépésre találsz ki: átveszed az egyik oldalt, megteszed a lépésedet, és azonnal pontot kapsz – ahhoz a lépéshez mérve, amelyet valóban megtettek, a motor értékelése alapján.",
           "A „Mesterjátszmák” mindenki számára nyitottak, fiók nélkül is; ott a győztes oldalát játszod. Bejelentkezve a „Saját elemzések” alatt a saját játszmáidat is játszhatod, és választhatsz oldalt – adj hozzá egy játszmát PGN-ként, és a háttérben elemezzük."
+        ]
+      },
+      "endgames": {
+        "t": "Végjátéktréner",
+        "p": [
+          "Játssz le alapvető végjátékokat egy bot ellen, amely a lehető legtovább védekezik.",
+          "Nálad vannak a tisztek, és te lépsz először; a bot a magányos királlyal játszik. A matt győzelem; a patt, az ütés nélküli 50 lépés, a háromszor ismétlődő állás vagy az utolsó tiszt elvesztése döntetlen. A lépéseket visszavonhatod, de az ilyen játszma nem számít a legjobb eredményedbe. A haladás csak ezen az eszközön tárolódik."
         ]
       },
       "games": {
