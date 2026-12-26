@@ -1,4 +1,5 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslateService } from '@ngx-translate/core';
 import { EMPTY, filter, finalize, switchMap } from 'rxjs';
@@ -8,6 +9,9 @@ import { SnackbarService } from '../../../core/snackbar.service';
 import type { TrainColor } from '../../../shared/repertoire/repertoire-color.util';
 import { draftKey } from './draft.util';
 import { openMoveNoteDialog } from './move-note-dialog.component';
+
+/** Zeichen einer Notiz hinter dem Zug: „!? ±“, ohne Zugzeichen „ ±“. */
+export function noteSigns(n: MoveNote | null): string { return (n?.sign ?? '') + (n?.evaluation ? ' ' + n.evaluation : ''); }
 
 function isEmpty(n: MoveNote): boolean { return !n.sign && !n.evaluation && !n.comment; }
 
@@ -22,9 +26,35 @@ export class MoveNotesService {
   private readonly snackbar = inject(SnackbarService);
   private readonly translate = inject(TranslateService);
 
+  private readonly destroyRef = inject(DestroyRef);
+
   readonly busy = signal(false);
   /** Je Zugpfad (`draftKey`). */
   private readonly drafts = signal<ReadonlyMap<string, MoveNote>>(new Map());
+
+  /** Notizen an gespeicherten eigenen Zügen, je Zugpfad; gefüllt von {@link loadSaved}. */
+  private readonly saved = signal<ReadonlyMap<string, MoveNote>>(new Map());
+  /** Schon gefragt. Nach {@link clearSaved} ein neues Objekt: späte Antworten von davor zählen nicht mehr. */
+  private asked = new Set<string>();
+
+  savedNote(color: TrainColor, path: readonly string[]): MoveNote | null { return this.saved().get(draftKey(color, path)) ?? null; }
+
+  /** Was am letzten Zug von `path` im Schreibziel steht. Ohne Antwort bleibt der Zug ohne Zeichen. */
+  loadSaved(targetId: number, color: TrainColor, path: readonly string[]): void {
+    const key = draftKey(color, path), asked = this.asked;
+    if (asked.has(key)) return;
+    asked.add(key);
+    this.api.ownLineNote(targetId, path, color).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: note => { if (asked === this.asked) this.saved.update(all => new Map(all).set(key, note)); },
+      error: () => asked.delete(key),
+    });
+  }
+
+  /** Die eigenen Linien haben sich geändert. */
+  clearSaved(): void {
+    this.asked = new Set();
+    this.saved.set(new Map());
+  }
 
   draftNote(color: TrainColor, path: readonly string[]): MoveNote | null { return this.drafts().get(draftKey(color, path)) ?? null; }
 

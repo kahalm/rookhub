@@ -104,7 +104,7 @@ describe('MergedTreeComponent', () => {
     quick = jasmine.createSpy('quick');
     warn = jasmine.createSpy('warn');
     saveOwnLine = jasmine.createSpy('saveOwnLine').and.returnValue(of({ result: 'added', lineKey: 'k' }));
-    ownLineNote = jasmine.createSpy('ownLineNote').and.returnValue(of({ sign: '!', evaluation: null, comment: null }));
+    ownLineNote = jasmine.createSpy('ownLineNote').and.returnValue(of({ sign: null, evaluation: null, comment: null }));
     setOwnLineNote = jasmine.createSpy('setOwnLineNote').and.returnValue(of({}));
     setWriteTarget = jasmine.createSpy('setWriteTarget').and.returnValue(of(null));
     dialogOpen = jasmine.createSpy('open');
@@ -865,7 +865,7 @@ describe('MergedTreeComponent', () => {
       closeWith({ sign: '!?', evaluation: '=', comment: 'Idee' });
       el().querySelector<HTMLButtonElement>('button.draft-note')!.click(); settle();
       expect(el().querySelector('.note-text')!.textContent).toBe('!? = Idee');
-      expect(el().querySelector('.crumb.draft')!.textContent).toBe('e5!?');
+      expect(el().querySelector('.crumb.draft')!.textContent).toBe('e5!? =');
       page.discardDraft(); settle();
       page.play('e5'); settle();
       expect(page.draftNote()).toBeNull();
@@ -879,10 +879,11 @@ describe('MergedTreeComponent', () => {
 
     it('am gespeicherten eigenen Zug: zeigt den Stand des Servers und schreibt nur eine Änderung', fakeAsync(() => {
       setup(); mergedTree.and.callFake(target({ own: true, ownFile: true }));
+      ownLineNote.and.returnValue(of({ sign: '!', evaluation: null, comment: null }));
       open('?moves=e4');
       closeWith({ sign: '!', evaluation: null, comment: null });
       el().querySelector<HTMLButtonElement>('.note-own')!.click(); settle();
-      expect(ownLineNote).toHaveBeenCalledOnceWith(1, ['e4'], 'w');
+      expect(ownLineNote).toHaveBeenCalledWith(1, ['e4'], 'w');
       expect(dialogOpen.calls.mostRecent().args[1].data).toEqual({ san: 'e4', note: { sign: '!', evaluation: null, comment: null } });
       expect(setOwnLineNote).not.toHaveBeenCalled();
       const before = mergedTree.calls.count();
@@ -891,6 +892,21 @@ describe('MergedTreeComponent', () => {
       expect(setOwnLineNote).toHaveBeenCalledOnceWith(1, { moves: ['e4'], color: 'w', note: { sign: null, evaluation: null, comment: 'Raum' } });
       expect(mergedTree.calls.count()).toBeGreaterThan(before);
       expect(clearNotes).toHaveBeenCalled();
+    }));
+
+    it('nach dem Speichern bleiben Zeichen und Bewertung am Zug, auch am ersten: im Zugpfad und in der Liste davor', fakeAsync(() => {
+      setup(); mergedTree.and.callFake(target({ own: true, ownFile: true }));
+      ownLineNote.and.callFake((_id: number, moves: string[]) => of(moves.join() === 'e4' ? { sign: '!?', evaluation: '±', comment: null } : {}));
+      open('?moves=e4');
+      expect(el().querySelector('.breadcrumbs .crumb:last-child')!.textContent).toBe('e4!? ±');
+      page.back(); settle();
+      expect([...items()].map(i => i.querySelector('.child-san')!.textContent)).toEqual(['e4!?', 'd4']);
+      expect(el().querySelector('.child-judgement')!.textContent).toBe('±');
+      const asked = ownLineNote.calls.count();
+      page.play('e4'); settle();
+      expect(ownLineNote.calls.count()).toBe(asked);
+      page.reload(); settle();
+      expect(ownLineNote.calls.count()).toBe(asked + 1);
     }));
 
     it('an fremden Zügen gibt es sie nicht', fakeAsync(() => {

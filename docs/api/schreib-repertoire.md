@@ -68,7 +68,8 @@ hochgeladene Dateien bleiben unverändert. Prüfreihenfolge wie beim Speichern.
 - Sie gehören zum Zug nach dieser Zugfolge: alle eigenen Linien der Farbe, die ihn so erreichen, tragen dieselben. Eine neue, verlängerte
   oder verkürzte Linie übernimmt sie.
 - Ändert sich nur eine Notiz, bleibt der Stellungsindex gültig (`SourceUpdatedAt` zieht mit): das Repertoire wird nicht neu eingelesen.
-- Angezeigt werden sie wie die der Kurse, über `position-comments` („Kommentare zur Stellung“ und Zeichen am Zug).
+- Angezeigt werden sie wie die der Kurse, über `position-comments` („Kommentare zur Stellung“ und Zeichen am Zug). Am eigenen Zug auf dem
+  Brett (Zugpfad) und in der Grundstellung liest die Seite sie einzeln über `GET …/own-lines/note` (`MoveNotesService.loadSaved`).
 
 ## Entfernen
 

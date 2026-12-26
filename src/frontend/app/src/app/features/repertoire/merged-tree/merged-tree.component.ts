@@ -13,7 +13,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, finalize, switchMap, timeout } from 'rxjs';
-import { MergedTreeMove, MergedTreeRepertoire, MergedTreeResult, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
+import { MergedTreeMove, MergedTreeRepertoire, MergedTreeResult, PositionMark, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
 import { apiErrorText } from '../../../core/api-error';
 import { AuthService } from '../../../core/auth.service';
 import { SnackbarService } from '../../../core/snackbar.service';
@@ -58,7 +58,7 @@ import {
 import { PositionCommentsComponent } from './position-comments.component';
 import { TreeBottomBarComponent, TreeTab } from './tree-bottom-bar.component';
 import { moveMarks } from './move-mark.util';
-import { MoveNotesService } from './move-notes.service';
+import { MoveNotesService, noteSigns } from './move-notes.service';
 import { PositionNotesService } from './position-notes.service';
 import { TreeEngineService } from './tree-engine.service';
 import { TreeEvaluationService } from './tree-evaluation.service';
@@ -213,7 +213,8 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     const known = this.draft()?.knownUntil ?? Infinity;
     const color = this.scope()?.color, sans = this.steps().map(s => s.san);
     return sans.map((san, i) => ({
-      san, depth: i + 1, draft: i >= known, sign: color && i >= known ? this.moveNotes.draftNote(color, sans.slice(0, i + 1))?.sign : null,
+      san, depth: i + 1, draft: i >= known,
+      sign: color ? noteSigns(i >= known ? this.moveNotes.draftNote(color, sans.slice(0, i + 1)) : this.moveNotes.savedNote(color, sans.slice(0, i + 1))) : '',
     }));
   });
 
@@ -256,7 +257,17 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   readonly evaluations = computed(() => (this.evaluationOn() ? this.evaluation.evaluations() : null));
 
   /** Zeichen aus den Repertoires je Zug der Liste („Qc2!“). */
-  readonly marks = computed(() => moveMarks(this.notes.marks()));
+  readonly marks = computed(() => moveMarks(this.steps().length > 0 ? this.notes.marks() : this.firstMoveMarks()));
+
+  /** In der Grundstellung läse der Server jede Linie. Dort stehen nur die Zeichen an eigenen Zügen, einzeln geholt. */
+  private readonly firstMoveMarks = computed((): PositionMark[] => {
+    const target = this.writeTarget(), color = this.scope()?.color;
+    if (!target || !color) return [];
+    return (this.answer()?.result.moves ?? []).flatMap(m => {
+      const note = this.moveNotes.savedNote(color, [m.san]);
+      return note?.sign || note?.evaluation ? [{ san: m.san, sign: note.sign, evaluation: note.evaluation, repertoires: [target.name] }] : [];
+    });
+  });
 
   private readonly databaseMoves = computed((): TreeMove[] => {
     const settings = this.popularity.settings();
@@ -471,9 +482,18 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     });
     effect(() => {
       const a = this.answer(), scope = this.scope();
-      // In der Grundstellung läse der Server jede Linie; Zeichen am ersten Zug gibt es praktisch nicht.
+      // In der Grundstellung läse der Server jede Linie, siehe `firstMoveMarks`.
       const show = scope !== null && a !== null && !this.stale() && !this.gamesShown() && !isStart(a.fen) && a.result.moves.length > 0;
       untracked(() => this.notes.showMarks(a?.fen ?? '', show ? scope : null));
+    });
+    // Zeichen an eigenen Zügen: am Zug auf dem Brett (Zugpfad), in der Grundstellung an den ersten Zügen der Liste.
+    effect(() => {
+      const target = this.writeTarget(), color = this.scope()?.color;
+      if (!target || !color || this.stale()) return;
+      const sans = this.steps().map(s => s.san);
+      const paths = sans.length === 0 ? this.answer()!.result.moves.filter(m => m.ownFile).map(m => [m.san])
+        : this.lastMoveInTree()?.ownFile ? [sans] : [];
+      untracked(() => paths.forEach(path => this.moveNotes.loadSaved(target.id, color, path)));
     });
     let wasOpen = false;
     afterRenderEffect(() => {
@@ -846,6 +866,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   reload(): void {
     this.cache.clear();
     this.notes.clear();
+    this.moveNotes.clearSaved();
     this.removal.clear();
     this.scope.update(s => s && { ...s });   // „Linien dieser Stellung“ sucht bei neuem Objekt neu
     this.refresh();
