@@ -672,7 +672,7 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
 - **Titel kurz**; lange Namen (Buchtitel) als kleine Zeile darunter (`subtitle`, r2-rp-mode-title).
 - Gleiche Frage = gleicher Dialog (Wochenpost nutzt `SolveModeService.openDialog`, r2-rk-weekly-mode-dialog).
 - Im Vollbild hängt `FullscreenOverlayService` die Overlays ins Vollbild-Element (`usePopover: false`).
-- PGN-Viewer-Dialog: ohne Polster, ≤ 768 px randlos (`.pgn-viewer-dialog`, `styles.scss`).
+- PGN-Viewer-Dialog: ohne Polster, ≤ 768 px randlos (`.pgn-viewer-dialog`, `styles.scss`); am Handy fester Rahmen mit Reitern (8.1 „Partiefenster am Handy“).
 - **Erstes Feld unter dem Titel:** 8 px Luft für die schwebende Beschriftung — global in `styles.scss`
   (`.mat-mdc-dialog-title + .mat-mdc-dialog-content:has(.mat-mdc-form-field) { padding-top: 8px }`); Material setzt dort
   0 und der Inhalt scrollt, das Label des ersten Outline-Felds wurde halb abgeschnitten. Reine Text-Dialoge bleiben
@@ -2002,6 +2002,12 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   dahinter rechts der Textknopf „Auch spielen“ (`add`, ≥ 44 px, in der Herkunftszeile, nie im Zug-Knopf; gesperrt, solange gespeichert
   wird; scheitert das, Snackbar und der Zug bleibt). Brettpfeile zeigen verdrängte Züge **nicht**: sie zeigen, was man selbst spielt. In
   „Stellungen üben“ ist so ein Zug kein Fehler: eigener Hinweis mit den eigenen Zügen, der Zug geht zurück.
+- **Partiefenster am Handy** (Nachspiel-Dialog der Meisterpartien und „Ähnliche Partien“, bis 768 px Breite und ab 560 px Höhe): fester
+  Rahmen, von oben Kopf, Brett (so breit wie möglich, nie unter 200 px), Zugleiste, EIN Inhaltsbereich (nie unter 96 px, scrollt allein) und
+  die gemeinsame Reiterleiste `app-bottom-tabs`: **Kommentar** (`chat`, Vorgabe: Zug und Kommentar der Stellung auf dem Brett, aufrecht in
+  normaler Größe; ohne Kommentar ein Satz), **Züge** (`format_list_numbered`, die Notation zum Springen, öffnet beim aktuellen Zug) und
+  **Extras** (`more_horiz`, Bewertungskurve und „In welchen Repertoires?“). Quer und breit bleibt die Zugliste neben dem Brett, ohne Reiter.
+  Gedreht wird überall mit `cached` in der Brettzeile. Tippzonen zum Blättern liegen nur über dem Brett, nie über der Knopfzeile.
 - **Gesamtbaum am Handy** (unter 600 px): fester Rahmen (4.6), Fußzeile aus. Von oben: Kopf (Zurück, Titel, Weiß/Schwarz),
   Brett (so breit wie möglich, höchstens `100dvh − 375px`, nie unter 240 px), Zugzeile („Einen Zug zurück“, Start und Züge
   einzeilig, waagrecht wischbar, das Ende sichtbar, Entwurfszüge kursiv), Inhaltsbereich (nie unter 96 px, scrollt allein),
@@ -2531,6 +2537,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
 | 2026-12-26 | 1.212.0 | Design-Durchsicht d14: 165 Funde umgesetzt; neue oder genauere Regeln in 3.5, 4.6, 5.1, 5.3, 5.4, 5.6, 5.8, 5.10, 5.12–5.14, 6 und 8.1–8.6, jeweils mit „(d14)“ markiert | Volle Durchsicht aller 1 228 geänderten Aufnahmen; gleiche Dinge sollen überall gleich aussehen und heißen | /ui-design-check d14 |
+| 2026-12-26 | offen | RookHub, Partiefenster am Handy: Brett und Zugleiste stehen fest, darunter Reiter Kommentar / Züge / Extras; „Brett drehen“ in der Brettzeile statt ⇅ in der Zugleiste; Reiterleiste als gemeinsamer Baustein `app-bottom-tabs` (8.1) | Beim Lesen langer Kommentare verschwand das Brett, der Kommentar zum aktuellen Zug war in der Liste zu suchen | Issue #52 |
 | 2026-12-25 | offen | RookHub, Analyseraum: beim privaten Ausprobieren (und gelöst vom Leiter) wirken Löschen, Hochstufen, Hauptlinie nur auf eigene Züge, auf gemeinsamen kommt ein Hinweis (5.12) | „Privat“ gilt für alles, was man im Zugbaum tut | Betreiber |
 | 2026-12-25 | offen | RookHub, Gesamtbaum und „Stellungen üben“ am Handy: Reiter „Linien“ und „Trainieren“ zeigen Laden, Fehler und Index-Aufbau statt einer Auskunft; Meldungen über der Leiste; „Schreiben in“ im Entwurfskasten antippbar; Kopf und Entwurfsleiste brechen um; feste Plätze für die Aktionen beim Üben (8.1) | Nichts behaupten, was noch offen ist; Knöpfe weder verdecken noch unter dem Finger wegschieben | Durchsicht PR #42 |
 | 2026-12-23 | offen | Einstellung „Zugschreibweise“ (wie die Sprache, Figurensymbole, Englisch) in „Brett & Figuren“ und im Profil; Vorleser hören bei Figurensymbolen Buchstaben (`appSpokenMoves`); im Fließtext kommt die Anzeige aus dem erkannten Zug (5.14) | Figurensymbole bzw. englische Kürzel sind vielen vertrauter als die der Oberflächensprache | Issue #11 |
