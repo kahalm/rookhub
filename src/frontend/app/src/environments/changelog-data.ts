@@ -11,6 +11,18 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.216.0', date: '2026-12-26', changes: [
+      {
+        en: 'Endgame trainer: new exercise king and two bishops, with a hard mode where your pieces start far away.',
+        de: 'Endspieltrainer: neue Übung König und zwei Läufer, auf Wunsch schwer mit weit entfernten Figuren.',
+      },
+      {
+        en: 'Endgame trainer: a move that lets the king slip away is pointed out at once, and after checkmate you see the first move that lost time. You can also mark all squares the king cannot enter.',
+        de: 'Endspieltrainer: Lässt ein Zug den König entwischen, steht das sofort da, und nach dem Matt siehst du den ersten Zug mit Zeitverlust. Auf Wunsch markiert das Brett alle Felder, die dem König gesperrt sind.',
+      },
+    ],
+  },
+  {
     version: '1.215.0', date: '2026-12-26', changes: [
       {
         en: 'New: endgame trainer in the training menu, also without an account. Checkmate the lone king with king and queen, king and rook or king and two rooks. The bot holds out as long as possible.',

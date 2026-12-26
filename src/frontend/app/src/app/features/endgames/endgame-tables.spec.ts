@@ -7,12 +7,14 @@ import { seeded } from '../../testing/seeded-random';
 
 describe('Endspieltabellen', () => {
   const q = tablesFor('q'), rr = tablesFor('rr');
-  const all: EndgameTables = { ...q, ...rr };
+  const all: EndgameTables = { ...q, ...rr, ...tablesFor('bb'), ...tablesFor('bn') };
 
-  it('Höchstwerte mit Weiß am Zug: Dame 10, Turm 16, zwei Türme 7', () => {
+  it('Höchstwerte mit Weiß am Zug: Dame 10, Turm 16, zwei Türme 7, Läuferpaar 19, Läufer und Springer 33', () => {
     expect(maxima(all.q!)[0]).toBe(10);
     expect(maxima(all.r!)[0]).toBe(16);
     expect(maxima(all.rr!)[0]).toBe(7);
+    expect(maxima(all.bb!)[0]).toBe(19);
+    expect(maxima(all.bn!)[0]).toBe(33);
   });
 
   it('zwei Türme: die längsten Stellungen stimmen mit der Lichess-Endspieldatenbank überein (dtm 13 Halbzüge = Matt in 7)', () => {
@@ -22,7 +24,7 @@ describe('Endspieltabellen', () => {
 
   it('jeder Wert folgt aus den Werten nach den Zügen, die chess.js erzeugt', () => {
     const random = seeded(7);
-    for (const m of ['q', 'r', 'rr'] as const) for (let i = 0; i < 60; i++) {
+    for (const m of ['q', 'r', 'rr', 'bb', 'bn'] as const) for (let i = 0; i < 60; i++) {
       const chess = new Chess(randomStart(all[m]!, i % 2 === 0, random).fen);
       const white = boardDistance(chess, all)!;
       const after = (c: Chess) => c.moves().map(mv => { c.move(mv); const d = c.isCheckmate() ? 0 : c.isDraw() ? null : boardDistance(c, all); c.undo(); return d; });
@@ -52,6 +54,8 @@ describe('Endspieltabellen', () => {
     expect(isLoose('r', { wk: 27, bk: 36, pieces: [35] })).toBeFalse();
     expect(isLoose('rr', { wk: 0, bk: 36, pieces: [35, 32] })).toBeFalse();   // Turm a5 deckt Turm d5
     expect(isLoose('r', { wk: 0, bk: 36, pieces: [56] })).toBeFalse();
+    expect(isLoose('bn', { wk: 0, bk: 36, pieces: [35, 18] })).toBeFalse();   // Springer c3 deckt Läufer d5
+    expect(isLoose('bn', { wk: 0, bk: 36, pieces: [35, 19] })).toBeTrue();
   });
 });
 

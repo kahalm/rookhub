@@ -5987,6 +5987,10 @@
       "rooks": {
         "title": "King and two rooks",
         "text": "Push the king back rank by rank with both rooks."
+      },
+      "bishops": {
+        "title": "King and two bishops",
+        "text": "Build a wall with both bishops and walk the king into a corner."
       }
     },
     "end": {
@@ -6009,7 +6013,11 @@
         "title": "Draw by the 50-move rule",
         "text": "50 moves have passed without a capture. Start again and use king and pieces together."
       }
-    }
+    },
+    "hardFar": "Hard: king in the centre, your pieces far away",
+    "covered": "Show squares the king cannot enter",
+    "escaped": "{{move}} let the king slip away: mate in {{to}} instead of {{best}}.",
+    "firstLoss": "First move that lost time: {{move}} (mate in {{to}} instead of {{best}})."
   },
   "masterGames": {
     "title": "Master games",

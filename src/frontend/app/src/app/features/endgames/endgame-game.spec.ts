@@ -5,7 +5,7 @@ import { CENTRE, MIN_SHORTEST, randomStart } from './endgame-start';
 import { EndgameTables, isLoose, tablesFor } from './endgame-tables';
 import { seeded } from '../../testing/seeded-random';
 
-const tables: EndgameTables = { ...tablesFor('q'), ...tablesFor('rr') };
+const tables: EndgameTables = { ...tablesFor('q'), ...tablesFor('rr'), ...tablesFor('bb') };
 const W = ' w - - 0 1';
 const game = (board: string) => new EndgameGame({ fen: board + W, shortest: 3 }, tables);
 /** Bester Zug des Nutzers laut Tabelle. */
@@ -24,7 +24,7 @@ function bestWhite(fen: string): { from: string; to: string } {
 describe('Endspiel: Startstellungen', () => {
   it('legal, Weiß am Zug, nichts hängt, nicht schon fast matt', () => {
     const random = seeded(1);
-    for (const m of ['q', 'r', 'rr'] as const) for (let i = 0; i < 200; i++) {
+    for (const m of ['q', 'r', 'rr', 'bb'] as const) for (let i = 0; i < 200; i++) {
       const s = randomStart(tables[m]!, false, random);
       const c = new Chess(s.fen);
       expect(c.turn()).toBe('w');
@@ -45,6 +45,19 @@ describe('Endspiel: Startstellungen', () => {
     const seen = new Set<string>();
     for (let i = 0; i < 100; i++) seen.add(new Chess(randomStart(tables.r!, true, random).fen).findPiece({ type: 'k', color: 'b' })[0]);
     expect([...seen].sort()).toEqual([...centre].sort());
+  });
+
+  it('Läuferpaar: immer verschiedene Feldfarben; „schwer“ stellt die eigenen Figuren weit weg', () => {
+    const random = seeded(5);
+    for (let i = 0; i < 100; i++) {
+      const c = new Chess(randomStart(tables.bb!, i % 2 === 1, random).fen);
+      const [a, b] = c.findPiece({ type: 'b', color: 'w' });
+      expect(c.squareColor(a)).not.toBe(c.squareColor(b));
+      if (i % 2 === 0) continue;
+      const steps = (x: string, y: string) => Math.max(Math.abs(x.charCodeAt(0) - y.charCodeAt(0)), Math.abs(+x[1] - +y[1]));
+      expect(steps(a, b)).toBeGreaterThanOrEqual(4);
+      expect(steps(c.findPiece({ type: 'k', color: 'w' })[0], c.findPiece({ type: 'k', color: 'b' })[0])).toBeGreaterThanOrEqual(3);
+    }
   });
 
   it('hängende Figuren fallen auf (Gegenprobe)', () => expect(isLoose('q', { wk: 0, bk: 36, pieces: [35] })).toBeTrue());
@@ -83,7 +96,7 @@ describe('Endspiel: Bot', () => {
 describe('Endspiel: Partie', () => {
   it('bestes Spiel beider Seiten braucht genau die kürzeste Zahl von Zügen', () => {
     const random = seeded(4);
-    for (const m of ['q', 'r', 'rr'] as const) {
+    for (const m of ['q', 'r', 'rr', 'bb'] as const) {
       const start = randomStart(tables[m]!, true, random);
       const g = new EndgameGame(start, tables);
       while (!g.end) { const mv = bestWhite(g.fen); g.play(mv.from, mv.to); g.reply(random); }
@@ -114,6 +127,35 @@ describe('Endspiel: Partie', () => {
     g.takeBack();
     expect(g.fen).toBe('8/8/8/3k4/8/8/4Q3/K7' + W);
     expect(g.moves.length).toBe(0);
+  });
+
+  it('meldet einen Zug, der den König entwischen lässt, und den ersten Zeitverlust; Zurücknehmen löscht beides', () => {
+    const start = { fen: '8/8/8/8/2k5/8/2B1K3/2B5' + W, shortest: 0 };
+    start.shortest = boardDistance(new Chess(start.fen), tables)!;
+    const g = new EndgameGame(start, tables);
+    // Der schlechteste Zug, der das Matt noch nicht vergibt.
+    const c = new Chess(start.fen);
+    const worst = c.moves({ verbose: true }).map(m => { c.move(m); const d = c.isDraw() ? null : boardDistance(c, tables); c.undo(); return { m, d }; })
+      .filter(x => x.d !== null).sort((a, b) => b.d! - a.d!)[0];
+    expect(worst.d! - (start.shortest - 1)).toBeGreaterThanOrEqual(3);
+    g.play(worst.m.from, worst.m.to);
+    const lost = { no: 1, san: worst.m.san, best: start.shortest, to: worst.d! + 1 };
+    expect(g.escaped).toEqual(lost);
+    g.reply(seeded(1));
+    const mv = bestWhite(g.fen);
+    g.play(mv.from, mv.to);
+    expect(g.escaped).toBeNull();
+    expect(g.firstLoss).toEqual(lost);
+    g.reply(seeded(1)); g.takeBack(); g.takeBack();
+    expect(g.firstLoss).toBeNull();
+  });
+
+  it('gesperrte Felder: auch hinter dem König auf der Linie, ohne die eigenen Figuren', () => {
+    const g = game('8/8/8/3k3R/8/8/8/K7');
+    const taken = g.takenSquares();
+    for (const s of ['a5', 'c5', 'd5', 'g5', 'a2', 'b1', 'b2', 'h1', 'h8']) expect(taken).withContext(s).toContain(s as never);
+    expect(taken).not.toContain('h5' as never);
+    expect(taken).not.toContain('c4' as never);
   });
 
   it('dreimal dieselbe Stellung', () => {

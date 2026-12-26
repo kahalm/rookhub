@@ -5987,6 +5987,10 @@
       "rooks": {
         "title": "König und zwei Türme",
         "text": "Dräng den König mit beiden Türmen Reihe um Reihe zurück."
+      },
+      "bishops": {
+        "title": "König und zwei Läufer",
+        "text": "Bau mit beiden Läufern eine Wand und führ den König in eine Ecke."
       }
     },
     "end": {
@@ -6009,7 +6013,11 @@
         "title": "Remis durch die 50-Züge-Regel",
         "text": "50 Züge lang wurde nichts geschlagen. Fang noch einmal an und setz König und Figuren gemeinsam ein."
       }
-    }
+    },
+    "hardFar": "Schwer: König im Zentrum, deine Figuren weit weg",
+    "covered": "Gesperrte Felder zeigen",
+    "escaped": "Nach {{move}} ist dir der König entwischt: Matt in {{to}} statt in {{best}}.",
+    "firstLoss": "Erster Zug mit Zeitverlust: {{move}} (Matt in {{to}} statt in {{best}})."
   },
   "masterGames": {
     "title": "Meisterpartien",

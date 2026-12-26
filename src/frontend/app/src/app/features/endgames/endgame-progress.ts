@@ -10,7 +10,7 @@ export interface ThemeProgress {
   best: number | null;
 }
 
-interface Stored { hard?: unknown; themes?: Record<string, { solved?: unknown; best?: unknown } | undefined>; }
+interface Stored { hard?: unknown; covered?: unknown; themes?: Record<string, { solved?: unknown; best?: unknown } | undefined>; }
 
 export const NO_PROGRESS: ThemeProgress = { solved: 0, best: null };
 
@@ -30,6 +30,10 @@ export class EndgameProgress {
 
   get hard(): boolean { return this.read().hard === true; }
   setHard(hard: boolean): boolean { return this.write({ ...this.read(), hard }); }
+
+  /** Gesperrte Felder auf dem Brett zeigen. */
+  get covered(): boolean { return this.read().covered === true; }
+  setCovered(covered: boolean): boolean { return this.write({ ...this.read(), covered }); }
 
   /** Matt gesetzt: `over` = Züge über dem kürzesten Matt. Mit Zurücknehmen zählt es als gelöst, nicht als Bestwert. */
   recordMate(theme: string, over: number, clean: boolean): { saved: boolean; newBest: boolean } {

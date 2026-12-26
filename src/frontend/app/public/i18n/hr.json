@@ -5987,6 +5987,10 @@
       "rooks": {
         "title": "Kralj i dva topa",
         "text": "S oba topa potiskuj kralja red po red."
+      },
+      "bishops": {
+        "title": "Kralj i dva lovca",
+        "text": "S oba lovca napravi zid i otjeraj kralja u kut."
       }
     },
     "end": {
@@ -6009,7 +6013,11 @@
         "title": "Remi po pravilu 50 poteza",
         "text": "Prošlo je 50 poteza bez uzimanja. Kreni ispočetka i koristi kralja i figure zajedno."
       }
-    }
+    },
+    "hardFar": "Teško: kralj u centru, tvoje figure daleko",
+    "covered": "Prikaži polja nedostupna kralju",
+    "escaped": "Nakon {{move}} kralj ti je pobjegao: mat u {{to}} umjesto u {{best}}.",
+    "firstLoss": "Prvi potez koji je izgubio vrijeme: {{move}} (mat u {{to}} umjesto u {{best}})."
   },
   "masterGames": {
     "title": "Majstorske partije",

@@ -5,6 +5,13 @@ export const MIN_SHORTEST = 3;
 /** „Schwer“: der verteidigende König steht auf d4, e4, d5 oder e5. */
 export const CENTRE = [27, 28, 35, 36];
 
+const steps = (a: number, b: number) => Math.max(Math.abs((a & 7) - (b & 7)), Math.abs((a >> 3) - (b >> 3)));
+const dark = (s: number) => ((s & 7) + (s >> 3)) % 2 === 0;
+/** Zwei Läufer nur auf verschiedenen Feldfarben (gleichfarbige können nicht mattsetzen). */
+const playable = (material: string, p: EndgamePosition) => material !== 'bb' || dark(p.pieces[0]) !== dark(p.pieces[1]);
+/** „Schwer“ beim Läuferpaar: eigener König weit weg, Läufer weit auseinander. */
+const far = (p: EndgamePosition) => steps(p.wk, p.bk) >= 3 && steps(p.pieces[0], p.pieces[1]) >= 4;
+
 export interface EndgameStart { fen: string; shortest: number; }
 
 /** Stellung als FEN, Weiß am Zug. */
@@ -28,6 +35,7 @@ export function randomStart(table: EndgameTable, hard: boolean, random: () => nu
     const bk = hard ? CENTRE[Math.floor(random() * CENTRE.length)] : any();
     const p: EndgamePosition = { wk: any(), bk, pieces: [...table.material].map(any) };
     if (new Set([p.wk, p.bk, ...p.pieces]).size !== p.pieces.length + 2) continue;
+    if (!playable(table.material, p) || (hard && table.material === 'bb' && !far(p))) continue;
     const shortest = distanceToMate(table, p, 'w');
     if (shortest === null || shortest < MIN_SHORTEST || isLoose(table.material, p)) continue;
     return { fen: positionFen(p, table.material), shortest };

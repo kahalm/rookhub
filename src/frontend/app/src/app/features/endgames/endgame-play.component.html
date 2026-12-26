@@ -28,12 +28,14 @@
                 @if (v.takebacks) { <p>{{ 'endgames.takenBackResult' | translate: { count: v.takebacks } }}</p> }
                 @else if (v.userMoves === start()!.shortest) { <p>{{ 'endgames.perfect' | translate }}</p> }
                 @else if (result()?.newBest) { <p>{{ 'endgames.newBest' | translate }}</p> }
+                @if (v.firstLoss; as l) { <p>{{ 'endgames.firstLoss' | translate: { move: l.no + '. ' + (l.san | san), to: l.to, best: l.best } }}</p> }
                 @if (result()?.saved === false) { <p class="warn">{{ 'endgames.notSaved' | translate }}</p> }
               } @else {
                 <p>{{ 'endgames.end.' + v.end + '.text' | translate }}</p>
               }
             } @else {
               <p class="turn">{{ (v.userToMove ? 'endgames.yourTurn' : 'endgames.botTurn') | translate }}</p>
+              @if (v.escaped; as l) { <p class="escaped">{{ 'endgames.escaped' | translate: { move: l.no + '. ' + (l.san | san), to: l.to, best: l.best } }}</p> }
             }
           </div>
           @if (v.end !== 'mate') {
@@ -55,8 +57,9 @@
               <button mat-stroked-button type="button" class="new" (click)="newPosition()"><mat-icon>casino</mat-icon>{{ 'endgames.newPosition' | translate }}</button>
             }
           </div>
-          <mat-slide-toggle class="hard" [checked]="hard()" (change)="setHard($event.checked)">{{ 'endgames.hard' | translate }}</mat-slide-toggle>
+          <mat-slide-toggle class="hard" [checked]="hard()" (change)="setHard($event.checked)">{{ (theme()!.hardFar ? 'endgames.hardFar' : 'endgames.hard') | translate }}</mat-slide-toggle>
           @if (hardPending()) { <p class="hint">{{ 'endgames.hardNext' | translate }}</p> }
+          <mat-slide-toggle class="covered" [checked]="covered()" (change)="setCovered($event.checked)">{{ 'endgames.covered' | translate }}</mat-slide-toggle>
           <app-endgame-progress [progress]="progress()" />
         </mat-card>
         @if (v.sans.length) {

@@ -5570,6 +5570,10 @@
       "rooks": {
         "title": "Király és két bástya",
         "text": "Szorítsd vissza a királyt sorról sorra a két bástyával."
+      },
+      "bishops": {
+        "title": "Király és két futó",
+        "text": "Építs falat a két futóval, és tereld a királyt a sarokba."
       }
     },
     "end": {
@@ -5592,7 +5596,11 @@
         "title": "Döntetlen az 50 lépéses szabály szerint",
         "text": "50 lépés telt el ütés nélkül. Kezdd újra, és használd együtt a királyt és a tiszteket."
       }
-    }
+    },
+    "hardFar": "Nehéz: király a centrumban, a tisztjeid messze",
+    "covered": "A király elől elzárt mezők mutatása",
+    "escaped": "{{move}} után kicsúszott a király: matt {{to}} lépésben {{best}} helyett.",
+    "firstLoss": "Az első időt vesztő lépés: {{move}} (matt {{to}} lépésben {{best}} helyett)."
   },
   "masterGames": {
     "title": "Mesterjátszmák",

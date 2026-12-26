@@ -4,16 +4,16 @@ import { EndgameTables, Material, distanceToMate } from './endgame-tables';
 /** Züge bis Matt in der Stellung auf dem Brett; `null` = kein Matt mehr erzwingbar bzw. keine Tabelle dafür. */
 export function boardDistance(chess: Chess, tables: EndgameTables): number | null {
   let wk = -1, bk = -1;
-  const pieces: number[] = [];
-  let material = '';
+  const men: { type: string; sq: number }[] = [];
   chess.board().forEach((row, r) => row.forEach((p, f) => {
     if (!p) return;
     const sq = (7 - r) * 8 + f;
     if (p.type === 'k') { if (p.color === 'w') wk = sq; else bk = sq; }
-    else { pieces.push(sq); material += p.type; }
+    else men.push({ type: p.type, sq });
   }));
-  const table = tables[material as Material];
-  return table ? distanceToMate(table, { wk, bk, pieces }, chess.turn()) : null;
+  men.sort((a, b) => a.type.localeCompare(b.type));   // Reihenfolge der Tabellennamen: „bn“, nie „nb“
+  const table = tables[men.map(m => m.type).join('') as Material];
+  return table ? distanceToMate(table, { wk, bk, pieces: men.map(m => m.sq) }, chess.turn()) : null;
 }
 
 /**

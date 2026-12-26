@@ -1,16 +1,24 @@
-import { Chess, Move, Square } from 'chess.js';
-import { chooseBotMove } from './endgame-bot';
+import { Chess, Move, SQUARES, Square } from 'chess.js';
+import { boardDistance, chooseBotMove } from './endgame-bot';
 import { EndgameStart } from './endgame-start';
 import { EndgameTables } from './endgame-tables';
 
 /** Wie eine Übung endet: Matt oder eine der Remisarten. */
 export type EndgameEnd = 'mate' | 'stalemate' | 'material' | 'repetition' | 'fifty';
 
+/** Ein Zug des Nutzers, der Zeit kostete: mit ihm Matt in `to`, möglich war Matt in `best` (beide zählen diesen Zug mit). */
+export interface LostTime { no: number; san: string; best: number; to: number; }
+
+/** Ab so vielen verlorenen Zügen meldet die Seite, dass der König entwischt ist. */
+export const ESCAPE_LOSS = 3;
+
 /** Eine Übungspartie: Weiß (der Nutzer) gegen den blanken König. Ohne Angular, die Seite zeigt nur an. */
 export class EndgameGame {
   private readonly chess: Chess;
   /** So oft hat der Nutzer in dieser Partie einen Zug zurückgenommen. */
   takebacks = 0;
+  /** Je Zug des Nutzers: kürzestes Matt danach und das bestmögliche (`null` = Matt nicht mehr erzwingbar). */
+  private readonly quality: { san: string; best: number | null; to: number | null }[] = [];
 
   constructor(readonly start: EndgameStart, private readonly tables: EndgameTables) {
     this.chess = new Chess(start.fen);
@@ -43,7 +51,11 @@ export class EndgameGame {
   /** Zug des Nutzers; `false`, wenn er nicht geht. */
   play(from: string, to: string): boolean {
     if (this.turn !== 'w' || this.end) return false;
-    try { this.chess.move({ from, to }); return true; } catch { return false; }
+    const before = boardDistance(this.chess, this.tables);
+    let san: string;
+    try { san = this.chess.move({ from, to }).san; } catch { return false; }
+    this.quality.push({ san, best: before === null ? null : before - 1, to: boardDistance(this.chess, this.tables) });
+    return true;
   }
 
   /** Antwort des Bots. */
@@ -60,7 +72,33 @@ export class EndgameGame {
     if (!this.canTakeBack) return;
     if (this.turn === 'w') this.chess.undo();
     this.chess.undo();
+    this.quality.pop();
     this.takebacks++;
+  }
+
+  /** Der letzte Zug des Nutzers ließ den König entwischen (mindestens {@link ESCAPE_LOSS} Züge verloren). */
+  get escaped(): LostTime | null {
+    const i = this.quality.length - 1;
+    const lost = this.lostAt(i);
+    return lost && lost.to - lost.best >= ESCAPE_LOSS ? lost : null;
+  }
+
+  /** Der erste Zug der Partie, nach dem das Matt länger dauert als nötig. */
+  get firstLoss(): LostTime | null {
+    for (let i = 0; i < this.quality.length; i++) { const lost = this.lostAt(i); if (lost) return lost; }
+    return null;
+  }
+
+  private lostAt(i: number): LostTime | null {
+    const q = this.quality[i];
+    return q && q.best !== null && q.to !== null && q.to > q.best ? { no: i + 1, san: q.san, best: q.best + 1, to: q.to + 1 } : null;
+  }
+
+  /** Felder ohne weiße Figur, die Weiß dem König gerade nimmt (auch hinter ihm, darum ohne ihn gerechnet). */
+  takenSquares(): Square[] {
+    const c = new Chess(this.chess.fen());
+    c.remove(c.findPiece({ type: 'k', color: 'b' })[0]);
+    return SQUARES.filter(s => c.get(s)?.color !== 'w' && c.isAttacked(s, 'w'));
   }
 
   /** Patt: die Felder rund um den König, die ihm verwehrt sind — alle, denn sonst hätte er einen Zug. */

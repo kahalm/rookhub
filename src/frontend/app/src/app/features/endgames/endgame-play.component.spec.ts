@@ -91,7 +91,7 @@ describe('Endspieltrainer: Seiten', () => {
     expect(JSON.parse(localStorage.getItem(KEY)!).themes.queen).toEqual({ solved: 1, best: 0 });
     await h.navigateByUrl('/endgames', EndgamesComponent);
     const cards = Array.from(h.routeNativeElement!.querySelectorAll('.theme'));
-    expect(cards.map(c => c.querySelector('a')!.getAttribute('href'))).toEqual(['/endgames/queen', '/endgames/rook', '/endgames/rooks']);
+    expect(cards.map(c => c.querySelector('a')!.getAttribute('href'))).toEqual(['/endgames/queen', '/endgames/rook', '/endgames/rooks', '/endgames/bishops']);
     expect(text(cards[0].querySelector('app-endgame-progress'))).toContain('Gelöst: 1× · bestes Ergebnis: kürzestes Matt');
     expect(text(cards[1].querySelector('app-endgame-progress'))).toBe('Noch nicht gelöst');
   });
@@ -141,6 +141,28 @@ describe('Endspieltrainer: Seiten', () => {
     expect(text(el)).toContain('Gilt ab der nächsten Stellung.');
     cmp.newPosition(); f.detectChanges();
     expect(text(el)).not.toContain('Gilt ab der nächsten Stellung.');
+  });
+
+  it('gesperrte Felder: Kreuze auf dem Brett nur während der Partie, Einstellung bleibt', async () => {
+    const { cmp, f, el } = await open();
+    setup(cmp, QUEEN); f.detectChanges();
+    expect(cmp.view()!.shapes).toEqual([]);
+    cmp.setCovered(true); f.detectChanges();
+    expect(cmp.view()!.shapes.map(s => s.orig)).toContain('b7');
+    expect(cmp.view()!.shapes.every(s => !!s.customSvg)).toBeTrue();
+    expect(JSON.parse(localStorage.getItem(KEY)!).covered).toBeTrue();
+    expect(el.querySelector('.covered')).not.toBeNull();
+  });
+
+  it('nennt den Zug, der den König entwischen ließ, und nach dem Matt den ersten Zeitverlust', async () => {
+    const { cmp, f, el } = await open();
+    setup(cmp, QUEEN, 2); f.detectChanges();
+    move(f, 'c6', 'd5');   // König geht weg: aus Matt in 2 wird ein langes
+    await new Promise(r => setTimeout(r, BOT_DELAY_MS + 50)); f.detectChanges();
+    expect(text(el.querySelector('.escaped'))).toContain('1. Kd5');
+    expect(cmp.view()!.escaped!.to).toBeGreaterThanOrEqual(4);
+    cmp.takeBack(); f.detectChanges();
+    expect(el.querySelector('.escaped')).toBeNull();
   });
 
   it('gescheiterte Berechnung: Meldung mit Wiederholen', async () => {

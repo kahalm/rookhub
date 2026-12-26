@@ -15,7 +15,7 @@ import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
 import { PuzzleBoardComponent } from '../puzzles/puzzle-board.component';
-import { EndgameEnd, EndgameGame } from './endgame-game';
+import { EndgameEnd, EndgameGame, LostTime } from './endgame-game';
 import { EndgameProgress, NO_PROGRESS } from './endgame-progress';
 import { EndgameProgressComponent } from './endgame-progress.component';
 import { EndgameStart, randomStart } from './endgame-start';
@@ -25,6 +25,9 @@ import { EndgameTheme, themeById } from './endgame-themes';
 
 /** So lange „denkt“ der Bot: der eigene Zug soll zu sehen sein, bevor die Antwort kommt. */
 export const BOT_DELAY_MS = 400;
+
+/** Kleines Kreuz auf einem gesperrten Feld: Form statt Farbe, damit es auch auf E-Ink zu lesen ist. */
+const TAKEN = '<path d="M36 36 64 64M64 36 36 64" stroke="#8a1c1c" stroke-width="7" stroke-linecap="round" opacity="0.7"/>';
 
 /** Was die Seite von der Partie zeigt; nach jeder Änderung neu gebaut. */
 interface View {
@@ -39,6 +42,9 @@ interface View {
   takebacks: number;
   canTakeBack: boolean;
   shapes: DrawShape[];
+  /** Meldung zum letzten eigenen Zug, solange der Nutzer wieder am Zug ist. */
+  escaped: LostTime | null;
+  firstLoss: LostTime | null;
 }
 
 /** Übung eines Themas, `/endgames/:theme`: Brett, Bot, Ergebnis (docs/frontend/endspieltrainer.md). */
@@ -63,6 +69,7 @@ export class EndgamePlayComponent {
   readonly hard = signal(this.store.hard);
   /** Einstellung geändert, während eine Partie läuft: sie gilt erst für die nächste Stellung. */
   readonly hardPending = computed(() => this.hard() !== this.playedHard() && !!this.view()?.userMoves && !this.view()?.end);
+  readonly covered = signal(this.store.covered);
   readonly result = signal<{ saved: boolean; newBest: boolean } | null>(null);
   private readonly playedHard = signal(this.hard());
 
@@ -113,6 +120,12 @@ export class EndgamePlayComponent {
     if (this.view()?.userMoves === 0) this.newPosition();
   }
 
+  setCovered(covered: boolean): void {
+    this.covered.set(covered);
+    this.store.setCovered(covered);
+    this.refresh();
+  }
+
   onMove(move: { orig: Key; dest: Key }): void {
     const game = this.game;
     if (!game?.play(move.orig, move.dest)) return;
@@ -153,7 +166,10 @@ export class EndgamePlayComponent {
       userMoves: g.userMoves,
       takebacks: g.takebacks,
       canTakeBack: g.canTakeBack,
-      shapes: end === 'stalemate' ? g.coveredSquares().map(orig => ({ orig, brush: 'red' })) : [],
+      shapes: end === 'stalemate' ? g.coveredSquares().map(orig => ({ orig, brush: 'red' }))
+        : this.covered() && !end ? g.takenSquares().map(orig => ({ orig, customSvg: { html: TAKEN } })) : [],
+      escaped: g.turn === 'w' && !end ? g.escaped : null,
+      firstLoss: g.firstLoss,
     });
   }
 }
