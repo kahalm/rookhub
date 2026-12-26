@@ -441,9 +441,12 @@ public class LeagueAnalysisQueueTests : IDisposable
         profile.Pgn = Game("2026.08.01", "1. d4 d5 2. c4 c6");
         profile.UpdatedAt = Now;
         (await _db.LeagueMatches.SingleAsync(m => m.Round == 2)).HomePts = 3;
-        // online: eine weg, eine mit anderem Ergebnis
-        var online = await _db.LeagueOnlineGames.OrderBy(g => g.Id).ToListAsync();
-        online[1].Result = "0-1";
+        // online: ein Konto weg, eines mit einer Partie mehr (wie nach einem Abruf: Merker und Anzahl wandern mit)
+        var online = await _db.LeagueOnlineGames.Include(g => g.Account).OrderBy(g => g.Id).ToListAsync();
+        _db.LeagueOnlineGames.Add(new LeagueOnlineGame { AccountId = online[1].AccountId, FideId = "200", ExternalId = "neu", PlayedAt = Now,
+            Speed = "rapid", White = true, Result = "0-1", Opponent = "Neu", Line = "d4 f5 c4 e6", Moves = "d4 f5 c4 e6", Plies = 4 });
+        online[1].Account.GameCount++;
+        _db.LeagueOnlineAccounts.Remove(online[2].Account);
         _db.LeagueOnlineGames.Remove(online[2]);
         _db.SaveChanges();
 
@@ -451,17 +454,25 @@ public class LeagueAnalysisQueueTests : IDisposable
         var (items, cache3, parsed) = await LeagueAnalysisQueue.BuildAsync(_db, later, cache2, default);
 
         Assert.Equal(await LeagueAnalysisQueue.BuildAsync(_db, later, default), items);
-        Assert.Equal(5, items.Count);
-        Assert.Equal(2, parsed);   // die korrigierte Profilpartie und die Online-Partie mit neuem Ergebnis
+        Assert.Equal(6, items.Count);
+        Assert.Equal(3, parsed);   // die korrigierte Profilpartie und die zwei Partien des geänderten Kontos
         Assert.Contains(items, i => i.Pgn.Contains("[Result \"0-1\"]"));
         Assert.True(items.Single(i => i.Key == LeagueClubService.HashOf(E4)).Opponent);
         Assert.DoesNotContain(items, i => i.Key == LeagueClubService.HashOf(D4) || i.Pgn.Contains("b3 e5") || i.Pgn.Contains("g3 d5"));
         Assert.Equal(2, cache3.Online.Count);
+
+        // Unverändertes Konto: seine Partien kommen aus dem Speicher, nicht aus der Datenbank — sonst fehlte hier die gelöschte Zeile.
+        _db.LeagueOnlineGames.Remove(online[0]);
+        _db.SaveChanges();
+        var (cached, _, again) = await LeagueAnalysisQueue.BuildAsync(_db, later, cache3, default);
+        Assert.Equal(items, cached);
+        Assert.Equal(0, again);
 
         // Spieler nicht mehr gemeldet → auch sein Profil raus
         _db.LeaguePlayers.Remove(await _db.LeaguePlayers.SingleAsync(p => p.FideId == "100"));
         _db.SaveChanges();
         var (_, cache4, _) = await LeagueAnalysisQueue.BuildAsync(_db, later, cache3, default);
         Assert.Equal(new[] { "200" }, cache4.Profiles.Keys);
+        Assert.Equal("200", Assert.Single(cache4.Online.Values).State.FideId);
     }
 }

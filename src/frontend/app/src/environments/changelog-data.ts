@@ -11,6 +11,50 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.213.1', date: '2026-12-26', changes: [
+      {
+        en: 'LeagueHub: the background list of league games to analyse only reads online accounts with new games and no longer fails when the database is busy.',
+        de: 'LeagueHub: Die Hintergrundliste der zu analysierenden Liga-Partien liest nur noch Online-Konten mit neuen Partien und scheitert nicht mehr, wenn die Datenbank viel zu tun hat.',
+      },
+    ],
+  },
+  {
+    version: '1.213.0', date: '2026-12-26', changes: [
+      {
+        en: 'Behind the scenes: Angular 22.3 and all libraries updated to their current versions, among them the PDF reader, the diagram recognition and the preview images.',
+        de: 'Hinter den Kulissen: Angular 22.3 und alle Bibliotheken auf den aktuellen Stand gebracht, darunter der PDF-Leser, die Diagrammerkennung und die Vorschaubilder.',
+      },
+    ],
+  },
+  {
+    version: '1.212.5', date: '2026-12-26', changes: [
+      {
+        en: 'Leaderboards: anonymous guest profiles no longer appear and no longer take up a rank.',
+        de: 'Bestenlisten: Anonyme Gastprofile erscheinen nicht mehr und belegen keinen Platz mehr.',
+      },
+      {
+        en: 'ClubHub: the borders of input fields are clearly visible, in light and dark mode.',
+        de: 'ClubHub: Die Rahmen der Eingabefelder sind deutlich zu sehen, hell wie dunkel.',
+      },
+    ],
+  },
+  {
+    version: '1.212.4', date: '2026-12-26', changes: [
+      {
+        en: 'Behind the scenes: five end-to-end tests adjusted to the new result notation and menus.',
+        de: 'Hinter den Kulissen: Fünf Gesamttests an die neue Ergebnis-Schreibweise und die geänderten Menüs angepasst.',
+      },
+    ],
+  },
+  {
+    version: '1.212.3', date: '2026-12-26', changes: [
+      {
+        en: 'Behind the scenes: the split tournament search for India and Russia was checked, to-do list updated.',
+        de: 'Hinter den Kulissen: Die geteilte Turniersuche für Indien und Russland ist geprüft, Aufgabenliste nachgeführt.',
+      },
+    ],
+  },
+  {
     version: '1.212.2', date: '2026-12-26', changes: [
       {
         en: 'Behind the scenes: the screenshot check knows more intended “not found” answers and waits for the live boards.',

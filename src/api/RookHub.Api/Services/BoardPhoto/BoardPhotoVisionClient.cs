@@ -47,9 +47,8 @@ public sealed class ClaudeBoardPhotoVisionClient : IBoardPhotoVisionClient
             OutputConfig = new OutputConfig { Format = new JsonOutputFormat { Schema = BoardPhotoPrompt.Schema() }, Effort = Effort.Low },
             Messages =
             [
-                new()
+                new UserMessageParam
                 {
-                    Role = Role.User,
                     Content = new List<ContentBlockParam>
                     {
                         new ImageBlockParam

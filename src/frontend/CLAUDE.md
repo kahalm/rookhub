@@ -107,9 +107,9 @@ Frontend (dieses Projekt)  --/api/-->  RookHub API (.NET)  --proxy-->  Crawler A
 
 | Komponente | Version |
 |-----------|---------|
-| Angular | 22.0 |
-| Angular Material | 22.0.4 |
-| Angular CDK | 22.0.4 |
+| Angular | 22.3 |
+| Angular Material | 22.3.5 |
+| Angular CDK | 22.3.5 |
 | TypeScript | 6.0 |
 | RxJS | 7.8 |
 | Node (Build) | node:24-alpine (Docker); lokal ≥22.22.3 bzw. ≥24.15 (Angular 22 laesst Node 20 fallen) |

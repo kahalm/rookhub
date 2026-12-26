@@ -117,7 +117,7 @@ public class ScoresheetImageTests
         byte[] legacy;
         using (var codec = SKCodec.Create(new SKMemoryStream(jpeg)))
         using (var decoded = SKBitmap.Decode(codec))
-        using (var resized = decoded.Resize(new SKImageInfo(600, 450), SKFilterQuality.High))
+        using (var resized = decoded.Resize(new SKImageInfo(600, 450), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Nearest)))
         using (var img = SKImage.FromBitmap(resized))
         using (var data = img.Encode(SKEncodedImageFormat.Jpeg, 88))
             legacy = data.ToArray();

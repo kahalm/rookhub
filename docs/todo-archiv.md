@@ -140,7 +140,9 @@ Kleine klare Punkte aus Abschnitt 1. Rest und Nachmessung stehen als eigene Punk
 - **K1 Niederländischer Kalender: Spielort**: Crawler liefert `city`/`address`, `KnsbDirectorySweepService` verortet. Probe
   über 206 Termine: 120 Pins, 52 mehrdeutig, 34 ohne Treffer. Wirkt auf Prod erst nach beiden Tags (B3).
 - **K2 Indien und Russland an der 2000-Zeilen-Grenze**: `DirectorySearchWindows` halbiert das Datumsfenster, höchstens
-  32 Abrufe je Liste. Nicht gegen den echten Crawler gemessen (M12).
+  32 Abrufe je Liste. Gemessen auf Prod am 2026-12-26 (M12, erledigt; auf Dev ist der Nachtlauf abgeschaltet): am 25.12.
+  je 11 Abrufe, IND 2 929 und RUS 3 358 Zeilen, nichts abgeschnitten, 0 Absagen, 136 Einträge einmal nicht geliefert.
+  Stichprobe von 20 davon: alle bei chess-results gelöscht. Beide Länder laufen in der Rotation, etwa einmal je Woche.
 - **K3 Mehrdeutige Orte, Stufe 1**: ein einziger Haufen bei 8 km = Pin, Bestand noch nicht nachgelaufen (M13, Stufe 2: M1).
 - **K5 Crawler-VPN-Wechsel**: 1 s Leerlaufzeit und eine Wiederholung wie piratechess 52bc403 (M14).
 - **K6 PGN-Größengrenze der Partie-Analyse**: 1 Million Zeichen, geprüft vor dem Parsen (`GameAnalysisIntakeLimitTests`).

@@ -67,6 +67,10 @@ import type { TreeSort } from './merged-tree.util';
       <span class="label">{{ 'repertoire.mergedTree.databaseMoves' | translate }}</span>
       <mat-icon>{{ databaseOn() ? 'toggle_on' : 'toggle_off' }}</mat-icon>
     </button>
+    <button type="button" class="row switch results-toggle" [attr.aria-pressed]="resultsOn()" (click)="toggleResults.emit()">
+      <span class="label">{{ 'repertoire.mergedTree.results' | translate }}</span>
+      <mat-icon>{{ resultsOn() ? 'toggle_on' : 'toggle_off' }}</mat-icon>
+    </button>
     <button type="button" class="row switch arrows-toggle" [attr.aria-pressed]="arrowsOn()" (click)="toggleArrows.emit()">
       <span class="label">{{ 'repertoire.tree.arrows' | translate }}</span>
       <mat-icon>{{ arrowsOn() ? 'toggle_on' : 'toggle_off' }}</mat-icon>
@@ -98,6 +102,7 @@ export class TreeOptionsComponent {
   /** Geltende Auswahl der Zugstatistik. */
   readonly statsText = input('');
   readonly databaseOn = input(false);
+  readonly resultsOn = input(false);
   readonly arrowsOn = input(false);
 
   readonly flip = output<void>();
@@ -107,6 +112,7 @@ export class TreeOptionsComponent {
   readonly sortChange = output<TreeSort>();
   readonly statistics = output<void>();
   readonly toggleDatabase = output<void>();
+  readonly toggleResults = output<void>();
   readonly toggleArrows = output<void>();
 
   readonly canFullscreen = fullscreenSupported();
