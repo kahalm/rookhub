@@ -18,13 +18,21 @@ public class RepertoirePlansController(RepertoirePlanService plans, RepertoirePl
 
     /// <summary>Linien, Züge je Figur und vorgeschlagene Merkregeln eines Kapitels, gerechnet aus der PGN.</summary>
     [HttpGet]
-    public async Task<ActionResult<PlanChapterDto>> Chapter(int id, [FromQuery] string? chapter, CancellationToken ct)
-        => Ok(await plans.ChapterAsync(GetUserId(), id, chapter, ct));
+    public async Task<ActionResult<PlanChapterDto>> Chapter(int id, [FromQuery] string? chapter, CancellationToken ct,
+        [FromQuery] bool variations = false)
+        => Ok(await plans.ChapterAsync(GetUserId(), id, chapter, ct, variations));
+
+    /// <summary>Zwei bis vier eigene Züge (<c>moves</c>, mehrfach) gegenübergestellt: Stellungen, Merkmale, beste Merkregel.</summary>
+    [HttpGet("compare")]
+    public async Task<ActionResult<PlanCompareDto>> Compare(int id, [FromQuery] string? chapter, [FromQuery] List<string>? moves,
+        CancellationToken ct, [FromQuery] bool variations = false)
+        => Ok(await plans.CompareAsync(GetUserId(), id, chapter, moves, ct, variations));
 
     /// <summary>Festgehaltene Merkregeln des Kapitels (übernommen und verworfen), jede mit den Zahlen von heute.</summary>
     [HttpGet("rules")]
-    public async Task<ActionResult<List<SavedPlanRuleDto>>> Rules(int id, [FromQuery] string? chapter, CancellationToken ct)
-        => Ok(await rules.ListAsync(GetUserId(), id, chapter, ct));
+    public async Task<ActionResult<List<SavedPlanRuleDto>>> Rules(int id, [FromQuery] string? chapter, CancellationToken ct,
+        [FromQuery] bool variations = false)
+        => Ok(await rules.ListAsync(GetUserId(), id, chapter, ct, variations));
 
     /// <summary>Merkregel übernehmen, umformulieren, mit Notiz versehen oder verwerfen (legt an oder ändert).</summary>
     [HttpPut("rules")]

@@ -14,6 +14,12 @@ public class RepertoirePlanRule
     public const int MaxKey = 120;
     public const int MaxText = 300;
     public const int MaxNote = 2000;
+    /// <summary>Belege je eigener Regel; eine Figurenstellung hat höchstens 71 Zeichen.</summary>
+    public const int MaxPositions = 12;
+    public const int MaxPositionText = 1000;
+
+    /// <summary>Eigene Regel ohne Vorschlag (<c>x|…</c>): der Satz steht in <see cref="Text"/>, die Belege in <see cref="Positions"/>.</summary>
+    public static bool IsOwn(string key) => key.StartsWith("x|", StringComparison.Ordinal);
 
     public int Id { get; set; }
 
@@ -40,6 +46,12 @@ public class RepertoirePlanRule
 
     [MaxLength(MaxNote)]
     public string? Note { get; set; }
+
+    /// <summary>Angehängte Belege einer eigenen Regel: Figurenstellungen (erstes FEN-Feld), eine je Zeile.</summary>
+    [MaxLength(MaxPositionText)]
+    public string? Positions { get; set; }
+
+    public List<string> PositionList() => Positions is null ? [] : [.. Positions.Split('\n', StringSplitOptions.RemoveEmptyEntries)];
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

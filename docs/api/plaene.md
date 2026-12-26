@@ -11,20 +11,26 @@ keinen Index und nichts neu einzulesen.
 |---------|------|---------|
 | GET | `/api/repertoires/{id}/plans/chapters` | `{ repertoireName, chapters: [{ name, lines, color }] }` in der Reihenfolge der PGN |
 | GET | `/api/repertoires/{id}/plans?chapter=<Name>` | Auswertung des Kapitels, siehe unten |
+| GET | `/api/repertoires/{id}/plans/compare?chapter=<Name>&moves=<SAN>&moves=<SAN>` | zwei bis vier eigene Züge gegenübergestellt, siehe „Züge vergleichen“; sonst 400 |
 | GET | `/api/repertoires/{id}/plans/rules?chapter=<Name>` | festgehaltene Merkregeln des Kapitels, siehe „Merkregeln festhalten“ |
-| PUT | `/api/repertoires/{id}/plans/rules` | Rumpf `{ chapter, key, dismissed, text, note }`: legt an oder ändert, Antwort die Regel |
+| PUT | `/api/repertoires/{id}/plans/rules` | Rumpf `{ chapter, key, dismissed, text, note, positions, variations }`: legt an oder ändert, Antwort die Regel |
 | DELETE | `/api/repertoires/{id}/plans/rules/{ruleId}` | löst eine festgehaltene Regel (204) |
+
+Alle GET-Aufrufe außer `chapters` nehmen `variations=true` (Nebenvarianten mitzählen, siehe unten).
 
 Lesen darf, wer das Repertoire lesen darf (Besitzer oder Empfänger einer Freigabe); sonst 404, ebenso bei unbekanntem
 Kapitel. Festgehaltene Regeln gehören dem Konto: Besitzer und Empfänger haben je ihre eigenen, keiner sieht die des anderen.
 
 ## Was gelesen wird
 
-- Nur Hauptlinien ab der Grundstellung, je Linie höchstens 60 Halbzüge, je Kapitel höchstens 400 Linien (`truncated`).
+- Hauptlinien ab der Grundstellung, je Linie höchstens 60 Halbzüge, je Kapitel höchstens 400 Linien (`truncated`).
 - Erklär-Abschnitte („Info | …“, `[%info]`) sind keine Linien. Linien mit eigener Startstellung (`[FEN]`) und Linien ohne
   lesbaren Zug zählt `skippedLines`.
 - Trainierte Farbe wie im Trainer: eigene Festlegung je Kapitel, sonst die des Repertoires, sonst die erkannte.
-- Die PGN wird ausschließlich über `PgnMoveTree` gelesen; Kommentare und Nebenvarianten bleiben draußen.
+- Die PGN wird ausschließlich über `PgnMoveTree` gelesen; Kommentare bleiben draußen.
+- **Nebenvarianten** zählen nur mit `variations=true`: jede wird eine eigene Linie aus den Zügen bis zur Abzweigung und der
+  Variante (`lines[].variation`), höchstens 100 je Hauptlinie. Vorgabe ist aus, weil Klammern in Kursen oft erklären, was man
+  NICHT spielt. `hasVariations` sagt, ob es welche gibt, auch wenn sie nicht mitzählen.
 
 ## Antwort eines Kapitels
 
@@ -71,6 +77,26 @@ Kapitel. Festgehaltene Regeln gehören dem Konto: Besitzer und Empfänger haben 
 | 1 | 66 % · 60 % · 40 % · 2 | 3 · 90 % | 3 · 66 % | 4 · 70 % · 65 % |
 | 2 | 60 % · 55 % · 30 % · 2 | 2 · 80 % | 2 · 60 % | 3 · 60 % · 50 % |
 
+## Aufbau-Karten (`setups[]`)
+
+Die Linien nach den Zügen des Gegners hinter dem gemeinsamen Anfang gebündelt. Spielt er überall dasselbe, entscheidet sein
+nächster Zug; ein Bündel mit mehr als sechs Linien teilt sich weiter auf, höchstens zweimal. Verglichen wird 15 Halbzüge nach dem
+gemeinsamen Anfang (oder am Ende der Linie), höchstens 30 Karten.
+
+- `steps[]` (Züge des Gegners, leer = alle Linien), `lines`, `spot` (typischste Stellung: ihre eigenen Figuren stehen in den
+  meisten anderen Linien des Bündels genauso).
+- `marks[]`: Felder eigener Figuren, die in mindestens 60 % des Bündels und in unter 30 % der übrigen Linien so stehen; Figuren
+  auf ihrem Ausgangsfeld nie.
+- `always[]` (eigene Züge in mindestens 80 % der Linien) und `sometimes[]` (35 bis 80 %), `distinct` = in den übrigen selten.
+
+## Züge vergleichen (`compare`)
+
+- `columns[]` je Zug: `positions`, `lines`, `spots[]` und `rule` (beste `where`-Regel bis Stufe 0, nur wenn der Zug immer der
+  erste derselben Figur ist). Ein Zug, den es im Kapitel nicht gibt, bekommt eine leere Spalte.
+- `rows[]`: Merkmale, deren Anteil sich zwischen den Spalten um mindestens 20 Prozentpunkte unterscheidet, größter Abstand
+  zuerst, höchstens 24; `strong` ab 50. `counts[]` je Spalte, `null` = der Zug stellt das Merkmal selbst her. Der letzte Zug des
+  Gegners (`z:`) zählt hier nicht.
+
 ## Merkregeln festhalten
 
 Tabelle `RepertoirePlanRules`, eine Zeile je Konto, Repertoire, Kapitel und Kennung (`RepertoirePlanRuleService`).
@@ -83,6 +109,10 @@ Tabelle `RepertoirePlanRules`, eine Zeile je Konto, Repertoire, Kapitel und Kenn
   Kapitel nicht mehr vor, sind alle Zahlen 0; liegt sie unter allen Schwellen, ist `level` 99.
 - Neu angelegt wird nur eine lesbare Kennung (sonst 400); je Kapitel höchstens 300 Zeilen. Kapitelname und Kennung
   unterscheiden Groß- und Kleinschreibung (Spalten in `utf8mb4_bin`).
+- **Eigene Regel ohne Vorschlag:** `key` = `x|` + bis zu 40 Zeichen (Buchstaben, Ziffern, `-`), vom Client vergeben. `text` ist
+  Pflicht, verwerfen geht nicht. `positions[]`: bis zu 12 Belege als Figurenstellungen (erstes FEN-Feld), die im Kapitel vorkommen
+  müssen; weggelassen = unverändert. `rule` hat `kind: "own"`, `hits`/`total` = Belege, die in den gelesenen Linien heute noch
+  stehen / angehängte. Ein Beleg, dessen Stellung verschwindet, bleibt gespeichert.
 - Die Zeilen gehen mit dem Repertoire und mit dem Konto (Fremdschlüssel mit Cascade, dazu `RepertoireDataEraser` für die
   Regeln zu geteilten fremden Repertoires).
 - In der Oberfläche: eine übernommene Regel nimmt ihre ganze Entscheidung (`group`) aus den Vorschlägen, eine verworfene

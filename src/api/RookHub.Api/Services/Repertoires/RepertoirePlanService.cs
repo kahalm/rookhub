@@ -10,7 +10,7 @@ namespace RookHub.Api.Services.Repertoires;
 /// Liest die PGN des Repertoires bei jedem Aufruf und rechnet daraus — kein Index, kein Zwischenstand in der Datenbank,
 /// also auch kein Neueinlesen, wenn sich die Regeln der Auswertung ändern.
 ///
-/// <para>Gelesen werden nur Hauptlinien ab der Grundstellung. Erklär-Abschnitte (<see cref="RepertoireChapterColors.IsInfo"/>)
+/// <para>Gelesen werden Hauptlinien ab der Grundstellung, auf Wunsch auch die Nebenvarianten (je eine eigene Linie). Erklär-Abschnitte (<see cref="RepertoireChapterColors.IsInfo"/>)
 /// und Linien mit eigener Startstellung (<c>[FEN]</c>) bleiben draußen: dort hat keine Figur ein Ausgangsfeld, an dem man sie
 /// über die Linien hinweg wiedererkennt.</para>
 /// </summary>
@@ -27,24 +27,38 @@ public class RepertoirePlanService(AppDbContext db)
     }
 
     /// <summary>Auswertung eines Kapitels. Unbekanntes Kapitel → 404.</summary>
-    public async Task<PlanChapterDto> ChapterAsync(int userId, int repertoireId, string? chapter, CancellationToken ct)
+    public async Task<PlanChapterDto> ChapterAsync(int userId, int repertoireId, string? chapter, CancellationToken ct, bool variations = false)
     {
-        var (analysis, name) = await AnalyzeAsync(userId, repertoireId, chapter, ct);
-        return analysis.ToDto(name);
+        var (analysis, name, hasVariations) = await AnalyzeAsync(userId, repertoireId, chapter, variations, ct);
+        var dto = analysis.ToDto(name);
+        dto.HasVariations = hasVariations;
+        return dto;
+    }
+
+    /// <summary>Zwei bis vier eigene Züge des Kapitels gegenübergestellt.</summary>
+    public async Task<PlanCompareDto> CompareAsync(int userId, int repertoireId, string? chapter, IEnumerable<string>? moves,
+        CancellationToken ct, bool variations = false)
+    {
+        var sans = (moves ?? []).Select(m => (m ?? "").Trim()).Where(m => m.Length > 0).Distinct(StringComparer.Ordinal).ToList();
+        if (sans.Count is < RepertoirePlanAnalysis.MinCompare or > RepertoirePlanAnalysis.MaxCompare)
+            throw new DomainValidationException("Choose two to four different moves.");
+        return (await AnalyzeAsync(userId, repertoireId, chapter, variations, ct)).Analysis.Compare(sans);
     }
 
     /// <summary>Die Auswertung selbst — für Aufrufer, die gespeicherte Regeln gegen den heutigen Stand prüfen.</summary>
-    internal async Task<(RepertoirePlanAnalysis Analysis, string Chapter)> AnalyzeAsync(int userId, int repertoireId, string? chapter,
-        CancellationToken ct)
+    internal async Task<(RepertoirePlanAnalysis Analysis, string Chapter, bool HasVariations)> AnalyzeAsync(int userId, int repertoireId,
+        string? chapter, bool variations, CancellationToken ct)
     {
         var name = (chapter ?? "").Trim();
         var (_, games, colors) = await LoadAsync(userId, repertoireId, ct);
         var all = games.Where(g => g.Chapter.Trim() == name).ToList();
         if (all.Count == 0) throw new NotFoundException("Chapter not found.");
-        var lines = all.Where(Usable).Select(g => new RepertoirePlanAnalysis.SourceLine(g.GameIndex, g.LineName, g.Moves));
+        var lines = all.Where(Usable).Select(g => new RepertoirePlanAnalysis.SourceLine(g.GameIndex, g.LineName, g.Moves)).ToList();
+        var hasVariations = lines.Any(l => RepertoirePlanAnalysis.HasVariations(l.Moves));
+        if (variations) lines = lines.SelectMany(RepertoirePlanAnalysis.WithVariations).Take(RepertoirePlanAnalysis.MaxLines + 1).ToList();
         var analysis = RepertoirePlanAnalysis.Build(lines, ColorOf(colors, name), new ReplayBudget(ct: ct));
         analysis.AddSkipped(all.Count(g => !g.IsInfo && g.Moves.Count > 0 && g.StartFen is not null));
-        return (analysis, name);
+        return (analysis, name, hasVariations);
     }
 
     private static bool Usable(RepertoireLineSource.RepGame g) => !g.IsInfo && g.Moves.Count > 0 && g.StartFen is null;

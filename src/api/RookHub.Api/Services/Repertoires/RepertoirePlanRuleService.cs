@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs.Repertoires;
@@ -11,14 +12,14 @@ namespace RookHub.Api.Services.Repertoires;
 /// verwerfen, wieder lösen — je Konto, Repertoire und Kapitel. Jede Antwort trägt die Zahlen von heute: die Regel wird
 /// gegen die PGN des Kapitels neu ausgezählt, in der Datenbank steht nur ihre Kennung.
 /// </summary>
-public class RepertoirePlanRuleService(AppDbContext db, RepertoirePlanService plans)
+public partial class RepertoirePlanRuleService(AppDbContext db, RepertoirePlanService plans)
 {
     /// <summary>Obergrenze je Kapitel — mehr Vorschläge liefert die Auswertung nie (vier Arten mal <c>MaxRulesPerKind</c>, mit Reserve).</summary>
     public const int MaxPerChapter = 300;
 
-    public async Task<List<SavedPlanRuleDto>> ListAsync(int userId, int repertoireId, string? chapter, CancellationToken ct)
+    public async Task<List<SavedPlanRuleDto>> ListAsync(int userId, int repertoireId, string? chapter, CancellationToken ct, bool variations = false)
     {
-        var (analysis, name) = await plans.AnalyzeAsync(userId, repertoireId, chapter, ct);
+        var (analysis, name, _) = await plans.AnalyzeAsync(userId, repertoireId, chapter, variations, ct);
         var rows = await RowsAsync(userId, repertoireId, name, ct);
         return rows.OrderBy(r => r.CreatedAt).ThenBy(r => r.Id).Select(r => ToDto(r, analysis)).ToList();
     }
@@ -32,8 +33,13 @@ public class RepertoirePlanRuleService(AppDbContext db, RepertoirePlanService pl
         if (text?.Length > RepertoirePlanRule.MaxText) throw new DomainValidationException("Rule text is too long.");
         if (note?.Length > RepertoirePlanRule.MaxNote) throw new DomainValidationException("Note is too long.");
 
+        var own = RepertoirePlanRule.IsOwn(key);
+        if (own && !OwnKey().IsMatch(key)) throw new DomainValidationException("Unknown rule.");
+        if (own && text is null) throw new DomainValidationException("A rule of your own needs a text.");
+        if (own && request.Dismissed) throw new DomainValidationException("A rule of your own cannot be dismissed.");
+
         // Prüft zugleich Leserecht und Kapitel (sonst 404).
-        var (analysis, name) = await plans.AnalyzeAsync(userId, repertoireId, request.Chapter, ct);
+        var (analysis, name, _) = await plans.AnalyzeAsync(userId, repertoireId, request.Chapter, request.Variations, ct);
         if (name.Length > RepertoirePlanRule.MaxChapter) throw new DomainValidationException("Chapter name is too long.");
 
         var rows = await RowsAsync(userId, repertoireId, name, ct);
@@ -41,11 +47,12 @@ public class RepertoirePlanRuleService(AppDbContext db, RepertoirePlanService pl
         if (row is null)
         {
             // Nur lesbare Kennungen kommen neu hinein; eine schon gespeicherte bleibt änderbar.
-            if (analysis.Evaluate(key) is null) throw new DomainValidationException("Unknown rule.");
+            if (!own && analysis.Evaluate(key) is null) throw new DomainValidationException("Unknown rule.");
             if (rows.Count >= MaxPerChapter) throw new DomainValidationException("Too many saved rules in this chapter.");
             row = new RepertoirePlanRule { UserId = userId, RepertoireId = repertoireId, Chapter = name, RuleKey = key };
             db.RepertoirePlanRules.Add(row);
         }
+        if (own && request.Positions is not null) row.Positions = Attach(row, request.Positions, analysis);
         row.Dismissed = request.Dismissed;
         row.Text = text;
         row.Note = note;
@@ -72,6 +79,20 @@ public class RepertoirePlanRuleService(AppDbContext db, RepertoirePlanService pl
         return rows.Where(r => string.Equals(r.Chapter, chapter, StringComparison.Ordinal)).ToList();
     }
 
+    [GeneratedRegex(@"^x\|[A-Za-z0-9-]{1,40}$")]
+    private static partial Regex OwnKey();
+
+    /// <summary>Belege einer eigenen Regel: nur Stellungen, die im Kapitel vorkommen oder schon angehängt waren (die Linie kann
+    /// inzwischen anders laufen).</summary>
+    private static string? Attach(RepertoirePlanRule row, List<string> wanted, RepertoirePlanAnalysis analysis)
+    {
+        var positions = wanted.Select(p => (p ?? "").Trim()).Where(p => p.Length > 0).Distinct(StringComparer.Ordinal).ToList();
+        if (positions.Count > RepertoirePlanRule.MaxPositions) throw new DomainValidationException("Too many boards attached.");
+        var before = row.PositionList();
+        if (positions.Any(p => !before.Contains(p) && !analysis.Occurs(p))) throw new DomainValidationException("Board is not part of this chapter.");
+        return positions.Count == 0 ? null : string.Join('\n', positions);
+    }
+
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private static SavedPlanRuleDto ToDto(RepertoirePlanRule row, RepertoirePlanAnalysis analysis) => new()
@@ -82,6 +103,7 @@ public class RepertoirePlanRuleService(AppDbContext db, RepertoirePlanService pl
         Text = row.Text,
         Note = row.Note,
         UpdatedAt = row.UpdatedAt,
-        Rule = analysis.Evaluate(row.RuleKey),
+        Positions = row.PositionList(),
+        Rule = RepertoirePlanRule.IsOwn(row.RuleKey) ? analysis.Own(row.RuleKey, row.PositionList()) : analysis.Evaluate(row.RuleKey),
     };
 }

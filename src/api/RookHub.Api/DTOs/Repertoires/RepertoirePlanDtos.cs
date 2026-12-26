@@ -12,7 +12,8 @@ public sealed class PlanChaptersDto
 /// <summary>Ein Halbzug einer Linie: SAN (englisch, ohne Zeichen), Felder und die Figurenstellung DANACH (erstes FEN-Feld).</summary>
 public sealed record PlanMoveDto(string San, string From, string To, string Fen);
 
-public sealed record PlanLineDto(int GameIndex, string Name, List<PlanMoveDto> Moves);
+/// <summary><c>Variation</c>: eine Nebenvariante der Linie <c>GameIndex</c>, mit den Zügen davor.</summary>
+public sealed record PlanLineDto(int GameIndex, string Name, List<PlanMoveDto> Moves, bool Variation = false);
 
 /// <summary>
 /// Ein Zug der trainierten Seite, je Stellung davor einmal gezählt. <c>Origin</c> = Ausgangsfeld der Figur in der
@@ -78,10 +79,50 @@ public sealed class PlanChapterDto
     public List<PlanLineDto> Lines { get; set; } = new();
     public List<PlanEventDto> Events { get; set; } = new();
     public List<PlanRuleDto> Rules { get; set; } = new();
+    public List<PlanSetupDto> Setups { get; set; } = new();
+    /// <summary>In der PGN stehen Nebenvarianten — auch wenn sie gerade nicht mitgerechnet sind.</summary>
+    public bool HasVariations { get; set; }
+}
+
+/// <summary>Ein Zug des Gegners, der ein Bündel von den anderen trennt.</summary>
+public sealed record PlanSetupStepDto(int Ply, string San);
+
+/// <summary>Ein eigener Zug des Bündels; <c>Distinct</c> = in den übrigen Linien selten (unter 30 %).</summary>
+public sealed record PlanSetupMoveDto(string San, bool Distinct);
+
+/// <summary>
+/// Aufbau-Karte: Linien, in denen der Gegner gleich spielt (<c>Steps</c>, leer = alle Linien), ihre typischste Stellung
+/// (<c>Spot</c>) und die Felder eigener Figuren, die nur hier so stehen (<c>Marks</c>). <c>Always</c> = eigene Züge in
+/// mindestens 80 % der Linien, <c>Sometimes</c> = in 35 bis 80 %.
+/// </summary>
+public sealed class PlanSetupDto
+{
+    public List<PlanSetupStepDto> Steps { get; set; } = new();
+    public int Lines { get; set; }
+    public PlanSpotDto Spot { get; set; } = new(0, 0, 0);
+    public List<string> Marks { get; set; } = new();
+    public List<PlanSetupMoveDto> Always { get; set; } = new();
+    public List<PlanSetupMoveDto> Sometimes { get; set; } = new();
+}
+
+/// <summary>Eine Spalte im Zugvergleich: die Stellungen, in denen <c>San</c> gespielt wird, und die beste Merkregel dazu.</summary>
+public sealed record PlanCompareColumnDto(string San, int Positions, int Lines, List<PlanSpotDto> Spots, PlanRuleDto? Rule);
+
+/// <summary>Ein Merkmal und in wie vielen Stellungen jeder Spalte es gilt (<c>null</c> = der Zug stellt es selbst her).
+/// <c>Strong</c>: die Anteile liegen mindestens 50 Prozentpunkte auseinander.</summary>
+public sealed record PlanCompareRowDto(string Feature, List<int?> Counts, bool Strong);
+
+public sealed class PlanCompareDto
+{
+    public List<PlanCompareColumnDto> Columns { get; set; } = new();
+    public List<PlanCompareRowDto> Rows { get; set; } = new();
 }
 
 /// <summary>Merkregel festhalten: <c>Dismissed</c> = verwerfen, sonst übernehmen; <c>Text</c> = eigener Wortlaut.</summary>
-public sealed record SavePlanRuleRequest(string? Chapter, string? Key, bool Dismissed = false, string? Text = null, string? Note = null);
+/// <para>Eigene Regel ohne Vorschlag: <c>Key</c> = <c>x|</c> + frei gewählte Kennung, <c>Text</c> ist Pflicht, <c>Positions</c> =
+/// angehängte Belege (Figurenstellungen, erstes FEN-Feld); <c>null</c> lässt die gespeicherten stehen.</para>
+public sealed record SavePlanRuleRequest(string? Chapter, string? Key, bool Dismissed = false, string? Text = null, string? Note = null,
+    List<string>? Positions = null, bool Variations = false);
 
 /// <summary>Eine festgehaltene Merkregel. <c>Rule</c> trägt Zahlen, Belege und Ausnahmen von HEUTE.</summary>
 public sealed class SavedPlanRuleDto
@@ -92,5 +133,7 @@ public sealed class SavedPlanRuleDto
     public string? Text { get; set; }
     public string? Note { get; set; }
     public DateTime UpdatedAt { get; set; }
+    /// <summary>Angehängte Belege einer eigenen Regel, sonst leer.</summary>
+    public List<string> Positions { get; set; } = new();
     public PlanRuleDto? Rule { get; set; }
 }

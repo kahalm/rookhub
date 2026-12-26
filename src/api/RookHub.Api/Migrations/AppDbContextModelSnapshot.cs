@@ -8582,6 +8582,10 @@ namespace RookHub.Api.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("varchar(2000)");
 
+                    b.Property<string>("Positions")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
                     b.Property<int>("RepertoireId")
                         .HasColumnType("int");
 

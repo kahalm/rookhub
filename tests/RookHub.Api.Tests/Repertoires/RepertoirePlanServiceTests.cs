@@ -94,6 +94,32 @@ public class RepertoirePlanServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task ChapterAsync_CountsVariationsOnlyOnRequest()
+    {
+        var user = await CreateUserAsync("a");
+        var rep = await CreateRepertoireAsync(user, PlanTestLines.Pgn("Erstes", ("x", "1. e4 e5 (1... c5 2. Nf3 d6) 2. Nf3 Nc6")));
+
+        var plain = await _service.ChapterAsync(user, rep.Id, "Erstes", default);
+        var all = await _service.ChapterAsync(user, rep.Id, "Erstes", default, variations: true);
+
+        Assert.True(plain.HasVariations);
+        Assert.Single(plain.Lines);
+        Assert.Equal([(0, false), (0, true)], all.Lines.Select(l => (l.GameIndex, l.Variation)));
+    }
+
+    [Fact]
+    public async Task CompareAsync_NeedsTwoToFourDifferentMoves()
+    {
+        var user = await CreateUserAsync("a");
+        var rep = await CreateRepertoireAsync(user, PlanTestLines.Pgn("Erstes", PlanTestLines.Bishop));
+
+        Assert.Equal(2, (await _service.CompareAsync(user, rep.Id, "Erstes", ["c5", " c6 ", "c5"], default)).Columns.Count);
+        await Assert.ThrowsAsync<DomainValidationException>(() => _service.CompareAsync(user, rep.Id, "Erstes", ["c5", "c5"], default));
+        await Assert.ThrowsAsync<DomainValidationException>(() => _service.CompareAsync(user, rep.Id, "Erstes", null, default));
+        await Assert.ThrowsAsync<DomainValidationException>(() => _service.CompareAsync(user, rep.Id, "Erstes", ["a5", "a6", "b5", "b6", "c5"], default));
+    }
+
+    [Fact]
     public async Task ChapterAsync_UnknownChapterOrForeignRepertoire_IsNotFound()
     {
         var owner = await CreateUserAsync("a");

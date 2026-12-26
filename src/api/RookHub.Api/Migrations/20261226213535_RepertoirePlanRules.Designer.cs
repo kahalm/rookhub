@@ -12,7 +12,7 @@ using RookHub.Api.Data;
 namespace RookHub.Api.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261226211044_RepertoirePlanRules")]
+    [Migration("20261226213535_RepertoirePlanRules")]
     partial class RepertoirePlanRules
     {
         /// <inheritdoc />
@@ -8584,6 +8584,10 @@ namespace RookHub.Api.Migrations
                     b.Property<string>("Note")
                         .HasMaxLength(2000)
                         .HasColumnType("varchar(2000)");
+
+                    b.Property<string>("Positions")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
 
                     b.Property<int>("RepertoireId")
                         .HasColumnType("int");

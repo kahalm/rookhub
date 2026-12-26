@@ -151,4 +151,46 @@ public class RepertoirePlanRuleServiceTests : IDisposable
         Assert.Empty(await _service.ListAsync(user, rep.Id, "Plan", default));
         Assert.Single(await _service.ListAsync(user, rep.Id, "plan", default));
     }
+
+    private async Task<string> PlacementAsync(int user, int repertoire, int line, int ply) =>
+        (await new RepertoirePlanService(_db).ChapterAsync(user, repertoire, "Läufer", default)).Lines[line].Moves[ply].Fen;
+
+    [Fact]
+    public async Task SaveAsync_OwnRule_KeepsTextAndBoards_AndCountsWhatStillOccurs()
+    {
+        var (user, rep) = await SetupAsync();
+        var a = await PlacementAsync(user, rep.Id, 0, 15);
+        var b = await PlacementAsync(user, rep.Id, 3, 13);
+
+        var saved = await _service.SaveAsync(user, rep.Id, new SavePlanRuleRequest("Läufer", "x|1", Text: "Erst der Läufer", Positions: [a, b, a]), default);
+
+        Assert.Equal([a, b], saved.Positions);
+        Assert.Equal(("own", 2, 2), (saved.Rule!.Kind, saved.Rule.Hits, saved.Rule.Total));
+        Assert.Equal([(0, 15), (3, 13)], saved.Rule.Evidence.Select(s => (s.Line, s.Ply)));
+
+        // Die erste Linie endet jetzt früher: ihr Brett bleibt angehängt, zählt aber nicht mehr.
+        var file = await _db.RepertoireFiles.FirstAsync(f => f.RepertoireId == rep.Id);
+        file.PgnContent = file.PgnContent.Replace("7. Be2 a6 8. O-O b5", "7. Be2 a6");
+        await _db.SaveChangesAsync();
+        var listed = Assert.Single(await _service.ListAsync(user, rep.Id, "Läufer", default));
+        Assert.Equal((1, 2), (listed.Rule!.Hits, listed.Rule.Total));
+
+        // Umformulieren ohne Bretter lässt sie stehen, eine leere Liste nimmt sie weg.
+        Assert.Equal(2, (await _service.SaveAsync(user, rep.Id, new SavePlanRuleRequest("Läufer", "x|1", Text: "Neu", Positions: [a, b]), default)).Positions.Count);
+        Assert.Equal(2, (await _service.SaveAsync(user, rep.Id, new SavePlanRuleRequest("Läufer", "x|1", Text: "Neu"), default)).Positions.Count);
+        Assert.Empty((await _service.SaveAsync(user, rep.Id, new SavePlanRuleRequest("Läufer", "x|1", Text: "Neu", Positions: []), default)).Positions);
+    }
+
+    [Fact]
+    public async Task SaveAsync_OwnRule_RejectsMissingTextDismissalBadKeyAndForeignBoards()
+    {
+        var (user, rep) = await SetupAsync();
+        Task Bad(SavePlanRuleRequest r) => Assert.ThrowsAsync<DomainValidationException>(() => _service.SaveAsync(user, rep.Id, r, default));
+
+        await Bad(new SavePlanRuleRequest("Läufer", "x|1", Text: "  "));
+        await Bad(new SavePlanRuleRequest("Läufer", "x|1", Dismissed: true, Text: "Satz"));
+        await Bad(new SavePlanRuleRequest("Läufer", "x|a b", Text: "Satz"));
+        await Bad(new SavePlanRuleRequest("Läufer", "x|1", Text: "Satz", Positions: ["8/8/8/8/8/8/8/8"]));
+        Assert.Empty(_db.RepertoirePlanRules);
+    }
 }
