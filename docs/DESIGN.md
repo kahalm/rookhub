@@ -2068,8 +2068,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   anzeigen“ bringt den Rest. Reihenfolge: Kapitel, Einleitung, Nebenvariante. Beginnt oder endet ein Text mitten im Satz, steht der Zug
   davor bzw. danach halbfett mit dabei („**4.Sc3**, und das zählt, wenn Schwarz **4...d5**“).
 - **Leseansicht** (`app-reading-view`, `shared/reading/`; Repertoire-Linie, geteilte Linie und Partiefenster): eine Partie oder Linie mit
-  Kommentaren und Varianten lesen. Breit steht rechts neben dem Brett oben eine Leiste, wo man ist, darunter der **Kommentar zum Zug auf
-  dem Brett** an festem Platz (40 % der Höhe) und darunter die Notation; die Spalte ist so hoch wie Brett und Zugleiste, beide Kästen
+  Kommentaren und Varianten lesen. Breit steht rechts neben dem Brett oben der **Kommentar zum Zug auf
+  dem Brett** an festem Platz (40 % der Höhe, mit Engine 28 %) und darunter die Notation; die Spalte ist so hoch wie Brett und Zugleiste, beide Kästen
   scrollen innen. In der Notation zeigt ein Punkt „hat Kommentar“, Varianten sind zugeklappt (erste Züge, Kommentaranfang) und öffnen
   unter ihrem Zug. Der Symbolschalter `chat_bubble_outline` links unter dem Brett („Kommentar neben dem Brett“, je Gerät gemerkt) holt die Kommentare in
   den Text der Notation, der Kasten entfällt. Handy (bis 768 px Breite, ab 560 px Höhe): fester Rahmen, Reiter Kommentar / Züge, immer
@@ -2077,7 +2077,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Leiste (`secondary-container`) eine Ebene zurück, Pfeile und Pfeiltasten bleiben in der Variante. Ein Zug im Kommentar zeigt nur seine
   Stellung, dieselbe Leiste führt zurück. Daneben schaltet `app-engine-toggle` die Engine zu (5.12): breit über der Notation, am Handy
   im Reiter Züge; ein Zug ihrer Linie zeigt ebenfalls nur seine Stellung. Hat eine Partie keinen einzigen Kommentar, entfallen Kasten
-  und Schalter, ohne Varianten die Leiste „Hauptlinie“, am Handy ohne Varianten auch die Reiter. Am Handy steht der Seitenkopf nicht über einer offenen Linie (`reading-hide`), „Alle Linien“ schon.
+  und Schalter, am Handy ohne Varianten auch die Reiter. Über einer offenen Linie steht nur „Alle Linien“, nicht der Seitenkopf (`reading-hide`); das Brett
+  füllt das Fenster. Die farbige Leiste steht breit direkt über der Notation, damit Kommentar und Engine nicht springen.
 - **Partiefenster** (Nachspiel-Dialog der Meisterpartien und „Ähnliche Partien“): Kopf mit Spielern und Schließen, darunter die
   Leseansicht. „In welchen Repertoires?“ und die Bewertungskurve stehen breit unter dem Brett, am Handy im dritten Reiter **Extras**
   (`more_horiz`); dort ist der Dialog der feste Rahmen, das Brett nie unter 200 px, der Inhalt darunter nie unter 90 px. In einer Variante

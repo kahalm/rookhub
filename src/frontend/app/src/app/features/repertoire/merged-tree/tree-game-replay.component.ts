@@ -31,8 +31,9 @@ import { splitLineComment } from '../reading-comment.util';
     }
   `,
   styles: [`
-    :host { display: block; }
-    app-reading-view { --reading-board: clamp(400px, calc(100vh - 260px), 640px); }
+    :host { display: block; --reading-around: 250px; }
+    :host-context(.app-fullscreen) { --reading-around: 150px; }
+    app-reading-view { --reading-board: clamp(400px, calc(100vh - var(--reading-around)), 720px); }
     .head { display: flex; align-items: center; gap: 4px 12px; margin-bottom: 8px; }
     .close-game { flex: none; min-height: 44px; margin-left: -8px; }
     .title { min-width: 0; margin: 0; overflow-wrap: anywhere; }
@@ -43,7 +44,7 @@ import { splitLineComment } from '../reading-comment.util';
       .title { font-size: 0.875rem; }
       .unreadable { padding: 0 12px; }
     }
-    @media (min-width: 2400px) { app-reading-view { --reading-board: clamp(400px, calc(100vh - 260px), 1040px); } }
+    @media (min-width: 2400px) { app-reading-view { --reading-board: clamp(400px, calc(100vh - var(--reading-around)), 1040px); } }
   `],
 })
 export class TreeGameReplayComponent {

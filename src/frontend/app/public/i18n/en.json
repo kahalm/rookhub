@@ -840,7 +840,6 @@
     "insteadOf": "Instead of {{move}}",
     "instead": "instead of {{move}}",
     "variation": "Variation: {{move}}",
-    "main": "Main line",
     "backToMain": "back to the main line",
     "backToVariation": "back to the variation {{move}}",
     "backToMove": "back to the move of the line",

@@ -49,7 +49,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
     NgComponentOutlet, NgTemplateOutlet, EngineToggleComponent, MatButtonModule, MatIconModule, TranslatePipe, SanPipe, IconLabelDirective, ChessBoardComponent, BoardTapComponent, MoveNavComponent,
     BottomTabsComponent, ReadingCommentComponent, ReadingMovesComponent,
   ],
-  host: { '[class.phone]': 'phone()', '(window:keydown)': 'onKeyDown($event)' },
+  host: { '[class.phone]': 'phone()', '[class.engine-on]': '!!engine()?.on()', '(window:keydown)': 'onKeyDown($event)' },
   template: `
     @let c = cursor();
     <div class="board-col">
@@ -85,8 +85,6 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
             @if (c.line().parent) { {{ 'reading.backToVariation' | translate:{ move: (first(c.line().parent!) | san:'text') } }} }
             @else { {{ 'reading.backToMain' | translate }} }</span>
         </button>
-      } @else if (!phone() && c.lines().length > 1) {
-        <div class="trail"><span>{{ 'reading.main' | translate }}</span></div>
       }
       @if (phone() ? shownTab() === 'comment' : commented() && !inText()) {
         <div class="box comment-box" #comment><app-reading-comment [cursor]="c" [split]="split()" /></div>
@@ -128,6 +126,10 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
     .trail:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }
     .box { box-sizing: border-box; overflow-y: auto; border: 1px solid var(--mat-sys-outline-variant); border-radius: 4px; }
     .comment-box { flex: 0 0 40%; padding: 12px 16px; }
+    :host(.engine-on) .comment-box { flex-basis: 28%; }
+    /* Die Leiste einer Variante steht direkt über den Zügen: Kommentar und Engine springen nicht, wenn sie kommt. */
+    .trail { order: 1; }
+    .moves-box { order: 2; }
     .engine-box { flex: none; }
     .moves-box { flex: 1 1 0; min-height: 0; padding: 8px 12px; }
 
@@ -136,7 +138,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
       /* Unter dem Brett bleibt der Kommentar im Bild. */
       .board-col { width: min(100%, var(--reading-board, 480px), max(300px, calc(100vh - 460px))); margin: 0 auto; }
       .side { height: auto; min-height: 0; }
-      .comment-box { flex: none; height: 180px; }
+      .comment-box, :host(.engine-on) .comment-box { flex: none; height: 180px; }
       .moves-box { flex: none; max-height: 60vh; }
     }
 
@@ -146,6 +148,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
     :host(.phone) .board-wrap { width: max(200px, min(100%, var(--reading-phone-board, calc(100dvh - 400px)))); margin: 0 auto; }
     :host(.phone) .nav { margin: 0; padding: 4px 0; }
     :host(.phone) .side { flex: 1 1 0; gap: 0; height: auto; min-height: 0; }
+    :host(.phone) .trail, :host(.phone) .moves-box { order: 0; }
     :host(.phone) .trail { border: 0; border-radius: 0; }
     :host(.phone) .box { flex: 1 1 0; height: auto; min-height: 0; max-height: none; padding: 10px 14px; border: 0; border-radius: 0;
       border-top: 1px solid var(--mat-sys-outline-variant); }

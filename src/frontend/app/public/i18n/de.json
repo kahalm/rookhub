@@ -840,7 +840,6 @@
     "insteadOf": "Statt {{move}}",
     "instead": "statt {{move}}",
     "variation": "Variante: {{move}}",
-    "main": "Hauptlinie",
     "backToMain": "zurück zur Hauptlinie",
     "backToVariation": "zurück zur Variante {{move}}",
     "backToMove": "zurück zum Zug der Linie",

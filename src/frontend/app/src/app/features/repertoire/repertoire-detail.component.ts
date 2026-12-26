@@ -290,7 +290,11 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
       align-items: flex-start;
     }
     .viewer-layout.off { display: none; }
-    app-reading-view { --reading-board: clamp(400px, calc(100vh - 340px), 640px); }
+    /* Beim Lesen einer Linie gehört das Fenster Brett und Text; „Alle Linien“ bringt den Kopf zurück. */
+    .detail-header.reading-hide { display: none; }
+    :host { --reading-around: 240px; }
+    :host-context(.app-fullscreen) { --reading-around: 150px; }
+    app-reading-view { --reading-board: clamp(400px, calc(100vh - var(--reading-around)), 720px); }
     .line-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
     .all-lines { flex: none; }
     .line-title { flex: 1; min-width: 0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -350,7 +354,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
 
     @media (max-width: 899.98px) {
       .detail-header { flex-wrap: wrap; }
-      app-reading-view { --reading-board: min(640px, max(300px, calc(100vh - 480px))); }
+      app-reading-view { --reading-board: min(640px, max(300px, calc(100vh - 400px))); }
       /* Moduswahl (und in Baum/Lochfinder der Abfragen-Knopf) rechtsbündig in EINER Zeile — in allen Modi an derselben
          Stelle und gleich hoch (v1-rk-repertoire-abfragen-knopf-wandert, Nachrunde). */
       .header-actions { flex-wrap: nowrap; margin-left: auto; }
@@ -404,7 +408,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
     @media (min-width: 2400px) {
       .detail-container { max-width: min(var(--page-max-width-wide, 1880px), 96vw); }
       .viewer-layout { --board-size: clamp(400px, calc(100vh - 300px), 1040px); }
-      app-reading-view { --reading-board: clamp(400px, calc(100vh - 340px), 1040px); }
+      app-reading-view { --reading-board: clamp(400px, calc(100vh - var(--reading-around)), 1040px); }
       .side-panel { min-width: 480px; }
     }
     /* Abfragen ist am Handy ein Symbolknopf; der Name steht im aria-label. */

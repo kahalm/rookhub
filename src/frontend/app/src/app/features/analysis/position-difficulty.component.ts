@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
+import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import type { LiveEngineSession } from '../games/live-engine-session';
 import { StockfishService } from '../puzzles/stockfish.service';
@@ -28,7 +29,7 @@ const URL = '/api/position-character';
   selector: 'app-position-difficulty',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, TranslatePipe, HelpHintComponent],
+  imports: [MatButtonModule, MatIconModule, TranslatePipe, HelpHintComponent, IconLabelDirective],
   providers: [StockfishService],   // eigener Kern: die laufende Suche der Leiste bleibt ungestört, beim Schließen ist er weg
   template: `
     @if (result() !== null) {
@@ -53,22 +54,20 @@ const URL = '/api/position-character';
         } @else if (sides() === null) {
           <span class="text loss" role="status">{{ 'positionDifficulty.sides.none' | translate }}</span>
         } @else {
-          <button mat-button type="button" class="compare" [disabled]="!result()" (click)="compare()">
-            <mat-icon>compare_arrows</mat-icon>{{ 'positionDifficulty.sides.button' | translate }}
-          </button>
+          <button mat-icon-button type="button" class="compare" [disabled]="!result()" (click)="compare()"
+                  [appIconLabel]="'positionDifficulty.sides.button' | translate"><mat-icon>compare_arrows</mat-icon></button>
         }
-        <app-help-hint icon="info_outline" [text]="'positionDifficulty.sides.info' | translate" />
+        @if (sides() !== undefined || progress() !== null) { <app-help-hint icon="info_outline" [text]="'positionDifficulty.sides.info' | translate" /> }
       </div>
     }
   `,
   styles: [`
-    :host { display: block; padding: 0 4px; font-size: .85rem; }
+    /* Alles in einer Zeile, solange es passt: darunter stehen die Züge. */
+    :host { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; padding: 0 4px; font-size: .85rem; }
     .row { display: flex; align-items: center; gap: 6px; min-height: 32px; }
-    .sides { min-height: 44px; }
     .text { min-width: 0; }
     .side { white-space: nowrap; }
     .loss { color: var(--mat-sys-on-surface-variant); }
-    .compare { min-height: 44px; margin-inline-start: -12px; }
   `],
 })
 export class PositionDifficultyComponent implements OnDestroy {
