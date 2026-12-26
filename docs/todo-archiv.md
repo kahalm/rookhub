@@ -146,7 +146,7 @@ Kleine klare Punkte aus Abschnitt 1. Rest und Nachmessung stehen als eigene Punk
 - **K3 Mehrdeutige Orte, Stufe 1**: ein einziger Haufen bei 8 km = Pin, Bestand noch nicht nachgelaufen (M13, Stufe 2: M1).
 - **K5 Crawler-VPN-Wechsel**: 1 s Leerlaufzeit und eine Wiederholung wie piratechess 52bc403 (M14).
 - **K6 PGN-Größengrenze der Partie-Analyse**: 1 Million Zeichen, geprüft vor dem Parsen (`GameAnalysisIntakeLimitTests`).
-- **K7 CSP**: `base-uri`, `form-action`, `frame-ancestors` in `nginx.conf` (M16).
+- **K7 CSP**: `base-uri`, `form-action`, `frame-ancestors` in `nginx.conf` (M16, erledigt am 2026-12-26: PDF- und EPUB-Bücher auf Dev in Chromium 161 und 111 geöffnet, keine CSP-Meldung).
 - **K8 Repertoire-Fortschritt je Kapitel**: `POST /api/repertoires/{id}/training/reset-lines`, Texte in 25 Sprachen.
 - **K9 Leeres Chessable-Repertoire**, **K10 ClubHub-Menüpunkt**, **K11 Ausblenden eines Fehlers meldet Fehlschlag**.
 - **K12 Abzugsangriff und verlorene Figur auch in der Widerlegung**: nur im Prompt für Claude (M15).

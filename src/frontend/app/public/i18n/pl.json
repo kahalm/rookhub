@@ -363,6 +363,7 @@
     "groupLibrary": "Analiza i kolekcja",
     "groupCommunity": "Społeczność",
     "guess": "Gra na punkty",
+    "endgames": "Trener końcówek",
     "tournamentCalendar": "Kalendarz turniejów",
     "tournamentHistory": "Moje turnieje",
     "tournamentBookmarks": "Zakładki",
@@ -2946,6 +2947,7 @@
         "training-videos": "Lekcje z trenerem",
         "favorites": "Ulubione",
         "guess": "Gra na punkty",
+        "endgames": "Trener końcówek",
         "games": "Partie",
         "reconstruct": "Odtwórz partię",
         "remembered": "Zapamiętane",
@@ -4400,6 +4402,13 @@
           "„Partie mistrzowskie” są otwarte dla wszystkich, nawet bez konta; grasz tam stroną zwycięzcy. Po zalogowaniu możesz też grać własne partie w „Twoje analizy” i wybrać stronę – dodaj partię jako PGN, a zostanie przeanalizowana w tle."
         ]
       },
+      "endgames": {
+        "t": "Trener końcówek",
+        "p": [
+          "Rozgrywaj podstawowe końcówki przeciwko botowi, który broni się jak najdłużej.",
+          "Masz figury i zaczynasz; bot gra samym królem. Mat wygrywa; pat, 50 posunięć bez bicia, trzykrotnie ta sama pozycja lub strata ostatniej figury to remis. Możesz cofać posunięcia, ale taka partia nie liczy się do najlepszego wyniku. Postęp jest zapisywany tylko na tym urządzeniu."
+        ]
+      },
       "games": {
         "t": "Partie i blankiety",
         "p": [
@@ -4953,6 +4962,70 @@
       "moveFailed": "Ten ruch nie działa w tej pozycji.",
       "games": "Partie ({{count}})",
       "anonHint": "Możesz przeglądać bez konta. Zamówienie policzenia partii wymaga zalogowania, bo zużywa czyjś czas silnika."
+    }
+  },
+  "endgames": {
+    "title": "Trener końcówek",
+    "intro": "Rozgrywaj podstawowe końcówki przeciwko botowi, który broni się jak najdłużej.",
+    "help": "Masz figury i zaczynasz; bot gra samym królem. Mat wygrywa; pat, 50 posunięć bez bicia, trzykrotnie ta sama pozycja lub strata ostatniej figury to remis. Możesz cofać posunięcia, ale taka partia nie liczy się do najlepszego wyniku. Postęp jest zapisywany tylko na tym urządzeniu.",
+    "back": "Wróć do końcówek",
+    "computing": "Obliczanie końcówki …",
+    "tableFailed": "Nie udało się obliczyć końcówki na tym urządzeniu.",
+    "yourTurn": "Twój ruch: daj mata czarnemu królowi.",
+    "botTurn": "Bot wykonuje ruch …",
+    "yourMoves": "Twoje posunięcia",
+    "shortest": "Najkrótszy mat",
+    "perfect": "To najkrótszy możliwy mat.",
+    "newBest": "Nowy najlepszy wynik!",
+    "notSaved": "Nie udało się zapisać postępu na tym urządzeniu.",
+    "takeBack": "Cofnij posunięcie",
+    "takenBack": "Cofnięte: {{count}}",
+    "takenBackResult": "Cofnięte posunięcia: {{count}}. Rozwiązane, ale nie liczy się do najlepszego wyniku.",
+    "newPosition": "Nowa pozycja",
+    "samePosition": "Ta sama pozycja jeszcze raz",
+    "hard": "Trudne: król w centrum",
+    "hardNext": "Obowiązuje od następnej pozycji.",
+    "moves": "Posunięcia",
+    "progress": {
+      "none": "Jeszcze nierozwiązane",
+      "solved": "Rozwiązane: {{count}}×",
+      "best": "najlepszy wynik: najkrótszy mat +{{count}}",
+      "perfect": "najlepszy wynik: najkrótszy mat"
+    },
+    "themes": {
+      "queen": {
+        "title": "Król i hetman",
+        "text": "Zepchnij króla na brzeg i daj mata, unikając pata."
+      },
+      "rook": {
+        "title": "Król i wieża",
+        "text": "Odetnij króla wieżą i zbliż własnego króla."
+      },
+      "rooks": {
+        "title": "Król i dwie wieże",
+        "text": "Spychaj króla rząd po rzędzie obiema wieżami."
+      }
+    },
+    "end": {
+      "mate": {
+        "title": "Szach-mat!"
+      },
+      "stalemate": {
+        "title": "Remis przez pata",
+        "text": "Czarny król nie jest szachowany, ale nie ma legalnego ruchu: każde zaznaczone pole jest dla niego niedostępne. Dlatego partia kończy się remisem. Cofnij posunięcie i zostaw królowi pole albo daj szacha."
+      },
+      "material": {
+        "title": "Remis: brak figur",
+        "text": "Król zbił twoją ostatnią figurę, a sam król nie może dać mata. Cofnij posunięcie i trzymaj figurę bronioną lub poza zasięgiem króla."
+      },
+      "repetition": {
+        "title": "Remis przez powtórzenie",
+        "text": "Ta sama pozycja wystąpiła trzy razy. Cofnij posunięcie i spróbuj innego planu."
+      },
+      "fifty": {
+        "title": "Remis według reguły 50 posunięć",
+        "text": "Minęło 50 posunięć bez bicia. Zacznij od nowa i używaj króla i figur razem."
+      }
     }
   },
   "tournamentDirectory": {

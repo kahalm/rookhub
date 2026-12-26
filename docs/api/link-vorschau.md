@@ -53,6 +53,7 @@ Basis-URL für `og:url`/`og:image`: `App:BaseUrl`; Turnierseite `App:TurnierBase
 | `/weekly/{id}` | Wochenpost (öffentlich lesbar) | keine | Karte: erstes Puzzle (Löser-Sicht), Titel, Anzahl, Datum; nur veröffentlichte (`weekly`) |
 | `/analysis?fen=…&orientation=black` | Analysebrett mit Stellung (⋮ → „Stellung teilen") | keine | Diagramm + Zugrecht (`position`, Kennung `w-`/`b-` + FEN base64url) |
 | `/maxims` | Merksätze | keine | keine (offen: allgemeine Karte) |
+| `/endgames`, `/endgames/{thema}`, `/endgames/duel/{endspiel}` | Endspieltrainer (zufällige Stellung) | keine | keine (offen: allgemeine Karte) |
 | `/ebooks`, `/ebooks/{id}` | Bibliothek (Datei nur mit Freigabe/Ausweis) | keine | keine (offen: Titelbild öffentlicher Bücher) |
 | `/{slug}`, `/{slug}/{kapitel}` | öffentlicher Kurs (Kurz-URL) | keine | seit 2026-11-22 Karte „Chess course“/„Course chapter“: erste Aufgabe in Löser-Sicht, Name, Kapitel, Anzahl Stellungen (`course`, Kennung `{slug}` bzw. `{slug}~{kapitel base64url}`). Nur `IsPublic` + `PublicSlug`; die Weiche schickt nur Vorschau-Abrufer (siehe „Kurs-Kurz-URLs“) |
 | `/guess/{id}` | Punktepartie | keine | keine (offen) |

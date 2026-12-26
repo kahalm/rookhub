@@ -417,9 +417,6 @@ _Nutzen gering_
 - [ ] **M15 · Fehler-Erklärungen nach dem Tag lesen**
       Der Prompt nennt seit 1.201.0 Abzugsangriffe und verlorene Figuren auch in der Widerlegung und ist länger. Ein,
       zwei neue Texte auf Prod lesen (falsche Behauptungen, Länge).
-- [ ] **M16 · CSP: ein EPUB auf Dev öffnen**
-      Die CSP hat seit 1.201.0 `base-uri`, `form-action` und `frame-ancestors`. Der EPUB-Leser arbeitet mit iframes und
-      blob-Adressen: einmal ein echtes Buch auf Dev öffnen und die Konsole ansehen.
 - [ ] **M4 · Übungen: Motiv „gefangene Figur“ (`trappedPiece`)**
       Regel entwerfen, Übereinstimmung mit dem Lichess-Thema an den Prod-Aufgaben messen, erst dann einbauen (echter
       Fall: Partie 224, 34.Lg5). `capturingDefender` (23 %), `advancedPawn` (55 %) und Ablenkung bleiben draußen;

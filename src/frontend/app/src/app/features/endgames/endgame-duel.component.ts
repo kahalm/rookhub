@@ -1,0 +1,257 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatCardModule } from '@angular/material/card';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatIconModule } from '@angular/material/icon';
+import { TranslatePipe } from '@ngx-translate/core';
+import { Chess } from 'chess.js';
+import { Key } from 'chessground/types';
+import { AuthService } from '../../core/auth.service';
+import { SanPipe } from '../../shared/chess/san.pipe';
+import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
+import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
+import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
+import { MaiaEngineService } from '../analysis/maia/maia-engine.service';
+import { TablebaseService } from '../analysis/tablebase.service';
+import { PuzzleBoardComponent } from '../puzzles/puzzle-board.component';
+import { BOT_STRENGTHS, BotStrength, chooseDuelMove, chooseHumanMove, chooseTrickyMove } from './endgame-duel-bot';
+import { DuelChance, DuelEnd, DuelGame, DuelGoal, DuelMove, DuelStart } from './endgame-duel';
+import { DuelKind, DuelSide, EndgameDuel, duelById, duelKey, duelStart, isDrawn } from './endgame-duels';
+import { EndgameOracle, JudgedMove, OracleUnavailable, TableOracle, TablebaseOracle, Verdict } from './endgame-oracle';
+import { EndgameProgress, NO_PROGRESS } from './endgame-progress';
+import { EndgameProgressComponent } from './endgame-progress.component';
+import { EndgameTablesService } from './endgame-tables.service';
+
+/** Der eigene Zug soll zu sehen sein, bevor der Bot antwortet. */
+export const DUEL_DELAY_MS = 400;
+/** So oft fragt die Seite nach einem Ausfall der Endspiel-Datenbank von selbst nach, danach nur noch auf Knopfdruck. */
+const RETRIES = 5;
+
+/** Stärke des Bots → Lichess-Wertung, in der Maia zieht. */
+const MAIA_ELO: Readonly<Record<BotStrength, number>> = { easy: 1000, medium: 1600, strong: 2200 };
+
+interface View {
+  fen: string;
+  ready: boolean;
+  userToMove: boolean;
+  dests: Map<Key, Key[]>;
+  lastMove?: [Key, Key];
+  check: boolean;
+  end: DuelEnd | null;
+  passed: boolean;
+  goal: DuelGoal | null;
+  par: number | null;
+  total: number | null;
+  mistake: DuelMove | null;
+  mistakes: DuelMove[];
+  chances: DuelChance[];
+  onlyMoves: { found: number; all: number };
+  userMoves: number;
+  movesLeft: number;
+  takebacks: number;
+  sans: { no: number; white: string; black?: string }[];
+}
+
+/** Übung mit Figuren auf beiden Seiten, `/endgames/duel/:duel` (docs/frontend/endspieltrainer.md). */
+@Component({
+  selector: 'app-endgame-duel',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, MatButtonModule, MatButtonToggleModule, MatCardModule, MatIconModule, MatProgressBarModule, MatSlideToggleModule, TranslatePipe, SanPipe, HelpHintComponent,
+    IconLabelDirective, LoadErrorComponent, LoadingSpinnerComponent, PuzzleBoardComponent, EndgameProgressComponent],
+  templateUrl: './endgame-duel.component.html',
+  styleUrl: './endgame-play.component.scss',
+})
+export class EndgameDuelComponent {
+  private readonly tablesService = inject(EndgameTablesService);
+  private readonly tablebase = inject(TablebaseService);
+  private readonly router = inject(Router);
+  private readonly store = new EndgameProgress(inject(AuthService).currentUser?.userId);
+
+  readonly duel = signal<EndgameDuel | null>(null);
+  readonly side = signal<DuelSide>('strong');
+  readonly kind = signal<DuelKind>('random');
+  readonly kinds = computed(() => this.duel()?.kinds[this.side()] ?? []);
+  readonly strength = signal<BotStrength>(this.store.choice('strength', ['medium', 'easy', 'strong']));
+  protected readonly strengths = BOT_STRENGTHS;
+  /** Remis-Endspiel: Stärke wählbar, der Bot darf danebengreifen. */
+  readonly drawn = computed(() => { const d = this.duel(); return !!d && isDrawn(d, this.side(), this.kind()); });
+  readonly start = signal<DuelStart | null>(null);
+  readonly view = signal<View | null>(null);
+  readonly failed = signal(false);
+  /** Die Endspiel-Datenbank antwortet nicht: `busy` = sie bremst uns, sonst Ausfall. */
+  readonly waiting = signal<'busy' | 'down' | null>(null);
+  readonly progress = signal(NO_PROGRESS);
+  readonly result = signal<{ saved: boolean; newBest: boolean } | null>(null);
+
+  readonly tricky = signal(this.store.choice('tricky', ['off', 'on']) === 'on');
+  /** Tricks helfen nur einem Bot, der nicht ohnehin gewonnen steht. */
+  readonly canTrick = computed(() => this.kind() !== 'anyway' && !this.resisting());
+  /** Verlorene Stellung: Es zählt, wie lange der Nutzer durchhält. */
+  readonly resisting = computed(() => !!this.duel()?.local && this.side() === 'weak' && this.kind() !== 'critical');
+  protected readonly maia = inject(MaiaEngineService);
+  readonly human = signal(this.store.choice('human', ['off', 'on']) === 'on');
+  protected readonly maiaElo = computed(() => MAIA_ELO[this.strength()]);
+
+  private oracle: EndgameOracle | null = null;
+  private game: DuelGame | null = null;
+  private timer?: ReturnType<typeof setTimeout>;
+  private retries = 0;
+
+  constructor() {
+    inject(ActivatedRoute).paramMap.pipe(takeUntilDestroyed()).subscribe(p => {
+      const duel = duelById(p.get('duel'));
+      if (duel) void this.open(duel); else void this.router.navigate(['/endgames'], { replaceUrl: true });
+    });
+    inject(DestroyRef).onDestroy(() => { clearTimeout(this.timer); this.game = null; this.duel.set(null); this.maia.release(); });
+  }
+
+  async open(duel: EndgameDuel): Promise<void> {
+    clearTimeout(this.timer);
+    this.game = null;
+    this.duel.set(duel);
+    this.failed.set(false);
+    this.view.set(null);
+    this.side.set(this.store.choice<DuelSide>(`${duel.id}:side`, ['strong', 'weak']));
+    this.kind.set(this.store.choice(`${duel.id}:${this.side()}`, duel.kinds[this.side()]));
+    try {
+      if (duel.local) {
+        const tables = await this.tablesService.loadQueenRook();
+        if (this.duel() !== duel) return;
+        this.oracle = new TableOracle(tables);
+      } else this.oracle = new TablebaseOracle(this.tablebase);
+      this.prepareMaia();
+      this.newPosition();
+    } catch { if (this.duel() === duel) this.failed.set(true); }
+  }
+
+  setSide(side: DuelSide): void {
+    const duel = this.duel()!;
+    this.side.set(side);
+    this.store.setChoice(`${duel.id}:side`, side);
+    this.kind.set(this.store.choice(`${duel.id}:${side}`, duel.kinds[side]));
+    this.prepareMaia();
+    this.newPosition();
+  }
+
+  setKind(kind: DuelKind): void {
+    this.kind.set(kind);
+    this.store.setChoice(`${this.duel()!.id}:${this.side()}`, kind);
+    this.prepareMaia();
+    this.newPosition();
+  }
+
+  /** Gilt ab dem nächsten Zug des Bots. */
+  setStrength(strength: BotStrength): void {
+    this.strength.set(strength);
+    this.store.setChoice('strength', strength);
+  }
+
+  setTricky(on: boolean): void {
+    this.tricky.set(on);
+    this.store.setChoice('tricky', on ? 'on' : 'off');
+  }
+
+  setHuman(on: boolean): void {
+    this.human.set(on);
+    this.store.setChoice('human', on ? 'on' : 'off');
+    this.prepareMaia();
+  }
+
+  /** Liegt das Modell schon auf dem Gerät, startet es; sonst fragt die Karte vor dem Laden (46 MB). */
+  private prepareMaia(): void { if (this.human() && this.kind() === 'anyway') void this.maia.prepare(); }
+
+  private async botMove(chess: Chess, verdict: Verdict, random?: () => number): Promise<JudgedMove | null> {
+    const strength = this.strength();
+    if (this.kind() === 'anyway' && this.human() && this.maia.status() === 'ready' && verdict.outcome === 0) {
+      const uci = await this.maia.chooseMove(chess.fen(), this.maiaElo()).catch(() => null);
+      const move = verdict.moves.find(m => m.from + m.to === uci);
+      if (move) return move;
+    }
+    if (this.tricky() && this.canTrick()) return chooseTrickyMove(chess, verdict, this.oracle!, random);
+    return this.drawn() ? chooseHumanMove(chess, verdict, strength, random) : chooseDuelMove(chess, verdict, random);
+  }
+
+  newPosition(): void { this.begin(duelStart(this.duel()!, this.side(), this.kind(), this.oracle instanceof TableOracle ? this.oracle : null, Math.random, this.start()?.fen)); }
+  samePosition(): void { this.begin({ ...this.start()! }); }
+
+  private begin(start: DuelStart): void {
+    this.start.set(start);
+    this.result.set(null);
+    this.progress.set(this.store.of(this.key()));
+    this.game = new DuelGame(start, this.oracle!, (c, v, r) => this.botMove(c, v, r));
+    this.advance();
+  }
+
+  private key(): string { return duelKey(this.duel()!, this.side(), this.kind()); }
+
+  onMove(move: { orig: Key; dest: Key }): void {
+    if (!this.game?.play(move.orig, move.dest)) return;
+    if (this.game.mistake && !this.game.end) this.refresh(); else this.advance(DUEL_DELAY_MS);
+  }
+
+  goOn(): void { this.game!.goOn(); this.advance(); }
+
+  takeBack(to?: DuelMove): void {
+    this.game!.takeBack(to);
+    this.result.set(null);
+    this.advance();
+  }
+
+  /** Bot antworten lassen und das nächste Urteil holen; bei einem Ausfall später noch einmal. */
+  advance(delay = 0): void {
+    clearTimeout(this.timer);
+    this.waiting.set(null);
+    this.refresh();
+    if (this.game!.end) { this.finish(); return; }
+    if (delay) this.timer = setTimeout(() => void this.step(), delay); else void this.step();
+  }
+
+  /** „Erneut versuchen“. */
+  retry(): void { this.retries = 0; this.advance(); }
+
+  private async step(): Promise<void> {
+    const game = this.game!;
+    try {
+      const current = await game.advance();
+      if (!current || this.game !== game) return;
+      this.retries = 0;
+      this.refresh();
+      if (game.end) this.finish();
+    } catch (e) {
+      if (this.game !== game) return;
+      this.refresh();
+      const busy = e instanceof OracleUnavailable && e.rateLimited;
+      this.waiting.set(busy ? 'busy' : 'down');
+      clearTimeout(this.timer);
+      if (this.retries++ < RETRIES) this.timer = setTimeout(() => { this.waiting.set(null); void this.step(); }, busy ? 60_000 : 15_000);
+    }
+  }
+
+  private finish(): void {
+    const g = this.game!, total = g.total;
+    if (this.result() || (!g.passed && g.goal !== 'resist')) return;
+    const over = this.tricky() || total === null || g.par === null || (g.goal !== 'win' && g.goal !== 'resist') ? null : Math.max(0, g.goal === 'win' ? total - g.par : g.par - total);
+    this.result.set(this.store.recordMate(this.key(), over, g.takebacks === 0));
+    this.progress.set(this.store.of(this.key()));
+  }
+
+  private refresh(): void {
+    const g = this.game!, moves = g.moves, last = moves.at(-1);
+    const sans: View['sans'] = [];
+    for (const m of moves) {
+      if (m.color === 'w' || !sans.length) sans.push({ no: Number(m.before.split(' ')[5]), white: m.color === 'w' ? m.san : '…', black: m.color === 'b' ? m.san : undefined });
+      else sans[sans.length - 1].black = m.san;
+    }
+    this.view.set({
+      fen: g.fen, sans, ready: g.ready, userToMove: g.userToMove, end: g.end, passed: g.passed, goal: g.goal, par: g.par, total: g.total,
+      dests: g.dests() as Map<Key, Key[]>,
+      lastMove: last && [last.from, last.to],
+      check: g.inCheck, mistake: g.mistake, mistakes: g.mistakes, chances: [...g.chances], onlyMoves: g.onlyMoves, userMoves: g.played.length, movesLeft: g.movesLeft, takebacks: g.takebacks,
+    });
+  }
+}
