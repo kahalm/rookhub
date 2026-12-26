@@ -44,6 +44,7 @@ import { moveTrends } from '../move-trend.util';
 import { TreePopularityService } from '../tree-popularity.service';
 import { BoardEnginePanelComponent } from '../../games/board-engine-panel.component';
 import { EngineToggleComponent } from '../../../shared/engine-toggle/engine-toggle.component';
+import { HeightHandleComponent } from '../../../shared/height-handle/height-handle.component';
 import { draftKey, draftOf, knownLength } from './draft.util';
 import { StockfishService } from '../../puzzles/stockfish.service';
 import { MergedTreePrefsService } from './merged-tree-prefs.service';
@@ -101,7 +102,7 @@ type View = 'loading' | 'error' | 'noRepertoires' | 'noneSelected' | 'noLines' |
     RouterLink, MatButtonModule, MatButtonToggleModule, MatIconModule, MatMenuModule, MatTooltipModule, TranslatePipe, HelpHintComponent, IconLabelDirective,
     LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, RepertoireTreeComponent, PositionRepertoiresComponent, PositionCommentsComponent,
     NgTemplateOutlet, TreeBottomBarComponent, TreeFrameBarDirective, TreeListBarComponent, TreeMoveRowComponent, TreeOptionsComponent, TreePlayerRowComponent,
-    TreePlayerGamesComponent, TreeGameReplayComponent, BoardEnginePanelComponent, EngineToggleComponent,
+    TreePlayerGamesComponent, TreeGameReplayComponent, BoardEnginePanelComponent, EngineToggleComponent, HeightHandleComponent,
   ],
   providers: [TreePopularityService, MergedTreePrefsService, OwnLineRemovalService, TreePlayerGamesService, TreeEvaluationService, BoardEngineService, TreeDisplayService, StockfishService, PositionNotesService, MoveNotesService],
   templateUrl: './merged-tree.component.html',

@@ -836,6 +836,7 @@
     "pending": "{{count}} book games are still being indexed, so the list may be incomplete."
   },
   "reading": {
+    "resize": "Drag to change the height (double-click: default height)",
     "commentBeside": "Comment next to the board",
     "insteadOf": "Instead of {{move}}",
     "instead": "instead of {{move}}",
@@ -1880,7 +1881,7 @@
       "tabsLabel": "Sections of the merged tree",
       "tabs": {"moves": "Moves", "lines": "Lines", "train": "Train", "options": "Options"},
       "comments": {
-        "ask": "Show comments on the starting position","title": "Comments", "loading": "Reading comments …", "failed": "The comments could not be loaded.", "none": "There are no comments on this position.", "variation": "Side variation", "otherLines": "and {{count}} more", "from": "from {{count}} lines", "fromOne": "from 1 line", "more": "more", "less": "less", "all": "Show all {{count}} comments", "truncated": "Not all lines were read, there are very many.", "pending": "{{count}} repertoires are still being read in, their comments are missing for now.", "pendingOne": "{{count}} repertoire is still being read in, its comments are missing for now."},
+        "ask": "Show comments on the starting position","title": "Comments", "loading": "Reading comments …", "failed": "The comments could not be loaded.", "none": "There are no comments on this position.", "variation": "Side variation", "otherLines": "and {{count}} more", "lines": "{{count}} lines", "repertoires": "{{count}} repertoires", "more": "more", "less": "less", "all": "Show all {{count}} comments", "truncated": "Not all lines were read, there are very many.", "pending": "{{count}} repertoires are still being read in, their comments are missing for now.", "pendingOne": "{{count}} repertoire is still being read in, its comments are missing for now."},
       "boardRow": "Board",
       "repertoiresRow": "Repertoires",
       "writeRow": "Write to",

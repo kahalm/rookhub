@@ -45,11 +45,22 @@ export const PLACES_SHOWN = 3;
             @let open = expanded().has(keyOf(c));
             <div class="comment">
               <p class="text" [class.short]="!open" [attr.data-index]="i">@if (c.moveBefore; as m) {<span class="move">{{ m | san:'text' }}</span>{{ glued(c.text) ? '' : ' ' }}}{{ c.text }}@if (c.moveAfter; as m) {{{ ' ' }}<span class="move">{{ m | san:'text' }}</span>}</p>
-              <button type="button" class="origin" [attr.aria-expanded]="placesOn()" (click)="togglePlaces()">
-                {{ (linesOf(c) === 1 ? 'repertoire.mergedTree.comments.fromOne' : 'repertoire.mergedTree.comments.from') | translate: { count: linesOf(c) } }}
-                <mat-icon aria-hidden="true">{{ placesOn() ? 'expand_less' : 'expand_more' }}</mat-icon>
-              </button>
-              @if (placesOn()) {
+              @let from = origin(c);
+              @if (from.only; as p) {
+                <button type="button" class="origin only" [disabled]="opening() === p" (click)="openLine(p)">
+                  <span class="line">{{ (p.lineName | san:'text') || ('positionInReps.unnamedLine' | translate) }}</span>
+                  @if (p.kind === 'variation') { <span class="mark">{{ 'repertoire.mergedTree.comments.variation' | translate }}</span> }
+                  <span class="common">{{ where(p) }}</span>
+                  @if (opening() === p) { <mat-spinner diameter="14" /> }
+                </button>
+              } @else {
+                <button type="button" class="origin" [attr.aria-expanded]="placesOn()" (click)="togglePlaces()">
+                  <span class="common">{{ from.common || ('repertoire.mergedTree.comments.repertoires' | translate: { count: from.repertoires }) }}</span>
+                  <span class="count">{{ 'repertoire.mergedTree.comments.lines' | translate: { count: from.lines } }}</span>
+                  <mat-icon aria-hidden="true">{{ placesOn() ? 'expand_less' : 'expand_more' }}</mat-icon>
+                </button>
+              }
+              @if (!from.only && placesOn()) {
               <ul class="places">
                 @for (p of open ? c.places : c.places.slice(0, placesShown); track $index) {
                   <li>
@@ -96,9 +107,13 @@ export const PLACES_SHOWN = 3;
     /* Vom Zug ergänzt, steht nicht im Kommentar selbst. */
     .move { font-weight: 500; white-space: nowrap; }
     .text.short { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-    /* Woher der Kommentar kommt, steht erst auf Wunsch da: der Text ist wichtiger. */
-    .origin { display: inline-flex; align-items: center; gap: 2px; min-height: 28px; margin: 2px 0 -4px; padding: 0; border: 0; background: none; font: inherit;
-      font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); cursor: pointer; }
+    /* Eine Zeile: die einzige Linie oder was allen gemeinsam ist. Zu Langes kürzt sich, die Zahl der Linien bleibt stehen. */
+    .origin { display: flex; align-items: center; gap: 8px; max-width: 100%; min-height: 28px; margin: 2px 0 -4px; padding: 0; border: 0; background: none;
+      font: inherit; font-size: 0.8rem; text-align: left; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); cursor: pointer; }
+    .origin .line, .common { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .origin .line { flex: 0 1 auto; max-width: 60%; }
+    .count, .origin .mark, .origin mat-icon { flex: none; }
+    .count { margin-right: -6px; }
     .origin mat-icon { font-size: 18px; width: 18px; height: 18px; }
     .origin:hover { color: var(--rh-ink); }
     .origin:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
@@ -229,7 +244,17 @@ export class PositionCommentsComponent {
 
   togglePlaces(): void { this.placesOn.update(on => !on); writeCommentPlacesOn(this.placesOn()); }
 
-  linesOf(c: PositionComment): number { return c.places.reduce((n, p) => n + Math.max(p.lineCount, 1), 0); }
+  /** Die einzige Linie des Kommentars oder das, was allen Fundstellen gemeinsam ist: Repertoire, dann Kapitel. */
+  origin(c: PositionComment): { only: PositionCommentPlace | null; common: string; repertoires: number; lines: number } {
+    const [first] = c.places, all = (same: (p: PositionCommentPlace) => boolean) => c.places.every(same);
+    const lines = c.places.reduce((n, p) => n + Math.max(p.lineCount, 1), 0);
+    const repertoire = !!first && all(p => p.repertoireId === first.repertoireId);
+    const chapter = repertoire && all(p => p.chapter === first.chapter);
+    return {
+      only: lines === 1 ? first : null, lines, repertoires: new Set(c.places.map(p => p.repertoireId)).size,
+      common: chapter ? this.where(first) : repertoire ? first.repertoireName : '',
+    };
+  }
 
   openLine(p: PositionCommentPlace): void {
     this.opening.set(p);

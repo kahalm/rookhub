@@ -31,9 +31,9 @@ import { splitLineComment } from '../reading-comment.util';
     }
   `,
   styles: [`
-    :host { display: block; --reading-around: 250px; }
-    :host-context(.app-fullscreen) { --reading-around: 150px; }
-    app-reading-view { --reading-board: clamp(400px, calc(100vh - var(--reading-around)), 720px); }
+    :host { display: block; --reading-around: 300px; }
+    :host-context(.app-fullscreen) { --reading-around: 210px; }
+    app-reading-view { --reading-board: clamp(400px, calc(100vh - var(--reading-around)), 640px); }
     .head { display: flex; align-items: center; gap: 4px 12px; margin-bottom: 8px; }
     .close-game { flex: none; min-height: 44px; margin-left: -8px; }
     .title { min-width: 0; margin: 0; overflow-wrap: anywhere; }

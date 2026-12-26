@@ -16,7 +16,7 @@ import { LiveEnginePanelComponent } from './live-engine-panel.component';
       </app-live-engine-panel>
     }
   `,
-  styles: [':host { display: block; }'],
+  styles: [':host { display: flex; flex-direction: column; min-height: 0; }'],
 })
 export class BoardEnginePanelComponent {
   readonly engine = inject(BoardEngineService);

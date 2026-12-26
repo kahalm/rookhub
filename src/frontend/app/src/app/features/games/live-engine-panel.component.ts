@@ -88,9 +88,10 @@ import { SanPipe } from '../../shared/chess/san.pipe';
     </section>
   `,
   styles: [`
-    :host { display: block; width: 100%; }
+    /* Bekommt das Fenster weniger Höhe als der Inhalt braucht, scrollt es innen und der Rahmen bleibt ganz. */
+    :host { display: flex; flex-direction: column; min-height: 0; width: 100%; }
     .live {
-      display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border-radius: 6px;
+      display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow-y: auto; padding: 6px 8px; border-radius: 6px;
       border: 1px solid color-mix(in srgb, #42a5f5 45%, transparent);
     }
     .head { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; }

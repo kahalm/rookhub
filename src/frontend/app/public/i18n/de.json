@@ -836,6 +836,7 @@
     "pending": "{{count}} Buchpartien werden noch eingelesen, die Liste kann unvollständig sein."
   },
   "reading": {
+    "resize": "Ziehen ändert die Höhe (Doppelklick: Standardhöhe)",
     "commentBeside": "Kommentar neben dem Brett",
     "insteadOf": "Statt {{move}}",
     "instead": "statt {{move}}",
@@ -1880,7 +1881,7 @@
       "tabsLabel": "Bereiche des Gesamtbaums",
       "tabs": {"moves": "Züge", "lines": "Linien", "train": "Trainieren", "options": "Optionen"},
       "comments": {
-        "ask": "Kommentare zur Grundstellung anzeigen","title": "Kommentare", "loading": "Kommentare werden gelesen …", "failed": "Die Kommentare konnten nicht geladen werden.", "none": "Zu dieser Stellung gibt es keine Kommentare.", "variation": "Nebenvariante", "otherLines": "und {{count}} weitere", "from": "aus {{count}} Linien", "fromOne": "aus 1 Linie", "more": "mehr", "less": "weniger", "all": "Alle {{count}} Kommentare anzeigen", "truncated": "Nicht alle Linien gelesen, es sind sehr viele.", "pending": "{{count}} Repertoires werden noch eingelesen, ihre Kommentare fehlen noch.", "pendingOne": "{{count}} Repertoire wird noch eingelesen, seine Kommentare fehlen noch."},
+        "ask": "Kommentare zur Grundstellung anzeigen","title": "Kommentare", "loading": "Kommentare werden gelesen …", "failed": "Die Kommentare konnten nicht geladen werden.", "none": "Zu dieser Stellung gibt es keine Kommentare.", "variation": "Nebenvariante", "otherLines": "und {{count}} weitere", "lines": "{{count}} Linien", "repertoires": "{{count}} Repertoires", "more": "mehr", "less": "weniger", "all": "Alle {{count}} Kommentare anzeigen", "truncated": "Nicht alle Linien gelesen, es sind sehr viele.", "pending": "{{count}} Repertoires werden noch eingelesen, ihre Kommentare fehlen noch.", "pendingOne": "{{count}} Repertoire wird noch eingelesen, seine Kommentare fehlen noch."},
       "boardRow": "Brett",
       "repertoiresRow": "Repertoires",
       "writeRow": "Schreiben in",

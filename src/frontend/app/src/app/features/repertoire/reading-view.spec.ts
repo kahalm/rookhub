@@ -58,8 +58,10 @@ describe('ReadingViewComponent', () => {
   it('der Schalter holt die Kommentare in den Text und merkt es sich', () => {
     const { el, click } = make();
     expect(el.querySelector('.beside')!.getAttribute('aria-pressed')).toBe('true');
+    expect(el.querySelector('app-height-handle')).not.toBeNull();
     click('.beside');
     expect(el.querySelector('.comment-box')).toBeNull();
+    expect(el.querySelector('app-height-handle')).withContext('nichts zu verteilen').toBeNull();
     expect(el.querySelector('.moves-box')!.textContent).toContain('Der Läufer zielt auf f7.');
     expect(el.querySelector('.beside')!.getAttribute('aria-pressed')).toBe('false');
     expect(localStorage.getItem(READING_IN_TEXT_KEY)).toBe('1');

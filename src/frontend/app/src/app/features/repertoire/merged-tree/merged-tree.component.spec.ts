@@ -805,9 +805,11 @@ describe('MergedTreeComponent', () => {
       setup(); open();
       const comments = () => fixture.debugElement.query(d => d.componentInstance instanceof FakeCommentsComponent)?.componentInstance as FakeCommentsComponent;
       expect(comments().lazy()).toBeTrue();
+      expect(el().querySelector('.info + app-height-handle')).not.toBeNull();
       page.play('e4'); settle();
       expect(comments().lazy()).toBeFalse();
       toggle();
+      expect(el().querySelector('app-height-handle')).withContext('nichts zu verteilen').toBeNull();
       expect(box()).withContext('ohne Knöpfe zum Zug ganz weg').toBeNull();
       expect(localStorage.getItem('rh.repertoire.treeComments')).toBe('0');
       toggle();

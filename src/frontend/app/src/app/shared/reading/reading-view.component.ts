@@ -6,6 +6,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { BottomTab, BottomTabsComponent } from '../bottom-tabs/bottom-tabs.component';
 import { SanPipe } from '../chess/san.pipe';
 import { EngineToggleComponent } from '../engine-toggle/engine-toggle.component';
+import { HeightHandleComponent } from '../height-handle/height-handle.component';
 import { IconLabelDirective } from '../icon-label/icon-label.directive';
 import { isBoardHotkey } from '../keyboard.util';
 import { PHONE_QUERY, mediaSignal } from '../layout/wide-media';
@@ -47,7 +48,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     NgComponentOutlet, NgTemplateOutlet, EngineToggleComponent, MatButtonModule, MatIconModule, TranslatePipe, SanPipe, IconLabelDirective, ChessBoardComponent, BoardTapComponent, MoveNavComponent,
-    BottomTabsComponent, ReadingCommentComponent, ReadingMovesComponent,
+    BottomTabsComponent, ReadingCommentComponent, ReadingMovesComponent, HeightHandleComponent,
   ],
   host: { '[class.phone]': 'phone()', '[class.engine-on]': '!!engine()?.on()', '(window:keydown)': 'onKeyDown($event)' },
   template: `
@@ -86,7 +87,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
             @else { {{ 'reading.backToMain' | translate }} }</span>
         </button>
       }
-      <div class="info">
+      <div class="info" #info>
       @if (phone() ? shownTab() === 'comment' : commented() && !inText()) {
         <div class="box comment-box" #comment><app-reading-comment [cursor]="c" [split]="split()" /></div>
       }
@@ -94,6 +95,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
         @if (e.on() && engineVisible()) { <div class="engine-box"><ng-container [ngComponentOutlet]="e.panel" [ngComponentOutletInjector]="e.injector" /></div> }
       }
       </div>
+      @if (!phone() && ((commented() && !inText()) || engine()?.on())) { <app-height-handle [box]="info" [withEngine]="!!engine()?.on()" /> }
       @if (!phone() || shownTab() === 'moves') {
         <div class="box moves-box"><app-reading-moves [cursor]="c" [split]="split()" [inText]="!phone() && inText()" [single]="phone()" /></div>
       }
@@ -117,7 +119,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
     .extras { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
     .beside.on { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
     /* So hoch wie die Brettspalte, egal wie lang der Inhalt ist; beide Kästen scrollen innen. */
-    .side { container: reading-side / inline-size; display: flex; flex-direction: column; gap: 12px; min-width: 0; height: 0; min-height: 100%; }
+    .side { display: flex; flex-direction: column; gap: 12px; min-width: 0; height: 0; min-height: 100%; }
     .trail { flex: none; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 52px; padding: 4px 12px;
       border: 1px solid var(--mat-sys-outline-variant); border-radius: 4px; background: none; font: inherit; font-size: 0.875rem; text-align: left;
       color: var(--mat-sys-on-surface-variant); }
@@ -132,12 +134,14 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
     /* Die Leiste einer Variante steht direkt über den Zügen: Kommentar und Engine springen nicht, wenn sie kommt. */
     .trail { order: 1; }
     .moves-box { order: 2; }
-    .engine-box { flex: none; }
+    .engine-box { flex: none; display: flex; flex-direction: column; }
     .info { display: contents; }
-    /* Breit genug: Kommentar und Engine nebeneinander, die Züge bekommen den Rest. */
-    @container reading-side (min-width: 660px) {
-      :host(.engine-on:not(.phone)) .info { flex: 0 0 max(160px, 30%); display: flex; gap: 12px; min-height: 0; }
-      :host(.engine-on:not(.phone)) .info > * { flex: 1 1 0; min-width: 0; height: auto; overflow-y: auto; }
+    /* Höhe selbst gezogen (app-height-handle): die Züge behalten mindestens 120 px. */
+    @media (min-width: 900px) {
+      :host(:not(.phone)) .side .info.sized { flex: 0 1 var(--info-height); display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+      :host(:not(.phone)) .side .info.sized > .comment-box { flex: 1 1 0; min-height: 60px; }
+      :host(:not(.phone)) .side .info.sized > .engine-box { flex: 0 1 auto; min-height: 60px; }
+      :host(:not(.phone)) .side:has(.info.sized) .moves-box { min-height: 120px; }
     }
     .moves-box { flex: 1 1 0; min-height: 0; padding: 8px 12px; }
 

@@ -103,7 +103,7 @@
           <app-engine-toggle [on]="engine.on()" (toggled)="engine.toggle()" />
         </app-tree-move-row>
         @if (display.commentsOn() || moveActions() || engine.session()) {
-          <div class="info">
+          <div class="info" #info>
             @if (display.commentsOn() || moveActions()) {
               <section class="move-box" [class.open]="display.commentsOn()" [attr.aria-label]="'repertoire.mergedTree.comments.title' | translate">
                 @if (display.commentsOn()) {
@@ -120,6 +120,7 @@
             }
             @if (engine.session()) { <app-board-engine-panel class="engine-panel" [fen]="fen()" (movesPicked)="playLine($event)" /> }
           </div>
+          @if (display.commentsOn() || engine.session()) { <app-height-handle [box]="info" [withEngine]="!!engine.session()" /> }
         }
       }
       @if (mobile()) {

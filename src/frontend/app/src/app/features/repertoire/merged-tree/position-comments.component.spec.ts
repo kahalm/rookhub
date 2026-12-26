@@ -62,7 +62,7 @@ describe('PositionCommentsComponent', () => {
     expect(api.positionComments).toHaveBeenCalledOnceWith('B', SCOPE);
     answer(result([comment('Eins')])); answers[0].complete(); fixture.detectChanges();
     expect(texts()).toEqual(['Eins']);
-    expect(el().querySelector('.places')!.textContent).toContain('Testrepertoire · Kapitel');
+    expect(el().querySelector('.origin')!.textContent).toContain('Testrepertoire · Kapitel');
     fixture.componentRef.setInput('fen', 'C'); fixture.detectChanges();
     expect(texts()).toEqual([]);
     fixture.componentRef.setInput('fen', 'B'); fixture.detectChanges(); tick(0); fixture.detectChanges();
@@ -111,15 +111,33 @@ describe('PositionCommentsComponent', () => {
     expect(el().querySelector('.text b, .text img')).toBeNull();
   });
 
-  it('die Herkunft ist eingeklappt, ein Klick öffnet sie bei allen Kommentaren und merkt es sich', () => {
+  it('eine einzige Linie steht gleich da und öffnet sich, bei mehreren das Gemeinsame', () => {
     localStorage.removeItem(PLACES_KEY);
     create(true);
-    answer(result([comment('Eins', { places: [place({ lineCount: 1 }), place({ lineCount: 13 })] }), comment('Zwei', { places: [place({ lineCount: 1 })] })]));
-    const origin = () => [...el().querySelectorAll<HTMLButtonElement>('.origin')];
-    expect(origin().map(b => [b.textContent!.includes(K + 'fromOne'), b.getAttribute('aria-expanded')])).toEqual([[false, 'false'], [true, 'false']]);
-    expect(fixture.componentInstance.linesOf(fixture.componentInstance.comments()[0])).toBe(14);
+    const one = { lineCount: 1 }, at = (id: number, chapter: string, lineCount = 1) => place({ repertoireId: id, repertoireName: 'R' + id, chapter, lineCount });
+    answer(result([
+      comment('Eine', { places: [place({ ...one, lineName: 'Die Linie' })] }),
+      comment('Kapitel', { places: [at(1, 'K1'), at(1, 'K1', 13)] }),
+      comment('Repertoire', { places: [at(1, 'K1'), at(1, 'K2')] }),
+    ]));
+    const rows = [...el().querySelectorAll<HTMLElement>('.comment')];
+    expect(rows[0].querySelector('.origin .line')!.textContent).toBe('Die Linie');
+    expect(rows[0].querySelector('.origin')!.hasAttribute('aria-expanded')).toBeFalse();
+    expect(rows.slice(1).map(r => r.querySelector('.common')!.textContent)).toEqual(['R1 · K1', 'R1']);
+    const origin = (...places: PositionCommentPlace[]) => fixture.componentInstance.origin(comment('x', { places }));
+    expect(origin(at(1, 'K1'), at(1, 'K1', 13)).lines).toBe(14);
+    expect(origin(at(1, 'K1'), at(2, 'K1'))).toEqual(jasmine.objectContaining({ common: '', repertoires: 2 }));
+    api.getPgnText.and.returnValue(new Subject<string>());
+    rows[0].querySelector<HTMLButtonElement>('.origin')!.click();
+    expect(fixture.componentInstance.opening()).not.toBeNull();
+  });
+
+  it('mehrere Fundstellen sind eingeklappt, ein Klick öffnet sie bei allen Kommentaren und merkt es sich', () => {
+    localStorage.removeItem(PLACES_KEY);
+    create(true);
+    answer(result([comment('Eins', { places: [place({ lineCount: 1 }), place({ lineCount: 13 })] }), comment('Zwei', { places: [place({ lineCount: 2 })] })]));
     expect(el().querySelector('.place')).toBeNull();
-    origin()[0].click();
+    el().querySelector<HTMLButtonElement>('.origin')!.click();
     fixture.detectChanges();
     expect(el().querySelectorAll('.place').length).toBe(3);
     expect(localStorage.getItem(PLACES_KEY)).toBe('1');
@@ -167,14 +185,14 @@ describe('PositionCommentsComponent', () => {
     const pgn = new Subject<string>();
     api.getPgnText.and.returnValue(pgn);
     answer(result([comment('Text')]));
-    el().querySelector<HTMLButtonElement>('.place')!.click();
+    el().querySelector<HTMLButtonElement>('.origin')!.click();
     fixture.componentRef.setInput('fen', 'B');
     fixture.detectChanges();
     pgn.error({ status: 500 });
     expect(router.navigate).not.toHaveBeenCalled();
     answer(result([comment('Text')]));
     api.getPgnText.and.returnValue(throwError(() => ({ status: 500 })));
-    el().querySelector<HTMLButtonElement>('.place')!.click();
+    el().querySelector<HTMLButtonElement>('.origin')!.click();
     expect(router.navigate).toHaveBeenCalledOnceWith(['/repertoires', 1], {});
   });
 

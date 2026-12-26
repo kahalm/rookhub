@@ -13,9 +13,9 @@
 .note mat-icon { flex: none; font-size: 18px; width: 18px; height: 18px; }
 
 /* Brett und Leiste darunter passen immer ganz ins Fenster; `--around` ist alles darüber und darunter. */
-:host { --around: 232px; }
-:host-context(.app-fullscreen) { --around: 150px; }
-.viewer { --board-size: clamp(320px, calc(100vh - var(--around)), 720px); display: flex; gap: 16px; align-items: flex-start; }
+:host { --around: 300px; }
+:host-context(.app-fullscreen) { --around: 210px; }
+.viewer { --board-size: clamp(400px, calc(100vh - var(--around)), 640px); display: flex; gap: 16px; align-items: flex-start; }
 /* Wird die Spalte daneben länger als das Fenster, bleibt das Brett stehen. */
 .board-section { position: sticky; top: 8px; flex: none; width: var(--board-size); display: flex; flex-direction: column; gap: 8px; }
 .board-section app-chess-board { display: block; width: 100%; }
@@ -41,17 +41,23 @@
 .fs-back, .fs-back:disabled { color: #fff; }
 .fs-back:disabled { opacity: 0.35; }
 
-.side { container: side / inline-size; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 /* Breit samt „Linien dieser Stellung“ (62 px) so hoch wie Brett, Werkzeugzeile und Leiste darunter. Die Zugliste nimmt den Rest und
    scrollt; wird es zu eng, wächst die Spalte. */
 .stack { display: flex; flex-direction: column; gap: 12px; min-height: calc(var(--board-size) + 20px); }
-/* Kommentar und Engine: nebeneinander, sobald die Spalte breit genug ist, sonst untereinander. */
+/* Kommentar und Engine über die ganze Breite untereinander. Mit Engine etwas niedriger, damit die Zugliste ohne Scrollen im Fenster bleibt. */
 .info { flex: none; display: flex; flex-direction: column; gap: 12px; }
 .info .engine-panel { min-width: 0; }
-@container side (min-width: 660px) {
-  .info { flex-flow: row wrap; }
-  .info > .move-box.open, .info > .engine-panel { flex: 1 1 0; }
-  .info > .move-box:not(.open) { flex: 1 1 100%; }
+@media (min-width: 900px) {
+  .info:has(> .engine-panel) > .move-box.open { height: max(124px, calc(var(--board-size) * 0.24)); }
+  .stack:has(.engine-panel) .tree-panel { flex-basis: 160px; min-height: 160px; }
+}
+/* Höhe selbst gezogen (`app-height-handle`): die Zugliste behält mindestens 120 px und bleibt im Fenster. */
+@media (min-width: 900px) {
+  .info.sized { height: var(--info-height); max-height: max(160px, calc(100vh - 392px)); }
+  .info.sized > .move-box.open { flex: 1 1 0; height: 0; min-height: 60px; }
+  .info.sized > .engine-panel { flex: 0 1 auto; min-height: 60px; }
+  .stack:has(.info.sized) .tree-panel { flex-basis: 120px; min-height: 120px; }
 }
 .path-row, .move-box, .tree-panel, .lines-panel { border: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-radius: 4px; }
 /* Feste Höhe, damit die Liste beim Durchklicken nicht springt. Ausgeblendet bleibt nur die Zeile mit den Knöpfen. */
