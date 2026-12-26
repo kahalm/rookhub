@@ -1,0 +1,111 @@
+using Microsoft.EntityFrameworkCore;
+using RookHub.Api.Data;
+using RookHub.Api.Exceptions;
+using RookHub.Api.Models;
+using RookHub.Api.Services.Repertoires;
+
+namespace RookHub.Api.Tests.Repertoires;
+
+/// <summary>Seite „Pläne“: Kapitelwahl, Zugriff und was aus der PGN mitgerechnet wird.</summary>
+public class RepertoirePlanServiceTests : IDisposable
+{
+    private readonly AppDbContext _db;
+    private readonly RepertoirePlanService _service;
+
+    public RepertoirePlanServiceTests()
+    {
+        _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        _service = new RepertoirePlanService(_db);
+    }
+
+    public void Dispose() => _db.Dispose();
+
+    private async Task<int> CreateUserAsync(string name)
+    {
+        var user = new AppUser { Username = name, PasswordHash = "x" };
+        _db.AppUsers.Add(user);
+        await _db.SaveChangesAsync();
+        return user.Id;
+    }
+
+    private async Task<Repertoire> CreateRepertoireAsync(int userId, params string[] pgns)
+    {
+        var rep = new Repertoire { UserId = userId, Name = "Testrepertoire" };
+        foreach (var pgn in pgns) rep.Files.Add(new RepertoireFile { FileName = "a.pgn", PgnContent = pgn });
+        _db.Repertoires.Add(rep);
+        await _db.SaveChangesAsync();
+        return rep;
+    }
+
+    [Fact]
+    public async Task ChaptersAsync_ListsChaptersInFileOrder_WithLinesAndColor()
+    {
+        var user = await CreateUserAsync("a");
+        var rep = await CreateRepertoireAsync(user,
+            PlanTestLines.Pgn("Zweites", PlanTestLines.Pair),
+            PlanTestLines.Pgn("Erstes", PlanTestLines.Bishop) + PlanTestLines.Pgn("Weiß", ("x", "1. e4 e5 2. Nf3")));
+
+        var dto = await _service.ChaptersAsync(user, rep.Id, default);
+
+        Assert.Equal("Testrepertoire", dto.RepertoireName);
+        Assert.Equal([("Zweites", 6, "b"), ("Erstes", 6, "b"), ("Weiß", 1, "w")], dto.Chapters.Select(c => (c.Name, c.Lines, c.Color)));
+    }
+
+    [Fact]
+    public async Task ChapterAsync_ComputesFromThePgn_WithGameIndexOfTheRepertoire()
+    {
+        var user = await CreateUserAsync("a");
+        var rep = await CreateRepertoireAsync(user, PlanTestLines.Pgn("Zweites", PlanTestLines.Pair), PlanTestLines.Pgn("Erstes", PlanTestLines.Bishop));
+
+        var dto = await _service.ChapterAsync(user, rep.Id, " Erstes ", default);
+
+        Assert.Equal(("Erstes", "b", 8), (dto.Chapter, dto.Color, dto.CommonPlies));
+        Assert.Equal([6, 7, 8, 9, 10, 11], dto.Lines.Select(l => l.GameIndex));
+        Assert.Contains(dto.Rules, r => r.Key == "w|c7|c5|o:Bf4|+");
+    }
+
+    [Fact]
+    public async Task ChapterAsync_LeavesOutExplanationsAndLinesWithTheirOwnStart()
+    {
+        var user = await CreateUserAsync("a");
+        var extra = "[Event \"?\"]\n[White \"Info | Vorwort\"]\n[Black \"Erstes\"]\n\n1. d4 d5 *\n\n"
+            + "[Event \"?\"]\n[White \"Mittendrin\"]\n[Black \"Erstes\"]\n[FEN \"4k3/8/8/8/8/8/4P3/4K3 w - - 0 1\"]\n\n1. e4 Kd7 *\n\n";
+        var rep = await CreateRepertoireAsync(user, PlanTestLines.Pgn("Erstes", PlanTestLines.Bishop) + extra);
+
+        var dto = await _service.ChapterAsync(user, rep.Id, "Erstes", default);
+
+        Assert.Equal(6, dto.Lines.Count);
+        Assert.Equal(1, dto.SkippedLines);   // die Linie mit eigener Startstellung; das Vorwort ist keine Linie
+        Assert.Equal(6, Assert.Single((await _service.ChaptersAsync(user, rep.Id, default)).Chapters).Lines);
+    }
+
+    [Fact]
+    public async Task ChapterAsync_FollowsTheColourFixedForTheRepertoire()
+    {
+        var user = await CreateUserAsync("a");
+        var rep = await CreateRepertoireAsync(user, PlanTestLines.Pgn("Erstes", PlanTestLines.Bishop));
+        rep.Color = "w";
+        await _db.SaveChangesAsync();
+
+        var dto = await _service.ChapterAsync(user, rep.Id, "Erstes", default);
+
+        Assert.Equal("w", dto.Color);
+        Assert.All(dto.Events, e => Assert.Equal(0, e.Ply % 2));
+    }
+
+    [Fact]
+    public async Task ChapterAsync_UnknownChapterOrForeignRepertoire_IsNotFound()
+    {
+        var owner = await CreateUserAsync("a");
+        var friend = await CreateUserAsync("b");
+        var stranger = await CreateUserAsync("c");
+        var rep = await CreateRepertoireAsync(owner, PlanTestLines.Pgn("Erstes", PlanTestLines.Bishop));
+        _db.RepertoireShares.Add(new RepertoireShare { RepertoireId = rep.Id, OwnerId = owner, RecipientId = friend, SharedAt = DateTime.UtcNow });
+        await _db.SaveChangesAsync();
+
+        await Assert.ThrowsAsync<NotFoundException>(() => _service.ChapterAsync(owner, rep.Id, "Gibt es nicht", default));
+        await Assert.ThrowsAsync<NotFoundException>(() => _service.ChapterAsync(stranger, rep.Id, "Erstes", default));
+        await Assert.ThrowsAsync<NotFoundException>(() => _service.ChaptersAsync(stranger, rep.Id, default));
+        Assert.Equal(6, (await _service.ChapterAsync(friend, rep.Id, "Erstes", default)).Lines.Count);
+    }
+}

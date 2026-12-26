@@ -1,0 +1,69 @@
+# Pläne im Repertoire (auth)
+
+Die Seite „Pläne“ stellt die Stellungen eines Kapitels nebeneinander und schlägt Merkregeln vor: wann das Repertoire
+einen Zug spielt, nicht warum. Alles entsteht durch Zählen in den Linien — kein Sprachmodell, keine Engine; dasselbe
+Repertoire ergibt dieselben Vorschläge. Gerechnet wird bei jedem Aufruf aus der PGN (`RepertoirePlanAnalysis`), es gibt
+keinen Index und nichts neu einzulesen.
+
+## Endpunkte
+
+| Methode | Pfad | Antwort |
+|---------|------|---------|
+| GET | `/api/repertoires/{id}/plans/chapters` | `{ repertoireName, chapters: [{ name, lines, color }] }` in der Reihenfolge der PGN |
+| GET | `/api/repertoires/{id}/plans?chapter=<Name>` | Auswertung des Kapitels, siehe unten |
+
+Lesen darf, wer das Repertoire lesen darf (Besitzer oder Empfänger einer Freigabe); sonst 404, ebenso bei unbekanntem
+Kapitel.
+
+## Was gelesen wird
+
+- Nur Hauptlinien ab der Grundstellung, je Linie höchstens 60 Halbzüge, je Kapitel höchstens 400 Linien (`truncated`).
+- Erklär-Abschnitte („Info | …“, `[%info]`) sind keine Linien. Linien mit eigener Startstellung (`[FEN]`) und Linien ohne
+  lesbaren Zug zählt `skippedLines`.
+- Trainierte Farbe wie im Trainer: eigene Festlegung je Kapitel, sonst die des Repertoires, sonst die erkannte.
+- Die PGN wird ausschließlich über `PgnMoveTree` gelesen; Kommentare und Nebenvarianten bleiben draußen.
+
+## Antwort eines Kapitels
+
+- `lines[]`: `gameIndex`, `name`, `moves[]` mit `san` (englisch), `from`, `to`, `fen` (Figurenstellung NACH dem Zug).
+- `commonPlies`: Halbzüge, die alle Linien gemeinsam haben. Regeln zählen erst danach.
+- `events[]`: jeder Zug der trainierten Seite, je Stellung davor EINMAL: `origin` (Ausgangsfeld der Figur in der
+  Grundstellung, „der Springer von g8“), `piece`, `san`, `ply`, `first` (erster Zug dieser Figur), `lines[]`.
+- `rules[]`: die Vorschläge, siehe „Regelarten“.
+
+## Regelarten
+
+| `kind` | Aussage | gezählt | Zahlen |
+|--------|---------|---------|--------|
+| `where` | `san`, wenn `feature` (bzw. nicht, `negated`) | Stellungen | `hits`/`total` = mit Merkmal und Zug / mit Merkmal; `missed` = Zug ohne Merkmal |
+| `order` | `san` erst nach `other` | Linien | `hits`/`total` = mit Reihenfolge / mit `san`; `base` = Linien mit `other` |
+| `reply` | auf `other` (Zug des Gegners) folgt `san` | Stellungen | `hits`/`total` |
+| `pair` | nach `other` kommt `san`, sofort oder einen Zug später | Linien | `hits`/`total` = mit Paar / mit `other`; `base` = Linien mit `san` |
+
+- Jede Regel trägt `key` (stabile Kennung, z. B. `w|c7|c5|o:Bf4|+`, `o|a6|b5`), `evidence[]`, `exceptions[]` und bei
+  `where` die Gegenprobe `counter[]` als Stellen `{ line, ply, lines }` (höchstens 24) sowie `otherwise[]` (was sonst
+  gespielt wird). `group` bündelt bei `where` verschiedene Bedingungen für denselben Zug (höchstens vier, jede teilt
+  die Stellungen anders auf).
+- **Merkmale** (`feature`): Seite `m` (eigene) oder `o` (Gegner), dann `:O-O`, `:O-O-O`, `:K` (König noch auf dem
+  Ausgangsfeld) oder Figur und Feld einer Figur, die nicht mehr auf einem Ausgangsfeld ihrer Art steht (`o:Pf4`);
+  `z:<san>` = der Gegner hat gerade diesen Zug gespielt.
+- **Nie das Merkmal, das der Zug selbst erzeugt:** Merkmale der ziehenden Figur auf einem ihrer Zielfelder (beim
+  König auch die Rochade) scheiden als Bedingung aus.
+- Schlagzüge und der Normalfall (ein Zielfeld in mindestens 80 % der Stellungen) bekommen keine `where`-Regel;
+  Zurückschlagen auf demselben Feld keine `reply`-Regel; eine Voraussetzung, die in mindestens 90 % der Linien steht,
+  keine `order`-Regel.
+- `weak`: stimmt, sagt aber wenig (knapp über der Schwelle, mit Ausnahmen, oder der Zug steht ohnehin in fast jeder
+  Linie).
+
+## Schwellen und Regler
+
+`level` nennt die strengste Stufe, die eine Regel erfüllt (−2 … 2). Die Seite zeigt Regeln bis zur Stufe des Reglers
+„mehr / weniger Vorschläge“; gefiltert wird im Client, der Server rechnet immer alle Stufen.
+
+| Stufe | `where`: Trefferquote · Anteil am Merkmal · Anteil der Fälle · Belege | `order`: Linien · Anteil | `reply`: Stellungen · Anteil | `pair`: Linien · Anteil nah · Anteil der Linien mit dem Gegnerzug |
+|---|---|---|---|---|
+| −2 | 95 % · 90 % · 75 % · 4 | 6 · 100 % | 5 · 95 % | 8 · 90 % · 90 % |
+| −1 | 85 % · 80 % · 60 % · 3 | 4 · 100 % | 4 · 85 % | 6 · 85 % · 80 % |
+| **0** (Vorgabe) | 75 % · 70 % · 50 % · 2 | 3 · 100 % | 3 · 75 % | 5 · 80 % · 75 % |
+| 1 | 66 % · 60 % · 40 % · 2 | 3 · 90 % | 3 · 66 % | 4 · 70 % · 65 % |
+| 2 | 60 % · 55 % · 30 % · 2 | 2 · 80 % | 2 · 60 % | 3 · 60 % · 50 % |
