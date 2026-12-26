@@ -104,6 +104,8 @@ function make(
 }
 
 describe('RepertoireTrainerComponent (line mode, due-strict pool)', () => {
+  // Farbe des Repertoires: andere Specs speichern sie für dieselbe Id, sie stünde über der erkannten.
+  beforeEach(() => localStorage.removeItem('rookhub_rep_color_1'));
   afterEach(() => {
     localStorage.removeItem('rookhub_rep_train_color_1');
     localStorage.removeItem('rookhub_rep_train_chaptercolor_1');
