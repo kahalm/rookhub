@@ -57,6 +57,9 @@ describe('GuessLichessSearchComponent', () => {
     expect(idle('  ')).toBeTrue();
     expect(idle('Anna')).toBeFalse();
     expect(idle('', true)).toBeFalse();
+    // d14-rk-punktepartie-vorlauf-laptop: auch am Laptop erst mit Suchtext.
+    const css = ((GuessLichessSearchComponent as any).ɵcmp.styles as string[]).join('').replace(/\[_ngcontent-%COMP%\]/g, '').replace(/\s/g, '');
+    expect(css).toMatch(/@media\(min-width:769px\)and\(max-height:800px\)\{.*?\.lichess-search\.idle\{display:none/);
   });
 
   it('ein Name mit Leerzeichen ist kein Kontoname: Hinweis, keine Anfrage', fakeAsync(() => {

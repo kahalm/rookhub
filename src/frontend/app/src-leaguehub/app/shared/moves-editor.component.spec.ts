@@ -300,7 +300,7 @@ describe('MovesEditorComponent', () => {
     expect(explorer.paths).toHaveBeenCalledTimes(3);
     expect(el.querySelector('.me-none')?.textContent).toContain(
       'Stellung bekannt (≈ 146 Partien), aber in 3 Runden keine Zugfolge gefunden — tiefe');
-    expect(el.querySelector('.me-none')?.textContent).toContain('„Weiter suchen" setzt fort');
+    expect(el.querySelector('.me-none')?.textContent).toContain('„Weiter suchen“ setzt fort');
     const more = el.querySelector<HTMLButtonElement>('.me-continue');
     expect(more?.textContent).toContain('Weiter suchen');
     explorer.paths.and.resolveTo(DEEP_FOUND);

@@ -117,42 +117,42 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
                 [attr.aria-label]="'nav.menu' | translate">
           <mat-icon>menu</mat-icon>
         </button>
-        <!-- ☰: kurzes Hauptmenü mit Untermenüs je Kategorie statt 19 flacher Einträge. -->
+        <!-- ☰: kurzes Hauptmenü mit Untermenüs je Kategorie statt 19 flacher Einträge; ohne Symbole, die gibt es nur bei
+             externen Zielen (DESIGN 5.5). -->
         <mat-menu #navMenu="matMenu" class="nav-main-menu">
           <!-- Nur unter 260 px (Handy mit UI-Größe 175/200 %): dort passt der Vollbild-Knopf nicht in die Leiste. -->
           @if (fsSupported) {
             <button mat-menu-item class="fs-narrow" (click)="toggleAppFullscreen()">
-              <mat-icon>{{ fsActive ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon><span>{{ fsLabel }}</span>
+              <span>{{ fsLabel }}</span>
             </button>
           }
           @if (can('dashboard')) {
             <button mat-menu-item routerLink="/dashboard">
-              <mat-icon>dashboard</mat-icon><span>{{ 'nav.dashboard' | translate }}</span>
+              <span>{{ 'nav.dashboard' | translate }}</span>
             </button>
           }
           <button mat-menu-item routerLink="/messages" [class.msg-item-unseen]="messagesUnread > 0">
-            <mat-icon>mail</mat-icon>
             <span>{{ 'messages.title' | translate }}@if (messagesUnread > 0) { ({{ messagesUnread }})}</span>
           </button>
           @if (anyTraining) {
             <button mat-menu-item [matMenuTriggerFor]="trainingMenu">
-              <mat-icon>fitness_center</mat-icon><span>{{ 'nav.groupTraining' | translate }}</span>
+              <span>{{ 'nav.groupTraining' | translate }}</span>
             </button>
           }
           @if (anyLibrary) {
             <button mat-menu-item [matMenuTriggerFor]="libraryMenu">
-              <mat-icon>collections_bookmark</mat-icon><span>{{ 'nav.groupLibrary' | translate }}</span>
+              <span>{{ 'nav.groupLibrary' | translate }}</span>
             </button>
           }
           <button mat-menu-item [matMenuTriggerFor]="communityMenu">
-            <mat-icon>groups</mat-icon><span>{{ 'nav.groupCommunity' | translate }}</span>
+            <span>{{ 'nav.groupCommunity' | translate }}</span>
           </button>
-          <button mat-menu-item [matMenuTriggerFor]="userMenu">
-            <mat-icon>account_circle</mat-icon><span>{{ 'nav.account' | translate }}</span>
+          <button mat-menu-item class="nav-account-item" [matMenuTriggerFor]="userMenu">
+            <span>{{ 'nav.account' | translate }}</span>
           </button>
           @if (showAdmin) {
             <button mat-menu-item routerLink="/admin">
-              <mat-icon>admin_panel_settings</mat-icon><span>{{ 'nav.admin' | translate }}</span>
+              <span>{{ 'nav.admin' | translate }}</span>
             </button>
           }
         </mat-menu>
@@ -370,7 +370,6 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
     /* Mail-Symbol ebenfalls rot, sobald ungelesene Nachrichten vorliegen. */
     .msg-mail.has-unseen mat-icon { color: var(--rh-error); }
     .msg-item-unseen { font-weight: 600; }
-    .msg-item-unseen mat-icon { color: var(--rh-error); }
     .notif-bell ::ng-deep .mat-badge-content {
       background: #d32f2f; color: #fff; font-weight: 800; font-size: 15px;
       width: 19px; height: 19px; line-height: 19px;

@@ -36,6 +36,8 @@ import { activityKindIcon } from './activity-timer-tile.component';
        das mat-card-margin der Elternseite ist kapselungsbedingt wirkungslos, wodurch
        die letzten drei Karten der Trainingsziele stumpf aneinanderstießen (0px Abstand). */
     :host { display: block; margin-bottom: 16px; }
+    /* Abstand zwischen Kartentitel und Inhalt wie auf der Seite darum (d14-rk-trainingsziele-titel-klebt). */
+    mat-card-header + mat-card-content { padding-top: 8px; }
     .preset-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; align-items: start; }
     .preset-form .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 4px; }
     /* Grund des gesperrten Knopfs: eigene Zeile darunter. */

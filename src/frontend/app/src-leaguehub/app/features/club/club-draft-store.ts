@@ -191,7 +191,7 @@ export class ClubDraftStore {
 
   async discardDraft(d: ClubDraft): Promise<void> {
     const who = this.foreignOwner(d);
-    if (!(await this.deps.confirm(`Liste „${this.draftTitle(d)}"${who ? ` von ${who}` : ''} verwerfen? Schon importierte Partien bleiben, der Rest wird gelöscht.`))) return;
+    if (!(await this.deps.confirm(`Liste „${this.draftTitle(d)}“${who ? ` von ${who}` : ''} verwerfen? Schon importierte Partien bleiben, der Rest wird gelöscht.`))) return;
     try {
       await this.client.deleteDraft(d.ref);
       if (this.share) rememberDraftKey(this.share, d.ref, false);

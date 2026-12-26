@@ -66,9 +66,14 @@
         <td mat-cell *matCellDef="let u">
           <!-- F5-005: Admin-Konten fasst nur ein Admin an, das Admin-Flag setzt nur ein Admin (Server: 403). -->
           @if (canManageUser(u)) {
-          <button mat-icon-button (click)="impersonate(u)" [disabled]="impersonatingId() === u.id" [attr.title]="'admin.users.impersonate' | translate">
-            <mat-icon>login</mat-icon>
-          </button>
+          @if (isSelf(u)) {
+            <!-- Platzhalter: Schlüssel und Schild bleiben in ihrer Spalte (d14-rk-admin-eigenes-konto-loeschen-knopf). -->
+            <span class="btn-gap" aria-hidden="true"></span>
+          } @else {
+            <button mat-icon-button class="impersonate-btn" (click)="impersonate(u)" [disabled]="impersonatingId() === u.id" [attr.title]="'admin.users.impersonate' | translate">
+              <mat-icon>login</mat-icon>
+            </button>
+          }
           <button mat-icon-button (click)="createResetLink(u)" [disabled]="resetLinkBusyId() === u.id" [attr.title]="'admin.users.resetLink.action' | translate">
             <mat-icon>key</mat-icon>
           </button>
@@ -88,9 +93,11 @@
               </button>
             }
           }
-          <button mat-icon-button color="warn" (click)="deleteUser(u)" [attr.title]="'admin.users.deleteUser' | translate">
-            <mat-icon>delete</mat-icon>
-          </button>
+          @if (!isSelf(u)) {
+            <button mat-icon-button color="warn" class="delete-btn" (click)="deleteUser(u)" [attr.title]="'admin.users.deleteUser' | translate">
+              <mat-icon>delete</mat-icon>
+            </button>
+          }
           }
         </td>
       </ng-container>
@@ -128,9 +135,11 @@
             </div>
             @if (canManageUser(u)) {
             <div class="uc-actions">
-              <button mat-icon-button (click)="impersonate(u)" [disabled]="impersonatingId() === u.id" [appIconLabel]="'admin.users.impersonate' | translate">
-                <mat-icon>login</mat-icon>
-              </button>
+              @if (!isSelf(u)) {
+                <button mat-icon-button (click)="impersonate(u)" [disabled]="impersonatingId() === u.id" [appIconLabel]="'admin.users.impersonate' | translate">
+                  <mat-icon>login</mat-icon>
+                </button>
+              }
               <button mat-icon-button [matMenuTriggerFor]="userMenu"
                       [attr.aria-label]="'common.moreActions' | translate">
                 <mat-icon>more_vert</mat-icon>
@@ -159,10 +168,12 @@
                     </button>
                   }
                 }
-                <button mat-menu-item class="delete-item" (click)="deleteUser(u)">
-                  <mat-icon>delete</mat-icon>
-                  <span>{{ 'admin.users.deleteUser' | translate }}</span>
-                </button>
+                @if (!isSelf(u)) {
+                  <button mat-menu-item class="delete-item" (click)="deleteUser(u)">
+                    <mat-icon>delete</mat-icon>
+                    <span>{{ 'admin.users.deleteUser' | translate }}</span>
+                  </button>
+                }
               </mat-menu>
             </div>
             }

@@ -7,6 +7,7 @@ using RookHub.Api.Models;
 using RookHub.Api.Services;
 using RookHub.Api.Services.Accounts;
 using RookHub.Api.Services.Courses;
+using RookHub.Api.Services.Engines.AnalysisRooms;
 using RookHub.Api.Services.Social;
 using Xunit;
 
@@ -216,6 +217,49 @@ public class AccountErasureSqlTests(AccountErasureSqlFixture fixture) : IAsyncLi
             Assert.Equal("raum-fremd", Assert.Single(await db.AnalysisRooms.ToListAsync()).Token);
             Assert.Equal([other], await db.AnalysisRoomMembers.Select(m => m.UserId).ToListAsync());
             Assert.Equal(1, await db.EbookSolutionCorrections.CountAsync());
+        }
+    }
+
+    /// <summary>Fremde Analyseräume: Suche in <c>NotesJson</c> und das Schreiben als UPDATE gegen echtes MariaDB. Die Kontonummer
+    /// muss ganz passen (ein Konto, dessen Nummer mit denselben Ziffern beginnt, bleibt stehen).</summary>
+    [MySqlFact]
+    public async Task ForeignAnalysisRooms_KeepText_LoseNameAndNumber()
+    {
+        int leaver, other;
+        await using (var db = Context())
+        {
+            leaver = await UserAsync(db, "paula");
+            other = await UserAsync(db, "olaf");
+            var longer = leaver * 10 + 1;
+            RoomComment Of(string text, string name, int? uid, string pid) => new()
+                { Id = "c" + text, Path = "e2e4", Text = text, Name = name, Uid = uid, By = pid, At = DateTime.UtcNow };
+            AnalysisRoom Room(string token, int? owner, string? lastMoveBy, params RoomComment[] comments)
+            {
+                var notes = new RoomNotes();
+                notes.Comments.AddRange(comments);
+                return new AnalysisRoom { Token = token, OwnerUserId = owner, EditKeyHash = "h", StartFen = "f", Version = 5, LastMoveBy = lastMoveBy,
+                    NotesJson = comments.Length == 0 ? null : notes.Serialize() };
+            }
+            db.AnalysisRooms.AddRange(
+                Room("raumFremd1", other, "paula", Of("plan", "paula", leaver, "pidAAAAAAAA1"), Of("antwort", "olaf", other, "pidBBBBBBBB2")),
+                Room("raumGast02", null, "paula"),
+                Room("raumAnder3", other, "olaf", Of("fremd", "paul", longer, "pidCCCCCCCC3")),
+                Room("raumEigen4", leaver, "olaf", Of("weg", "olaf", other, "pidBBBBBBBB2")));
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = Context()) await Profile(db).EraseUserAsync(leaver);
+
+        await using (var db = Context())
+        {
+            var rooms = await db.AnalysisRooms.AsNoTracking().ToDictionaryAsync(r => r.Token);
+            Assert.Equal(["raumAnder3", "raumFremd1", "raumGast02"], rooms.Keys.Order(StringComparer.Ordinal));
+            var foreign = rooms["raumFremd1"];
+            Assert.Equal([("plan", "", null), ("antwort", "olaf", (int?)other)],
+                RoomNotes.Parse(foreign.NotesJson).Comments.Select(c => (c.Text, c.Name, c.Uid)));
+            Assert.Equal((null, 6), (foreign.LastMoveBy, foreign.Version));
+            Assert.Equal((null, null, 6), (rooms["raumGast02"].LastMoveBy, rooms["raumGast02"].NotesJson, rooms["raumGast02"].Version));
+            Assert.Equal(("olaf", 5), (rooms["raumAnder3"].LastMoveBy, rooms["raumAnder3"].Version));
         }
     }
 

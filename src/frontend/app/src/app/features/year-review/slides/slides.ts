@@ -505,12 +505,12 @@ class SlidePainter {
     const tiles: { value: string; label: string; color: string }[] = [];
     const add = (show: unknown, value: string, label: string, color: string) => { if (show) tiles.push({ value, label, color }); };
     add(t.totalSeconds >= 60, this.short(t.totalSeconds), this.t('time.title'), C.red);
-    add(r.days.length, this.num(r.days.length), this.t('days.title'), C.green);
+    add(r.days.length, this.num(r.days.length), this.t(r.days.length === 1 ? 'days.titleOne' : 'days.title'), C.green);
     add((r.streak?.days ?? 0) >= 2, this.num(r.streak?.days ?? 0), this.t('overview.streak'), C.orange);
-    add(r.solved.total, this.num(r.solved.total), this.t('solved.title'), C.green);
+    add(r.solved.total, this.num(r.solved.total), this.t(r.solved.total === 1 ? 'solved.titleOne' : 'solved.title'), C.green);
     if (rating) add(true, String(rating.current), this.ratingName(rating.source), C.orange);
-    add(g.total, this.num(g.total), this.t('games.title', { year: r.year }), C.cream);
-    add(t.chessableMoves, this.num(t.chessableMoves), this.t('overview.moves'), C.blue);
+    add(g.total, this.num(g.total), this.t(g.total === 1 ? 'games.titleOne' : 'games.title', { year: r.year }), C.cream);
+    add(t.chessableMoves, this.num(t.chessableMoves), this.t(t.chessableMoves === 1 ? 'overview.movesOne' : 'overview.moves'), C.blue);
     if (r.solved.accuracy != null) add(true, formatPct(r.solved.accuracy, this.ctx.lang), this.t('overview.accuracy'), C.green);
     return tiles;
   }

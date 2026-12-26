@@ -8,7 +8,7 @@ import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../core/auth.service';
 import { LibraryGame, MasterGamePage } from '../guess/library.service';
 import { MASTER_SEARCH_DEBOUNCE_MS, MasterGamesComponent } from './master-games.component';
-import { OPENING_GROUPS, cleanName, gameYear, openingGroupOf, paramsToQuery, queryToParams, resultLabel } from './master-games.util';
+import { OPENING_GROUPS, cleanName, gameYear, openingGroupOf, paramsToQuery, personName, queryToParams, resultLabel } from './master-games.util';
 import { expectWholeTileClickable } from '../../testing/tile-hit';
 
 const GAME: LibraryGame = {
@@ -65,17 +65,31 @@ describe('MasterGamesComponent (1.038.0)', () => {
     await f.whenStable();
     const el = f.nativeElement as HTMLElement;
     expect(el.querySelector('.who')?.textContent).toContain('Carlsen, Magnus – Anand, Viswanathan');
-    expect(el.querySelector('.result')?.textContent).toContain('½-½');
+    expect(el.querySelector('.result')?.textContent).toContain('½–½');
     const meta = el.querySelector('.meta')?.textContent ?? '';
     expect(meta).toContain('Wch 2014');
     expect(meta).toContain('C67');
     expect(meta).toContain('masterGames.source');
+    // d14: je Angabe ein Kind von .rh-dots, der Punkt kommt aus dem Stil (DESIGN 5.13)
+    const parts = Array.from(el.querySelector('.meta.rh-dots')!.children).map(c => c.textContent!);
+    expect(parts.length).toBe(f.componentInstance.meta(GAME).length);
+    expect(parts.some(p => p.includes('·'))).toBeFalse();
     expect(f.componentInstance.openingKey()).toBe('ruyLopez');
   });
 
   const toggle = (el: HTMLElement) => el.querySelector('.filters-toggle') as HTMLButtonElement;
 
   // d13-rk-meisterpartien-filter-vorlauf: Vorgabe zu, Suche + „Filter ▾“ + Sortierung in einer Zeile.
+  it('d14: Namen ohne Leerzeichen nach dem Komma werden gesetzt, auch der Kommentator', async () => {
+    const f = await create(true);
+    http.expectOne(r => r.url === '/api/library-games/search').flush(PAGE([{ ...GAME, white: 'Muster,Max', annotator: 'Muster,Eva' }]));
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('en', { games: { review: { masterBy: 'by {{name}}' } } });
+    await f.whenStable();
+    expect(f.componentInstance.names({ ...GAME, white: 'Muster,Max' })).toContain('Muster, Max –');
+    expect(f.componentInstance.meta({ ...GAME, annotator: 'Muster,Eva' })).toContain('by Muster, Eva');
+  });
+
   it('d13: Filter sind zugeklappt; Suche, „Filter ▾“ und Sortierung stehen in einer Zeile', async () => {
     const f = await create(true);
     http.expectOne(r => r.url === '/api/library-games/search').flush(PAGE([GAME]));
@@ -249,8 +263,11 @@ describe('master-games.util', () => {
 
   it('Anzeige: Platzhalter sind keine Namen, Jahr aus Spalte oder Datum, Ergebnis kurz', () => {
     expect(cleanName('?')).toBe('');
+    expect(personName('Muster,Max')).toBe('Muster, Max');   // d14
+    expect(personName('Muster, Max')).toBe('Muster, Max');
+    expect(personName('?')).toBe('');
     expect(gameYear({ ...GAME, playedYear: null, playedOn: '1999-03-04' })).toBe('1999');
     expect(resultLabel('*')).toBe('');
-    expect(resultLabel('1-0')).toBe('1-0');
+    expect(resultLabel('1-0')).toBe('1–0');
   });
 });

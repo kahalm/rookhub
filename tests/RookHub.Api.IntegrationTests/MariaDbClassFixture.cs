@@ -5,7 +5,7 @@ using Xunit;
 namespace RookHub.Api.IntegrationTests;
 
 /// <summary>
-/// Schema, Migrationen und — wo gebraucht — die hochgefahrene Anwendung: EINMAL je TESTKLASSE
+/// Schema, Tabellen (als Kopie der einmal migrierten Vorlage, <see cref="MariaDbTemplate"/>) und — wo gebraucht — die hochgefahrene Anwendung: EINMAL je TESTKLASSE
 /// statt einmal je Testmethode.
 ///
 /// <para><b>Warum es das gibt.</b> xUnit legt je Testmethode eine neue Instanz der Testklasse an.
@@ -52,7 +52,8 @@ public abstract class MariaDbClassFixture : IAsyncLifetime
         if (string.IsNullOrWhiteSpace(MySqlFactAttribute.ConnectionBase)) return;
 
         Schema = await MariaDbSchema.CreateAsync(_prefix);
-        await using (var db = Schema.NewContext()) await db.Database.MigrateAsync();
+        // Nicht selbst migrieren: die Migrationen laufen einmal je Prozess, jede Klasse kopiert das Ergebnis (Issue #49).
+        await MariaDbTemplate.CopyIntoAsync(Schema);
         _tables = await LoadTableNamesAsync();
         if (_withApp) Factory = CreateFactory(Schema.ConnectionString);
     }

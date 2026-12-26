@@ -432,7 +432,7 @@
                   @if (reviewBestLine) { <p class="best-line">{{ reviewBestLine | san:'text' }}</p> }
                 }
                 @if (reviewComment) { <p class="review-comment">{{ reviewComment }}</p> }
-                <p class="tap-hint">{{ 'repertoireTrainer.reviewKeys' | translate }}</p>
+                <p class="tap-hint keys-hint">{{ 'repertoireTrainer.reviewKeys' | translate }}</p>
               </div>
               <button mat-flat-button color="primary" (click)="continueLine(); $event.stopPropagation()">
                 {{ (pendingRepeat ? 'repertoireTrainer.repeatLine' : 'repertoireTrainer.nextLine') | translate }}

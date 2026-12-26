@@ -28,7 +28,7 @@
 @media (min-width: 769px) {
   .period-row:not(:has(.date-field)) { display: none; }
 }
-.date-field { width: 165px; }
+.date-field { width: 180px; }
 
 /* Eigenes overflow-x: sonst verbreitert die Chip-Reihe auf schmalen Geraeten das ganze
    Dokument, und die CDK-Overlays (Menues) positionieren sich daneben. */

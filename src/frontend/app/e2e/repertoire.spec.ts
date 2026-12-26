@@ -206,7 +206,7 @@ test('Farbe Schwarz: Kapitel umstellen, das Brett steht schwarz unten und fragt 
   await expect(chapter('French').locator('.chapter-color')).toHaveText(/White/);
 
   await chapter('French').getByRole('button', { name: 'Chapter actions' }).click();
-  await page.getByRole('menuitem', { name: 'Black' }).click();
+  await page.getByRole('menuitemradio', { name: 'Black' }).click();
   await expect(chapter('French').locator('.chapter-color')).toHaveText(/Black/);
   await expect.poll(async () => (await api.get('/api/repertoires/' + id + '/training/config')).chapterColors).toMatchObject({ French: 'b' });
 

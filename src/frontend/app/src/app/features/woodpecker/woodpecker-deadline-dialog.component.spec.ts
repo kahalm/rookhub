@@ -52,6 +52,13 @@ describe('WoodpeckerDeadlineDialogComponent (1.007.0: Frist um – verlängern o
     return { fixture, c: fixture.componentInstance, el: fixture.nativeElement as HTMLElement };
   }
 
+  it('d14: Tage-Feld in voller Breite — der Hinweis mit der neuen Frist bleibt einzeilig', () => {
+    const { el } = render(duePlan());
+    el.style.cssText = 'display:block;width:320px';
+    const field = el.querySelector('.wdl-days')!, box = el.querySelector('.wdl-intro')!;
+    expect(field.getBoundingClientRect().width).toBeCloseTo(box.getBoundingClientRect().width, 0);
+  });
+
   it('belegt die Tage mit dem Vorschlag des Servers und rechnet die offenen Aufgaben (Satz − bearbeitet)', () => {
     const { c, el } = render(duePlan());
     expect(c.days()).toBe(8);

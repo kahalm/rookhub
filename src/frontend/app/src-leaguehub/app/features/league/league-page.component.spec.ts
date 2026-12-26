@@ -113,6 +113,12 @@ describe('LeaguePageComponent', () => {
     expect(el.textContent).toContain('Schachkreis');
   });
 
+  it('Fußnote: Tausenderpunkt wie überall sonst (d14)', async () => {
+    const el = create();
+    await settle();
+    expect(el.querySelector('.foot-note')!.textContent).toContain('rund 50.000 Einsätzen');
+  });
+
   it('ein oberösterreichischer Verein: Vorauswahl ohne Vereinsform („Hartkirchen 4"), Quelle + Tiroler Modell genannt (1.072.0)', async () => {
     api.index.and.resolveTo({ ...INDEX, leagues: [{ tnr: 40, name: 'OÖ 1. Klasse Mitte/West' }],
       club: { id: 3, name: 'Union Hartkirchen', anonName: 'Hartkirchen', teamPrefix: 'Union Hartkirchen', region: 'oberoesterreich' } });

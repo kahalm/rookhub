@@ -41,8 +41,7 @@ public class LibraryGameSearchService
         var maxPage = Math.Max(1, MaxOffset / pageSize);
         var page = Math.Clamp(query.Page, 1, maxPage);
 
-        var rows = _db.LibraryGames.AsNoTracking()
-            .Where(g => g.Status != LibraryGameStatus.Duplicate && g.Status != LibraryGameStatus.Rejected);
+        var rows = _db.LibraryGames.AsNoTracking().Listed();
 
         var words = input.AllWords;
         if (words.Count > 0)

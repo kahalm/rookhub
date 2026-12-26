@@ -98,6 +98,17 @@ describe('styles.scss — Dialoge (d7)', () => {
     expectFirstLabelInside(lastSurface());
   });
 
+  it('native Knöpfe und Felder erben die Schrift statt der Browser-Schrift (d14, DESIGN 3.5)', () => {
+    const host = document.createElement('div');
+    host.style.fontFamily = 'Georgia';
+    host.innerHTML = '<button>a</button><input><select></select><textarea></textarea><div class="board-hint"><button>Tipp</button></div>';
+    document.body.appendChild(host);
+    for (const el of Array.from(host.querySelectorAll('button, input, select, textarea'))) {
+      expect(getComputedStyle(el).fontFamily).withContext(el.outerHTML).toBe('Georgia');
+    }
+    host.remove();
+  });
+
   it('reiner Text-Dialog (Rückfrage) bekommt kein zusätzliches Polster unter dem Titel', async () => {
     dialog.open(TextOnlyDialog);
     await settle();
@@ -131,6 +142,18 @@ describe('styles.scss — Dialoge (d7)', () => {
     expect(cs.backgroundImage).toContain('linear-gradient');
     expect(cs.backgroundImage).toContain('radial-gradient');
     expect(cs.backgroundAttachment).toBe('local, scroll');
+  });
+
+  it('d14: Weiterscroll-Schatten auch in den eigenen Overlays (.changelog-content), ihre Flächenfarbe bleibt', () => {
+    const box = document.createElement('div');
+    box.className = 'changelog-content rh-scroll-hint';
+    box.style.backgroundColor = 'rgb(1, 2, 3)';
+    document.body.appendChild(box);
+    const cs = getComputedStyle(box);
+    expect(cs.backgroundImage).toContain('radial-gradient');
+    expect(cs.backgroundAttachment).toBe('local, scroll');
+    expect(cs.backgroundColor).toBe('rgb(1, 2, 3)');
+    box.remove();
   });
 
   it('d7-rk-dialog-dunkel-kaum-abgesetzt: dunkel ist die Fläche heller als die Seite und hat einen 1-px-Rahmen', async () => {

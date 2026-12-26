@@ -31,7 +31,7 @@ public static class EbookBoardImage
         if (raw == null || raw.Width < 64 || raw.Height < 64) return null;
         // Große Bilder (z. B. 2000 × 2000 px je Brett in „How to Win at Chess“) verkleinern statt verwerfen.
         var scale = Math.Min(1.0, (double)maxSide / Math.Max(raw.Width, raw.Height));
-        using var small = scale < 1 ? raw.Resize(new SKImageInfo((int)(raw.Width * scale), (int)(raw.Height * scale)), SKFilterQuality.Medium) : null;
+        using var small = scale < 1 ? raw.Resize(new SKImageInfo((int)(raw.Width * scale), (int)(raw.Height * scale)), SkiaRaster.Downscale) : null;
         var bmp = small ?? raw;
         if (bmp == null) return null;
         var g = new float[bmp.Height, bmp.Width];
@@ -68,7 +68,7 @@ public static class EbookBoardImage
         if (info.Width <= 0 || info.Height <= 0) return null;
         var pixels = (long)info.Width * info.Height;
         if (pixels > maxPixels) return null;
-        if (pixels <= maxDecodePixels) return SKBitmap.Decode(codec);
+        if (pixels <= maxDecodePixels) return SkiaRaster.DecodeUnmanaged(codec);
         var scale = Math.Sqrt((double)maxDecodePixels / pixels);
         for (var i = 0; i < 16; i++, scale *= 0.9)
         {

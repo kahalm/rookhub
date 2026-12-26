@@ -174,7 +174,7 @@ describe('Figurenbuchstaben der Oberflächensprache', () => {
         id: 5, white: 'A', black: 'B', whiteElo: null, blackElo: null, result: '1-0', year: 1990, event: 'Turnier', ply: 2,
         nextSan: 'Nf3', path: null }] });
       fixture.detectChanges();
-      expect(text(el, '.pg-meta')).toBe('1-0 · 1990 · Turnier · 2. Sf3');
+      expect(text(el, '.pg-meta')).toBe('1–0 · 1990 · Turnier · 2. Sf3');
     }));
 
     it('„In welchen Partien?“: „Rd1“ im Turniernamen ist eine Runde und bleibt stehen', fakeAsync(() => {
@@ -186,7 +186,7 @@ describe('Figurenbuchstaben der Oberflächensprache', () => {
         { ...game, nextSan: 'Bb5' }, { ...game, id: 6, nextSan: null },
         { ...game, id: 7, result: null, year: null, event: null, nextSan: 'Rg1' }] });
       fixture.detectChanges();
-      expect(texts(el, '.pg-meta')).toEqual(['1-0 · 1990 · Open Rd1 · 2. Fb5', '1-0 · 1990 · Open Rd1', '2. Bg1']);
+      expect(texts(el, '.pg-meta')).toEqual(['1–0 · 1990 · Open Rd1 · 2. Fb5', '1–0 · 1990 · Open Rd1', '2. Bg1']);
     }));
   });
 

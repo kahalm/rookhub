@@ -52,6 +52,13 @@ describe('AddLinesDialogComponent', () => {
     const fixture = TestBed.createComponent(AddLinesDialogComponent);
     fixture.detectChanges();
     expect(fixture.componentInstance).toBeTruthy();
+    // d14: das gesperrte „Einfügen“ nennt den Grund, bis etwas im Feld steht
+    const why = () => (fixture.nativeElement as HTMLElement).querySelector('mat-dialog-actions .why')?.textContent?.trim();
+    expect(why()).toBe('courses.detail.positionsRequired');
+    fixture.componentInstance.text = FEN;
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(why()).toBeUndefined();
   });
 });
 

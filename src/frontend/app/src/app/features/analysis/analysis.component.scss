@@ -113,6 +113,8 @@
   /* „Zurück" liegt als Overlay ÜBER der Bewertungsleiste (links), statt eine eigene Spalte zu
      belegen → das Brett bekommt die gesparte Breite. */
   .board-tap-prev { position: absolute; left: 0; top: 0; bottom: 0; width: 15px; z-index: 2; }
+  /* „Ohne Engine“ gibt es keine Leiste — die Zone läge auf der a-Linie (d14-rk-ohne-engine-tippzone-auf-brett). */
+  .board-col.no-eval .board-tap-prev { position: static; }
 }
 
 /* „Bewertung zeigen“ (1.079.0): eigene Zeile unter den Knöpfen der Zugliste. */

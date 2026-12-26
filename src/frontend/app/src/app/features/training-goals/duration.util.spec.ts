@@ -1,6 +1,11 @@
 import { formatDuration } from './duration.util';
 
 describe('formatDuration', () => {
+  it('unter einer Minute „< 1“ statt „0“ (d14: „0 Min“ neben einem Balken)', () => {
+    expect(formatDuration(0).value).toBe('0');
+    for (const s of [20, 59]) expect(formatDuration(s)).toEqual({ value: '<\xa01', unitKey: 'trainingGoals.min' });
+  });
+
   it('shows minutes below 120 min', () => {
     expect(formatDuration(60)).toEqual({ value: '1', unitKey: 'trainingGoals.min' });
     expect(formatDuration(90 * 60)).toEqual({ value: '90', unitKey: 'trainingGoals.min' });

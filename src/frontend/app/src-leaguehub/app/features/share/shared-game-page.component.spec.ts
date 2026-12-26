@@ -78,4 +78,11 @@ describe('SharedGamePageComponent', () => {
     expect(a?.textContent).toContain('Zur Startseite');
     expect(a?.getAttribute('href')).toBe('/');
   });
+
+  it('die Paarung steht nur im Kopf der Karte, nicht noch einmal über dem Brett (d14)', async () => {
+    api.sharedGame.and.resolveTo({ ...GAME, pgn: '[White "Ackermann, Anna"]\n[Black "Brunner, Bert"]\n\n1. e4 e5 *' });
+    const el = await create();
+    expect(el.querySelector('lh-game-replay .replay-moves')).not.toBeNull();
+    expect(el.querySelector('.replay-head')).toBeNull();
+  });
 });

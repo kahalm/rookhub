@@ -285,7 +285,7 @@ interface ShareOut { kind: 'text' | 'link' | 'info' | 'error'; text: string; cop
                     <pre class="share-text">{{ o.text }}</pre>
                   } @else if (o.kind === 'link') {
                     <p>Wer diesen Link hat, sieht ohne Anmeldung nur diese Begegnung: Prognose, Meldeliste und Spielerkarten mit Partien.
-                      Der Link bleibt nach „Daten aktualisieren" aktuell und läuft am {{ o.until }} ab.</p>
+                      Der Link bleibt nach „Daten aktualisieren“ aktuell und läuft am {{ o.until }} ab.</p>
                     <div class="linkrow">
                       <input type="text" readonly [value]="o.url" aria-label="Teilen-Link">
                       <button type="button" class="btn-sec" (click)="copy(o.url)">{{ copied() ? 'Kopiert' : 'Kopieren' }}</button>
@@ -671,7 +671,7 @@ export class FixtureViewComponent {
   async revoke(token: string): Promise<void> {
     try {
       await this.api.deleteShare(token);
-      this.shareOut.set({ kind: 'info', text: 'Link widerrufen. Wer ihn öffnet, sieht nur noch „Link ungültig".', url: '', token: '', until: '' });
+      this.shareOut.set({ kind: 'info', text: 'Link widerrufen. Wer ihn öffnet, sieht nur noch „Link ungültig“.', url: '', token: '', until: '' });
     } catch {
       this.shareOut.set({ kind: 'error', text: 'Widerrufen hat nicht geklappt.', url: '', token: '', until: '' });
     }

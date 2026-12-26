@@ -54,6 +54,12 @@ public sealed class LeagueAnalysisQueue
 
     /// <summary>Nach einem gescheiterten Aufbau frühestens so viel später der nächste Versuch.</summary>
     internal static readonly TimeSpan RetryAfter = TimeSpan.FromMinutes(5);
+    /// <summary>So lange darf EINE Abfrage des Aufbaus dauern. Die Vorgabe von 30 s riss auf Prod, sobald die Datenbank nebenher
+    /// viel zu tun hatte (25./26.12.2026: neun gescheiterte Aufbauten); auf den Hintergrundaufbau wartet niemand.</summary>
+    private static readonly TimeSpan QueryTimeout = TimeSpan.FromMinutes(3);
+    /// <summary>So viele Online-Konten je Abfrage. Ein Konto trägt bis zu 56 000 Partien; 20 Konten brauchten auf Prod mit kaltem
+    /// Datenbankspeicher 37 s (gemessen 2026-12-26).</summary>
+    private const int AccountsPerQuery = 5;
     /// <summary>Ab dieser Dauer steht ein Durchlauf von <see cref="NextAsync"/> im Protokoll.</summary>
     private static readonly TimeSpan SlowWalk = TimeSpan.FromSeconds(5);
 
@@ -102,6 +108,7 @@ public sealed class LeagueAnalysisQueue
         {
             using var scope = _scopes.CreateScope();   // eigener DbContext: der des Takts ist längst wieder weg
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            if (db.Database.IsRelational()) db.Database.SetCommandTimeout(QueryTimeout);
             bool first;
             lock (_gate) first = _items is null;
             // Nur einmal: was danach gerechnet wird, merkt sich NextAsync selbst.
@@ -198,13 +205,16 @@ public sealed class LeagueAnalysisQueue
     {
         /// <summary>Je Profil (FIDE-ID) seine Partien im Fenster; gilt, solange <see cref="LeaguePlayerProfile.UpdatedAt"/> gleich bleibt.</summary>
         public Dictionary<string, (DateTime UpdatedAt, List<ProfileGame> Games)> Profiles { get; } = new(StringComparer.Ordinal);
-        /// <summary>Je Online-Partie ihr PGN; der Schlüssel trägt ALLES, woraus es entsteht — eine geänderte Partie ist eine neue.</summary>
-        public Dictionary<OnlineGame, string> Online { get; } = new();
+        /// <summary>Je Online-Konto (Id) seine langsamen Partien im Fenster; gilt, solange der <see cref="AccountState"/> gleich bleibt.</summary>
+        public Dictionary<int, (AccountState State, List<ProfileGame> Games)> Online { get; } = new();
     }
 
     internal sealed record ProfileGame(string Pgn, string Key, DateOnly Date);
 
-    internal readonly record struct OnlineGame(string Key, string Site, string Speed, DateOnly Date, string White, string Black, string Result);
+    /// <summary>Woran man sieht, dass sich an den Partien eines Kontos nichts getan hat. Gespeicherte Online-Partien ändert niemand:
+    /// <see cref="LeagueOnlineSync"/> hängt nur an (dann wandert der Merker oder die Anzahl), gelöscht wird das ganze Konto oder,
+    /// bei einem anderen Namen, sein ganzer Bestand.</summary>
+    internal readonly record struct AccountState(string FideId, string Site, string UserName, long SyncCursor, int GameCount);
 
     /// <summary>Die geordnete Liste ganz neu bauen, ohne Zwischenspeicher.</summary>
     internal static async Task<List<Item>> BuildAsync(AppDbContext db, DateTime now, CancellationToken ct) =>
@@ -296,50 +306,69 @@ public sealed class LeagueAnalysisQueue
     {
         var fresh = 0;
         var since = cutoff.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        foreach (var chunk in fides.Chunk(100))
+        // Erst nur der Stand der Konten (ein paar tausend kurze Zeilen), dann die Partien der geänderten: alle Züge jede Stunde
+        // neu zu lesen, hieß eine Million Zeilen zu durchsuchen. Der Stand wird VOR den Partien gelesen — kommt dazwischen
+        // etwas dazu, passt er beim nächsten Aufbau nicht mehr, und das Konto wird noch einmal gelesen.
+        var rank = fides.Select((f, i) => (f, i)).ToDictionary(x => x.f, x => x.i, StringComparer.Ordinal);
+        var accounts = (await db.LeagueOnlineAccounts.AsNoTracking()
+                .Select(a => new { a.Id, a.FideId, a.Site, a.UserName, a.SyncCursor, a.GameCount }).ToListAsync(ct))
+            .Where(a => rank.ContainsKey(a.FideId))
+            .OrderBy(a => rank[a.FideId]).ThenBy(a => a.Id)
+            .Select(a => (a.Id, State: new AccountState(a.FideId, a.Site, a.UserName, a.SyncCursor, a.GameCount))).ToList();
+        foreach (var chunk in accounts.Chunk(AccountsPerQuery))
         {
-            var games = await db.LeagueOnlineGames.AsNoTracking()
-                .Where(g => chunk.Contains(g.FideId) && g.PlayedAt >= since && SlowSpeeds.Contains(g.Speed) && g.Plies >= 2)
-                .Select(g => new
-                {
-                    g.FideId, g.PlayedAt, g.Speed, g.White, g.Result, g.Opponent, g.Moves,
-                    Site = g.Account.Site, User = g.Account.UserName,
-                })
-                .ToListAsync(ct);
+            var changed = chunk.Where(a => !known.Online.TryGetValue(a.Id, out var k) || k.State != a.State).Select(a => a.Id).ToList();
+            var rows = changed.Count == 0 ? [] : (await db.LeagueOnlineGames.AsNoTracking()
+                    .Where(g => changed.Contains(g.AccountId) && g.PlayedAt >= since && SlowSpeeds.Contains(g.Speed) && g.Plies >= 2)
+                    .Select(g => new OnlineRow(g.Id, g.AccountId, g.PlayedAt, g.Speed, g.White, g.Result, g.Opponent, g.Moves))
+                    .ToListAsync(ct))
+                .GroupBy(g => g.AccountId).ToDictionary(g => g.Key, g => g.OrderBy(x => x.Id).ToList());
 
-            foreach (var g in games)
+            foreach (var (id, state) in chunk)
             {
                 ct.ThrowIfCancellationRequested();
-                var sans = g.Moves.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
-                if (sans.Count < 2) continue;
-                var key = LeagueClubService.HashOf(sans);
-                if (!seen.Add(key)) continue;
-
-                var date = DateOnly.FromDateTime(g.PlayedAt);
-                var me = string.IsNullOrWhiteSpace(g.User) ? g.FideId : g.User;
-                var other = string.IsNullOrWhiteSpace(g.Opponent) ? "?" : g.Opponent!;
-                var id = new OnlineGame(key, g.Site, g.Speed, date, g.White ? me : other, g.White ? other : me, g.Result);
-                if (!known.Online.TryGetValue(id, out var pgn))
+                var isNew = changed.Contains(id);
+                var entry = isNew ? (state, OnlineGamesOf(state, rows.GetValueOrDefault(id) ?? [])) : known.Online[id];
+                parsed.Online[id] = entry;
+                foreach (var g in entry.Item2)
                 {
-                    pgn = OnlinePgn(id, sans);
-                    fresh++;
+                    if (g.Date < cutoff || !seen.Add(g.Key)) continue;   // seit dem Lesen aus dem Fenster gerutscht / doppelt
+                    items.Add(new Item(g.Pgn, g.Key, opponents.Contains(state.FideId), g.Date, Bare: true));
+                    if (isNew) fresh++;
                 }
-                parsed.Online[id] = pgn;
-                items.Add(new Item(pgn, key, opponents.Contains(g.FideId), date, Bare: true));
             }
         }
         return fresh;
     }
 
-    /// <summary>Noch ohne Schachzeichen (<see cref="WithCheckMarks"/>).</summary>
-    private static string OnlinePgn(OnlineGame g, List<string> sans) => PgnOf(new Dictionary<string, string>
+    private sealed record OnlineRow(long Id, int AccountId, DateTime PlayedAt, string Speed, bool White, string Result, string? Opponent, string Moves);
+
+    /// <summary>Die Partien eines Online-Kontos als Listeneinträge.</summary>
+    private static List<ProfileGame> OnlineGamesOf(AccountState account, List<OnlineRow> rows)
     {
-        ["Event"] = $"{g.Site} {g.Speed}",
-        ["Site"] = g.Site,
-        ["Date"] = g.Date.ToString("yyyy.MM.dd"),
-        ["White"] = g.White,
-        ["Black"] = g.Black,
-        ["Result"] = g.Result,
+        var games = new List<ProfileGame>(rows.Count);
+        var me = string.IsNullOrWhiteSpace(account.UserName) ? account.FideId : account.UserName;
+        foreach (var g in rows)
+        {
+            var sans = g.Moves.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+            if (sans.Count < 2) continue;
+            var date = DateOnly.FromDateTime(g.PlayedAt);
+            var other = string.IsNullOrWhiteSpace(g.Opponent) ? "?" : g.Opponent!;
+            games.Add(new ProfileGame(OnlinePgn(account.Site, g.Speed, date, g.White ? me : other, g.White ? other : me, g.Result, sans),
+                LeagueClubService.HashOf(sans), date));
+        }
+        return games;
+    }
+
+    /// <summary>Noch ohne Schachzeichen (<see cref="WithCheckMarks"/>).</summary>
+    private static string OnlinePgn(string site, string speed, DateOnly date, string white, string black, string result, List<string> sans) => PgnOf(new Dictionary<string, string>
+    {
+        ["Event"] = $"{site} {speed}",
+        ["Site"] = site,
+        ["Date"] = date.ToString("yyyy.MM.dd"),
+        ["White"] = white,
+        ["Black"] = black,
+        ["Result"] = result,
     }, Numbered(sans));
 
     /// <summary>„e4 e5 Nf3" → „1. e4 e5 2. Nf3".</summary>

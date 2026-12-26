@@ -68,6 +68,7 @@
   margin: 0 0 0.6rem;
   white-space: pre-wrap;
   word-break: break-word;
+  max-width: 33em;    /* Fließtext ≤ rund 75 Zeichen je Zeile (DESIGN 4.6 Nr. 4) */
   line-height: 1.5;   /* feste Zeilenhöhe: ClampMoreDirective misst „3 Zeilen" daran */
 }
 
@@ -166,7 +167,10 @@
     min-width: 0;
     overflow: hidden;
     padding-left: 12px;
-    padding-right: 14px;
+    padding-right: 12px;
+    /* Symbol 10 px vom Rand (Materials −8 px sind für 24 px Polster gedacht). */
+    --mat-button-filled-icon-offset: -2px;
+    --mat-button-outlined-icon-offset: -2px;
   }
 }
 /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
@@ -179,6 +183,9 @@
   margin-bottom: 0.5rem;
   flex-wrap: wrap;
 }
+
+.section-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+@media (max-width: 599.98px) { .section-actions--two { flex-basis: 100%; } }
 
 .section-title { font-weight: 600; }
 

@@ -148,6 +148,9 @@
       gap: 0.4rem;
       font-size: 0.95rem;
     }
+    /* Das Symbol hat keine Schrift-Grundlinie und saß mit baseline 5 px zu hoch. Oben statt mittig: bei zweizeiligem Namen
+       bleibt es neben der Nummer (erste Zeile). */
+    .player-main .fav-icon-sm { align-self: flex-start; flex: none; }
     .player-snr { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); min-width: 2rem; }
     .player-title { font-weight: 600; color: var(--rh-accent); }
     .player-name { font-weight: 500; }

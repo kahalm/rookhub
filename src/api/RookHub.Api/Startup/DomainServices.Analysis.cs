@@ -94,6 +94,7 @@ public static partial class DomainServicesSetup
         services.AddScoped<RookHub.Api.Services.EngineBroker.EngineClientScheduleService>();
         services.AddScoped<RookHub.Api.Services.EngineBroker.EngineRegistry>();
         services.AddSingleton<RookHub.Api.Services.EngineBroker.EngineHub>();
+        services.AddSingleton<RookHub.Api.Services.EngineBroker.EngineTokenRevocation>();
         // Admin-Seite „Engines" (0.946.0): Durchsatz je Engine (Worker zählt, Wartungsdienst schreibt) + Übersicht.
         services.AddSingleton<RookHub.Api.Services.EngineBroker.EngineThroughputRecorder>();
         services.AddScoped<RookHub.Api.Services.EngineBroker.EngineOverviewService>();

@@ -19,6 +19,14 @@ function langKey(fileName: string): string {
   return BOOK_LANG_PREFIX + encodeURIComponent(fileName);
 }
 
+/** Vermerk an einer Kopie: ihre Sprache, dazu wann sie geholt bzw. zuletzt eine Erneuerung begonnen wurde (ms). */
+interface OfflineCopyMeta extends OfflineLanguageMeta { at?: number; tryAt?: number; }
+
+/** So lange gilt eine Kurskopie als frisch — danach wird sie beim Öffnen online im Hintergrund erneuert. */
+const REFRESH_AFTER_MS = 24 * 3_600_000;
+/** Abstand zwischen zwei Anläufen: ein anderer Tab holt sie gerade, oder der letzte Anlauf kam nicht durch. */
+const REFRESH_RETRY_MS = 3_600_000;
+
 /** bookId→fileName-Index laden/speichern (der Kursmodus kennt nur die bookId). */
 function loadIdMap(): Record<string, string> {
   return readJson<Record<string, string>>(localStore(), BOOK_ID_MAP_KEY) ?? {};
@@ -46,7 +54,7 @@ export function saveBookOffline(fileName: string, puzzles: BookPuzzleDto[], book
   // Sprache der Kopie (Kurs-Übersetzung): mit welchem `?lang=` geholt, und welche Sprachen die Linien
   // nannten. Scheitert NUR dieser Vermerk, liegt die Kopie trotzdem — sie gilt dann wie eine alte
   // Kopie als Original, und schlimmstenfalls erscheint der Hinweis „neu herunterladen" zu oft.
-  const meta: OfflineLanguageMeta = { lang: normLang(lang), langs: languagesFromLines(puzzles) };
+  const meta: OfflineCopyMeta = { lang: normLang(lang), langs: languagesFromLines(puzzles), at: Date.now() };
   writeJson(localStore(), langKey(fileName), meta);
   return true;
 }
@@ -74,6 +82,70 @@ export function getBookOfflineLanguageByBookId(bookId: number): OfflineLanguageM
 export function getBookOfflineByBookId(bookId: number): BookPuzzleDto[] | null {
   const fileName = loadIdMap()[String(bookId)];
   return fileName ? getBookOffline(fileName) : null;
+}
+
+/** Vermerk der Kopie eines Kurses ändern; `false`, wenn es keine Kopie gibt oder nichts geschrieben wurde. */
+function patchCopyMeta(bookId: number, patch: (meta: Partial<OfflineCopyMeta>) => Partial<OfflineCopyMeta> | null): boolean {
+  const fileName = loadIdMap()[String(bookId)];
+  if (!fileName || !hasBookOffline(fileName)) return false;
+  const meta = patch(readJson<Partial<OfflineCopyMeta>>(localStore(), langKey(fileName)) ?? {});
+  return !!meta && writeJson(localStore(), langKey(fileName), meta);
+}
+
+/**
+ * Ist die Kopie dieses Kurses älter als einen Tag? Dann den Anlauf vermerken und `true` — der Aufrufer holt sie neu. Der Vermerk
+ * gilt für alle Tabs; eine Kopie ohne Zeitangabe ist fällig. Ohne Kopie (oder ohne Speicher) `false`.
+ */
+export function claimBookRefresh(bookId: number): boolean {
+  const now = Date.now();
+  const within = (at: number | undefined, ms: number) => at != null && at <= now && now - at < ms;
+  return patchCopyMeta(bookId, m => within(m.at, REFRESH_AFTER_MS) || within(m.tryAt, REFRESH_RETRY_MS) ? null : { ...m, tryAt: now });
+}
+
+/** Die neue Fassung ließ sich nicht ablegen (Speicher voll): die alte gilt bis morgen, statt sie dauernd neu zu holen. */
+export function postponeBookRefresh(bookId: number): void {
+  patchCopyMeta(bookId, m => ({ ...m, at: Date.now() }));
+}
+
+/** Kopie eines Kurses verwerfen (nicht mehr zugänglich). Der gemerkte Fortschritt bleibt. */
+export function discardBookOffline(bookId: number): void {
+  const fileName = loadIdMap()[String(bookId)];
+  if (fileName) removeBookOffline(fileName);
+  markBookCacheComplete(bookId, false);
+}
+
+/**
+ * Welche Linien einer Kopie in der neuen Fassung unter einer anderen Id stehen (alte Id → neue Id). Ein erneuter Import behält
+ * die Ids; neue gibt es, wenn Linien gelöscht und wieder angelegt wurden. Dieselbe Linie ist: gleicher Inhalt (am liebsten mit
+ * gleicher `lineId`), sonst gleiche `lineId` und Ausgangsstellung (berichtigte Züge).
+ */
+export function renumberedLines(old: BookPuzzleDto[], fresh: BookPuzzleDto[]): Map<number, number> {
+  const map = new Map<number, number>();
+  const before = new Set(old.map(l => l.id));
+  const after = new Set(fresh.map(l => l.id));
+  const gone = old.filter(l => !after.has(l.id));
+  let open = fresh.filter(l => !before.has(l.id));
+  const content = (l: BookPuzzleDto) => [l.fen, l.moves, l.startPly ?? 0, l.quiz ?? '', l.moves ? '' : l.comment ?? ''].join('|');
+  for (const key of [
+    (l: BookPuzzleDto) => l.lineId ? `${l.lineId}|${content(l)}` : null,
+    content,
+    (l: BookPuzzleDto) => l.lineId ? `${l.lineId}|${l.fen}` : null,
+  ]) {
+    if (!open.length || map.size === gone.length) break;
+    const byKey = new Map<string, number[]>();
+    for (const l of open) {
+      const k = key(l);
+      if (k && !byKey.get(k)?.push(l.id)) byKey.set(k, [l.id]);
+    }
+    const taken = new Set<number>();
+    for (const l of gone) {
+      const k = map.has(l.id) ? null : key(l);
+      const id = k ? byKey.get(k)?.shift() : undefined;
+      if (id != null) { map.set(l.id, id); taken.add(id); }
+    }
+    open = open.filter(l => !taken.has(l.id));
+  }
+  return map;
 }
 
 export function getBookOffline(fileName: string): BookPuzzleDto[] | null {

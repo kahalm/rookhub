@@ -318,6 +318,29 @@ describe('AdminUsersTabComponent – Darstellung', () => {
     expect(rows[2].querySelector('.lock-status')).toBeNull();
   });
 
+  // d14: Löschen und Einsteigen lehnt der Server beim eigenen Konto immer ab; der Papierkorb rückte an den Platz von „Sperren“.
+  it('eigene Zeile ohne Einsteigen, Sperren, Löschen; der Schlüssel bleibt in seiner Spalte (Tabelle und Karte)', async () => {
+    const fixture = await render([
+      { id: 1, username: 'ich', isAdmin: true, groups: [], createdAt: '2026-01-01T00:00:00Z' },
+      { id: 6, username: 'nett', isAdmin: false, groups: [], createdAt: '2026-01-01T00:00:00Z' },
+    ]);
+    const el = fixture.nativeElement as HTMLElement;
+    const icons = (root: Element) => Array.from(root.querySelectorAll('button mat-icon')).map(i => i.textContent!.trim());
+    const cells = Array.from(el.querySelectorAll('tr.mat-mdc-row td.mat-column-actions'));
+    expect(icons(cells[0])).toEqual(['key', 'remove_moderator']);
+    expect(icons(cells[1])).toEqual(['login', 'key', 'add_moderator', 'block', 'delete']);
+    const keyX = cells.map(c => Array.from(c.querySelectorAll('button')).find(b => b.textContent!.includes('key'))!.getBoundingClientRect().left);
+    expect(keyX[0]).toBeGreaterThan(0);
+    expect(Math.abs(keyX[0] - keyX[1])).toBeLessThanOrEqual(1);
+    const cards = Array.from(el.querySelectorAll('.user-card .uc-actions'));
+    expect(icons(cards[0])).toEqual(['more_vert']);
+    expect(icons(cards[1])).toEqual(['login', 'more_vert']);
+    (cards[0].querySelector('button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(document.querySelector('.mat-mdc-menu-panel')).not.toBeNull();
+    expect(document.querySelector('.mat-mdc-menu-panel .delete-item')).toBeNull();
+  });
+
   // UI-Sweep z2 (z2-rk-admin-suche-abstand): das Nutzer-Suchfeld reserviert keinen leeren Hilfstext-Platz.
   it('das Nutzer-Suchfeld reserviert keinen Platz für Hilfstext', async () => {
     const fixture = await render([]);

@@ -50,7 +50,7 @@ public sealed class AnthropicJsonClient : IClaudeJsonClient
                 MaxTokens = maxTokens,
                 System = system,
                 OutputConfig = new OutputConfig { Format = new JsonOutputFormat { Schema = SchemaOf(schema) }, Effort = EffortOf(_effort) },
-                Messages = [new() { Role = Role.User, Content = userPrompt }],
+                Messages = [new UserMessageParam { Content = userPrompt }],
             };
             var response = await _keys.RunAsync(c => c.Messages.Create(parameters, ct), ct);
             _logger.LogInformation("Anthropic {Purpose} ({Model}): {Input} Eingabe-, {Output} Ausgabe-Tokens, Ende {Stop}",

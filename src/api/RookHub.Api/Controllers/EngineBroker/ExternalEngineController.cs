@@ -27,7 +27,8 @@ namespace RookHub.Api.Controllers.EngineBroker;
 /// VOM RATE-LIMITER AUSGENOMMEN: 13 Provider pollen 78-mal je Minute, dazu die Uploads; unter dem globalen
 /// Deckel (je IP, heute 300/min) bauten wir genau die Drosselung nach, deretwegen es diesen Broker gibt. Ein
 /// unbekanntes Secret bekommt nach der Wartezeit dasselbe 204 wie ein bekanntes ohne Arbeit — kein 401/404
-/// im Takt (log-watcher) und keine Auskunft nach außen. Solche Polls sind je Adresse gedeckelt
+/// im Takt (log-watcher) und keine Auskunft nach außen. Nur wessen Engine-Token widerrufen ist, erfährt es (410
+/// <see cref="TokenRevokedCode"/>, ebenfalls erst nach der Wartezeit). Solche Polls sind je Adresse gedeckelt
 /// (<see cref="UnknownSelectorThrottle"/>), der Rumpf des Polls auf <see cref="MaxAcquireBodyBytes"/>.</para>
 /// </summary>
 [ApiController]
@@ -40,6 +41,12 @@ public class ExternalEngineController : BaseApiController
 {
     /// <summary>Anlegen/Ändern nur mit Engine-Token: der Provider ist der Einzige, der registriert.</summary>
     private const string ProviderOnly = "Engines are registered by the provider (API token with scope 'engine')";
+
+    /// <summary>Fehlercode des Polls, wenn der Engine-Token dieser Anmeldung widerrufen wurde.</summary>
+    public const string TokenRevokedCode = "engine_token_revoked";
+    /// <summary>Der Provider schreibt den Rumpf in sein Protokoll — der Text muss dort ohne RookHub verständlich sein.</summary>
+    private const string TokenRevokedMessage = "The API token this engine signed in with was revoked in RookHub, so it gets no more work. "
+        + "Create a new token with scope 'engine' in your RookHub profile, set it for this engine and restart the provider.";
 
     private readonly ExternalEngineRegistrationService _registrations;
     private readonly LocalBrokerOptions _options;
@@ -151,6 +158,13 @@ public class ExternalEngineController : BaseApiController
         {
             if (!await _directory.IsKnownAsync(selector, ct))
             {
+                if (_directory.IsRevoked(selector))
+                {
+                    // Gehalten wie ein Poll ohne Arbeit: ein Provider, der die Absage nicht kennt, fragt sonst im Sekundentakt.
+                    await Task.Delay(_options.AcquireWait, ct);
+                    if (!_directory.IsRevoked(selector)) return NoContent();   // inzwischen neu angemeldet
+                    return StatusCode(StatusCodes.Status410Gone, new { message = TokenRevokedMessage, code = TokenRevokedCode });
+                }
                 if (!_unknownSelectors.TryEnter(HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"))
                     return StatusCode(StatusCodes.Status429TooManyRequests);
                 await Task.Delay(_options.AcquireWait, ct);
@@ -162,6 +176,11 @@ public class ExternalEngineController : BaseApiController
             if (TokenScope == ApiTokenService.EngineScope && TokenId is { } tokenId && TokenUserId is { } tokenUser)
                 _directory.NoteToken(selector, tokenUser, tokenId);
             var job = await _hub.AcquireAsync(selector, _options.AcquireWait, ct);
+            if (job is not null && _directory.IsRevoked(selector))
+            {
+                _hub.TakeOngoing(job.Id!)?.DropProvider();   // Widerruf, während der Poll wartete
+                job = null;
+            }
             _directory.MarkSeen(selector);
             if (job is null) return NoContent();
             return Ok(new EngineAcquireResponse(job.Id!, job.Work.ToJson(), job.EngineJson));
@@ -204,7 +223,8 @@ public class ExternalEngineController : BaseApiController
         }
 
         var started = DateTime.UtcNow;
-        using var upload = _hub.TrackUpload(job.Selector);
+        using var upload = _hub.TrackUpload(job);
+        if (_directory.IsRevoked(job.Selector)) job.DropProvider();
         var result = await EngineUploadPump.RunAsync(job, Request.Body, HttpContext.RequestAborted, _logger);
         _directory.MarkSeen(job.Selector);
         _hub.Stats.Note(job.EngineId, c =>

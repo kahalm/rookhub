@@ -125,7 +125,8 @@ import { spokenNotation } from '../../shared/chess/san-notation';
     .board-section { width: var(--board-size); display: flex; flex-direction: column; align-items: center; gap: 8px; flex-shrink: 0; }
     .board-wrap { position: relative; width: var(--board-size); }
     .board-wrap app-chess-board { display: block; width: var(--board-size); }
-    .board-tap { display: none; position: absolute; top: 0; bottom: 0; width: 40%; z-index: 10; cursor: pointer; }
+    /* Nur über dem (quadratischen) Brett, nicht über der Knopfzeile darüber: sonst blätterte ein Tipp auf „FEN kopieren“. */
+    .board-tap { display: none; position: absolute; bottom: 0; width: 40%; aspect-ratio: 2 / 5; z-index: 10; cursor: pointer; }
     .board-tap-prev { left: 0; }
     .board-tap-next { right: 0; }
     .nav { display: flex; gap: 4px; }

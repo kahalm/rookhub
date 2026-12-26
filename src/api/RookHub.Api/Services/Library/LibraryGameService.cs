@@ -138,8 +138,7 @@ public class LibraryGameService
         if (words.Count == 0 && ignored.Any(FulltextQuery.Stopwords.Contains))
             return new LibraryGamePageDto { Total = 0, Page = page, PageSize = pageSize, Ignored = ignored, OnlyCommonWords = true };
 
-        var rows = _db.LibraryGames.AsNoTracking()
-            .Where(g => g.Status != LibraryGameStatus.Duplicate && g.Status != LibraryGameStatus.Rejected);
+        var rows = _db.LibraryGames.AsNoTracking().Listed();
 
         // Der Stellungsfilter sagt es AUSDRUECKLICH (`byPosition`), weil ein leeres `?line=` in der
         // Modellbindung zu null wird und die Grundstellung damit nicht von der Namenssuche zu

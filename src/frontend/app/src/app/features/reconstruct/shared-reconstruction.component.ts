@@ -19,6 +19,7 @@ import { ShareUnavailableComponent } from '../../shared/share-unavailable/share-
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { loadErrorKind } from '../../shared/load-error/load-error-cause';
 import { AuthService } from '../../core/auth.service';
+import { formatResult } from '../../shared/format/result';
 
 /**
  * Eine Zeile der geteilten Partie: ein Zug, eine erinnerte Stellung oder eine LÜCKE.
@@ -128,7 +129,7 @@ export function buildRows(parts: SharedReconstructionPart[]): SharedRow[] {
             <span class="meta">
               @if (game.event) { <span>{{ game.event }}</span> }
               @if (game.playedOn) { <span>{{ game.playedOn | date:'mediumDate' }}</span> }
-              @if (game.result) { <span class="result">{{ game.result }}</span> }
+              @if (formatResult(game.result); as r) { <span class="result">{{ r }}</span> }
             </span>
             <div class="chips">
               <span class="chip ok">{{ 'reconstruct.knownPlies' | translate:{ count: game.knownPlies } }}</span>
@@ -136,7 +137,8 @@ export function buildRows(parts: SharedReconstructionPart[]): SharedRow[] {
                 <span class="chip warn">{{ (game.gaps === 1 ? 'reconstruct.gapsOne' : 'reconstruct.gaps') | translate:{ count: game.gaps } }}</span>
               }
             </div>
-            <p class="muted small">{{ 'reconstruct.shared.intro' | translate }}</p>
+            <p class="muted small">{{ 'reconstruct.shared.intro' | translate }}
+              <span class="keys-hint">{{ 'reconstruct.shared.introKeys' | translate }}</span></p>
           </div>
 
           <div class="body">
@@ -226,6 +228,8 @@ export function buildRows(parts: SharedReconstructionPart[]): SharedRow[] {
     .header h1 { margin: 0; font-size: 1.3rem; }
     .meta { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .result { color: var(--rh-accent); font-weight: 600; }
+    /* Pfeiltasten nur bei feiner Zeigesteuerung nennen (DESIGN 5.11). */
+    @media (pointer: coarse) { .keys-hint { display: none; } }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
     .chip { font-size: 0.75rem; padding: 2px 8px; border-radius: 10px; background: color-mix(in srgb, currentColor 10%, transparent); }
     .chip.ok { background: color-mix(in srgb, var(--rh-success) 18%, transparent); }
@@ -289,6 +293,7 @@ export function buildRows(parts: SharedReconstructionPart[]): SharedRow[] {
   `],
 })
 export class SharedReconstructionComponent implements OnInit {
+  protected readonly formatResult = formatResult;
   game: SharedReconstruction | null = null;
   loading = true;
   /** Netz/5xx: „Erneut versuchen“ statt „gibt es nicht“. */

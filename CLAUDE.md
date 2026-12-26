@@ -69,19 +69,19 @@ RookHub API (.NET :5001)  -- Crawler__BaseUrl -->  Crawler API (.NET :8080)  -- 
 |-----------|-------------|---------|
 | Backend Runtime | .NET | 10.0 |
 | Web Framework | ASP.NET Core Web API | 10.0 |
-| ORM | EF Core + **Microting-Fork** (MySQL/MariaDB-Provider) | 10.0.9 (Microting) / 10.0.9 (EF Design) |
+| ORM | EF Core + **Microting-Fork** (MySQL/MariaDB-Provider) | 10.0.16 (Microting) / 10.0.16 (EF Design) |
 | Datenbank | MariaDB | 11 |
-| Auth | JWT Bearer + BCrypt.Net-Next | 10.0.9 / 4.2.0 |
-| API Docs | Swashbuckle (Swagger) | 10.2.3 |
-| Frontend | Angular | 22.0 |
-| UI Library | Angular Material | 22.0.4 |
+| Auth | JWT Bearer + BCrypt.Net-Next | 10.0.16 / 4.2.0 |
+| API Docs | Swashbuckle (Swagger) | 10.3.1 |
+| Frontend | Angular | 22.3 |
+| UI Library | Angular Material | 22.3.5 |
 | Frontend Webserver | nginx (alpine) | latest |
 | Logging | Serilog + Elasticsearch Sink | 10.0.0 / 8.x |
 | Log-Speicher | Elasticsearch | 8.17.0 |
 | Log-Visualisierung | Kibana | 8.17.0 |
 | Tests | xUnit + InMemory DB | - |
 
-**Hinweis (DB-Provider)**: Das originale `Pomelo.EntityFrameworkCore.MySql` hat kein EF-Core-10-Release (Issue seit Aug 2025 offen, kein ETA). Alle .NET-Repos (rookhub/crawler/piratechess) nutzen daher den gepflegten **Microting-Fork** `Microting.EntityFrameworkCore.MySql` (MIT, EF Core 10, MySQL/MariaDB) — reiner Kompatibilitäts-Fork, `MySql:`-Annotation-Keys unverändert (bestehende Migrations kompatibel), `UseMySql`/`MariaDbServerVersion` bleiben im `Microsoft.EntityFrameworkCore`-Namespace (kein Code-Change). Sobald das originale Pomelo EF 10 liefert (offizielle WIP-PR #2019), zurückwechseln erwägen. Die Server-Fassung steht fest in `Data/DbServerVersion.cs` (MariaDB 11.8, kein `AutoDetect` mehr) — beim Heben des DB-Images dort mitziehen, `DbServerVersionTests` prüft es (A9-010). **Swashbuckle** ist auf 10.2.3 (net10 zieht `Microsoft.OpenApi` 2.0 → API-Änderung: `OpenApiSecuritySchemeReference` statt `OpenApiReference`, `AddSecurityRequirement`-Factory-Overload; siehe `Startup/ControllersSetup.cs`).
+**Hinweis (DB-Provider)**: Das originale `Pomelo.EntityFrameworkCore.MySql` hat kein EF-Core-10-Release (Issue seit Aug 2025 offen, kein ETA). Alle .NET-Repos (rookhub/crawler/piratechess) nutzen daher den gepflegten **Microting-Fork** `Microting.EntityFrameworkCore.MySql` (MIT, EF Core 10, MySQL/MariaDB) — reiner Kompatibilitäts-Fork, `MySql:`-Annotation-Keys unverändert (bestehende Migrations kompatibel), `UseMySql`/`MariaDbServerVersion` bleiben im `Microsoft.EntityFrameworkCore`-Namespace (kein Code-Change). Sobald das originale Pomelo EF 10 liefert (offizielle WIP-PR #2019), zurückwechseln erwägen. Die Server-Fassung steht fest in `Data/DbServerVersion.cs` (MariaDB 11.8, kein `AutoDetect` mehr) — beim Heben des DB-Images dort mitziehen, `DbServerVersionTests` prüft es (A9-010). **Swashbuckle** ist auf 10.3.1 (net10 zieht `Microsoft.OpenApi` 2.0 → API-Änderung: `OpenApiSecuritySchemeReference` statt `OpenApiReference`, `AddSecurityRequirement`-Factory-Overload; siehe `Startup/ControllersSetup.cs`).
 
 ## Doku-Wegweiser (Detail-Doku liegt in `docs/`, NICHT hier)
 
@@ -286,7 +286,7 @@ cd src/frontend/app && npx ng test app --watch=false --include='src/app/features
 - **`ROOKHUB_TEST_MYSQL` zeigt auf einen Wegwerf-Container** (Codereview N11-005): ein Server mit Schema
   `rookhub`/`piratechess`/`chessresults` wird abgelehnt (Ausnahme `ROOKHUB_TEST_MYSQL_ALLOW_SHARED=1`); verwaiste
   `rh_it_*`-Schemata älter als 6 h räumt der Lauf selbst weg
-- **Integrationstests: Aufbau je KLASSE, nicht je Test** (seit 0.496.1) — xUnit legt je Testmethode eine neue Instanz der Testklasse an. Stand `MariaDbSchema.CreateAsync` + `MigrateAsync` + `new ApiFactory` direkt in deren `InitializeAsync`, lief das je TEST: gemessen 21 vollständige Durchläufe aller 139 Migrationen und 13 Anwendungsstarts für 22 Tests, von denen 18 zwischen 14 ms und 945 ms dauern. Der Aufbau gehört deshalb in eine `MariaDbClassFixture` (`IClassFixture<…>`); je Test ruft die Klasse nur `fixture.ResetAsync()` (leert jede Tabelle, Fremdschlüssel währenddessen aus) und holt sich einen frischen DI-Scope. **Die Isolation bleibt** — jeder Test beginnt auf einer leeren Datenbank —, aber die AUTO_INCREMENT-Zähler laufen über die Tests hinweg weiter: ein Test, der sich auf „die erste Id ist 1" verlässt, fällt damit sofort auf. Eine neue Testklasse braucht eine eigene Fixture-Unterklasse (`IClassFixture<T>` unterscheidet nach TYP); wer die Anwendung hochfährt, gehört zusätzlich in `ApiFactoryCollection`. Lokal gemessen: 9:45 → 1:54
+- **Integrationstests: Aufbau je KLASSE, nicht je Test** (seit 0.496.1) — xUnit legt je Testmethode eine neue Instanz der Testklasse an. Stand `MariaDbSchema.CreateAsync` + `MigrateAsync` + `new ApiFactory` direkt in deren `InitializeAsync`, lief das je TEST: gemessen 21 vollständige Durchläufe aller 139 Migrationen und 13 Anwendungsstarts für 22 Tests, von denen 18 zwischen 14 ms und 945 ms dauern. Der Aufbau gehört deshalb in eine `MariaDbClassFixture` (`IClassFixture<…>`); sie migriert nicht selbst, sondern kopiert ein einmal je Testprozess migriertes Vorlage-Schema (`MariaDbTemplate`) — wer die Migrationen selbst prüft, legt sein Schema mit `MariaDbSchema.CreateAsync` an und migriert dort; je Test ruft die Klasse nur `fixture.ResetAsync()` (leert jede Tabelle, Fremdschlüssel währenddessen aus) und holt sich einen frischen DI-Scope. **Die Isolation bleibt** — jeder Test beginnt auf einer leeren Datenbank —, aber die AUTO_INCREMENT-Zähler laufen über die Tests hinweg weiter: ein Test, der sich auf „die erste Id ist 1" verlässt, fällt damit sofort auf. Eine neue Testklasse braucht eine eigene Fixture-Unterklasse (`IClassFixture<T>` unterscheidet nach TYP); wer die Anwendung hochfährt, gehört zusätzlich in `ApiFactoryCollection`. Lokal gemessen: 9:45 → 1:54
 
 ## EF Core Migrations
 

@@ -130,10 +130,29 @@ describe('SharedGameComponent Layout (UI-Sweep a1)', () => {
     host.remove(); style.remove();
   });
 
+  it('d14-rk-partiekopf-knopfluecke: ohne Grund ist die Hülle so breit wie der Knopf, mit Grund mindestens 220 px', () => {
+    const style = document.createElement('style');
+    style.textContent = base;
+    const host = document.createElement('div');
+    host.style.width = '900px';
+    const row = (reason: string) => `<div class="header-actions"><button style="width:150px">Vorher</button>
+        <div class="analyze-wrap"><button class="analyze" style="width:180px">Partie analysieren</button>${reason}</div></div>`;
+    host.innerHTML = row('') + row('<p class="analyze-no-engine">Gerade steht keine Engine bereit.</p>');
+    document.head.appendChild(style);
+    document.body.appendChild(host);
+    try {
+      const [plain, withReason] = Array.from(host.querySelectorAll('.analyze-wrap')).map(e => e.getBoundingClientRect().width);
+      expect(plain).toBeCloseTo(180, 0);
+      expect(withReason).toBeGreaterThanOrEqual(220);
+      const before = host.querySelector('button')!.getBoundingClientRect(), btn = host.querySelector('.analyze')!.getBoundingClientRect();
+      expect(btn.left - before.right).toBeCloseTo(8, 0);
+    } finally { host.remove(); style.remove(); }
+  });
+
   it('d5-rk-mobile-karte-randabstand: am Handy behält die Sperr-/Fehlerkarte 16 px Polster, die Partieansicht bleibt randlos', () => {
     const mobile = blockOf(css, '@media (max-width: 768px)');
     expect(mobile).toContain('.shared-page { padding: 0; }');
-    expect(mobile).toMatch(/\.shared-page:has\(> ?\.empty-state, ?> ?\.load-card\) \{ ?max-width: none; padding: 16px; ?\}/);
+    expect(mobile).toMatch(/\.shared-page:has\(> ?app-share-unavailable, ?> ?\.load-card\) \{ ?max-width: none; padding: 16px; ?\}/);
     // Nach der randlosen Regel, damit sie gewinnt.
     expect(mobile.indexOf('.shared-page:has(')).toBeGreaterThan(mobile.indexOf('.shared-page { padding: 0; }'));
   });

@@ -25,7 +25,7 @@
     </span>
   </div>
   <div class="analysis-layout">
-    <div class="board-col" data-board-dims [class.editing]="editing" [class.fs-row]="fsRow">
+    <div class="board-col" data-board-dims [class.editing]="editing" [class.fs-row]="fsRow" [class.no-eval]="blind">
       @if (editing) {
         <app-position-setup class="editor-full"
           [initialFen]="currentFen" [orientation]="orientation"
@@ -39,7 +39,7 @@
           </div>
         }
         <!-- Mobil: schmale, unsichtbare Tap-Zonen — links = Zug zurück (liegt als Overlay ÜBER der
-             Bewertungsleiste, kostet keine Brettbreite), rechts = Zug vor. goTo() clampt selbst. -->
+             Bewertungsleiste, kostet keine Brettbreite; „Ohne Engine“ fehlt die Leiste, dann eigene Spalte), rechts = Zug vor. goTo() clampt selbst. -->
         <div class="board-tap board-tap-prev" (click)="prev()" aria-hidden="true"></div>
         <div class="board-wrap">
           <app-analysis-board
