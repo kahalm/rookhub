@@ -402,6 +402,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
     /* Mit „Pläne“ stehen in Baum und Lochfinder drei Dinge in der Zeile: bis 360 px passen sie nebeneinander (Knopf 44 px,
        Abstand 4 px), darunter bricht die Zeile um statt die Seite zu verbreitern (4.4). */
     @media (max-width: 359.98px) { .header-actions { flex-wrap: wrap; } }
+    @media (max-width: 319.98px) { .header-actions { flex-wrap: wrap; } }
     /* Falz-Runde 16.10. (Baum am Tablet 73 %: 640-px-Brett über dem Baum): im Baum-Modus stehen Brett und Baum ab
        600 px nebeneinander — der Baum ist schmal (Zug, Prozent, Linienzahl) und braucht keine volle Breite (4.6 Regel 4). */
     @media (min-width: 600px) and (max-width: 899.98px) {
