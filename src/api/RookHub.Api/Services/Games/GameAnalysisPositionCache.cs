@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
 using RookHub.Api.Models;
 using RookHub.Api.Services.Engines;
+using RookHub.Api.Services.Library;
+using RookHub.Api.Services.Repertoires;
 
 namespace RookHub.Api.Services.Games;
 
@@ -63,6 +65,31 @@ internal static class GameAnalysisPositionCache
                 legal ??= GameAnalysisRepair.LegalMoveCount(fen) ?? 0));
         if (hit is not null) return new CachedPosition(hit.CandidatesJson!, hit.EvalText, hit.Depth);
         return await FindPrepAsync(db, key, fen, depth, multiPv, ct);
+    }
+
+    /// <summary>
+    /// Bewertung einer Stellung aus einer fertigen Partie-Analyse, Sicht der Seite am Zug; die tiefste der ersten Treffer. Anders als
+    /// oben zählt das En-passant-Feld nicht (<see cref="RepertoireReach.Key"/>): der Browser setzt es anders als der Server. Gleich
+    /// sind die Regeln für Lc0, Knotenziel und Quellen mit zu wenigen Linien. <paramref name="fen"/> muss vom Aufrufer geprüft sein.
+    /// </summary>
+    internal static async Task<(GuessScoring.Eval Eval, int Depth)?> FindEvaluationAsync(AppDbContext db, string fen, int depth, CancellationToken ct)
+    {
+        var key = RepertoireReach.Key(fen);
+        var rows = await db.GameAnalysisPositions.AsNoTracking()
+            .Where(p => EF.Functions.Like(p.Fen, key + " %") && p.Depth >= depth && p.CandidatesJson != null
+                && p.GameAnalysis!.EngineId == null && p.GameAnalysis.TargetNodes == null)
+            .Select(p => new { p.Fen, p.CandidatesJson, p.Depth, p.Refined, p.GameAnalysis!.MultiPv, p.GameAnalysis.RefineMultiPv })
+            .Take(MaxRows)
+            .ToListAsync(ct);
+        int? legal = null;
+        foreach (var r in rows.Where(r => RepertoireReach.Key(r.Fen) == key).OrderByDescending(r => r.Depth))
+        {
+            var candidates = BrokerCandidates.FromJson(r.CandidatesJson);
+            if (candidates.Count == 0 || candidates.Count < Math.Min(GameAnalysisRepair.ExpectedLines(r.MultiPv, r.RefineMultiPv, r.Refined),
+                    legal ??= GameAnalysisRepair.LegalMoveCount(fen) ?? 0)) continue;
+            return (candidates[0].Eval, r.Depth);
+        }
+        return null;
     }
 
     /// <summary>Fertige Vorausanalyse derselben Stellung (1.034.0). Die Linienzahl zählt gegen min(verlangt, legale Züge) —

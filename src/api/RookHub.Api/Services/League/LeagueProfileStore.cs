@@ -512,7 +512,7 @@ public sealed class LeagueProfileStore
     }
 
     /// <summary>Zählung des Baums in die Antwort (<c>total</c>, <c>ended</c>, <c>board</c>, <c>online</c>, <c>moves</c>) —
-    /// gemeinsam für LeagueHub und die Spielervorbereitung.</summary>
+    /// gemeinsam für LeagueHub und die Spielervorbereitung. <c>w</c>/<c>d</c>/<c>l</c> je Zug aus SEINER Sicht.</summary>
     public static void WriteTree(JsonObject o, OpeningTreeCounter.Result r)
     {
         o["total"] = r.Total;
@@ -524,6 +524,7 @@ public sealed class LeagueProfileStore
             ["san"] = m.San, ["n"] = m.N,
             ["score"] = m.Scored > 0 ? (int)Math.Round(100 * m.Pts / m.Scored, MidpointRounding.ToEven) : null,
             ["last"] = m.Last.Length > 0 ? m.Last : null,
+            ["w"] = m.Wins, ["d"] = m.Draws, ["l"] = m.Losses,
         }).ToArray());
     }
 

@@ -2,12 +2,13 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import type { RepertoireScope } from '../../../core/repertoire.service';
 import { ViewStateService } from '../../../core/view-state.service';
+import { TreePlayer, parsePlayer } from './tree-player.util';
 import { parseScope } from './merged-tree.util';
 
 const VIEW_KEY = 'repertoire.mergedTree';
 
 /**
- * Farbe und Auswahl des Gesamtbaums je NUTZER (`/api/view-state/repertoire.mergedTree`), damit sie auf jedem Gerät gelten.
+ * Farbe, Auswahl und Spielerfilter des Gesamtbaums je NUTZER (`/api/view-state/repertoire.mergedTree`), damit sie auf jedem Gerät gelten.
  *
  * War der gespeicherte Stand nicht lesbar, wird in dieser Sitzung nichts geschrieben: eine Änderung an der Vorgabe
  * überschriebe sonst die Auswahl, die nur gerade nicht ankam.
@@ -19,6 +20,10 @@ export class MergedTreePrefsService {
   private saving = false;
   private next: RepertoireScope | null = null;
 
+  /** Spieler, aus dessen Partien die Zugstatistik kommt; `null` = von allen. Steht nicht in der Adresse, damit ein geteilter
+   *  Link keinen Gegner nennt. */
+  readonly player = signal<TreePlayer | null>(null);
+
   /** Änderungen gelten nur bis zum Neuladen: Stand nicht lesbar oder Speichern gescheitert. */
   readonly notSaved = signal(false);
 
@@ -26,6 +31,7 @@ export class MergedTreePrefsService {
   load(): Observable<RepertoireScope | null> {
     return this.viewState.get<unknown>(VIEW_KEY).pipe(map(saved => {
       this.readable = saved !== undefined;
+      this.player.set(parsePlayer(saved));
       return saved ? parseScope(saved) : null;
     }));
   }
@@ -35,7 +41,8 @@ export class MergedTreePrefsService {
     if (!this.readable) { this.notSaved.set(true); return; }
     if (this.saving) { this.next = scope; return; }
     this.saving = true;
-    this.viewState.save(VIEW_KEY, scope).subscribe(ok => {
+    const player = this.player();
+    this.viewState.save(VIEW_KEY, player ? { ...scope, player } : scope).subscribe(ok => {
       this.saving = false;
       this.notSaved.set(!ok);
       const next = this.next;
