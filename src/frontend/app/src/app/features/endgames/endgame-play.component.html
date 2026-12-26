@@ -1,0 +1,93 @@
+<div class="play-page">
+  @if (theme(); as t) {
+    <div class="header">
+      <a mat-icon-button routerLink="/endgames" [appIconLabel]="'endgames.back' | translate"><mat-icon>arrow_back</mat-icon></a>
+      <h1>{{ 'endgames.themes.' + t.id + '.title' | translate }}</h1>
+      <app-help-hint [text]="'endgames.help' | translate" />
+    </div>
+  }
+  @if (failed()) {
+    <app-load-error messageKey="endgames.tableFailed" (retry)="open(theme()!)" />
+  } @else if (view(); as v) {
+    <div class="play-layout">
+      <div class="board-section">
+        <app-puzzle-board [fen]="v.fen" [turnColor]="v.userToMove ? 'white' : 'black'" [dests]="v.dests" [lastMove]="v.lastMove"
+                          [check]="v.check" [viewOnly]="!!v.end" [reviewShapes]="v.shapes" [taskKey]="start()" (moveMade)="onMove($event)" />
+      </div>
+      <div class="info-section">
+        @if (theme()!.stages; as stages) {
+          <div class="stages">
+            <mat-button-toggle-group [value]="stage()" (change)="setStage($event.value)" hideSingleSelectionIndicator="true"
+                                     [attr.aria-label]="'endgames.stage' | translate">
+              @for (s of stages; track s) { <mat-button-toggle [value]="s">{{ 'endgames.stages.' + s + '.title' | translate }}</mat-button-toggle> }
+            </mat-button-toggle-group>
+            <p class="hint">{{ 'endgames.stages.' + stage() + '.text' | translate }}</p>
+          </div>
+        }
+        <mat-card class="status-card" [class.won]="v.end === 'mate'" [class.drawn]="v.end && v.end !== 'mate'">
+          <div class="status" role="status">
+            @if (v.end) {
+              <h2><mat-icon aria-hidden="true">{{ v.end === 'mate' ? 'check_circle' : 'info' }}</mat-icon>
+                <span>{{ 'endgames.end.' + v.end + '.title' | translate }}</span></h2>
+              @if (v.end === 'mate') {
+                <dl class="numbers">
+                  <div><dt>{{ 'endgames.yourMoves' | translate }}</dt><dd>{{ v.userMoves }}</dd></div>
+                  <div><dt>{{ 'endgames.shortest' | translate }}</dt><dd>{{ start()!.shortest }}</dd></div>
+                </dl>
+                @if (v.takebacks) { <p>{{ 'endgames.takenBackResult' | translate: { count: v.takebacks } }}</p> }
+                @else if (v.userMoves === start()!.shortest) { <p>{{ 'endgames.perfect' | translate }}</p> }
+                @else if (result()?.newBest) { <p>{{ 'endgames.newBest' | translate }}</p> }
+                @if (v.firstLoss; as l) { <p>{{ 'endgames.firstLoss' | translate: { move: l.no + '. ' + (l.san | san), to: l.to, best: l.best } }}</p> }
+                @if (result()?.saved === false) { <p class="warn">{{ 'endgames.notSaved' | translate }}</p> }
+              } @else {
+                <p>{{ 'endgames.end.' + v.end + '.text' | translate }}</p>
+              }
+            } @else {
+              <p class="turn">{{ (v.userToMove ? 'endgames.yourTurn' : 'endgames.botTurn') | translate }}</p>
+              @if (v.escaped; as l) { <p class="escaped">{{ 'endgames.escaped' | translate: { move: l.no + '. ' + (l.san | san), to: l.to, best: l.best } }}</p> }
+            }
+          </div>
+          @if (v.end !== 'mate') {
+            <p class="count">{{ 'endgames.yourMoves' | translate }}: {{ v.userMoves }}@if (v.takebacks) { · {{ 'endgames.takenBack' | translate: { count: v.takebacks } }}}</p>
+            @if (!v.end && (stage() || v.movesLeft <= 25)) { <p class="count fifty">{{ 'endgames.movesLeft' | translate: { count: v.movesLeft } }}</p> }
+          }
+          <div class="actions">
+            @if (v.end === 'mate') {
+              <button mat-flat-button color="primary" type="button" class="new" (click)="newPosition()"><mat-icon>casino</mat-icon>{{ 'endgames.newPosition' | translate }}</button>
+              <button mat-stroked-button type="button" class="same" (click)="samePosition()"><mat-icon>replay</mat-icon>{{ 'endgames.samePosition' | translate }}</button>
+            } @else {
+              @if (v.end) {
+                <button mat-flat-button color="primary" type="button" class="back" (click)="takeBack()"><mat-icon>undo</mat-icon>{{ 'endgames.takeBack' | translate }}</button>
+              } @else if (v.canTakeBack) {
+                <button mat-stroked-button type="button" class="back" (click)="takeBack()"><mat-icon>undo</mat-icon>{{ 'endgames.takeBack' | translate }}</button>
+              }
+              @if (v.userMoves) {
+                <button mat-stroked-button type="button" class="same" (click)="samePosition()"><mat-icon>replay</mat-icon>{{ 'endgames.samePosition' | translate }}</button>
+              }
+              <button mat-stroked-button type="button" class="new" (click)="newPosition()"><mat-icon>casino</mat-icon>{{ 'endgames.newPosition' | translate }}</button>
+            }
+          </div>
+          @if (stage()) {
+            <mat-slide-toggle class="tip" [checked]="tip()" (change)="setTip($event.checked)">{{ 'endgames.tip' | translate }}</mat-slide-toggle>
+            @if (tip()) { <p class="hint">{{ 'endgames.stages.' + stage() + '.tip' | translate }}</p> }
+          } @else {
+          <mat-slide-toggle class="hard" [checked]="hard()" (change)="setHard($event.checked)">{{ (theme()!.hardFar ? 'endgames.hardFar' : 'endgames.hard') | translate }}</mat-slide-toggle>
+          @if (hardPending()) { <p class="hint">{{ 'endgames.hardNext' | translate }}</p> }
+          }
+          <mat-slide-toggle class="covered" [checked]="covered()" (change)="setCovered($event.checked)">{{ 'endgames.covered' | translate }}</mat-slide-toggle>
+          <app-endgame-progress [progress]="progress()" />
+        </mat-card>
+        @if (v.sans.length) {
+          <section class="moves" [attr.aria-label]="'endgames.moves' | translate">
+            @for (m of v.sans; track m.no) {
+              <span class="pair">{{ m.no }}.&nbsp;{{ m.white | san }}@if (m.black) {&ngsp;{{ m.black | san }}}</span>
+            }
+          </section>
+        }
+      </div>
+    </div>
+  } @else {
+    <div class="computing" role="status"><app-loading-spinner /><p>{{ 'endgames.computing' | translate }}</p>
+      @if (theme()?.material === 'bn') { <p class="hint">{{ 'endgames.computingLong' | translate }}</p> }</div>
+  }
+</div>

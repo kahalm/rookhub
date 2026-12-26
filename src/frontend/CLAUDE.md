@@ -41,6 +41,7 @@ stehen je Bereich in `rookhub/docs/frontend/` (Index unten); neue Feature-Doku d
 - RepCheck-Abschiedsseite `/repcheck/bye` (öffentlich, nach der Deinstallation) + Admin-Reiter „RepCheck-Trichter“ (`features/repcheck/`, `admin/tabs/admin-repcheck-funnel`, 1.181.0) → `docs/frontend/repcheck-trichter.md`
 - Trainerstunden `/training-videos` (Video + Segmentliste, Nachspielen, Trainerkommentare an der Partie, `features/training-videos/`, 0.986.0) → `docs/frontend/trainerstunden.md`
 - „Taktiken trainieren“ am Ende der Zusammenfassung (0.968.0; Übersicht „Empfohlene Übungen“ seit 0.973.0 entfallen) → `docs/frontend/empfohlene-uebungen.md`
+- Endspieltrainer `/endgames` (Grundmatts gegen einen Bot, Tabellen im Web Worker, `features/endgames/`, 1.215.0) → `docs/frontend/endspieltrainer.md`
 - Ganze Kachel klickbar: Baustein `rh-tile` / `rh-tile-target` (`src/_tile.scss`), Treffertest `testing/tile-hit.ts` (DESIGN 5.2, 0.997.0) → `docs/frontend/ganze-kachel-klickbar.md`
 
 ## Zusammenspiel

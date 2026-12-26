@@ -365,7 +365,7 @@ describe('i18n Sprachdateien', () => {
    */
   it('jeder Menüpunkt aus MenuRegistry hat admin.menu.items.<key> in allen gepflegten Sprachen', async () => {
     const menuKeys = ['dashboard', 'repertoires', 'tournaments', 'tournament-calendar', 'friends', 'puzzles', 'favorites',
-      'worksheets', 'training-goals', 'analysis', 'guess', 'games', 'master-games', 'reconstruct', 'scoresheet', 'remembered',
+      'worksheets', 'training-goals', 'analysis', 'guess', 'endgames', 'games', 'master-games', 'reconstruct', 'scoresheet', 'remembered',
       'ebooks', 'maxims', 'weekly', 'courses', 'woodpecker', 'training-videos', 'catalog', 'leaderboards', 'visitors', 'stats',
       'chessable', 'install', 'help'];
     const all = [en, ...(await Promise.all(FORMAT_LOCALES.filter(l => l !== 'en').map(load)))];

@@ -363,6 +363,7 @@
     "groupLibrary": "Analys & samling",
     "groupCommunity": "Community",
     "guess": "Poängspel",
+    "endgames": "Slutspelstränare",
     "tournamentCalendar": "Turneringskalender",
     "tournamentHistory": "Mina turneringar",
     "tournamentBookmarks": "Bokmärkta",
@@ -2946,6 +2947,7 @@
         "training-videos": "Tränarlektioner",
         "favorites": "Favoriter",
         "guess": "Poängspel",
+        "endgames": "Slutspelstränare",
         "games": "Partier",
         "reconstruct": "Rekonstruera parti",
         "remembered": "Ihågkomna",
@@ -4400,6 +4402,13 @@
           "”Mästarpartierna” är öppna för alla, även utan konto; där spelar du vinnarens sida. Inloggad kan du även spela dina egna partier under ”Dina egna analyser” och välja sida – lägg till ett parti som PGN så analyseras det i bakgrunden."
         ]
       },
+      "endgames": {
+        "t": "Slutspelstränare",
+        "p": [
+          "Spela ut grundläggande slutspel mot en bot som försvarar sig så länge som möjligt.",
+          "Du har pjäserna och drar först; boten spelar den ensamma kungen. Matt vinner; patt, 50 drag utan slag, samma ställning tre gånger eller förlust av din sista pjäs är remi. Du kan ta tillbaka drag, men då räknas partiet inte för ditt bästa resultat. Framstegen sparas bara på den här enheten."
+        ]
+      },
       "games": {
         "t": "Partier & protokoll",
         "p": [
@@ -4953,6 +4962,70 @@
       "moveFailed": "Det draget fungerar inte i den här ställningen.",
       "games": "Partier ({{count}})",
       "anonHint": "Du kan bläddra utan konto. Att begära att ett parti beräknas kräver inloggning, eftersom det använder någons motortid."
+    }
+  },
+  "endgames": {
+    "title": "Slutspelstränare",
+    "intro": "Spela ut grundläggande slutspel mot en bot som försvarar sig så länge som möjligt.",
+    "help": "Du har pjäserna och drar först; boten spelar den ensamma kungen. Matt vinner; patt, 50 drag utan slag, samma ställning tre gånger eller förlust av din sista pjäs är remi. Du kan ta tillbaka drag, men då räknas partiet inte för ditt bästa resultat. Framstegen sparas bara på den här enheten.",
+    "back": "Tillbaka till slutspelen",
+    "computing": "Slutspelet räknas ut …",
+    "tableFailed": "Slutspelet kunde inte räknas ut på den här enheten.",
+    "yourTurn": "Ditt drag: sätt den svarta kungen matt.",
+    "botTurn": "Boten drar …",
+    "yourMoves": "Dina drag",
+    "shortest": "Kortaste matt",
+    "perfect": "Det är kortast möjliga matt.",
+    "newBest": "Nytt bästa resultat!",
+    "notSaved": "Dina framsteg kunde inte sparas på den här enheten.",
+    "takeBack": "Ta tillbaka draget",
+    "takenBack": "Tillbakatagna: {{count}}",
+    "takenBackResult": "Tillbakatagna drag: {{count}}. Löst, men räknas inte för ditt bästa resultat.",
+    "newPosition": "Ny ställning",
+    "samePosition": "Samma ställning igen",
+    "hard": "Svårt: kungen i centrum",
+    "hardNext": "Gäller från nästa ställning.",
+    "moves": "Drag",
+    "progress": {
+      "none": "Inte löst ännu",
+      "solved": "Löst: {{count}}×",
+      "best": "bästa resultat: kortaste matt +{{count}}",
+      "perfect": "bästa resultat: kortaste matt"
+    },
+    "themes": {
+      "queen": {
+        "title": "Kung och dam",
+        "text": "Driv kungen till kanten och sätt den matt utan patt."
+      },
+      "rook": {
+        "title": "Kung och torn",
+        "text": "Skär av kungen med tornet och för din egen kung närmare."
+      },
+      "rooks": {
+        "title": "Kung och två torn",
+        "text": "Driv kungen bakåt rad för rad med båda tornen."
+      }
+    },
+    "end": {
+      "mate": {
+        "title": "Schackmatt!"
+      },
+      "stalemate": {
+        "title": "Remi genom patt",
+        "text": "Den svarta kungen står inte i schack men har inget giltigt drag: alla markerade fält är förbjudna för den. Därför slutar partiet remi. Ta tillbaka draget och lämna kungen ett fält, eller ge schack."
+      },
+      "material": {
+        "title": "Remi: inga pjäser kvar",
+        "text": "Kungen har slagit din sista pjäs, och en ensam kung kan inte sätta matt. Ta tillbaka draget och håll pjäsen skyddad eller utom räckhåll för kungen."
+      },
+      "repetition": {
+        "title": "Remi genom upprepning",
+        "text": "Samma ställning har uppstått tre gånger. Ta tillbaka draget och prova en annan plan."
+      },
+      "fifty": {
+        "title": "Remi enligt 50-dragsregeln",
+        "text": "50 drag har gått utan slag. Börja om och använd kung och pjäser tillsammans."
+      }
     }
   },
   "tournamentDirectory": {

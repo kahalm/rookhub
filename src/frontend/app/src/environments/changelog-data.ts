@@ -11,6 +11,78 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.220.0', date: '2026-12-26', changes: [
+      {
+        en: 'Endgame trainer: critical positions in which exactly one move keeps the result.',
+        de: 'Endspieltrainer: Kritische Stellungen, in denen genau ein Zug das Ergebnis hält.',
+      },
+      {
+        en: 'Endgame trainer: a tricky bot that looks for the moves after which most of your replies are wrong, and Maia as a human-like opponent in “Win it anyway”.',
+        de: 'Endspieltrainer: Ein trickreicher Bot, der die Züge sucht, nach denen die meisten deiner Antworten falsch sind, und Maia als menschlicher Gegner bei „Trotzdem gewinnen“.',
+      },
+    ],
+  },
+  {
+    version: '1.219.0', date: '2026-12-26', changes: [
+      {
+        en: 'Endgame trainer: rook and knight against rook, plus “Win it anyway” for drawn endgames. The bot defends with human mistakes in three strengths.',
+        de: 'Endspieltrainer: Turm und Springer gegen Turm, dazu „Trotzdem gewinnen“ in Remis-Endspielen. Der Bot verteidigt mit menschlichen Fehlern in drei Stärken.',
+      },
+      {
+        en: 'Endgame trainer: at the end you see how many only moves you found and which chances the bot gave you.',
+        de: 'Endspieltrainer: Am Ende siehst du, wie viele einzige Züge du gefunden hast und welche Chancen dir der Bot gab.',
+      },
+    ],
+  },
+  {
+    version: '1.218.0', date: '2026-12-26', changes: [
+      {
+        en: 'Endgame trainer: queen against rook and rook and bishop against rook, from either side. Start from textbook positions (Philidor, Cochrane, second and third rank) or random ones.',
+        de: 'Endspieltrainer: Dame gegen Turm sowie Turm und Läufer gegen Turm, jeweils von beiden Seiten. Du startest aus Lehrbuchstellungen (Philidor, Cochrane, zweite und dritte Reihe) oder zufälligen.',
+      },
+      {
+        en: 'Endgame trainer: if a move gives away the win or the draw, the page says so at once and you can try again from there.',
+        de: 'Endspieltrainer: Verschenkt ein Zug den Gewinn oder das Remis, sagt es die Seite sofort, und du kannst es ab dort noch einmal versuchen.',
+      },
+    ],
+  },
+  {
+    version: '1.217.0', date: '2026-12-26', changes: [
+      {
+        en: 'Endgame trainer: king, bishop and knight against king, in three stages: mate in the right corner, the W manoeuvre out of the wrong corner, and free positions. A tip shows the right corners and where the knight goes next.',
+        de: 'Endspieltrainer: König, Läufer und Springer gegen König in drei Etappen: Matt in der richtigen Ecke, W-Manöver aus der falschen Ecke und freie Stellung. Ein Tipp zeigt die richtigen Ecken und wohin der Springer als Nächstes gehört.',
+      },
+      {
+        en: 'Endgame trainer: the page shows how many moves are left under the 50-move rule.',
+        de: 'Endspieltrainer: Die Seite zeigt, wie viele Züge nach der 50-Züge-Regel noch bleiben.',
+      },
+    ],
+  },
+  {
+    version: '1.216.0', date: '2026-12-26', changes: [
+      {
+        en: 'Endgame trainer: new exercise king and two bishops, with a hard mode where your pieces start far away.',
+        de: 'Endspieltrainer: neue Übung König und zwei Läufer, auf Wunsch schwer mit weit entfernten Figuren.',
+      },
+      {
+        en: 'Endgame trainer: a move that lets the king slip away is pointed out at once, and after checkmate you see the first move that lost time. You can also mark all squares the king cannot enter.',
+        de: 'Endspieltrainer: Lässt ein Zug den König entwischen, steht das sofort da, und nach dem Matt siehst du den ersten Zug mit Zeitverlust. Auf Wunsch markiert das Brett alle Felder, die dem König gesperrt sind.',
+      },
+    ],
+  },
+  {
+    version: '1.215.0', date: '2026-12-26', changes: [
+      {
+        en: 'New: endgame trainer in the training menu, also without an account. Checkmate the lone king with king and queen, king and rook or king and two rooks. The bot holds out as long as possible.',
+        de: 'Neu: Endspieltrainer im Trainingsmenü, auch ohne Konto. Setz den blanken König mit König und Dame, König und Turm oder König und zwei Türmen matt. Der Bot hält so lange wie möglich durch.',
+      },
+      {
+        en: 'Endgame trainer: after a stalemate you see why it is a draw and can take the move back. After checkmate, your move count is shown next to the shortest possible one.',
+        de: 'Endspieltrainer: Nach einem Patt siehst du, warum es remis ist, und kannst den Zug zurücknehmen. Nach dem Matt steht deine Zugzahl neben der kürzesten möglichen.',
+      },
+    ],
+  },
+  {
     version: '1.214.0', date: '2026-12-26', changes: [
       {
         en: 'Merged tree: a bar next to each move shows how often White wins, draws or Black wins. The option “Wins and draws” turns it off.',

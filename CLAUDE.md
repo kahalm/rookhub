@@ -177,6 +177,7 @@ Diese Datei lädt in JEDE Sitzung — sie enthält nur Arbeitsregeln, Befehle un
 - Partie rekonstruieren (auth) → `docs/api/partie-rekonstruieren.md`
 - Client-Diagnostik (offen) → `docs/api/client-diagnostik.md`
 - Bestenlisten (auth) → `docs/api/bestenlisten.md`
+- Endspieltrainer (`/endgames`, offen, meist ganz im Browser, 1.215.0) → `docs/frontend/endspieltrainer.md`
 - Trainingsziele (auth) → `docs/api/trainingsziele.md`
 - Jahresrückblick (auth + öffentlicher Link `/year/{token}`, 1.158.0) → `docs/api/jahresrueckblick.md`
 
