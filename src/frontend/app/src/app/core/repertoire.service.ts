@@ -105,7 +105,12 @@ export interface MergedTreeMove {
   /** Der Zug steht in der eigenen Datei des Schreibziels: nur dann lässt er sich entfernen. */
   ownFile: boolean;
   repertoires: { id: number; lineCount: number; transposition: boolean }[];
+  /** Zeichen an diesem Zug, je Urteil ein Eintrag; fehlt = keine. */
+  marks?: MergedTreeMark[];
 }
+
+/** Ein Urteil über einen Zug („!“, „±“) und die Repertoires, die es so schreiben. */
+export interface MergedTreeMark { sign?: string | null; evaluation?: string | null; repertoireIds: number[]; }
 
 export interface MergedTreeResult {
   /** Kommt die Stellung selbst in der Auswahl vor? Für die Grundstellung immer `true`. */
@@ -146,16 +151,6 @@ export interface PositionCommentsResult {
   /** Nicht alle Linien gelesen. */
   truncated: boolean;
   comments: PositionComment[];
-  marks: PositionMark[];
-}
-
-/** Ein Urteil über einen Zug aus der Stellung („!“, „±“) und die Repertoires, die es so schreiben. */
-export interface PositionMark {
-  /** Englisch, ohne Zeichen und ohne Schach. */
-  san: string;
-  sign?: string | null;
-  evaluation?: string | null;
-  repertoires: string[];
 }
 
 /** Ein Zug im Baummodus; `children` sind die im Repertoire folgenden Antworten. */

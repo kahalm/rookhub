@@ -8654,6 +8654,34 @@ namespace RookHub.Api.Migrations
                     b.ToTable("RepertoireIndexLines");
                 });
 
+            modelBuilder.Entity("RookHub.Api.Models.RepertoireIndexMark", b =>
+                {
+                    b.Property<long>("KeyHash")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("RepertoireId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("GameIndex")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Uci")
+                        .HasMaxLength(5)
+                        .HasColumnType("varchar(5)");
+
+                    b.Property<byte>("Sign")
+                        .HasColumnType("tinyint unsigned");
+
+                    b.Property<byte>("Evaluation")
+                        .HasColumnType("tinyint unsigned");
+
+                    b.HasKey("KeyHash", "RepertoireId", "GameIndex", "Uci", "Sign", "Evaluation");
+
+                    b.HasIndex("RepertoireId");
+
+                    b.ToTable("RepertoireIndexMarks");
+                });
+
             modelBuilder.Entity("RookHub.Api.Models.RepertoireIndexPosition", b =>
                 {
                     b.Property<long>("KeyHash")
@@ -8690,6 +8718,9 @@ namespace RookHub.Api.Migrations
                         .HasColumnType("datetime(6)");
 
                     b.Property<int>("Lines")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MarksVersion")
                         .HasColumnType("int");
 
                     b.Property<int>("Positions")

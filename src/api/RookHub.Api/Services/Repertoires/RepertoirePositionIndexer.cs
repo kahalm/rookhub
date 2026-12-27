@@ -216,12 +216,16 @@ public class RepertoirePositionIndexer
             }
 
             BuiltIndex built;
+            List<RepertoireIndexMark> marks;
             using (var limited = CancellationTokenSource.CreateLinkedTokenSource(ct))
             {
                 if (buildLimit <= TimeSpan.Zero) limited.Cancel();
                 else if (buildLimit is { } limit) limited.CancelAfter(limit);
-                try { built = Build(repertoireId, rep.Files.Select(f => f.PgnContent),
-                        rep.Files.FindIndex(f => f.IsOwnLines), ct: limited.Token); }
+                try
+                {
+                    built = Build(repertoireId, rep.Files.Select(f => f.PgnContent), rep.Files.FindIndex(f => f.IsOwnLines), ct: limited.Token);
+                    marks = RepertoireMarkIndex.Build(repertoireId, rep.Files.Select(f => f.PgnContent), ct: limited.Token);
+                }
                 catch (OperationCanceledException) when (!ct.IsCancellationRequested)
                 {
                     return new IndexResult(IndexOutcome.Postponed, 0, 0, false, clock.ElapsedMilliseconds);
@@ -236,6 +240,7 @@ public class RepertoirePositionIndexer
                 _db.RepertoireIndexStates.Add(state);
             }
             state.Complete = false;
+            state.MarksVersion = 0;
             state.Version = CurrentVersion;
             state.SourceUpdatedAt = rep.UpdatedAt;
             await _db.SaveChangesAsync(ct);
@@ -243,8 +248,10 @@ public class RepertoirePositionIndexer
             await DeleteRowsAsync(repertoireId, ct);
             await InsertLinesAsync(built.Lines, ct);
             await InsertPositionsAsync(built.Positions, ct);
+            await RepertoireMarkIndex.InsertAsync(_db, marks, ct);
 
             state.Complete = true;
+            state.MarksVersion = RepertoireMarkIndex.CurrentVersion;
             state.Lines = built.Lines.Count;
             state.Positions = built.Positions.Count;
             state.Truncated = built.Truncated;
@@ -254,6 +261,29 @@ public class RepertoirePositionIndexer
             await _db.SaveChangesAsync(ct);
             return new IndexResult(IndexOutcome.Indexed, built.Lines.Count, built.Positions.Count, built.Truncated,
                 clock.ElapsedMilliseconds);
+        }
+        finally
+        {
+            Queue.EndBuild(repertoireId);
+            _db.ChangeTracker.Clear();
+        }
+    }
+
+    /// <summary>Trägt nur die Zeichen nach (<see cref="RepertoireMarkIndex"/>); die Stellungen bleiben unberührt und suchbar. Ändert sich das
+    /// Repertoire währenddessen, bleibt die Fassung offen und der nächste Lauf beginnt neu.</summary>
+    public async Task<IndexOutcome> IndexMarksAsync(int repertoireId, CancellationToken ct)
+    {
+        if (!Queue.TryBeginBuild(repertoireId)) return IndexOutcome.Busy;
+        try
+        {
+            var rep = await _db.Repertoires.AsNoTracking().Where(r => r.Id == repertoireId)
+                .Select(r => new { r.UpdatedAt, Pgns = r.Files.OrderBy(f => f.Id).Select(f => f.PgnContent).ToList() })
+                .FirstOrDefaultAsync(ct);
+            if (rep == null) return IndexOutcome.Postponed;   // gelöscht: der Aufräumlauf nimmt auch die Zeichen mit
+            var marks = RepertoireMarkIndex.Build(repertoireId, rep.Pgns, ct: ct);
+            await RepertoireMarkIndex.DeleteAsync(_db, repertoireId, ct);
+            await RepertoireMarkIndex.InsertAsync(_db, marks, ct);
+            return await RepertoireMarkIndex.MarkCurrentAsync(_db, repertoireId, rep.UpdatedAt, ct) ? IndexOutcome.Indexed : IndexOutcome.Postponed;
         }
         finally
         {
@@ -287,6 +317,7 @@ public class RepertoirePositionIndexer
 
     private async Task DeleteRowsAsync(int repertoireId, CancellationToken ct)
     {
+        await RepertoireMarkIndex.DeleteAsync(_db, repertoireId, ct);
         if (_db.Database.IsRelational())
         {
             // In Portionen: ein großes Repertoire hat Hunderttausende Zeilen — ein einziges DELETE hielte lange Sperren
@@ -344,8 +375,8 @@ public class RepertoirePositionIndexer
     // ─── Was ist zu tun? ────────────────────────────────────────────────
 
     /// <summary>Arbeitsliste des Hintergrunddienstes: veraltete oder fehlende Indizes (bevorzugte zuerst, dann noch nie
-    /// indizierte, dann der Rest) und Stände gelöschter Repertoires.</summary>
-    public async Task<(List<int> Stale, List<int> Orphans)> PendingWorkAsync(IReadOnlyCollection<int> preferred, CancellationToken ct)
+    /// indizierte, dann der Rest), Stände gelöschter Repertoires und gültige Indizes, denen nur die Zeichen fehlen.</summary>
+    public async Task<(List<int> Stale, List<int> Orphans, List<int> WithoutMarks)> PendingWorkAsync(IReadOnlyCollection<int> preferred, CancellationToken ct)
     {
         var reps = await _db.Repertoires.AsNoTracking().Select(r => new { r.Id, r.UpdatedAt }).ToListAsync(ct);
         var states = await _db.RepertoireIndexStates.AsNoTracking().ToDictionaryAsync(s => s.RepertoireId, ct);
@@ -358,6 +389,9 @@ public class RepertoirePositionIndexer
             .Select(r => r.Id)
             .ToList();
         var orphans = states.Keys.Where(id => !repIds.Contains(id)).ToList();
-        return (stale, orphans);
+        var withoutMarks = reps
+            .Where(r => states.GetValueOrDefault(r.Id) is { } s && s.MarksVersion != RepertoireMarkIndex.CurrentVersion && IsFresh(s, r.UpdatedAt))
+            .Select(r => r.Id).Order().ToList();
+        return (stale, orphans, withoutMarks);
     }
 }

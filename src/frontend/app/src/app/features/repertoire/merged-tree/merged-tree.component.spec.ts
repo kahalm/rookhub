@@ -7,7 +7,7 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { Subject, of, throwError } from 'rxjs';
-import { MergedTreeMove, MergedTreeRepertoire, MergedTreeResult, PositionMark, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
+import { MergedTreeMove, MergedTreeRepertoire, MergedTreeResult, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
 import { PositionEvaluationService } from '../../../core/position-evaluation.service';
 import { AuthService } from '../../../core/auth.service';
 import { SnackbarService } from '../../../core/snackbar.service';
@@ -68,8 +68,7 @@ describe('MergedTreeComponent', () => {
   const answer = (fen: string): MergedTreeResult =>
     fen.includes('PPPPPPPP') ? res([mv('e4', 'e2e4'), mv('d4', 'd2d4')]) : fen.includes(' b ') ? res([mv('c5', 'c7c5')]) : res([]);
 
-  const marks = signal<readonly PositionMark[]>([]);
-  let showMarks: jasmine.Spy, clearNotes: jasmine.Spy;
+  let clearNotes: jasmine.Spy;
   let position: () => unknown;
   let recentPosition: jasmine.Spy;
   let settings: () => object;
@@ -81,8 +80,6 @@ describe('MergedTreeComponent', () => {
     recentPosition = jasmine.createSpy('recentPosition').and.returnValue(of({ status: 'rateLimited', total: 0, moves: [] }));
     settings = () => ({ source: 'local', database: 'masters', ratings: [], speeds: [], thresholdPercent: 1 });
     lookup = jasmine.createSpy('lookup').and.callFake((fens: string[]) => of(fens.map(fen => ({ fen, cp: 20, depth: 30, source: 'analysis' }))));
-    marks.set([]);
-    showMarks = jasmine.createSpy('showMarks');
     clearNotes = jasmine.createSpy('clear');
     mayPrep = false;
     playerTree = jasmine.createSpy('tree$').and.callFake((_id: number, _o: unknown, color: string) =>
@@ -130,7 +127,7 @@ describe('MergedTreeComponent', () => {
     TestBed.overrideComponent(MergedTreeComponent, {
       remove: { imports: [ChessBoardComponent, PositionRepertoiresComponent, PositionCommentsComponent] },
       add: { imports: [FakeBoardComponent, FakeLinesComponent, FakeCommentsComponent], providers: [
-        { provide: MatDialog, useValue: { open: dialogOpen } }, { provide: PositionNotesService, useValue: { marks, showMarks, clear: clearNotes } }] },
+        { provide: MatDialog, useValue: { open: dialogOpen } }, { provide: PositionNotesService, useValue: { clear: clearNotes } }] },
     });
   }
 
@@ -860,13 +857,14 @@ describe('MergedTreeComponent', () => {
     localStorage.removeItem('rh.repertoire.treeTrend');
   }));
 
-  it('Zeichen aus den Repertoires stehen am Zug, in der Grundstellung wird nicht danach gefragt', fakeAsync(() => {
-    setup(); open();
-    expect(showMarks.calls.allArgs().every(a => a[1] === null)).toBeTrue();
+  it('Zeichen aus den Repertoires stehen gleich mit der Liste am Zug, auch in der Grundstellung', fakeAsync(() => {
+    setup(); mergedTree.and.callFake((fen: string) => {
+      const r = answer(fen);
+      return of({ ...r, moves: r.moves.map((m, i) => (i ? m : { ...m, marks: [{ sign: '!', evaluation: '=', repertoireIds: [1] }] })) });
+    });
+    open();
+    expect([...items()].map(i => i.querySelector('.child-san')!.textContent)).toEqual(['e4!', 'd4']);
     items()[0].click(); settle();
-    expect(showMarks.calls.mostRecent().args[0]).toContain(' b ');
-    expect(showMarks.calls.mostRecent().args[1]).toEqual(page.scope());
-    marks.set([{ san: 'c5', sign: '!', evaluation: '=', repertoires: ['Rep 1'] }]); settle();
     expect(items()[0].querySelector('.child-san')!.textContent).toBe('c5!');
     expect(el().querySelector('.child-judgement')!.textContent).toBe('=');
     page.reload(); settle();

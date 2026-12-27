@@ -243,7 +243,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   readonly evaluations = computed(() => (this.evaluationOn() ? this.evaluation.evaluations() : null));
 
   /** Zeichen aus den Repertoires je Zug der Liste („Qc2!“). */
-  readonly marks = computed(() => moveMarks(this.notes.marks()));
+  readonly marks = computed(() => moveMarks(this.answer()?.result));
 
   private readonly databaseMoves = computed((): TreeMove[] => {
     const settings = this.popularity.settings();
@@ -453,12 +453,6 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
       const show = this.evaluationOn() && !this.stale() && !this.gamesShown();
       const fen = show ? this.answer()!.fen : '', sans = show ? this.shownMoves().map(m => m.san) : [];
       untracked(() => this.evaluation.show(fen, sans));
-    });
-    effect(() => {
-      const a = this.answer(), scope = this.scope();
-      // In der Grundstellung läse der Server jede Linie; Zeichen am ersten Zug gibt es praktisch nicht.
-      const show = scope !== null && a !== null && !this.stale() && !this.gamesShown() && !isStart(a.fen) && a.result.moves.length > 0;
-      untracked(() => this.notes.showMarks(a?.fen ?? '', show ? scope : null));
     });
     let wasOpen = false;
     afterRenderEffect(() => {

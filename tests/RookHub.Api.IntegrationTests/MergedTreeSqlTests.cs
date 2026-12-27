@@ -98,6 +98,43 @@ public class MergedTreeSqlTests(MergedTreeSqlFixture fixture) : IAsyncLifetime, 
         Assert.Equal(new[] { "d4", "e4" }, (await TreeAsync(StartFen, "b")).Moves.Select(m => m.San).Order());
     }
 
+    /// <summary>Einfügen, Nachtragen und Lesen mit Kapitelfarbe.</summary>
+    [MySqlFact]
+    public async Task Marks_ComeWithTheMoves_OnMariaDb()
+    {
+        await using var db = fixture.Schema.NewContext();
+        var user = new AppUser { Username = "marks", PasswordHash = "x" };
+        var rep = new Repertoire { User = user, Name = "A", Kind = RepertoireKind.Opening, WriteTarget = RepertoireWriteTarget.White };
+        db.Repertoires.Add(rep);
+        await db.SaveChangesAsync();
+        void File(string pgn, bool own) => db.RepertoireFiles.Add(new RepertoireFile { RepertoireId = rep.Id, FileName = "a.pgn", PgnContent = pgn, FileSize = pgn.Length, IsOwnLines = own });
+        File(Line("1. d4! d5 2. c4! $16 e6 (2... c6 $10)", "white", "Caro") + Line("1. d4 $6 d5 2. c4?? c6", "white", "caro"), false);
+        await db.SaveChangesAsync();
+        File(Line("1. d4 d5 2. c4 e5", "white", "Eigene"), true);
+        db.RepertoireTrainingPrefs.Add(new RepertoireTrainingPref { User = user, RepertoireId = rep.Id, ChapterColorsJson = "{\"caro\":\"b\"}" });
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        var indexer = new RepertoirePositionIndexer(db);
+        async Task<string> MarksAsync(string fen, string color)
+        {
+            db.ChangeTracker.Clear();
+            var r = await new MergedTreeService(db, indexer).GetAsync(user.Id, new MergedTreeRequestDto { Fen = fen, Color = color }, CancellationToken.None);
+            return string.Join(" ", r.Moves.SelectMany(m => m.Marks.Select(k => $"{m.San}{k.Sign}{k.Evaluation}")));
+        }
+
+        Assert.Equal("c4!±", await MarksAsync(FenAfter("d4", "d5"), "w"));
+        Assert.Equal("c4??", await MarksAsync(FenAfter("d4", "d5"), "b"));
+        Assert.Equal("d4!", await MarksAsync(StartFen, "w"));
+        Assert.Equal("c6=", await MarksAsync(FenAfter("d4", "d5", "c4"), "w"));
+
+        await db.RepertoireIndexMarks.ExecuteDeleteAsync();
+        await db.RepertoireIndexStates.ExecuteUpdateAsync(s => s.SetProperty(x => x.MarksVersion, 0));
+        Assert.Equal("", await MarksAsync(StartFen, "w"));
+        Assert.Contains(rep.Id, (await indexer.PendingWorkAsync([], CancellationToken.None)).WithoutMarks);
+        Assert.Equal(RepertoirePositionIndexer.IndexOutcome.Indexed, await indexer.IndexMarksAsync(rep.Id, CancellationToken.None));
+        Assert.Equal("d4!", await MarksAsync(StartFen, "w"));
+    }
+
     [MySqlFact]
     public async Task Comments_ReadTheFoundLines_OnMariaDb()
     {
