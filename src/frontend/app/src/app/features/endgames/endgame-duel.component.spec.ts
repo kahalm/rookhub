@@ -206,16 +206,18 @@ describe('Endspieltrainer: Figuren auf beiden Seiten, Seite', () => {
 
   it('Zurücknehmen, während der trickreiche Bot rechnet, meldet keinen Ausfall', async () => {
     const clock = handClock();
-    const start = '4k3/R7/8/3K4/3B4/8/8/3r4 b - - 0 1';
+    // Der Bot steht verloren und hat zwei Kandidaten; beim zweiten steht auf dem Brett schon wieder die alte Stellung.
+    const start = '4k3/R7/8/3K4/3B4/8/8/3r4 w - - 0 1';
     const first = new Subject<unknown>();
-    lookup.and.callFake((fen: string) => fen.startsWith('4k3/R7/8/3K4') ? of(answer('draw', ['e8d8', 'Kd8', 'draw']))
-      : fen.startsWith('3k4/R7/8/3K4') ? of(answer('draw', ['d5c6', 'Kc6', 'draw'], ['d5d6', 'Kd6', 'draw'])) : first);
     const { cmp, f, el, settle } = await open('/endgames/duel/rook-bishop');
-    cmp.setSide('weak'); cmp.setTricky(true);
-    begin(cmp, { fen: start, user: 'b' }); await settle();
-    move(f, 'e8', 'd8'); clock.next(); await settle();
+    lookup.and.callFake((fen: string) => fen.startsWith('4k3/R7/8/3K4') ? of(answer('win', ['d5c6', 'Kc6', 'loss'], ['d5d6', 'Kd6', 'win']))
+      : fen.includes(' b ') ? of(answer('loss', ['d1h1', 'Rh1', 'loss'], ['d1c1', 'Rc1', 'loss'])) : first);
+    cmp.setTricky(true);
+    begin(cmp, { fen: start, user: 'w' }); await settle();
+    move(f, 'd5', 'd6'); clock.next(); await settle();
+    expect(cmp.view()!.ready).withContext('der Bot rechnet noch').toBeFalse();
     (el.querySelector('.back') as HTMLButtonElement).click(); await settle();
-    first.next(answer('draw', ['d1d2', 'Rd2', 'loss'], ['d1d3', 'Rd3', 'draw'])); first.complete(); await settle();
+    first.next(answer('win', ['d6c6', 'Kc6', 'win'], ['d6e6', 'Ke6', 'draw'])); first.complete(); await settle();
     expect(cmp.waiting()).toBeNull();
     expect(cmp.view()!.fen).toBe(start);
     expect(cmp.view()!.ready).toBeTrue();

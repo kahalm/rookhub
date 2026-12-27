@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.221.1', date: '2026-12-27', changes: [
+      {
+        en: 'Internal: a sharper test for taking a move back while the endgame bot is thinking.',
+        de: 'Intern: schärferer Test für das Zurücknehmen eines Zuges, während der Endspiel-Bot rechnet.',
+      },
+    ],
+  },
+  {
     version: '1.221.0', date: '2026-12-27', changes: [
       {
         en: 'Endgame trainer: with an account, your progress, all switches and your choices now apply on all your devices. What you have already solved is carried over when you next open the trainer on that device.',
