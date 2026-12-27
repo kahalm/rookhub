@@ -66,10 +66,13 @@ describe('RepertoirePlansComponent', () => {
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
     expect(fixture.componentInstance.level()).toBe(2);
+    expect(el.querySelector('.level-now')!.textContent).toContain('plans.level.value.4');
     expect(el.querySelectorAll('app-plan-rule').length).toBe(3);
     fixture.componentInstance.setLevel(0);
     fixture.detectChanges();
     expect(localStorage.getItem(PLANS_LEVEL_KEY)).toBe('0');
+    expect(el.querySelector('.level-now')!.textContent).toContain('plans.level.value.2');
+    expect(el.querySelector('.mdc-slider__value-indicator')).withContext('die Blase fasst keinen Text').toBeNull();
     expect(el.querySelectorAll('app-plan-rule').length).toBe(1);
   });
 

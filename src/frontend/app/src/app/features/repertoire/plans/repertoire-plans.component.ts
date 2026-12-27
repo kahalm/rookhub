@@ -86,7 +86,7 @@ export class RepertoirePlansComponent {
   readonly level = signal(storedLevel());
   readonly levelMin = PLAN_LEVEL_MIN;
   readonly levelMax = PLAN_LEVEL_MAX;
-  /** Wort zur Reglerstellung (Blase am Regler und Vorleser). */
+  /** Wort zur Reglerstellung (Zeile unter dem Regler und Vorleser). */
   readonly levelText = (value: number): string => this.translate.instant('plans.level.value.' + (value - PLAN_LEVEL_MIN));
 
   /** Der gemeinsame Anfang aller Linien als Zugfolge („alle nach 1.d4 Sf6 …“). */

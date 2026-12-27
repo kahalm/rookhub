@@ -42,11 +42,13 @@
       <label class="level">
         <span class="level-name">{{ 'plans.level.label' | translate }}</span>
         <span class="level-end" aria-hidden="true">{{ 'plans.level.fewer' | translate }}</span>
-        <mat-slider [min]="levelMin" [max]="levelMax" step="1" discrete showTickMarks [displayWith]="levelText">
+        <mat-slider [min]="levelMin" [max]="levelMax" step="1" showTickMarks>
           <input matSliderThumb [value]="level()" (valueChange)="setLevel($event)"
                  [attr.aria-label]="'plans.level.label' | translate" [attr.aria-valuetext]="levelText(level())">
         </mat-slider>
         <span class="level-end" aria-hidden="true">{{ 'plans.level.more' | translate }}</span>
+        <!-- Eigene Zeile statt der Blase am Regler: die ist rund und fasst nur kurze Zahlen. -->
+        <span class="level-now" aria-hidden="true">{{ levelText(level()) }}</span>
       </label>
       }
     </div>

@@ -2034,7 +2034,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Name des Repertoires, Hilfe-Fragezeichen). Darunter EINE Leiste: Kapitelwahl (`mat-select`, Linienzahl in Klammern),
   Ansichtswahl als `mat-button-toggle-group` mit Text („Figur anklicken“ | „Merkregeln“ | „Aufbau“ | „Züge vergleichen“; unter
   600 px volle Breite, 13 px, ohne Häkchen), nur bei Bedarf das Ankreuzfeld „Nebenvarianten mitzählen“ und, nur in den ersten beiden Ansichten, der Regler „Vorschläge“
-  (`mat-slider`, fünf Stufen, „weniger“ links, „mehr“ rechts, Vorgabe die Mitte, am Gerät gemerkt). Kapitel und Ansicht
+  (`mat-slider`, fünf Stufen, „weniger“ links, „mehr“ rechts, Vorgabe die Mitte, am Gerät gemerkt; die Stellung steht
+  in Worten darunter, nicht in der Blase am Regler, die nur kurze Zahlen fasst). Kapitel und Ansicht
   stehen in der Adresse. Züge stehen in der gewählten Zugschreibweise (5.14), schwarze mit „…“ davor.
   - **Figur anklicken:** links die Grundstellung (höchstens 420 px, bleibt beim Scrollen stehen; unter 900 px oben), eine
     eigene Figur wählt man am Brett. Eine Chip-Liste darunter gibt es nur für Tastatur und Vorleser, sichtbar erst mit Fokus. Blaue Pfeile zeigen die ersten Züge der Figur mit der
