@@ -105,8 +105,8 @@
       display: flex; align-items: center; justify-content: center; gap: 0.4rem;
       margin-top: 0.5rem; font-size: 0.85em; color: color-mix(in srgb, var(--rh-ink) 60%, transparent);
     }
-    .depth-label { white-space: nowrap; }
-    .depth-control input[type="range"] { width: 100px; cursor: pointer; }
+    .depth-label { min-width: 0; }   /* lange Beschriftung („Rechentiefe des Computers“) bricht um, statt den Regler zu drücken */
+    .depth-control input[type="range"] { flex: none; width: 100px; cursor: pointer; }
     .depth-value { font-weight: bold; min-width: 1.5em; text-align: center; }
     /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     @media (max-width: 299.98px) { .depth-control { flex-wrap: wrap; } .depth-label { flex: 1 0 100%; text-align: center; } }

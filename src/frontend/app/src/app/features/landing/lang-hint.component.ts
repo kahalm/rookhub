@@ -62,10 +62,11 @@ function browserLanguages(): readonly string[] {
       border: 1px solid color-mix(in srgb, var(--mat-sys-primary) 30%, transparent);
     }
     /* Nur Satz und Link brechen um; das × bleibt immer rechts in derselben Zeile. */
-    .rh-lang-hint-body { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; flex: 1 1 0; min-width: 0; }
+    .rh-lang-hint-body { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; flex: 1 1 0; min-width: 0; padding-block: 12px; }
     .rh-lang-hint-text { flex: 0 1 auto; }
     .rh-lang-hint-link {
-      display: inline-flex; align-items: center; min-height: 44px;
+      /* Trefferfläche 44 px, ragt aber ins Polster: sonst steht umgebrochen unten mehr Luft als oben (d14). */
+      display: inline-flex; align-items: center; min-height: 44px; margin-block: -12px;
       color: var(--mat-sys-primary); font-weight: 500;
     }
     .rh-lang-hint-close { flex: none; }

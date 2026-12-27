@@ -147,6 +147,12 @@ describe('ChapterRowComponent', () => {
     expect(quiz.el.querySelector('.chapter-counts')!.matches(rule)).withContext('mit Balken: Zeile 2 wie bisher').toBeFalse();
   });
 
+  it('d14: am Handy hat der Zähler feste Breite — Balken enden in allen Zeilen gleich', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const css = ((ChapterRowComponent as any).ɵcmp.styles as string[]).join('\n').replace(/\s+/g, ' ');
+    expect(css.slice(css.indexOf('@media (max-width: 599.98px)'))).toMatch(/\.chapter-counts[^{]*\{ ?order: 4; min-width: 4\.5rem; text-align: right/);
+  });
+
   // d9-rk-kapitelzeile-leerraum-handy: der d8-Test prüfte nur den CSS-Text — die Zeile selbst brach trotzdem um (Name mit
   // Grundbreite calc(100% - 9rem) + Zähler 5.5rem + ⋮ > 366 px). Jetzt nachgestellt: Handy-Regeln ohne Media-Bedingung,
   // Zeile 366 px breit → ⋮ in derselben Zeile wie der Name; mit Balken bleibt Zeile 2 wie bisher.

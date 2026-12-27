@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, injec
 import { MatDialog } from '@angular/material/dialog';
 import { HttpErrorResponse } from '@angular/common/http';
 import { shortTeam, tn } from '../core/league-format';
-import { GameMarkers, LineupBoard, LineupMatch, LineupsApiService, MovesKey, RoundLineups, points } from '../core/lineups';
+import { GameMarkers, LineupBoard, LineupMatch, LineupsApiService, MovesKey, RoundLineups, isBye, noLineup, points, seatColor, seatText } from '../core/lineups';
 import { BoardMovesComponent } from './board-moves.component';
 import { BoardGameComponent } from './board-game.component';
 import { GameBadgesComponent } from './game-badges.component';
@@ -55,7 +55,9 @@ import { PlayerCardComponent } from '@rh/shared/player-card/player-card.componen
               <span class="lu-teams">{{ tn(m.home) }} <span class="muted">–</span> {{ tn(m.away) }}</span>
               @if (m.homePts != null || m.awayPts != null) { <span class="lu-score">{{ pts(m.homePts) }} : {{ pts(m.awayPts) }}</span> }
             </h3></summary>
-            @if (!m.boards.length) {
+            @if (isBye(m)) {
+              <p class="muted lu-none">Spielfrei in dieser Runde.</p>
+            } @else if (noLineup(m)) {
               <p class="muted lu-none">Noch keine Aufstellung.</p>
             } @else {
               <ol class="lu-boards">
@@ -63,17 +65,21 @@ import { PlayerCardComponent } from '@rh/shared/player-card/player-card.componen
                   <li class="lu-board">
                     <span class="lu-no" [attr.aria-label]="'Brett ' + b.board">{{ b.board }}</span>
                     <span class="lu-home">
-                      <span class="sq" [class.w]="b.homeColor !== 's'" [class.s]="b.homeColor === 's'" role="img"
-                            [attr.aria-label]="b.homeColor === 's' ? 'Heim hat Schwarz' : 'Heim hat Weiß'"></span>
+                      @if (color(b, 'home'); as c) {
+                        <span class="sq" [class.w]="c === 'w'" [class.s]="c === 's'" role="img" [attr.aria-label]="c === 's' ? 'Heim hat Schwarz' : 'Heim hat Weiß'"></span>
+                      } @else { <span class="sq none" aria-hidden="true"></span> }
                       @if (b.homeFide && b.homePlayer && clickable(b.homeFide)) {
-                        <button type="button" class="pl" (click)="openCard(b.homeFide, homeColor(b), b.board)">{{ player(b.homePlayer, b.homeTitle) }}</button>
-                      } @else { {{ player(b.homePlayer, b.homeTitle) }} }@if (b.homeElo) { <span class="muted lu-elo">{{ b.homeElo }}</span>}
+                        <button type="button" class="pl" (click)="openCard(b.homeFide, color(b, 'home'), b.board)">{{ seat(b, 'home') }}</button>
+                      } @else { {{ seat(b, 'home') }} }@if (b.homeElo) { <span class="muted lu-elo">{{ b.homeElo }}</span>}
                     </span>
                     <span class="lu-res">{{ b.result || '–' }}</span>
                     <span class="lu-away">
+                      @if (color(b, 'away'); as c) {
+                        <span class="sq" [class.w]="c === 'w'" [class.s]="c === 's'" role="img" [attr.aria-label]="c === 's' ? 'Gast hat Schwarz' : 'Gast hat Weiß'"></span>
+                      } @else { <span class="sq none" aria-hidden="true"></span> }
                       @if (b.awayFide && b.awayPlayer && clickable(b.awayFide)) {
-                        <button type="button" class="pl" (click)="openCard(b.awayFide, awayColor(b), b.board)">{{ player(b.awayPlayer, b.awayTitle) }}</button>
-                      } @else { {{ player(b.awayPlayer, b.awayTitle) }} }@if (b.awayElo) { <span class="muted lu-elo">{{ b.awayElo }}</span>}
+                        <button type="button" class="pl" (click)="openCard(b.awayFide, color(b, 'away'), b.board)">{{ seat(b, 'away') }}</button>
+                      } @else { {{ seat(b, 'away') }} }@if (b.awayElo) { <span class="muted lu-elo">{{ b.awayElo }}</span>}
                     </span>
                     <!-- 0.724.0: liegt die Partie vor, wird sie ausgewiesen — keine Zug-Eingabe; ein alter Handeintrag
                          steht nur noch grau als „ersetzt durch die Partie" da. -->
@@ -140,11 +146,18 @@ import { PlayerCardComponent } from '@rh/shared/player-card/player-card.componen
     .lu-away button.pl { text-align: right; }
     .lu-moves { grid-area: moves; display: grid; gap: 2px; min-width: 0; }
     .lu-elo { font-size: 13px; margin-left: 3px; }
-    .lu-home .sq { display: inline-block; width: 11px; height: 11px; margin: 0 4px 0 0; vertical-align: baseline; }
+    .lu-board .sq { display: inline-block; width: 11px; height: 11px; margin: 0 4px 0 0; vertical-align: baseline; }
+    /* Farbe unbekannt: leerer Platz, damit die Namen bündig bleiben */
+    .sq.none { visibility: hidden; }
+    /* Der Gast trägt seinen Punkt nur am Handy — dort steht er unter dem Heimspieler (d14-l-aufstellung-handy-gast-versetzt) */
+    .lu-board .lu-away .sq { display: none; }
     @media (max-width: 640px) {
       .lu-board { grid-template-columns: 1.6em minmax(0, 1fr) auto; grid-template-areas: "no home res" ". away ." ". moves moves"; }
       .lu-away, .lu-away button.pl { text-align: left; }
+      .lu-board .lu-away .sq { display: inline-block; }
     }
+    /* Tippziel ab 44 px (DESIGN 7) */
+    @media (pointer: coarse), (max-width: 640px) { .lu-chip { min-height: 44px; } }
   `],
 })
 export class RoundLineupsComponent {
@@ -241,20 +254,11 @@ export class RoundLineupsComponent {
     return !!team && (m.home === team || m.away === team);
   }
 
-  player(name: string | null, title: string | null): string {
-    if (!name) return 'nicht besetzt';
-    return title ? `${title} ${name}` : name;
-  }
-
-  /** Farbe des Heimspielers an diesem Brett (Vorgabe der Spielerkarte); unbekannt = keine Vorgabe. */
-  homeColor(b: LineupBoard): 'w' | 's' | null {
-    return b.homeColor === 's' ? 's' : b.homeColor === 'w' ? 'w' : null;
-  }
-
-  awayColor(b: LineupBoard): 'w' | 's' | null {
-    const h = this.homeColor(b);
-    return h === 'w' ? 's' : h === 's' ? 'w' : null;
-  }
+  readonly isBye = isBye;
+  readonly noLineup = noLineup;
+  readonly seat = seatText;
+  /** Farbe am Brett (Punkt und Vorgabe der Spielerkarte); unbekannt = kein Punkt, keine Vorgabe. */
+  readonly color = seatColor;
 
   /** Dieselbe Spielerkarte wie in der Prognose (`lh-fixture`); über einen Teilen-Link mit dessen Token (ohne Anmeldung). */
   openCard(fide: string, color: 'w' | 's' | null, board: number): void {

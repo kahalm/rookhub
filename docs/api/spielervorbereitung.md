@@ -28,14 +28,18 @@ nicht). Messung 01.10.: 554 B/Partie, voller Bestand ≈ 15,2 Mio. Zeilen ≈ 8,
   `all`, `twin` und (1.051.0) `years`.
 - `/tree` nennt je Zug neben `n`, `score`, `last` auch `w`, `d`, `l` (Siege, Remis, Niederlagen aus Sicht des Spielers; so auch der Baum von
   LeagueHub). Mehr als 30 Halbzüge in `line`: leeres Ergebnis mit `tooDeep: true`, nicht die Zahlen der Stellung nach 30 Halbzügen.
+  Genau 30: `total` stimmt, `moves` ist leer (weiter zählt der Baum nicht), ebenfalls `tooDeep: true`.
 - `/tree/games` — die Partien zur Stellung des Baums: Parameter wie `/tree`, dazu `skip` (≥ 0) und `take` (1–50, Vorgabe 20) →
-  `{ id, fide, name, color, line, total, skip, tooDeep?, games[{ key, date, event, vs, vs_elo, color, score, opening, result,
+  `{ id, fide, name, color, line, total, skip, limited, since, tooDeep?, games[{ key, date, event, vs, vs_elo, color, score, opening, result,
   online, partial, ply, pgn }] }`. `total` ist das des Baums mit denselben Parametern (`OpeningTreeCounter.Find`: je Stellung,
   je Partie einmal); `ply` = Halbzüge bis zur Stellung in DIESER Partie (0 = Grundstellung), beim ersten Erreichen; `key` je
   Partie fest (`p<PrepId>`, `o<OnlineId>`, `l<Prüfsumme über Angaben und Züge>`). Jüngste zuerst, ohne Datum hinten, am selben Tag erst die
   Brettpartien (wie in der Karte), dann online. Teilpartie: `partial: true`, `pgn: null`. Online-Partie: `online: true`,
   `event` = „Lichess“ bzw. „chess.com“, PGN aus den gespeicherten Zügen. Verborgenes Konto (Minderjährige): zählt und steht
-  in der Liste, aber `vs`, `event`, `vs_elo` leer und `pgn: null`. Mehr als 30 Halbzüge in `line`: `total: 0`, leer,
+  in der Liste, aber `vs`, `event`, `vs_elo` leer, `pgn: null`, `date` nur das Jahr („2024“) und `key` = `h<HMAC>` mit einem
+  Geheimnis des laufenden Prozesses (ohne Id, nach einem Neustart ein anderer). Diese Partien stehen am Ende ihres Jahres in der
+  Reihenfolge des Schlüssels, weil der Platz zwischen datierten Partien den Tag verriete. `limited`/`since` wie bei der Karte: ältere
+  Bestandspartien fehlen in Liste und `total` (`games` ist hier die Liste, nicht die Zahl im Bestand). Mehr als 30 Halbzüge in `line`: `total: 0`, leer,
   `tooDeep: true`.
 - **Zeitraum** (1.051.0, Wunsch 2026-11-29 „standardmäßig nur die letzten 10 Jahre, aber nicht als hartes Limit"): `years=n`
   lädt ALLE Bestandspartien ab dem Jahr „heute − n" (bis `Prep:CardMax`, ältere und datumslose gar nicht; `period` = n);
@@ -140,7 +144,7 @@ Nutzers, jüngste zuerst, je Gegner eine, höchstens 50 (`MaxItems`; angesehen w
   Fassung unter `/s/{token}`). Parameter: `repertoire` (optional, ohne = alle markierten, siehe unten), `color` w/b, `chapterColors` (JSON, eigene Kapitelfarben des
   Trainers), `take` (Vorgabe `Prep:TrainingLines` = 50, höchstens 5000), `source`/`speeds`/`years`/`unsure` (ohne `source`:
   Brett + online; die Karte schickt immer ihren Filter mit). Nur EIGENE Repertoires mit `UseForExtension` (Oberfläche:
-  „Für Extension und Vorbereitung verwenden"), sonst 404. Rechnung: nur Partien des Gegners mit der anderen Farbe, je die
+  „Für RepCheck und Vorbereitung verwenden"), sonst 404. Rechnung: nur Partien des Gegners mit der anderen Farbe, je die
   ersten 40 Halbzüge als Präfixbaum durch EIN Brett, gezählt je Stellungsschlüssel (`RepertoireReach.Key`, Zugumstellungen
   inklusive); Wahrscheinlichkeit = Produkt über die Gegnerzüge (Anteil des Zugs unter den Partien, die die Stellung
   erreicht UND dort weitergespielt haben), eigene Züge 1; „nie erreicht" = keine Partie erreicht die Stellung nach dem

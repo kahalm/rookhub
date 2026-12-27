@@ -21,14 +21,12 @@
       </mat-select>
     </mat-form-field>
     @if (rangePreset() === 'custom') {
-      <mat-form-field appearance="outline" class="date-field">
-        <mat-label>{{ 'tournamentDirectory.from' | translate }}</mat-label>
-        <input matInput type="date" [ngModel]="from()" (ngModelChange)="patch.emit({ from: $event })" (change)="reload.emit()" />
-      </mat-form-field>
-      <mat-form-field appearance="outline" class="date-field">
-        <mat-label>{{ 'tournamentDirectory.to' | translate }}</mat-label>
-        <input matInput type="date" [ngModel]="to()" (ngModelChange)="patch.emit({ to: $event })" (change)="reload.emit()" />
-      </mat-form-field>
+      <!-- Neu geladen wird bei der Wahl im Kalender sofort, beim Tippen erst mit Enter oder beim Verlassen („change“) —
+           nicht bei jedem halb getippten Datum. -->
+      <app-iso-date-field class="date-field" [label]="'tournamentDirectory.from' | translate" [value]="from() ?? ''"
+                          (valueChange)="onDate({ from: $event })" (change)="reload.emit()" />
+      <app-iso-date-field class="date-field" [label]="'tournamentDirectory.to' | translate" [value]="to() ?? ''"
+                          (valueChange)="onDate({ to: $event })" (change)="reload.emit()" />
     }
   </div>
 

@@ -14,6 +14,7 @@ import { CourseListItem, CourseChapter } from './course.service';
 import { formatScore, maxPoints } from './calc/calc-review.util';
 import { labelOr } from './course-language.util';
 import { setThemeKeys } from './course-themes.util';
+import { CountPipe } from '../../shared/format/count';
 import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.component';
 
 /**
@@ -30,7 +31,7 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
   imports: [
     CommonModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule,
     MatProgressBarModule, MatTooltipModule, IconLabelDirective, MatMenuModule, TranslatePipe, LoadingSpinnerComponent,
-    StaleBadgeComponent,
+    StaleBadgeComponent, CountPipe,
   ],
   template: `
       <!-- Ganze Karte klickbar (DESIGN 5.2): die Fläche gehört dem Titel-Link (Kurs-Detailseite, wie die Kurs-Zeile der
@@ -52,7 +53,7 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
           </div>
           <!-- UI-Sweep 2026-10-11 (r2-rp-course-dupes): gleichnamige Kurse bekommen ihre Herkunft als Untertitel. -->
           @if (origin) {
-            <div class="origin-line">
+            <div class="origin-line overview-card-meta">
               <span>{{ (origin.chessable ? 'courses.origin.chessable' : 'courses.origin.pgn') | translate }}@if (origin.owner) { · {{ 'courses.origin.by' | translate:{ name: origin.owner } }} }</span>
             </div>
           }
@@ -69,7 +70,7 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
           }
           <div class="card-meta overview-card-meta">
             @if (!isEmptyQuiz) {
-              <span>{{ (course.puzzleCount === 1 ? 'courses.puzzleCountOne' : 'courses.puzzleCount') | translate:{ count: course.puzzleCount } }}</span>
+              <span>{{ (course.puzzleCount === 1 ? 'courses.puzzleCountOne' : 'courses.puzzleCount') | translate:{ count: (course.puzzleCount | count) } }}</span>
             }
             @if (course.difficulty) { <span class="meta-sep">·</span><span>{{ course.difficulty }}</span> }
             @if (course.rating) { <span class="meta-sep">·</span><span>{{ course.rating }}/10</span> }
@@ -86,7 +87,7 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
           @if (themeChipKeys.length) {
             <div class="theme-chips" [attr.aria-label]="'courses.themes.tooltip' | translate">
               @for (k of themeChipKeys; track k) {
-                <span class="theme-chip">{{ k | translate }}</span>
+                <span class="theme-chip overview-card-chip">{{ k | translate }}</span>
               }
             </div>
           }
@@ -94,12 +95,12 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
           @if (isEmptyQuiz) {
             <!-- UI-Sweep 2026-10-11 (r2-rp-empty-course): statt „0 Puzzles · 0/0" und grauer Knöpfe sagen,
                  was der Kurs ist — nur kommentierte Partien (durchsehen) oder noch leer. -->
-            <p class="empty-note">{{ (hasInfoLines ? 'courses.emptyCourse.gamesOnly'
+            <p class="empty-note overview-card-meta">{{ (hasInfoLines ? 'courses.emptyCourse.gamesOnly'
               : canManageThemes ? 'courses.emptyCourse.noLinesOwner' : 'courses.emptyCourse.noLines') | translate }}</p>
           } @else {
             <div class="progress-row">
               <mat-progress-bar mode="determinate" [value]="course.progressPercent"></mat-progress-bar>
-              <span class="progress-label">{{ course.solvedCount }}/{{ course.puzzleCount }}</span>
+              <span class="progress-label">{{ course.solvedCount | count }}/{{ course.puzzleCount | count }}</span>
             </div>
           }
 
@@ -141,8 +142,9 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
             <div class="util-actions">
               <!-- d12-rk-kurskarte-offline-symbol-fehlt: Offline-Schalter als Kartensymbol wie an der Repertoire-Karte
                    (DESIGN 8.1) — vorher nur im ⋮-Menü, man sah der Karte nicht an, ob der Kurs offline liegt. -->
-              @if (!course.isCalculation) {
-                <button mat-icon-button class="offline-toggle" [disabled]="course.puzzleCount === 0 || savingOffline"
+              <!-- Ohne Aufgaben gibt es nichts zu laden: weglassen statt grundlos gesperrt (DESIGN 2.8). -->
+              @if (!course.isCalculation && (course.puzzleCount > 0 || offline)) {
+                <button mat-icon-button class="offline-toggle" [disabled]="savingOffline"
                         (click)="offlineToggle.emit()"
                         [appIconLabel]="(offline ? 'courses.offlineRemoveTooltip' : 'courses.offlineSaveTooltip') | translate">
                   <mat-icon>{{ offline ? 'cloud_done' : 'cloud_download' }}</mat-icon>
@@ -246,7 +248,7 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
                         </span>
                         <div class="chapter-progress">
                           <mat-progress-bar class="chapter-bar" mode="determinate" [value]="ch.progressPercent"></mat-progress-bar>
-                          <span class="chapter-label">{{ ch.solvedCount }}/{{ ch.puzzleCount }}@if (ch.infoCount > 0) {<span class="chapter-info-count" [matTooltip]="'courses.infoLinesTooltip' | translate">&nbsp;{{ 'courses.infoLines' | translate:{ count: ch.infoCount } }}</span>}</span>
+                          <span class="chapter-label">{{ ch.solvedCount | count }}/{{ ch.puzzleCount | count }}@if (ch.infoCount > 0) {<span class="chapter-info-count" [matTooltip]="'courses.infoLinesTooltip' | translate">&nbsp;{{ 'courses.infoLines' | translate:{ count: (ch.infoCount | count) } }}</span>}</span>
                         </div>
                         <!-- Eine Primäraktion je Kapitel (im zuletzt genutzten Modus des Kurses) statt
                              dreier gleich aussehender Icons; die Alternativen liegen im ⋮-Menü der Zeile.
@@ -332,7 +334,8 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
     /* d12-rk-kurskarte-stale-badge-am-rand: der Titel wächst nicht über seinen Text hinaus — die (!)-Markierung steht
        8 px hinter dem Titel wie an der Repertoire-Karte, nicht am Kartenrand. Die ganze Karte bleibt über rh-tile-target klickbar. */
     .title-row .card-title { flex: 0 1 auto; min-width: 0; }
-    .origin-line { font-size: 0.75rem; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); margin-bottom: 2px;
+    /* Schrift der Unterzeilen aus .overview-card-meta (src/_overview.scss). */
+    .origin-line { margin-bottom: 2px;
       display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .card-meta {
       /* Schrift und Farbe aus .overview-card-meta (src/_overview.scss) — wie an der Repertoire-Karte. */
@@ -342,16 +345,13 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
     .meta-sep { opacity: 0.5; }
     .calc-points { font-variant-numeric: tabular-nums; font-weight: 600; }
     .progress-row { display: flex; align-items: center; gap: 8px; }
-    .empty-note { margin: 4px 0 0; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
+    .empty-note { margin: 4px 0 0; }
     .progress-row mat-progress-bar { flex: 1; --mdc-linear-progress-track-height: 5px; --mdc-linear-progress-active-indicator-height: 5px; border-radius: 3px; }
     .progress-label { font-variant-numeric: tabular-nums; font-size: 0.78rem; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); white-space: nowrap; min-width: 46px; text-align: right; }
     .done-hint { display: flex; align-items: center; gap: 4px; color: var(--rh-success); font-size: 0.82rem; font-weight: 500; margin: 6px 0 0; }
     .done-hint mat-icon { font-size: 16px; width: 16px; height: 16px; }
 
     .theme-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 0; }
-    .theme-chip { font-size: 0.72rem; line-height: 1; padding: 3px 8px; border-radius: 999px;
-      background: color-mix(in srgb, var(--mat-sys-primary, #1565c0) 16%, transparent);
-      color: var(--mat-sys-primary, #1565c0); font-weight: 600; }
 
     .card-footer { padding: 0 16px 12px; border-top: 1px solid color-mix(in srgb, currentColor 8%, transparent); margin-top: 2px; }
     /* UI-Sweep z1 (z1-rk-course-card-buendig): Fuß so hoch wie mit Kapitel-Zeile — Aktionen beginnen in jeder Karte
@@ -361,7 +361,9 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
     /* Zwei Primär-Buttons links, alle weiteren Aktionen im „⋮"-Überlaufmenü rechts.
        Nur noch drei Elemente in der Zeile → läuft auch auf schmalen Phones nicht über. */
     .action-row { display: flex; align-items: center; gap: 8px; padding-top: 8px; margin-top: auto; }
-    .primary-actions { display: flex; gap: 6px; flex: 1; min-width: 0; }
+    /* Symbol so weit vom Rand wie der Text (Material rückt es sonst 8 px hinaus, gedacht für 24 px Polster). */
+    .primary-actions { display: flex; gap: 6px; flex: 1; min-width: 0;
+      --mat-button-filled-icon-offset: 0px; --mat-button-outlined-icon-offset: 0px; }
     .primary-actions button { font-size: 0.82rem; height: 32px; line-height: 32px; padding: 0 10px; }
     .primary-actions mat-icon { font-size: 16px; width: 16px; height: 16px; margin-right: 4px; vertical-align: middle; }
     @media (max-width: 299.98px) { .action-row, .primary-actions { flex-wrap: wrap; } .primary-actions { flex-basis: 100%; } .primary-actions button { flex: 1 1 100%; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
@@ -370,7 +372,7 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
     .util-actions { display: flex; align-items: center; flex-shrink: 0; margin: -4px -8px -4px 0; }
     /* Schmale Karte (Handy unter 380 px; 2 bzw. 3 Spalten gerade über der Mindestbreite von 300 px): zwei Knöpfe und zwei
        Symbolknöpfe passen nur ohne die Symbole in den Knöpfen. */
-    @media (max-width: 379.98px), (min-width: 648px) and (max-width: 719.98px), (min-width: 964px) and (max-width: 1069.98px) {
+    @media (max-width: 389.98px), (min-width: 648px) and (max-width: 759.98px), (min-width: 964px) and (max-width: 1119.98px) {
       .primary-actions mat-icon { display: none; }
     }
 

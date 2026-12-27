@@ -9,6 +9,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
+import { IsoDateFieldComponent } from '@rh/shared/date-field/iso-date-field.component';
 import { HelpHintComponent } from '@rh/shared/help-hint/help-hint.component';
 import {
   DIRECTORY_AGE_GROUPS, DIRECTORY_GENDERS, DIRECTORY_KINDS, DIRECTORY_RADII, DIRECTORY_RANGE_PRESETS,
@@ -30,7 +31,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule, MatButtonModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule,
-    MatSelectModule, MatSlideToggleModule, MatTooltipModule, HelpHintComponent, TranslatePipe,
+    MatSelectModule, MatSlideToggleModule, MatTooltipModule, HelpHintComponent, IsoDateFieldComponent,
+    TranslatePipe,
   ],
   templateUrl: './directory-filter-panel.component.html',
   styleUrls: ['./directory-filter-panel.component.scss'],
@@ -83,4 +85,13 @@ export class DirectoryFilterPanelComponent {
   readonly ageGroupOptions = DIRECTORY_AGE_GROUPS;
   readonly genderOptions = DIRECTORY_GENDERS;
   readonly kindOptions = DIRECTORY_KINDS;
+
+  /**
+   * Datumsfeld geaendert: Filter setzen. Beim Tippen (Fokus im Eingabefeld) laedt erst `change` — schon „03.12.20“ ist ein
+   * gueltiges Datum (2020). Die Wahl im Kalender loest kein `change` aus und laedt sofort.
+   */
+  onDate(patch: Partial<DirectoryFilter>): void {
+    this.patch.emit(patch);
+    if (!(document.activeElement instanceof HTMLInputElement)) this.reload.emit();
+  }
 }

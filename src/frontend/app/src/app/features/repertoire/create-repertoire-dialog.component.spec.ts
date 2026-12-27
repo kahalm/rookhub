@@ -85,7 +85,7 @@ describe('CreateRepertoireDialogComponent', () => {
       const el = render();
       const content = el.querySelector('mat-dialog-content');
       expect(content?.classList).toContain('scroll-cue');
-      // der Hinweis unter „Für Extension und Vorbereitung verwenden" steht IM Scroll-Bereich, nicht in der Knopfleiste
+      // der Hinweis unter „Für RepCheck und Vorbereitung verwenden" steht IM Scroll-Bereich, nicht in der Knopfleiste
       expect(content?.querySelector('.ext-note')).not.toBeNull();
       expect(el.querySelector('mat-dialog-actions .ext-note')).toBeNull();
     });

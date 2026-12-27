@@ -1,0 +1,55 @@
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { TranslatePipe } from '@ngx-translate/core';
+import { IconLabelDirective } from '../icon-label/icon-label.directive';
+
+/**
+ * DIE Zugleiste unter einem Brett: Anfang, zurück, vor, Ende (DESIGN 5.12). Überall dieselben Symbole, Namen und Tippflächen.
+ *
+ * Die Knöpfe liegen ohne eigene Hülle in der Zeile der Seite; was nur diese Seite braucht, steht dort dahinter. Inhalt des Tags
+ * kommt zwischen „zurück“ und „vor“ (etwa „3 von 12“).
+ *
+ *     <div class="nav">
+ *       <app-move-nav [atStart]="ply === 0" [atEnd]="ply === last" (first)="…" (previous)="…" (next)="…" (last)="…" />
+ *       <button mat-icon-button …>
+ *     </div>
+ *
+ * Wer eine eigene Leiste baut, begründet das in `move-nav-everywhere.spec.ts`.
+ */
+@Component({
+  selector: 'app-move-nav',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MatButtonModule, MatIconModule, TranslatePipe, IconLabelDirective],
+  template: `
+    <button mat-icon-button type="button" class="nav-start" [disabled]="atStart()" (click)="first.emit()" [appIconLabel]="'pgnViewer.nav.first' | translate">
+      <mat-icon>first_page</mat-icon>
+    </button>
+    <button mat-icon-button type="button" class="nav-prev" [disabled]="atStart()" (click)="previous.emit()" [appIconLabel]="'pgnViewer.nav.previous' | translate">
+      <mat-icon>chevron_left</mat-icon>
+    </button>
+    <ng-content />
+    <button mat-icon-button type="button" class="nav-next" [disabled]="atEnd()" (click)="next.emit()" [appIconLabel]="'pgnViewer.nav.next' | translate">
+      <mat-icon>chevron_right</mat-icon>
+    </button>
+    <button mat-icon-button type="button" class="nav-end" [disabled]="atEnd()" (click)="last.emit()" [appIconLabel]="'pgnViewer.nav.last' | translate">
+      <mat-icon>last_page</mat-icon>
+    </button>
+  `,
+  styles: [`
+    :host { display: contents; }
+    button { flex: none; --mat-icon-button-state-layer-size: 44px; }
+    @media (pointer: coarse) { button { --mat-icon-button-state-layer-size: 48px; } }
+  `],
+})
+export class MoveNavComponent {
+  /** Es gibt keinen früheren Zug: „Anfang“ und „zurück“ sind gesperrt. */
+  readonly atStart = input(false);
+  /** Es gibt keinen späteren Zug: „vor“ und „Ende“ sind gesperrt. */
+  readonly atEnd = input(false);
+  readonly first = output<void>();
+  readonly previous = output<void>();
+  readonly next = output<void>();
+  readonly last = output<void>();
+}

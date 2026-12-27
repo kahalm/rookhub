@@ -16,6 +16,7 @@ import { AdminService, AdminUser, Group, GroupMember } from '../../../core/admin
 import { AuthService } from '../../../core/auth.service';
 import { SnackbarService } from '../../../core/snackbar.service';
 import { apiErrorText } from '../../../core/api-error';
+import { IconLabelDirective } from '../../../shared/icon-label/icon-label.directive';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { LatestRequest } from '../../../shared/latest-request.util';
 import { LoadingSpinnerComponent } from '../../../shared/loading-spinner/loading-spinner.component';
@@ -34,7 +35,7 @@ import { AdminGroupsStore } from '../admin-groups.store';
   standalone: true,
   imports: [
     CommonModule, FormsModule, MatCardModule, MatTableModule, MatButtonModule, MatIconModule, MatFormFieldModule,
-    MatInputModule, MatChipsModule, MatSelectModule, TranslatePipe, LoadingSpinnerComponent,
+    MatInputModule, MatChipsModule, MatSelectModule, TranslatePipe, LoadingSpinnerComponent, IconLabelDirective,
   ],
   templateUrl: './admin-groups-tab.component.html',
   styleUrl: './admin-groups-tab.component.scss',

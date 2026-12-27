@@ -45,7 +45,7 @@ erhöht `Version` um 1 und verteilt das Ereignis an alle.
 | `cursor` | `path` | eigene Stelle im freien Modus (nur im Speicher, ohne Version, kein Recht nötig; nur wer gerade im Strom ist) |
 | `glyph` | `path`, `glyph` | Zug-Symbol `!` `?` `!!` `??` `!?` `?!` setzen, leer = löschen (Phase 2; nicht an der Ausgangsstellung). Steht im Baum (`g`) |
 | `comment` | `path`, `text` | Kommentar anlegen (auch an der Ausgangsstellung). Ereignis trägt `comment` `{ id, path, text, by, name, at, edited }` |
-| `editComment` / `deleteComment` | `commentId` (+ `text`) | nur Autor (Konto: dasselbe Konto, sonst dieselbe Teilnehmer-Kennung), Leiter oder Besitzer-Konto — sonst 403 `room_not_author`; unbekannt 404 `room_comment_not_found` |
+| `editComment` / `deleteComment` | `commentId` (+ `text`) | nur Autor (Konto: dasselbe Konto, sonst dieselbe Teilnehmer-Kennung; bei einem Kommentar ohne Namen niemand mehr, siehe „Kontolöschung“), Leiter oder Besitzer-Konto — sonst 403 `room_not_author`; unbekannt 404 `room_comment_not_found` |
 | `shapes` | `path`, `shapes: [{ o, d? }]` | die EIGENEN Pfeile (`o`→`d`)/Kreise (`o`) an diesem Knoten ersetzen, leer = eigene löschen. Ereignis trägt `shapes` + `color` |
 | `clearShapes` | `path` | alle Formen an diesem Knoten löschen — nur Leiter oder Besitzer (sonst 409 `room_not_leader`) |
 | `engine` | `engine` = `free` \| `eval` \| `off` | Engine-Stufe des Raums (Phase 3) — nur Leiter oder Besitzer (409). Beendet geteilte Linien. Steht in jedem `op`-Ereignis (`engine`), im Vollstand und im GET |
@@ -106,6 +106,10 @@ schickt es mit jeder Operation im Header `X-Analysis-Room-Participant` — nie i
 - Der Strom (EventSource kann keine Header schicken) trägt `proof` — aus dem gespeicherten Hash abgeleitet
   (`AnalysisRoomService.Proof`). Er taugt nur zum Beitreten unter der eigenen Kennung, nicht für Operationen; landet er in
   einem Protokoll, kann man damit höchstens in der Anwesenheitsliste unter fremdem Namen stehen.
+- **Aufbau des Nachweises:** 32 Zeichen Kennung, bei Bearbeitungsrecht + 32 Zeichen Marke, mit Konto + 40 Zeichen
+  (Kontonummer als 8 Hex-Stellen + Marke aus `EditKeyHash`, Kennung und Kontonummer). Nur so weiß der Strom, wer angemeldet
+  ist, und zeigt den Kontonamen (Liste, „Leitung“, „hat gezogen“, Kommentare). Eine veränderte Kontonummer zählt als Gast;
+  Nachweise ohne Kontoteil gelten weiter.
 - Die öffentliche Kennung bleibt die Anzeige-Kennung (Farben, Marken, Leiter, Autor).
 - Übergang: Räume aus Phase 2 haben noch keine Tokens — die erste Benutzung nach dem Deploy bindet die Kennung. Ein alter,
   noch geladener Browser (ohne Token) bekommt 403, bis die Seite neu geladen ist.
@@ -202,8 +206,17 @@ einmal blättern, und wer folgte, zog in den gemeinsamen Baum und verlor das Fol
 - **Frei** (mit Schlüssel): der Zug geht wie bisher in den gemeinsamen Baum.
 - **Folgen / Gemeinsames Brett** ohne selbst zu leiten: ein eigener Zug oder Klick in den Baum **löst** vom Leiter
   (`state.detached`); eigene Züge sind dann lokal (`state.playLocal`, nicht geteilt). Leiste „Nur bei dir …“ mit
-  „Zurück zum Leiter“ bzw. „Zurück zum gemeinsamen Brett“ (`rejoin`: lokale Züge weg, wieder folgen).
+  „Zurück zum Leiter“ bzw. „Zurück zum gemeinsamen Brett“ (`rejoin`: lokale Züge weg, wieder folgen). Wer mit Schlüssel auf
+  „Frei“ umstellt, ist nicht mehr gelöst: Züge und Baumaktionen gehen wieder in den gemeinsamen Baum, die schon lokal gezogenen
+  Linien bleiben lokal, und solange man auf einer steht, bietet die Leiste den Rückweg an.
 - **Ohne Schreibrecht**: Züge immer lokal, Leiste „Nur bei dir — die anderen sehen diesen Zug nicht“.
+
+**Baumaktionen** (Löschen, Hochstufen, Hauptlinie im Zugbaum, `onTreeAction`): auf eigenen Zügen gehen sie nur hier
+(`state.removeLocal`/`arrangeLocal`). Umgeordnet werden dabei nur eigene Züge, die gemeinsamen behalten untereinander ihre
+Reihenfolge; wird ein eigener Zug gemeinsam, steht er wie beim Server hinter den schon gemeinsamen. Wer gelöst ist oder privat
+ausprobiert (`state.apart`), bekommt auf gemeinsamen Zügen statt der Aktion einen Hinweis (`analysisRoom.local.treeLocked`), ebenso,
+wenn für „Hauptlinie“ ein gemeinsamer Zug mitrücken müsste. Nach „Zurück …“ (oder auf „Frei“) wirken sie wieder für alle.
+
 Lokale Knoten zeigen weder Formen noch Kommentare (die gehören dem Raum); gemeldet wird als eigene Stelle der nächste
 gemeinsame Vorgänger. Zieht jemand denselben Zug gemeinsam, wird der lokale Knoten gemeinsam.
 
@@ -222,7 +235,7 @@ Wer fährt (Leiter im freien Modus, im gemeinsamen Brett jeder Bearbeiter), hat 
 „Privat ausprobieren“ (Kürzel **P**). An: Züge und Blättern bleiben lokal (`state.privateTry`, dieselbe Mechanik wie
 `playLocal`/`isLocal`), kein `addMove`/`goto`, keine `cursor`-Stelle; die anderen bleiben an der letzten geteilten
 Stellung (`roomPos`), im gemeinsamen Brett folgt man ihr selbst nicht (`follows` = false), Züge der anderen kommen trotzdem
-in den Baum. Zeichnen und Kommentieren ruhen. Leiste oben in der Seitenspalte mit „Diese Linie teilen“ (auf einer
+in den Baum. Zeichnen und Kommentieren ruhen; Löschen und Umordnen im Zugbaum gilt nur für die eigenen Züge (siehe oben). Leiste oben in der Seitenspalte mit „Diese Linie teilen“ (auf einer
 gemeinsamen Stellung „Von hier weiterführen“) und „Zurück zur geteilten Stellung“ (mit privaten Zügen: Rückfrage).
 - **Teilen:** `state.privateLine(node)` liefert die lokalen Züge ab dem geteilten Ausgangsknoten; sie gehen nacheinander
   (`concatMap`) als `addMove`, danach `goto` auf den Endknoten; übrige private Seitenwege fallen weg.
@@ -233,7 +246,7 @@ gemeinsamen Stellung „Von hier weiterführen“) und „Zurück zur geteilten 
   der Anwesenheit (`participants[].private`). Folgende sehen „X probiert gerade privat aus …“, die Liste die Pille „privat“.
   Nach Neuladen gleicht der Browser das Flag über die Anwesenheit wieder an.
 - Endet die Fahrt (Leitung abgegeben, Modus gewechselt), endet „privat“; die eigenen Züge bleiben als eigene Erkundung
-  (`detached`). Ein Vollstand (Neuverbinden) hängt lokale Teilbäume wieder in den neuen Baum (vorher gingen sie verloren).
+  (`detached`), auch neue bleiben bis zum „Zurück“ örtlich. Ein Vollstand (Neuverbinden) hängt lokale Teilbäume wieder in den neuen Baum (vorher gingen sie verloren).
 
 - **`/analysis/room/new`** (Route vor `:token`, ohne Guard): seit 1.103.0 erst eine Karte „Name des Raums“ (`?title=`,
   sonst aus dem Live-PGN, sonst „Analyse <Datum>“), dann legt „Raum eröffnen“ den Raum auf RookHubs Domain an und öffnet
@@ -243,7 +256,7 @@ gemeinsamen Stellung „Von hier weiterführen“) und „Zurück zur geteilten 
   Turnierseite selbst: Teilnehmer-Kennung, Token und Bearbeitungsschlüssel liegen im Speicher der Domain — auf der
   Turnierseite angelegt, wäre der Ersteller im Raum ein Fremder und nicht Leiter.
 - **Live-Bretter** (Turnierseite, alle drei Seiten über `app-live-board-card`): Symbolknopf „Gemeinsam analysieren“
-  (`groups`) im Kartenkopf (seit 1.103.0 auch in der kleinen Karte, außer bei hinzugefügten Brettern mit ✕ — dort fehlt der Platz; vorher nur im Vollbild) →
+  (`groups`, nur angemeldet) im Kartenkopf (seit 1.103.0 auch in der kleinen Karte, außer bei hinzugefügten Brettern mit ✕ — dort fehlt der Platz; vorher nur im Vollbild) →
   `/analysis/room/new?live=…&ply=<gezeigter Zug>` (neuer Tab bzw. in der App dasselbe Fenster, wie das Mikroskop).
 - **ClubHub** (Anwesenheit einer Gruppe): Abschnitt „Gemeinsam analysieren“ → RookHub `/analysis/room/new` in neuem Tab
   über den Einmal-Code (Trainer ist angemeldet = Besitzer: darf Engine sperren, Leitung übernehmen). Siehe `clubhub.md`.
@@ -327,7 +340,39 @@ darin die am längsten unbenutzten. Rumpf der Anfrage: Anlegen 1 MB (wie nginx),
 Besitzer sie löscht oder sein Konto gelöscht wird. Nur **Gast-Räume** (ohne Konto angelegt) verfallen nach 7 Tagen ohne
 Aktivität (Operation oder Beitritt, höchstens stündlich nachgeführt) — danach 404, der tägliche Aufräumlauf löscht
 (`Retention:AnalysisRoomDays` 7, `Retention:AnalysisRoomCap` 50 000, `Retention:AnalysisRoomGuestMegabytes` 1024, alle nur für Gast-Räume). Kontolöschung räumt die
-Räume und Mitgliedschaften des Kontos (`AnalysisDataEraser`).
+Räume und Mitgliedschaften des Kontos (`AnalysisDataEraser`), offene Ströme der gelöschten Räume enden mit `gone`.
+
+### Kontolöschung in fremden Räumen (`AnalysisRoomErasure`)
+
+Was jemand in einem fremden Raum geschrieben hat, bleibt; wer es war, geht mit dem Konto:
+
+- **Sicher zugeordnet:** jeder Kommentar mit der Kontonummer (`uid`) verliert Nummer und Name (`name` leer).
+- **Ohne Nummer** (als Gast geschrieben): der Name geht nur, wenn der Kommentar von derselben Teilnehmer-Kennung stammt wie
+  ein sicher zugeordneter dieses Raums **und** denselben Namen trägt. Sonst bliebe offen, ob er jemand anderem gehört.
+- **`LastMoveBy`** trägt nie eine Kontonummer. Es wird geleert, sobald es den Nutzernamen oder einen Namen trägt, unter dem das
+  Konto in diesem Raum kommentiert hat. Trifft das einen Namensvetter, fehlt nur eine Angabe, die der nächste Zug ersetzt.
+- Text, Züge, Zeichnungen, Farbe und Zufallskennung bleiben; `LastActivityAt` ändert sich nicht. Übernommene Gastkonten
+  (`GuestMergedIntoUserId`) werden mit dem Konto bereinigt; die Übernahme selbst fasst keinen Raum an.
+
+**Gleichzeitiges Schreiben:** eine Raum-Operation liest den ganzen Stand, ändert ihn und schreibt ihn zurück. Die Löschung
+belegt deshalb VOR ihrer Transaktion die Schleusen aller Räume, in denen das Konto vorkommt (`HoldAsync`, feste Reihenfolge),
+bereinigt sie in der Transaktion (`Version` + 1) und bringt nach dem Commit den Speicher nach (`FinishAsync` →
+`AnalysisRoomHub.Forget`): Ereignispuffer leer, neuer `snapshot` und `presence` an alle Ströme, geteilte Linien des Kontos
+beendet. Der Speicher ALLER offenen Räume ist dabei bereinigt, bevor wieder aus der Datenbank gelesen wird; lässt sich ein
+Stand nicht lesen, enden die Ströme dieses Raums, und die Browser holen ihn beim Wiederverbinden. Meldet sich der noch offene Browser unter seinem alten Namen, zeigt der Server ihn nicht mehr. Danach folgt ein
+zweiter Durchgang für Räume, die währenddessen dazukamen. Scheitert die Löschung, bleibt alles, wie es war.
+
+**Anzeige:** ein leerer Name erscheint als „Gelöschtes Konto“ (`analysisRoom.deletedAccount`) — in der Anmerkungskarte, im
+Zugbaum, im PGN und in der Teilnehmerliste. Solche Kommentare ändern oder löschen nur noch Leiter und Besitzer-Konto.
+
+**Prüfen, ob von früher gelöschten Konten etwas steht** (nur Lesen; `LastMoveBy` ist nach der Anonymisierung keinem Konto mehr
+zuzuordnen):
+
+```sql
+SELECT r.Id, r.Token, u.Id AS UserId, u.DeletedAt
+FROM AnalysisRooms r JOIN AppUsers u ON u.DeletedAt IS NOT NULL
+WHERE r.NotesJson LIKE CONCAT('%"uid":', u.Id, ',%');
+```
 
 **Seite „Meine Analyseräume“** (`/analysis/rooms`, `MyRoomsPageComponent`, Guard: Konto; im Menü unter „Analyse“ und
 auf der Raumseite oben): je Raum Mini-Brett der gemeinsamen Stellung, Name, angelegt/zuletzt aktiv, Teilnehmer/online,

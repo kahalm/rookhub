@@ -61,6 +61,23 @@ describe('Datumsformate (DESIGN 5.13)', () => {
     expect(hits).toEqual([]);
   });
 
+  // d14: dieselbe Falle beim nativen Datumsfeld („12/21/2026“) und bei toLocaleDateString() ohne Sprache (Browsersprache).
+  it('RookHub und Turnierseite: kein natives Datumsfeld, kein toLocale…String() ohne Sprache', async () => {
+    const bad = (text: string) => {
+      const code = text.replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+      return /type=["']date["']|toLocale(Date|Time)?String\(\s*\)/.test(code);
+    };
+    expect(bad('<input type="date">')).toBeTrue();
+    expect(bad('d.toLocaleDateString()')).toBeTrue();
+    expect(bad('n.toLocaleString()')).toBeTrue();   // auch Zahlen folgten sonst dem Browser
+    expect(bad('/* statt <input type="date"> */ d.toLocaleDateString(lang)')).toBeFalse();
+    const urls = sourceUrls().filter(u => /^\/base\/src(-turnier)?\//.test(u));
+    expect(urls.length).withContext('karma liefert keine Quelltexte aus').toBeGreaterThan(100);
+    const hits: string[] = [];
+    await Promise.all(urls.map(async u => { if (bad(await (await fetch(u)).text())) hits.push(u); }));
+    expect(hits).toEqual([]);
+  });
+
   it('Wochenpost-Format: deutsch „Do., 09.07.2026 · 21:00“, englisch „Thu, Jul 9, 2026 · 9:00 PM“', () => {
     registerFormatLocaleData();
     const at = new Date(2026, 6, 9, 21, 0);

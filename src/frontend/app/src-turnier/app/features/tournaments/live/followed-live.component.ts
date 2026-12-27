@@ -266,9 +266,9 @@ export class FollowedLiveComponent {
   }
 }
 
-/** Brettnummer aus dem Lichess-Tag „6.1“ (Teil nach dem Punkt), sonst die Lage in der Liste. */
+/** Brettnummer aus dem Lichess-Tag „6.1“ (Teil nach dem Punkt; ohne Punkt ist die Zahl die Runde), sonst die Lage in der Liste. */
 export function boardNumber(game: LiveGame | null, index: number): number {
-  const n = Number(game?.boardTag?.split('.')[1] ?? game?.boardTag);
+  const n = Number(game?.boardTag?.split('.')[1]);
   return Number.isInteger(n) && n > 0 ? n : index + 1;
 }
 

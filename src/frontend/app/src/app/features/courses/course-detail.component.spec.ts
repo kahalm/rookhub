@@ -8,6 +8,8 @@ import { Observable, Subject, of, throwError } from 'rxjs';
 import { CourseDetailComponent } from './course-detail.component';
 import { CourseDetail, CourseLine, CourseManageChapter, CourseService } from './course.service';
 import { CourseLanguageService } from './course-language.service';
+import { inFrame } from '../../testing/phone-frame';
+import { useRealTranslations } from '../../testing/real-translations';
 import { saveBookOffline } from '../puzzles/book-offline.util';
 import { AuthService } from '../../core/auth.service';
 
@@ -691,10 +693,11 @@ describe('CourseDetailComponent Kopf (gerendert)', () => {
   }
 
   it('breit: passt der Text in drei Zeilen, bleibt er ganz', async () => {
-    const { el } = await render({ description: LONG }, 900);
+    const FITS = LONG.slice(0, LONG.indexOf(' Die Kommentare')) + ' Die Kommentare stammen aus dem Buch.';
+    const { el } = await render({ description: FITS }, 900);
     const p = el.querySelector('p.description')!;
     expect(lines(p)).toBeLessThanOrEqual(3);
-    expect(p.querySelector('.clamp-text')!.textContent).toBe(LONG);
+    expect(p.querySelector('.clamp-text')!.textContent).toBe(FITS);
     expect((p.querySelector('.desc-more') as HTMLElement).hidden).toBeTrue();
   });
 
@@ -735,6 +738,58 @@ describe('CourseDetailComponent Kopf (gerendert)', () => {
     const tops = cells.map(c => Math.round(c.querySelector('dd')!.getBoundingClientRect().top));
     expect(tops[0]).toBe(tops[1]);
     expect(tops[2]).toBe(tops[1]);
+  });
+
+  // d14-rk-kurskarten-tausendertrenner, -kursbeschreibung-zeilenlaenge
+  it('große Zahlen mit Trenner, Beschreibung höchstens 33 em breit', async () => {
+    const { el } = await render({ description: LONG, puzzleCount: 1018, totalLines: 1128, chapters: [chapter({ quizCount: 1018, lineCount: 1128 })] }, 1240);
+    expect(el.querySelector('.head-card .progress-label')!.textContent).toContain('1/1,018');
+    expect(el.querySelector('.head-card dl.meta')!.textContent).toContain('1,128');
+    expect(el.querySelector('.chapter-row')!.textContent).toContain('1/1,018');
+    const p = el.querySelector('p.description')!;
+    expect(p.getBoundingClientRect().width).toBeLessThanOrEqual(33 * parseFloat(getComputedStyle(p).fontSize) + 1);
+  });
+
+  // d14-rk-kapitelkopf-handy-knoepfe-versetzt
+  it('Handy: „Auswählen“ und „Kapitel“ stehen in einer Zeile unter dem Titel; ein Knopf allein bleibt daneben', async () => {
+    const both = await render({ canManage: true });
+    const rects = (el: HTMLElement) => inFrame(el, 390, root => {
+      const box = (e: Element) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; };
+      return { title: box(root.querySelector('.section-head .section-title')!), buttons: Array.from(root.querySelectorAll('.section-actions button')).map(box) };
+    });
+    await useRealTranslations('de');
+    both.detect();
+    const two = rects(both.el);
+    expect(two.buttons.length).toBe(2);
+    expect(two.buttons[0].top).toBe(two.buttons[1].top);
+    expect(two.buttons[0].top).toBeGreaterThanOrEqual(two.title.bottom);
+    expect(both.el.querySelector('.add-chapter')!.getAttribute('aria-label')).toBe('Kapitel hinzufügen');
+    TestBed.resetTestingModule();
+    both.el.remove();
+    const one = await render({ canManage: false });
+    await useRealTranslations('de');
+    one.detect();
+    const single = rects(one.el);
+    expect(single.buttons.length).toBe(1);
+    expect(single.buttons[0].top).toBeLessThan(single.title.bottom);
+  });
+
+  it('Handy: Startknöpfe des Kurskopfs ungekürzt, ⋮ in derselben Zeile (d14)', async () => {
+    const { el, detect } = await render({ canManage: true });
+    await useRealTranslations('de');
+    detect();
+    inFrame(el, 390, root => {
+      const row = root.querySelector('.head-card .actions')!.getBoundingClientRect();
+      const buttons = Array.from(root.querySelectorAll<HTMLElement>('.head-card .actions > button'));
+      expect(buttons.length).toBe(3);
+      for (const b of buttons) {
+        const r = b.getBoundingClientRect();
+        expect(r.right).toBeLessThanOrEqual(row.right + 0.5);
+        const label = b.querySelector('.mdc-button__label');
+        if (label) expect(label.getBoundingClientRect().right).withContext(label.textContent!).toBeLessThanOrEqual(r.right - 8);
+      }
+      expect(Math.abs(buttons[2].getBoundingClientRect().bottom - buttons[0].getBoundingClientRect().bottom)).toBeLessThan(12);
+    });
   });
 
   it('nur technische Schlagwörter → keine Zeile „Schlagwörter"', async () => {

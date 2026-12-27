@@ -18,7 +18,7 @@ export interface ExtRoundLine { roundId: string; title: string | null; url: stri
   imports: [MatButtonModule, MatIconModule, TranslatePipe],
   template: `
     @let x = round();
-    <a class="ext-link" [href]="x.url || roundUrl(x.roundId)" target="_blank" rel="noopener noreferrer">{{ x.title ?? ('tournaments.live.extLoading' | translate) }} · {{ roundHost(x.roundId) }}<mat-icon class="inline-icon" aria-hidden="true">open_in_new</mat-icon></a>
+    <a class="ext-link" [href]="x.url || roundUrl(x.roundId)" target="_blank" rel="noopener noreferrer">{{ x.title ?? ((x.error ? 'tournaments.live.extUnnamed' : 'tournaments.live.extLoading') | translate) }} · {{ roundHost(x.roundId) }}<mat-icon class="inline-icon" aria-hidden="true">open_in_new</mat-icon></a>
     @if (x.error) {
       <span class="muted">{{ x.error }}</span>
       <button mat-button type="button" (click)="removed.emit()">{{ 'tournaments.live.removeBoard' | translate }}</button>

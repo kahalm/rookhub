@@ -1,4 +1,11 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideTranslateService } from '@ngx-translate/core';
 import { Subject, of, throwError } from 'rxjs';
+import { inFrame } from '../../testing/phone-frame';
+import { useRealTranslations } from '../../testing/real-translations';
+import { RepertoireTrainingService } from './repertoire-training.service';
 import { RepertoireLinesComponent } from './repertoire-lines.component';
 import { RepertoireLine, RepertoireViewerService } from './repertoire-viewer.service';
 import { setChapterColorSink } from '../../shared/repertoire/repertoire-color.util';
@@ -515,5 +522,51 @@ describe('RepertoireLinesComponent „Fortschritt zurücksetzen" im Kapitelmenü
     c.resetChapter(c.chapterGroups()[0]);
     expect(warn).toHaveBeenCalledWith('repertoireTrainer.resetFailed');
     expect(c.busy).toBeFalse();
+  });
+});
+
+/** Design-Check d14: Linienleiste am Handy ohne überlaufende Symbole, ⋮ der Linie: Üben vor Teilen/Export (DESIGN 5.5). */
+describe('RepertoireLinesComponent Design-Check d14', () => {
+  async function render() {
+    TestBed.configureTestingModule({
+      imports: [RepertoireLinesComponent],
+      providers: [provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'de' }),
+        { provide: RepertoireTrainingService, useValue: { getLineStates: () => of([]), getFlashcardMarks: () => of({ lineKeys: [] }) } }],
+    });
+    await useRealTranslations('de');
+    const fixture = TestBed.createComponent(RepertoireLinesComponent);
+    fixture.componentInstance.repertoireId = 3;
+    fixture.componentInstance.lines = [line('A', 0)];
+    fixture.detectChanges();
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  for (const width of [390, 360]) {
+    it(`Handy ${width} px: Inhalt der Leisten-Knöpfe hält Abstand zum Rand`, async () => {
+      const { el } = await render();
+      el.style.cssText = `display:block;width:${width - 32}px`;
+      inFrame(el, width, root => {
+        const buttons = Array.from(root.querySelectorAll<HTMLElement>('.course-bar .bar-btn'));
+        expect(buttons.length).toBeGreaterThan(1);
+        const bar = root.querySelector('.course-bar')!.getBoundingClientRect();
+        for (const b of buttons) {
+          const r = b.getBoundingClientRect();
+          expect(r.right).toBeLessThanOrEqual(bar.right);
+          for (const c of Array.from(b.querySelectorAll('mat-icon, .bar-label')).map(x => x.getBoundingClientRect()).filter(x => x.width > 0)) {
+            expect(c.left - r.left).toBeGreaterThanOrEqual(7);
+            expect(r.right - c.right).toBeGreaterThanOrEqual(7);
+          }
+        }
+      });
+    });
+  }
+
+  it('⋮ einer Linie: Üben zuerst, Teilen und Herunterladen am Schluss', async () => {
+    const { fixture, el } = await render();
+    el.querySelector<HTMLElement>('.line-item button.mat-mdc-menu-trigger')!.click();
+    fixture.detectChanges();
+    const icons = Array.from(document.querySelectorAll('.mat-mdc-menu-item mat-icon')).map(i => i.textContent!.trim());
+    expect(icons).toEqual(['school', 'playlist_add', 'bolt', 'pause_circle', 'share', 'download']);
+    document.querySelectorAll('.cdk-overlay-container').forEach(o => o.innerHTML = '');
   });
 });

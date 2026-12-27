@@ -1,8 +1,11 @@
-import { Type } from '@angular/core';
+import { Component, Type } from '@angular/core';
 import { RepertoireListComponent } from './repertoire/repertoire-list.component';
 import { CourseListComponent } from './courses/course-list.component';
 import { CourseCardComponent } from './courses/course-card.component';
 import { ReprocessBannerComponent } from '../shared/reprocess-banner/reprocess-banner.component';
+import { TestBed } from '@angular/core/testing';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { StaleBadgeComponent } from '../shared/reprocess-banner/stale-badge.component';
 
 /**
@@ -161,6 +164,28 @@ describe('Gleichartige Übersichten: ein Kopf, ein Raster, ein Kartentitel (d12)
       expect(meta.color).not.toBe(getComputedStyle(host.querySelector('.overview-card-title')!).color);
       expect(getComputedStyle(host.querySelector('.overview-card-primary')!).height).toBe('32px');
     } finally { host.remove(); }
+  });
+
+  it('d14: Abzeichen der Karten über .overview-card-chip, ohne eigene Farben', async () => {
+    for (const [name, url] of cardSources) {
+      const src = await read(url);
+      expect(template(src)).withContext(name).toContain('overview-card-chip');
+      expect(src).withContext(name).not.toMatch(/\.(theme|kind)-chip[^{]*\{[^}]*(background|(?<!-)color)/);
+    }
+  });
+
+  it('d14: Kartenknopf mit Symbol — links so viel Luft wie rechts (Symbol klebte am Rand)', () => {
+    @Component({ imports: [MatButtonModule, MatIconModule], template: `<div class="mat-mdc-card">
+      <button mat-flat-button class="overview-card-primary"><mat-icon>x</mat-icon>Öffnen</button>
+      <button mat-stroked-button class="overview-card-primary"><mat-icon>x</mat-icon>Öffnen</button></div>` })
+    class HostComponent {}
+    const el = TestBed.createComponent(HostComponent).nativeElement as HTMLElement;
+    for (const b of Array.from(el.querySelectorAll('button'))) {
+      const icon = b.querySelector('mat-icon')!.getBoundingClientRect(), label = b.querySelector('.mdc-button__label')!.getBoundingClientRect();
+      const box = b.getBoundingClientRect();
+      expect(icon.left - box.left).toBeGreaterThanOrEqual(8);
+      expect(Math.abs((icon.left - box.left) - (box.right - label.right))).toBeLessThanOrEqual(2);
+    }
   });
 
   it('Titel am Handy 1,6 rem, im niedrigen Fenster 1,5 rem — für beide Seiten aus .overview-head', () => {

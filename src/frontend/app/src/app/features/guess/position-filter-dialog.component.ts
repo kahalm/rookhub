@@ -15,6 +15,7 @@ import { ChessBoardComponent } from '../../shared/pgn-viewer/chess-board.compone
 import { SnackbarService } from '../../core/snackbar.service';
 import { AuthService } from '../../core/auth.service';
 import { GameAnalysis } from '../analysis/game-analysis.service';
+import { personName } from '../master-games/master-games.util';
 import { LibraryGame, LibraryService } from './library.service';
 import { OpeningMove, OpeningTreeService } from './opening-tree.service';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
@@ -467,7 +468,7 @@ export class PositionFilterDialogComponent implements OnInit {
   choose(id: number): void { this.ref.close(id); }
 
   names(g: LibraryGame): string {
-    const beide = [g.white, g.black].filter(Boolean).join(' – ');
+    const beide = [personName(g.white), personName(g.black)].filter(Boolean).join(' – ');
     return beide || g.event || this.translate.instant('guess.untitled');
   }
 
@@ -475,7 +476,8 @@ export class PositionFilterDialogComponent implements OnInit {
     const teile: string[] = [];
     if (g.event) teile.push(g.event);
     if (g.playedOn) teile.push(g.playedOn.slice(0, 4));
-    if (g.annotator) teile.push(g.annotator);
+    const annotator = personName(g.annotator);
+    if (annotator) teile.push(annotator);
     return teile.join(' · ');
   }
 }

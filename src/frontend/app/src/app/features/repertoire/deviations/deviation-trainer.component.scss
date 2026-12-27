@@ -42,3 +42,4 @@ app-puzzle-board { flex: 10 1 480px; max-width: min(820px, calc(100vh - 200px));
 .eval-strip .eval-white { position: absolute; top: 0; bottom: 0; left: 0; background: rgb(245 245 245); }
 .eval-text { font-weight: 600; font-variant-numeric: tabular-nums; }
 .tap-hint { font-size: 12px; opacity: .7; margin: 0; }
+@media (pointer: coarse) { .keys-hint { display: none; } }   /* Tastaturhinweis nur mit Maus/Trackpad (DESIGN 5.11) */

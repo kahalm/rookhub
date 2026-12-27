@@ -66,7 +66,7 @@
         } @else {
           <div class="progress-row">
             <mat-progress-bar mode="determinate" [value]="d.progressPercent"></mat-progress-bar>
-            <span class="progress-label">{{ d.solvedCount }}/{{ d.puzzleCount }}</span>
+            <span class="progress-label">{{ d.solvedCount | count }}/{{ d.puzzleCount | count }}</span>
           </div>
           <p class="progress-note">
             {{ (d.isCalculation ? 'courses.detail.progressCalc' : 'courses.detail.progressSolve') | translate }}
@@ -74,13 +74,13 @@
         }
 
         <dl class="meta">
-          <div><dt>{{ 'courses.detail.lines' | translate }}</dt><dd>{{ d.totalLines }}</dd></div>
+          <div><dt>{{ 'courses.detail.lines' | translate }}</dt><dd>{{ d.totalLines | count }}</dd></div>
           <!-- Studienbuch (nur kommentierte Partien): „Stellungen ohne Lösung“ wäre dieselbe Zahl wie „Linien“ und läse
                sich wie ein Defekt — dort und bei 0 entfällt die Kennzahl (d5-rk-stellungen-ohne-loesung-widerspruch). -->
           @if (!isEmptyQuiz && d.infoLineCount > 0) {
             <div>
               <dt>{{ 'courses.detail.positionLines' | translate }}</dt>
-              <dd>{{ d.infoLineCount }}</dd>
+              <dd>{{ d.infoLineCount | count }}</dd>
             </div>
           }
           <div><dt>{{ 'courses.detail.chapters' | translate }}</dt><dd>{{ d.chapters.length }}</dd></div>
@@ -250,17 +250,30 @@
           <span class="spacer"></span>
           <!-- Einzelne Linien ankreuzen und ans Aufgabenblatt schicken (Wunsch 04.12. zu Kurs 253); Kalkulationsbücher
                bleiben außen vor wie beim Senden von Kurs und Kapitel. -->
-          @if (!d.isCalculation && d.totalLines > 0) {
-            <button mat-stroked-button class="select-toggle" type="button" (click)="toggleSelecting()"
-                    [attr.aria-pressed]="selecting">
-              <mat-icon>{{ selecting ? 'close' : 'checklist' }}</mat-icon>{{ (selecting ? 'common.cancel' : 'courses.detail.selectLines') | translate }}
-            </button>
-          }
-          @if (d.canManage) {
-            <button mat-stroked-button (click)="addChapter()" [disabled]="busy">
-              <mat-icon>add</mat-icon>{{ 'courses.detail.addChapter' | translate }}
-            </button>
-          }
+          @let canSelect = !d.isCalculation && d.totalLines > 0;
+          <!-- Beide Knöpfe brechen am Handy gemeinsam unter den Titel (DESIGN 5.1), dort mit Kurztext in einer Zeile. -->
+          @let twoActions = canSelect && d.canManage;
+          <div class="section-actions" [class.section-actions--two]="twoActions">
+            @if (canSelect) {
+              <button mat-stroked-button class="select-toggle" type="button" (click)="toggleSelecting()"
+                      [attr.aria-pressed]="selecting"
+                      [attr.aria-label]="(selecting ? 'common.cancel' : 'courses.detail.selectLines') | translate">
+                <mat-icon>{{ selecting ? 'close' : 'checklist' }}</mat-icon>
+                @if (selecting) { {{ 'common.cancel' | translate }} } @else {
+                  <span [class.label-long]="twoActions">{{ 'courses.detail.selectLines' | translate }}</span>
+                  @if (twoActions) { <span class="label-short">{{ 'courses.detail.selectLinesShort' | translate }}</span> }
+                }
+              </button>
+            }
+            @if (d.canManage) {
+              <button mat-stroked-button class="add-chapter" (click)="addChapter()" [disabled]="busy"
+                      [attr.aria-label]="'courses.detail.addChapter' | translate">
+                <mat-icon>add</mat-icon>
+                <span [class.label-long]="twoActions">{{ 'courses.detail.addChapter' | translate }}</span>
+                @if (twoActions) { <span class="label-short">{{ 'courses.detail.addChapterShort' | translate }}</span> }
+              </button>
+            }
+          </div>
         </div>
 
         @if (selecting) {

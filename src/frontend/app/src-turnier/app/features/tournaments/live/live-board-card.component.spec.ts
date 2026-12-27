@@ -1,4 +1,5 @@
 import { applyUiScale, resetUiScaleForTests } from '@rh/core/ui-scale';
+import { AuthService } from '@rh/core/auth.service';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -46,10 +47,12 @@ describe('LiveBoardCardComponent', () => {
     expect(a.target).toBe('_blank');
     expect(a.getAttribute('aria-label')).toBe('tournaments.live.openAnalysis');
   });
-  it('Gemeinsam analysieren (1.085.0): Raum-Link auf RookHub mit Partie und Zug, nur im Vollbild', async () => {
+  it('Gemeinsam analysieren (1.085.0): Raum-Link auf RookHub mit Partie und Zug, nur angemeldet', async () => {
     await TestBed.configureTestingModule({
       imports: [LiveBoardCardComponent], providers: [provideTranslateService({ fallbackLang: 'en' }), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
+    let signedIn = true;
+    spyOnProperty(TestBed.inject(AuthService), 'isLoggedIn', 'get').and.callFake(() => signedIn);
     const fixture = TestBed.createComponent(LiveBoardCardComponent);
     fixture.componentRef.setInput('game', { ...GAME, plies: 23 });
     fixture.componentRef.setInput('board', 1);
@@ -65,7 +68,40 @@ describe('LiveBoardCardComponent', () => {
     const a = el.querySelector('a.lb-room') as HTMLAnchorElement;
     expect(a.href).toBe('https://rookhub.example/analysis/room/new?live=AbCdEfGh.XyZ12345&ply=23');
     expect(a.getAttribute('aria-label')).toBe('analysisRoom.start');
+    // d14-t-live-raumknopf-fuer-gaeste (DESIGN 5.12): Gäste behalten „Analysieren“, auch im Vollbild ohne Raum-Knopf
+    signedIn = false;
+    fixture.componentRef.setInput('board', 2);
+    fixture.detectChanges();
+    expect(el.querySelector('a.lb-room')).toBeNull();
+    expect(el.querySelector('a.lb-analyse')).not.toBeNull();
     TestBed.inject(HttpTestingController).match(() => true);
+  });
+
+  // d14-t-live-matt-null / d14-t-live-karte-ohne-wert-kuerzer
+  it('Wertzeile: Matt auf dem Brett als Ergebnis ohne Tiefe, Balken ganz; ohne Wert „Keine Bewertung“, ohne Balken keine Zeile', async () => {
+    await TestBed.configureTestingModule({
+      imports: [LiveBoardCardComponent], providers: [provideTranslateService({ fallbackLang: 'en' }), provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(LiveBoardCardComponent);
+    const el = fixture.nativeElement as HTMLElement;
+    const line = () => el.querySelector('.lb-foot .lb-evaltext')?.textContent?.trim() ?? null;
+    const done = { ...GAME, finished: true, result: '1-0', whiteToMove: false, fen: '7k/6Q1/6K1/8/8/8/8/8 b - - 0 60' };
+    fixture.componentRef.setInput('game', { ...done, eval: { cp: null, mate: 0, source: 'engine', depth: 30 } });
+    fixture.componentRef.setInput('board', 1);
+    fixture.componentRef.setInput('showEval', true);
+    fixture.detectChanges();
+    expect(line()).toBe('1–0');
+    expect((el.querySelector('.lb-evalwhite') as HTMLElement).style.height).toBe('100%');
+    // Zug zurückgenommen, neue Stellung noch ohne Wert: kein gehaltenes Matt (sonst „0–1“ für die falsche Seite)
+    fixture.componentRef.setInput('game', { ...GAME, id: done.id, whiteToMove: true, eval: null });
+    fixture.detectChanges();
+    expect(line()).toBe('tournaments.live.noEval');
+    fixture.componentRef.setInput('game', { ...done, id: 'g2', eval: null });
+    fixture.detectChanges();
+    expect(line()).toBe('tournaments.live.noEval');
+    fixture.componentRef.setInput('showEval', false);
+    fixture.detectChanges();
+    expect(line()).toBeNull();
   });
 
   it('hält nach einem Zug den letzten Balkenwert, bis die neue Stellung bewertet ist; neue Partie beginnt leer', async () => {
@@ -230,6 +266,7 @@ describe('LiveBoardCardComponent', () => {
     await TestBed.configureTestingModule({
       imports: [LiveBoardCardComponent], providers: [provideTranslateService({ fallbackLang: 'en' }), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
+    spyOnProperty(TestBed.inject(AuthService), 'isLoggedIn', 'get').and.returnValue(true);
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('de', { tournaments: { live: { moveN: 'Zug {{move}}', boardN: 'Brett {{board}}' } } });
     translate.use('de');

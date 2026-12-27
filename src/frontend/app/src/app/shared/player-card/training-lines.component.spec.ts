@@ -297,7 +297,7 @@ describe('TrainingLinesComponent', () => {
     build();
     trainingLines.and.resolveTo({ ...DATA, repertoires: [], repertoire: null, color: null, colors: [], lines: [], total: 0, more: 0, games: 0 });
     await openSection();
-    expect(el().textContent).toContain('Für Extension und Vorbereitung verwenden');
+    expect(el().textContent).toContain('Für RepCheck und Vorbereitung verwenden');
     expect(el().querySelector('.tl-list')).toBeNull();
   });
 

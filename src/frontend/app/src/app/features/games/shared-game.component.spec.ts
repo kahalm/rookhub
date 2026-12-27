@@ -916,7 +916,8 @@ describe('SharedGameComponent', () => {
     expect(fixture.componentInstance.notFound).toBeTrue();
     expect(fixture.componentInstance.errorKind).toBe('missing');
     expect(fixture.componentInstance.notFoundKey).toBe('games.notFound');
-    expect(fixture.nativeElement.querySelector('.gate-actions a.to-games')?.getAttribute('href')).toBe('/games');
+    expect(fixture.nativeElement.querySelector('app-share-unavailable .gate-actions a.to-games')?.getAttribute('href')).toBe('/games');
+    expect(fixture.nativeElement.querySelector('a.to-home')).toBeNull();
   });
 
   // a1-rk-vereinspartie-fehler-sackgasse: ohne Vereinszugang (403) eine Sperrkarte mit Klartext und Weg zurück.
@@ -937,8 +938,8 @@ describe('SharedGameComponent', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     expect(fixture.componentInstance.errorKind).toBe('locked');
-    expect(el.querySelector('.empty-state.gate mat-icon')?.textContent).toBe('lock');
-    expect(el.querySelector('.empty-state p')?.textContent).toContain('games.clubNoAccess');
+    expect(el.querySelector('app-share-unavailable mat-icon')?.textContent).toBe('lock');
+    expect(el.querySelector('app-share-unavailable p')?.textContent).toContain('games.clubNoAccess');
     expect(el.querySelector('.gate-actions a.to-home')?.getAttribute('href')).toBe('/');
     expect(el.querySelector('app-load-error')).toBeNull();
   });

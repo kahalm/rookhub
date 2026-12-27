@@ -1,8 +1,10 @@
 import { ChangeDetectorRef, Injector, runInInjectionContext } from '@angular/core';
-import { fakeAsync, tick } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideTranslateService } from '@ngx-translate/core';
 import { of, throwError, Subject } from 'rxjs';
 import { AdminRolesComponent } from './admin-roles.component';
-import { Group, Role } from '../../../core/admin.service';
+import { AdminService, Group, Role } from '../../../core/admin.service';
 
 /** Die Gruppenliste kommt von der Admin-Seite herein (F5-020), der Tab lädt sie nicht selbst. */
 /** Die Reiter markieren sich nach HTTP selbst (`inject(ChangeDetectorRef)`, Admin-Seite OnPush) — hier ein Stub. */
@@ -199,4 +201,53 @@ describe('AdminRolesComponent', () => {
     expect(getUsers).toHaveBeenCalledTimes(2);
     expect(c.userResults.map(u => u.id)).toEqual([5]);
   }));
+});
+
+describe('AdminRolesComponent – Darstellung (d14)', () => {
+  const LONG = 'perm.' + 'vereinspartien hinzufügen und korrigieren '.repeat(4).trim();
+
+  function render(width: number) {
+    TestBed.configureTestingModule({
+      imports: [AdminRolesComponent],
+      providers: [provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: AdminService, useValue: {
+          getRoles: () => of([role({ key: 'ein-sehr-langer-rollenschluessel-fuer-das-handy', groups: ['Vorstand', 'Trainer', 'Jugend'], permissions: ['a.b', LONG] })]),
+          getPermissions: () => of(['a.b', LONG]),
+        } }],
+    });
+    const fixture = TestBed.createComponent(AdminRolesComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    el.style.display = 'block';
+    el.style.width = `${width}px`;
+    return el;
+  }
+
+  it('lange Rechte brechen in ihrem Abzeichen um, statt abgeschnitten zu werden', () => {
+    const chips = [...render(326).querySelectorAll('.perm-chip')];
+    expect(chips.length).toBe(2);
+    expect(chips[1].scrollWidth).toBeLessThanOrEqual(chips[1].clientWidth);
+    expect(chips[1].getBoundingClientRect().height).toBeGreaterThan(chips[0].getBoundingClientRect().height * 1.5);
+  });
+
+  it('Stift und Papierkorb stehen rechts oben neben dem Titel, nie in eigener Zeile', () => {
+    const el = render(358);
+    const actions = el.querySelector('.role-actions')!.getBoundingClientRect();
+    const title = el.querySelector('.role-title')!.getBoundingClientRect();
+    const name = el.querySelector('.role-title strong')!.getBoundingClientRect();
+    expect(actions.left).toBeGreaterThanOrEqual(title.right);
+    expect(actions.top).toBeLessThan(name.bottom);
+    expect(actions.right).toBeLessThanOrEqual(el.querySelector('.role-card')!.getBoundingClientRect().right);
+  });
+
+  it('Kästchen einer Rasterzeile stehen auf gleicher Höhe, mittig zur ersten Textzeile', () => {
+    const el = render(700);
+    const boxes = [...el.querySelectorAll('.create-role .perm-grid mat-checkbox')];
+    const mid = (r: DOMRect) => (r.top + r.bottom) / 2;
+    const [a, b] = boxes.map(x => x.querySelector('.mdc-checkbox')!.getBoundingClientRect());
+    expect(b.top).toBeCloseTo(a.top, 0);
+    const label = boxes[0].querySelector('.mdc-label')!.getBoundingClientRect();   // einzeilig
+    expect(Math.abs(mid(label) - mid(a))).toBeLessThan(2);
+    expect(boxes[1].querySelector('.mdc-label')!.getBoundingClientRect().height).toBeGreaterThan(label.height);
+  });
 });

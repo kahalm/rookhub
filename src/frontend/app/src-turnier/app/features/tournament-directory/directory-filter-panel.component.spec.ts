@@ -48,11 +48,44 @@ describe('DirectoryFilterPanelComponent', () => {
     await render();
     const from = host.querySelectorAll<HTMLInputElement>('.date-field input')[0];
 
-    from.value = '2026-11-01';
-    from.dispatchEvent(new Event('input'));
-    from.dispatchEvent(new Event('change'));
+    // d14: Datum in der App-Sprache (hier en), kein natives Feld in der Browsersprache
+    expect(from.type).toBe('text');
+    from.focus();
+    // „20“ ist schon ein gueltiges Datum (2020) — geladen wird trotzdem erst beim Verlassen
+    for (const v of ['11/01/20', '11/01/2026']) { from.value = v; from.dispatchEvent(new Event('input')); }
+    expect(patches).toEqual([{ from: '2020-11-01' }, { from: '2026-11-01' }]);
+    expect(events).toEqual([]);
+    from.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(events).toEqual(['reload']);
+  });
 
-    expect(patches).toEqual([{ from: '2026-11-01' }]);
+  it('laedt bei der Wahl im Kalender sofort', async () => {
+    fixture.componentRef.setInput('rangePreset', 'custom');
+    fixture.componentRef.setInput('from', '2026-11-01');
+    await render();
+    host.querySelector<HTMLButtonElement>('.date-field mat-datepicker-toggle button')!.click();
+    await render();
+    const day = [...document.querySelectorAll<HTMLElement>('.mat-calendar-body-cell')].find(c => c.textContent!.trim() === '15')!;
+    day.click();
+    await render();
+    expect(patches).toEqual([{ from: '2026-11-15' }]);
+    expect(events).toEqual(['reload']);
+  });
+
+  it('laedt bei halb getipptem Datum nicht, beim geleerten Feld erst beim Verlassen', async () => {
+    fixture.componentRef.setInput('rangePreset', 'custom');
+    fixture.componentRef.setInput('from', '2026-11-01');
+    await render();
+    const from = host.querySelector<HTMLInputElement>('.date-field input')!;
+    from.focus();
+    from.value = '';
+    from.dispatchEvent(new Event('input'));
+    expect(patches).toEqual([{ from: '' }]);
+    expect(events).toEqual([]);
+
+    fixture.componentRef.setInput('from', '');
+    await render();
+    from.dispatchEvent(new Event('change', { bubbles: true }));
     expect(events).toEqual(['reload']);
   });
 

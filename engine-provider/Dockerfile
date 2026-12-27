@@ -103,6 +103,11 @@ RUN python3 /opt/patch_force_close.py /opt/provider.py
 COPY patch_search_owner.py /opt/
 RUN python3 /opt/patch_search_owner.py /opt/provider.py
 
+# Dritter Eingriff: ein widerrufener Engine-Token wird klar gemeldet, die Engine beendet und nur alle fuenf Minuten
+# nachgefragt (README, „Token widerrufen“). Gleiche Regeln wie oben.
+COPY patch_token_revoked.py /opt/
+RUN python3 /opt/patch_token_revoked.py /opt/provider.py
+
 COPY entrypoint.sh preflight.py cpu_pressure.py /opt/
 RUN chmod +x /opt/entrypoint.sh
 

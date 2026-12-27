@@ -31,6 +31,7 @@ import {
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { analysisTitle } from './analysis-title.util';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
+import { formatResult } from '../../shared/format/result';
 
 /**
  * Seite „Partie-Analysen" (`/analysis/games`): eine ganze Partie einwerfen und von der
@@ -197,7 +198,7 @@ import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
               <mat-progress-bar mode="determinate" [value]="percent(a)"></mat-progress-bar>
               <div class="ga-foot muted small">
                 <span>{{ 'gameAnalysis.progress' | translate:{ done: a.analyzedPlies, total: a.plyCount } }}</span>
-                @if (a.result) { <span>· {{ a.result }}</span> }
+                @if (formatResult(a.result); as r) { <span>· {{ r }}</span> }
                 @if (a.lastError) { <span class="err">· {{ a.lastError }}</span> }
               </div>
             </mat-card-content>
@@ -259,6 +260,7 @@ import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
   `],
 })
 export class GameAnalysesComponent implements OnInit, OnDestroy {
+  protected readonly formatResult = formatResult;
   private service = inject(GameAnalysisService);
   private snackbar = inject(SnackbarService);
   private confirm = inject(ConfirmService);

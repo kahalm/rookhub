@@ -55,6 +55,11 @@ describe('SolveModeDialogComponent', () => {
     });
   });
 
+  it('d14: „jederzeit“ steht mit den echten Texten nur einmal im Dialog', async () => {
+    const t = (await (await fetch('/i18n/de.json')).json()).solveMode;
+    expect((t.intro + t.switchHint).match(/jederzeit/g)!.length).toBe(1);
+  });
+
   // UI-Sweep 2026-10-11 (r2-rk-weekly-mode-dialog): der Wochenpost bringt Titel und Hinweis mit, die Kacheln bleiben gleich.
   it('nimmt eigenen Titel und Hinweis, Kachel-Texte bleiben die gemeinsamen', () => {
     const { el } = render({ title: 'Wochenpost-Titel', intro: 'Gilt für diesen Wochenpost.', hint: 'Ab dem nächsten Puzzle.' });

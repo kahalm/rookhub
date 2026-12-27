@@ -4,6 +4,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { Subject, of, throwError } from 'rxjs';
 import { RepertoireService } from '../../core/repertoire.service';
+import { atWindowWidth } from '../../testing/window-width';
 import { TrainingNotebookComponent } from './training-notebook.component';
 import { nbNote } from './training-notebook.util.spec';
 import { TrainingNotebook, TrainingSearchHit, TrainingVideosService } from './training-videos.service';
@@ -41,6 +42,19 @@ describe('TrainingNotebookComponent', () => {
   }
 
   afterEach(() => TestBed.resetTestingModule());
+
+  it('Filter am Handy: Suchen neben dem Feld, beide Auswahlfelder gleich breit in der nächsten Zeile', async () => {
+    const el: HTMLElement = (await render({ notebook: () => of(notebook()) })).nativeElement;
+    el.style.display = 'block';
+    el.style.width = '390px';
+    atWindowWidth(390, () => {
+      const [q, btn, kind, game] = ['.q-field', '.nb-search', '.sel:not(.game-sel)', '.game-sel'].map(s => el.querySelector(s)!.getBoundingClientRect());
+      expect(btn.top).toBeLessThan(q.bottom);
+      expect(kind.top).toBeGreaterThanOrEqual(q.bottom);
+      expect(Math.abs(kind.top - game.top)).toBeLessThan(1);
+      expect(Math.abs(kind.width - game.width)).toBeLessThan(1);
+    });
+  });
 
   it('zeigt Themen, Eröffnung mit Repertoire-Zug und Reiter je Kategorie mit Anzahl', async () => {
     const fixture = await render({ notebook: () => of(notebook()) });

@@ -158,9 +158,13 @@
 
 // ── Zugliste ── einspaltig läuft sie mit der Seite (b1-l-korrigieren-zugliste-kasten), sonst eigener Rollbereich.
 .scan-moves { margin-top: 0; }
-.moves { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr) minmax(0, 1fr); gap: 2px 4px; max-height: 52vh; overflow-y: auto; position: relative; }
-@container (max-width: 720px) {
-  .moves { max-height: none; overflow-y: visible; }
+// Neben dem Brett füllt die Karte die Zeile bis zur Unterkante der Brettkarte (contain: size — die Liste bestimmt die Zeilenhöhe
+// nicht selbst) und die Liste rollt darin; Weiterscroll-Schatten: rh-scroll-hint-y (styles.scss, DESIGN 5.3).
+.moves { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr) minmax(0, 1fr); gap: 2px 4px; align-content: start; position: relative;
+  --rh-scroll-bg: var(--sw-surface); }
+@container (min-width: 720.02px) {
+  .scan-moves { align-self: stretch; display: flex; flex-direction: column; contain: size; box-sizing: border-box; min-height: 320px; }
+  .moves { flex: 1 1 0; min-height: 0; overflow-y: auto; }
 }
 .moves .no { text-align: right; padding-right: 4px; color: var(--sw-muted); align-self: center; font-size: 14px; }
 .ply { font: 500 16px/1.2 var(--sw-body); text-align: left; padding: 4px 6px; border-radius: 4px; cursor: pointer;
@@ -170,6 +174,7 @@
 .ply.confirmed { color: var(--sw-ok); }
 .ply.user { font-style: italic; }
 .ply.illegal { color: var(--sw-red); text-decoration: line-through; }
-.ply.cursor { outline: 2px solid var(--sw-ink); }
+// Rahmen IM Knopf — außen schnitt ihn der Rollkasten am Rand ab (d14)
+.ply.cursor { outline: 2px solid var(--sw-ink); outline-offset: -2px; }
 .ply.end { font-size: 13px; color: var(--sw-muted); }
 .unresolved-list { font-family: monospace; word-break: break-word; }

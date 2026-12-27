@@ -343,6 +343,61 @@ describe('MergedTreeComponent', () => {
       expect(el().querySelector('app-tree-player-row')).toBeNull();
     }));
 
+    it('sagt an der Zeile und am Ende der Liste, wenn ältere Partien fehlen', fakeAsync(() => {
+      setup(saved); mayPrep = true;
+      const part = { limited: true, loaded: 3000, games: 8530, since: '2015.10.11' };
+      playerTree.and.returnValue(of({ color: 's', total: 4, moves: [{ san: 'e4', n: 4, w: 1, d: 1, l: 2 }], ...part }));
+      treeGames.and.callFake((_id: number, _o: unknown, _c: string, line: string[], _f: unknown, skip: number) =>
+        of({ total: 2, skip, limited: true, since: part.since, games: [GAME(skip ? 'b' : 'a', line)] }));
+      open();
+      expect(el().querySelector('.player-limited')!.textContent).toContain('player.limited');
+      el().querySelector<HTMLElement>('.pop-open')!.click(); settle(); settle();
+      expect(el().querySelector('.player-limited')).not.toBeNull();
+      expect(el().querySelector('app-tree-player-games .limited')).withContext('es gibt noch weitere Seiten').toBeNull();
+      el().querySelector<HTMLElement>('app-tree-player-games .more')!.click(); settle();
+      expect(el().querySelector('app-tree-player-games .limited')!.textContent).toContain('player.games.limited');
+      narrow.set(true); settle();
+      expect(el().querySelector('.player-limited')).withContext('am Handy').not.toBeNull();
+      el().querySelector<HTMLElement>('.clear-player')!.click(); settle();
+      expect(el().querySelector('.player-limited')).toBeNull();
+    }));
+
+    it('ohne Kürzung steht nichts davon da', fakeAsync(() => {
+      setup(saved); mayPrep = true; open();
+      expect(el().querySelector('app-tree-player-row')).not.toBeNull();
+      expect(el().querySelector('.player-limited')).toBeNull();
+    }));
+
+    it('an der Tiefengrenze steht der Hinweis statt eines Strichs neben jedem Zug', fakeAsync(() => {
+      setup(saved); mayPrep = true;
+      playerTree.and.returnValue(of({ color: 's', total: 12, moves: [], tooDeep: true })); open();
+      expect(el().querySelector('.pop-text')!.textContent).toContain('player.tooDeep');
+      expect(items().length).toBeGreaterThan(0);
+      expect(el().querySelector('.child-pop')).toBeNull();
+      expect(el().querySelector('.pop-open')).toBeNull();
+    }));
+
+    it('nach einem Farbwechsel passt „von/gegen“ zur neuen Zahl, auch solange der Baum noch lädt', fakeAsync(() => {
+      setup(saved); mayPrep = true; open();
+      expect(page.playerText()).toContain('player.against');
+      mergedTree.and.returnValue(new Subject<MergedTreeResult>());
+      page.setColor('b'); settle();
+      expect(page.stale()).toBeTrue();
+      expect(playerTree.calls.mostRecent().args[2]).toBe('w');
+      expect(page.playerText()).toContain('player.by');
+    }));
+
+    it('mit games=1 in der Adresse beginnt ein neu gewählter Spieler trotzdem mit den Zügen', fakeAsync(() => {
+      setup(); mayPrep = true; open('?moves=e4&color=w&games=1');
+      dialogOpen.and.returnValue({ afterClosed: () => of({ id: 7, name: 'Muster, Kim' }) });
+      el().querySelector<HTMLElement>('.choose-player')!.click(); settle(); settle();
+      expect(el().querySelector('app-tree-player-row')).not.toBeNull();
+      expect(items().length).toBeGreaterThan(0);
+      expect(treeGames).not.toHaveBeenCalled();
+      expect(url()).not.toContain('games');
+      expect(url()).toContain('moves=e4');
+    }));
+
     it('ohne Partien sagt es die Zeile', fakeAsync(() => {
       setup(saved); mayPrep = true;
       playerTree.and.returnValue(of({ color: 's', total: 0, moves: [] })); open();

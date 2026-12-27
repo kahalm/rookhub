@@ -4,7 +4,8 @@ import { CourseMode, CourseScopeStats, CourseLineEbookRef } from '../courses/cou
 import { CourseEbookRefs } from './course-ebook-refs';
 import { labelOr, offlineLanguageStale } from '../courses/course-language.util';
 import {
-  getBookOfflineByBookId, getBookOfflineLanguageByBookId, isBookCacheComplete, markBookCacheComplete, saveBookOffline,
+  claimBookRefresh, discardBookOffline, getBookOfflineByBookId, getBookOfflineLanguageByBookId, isBookCacheComplete,
+  markBookCacheComplete, postponeBookRefresh, renumberedLines, saveBookOffline,
   loadCourseLocalSolved, saveCourseLocalSolved, clearCourseLocalSolved,
 } from './book-offline.util';
 import { clearSolveElapsed } from './solve-elapsed.util';
@@ -14,6 +15,12 @@ import { BookModeHost, BookModeStrategy } from './book-mode-host';
 
 // Seitengröße fürs anonyme öffentliche Kurs-Laden: erste Seite → sofort spielbar, Rest im Hintergrund.
 const ANON_COURSE_PAGE_SIZE = 300;
+
+/** Den Kurs gibt es für diesen Aufrufer nicht (mehr) — im Gegensatz zu „Server gerade nicht erreichbar“. */
+function courseGone(err: unknown): boolean {
+  const status = (err as { status?: number } | null)?.status;
+  return status === 404 || status === 403;
+}
 
 /**
  * Kursmodus des Buch-Lösers (/courses/:bookId/:mode[/:chapterIndex], Zerlegung Z18): arbeitet ein Buch puzzleweise
@@ -37,7 +44,7 @@ export class BookCourseMode implements BookModeStrategy {
   offlineSolvedIds = new Set<number>();
   /** Die Offline-Kopie, aus der gerade serviert wird, hat eine andere Sprache als die gewählte. */
   offlineLangStale = false;
-  /** Kurs, dessen anonyme Kopie gerade in der neuen Sprache nachgeladen wird (nur EINE Kette zugleich). */
+  /** Kurs, dessen anonyme Kopie gerade ersetzt wird — andere Sprache oder tägliche Erneuerung (nur EINE Kette zugleich). */
   private anonRefreshBook: number | null = null;
   /** Verknüpfter Partner-Kurs (Buch↔Workbook) für den Schnellwechsel; null = keiner. */
   linkedBookId: number | null = null;
@@ -206,9 +213,9 @@ export class BookCourseMode implements BookModeStrategy {
   }
 
   /**
-   * Anonymer öffentlicher Kurs: die öffentlichen Puzzles einmal laden + lokal vorhalten, dann rein
-   * clientseitig (wie offline) bedienen. Fortschritt lebt in {@link offlineSolvedIds} und wird
-   * pro Buch im localStorage persistiert. Nicht öffentlich / kein Cache → „nicht verfügbar".
+   * Anonymer öffentlicher Kurs: die öffentlichen Puzzles laden + lokal vorhalten, dann rein
+   * clientseitig (wie offline) bedienen; die Kopie wird höchstens einmal am Tag im Hintergrund erneuert. Fortschritt
+   * lebt in {@link offlineSolvedIds} und wird pro Buch im localStorage persistiert. Nicht öffentlich / kein Cache → „nicht verfügbar".
    */
   private loadAnonNext(after: number | undefined, exclude: number | undefined, hadPuzzle: boolean): void {
     if (this.bookId == null) return;
@@ -228,6 +235,8 @@ export class BookCourseMode implements BookModeStrategy {
       if (!isBookCacheComplete(this.bookId) && online)
         this.fetchAnonPages(this.bookId, [...cached], cached.length, undefined, undefined, false,
           false, meta?.lang ?? this.h.requestLang);
+      // Berichtigte, neue und entfernte Aufgaben kommen mit der täglichen Erneuerung an (nächste Linie, nicht die gezeigte).
+      else if (online && claimBookRefresh(this.bookId)) this.refreshAnonCache(this.bookId);
       return;
     }
     // Kein lokaler Cache + offline → nicht ins Netz laufen, sondern „nicht verfügbar" zeigen.
@@ -258,21 +267,22 @@ export class BookCourseMode implements BookModeStrategy {
     const fetchPage = (pageSkip: number, first: boolean): void => {
       this.h.courseService.getPublicCourse(bookId, pageSkip, ANON_COURSE_PAGE_SIZE, lang).subscribe({
         next: page => {
-          if (this.bookId !== bookId) return;   // zwischenzeitlich weitergewechselt
+          if (this.bookId !== bookId) { this.endRefresh(bookId, replace); return; }   // zwischenzeitlich weitergewechselt
           if (page?.length) acc.push(...page);
           if (page?.length) this.h.courseLang.noteLines({ bookId }, page);
           // Volle Seite → es gibt vermutlich mehr; sonst ist die Kette hier zu Ende.
           const hasMore = !!page && page.length === ANON_COURSE_PAGE_SIZE;
-          // ERSETZT die Kette eine vollständige Kopie (Sprachwechsel), wird erst am Ende geschrieben —
+          // ERSETZT die Kette eine vollständige Kopie (Sprachwechsel, Erneuerung), wird erst am Ende geschrieben —
           // eine halb neue Kopie mit dem alten „vollständig"-Marker meldete sonst nach 300 Linien „fertig".
-          if ((first && !replace) || !hasMore) {
+          if (replace) {
+            if (!hasMore) { this.replaceCopy(bookId, acc, flushCache); this.endRefresh(bookId, true); }
+          } else if (first || !hasMore) {
             const written = flushCache();
             // Vollständig NUR melden, wenn der letzte Stand auch wirklich im Speicher liegt — und ein
             // Zwischenstand (es kommt noch mehr) nimmt einen alten Marker zurück: blieb der nach dem
             // Räumen des Caches stehen, galt ein Abbruch nach Seite 1 sonst als ganzer Kurs (F1-009).
             markBookCacheComplete(bookId, !hasMore && written);
             if (!hasMore && written) this.offlineLangStale = false;
-            if (!hasMore && replace) this.anonRefreshBook = null;
           }
           if (first && serveFirstPage) {
             // Cache-Schreiben kann fehlschlagen (Quota/Privatmodus) — der anonyme Kurs wird NUR
@@ -284,7 +294,10 @@ export class BookCourseMode implements BookModeStrategy {
           }
           if (hasMore) fetchPage(pageSkip + ANON_COURSE_PAGE_SIZE, false);
         },
-        error: () => {
+        error: (e: unknown) => {
+          this.endRefresh(bookId, replace);
+          // Nicht mehr öffentlich → die Kopie verwerfen; die gezeigte Aufgabe bleibt, die nächste meldet „nicht verfügbar“.
+          if (courseGone(e)) discardBookOffline(bookId);
           if (this.bookId !== bookId) return;
           // Nur wenn schon die erste Seite scheitert (nichts geladen) → „nicht verfügbar".
           // Ein Fehler bei einer Folgeseite lässt das bereits Geladene spielbar — dazu den
@@ -292,12 +305,55 @@ export class BookCourseMode implements BookModeStrategy {
           // der Marker bleibt AUS, damit der nächste Besuch die Kette fortsetzt.
           if (first && serveFirstPage && !acc.length) { this.showUnavailable(); return; }
           // Beim Ersetzen bleibt die alte (vollständige) Kopie liegen, statt einen Torso zu schreiben.
-          if (!replace) flushCache();
-          else this.anonRefreshBook = null;
+          if (!replace && !courseGone(e)) flushCache();
         },
       });
     };
     fetchPage(skip, skip === 0);
+  }
+
+  /** Die Kette, die eine Kopie ersetzen sollte, ist zu Ende (gleich wie). */
+  private endRefresh(bookId: number, replace: boolean): void {
+    if (replace && this.anonRefreshBook === bookId) this.anonRefreshBook = null;
+  }
+
+  /** Die fertig geholte Fassung an die Stelle der alten Kopie setzen und den örtlichen Fortschritt mitnehmen. Eine leere Antwort
+   *  oder ein voller Speicher lässt die alte Kopie samt Vollständig-Marker stehen. */
+  private replaceCopy(bookId: number, fresh: BookPuzzleDto[], write: () => boolean): void {
+    const old = getBookOfflineByBookId(bookId) ?? [];
+    if (!write()) { postponeBookRefresh(bookId); return; }
+    markBookCacheComplete(bookId, true);
+    this.offlineLangStale = false;
+    const moved = renumberedLines(old, fresh);
+    if (!moved.size) return;
+    this.mergeLocalSolved(bookId);
+    for (const [from, to] of moved) if (this.offlineSolvedIds.delete(from)) this.offlineSolvedIds.add(to);
+    saveCourseLocalSolved(bookId, this.offlineSolvedIds);
+    // Die gezeigte Aufgabe bleibt, wie sie ist — nur ihre Nummer folgt, damit ihr Ergebnis zählt und es hinter ihr weitergeht.
+    const shown = this.h.puzzle;
+    const id = shown && moved.get(shown.id);
+    if (shown && id != null) shown.id = id;
+  }
+
+  /** Was andere Tabs inzwischen gelöst haben, dazunehmen. */
+  private mergeLocalSolved(bookId: number): void {
+    for (const id of loadCourseLocalSolved(bookId)) this.offlineSolvedIds.add(id);
+  }
+
+  /** Gelöste bzw. durchgeklickte Linie örtlich merken (nur Gäste). */
+  private rememberLocalSolved(bookId: number, id: number): void {
+    this.mergeLocalSolved(bookId);
+    this.offlineSolvedIds.add(id);
+    saveCourseLocalSolved(bookId, this.offlineSolvedIds);
+  }
+
+  /** Hat ein anderer Tab die Kopie ersetzt und steht die gezeigte Linie dort unter neuer Nummer, mit dieser weitermachen. */
+  private currentIdIn(book: BookPuzzleDto[], id: number | undefined): number | undefined {
+    const shown = this.h.puzzle;
+    if (!this.isAnon || this.bookId == null || id == null || shown?.id !== id || book.some(p => p.id === id)) return id;
+    const now = renumberedLines([shown], book).get(id);
+    if (now != null && this.offlineSolvedIds.has(id)) this.rememberLocalSolved(this.bookId, now);
+    return now ?? id;
   }
 
   /** Anonymer Kurs: die lokale Kopie in der gewählten Sprache neu holen (nur online, im Hintergrund). */
@@ -331,6 +387,10 @@ export class BookCourseMode implements BookModeStrategy {
     // Weicht die Sprache der Kopie von der Wahl ab, sagt die Ansicht es („neu herunterladen").
     this.offlineLangStale = offlineLanguageStale(getBookOfflineLanguageByBookId(this.bookId),
       h.requestLang ?? '', h.courseLang.languages(h.langRef));
+
+    if (this.isAnon) this.mergeLocalSolved(this.bookId);
+    after = this.currentIdIn(book, after);
+    exclude = this.currentIdIn(book, exclude);
 
     // Fortschritt/Zähler nur über echte Quiz-Linien (Info-/Erklärlinien zählen nicht) — wie serverseitig.
     const quiz = book.filter(p => !p.isInfoOnly);
@@ -374,22 +434,23 @@ export class BookCourseMode implements BookModeStrategy {
   /**
    * Lädt beim Öffnen eines Kurses (online) im Hintergrund alle Puzzles des Buchs und legt sie
    * offline ab — damit der Kurs offline weiterläuft, ohne dass man vorher manuell auf ☁ tippen
-   * muss. Fire-and-forget, nur online, idempotent (überspringt, wenn schon gecacht).
+   * muss. Fire-and-forget, nur online; eine vorhandene Kopie wird höchstens einmal am Tag erneuert.
    */
   autoCache(): void {
     if (this.bookId == null || this.isAnon) return;   // anonym cacht loadAnonNext über den public-Endpoint
     if (typeof navigator !== 'undefined' && !navigator.onLine) return;
     const bookId = this.bookId;
     const lang = this.h.requestLang;
-    // Schon offline vorhanden — außer in einer anderen Sprache als der gewählten: dann neu holen.
+    // Schon offline vorhanden und von heute → nichts zu tun; in einer anderen Sprache als der gewählten immer neu holen.
     const meta = getBookOfflineLanguageByBookId(bookId);
-    if (meta && !offlineLanguageStale(meta, lang ?? '', this.h.courseLang.languages(this.h.langRef))) return;
+    if (meta && !offlineLanguageStale(meta, lang ?? '', this.h.courseLang.languages(this.h.langRef)) && !claimBookRefresh(bookId)) return;
     this.h.courseService.getBookPuzzles(bookId, lang).subscribe({
       next: puzzles => {
         const fileName = puzzles?.[0]?.bookFileName;
-        if (fileName && puzzles.length) saveBookOffline(fileName, puzzles, bookId, lang);
+        if (fileName && puzzles.length && !saveBookOffline(fileName, puzzles, bookId, lang)) postponeBookRefresh(bookId);
       },
-      error: () => { /* offline/Fehler: ignorieren, ☁ bleibt als manueller Weg */ },
+      // Kein Zugriff mehr → Kopie weg. Sonst (offline, Server weg) bleibt sie; ☁ bleibt als manueller Weg.
+      error: (e: unknown) => { if (courseGone(e)) discardBookOffline(bookId); },
     });
   }
 
@@ -402,7 +463,7 @@ export class BookCourseMode implements BookModeStrategy {
     if (cur != null && p?.isInfoOnly && this.h.inCourse && this.bookId != null) {
       this.offlineSolvedIds.add(cur);   // (offline/anonym) dieselbe Info-Linie nicht erneut zeigen
       if (this.isAnon) {
-        saveCourseLocalSolved(this.bookId, this.offlineSolvedIds);   // anonym: lokal persistieren
+        this.rememberLocalSolved(this.bookId, cur);   // anonym: lokal persistieren
       } else if (typeof navigator === 'undefined' || navigator.onLine) {
         this.h.courseService.markInfoSeen(this.bookId, cur).subscribe({ next: () => {}, error: () => {} });
       }
@@ -476,8 +537,7 @@ export class BookCourseMode implements BookModeStrategy {
     // auth-pflichtig, und anonyme Versuche zählen bewusst nicht in Bestenlisten/Trainingsziele.
     if (this.isAnon) {
       if (solved && !this.offlineSolvedIds.has(puzzle.id)) {
-        this.offlineSolvedIds.add(puzzle.id);
-        saveCourseLocalSolved(this.bookId, this.offlineSolvedIds);
+        this.rememberLocalSolved(this.bookId, puzzle.id);
         this.solved = Math.min(this.solved + 1, this.total || this.solved + 1);
       }
       return;

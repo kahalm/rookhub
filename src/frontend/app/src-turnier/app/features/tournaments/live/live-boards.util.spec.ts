@@ -3,10 +3,19 @@ import { LiveGame } from './live-boards.models';
 
 describe('live-boards.util', () => {
   it('whiteShare: 50 bei 0, Matt ganz, ohne Bewertung null', () => {
-    expect(whiteShare({ cp: 0, mate: null, source: 'cloud', depth: null })).toBe(50);
-    expect(whiteShare({ cp: 300, mate: null, source: 'cloud', depth: null })!).toBeGreaterThan(70);
-    expect(whiteShare({ cp: null, mate: -2, source: 'cloud', depth: null })).toBe(0);
-    expect(whiteShare(null)).toBeNull();
+    expect(whiteShare({ cp: 0, mate: null, source: 'cloud', depth: null }, true)).toBe(50);
+    expect(whiteShare({ cp: 300, mate: null, source: 'cloud', depth: null }, true)!).toBeGreaterThan(70);
+    expect(whiteShare({ cp: null, mate: -2, source: 'cloud', depth: null }, true)).toBe(0);
+    expect(whiteShare(null, true)).toBeNull();
+  });
+
+  // d14-t-live-matt-null: „#0“ und halber Balken nach einem Matt
+  it('Matt auf dem Brett: die Seite am Zug hat verloren — Ergebnis statt „#0“, Balken ganz', () => {
+    const mated = { cp: null, mate: 0, source: 'engine' as const, depth: 30 };
+    expect(evalText(mated, false)).toBe('1–0');
+    expect(whiteShare(mated, false)).toBe(100);
+    expect(evalText(mated, true)).toBe('0–1');
+    expect(whiteShare(mated, true)).toBe(0);
   });
 
   it('resultLabel: eine Form für alle Stellen („½–½“, „1–0“), offen bleibt „*“', () => {
@@ -17,8 +26,14 @@ describe('live-boards.util', () => {
   });
 
   it('evalText', () => {
-    expect(evalText({ cp: 42, mate: null, source: 'cloud', depth: 30 })).toBe('+0.4');
-    expect(evalText({ cp: null, mate: -3, source: 'broadcast', depth: null })).toBe('#−3');
+    expect(evalText({ cp: 42, mate: null, source: 'cloud', depth: 30 }, true)).toBe('+0.4');
+    expect(evalText({ cp: null, mate: -3, source: 'broadcast', depth: null }, true)).toBe('#−3');
+  });
+
+  it('evalText: gerundete Null ohne Vorzeichen (d14-t-live-plus-null)', () => {
+    const cp = (v: number) => evalText({ cp: v, mate: null, source: 'cloud', depth: 30 }, true);
+    expect([3, -3, 0].map(cp)).toEqual(['0.0', '0.0', '0.0']);
+    expect([6, -6].map(cp)).toEqual(['+0.1', '−0.1']);
   });
 
   it('lastMovePair', () => {

@@ -89,7 +89,7 @@ import { APK_VERSION } from '../environments/changelog';
     <app-footer #footer />
     @if (showQuickstart) {
       <div class="changelog-overlay" (click)="showQuickstart = false">
-        <div class="changelog-content quickstart-content" (click)="$event.stopPropagation()"
+        <div class="changelog-content quickstart-content rh-scroll-hint" (click)="$event.stopPropagation()"
              role="dialog" aria-modal="true" [attr.aria-label]="'app.quickstartTitle' | translate" cdkTrapFocus>
           <div class="changelog-header">
             <h3>{{ 'app.quickstartTitle' | translate }}</h3>
@@ -169,7 +169,7 @@ import { APK_VERSION } from '../environments/changelog';
     }
     .changelog-content {
       /* d12-rk-changelog-dunkel-im-hellen-design: Dialogfläche aus Tokens (DESIGN 3.1/5.6), hell und dunkel */
-      background: var(--mat-sys-surface-container-high); color: var(--mat-sys-on-surface);
+      background-color: var(--mat-sys-surface-container-high); color: var(--mat-sys-on-surface);
       border: 1px solid var(--mat-sys-outline-variant); border-radius: 28px; padding: 24px;
       max-width: 500px; width: 90%; max-height: 80vh; overflow-y: auto;
     }

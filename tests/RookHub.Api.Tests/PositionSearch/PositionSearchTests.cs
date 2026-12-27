@@ -56,6 +56,7 @@ public class PositionSearchTests : IDisposable
         var a = await LibraryAsync("d4 Nf6 c4 e6 Nc3 Bb4");
         var b = await LibraryAsync("c4 e6 Nc3 Nf6 d4 Bb4");                       // Zugumstellung
         await LibraryAsync("d4 Nf6 c4 e6 Nc3 Bb4", status: LibraryGameStatus.Rejected);
+        await LibraryAsync("d4 Nf6 c4 e6 Nc3 Bb4", status: LibraryGameStatus.OnDemand);
         await LibraryAsync("e4 e5");
         await IndexAllAsync();
 

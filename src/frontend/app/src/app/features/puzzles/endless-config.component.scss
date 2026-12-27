@@ -14,7 +14,8 @@
 /* d13-rk-endless-schwellen-hinweis-klebt: die schwebende Beschriftung der Felder darunter ragt über den Rahmen (5.8). */
 .level-preview > .threshold-explain { margin-bottom: 20px; }
 .threshold-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
-.threshold-field-wrap { position: relative; }
+.threshold-field-wrap { position: relative; min-width: 0; }
+.threshold-field-wrap mat-form-field { width: 100%; }   /* sonst Material-Standardbreite ≈ 212 px */
 .auto-hint {
   display: inline-block; font-size: 0.75em; color: var(--rh-accent); cursor: pointer;   /* war #1976d2 (UX-008) */
   margin-top: -0.75rem; margin-bottom: 0.25rem; padding: 2px 8px;
@@ -92,7 +93,7 @@
 .heart { font-size: 28px; width: 28px; height: 28px; }
 .heart.full { color: #f44336; }
 .config-lives { align-items: center; flex-wrap: wrap; }
-.config-lives-label { margin-left: 0.5rem; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
+.config-lives-label { padding: 0 0.5rem; text-align: center; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 
 /* Reihenfolge wie im Original: die Handy-Regel steht VOR dem Grundblock von .themes-row (dessen
    align-items: flex-start gewinnt also auch am Handy). */
@@ -119,8 +120,9 @@
   border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 12px;
 }
 .timed-block.on { border-color: var(--mat-sys-primary); }
-.timed-choice, .timed-increment, .timed-increment-mode { flex-wrap: wrap; max-width: 100%; }
-.timed-choice .mat-button-toggle, .timed-increment .mat-button-toggle, .timed-increment-mode .mat-button-toggle { min-height: 44px; }
+/* Die Segmente füllen die Zeile (sonst leere, tote Fläche im Rahmen); Höhe über das Token, dann sitzt der Text mittig. */
+.timed-choice, .timed-increment, .timed-increment-mode { flex-wrap: wrap; max-width: 100%; --mat-button-toggle-height: 44px; }
+.timed-choice .mat-button-toggle, .timed-increment .mat-button-toggle, .timed-increment-mode .mat-button-toggle { flex: 1 1 auto; text-align: center; }
 .timed-minutes { width: min(100%, 220px); }
 /* d12-rk-endless-zeitbonus-segment-umbruch-en: am Handy bricht „Aus · +2 s · +5 s · +10 s · Eigene“ nicht mehr um —
    ohne Auswahl-Häkchen (die Füllung zeigt die Wahl) und mit 8 px statt 12 px Polster passt die Gruppe in eine Zeile. */

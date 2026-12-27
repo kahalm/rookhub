@@ -56,7 +56,7 @@ export function plyLabel(fens: readonly string[], sans: readonly string[], fenIn
                 <p class="muted">{{ 'trainingVideos.comments.sideLine' | translate }}@if (c.move) { · <strong>{{ c.move | san }}</strong>}</p>
               </div>
             }
-            @if (c.comment) { <p class="text">{{ c.comment }}</p> }
+            @if (c.comment) { <p class="text">{{ c.comment | san: 'text' }}</p> }
             @if (c.variations) { <p class="variations">{{ c.variations | san: 'text' }}</p> }
             <div class="links">
               @if (c.hasVideo) {

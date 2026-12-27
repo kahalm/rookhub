@@ -30,7 +30,8 @@ Der kleine Neon-Springer auf der Link-Vorschaukarte (`OgImageService.Year.cs`) i
 ## Format beim Blättern (1.163.0)
 
 Auf dem öffentlichen Link und auf der eigenen Seite gewinnt das Format, dessen Folie in der Bühne mehr Fläche füllt (`bestFormat`), nicht
-Gerät oder feste Breite. Bühne auf der eigenen Seite: Breite der Spalte × Fensterhöhe abzüglich Kopf und Knöpfe (`AROUND`). Ändert sich die
+Gerät oder feste Breite. Bühne auf der eigenen Seite: Breite der Spalte × Fensterhöhe abzüglich
+allem über der Folie (Kopf, Titel, Hinweiszeilen, gemessen) und der Blätterzeile (`CONTROLS`), unter 600 px abzüglich fester 140 px (`AROUND`). Ändert sich die
 Größe (Fenster ziehen, Gerät drehen), wird ohne Neuladen umgeschaltet und die Folie bleibt stehen; ein anderes Format muss dafür 8 % mehr
 Fläche füllen (`MARGIN`), sonst flackert es an der Grenze. „Bilder zum Teilen“ bleiben davon unberührt.
 

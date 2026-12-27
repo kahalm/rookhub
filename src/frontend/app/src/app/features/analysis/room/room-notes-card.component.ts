@@ -45,7 +45,7 @@ export const ROOM_COMMENT_MAX = 500;
             <li class="comment">
               <div class="meta">
                 <span class="dot" [style.background-color]="color(c)" aria-hidden="true"></span>
-                <strong class="author">{{ c.name }}</strong>
+                <strong class="author">{{ c.name || ('analysisRoom.deletedAccount' | translate) }}</strong>
                 <span class="when">{{ c.at | date:'short' }}@if (c.edited) { · {{ 'analysisRoom.notes.edited' | translate }}}</span>
                 @if (mayEdit()(c) && editing() !== c.id) {
                   <span class="spacer"></span>

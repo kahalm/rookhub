@@ -59,7 +59,7 @@ Lichess-Konto ging gar nichts. Direkt gibt es keine fremde Drossel, keinen Liche
 | POST | `/api/external-engine` | Token `engine` | Registrieren `{ name, maxThreads, maxHash, variants, providerSecret, providerData? }` (gleicher Name = Aktualisierung) |
 | PUT | `/api/external-engine/{id}` | Token `engine` | Registrierung ändern (neues `providerSecret` = neuer Selector) |
 | DELETE | `/api/external-engine/{id}` | JWT oder Token `engine` | Engine entfernen (auch aus der Hintergrund-Liste); ein laufender Provider meldet sie beim nächsten Start neu an |
-| POST | `/api/external-engine/work` | **anonym** (Selector ist der Nachweis) | Long-Poll `{ providerSecret }` → 200/204. Unbekannter Selector = 204 nach der Wartezeit, je Client-Adresse höchstens 30 je Minute (`UnknownSelectorThrottle`), darüber sofort 429 ohne Halten; Rumpf ≤ 4 KB (`[RequestSizeLimit]`, sonst 413) |
+| POST | `/api/external-engine/work` | **anonym** (Selector ist der Nachweis) | Long-Poll `{ providerSecret }` → 200/204. Unbekannter Selector = 204 nach der Wartezeit, je Client-Adresse höchstens 30 je Minute (`UnknownSelectorThrottle`), darüber sofort 429 ohne Halten; Engine-Token widerrufen = 410 `engine_token_revoked` nach der Wartezeit; Rumpf ≤ 4 KB (`[RequestSizeLimit]`, sonst 413) |
 | POST | `/api/external-engine/work/{id}` | **anonym** (Auftragskennung) | Chunked-Upload der UCI-Ausgabe bis `bestmove`; 404 = Auftrag weg/abgelaufen |
 | POST | `/api/token/test` | **anonym** + RL | Lichess-kompatible Token-Prüfung (Rumpf `text/plain`, Tokens mit Komma, max. 20) → `{ token: { userId, scopes, expires } \| null }`; Scopes `engine:read,engine:write` NUR für Scope `engine`. Der Provider fragt hier vor dem Start (`preflight.py`) |
 
@@ -118,6 +118,30 @@ Lichess-Konto ging gar nichts. Direkt gibt es keine fremde Drossel, keinen Liche
    Browser setzt fort (Abriss-Regel des Live-Pfads), der Worker pausiert und startet neu.
 8. `LichessEngineCredentials` trägt die Hintergrund-Liste auch OHNE Lichess-Token (`EncryptedToken` leer):
    `DELETE /api/engine/credentials` löscht dann nur den Token, die Zeile mit `rhe_`-Hintergrund-Engines bleibt.
+
+**Widerruf des Engine-Tokens** (`EngineTokenRevocation`, aufgerufen von `ApiTokenService.RevokeAsync`, also vom Profil und von
+der Browser-Erweiterung):
+
+- Betroffen sind die Registrierungen des Kontos, deren Provider zuletzt mit diesem Token abgefragt hat (Speicher), sonst die mit
+  diesem `ApiTokenId`. Ist zu einer Registrierung kein Token bekannt, läuft sie weiter.
+- **Maßgeblich ist nur der ausdrückliche Widerruf.** Token-Zeilen verschwinden auch bei Passwortwechsel, Zurücksetzen und
+  Übernahme eines Gastkontos, oder sie laufen ab — dort arbeiten die Engines weiter. Geprüft wird deshalb nicht, ob es den Token
+  noch gibt; der Widerruf steht an der Registrierung: `ProviderSelector` wird `revoked:` + die ersten 56 Zeichen (im selben
+  Speichern wie das Löschen des Tokens, keine Migration, übersteht einen Neustart). Name, Kennung, `ApiTokenId`, `LastSeenAt`
+  und die Hintergrund-Liste bleiben; aufgeräumt wird die Registrierung wie jede andere, die sich lange nicht meldet.
+- **Aufträge:** wartende und abgeholte enden sofort mit 503 `engine not reachable`, ein laufender Upload endet mit dem letzten
+  Stand — der Auftrags-Dienst gibt sie an eine andere Engine weiter, das Analysebrett fällt auf den Browser zurück. Die Engine
+  gilt überall als aus.
+- **Provider:** sein Poll wird wie ohne Arbeit gehalten und dann mit `410 { message, code: "engine_token_revoked" }` beantwortet
+  (aus derselben Selector-Liste im Speicher, keine Datenbankabfrage). Der gepinnte Provider schreibt die Meldung ins Protokoll und
+  fragt etwa alle 20 s wieder; mit `patch_token_revoked.py` beendet er die Engine und fragt alle fünf Minuten nach
+  (`engine-provider/README.md`).
+- **Neuanmeldung** (Start des Providers mit gültigem Token) schreibt den Selector neu — die Engine arbeitet sofort wieder, unter
+  derselben Kennung.
+- **Gemeinsames `PROVIDER_SECRET`:** tragen mehrere Registrierungen eines Kontos denselben Selector, sagt eine Abfrage nicht, zu
+  welcher sie gehört. Dann zählt allein der Token, mit dem sich die Registrierung angemeldet hat (`ApiTokenId`), und der beim
+  Abfragen gesehene wird auch nicht nachgetragen. Stillgelegt wird nur die Registrierung des widerrufenen Tokens; das Secret
+  selbst bleibt gültig, solange eine andere es trägt. Wer Rechner einzeln abschalten will, gibt jedem ein eigenes.
 
 **Vertragstest mit dem echten Provider**: `engine-provider/test/rookhub-broker.e2e.sh` (kein CI-Test — baut den
 E2E-Stack und das Provider-Image, läuft rund zehn Minuten). Provider gegen `http://host.docker.internal:18099`

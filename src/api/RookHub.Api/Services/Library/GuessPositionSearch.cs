@@ -101,16 +101,15 @@ public class GuessPositionSearch
 
     /// <summary>Partien des Rohbestands (ohne Dubletten/Aussortierte, wie <see cref="LibraryGameService"/>) durch die Stellung.</summary>
     private IQueryable<LibraryGame> LibraryGamesAt(long hash)
-        => _db.LibraryGames.AsNoTracking()
-            .Where(g => g.Status != LibraryGameStatus.Rejected && g.Status != LibraryGameStatus.Duplicate
-                     && _db.LibraryGamePositions.Any(p => p.KeyHash == hash && p.LibraryGameId == g.Id));
+        => _db.LibraryGames.AsNoTracking().Listed()
+            .Where(g => _db.LibraryGamePositions.Any(p => p.KeyHash == hash && p.LibraryGameId == g.Id));
 
     /// <summary>Die Fundstellen im Index, nur von zählenden Partien.</summary>
     private IQueryable<LibraryGamePosition> LibraryHits(long hash)
         => from p in _db.LibraryGamePositions.AsNoTracking()
            join g in _db.LibraryGames on p.LibraryGameId equals g.Id
            where p.KeyHash == hash
-              && g.Status != LibraryGameStatus.Rejected && g.Status != LibraryGameStatus.Duplicate
+              && g.Status != LibraryGameStatus.Rejected && g.Status != LibraryGameStatus.Duplicate && g.Status != LibraryGameStatus.OnDemand
            select p;
 
     private sealed record PlayableHit(int AnalysisId, string NextSan);

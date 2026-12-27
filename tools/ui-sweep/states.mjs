@@ -120,6 +120,10 @@ const woodpecker = status => [{ path: /^\/api\/woodpecker$/, body: [{ id: 1, nam
   todayAttempted: 0, cycles: [{ number: 1, targetDays: 28, startedAt: '2026-11-01T08:00:00Z', deadline: '2026-11-29T08:00:00Z',
     finishedAt: '2026-11-28T18:00:00Z', attempted: 200, solved: 171, timeSeconds: 14400, hinted: 6, solvedWithHint: 4 }] }] }];
 
+/** Laufender Zyklus, dessen Frist um ist: die Übersicht fragt von selbst „verlängern oder abschließen?“. */
+const woodpeckerDue = woodpecker('solving').map(m => ({ ...m, body: m.body.map(p => ({ ...p, mode: 'collect', deadlinePassed: true, suggestedExtensionDays: 6,
+  nextCycleAt: null, cycles: p.cycles.map(c => ({ ...c, finishedAt: null, attempted: 140 })), setSize: 140 })) }));
+
 /** Heruntergeladenes Repertoire im Speicher des Browsers (repertoire-offline.util.ts), dazu ein Server, der nicht antwortet. */
 const OFFLINE_REP = (id, name, kind) => [`rookhub_repertoire_offline_${id}`, JSON.stringify({ meta: { id, name, description: null, isPublic: false, kind, fileCount: 1,
   useForExtension: false, createdAt: '2026-10-01T08:00:00Z', updatedAt: '2026-10-01T08:00:00Z', chessableCourseId: null },
@@ -156,17 +160,22 @@ export const STATES = [
     steps: [{ click: '.mat-mdc-tab-labels > [role="tab"]:nth-child(2)' }, { waitFor: 'app-tournament-map canvas' },
       { canvasTap: 'app-tournament-map canvas', until: '.leaflet-popup' }, { clickIf: '.leaflet-popup .tm-group-row' },
       { waitFor: '.leaflet-popup .rh-tile' }], expect: '.leaflet-popup .rh-tile' },
+  // … und wieder zurück zur Liste: das Popup muss dabei offen bleiben (K36).
+  { of: 'turnier__tournaments-calendar', name: 'karte-popup-zurueck',
+    steps: [{ click: '.mat-mdc-tab-labels > [role="tab"]:nth-child(2)' }, { waitFor: 'app-tournament-map canvas' },
+      { canvasTap: 'app-tournament-map canvas', until: '.leaflet-popup' }, { click: '.leaflet-popup .tm-group-row' },
+      { waitFor: '.leaflet-popup .rh-tile' }, { click: '.leaflet-popup .tm-group-back' }], expect: '.leaflet-popup .tm-group-row' },
 
   // ---------------------------------------------------------------- RookHub: Kopfleiste
   { of: 'rookhub__dashboard', name: 'menue', steps: [{ click: 'mat-toolbar button.msg-mail' }], expect: MENU },
   { of: 'rookhub__dashboard', name: 'menue-konto', auth: LOGGED_IN,
-    steps: [{ click: 'mat-toolbar button.msg-mail' }, { press: 'Enter', sel: '.mat-mdc-menu-panel button:has(mat-icon:text-is("account_circle"))' }],
+    steps: [{ click: 'mat-toolbar button.msg-mail' }, { press: 'Enter', sel: '.mat-mdc-menu-panel button.nav-account-item' }],
     // über die Symbole statt der Beschriftung — sprachunabhängig (im --lang-en-Lauf scheiterte „Konto“, 17.10.2026).
     // Enter statt Klick: am Handy öffnet schon das Überfahren das Untermenü, es deckt den Eintrag ab → Klick-Timeout (30.10.).
     expect: '.mat-mdc-menu-panel button.changelog-item' },
   // Änderungsprotokoll aus dem Kontomenü (Fußzeile am Handy aus, dort der einzige Weg, UX-053) — eigene Ebene über der Seite.
   { of: 'rookhub__dashboard', name: 'changelog', auth: LOGGED_IN,
-    steps: [{ click: 'mat-toolbar button.msg-mail' }, { press: 'Enter', sel: '.mat-mdc-menu-panel button:has(mat-icon:text-is("account_circle"))' },
+    steps: [{ click: 'mat-toolbar button.msg-mail' }, { press: 'Enter', sel: '.mat-mdc-menu-panel button.nav-account-item' },
       { click: '.mat-mdc-menu-panel button.changelog-item' }],
     expect: '.changelog-overlay .changelog-content' },
   { of: 'rookhub__dashboard', name: 'glocke', steps: [{ click: 'mat-toolbar button.notif-bell' }], expect: '.mat-mdc-menu-panel.notif-menu' },
@@ -288,6 +297,9 @@ export const STATES = [
   // d13: Beschreibung, Dichte, Brett und „Weiß am Zug“ liegen zugeklappt hinter „Blatt-Einstellungen ▾“.
   { of: 'rookhub__worksheets-worksheetId', name: 'einstellungen', auth: LOGGED_IN,
     steps: [{ click: '.wd-settings-row button.wd-settings-toggle' }], expect: '#wd-settings .wd-board-theme mat-button-toggle-group' },
+  // d14: Filterkasten der Bücherverwaltung ist zugeklappt — hier offen.
+  { of: 'rookhub__admin-books', name: 'filter', auth: ['admin'],
+    steps: [{ click: 'app-admin-books-tab button.filters-toggle' }], expect: '#admin-book-filters input[type="number"]' },
   { of: 'rookhub__master-games', name: 'filter', steps: [{ click: '.mg-page button.filters-toggle' }], expect: '#mg-filters input[name="player"]' },
   { of: 'rookhub__worksheets-worksheetId', name: 'menue', auth: LOGGED_IN,
     steps: [{ click: '.wd-toolbar button.mat-mdc-menu-trigger' }], expect: MENU },
@@ -375,6 +387,8 @@ export const STATES = [
     steps: [{ click: '.page .header-actions button, .page .empty-state button' }, { click: '.kinds mat-radio-button:nth-child(2) input' },
       { click: 'app-woodpecker-source-picker .expand >> nth=0' }, { waitFor: 'app-woodpecker-source-picker .chapter' }],
     expect: 'app-woodpecker-source-picker .chapter' },
+  { of: 'rookhub__woodpecker', name: 'frist-um', auth: ['user', 'admin'], mock: woodpeckerDue,
+    steps: [{ waitFor: 'app-woodpecker-deadline-dialog .wdl-extend' }], expect: dlg('app-woodpecker-deadline-dialog') },
   { of: 'rookhub__woodpecker', name: 'plan-menue', auth: ['admin'], steps: [{ click: '.plans .plan .plan-head button[mat-icon-button]' }], expect: MENU },
   // Statistik-Fenster über dem Löser (0.992.0): Übersicht oben, die Aufgabe steht so lange (Brett unkenntlich).
   // Nur admin: der Woodpecker-Plan legt seed.mjs (claude-dev) an; das normale Konto hat keinen, dort fiel die Adresse

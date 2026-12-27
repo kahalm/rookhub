@@ -19,6 +19,7 @@ import { localizeSan } from '../../shared/chess/keyboard-move.util';
 import { analysisTitle } from './analysis-title.util';
 import { PctPipe } from '../../shared/format/pct';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
+import { formatResult } from '../../shared/format/result';
 
 /**
  * Eine Partie-Analyse durchblättern (`/analysis/games/:id`): Brett links, Zugliste rechts, je Zug
@@ -52,7 +53,7 @@ import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive'
               } @else {
                 {{ (analysis.multiPv === 1 ? 'gameAnalysis.depthLinesOne' : 'gameAnalysis.depthLines') | translate:{ depth: analysis.targetDepth, lines: analysis.multiPv } }}
               }
-              @if (analysis.result) { <span>· {{ analysis.result }}</span> }
+              @if (formatResult(analysis.result); as r) { <span>· {{ r }}</span> }
             </p>
           </div>
           <a mat-stroked-button routerLink="/analysis/games"><mat-icon>arrow_back</mat-icon> {{ 'gameAnalysis.back' | translate }}</a>
@@ -230,6 +231,7 @@ import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive'
   `],
 })
 export class GameAnalysisDetailComponent implements OnInit, OnDestroy {
+  protected readonly formatResult = formatResult;
   private route = inject(ActivatedRoute);
   private service = inject(GameAnalysisService);
   private snackbar = inject(SnackbarService);

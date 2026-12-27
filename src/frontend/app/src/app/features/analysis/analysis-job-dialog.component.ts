@@ -65,6 +65,7 @@ export const JOB_LINE_OPTIONS = [1, 2, 3, 4, 5];
           <mat-form-field appearance="outline" class="full" subscriptSizing="dynamic">
             <mat-label>{{ 'analysisJobs.dialog.titleLabel' | translate }}</mat-label>
             <input matInput [(ngModel)]="title" maxlength="200" (keyup.enter)="submit()" />
+            <mat-hint>{{ 'common.optional' | translate }}</mat-hint>
           </mat-form-field>
         }
         <p class="hint small">{{ 'analysisJobs.dialog.costHint' | translate }}</p>

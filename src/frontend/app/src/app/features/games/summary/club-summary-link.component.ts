@@ -24,7 +24,8 @@ import { switchMap } from 'rxjs';
   imports: [RouterLink, MatButtonModule, MatIconModule, MatTooltipModule, TranslatePipe],
   template: `
     @if (state(); as s) {
-      @if (s.markdown) {
+      <!-- allowAgain = die Zusammenfassungsseite selbst: der Link führte dort auf die eigene Seite. -->
+      @if (s.markdown && !allowAgain()) {
         <a mat-stroked-button class="summary-link" [routerLink]="summaryLink()">
           <mat-icon>article</mat-icon> {{ 'games.summary.open' | translate }}
         </a>
