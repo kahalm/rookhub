@@ -20,6 +20,8 @@ import { SendToWorksheetComponent } from '../worksheets/send-to-worksheet.compon
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
+import { BoardTapComponent } from '../../shared/move-nav/board-tap.component';
+import { PuzzleBoardComponent } from '../puzzles/puzzle-board.component';
 import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
 import { inFrame } from '../../testing/phone-frame';
 
@@ -576,7 +578,7 @@ describe('CourseBrowseComponent Layout', () => {
         ],
       });
       TestBed.overrideComponent(CourseBrowseComponent, { set: { schemas: [NO_ERRORS_SCHEMA], imports: [CommonModule, TranslatePipe,
-        MatMenuModule, MatButtonModule, MatIconModule, IconLabelDirective, SanPipe, MoveNavComponent, SendToWorksheetComponent] } });
+        MatMenuModule, MatButtonModule, MatIconModule, IconLabelDirective, SanPipe, MoveNavComponent, BoardTapComponent, PuzzleBoardComponent, SendToWorksheetComponent] } });
       const fixture = TestBed.createComponent(CourseBrowseComponent);
       fixture.detectChanges();
       return fixture.nativeElement as HTMLElement;
@@ -592,6 +594,16 @@ describe('CourseBrowseComponent Layout', () => {
     }
 
     afterEach(() => TestBed.resetTestingModule());
+
+    it('Tippzonen am Handy genau über dem Brett, nicht über dem, was darunter steht', () => {
+      const m = inFrame(render(), 390, root => {
+        // Das Brett ist quadratisch und so breit wie seine Hülle; seine eigene Höhe trägt es in der Kopie noch von der breiten Seite.
+        const size = root.querySelector('.board-wrap')!.getBoundingClientRect().width, bottom = root.querySelector('.cg-wrap')!.getBoundingClientRect().bottom;
+        return [...root.querySelectorAll('.board-tap')].map(z => z.getBoundingClientRect())
+          .map(z => [z.width > 0, Math.abs(z.height - size) < 2, Math.abs(z.bottom - bottom) < 2]);
+      }, 844, true);
+      expect(m).toEqual([[true, true, true], [true, true, true]]);
+    });
 
     for (const finger of [true, false]) {
       const pointer = finger ? 'Finger' : 'Maus';

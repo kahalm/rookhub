@@ -19,6 +19,7 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
 import { loadErrorKind } from '../../shared/load-error/load-error-cause';
 import { AuthService } from '../../core/auth.service';
 import { formatResult } from '../../shared/format/result';
+import { BoardTapComponent } from '../../shared/move-nav/board-tap.component';
 import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
 
 /**
@@ -103,7 +104,7 @@ export function buildRows(parts: SharedReconstructionPart[]): SharedRow[] {
   selector: 'app-shared-reconstruction',
   standalone: true,
   imports: [CommonModule, MatButtonModule, MatCardModule, MatIconModule, MatProgressSpinnerModule,
-    TranslatePipe, ChessBoardComponent, RouterLink, ShareUnavailableComponent, LoadErrorComponent, MoveNavComponent],
+    TranslatePipe, ChessBoardComponent, RouterLink, ShareUnavailableComponent, LoadErrorComponent, MoveNavComponent, BoardTapComponent],
   template: `
     <div class="shared-page">
       @if (loading) {
@@ -143,6 +144,7 @@ export function buildRows(parts: SharedReconstructionPart[]): SharedRow[] {
             <div class="board-section">
               <div class="board-wrap">
                 <app-chess-board [fen]="boardFen()" />
+                <app-board-tap (previous)="go(-1)" (next)="go(1)" />
               </div>
               <div class="nav">
                 <app-move-nav [atStart]="stepIndex <= 0" [atEnd]="stepIndex >= steps.length - 1" (first)="go('start')" (previous)="go(-1)" (next)="go(1)" (last)="go('end')">
@@ -218,7 +220,7 @@ export function buildRows(parts: SharedReconstructionPart[]): SharedRow[] {
     .small { font-size: 0.85rem; }
     .body { display: flex; gap: 16px; align-items: stretch; }
     .board-section { width: var(--board-size); display: flex; flex-direction: column; align-items: center; gap: 8px; flex-shrink: 0; }
-    .board-wrap { width: var(--board-size); }
+    .board-wrap { width: var(--board-size); position: relative; }
     .board-wrap app-chess-board { display: block; width: var(--board-size); }
     .nav { display: flex; gap: 4px; align-items: center; }
     @media (max-width: 299.98px) { .nav { flex-wrap: wrap; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
