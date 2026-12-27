@@ -47,6 +47,10 @@
         <mat-icon>more_vert</mat-icon>
       </button>
       <mat-menu #trainerMenu="matMenu">
+        @if (showOrderButton) {
+          <!-- Nur am Handy (dort steht der Knopf nicht in der Leiste, damit der Kommentar unters Brett passt). -->
+          <button mat-menu-item class="order-item" (click)="openOrder()"><mat-icon>sort</mat-icon>{{ 'repertoire.trainOrder.title' | translate }}: {{ lineOrderLabelKey | translate }}</button>
+        }
         <button mat-menu-item (click)="openConfig()"><mat-icon>tune</mat-icon>{{ 'srConfig.title' | translate }}</button>
         @if (phase !== 'EMPTY') {
           <button mat-menu-item class="delete-item reset-item" (click)="resetProgress()" [disabled]="resetting">
@@ -256,6 +260,20 @@
                 }
               }
             </div>
+          }
+          <!-- Nur dieser Bereich rollt; der Kommentar zum Zug, um den es gerade geht, steht oben.
+               Neuer Zug = neuer Bereich, der wieder oben beginnt. -->
+          @for (key of [commentKey]; track key) {
+          <div class="side-comments">
+            @if (phase === 'COMMENT') {
+              <div class="ctx-comment hold-comment" role="status" [attr.aria-label]="'repertoireTrainer.moveComment' | translate">
+                <div class="ctx-head">
+                  <mat-icon>chat_bubble</mat-icon>
+                  <span>{{ holdLabel | san:'text' }}</span>
+                </div>
+                <p>{{ holdComment }}</p>
+              </div>
+            }
             @if (mode === 'learn' && currentComment) {
               <div class="ctx-comment" [attr.aria-label]="'repertoireTrainer.moveComment' | translate">
                 <div class="ctx-head">
@@ -267,27 +285,31 @@
                 }
               </div>
             }
-          }
-          <!-- „Kommentare zeigen" (0.893.0): Kommentar der zuletzt gespielten Züge während des Spiels, ohne Halt und ohne
-               Formen (die stehen nur am Linienende) — dieselbe Kontextkarte wie im Lern-Modus. -->
-          @for (c of playedComments; track c.ply) {
-            <div class="ctx-comment played-comment" role="status" [attr.aria-label]="'repertoireTrainer.moveComment' | translate">
-              <div class="ctx-head">
-                <mat-icon>chat_bubble</mat-icon>
-                <span>{{ c.label | san:'spokenText' }}</span>
+            <!-- „Kommentare zeigen" (0.893.0): Kommentar der zuletzt gespielten Züge während des Spiels, ohne Halt und ohne
+                 Formen (die stehen nur am Linienende) — dieselbe Kontextkarte wie im Lern-Modus. -->
+            @for (c of playedComments; track c.ply) {
+              <div class="ctx-comment played-comment" role="status" [attr.aria-label]="'repertoireTrainer.moveComment' | translate">
+                <div class="ctx-head">
+                  <mat-icon>chat_bubble</mat-icon>
+                  <span>{{ c.label | san:'spokenText' }}</span>
+                </div>
+                @for (p of c.paragraphs; track $index) {
+                  <p>{{ p }}</p>
+                }
               </div>
-              @for (p of c.paragraphs; track $index) {
-                <p>{{ p }}</p>
-              }
-            </div>
+            }
+          </div>
           }
         </div>
         <div class="side-task">
           <!-- d4-rk-lernen-anweisung-widerspruch: in LEARN_SHOW spielt der Trainer den Zug selbst vor (Brett gesperrt) —
                dort ohne Imperativ „spiel …“. -->
-          <p class="prompt">{{ (phase === 'LEARN_SHOW'
-            ? (color === 'w' ? 'repertoireTrainer.whiteToMoveLearn' : 'repertoireTrainer.blackToMoveLearn')
-            : (color === 'w' ? 'repertoireTrainer.whiteToMove' : 'repertoireTrainer.blackToMove')) | translate }}</p>
+          <!-- COMMENT und LINE_DONE: nichts zu ziehen, die Aufgabe heißt „Weiter“ bzw. „Nächste Linie“. -->
+          @if (phase !== 'COMMENT' && phase !== 'LINE_DONE') {
+            <p class="prompt">{{ (phase === 'LEARN_SHOW'
+              ? (color === 'w' ? 'repertoireTrainer.whiteToMoveLearn' : 'repertoireTrainer.blackToMoveLearn')
+              : (color === 'w' ? 'repertoireTrainer.whiteToMove' : 'repertoireTrainer.blackToMove')) | translate }}</p>
+          }
 
           @if (phase === 'LEARN_SHOW') {
             <div class="feedback learn">
@@ -302,10 +324,6 @@
 
           @if (phase === 'COMMENT') {
             <div class="comment-hold">
-              <div class="comment-box">
-                <mat-icon>chat_bubble</mat-icon>
-                <div class="comment-text">{{ holdComment }}</div>
-              </div>
               <button mat-flat-button color="primary" (click)="continueFromComment(); $event.stopPropagation()">
                 {{ 'repertoireTrainer.continue' | translate }}
               </button>
@@ -379,13 +397,13 @@
               @if (canSkip) {
                 <button mat-stroked-button class="skip-btn" (click)="skipLine(); $event.stopPropagation()"
                         [matTooltip]="'repertoireTrainer.skipLineTip' | translate">
-                  <mat-icon>skip_next</mat-icon>{{ 'repertoireTrainer.skipLine' | translate }}
+                  <mat-icon>skip_next</mat-icon><span class="action-label">{{ 'repertoireTrainer.skipLine' | translate }}</span>
                 </button>
               }
               @if (canPause) {
                 <button mat-stroked-button class="pause-btn" (click)="pauseLine(); $event.stopPropagation()"
                         [matTooltip]="'repertoireTrainer.pauseLineTip' | translate">
-                  <mat-icon>pause_circle</mat-icon>{{ 'repertoireTrainer.pauseLine' | translate }}
+                  <mat-icon>pause_circle</mat-icon><span class="action-label">{{ 'repertoireTrainer.pauseLine' | translate }}</span>
                 </button>
               }
               @if (canToggleComments) {
@@ -393,7 +411,7 @@
                 <button mat-stroked-button class="comments-toggle" [class.comments-on]="showComments" [attr.aria-pressed]="showComments"
                         (click)="toggleShowComments(); $event.stopPropagation()"
                         [matTooltip]="'repertoireTrainer.showCommentsTip' | translate">
-                  <mat-icon>{{ showComments ? 'check' : 'chat_bubble_outline' }}</mat-icon>{{ 'repertoireTrainer.showComments' | translate }}
+                  <mat-icon>{{ showComments ? 'check' : 'chat_bubble_outline' }}</mat-icon><span class="action-label">{{ 'repertoireTrainer.showComments' | translate }}</span>
                 </button>
               }
             </div>
@@ -406,6 +424,9 @@
                 <p class="repeat-due"><mat-icon>schedule</mat-icon>
                   {{ 'repertoireTrainer.repeatIn' | translate: { when: nextRepeatLabel } }}</p>
               }
+              <button mat-flat-button color="primary" (click)="continueLine(); $event.stopPropagation()">
+                {{ (pendingRepeat ? 'repertoireTrainer.repeatLine' : 'repertoireTrainer.nextLine') | translate }}
+              </button>
               <!-- Nachbetrachtung (0.890.0): durch die Linie klicken, Engine zuschalten — wie im Analysebrett -->
               <div class="review" (click)="$event.stopPropagation()">
                 <div class="review-nav" role="group" [attr.aria-label]="'repertoireTrainer.reviewNav' | translate">
@@ -431,9 +452,6 @@
                 @if (reviewComment) { <p class="review-comment">{{ reviewComment }}</p> }
                 <p class="tap-hint keys-hint">{{ 'repertoireTrainer.reviewKeys' | translate }}</p>
               </div>
-              <button mat-flat-button color="primary" (click)="continueLine(); $event.stopPropagation()">
-                {{ (pendingRepeat ? 'repertoireTrainer.repeatLine' : 'repertoireTrainer.nextLine') | translate }}
-              </button>
               <!-- Beim Analysieren (Engine an / weggeblättert) führt ein Tipp aufs Brett NICHT weiter — dann kein „Aufs Brett tippen". -->
               @if (!analysingLineEnd) {
                 <p class="tap-hint">{{ 'repertoireTrainer.pressToContinue' | translate }}</p>

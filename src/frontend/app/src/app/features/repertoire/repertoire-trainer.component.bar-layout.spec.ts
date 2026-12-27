@@ -112,15 +112,59 @@ describe('RepertoireTrainerComponent Kopfleiste bei 600–768 px', () => {
     expect(rect(doc, 'bar').height).toBeLessThanOrEqual(44);
   });
 
-  it('390 px (Handy) bleibt, wie es war: Moduswahl in eigener Zeile, darunter Knopf links und ⋮ rechts', async () => {
+  it('390 px (Handy): ⋮ in der Titelzeile, Moduswahl darunter, der Reihenfolge-Knopf steht im ⋮', async () => {
     const doc = await render(390);
     const [bar, title, mode, order, more] = ['bar', 'title', 'mode', 'order', 'more'].map(id => rect(doc, id));
     expect(mode.top).toBeGreaterThanOrEqual(title.bottom - 1);
-    expect(order.top).toBeGreaterThanOrEqual(mode.bottom);
-    expect(Math.abs(middle(order) - middle(more))).toBeLessThanOrEqual(1);
+    expect(order.height).withContext('nicht in der Leiste').toBe(0);
+    expect(Math.abs(middle(title) - middle(more))).toBeLessThanOrEqual(1);
     expect(Math.abs(more.right - bar.right)).toBeLessThanOrEqual(1);
-    expect(Math.round(order.top - mode.bottom)).toBe(8);
+    expect(Math.round(bar.bottom - mode.bottom)).withContext('keine dritte Zeile').toBe(0);
   });
+});
+
+/** Fester Lernbildschirm: lange Kommentare schieben Aufgabe und Knöpfe nicht aus dem Bild. */
+describe('RepertoireTrainerComponent Seitenspalte mit langem Kommentar', () => {
+  let frame: HTMLIFrameElement | undefined;
+  afterEach(() => { frame?.remove(); frame = undefined; });
+
+  async function render(width: number, height: number, absaetze: number): Promise<Document> {
+    frame?.remove();
+    frame = document.createElement('iframe');
+    frame.style.cssText = `width:${width}px;height:${height}px;border:0`;
+    document.body.appendChild(frame);
+    const css = ((RepertoireTrainerComponent as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles).join('\n')
+      .replace(/%COMP%/g, 'rt').replace(/%NS%/g, '');
+    const doc = frame.contentDocument!;
+    const loaded = new Promise(r => frame!.addEventListener('load', r, { once: true }));
+    doc.open();
+    doc.write(`<!doctype html><html><head><style>
+        :root { --page-max-width: 1240px; } body { margin: 0; } * { box-sizing: border-box; }
+        app-puzzle-board { display: block; aspect-ratio: 1; } ${css}
+      </style></head><body><div class="trainer"><div style="height:100px"></div><div class="play">
+        <app-puzzle-board id="brett"></app-puzzle-board>
+        <div class="side"><div class="side-info"><div class="counts">Linie 1</div><div class="side-comments" id="text">
+          <div class="ctx-comment">${'<p>Ein langer Absatz zum Zug, der über mehrere Zeilen geht und Platz braucht.</p>'.repeat(absaetze)}</div></div></div>
+        <div class="side-task"><div class="comment-hold"><button id="weiter" style="height:40px">Weiter</button></div></div></div>
+      </div></div></body></html>`);
+    doc.close();
+    await loaded;
+    doc.querySelectorAll('body *').forEach(e => e.setAttribute('_ngcontent-rt', ''));
+    return doc;
+  }
+  const rect = (doc: Document, id: string) => doc.getElementById(id)!.getBoundingClientRect();
+
+  for (const [width, height] of [[1280, 640], [1400, 900], [820, 1100], [390, 844]]) {
+    it(`${width} × ${height} px: „Weiter“ bleibt sichtbar und steht mit kurzem wie langem Text gleich`, async () => {
+      const kurz = rect(await render(width, height, 12), 'weiter').top;
+      const doc = await render(width, height, 40);
+      const knopf = rect(doc, 'weiter');
+      expect(knopf.bottom).toBeLessThanOrEqual(height);
+      expect(Math.abs(knopf.top - kurz)).toBeLessThanOrEqual(1);
+      expect(rect(doc, 'text').top).withContext('Text beginnt über der Leiste').toBeLessThan(knopf.top);
+      if (width >= 900) expect(doc.querySelector('.side')!.getBoundingClientRect().bottom).toBeLessThanOrEqual(rect(doc, 'brett').bottom + 1);
+    });
+  }
 });
 
 /**

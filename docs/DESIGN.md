@@ -1853,6 +1853,14 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Stellung · N“ mit ✕ (Symbolknopf) und rechts, nur wenn Linien fällig sind, der Schalter „nur fällige“ (Rahmenknopf mit
   `aria-pressed` wie „Kommentare zeigen“). Ende und Leerzustand: ein Primärknopf „Weiter mit „<Repertoire>““, nach dem
   letzten „Zurück zum Gesamtbaum“; am Ende zusätzlich „Erneut trainieren“ als Rahmenknopf.
+- **Repertoire-Trainer, fester Bildschirm** (#88): Brett, Aufgabe und Knöpfe bleiben an ihrem Platz, nur Kommentare rollen
+  (`.side-comments`, oben der Kommentar zum Zug, um den es gerade geht; mit jedem Zug beginnt der Bereich wieder oben). Ab
+  900 px ist die Seitenspalte so hoch wie das Brett und `.side-task` steht an ihrem unteren Ende; darunter klebt `.side-task`
+  am unteren Fensterrand. Am Handy (< 600 px) steht der Kommentar direkt unter dem Brett vor Zähler und Zügen,
+  „Überspringen“, „Pausieren“ und „Kommentare zeigen“ sind Symbolknöpfe (44 px, Beschriftung für Bildschirmleser) in einer
+  Zeile mit „Weiter“, und die Reihenfolge steht beschriftet im ⋮, das in die Titelzeile rückt. Beim Halt nach einem
+  Gegnerzug sind Zug und Kommentar des nächsten eigenen Zugs verdeckt; dort und bei „Linie fertig“ steht keine
+  Zugaufforderung, und „Nächste Linie“ kommt vor der Nachbetrachtung.
 - Repertoire-Trainer (d3): Kopf = Name des Repertoires, „Repertoire-Trainer“ leise daneben; **Reihenfolge der Linien**
   (0.996.0, löst den Umschalter „Häufigste Linien zuerst“ ab) als beschrifteter Rahmenknopf `.order-btn` (`sort` + die
   GELTENDE Reihenfolge als Text, `aria-label` „Reihenfolge im Training: <Wert>“, Tooltip sagt, was der Knopf tut) — er
@@ -1863,7 +1871,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   (dort bestimmt der Gegner die Reihenfolge) ebenfalls kein Reihenfolge-Knopf — in der Gegner-Sitzung rückt das ⋮ am
   Handy wie im Leerzustand in die Titelzeile (`.more-solo`), nie ein Knopf allein in einer Zeile. **Kopfleiste bei
   600–768 px** (0.999.1): Zurück, Name und Moduswahl in der ersten Zeile, Reihenfolge-Knopf (links) und ⋮ (rechts)
-  GEMEINSAM in einer zweiten, 8 px darunter wie am Handy — in einer Zeile blieben dem Namen dort nur 28–190 px („S…“);
+  GEMEINSAM in einer zweiten, 8 px darunter — in einer Zeile blieben dem Namen dort nur 28–190 px („S…“);
   ab 769 px eine Zeile, der Name kürzt sich mit „…“. Ohne Knopf (Leerzustand, Gegner-Sitzung) bleibt es bei einer Zeile.
   **Gegen den gespeicherten Gegner eines „Prep: …“-Repertoires** (0.999.3) gilt die Reihenfolge-Einstellung: dort steht der
   Reihenfolge-Knopf (und das ⋮ ohne `.more-solo`), der Dialog hat sechs Werte; „kein Knopf, ⋮ in der Titelzeile“ gilt nur
@@ -2609,6 +2617,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 |---|---|---|---|---|
 | 2026-12-27 | 1.226.0 | Turnierseite: geteilte Turniere bekommen eine Vorschaukarte mit Name, Termin, Ort und Bedenkzeit, „Nicht mehr ausgeschrieben“ als rote Marke (8.2) | Der Link zeigte ein leeres Brett, das nichts über das Turnier sagt | TODO G4, Claude |
 | 2026-12-27 | 1.225.0 · Woodpecker | Zyklus mit vertauschten Farben: Schalter am Start, ⋮-Eintrag für jeden zweiten Zyklus, Hinweis in Karte, Tabelle, Kachel und Löser; Kommentar nur zusammen mit der Originalstellung (5.12, 8.1) | Kommentare nennen Felder und Farben der Vorlage, neben dem gespiegelten Brett wären sie falsch | Issue 36 |
+| 2026-12-27 | offen | RookHub, Repertoire-Trainer: fester Bildschirm, nur Kommentare rollen; am Handy Kommentar unter dem Brett, Nebenaktionen als Symbole, Reihenfolge im ⋮ (8.1) | Lange Kommentare schoben „Weiter“ aus dem Bild, und beim Halt nach dem Gegnerzug stand der nächste eigene Zug schon da | Issue #88 |
 | 2026-12-27 | 1.224.1 | RookHub, Endspieltrainer: Lagezeile mit festem Platz, Brett unter 360 px Breite kleiner, Blätterknöpfe der Anleitung unter 220 px Breite schmaler (8.1) | Knöpfe sprangen bei jedem Zug um eine Zeile; Hauptknopf lag bei 320 × 640 unter dem Bild; Dialog rollte bei 200 % seitlich | Review 27.12., Claude |
 | 2026-12-27 | 1.224.0 | RookHub, Züge vergleichen: Zusatzlinien als „Was, wenn …?“, zugeklappt unter der Tabelle, Züge einzeln anklickbar (8.1) | Die Linien waren gerechnet, aber nur der Begründungstext kannte sie | TODO G2, Claude |
 | 2026-12-27 | 1.223.2 | RookHub, Endspieltrainer: quer Brett und Karte nebeneinander, Brett auch nach der Höhe begrenzt, Umschalter nur ab 900 × 600 px über der Karte; Ausfall-Hinweis bleibt bis zur Antwort stehen (8.1) | Hauptknopf lag quer am Handy und auf dem Tablet unter dem Bild; bei 200 % war das Brett höher als das Fenster; Hinweis und Fokus sprangen von selbst | Review 27.12., Claude |

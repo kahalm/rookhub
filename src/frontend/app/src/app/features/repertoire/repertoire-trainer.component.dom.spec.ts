@@ -51,6 +51,21 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
     expect(el.querySelector('.tap-hint')).not.toBeNull();   // Halt bis zum Weitertippen bleibt
   });
 
+  it('Halt beim Kommentar des Gegnerzugs: nur dieser Kommentar, der nächste eigene Zug bleibt verdeckt', async () => {
+    const el = await render('[Event "Rep"]\n[White "1.e4"]\n[Black "Chapter A"]\n\n1. e4 e5 {Hält das Zentrum.} 2. Nf3 {Greift e5 an.} *');
+    const s = (lastFixture!.componentInstance as unknown as { session: { phase: string; holdComment: string; currentPly: number } }).session;
+    s.phase = 'COMMENT'; s.holdComment = 'Hält das Zentrum.'; s.currentPly = 2;
+    lastFixture!.componentRef.injector.get(ChangeDetectorRef).markForCheck(); lastFixture!.detectChanges();
+    const karten = el.querySelectorAll('.side-comments .ctx-comment');
+    expect(karten.length).toBe(1);
+    expect(karten[0].textContent).toContain('1… e5');
+    expect(karten[0].textContent).toContain('Hält das Zentrum.');
+    expect(el.querySelector('.side')!.textContent).not.toContain('Greift e5 an.');
+    expect(el.querySelector('.line-moves')!.textContent).not.toContain('Nf3');
+    expect(el.querySelector('.prompt')).withContext('noch nichts zu ziehen').toBeNull();
+    expect(el.querySelector('.side-task .comment-hold button')).not.toBeNull();
+  });
+
   // d4-rk-lernen-anweisung-widerspruch
   it('LEARN_SHOW (Trainer spielt vor, Brett gesperrt): Überschrift ohne „spiel …“-Imperativ', async () => {
     // Mit Kommentar hält LEARN_SHOW bis zum Weitertippen (ohne springt es nach 1 s zurück).
@@ -82,6 +97,16 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
     s.outcome = 'tolerated';
     fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck(); fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).querySelector('.feedback.tolerated')).not.toBeNull();
+  });
+
+  it('Linie fertig: keine Zugaufforderung, „Nächste Linie“ steht vor der Nachbetrachtung', async () => {
+    const el = await render('[Event "Rep"]\n[White "1.e4"]\n[Black "Chapter A"]\n\n1. e4 e5 2. Nf3 *');
+    const s = (lastFixture!.componentInstance as unknown as { session: { phase: string; currentPly: number } }).session;
+    s.phase = 'LINE_DONE'; s.currentPly = 3;
+    lastFixture!.componentRef.injector.get(ChangeDetectorRef).markForCheck(); lastFixture!.detectChanges();
+    expect(el.querySelector('.prompt')).toBeNull();
+    const weiter = el.querySelector('.line-done > button')!;
+    expect(weiter.compareDocumentPosition(el.querySelector('.review')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('ein PGN-Platzhalter „?" als Linienname erscheint nicht', async () => {
@@ -177,9 +202,9 @@ describe('RepertoireTrainerComponent Kopf + Leerzustand (d3)', () => {
     const at = css.indexOf('@media(max-width:599.98px)');
     expect(at).toBeGreaterThan(-1);
     const media = css.slice(at, css.indexOf('}}', at));
-    const rule = media.slice(media.indexOf('.more-solo'));
-    expect(rule).toContain('order:0');
-    expect(rule).toContain('margin-left:0');
+    // Kein `order`/`margin-left` fürs ⋮ am Handy: es bleibt vor der Moduswahl (order 1) in der Titelzeile.
+    expect(media).toContain('.mode-toggle[_ngcontent-%COMP%]{order:1');
+    expect(media).not.toContain('.more');
   });
 
   it('mit Linien im Pool sind der Knopf „Reihenfolge“ und „Fortschritt zurücksetzen“ da', async () => {

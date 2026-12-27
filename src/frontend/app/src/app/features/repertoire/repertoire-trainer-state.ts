@@ -274,12 +274,17 @@ export abstract class TrainerSessionState {
   /** Züge der aktuellen Linie fürs Template. Im Abfragen-Modus, solange der User seinen Zug noch SUCHT (PLAYING),
    *  erscheint der aktuelle Halbzug NICHT — sonst stünde die Lösung in der Zugliste. */
   get movesInLine(): LineMoveToken[] {
-    const revealCurrent = this.mode === 'learn' || this.phase !== 'PLAYING';
+    // COMMENT hält noch beim Gegnerzug — der nächste eigene Zug bleibt verdeckt.
+    const revealCurrent = this.phase !== 'COMMENT' && (this.mode === 'learn' || this.phase !== 'PLAYING');
     return lineMoveTokens(this.currentLine, this.currentPly, revealCurrent);
   }
 
   /** PGN-Kommentar zum AKTUELL zu spielenden Halbzug (Lern-Modus). */
-  get currentComment(): string { return plyComment(this.currentLine, this.currentPly); }
+  /** Kommentar zum anstehenden Halbzug; leer, solange noch der Kommentar des Gegnerzugs steht (COMMENT). */
+  get currentComment(): string { return this.phase === 'COMMENT' ? '' : plyComment(this.currentLine, this.currentPly); }
+
+  /** Zug, zu dem {@link holdComment} gehört (der zuletzt gespielte Gegnerzug). */
+  get holdLabel(): string { return plyPrettyLabel(this.currentLine, this.currentPly - 1); }
 
   get currentCommentParagraphs(): string[] { return commentParagraphs(this.currentComment); }
 

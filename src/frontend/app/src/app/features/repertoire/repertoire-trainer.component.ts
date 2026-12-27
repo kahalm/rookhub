@@ -225,6 +225,9 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   get currentComment(): string { return this.s.currentComment; }
   get currentCommentParagraphs(): string[] { return this.s.currentCommentParagraphs; }
   get currentMovePrettyLabel(): string { return this.s.currentMovePrettyLabel; }
+  get holdLabel(): string { return this.s.holdLabel; }
+  /** Wechselt mit jedem Zug und nach dem Halt beim Gegnerzug: der Kommentarbereich beginnt dann wieder oben. */
+  get commentKey(): string { return `${this.qIndex}:${this.s.currentPly}:${this.phase === 'COMMENT'}`; }
   get userColorName(): 'white' | 'black' { return this.s.userColorName; }
   /** Die laufende Linie — zugleich die Kennung der Aufgabe fürs Brett (`[taskKey]`). */
   get currentLine() { return this.s.currentLine; }

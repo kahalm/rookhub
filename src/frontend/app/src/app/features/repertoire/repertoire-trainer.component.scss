@@ -7,13 +7,11 @@
       .bar { row-gap: 8px; }
       .bar .mode-toggle { order: 1; flex: 1 1 100%; }
       .bar .mode-toggle mat-button-toggle { flex: 1 1 50%; }
-      .bar > button { order: 2; }
-      /* d3-rk-trainer-symbolknoepfe-ohne-text: Reihenfolge-Knopf links, ⋮ rechts in derselben Zeile (DESIGN 5.5). */
-      .bar > .more { margin-left: auto; }
-      /* d5-rk-trainer-mobil-menue-eigene-zeile: ohne Umschalter (Leerzustand) rückt das ⋮ in die Titelzeile —
-         nie ein Knopf allein in einer eigenen Zeile (DESIGN 5.2/5.5); der Titel (flex 1, min-width 0) kürzt sich. */
-      .bar > .more-solo { order: 0; margin-left: 0; }
+      /* Reihenfolge im ⋮, das ⋮ in der Titelzeile — so bleibt unter dem Brett Platz für Kommentar und Aufgabe.
+         Nie ein Knopf allein in einer eigenen Zeile (DESIGN 5.2/5.5); der Titel (flex 1, min-width 0) kürzt sich. */
+      .bar > .order-btn { display: none; }
     }
+    @media (min-width: 600px) { .order-item { display: none; } }
     /* Sichtprüfung 0.999.1: zwischen Handy und Tablet quer (600–768 px) passen Zurück, Name, Moduswahl, Reihenfolge-Knopf
        und ⋮ nicht in EINE Zeile — der Name (flex 1, min-width 0) gab allen Platz ab und stand als „S…“ da. Dort gehen
        Reihenfolge-Knopf und ⋮ GEMEINSAM in eine zweite Zeile (Knopf links, ⋮ rechts — wie am Handy; nie ein Knopf allein
@@ -80,6 +78,46 @@
     @media (max-width: 599.98px) {
       app-puzzle-board { max-width: 100%; }
     }
+    /* Fester Lernbildschirm: neben dem Brett ist die Seitenspalte genau so hoch wie das Brett (`contain: size` — ihr Inhalt
+     * bestimmt die Höhe nicht mit). Aufgabe und Knöpfe stehen unten fest, nur die Kommentare rollen. */
+    @media (min-width: 900px) {
+      .play { flex-wrap: nowrap; align-items: stretch; }
+      .side { contain: size; contain-intrinsic-height: 420px; display: flex; flex-direction: column; overflow-y: auto; }
+      .side-info { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+      .side-info > * { flex: none; }
+      .side-info > .side-comments { flex: 1 1 0; min-height: 72px; overflow-y: auto; }
+      .line-moves { max-height: 132px; }
+      .side-task { flex: none; max-height: 66%; overflow-y: auto; padding-top: 8px;
+        border-top: 1px solid var(--mat-sys-outline-variant); }
+    }
+    /* Einspaltig rollt die Seite; Aufgabe und Knöpfe bleiben am unteren Fensterrand stehen. */
+    @media (max-width: 899.98px) {
+      .side-task { position: sticky; bottom: 0; z-index: 2; max-height: 50vh; overflow-y: auto; padding: 8px 0;
+        background: var(--mat-sys-surface); border-top: 1px solid var(--mat-sys-outline-variant); }
+    }
+    .side-task > .prompt { margin: 0 0 8px; }
+    /* Handy: der Kommentar direkt unter dem Brett, darunter Zähler und Züge; die feste Leiste ist eine flache Zeile
+     * (Aufgabe bzw. „Weiter“ links, Nebenaktionen als Symbole rechts, Beschriftung nur für Bildschirmleser). */
+    @media (max-width: 599.98px) {
+      .side-info { display: flex; flex-direction: column; }
+      .side-info > mat-progress-bar { order: -2; }
+      .side-info > .side-comments { order: -1; }
+      .side-comments > .ctx-comment:first-child { margin-top: 8px; }
+      .side-task { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+      .side-task > * { flex: 1 1 100%; }
+      .side-task > .prompt { margin: 0; }
+      .side-task > .feedback.learn { padding: 6px 10px; }
+      .side-task > .feedback.learn p { margin: 0; }
+      .side-task > .hint { display: none; }   /* sagt dasselbe wie die Aufgabe darüber */
+      .side-task > .tap-hint { flex: 1 1 0; min-width: 0; margin: 0; }
+      .side-task > .comment-hold { flex: 1 1 0; min-width: 0; align-items: stretch; }
+      .comment-hold .tap-hint { display: none; }
+      .side-task > .trainer-actions { flex: 0 1 auto; margin: 0 0 0 auto; }
+      .trainer-actions .skip-btn, .trainer-actions .pause-btn, .trainer-actions .comments-toggle { min-width: 44px; padding: 0 12px; }
+      .trainer-actions .skip-btn mat-icon, .trainer-actions .pause-btn mat-icon, .trainer-actions .comments-toggle mat-icon { margin: 0; }
+      .action-label { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+        clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+    }
     /* a1-rk-trainer-ultrawide-brett: Breitbild-Stufe (DESIGN 4.1) — Seite im breiten Token, Brett bis zur
      * Fensterhöhe (≤ 1 100 px), Seitenspalte daneben ≤ 640 px, beides mittig. */
     @media (min-width: 2400px) {
@@ -126,16 +164,8 @@
     .feedback.tolerated { background: rgba(255,160,0,.15); }
     .feedback.wrong { background: rgba(198,40,40,.12); }
     .feedback.learn { background: rgba(21,101,192,.12); }
-    /* Kommentar im Learn-Modus als eigene, deutlich abgesetzte Box (besser lesbar). */
-    .comment-box { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 6px;
-      padding: 10px 12px; border-radius: 8px; text-align: left;
-      background: var(--mat-sys-surface-container-high, rgba(21,101,192,.10));
-      border-left: 3px solid var(--mat-sys-primary, #1565c0); }
-    .comment-box mat-icon { flex: 0 0 auto; opacity: .7; font-size: 18px; width: 18px; height: 18px; margin-top: 1px; }
-    .comment-text { white-space: pre-wrap; font-size: 13px; line-height: 1.45; }
     .line-done { display: flex; flex-direction: column; align-items: center; gap: 8px; }
     .comment-hold { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-    .comment-hold .comment-box { width: 100%; }
     .tap-hint { font-size: 12px; opacity: .7; margin: 0; }
     @media (pointer: coarse) { .keys-hint { display: none; } }   /* Tastaturhinweis nur mit Maus/Trackpad (DESIGN 5.11) */
     .repeat-due { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: var(--mat-sys-primary, #1565c0); }
@@ -201,9 +231,9 @@
     .play { flex-direction: column; flex-wrap: nowrap; align-items: center; gap: 0.75rem; }
     app-puzzle-board { width: min(100%, calc(100vh - 42px - 14rem)); }
     /* Links Verlauf und Kommentar, rechts Aufgabe und Knöpfe — untereinander läge die Aufgabe unter der Falz. */
-    .side { flex: none; width: 100%; max-height: none; overflow: visible;
+    .side { contain: none; flex: none; width: 100%; max-height: none; overflow: visible;
       display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1rem; }
-    .side-task > .prompt { margin-top: 0; }
+    .side-task { max-height: none; padding-top: 0; border-top: 0; }
   }
 }
 
