@@ -2320,6 +2320,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 ### 8.4 LeagueHub (`src-leaguehub/`, `leaguehub.scss`)
 
+- Vorschaubild `public-leaguehub/og-image.png` (1200 × 630, 1.220.2): dunkler Grund, links eine Brettliste mit Balken ohne
+  Namen, rechts Symbol, Name, zwei Zeilen. Vorlage `design/og-leaguehub.html`.
 - Hell/dunkel über `ThemeService`; Schriften Barlow / Barlow Semi Condensed (`public-leaguehub/fonts`, Inhalts-Hash
   im Dateinamen, `HubFontHashTests`).
 - **Farben:**
@@ -2433,6 +2435,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 ### 8.5 ClubHub (`src-clubhub/`, `clubhub.scss`)
 
+- Vorschaubild `public-clubhub/og-image.png` (1200 × 630, 1.220.2): nur Symbol, Name und „Interner Bereich des
+  Schachvereins“, nie ein Hinweis auf Kinder oder die Kartei. Vorlage `design/og-clubhub.html`.
 - Bild: **Karteikasten** — Kopf in Leinengrün mit Bereichen als Karteireitern, Karteiblatt mit roter Kopflinie,
   „heute“ als Textmarker. Hell/dunkel über `ThemeService`. Kein Service Worker.
 - **Farben:**
@@ -2554,6 +2558,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-27 | 1.220.2 | LeagueHub und ClubHub: eigene Vorschaubilder (8.4, 8.5), Aufbau wie bei RookHub (Motiv links, Name rechts) | Geteilte Links zeigten nur Text; ClubHub bleibt neutral, dort liegen Daten von Kindern | K41 |
 | 2026-12-26 | 1.220.0 | RookHub, Endspieltrainer: „Trickreicher Bot“ und „Menschlicher Gegner (Maia)“ als Schalter in der Karte (8.1) | Seltene Zusatzwahl, soll die Startstellungen nicht verdrängen | Issue #35, Claude |
 | 2026-12-26 | 1.218.0 | RookHub, Endspieltrainer: Fehler hält die Übung an, Wiederholen ist der Hauptknopf (8.1) | Gelernt wird an der Stelle, an der das Ergebnis kippt | Issue #33, Claude |
 | 2026-12-26 | 1.217.0 | RookHub, Endspieltrainer: Etappen als Umschalter über der Karte (8.1) | Drei Etappen gehören zu einem Endspiel, nicht zu drei Kacheln | Issue #32, Claude |

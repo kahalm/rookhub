@@ -406,8 +406,11 @@ export class FixtureViewComponent {
     computation: (): ShareOut | null => null,
   });
   readonly copied = signal(false);
-  /** „Link teilen" ist unterwegs: der Knopf ist gesperrt, ein Doppeltipp legte sonst zwei gültige Links an (G1-006). */
-  readonly sharing = signal(false);
+  /** Zu welcher Begegnung ein Teilen-Link gehört. */
+  private readonly shareKey = computed(() => `${this.tnr()}|${this.round()}|${this.team()}`);
+  /** „Link teilen" ist unterwegs: der Knopf ist gesperrt, ein Doppeltipp legte sonst zwei gültige Links an (G1-006). Gilt je
+   *  Begegnung: nach einem Wechsel ist er für die neue frei. */
+  readonly sharing = linkedSignal({ source: this.shareKey, computation: () => false });
 
   readonly tn = tn;
   readonly pct = pct;
@@ -649,18 +652,22 @@ export class FixtureViewComponent {
 
   async shareLink(): Promise<void> {
     if (this.sharing()) return;
+    // Wechselt die Begegnung während der Anfrage, gehört die Antwort zur alten und wird verworfen (K40).
+    const key = this.shareKey();
     this.sharing.set(true);
     this.shareOut.set({ kind: 'info', text: 'Link wird erstellt …', url: '', token: '', until: '' });
     try {
       const r = await this.api.createShare(this.tnr()!, this.round(), this.team());
+      if (this.shareKey() !== key) return;
       const url = `${location.origin}/s/${r.token}`;
       this.copied.set(false);
       this.shareOut.set({ kind: 'link', text: '', url, token: r.token, until: r.expires.split('-').reverse().join('.') });
     } catch (err) {
+      if (this.shareKey() !== key) return;
       const msg = (err as { error?: { message?: string } })?.error?.message ?? 'Link nicht erstellt.';
       this.shareOut.set({ kind: 'error', text: msg, url: '', token: '', until: '' });
     } finally {
-      this.sharing.set(false);
+      if (this.shareKey() === key) this.sharing.set(false);
     }
   }
 
@@ -669,10 +676,13 @@ export class FixtureViewComponent {
   }
 
   async revoke(token: string): Promise<void> {
+    const key = this.shareKey();
     try {
       await this.api.deleteShare(token);
+      if (this.shareKey() !== key) return;
       this.shareOut.set({ kind: 'info', text: 'Link widerrufen. Wer ihn öffnet, sieht nur noch „Link ungültig“.', url: '', token: '', until: '' });
     } catch {
+      if (this.shareKey() !== key) return;
       this.shareOut.set({ kind: 'error', text: 'Widerrufen hat nicht geklappt.', url: '', token: '', until: '' });
     }
   }

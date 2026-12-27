@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- Vorlage für public-clubhub/og-image.png (1200×630), selbst gezeichnet: nur Symbol, Name und ein neutraler Satz. Bewusst ohne
+     jeden Hinweis darauf, wessen Daten hier liegen. Neu erzeugen: node tools/ui-sweep/og-hubs.mjs -->
+<html lang="de"><head><meta charset="utf-8"><style>
+@font-face { font-family: Z; font-weight: 700; src: url(../src/frontend/app/public-clubhub/fonts/zilla-slab-latin-700-normal-896b6ebb.woff2); }
+@font-face { font-family: Z; font-weight: 600; src: url(../src/frontend/app/public-clubhub/fonts/zilla-slab-latin-600-normal-fd78ed94.woff2); }
+@font-face { font-family: A; font-weight: 400; src: url(../src/frontend/app/public-clubhub/fonts/atkinson-hyperlegible-latin-400-normal-d64ba838.woff2); }
+* { margin: 0; box-sizing: border-box; }
+body { width: 1200px; height: 630px; background: #1f4d43; color: #fff; overflow: hidden; position: relative; }
+.board { position: absolute; left: 72px; top: 83px; width: 464px; height: 464px; border-radius: 10px;
+  background: repeating-conic-gradient(#2b6053 0 25%, #255649 0 50%) 0 0 / 116px 116px; }
+.board svg { position: absolute; inset: 62px; }
+.text { position: absolute; left: 592px; top: 206px; }
+.name { font: 700 92px/96px Z; }
+.claim { margin-top: 18px; font: 600 34px/42px Z; color: #bfe3d3; }
+.more { margin-top: 18px; font: 400 27px/38px A; color: #dcebe5; }
+</style></head><body>
+<div class="board"><svg viewBox="5 5 22 22"><path d="M6 11h8l2-3h10v16H6z" fill="#fff"/><path d="M6 14h20" stroke="#c4453a" stroke-width="1.6"/><path d="M11 19.5l3 3 7-7" fill="none" stroke="#1f7a4d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<div class="text">
+  <div class="name">ClubHub</div>
+  <div class="claim">Interner Bereich des Schachvereins</div>
+  <div class="more">Zugang nur mit Anmeldung</div>
+</div>
+</body></html>
