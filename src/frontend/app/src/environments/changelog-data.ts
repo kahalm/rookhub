@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.220.1', date: '2026-12-27', changes: [
+      {
+        en: 'Endless: leaving the page while the puzzles are still loading no longer starts a puzzle or the clock in the background.',
+        de: 'Endless: Verlässt du die Seite, während die Puzzles noch laden, starten im Hintergrund weder Puzzle noch Uhr.',
+      },
+    ],
+  },
+  {
     version: '1.220.0', date: '2026-12-26', changes: [
       {
         en: 'Endgame trainer: critical positions in which exactly one move keeps the result.',
