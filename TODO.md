@@ -29,9 +29,6 @@ _Nutzen mittel_
       dann die Regeln für die übrigen Fehlerklassen bauen. Jede Regel nur nach einem Bestandsvergleich über rund
       125 000 Aufgaben; das Vergleichsskript fehlt und ist neu zu bauen. Verworfene Fassungen vorher lesen.
       [Einzelheiten](docs/todo-archiv.md#g1) · [Archiv](docs/todo-archiv.md#a15)
-- [ ] **G2 · Vergleichsseite: Zusatzlinien als „Was, wenn …?“ zeigen**
-      `MoveComparisonView.cs` liefert nur `Candidate` und `Reply`. DTO um `Defence` und `BestMoveTry` erweitern, unter
-      der Widerlegung einklappbar anzeigen, Texte in allen Sprachen.
 - [ ] **G3 · LeagueHub: neue Saison automatisch finden (vor Herbst 2027)**
       `LeagueRefresh.RunAsync` holt nur Ligen der jüngsten Saison. Die Turniersuche des Crawlers
       (`TournamentSearchController`) auf Tiroler Mannschaftsturniere anwenden (TMM, AUT, Tirol), Namensregeln aus
@@ -351,7 +348,8 @@ Erst die genannte Messung oder der genannte Anlass, dann entscheiden.
 _Nutzen mittel_
 
 - [ ] **M1 · Mehrdeutige Orte, Stufe 2: dominanter Haufen**
-      Nach M13 auf Dev messen, welcher Anteil des größten Haufens trennt und ob er je der falsche Ort ist (Lima 13
+      Betrifft auch große Städte: Białystok, Helsinki, São Paulo, Cajamarca bekommen als neue Einträge keinen Pin
+      (27.12. auf Dev gesehen). Messen, welcher Anteil des größten Haufens trennt und ob er je der falsche Ort ist (Lima 13
       von 16, Kraków 1108 von 1109, Białystok, Kielce; Gegenbeispiel Münster). Für Peru und ähnliche Länder zusätzlich
       „Stadtzeile vor PLZ-Zeile“ prüfen (Barranco); daran hängen nur rund 20 künftige Turniere.
       [Archiv](docs/todo-archiv.md#a35)
@@ -365,9 +363,9 @@ _Nutzen mittel_
       `CandidatesJson` zählen, wie oft das vorkam; danach wohl höchstens „schlechter“ (0 Punkte).
 
 - [ ] **M13 · Turnierorte: Nachlauf auf Prod**
-      Dev ist nachgelaufen (27.12.: 431 neue Pins, kein vorhandener verändert, 3 falsch). Lange Ortsnamen sind seit
-      1.223.3 behoben, deshalb auf Prod `geocode-missing` mit `force` laufen lassen und vergleichen (Schritt des
-      Betreibers). [Einzelheiten](docs/todo-archiv.md#k3)
+      Dev ist nachgelaufen (27.12.: 431 neue Pins, kein vorhandener verändert, 3 falsch). Auf Prod
+      `geocode-missing` OHNE `force` laufen lassen (Schritt des Betreibers): Mit `force` verlor Dev 2 121 Pins,
+      darunter Białystok, Helsinki und São Paulo; wurde zurückgespielt. `force` erst nach M1. [Einzelheiten](docs/todo-archiv.md#k3)
 - [ ] **M14 · Crawler: VPN-Wechsel nachzählen**
       Der Fix (1 s Leerlaufzeit, eine Wiederholung) liegt im Crawler. Nach dem Crawler-Tag eine Woche „VPN rotation
       failed“ zählen; vorher scheiterten rund 5 % der Wechsel.

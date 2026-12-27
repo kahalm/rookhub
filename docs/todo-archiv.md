@@ -579,7 +579,7 @@ zwei neue Fakten (Abzugsangriff, verlorene Figur), Absatz 2 des Auftrags. Offen:
 
 ### A3 · [~] Fehler-Erklärungen: taktischer Grund statt Engine-Linie — 0.971.0 (2026-11-14)
 
-_Noch offen in `TODO.md`: K18, G2, E47, B12._
+_Noch offen in `TODO.md`: K18, E47, B12._
 
 `docs/api/zuege-vergleichen.md` → „Der taktische Grund statt der nacherzählten Engine-Linie“. Fertig: andere Verteidigungen in der
 Widerlegung als Zusatzlinien (`MoveComparisonDefences`), Gabel-/Feld-Fakten, Figurenliste, neuer Fable-Auftrag, Admin-Weg
@@ -590,8 +590,8 @@ Widerlegung als Zusatzlinien (`MoveComparisonDefences`), Gabel-/Feld-Fakten, Fig
 - [ ] Stellungsbehauptungen im Text („ungedeckt“, „steht vor dem König“) prüft nichts maschinell; verhindern sollen sie nur
       Figurenliste, Fakten und Auftrag. Kommt es wieder vor: eine zweite, billige Prüfrunde (Modell bekommt Text + Figurenliste,
       antwortet nur „stimmt/stimmt nicht“) erwägen.
-- [ ] Die Zusatzlinien stehen nicht auf der Vergleichsseite (`MoveComparisonView` lässt sie weg) — dort wären sie als
-      „Was, wenn …?“-Zeilen unter der Widerlegung sinnvoll.
+- [x] Zusatzlinien auf der Vergleichsseite (früher G2, 1.224.0): stehen als „Was, wenn …?“ zugeklappt unter der Tabelle der
+      Antwort-Tests, jeder Zug anklickbar (`candidates[].whatIfs`, `docs/api/zuege-vergleichen.md`).
 - [ ] Das lokale Modell bekommt den Block nicht (sein Auftrag: 90 Wörter, höchstens zwei Züge je Linie). Erst mit eigenem Auftrag
       und Probelauf freigeben; bis dahin rechnet die Engine die Zusatzlinien nur, wo Fable schreibt.
 

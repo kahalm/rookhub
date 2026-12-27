@@ -70,6 +70,13 @@ public class MoveComparisonObviousDefenceTests
     }
 
     [Fact]
+    public void Vergleichsseite_WhatIfs_ohneOffensichtlichenEinsteller()
+    {
+        var dto = MoveComparisonView.Build(Explained(), new Dictionary<int, (string? Json, int Depth)>(), true, whatIfs: true);
+        Assert.Equal(["exf3"], dto.Candidates.Single(k => k.Uci == Weak).WhatIfs.Select(l => l.San));
+    }
+
+    [Fact]
     public void UserPrompt_exf3WirdErklaert_Lxf4NurAlsOffensichtlicherEinsteller()
     {
         var prompt = ClubFableExplanations.UserPrompt(Facts(Explained()));

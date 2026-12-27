@@ -7087,6 +7087,11 @@
       "against": "… és a(z) {{move}} ellen",
       "notPossible": "nem lehetséges",
       "yourReply": "a te válaszod",
+      "whatIf": "Mi lenne, ha …?",
+      "whatIfKind": {
+        "defence": "Más lépések ez után: {{move}}",
+        "bestMoveTry": "Más válaszok erre: {{move}}"
+      },
       "explaining": "A magyarázat készül …",
       "noExplanation": "Nincs magyarázat — a nyelvi modell nem adott használható választ.",
       "history": "Korábbi összehasonlítások",

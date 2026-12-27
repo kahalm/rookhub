@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.224.0', date: '2026-12-27', changes: [
+      {
+        en: 'Compare moves: “What if …?” below the table shows more calculated lines, i.e. other moves in the refutation and other replies to the best move. Click any move to see the position on the board.',
+        de: 'Züge vergleichen: Unter der Tabelle zeigt „Was, wenn …?“ weitere berechnete Linien, also andere Züge in der Widerlegung und andere Antworten auf den besten Zug. Ein Klick auf einen Zug zeigt die Stellung auf dem Brett.',
+      },
+    ],
+  },
+  {
     version: '1.223.3', date: '2026-12-27', changes: [
       {
         en: 'Tournament calendar: places with long names such as “São Martinho do Porto” are now found. Before, the map pin could land on a shorter namesake hundreds of kilometres away.',

@@ -1961,6 +1961,9 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   ohne Einzug), dann die Begründung als normaler Text und ein Textknopf „Ganzen Vergleich öffnen“ (`compare_arrows`) auf
   die Vergleichsseite (`?clubGame=` → Rücklink „Zur Partie“, keine „Früheren Vergleiche“, keine „geht nicht“-Zeilen).
   Läuft der Vergleich noch: EINE leise Zeile, kein Ladebalken; keiner da oder gescheitert: nichts (kein Leerzustand).
+- Vergleichsseite, „Was, wenn …?“ (1.224.0): unter der Tabelle ein Aufklapper (Pfeil links, halbfett, 44 px hoch), ab Werk zu,
+  ohne Zusatzlinien gar nicht da. Darin bis zu zwei Gruppen mit leisem Kopf („Andere Züge nach …“, „Andere Antworten auf …“), je Linie
+  eine Zeile: Züge einzeln anklickbar (Mono, leise), der andere Zug fett, die Bewertung rechts wie überall auf der Seite.
 - Meisterpartien-Suche `/master-games` (1.038.0): Seitenkopf nach 5.1, ein Satz + ? (am Handy und in
   niedrigen Fenstern steht der Satz im ? am Titel). Eine Zeile aus Freitext, „Filter (n) ▾“ und — ab 600 px — Sortierung;
   die übrigen Felder auf jeder Breite zugeklappt (d13, wie E-Books), gesetzte Filter dann als Chips mit ✕, am Ende der
@@ -2591,6 +2594,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-27 | 1.224.0 | RookHub, Züge vergleichen: Zusatzlinien als „Was, wenn …?“, zugeklappt unter der Tabelle, Züge einzeln anklickbar (8.1) | Die Linien waren gerechnet, aber nur der Begründungstext kannte sie | TODO G2, Claude |
 | 2026-12-27 | 1.223.2 | RookHub, Endspieltrainer: quer Brett und Karte nebeneinander, Brett auch nach der Höhe begrenzt, Umschalter nur ab 900 × 600 px über der Karte; Ausfall-Hinweis bleibt bis zur Antwort stehen (8.1) | Hauptknopf lag quer am Handy und auf dem Tablet unter dem Bild; bei 200 % war das Brett höher als das Fenster; Hinweis und Fokus sprangen von selbst | Review 27.12., Claude |
 | 2026-12-27 | 1.223.0 | RookHub, Endspieltrainer: „So geht’s“ im Kopf jeder Übung, Anleitung als Dialog mit Diagrammen und Beispielbrett (8.1); Kreuz statt Kreis auf schlechten Feldern, Koordinaten dort auch an kleinen Brettern (5.12), „Schließen“ bleibt auch unter 320 px stehen (3.7) | Den Gewinnweg soll man nachlesen können, ohne die laufende Partie zu verlieren | Nutzerwunsch 27.12., Claude |
 | 2026-12-27 | 1.220.4 | RookHub, Endspieltrainer: am Handy Karte direkt unter dem Brett, Hauptknopf bei 50-Züge-Remis und vergebenem Matt, gesperrte Stärke mit Grund (8.1). LeagueHub: gescheiterter Widerruf eines Teilen-Links steht über jeder Seite (8.4) | Meldung nach einem Fehlzug lag unter dem Bild; Text und Hauptknopf widersprachen sich; ein weiter gültiger Link darf nicht unbemerkt bleiben | Review 27.12., Claude |
