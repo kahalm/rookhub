@@ -1,4 +1,5 @@
-import { buildRepertoireGraph, normFen, normSan, RepertoireGraph, sideToMove } from './repertoire-tree.util';
+import { Chess } from 'chess.js';
+import { buildRepertoireGraph, buildToleranceGraph, normFen, normSan, RepertoireGraph, sideToMove } from './repertoire-tree.util';
 
 /**
  * Eine Lesehilfe für den Graph: je Stellung, in der `color` am Zug ist, der Hauptzug und die an
@@ -118,6 +119,45 @@ describe('repertoire-tree.util', () => {
     const g = buildRepertoireGraph(pgn);
     const card = cardsForColor(g, 'b').find(c => c.expected === 'e5')!;
     expect(card.accepted).toEqual(['Zz9']);
+  });
+
+  it('replays a shared opening only once, however many lines start with it', () => {
+    const lines = Array.from({ length: 20 }, () => '[Event "x"]\n\n1. e4 e5 {[%alt c5]} 2. Nf3 Nc6 *').join('\n\n');
+    const move = spyOn(Chess.prototype, 'move').and.callThrough();
+    const g = buildRepertoireGraph(lines);
+    expect(move).toHaveBeenCalledTimes(5);   // vier Züge und die geduldete Alternative
+    expect(cardsForColor(g, 'b').map(c => c.expected)).toEqual(['e5', 'Nc6']);
+  });
+
+  it('a variation after a shared position keeps its own continuation', () => {
+    const g = buildRepertoireGraph(START + '1. e4 e5 (1... c5 2. Nf3 d6) 2. Nf3 Nc6 *\n\n' + START + '1. e4 c5 2. c3 *');
+    const after = (fen: string) => g.moves.get(fen)?.map(m => m.san);
+    expect(after('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -')).toEqual(['e5', 'c5']);
+    expect(after('rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -')).toEqual(['Nf3', 'c3']);
+  });
+
+  describe('buildToleranceGraph', () => {
+    const game = (moves: string) => `[Event "x"]\n\n${moves} *`;
+    const alts = (g: RepertoireGraph | null) => [...g?.moves ?? []].flatMap(([fen, l]) => l.flatMap(m => m.alts.map(a => `${fen} ${a}`))).sort();
+
+    it('plays nothing at all without an [%alt] mark', () => {
+      const move = spyOn(Chess.prototype, 'move').and.callThrough();
+      expect(buildToleranceGraph(game('1. e4 e5 2. Nf3 {Text} Nc6'))).toBeNull();
+      expect(move).not.toHaveBeenCalled();
+    });
+
+    it('knows the same tolerated moves as the full graph, reading only the marked games (CRLF too)', () => {
+      const pgn = [
+        game('1. d4 d5 2. c4 e6'),
+        game('1. e4 e5 {[%alt c5 e6]} 2. Nf3 (2. Bc4 Nf6 {[%alt Ng8e7]}) Nc6'),
+        game('1. e4 e5 2. Nf3 Nc6 {[%alt d6]}'),
+      ].join('\n\n');
+      const g = buildToleranceGraph(pgn);
+      expect(alts(g)).toEqual(alts(buildRepertoireGraph(pgn)));
+      expect(alts(g).length).toBe(4);
+      expect([...g!.moves.values()].flat().map(m => m.san)).not.toContain('d4');
+      expect(alts(buildToleranceGraph(pgn.replace(/\n/g, '\r\n')))).toEqual(alts(g));
+    });
   });
 
   it('white repertoire: cards are White moves', () => {

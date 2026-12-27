@@ -19,7 +19,7 @@ import { StockfishService } from '../puzzles/stockfish.service';
 import { PreferencesService } from '../../core/preferences.service';
 import { RepertoireTrainingService, LineStateDto, RepertoireMeta, RepertoireOpponent, SrConfigDto } from './repertoire-training.service';
 import { TrainerSrSync } from './repertoire-trainer-sr-sync';
-import { buildRepertoireGraph } from './repertoire-tree.util';
+import { buildToleranceGraph } from './repertoire-tree.util';
 import { chapterColorsOf, mergeChapterColorsFromServer, storeRepertoireColor, TrainColor } from '../../shared/repertoire/repertoire-color.util';
 import { SrConfigDialogComponent } from './sr-config-dialog.component';
 import { ParsedGame, exceedsSyncLimits, parsePgnTextWithSource } from '../../shared/pgn-viewer/pgn-parser';
@@ -489,7 +489,7 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
 
   /** Session aus PGN + SR-Zuständen aufbauen (frisch vom Server oder aus der Offline-Kopie). */
   private async initSession(pgn: string, states: LineStateDto[]): Promise<void> {
-    this.s.graph = buildRepertoireGraph(pgn);
+    this.s.graph = buildToleranceGraph(pgn);
     // Info-Linien (Erklärungen, siehe isInfoLineGame) werden nicht abgefragt — weder im Quiz noch im
     // Lern-Modus, und „Alle in den Pool" nimmt sie nicht auf. Ansehen kann man sie in der Linienliste.
     // Das GANZE Repertoire, in Portionen (0.712.0) — vorher fragte der Trainer nur die ersten 2 MB/500 Partien ab.
