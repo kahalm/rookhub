@@ -106,6 +106,21 @@ describe('Jahresrückblick: Seiten', () => {
     expect(go).toHaveBeenCalledWith(1);
   });
 
+  it('d14: am Laptop (768 px hoch) liegt die Blätterzeile unter der Folie im Fenster, auch mit Hinweiszeile', async () => {
+    Object.defineProperty(document.documentElement, 'clientHeight', { configurable: true, value: 768 });
+    try {
+      const f = await own(sampleOwn({ externalMissing: ['lichess'] } as never));
+      await new Promise(r => setTimeout(r, 100));
+      // Feste Lage: im Gesamtlauf stehen sonst Reste anderer Tests darüber.
+      Object.assign(f.nativeElement.style, { position: 'absolute', top: '64px', left: '0', width: '1240px' });
+      window.dispatchEvent(new Event('resize'));
+      await f.whenStable();
+      const controls = f.nativeElement.querySelector('app-slide-deck .controls') as HTMLElement;
+      expect(controls.getBoundingClientRect().bottom + window.scrollY).toBeLessThanOrEqual(768);
+      expect(f.nativeElement.querySelector('app-slide-deck .slide').getBoundingClientRect().height).toBeGreaterThan(300);
+    } finally { delete (document.documentElement as unknown as { clientHeight?: number }).clientHeight; }
+  });
+
   it('fehlt das Einhorn, verschwindet das Symbol für kaputte Bilder; Titel und Name bleiben', async () => {
     const f = await own();
     for (const part of ['app-slide-deck', 'app-slide-gallery']) {
@@ -248,6 +263,7 @@ describe('Jahresrückblick: Seiten', () => {
     Object.defineProperty(root, 'clientHeight', { configurable: true, get: () => 900 });
     try {
     const f = TestBed.createComponent(SlideDeckComponent), host: HTMLElement = f.nativeElement;
+    Object.assign(host.style, { position: 'absolute', top: '60px', left: '0' });
     const slides = ['a', 'b', 'c', 'd', 'e'].map(id => ({ id, title: id, description: id, svg: (x: string) => `<svg viewBox="0 0 1 1"><text>${id}-${x}</text></svg>` }));
     f.componentRef.setInput('slides', slides);
     f.componentRef.setInput('stage', stage);

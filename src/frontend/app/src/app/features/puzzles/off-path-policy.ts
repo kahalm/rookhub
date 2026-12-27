@@ -33,6 +33,14 @@ export function playerEvalText(s: string, orientation: Color): string | null {
   return p > 0 ? `+${v}` : p < 0 ? `-${v}` : '0.0';
 }
 
+/** Bewertung (Weiß-Sicht) für einen SATZ: „#4“ wird „Matt in 4“, Zahlen bleiben. Null bei einem Matt GEGEN den Spieler
+ *  („Matt in 2“ läse sich dort wie sein eigenes). */
+export function evalInWords(s: string, orientation: Color, t: (key: string, params?: object) => string): string | null {
+  if (!s.startsWith('#')) return s;
+  const n = parseInt(s.slice(1), 10) * (orientation === 'white' ? 1 : -1);
+  return n > 0 ? t('puzzles.offPath.mateIn', { n }) : null;
+}
+
 /**
  * Ab dieser Bewertung (Bauern, Spieler-Sicht) steht der Löser abseits der Lösung „noch auf Gewinn“: +2,0 oder ein Matt
  * für ihn (= +100). Dieselbe Grenze, unter der die Off-Path-Warnung „nicht mehr klar gewonnen“ meldet

@@ -101,9 +101,9 @@ public class OwnLinesMergerTests
         var note = new MoveNote(sign, evaluation, OwnLineNotes.Clean(comment));
         var pgn = OwnLinesMerger.Merge(new OwnLinesMerger.Request("R", 'w', ["e4", "e5"], null, Notes: new Dictionary<int, MoveNote> { [0] = note }), [], null, NoColors).OwnPgn!;
 
-        var mark = Assert.Single(PositionCommentReader.Read(pgn, RepertoireReach.StandardStartKey).Marks);
+        var mark = Assert.Single(PositionCommentReader.Marks(pgn));
 
-        Assert.Equal(("e4", sign, evaluation), (mark.San, mark.Sign, mark.Evaluation));
+        Assert.Equal(("e2e4", sign, evaluation), (mark.Uci, mark.Sign, mark.Evaluation));
         Assert.Equal(note, OwnLineNotes.Read(OwnLineNotes.Split(pgn).MoveText).Notes[0]);
         Assert.True(OwnLineNotes.IsOwnForm(pgn));
     }

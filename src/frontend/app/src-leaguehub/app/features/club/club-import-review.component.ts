@@ -91,7 +91,7 @@ interface Editing { index: number; side: SideKey; text: string }
                 <tr class="edit-row"><td colspan="8">
                   <div class="side-edit">
                     <p class="small"><b>{{ e.side === 'white' ? 'Weiß' : 'Schwarz' }} in Partie {{ r.game.index }}</b>
-                      — im PGN: „{{ r[e.side].raw || '?' }}"@if (r.game.event) { · {{ r.game.event }} }@if (r.game.opening) { · {{ de(r.game.opening) }} }</p>
+                      — im PGN: „{{ r[e.side].raw || '?' }}“@if (r.game.event) { · {{ r.game.event }} }@if (r.game.opening) { · {{ de(r.game.opening) }} }</p>
                     @if (r[e.side].candidates.length) {
                       <div class="cands-pick"><span class="small muted">Mehrere Ligaspieler heißen so:</span>
                         @for (c of r[e.side].candidates; track c.name + (c.fide ?? '')) {
@@ -106,14 +106,14 @@ interface Editing { index: number; side: SideKey; text: string }
                       </div>
                       <label class="anon-inline">
                         <input type="checkbox" [checked]="r[e.side].replace" (change)="review.setReplace(r.game.index, e.side, $any($event.target).checked)" />
-                        durch „{{ anon }}" ersetzen
+                        durch „{{ anon }}“ ersetzen
                       </label>
                     </div>
                     @if (remembers) {
-                      <p class="small muted">Gilt auch für alle anderen Partien mit „{{ r[e.side].raw || '?' }}" — und wird beim Import
+                      <p class="small muted">Gilt auch für alle anderen Partien mit „{{ r[e.side].raw || '?' }}“ — und wird beim Import
                         gemerkt: das nächste Mal ordnet LeagueHub den Namen von selbst so zu.</p>
                     } @else {
-                      <p class="small muted">Gilt auch für alle anderen Partien mit „{{ r[e.side].raw || '?' }}".</p>
+                      <p class="small muted">Gilt auch für alle anderen Partien mit „{{ r[e.side].raw || '?' }}“.</p>
                     }
                     <div class="actions">
                       <button type="button" class="btn-sec" [disabled]="matching()" (click)="apply()">Getippten Namen übernehmen</button>
@@ -361,7 +361,7 @@ export class ClubImportReviewComponent {
       this.imported.emit(acc);
     } catch {
       this.error.set(this.saved.size
-        ? `${this.saved.size} Partien sind gespeichert, dann ist die Verbindung abgerissen — „Weiter importieren" macht beim Rest weiter.`
+        ? `${this.saved.size} Partien sind gespeichert, dann ist die Verbindung abgerissen — „Weiter importieren“ macht beim Rest weiter.`
         : 'Importieren hat nicht geklappt.');
     } finally {
       this.importing.set(false);

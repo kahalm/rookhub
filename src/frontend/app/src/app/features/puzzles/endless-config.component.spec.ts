@@ -327,4 +327,56 @@ describe('EndlessConfigComponent', () => {
       }
     });
   });
+
+  describe('Design-Runde d14', () => {
+    afterEach(() => TestBed.resetTestingModule());
+    const right = (e: Element) => e.getBoundingClientRect().right;
+
+    it('Zeit, Gutschrift und Art: die Segmente füllen den Rahmen, ≥ 44 px hoch, Gutschrift einzeilig', () => {
+      for (const width of [390, 500]) {
+        const { fixture, el } = create({ timed: true, timeLimitSeconds: 180, timeIncrementSeconds: 5 });
+        el.style.width = `${width}px`;
+        fixture.detectChanges();
+        for (const sel of ['.timed-choice', '.timed-increment', '.timed-increment-mode']) {
+          const group = el.querySelector(sel)!;
+          const segs = Array.from(group.querySelectorAll('.mat-button-toggle'));
+          expect(right(group) - right(segs[segs.length - 1])).withContext(`${sel} ${width}`).toBeLessThanOrEqual(2);
+          segs.forEach(s => expect(s.getBoundingClientRect().height).withContext(sel).toBeGreaterThanOrEqual(44));
+        }
+        const texts = ['Aus', '+2 s', '+5 s', '+10 s', 'Eigene'];   // statt der langen rohen Schlüssel
+        el.querySelectorAll('.timed-increment .mat-button-toggle-label-content').forEach((l, i) => l.textContent = texts[i]);
+        const tops = new Set(Array.from(el.querySelectorAll('.timed-increment .mat-button-toggle')).map(s => Math.round(s.getBoundingClientRect().top)));
+        expect(tops.size).toBe(1);
+        TestBed.resetTestingModule();
+      }
+    });
+
+    it('Lebenhinweis bleibt auch zweizeilig mittig', () => {
+      const { fixture, el } = create();
+      el.style.width = '200px';
+      fixture.detectChanges();
+      const label = el.querySelector('.config-lives-label') as HTMLElement;
+      label.textContent = '3 Leben – drei Fehler, dann ist der Lauf vorbei';
+      const mid = (e: Element) => { const r = e.getBoundingClientRect(); return (r.left + r.right) / 2; };
+      expect(getComputedStyle(label).textAlign).toBe('center');
+      expect(Math.abs(mid(label) - mid(el.querySelector('.config-lives')!))).toBeLessThanOrEqual(1);
+    });
+
+    it('Schwellenfelder so breit wie die übrigen Felder', () => {
+      const { c, fixture, el, fasttrack } = create();
+      fasttrack.phase1Step = 50;
+      c.showAdvanced.set(true);
+      el.style.width = '500px';
+      fixture.detectChanges();
+      const fields = el.querySelectorAll('.threshold-field-wrap mat-form-field');
+      expect(fields.length).toBe(2);
+      expect(Math.abs(right(fields[1]) - right(el.querySelector('.adv-fields mat-form-field')!))).toBeLessThanOrEqual(1);
+    });
+
+    it('Auf Zeit: EIN Regelsatz, „drei Fehler“ steht nur einmal in der Karte', async () => {
+      const t = (await (await fetch('/i18n/de.json')).json()).endless.timed;
+      expect(t.rules.match(/[.!?](\s|$)/g).length).toBe(1);
+      expect((t.rules + t.incrementHint + t.delayHint + t.livesHint).match(/drei Fehler/g).length).toBe(1);
+    });
+  });
 });

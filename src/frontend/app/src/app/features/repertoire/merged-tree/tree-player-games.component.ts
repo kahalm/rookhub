@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, inject, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
+import { cardDate, cardLang } from '../../../shared/player-card/card-lang';
 import type { TreeGame } from '../../prep/prep.models';
 import { GAMES_PAGE, TreePlayerGamesService } from './tree-player-games.service';
 
@@ -52,6 +53,8 @@ import { GAMES_PAGE, TreePlayerGamesService } from './tree-player-games.service'
         <button mat-button type="button" class="more" [disabled]="svc.loadingMore()" (click)="svc.more()">
           {{ 'repertoire.mergedTree.player.games.more' | translate: { count: rest < page ? rest : page } }}
         </button>
+      } @else if (svc.loaded() && svc.limited()) {
+        <p class="limited">{{ 'repertoire.mergedTree.player.games.limited' | translate: { since: since() } }}</p>
       }
     </div>
   `,
@@ -80,12 +83,14 @@ import { GAMES_PAGE, TreePlayerGamesService } from './tree-player-games.service'
     .result { flex: none; font-variant-numeric: tabular-nums; }
     .game mat-icon { flex: none; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     .more { width: 100%; }
+    .limited { margin: 0; padding: 12px 16px; font-size: 13px; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .more-failed { margin: 0; padding: 12px 16px 0; color: var(--mat-sys-error); }
   `],
 })
 export class TreePlayerGamesComponent {
   readonly svc = inject(TreePlayerGamesService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly translate = inject(TranslateService);
   readonly opened = output<string>();
   readonly page = GAMES_PAGE;
 
@@ -102,6 +107,8 @@ export class TreePlayerGamesComponent {
   focusGame(key: string): void {
     [...this.list.querySelectorAll<HTMLElement>('button.game')].find(b => b.dataset['key'] === key)?.focus({ preventScroll: true });
   }
+
+  since(): string { return cardDate(this.svc.since(), cardLang(this.translate)); }
 
   where(g: TreeGame): string {
     const year = /^\d{4}/.exec(g.date ?? '')?.[0];

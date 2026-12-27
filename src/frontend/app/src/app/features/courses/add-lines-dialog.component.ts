@@ -54,7 +54,7 @@ export interface AddLinesDialogData {
 
       <mat-form-field appearance="outline" class="full" subscriptSizing="dynamic">
         <mat-label>{{ 'courses.detail.positions' | translate }}</mat-label>
-        <textarea matInput rows="12" [(ngModel)]="text" spellcheck="false"
+        <textarea matInput rows="12" [(ngModel)]="text" [required]="!result" spellcheck="false"
                   [placeholder]="placeholder"></textarea>
       </mat-form-field>
       <p class="hint format">{{ 'courses.detail.formatHint' | translate }}</p>
@@ -82,6 +82,8 @@ export interface AddLinesDialogData {
       @if (error) { <p class="error">{{ error }}</p> }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
+      <!-- Gesperrtes „Einfügen“ sagt, was fehlt (DESIGN 5.4). -->
+      @if (!saving && !text.trim()) { <span class="why" role="status">{{ 'courses.detail.positionsRequired' | translate }}</span> }
       <button mat-button (click)="close()">{{ (result ? 'common.close' : 'common.cancel') | translate }}</button>
       <button mat-flat-button color="primary" [disabled]="saving || !text.trim()" (click)="save()">
         @if (saving) { <mat-spinner diameter="18"></mat-spinner> }

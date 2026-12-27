@@ -115,7 +115,7 @@ public class ClaudeJsonClient : IClaudeJsonClient
                 System = system,
                 Thinking = new ThinkingConfigAdaptive(),
                 OutputConfig = new OutputConfig { Format = new JsonOutputFormat { Schema = schema } },
-                Messages = [new() { Role = Role.User, Content = userPrompt }],
+                Messages = [new UserMessageParam { Content = userPrompt }],
             };
 
             // ct durchreichen: sonst läuft die Generierung bei Shutdown/Abbruch (Hintergrund-Queue)
@@ -172,7 +172,7 @@ public class ClaudeJsonClient : IClaudeJsonClient
                 MaxTokens = TranslateMaxTokens,
                 System = system,
                 OutputConfig = new OutputConfig { Format = new JsonOutputFormat { Schema = schema } },
-                Messages = [new() { Role = Role.User, Content = userPrompt }],
+                Messages = [new UserMessageParam { Content = userPrompt }],
             };
 
             var response = await _keys.RunAsync(c => c.Messages.Create(parameters, ct), ct);

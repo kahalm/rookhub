@@ -369,12 +369,19 @@ export async function resolveParams(base, token, log = () => {}, previous = {}, 
   await step(['woodpeckerPlanId'], async () => {
     let plan = list(await a.get('/api/woodpecker'))[0];
     if (!plan && p.bookId) plan = await a.post('/api/woodpecker', { bookIds: [Number(p.bookId)], startedAt: null });
+    // Frist um → das Fenster „Zeit ist um“ läge über Übersicht und Löser (d14); der Zustand „frist-um“ zeigt es gestellt.
+    if (plan?.deadlinePassed && only === null) plan = await a.post(`/api/woodpecker/${plan.id}/extend`, { days: 28 });
     return plan ? { woodpeckerPlanId: plan.id } : { _why: 'kein Aufgabenkurs für einen Plan' };
   });
   // Trainerstunde (Trainingsvideos, 0.986.0): wird nicht angelegt — nur Admins importieren sie (Admin sieht alle Stunden).
   await step(['trainingLessonId'], async () => {
     const lesson = list(await a.get('/api/training-videos'))[0];
     return lesson ? { trainingLessonId: lesson.id } : { _why: 'keine Trainerstunde importiert (Admin → POST /api/admin/training-videos/import)' };
+  });
+  // Eigenes Video (Video-Archiv, 1.178.0): wird nicht angelegt — Videos kommen nur über RepCheck.
+  await step(['userVideoId'], async () => {
+    const video = list(await a.get('/api/user-videos'))[0];
+    return video ? { userVideoId: video.id } : { _why: 'kein Video im Archiv dieses Kontos (RepCheck sichert sie)' };
   });
   // Lern-Kurs (Kind „Study", kein Aufgabenbuch) und Kurz-URL eines öffentlichen Kurses (/{slug}). Art, „öffentlich" und
   // Alias stehen nur in der Detailantwort, nicht in der Liste. Hat kein öffentlicher Kurs einen Alias, macht das

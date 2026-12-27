@@ -167,6 +167,42 @@ public class EngineBrokerTests(EngineBrokerFixture fixture) : IAsyncLifetime, IC
         }
     }
 
+    /// <summary>Token im Profil widerrufen: der Poll bekommt eine klare Absage, die Registrierung bleibt (die Kennung des
+    /// stillgelegten Selectors passt in die Spalte), und eine Neuanmeldung mit frischem Token bringt sofort wieder Arbeit.</summary>
+    [MySqlFact]
+    public async Task RevokedToken_PollIsRefused_RegistrationStays_NewSignInWorksAgain()
+    {
+        var (userId, jwt, engineToken) = await UserAsync();
+        const string secret = "revoke-provider-secret-0123";
+        object registration = new { name = "Server Live", maxThreads = 4, maxHash = 256, variants = new[] { "chess" }, providerSecret = secret };
+        using var provider = Client(engineToken);
+        var id = (await (await provider.PostAsJsonAsync("/api/external-engine", registration)).Content.ReadFromJsonAsync<JsonElement>())
+            .GetProperty("id").GetString();
+        using var anon = Client();
+        Assert.Equal(HttpStatusCode.NoContent, (await anon.PostAsJsonAsync("/api/external-engine/work", new { providerSecret = secret })).StatusCode);
+
+        using var browser = Client(jwt);
+        var tokenId = (await browser.GetFromJsonAsync<JsonElement>("/api/profile/tokens"))[0].GetProperty("id").GetInt32();
+        (await browser.DeleteAsync($"/api/profile/tokens/{tokenId}")).EnsureSuccessStatusCode();
+
+        var refused = await anon.PostAsJsonAsync("/api/external-engine/work", new { providerSecret = secret });
+        Assert.Equal(HttpStatusCode.Gone, refused.StatusCode);
+        Assert.Equal("engine_token_revoked", (await refused.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString());
+
+        string fresh;
+        using (var scope = fixture.Factory.Services.CreateScope())
+        {
+            var reg = await scope.ServiceProvider.GetRequiredService<AppDbContext>().ExternalEngineRegistrations.AsNoTracking().SingleAsync();
+            Assert.Equal(id, reg.Id);
+            Assert.StartsWith("revoked:", reg.ProviderSelector);
+            fresh = (await scope.ServiceProvider.GetRequiredService<ApiTokenService>()
+                .CreateAsync(userId, "Neu", ApiTokenService.EngineScope, null)).RawToken;
+        }
+        using var again = Client(fresh);
+        (await again.PutAsJsonAsync($"/api/external-engine/{id}", registration)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NoContent, (await anon.PostAsJsonAsync("/api/external-engine/work", new { providerSecret = secret })).StatusCode);
+    }
+
     [MySqlFact]
     public async Task Analyse_LinesArriveWhileTheUploadRuns_KeepaliveComesThrough_BestmoveEnds()
     {

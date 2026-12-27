@@ -48,6 +48,23 @@ class WhyDialogHostComponent {}
 })
 class WhyThreeButtonsHostComponent {}
 
+/** Wie Woodpecker „Zeit ist um“ (440 px): die Knöpfe passen nicht in eine Zeile (d14-rk-dialogknoepfe-kleben). */
+@Component({
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MatDialogModule, MatButtonModule],
+  template: `
+    <h2 mat-dialog-title>Zyklus 1: Zeit ist um</h2>
+    <mat-dialog-content>Inhalt</mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button mat-button>Später</button>
+      <button mat-stroked-button class="side">Zyklus abschließen</button>
+      <button mat-flat-button color="primary" class="main">Um 6 Tage verlängern</button>
+    </mat-dialog-actions>
+  `,
+})
+class WrappingButtonsHostComponent {}
+
 const top = (sel: string) => (document.querySelector(`.cdk-overlay-container ${sel}`) as HTMLElement).getBoundingClientRect().top;
 
 describe('Dialog-Knopfleiste mit Grund (styles.scss, DESIGN 5.6)', () => {
@@ -117,5 +134,12 @@ describe('Dialog-Knopfleiste mit Grund (styles.scss, DESIGN 5.6)', () => {
     expect(new Set(tops).size).toBe(1);
     expect(why.getBoundingClientRect().bottom).toBeLessThanOrEqual(tops[0] + 1);
     expect(why.getBoundingClientRect().width).toBeGreaterThan(300);
+  });
+
+  it('umgebrochene Knöpfe kleben nicht aneinander: mindestens 8 px zwischen den Zeilen (440 px, d14)', async () => {
+    await open(WrappingButtonsHostComponent, { width: '440px' });
+    const rect = (sel: string) => (document.querySelector(`.cdk-overlay-container ${sel}`) as HTMLElement).getBoundingClientRect();
+    expect(rect('.main').top).withContext('Voraussetzung: der Hauptknopf steht in Zeile 2').toBeGreaterThan(rect('.side').top);
+    expect(rect('.main').top - rect('.side').bottom).toBeGreaterThanOrEqual(8);
   });
 });

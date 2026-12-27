@@ -1,5 +1,5 @@
-import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, EventEmitter, Input, LOCALE_ID, Output, ChangeDetectionStrategy, inject } from '@angular/core';
+import { CommonModule, formatDate } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -68,6 +68,8 @@ export class ManualActivitiesCardComponent {
   readonly manualKinds = MANUAL_KINDS;
   readonly activityThemes: ActivityTheme[] = ACTIVITY_THEMES;
 
+  private readonly locale = inject(LOCALE_ID);
+
   savingManual = false;
   editingManualId: number | null = null;
   manualEdit: ManualActivityInput = this.emptyManual();
@@ -132,7 +134,7 @@ export class ManualActivitiesCardComponent {
    *  und der Mülleimer liegt direkt neben „Bearbeiten“. */
   deleteManual(m: ManualActivity): void {
     const kind = this.translate.instant('trainingGoals.manual.kinds.' + m.kind);
-    this.confirm.ask('trainingGoals.manual.deleteConfirm', { kind, date: m.date }).subscribe(ok => {
+    this.confirm.ask('trainingGoals.manual.deleteConfirm', { kind, date: formatDate(m.date, 'mediumDate', this.locale) }).subscribe(ok => {
       if (!ok) return;
       this.service.deleteManual(m.id).subscribe({
         next: () => {

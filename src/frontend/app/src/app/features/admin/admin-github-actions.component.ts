@@ -4,7 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { timer, switchMap, catchError, of } from 'rxjs';
 
@@ -142,7 +142,7 @@ export interface CiOverview { configured: boolean; repos: CiRepo[]; fetchedAt: s
     </div>
   `,
   styles: [`
-    .ci { padding: 4px 2px 16px; }
+    .ci { padding: 16px 0; }
     .ci-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
     .ci-head h3 { margin: 0; font-size: 1.05rem; }
     .ci-sub { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); font-size: 0.82rem; }
@@ -195,6 +195,7 @@ export interface CiOverview { configured: boolean; repos: CiRepo[]; fetchedAt: s
 export class AdminGithubActionsComponent implements OnInit {
   private http = inject(HttpClient);
   private destroyRef = inject(DestroyRef);
+  private translate = inject(TranslateService);
   /** Die Admin-Seite ist OnPush, und Angular 22 zeichnet nach einer HTTP-Antwort oder einem Timer nicht von
    *  selbst neu: ohne markForCheck erschienen die Daten erst beim nächsten Klick oder Mausereignis — die Seite
    *  wirkte mal schnell, mal minutenlang leer, obwohl die API in Millisekunden antwortete (gemeldet 07.11.2026). */
@@ -356,12 +357,14 @@ export class AdminGithubActionsComponent implements OnInit {
       });
   }
 
-  /** Kompakte Dauer „2m 5s" / „45s" für die ETA-Anzeige. */
+  /** Kompakte Dauer „45 s", „2 min 5 s", „1 h 5 min" (DESIGN 5.13) für Laufzeit und Restzeit. */
   fmtDur(sec: number): string {
     const s = Math.max(0, Math.round(sec));
-    if (s < 60) return `${s}s`;
+    if (s < 60) return this.translate.instant('common.durationSec', { s });
     const m = Math.floor(s / 60);
-    return m < 60 ? `${m}m ${s % 60}s` : `${Math.floor(m / 60)}h ${m % 60}m`;
+    return m < 60
+      ? this.translate.instant('common.durationMinSec', { m, s: s % 60 })
+      : `${Math.floor(m / 60)}\u00a0h ${m % 60}\u00a0min`;
   }
 
   /** Anzeige-Ref: Branch/Tag-Name, sonst Kurz-SHA. */

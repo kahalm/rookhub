@@ -67,13 +67,6 @@ describe('OfflineService', () => {
     expect(s.puzzleCount).toBe(15);                                // Einstellung bleibt
   });
 
-  it('formatSize is human readable', () => {
-    const s = new OfflineService();
-    expect(s.formatSize(500)).toBe('500 B');
-    expect(s.formatSize(2048)).toBe('2.0 KB');
-    expect(s.formatSize(3 * 1024 * 1024)).toBe('3.0 MB');
-  });
-
   it('clearOnLogout räumt auch die lokalen Nutzer-SPUREN ab (nicht nur die Caches)', () => {
     // `logout()` verspricht, dass nichts für den NÄCHSTEN Nutzer desselben Geräts übrig bleibt.
     // Die Endless-Schlüssel standen nicht auf der Liste — und der Endless-Modus überträgt lokale

@@ -17,7 +17,7 @@ lesen. Sie werden nach und nach befuellt, und ein noch nicht befuelltes Feld ist
 |---|---|
 | `SourceFile` / `SourceTitle` / `SourceRef` / `ExternalGameId` | Herkunft: Datei, Ausgabe (`CBM 104 Extra`), Quelle (`ChessBase`), deren Partie-Kennung |
 | `MovesHash` | SHA-256 ueber die normalisierte Zugfolge — Bewertungszeichen und Zugnummern raus, sonst faende der Abgleich keine einzige Dublette |
-| `DuplicateOfId` / `Status` | Dieselbe Partie von zwei Leuten kommentiert: behalten wird die mit den MEISTEN kommentierten Halbzuegen, die andere zeigt darauf. Geloescht wird nichts — die zweite Meinung kann die bessere sein |
+| `DuplicateOfId` / `Status` | Dieselbe Partie von zwei Leuten kommentiert: behalten wird die mit den MEISTEN kommentierten Halbzuegen, die andere zeigt darauf. Geloescht wird nichts — die zweite Meinung kann die bessere sein. `OnDemand` = gewoehnliche Lichess-Partie, die jemand zum Raten angefordert hat: keine Meisterpartie, ueberall ausgenommen, `dedupe` laesst sie aus (`partie-anfordern.md`) |
 | Kopfdaten | `White`/`Black`/`WhiteElo`/`BlackElo`/`Result`/`Event`/`Site`/`Round`/`PlayedOn`/`Eco`/`StartFen`/`PlyCount` |
 | `Annotator` | Wer kommentiert hat (im Bestand traegt JEDE Partie einen) |
 | `CommentCount` / `CommentedPlies` / `CommentChars` | Wie viele Kommentare, wie viele HALBZUEGE einen tragen, wie viel Text. Die mittlere Zahl entscheidet: die Punktepartie haelt an kommentierten Zuegen an, drei lange Absaetze am Schluss machen sie stumm |

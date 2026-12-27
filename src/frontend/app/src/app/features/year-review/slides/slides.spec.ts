@@ -25,6 +25,14 @@ describe('Jahresrückblick: Folien', () => {
     }
   });
 
+  it('d14: Überblick in der Einzahl, wenn es genau eins ist', () => {
+    const overview = (days: number) => texts(build(sampleReview({
+      days: sampleReview().days.slice(0, days), solved: { ...sampleReview().solved, total: days },
+    })).find(s => s.id === 'overview')!).join('|');
+    expect(overview(1).match(/titleOne/g)?.length).toBe(2);
+    expect(overview(2)).not.toContain('titleOne');
+  });
+
   it('Folien ohne Daten entfallen; ganz ohne Daten gibt es keine', () => {
     expect(slideIds(emptyReview())).toEqual([]);
     expect(slideIds({ ...emptyReview(), courses: [{ name: 'A', seconds: 60 }] })).toEqual(['title', 'courses']);

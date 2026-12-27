@@ -119,7 +119,7 @@ describe('PrivacyComponent', () => {
       const folds = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLDetailsElement>('mat-card-content > details.legal-fold'));
 
       it('unter 600 px: Verantwortlicher und Liga-Abschnitt offen, jeder weitere zugeklappt mit der Überschrift als summary', () => {
-        expect(PrivacyComponent.SECTIONS_OPEN_QUERY).toBe('(min-width: 1440px) and (min-height: 900px)');
+        expect(PrivacyComponent.SECTIONS_OPEN_QUERY).toBe('(min-width: 1440px) and (min-height: 1300px)');
         const el = renderAt(false, league).nativeElement as HTMLElement;
         const heads = Array.from(el.querySelectorAll('h2'));
         const d = folds(el);
@@ -215,7 +215,7 @@ describe('PrivacyComponent', () => {
         expect(el.querySelector('p.back')!.closest('details')).toBeNull();
       });
 
-      it('ab 1440 × 900 bleibt alles offen', () => {
+      it('ab 1440 × 1300 bleibt alles offen', () => {
         const el = renderAt(true, club).nativeElement as HTMLElement;
         expect(folds(el).length).toBe(0);
         expect(el.querySelectorAll('mat-card-content > h2').length).toBeGreaterThan(5);
@@ -223,7 +223,7 @@ describe('PrivacyComponent', () => {
     });
 
     // UI-Sweep d7 (d7-rk-privacy-seite-zu-lang, d7-l-datenschutz-laptop-zu-lang; vom User freigegeben): RookHub klappt wie
-    // LeagueHub/ClubHub zu, und zwar unter 1440 × 900 — also auch am Laptop (1366 × 768) und auf dem Boox (480 × 640).
+    // LeagueHub/ClubHub zu, und zwar unter 1440 × 1300 (d14; vorher × 900) — also auch am Laptop (1366 × 768) und auf dem Boox (480 × 640).
     describe('d7: zuklappen je Fenstergröße', () => {
       const sites: Record<string, LegalSite | undefined> = {
         rookhub: undefined,
@@ -255,7 +255,8 @@ describe('PrivacyComponent', () => {
       }
       const cases: [number, number, string, boolean][] = [
         [390, 844, 'Handy', true], [480, 640, 'Boox', true], [820, 1180, 'Tablet', true],
-        [1366, 768, 'Laptop', true], [1920, 1080, 'breit', false],
+        [1366, 768, 'Laptop', true], [1920, 1080, 'breit', true],
+        [2560, 1440, 'groß', false],
       ];
       for (const [w, h, name, folded] of cases) {
         for (const kind of Object.keys(sites)) {
@@ -642,7 +643,7 @@ describe('Datenschutz R-2 a: neue Abschnitte in allen Fassungen', () => {
         expect(el.querySelector(`h2#${id}`)).withContext(`${kind}: #${id}`).not.toBeNull();
         expect(tocTargets).withContext(`${kind}: Inhaltsverzeichnis`).toContain(id);
       }
-      // Inhaltsverzeichnis in derselben Reihenfolge wie die Überschriften (auch zugeklappte, d7: unter 1440 × 900).
+      // Inhaltsverzeichnis in derselben Reihenfolge wie die Überschriften (auch zugeklappte, unter 1440 × 1300).
       const heads = Array.from(el.querySelectorAll('mat-card-content > h2, mat-card-content > details.legal-fold > summary > h2')).map(h => h.id);
       expect(tocTargets).withContext(kind).toEqual(heads);
       const table = el.querySelector('table#privacy-periods')!;

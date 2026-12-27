@@ -46,6 +46,7 @@ public class LibraryGameSearchSqlTests(LibraryGameSearchSqlFixture fixture)
         var c = await AddAsync("Fischer, Robert", "Spassky, Boris", 1972, "0-1", "E56", "The Match of the Century", score: 70);
         await AddAsync("Tal, Mihail", "Botvinnik, Mikhail", 1960, "1-0", "B18", "World-ch", annotator: "Kasparov, Garry");
         await AddAsync("Kasparov, Garry", "Deep Blue", 1997, "0-1", "B17", "Man vs Machine", status: LibraryGameStatus.Duplicate);
+        await AddAsync("Kasparov, Garry", "Deep Blue", 1997, "0-1", "B17", "Man vs Machine", status: LibraryGameStatus.OnDemand);
 
         // Spieler: Weiß ODER Schwarz, nicht der Kommentator; Dubletten fallen heraus.
         Assert.Equal(new[] { a, b }, await IdsAsync(new() { Player = "KASPAROV" }));

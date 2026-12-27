@@ -153,11 +153,11 @@ import {
     .empty-state p { margin: 0 0 .5rem; }
     .empty-hint { font-size: .9em; }
     .empty-icon { font-size: 40px; width: 40px; height: 40px; }
-    .missing { display: flex; align-items: center; gap: 8px; margin: 0 0 1rem; color: var(--rh-error, var(--mat-sys-error)); }
+    .missing { display: flex; align-items: center; gap: 8px; margin: 4px 0 1rem; color: var(--rh-error, var(--mat-sys-error)); }
     .missing mat-icon { flex: none; }
     .player-card { margin-bottom: 1.5rem; scroll-margin-top: 72px; }
     .player-head { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
-    .player-title { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 1.125rem; overflow-wrap: anywhere; }
+    .player-title { flex: 1 1 auto; align-self: center; min-width: 0; margin: 0; font-size: 1.125rem; overflow-wrap: anywhere; }
     .player-close { flex: none; }
     .source { margin-bottom: 1.5rem; }
     .source-title { margin: 0 0 8px; }

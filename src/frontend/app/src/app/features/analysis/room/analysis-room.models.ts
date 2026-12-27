@@ -41,6 +41,7 @@ export interface RoomComment {
   path: string[];
   text: string;
   by: string;
+  /** Leer = das Konto des Autors ist gelöscht. */
   name: string;
   at: string;
   edited?: string | null;

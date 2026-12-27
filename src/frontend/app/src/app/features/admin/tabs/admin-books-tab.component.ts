@@ -17,7 +17,10 @@ import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.co
 import { PromptService } from '../../../shared/prompt-dialog/prompt-dialog.component';
 import { LoadingSpinnerComponent } from '../../../shared/loading-spinner/loading-spinner.component';
 import { AdminGroupsStore } from '../admin-groups.store';
-import { emptyBookFilters, filterBooks, hasActiveBookFilters } from './admin-book-filter';
+import { BookFilters, emptyBookFilters, filterBooks, hasActiveBookFilters } from './admin-book-filter';
+
+/** Ein gesetzter Spaltenfilter als Chip (zugeklappter Filterkasten); `patch` nimmt genau ihn zurück. */
+export interface BookFilterChip { key: string; label: string; patch: Partial<BookFilters>; }
 
 /**
  * Admin-Tab „Bücher" (books.manage): PGN-Import, Suche + Spaltenfilter (`admin-book-filter.ts`), je Buch Art, Elo-Spanne,
@@ -55,6 +58,8 @@ export class AdminBooksTabComponent implements OnInit {
 
   /** Per-Spalten-Filter über dem Bücher-Grid (UND-verknüpft, zusätzlich zur globalen Suche); Felder per ngModel. */
   bookFilters = emptyBookFilters();
+  /** Filterkasten offen? Vorgabe zu, auf jeder Breite (DESIGN 4.6 Nr. 7). */
+  readonly filtersOpen = signal(false);
 
   ngOnInit(): void {
     this.loadBooks();
@@ -82,6 +87,38 @@ export class AdminBooksTabComponent implements OnInit {
 
   hasActiveBookFilters(): boolean {
     return hasActiveBookFilters(this.bookFilters);
+  }
+
+  /** Gesetzte Spaltenfilter als Chips; ein Von-bis-Paar zählt als EIN Filter. */
+  filterChips(): BookFilterChip[] {
+    const f = this.bookFilters;
+    const t = (key: string) => this.translate.instant('admin.books.' + key) as string;
+    const out: BookFilterChip[] = [];
+    const add = (key: string, label: string, patch: Partial<BookFilters>) => out.push({ key, label, patch });
+    const range = (name: 'puzzles' | 'elo', from: number | null, to: number | null, patch: Partial<BookFilters>) => {
+      const parts = [from != null ? `${t(`filters.${name}From`)} ${from}` : '', to != null ? `${t(`filters.${name}To`)} ${to}` : ''];
+      if (from != null || to != null) add(name, parts.filter(Boolean).join(', '), patch);
+    };
+    if (f.name) add('name', `${t('columns.book')}: ${f.name}`, { name: '' });
+    if (f.kind) add('kind', `${t('columns.kind')}: ${t(f.kind === 'Puzzle' ? 'kind.puzzle' : 'kind.study')}`, { kind: '' });
+    if (f.difficulty) add('difficulty', `${t('columns.difficulty')}: ${f.difficulty}`, { difficulty: '' });
+    range('puzzles', f.puzzlesMin, f.puzzlesMax, { puzzlesMin: null, puzzlesMax: null });
+    range('elo', f.eloMin, f.eloMax, { eloMin: null, eloMax: null });
+    for (const k of ['daily', 'random', 'blind', 'public'] as const) {
+      if (f[k]) add(k, `${t('columns.' + k)}: ${t('filters.' + f[k])}`, { [k]: '' });
+    }
+    if (f.group !== '') {
+      const g = this.groupOptions().find(o => o.id === f.group);
+      const name = f.group === 'none' ? t('adminOnly')
+        : g?.isEveryone ? this.translate.instant('ebooks.visibility.everyone') as string : g?.name ?? `#${f.group}`;
+      add('group', `${t('columns.visibleFor')}: ${name}`, { group: '' });
+    }
+    return out;
+  }
+
+  clearBookFilter(chip: BookFilterChip): void {
+    this.bookFilters = { ...this.bookFilters, ...chip.patch };
+    this.applyBookFilter();
   }
 
   resetBookFilters(): void {

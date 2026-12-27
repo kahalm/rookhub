@@ -13,11 +13,19 @@ function g(plies: number, cp: number | null, opts: { mate?: number; result?: str
 
 describe('live-vibrate', () => {
   it('evalPawns: Bauern, Matt und große Werte auf ±10 gekappt', () => {
-    expect(evalPawns({ cp: 150, mate: null, source: 'cloud', depth: 1 })).toBe(1.5);
-    expect(evalPawns({ cp: -2500, mate: null, source: 'cloud', depth: 1 })).toBe(-LIVE_EVAL_CAP);
-    expect(evalPawns({ cp: null, mate: 3, source: 'cloud', depth: 1 })).toBe(LIVE_EVAL_CAP);
-    expect(evalPawns({ cp: null, mate: -1, source: 'cloud', depth: 1 })).toBe(-LIVE_EVAL_CAP);
-    expect(evalPawns(null)).toBeNull();
+    expect(evalPawns({ cp: 150, mate: null, source: 'cloud', depth: 1 }, true)).toBe(1.5);
+    expect(evalPawns({ cp: -2500, mate: null, source: 'cloud', depth: 1 }, true)).toBe(-LIVE_EVAL_CAP);
+    expect(evalPawns({ cp: null, mate: 3, source: 'cloud', depth: 1 }, true)).toBe(LIVE_EVAL_CAP);
+    expect(evalPawns({ cp: null, mate: -1, source: 'cloud', depth: 1 }, true)).toBe(-LIVE_EVAL_CAP);
+    expect(evalPawns(null, true)).toBeNull();
+  });
+
+  it('evalPawns: Matt auf dem Brett = ±Kappe nach der Seite am Zug, kein Sprung auf 0 (d14)', () => {
+    expect(evalPawns({ cp: null, mate: 0, source: 'engine', depth: 1 }, false)).toBe(LIVE_EVAL_CAP);
+    expect(evalPawns({ cp: null, mate: 0, source: 'engine', depth: 1 }, true)).toBe(-LIVE_EVAL_CAP);
+    const t = new LiveAlertTracker();
+    t.seed(g(60, null, { mate: 1 }));
+    expect(t.observe(g(61, null, { mate: 0 }))).toBeNull();                       // Weiß setzt matt, Schwarz ist am Zug
   });
 
   it('Anfangsstand meldet nie, auch wenn schon entschieden oder schief', () => {

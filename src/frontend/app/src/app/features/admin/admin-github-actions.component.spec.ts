@@ -2,7 +2,7 @@ import { TestBed, fakeAsync, tick, discardPeriodicTasks } from '@angular/core/te
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { AdminGithubActionsComponent, CiRun, CiRepo } from './admin-github-actions.component';
 
 function makeRun(partial: Partial<CiRun>): CiRun {
@@ -81,6 +81,7 @@ describe('AdminGithubActionsComponent.isRunningBuild', () => {
   });
 
   it('d13: zweite Zeile beginnt mit Zweig, Startzeit, Dauer; voller Text im Tooltip, Workflow nicht doppelt', () => {
+    TestBed.inject(TranslateService).setTranslation('en', { common: { durationSec: '{{s}} s', durationMinSec: '{{m}} min {{s}} s' } });
     const f = TestBed.createComponent(AdminGithubActionsComponent);
     const started = '2026-07-01T10:00:00Z';
     const run = (over: Partial<CiRun>) => makeRun({ name: 'Build', ref: 'master', runNumber: 77, actor: 'kahalm',
@@ -92,14 +93,29 @@ describe('AdminGithubActionsComponent.isRunningBuild', () => {
     httpMock.match(() => true);
     const metas = Array.from((f.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.run-meta'));
     const flat = metas.map(m => m.textContent!.replace(/\s+/g, ' '));
-    expect(flat[0].indexOf('master')).toBeLessThan(flat[0].indexOf('1m 5s'));
-    expect(flat[0].indexOf('1m 5s')).toBeLessThan(flat[0].indexOf('#77'));
+    expect(flat[0].indexOf('master')).toBeLessThan(flat[0].indexOf('1 min 5 s'));
+    expect(flat[0].indexOf('1 min 5 s')).toBeLessThan(flat[0].indexOf('#77'));
     expect(flat[0].indexOf('#77')).toBeLessThan(flat[0].indexOf('Build'));
     expect(flat[0]).not.toContain('admin.ci.started');
     expect(flat[1]).not.toContain('Build');           // dort ist der Workflow schon der Titel
     expect(metas[0].title).toContain('admin.ci.started');
     expect(metas[0].title).toContain('kahalm');
     expect((f.nativeElement as HTMLElement).querySelector<HTMLElement>('.run-title')!.title).toBe('fix: etwas');
+    f.destroy();
+  });
+
+  it('d14: Dauer mit Zahl und Einheit nach DESIGN 5.13, Reiter mit 16 px Innenabstand oben, seitlich bündig', () => {
+    TestBed.inject(TranslateService).setTranslation('en', { common: { durationSec: '{{s}} s', durationMinSec: '{{m}} min {{s}} s' } });
+    TestBed.inject(TranslateService).use('en');
+    expect(comp.fmtDur(57)).toBe('57 s');
+    expect(comp.fmtDur(65)).toBe('1 min 5 s');
+    expect(comp.fmtDur(3900).replace(/\s/g, ' ')).toBe('1 h 5 min');
+    const f = TestBed.createComponent(AdminGithubActionsComponent);
+    f.detectChanges();
+    httpMock.match(() => true);
+    const cs = getComputedStyle((f.nativeElement as HTMLElement).querySelector('.ci')!);
+    expect(cs.paddingTop).toBe('16px');
+    expect(cs.paddingLeft).toBe('0px');
     f.destroy();
   });
 

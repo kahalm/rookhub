@@ -48,7 +48,7 @@ import { SetupBoardComponent, pieceName, pieceSrc } from './setup-board.componen
                              (userMove)="onBoardMove($event)" />
           </div>
           <div class="me-side">
-            <label class="me-label" for="me-text">Züge (z. B. „1.e4 c5 2.Sf3 d6")</label>
+            <label class="me-label" for="me-text">Züge (z. B. „1.e4 c5 2.Sf3 d6“)</label>
             <textarea id="me-text" class="me-text" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off"
                       [value]="text()" (input)="onType($any($event.target).value)"></textarea>
             <p class="me-hint muted">{{ plies().length }} von höchstens {{ max }} Halbzügen. Deutsche (S, L, T, D) oder englische
@@ -134,7 +134,7 @@ import { SetupBoardComponent, pieceName, pieceSrc } from './setup-board.componen
                   @if (!searching()) {
                     @if (r.truncated) {
                       <p class="muted me-none">Stellung bekannt ({{ games(r.games) }}), aber in {{ roundsText() }} keine Zugfolge gefunden — tiefe
-                        Stellung; „Weiter suchen" setzt fort.</p>
+                        Stellung; „Weiter suchen“ setzt fort.</p>
                     } @else {
                       <p class="muted me-none">Stellung bekannt ({{ games(r.games) }}), aber keine Zugfolge innerhalb von {{ searchPlies }} Halbzügen gefunden.</p>
                     }
@@ -530,7 +530,7 @@ export class MovesEditorComponent implements OnInit, OnDestroy {
           if (err instanceof HttpErrorResponse && (err.error as { reason?: string } | null)?.reason === 'noLocalExplorer') this.localExplorer.set(false);
           const prev = this.result();
           if (err instanceof HttpErrorResponse && err.status === 429 && prev) {
-            this.searchError.set('Zu viele Suchen in kurzer Zeit — die Runden enden hier; „Weiter suchen" geht in einer Minute wieder.');
+            this.searchError.set('Zu viele Suchen in kurzer Zeit — die Runden enden hier; „Weiter suchen“ geht in einer Minute wieder.');
             this.canContinue.set(prev.truncated && !prev.failed);
           } else {
             this.searchError.set(pathsErrorText(err));

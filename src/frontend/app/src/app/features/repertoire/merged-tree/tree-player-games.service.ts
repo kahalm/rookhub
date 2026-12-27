@@ -40,6 +40,9 @@ export class TreePlayerGamesService implements OnDestroy {
   readonly games = signal<readonly TreeGame[]>([]);
   readonly total = signal(0);
   readonly tooDeep = signal(false);
+  /** Ältere Partien als `since` sind nicht geladen, die Liste endet also nicht mit seiner ersten. */
+  readonly limited = signal(false);
+  readonly since = signal<string | null>(null);
   /** Die erste Seite ist da. */
   readonly loaded = signal(false);
   readonly loading = signal(false);
@@ -68,6 +71,8 @@ export class TreePlayerGamesService implements OnDestroy {
     this.games.set([]);
     this.total.set(0);
     this.tooDeep.set(false);
+    this.limited.set(false);
+    this.since.set(null);
     this.loaded.set(false);
     this.loadingMore.set(false);
     this.moreFailed.set(false);
@@ -79,6 +84,8 @@ export class TreePlayerGamesService implements OnDestroy {
         this.games.set(r.games);
         this.total.set(r.total);
         this.tooDeep.set(r.tooDeep === true);
+        this.limited.set(r.limited === true);
+        this.since.set(r.since ?? null);
         this.loaded.set(true);
       },
       error: err => {
@@ -133,6 +140,7 @@ export class TreePlayerGamesService implements OnDestroy {
 
   /** Ohne einen Schritt im Verlauf: der Spieler ist abgewählt oder die Partie aus der Adresse gibt es nicht. */
   drop(what: 'list' | 'game'): void {
+    if (what === 'list') this.listOpen.set(false);   // nicht erst, wenn der Router fertig ist: sonst lädt die Liste noch einmal
     this.navigate(what === 'list' ? { games: null, game: null } : { game: null });
   }
 

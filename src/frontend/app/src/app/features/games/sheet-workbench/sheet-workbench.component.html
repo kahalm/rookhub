@@ -178,7 +178,7 @@
     </section>
 
     <section class="panel scan-moves">
-      <div class="moves">
+      <div class="moves rh-scroll-hint-y">
         @for (row of s().rows(); track row.no) {
           <span class="no">{{ row.no }}.</span>
           <button type="button" class="ply" appSpokenMoves [ngClass]="s().plyClass(row.white)" (click)="s().go(row.white)">{{ s().plies()[row.white].san | san }}@if (clockText(s().plies()[row.white].clock); as c) {<small class="clk">{{ c }}</small>}</button>

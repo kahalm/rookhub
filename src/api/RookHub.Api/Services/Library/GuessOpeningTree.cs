@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs;
 using RookHub.Api.DTOs.Library;
+using RookHub.Api.Models;
 
 namespace RookHub.Api.Services.Library;
 
@@ -41,8 +42,7 @@ public class GuessOpeningTree
     /// Partie sind nicht anzufordern, alles andere schon. Die beiden MUESSEN uebereinstimmen, sonst
     /// nennt der Baum eine andere Zahl als die Liste darunter — genau das war am 2026-09-12 auf
     /// Prod zu sehen (130 028 gegen 130 544).</summary>
-    private static readonly string Ausgemustert =
-        $"{(int)Models.LibraryGameStatus.Rejected}, {(int)Models.LibraryGameStatus.Duplicate}";
+    private static readonly string Ausgemustert = LibraryGameQueries.UnlistedSql;
 
     /// <summary>So tief reicht die gespeicherte Zeile — dahinter endet der Baum.</summary>
     public const int MaxDepth = LibraryGameReader.OpeningPlies;
@@ -106,9 +106,7 @@ public class GuessOpeningTree
                               || EF.Functions.Like(g.OpeningLine!, mitTrenner, OpeningLines.LikeEscape));
             return await q.CountAsync(ct);
         }
-        var r = _db.LibraryGames.AsNoTracking()
-            .Where(g => g.OpeningLine != null && g.Status != Models.LibraryGameStatus.Rejected
-                                 && g.Status != Models.LibraryGameStatus.Duplicate);
+        var r = _db.LibraryGames.AsNoTracking().Listed().Where(g => g.OpeningLine != null);
         if (prefix.Length > 0)
             r = r.Where(g => g.OpeningLine == prefix
                           || EF.Functions.Like(g.OpeningLine!, mitTrenner, OpeningLines.LikeEscape));
@@ -179,9 +177,7 @@ public class GuessOpeningTree
             return await query.Select(g => g.OpeningLine!).ToListAsync(ct);
         }
 
-        var roh = _db.LibraryGames.AsNoTracking()
-            .Where(g => g.OpeningLine != null && g.Status != Models.LibraryGameStatus.Rejected
-                                 && g.Status != Models.LibraryGameStatus.Duplicate);
+        var roh = _db.LibraryGames.AsNoTracking().Listed().Where(g => g.OpeningLine != null);
         if (prefix.Length > 0) roh = roh.Where(g => EF.Functions.Like(g.OpeningLine!, muster, OpeningLines.LikeEscape));
         return await roh.Select(g => g.OpeningLine!).ToListAsync(ct);
     }

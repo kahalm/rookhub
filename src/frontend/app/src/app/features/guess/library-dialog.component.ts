@@ -12,6 +12,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { EMPTY, Subject, catchError, debounceTime, switchMap, takeUntil } from 'rxjs';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
 import { SnackbarService } from '../../core/snackbar.service';
+import { personName } from '../master-games/master-games.util';
 import { LibraryGame, LibraryQuery, LibrarySemanticHit, LibraryService } from './library.service';
 
 /**
@@ -325,7 +326,7 @@ export class LibraryDialogComponent implements OnInit, OnDestroy {
 
   /** „Anderssen – Kieseritzky"; fehlt ein Name, bleibt der andere. */
   names(g: LibraryGame): string {
-    const both = [g.white, g.black].filter(Boolean).join(' – ');
+    const both = [personName(g.white), personName(g.black)].filter(Boolean).join(' – ');
     return both || g.event || this.translate.instant('guess.untitled');
   }
 
@@ -338,7 +339,8 @@ export class LibraryDialogComponent implements OnInit, OnDestroy {
     if (g.commentedPlies) {
       parts.push(this.translate.instant('guess.library.commented', { plies: g.commentedPlies }));
     }
-    if (g.annotator) parts.push(g.annotator);
+    const annotator = personName(g.annotator);
+    if (annotator) parts.push(annotator);
     return parts.join(' · ');
   }
 

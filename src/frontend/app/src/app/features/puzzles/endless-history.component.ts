@@ -16,6 +16,7 @@ import { SelectionModel } from '@angular/cdk/collections';
 import { FORMAT_LOCALES, LocaleService } from '../../core/locale.service';
 import { SnackbarService } from '../../core/snackbar.service';
 import { apiErrorText } from '../../core/api-error';
+import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { timedLabel } from './endless-prefetch.util';
 
@@ -80,14 +81,15 @@ interface EndlessHistoryResponse {
   imports: [
     CommonModule, MatCardModule, MatButtonModule, MatIconModule,
     MatTableModule, MatPaginatorModule, MatProgressSpinnerModule,
-    MatCheckboxModule, MatButtonToggleModule, MatTooltipModule, TranslatePipe, LoadErrorComponent, RouterLink
+    MatCheckboxModule, MatButtonToggleModule, MatTooltipModule, TranslatePipe, LoadErrorComponent, RouterLink,
+    IconLabelDirective
   ],
   template: `
     <div class="history-container">
       <mat-card>
         <mat-card-header>
           <mat-card-title>
-            <mat-icon>history</mat-icon>
+            <a mat-icon-button class="back" routerLink="/puzzles/endless" [appIconLabel]="'endless.history.backToEndless' | translate"><mat-icon>arrow_back</mat-icon></a>
             {{ 'endless.history.title' | translate }}
           </mat-card-title>
         </mat-card-header>
@@ -159,6 +161,9 @@ interface EndlessHistoryResponse {
                       @if (s.timed; as t) {
                         <span class="timed-chip"><mat-icon aria-hidden="true">timer</mat-icon>{{ 'endless.timed.historyChip' | translate:{ time: (t.key | translate:t.params) } }}</span>
                       }
+                      @if (s.isArchived) {
+                        <span class="timed-chip archived-chip"><mat-icon aria-hidden="true">archive</mat-icon>{{ 'endless.history.filterArchived' | translate }}</span>
+                      }
                     </td>
                   </ng-container>
                   <ng-container matColumnDef="maxRating">
@@ -212,7 +217,7 @@ interface EndlessHistoryResponse {
                         <span class="timed-chip"><mat-icon aria-hidden="true">timer</mat-icon>{{ 'endless.timed.historyChip' | translate:{ time: (t.key | translate:t.params) } }}</span>
                       }
                       @if (s.isArchived) {
-                        <mat-icon class="archived-icon">archive</mat-icon>
+                        <span class="timed-chip archived-chip"><mat-icon aria-hidden="true">archive</mat-icon>{{ 'endless.history.filterArchived' | translate }}</span>
                       }
                     </div>
                     <div class="session-card-stats">
@@ -259,12 +264,6 @@ interface EndlessHistoryResponse {
           }
         </mat-card-content>
       </mat-card>
-
-      <div class="back-link">
-        <button mat-button (click)="router.navigate(['/puzzles/endless'])">
-          <mat-icon>arrow_back</mat-icon> {{ 'endless.history.backToEndless' | translate }}
-        </button>
-      </div>
     </div>
   `,
   styles: [`
@@ -287,7 +286,14 @@ interface EndlessHistoryResponse {
     .desktop-only { overflow-x: auto; --rh-scroll-bg: var(--mat-card-elevated-container-color, var(--mat-sys-surface-container-low)); }
     .history-table { width: 100%; --mat-table-background-color: transparent; }
     .history-table th, .history-table td { white-space: nowrap; }
-    .back-link { margin-top: 1rem; }
+    /* d14-rk-endlos-verlauf-zahlen-rechts: Zahlen rechtsbündig mit gleich breiten Ziffern (DESIGN 5.3). */
+    .history-table :is(.mat-column-maxRating, .mat-column-elo, .mat-column-solved, .mat-column-duration, .mat-column-config) {
+      text-align: right; font-variant-numeric: tabular-nums;
+    }
+    .history-table .mat-column-mistakes { padding-left: 24px; }
+    /* d14: Blätterleiste wie die Tabelle ohne eigenen Grund auf der Karte. */
+    mat-paginator { --mat-paginator-container-background-color: transparent; }
+    .back { margin-left: -8px; }
     th.mat-mdc-header-cell { font-weight: 600; }
     .elo-pos { color: var(--rh-success); font-weight: 600; }
     .elo-neg { color: var(--rh-error); font-weight: 600; }
@@ -295,7 +301,10 @@ interface EndlessHistoryResponse {
     .toolbar { display: flex; align-items: center; gap: 1rem; margin: 12px 0 16px; flex-wrap: wrap; }
     .bulk-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
     .selection-count { font-size: 0.875rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
-    .archived-row { opacity: 0.5; }
+    /* d14-rk-endlos-verlauf-archiviert-blass: nur Text gedämpft (≥ 4,5:1), dazu das Abzeichen „Archiviert“. */
+    tr.archived-row td:not(.elo-pos, .elo-neg), .archived-row .session-date, .archived-row .session-stat-value:not(.elo-pos, .elo-neg) {
+      color: color-mix(in srgb, var(--rh-ink) 65%, transparent);
+    }
     .clickable-row { cursor: pointer; }
     .session-card.clickable-row:focus-visible { outline: 2px solid var(--rh-accent); outline-offset: 2px; }
     /* Zeile als Kachel (DESIGN 5.2): 'contain' wirkt an Tabellenzeilen nicht, Bezugskasten der Fläche wird sie über
@@ -309,8 +318,9 @@ interface EndlessHistoryResponse {
       padding: 0.75rem; border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent);
     }
     .session-card-header {
-      display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;
     }
+    .session-card-header .timed-chip { margin-left: 0; }
     .session-date { font-weight: 500; font-size: 0.9rem; }
     /* Lauf auf Zeit (1.049.0): Abzeichen neben dem Datum, damit er nicht mit klassischen Läufen verwechselt wird. */
     .timed-chip {
@@ -319,7 +329,6 @@ interface EndlessHistoryResponse {
       border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
     }
     .timed-chip mat-icon { font-size: 14px; width: 14px; height: 14px; }
-    .archived-icon { font-size: 16px; width: 16px; height: 16px; color: color-mix(in srgb, var(--rh-ink) 40%, transparent); }
     .session-card-stats {
       display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.25rem; text-align: center;
     }

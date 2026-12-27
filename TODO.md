@@ -16,37 +16,7 @@ Zuletzt vollständig geprüft: **2026-12-24** (jeder Punkt gegen Quelltext und B
 
 Ohne Rückfrage machbar, je etwa eine Stunde oder weniger.
 
-_Nutzen mittel_
-
-- [ ] **K36 · Turnierkarte: Popup mit mehreren Turnieren**
-      Liegen mehrere Turniere an einem Punkt, schließt der Klick auf eine Zeile das Popup, statt das Turnier zu zeigen
-      (`map-popup-content.ts`: der Klick entfernt die Zeile, Leaflet hält ihn für einen Klick auf die Karte;
-      `stopPropagation` half im Versuch). Im dunklen Design stehen die Namen zudem hellblau auf Weiß. Knopf zurück zur
-      Liste mitprüfen; danach muss der Sweep-Zustand `karte-popup-turnier` durchlaufen.
-- [ ] **K38 · `System.Security.Cryptography.Pkcs` 10.0.0 mit gemeldeten Schwachstellen**
-      Kommt über MimeKit 4.17.0 in `RookHub.Api` (GHSA-846f-f764-76mx, GHSA-2fmv-rv2c-59x7), dazu
-      `Microsoft.Bcl.Cryptography` 10.0.2 (GHSA-jhxf-6qff-p2jg); zwei Stufe hoch. MimeKit bzw. MailKit anheben oder das Paket direkt auf eine bereinigte Fassung festlegen, dann
-      `dotnet list package --vulnerable --include-transitive`.
-- [ ] **K39 · Endless: späte Antwort startet das Puzzle auf der verlassenen Seite**
-      Verlässt man Endless nach dem Start, aber bevor die Kette geladen ist, ruft `EndlessRunStore.generateChainBlock`
-      weiter `loadCurrent()` auf, bei Läufen auf Zeit auch den Start der Uhr. Beim Verlassen abmelden, mit Test.
-
-_Nutzen gering_
-
-- [ ] **K37 · UI-Sweep: `my-videos` fehlt im Routenkatalog**
-      `routes-coverage.test.mjs` ist deshalb rot. `my-videos` und `my-videos/:id` in `tools/ui-sweep/routes.mjs`
-      eintragen und einem Bereich zuordnen, für die Einzelseite einen Parameter in `seed.mjs` suchen.
-- [ ] **K40 · LeagueHub: Teilen-Link der alten Begegnung**
-      Wechselt man während der Anfrage die Begegnung, erscheint der Link der alten unter der neuen
-      (`fixture-view.component.ts`, `shareLink()`). Antwort nur übernehmen, wenn Turnier, Runde und Mannschaft noch
-      stimmen (`LatestRequest`), mit Test.
-- [ ] **K41 · Link-Vorschau: Bild für LeagueHub und ClubHub**
-      Beide haben seit 1.201.0 og-Tags, aber kein `og-image.png`. Je ein neutrales Bild (1200×630), bei ClubHub ohne
-      jeden Bezug zu Kindern, und `og:image` samt Maßen in beiden `index.html`.
-- [ ] **K42 · Brett-Ausschnitte: Rest der Prüfung auf entartete Rechtecke**
-      Im Ordner `~/claude/ebook-board-training` (kein Git, vorher sichern): `worker/worker.py` bricht in `run()` bei
-      `np.stack` ab, wenn von einem Buch kein Brett übrig bleibt (Vorbild `cut_files()` in
-      `tools/DiagramWorker/worker.py`); `fs/prep.py` Z. 52 hat die Prüfung noch gar nicht.
+Derzeit keine; die nächste freie Nummer ist K43.
 
 ## 2. Größere klare Punkte
 
@@ -81,9 +51,6 @@ _Nutzen gering_
       `league:<FIDE>` ohne Treffer führt nirgends hin. Nötig wären ein Tiefenlink auf die Spielerkarte in LeagueHub
       (gibt es nicht, nur als Dialog), Sprung mit Anmelde-Übergabe, Rechteprüfung `league.view` und Texte. Geparkt,
       bis ein echter Fall auftritt (auf Prod lösen alle auf).
-- [ ] **G7 · SkiaSharp 2.88 → 4 und Svg.Skia 1 → 5**
-      Hängt am Vorschaubild-Renderer: eigene Runde mit Bildvergleich vorher und nachher. Kein Zeitdruck, solange keine
-      Sicherheitslücke in 2.88 gemeldet ist.
 - [ ] **G8 · Elastic.Serilog.Sinks 8 → 9**
       Erst mit dem Umstieg des Elasticsearch-Servers (8.17) auf 9, dann gleichzeitig in rookhub, Crawler und
       piratechess. Bruch in der Sink-Konfiguration prüfen.
@@ -279,13 +246,9 @@ _Nutzen gering_
 - [ ] **E54 · Errungenschaften für Puzzles**
       Sollen sie kommen? Serien richtiger Lösungen gibt es. **Empfehlung:** höchstens eine Tagesserie auf dem
       Dashboard, keine Abzeichen.
-- [ ] **E55 · Logs nach 90 Tagen löschen**
-      Heute wird nie gelöscht, auf `/` ist Platz knapp. **Empfehlung:** ja, 90 Tage. Ablauf: `docs/log-retention.md`.
 - [ ] **E56 · Langsame Datenbankabfragen mitschreiben**
       Entschieden: Auf Prod wird seit 2026-12-24 alles über 2 s mitgeschrieben. Am **2026-12-31** auswerten, danach das
       Mitschreiben wieder abschalten.
-- [ ] **E57 · Fünf beschädigte PDFs in der E-Book-Bibliothek reparieren**
-      Ihre Übersetzung scheitert. **Empfehlung:** Kopien mit `qpdf` neu schreiben, prüfen, dann auf Prod tauschen.
 
 ## 4. Vom Betreiber selbst zu erledigen
 
@@ -300,9 +263,6 @@ _Nutzen hoch_
 
 _Nutzen mittel_
 
-- [ ] **B2 · Hintergrundjobs auf Prod wieder einschalten**
-      `BackgroundJobs.Paused` steht seit 2026-12-22 auf `true`. Solange ruhen u. a. der Nachtlauf des
-      Turnierverzeichnisses und die automatische Kurs-Übersetzung (de/en).
 - [ ] **B3 · Satelliten taggen**
       Ungetaggt sind schach-bot v2.84.5 (e08f842), piratechess (3 Commits nach v1.0.54) und der Crawler (2 nach
       v1.161.0). Mit dem Crawler-Tag kommt der niederländische Kalender zurück (33a7810, auf Prod seit 06.11. ohne
@@ -350,8 +310,8 @@ _Nutzen mittel_
       aber vor, swisschess.ch sperrt per robots.txt. Ohne Zusage nichts anbinden. vegaresults, tornelo und vesus
       lohnen kaum.
 - [ ] **B22 · Laptop-Worker: neue `worker.py` kopieren**
-      `~/claude/ebook-board-training/worker/worker.py` (überspringt seit 2026-12-24 entartete Rechtecke) auf den Laptop
-      kopieren und den Worker neu starten.
+      `~/claude/ebook-board-training/worker/worker.py` (überspringt entartete Rechtecke, seit 2026-12-27 auch ein
+      Buch ganz ohne Brett ohne Abbruch) auf den Laptop kopieren und den Worker neu starten.
 - [ ] **B23 · Stoppfenster der API auf 30 s**
       In beiden Stacks beim Dienst `api` `stop_grace_period: 30s` eintragen. Die bekannten Wartezeiten summieren sich
       auf höchstens 8 s, Docker beendet nach 10 s hart (`docs/ops-haertung.md`).
@@ -404,10 +364,6 @@ _Nutzen mittel_
       `GuessScoring` gibt bis zu 2 Punkte, in ruhigen Stellungen auch für Patzer. Zuerst per Abfrage gegen
       `CandidatesJson` zählen, wie oft das vorkam; danach wohl höchstens „schlechter“ (0 Punkte).
 
-- [ ] **M12 · Turniersuche Indien und Russland: Absagen auf Dev ansehen**
-      Seit 1.201.0 wird die Suche an der 2000er-Grenze geteilt, damit läuft dort erstmals die Verschwunden-Erkennung. Auf
-      Dev über zwei Nächte die Absagen für IND und RUS zählen und in der Logzeile „Trefferliste in … Abrufen geholt“
-      prüfen, dass nichts mehr abgeschnitten ist (Deckel 32 Abrufe). [Einzelheiten](docs/todo-archiv.md#k2)
 - [ ] **M13 · Mehrdeutige Orte, Stufe 1: messen und nachlaufen**
       Neue und neu verortete Turniere bekommen den Pin seit 1.201.0 von selbst, der Bestand nicht. Auf Dev
       `geocode-missing` ohne `force` laufen lassen und Pins vorher und nachher vergleichen, danach auf Prod (Schritt des
@@ -421,9 +377,6 @@ _Nutzen gering_
 - [ ] **M15 · Fehler-Erklärungen nach dem Tag lesen**
       Der Prompt nennt seit 1.201.0 Abzugsangriffe und verlorene Figuren auch in der Widerlegung und ist länger. Ein,
       zwei neue Texte auf Prod lesen (falsche Behauptungen, Länge).
-- [ ] **M16 · CSP: ein EPUB auf Dev öffnen**
-      Die CSP hat seit 1.201.0 `base-uri`, `form-action` und `frame-ancestors`. Der EPUB-Leser arbeitet mit iframes und
-      blob-Adressen: einmal ein echtes Buch auf Dev öffnen und die Konsole ansehen.
 - [ ] **M4 · Übungen: Motiv „gefangene Figur“ (`trappedPiece`)**
       Regel entwerfen, Übereinstimmung mit dem Lichess-Thema an den Prod-Aufgaben messen, erst dann einbauen (echter
       Fall: Partie 224, 34.Lg5). `capturingDefender` (23 %), `advancedPawn` (55 %) und Ablenkung bleiben draußen;
@@ -431,9 +384,10 @@ _Nutzen gering_
 - [ ] **M5 · Schwellen `BestMoveTry*` prüfen**
       Der Rechenaufwand passt zur Schätzung (im Mittel 1,29 tiefe Rechnungen). Einmal auszählen, wie oft aus den
       Zeilen `Kind` 4 am Ende ein Block im Text übrig bleibt, dann schließen.
-- [ ] **M6 · zone.js 0.16 und TypeScript 7**
-      zone.js 0.16 bei der nächsten Angular-Runde mitnehmen. TypeScript 7 erst, wenn Angular es unterstützt
-      (`compiler-cli` 22.3.4 verlangt < 6.1).
+- [ ] **M6 · TypeScript 7, Jasmine 7, Swashbuckle 11, Serilog.AspNetCore 11**
+      TypeScript 7 erst, wenn Angular es unterstützt (`compiler-cli` 22.3.4 verlangt < 6.1). Jasmine 7 sperrt `describe`
+      gegen das Überschreiben durch zone.js. Swashbuckle 11 und Serilog.AspNetCore 11 ziehen Pakete für .NET 11 nach
+      (Konflikt mit `Microsoft.AspNetCore.OpenApi` 10 bzw. `System.Text.Json` 11): mit dem Sprung auf .NET 11.
 - [ ] **M7 · Turnierverlauf: Spielerkarte sparen, wenn das Turnier importiert ist**
       Erst bei deutlich mehr Konten in denselben Turnieren (heute 10 Spieler, 330 Turniere). Punkte und Performance
       ließen sich aus `PlayerResults` rechnen, Platz nur ungefähr, Elo-Änderung nicht.
@@ -481,9 +435,10 @@ _Nutzen mittel_
   Zuletzt **2026-11-09** (im Delta-Review; davor 2026-09-29, 2026-08-10, 2026-07-18). Am 2026-12-23 für jetzt nicht
   gewählt.
 - **R6 · Frameworks und Abhängigkeiten aktualisieren**
-  Zuletzt **2026-08-09**. Verfügbar: Angular 22.3.4 (heute 22.1.1). Checkliste: `AngleSharp`, `Anthropic`, .NET-Pakete
-  in drei Repos, Playwright, Frontend-Lock. Beim .NET-Sprung den SDK-Kanal in `test.yml` und `audit.yml` mitziehen.
-  Große Sprünge stehen als eigene Punkte in 1, 2 und 5. Am 2026-12-23 für jetzt nicht gewählt.
+  Zuletzt **2026-12-26** (nur dieses Repo: Angular 22.3, zone.js 0.16, Anthropic 13, SkiaSharp 4, MailKit 5, OnnxRuntime
+  1.32, Playwright 1.66, Frontend-Lock). Checkliste: `AngleSharp`, `Anthropic`, .NET-Pakete in drei Repos, Playwright,
+  Frontend-Lock. SkiaSharp nur mit Bildvergleich (Vorschaubilder, Diagrammerkennung). Beim .NET-Sprung den SDK-Kanal in
+  `test.yml` und `audit.yml` mitziehen. Zurückgestellte Sprünge: M2, M6. Crawler und piratechess stehen noch aus.
 
 _Nutzen gering_
 

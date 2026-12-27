@@ -20,12 +20,6 @@ public static partial class OwnLineNotes
 {
     public const int MaxCommentLength = 2000;
 
-    private static readonly Dictionary<string, int> SignNags = new()
-        { ["!"] = 1, ["?"] = 2, ["!!"] = 3, ["??"] = 4, ["!?"] = 5, ["?!"] = 6 };
-
-    private static readonly Dictionary<string, int> EvaluationNags = new()
-        { ["="] = 10, ["∞"] = 13, ["⩲"] = 14, ["⩱"] = 15, ["±"] = 16, ["∓"] = 17, ["+−"] = 18, ["−+"] = 19 };
-
     [GeneratedRegex(@"\{(?<c>[^}]*)\}|\$(?<n>\d{1,9})|(?<t>[^\s{}]+)|(?<x>[{}])", RegexOptions.NonBacktracking)]
     private static partial Regex Token();
 
@@ -34,7 +28,7 @@ public static partial class OwnLineNotes
 
     /// <summary>Ist die Eingabe eines, das hier geschrieben werden kann?</summary>
     public static bool IsKnown(string? sign, string? evaluation) =>
-        (sign == null || SignNags.ContainsKey(sign)) && (evaluation == null || EvaluationNags.ContainsKey(evaluation));
+        (sign == null || MoveSignNags.Signs.ContainsKey(sign)) && (evaluation == null || MoveSignNags.Evaluations.ContainsKey(evaluation));
 
     /// <summary>Freitext für einen Kommentar: eine Zeile, ohne eckige und geschweifte Klammern (<c>[Event </c> trennte die Partie,
     /// <c>[%…]</c> wäre ein Befehl, <c>}</c> beendete ihn). <c>null</c> = nichts übrig.</summary>
@@ -55,7 +49,7 @@ public static partial class OwnLineNotes
     /// <summary>Der Zugtext einer Linie mit ihren Notizen.</summary>
     public static string MoveText(IReadOnlyList<string> sans, IReadOnlyDictionary<int, MoveNote> notes) =>
         PgnWriter.MoveText(
-            sans.Select((san, ply) => notes.TryGetValue(ply, out var n) ? san + Nag(SignNags, n.Sign) + Nag(EvaluationNags, n.Evaluation) : san).ToList(),
+            sans.Select((san, ply) => notes.TryGetValue(ply, out var n) ? san + Nag(MoveSignNags.Signs, n.Sign) + Nag(MoveSignNags.Evaluations, n.Evaluation) : san).ToList(),
             comments: notes.Where(n => n.Value.Comment != null).ToDictionary(n => n.Key, n => n.Value.Comment!));
 
     private static string Nag(Dictionary<string, int> nags, string? value) => value == null ? "" : $" ${nags[value]}";
@@ -79,14 +73,12 @@ public static partial class OwnLineNotes
             else if (m.Groups["n"].Success)
             {
                 var nag = int.Parse(m.Groups["n"].Value);
-                Add(n => n with { Sign = n.Sign ?? ValueOf(SignNags, nag), Evaluation = n.Evaluation ?? ValueOf(EvaluationNags, nag) });
+                Add(n => n with { Sign = n.Sign ?? MoveSignNags.ValueOf(MoveSignNags.Signs, nag), Evaluation = n.Evaluation ?? MoveSignNags.ValueOf(MoveSignNags.Evaluations, nag) });
             }
             else if (Number().Replace(m.Value, "") is var token && PgnMoveTree.IsMoveToken(token)) moves.Add(token);
         }
         return (moves, notes);
     }
-
-    private static string? ValueOf(Dictionary<string, int> nags, int nag) => nags.FirstOrDefault(n => n.Value == nag).Key;
 
     /// <summary>Kopfzeilen einer Partie und ihr Zugtext.</summary>
     public static (string Headers, string MoveText) Split(string game)

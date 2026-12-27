@@ -226,6 +226,12 @@ describe('SharedReconstructionComponent Layout-Stufen', () => {
     expect(block('max-width:768px')).toContain('.shared-page:has(>.viewer){padding:0;}');
     expect(css).not.toContain('.shared-page{padding:0;}');
   });
+  it('d14: Tastaturhinweis eigener Schlüssel, bei grobem Zeiger ausgeblendet', async () => {
+    expect(css).toContain('@media(pointer:coarse){.keys-hint{display:none;}}');
+    const t = (await (await fetch('/i18n/de.json')).json()).reconstruct;
+    expect(t.shared.intro + t.gap.walkHint).not.toContain('←');
+    expect(t.shared.introKeys).toContain('← →');
+  });
   it('ab 2400 px wächst das Brett bis zur Fensterhöhe (höchstens 1080 px), darunter höchstens 680 px', () => {
     expect(block('min-width:2400px')).toContain('--board-size:clamp(360px,calc(100svh - 330px),1080px)'.replace(/\s/g, ''));
     expect(css.slice(0, css.indexOf('@media'))).toContain('680px)');

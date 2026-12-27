@@ -6,8 +6,8 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
-import { Subject, of, throwError } from 'rxjs';
-import { MergedTreeMove, MergedTreeRepertoire, MergedTreeResult, PositionMark, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
+import { Subject, map, of, throwError } from 'rxjs';
+import { MergedTreeMark, MergedTreeMove, MergedTreeRepertoire, MergedTreeResult, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
 import { PositionEvaluationService } from '../../../core/position-evaluation.service';
 import { AuthService } from '../../../core/auth.service';
 import { SnackbarService } from '../../../core/snackbar.service';
@@ -72,9 +72,7 @@ describe('MergedTreeComponent', () => {
   const answer = (fen: string): MergedTreeResult =>
     fen.includes('PPPPPPPP') ? res([mv('e4', 'e2e4'), mv('d4', 'd2d4')]) : fen.includes(' b ') ? res([mv('c5', 'c7c5')]) : res([]);
 
-  const marks = signal<readonly PositionMark[]>([]);
-  const known = signal<readonly PositionMark[]>([]);   // Zeichen der Stellung davor, schon gelesen
-  let showMarks: jasmine.Spy, clearNotes: jasmine.Spy;
+  let clearNotes: jasmine.Spy;
   let position: () => unknown;
   let recentPosition: jasmine.Spy;
   let settings: () => object;
@@ -87,8 +85,6 @@ describe('MergedTreeComponent', () => {
     recentPosition = jasmine.createSpy('recentPosition').and.returnValue(of({ status: 'rateLimited', total: 0, moves: [] }));
     settings = () => ({ source: 'local', database: 'masters', ratings: [], speeds: [], thresholdPercent: 1 });
     lookup = jasmine.createSpy('lookup').and.callFake((fens: string[]) => of(fens.map(fen => ({ fen, cp: 20, depth: 30, source: 'analysis' }))));
-    marks.set([]); known.set([]);
-    showMarks = jasmine.createSpy('showMarks');
     clearNotes = jasmine.createSpy('clear');
     engineState = new Subject();
     liveEngine = jasmine.createSpyObj('engine', ['setMultiPv', 'setDepth', 'analyze', 'stop', 'destroy']);
@@ -143,7 +139,7 @@ describe('MergedTreeComponent', () => {
     TestBed.overrideComponent(MergedTreeComponent, {
       remove: { imports: [ChessBoardComponent, PositionRepertoiresComponent, PositionCommentsComponent] },
       add: { imports: [FakeBoardComponent, FakeLinesComponent, FakeCommentsComponent], providers: [
-        { provide: MatDialog, useValue: { open: dialogOpen } }, { provide: PositionNotesService, useValue: { marks, showMarks, clear: clearNotes, known: (fen: string) => (fen.includes('PPPPPPPP') ? [] : known()) } }] },
+        { provide: MatDialog, useValue: { open: dialogOpen } }, { provide: PositionNotesService, useValue: { clear: clearNotes } }] },
     });
   }
 
@@ -354,6 +350,61 @@ describe('MergedTreeComponent', () => {
       expect(status().textContent).toContain('player.statusAllYears');
       el().querySelector<HTMLElement>('app-tree-player-row .clear-player')!.click(); settle();
       expect(el().querySelector('app-tree-player-row')).toBeNull();
+    }));
+
+    it('sagt an der Zeile und am Ende der Liste, wenn ältere Partien fehlen', fakeAsync(() => {
+      setup(saved); mayPrep = true;
+      const part = { limited: true, loaded: 3000, games: 8530, since: '2015.10.11' };
+      playerTree.and.returnValue(of({ color: 's', total: 4, moves: [{ san: 'e4', n: 4, w: 1, d: 1, l: 2 }], ...part }));
+      treeGames.and.callFake((_id: number, _o: unknown, _c: string, line: string[], _f: unknown, skip: number) =>
+        of({ total: 2, skip, limited: true, since: part.since, games: [GAME(skip ? 'b' : 'a', line)] }));
+      open();
+      expect(el().querySelector('.player-limited')!.textContent).toContain('player.limited');
+      el().querySelector<HTMLElement>('.pop-open')!.click(); settle(); settle();
+      expect(el().querySelector('.player-limited')).not.toBeNull();
+      expect(el().querySelector('app-tree-player-games .limited')).withContext('es gibt noch weitere Seiten').toBeNull();
+      el().querySelector<HTMLElement>('app-tree-player-games .more')!.click(); settle();
+      expect(el().querySelector('app-tree-player-games .limited')!.textContent).toContain('player.games.limited');
+      narrow.set(true); settle();
+      expect(el().querySelector('.player-limited')).withContext('am Handy').not.toBeNull();
+      el().querySelector<HTMLElement>('.clear-player')!.click(); settle();
+      expect(el().querySelector('.player-limited')).toBeNull();
+    }));
+
+    it('ohne Kürzung steht nichts davon da', fakeAsync(() => {
+      setup(saved); mayPrep = true; open();
+      expect(el().querySelector('app-tree-player-row')).not.toBeNull();
+      expect(el().querySelector('.player-limited')).toBeNull();
+    }));
+
+    it('an der Tiefengrenze steht der Hinweis statt eines Strichs neben jedem Zug', fakeAsync(() => {
+      setup(saved); mayPrep = true;
+      playerTree.and.returnValue(of({ color: 's', total: 12, moves: [], tooDeep: true })); open();
+      expect(el().querySelector('.pop-text')!.textContent).toContain('player.tooDeep');
+      expect(items().length).toBeGreaterThan(0);
+      expect(el().querySelector('.child-pop')).toBeNull();
+      expect(el().querySelector('.pop-open')).toBeNull();
+    }));
+
+    it('nach einem Farbwechsel passt „von/gegen“ zur neuen Zahl, auch solange der Baum noch lädt', fakeAsync(() => {
+      setup(saved); mayPrep = true; open();
+      expect(page.playerText()).toContain('player.against');
+      mergedTree.and.returnValue(new Subject<MergedTreeResult>());
+      page.setColor('b'); settle();
+      expect(page.stale()).toBeTrue();
+      expect(playerTree.calls.mostRecent().args[2]).toBe('w');
+      expect(page.playerText()).toContain('player.by');
+    }));
+
+    it('mit games=1 in der Adresse beginnt ein neu gewählter Spieler trotzdem mit den Zügen', fakeAsync(() => {
+      setup(); mayPrep = true; open('?moves=e4&color=w&games=1');
+      dialogOpen.and.returnValue({ afterClosed: () => of({ id: 7, name: 'Muster, Kim' }) });
+      el().querySelector<HTMLElement>('.choose-player')!.click(); settle(); settle();
+      expect(el().querySelector('app-tree-player-row')).not.toBeNull();
+      expect(items().length).toBeGreaterThan(0);
+      expect(treeGames).not.toHaveBeenCalled();
+      expect(url()).not.toContain('games');
+      expect(url()).toContain('moves=e4');
     }));
 
     it('ohne Partien sagt es die Zeile', fakeAsync(() => {
@@ -870,15 +921,17 @@ describe('MergedTreeComponent', () => {
     localStorage.removeItem('rh.repertoire.treeTrend');
   }));
 
-  it('Zeichen aus den Repertoires stehen am Zug, in der Grundstellung wird nicht danach gefragt', fakeAsync(() => {
-    setup(); open();
-    expect(showMarks.calls.allArgs().every(a => a[1] === null)).toBeTrue();
+  it('Zeichen aus den Repertoires stehen gleich mit der Liste am Zug, auch in der Grundstellung', fakeAsync(() => {
+    setup(); mergedTree.and.callFake((fen: string) => {
+      const r = answer(fen);
+      return of({ ...r, moves: r.moves.map((m, i) => (i ? m : { ...m, marks: [{ sign: '!', evaluation: '=', repertoireIds: [1] }] })) });
+    });
+    open();
+    expect([...items()].map(i => i.querySelector('.child-san')!.textContent)).toEqual(['e4!', 'd4']);
     items()[0].click(); settle();
-    expect(showMarks.calls.mostRecent().args[0]).toContain(' b ');
-    expect(showMarks.calls.mostRecent().args[1]).toEqual(page.scope());
-    marks.set([{ san: 'c5', sign: '!', evaluation: '=', repertoires: ['Rep 1'] }]); settle();
     expect(items()[0].querySelector('.child-san')!.textContent).toBe('c5!');
     expect(el().querySelector('.child-judgement')!.textContent).toBe('=');
+    expect(el().querySelector('app-tree-move-row .move:last-child')!.textContent).toBe('e4! =');
     page.reload(); settle();
     expect(clearNotes).toHaveBeenCalledTimes(1);
   }));
@@ -948,7 +1001,8 @@ describe('MergedTreeComponent', () => {
     }));
 
     it('nach dem Speichern bleiben Zeichen und Bewertung am Zug, auch am ersten: im Zugpfad und in der Liste davor', fakeAsync(() => {
-      setup(); mergedTree.and.callFake(target({ own: true, ownFile: true }));
+      setup(); mergedTree.and.callFake((fen: string) => target({ own: true, ownFile: true })(fen).pipe(map(r => ({
+        ...r, moves: r.moves.map(m => (m.san === 'e4' ? { ...m, marks: [{ sign: '!?', evaluation: '±', repertoireIds: [1] }] } : m)) }))));
       ownLineNote.and.callFake((_id: number, moves: string[]) => of(moves.join() === 'e4' ? { sign: '!?', evaluation: '±', comment: null } : {}));
       open('?moves=e4');
       expect(el().querySelector('app-tree-move-row .move:last-child')!.textContent).toBe('e4!? ±');
@@ -969,9 +1023,13 @@ describe('MergedTreeComponent', () => {
       const crumbs = () => [...el().querySelectorAll('app-tree-move-row .move')].slice(1).map(c => c.textContent);
       expect(crumbs()).toEqual(['e4!?', 'c5? −+']);
       expect(ownLineNote).toHaveBeenCalledTimes(1);
-      known.set([{ san: 'c5', sign: '!', evaluation: '=', repertoires: ['Rep 2'] }]); settle();
+      const listed = (marks: MergedTreeMark[]) => {
+        mergedTree.and.callFake((fen: string) => target({ own: true, ownFile: true, marks })(fen));
+        page.reload(); page.back(); settle(); page.play('c5'); settle();
+      };
+      listed([{ sign: '!', evaluation: '=', repertoireIds: [2] }]);
       expect(crumbs()[1]).toBe('c5! =');
-      known.set([{ san: 'c5', sign: '!', repertoires: ['Rep 1'] }, { san: 'c5', sign: '?', repertoires: ['Rep 2'] }]); settle();
+      listed([{ sign: '!', repertoireIds: [1] }, { sign: '?', repertoireIds: [2] }]);
       expect(crumbs()[1]).toBe('c5');
     }));
 

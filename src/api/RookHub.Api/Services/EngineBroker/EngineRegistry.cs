@@ -146,6 +146,7 @@ public class EngineRegistry
     /// (im Speicher sekundengenau; nach einem Neustart hilft der minütlich nachgetragene DB-Stempel).</summary>
     public bool IsOnline(ExternalEngineRegistration reg)
     {
+        if (ProviderSecrets.IsRevoked(reg.ProviderSelector)) return false;   // Token widerrufen: keine Arbeit bis zur Neuanmeldung
         var seen = _directory.LastSeen(reg.ProviderSelector) ?? reg.LastSeenAt;
         return seen is { } t && _now() - t <= _options.OnlineWindow;
     }

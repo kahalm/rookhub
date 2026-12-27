@@ -37,6 +37,8 @@ describe('CalcEditionDialogComponent', () => {
     const { fixture, c, el, button, closed } = await open({ chapter: 'KW 8' });
 
     expect(el.querySelector('h2')!.textContent).toContain('calc.series.newEdition');
+    // d14: die lange Adresse passte am Handy nicht ins Feld
+    expect(el.querySelector('input')!.placeholder).toBe('https://youtu.be/…');
     expect(button('common.delete')).toBeNull();
     expect(button('common.save')!.disabled).toBeTrue();
 

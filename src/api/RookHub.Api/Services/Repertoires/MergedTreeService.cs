@@ -100,6 +100,9 @@ public class MergedTreeService
         var mainlines = here.GroupBy(c => c.RepertoireId).ToDictionary(g => g.Key, g => g.Sum(c => c.Mainline));
         foreach (var r in result.Repertoires) r.MainlineCount = mainlines.GetValueOrDefault(r.Id);
         var target = readable.FirstOrDefault(r => r.Target)?.Row;
+        var order = readable.Select((r, i) => (r.Row.Id, i)).ToDictionary(r => r.Id, r => r.i);
+        var marks = (await MarksAsync(from, fresh.ToList(), filter.RepertoiresWithOwnColors, ct))
+            .Where(m => filter.Matches(m.RepertoireId, m.Chapter, m.Color)).ToLookup(m => m.Uci);
         foreach (var s in successors)
         {
             var rows = hits[s.Hash].ToList();
@@ -122,6 +125,15 @@ public class MergedTreeService
                 Transposition = sources.All(r => r.Transposition),
                 VariationOnly = rows.All(r => r.Mainline == 0),
                 Repertoires = sources,
+                Marks = marks[s.Uci].GroupBy(m => (m.Sign, m.Evaluation))
+                    .Select(g => new MergedTreeMarkDto
+                    {
+                        Sign = MoveSignNags.ValueOf(MoveSignNags.Signs, g.Key.Sign),
+                        Evaluation = MoveSignNags.ValueOf(MoveSignNags.Evaluations, g.Key.Evaluation),
+                        RepertoireIds = g.Select(m => m.RepertoireId).Distinct().OrderBy(id => order[id]).ToList(),
+                    })
+                    .OrderBy(m => order[m.RepertoireIds[0]]).ThenBy(m => m.Sign, StringComparer.Ordinal)
+                    .ThenBy(m => m.Evaluation, StringComparer.Ordinal).ToList(),
             });
         }
         result.Moves = result.Moves.OrderByDescending(m => m.LineCount).ThenBy(m => m.San, StringComparer.Ordinal).ToList();
@@ -215,6 +227,28 @@ public class MergedTreeService
                 RepertoireId = g.Key.RepertoireId, Chapter = g.Key.Chapter, Color = g.Key.Color,
                 Lines = g.Count(), Mainline = g.Count(),
             }).ToListAsync(ct);
+
+    private sealed class MarkRow
+    {
+        public string Uci { get; init; } = string.Empty;
+        public int RepertoireId { get; init; }
+        public string Chapter { get; init; } = string.Empty;
+        public string? Color { get; init; }
+        public byte Sign { get; init; }
+        public byte Evaluation { get; init; }
+    }
+
+    /// <summary>Zeichen an den Zügen aus dieser Stellung. Repertoires, deren Zeichen noch nachgetragen werden, fehlen still.</summary>
+    private Task<List<MarkRow>> MarksAsync(long origin, List<int> repertoireIds, List<int> withChapter, CancellationToken ct) =>
+        (from m in _db.RepertoireIndexMarks.AsNoTracking()
+         where m.KeyHash == origin && repertoireIds.Contains(m.RepertoireId)
+         join s in _db.RepertoireIndexStates.AsNoTracking() on m.RepertoireId equals s.RepertoireId
+         where s.MarksVersion == RepertoireMarkIndex.CurrentVersion
+         join l in Lines(withChapter) on new { m.RepertoireId, m.GameIndex } equals new { l.RepertoireId, l.GameIndex }
+         select new MarkRow
+         {
+             Uci = m.Uci, RepertoireId = m.RepertoireId, Chapter = l.Chapter, Color = l.Color, Sign = m.Sign, Evaluation = m.Evaluation,
+         }).Distinct().ToListAsync(ct);
 
     /// <param name="from">Ausgangsstellung für <see cref="Count.Joint"/>; <c>null</c> = nicht nachsehen (Grundstellung).</param>
     /// <param name="withChapter">Nur diese Repertoires nach Kapitel aufteilen.</param>

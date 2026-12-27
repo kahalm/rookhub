@@ -32,6 +32,10 @@ public sealed class LocalEngineBroker(EngineHub hub, LocalBrokerOptions options,
         var target = engine.Local ?? throw new ArgumentException("Not a local engine", nameof(engine));
         using var _ = LogContext.PushProperty("LogTags", LogTags);
 
+        // Engine-Token widerrufen: diese Registrierung bekommt keine Arbeit, bis sich der Provider neu anmeldet.
+        if (directory?.IsRevoked(target.Selector) ?? ProviderSecrets.IsRevoked(target.Selector))
+            return Revoked(engine);
+
         SanitizedWork sanitized;
         try
         {
@@ -63,6 +67,9 @@ public sealed class LocalEngineBroker(EngineHub hub, LocalBrokerOptions options,
             return EngineAnalysisSession.Rejected(503, "too many pending requests for this provider");
         }
 
+        // Widerruf zwischen der Prüfung oben und dem Einreihen: dann hat ihn der Widerruf womöglich nicht mehr gesehen.
+        if (directory?.IsRevoked(target.Selector) == true) job.DropProvider();
+
         try
         {
             await job.Accepted.Task.WaitAsync(options.ProviderTimeout, ct);
@@ -82,6 +89,11 @@ public sealed class LocalEngineBroker(EngineHub hub, LocalBrokerOptions options,
                     engine.Id, options.ProviderTimeout);
             return EngineAnalysisSession.Rejected(503, pickedUp ? ReasonNotStarted : ReasonNotPickedUp);
         }
+        catch (OperationCanceledException) when (job.ProviderDropped.IsCancellationRequested && !ct.IsCancellationRequested)
+        {
+            job.CancelRequester();
+            return Revoked(engine);
+        }
         catch (OperationCanceledException)
         {
             job.CancelRequester();
@@ -93,6 +105,12 @@ public sealed class LocalEngineBroker(EngineHub hub, LocalBrokerOptions options,
             job.CancelRequester();
             return ValueTask.CompletedTask;
         });
+    }
+
+    private EngineAnalysisSession Revoked(EngineRef engine)
+    {
+        logger.LogInformation("EngineBroker: Engine-Token widerrufen engine={EngineId} — keine Arbeit bis zur Neuanmeldung", engine.Id);
+        return EngineAnalysisSession.Rejected(503, ReasonUnreachable);
     }
 
     /// <summary>Das <c>engine</c>-Objekt der Abhol-Antwort in der Form von lila-engine <c>Engine</c>.</summary>

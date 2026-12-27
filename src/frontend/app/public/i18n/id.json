@@ -80,8 +80,6 @@
     "linePaused": "Lini dijeda — lanjutkan di daftar lini",
     "pausedNote": "Lini ini dijeda — hanya muncul karena Anda memilihnya.",
     "reviewNav": "Telusuri lini",
-    "reviewStart": "Ke awal",
-    "reviewEnd": "Ke posisi akhir",
     "reviewEngine": "Mesin",
     "reviewEngineTip": "Mesin aktif/nonaktif (seperti di papan analisis) — diingat di perangkat ini",
     "reviewEngineOffline": "Tidak ada mesin saat offline — penelusuran tetap berfungsi",
@@ -363,6 +361,7 @@
     "groupLibrary": "Analisis & koleksi",
     "groupCommunity": "Komunitas",
     "guess": "Permainan poin",
+    "endgames": "Pelatih permainan akhir",
     "tournamentCalendar": "Kalender turnamen",
     "tournamentHistory": "Turnamen saya",
     "tournamentBookmarks": "Ditandai",
@@ -714,8 +713,7 @@
       "first": "Langkah pertama",
       "previous": "Langkah sebelumnya",
       "next": "Langkah berikutnya",
-      "last": "Langkah terakhir",
-      "flip": "Balik papan"
+      "last": "Langkah terakhir"
     }
   },
   "profile": {
@@ -765,18 +763,15 @@
       "create": "Buat Token",
       "revoke": "Cabut token",
       "revokeConfirm": "Cabut token \"{{name}}\"? Klien tidak akan bisa terhubung lagi.",
-      "revokeConfirmEngine": "Cabut token \"{{name}}\"? Komputer tidak dapat lagi mendaftarkan mesinnya dengan token ini. Mesin yang sedang berjalan tetap bekerja sampai Anda menghapus pendaftarannya di “Mesin eksternal”.",
+      "revokeConfirmEngine": "Cabut token \"{{name}}\"? Mesin yang masuk dengan token ini mulai sekarang tidak mendapat pekerjaan lagi; yang sedang dihitungnya dihentikan dan diteruskan ke mesin lain jika ada. Pendaftarannya di “Mesin eksternal” tetap ada. Setelah komputer masuk dengan token baru, mesin bekerja lagi.",
       "revokeFailed": "Pencabutan gagal",
       "loadFailed": "Gagal memuat token",
       "createFailed": "Gagal membuat token",
       "never": "—",
       "col": {
-        "name": "Nama",
-        "prefix": "Awalan",
         "created": "Dibuat",
         "lastUsed": "Terakhir digunakan",
-        "expires": "Kedaluwarsa",
-        "scope": "Cakupan"
+        "expires": "Kedaluwarsa"
       },
       "dialog": {
         "title": "Token API baru",
@@ -1683,7 +1678,7 @@
       "addSearch": "Cari pemain atau tim",
       "addNoMatch": "Tidak ada partai.",
       "addOther": "Dari siaran lain (Lichess atau chess.com)",
-      "addLinkLabel": "Tautan ke partai atau babak",
+      "addLinkLabel": "Tautan",
       "addLinkHint": "mis. lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 atau chess.com/events/…/03/…",
       "addLoad": "Muat",
       "addLoadFailed": "Siaran tidak dapat dimuat.",
@@ -1694,6 +1689,7 @@
       "removeBoard": "Hapus papan",
       "resultOverlay": "Permainan selesai: {{result}}",
       "extLoading": "Memuat siaran …",
+      "extUnnamed": "Siaran",
       "extPending": "Menunggu {{count}} partai …",
       "extPendingOne": "Menunggu {{count}} partai …",
       "eloAvgTip": "Rata-rata dari {{count}} papan",
@@ -2112,8 +2108,6 @@
       "line": "Lini",
       "infoLine": "Lini penjelasan (tanpa kuis)",
       "selectHint": "Pilih lini di sebelah kiri untuk melihatnya.",
-      "first": "Langkah pertama",
-      "last": "Langkah terakhir",
       "play": "Putar otomatis",
       "pause": "Jeda",
       "prevLine": "Lini sebelumnya",
@@ -2472,11 +2466,11 @@
       "title": "Mode Puzzle Tanpa Batas",
       "open": "Bantuan mode Tanpa batas",
       "gameplayHeading": "Cara bermain",
-      "gameplayP1": "Anda menyelesaikan puzzle catur dengan tingkat kesulitan yang meningkat. Anda mulai pada rating yang dapat dikonfigurasi dan terus naik. Rating naik otomatis melalui fase Fasttrack (lihat di bawah).",
+      "gameplayP1": "Anda menyelesaikan puzzle catur dengan tingkat kesulitan yang meningkat. Anda mulai pada rating yang dapat dikonfigurasi dan terus naik. Rating naik otomatis, mula-mula cepat, kemudian lebih lambat (lihat “Peningkatan kesulitan”).",
       "gameplayP2": "Anda memiliki <strong>3 nyawa</strong>. Permainan berakhir ketika nyawa habis.",
       "movesHeading": "Langkah & Stockfish",
       "movesP1": "Setiap puzzle memiliki <strong>solusi yang dimaksud</strong> (urutan langkah). Selama Anda memainkan langkah yang benar, Anda mengikuti jalur solusi tersebut.",
-      "movesP2": "Jika Anda memainkan <strong>langkah yang salah</strong>, <strong>Stockfish</strong> (mesin catur) mengambil alih sisi lain. Anda kemudian bermain bebas melawan Stockfish. Kekuatannya dapat diatur melalui Kedalaman Stockfish.",
+      "movesP2": "Jika Anda memainkan <strong>langkah yang salah</strong>, <strong>Stockfish</strong> (mesin catur) mengambil alih sisi lain. Anda kemudian bermain bebas melawan Stockfish. Kekuatannya dapat diatur melalui “Kedalaman pencarian komputer”.",
       "movesItem1": "<strong>Skakmat Stockfish</strong> dihitung sebagai solusi alternatif — nyawa tidak berkurang!",
       "movesItem2": "<strong>Stockfish skakmat Anda</strong> — Anda kehilangan satu nyawa",
       "movesItem3": "Permainan melawan Stockfish berlanjut tanpa batas hingga skakmat atau Menyerah",
@@ -2487,9 +2481,9 @@
       "buttonsGiveUp": "<strong>Menyerah</strong> — Menyerah, menghabiskan satu nyawa",
       "settingsHeading": "Pengaturan",
       "settingsStartRating": "<strong>Rating Awal</strong> — Rating puzzle tempat Anda memulai",
-      "settingsStockfishDepth": "<strong>Kedalaman Stockfish</strong> — Kekuatan mesin (1 = sangat lemah, 24 = kekuatan maksimum)",
+      "settingsStockfishDepth": "<strong>Kedalaman pencarian komputer</strong> — Kekuatan mesin (1 = sangat lemah, 24 = kekuatan maksimum)",
       "settingsThemes": "<strong>Tema</strong> — Opsional: hanya tema taktis tertentu (mis. \"garpu pin\")",
-      "fasttrackHeading": "Peningkatan kesulitan (Fasttrack)",
+      "fasttrackHeading": "Peningkatan kesulitan",
       "fasttrackP1": "Peningkatan disesuaikan dengan performa masa lalu Anda: menganalisis sesi terkini dan menghitung rating di mana Anda biasanya kehilangan nyawa.",
       "fasttrackPhase1": "<strong>Fase 1 (Puzzle 1–{{p1End}})</strong> — Peningkatan cepat hingga ambang batas ke-1",
       "fasttrackPhase2": "<strong>Fase 2 (Puzzle {{p2Start}}–{{p2End}})</strong> — Peningkatan dari ambang batas ke-1 ke ke-2",
@@ -2501,7 +2495,7 @@
       "livesHint": "3 nyawa – tiga kesalahan dan sesi berakhir",
       "subtitle": "Kesulitan progresif — seberapa jauh Anda bisa?",
       "startRating": "Rating Awal",
-      "stockfishDepth": "Kedalaman Stockfish",
+      "stockfishDepth": "Kedalaman pencarian komputer",
       "stockfishDepthHint": "1 (lemah) – 24 (kuat)",
       "themes": "Tema",
       "themesPlaceholder": "mis. garpu pin",
@@ -2679,7 +2673,7 @@
       "puzzles": "Puzzle",
       "menu": "Menu",
       "messages": "Pesan",
-      "courseDl": "Unduhan kursus",
+      "courseDl": "Ambil kursus",
       "ci": "CI / Actions",
       "roles": "Peran",
       "uploads": "Unggahan",
@@ -2756,8 +2750,8 @@
         "modeUntil": "Sampai tanggal tertentu",
         "modeIndefinite": "Tanpa batas waktu",
         "dateLabel": "Dikunci sampai dengan",
-        "reasonLabel": "Alasan (opsional)",
-        "reasonHint": "Hanya ditulis ke log server; orang tersebut tidak melihatnya.",
+        "reasonLabel": "Alasan",
+        "reasonHint": "Opsional. Hanya ditulis ke log server; orang tersebut tidak melihatnya.",
         "invalidDate": "Silakan pilih tanggal mulai hari ini.",
         "confirm": "Kunci",
         "statusUntil": "Dikunci hingga {{date}}",
@@ -2825,7 +2819,6 @@
         "study": "Buku studi"
       },
       "filters": {
-        "title": "Filter",
         "reset": "Atur ulang filter",
         "all": "Semua",
         "yes": "Ya",
@@ -2835,12 +2828,11 @@
     "groups": {
       "newGroup": "Grup baru",
       "namePlaceholder": "Nama",
-      "descriptionOptional": "Deskripsi (opsional)",
+      "descriptionOptional": "Deskripsi",
       "create": "Buat",
       "empty": "Belum ada grup yang dibuat.",
       "manageMembers": "Kelola anggota",
       "deleteGroup": "Hapus grup",
-      "everyoneBadge": "Semua orang",
       "everyoneHint": "Setiap pengguna otomatis menjadi anggota grup ini. Keanggotaan tidak dapat diubah. Bagikan buku/kursus dengan grup ini agar terlihat oleh semua orang.",
       "membersOf": "Anggota · {{name}}",
       "addUser": "Tambah pengguna",
@@ -2905,11 +2897,11 @@
     },
     "puzzles": {
       "title": "Puzzle",
-      "backfillBtn": "Bangun tabel tag",
+      "backfillBtn": "Bangun ulang filter tema",
       "backfillRunning": "Memulai…",
-      "backfillConfirm": "Bangun / segarkan tabel tag puzzle sekarang? Ini berjalan sebagai tugas latar belakang.",
-      "backfillStarted": "Backfill tag dimulai (berjalan di latar belakang).",
-      "backfillError": "Backfill tidak dapat dimulai."
+      "backfillConfirm": "Bangun ulang filter tema sekarang? Ini berjalan di latar belakang.",
+      "backfillStarted": "Filter tema sedang dibangun ulang di latar belakang.",
+      "backfillError": "Pembangunan ulang tidak dapat dimulai."
     },
     "menu": {
       "title": "Visibilitas menu",
@@ -2950,6 +2942,7 @@
         "training-videos": "Sesi pelatih",
         "favorites": "Favorit",
         "guess": "Permainan poin",
+        "endgames": "Pelatih permainan akhir",
         "games": "Partai",
         "reconstruct": "Rekonstruksi partai",
         "remembered": "Diingat",
@@ -2972,7 +2965,7 @@
       "release": "Lepaskan"
     },
     "courseDl": {
-      "title": "Unduh kursus dari pengguna",
+      "title": "Ambil kursus dari pengguna",
       "intro": "Salin kursus Chessable milik pengguna ke akun Anda sebagai repertoir atau buku.",
       "introHelp": "Kursus dimuat dengan akses Chessable pengguna tersebut. Hanya pengguna yang menyimpan aksesnya yang tercantum.",
       "selectUser": "Pengguna",
@@ -2981,7 +2974,7 @@
       "noUsers": "Belum ada pengguna yang menyimpan akses Chessable.",
       "noCourses": "Tidak ada kursus untuk pengguna ini.",
       "loadError": "Daftar kursus tidak dapat dimuat.",
-      "importError": "Unduhan tidak dapat dimulai.",
+      "importError": "Kursus tidak dapat diambil.",
       "done": "Di repertoir Anda",
       "failed": "Gagal",
       "queued": "urutan {{n}} dalam antrean",
@@ -3047,7 +3040,7 @@
         "rct_access": "Real Chess Training: masuk di sana dengan akun RookHub dan membuka bab kursus"
       },
       "groupTitle": "Tetapkan peran ke grup",
-      "groupHint": "Setiap anggota grup memiliki peran ini — yang bergabung langsung mendapat haknya, yang keluar kehilangannya. Peran admin dan “Semua orang” tidak tersedia di sini.",
+      "groupHint": "Setiap anggota grup memiliki peran ini — yang bergabung langsung mendapat haknya, yang keluar kehilangannya. Peran admin dan “Semua pengguna yang masuk” tidak tersedia di sini.",
       "rolesForGroup": "Peran grup {{name}}",
       "groups": "Grup: {{names}}",
       "groupRolesSaved": "Peran grup disimpan — langsung berlaku."
@@ -3528,6 +3521,7 @@
       "storedDepth": "Tersimpan · kedalaman {{depth}} — lini baru muncul saat lebih dalam",
       "storedNodes": "Tersimpan · {{nodes}} node — lini baru muncul saat lebih jauh",
       "live": "Langsung",
+      "result": "Hasil",
       "noLines": "Belum ada lini",
       "noLc0": "Tidak ada mesin Lc0 yang terhubung.",
       "pruned": "Lc0 berhenti sendiri pada {{nodes}} node — langkahnya sudah pasti.",
@@ -3836,7 +3830,6 @@
     "lines": "Jalur",
     "calculating": "Menghitung…",
     "engineOff": "Mesin mati",
-    "start": "Mulai",
     "flip": "Balik papan",
     "reset": "Ulang",
     "noMoves": "Belum ada langkah — mainkan langkah di papan.",
@@ -3872,8 +3865,8 @@
       "result": "Hasil",
       "resultOpen": "Tidak diketahui (*)",
       "date": "Tanggal",
-      "event": "Acara (opsional)",
-      "round": "Babak (opsional)",
+      "event": "Acara",
+      "round": "Babak",
       "entryHint": "Masukkan partai di papan, lalu tambahkan ke basis data klub. Anda akan memeriksa pemain di halaman berikutnya.",
       "entryNoRight": "Akun Anda tidak boleh menambahkan partai ke basis data klub. Anda tetap dapat memainkan dan mengunduh partai di sini."
     },
@@ -4054,7 +4047,7 @@
     "byTheme": "Berdasarkan tema",
     "worstThemes": "Tema terlemah",
     "byRating": "Berdasarkan rating (diselesaikan)",
-    "byRatingHint": "Puzzle yang diselesaikan per band rating — arahkan kursor untuk akurasi.",
+    "byRatingHint": "Puzzle yang diselesaikan per band rating, di bawahnya akurasi.",
     "activity": "Aktivitas",
     "levelEmpty": "Level {{level}} belum punya percobaan",
     "levelOther": "Level {{level}}: {{count}} percobaan",
@@ -4077,7 +4070,7 @@
       "title": "Catat aktivitas offline",
       "intro": "Berlatih tanpa layar? Catat partai OTB, studi di papan, latihan puzzle, atau pelajaran — semuanya dihitung ke target Anda seperti aktivitas online.",
       "kind": "Jenis",
-      "note": "Catatan (opsional)",
+      "note": "Catatan",
       "add": "Tambah",
       "saved": "Aktivitas disimpan",
       "deleted": "Aktivitas dihapus",
@@ -4120,7 +4113,7 @@
       "startedAt": "Dimulai pada",
       "endedAt": "Selesai pada",
       "startEndHint": "Mengedit satu kolom memperbarui yang lain secara otomatis; waktu selesai tidak boleh di masa depan.",
-      "noteLabel": "Catatan (opsional)",
+      "noteLabel": "Catatan",
       "notePlaceholder": "mis. “pelajaran dengan Alice, latihan pembukaan”",
       "saveEntry": "Simpan entri",
       "savedEntry": "Disimpan: {{minutes}} menit",
@@ -4300,7 +4293,7 @@
       "endless": {
         "t": "Mode tanpa batas",
         "p": [
-          "Dalam mode tanpa batas, Anda memecahkan rangkaian puzzle yang terus makin sulit sampai terlalu banyak kesalahan. Anda sendiri yang mengatur Elo awal, tema, ambang jalur cepat, dan kedalaman Stockfish.",
+          "Dalam mode tanpa batas, Anda memecahkan rangkaian puzzle yang terus makin sulit sampai terlalu banyak kesalahan. Anda sendiri yang mengatur Elo awal, tema, ambang batas, dan kedalaman pencarian komputer.",
           "Skor tertinggi dan sesi yang selesai disimpan; lihat riwayatnya di ☰ → Akun → Riwayat Puzzle dan arsipkan sesi lama."
         ]
       },
@@ -4401,6 +4394,13 @@
         "p": [
           "Dalam permainan poin Anda menebak partai yang sudah dianalisis langkah demi langkah: Anda mengambil satu sisi, memainkan langkah Anda, dan langsung mendapat poin – diukur terhadap langkah yang benar-benar dimainkan, dinilai oleh mesin.",
           "“Partai master” terbuka untuk semua orang, bahkan tanpa akun; di sana Anda memainkan sisi pemenang. Saat masuk, Anda juga dapat memainkan partai Anda sendiri di “Analisis Anda sendiri” dan memilih sisi – tambahkan partai sebagai PGN dan partai dianalisis di latar belakang."
+        ]
+      },
+      "endgames": {
+        "t": "Pelatih permainan akhir",
+        "p": [
+          "Mainkan permainan akhir dasar melawan bot yang bertahan selama mungkin.",
+          "Anda memegang buah dan melangkah lebih dulu; bot bermain dengan raja saja. Skakmat menang; pat, 50 langkah tanpa memakan, posisi yang sama tiga kali, atau kehilangan buah terakhir berarti remis. Anda boleh membatalkan langkah, tetapi partai itu tidak dihitung untuk hasil terbaik Anda. Dengan akun, kemajuan Anda berlaku di semua perangkat Anda; tanpa akun hanya di perangkat ini."
         ]
       },
       "games": {
@@ -4615,7 +4615,7 @@
   "solveMode": {
     "title": "Bagaimana Anda ingin bermain di sini?",
     "titleFor": "Bagaimana Anda ingin memainkan “{{scope}}”?",
-    "intro": "Pilihan Anda diingat di perangkat ini — Anda dapat beralih kapan saja.",
+    "intro": "Pilihan Anda diingat di perangkat ini.",
     "training": "Mode latihan",
     "trainingDesc": "Bidak tetap di tempatnya: Anda mengetuk petak awal dan tujuan dan terus memainkan langkah di kepala.",
     "easy": "Mode mudah",
@@ -4670,7 +4670,7 @@
       "title": "Analisis di latar belakang",
       "depth": "Kedalaman target",
       "lines": "Lini",
-      "titleLabel": "Judul (opsional)",
+      "titleLabel": "Judul",
       "hint": "Berjalan segera setelah mesin latar belakang senggang dan dijeda saat Anda menganalisis langsung dengan mesin eksternal. Hasilnya ada di “Tugas analisis”.",
       "costHint": "Patokan: setiap kedalaman di atas ~27 memakan beberapa kali lipat dari sebelumnya; 4+ lini melipatgandakan waktu lagi.",
       "noEngine": "Tidak ada mesin latar belakang yang diatur di profil Anda.",
@@ -4956,6 +4956,71 @@
       "moveFailed": "Langkah itu tidak berlaku di posisi ini.",
       "games": "Partai ({{count}})",
       "anonHint": "Anda bisa menelusuri tanpa akun. Meminta partai untuk dihitung memerlukan login, karena memakai waktu mesin milik seseorang."
+    }
+  },
+  "endgames": {
+    "title": "Pelatih permainan akhir",
+    "intro": "Mainkan permainan akhir dasar melawan bot yang bertahan selama mungkin.",
+    "help": "Anda memegang buah dan melangkah lebih dulu; bot bermain dengan raja saja. Skakmat menang; pat, 50 langkah tanpa memakan, posisi yang sama tiga kali, atau kehilangan buah terakhir berarti remis. Anda boleh membatalkan langkah, tetapi partai itu tidak dihitung untuk hasil terbaik Anda. Dengan akun, kemajuan Anda berlaku di semua perangkat Anda; tanpa akun hanya di perangkat ini.",
+    "back": "Kembali ke permainan akhir",
+    "computing": "Menghitung permainan akhir …",
+    "tableFailed": "Permainan akhir tidak dapat dihitung di perangkat ini.",
+    "yourTurn": "Giliran Anda: skakmat raja hitam.",
+    "botTurn": "Bot melangkah …",
+    "yourMoves": "Langkah Anda",
+    "shortest": "Mat terpendek",
+    "perfect": "Itu mat terpendek yang mungkin.",
+    "newBest": "Hasil terbaik baru!",
+    "accountFull": "Akun Anda tidak dapat menampung perangkat lain. Yang Anda selesaikan di sini hanya disimpan di perangkat ini.",
+    "notSaved": "Kemajuan Anda tidak dapat disimpan di perangkat ini.",
+    "takeBack": "Batalkan langkah",
+    "takenBack": "Dibatalkan: {{count}}",
+    "takenBackResult": "Langkah dibatalkan: {{count}}. Selesai, tetapi tidak dihitung untuk hasil terbaik Anda.",
+    "newPosition": "Posisi baru",
+    "samePosition": "Posisi yang sama lagi",
+    "hard": "Sulit: raja di tengah",
+    "hardNext": "Berlaku mulai posisi berikutnya.",
+    "moves": "Langkah",
+    "progress": {
+      "none": "Belum diselesaikan",
+      "solved": "Selesai: {{count}}×",
+      "best": "hasil terbaik: mat terpendek +{{count}}",
+      "perfect": "hasil terbaik: mat terpendek"
+    },
+    "themes": {
+      "queen": {
+        "title": "Raja dan menteri",
+        "text": "Giring raja ke tepi dan skakmat tanpa membuatnya pat."
+      },
+      "rook": {
+        "title": "Raja dan benteng",
+        "text": "Potong jalan raja dengan benteng dan dekatkan raja Anda."
+      },
+      "rooks": {
+        "title": "Raja dan dua benteng",
+        "text": "Dorong raja mundur baris demi baris dengan kedua benteng."
+      }
+    },
+    "end": {
+      "mate": {
+        "title": "Skakmat!"
+      },
+      "stalemate": {
+        "title": "Remis karena pat",
+        "text": "Raja hitam tidak sedang diskak, tetapi tidak punya langkah sah: semua petak bertanda tertutup baginya. Karena itu partai berakhir remis. Batalkan langkah dan sisakan satu petak untuk raja, atau beri skak."
+      },
+      "material": {
+        "title": "Remis: tidak ada buah lagi",
+        "text": "Raja memakan buah terakhir Anda, dan raja sendirian tidak bisa memberi mat. Batalkan langkah dan jaga buah tetap terlindung atau jauh dari raja."
+      },
+      "repetition": {
+        "title": "Remis karena pengulangan",
+        "text": "Posisi yang sama muncul tiga kali. Batalkan langkah dan coba rencana lain."
+      },
+      "fifty": {
+        "title": "Remis karena aturan 50 langkah",
+        "text": "50 langkah berlalu tanpa memakan. Mulai lagi dan gunakan raja serta buah bersama-sama."
+      }
     }
   },
   "tournamentDirectory": {
@@ -5316,7 +5381,7 @@
   "kids": {
     "endless": {
       "title": "Tanpa batas",
-      "tileHint": "Sejauh yang kamu bisa – dengan tiga hati",
+      "tileHint": "Sejauh yang kamu bisa – dengan tiga hati",
       "task": "Temukan langkah terbaik!",
       "hearts": "Sisa {{count}} hati",
       "heartsOne": "Sisa {{count}} hati",
@@ -5329,8 +5394,8 @@
     },
     "home": {
       "title": "KidHub",
-      "subtitle": "Puzzle catur untuk dipecahkan – mulai dari yang sangat mudah, level demi level.",
-      "savedAccount": "Progresmu tersimpan di akunmu – sama di setiap perangkat.",
+      "subtitle": "Puzzle catur untuk dipecahkan – mulai dari yang sangat mudah, level demi level.",
+      "savedAccount": "Progresmu tersimpan di akunmu – sama di setiap perangkat.",
       "savedDevice": "Progresmu tersimpan di perangkat ini. Masuk supaya ada di setiap perangkat.",
       "start": "Ayo: level {{level}}",
       "continue": "Lanjut ke level {{level}}",
@@ -5350,7 +5415,7 @@
       "lockedHint": "Level ini masih terkunci. Selesaikan level sebelumnya dulu!",
       "runAt": "Puzzle {{n}} dari {{total}}",
       "runAtShort": "{{n}} dari {{total}}",
-      "empty": "Level sedang disiapkan – coba lagi sebentar lagi.",
+      "empty": "Level sedang disiapkan – coba lagi sebentar lagi.",
       "progress": "{{done}} dari {{total}} puzzle",
       "completed": "Level selesai!",
       "stars": "{{stars}} bintang",
@@ -5374,7 +5439,7 @@
     "themes": {
       "mate1": {
         "name": "Mat dalam 1",
-        "task": "Skakmat raja – hanya dengan satu langkah!"
+        "task": "Skakmat raja – hanya dengan satu langkah!"
       },
       "promote": {
         "name": "Promosi",
@@ -5382,7 +5447,7 @@
       },
       "capture": {
         "name": "Bidak gratis",
-        "task": "Ada bidak yang tidak terlindungi – ambil! Setelah itu masih ada satu langkah lagi yang harus ditemukan."
+        "task": "Ada bidak yang tidak terlindungi – ambil! Setelah itu masih ada satu langkah lagi yang harus ditemukan."
       },
       "fork": {
         "name": "Garpu",
@@ -5390,11 +5455,11 @@
       },
       "skewer": {
         "name": "Tusuk sate",
-        "task": "Serang bidak besar – ada satu lagi yang menunggu di belakangnya!"
+        "task": "Serang bidak besar – ada satu lagi yang menunggu di belakangnya!"
       },
       "mate2": {
         "name": "Mat dalam 2",
-        "task": "Skakmat – kamu butuh dua langkah untuk itu!"
+        "task": "Skakmat – kamu butuh dua langkah untuk itu!"
       },
       "pin": {
         "name": "Pin",
@@ -5402,7 +5467,7 @@
       },
       "discovered": {
         "name": "Serangan tersingkap",
-        "task": "Pindahkan satu bidak – dan bidak di belakangnya menyerang!"
+        "task": "Pindahkan satu bidak – dan bidak di belakangnya menyerang!"
       },
       "other": {
         "name": "Puzzle",
@@ -5410,14 +5475,14 @@
       }
     },
     "feedback": {
-      "yourTurnWhite": "Giliranmu – kamu main Putih!",
-      "yourTurnBlack": "Giliranmu – kamu main Hitam!",
+      "yourTurnWhite": "Giliranmu – kamu main Putih!",
+      "yourTurnBlack": "Giliranmu – kamu main Hitam!",
       "good": "Benar! Sekarang lanjutkan …",
-      "wrong": "Ups – bukan yang itu. Coba lagi!",
+      "wrong": "Ups – bukan yang itu. Coba lagi!",
       "alternative": "Itu juga langkah bagus! Tapi di sini kita mencari yang lain.",
       "solved1": "Hebat!",
       "solved2": "Bagus sekali!",
-      "solved3": "Brilian – terpecahkan!",
+      "solved3": "Brilian – terpecahkan!",
       "solved4": "Keren!"
     },
     "hint": "Petunjuk",
@@ -5441,10 +5506,10 @@
     "stars": {
       "title": "Berburu Bintang",
       "tileHint": "Satu bidak, banyak bintang",
-      "intro": "Makan semua bintang – tepat satu di setiap langkah!",
+      "intro": "Makan semua bintang – tepat satu di setiap langkah!",
       "stage": "Tahap {{stage}}",
       "round": "Puzzle {{n}} dari {{total}}",
-      "task": "Makan semua bintang – tepat satu di setiap langkah!",
+      "task": "Makan semua bintang – tepat satu di setiap langkah!",
       "left": "Sisa {{count}} bintang",
       "leftOne": "Sisa {{count}} bintang",
       "completed": "Tahap selesai!",
@@ -5459,7 +5524,7 @@
         "playOne": "Giliranmu! Sisa {{count}} bintang.",
         "good": "Nyam! Sisa {{count}} bintang.",
         "goodOne": "Nyam! Sisa {{count}} bintang.",
-        "empty": "Ups – setiap langkah harus memakan bintang!",
+        "empty": "Ups – setiap langkah harus memakan bintang!",
         "deadEnd": "Dari sana kamu tidak bisa mencapai semua bintang. Coba yang lain!",
         "solved": "Semua bintang sudah dimakan! 🌟"
       },
@@ -5469,8 +5534,8 @@
         "hint": "Pilih sendiri bidak dan jumlah bintangnya",
         "piece": "Bidak",
         "count": "Jumlah bintang",
-        "manyWays": "Banyak bintang: ada beberapa jalan — jalan mana pun yang memakan semua bintang dihitung.",
-        "tooMany": "Bintangnya terlalu banyak untuk bidak ini sekarang — coba lebih sedikit.",
+        "manyWays": "Banyak bintang: ada beberapa jalan — jalan mana pun yang memakan semua bintang dihitung.",
+        "tooMany": "Bintangnya terlalu banyak untuk bidak ini sekarang — coba lebih sedikit.",
         "less": "Lebih sedikit bintang",
         "more": "Lebih banyak bintang",
         "range": "2 sampai {{max}} bintang · tahan untuk menghitung lebih cepat",
@@ -5478,7 +5543,7 @@
       }
     },
     "authIntro": {
-      "login": "Kamu bisa bermain tanpa akun. Dengan akun gratis progresmu ada di setiap perangkat – akunnya sama dengan di RookHub.",
+      "login": "Kamu bisa bermain tanpa akun. Dengan akun gratis progresmu ada di setiap perangkat – akunnya sama dengan di RookHub.",
       "register": "Kamu bisa bermain tanpa akun. Akun membawa progresmu ke setiap perangkat dan juga berlaku di RookHub."
     }
   },
@@ -5558,7 +5623,8 @@
     },
     "shared": {
       "notFound": "Partai yang dibagikan ini tidak ada (lagi).",
-      "intro": "Partai yang disusun dari ingatan: langkah, posisi tunggal, dan celah di antaranya. Klik untuk menelusuri, atau gunakan tombol panah.",
+      "intro": "Partai yang disusun dari ingatan: langkah, posisi tunggal, dan celah di antaranya.",
+      "introKeys": "Klik untuk menelusuri, atau gunakan tombol panah.",
       "position": "Posisi yang diingat",
       "nothing": "Belum ada yang dicatat untuk partai ini.",
       "gapToPosition": "jalan menuju posisi yang diingat tidak diketahui",
@@ -5612,7 +5678,7 @@
       "here": "Celah",
       "needPosition": "Catat posisi setelah celah, lalu langkah di antaranya dapat dicari.",
       "discard": "Buang usulan",
-      "walkHint": "Telusuri lini dengan ← → dan berhenti di tempat Anda mengenali posisinya.",
+      "walkHint": "Telusuri lini dan berhenti di tempat Anda mengenali posisinya.",
       "positionFits": "Posisi ini benar",
       "positionCorrect": "Koreksi posisi ini",
       "acceptLine": "Ambil seluruh lini"
@@ -5625,10 +5691,6 @@
     "sideWhite": "Putih",
     "sideBlack": "Hitam",
     "plyPosition": "Langkah {{shown}} dari {{total}}",
-    "plyPrev": "Mundur satu langkah (panah kiri)",
-    "plyNext": "Maju satu langkah (panah kanan)",
-    "plyFirst": "Ke awal",
-    "plyLast": "Ke akhir",
     "continueHere": "Lanjutkan dari sini",
     "arrowHint": "Tombol panah ← → menelusuri langkah. Jika kursor Anda di kolom langkah, klik papan dulu.",
     "generated": "dihasilkan",
@@ -6004,7 +6066,8 @@
       "deviationItemOne": "{{move}} alih-alih {{instead}} — dimainkan {{n}}×"
     },
     "title": "Persiapan melawan lawan",
-    "intro": "Cari pemain mana pun di basis data partai (ChessBase Megabase dan Lumbra’s GigaBase): profil pembukaan, pohon pembukaan, dan partai terbaru untuk diputar ulang.",
+    "intro": "Lihat pembukaan dan partai terbaru lawan Anda.",
+    "introMore": "Cari pemain mana pun di basis data partai (ChessBase Megabase dan Lumbra’s GigaBase): profil pembukaan, pohon pembukaan, dan partai terbaru untuk diputar ulang.",
     "searchLabel": "Nama atau ID FIDE",
     "searchHint": "Awal nama: “Carlsen”, “Carlsen, M” atau “Magnus Carlsen”",
     "searchError": "Pencarian gagal. Silakan coba lagi.",

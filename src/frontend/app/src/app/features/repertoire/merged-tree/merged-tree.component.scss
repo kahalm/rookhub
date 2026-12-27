@@ -60,6 +60,9 @@
 .tree-panel { flex: 1 1 220px; min-height: 220px; display: flex; flex-direction: column; overflow: hidden; }
 .tree-panel app-repertoire-tree { flex: 1 1 0; min-height: 0; height: auto; display: flex; flex-direction: column; }
 .train-here { flex: none; min-height: 44px; }
+.player-limited { flex: none; display: flex; align-items: flex-start; gap: 6px; margin: 0; padding: 4px 12px 8px; font-size: 0.8rem;
+  background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent); color: var(--rh-warn); }
+.player-limited mat-icon { flex: none; font-size: 18px; width: 18px; height: 18px; }
 .state { display: block; padding: 0 12px; }
 .empty-state { text-align: center; padding: 2rem 1rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
 .empty-state p { margin: 0 0 12px; }

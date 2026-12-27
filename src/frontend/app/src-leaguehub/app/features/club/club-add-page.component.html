@@ -42,7 +42,7 @@
         @if (store.dbNote(); as note) { <p class="small db-note" role="status">{{ note }}</p> }
         @if (store.portionNote(); as note) { <p class="small portion-note" role="status">{{ note }}</p> }
         @if (store.draft(); as d) {
-          <p class="small muted draft-note">Die Liste liegt online als Entwurf — brichst du ab, machst du später unter „Deine offenen Listen" weiter@if (!share) {, und ein Verwalter kann den Import fertigstellen}.
+          <p class="small muted draft-note">Die Liste liegt online als Entwurf — brichst du ab, machst du später unter „Deine offenen Listen“ weiter@if (!share) {, und ein Verwalter kann den Import fertigstellen}.
             @if (store.resumedFrom(); as who) { <b>Du stellst die Liste von {{ who }} fertig.</b> }</p>
         }
         <lh-club-import-review [review]="rv" [client]="client" [pgn]="store.pgn()" [remembers]="!share" [draftId]="share ? null : (store.draft()?.id ?? null)"
@@ -86,7 +86,7 @@
           @for (d of store.drafts(); track d.ref) {
             <li>
               <span>{{ store.draftTitle(d) }}</span>
-              <span class="muted">{{ store.draftState(d) }} · {{ when(d.updatedAt) }}</span>
+              <span class="muted">{{ store.draftState(d) }}&nbsp;· <span class="scan-when">{{ when(d.updatedAt) }}</span></span>
               <button type="button" class="btn-sec" [disabled]="store.resuming()" (click)="store.resume(d)">Weiter</button>
               <button type="button" class="btn-link" (click)="store.discardDraft(d)">Verwerfen</button>
             </li>
@@ -101,7 +101,7 @@
           @for (d of store.othersDrafts(); track d.ref) {
             <li>
               <span>{{ store.draftTitle(d) }}</span>
-              <span class="muted">{{ store.draftState(d) }} · {{ d.viaShareLink ? 'über Teilen-Link' : (d.owner ?? 'mit Konto') }} · {{ when(d.updatedAt) }}</span>
+              <span class="muted">{{ store.draftState(d) }}&nbsp;· {{ d.viaShareLink ? 'über Teilen-Link' : (d.owner ?? 'mit Konto') }}&nbsp;· <span class="scan-when">{{ when(d.updatedAt) }}</span></span>
               <button type="button" class="btn-sec" [disabled]="store.resuming()" (click)="store.resume(d)">Fertigstellen</button>
               <button type="button" class="btn-link" (click)="store.discardDraft(d)">Verwerfen</button>
             </li>

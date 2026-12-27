@@ -112,7 +112,7 @@ const WRONG_MOVE_SHOW_MS = 700;
           </div>
           <div class="side">
             @if (it.target) {
-              <p class="task">{{ it.segment.question?.prompt || ('trainingVideos.drill.findMove' | translate) }}</p>
+              <p class="task">{{ (it.segment.question?.prompt | san: 'text') || ('trainingVideos.drill.findMove' | translate) }}</p>
             }
             @if (message(); as m) {
               <p class="msg" [class.ok]="status() === 'solved'" [class.bad]="status() === 'wrong'" role="status">{{ m }}</p>
@@ -132,7 +132,7 @@ const WRONG_MOVE_SHOW_MS = 700;
               @if (seg.comment) {
                 <section class="block">
                   <h3>{{ 'trainingVideos.trainerComment' | translate }}</h3>
-                  <p>{{ seg.comment }}</p>
+                  <p>{{ seg.comment | san: 'text' }}</p>
                   @if (seg.quote) { <p class="quote">{{ 'trainingVideos.quote' | translate: { text: seg.quote } }}</p> }
                 </section>
               }
@@ -140,7 +140,7 @@ const WRONG_MOVE_SHOW_MS = 700;
                 <p><span class="lbl">{{ 'trainingVideos.drill.answerLine' | translate }}:</span> {{ line | san: 'text' }}</p>
               }
               @if (seg.question?.explanation; as ex) {
-                <section class="block"><h3>{{ 'trainingVideos.drill.explanation' | translate }}</h3><p>{{ ex }}</p></section>
+                <section class="block"><h3>{{ 'trainingVideos.drill.explanation' | translate }}</h3><p>{{ ex | san: 'text' }}</p></section>
               }
               @if (seg.variations) {
                 <section class="block"><h3>{{ 'trainingVideos.drill.variations' | translate }}</h3><p class="variations">{{ seg.variations | san: 'text' }}</p></section>

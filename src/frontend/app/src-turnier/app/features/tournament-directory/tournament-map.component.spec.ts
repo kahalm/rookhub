@@ -4,6 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
+import { setDarkTheme, textContrast } from '@rh/testing/contrast';
 import { MapView, TournamentMapComponent } from './tournament-map.component';
 import { DirectoryEntry } from './tournament-directory.model';
 
@@ -504,16 +505,56 @@ describe('TournamentMapComponent', () => {
     expect(rows).toEqual(['Turnier 1', 'Turnier 2']);
   });
 
+  it('hält die Liste im dunklen Design lesbar: Popup in Dialogfarbe, Name und Datum ≥ 4,5:1 (d14)', () => {
+    const before = setDarkTheme(true);
+    try {
+      centredOn(entry('1', 47.2178, 11.6411, 'Region'),
+                entry('2', 47.2178, 11.6411, 'Region'));
+      const row = openGroupAtCentre().querySelector<HTMLElement>('.tm-group-row')!;
+      expect(textContrast(row.querySelector<HTMLElement>('.tm-group-name')!)).toBeGreaterThanOrEqual(4.5);
+      expect(textContrast(row.querySelector<HTMLElement>('.tm-group-when')!)).toBeGreaterThanOrEqual(4.5);
+    } finally {
+      setDarkTheme(before);
+    }
+  });
+
+  // d14-t-karte-legende-ueber-popup: der Kasten liegt über Leaflets Karten-Ebene, am Handy also über dem Popup
+  it('offenes Popup: „Einfärben nach“ tritt zurück und kommt danach wieder; mit E-Ink (unter der Karte) bleibt es', () => {
+    centredOn(entry('1', 47.2178, 11.6411, 'Region'), entry('2', 47.2178, 11.6411, 'Region'));
+    const chrome = () => { fixture.detectChanges(); return getComputedStyle(fixture.nativeElement.querySelector('.map-chrome')).visibility; };
+    expect(chrome()).toBe('visible');
+    openGroupAtCentre();
+    expect(chrome()).toBe('hidden');
+    fixture.nativeElement.querySelector('.map-wrap').classList.add('eink');
+    expect(chrome()).toBe('visible');
+    fixture.nativeElement.querySelector('.map-wrap').classList.remove('eink');
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (component as any).map.closePopup();
+    expect(chrome()).toBe('visible');
+  });
+
+  it('lange Liste im Popup: Weiterscroll-Schatten am unteren Rand (d14)', () => {
+    centredOn(...Array.from({ length: 30 }, (_, i) => entry(String(i + 1), 47.2178, 11.6411, 'Region')));
+    const style = getComputedStyle(openGroupAtCentre().querySelector('.tm-group-list')!);
+    expect(style.backgroundImage).toContain('radial-gradient');
+    expect(style.backgroundAttachment).toBe('local, scroll');
+  });
+
   it('führt von der Liste in die Kurzansicht und wieder zurück', () => {
     centredOn(entry('1', 47.2178, 11.6411, 'Region'),
               entry('2', 47.2178, 11.6411, 'Region'));
     const popup = openGroupAtCentre();
+    // Der Knoten allein genügt nicht: das geschlossene Popup steht während des Ausblendens noch im Dokument (d14).
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const open = (): boolean => !!(component as any).popupContent.openPopup;
 
     popup.querySelectorAll<HTMLButtonElement>('.tm-group-row')[1].click();
 
     expect(popup.querySelector('.tc-name')?.textContent?.trim()).toBe('Turnier 2');
+    expect(open()).withContext('Popup nach dem Tippen auf die Zeile geschlossen').toBeTrue();
 
     popup.querySelector<HTMLButtonElement>('.tm-group-back')!.click();
+    expect(open()).withContext('Popup nach „Zurück“ geschlossen').toBeTrue();
 
     expect(popup.querySelectorAll('.tm-group-row').length).toBe(2);
     expect(popup.querySelector('.tc')).withContext('Kurzansicht nicht abgeräumt').toBeNull();

@@ -1107,6 +1107,10 @@ describe('EbookBoardComponent', () => {
       expect(c.mode()).toBe('free');
     });
 
+    it('d14: Zugrecht unbekannt → der Satz nennt die angenommene Farbe', () => {
+      expect(statusText(make({ ...D, solvable: true, opponentFirst: false, sideKnown: false }))).toBe('ebooks.board.yourMoveBlack');
+    });
+
     it('normale Aufgabe unverändert: Seite am Zug löst sofort, kein vorgespielter Zug, gewohnter Satz — auch bei alten Antworten ohne die Felder', fakeAsync(() => {
       for (const d of [D, { ...D, solvable: true, opponentFirst: false }]) {
         TestBed.resetTestingModule();

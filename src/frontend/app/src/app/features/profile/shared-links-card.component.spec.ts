@@ -95,6 +95,33 @@ describe('SharedLinksCardComponent', () => {
     expect(failing.nativeElement.querySelector('.error')).not.toBeNull();
   });
 
+  it('d14-rk-profil-teilen-link-knoepfe-getrennt: beide Knöpfe in einer Zeile, schmal „Widerrufen“ nur als Symbol', () => {
+    const el: HTMLElement = render().nativeElement;
+    el.style.display = 'block';
+    el.style.width = '338px';
+    const row = el.querySelector('li.row')!;
+    const open = row.querySelector('.actions > a.open')!.getBoundingClientRect();
+    const revoke = row.querySelector('.actions > button.revoke')!;
+    const box = revoke.getBoundingClientRect();
+    expect(Math.abs((open.top + open.bottom) / 2 - (box.top + box.bottom) / 2)).toBeLessThan(2);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.right).toBeLessThanOrEqual(row.getBoundingClientRect().right + 0.5);
+    expect(getComputedStyle(revoke.querySelector('.lbl')!).display).toBe('none');
+    expect(revoke.getAttribute('aria-label')).toBe('profile.sharedLinks.revoke');
+    el.style.width = '568px';
+    expect(getComputedStyle(revoke.querySelector('.lbl')!).display).not.toBe('none');
+  });
+
+  it('d14-Nachsicht: Umbruch der Angaben beginnt keine Zeile mit einem Trennpunkt, Daten bleiben ganz', () => {
+    const el: HTMLElement = render().nativeElement;
+    const meta = el.querySelector('li.row .meta')!;
+    expect(meta.classList).toContain('rh-dots');
+    expect(meta.textContent).not.toContain('·');
+    expect(meta.children.length).toBe(2);
+    expect(getComputedStyle(meta.querySelector('.when')!).whiteSpace).toBe('nowrap');
+  });
+
   it('d6-rk-profil-teilen-links-textstapel: Erklärung hinter dem ?, kein Hinweis-Absatz und keine Pfadkürzel', () => {
     const el: HTMLElement = render().nativeElement;
     expect(el.querySelector('h4 app-help-hint')).not.toBeNull();

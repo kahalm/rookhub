@@ -8,6 +8,8 @@
 /* Das ⓘ am Titel gibt es nur am Handy — breit steht der Satz samt ⓘ in der Einleitung (Falz-Runde 16.10.). */
 .eb-title-hint { display: none; }
 .eb-page--anon .eb-title-hint { display: inline-flex; }
+/* Ohne Einleitungssatz (Gast, Handy) bringt der Kopf den Abstand selbst mit (d14-rk-ebooks-kopf-klebt-am-naechsten-block). */
+.eb-page--anon .header { margin-bottom: 8px; }
 /* Ohne Anmeldung (0.778.0): Banner nach DESIGN 5.11 — getönt, Symbol links, Text flexibel, ein Knopf rechts. */
 .eb-anon {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; padding: 8px 12px; border-radius: 8px;
@@ -139,6 +141,7 @@
      übereinander (Titelbild und Titel führen ebenfalls in den Leser; der Name steht im aria-label). ≈ 9 statt 16
      Bildschirme; Gliederung über die Seitenwahl (4.6 Regel 11). */
   .intro { display: none; }
+  .header { margin-bottom: 8px; }
   .eb-title-hint { display: inline-flex; }
   .eb-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .eb-card {
@@ -181,7 +184,9 @@
   font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
   mat-icon { font-size: 18px; width: 18px; height: 18px; color: var(--rh-accent); }
 }
-.eb-folder-title { border: 0; padding: 0; background: transparent; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.eb-folder-title { border: 0; padding: 0; background: transparent; text-align: left; cursor: pointer; color: inherit;
+  /* Nicht `font: inherit`: das setzte Schriftstärke und Zeilenabstand aus .eb-title zurück. */
+  font-family: inherit; font-size: inherit; letter-spacing: inherit; }
 .eb-card--folder { outline: 2px solid color-mix(in srgb, var(--rh-accent) 35%, transparent); }
 
 /* Niedrige Fenster (Boox 200 % = 480 × 640, DESIGN 4.6 „Niedrige Fenster“): ohne Anmeldung begann das erste Buch bei 44 %

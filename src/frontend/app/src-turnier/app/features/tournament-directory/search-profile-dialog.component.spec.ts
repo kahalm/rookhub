@@ -9,6 +9,7 @@ import { GeolocationService } from '../../core/geolocation.service';
 import { SearchProfileDialogComponent } from './search-profile-dialog.component';
 import { SearchProfile } from './tournament-directory.model';
 import { setEinkActive } from '@rh/core/eink';
+import { contrast, parseColor, resolveColor, setDarkTheme } from '@rh/testing/contrast';
 
 describe('SearchProfileDialogComponent', () => {
   let fixture: ComponentFixture<SearchProfileDialogComponent>;
@@ -168,9 +169,22 @@ describe('SearchProfileDialogComponent', () => {
     } finally {
       setEinkActive(false);
     }
-    // ohne E-Ink bleibt Materials Vorgabe (blasse Restspur)
-    expect(getComputedStyle((fixture.nativeElement as HTMLElement).querySelector('.radius .mdc-slider__track--inactive')!).opacity).toBe('0.24');
+    expect(getComputedStyle((fixture.nativeElement as HTMLElement).querySelector('.radius .mdc-slider__track--inactive')!).opacity).toBe('0.65');
   });
+
+  // d14-t-umkreis-regler-spur-dunkel: Materials Restspur hatte auf der dunklen Dialogfläche 1,1:1
+  for (const dark of [false, true]) {
+    it(`Restspur des Umkreis-Reglers mindestens 3:1 gegen die Dialogfläche (${dark ? 'dunkel' : 'hell'})`, async () => {
+      const before = setDarkTheme(dark);
+      try {
+        await setup();
+        const track = getComputedStyle((fixture.nativeElement as HTMLElement).querySelector('.radius .mdc-slider__track--inactive')!);
+        const [r, g, b, a] = parseColor(track.backgroundColor);
+        const surface = resolveColor(dark ? 'var(--mat-sys-surface-container-high)' : 'var(--mat-sys-surface)');
+        expect(contrast([r, g, b, a * Number(track.opacity)], surface)).toBeGreaterThanOrEqual(3);
+      } finally { setDarkTheme(before); }
+    });
+  }
 
   it('macht aus einer Null-Teilnehmerzahl kein Filterkriterium', async () => {
     await setup();

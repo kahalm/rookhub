@@ -1,17 +1,22 @@
+import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { provideTranslateService } from '@ngx-translate/core';
+import { registerFormatLocaleData } from '../../core/locale-data';
 import { LockUserDialogComponent } from './lock-user-dialog.component';
 import { lockEndFromDate, todayIso } from './lock-user.util';
 
 /** Codereview P-4: „Sperren …“-Dialog — bis einschließlich eines Tages oder unbefristet, Grund optional. */
 describe('LockUserDialogComponent', () => {
+  beforeAll(() => registerFormatLocaleData());
+
   function render() {
     const close = jasmine.createSpy('close');
     TestBed.configureTestingModule({
       imports: [LockUserDialogComponent],
       providers: [
         provideTranslateService({ fallbackLang: 'en' }),
+        { provide: LOCALE_ID, useValue: 'de' },
         { provide: MAT_DIALOG_DATA, useValue: { username: 'spam' } },
         { provide: MatDialogRef, useValue: { close } },
       ],
@@ -21,19 +26,37 @@ describe('LockUserDialogComponent', () => {
     return { fixture, c: fixture.componentInstance, close, el: fixture.nativeElement as HTMLElement };
   }
 
-  it('Vorgabe: bis zu einem Tag (in sieben Tagen); Sperren liefert dessen Ende und den getrimmten Grund', () => {
-    const { c, close, el } = render();
-    expect(el.querySelector('input[type=date]')).not.toBeNull();
+  it('Vorgabe: bis zu einem Tag (in sieben Tagen); Sperren liefert dessen Ende und den getrimmten Grund', async () => {
+    const { c, close, el, fixture } = render();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    // d14: Datum in der App-Sprache statt des nativen Felds in der Browsersprache
+    expect(el.querySelector('input[type=date]')).toBeNull();
+    const [y, m, d] = c.day().split('-');
+    expect((el.querySelector('app-iso-date-field input') as HTMLInputElement).value).toBe(`${d}.${m}.${y}`);
+    expect(el.querySelector('mat-form-field.reason textarea')).not.toBeNull();
     c.reason.set('  Spam ');
     c.submit();
     expect(close).toHaveBeenCalledWith({ until: lockEndFromDate(c.day()), reason: 'Spam' });
+  });
+
+  it('d14-rk-optional-im-feldlabel: „Optional“ steht im Hinweis, nicht in der Beschriftung (en/de/hr/hu)', async () => {
+    const { el } = render();
+    const field = el.querySelector('mat-form-field.reason')!;
+    expect(field.querySelector('mat-label')!.textContent).toBe('admin.users.lock.reasonLabel');
+    expect(field.querySelector('mat-hint')!.textContent!.trim()).toBe('admin.users.lock.reasonHint');
+    for (const lang of ['en', 'de', 'hr', 'hu']) {
+      const i18n = await (await fetch(`/i18n/${lang}.json`)).json();
+      expect(i18n.admin.users.lock.reasonLabel).withContext(lang).not.toMatch(/[()]/);
+      expect(i18n.admin.users.lock.reasonHint).withContext(lang).toContain(i18n.common.optional);
+    }
   });
 
   it('unbefristet liefert until = null, ohne Datumsfeld', () => {
     const { c, close, el, fixture } = render();
     (el.querySelector('input[value=indefinite]') as HTMLInputElement).click();
     fixture.detectChanges();
-    expect(el.querySelector('input[type=date]')).toBeNull();
+    expect(el.querySelector('app-iso-date-field')).toBeNull();
     c.submit();
     expect(close).toHaveBeenCalledWith({ until: null, reason: '' });
   });

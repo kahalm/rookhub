@@ -7,7 +7,10 @@ RUN sh maia-model/fetch.sh
 COPY RookHub.Api.csproj .
 RUN dotnet restore
 COPY . .
-RUN dotnet publish -c Release -o /app
+# Nur die nativen Bibliotheken behalten, die dieses Image laden kann: SkiaSharp 4 und OnnxRuntime bringen auch die für
+# Windows (samt 300 MB .pdb), macOS, Android und iOS mit — ohne das Aufräumen hätte /app 1,1 GB.
+RUN dotnet publish -c Release -o /app \
+    && find /app/runtimes -mindepth 1 -maxdepth 1 ! -name linux-x64 ! -name linux-arm64 -exec rm -rf {} +
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 

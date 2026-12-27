@@ -171,4 +171,18 @@ describe('MarkedPositionsDialogComponent', () => {
     await openMarkedPositions(dialog as never, []);
     expect(dialog.open.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ panelClass: 'lh-dialog' }));
   });
+
+  // d14-l-plus-fenster-farbe-am-zug-vertauscht: im dunklen Modus war „Schwarz am Zug“ ein heller Punkt
+  it('Farbe am Zug: „Schwarz“ auch im dunklen Modus dunkler als „Weiß“', async () => {
+    const { fixture, el } = await setup({ clubGameMarks: () => Promise.resolve([MAIN, VAR]) });
+    document.documentElement.classList.add('dark-theme');
+    try {
+      const sum = () => getComputedStyle(el.querySelector('.mp-dot')!).backgroundColor.match(/\d+/g)!.slice(0, 3).reduce((a, b) => a + +b, 0);
+      const black = sum();
+      (el.querySelectorAll<HTMLButtonElement>('.mp-nav')[1]).click();
+      fixture.detectChanges();
+      expect(black).toBeLessThan(200);
+      expect(sum()).toBeGreaterThan(600);
+    } finally { document.documentElement.classList.remove('dark-theme'); }
+  });
 });

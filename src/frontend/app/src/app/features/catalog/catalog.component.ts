@@ -148,7 +148,7 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
           <mat-form-field appearance="outline">
             <mat-label>{{ 'catalog.admin.groups' | translate }}</mat-label>
             <mat-select multiple [(ngModel)]="grantGroupIds">
-              @for (g of groups; track g.id) { <mat-option [value]="g.id">{{ g.name }}</mat-option> }
+              @for (g of groups; track g.id) { <mat-option [value]="g.id">{{ g.isEveryone ? ('ebooks.visibility.everyone' | translate) : g.name }}</mat-option> }
             </mat-select>
           </mat-form-field>
           <button mat-flat-button color="primary" (click)="saveGrants()" [disabled]="savingGrants || !grantsLoaded">

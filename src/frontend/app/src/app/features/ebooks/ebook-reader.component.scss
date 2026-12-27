@@ -46,7 +46,8 @@
 
 .rd-pages { display: flex; align-items: center; gap: 4px; flex: none; font-variant-numeric: tabular-nums; }
 .rd-page-input {
-  width: 4.2em;
+  box-sizing: border-box;
+  width: calc(4.2em + 10px);
   padding: 6px 4px;
   text-align: right;
   border: 1px solid color-mix(in srgb, var(--mat-sys-on-surface) 30%, transparent);
@@ -54,7 +55,7 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  min-height: 36px;
+  min-height: 40px;   /* + 2 × 4 px Polster = 48 px Leiste (d14-rk-ebook-leser-leiste-zu-hoch) */
   /* Safari zeichnet die Drehknöpfe dauerhaft über die Zahl (c1-eb-ebook-leser-seitenfeld-spinner). */
   appearance: textfield;
   -moz-appearance: textfield;
@@ -183,6 +184,7 @@
 @media (max-width: 599.98px) {
   .rd-toolbar { flex-wrap: wrap; }
   .rd-title { order: -1; flex-basis: calc(100% - 96px); }
+  .rd-page-input { min-height: 44px; }
   /* Angedockt: die Kopfleiste (Vollbild/Glocke/☰) steht rechts in der Titelzeile — der Titel lässt ihr die Breite. */
   :host-context(body.nav-docked) .rd-title { flex-basis: calc(100% - 96px - var(--rh-nav-w, 96px)); }
   .rd-back { order: -2; }

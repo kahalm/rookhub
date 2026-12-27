@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using RookHub.Api.Data;
 using RookHub.Api.Models;
 using RookHub.Api.Services.Accounts;
@@ -88,6 +89,41 @@ public class AccountErasureTests : IDisposable
 
         Assert.Empty(_db.GuessSessions);
         Assert.Equal("Meine Partie", (await _db.GameAnalyses.AsNoTracking().SingleAsync()).Title);
+    }
+
+    [Fact]
+    public async Task EndgameTrainer_GoesWithTheAccount_OthersStay()
+    {
+        var (owner, other) = (await UserAsync("besitzer"), await UserAsync("anderer"));
+        foreach (var id in new[] { owner.Id, other.Id })
+        {
+            _db.EndgameProgresses.Add(new EndgameProgress { UserId = id, DeviceId = "geraet", Key = "queen", Solved = 1 });
+            _db.EndgameSettings.Add(new EndgameSetting { UserId = id, Key = "hard", Value = "on" });
+            _db.EndgameDevices.Add(new EndgameDevice { UserId = id, DeviceId = "geraet", Seq = 1 });
+        }
+        await _db.SaveChangesAsync();
+
+        await _profile.EraseUserAsync(owner.Id);
+
+        Assert.Equal(other.Id, (await _db.EndgameProgresses.AsNoTracking().SingleAsync()).UserId);
+        Assert.Equal(other.Id, (await _db.EndgameSettings.AsNoTracking().SingleAsync()).UserId);
+        Assert.Equal(other.Id, (await _db.EndgameDevices.AsNoTracking().SingleAsync()).UserId);
+    }
+
+    /// <summary>Ein zweites, noch angemeldetes Gerät schreibt nach der Löschung nichts mehr.</summary>
+    [Fact]
+    public async Task IssuedTokens_StopWorkingAtOnce_AlsoThoseOfMergedGuests()
+    {
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var (owner, other) = (await UserAsync("besitzer"), await UserAsync("anderer"));
+        var guest = await UserAsync("gast", owner.Id);
+        foreach (var id in new[] { owner.Id, guest.Id, other.Id }) Assert.True(await AuthUserValidation.IsActiveUserAsync(_db, cache, id));
+
+        await TestServices.Profile(_db, new NoOpTaskQueue(), cache: cache).EraseUserAsync(owner.Id);
+
+        Assert.False(await AuthUserValidation.IsActiveUserAsync(_db, cache, owner.Id));
+        Assert.False(await AuthUserValidation.IsActiveUserAsync(_db, cache, guest.Id));
+        Assert.True(await AuthUserValidation.IsActiveUserAsync(_db, cache, other.Id));
     }
 
     /// <summary>Meister-, Vereins- und Liga-Partien laufen nur technisch unter dem Konto der Haus-Engine: fertige bleiben allen

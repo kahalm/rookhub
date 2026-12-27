@@ -92,7 +92,7 @@ const EinkPinRadius = 9;
 
       <!-- Kartenzubehoer, kein Formular: es steht UEBER der Karte und darf ihre Ereignisse nicht
            ausloesen (siehe disableClickPropagation in ngAfterViewInit). -->
-      <div class="map-chrome" #chromeEl [hidden]="!showChrome">
+      <div class="map-chrome" #chromeEl [hidden]="!showChrome" [class.behind]="popupOpen()">
         <app-map-legend [colourBy]="colourBy" [mixed]="mixedShown()" (colourPicked)="pickColourBy($event)" />
       </div>
     </div>
@@ -192,6 +192,9 @@ export class TournamentMapComponent implements AfterViewInit, OnChanges, OnDestr
    */
   protected readonly mixedShown = signal(false);
 
+  /** Ein Popup ist offen: das Zubehoer tritt so lange zurueck, am Handy verdeckte es dessen Liste (d14). */
+  protected readonly popupOpen = signal(false);
+
   /**
    * Welcher Gesten-Hinweis gerade ueber der Karte steht: `wheel` (Mausrad, bevor jemand in die
    * Karte geklickt hat) oder `touch` (ein Finger, der die Seite scrollt statt die Karte).
@@ -259,8 +262,8 @@ export class TournamentMapComponent implements AfterViewInit, OnChanges, OnDestr
     this.map.on('autopanstart', () => (this.autoPanning = true));
     // Beim Umschalten Liste <-> Einzelansicht aendert sich die Groesse des Inhalts; ohne ein
     // `update()` behaelt Leaflet die alte Kachelgroesse und der Inhalt haengt heraus.
-    this.map.on('popupopen', e => this.popupContent.opened((e as L.PopupEvent).popup));
-    this.map.on('popupclose', () => this.popupContent.closed());
+    this.map.on('popupopen', e => { this.popupContent.opened((e as L.PopupEvent).popup); this.popupOpen.set(true); });
+    this.map.on('popupclose', () => { this.popupContent.closed(); this.popupOpen.set(false); });
 
     // Die Karte wird in einem mat-tab gerendert und startet deshalb oft mit Hoehe 0.
     // Ohne invalidateSize bleibt sie danach grau.
@@ -309,6 +312,7 @@ export class TournamentMapComponent implements AfterViewInit, OnChanges, OnDestr
     // Die Marker verschwinden — mit ihnen das offene Popup, dessen Komponente sonst haengen
     // bleibt.
     this.popupContent.forget();
+    this.popupOpen.set(false);
     this.markerLayer.clearLayers();
     this.groupsByEntry.clear();
 

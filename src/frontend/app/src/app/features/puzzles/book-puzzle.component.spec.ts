@@ -2588,6 +2588,18 @@ describe('BookPuzzleComponent „Zurück zur Lösung“ (abseits, aber noch auf 
     discardPeriodicTasks();
   }));
 
+  it('d14: Matt steht im Satz ausgeschrieben, bei einem Matt gegen den Löser ohne Klammer', () => {
+    const c = woodpeckerSolver([''], ['-']);
+    let ev = { now: '#4', book: '#1' };
+    spyOnProperty(c, 'returnToLineKind').and.returnValue('close');
+    spyOnProperty(c, 'backOfferEvals').and.callFake(() => ev);
+    expect(c.returnToLineNote).toContain('puzzles.offPath.alsoGood ');
+    expect(c.returnToLineNote).not.toContain('#');
+    ev = { now: '#-2', book: '#1' };
+    expect(c.returnToLineNote).toBe('puzzles.offPath.alsoGoodPlain');
+    c.ngOnDestroy();
+  });
+
   it('deutlich schlechter als die Buchlinie und nicht auf Gewinn: Fehlversuch wie bisher', fakeAsync(() => {
     const c = woodpeckerSolver(['+1.3', '+0.6', '+1.3'], ['-', 'd7d5']);
     c.onMoveMade({ orig: 'd2', dest: 'd4' });

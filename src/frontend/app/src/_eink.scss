@@ -89,7 +89,8 @@ html.eink .mat-mdc-snack-bar-container .mdc-snackbar__surface { background: #fff
 // d12-rk-eink-changelog-dunkel-boox: Changelog/Schnellstart sind eigene Overlays, kein MatDialog — dieselbe Form wie
 // die Dialogfläche (weiß, schwarzer Rahmen, kein Schatten).
 html.eink .changelog-content {
-  background: #fff !important;
+  --mat-dialog-container-color: var(--mat-sys-surface);   // Deckfarbe des Weiterscroll-Schattens (d14); background-Kurzform löschte ihn
+  background-color: #fff !important;
   color: #000 !important;
   box-shadow: none !important;
   border: var(--eink-line) solid #000 !important;

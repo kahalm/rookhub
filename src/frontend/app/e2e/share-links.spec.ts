@@ -386,7 +386,7 @@ test('Anonymer Partie-Link: Text und Züge ohne Namen — auch in API-Antwort un
     const api = recordApi(guest);
     await guest.goto(link);
     await expect(guest.getByText('White builds a strong centre and wins after castling.')).toBeVisible();
-    await expect(guest.locator('.players')).toHaveText(/^White\s*–\s*Black\s*1-0$/);
+    await expect(guest.locator('.players')).toHaveText(/^White\s*–\s*Black\s*1–0$/);
     await expectAnonymous(guest, link);
     await expect(guest.locator('.summary-menu, .to-game, a.back')).toHaveCount(0);
     await expectNoNames(owner, guest, link, token, await api.bodies());
@@ -432,7 +432,7 @@ test('Anonymer Partie-Link: nennt der Fließtext einen Namen, bleibt der Text we
     const guest = await guestPage(browser);
     const api = recordApi(guest);
     await guest.goto(link);
-    await expect(guest.locator('.players')).toHaveText(/^White\s*–\s*Black\s*1-0$/);
+    await expect(guest.locator('.players')).toHaveText(/^White\s*–\s*Black\s*1–0$/);
     await expect(guest.locator('.empty-state')).toBeVisible();
     await expectNoNames(owner, guest, link, token, await api.bodies());
   } finally { await stop(); }
