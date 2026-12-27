@@ -246,10 +246,6 @@ _Nutzen gering_
 - [ ] **E54 · Errungenschaften für Puzzles**
       Sollen sie kommen? Serien richtiger Lösungen gibt es. **Empfehlung:** höchstens eine Tagesserie auf dem
       Dashboard, keine Abzeichen.
-- [ ] **E55 · Logs nach 90 Tagen löschen: monatlicher Prüflauf**
-      Entschieden (ja, 2026-12-27) und seit diesem Tag angewendet: Policy `rookhub-logs-retention`. Offen ist nur der
-      monatliche Lauf, sonst verliert ein neu geschriebenes Sink-Template die Frist still (`docs/log-retention.md`,
-      „Regelmäßig ausführen“).
 - [ ] **E56 · Langsame Datenbankabfragen mitschreiben**
       Entschieden: Auf Prod wird seit 2026-12-24 alles über 2 s mitgeschrieben. Am **2026-12-31** auswerten, danach das
       Mitschreiben wieder abschalten.

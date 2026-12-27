@@ -85,6 +85,12 @@ API keine eigene Vorschau baut. ClubHub nennt nur Name und einen neutralen Satz,
 Kindern. Vorlagen `design/og-leaguehub.html` und `design/og-clubhub.html`, neu erzeugen mit
 `node tools/ui-sweep/og-hubs.mjs`. Test: `OgHubShellTests`.
 
+**Vollständige Bildadresse**: In allen fünf `index.html` steht `og:image` relativ (`/og-image.png`), weil dieselbe Datei auf Dev und Prod
+liegt. Open Graph verlangt eine vollständige Adresse; der nginx setzt sie beim Ausliefern ein (`map $rookhub_og_shell_image` +
+`sub_filter`), auch in Seiten, die der Renderer unverändert durchreicht. Nur für Vorschau-Abrufer (`$rookhub_og_bot`), denn der Service
+Worker prüft die `index.html` gegen ihren Hash, und nur für die eigenen Hosts, denn der Host-Kopf kommt vom Client. Auf anderen Hosts
+bleibt die Adresse relativ; eine neue Domain gehört in die `map`. Tests: `DeploymentConfigTests.Nginx_MakesShellImageAbsolute…`.
+
 ## Roter Faden als Beschreibung (1.021.0)
 
 Wunsch 2026-11-25: der rote Faden der Partie-Zusammenfassung „in der Vorschau vom Link“. Ausgezogen an EINER Stelle

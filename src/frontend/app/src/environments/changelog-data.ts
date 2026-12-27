@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.220.6', date: '2026-12-27', changes: [
+      {
+        en: 'Previews of links to RookHub, KidHub, LeagueHub, ClubHub and the tournament site now show their image in every messenger.',
+        de: 'Die Vorschau von Links auf RookHub, KidHub, LeagueHub, ClubHub und die Turnierseite zeigt ihr Bild jetzt in jedem Messenger.',
+      },
+    ],
+  },
+  {
     version: '1.220.5', date: '2026-12-27', changes: [
       {
         en: 'LeagueHub: if revoking a share link fails, you are now told, along with the match it belongs to, even if you have already moved on. You can try again right there.',

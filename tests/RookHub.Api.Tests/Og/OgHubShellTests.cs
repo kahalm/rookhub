@@ -42,6 +42,20 @@ public class OgHubShellTests
         Assert.Equal(("1200", "630"), (tags["og:image:width"], tags["og:image:height"]));
     }
 
+    /// <summary>Genau dieses Tag ersetzt nginx fuer Vorschau-Abrufer durch die vollstaendige Adresse (<c>$rookhub_og_shell_tag</c>).</summary>
+    [Theory]
+    [InlineData("src")]
+    [InlineData("src-turnier")]
+    [InlineData("src-kidhub")]
+    [InlineData("src-leaguehub")]
+    [InlineData("src-clubhub")]
+    public void IndexHtml_CarriesTheImageTagNginxReplaces(string source)
+    {
+        var html = File.ReadAllText(Path.Combine(AppDir(), source, "index.html"));
+        Assert.Single(Regex.Matches(html, "property=\"og:image\" content=\"/og-image\\.png\""));
+        Assert.Single(Regex.Matches(html, "property=\"og:image\""));
+    }
+
     /// <summary>ClubHub ist eine Kartei von Kindern: die Vorschau in einem Chat sagt nichts darueber, was drinsteht.</summary>
     [Fact]
     public void ClubHub_PreviewIsNeutral()

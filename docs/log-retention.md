@@ -70,6 +70,8 @@ des Sinks und geht verloren, sobald es neu geschrieben wird. Vorlagen für einen
 nächtlichen Update-Fenster, `Persistent=true`; Installationsbefehle im Kopf der
 Datei).
 
+Auf dem Rechner des Maintainers läuft das seit 2026-12-27 als Cronjob (`~/claude/cron/log-frist.sh`, am 1. des Monats um 05:40).
+
 Der Exit-Code ist das Signal. **!= 0** heißt: ein Schritt ist gescheitert, ODER
 es wurde kein Sink-Template `<dienst>-logs-generic-<ecs-version>` bzw. kein
 Log-Data-Stream gefunden (Namensschema geändert? noch keine Logs?), ODER ein
