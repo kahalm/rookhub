@@ -5533,7 +5533,7 @@
   "endgames": {
     "title": "Végjátéktréner",
     "intro": "Játssz le alapvető végjátékokat egy bot ellen, amely a lehető legtovább védekezik.",
-    "help": "Alapmattok: nálad vannak a tisztek, és te lépsz először; a bot a magányos királlyal játszik. A matt győzelem; a patt, az ütés nélküli 50 lépés, a háromszor ismétlődő állás vagy az utolsó tiszt elvesztése döntetlen.\n\nTisztek mindkét oldalon: te választod ki az oldaladat, a másikat a bot játssza bástyával vagy vezérrel. Ha egy lépésed rontja az eredményt, az oldal azonnal szól, és újra megpróbálhatod.\n\nA lépéseket visszavonhatod, de az ilyen játszma nem számít a legjobb eredményedbe. A haladás csak ezen az eszközön tárolódik.",
+    "help": "Alapmattok: nálad vannak a tisztek, és te lépsz először; a bot a magányos királlyal játszik. A matt győzelem; a patt, az ütés nélküli 50 lépés, a háromszor ismétlődő állás vagy az utolsó tiszt elvesztése döntetlen.\n\nTisztek mindkét oldalon: te választod ki az oldaladat, a másikat a bot játssza bástyával vagy vezérrel. Ha egy lépésed rontja az eredményt, az oldal azonnal szól, és újra megpróbálhatod.\n\nA lépéseket visszavonhatod, de az ilyen játszma nem számít a legjobb eredményedbe. Fiókkal az előrehaladásod minden eszközödön érvényes, fiók nélkül csak ezen.",
     "back": "Vissza a végjátékokhoz",
     "computing": "A végjáték kiszámítása …",
     "tableFailed": "A végjátékot nem sikerült kiszámítani ezen az eszközön.",
@@ -5543,6 +5543,7 @@
     "shortest": "Legrövidebb matt",
     "perfect": "Ez a lehető legrövidebb matt.",
     "newBest": "Új legjobb eredmény!",
+    "accountFull": "A fiókod nem tud több eszközt befogadni. Amit itt megoldasz, csak ezen az eszközön mentődik.",
     "notSaved": "A haladásodat nem sikerült menteni ezen az eszközön.",
     "takeBack": "Lépés visszavonása",
     "takenBack": "Visszavonva: {{count}}",
@@ -5610,17 +5611,17 @@
       "corner": {
         "title": "Sarok",
         "text": "A király már a jó sarokban áll. Adj mattot.",
-        "tip": "Bekarikázva: a sarkok, ahol a matt lehetséges. A nyíl mutatja, hová megy legközelebb a huszár."
+        "tip": "Bekarikázva: a sarkok, ahol a matt lehetséges. A nyíl a legjobb lépést mutatja."
       },
       "w": {
         "title": "W-manőver",
         "text": "A király a rossz sarokban áll. Tereld a tábla szélén a jó sarokba.",
-        "tip": "Bekarikázva: a sarkok, ahová a királynak mennie kell. A nyíl mutatja, hová megy legközelebb a huszár; útja egy W betűt rajzol."
+        "tip": "Bekarikázva: a sarkok, ahová a királynak mennie kell. A nyíl a legjobb lépést mutatja. A huszár útja egy W betűt rajzol."
       },
       "free": {
         "title": "Szabad állás",
         "text": "Tetszőleges állás: előbb szorítsd a királyt a tábla szélére, aztán a jó sarokba.",
-        "tip": "Bekarikázva: a sarkok, ahol a matt lehetséges. A nyíl mutatja, hová megy legközelebb a huszár."
+        "tip": "Bekarikázva: a sarkok, ahol a matt lehetséges. A nyíl a legjobb lépést mutatja."
       }
     },
     "tip": "Tipp mutatása",
@@ -5684,7 +5685,7 @@
     },
     "side": "A te oldalad",
     "startPosition": "Kezdőállás",
-    "duelHelp": "A bot minden állás elméleti értékét ismeri. Ha egy lépésed megváltoztatja az eredményt, az oldal azonnal szól, és onnan újra próbálhatod. A gyakorlat mattal, döntetlennel vagy az első ütéssel ér véget. Az előrehaladás csak ezen az eszközön tárolódik.",
+    "duelHelp": "A bot minden állás elméleti értékét ismeri. Ha egy lépésed megváltoztatja az eredményt, az oldal azonnal szól, és onnan újra próbálhatod. A gyakorlat mattal, döntetlennel vagy az első ütéssel ér véget. Fiókkal az előrehaladásod minden eszközödön érvényes, fiók nélkül csak ezen.",
     "goal": {
       "win": "Te lépsz: ez az állás nyert.",
       "hold": "Te lépsz: tartsd a döntetlent.",
@@ -6563,7 +6564,7 @@
           "Játssz le alapvető végjátékokat egy bot ellen, amely a lehető legtovább védekezik.",
           "Alapmattok: nálad vannak a tisztek, és te lépsz először; a bot a magányos királlyal játszik. A matt győzelem; a patt, az ütés nélküli 50 lépés, a háromszor ismétlődő állás vagy az utolsó tiszt elvesztése döntetlen.",
           "Tisztek mindkét oldalon: te választod ki az oldaladat, a másikat a bot játssza bástyával vagy vezérrel. Ha egy lépésed rontja az eredményt, az oldal azonnal szól, és újra megpróbálhatod.",
-          "A lépéseket visszavonhatod, de az ilyen játszma nem számít a legjobb eredményedbe. A haladás csak ezen az eszközön tárolódik."
+          "A lépéseket visszavonhatod, de az ilyen játszma nem számít a legjobb eredményedbe. Fiókkal az előrehaladásod minden eszközödön érvényes, fiók nélkül csak ezen."
         ]
       },
       "games": {

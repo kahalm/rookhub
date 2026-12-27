@@ -11,6 +11,22 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.221.0', date: '2026-12-27', changes: [
+      {
+        en: 'Endgame trainer: with an account, your progress, all switches and your choices now apply on all your devices. What you have already solved is carried over when you next open the trainer on that device.',
+        de: 'Endspieltrainer: Mit Konto gelten dein Fortschritt, alle Schalter und deine Auswahl jetzt auf allen deinen Geräten. Bisher Gelöstes kommt mit, sobald du den Trainer auf dem jeweiligen Gerät das nächste Mal öffnest.',
+      },
+      {
+        en: 'Endgame trainer, bishop and knight: the hint arrow was often wrong. It showed a knight move that was only due later. It now shows the best move for the position on the board.',
+        de: 'Endspieltrainer, Läufer und Springer: Der Pfeil beim Tipp war oft falsch, er zeigte einen Springerzug, der erst später an der Reihe war. Jetzt zeigt er den besten Zug für die Stellung auf dem Brett.',
+      },
+      {
+        en: 'Deleting your account now signs out all devices at once.',
+        de: 'Wer sein Konto löscht, ist jetzt sofort auf allen Geräten abgemeldet.',
+      },
+    ],
+  },
+  {
     version: '1.220.6', date: '2026-12-27', changes: [
       {
         en: 'Previews of links to RookHub, KidHub, LeagueHub, ClubHub and the tournament site now show their image in every messenger.',

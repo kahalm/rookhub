@@ -4406,7 +4406,7 @@
         "t": "Slutspelstränare",
         "p": [
           "Spela ut grundläggande slutspel mot en bot som försvarar sig så länge som möjligt.",
-          "Du har pjäserna och drar först; boten spelar den ensamma kungen. Matt vinner; patt, 50 drag utan slag, samma ställning tre gånger eller förlust av din sista pjäs är remi. Du kan ta tillbaka drag, men då räknas partiet inte för ditt bästa resultat. Framstegen sparas bara på den här enheten."
+          "Du har pjäserna och drar först; boten spelar den ensamma kungen. Matt vinner; patt, 50 drag utan slag, samma ställning tre gånger eller förlust av din sista pjäs är remi. Du kan ta tillbaka drag, men då räknas partiet inte för ditt bästa resultat. Med ett konto gäller dina framsteg på alla dina enheter, utan konto bara på den här."
         ]
       },
       "games": {
@@ -4967,7 +4967,7 @@
   "endgames": {
     "title": "Slutspelstränare",
     "intro": "Spela ut grundläggande slutspel mot en bot som försvarar sig så länge som möjligt.",
-    "help": "Du har pjäserna och drar först; boten spelar den ensamma kungen. Matt vinner; patt, 50 drag utan slag, samma ställning tre gånger eller förlust av din sista pjäs är remi. Du kan ta tillbaka drag, men då räknas partiet inte för ditt bästa resultat. Framstegen sparas bara på den här enheten.",
+    "help": "Du har pjäserna och drar först; boten spelar den ensamma kungen. Matt vinner; patt, 50 drag utan slag, samma ställning tre gånger eller förlust av din sista pjäs är remi. Du kan ta tillbaka drag, men då räknas partiet inte för ditt bästa resultat. Med ett konto gäller dina framsteg på alla dina enheter, utan konto bara på den här.",
     "back": "Tillbaka till slutspelen",
     "computing": "Slutspelet räknas ut …",
     "tableFailed": "Slutspelet kunde inte räknas ut på den här enheten.",
@@ -4977,6 +4977,7 @@
     "shortest": "Kortaste matt",
     "perfect": "Det är kortast möjliga matt.",
     "newBest": "Nytt bästa resultat!",
+    "accountFull": "Ditt konto kan inte ta emot fler enheter. Det du löser här sparas bara på den här enheten.",
     "notSaved": "Dina framsteg kunde inte sparas på den här enheten.",
     "takeBack": "Ta tillbaka draget",
     "takenBack": "Tillbakatagna: {{count}}",

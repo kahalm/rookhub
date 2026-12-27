@@ -4406,7 +4406,7 @@
         "t": "Luyện tàn cuộc",
         "p": [
           "Chơi các tàn cuộc cơ bản với bot phòng thủ lâu nhất có thể.",
-          "Bạn có quân và đi trước; bot chỉ có một vua. Chiếu hết là thắng; hết nước đi, 50 nước không ăn quân, lặp lại thế cờ ba lần hoặc mất quân cuối cùng là hòa. Bạn có thể đi lại, nhưng ván đó không tính vào kết quả tốt nhất. Tiến độ chỉ được lưu trên thiết bị này."
+          "Bạn có quân và đi trước; bot chỉ có một vua. Chiếu hết là thắng; hết nước đi, 50 nước không ăn quân, lặp lại thế cờ ba lần hoặc mất quân cuối cùng là hòa. Bạn có thể đi lại, nhưng ván đó không tính vào kết quả tốt nhất. Khi có tài khoản, tiến độ của bạn dùng chung trên mọi thiết bị; không có tài khoản thì chỉ trên thiết bị này."
         ]
       },
       "games": {
@@ -4967,7 +4967,7 @@
   "endgames": {
     "title": "Luyện tàn cuộc",
     "intro": "Chơi các tàn cuộc cơ bản với bot phòng thủ lâu nhất có thể.",
-    "help": "Bạn có quân và đi trước; bot chỉ có một vua. Chiếu hết là thắng; hết nước đi, 50 nước không ăn quân, lặp lại thế cờ ba lần hoặc mất quân cuối cùng là hòa. Bạn có thể đi lại, nhưng ván đó không tính vào kết quả tốt nhất. Tiến độ chỉ được lưu trên thiết bị này.",
+    "help": "Bạn có quân và đi trước; bot chỉ có một vua. Chiếu hết là thắng; hết nước đi, 50 nước không ăn quân, lặp lại thế cờ ba lần hoặc mất quân cuối cùng là hòa. Bạn có thể đi lại, nhưng ván đó không tính vào kết quả tốt nhất. Khi có tài khoản, tiến độ của bạn dùng chung trên mọi thiết bị; không có tài khoản thì chỉ trên thiết bị này.",
     "back": "Về danh sách tàn cuộc",
     "computing": "Đang tính tàn cuộc …",
     "tableFailed": "Không thể tính tàn cuộc trên thiết bị này.",
@@ -4977,6 +4977,7 @@
     "shortest": "Chiếu hết ngắn nhất",
     "perfect": "Đó là cách chiếu hết ngắn nhất.",
     "newBest": "Kết quả tốt nhất mới!",
+    "accountFull": "Tài khoản của bạn không thể nhận thêm thiết bị. Những gì bạn giải ở đây chỉ được lưu trên thiết bị này.",
     "notSaved": "Không thể lưu tiến độ trên thiết bị này.",
     "takeBack": "Đi lại nước",
     "takenBack": "Đã đi lại: {{count}}",

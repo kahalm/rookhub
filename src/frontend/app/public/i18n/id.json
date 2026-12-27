@@ -4406,7 +4406,7 @@
         "t": "Pelatih permainan akhir",
         "p": [
           "Mainkan permainan akhir dasar melawan bot yang bertahan selama mungkin.",
-          "Anda memegang buah dan melangkah lebih dulu; bot bermain dengan raja saja. Skakmat menang; pat, 50 langkah tanpa memakan, posisi yang sama tiga kali, atau kehilangan buah terakhir berarti remis. Anda boleh membatalkan langkah, tetapi partai itu tidak dihitung untuk hasil terbaik Anda. Kemajuan hanya disimpan di perangkat ini."
+          "Anda memegang buah dan melangkah lebih dulu; bot bermain dengan raja saja. Skakmat menang; pat, 50 langkah tanpa memakan, posisi yang sama tiga kali, atau kehilangan buah terakhir berarti remis. Anda boleh membatalkan langkah, tetapi partai itu tidak dihitung untuk hasil terbaik Anda. Dengan akun, kemajuan Anda berlaku di semua perangkat Anda; tanpa akun hanya di perangkat ini."
         ]
       },
       "games": {
@@ -4967,7 +4967,7 @@
   "endgames": {
     "title": "Pelatih permainan akhir",
     "intro": "Mainkan permainan akhir dasar melawan bot yang bertahan selama mungkin.",
-    "help": "Anda memegang buah dan melangkah lebih dulu; bot bermain dengan raja saja. Skakmat menang; pat, 50 langkah tanpa memakan, posisi yang sama tiga kali, atau kehilangan buah terakhir berarti remis. Anda boleh membatalkan langkah, tetapi partai itu tidak dihitung untuk hasil terbaik Anda. Kemajuan hanya disimpan di perangkat ini.",
+    "help": "Anda memegang buah dan melangkah lebih dulu; bot bermain dengan raja saja. Skakmat menang; pat, 50 langkah tanpa memakan, posisi yang sama tiga kali, atau kehilangan buah terakhir berarti remis. Anda boleh membatalkan langkah, tetapi partai itu tidak dihitung untuk hasil terbaik Anda. Dengan akun, kemajuan Anda berlaku di semua perangkat Anda; tanpa akun hanya di perangkat ini.",
     "back": "Kembali ke permainan akhir",
     "computing": "Menghitung permainan akhir …",
     "tableFailed": "Permainan akhir tidak dapat dihitung di perangkat ini.",
@@ -4977,6 +4977,7 @@
     "shortest": "Mat terpendek",
     "perfect": "Itu mat terpendek yang mungkin.",
     "newBest": "Hasil terbaik baru!",
+    "accountFull": "Akun Anda tidak dapat menampung perangkat lain. Yang Anda selesaikan di sini hanya disimpan di perangkat ini.",
     "notSaved": "Kemajuan Anda tidak dapat disimpan di perangkat ini.",
     "takeBack": "Batalkan langkah",
     "takenBack": "Dibatalkan: {{count}}",

@@ -49,6 +49,21 @@ internal static class TrainingDataEraser
         // Jahresrückblicke: öffentlicher Link, eigene Angaben und Kontonamen der Schachseiten.
         db.YearReviews.RemoveRange(await db.YearReviews.Where(x => x.UserId == userId).ToListAsync());
         db.RctTrainingDays.RemoveRange(await db.RctTrainingDays.Where(x => x.UserId == userId).ToListAsync());
+        // Endspieltrainer: Zähler je Gerät samt Gerätekennung, Einstellungen. Relational ohne Laden: sonst bräche ein Gerät, das
+        // währenddessen meldet, die Löschung über die Nebenläufigkeits-Kennzeichen ab.
+        // Reihenfolge wie beim Schreiben (EF ordnet nach Tabellenname), damit sich beide nicht gegenseitig sperren.
+        if (db.Database.IsRelational())
+        {
+            await db.EndgameDevices.Where(x => x.UserId == userId).ExecuteDeleteAsync();
+            await db.EndgameProgresses.Where(x => x.UserId == userId).ExecuteDeleteAsync();
+            await db.EndgameSettings.Where(x => x.UserId == userId).ExecuteDeleteAsync();
+        }
+        else
+        {
+            db.EndgameProgresses.RemoveRange(await db.EndgameProgresses.Where(x => x.UserId == userId).ToListAsync());
+            db.EndgameDevices.RemoveRange(await db.EndgameDevices.Where(x => x.UserId == userId).ToListAsync());
+            db.EndgameSettings.RemoveRange(await db.EndgameSettings.Where(x => x.UserId == userId).ToListAsync());
+        }
         // Spielzeit auf Lichess/chess.com; der Abruf-Stand nennt das dortige Konto.
         db.OnlineGameTimes.RemoveRange(await db.OnlineGameTimes.Where(x => x.UserId == userId).ToListAsync());
         db.PlayTimeSyncs.RemoveRange(await db.PlayTimeSyncs.Where(x => x.UserId == userId).ToListAsync());

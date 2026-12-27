@@ -4406,7 +4406,7 @@
         "t": "Entrenador de finales",
         "p": [
           "Juega finales básicos contra un bot que resiste todo lo posible.",
-          "Tú tienes las piezas y mueves primero; el bot juega con el rey solo. El mate gana; el ahogado, 50 jugadas sin capturas, tres veces la misma posición o perder tu última pieza son tablas. Puedes deshacer jugadas, pero esa partida no cuenta para tu mejor resultado. El progreso se guarda solo en este dispositivo."
+          "Tú tienes las piezas y mueves primero; el bot juega con el rey solo. El mate gana; el ahogado, 50 jugadas sin capturas, tres veces la misma posición o perder tu última pieza son tablas. Puedes deshacer jugadas, pero esa partida no cuenta para tu mejor resultado. Con una cuenta tu progreso vale en todos tus dispositivos; sin cuenta, solo en este."
         ]
       },
       "games": {
@@ -4967,7 +4967,7 @@
   "endgames": {
     "title": "Entrenador de finales",
     "intro": "Juega finales básicos contra un bot que resiste todo lo posible.",
-    "help": "Tú tienes las piezas y mueves primero; el bot juega con el rey solo. El mate gana; el ahogado, 50 jugadas sin capturas, tres veces la misma posición o perder tu última pieza son tablas. Puedes deshacer jugadas, pero esa partida no cuenta para tu mejor resultado. El progreso se guarda solo en este dispositivo.",
+    "help": "Tú tienes las piezas y mueves primero; el bot juega con el rey solo. El mate gana; el ahogado, 50 jugadas sin capturas, tres veces la misma posición o perder tu última pieza son tablas. Puedes deshacer jugadas, pero esa partida no cuenta para tu mejor resultado. Con una cuenta tu progreso vale en todos tus dispositivos; sin cuenta, solo en este.",
     "back": "Volver a los finales",
     "computing": "Calculando el final …",
     "tableFailed": "No se pudo calcular el final en este dispositivo.",
@@ -4977,6 +4977,7 @@
     "shortest": "Mate más corto",
     "perfect": "Es el mate más corto posible.",
     "newBest": "¡Nuevo mejor resultado!",
+    "accountFull": "Tu cuenta no admite más dispositivos. Lo que resuelvas aquí se guarda solo en este dispositivo.",
     "notSaved": "No se pudo guardar tu progreso en este dispositivo.",
     "takeBack": "Deshacer jugada",
     "takenBack": "Deshechas: {{count}}",

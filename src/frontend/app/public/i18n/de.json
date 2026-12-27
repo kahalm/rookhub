@@ -5332,7 +5332,7 @@
           "Spiel Grundendspiele gegen einen Bot aus, der sich so lange wie möglich wehrt.",
           "Grundmatts: Du hast die Figuren und ziehst zuerst, der Bot spielt den blanken König. Matt gewinnt; Patt, 50 Züge ohne Schlagen, dreimal dieselbe Stellung oder der Verlust der letzten Figur ist Remis.",
           "Figuren auf beiden Seiten: Du wählst deine Seite, der Bot spielt die andere mit Turm oder Dame. Verschlechtert einer deiner Züge das Ergebnis, sagt es die Seite sofort, und du kannst es noch einmal versuchen.",
-          "Züge kannst du zurücknehmen, dann zählt die Partie aber nicht für dein bestes Ergebnis. Der Fortschritt liegt nur auf diesem Gerät."
+          "Züge kannst du zurücknehmen, dann zählt die Partie aber nicht für dein bestes Ergebnis. Mit Konto gilt dein Fortschritt auf allen deinen Geräten, ohne Konto nur auf diesem."
         ]
       },
       "games": {
@@ -5952,7 +5952,7 @@
   "endgames": {
     "title": "Endspieltrainer",
     "intro": "Spiel Grundendspiele gegen einen Bot aus, der sich so lange wie möglich wehrt.",
-    "help": "Grundmatts: Du hast die Figuren und ziehst zuerst, der Bot spielt den blanken König. Matt gewinnt; Patt, 50 Züge ohne Schlagen, dreimal dieselbe Stellung oder der Verlust der letzten Figur ist Remis.\n\nFiguren auf beiden Seiten: Du wählst deine Seite, der Bot spielt die andere mit Turm oder Dame. Verschlechtert einer deiner Züge das Ergebnis, sagt es die Seite sofort, und du kannst es noch einmal versuchen.\n\nZüge kannst du zurücknehmen, dann zählt die Partie aber nicht für dein bestes Ergebnis. Der Fortschritt liegt nur auf diesem Gerät.",
+    "help": "Grundmatts: Du hast die Figuren und ziehst zuerst, der Bot spielt den blanken König. Matt gewinnt; Patt, 50 Züge ohne Schlagen, dreimal dieselbe Stellung oder der Verlust der letzten Figur ist Remis.\n\nFiguren auf beiden Seiten: Du wählst deine Seite, der Bot spielt die andere mit Turm oder Dame. Verschlechtert einer deiner Züge das Ergebnis, sagt es die Seite sofort, und du kannst es noch einmal versuchen.\n\nZüge kannst du zurücknehmen, dann zählt die Partie aber nicht für dein bestes Ergebnis. Mit Konto gilt dein Fortschritt auf allen deinen Geräten, ohne Konto nur auf diesem.",
     "back": "Zurück zu den Endspielen",
     "computing": "Endspiel wird durchgerechnet …",
     "tableFailed": "Das Endspiel ließ sich auf diesem Gerät nicht durchrechnen.",
@@ -5962,6 +5962,7 @@
     "shortest": "Kürzestes Matt",
     "perfect": "Das ist das kürzeste mögliche Matt.",
     "newBest": "Neues bestes Ergebnis!",
+    "accountFull": "Dein Konto kann keine weiteren Geräte aufnehmen. Was du hier löst, wird nur auf diesem Gerät gespeichert.",
     "notSaved": "Dein Fortschritt konnte auf diesem Gerät nicht gespeichert werden.",
     "takeBack": "Zug zurücknehmen",
     "takenBack": "Zurückgenommen: {{count}}",
@@ -6029,17 +6030,17 @@
       "corner": {
         "title": "Ecke",
         "text": "Der König steht schon in der richtigen Ecke. Setz ihn matt.",
-        "tip": "Eingekreist: die Ecken, in denen das Matt geht. Der Pfeil zeigt, wohin der Springer als Nächstes gehört."
+        "tip": "Eingekreist: die Ecken, in denen das Matt geht. Der Pfeil zeigt den besten Zug."
       },
       "w": {
         "title": "W-Manöver",
         "text": "Der König steht in der falschen Ecke. Treib ihn am Rand entlang in die richtige.",
-        "tip": "Eingekreist: die Ecken, in die der König muss. Der Pfeil zeigt, wohin der Springer als Nächstes gehört; sein Weg zeichnet ein W."
+        "tip": "Eingekreist: die Ecken, in die der König muss. Der Pfeil zeigt den besten Zug. Der Springer läuft auf seinem Weg ein W."
       },
       "free": {
         "title": "Freie Stellung",
         "text": "Beliebige Stellung: Dräng den König zuerst an den Rand, dann in die richtige Ecke.",
-        "tip": "Eingekreist: die Ecken, in denen das Matt geht. Der Pfeil zeigt, wohin der Springer als Nächstes gehört."
+        "tip": "Eingekreist: die Ecken, in denen das Matt geht. Der Pfeil zeigt den besten Zug."
       }
     },
     "tip": "Tipp zeigen",
@@ -6103,7 +6104,7 @@
     },
     "side": "Deine Seite",
     "startPosition": "Startstellung",
-    "duelHelp": "Der Bot kennt den theoretischen Wert jeder Stellung. Ändert einer deiner Züge das Ergebnis, sagt es die Seite sofort, und du kannst es ab dort noch einmal versuchen. Die Übung endet mit Matt, mit Remis oder sobald eine Figur geschlagen wird. Der Fortschritt liegt nur auf diesem Gerät.",
+    "duelHelp": "Der Bot kennt den theoretischen Wert jeder Stellung. Ändert einer deiner Züge das Ergebnis, sagt es die Seite sofort, und du kannst es ab dort noch einmal versuchen. Die Übung endet mit Matt, mit Remis oder sobald eine Figur geschlagen wird. Mit Konto gilt dein Fortschritt auf allen deinen Geräten, ohne Konto nur auf diesem.",
     "goal": {
       "win": "Du bist am Zug: Diese Stellung ist gewonnen.",
       "hold": "Du bist am Zug: Halte das Remis.",

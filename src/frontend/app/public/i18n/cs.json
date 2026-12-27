@@ -4406,7 +4406,7 @@
         "t": "Trenér koncovek",
         "p": [
           "Hrajte základní koncovky proti botovi, který se brání co nejdéle.",
-          "Máte figury a táhnete první; bot hraje osamoceným králem. Mat vyhrává; pat, 50 tahů bez braní, třikrát stejná pozice nebo ztráta poslední figury je remíza. Tahy můžete vrátit, ale taková partie se nepočítá do nejlepšího výsledku. Postup se ukládá jen na tomto zařízení."
+          "Máte figury a táhnete první; bot hraje osamoceným králem. Mat vyhrává; pat, 50 tahů bez braní, třikrát stejná pozice nebo ztráta poslední figury je remíza. Tahy můžete vrátit, ale taková partie se nepočítá do nejlepšího výsledku. S účtem platí tvůj postup na všech tvých zařízeních, bez účtu jen na tomto."
         ]
       },
       "games": {
@@ -4967,7 +4967,7 @@
   "endgames": {
     "title": "Trenér koncovek",
     "intro": "Hrajte základní koncovky proti botovi, který se brání co nejdéle.",
-    "help": "Máte figury a táhnete první; bot hraje osamoceným králem. Mat vyhrává; pat, 50 tahů bez braní, třikrát stejná pozice nebo ztráta poslední figury je remíza. Tahy můžete vrátit, ale taková partie se nepočítá do nejlepšího výsledku. Postup se ukládá jen na tomto zařízení.",
+    "help": "Máte figury a táhnete první; bot hraje osamoceným králem. Mat vyhrává; pat, 50 tahů bez braní, třikrát stejná pozice nebo ztráta poslední figury je remíza. Tahy můžete vrátit, ale taková partie se nepočítá do nejlepšího výsledku. S účtem platí tvůj postup na všech tvých zařízeních, bez účtu jen na tomto.",
     "back": "Zpět na koncovky",
     "computing": "Koncovka se počítá …",
     "tableFailed": "Koncovku se na tomto zařízení nepodařilo spočítat.",
@@ -4977,6 +4977,7 @@
     "shortest": "Nejkratší mat",
     "perfect": "To je nejkratší možný mat.",
     "newBest": "Nový nejlepší výsledek!",
+    "accountFull": "Tvůj účet už nemůže přijmout další zařízení. Co zde vyřešíš, uloží se jen na tomto zařízení.",
     "notSaved": "Postup se na tomto zařízení nepodařilo uložit.",
     "takeBack": "Vrátit tah",
     "takenBack": "Vráceno: {{count}}",

@@ -10,7 +10,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Chess } from 'chess.js';
 import { Key } from 'chessground/types';
-import { AuthService } from '../../core/auth.service';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
@@ -26,12 +25,15 @@ import { EndgameOracle, JudgedMove, OracleUnavailable, TableOracle, TablebaseOra
 import { keepFocus } from './endgame-focus';
 import { EndgameProgress, NO_PROGRESS } from './endgame-progress';
 import { EndgameProgressComponent } from './endgame-progress.component';
+import { EndgameSync } from './endgame-sync.service';
 import { EndgameTablesService } from './endgame-tables.service';
 
 /** Der eigene Zug soll zu sehen sein, bevor der Bot antwortet. */
 export const DUEL_DELAY_MS = 400;
 /** So oft fragt die Seite nach einem Ausfall der Endspiel-Datenbank von selbst nach, danach nur noch auf Knopfdruck. */
 const RETRIES = 5;
+
+const STRENGTHS: readonly BotStrength[] = ['medium', 'easy', 'strong'], SIDES: readonly DuelSide[] = ['strong', 'weak'], SWITCH = ['off', 'on'] as const;
 
 /** Stärke des Bots → Lichess-Wertung, in der Maia zieht. */
 const MAIA_ELO: Readonly<Record<BotStrength, number>> = { easy: 1000, medium: 1600, strong: 2200 };
@@ -77,13 +79,14 @@ export class EndgameDuelComponent {
   private readonly tablesService = inject(EndgameTablesService);
   private readonly tablebase = inject(TablebaseService);
   private readonly router = inject(Router);
-  private readonly store = new EndgameProgress(inject(AuthService).currentUser?.userId);
+  private readonly sync = inject(EndgameSync);
+  private readonly store = signal(this.sync.open());
 
   readonly duel = signal<EndgameDuel | null>(null);
   readonly side = signal<DuelSide>('strong');
   readonly kind = signal<DuelKind>('random');
   readonly kinds = computed(() => this.duel()?.kinds[this.side()] ?? []);
-  readonly strength = signal<BotStrength>(this.store.choice('strength', ['medium', 'easy', 'strong']));
+  readonly strength = signal<BotStrength>(this.store().choice('strength', STRENGTHS));
   protected readonly strengths = BOT_STRENGTHS;
   /** Remis-Endspiel: Stärke wählbar, der Bot darf danebengreifen. */
   readonly drawn = computed(() => { const d = this.duel(); return !!d && isDrawn(d, this.side(), this.kind()); });
@@ -94,10 +97,13 @@ export class EndgameDuelComponent {
   readonly waiting = signal<'busy' | 'down' | 'given-up' | null>(null);
   /** Hinter der Zugnummer: eigene Züge als Schwarz „1… Ke6“, als Weiß „1. Ke6“. */
   protected readonly dots = computed(() => this.start()?.user === 'b' ? '… ' : '. ');
-  readonly progress = signal(NO_PROGRESS);
+  readonly progress = computed(() => {
+    this.sync.revision();
+    return this.duel() ? this.store().of(this.key()) : NO_PROGRESS;
+  });
   readonly result = signal<{ saved: boolean; newBest: boolean } | null>(null);
 
-  readonly tricky = signal(this.store.choice('tricky', ['off', 'on']) === 'on');
+  readonly tricky = signal(this.store().choice('tricky', SWITCH) === 'on');
   /** Tricks helfen nur einem Bot, der nicht ohnehin gewonnen steht. */
   readonly canTrick = computed(() => this.kind() !== 'anyway' && !this.resisting());
   /** Der trickreiche Bot kennt keine Stufen. */
@@ -105,9 +111,11 @@ export class EndgameDuelComponent {
   /** Verlorene Stellung: Es zählt, wie lange der Nutzer durchhält. */
   readonly resisting = computed(() => !!this.duel()?.local && this.side() === 'weak' && this.kind() !== 'critical');
   protected readonly maia = inject(MaiaEngineService);
-  readonly human = signal(this.store.choice('human', ['off', 'on']) === 'on');
+  readonly human = signal(this.store().choice('human', SWITCH) === 'on');
   protected readonly maiaElo = computed(() => MAIA_ELO[this.strength()]);
 
+  /** Wem die laufende Übung zählt: dem Konto, das sie begonnen hat. */
+  private played = this.store();
   private oracle: EndgameOracle | null = null;
   private game: DuelGame | null = null;
   private timer?: ReturnType<typeof setTimeout>;
@@ -129,8 +137,9 @@ export class EndgameDuelComponent {
     this.duel.set(duel);
     this.failed.set(false);
     this.view.set(null);
-    this.side.set(this.store.choice<DuelSide>(`${duel.id}:side`, ['strong', 'weak']));
-    this.kind.set(this.store.choice(`${duel.id}:${this.side()}`, duel.kinds[this.side()]));
+    const store = this.account();
+    this.side.set(store.choice(`${duel.id}:side`, SIDES));
+    this.kind.set(store.choice(`${duel.id}:${this.side()}`, duel.kinds[this.side()]));
     try {
       if (duel.local) {
         const tables = await this.tablesService.loadQueenRook();
@@ -143,35 +152,38 @@ export class EndgameDuelComponent {
   }
 
   setSide(side: DuelSide): void {
-    const duel = this.duel()!;
+    const duel = this.duel()!, store = this.account();
     this.side.set(side);
-    this.store.setChoice(`${duel.id}:side`, side);
-    this.kind.set(this.store.choice(`${duel.id}:${side}`, duel.kinds[side]));
+    store.setChoice(`${duel.id}:side`, side);
+    this.kind.set(store.choice(`${duel.id}:${side}`, duel.kinds[side]));
     this.prepareMaia();
-    this.newPosition();
+    this.place();
   }
 
   setKind(kind: DuelKind): void {
+    const store = this.account();
     this.kind.set(kind);
-    this.store.setChoice(`${this.duel()!.id}:${this.side()}`, kind);
+    // Die Seite mitschreiben: sonst stellte die nächste Stellung eine inzwischen vom Konto gekommene Seite ein.
+    store.setChoice(`${this.duel()!.id}:side`, this.side());
+    store.setChoice(`${this.duel()!.id}:${this.side()}`, kind);
     this.prepareMaia();
-    this.newPosition();
+    this.place();
   }
 
   /** Gilt ab dem nächsten Zug des Bots. */
   setStrength(strength: BotStrength): void {
     this.strength.set(strength);
-    this.store.setChoice('strength', strength);
+    this.account().setChoice('strength', strength);
   }
 
   setTricky(on: boolean): void {
     this.tricky.set(on);
-    this.store.setChoice('tricky', on ? 'on' : 'off');
+    this.account().setChoice('tricky', on ? 'on' : 'off');
   }
 
   setHuman(on: boolean): void {
     this.human.set(on);
-    this.store.setChoice('human', on ? 'on' : 'off');
+    this.account().setChoice('human', on ? 'on' : 'off');
     this.prepareMaia();
   }
 
@@ -189,13 +201,33 @@ export class EndgameDuelComponent {
     return this.drawn() ? chooseHumanMove(chess, verdict, strength, random) : chooseDuelMove(chess, verdict, random);
   }
 
-  newPosition(): void { this.begin(duelStart(this.duel()!, this.side(), this.kind(), this.oracle instanceof TableOracle ? this.oracle : null, Math.random, this.start()?.fen)); }
+  /** Für alles, was neu beginnt oder gespeichert wird: das jetzt angemeldete Konto. */
+  private account(): EndgameProgress {
+    const store = this.sync.current(this.store());
+    this.store.set(store);
+    return store;
+  }
+
+  /** Was inzwischen vom Konto kam, gilt ab hier und nie mitten in einer Partie. */
+  newPosition(): void {
+    const store = this.account(), arrived = store.takeArrived(), duel = this.duel()!;
+    if (arrived('strength')) this.strength.set(store.choice('strength', STRENGTHS));
+    if (arrived('tricky')) this.tricky.set(store.choice('tricky', SWITCH) === 'on');
+    if (arrived('human')) this.human.set(store.choice('human', SWITCH) === 'on');
+    const side = arrived(`${duel.id}:side`);
+    if (side) this.side.set(store.choice(`${duel.id}:side`, SIDES));
+    if (side || arrived(`${duel.id}:${this.side()}`)) this.kind.set(store.choice(`${duel.id}:${this.side()}`, duel.kinds[this.side()]));
+    this.prepareMaia();
+    this.place();
+  }
+
+  private place(): void { this.begin(duelStart(this.duel()!, this.side(), this.kind(), this.oracle instanceof TableOracle ? this.oracle : null, Math.random, this.start()?.fen)); }
   samePosition(): void { this.begin({ ...this.start()! }); }
 
   private begin(start: DuelStart): void {
+    this.played = this.account();
     this.start.set(start);
     this.result.set(null);
-    this.progress.set(this.store.of(this.key()));
     this.game = new DuelGame(start, this.oracle!, (c, v, r) => this.botMove(c, v, r));
     this.advance();
   }
@@ -255,8 +287,7 @@ export class EndgameDuelComponent {
     const g = this.game!, total = g.total;
     if (this.result() || (!g.passed && g.goal !== 'resist')) return;
     const over = g.tricked || total === null || g.par === null || (g.goal !== 'win' && g.goal !== 'resist') ? null : Math.max(0, g.goal === 'win' ? total - g.par : g.par - total);
-    this.result.set(this.store.recordMate(this.key(), over, g.takebacks === 0));
-    this.progress.set(this.store.of(this.key()));
+    this.result.set(this.played.recordMate(this.key(), over, g.takebacks === 0));
   }
 
   private refresh(): void {

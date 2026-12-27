@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js';
-import { boardDistance, chooseBotMove, knightTarget } from './endgame-bot';
+import { boardDistance, chooseBotMove, tipMove } from './endgame-bot';
 import { EndgameGame } from './endgame-game';
 import { CENTRE, MIN_SHORTEST, randomStart } from './endgame-start';
 import { EndgameTables, isLoose, tablesFor } from './endgame-tables';
@@ -97,10 +97,23 @@ describe('Endspiel: Bot', () => {
     expect([...picks].sort()).toEqual(c.moves().filter(m => value(m) === best).sort());
   });
 
-  it('Tipp: der Springer beginnt das W-Manöver der Lehrbuchstellung (Matt in 19) von f7 aus', () => {
-    const t = knightTarget('6k1/5N2/5K2/8/4B3/8/8/8 w - - 0 1', tables)!;
-    expect(t.from).toBe('f7');
-    expect(boardDistance(new Chess('6k1/5N2/5K2/8/4B3/8/8/8 w - - 0 1'), tables)).toBe(19);
+  it('Tipp: wer ihm folgt, setzt in jeder Etappe im kürzesten Matt matt', () => {
+    const random = seeded(11);
+    for (const stage of ['corner', 'w', 'free'] as const) for (let n = 0; n < 5; n++) {
+      const start = randomStart(tables.bn!, false, random, stage);
+      const g = new EndgameGame(start, tables);
+      while (!g.end) { const t = tipMove(g.fen, tables)!; g.play(t.from, t.to); g.reply(random); }
+      expect([g.end, g.userMoves]).withContext(start.fen).toEqual(['mate', start.shortest]);
+    }
+  });
+
+  it('Tipp: zeigt den Zug für jetzt, nicht einen Springerzug, der erst später dran ist', () => {
+    // Früher zeigte der Pfeil hier Sb4 bzw. S6d7: ein Remis, obwohl das Matt schon feststand.
+    for (const fen of ['8/7k/5K1B/8/8/8/2N5/8 w - - 0 1', '3k4/8/1N3K2/3B4/8/8/8/8 w - - 0 1']) {
+      const c = new Chess(fen), before = boardDistance(c, tables)!;
+      c.move(tipMove(fen, tables)!);
+      expect(boardDistance(c, tables)).withContext(fen).toBe(before - 1);
+    }
   });
 
   it('nimmt ein Remis durch dreifache Wiederholung mit', () => {

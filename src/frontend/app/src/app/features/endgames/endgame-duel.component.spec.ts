@@ -2,7 +2,7 @@ import { WritableSignal, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslationObject, provideTranslateService } from '@ngx-translate/core';
@@ -19,6 +19,7 @@ import { TableOracle } from './endgame-oracle';
 import { QUEEN_ROOK_PHILIDOR } from './endgame-duels';
 import { queenRookTables } from './endgame-queen-rook';
 import { EndgameTablesService } from './endgame-tables.service';
+import { SYNC_DELAY_MS } from './endgame-sync.service';
 import { EndgamesComponent } from './endgames.component';
 
 const KEY = 'rookhub_endgames_0';
@@ -339,5 +340,62 @@ describe('Endspieltrainer: Figuren auf beiden Seiten, Seite', () => {
     const el = h.routeNativeElement!;
     expect(Array.from(el.querySelectorAll('.duels h3')).map(text)).toEqual(['Dame gegen Turm', 'Turm und Läufer gegen Turm', 'Turm und Springer gegen Turm']);
     expect(Array.from(el.querySelectorAll('.duels app-endgame-progress')).map(text).slice(0, 2)).toEqual(['Dame: Noch nicht gelöst', 'Turm: Noch nicht gespielt']);
+  });
+
+  describe('mit Konto', () => {
+    const ids = ['rookhub_endgames_5', 'rookhub_endgames_6', 'rookhub_user'], clear = () => ids.forEach(k => localStorage.removeItem(k));
+    const session = (id: number) => JSON.stringify({ token: `e30.e30.${id}`, username: `u${id}`, userId: id, isAdmin: false });
+    const entry = (id: number) => JSON.parse(localStorage.getItem(`rookhub_endgames_${id}`) ?? '{}');
+    beforeEach(() => { clear(); localStorage.setItem('rookhub_user', session(5)); });
+    afterEach(clear);
+
+    it('wer eine Art wählt, behält die Seite dazu, auch wenn vom Konto inzwischen die andere kam', async () => {
+      const { cmp } = await open('/endgames/duel/queen-rook');
+      await new Promise(r => setTimeout(r, SYNC_DELAY_MS + 50));
+      TestBed.inject(HttpTestingController).expectOne('/api/endgames/progress').flush({ own: {}, others: {}, settings: { 'queen-rook:side': 'weak' } });
+      cmp.setKind('random');
+      cmp.newPosition();
+      expect([cmp.side(), cmp.kind()]).toEqual(['strong', 'random']);
+    });
+
+    it('Kontowechsel in einem anderen Tab: Schalter und jede neue Übung gehören dem neuen Konto', async () => {
+      const { cmp, f, settle } = await open('/endgames/duel/queen-rook');
+      localStorage.setItem('rookhub_user', session(6));
+      window.dispatchEvent(new StorageEvent('storage', { key: 'rookhub_user', newValue: session(6) }));
+      cmp.setTricky(true);
+      cmp.setStrength('strong');
+      cmp.setHuman(true);
+      cmp.setKind('random');
+      cmp.setSide('weak');
+      expect(entry(5).stages).toBeUndefined();
+      expect(entry(6).stages).toEqual({ tricky: 'on', strength: 'strong', human: 'on', 'queen-rook:side': 'weak', 'queen-rook:strong': 'random' });
+      cmp.setSide('strong');
+      begin(cmp, { fen: '7k/8/8/3r4/8/8/3Q4/3K4 w - - 0 1', user: 'w' }); await settle();
+      move(f, 'd2', 'd5'); await settle();
+      expect(entry(5).themes).toBeUndefined();
+      expect(Object.keys(entry(6).themes)).toEqual(['queen-rook-strong-random']);
+    });
+  });
+
+  it('mit Konto: Seite, Art, Stärke und Schalter vom Konto gelten erst ab der nächsten Stellung', async () => {
+    const clear = () => { localStorage.removeItem('rookhub_endgames_5'); localStorage.removeItem('rookhub_user'); };
+    clear();
+    localStorage.setItem('rookhub_user', JSON.stringify({ token: 'e30.e30.5', username: 'u5', userId: 5, isAdmin: false }));
+    try {
+      const { cmp } = await open('/endgames/duel/queen-rook');
+      const start = cmp.start(), now = () => [cmp.side(), cmp.kind(), cmp.strength(), cmp.tricky(), cmp.human()];
+      await new Promise(r => setTimeout(r, SYNC_DELAY_MS + 50));
+      TestBed.inject(HttpTestingController).expectOne('/api/endgames/progress').flush({ own: {}, others: { 'queen-rook-strong-philidor': { solved: 3, best: 0 } },
+        settings: { 'queen-rook:side': 'weak', 'queen-rook:weak': 'random', strength: 'strong', tricky: 'on', human: 'on' } });
+      expect(cmp.start()).toBe(start);
+      expect(now()).toEqual(['strong', 'philidor', 'medium', false, false]);
+      expect(cmp.progress().solved).toBe(3);
+      cmp.newPosition();
+      expect(now()).toEqual(['weak', 'random', 'strong', true, true]);
+      expect(cmp.start()!.user).toBe('b');
+      cmp.setKind('philidor');
+      cmp.newPosition();
+      expect(now().slice(0, 2)).toEqual(['weak', 'philidor']);
+    } finally { clear(); }
   });
 });

@@ -4406,7 +4406,7 @@
         "t": "Allenatore di finali",
         "p": [
           "Gioca finali di base contro un bot che resiste il più a lungo possibile.",
-          "Tu hai i pezzi e muovi per primo; il bot gioca con il re solo. Il matto vince; lo stallo, 50 mosse senza catture, tre volte la stessa posizione o la perdita dell'ultimo pezzo sono patta. Puoi ritirare le mosse, ma quella partita non conta per il tuo miglior risultato. I progressi restano solo su questo dispositivo."
+          "Tu hai i pezzi e muovi per primo; il bot gioca con il re solo. Il matto vince; lo stallo, 50 mosse senza catture, tre volte la stessa posizione o la perdita dell'ultimo pezzo sono patta. Puoi ritirare le mosse, ma quella partita non conta per il tuo miglior risultato. Con un account i tuoi progressi valgono su tutti i tuoi dispositivi, senza account solo su questo."
         ]
       },
       "games": {
@@ -4967,7 +4967,7 @@
   "endgames": {
     "title": "Allenatore di finali",
     "intro": "Gioca finali di base contro un bot che resiste il più a lungo possibile.",
-    "help": "Tu hai i pezzi e muovi per primo; il bot gioca con il re solo. Il matto vince; lo stallo, 50 mosse senza catture, tre volte la stessa posizione o la perdita dell'ultimo pezzo sono patta. Puoi ritirare le mosse, ma quella partita non conta per il tuo miglior risultato. I progressi restano solo su questo dispositivo.",
+    "help": "Tu hai i pezzi e muovi per primo; il bot gioca con il re solo. Il matto vince; lo stallo, 50 mosse senza catture, tre volte la stessa posizione o la perdita dell'ultimo pezzo sono patta. Puoi ritirare le mosse, ma quella partita non conta per il tuo miglior risultato. Con un account i tuoi progressi valgono su tutti i tuoi dispositivi, senza account solo su questo.",
     "back": "Torna ai finali",
     "computing": "Calcolo del finale …",
     "tableFailed": "Non è stato possibile calcolare il finale su questo dispositivo.",
@@ -4977,6 +4977,7 @@
     "shortest": "Matto più breve",
     "perfect": "È il matto più breve possibile.",
     "newBest": "Nuovo miglior risultato!",
+    "accountFull": "Il tuo account non può accogliere altri dispositivi. Ciò che risolvi qui viene salvato solo su questo dispositivo.",
     "notSaved": "Non è stato possibile salvare i progressi su questo dispositivo.",
     "takeBack": "Ritira la mossa",
     "takenBack": "Ritirate: {{count}}",

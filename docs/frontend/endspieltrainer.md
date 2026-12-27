@@ -6,8 +6,8 @@ Stufe 4 = #33 Dame gegen Turm und Turm + Läufer gegen Turm, je von beiden Seite
 Stufe 5 = #34 Remis-Endspiele halten oder trotzdem gewinnen (1.219.0),
 Stufe 6 = #35 kritische Stellungen, trickreicher und menschlicher Bot (1.220.0). Zwei Teile: Grundmatts (der Nutzer hat die Figuren und
 beginnt, ein Bot spielt den blanken König) und Endspiele mit Figuren auf beiden Seiten. Ohne Konto nutzbar. Grundmatts und Dame gegen
-Turm rechnet der Browser selbst; Endspiele mit fünf Steinen fragen `GET /api/tablebase`. Kein eigener Endpunkt, keine Migration. Am
-Server liegen sonst nur der Menü-Schlüssel `endgames` (Vorgabe „alle“) und der reservierte Kurs-Alias.
+Turm rechnet der Browser selbst; Endspiele mit fünf Steinen fragen `GET /api/tablebase`. Am Server liegen sonst der Menü-Schlüssel
+`endgames` (Vorgabe „alle“), der reservierte Kurs-Alias und seit 1.221.0 Fortschritt und Einstellungen des Kontos (`docs/api/endspieltrainer.md`).
 
 ## Aufbau
 
@@ -19,7 +19,8 @@ Server liegen sonst nur der Menü-Schlüssel `endgames` (Vorgabe „alle“) und
 | `endgame-start.ts` | zufällige Startstellung |
 | `endgame-bot.ts` | Zugwahl des Bots |
 | `endgame-game.ts` | eine Partie: Züge, Spielende, Zurücknehmen (ohne Angular) |
-| `endgame-progress.ts` | Fortschritt je Thema im `localStorage` |
+| `endgame-progress.ts` | Fortschritt und Einstellungen im `localStorage`; was ans Konto geht und wie dessen Antwort eingearbeitet wird |
+| `endgame-sync.service.ts` | Abgleich mit dem Konto (`EndgameSync`) |
 | `endgames.component.ts`, `endgame-play.component.*` | Übersicht und Übung |
 
 ## Tabelle: im Browser gerechnet statt mitgeliefert
@@ -59,8 +60,9 @@ Server liegen sonst nur der Menü-Schlüssel `endgames` (Vorgabe „alle“) und
   am Rand in oder neben einer Ecke der Läuferfarbe, Matt in 3 bis 10; „W-Manöver“ = dasselbe in der falschen Ecke mit dem Springer
   höchstens drei Felder entfernt, Matt in 17 bis 24 (die Lehrbuchstellung Kf6, Le4, Sf7 gegen Kg8 ist laut Tabelle Matt in 19);
   „Freie Stellung“ = beliebig. Der Bot läuft von selbst in die falsche Ecke, weil das am längsten dauert.
-* **Tipp** (nur mit Etappen): Kreise auf den zwei Ecken der Läuferfarbe und ein Pfeil auf das nächste Springerfeld. Der Pfeil ist der
-  erste Springerzug im besten Spiel beider Seiten (`knightTarget`), kein fest verdrahtetes W.
+* **Tipp** (nur mit Etappen): Kreise auf den zwei Ecken der Läuferfarbe und ein Pfeil für den jetzt schnellsten Zug laut Tabelle (`tipMove`), unter
+  gleich schnellen der des Springers. Bis 1.220.6 zeigte er den nächsten Springerzug, auch wenn der erst später dran war: sofort gespielt war das in etwa
+  der Hälfte der Stellungen langsamer, unmöglich oder remis.
 * **50-Züge-Regel**: die verbleibenden Züge stehen bei Läufer + Springer immer da, sonst ab 25.
 * **Bot**: ein sofortiges Remis (letzte Figur schlagen, dreifache Wiederholung, 50 Züge) geht vor, sonst das längste Matt; unter
   gleich guten Zügen Zufall.
@@ -69,8 +71,28 @@ Server liegen sonst nur der Menü-Schlüssel `endgames` (Vorgabe „alle“) und
   Stellung noch einmal“, denn dort hilft ein einzelner Zug nicht; beim Patt sind die dem König verwehrten Felder eingekreist (Text sagt dasselbe).
 * **Zurücknehmen** geht samt Antwort des Bots zurück, nicht nach dem Matt, und wird gezählt und nach der Partie genannt. Eine
   solche Partie gilt als gelöst, zählt aber nicht als bestes Ergebnis (sonst wäre der Bestwert geschenkt).
-* **Fortschritt**: `rookhub_endgames_<Konto-Id|0>`, bleibt beim Abmelden (es gibt keine Serverkopie). Scheitert das Speichern,
+* **Fortschritt**: `rookhub_endgames_<Konto-Id|0>`, bleibt beim Abmelden. Scheitert das Speichern,
   steht das unter dem Ergebnis.
+
+## Abgleich mit dem Konto (1.221.0)
+
+Fortschritt, Schalter und Auswahlen (Schwer, Gesperrte Felder, Tipp, Etappe, Seite, Art, Stärke, Trickreich, Menschlich) gelten mit Konto auf
+allen Geräten. Ohne Konto bleibt alles im Browser und geht auch später in kein Konto.
+
+* **Erst lokal, dann Server**: jede Änderung steht sofort im Eintrag des Geräts, die Seite wartet nie. Der Eintrag ist zugleich die Warteschlange:
+  `themes` = Zähler dieses Geräts, `others` = letzter Stand der übrigen, `pending` = hier geänderte Einstellungen ohne Bestätigung samt Nummer der Änderung (`seq` zählt hoch), `device` = Kennung.
+  Jeder Abgleich schickt den ganzen Stand, deshalb läuft hier nichts über `OfflineQueueService`. Ein Stand von vor 1.221.0 geht so von selbst mit.
+* **Wann**: beim Öffnen einer Seite des Trainers, 0,5 s nach einer Änderung, bei der Rückkehr in den Tab, beim Verlassen des Tabs und beim Abmelden (nur
+  Offenes, mit dem Token der endenden Sitzung), wenn die Verbindung zurück ist. Nach Netz-, 5xx- und 429-Fehlern wieder nach 5, 15, dann alle 60 s.
+  Offenes eines Geräts erfährt das Konto also spätestens, wenn dort der Trainer wieder geöffnet wird.
+* **Einstellungen**: eine hier geänderte, noch nicht bestätigte gewinnt, auch wenn sie während der Anfrage geändert wurde; sonst gilt das Konto. Bestätigt ist alles bis zur `seq` der Antwort.
+  Ein neuer Schalter mit eigenem Feld gehört in `FLAGS`; ihn vorher als Auswahl empfangene Geräte übernehmen ihn beim nächsten Abgleich.
+* **Laufende Übung**: Eintreffendes ändert sofort nur die Anzeige des Fortschritts (`EndgameSync.revision`). Einstellungen gelten ab „Neue Stellung“ und nur
+  die, die das Konto geändert hat (`takeArrived`): was ein zweiter Tab wählt, springt nicht herein.
+* **Richtiges Konto**: Anfragen tragen `SEND_AS_USER`, Antworten gehen in den Eintrag des Kontos, das gefragt hat. Läuft die Anmeldung mitten in der Übung ab,
+  zählt das Ergebnis weiter für dieses Konto und geht nach der nächsten Anmeldung hinaus. Meldet sich in einem anderen Tab ein anderes Konto an, zählt nur
+  die laufende Übung noch fürs alte (`played`); jede neue Stellung, „Dieselbe Stellung noch einmal“ und jeder Schalter gehen ans neue (`account()`).
+* **„Als Nutzer ansehen“**: nur `GET`, der Stand lebt im Speicher der Seite. Gelöste Übungen zählen nicht, die Seite sagt „nicht gespeichert“.
 
 ## Prüfen
 
