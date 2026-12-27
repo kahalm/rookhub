@@ -2,12 +2,16 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
+using System.Data.Common;
+using System.Diagnostics;
 using RookHub.Api.Data;
+using RookHub.Api.DTOs.Puzzles;
 using RookHub.Api.Models;
 using RookHub.Api.Services;
 using RookHub.Api.Services.Accounts;
 using RookHub.Api.Services.Courses;
 using RookHub.Api.Services.Engines.AnalysisRooms;
+using RookHub.Api.Services.Puzzles;
 using RookHub.Api.Services.Social;
 using Xunit;
 
@@ -51,6 +55,95 @@ public class AccountErasureSqlTests(AccountErasureSqlFixture fixture) : IAsyncLi
             await using var other = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseMySql(connectionString, DbServerVersion.Current).Options);
             Updated += await other.AnalysisJobs.Where(j => j.UserId == userId).ExecuteUpdateAsync(u => u
                 .SetProperty(j => j.CurrentDepth, j => j.CurrentDepth + 1).SetProperty(j => j.ResultJson, "{}"), cancellationToken);
+            return result;
+        }
+    }
+
+    private static async Task ReportEndgameAsync(AppDbContext db, int userId, int solved) => await new EndgameProgressService(db).SyncAsync(userId, new SaveEndgameProgressDto
+    {
+        DeviceId = "22222222-2222-2222-2222-222222222222", Progress = new() { ["queen"] = new() { Solved = solved, Best = 0 } },
+        Changed = new() { ["hard"] = new() { Value = solved % 2 == 0 ? "on" : "off", Seq = solved } },
+    });
+
+    /// <summary>Wartet, bis eine Transaktion in diesem Schema wirklich auf eine Sperre wartet: eine feste Zeit hinge von der Last ab. <c>false</c>,
+    /// wenn <paramref name="blocked"/> vorher fertig ist oder nach zwei Minuten immer noch nicht wartet.</summary>
+    private static async Task<bool> WaitsForLockAsync(Func<AppDbContext> context, Task blocked)
+    {
+        await using var db = context();
+        for (var elapsed = Stopwatch.StartNew(); !blocked.IsCompleted && elapsed.Elapsed < TimeSpan.FromMinutes(2);)
+        {
+            var waiting = await db.Database.SqlQueryRaw<long>("""
+                SELECT COUNT(*) AS Value FROM information_schema.INNODB_TRX t JOIN information_schema.PROCESSLIST p ON p.ID = t.trx_mysql_thread_id
+                WHERE t.trx_state = 'LOCK WAIT' AND p.DB = DATABASE()
+                """).ToListAsync();
+            if (waiting[0] > 0) return true;
+            // InnoDB erneuert die Tabelle nur, wenn sie mehr als 100 ms lang niemand gelesen hat.
+            await Task.Delay(250);
+        }
+        return false;
+    }
+
+    /// <summary>Ein Gerät meldet seinen Endspiel-Stand kurz bevor die Löschung die Nutzerzeile sperrt, und noch einmal, während sie die
+    /// Endspiel-Tabellen leert: Letzteres wartet auf die Löschung und darf nichts neu anlegen.</summary>
+    private sealed class EndgameSyncDuringErasure(Func<AppDbContext> context, int userId) : DbCommandInterceptor
+    {
+        public bool Early { get; private set; }
+        public Task? Late { get; private set; }
+        public bool LateWaited { get; private set; }
+
+        private async Task ReportAsync(int solved)
+        {
+            await using var other = context();
+            await ReportEndgameAsync(other, userId, solved);
+        }
+
+        private async Task BeforeAnonymizeAsync(DbCommand command)
+        {
+            if (Early || !command.CommandText.Contains("UPDATE `AppUsers`")) return;
+            Early = true;
+            await ReportAsync(2);
+        }
+
+        public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData,
+            InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+        {
+            await BeforeAnonymizeAsync(command);
+            return result;
+        }
+
+        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            await BeforeAnonymizeAsync(command);
+            return result;
+        }
+
+        public override async ValueTask<int> NonQueryExecutedAsync(DbCommand command, CommandExecutedEventData eventData, int result,
+            CancellationToken cancellationToken = default)
+        {
+            if (Late is null && command.CommandText.Contains("DELETE") && command.CommandText.Contains("`EndgameDevices"))
+            {
+                Late = ReportAsync(3);
+                LateWaited = await WaitsForLockAsync(context, Late);
+            }
+            return result;
+        }
+    }
+
+    /// <summary>Startet die Löschung, sobald eine Meldung das Konto geprüft hat und seinen Stand liest.</summary>
+    private sealed class ErasureDuringEndgameSync(Func<AppDbContext> context, Func<Task> erase) : DbCommandInterceptor
+    {
+        public Task? Erasure { get; private set; }
+        public bool Waited { get; private set; }
+
+        public override async ValueTask<DbDataReader> ReaderExecutedAsync(DbCommand command, CommandExecutedEventData eventData, DbDataReader result,
+            CancellationToken cancellationToken = default)
+        {
+            if (Erasure is null && command.CommandText.Contains("`Endgame"))
+            {
+                Erasure = erase();
+                Waited = await WaitsForLockAsync(context, Erasure);
+            }
             return result;
         }
     }
@@ -181,6 +274,55 @@ public class AccountErasureSqlTests(AccountErasureSqlFixture fixture) : IAsyncLi
             Assert.True(await db.AppUsers.AnyAsync(u => u.Id == owner && u.DeletedAt != null));
             Assert.False(await db.AnalysisJobs.AnyAsync());
         }
+    }
+
+    /// <summary>Meldet ein Gerät während der Löschung seinen Endspiel-Stand, bleibt nichts am gelöschten Konto liegen, auch nicht von einem Gerät,
+    /// das vorher noch nie gemeldet hat.</summary>
+    [MySqlFact]
+    public Task EndgameSyncDuringErasure_KnownDevice_LeavesNothingBehind() => SyncDuringErasureAsync(true);
+
+    [MySqlFact]
+    public Task EndgameSyncDuringErasure_NewDevice_LeavesNothingBehind() => SyncDuringErasureAsync(false);
+
+    private async Task SyncDuringErasureAsync(bool knownDevice)
+    {
+        int owner;
+        await using (var db = Context()) owner = await UserAsync(db, "konto");
+        if (knownDevice) await using (var db = Context()) await ReportEndgameAsync(db, owner, 1);
+        var device = new EndgameSyncDuringErasure(() => Context(), owner);
+
+        await using (var db = Context(device)) await Profile(db).EraseUserAsync(owner);
+
+        Assert.True(device.Early);
+        Assert.True(device.LateWaited, "Die Meldung hat nicht auf die Löschung gewartet.");
+        await Assert.ThrowsAsync<RookHub.Api.Exceptions.NotFoundException>(() => device.Late!);
+        await AssertNoEndgamesAsync(owner);
+    }
+
+    /// <summary>Umgekehrt: Die Meldung hat das Konto noch vorgefunden, dann beginnt die Löschung. Sie wartet und löscht das Geschriebene mit.</summary>
+    [MySqlFact]
+    public async Task ErasureDuringEndgameSync_WaitsAndDeletesIt()
+    {
+        int owner;
+        await using (var db = Context()) owner = await UserAsync(db, "konto");
+        var race = new ErasureDuringEndgameSync(() => Context(), async () =>
+        {
+            await using var db = Context();
+            await Profile(db).EraseUserAsync(owner);
+        });
+
+        await using (var db = Context(race)) await ReportEndgameAsync(db, owner, 1);
+        await race.Erasure!;
+        Assert.True(race.Waited, "Die Löschung hat nicht auf die laufende Meldung gewartet.");
+
+        await AssertNoEndgamesAsync(owner);
+    }
+
+    private async Task AssertNoEndgamesAsync(int userId)
+    {
+        await using var db = Context();
+        Assert.True(await db.AppUsers.AnyAsync(u => u.Id == userId && u.DeletedAt != null));
+        Assert.Equal((0, 0, 0), (await db.EndgameProgresses.CountAsync(), await db.EndgameDevices.CountAsync(), await db.EndgameSettings.CountAsync()));
     }
 
     /// <summary>Zeilen anderer Konten, die auf das gelöschte zeigen: Herausforderungen, Mitarbeit an Blättern und Räumen gehen, die Blätter

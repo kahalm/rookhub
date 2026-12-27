@@ -13,6 +13,7 @@ import { ThemeService } from '@rh/core/theme.service';
 import { environment } from '../../src/environments/environment';
 import { ClaimPromptComponent } from './shared/claim-prompt.component';
 import { ClubContextService } from './core/club-context.service';
+import { ShareRevokeFailures } from './core/share-revoke-failures';
 
 /** Seiten mit ~1240 px statt 780: Vereinspartien (l-club-table), Prognosen und geteilte Begegnung (d2-l-breit-bretter: Bretter
  *  ab 1280 px zweispaltig), Konto-Vorschläge (d2-l-konten-zeilen-breit: die Vorschläge eines Spielers nebeneinander) und
@@ -97,6 +98,16 @@ const MID_PAGES = /^\/(?:verein(?:\/neu|\/uebersicht)?|vereine|konten|uebertragu
     <!-- Die Formular-Korrektur braucht Foto, Brett und Zugliste nebeneinander — dort ist die Seite breiter. -->
     <!-- nicht beim Einstieg als ein Nutzer: die Schlüssel dieses Browsers gehören dem Admin, nicht dem Nutzer -->
     <lh-claim-prompt class="wrap" [class.wide]="wide()" [class.mid]="mid()" [userId]="user()?.impersonating ? null : user()?.userId ?? null" />
+    <!-- Ein Teilen-Link, dessen Widerruf scheiterte, gilt weiter: melden, auch wenn seine Begegnung nicht mehr zu sehen ist. -->
+    @for (f of revokeFailures.shown(); track f.token) {
+      <div class="wrap revoke-failed" role="alert" [class.wide]="wide()" [class.mid]="mid()">
+        <p class="err">Der Teilen-Link zu {{ f.name }} ließ sich nicht widerrufen und gilt weiter.</p>
+        <p class="actions">
+          <button type="button" class="btn-sec" [disabled]="f.busy" [attr.aria-busy]="f.busy || null" (click)="revokeFailures.retry(f)">Noch einmal widerrufen</button>
+          <button type="button" class="btn-sec" [disabled]="f.busy" (click)="revokeFailures.dismiss(f.token)">Hinweis schließen</button>
+        </p>
+      </div>
+    }
     <main class="wrap" [class.wide]="wide()" [class.mid]="mid()"><router-outlet /></main>
     <!-- d2-l-breite-seiten-flucht: Kopf, Reiter, Inhalt und Fuß in derselben Breite — sonst sprang die linke Kante. -->
     <footer class="wrap foot" [class.wide]="wide()" [class.mid]="mid()">
@@ -116,6 +127,7 @@ export class LeagueHubAppComponent implements OnInit {
   readonly user = toSignal(this.auth.currentUser$, { initialValue: this.auth.currentUser });
   /** Der Verein des Kontos (0.698.0) — Umschalter im Kopf, wenn es mehrere sind. */
   readonly clubs = inject(ClubContextService);
+  readonly revokeFailures = inject(ShareRevokeFailures);
   readonly version = environment.version;
   /** Reiter aktiv nach dem Pfad allein — Prognosen/Vereinspartien tragen Query-Parameter (Liga, Runde, Suche). */
   readonly exactPath: IsActiveMatchOptions = { paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' };

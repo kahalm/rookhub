@@ -80,8 +80,6 @@
     "linePaused": "Đã tạm dừng biến — tiếp tục trong danh sách biến",
     "pausedNote": "Biến này đang tạm dừng — nó chỉ hiện vì bạn đã chọn nó.",
     "reviewNav": "Duyệt qua biến",
-    "reviewStart": "Về đầu",
-    "reviewEnd": "Đến thế cờ cuối",
     "reviewEngine": "Công cụ",
     "reviewEngineTip": "Bật/tắt công cụ (như trên bàn phân tích) — được ghi nhớ trên thiết bị này",
     "reviewEngineOffline": "Không có công cụ khi ngoại tuyến — vẫn duyệt được",
@@ -715,8 +713,7 @@
       "first": "Nước đầu tiên",
       "previous": "Nước trước",
       "next": "Nước tiếp theo",
-      "last": "Nước cuối cùng",
-      "flip": "Lật bàn cờ"
+      "last": "Nước cuối cùng"
     }
   },
   "profile": {
@@ -2111,8 +2108,6 @@
       "line": "Biến",
       "infoLine": "Biến giải thích (không hỏi)",
       "selectHint": "Chọn một biến bên trái để xem.",
-      "first": "Nước đầu",
-      "last": "Nước cuối",
       "play": "Tự chạy",
       "pause": "Tạm dừng",
       "prevLine": "Biến trước",
@@ -3835,7 +3830,6 @@
     "lines": "Đường biến",
     "calculating": "Đang tính toán…",
     "engineOff": "Công cụ tắt",
-    "start": "Bắt đầu",
     "flip": "Lật bàn cờ",
     "reset": "Đặt lại",
     "noMoves": "Chưa có nước đi — hãy đi nước trên bàn cờ.",
@@ -4406,7 +4400,7 @@
         "t": "Luyện tàn cuộc",
         "p": [
           "Chơi các tàn cuộc cơ bản với bot phòng thủ lâu nhất có thể.",
-          "Bạn có quân và đi trước; bot chỉ có một vua. Chiếu hết là thắng; hết nước đi, 50 nước không ăn quân, lặp lại thế cờ ba lần hoặc mất quân cuối cùng là hòa. Bạn có thể đi lại, nhưng ván đó không tính vào kết quả tốt nhất. Tiến độ chỉ được lưu trên thiết bị này."
+          "Bạn có quân và đi trước; bot chỉ có một vua. Chiếu hết là thắng; hết nước đi, 50 nước không ăn quân, lặp lại thế cờ ba lần hoặc mất quân cuối cùng là hòa. Bạn có thể đi lại, nhưng ván đó không tính vào kết quả tốt nhất. Khi có tài khoản, tiến độ của bạn dùng chung trên mọi thiết bị; không có tài khoản thì chỉ trên thiết bị này."
         ]
       },
       "games": {
@@ -4967,7 +4961,7 @@
   "endgames": {
     "title": "Luyện tàn cuộc",
     "intro": "Chơi các tàn cuộc cơ bản với bot phòng thủ lâu nhất có thể.",
-    "help": "Bạn có quân và đi trước; bot chỉ có một vua. Chiếu hết là thắng; hết nước đi, 50 nước không ăn quân, lặp lại thế cờ ba lần hoặc mất quân cuối cùng là hòa. Bạn có thể đi lại, nhưng ván đó không tính vào kết quả tốt nhất. Tiến độ chỉ được lưu trên thiết bị này.",
+    "help": "Bạn có quân và đi trước; bot chỉ có một vua. Chiếu hết là thắng; hết nước đi, 50 nước không ăn quân, lặp lại thế cờ ba lần hoặc mất quân cuối cùng là hòa. Bạn có thể đi lại, nhưng ván đó không tính vào kết quả tốt nhất. Khi có tài khoản, tiến độ của bạn dùng chung trên mọi thiết bị; không có tài khoản thì chỉ trên thiết bị này.",
     "back": "Về danh sách tàn cuộc",
     "computing": "Đang tính tàn cuộc …",
     "tableFailed": "Không thể tính tàn cuộc trên thiết bị này.",
@@ -4977,6 +4971,7 @@
     "shortest": "Chiếu hết ngắn nhất",
     "perfect": "Đó là cách chiếu hết ngắn nhất.",
     "newBest": "Kết quả tốt nhất mới!",
+    "accountFull": "Tài khoản của bạn không thể nhận thêm thiết bị. Những gì bạn giải ở đây chỉ được lưu trên thiết bị này.",
     "notSaved": "Không thể lưu tiến độ trên thiết bị này.",
     "takeBack": "Đi lại nước",
     "takenBack": "Đã đi lại: {{count}}",
@@ -5696,10 +5691,6 @@
     "sideWhite": "Trắng",
     "sideBlack": "Đen",
     "plyPosition": "Nước {{shown}}/{{total}}",
-    "plyPrev": "Lùi một nước (mũi tên trái)",
-    "plyNext": "Tiến một nước (mũi tên phải)",
-    "plyFirst": "Về đầu",
-    "plyLast": "Đến cuối",
     "continueHere": "Tiếp tục từ đây",
     "arrowHint": "Phím mũi tên ← → để duyệt các nước. Nếu con trỏ đang ở ô nước đi, hãy bấm vào bàn cờ trước.",
     "generated": "được tạo",

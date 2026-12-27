@@ -59,12 +59,18 @@ export interface TreeCrumb {
 
       <div class="pop-bar">@if (popularityLoading) { <mat-progress-bar mode="indeterminate" /> }</div>
       @if (popularityNote || popularity || statsButton()) {
-        <div class="pop-source" [class.note]="popularityNote" [class.with-button]="statsButton()">
+        <div class="pop-source" [class.note]="popularityNote" [class.with-button]="statsButton()" [class.opens]="popularityOpens() && popularityText()">
           <span class="pop-text">
             @if (popularityNote) {
               {{ popularityNote | translate }}
             } @else if (popularity) {
-              @if (popularity.total > 0) {
+              @if (popularityText(); as text) {
+                @if (popularityOpens()) {
+                  <button type="button" class="pop-open" (click)="popularityOpen.emit()">{{ text }}<mat-icon>chevron_right</mat-icon></button>
+                } @else {
+                  {{ text }}
+                }
+              } @else if (popularity.total > 0) {
                 {{ 'repertoire.tree.popFrom' | translate: { source: sourceLabel | translate, db: databaseLabel | translate, count: compact(popularity.total) } }}
               } @else {
                 {{ 'repertoire.tree.popNone' | translate }}
@@ -81,7 +87,7 @@ export interface TreeCrumb {
         </div>
       }
 
-      @if (navigation() && breadcrumbs.length > 0) {
+      @if (navigation() && backButton() && breadcrumbs.length > 0) {
         <!-- Wunsch 03.12.: aus der Baum-Stellung in die Linienliste — nur die Linien, die diese Stellung enthalten
              (Vergleich per FEN, Zugumstellungen zählen; Filter dort sichtbar und mit ✕ entfernbar). -->
         <div class="tree-actions">
@@ -116,7 +122,11 @@ export interface TreeCrumb {
               </span>
             }
             @if (shareOf(child); as share) {
-              <span class="child-pop" [matTooltip]="'repertoire.tree.popTip' | translate">{{ share }}</span>
+              <span class="child-pop" [matTooltip]="'repertoire.tree.popTip' | translate">{{ share }}
+                @if (gamesOf(child); as g) {
+                  <span class="child-games">{{ (g.games === 1 ? 'repertoire.tree.gamesOne' : 'repertoire.tree.games') | translate: { count: compact(g.games) } }}@if (g.lastYear) { · {{ 'repertoire.tree.lastPlayed' | translate: { year: g.lastYear } }}}</span>
+                }
+              </span>
             }
             <span class="child-count">{{ child.databaseOnly ? ('repertoire.tree.databaseOnly' | translate) : (child.count === 1 ? 'repertoire.tree.lineCount' : 'repertoire.tree.lineCountPlural') | translate: { count: child.count } }}</span>
           </div>
@@ -171,7 +181,7 @@ export interface TreeCrumb {
   `,
   styles: [`
     :host { display: block; height: 100%; }
-    .tree-container { display: flex; flex-direction: column; height: 100%; max-height: inherit; }
+    .tree-container { display: flex; flex-direction: column; height: 100%; min-height: 0; max-height: inherit; }
     .breadcrumbs {
       display: flex;
       align-items: center;
@@ -211,7 +221,8 @@ export interface TreeCrumb {
       font-size: 15px;
     }
     .child-pop { margin-left: auto; margin-right: 12px; font-size: 13px; font-variant-numeric: tabular-nums;
-      color: var(--mat-sys-primary); }
+      color: var(--mat-sys-primary); text-align: right; }
+    .child-games { display: block; font-size: 11px; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     /* Farben wie der Balken im Eröffnungs-Explorer. */
     .child-results { flex: 1 1 60px; min-width: 60px; max-width: 220px; height: 16px; margin: 0 12px; display: flex; overflow: hidden;
       box-sizing: border-box; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 3px;
@@ -225,6 +236,13 @@ export interface TreeCrumb {
       border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent); }
     .pop-source.with-button { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px 0 12px; }
     .pop-filter { display: block; }
+    .pop-source.opens { padding: 0; }
+    .pop-source.opens .pop-text { display: block; }
+    .pop-open { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px;
+      padding: 4px 12px; border: 0; background: none; color: var(--mat-sys-primary); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+    .pop-open:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+    .pop-open:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }
+    .pop-open mat-icon { flex: none; }
     .pop-settings { flex: none; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .pop-source.note { color: var(--mat-sys-error, #b00020); }
     .child-count { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: 13px; }
@@ -267,10 +285,18 @@ export class RepertoireTreeComponent implements OnChanges {
 
   /** Zugzeile und „Zurück“. Aus, wo die Seite beides selbst zeigt (Gesamtbaum am Handy). */
   readonly navigation = input(true);
+  /** „Zurück“ unter der Statistikzeile; aus, wo der Inhalt der Seite selbst eins hat. */
+  readonly backButton = input(true);
   /** Knopf „Linien dieser Stellung“ neben „Zurück“. */
   readonly linesButton = input(true);
   /** Satz ohne Fortsetzung; `null` = keiner (die Seite sagt es selbst). */
   readonly emptyKey = input<string | null>('repertoire.tree.empty');
+
+  /** Fertiger Satz statt Quelle und Datenbank (Gesamtbaum: Partien eines Spielers). */
+  readonly popularityText = input<string | null>(null);
+  /** Dieser Satz ist ein Knopf (Gesamtbaum: zu den Partien des Spielers). */
+  readonly popularityOpens = input(false);
+  readonly popularityOpen = output<void>();
 
   /** ⚙ an der Statistikzeile (Quelle, Elo, Tempo …). */
   readonly statsButton = input(false);
@@ -279,6 +305,9 @@ export class RepertoireTreeComponent implements OnChanges {
 
   /** Balken Weiß/Remis/Schwarz neben jedem Zug mit Statistik. */
   readonly resultBars = input(false);
+
+  /** Unter dem Anteil: Zahl der Partien und, wo bekannt, das Jahr der letzten. */
+  readonly gameCounts = input(false);
 
   /** Solange gespeichert wird, ist „Auch spielen“ gesperrt. */
   readonly playAlsoBusy = input(false);
@@ -307,6 +336,10 @@ export class RepertoireTreeComponent implements OnChanges {
     if (!p || p.total <= 0) return null;
     const move = this.statOf(child);
     return move ? formatPercent(move.games / p.total) : '—';
+  }
+
+  gamesOf(child: TreeMove): ExplorerPositionMove | null {
+    return (this.gameCounts() && this.statOf(child)) || null;
   }
 
   /** Ergebnisse nach diesem Zug in Prozent (`w`/`d`/`b` genau, der Rest gerundet für die Anzeige); null = keine Zahlen. */

@@ -29,19 +29,10 @@ function bestAttack(chess: Chess, tables: EndgameTables, prefer: PieceSymbol): M
   return pick;
 }
 
-/** Wohin der Springer als Nächstes gehört: sein erster Zug im besten Spiel beider Seiten (höchstens zwölf Züge voraus). */
-export function knightTarget(fen: string, tables: EndgameTables): { from: Square; to: Square } | null {
-  const chess = new Chess(fen);
-  for (let i = 0; i < 12; i++) {
-    const move = bestAttack(chess, tables, 'n');
-    if (!move) return null;
-    if (move.piece === 'n') return { from: move.from, to: move.to };
-    chess.move(move);
-    const reply = chooseBotMove(chess, tables, () => 0);
-    if (!reply) return null;
-    chess.move(reply);
-  }
-  return null;
+/** Tipp: der jetzt schnellste Zug von Weiß, unter gleich schnellen der des Springers; `null` = kein Matt mehr erzwingbar. */
+export function tipMove(fen: string, tables: EndgameTables): { from: Square; to: Square } | null {
+  const move = bestAttack(new Chess(fen), tables, 'n');
+  return move && { from: move.from, to: move.to };
 }
 
 /**

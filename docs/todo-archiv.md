@@ -167,6 +167,23 @@ Kleine klare Punkte aus Abschnitt 1. Rest und Nachmessung stehen als eigene Punk
 - **K34 Brasilien (cbx.org.br)**: Urteil in `docs/turnierquellen.md`; offen ist der Vorlauf, Mitte Januar 2027 nachmessen.
 - **K35 Zurückgestellte Partie-Analysen auf Dev** (hinfällig): 45 Analysen, alle fertig, keine zurückgestellt.
 
+**Erledigt am 2026-12-27 (1.220.1 bis 1.220.3)**
+
+- **K36 Turnierkarte: Popup mit mehreren Turnieren**: behoben schon mit 1.212.0 (`stopPropagation` am Popup-Knoten, Farben
+  aus dem Thema). Nachgeprüft auf Dev, hell und dunkel, 390 und 1366 px; neuer Sweep-Zustand `karte-popup-zurueck`.
+- **K37 `my-videos` im Routenkatalog**: behoben schon mit 1.212.0, Endspieltrainer ist ebenfalls eingetragen.
+- **K38 Pakete mit gemeldeten Schwachstellen**: behoben mit 1.213.0 (MailKit 5.2.0, `Microsoft.Bcl.Cryptography` 10.0.16). `dotnet
+  list package --vulnerable --include-transitive` meldet für alle sechs .NET-Projekte nichts, für den Stand davor drei Einträge.
+- **K39 Endless nach dem Verlassen**: `EndlessRunStore.leave()`.
+- **K40 LeagueHub: Teilen-Link der alten Begegnung**: Vergleich von Turnier, Runde und Mannschaft vor dem Übernehmen.
+- **K41 Vorschaubilder**: `design/og-leaguehub.html`, `design/og-clubhub.html`, `tools/ui-sweep/og-hubs.mjs`.
+- **K42 Entartete Rechtecke**: `worker/worker.py` und `fs/prep.py` in `~/claude/ebook-board-training`, Kopien
+  `*.bak-20261227` daneben. Auf den Laptop muss die Datei noch (B22).
+- **G7 SkiaSharp 4 und Svg.Skia 6**: mit 1.213.0.
+- **B2 Hintergrundjobs auf Prod**: `BackgroundJobs.Paused` steht seit 2026-12-24 02:03 UTC auf `false`.
+- **E57 Fünf beschädigte PDFs** (1929, 4416, 4726, 5261, 6503): am 2026-12-24 getauscht, Prüfsummen auf Prod gleich den
+  reparierten Fassungen. Übersetzt werden sie trotzdem nicht: es sind Scans fast ohne Text.
+
 **Analyse, Partien und Fehler-Erklärungen**
 
 - **Analyseräume: Chat** (hinfällig, A1): docs/api/analyseraeume.md Z. 285: „der User will ihn vorerst nicht
@@ -562,7 +579,7 @@ zwei neue Fakten (Abzugsangriff, verlorene Figur), Absatz 2 des Auftrags. Offen:
 
 ### A3 · [~] Fehler-Erklärungen: taktischer Grund statt Engine-Linie — 0.971.0 (2026-11-14)
 
-_Noch offen in `TODO.md`: K18, G2, E47, B12._
+_Noch offen in `TODO.md`: K18, E47, B12._
 
 `docs/api/zuege-vergleichen.md` → „Der taktische Grund statt der nacherzählten Engine-Linie“. Fertig: andere Verteidigungen in der
 Widerlegung als Zusatzlinien (`MoveComparisonDefences`), Gabel-/Feld-Fakten, Figurenliste, neuer Fable-Auftrag, Admin-Weg
@@ -573,8 +590,8 @@ Widerlegung als Zusatzlinien (`MoveComparisonDefences`), Gabel-/Feld-Fakten, Fig
 - [ ] Stellungsbehauptungen im Text („ungedeckt“, „steht vor dem König“) prüft nichts maschinell; verhindern sollen sie nur
       Figurenliste, Fakten und Auftrag. Kommt es wieder vor: eine zweite, billige Prüfrunde (Modell bekommt Text + Figurenliste,
       antwortet nur „stimmt/stimmt nicht“) erwägen.
-- [ ] Die Zusatzlinien stehen nicht auf der Vergleichsseite (`MoveComparisonView` lässt sie weg) — dort wären sie als
-      „Was, wenn …?“-Zeilen unter der Widerlegung sinnvoll.
+- [x] Zusatzlinien auf der Vergleichsseite (früher G2, 1.224.0): stehen als „Was, wenn …?“ zugeklappt unter der Tabelle der
+      Antwort-Tests, jeder Zug anklickbar (`candidates[].whatIfs`, `docs/api/zuege-vergleichen.md`).
 - [ ] Das lokale Modell bekommt den Block nicht (sein Auftrag: 90 Wörter, höchstens zwei Züge je Linie). Erst mit eigenem Auftrag
       und Probelauf freigeben; bis dahin rechnet die Engine die Zusatzlinien nur, wo Fable schreibt.
 
@@ -927,7 +944,7 @@ Beim ersten und zweiten Vergleich aufgefallen, NICHT behoben:
 
 ### A16 · [~] Plan: Kurs-Kommentare mehrsprachig — Übersetzung je Linie (`CommentSets.BookPuzzleId`) (2026-09-26, Stufe A GEBAUT in 0.547.0, Stufe B in 0.548.0, Stufe C in 0.549.0)
 
-_Noch offen in `TODO.md`: E28, B2._
+_Noch offen in `TODO.md`: E28._
 
 #### Stand (Stufe A, 0.547.0)
 
@@ -2763,7 +2780,7 @@ _Nichts mehr offen._
 
 ### A61 · Periodisch
 
-_Noch offen in `TODO.md`: K32, G7, G8, E1, B5, B14, M6, R1, R2, R3, R4, R5, R6._
+_Noch offen in `TODO.md`: K32, G8, E1, B5, B14, M6, R1, R2, R3, R4, R5, R6._
 
 - [ ] **Unerwartete Chessable-Antworten aus RepCheck prüfen** (seit 0.478.8 / RepCheck 1.60.0) — letzter: **nie**.
   RepCheck stoppt „Kurs holen“, sobald Chessable etwas anderes liefert als erwartet, und bittet den Nutzer, VOR einem

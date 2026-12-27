@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js';
-import { EndgameOracle, JudgedMove, Verdict } from './endgame-oracle';
+import { EndgameOracle, JudgedMove, OracleUnavailable, TRICK_CANDIDATES, Verdict } from './endgame-oracle';
 
 const steps = (a: string, b: string) => Math.max(Math.abs(a.charCodeAt(0) - b.charCodeAt(0)), Math.abs(Number(a[1]) - Number(b[1])));
 const toEdge = (s: string) => Math.min(s.charCodeAt(0) - 97, 104 - s.charCodeAt(0), Number(s[1]) - 1, 8 - Number(s[1]));
@@ -65,14 +65,27 @@ export function chooseHumanMove(chess: Chess, verdict: Verdict, strength: BotStr
   return wrong.reduce((a, b) => (b.mate ?? 0) > (a.mate ?? 0) ? b : a);
 }
 
+/** Endet die Partie mit diesem Zug sofort remis (dritte Wiederholung, 50 Züge, Patt, Material)? Die Quelle kennt den Verlauf nicht. */
+export function drawsAtOnce(chess: Chess, move: JudgedMove): boolean {
+  chess.move({ from: move.from, to: move.to });
+  const drawn = chess.isDraw() && !chess.isCheckmate();
+  chess.undo();
+  return drawn;
+}
+
+/** In verlorener Stellung: ein Zug, der sofort remis macht. */
+const savingDraw = (chess: Chess, verdict: Verdict): JudgedMove | null => verdict.moves.find(m => drawsAtOnce(chess, m)) ?? null;
+
 /**
- * Zug des Bots nach dem theoretischen Wert: Er verschenkt nie etwas. Gewonnen = schnellstes Matt, verloren = längster Widerstand
+ * Zug des Bots nach dem theoretischen Wert: Er verschenkt nie etwas. Gewonnen = schnellstes Matt, verloren = sofortiges Remis, sonst längster Widerstand
  * (bei Gleichstand König und Turm beisammen), remis mit der Mehrfigur = Druck auf den König ohne Tausch, remis ohne sie = tauschen.
  */
 export function chooseDuelMove(chess: Chess, verdict: Verdict, random: () => number = Math.random): JudgedMove | null {
   const top = Math.max(...verdict.moves.map(m => m.outcome));
   const keep = verdict.moves.filter(m => m.outcome === top);
   if (!keep.length) return null;
+  const saved = top < 0 ? savingDraw(chess, verdict) : null;
+  if (saved) return saved;
   const pressing = top === 0 && ahead(chess);
   const cost = (m: JudgedMove): number => {
     if (top === 1) return m.mate ?? 999;
@@ -88,22 +101,27 @@ export function chooseDuelMove(chess: Chess, verdict: Verdict, random: () => num
  * Trickreicher Bot: Unter den Zügen, die das Ergebnis halten, nimmt er den, nach dem der größte Anteil der gegnerischen Antworten
  * falsch ist (docs/frontend/endspieltrainer.md, „Was trickreich heißt“). Geprüft werden nur die besten Kandidaten nach
  * {@link chooseDuelMove}: mit der Mehrfigur die mit dem meisten Druck, in verlorener Stellung die, die mindestens halb so lange
- * halten wie der beste und nichts einstellen. Wer gewonnen steht, braucht keine Tricks.
+ * halten wie der beste und nichts einstellen. Wer gewonnen steht, braucht keine Tricks. `tricky` trägt
+ * der Zug nur, wenn er dafür vom besten Widerstand bzw. vom meisten Druck abweicht.
  */
 export async function chooseTrickyMove(chess: Chess, verdict: Verdict, oracle: EndgameOracle, random: () => number = Math.random): Promise<JudgedMove | null> {
   const plain = () => chooseDuelMove(chess, verdict, random);
   if (verdict.outcome === 1 || (verdict.outcome === 0 && !ahead(chess))) return plain();
+  if (verdict.outcome < 0 && savingDraw(chess, verdict)) return plain();
   const keep = verdict.moves.filter(m => m.outcome === verdict.outcome);
-  let candidates: JudgedMove[];
+  let candidates: JudgedMove[], concedes: (m: JudgedMove) => boolean;
   if (verdict.outcome === 0) {
-    candidates = keep.filter(m => !m.san.includes('x')).map(m => ({ m, cost: pressure(chess, m) })).sort((a, b) => a.cost - b.cost).map(c => c.m);
+    const costs = new Map(keep.map(m => [m, pressure(chess, m)])), low = Math.min(...costs.values());
+    candidates = keep.filter(m => !m.san.includes('x')).sort((a, b) => costs.get(a)! - costs.get(b)!);
+    concedes = m => costs.get(m)! > low;
   } else {
     const longest = Math.max(...keep.map(m => m.mate ?? 0));
     candidates = keep.filter(m => (m.mate ?? 0) * 2 >= longest && !hangs(chess, m)).sort((a, b) => (b.mate ?? 0) - (a.mate ?? 0));
+    concedes = m => (m.mate ?? 0) < longest;
   }
   let best: JudgedMove | null = null, most = 0;
   try {
-    for (const move of candidates.slice(0, oracle.candidates ?? 3)) {
+    for (const move of candidates.slice(0, oracle.candidates ?? TRICK_CANDIDATES)) {
       chess.move({ from: move.from, to: move.to });
       const fen = chess.fen();
       chess.undo();
@@ -111,6 +129,10 @@ export async function chooseTrickyMove(chess: Chess, verdict: Verdict, oracle: E
       const share = reply.moves.filter(m => m.outcome < reply.outcome).length / (reply.moves.length || 1);
       if (share > most) { most = share; best = move; }
     }
-  } catch { return plain(); }   // Datenbank bremst: ohne Tricks weiter, die nächste Frage meldet den Ausfall
-  return best ?? plain();
+  } catch (e) {
+    if (!(e instanceof OracleUnavailable)) throw e;
+    return plain();   // Datenbank bremst: ohne Tricks weiter, die nächste Frage meldet den Ausfall
+  }
+  if (!best) return plain();
+  return concedes(best) ? { ...best, tricky: true } : best;
 }

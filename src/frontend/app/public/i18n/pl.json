@@ -80,8 +80,6 @@
     "linePaused": "Wariant wstrzymany — wznów go na liście wariantów",
     "pausedNote": "Ten wariant jest wstrzymany — pojawia się tylko dlatego, że go wybrałeś.",
     "reviewNav": "Przejdź przez wariant",
-    "reviewStart": "Na początek",
-    "reviewEnd": "Do pozycji końcowej",
     "reviewEngine": "Silnik",
     "reviewEngineTip": "Silnik wł./wył. (jak na szachownicy analizy) — zapamiętywane na tym urządzeniu",
     "reviewEngineOffline": "Offline brak silnika — przechodzenie przez wariant nadal działa",
@@ -715,8 +713,7 @@
       "first": "Pierwszy ruch",
       "previous": "Poprzedni ruch",
       "next": "Następny ruch",
-      "last": "Ostatni ruch",
-      "flip": "Obróć szachownicę"
+      "last": "Ostatni ruch"
     }
   },
   "profile": {
@@ -2111,8 +2108,6 @@
       "line": "Wariant",
       "infoLine": "Wariant objaśniający (bez pytań)",
       "selectHint": "Wybierz wariant po lewej, aby go zobaczyć.",
-      "first": "Pierwszy ruch",
-      "last": "Ostatni ruch",
       "play": "Autoodtwarzanie",
       "pause": "Pauza",
       "prevLine": "Poprzedni wariant",
@@ -3835,7 +3830,6 @@
     "lines": "Linie",
     "calculating": "Obliczanie…",
     "engineOff": "Silnik wyłączony",
-    "start": "Start",
     "flip": "Obróć szachownicę",
     "reset": "Resetuj",
     "noMoves": "Brak ruchów — zagraj ruchy na szachownicy.",
@@ -4406,7 +4400,7 @@
         "t": "Trener końcówek",
         "p": [
           "Rozgrywaj podstawowe końcówki przeciwko botowi, który broni się jak najdłużej.",
-          "Masz figury i zaczynasz; bot gra samym królem. Mat wygrywa; pat, 50 posunięć bez bicia, trzykrotnie ta sama pozycja lub strata ostatniej figury to remis. Możesz cofać posunięcia, ale taka partia nie liczy się do najlepszego wyniku. Postęp jest zapisywany tylko na tym urządzeniu."
+          "Masz figury i zaczynasz; bot gra samym królem. Mat wygrywa; pat, 50 posunięć bez bicia, trzykrotnie ta sama pozycja lub strata ostatniej figury to remis. Możesz cofać posunięcia, ale taka partia nie liczy się do najlepszego wyniku. Z kontem twój postęp obowiązuje na wszystkich twoich urządzeniach, bez konta tylko na tym."
         ]
       },
       "games": {
@@ -4967,7 +4961,7 @@
   "endgames": {
     "title": "Trener końcówek",
     "intro": "Rozgrywaj podstawowe końcówki przeciwko botowi, który broni się jak najdłużej.",
-    "help": "Masz figury i zaczynasz; bot gra samym królem. Mat wygrywa; pat, 50 posunięć bez bicia, trzykrotnie ta sama pozycja lub strata ostatniej figury to remis. Możesz cofać posunięcia, ale taka partia nie liczy się do najlepszego wyniku. Postęp jest zapisywany tylko na tym urządzeniu.",
+    "help": "Masz figury i zaczynasz; bot gra samym królem. Mat wygrywa; pat, 50 posunięć bez bicia, trzykrotnie ta sama pozycja lub strata ostatniej figury to remis. Możesz cofać posunięcia, ale taka partia nie liczy się do najlepszego wyniku. Z kontem twój postęp obowiązuje na wszystkich twoich urządzeniach, bez konta tylko na tym.",
     "back": "Wróć do końcówek",
     "computing": "Obliczanie końcówki …",
     "tableFailed": "Nie udało się obliczyć końcówki na tym urządzeniu.",
@@ -4977,6 +4971,7 @@
     "shortest": "Najkrótszy mat",
     "perfect": "To najkrótszy możliwy mat.",
     "newBest": "Nowy najlepszy wynik!",
+    "accountFull": "Twoje konto nie może przyjąć więcej urządzeń. To, co tu rozwiążesz, zapisuje się tylko na tym urządzeniu.",
     "notSaved": "Nie udało się zapisać postępu na tym urządzeniu.",
     "takeBack": "Cofnij posunięcie",
     "takenBack": "Cofnięte: {{count}}",
@@ -5696,10 +5691,6 @@
     "sideWhite": "Białe",
     "sideBlack": "Czarne",
     "plyPosition": "Ruch {{shown}} z {{total}}",
-    "plyPrev": "Ruch wstecz (strzałka w lewo)",
-    "plyNext": "Ruch naprzód (strzałka w prawo)",
-    "plyFirst": "Na początek",
-    "plyLast": "Na koniec",
     "continueHere": "Kontynuuj stąd",
     "arrowHint": "Strzałki ← → przechodzą przez ruchy. Jeśli kursor jest w polu ruchów, najpierw kliknij szachownicę.",
     "generated": "wygenerowane",

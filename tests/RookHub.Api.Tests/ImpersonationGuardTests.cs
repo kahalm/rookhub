@@ -42,6 +42,8 @@ public class ImpersonationGuardTests
         { typeof(ClubController), nameof(ClubController.Redeem) },
         { typeof(ClubController), nameof(ClubController.SelfUnlink) },
         { typeof(NotificationController), nameof(NotificationController.PushSubscribe) },
+        // Endspieltrainer: Zähler und Schalter des Admin-Geräts landeten sonst im angesehenen Konto.
+        { typeof(RookHub.Api.Controllers.Puzzles.EndgamesController), nameof(RookHub.Api.Controllers.Puzzles.EndgamesController.SaveProgress) },
         // F3-007: Endless-Stände und -Läufe des Admin-Geräts landeten sonst im Zielkonto (Highscore, Bestenliste).
         { typeof(RookHub.Api.Controllers.Puzzles.EndlessController), nameof(RookHub.Api.Controllers.Puzzles.EndlessController.SaveProgress) },
         { typeof(RookHub.Api.Controllers.Puzzles.EndlessController), nameof(RookHub.Api.Controllers.Puzzles.EndlessController.ArchiveSessions) },

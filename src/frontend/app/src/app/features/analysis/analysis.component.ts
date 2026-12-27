@@ -74,6 +74,7 @@ import { StartRoomButtonComponent } from './room/start-room-button.component';
 import { parseCalCsl } from '../../shared/pgn-viewer/pgn-shapes';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
+import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -87,8 +88,7 @@ const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
     PositionLookupTabsComponent, OpeningExplorerComponent, PositionMenuComponent, MarkPositionButtonComponent, AnalysisMoveTreeComponent,
     IconLabelDirective, MaiaSparringCardComponent, TablebasePanelComponent, LineStudyCardComponent,
     CalcAnnotateCardComponent, AnalysisGameActionsComponent, LoadErrorComponent, HelpHintComponent, EvalPeekComponent,
-    StartRoomButtonComponent, BoardPhotoButtonComponent
-  ],
+    StartRoomButtonComponent, BoardPhotoButtonComponent, MoveNavComponent],
   templateUrl: './analysis.component.html',
   styleUrl: './analysis.component.scss',
 })

@@ -13,7 +13,11 @@ public class OpenAiJsonClientTests
     private static IConfiguration Config(params (string Key, string Value)[] values)
         => new ConfigurationBuilder().AddInMemoryCollection(values.ToDictionary(v => v.Key, v => (string?)v.Value)).Build();
 
-    private OpenAiJsonClient Client(IConfiguration config) => new(new HttpClient(_handler), config, NullLogger.Instance);
+    private OpenAiJsonClient Client(IConfiguration config, TimeProvider? time = null)
+        => new(new HttpClient(_handler), config, NullLogger.Instance, time);
+
+    /// <summary>Nur gegen einen hängenden Test (xUnit hat keine eigene Frist); am Ergebnis ändert sie nichts.</summary>
+    private static readonly TimeSpan HangGuard = TimeSpan.FromMinutes(2);
 
     [Fact]
     public async Task Hints_WithoutModel_TakesTheFirstServedModel_SendsSchema_AndThinkingOff()
@@ -83,25 +87,37 @@ public class OpenAiJsonClientTests
         // 01.10.2026: die Spark nahm Anfragen an, schickte nichts mehr und liess die Verbindung offen — Bibliothek und
         // Kurse standen sieben Stunden still, ohne eine Fehlerzeile. Der HttpClient-Timeout deckt bei einem Strom nur
         // die Kopfzeilen; die Frist gilt deshalb je gelesener Zeile.
+        // Die Frist läuft auf einer Uhr, die der Test stellt: vorher hing das Ergebnis daran, dass eine echte Frist von
+        // 0,2 s binnen 10 s auslöst — unter Last im vollen Lauf tat sie das nicht immer.
         _handler.Stall();
+        var time = new ManualTimeProvider();
         var client = Client(Config(("TextLlm:BaseUrl", "http://spark/v1"), ("TextLlm:Model", "m"),
-            ("TextLlm:StreamIdleSeconds", "0.2")));
+            ("TextLlm:StreamIdleSeconds", "30")), time);
 
         var call = client.TranslateCommentsJsonAsync("sys", "{}");
+        await _handler.Stalled.WaitAsync(HangGuard);
 
-        Assert.Null(await call.WaitAsync(TimeSpan.FromSeconds(10)));
+        time.Advance(TimeSpan.FromSeconds(29));
+        Assert.False(call.IsCompleted); // vor der Frist wird weiter gewartet
+
+        time.Advance(TimeSpan.FromSeconds(2));
+        Assert.Null(await call.WaitAsync(HangGuard));
     }
 
     [Fact]
     public async Task StalledStream_ACancelledCallStillCancels_NotATimeout()
     {
+        // Die Uhr des Tests steht: die Frist kann nicht auslösen, der Abbruch kommt allein vom Aufrufer.
         _handler.Stall();
         var client = Client(Config(("TextLlm:BaseUrl", "http://spark/v1"), ("TextLlm:Model", "m"),
-            ("TextLlm:StreamIdleSeconds", "30")));
-        using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(150));
+            ("TextLlm:StreamIdleSeconds", "30")), new ManualTimeProvider());
+        using var cts = new CancellationTokenSource();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => client.TranslateCommentsJsonAsync("sys", "{}", cts.Token).WaitAsync(TimeSpan.FromSeconds(10)));
+        var call = client.TranslateCommentsJsonAsync("sys", "{}", cts.Token);
+        await _handler.Stalled.WaitAsync(HangGuard);
+        cts.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => call.WaitAsync(HangGuard));
     }
 
     [Fact]

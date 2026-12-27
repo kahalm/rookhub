@@ -16,9 +16,17 @@ export interface MoveComparisonTest {
   replyUci: string; replySan: string; state: MoveComparisonLineState; depth: number; evalText: string | null; line: string[];
 }
 
+/** Zusatzlinie „Was, wenn …?" (1.224.0) zu einem schwächeren Kandidaten: `defence` = anderer Zug in seiner Widerlegung
+ *  (`path` = deren Züge davor, ab der Stellung nach dem Kandidaten), `bestMoveTry` = andere Antwort auf den BESTEN Zug. */
+export interface MoveComparisonWhatIf {
+  kind: 'defence' | 'bestMoveTry'; path: string[]; san: string; evalText: string | null; line: string[];
+}
+
 export interface MoveComparisonCandidate {
   uci: string; san: string; state: MoveComparisonLineState; depth: number; evalText: string | null; isBest: boolean;
   replies: MoveComparisonReply[]; tests: MoveComparisonTest[]; explanation: string | null;
+  /** Leer in der Liste der Fehler einer Partie; fehlt bei Antworten älterer Server. */
+  whatIfs?: MoveComparisonWhatIf[];
 }
 
 export interface MoveComparison {

@@ -260,8 +260,15 @@ auf 30 (`docs/api/meisterpartien-im-hintergrund-analysieren.md`, „Vertiefung a
     Begründung an (ein Fable-Aufruf, zählt zum Tagesdeckel); die alte Begründung bleibt, bis die neue da ist, und bleibt
     auch, wenn Fable nichts Brauchbares liefert (das lokale Modell ersetzt eine vorhandene Begründung dann nicht). Währenddessen
     zählt der Vergleich für die Zusammenfassung als offen.
-  * **Vergleichsseite**: die Zusatzzeilen stehen nicht im DTO (`MoveComparisonView` nimmt nur Kandidaten und Antwort-Tests),
-    zählen aber in `pending`/`total` mit; der Status springt für sie von „explaining“ kurz zurück auf „replies“.
+  * **Vergleichsseite**: die Zusatzzeilen zählen in `pending`/`total` mit; der Status springt für sie von „explaining“ kurz
+    zurück auf „replies“. Seit 1.224.0 zeigt die Seite sie unter der Tabelle der Antwort-Tests als „Was, wenn …?“ (ab
+    Werk zugeklappt, jeder Zug anklickbar): `candidates[].whatIfs` = `{ kind, path, san, evalText, line }` am schwächeren
+    Kandidaten, `kind` `defence` (anderer Zug in seiner Widerlegung, `path` = deren Züge davor) oder `bestMoveTry`
+    (andere Antwort auf den besten Zug, siehe unten; `path` leer). Gelesen aus den gespeicherten Zeilen
+    (`MoveComparisonView.WhatIfs` über `MoveComparisonDefences.Of` / `MoveComparisonBestMoveTries.Of`), nichts wird dafür
+    gerechnet: eigene Vergleiche und Altbestand ohne solche Zeilen haben eine leere Liste, der Abschnitt fehlt dann. Nicht dabei:
+    offensichtliche Einsteller (`ObviousLoss`), gescheiterte oder offene Zeilen und Antworten, die schon als Antwort-Test in
+    der Tabelle stehen. Nur beim Lesen EINES Vergleichs gefüllt, in der Liste aller Fehler einer Partie immer leer.
 * **Warum die naheliegende Antwort auf den BESTEN Zug nicht geht** (0.974.0, Befund 2026-11-14 an Vereinspartie 251, Fehler
   20...dxc3 statt 20...e4, Stellung `r4r1k/1p4bp/p1nq2p1/4pnB1/2Bp4/N1P3P1/PP3P1P/R2QR1K1 b`: „die eigentliche Begründung,
   warum e4 geht, ist, dass Txe4 nicht geht“). Der Spiegelfall zu den anderen Verteidigungen: der Text erzählte 21.Lf1 nach,

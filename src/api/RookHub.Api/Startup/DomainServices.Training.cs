@@ -18,6 +18,7 @@ public static partial class DomainServicesSetup
         services.AddScoped<PuzzleStatsService>();
         services.AddScoped<PuzzleService>();
         services.AddScoped<EndlessProgressService>();
+        services.AddScoped<EndgameProgressService>();
         services.AddScoped<DailyLeaderboardService>();
         services.AddScoped<WeeklyPostService>();
         services.AddScoped<LeaderboardService>();
