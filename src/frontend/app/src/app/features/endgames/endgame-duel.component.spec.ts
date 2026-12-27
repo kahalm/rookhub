@@ -350,6 +350,43 @@ describe('Endspieltrainer: Figuren auf beiden Seiten, Seite', () => {
     expect(document.activeElement).toBe(el.querySelector('.new'));
   });
 
+  it('Maia: „laden“ und „Wiederholen“ verschwinden mit dem Druck, der Fokus geht auf die Lage', async () => {
+    const { cmp, f, el, settle } = await open('/endgames/duel/rook-knight');
+    document.body.appendChild(f.nativeElement);
+    clearTimeout((cmp as unknown as { timer: number }).timer);
+    maia.download.and.callFake(() => { maia.status.set('downloading'); return Promise.resolve(true); });
+    cmp.setHuman(true);
+    for (const status of ['missing', 'error']) {
+      maia.status.set(status); await settle();
+      const b = el.querySelector('.maia-download') as HTMLButtonElement;
+      b.focus(); b.click(); await settle();
+      expect(b.isConnected).withContext(status).toBeFalse();
+      expect(document.activeElement).withContext(status).toBe(el.querySelector('.status'));
+    }
+  });
+
+  it('die Knöpfe bleiben stehen, während der Bot zieht; breit bleibt unter der Lagezeile nichts leer', async () => {
+    const { cmp, f, el, settle } = await open('/endgames/duel/queen-rook');
+    begin(cmp, { fen: `${QUEEN_ROOK_PHILIDOR} w - - 0 1`, user: 'w' }); await settle();
+    const clock = handClock(), oracle = new TableOracle(tables);
+    const play = () => { const best = oracle.now(cmp.view()!.fen).moves.filter(m => m.outcome === 1).sort((a, b) => a.mate! - b.mate!)[0]; move(f, best.from, best.to); };
+    const at = (w: number, h: number) => inFrame(el, w, root => {
+      const top = (s: string) => root.querySelector(s)!.getBoundingClientRect().top;
+      const turn = root.querySelector('.turn')!;
+      return { back: top('.actions .back'), next: top('.actions .new'), lines: Math.round(turn.getBoundingClientRect().height / parseFloat(getComputedStyle(turn.querySelector('span')!).lineHeight)) };
+    }, h, true);
+    const sizes = [[320, 640], [360, 740], [390, 844], [844, 390], [768, 1024], [1400, 900]];
+    play(); clock.next(); await settle();
+    expect(text(el.querySelector('.turn'))).toBe('Du bist am Zug: Diese Stellung ist gewonnen.');
+    const mine = sizes.map(([w, h]) => at(w, h));
+    play();
+    expect(text(el.querySelector('.turn'))).toBe('Der Bot zieht …');
+    const bot = sizes.map(([w, h]) => at(w, h));
+    expect(bot.map(x => [x.back, x.next])).toEqual(mine.map(x => [x.back, x.next]));
+    expect(mine[1].lines).withContext('360 px: der Text bricht um, sonst prüft der Test nichts').toBe(2);
+    expect(bot[5].lines).withContext('breit').toBe(1);
+  });
+
   describe('Ausfall der Datenbank', () => {
     const focused = async () => {
       const clock = handClock(), page = await open('/endgames/duel/rook-bishop');
@@ -426,7 +463,7 @@ describe('Endspieltrainer: Figuren auf beiden Seiten, Seite', () => {
       return { board: r('.board-section'), card: r('.status-card'), main: r('.actions .back'), top: root.getBoundingClientRect().top };
     }, height, true);
     const NAV = 64;
-    for (const [w, h] of [[844, 390], [667, 375], [768, 1024], [820, 1180], [360, 740], [390, 844], [412, 915], [720, 450]]) {
+    for (const [w, h] of [[844, 390], [667, 375], [768, 1024], [820, 1180], [320, 640], [360, 740], [390, 844], [412, 915], [720, 450]]) {
       const { board, main, top } = at(w, h);
       expect(board.bottom - top + NAV).withContext(`Brett ${w}×${h}`).toBeLessThanOrEqual(h);
       expect(main.bottom - top + NAV).withContext(`Hauptknopf ${w}×${h}`).toBeLessThanOrEqual(h);
@@ -434,6 +471,7 @@ describe('Endspieltrainer: Figuren auf beiden Seiten, Seite', () => {
     const quer = at(844, 390);
     expect(quer.board.right).withContext('quer nebeneinander').toBeLessThanOrEqual(quer.card.left);
     for (const [w, h] of [[360, 740], [390, 844], [412, 915]]) expect(at(w, h).board.width).withContext(`${w}: volle Breite`).toBeCloseTo(w * 0.96 - 32, 0);
+    expect(at(320, 640).board.width).withContext('320: noch gut zu treffen').toBeGreaterThanOrEqual(200);
     const klein = at(195, 422);
     expect(klein.board.height).toBeLessThanOrEqual(422 - NAV);
     expect(klein.card.top - klein.board.bottom).withContext('Meldung direkt darunter').toBeLessThanOrEqual(24);

@@ -1533,7 +1533,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   der Karte mit einem erklärenden Satz darunter, kein Untermenü. Kippt ein Zug das Ergebnis (1.218.0), hält die Übung an: Meldung als
   Kartenkopf mit Warnsymbol, Hauptknopf „Noch einmal versuchen“, daneben „Weiterspielen“. Meldung und
   Hauptknopf müssen ohne Scrollen zu sehen sein: Am Handy steht die Karte direkt unter dem Brett, die Umschalter darunter (1.220.4), das Brett lässt 400 px der
-  Höhe frei; quer (ab 560 px Breite) steht sie daneben, unter 600 px Höhe wird das Brett so klein, dass es ganz im Bild steht (1.223.2). Umschalter über der Karte nur ab 900 × 600 px;
+  Höhe frei; quer (ab 560 px Breite) steht sie daneben, unter 600 px Höhe wird das Brett so klein, dass es ganz im Bild steht (1.223.2). Unter 360 px Breite lässt es 440 px frei
+  (320 × 640: 200 px, kleiner als dort nie, außer das Fenster ist schmaler; 1.224.1). Die Knöpfe stehen still, während der Bot zieht: Die Lagezeile hält den Platz ihres längeren Texts frei (1.224.1). Umschalter über der Karte nur ab 900 × 600 px;
   im Dokument steht die Karte immer davor. Wartet die Seite von selbst auf eine Datenquelle, bleiben Hinweis und „Wiederholen“ bis zur Antwort stehen, und der Fokus bewegt sich nicht. Schwarze
   Züge immer „1… Ke6“. Umschaltergruppen brechen am Handy um; wirkt eine nicht, ist sie gesperrt und eine Hinweiszeile sagt warum.
   Anleitung (1.223.0): `mat-stroked-button` „So geht’s“ (`menu_book`) im Kopf neben dem Titel, immer mit Text, nie im ⋮. Unter 360 px steht er
@@ -2594,6 +2595,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-27 | 1.224.1 | RookHub, Endspieltrainer: Lagezeile mit festem Platz, Brett unter 360 px Breite kleiner, Blätterknöpfe der Anleitung unter 220 px Breite schmaler (8.1) | Knöpfe sprangen bei jedem Zug um eine Zeile; Hauptknopf lag bei 320 × 640 unter dem Bild; Dialog rollte bei 200 % seitlich | Review 27.12., Claude |
 | 2026-12-27 | 1.224.0 | RookHub, Züge vergleichen: Zusatzlinien als „Was, wenn …?“, zugeklappt unter der Tabelle, Züge einzeln anklickbar (8.1) | Die Linien waren gerechnet, aber nur der Begründungstext kannte sie | TODO G2, Claude |
 | 2026-12-27 | 1.223.2 | RookHub, Endspieltrainer: quer Brett und Karte nebeneinander, Brett auch nach der Höhe begrenzt, Umschalter nur ab 900 × 600 px über der Karte; Ausfall-Hinweis bleibt bis zur Antwort stehen (8.1) | Hauptknopf lag quer am Handy und auf dem Tablet unter dem Bild; bei 200 % war das Brett höher als das Fenster; Hinweis und Fokus sprangen von selbst | Review 27.12., Claude |
 | 2026-12-27 | 1.223.0 | RookHub, Endspieltrainer: „So geht’s“ im Kopf jeder Übung, Anleitung als Dialog mit Diagrammen und Beispielbrett (8.1); Kreuz statt Kreis auf schlechten Feldern, Koordinaten dort auch an kleinen Brettern (5.12), „Schließen“ bleibt auch unter 320 px stehen (3.7) | Den Gewinnweg soll man nachlesen können, ohne die laufende Partie zu verlieren | Nutzerwunsch 27.12., Claude |

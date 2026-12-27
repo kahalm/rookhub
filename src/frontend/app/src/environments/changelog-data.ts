@@ -11,6 +11,18 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.224.1', date: '2026-12-27', changes: [
+      {
+        en: 'Endgame trainer: the buttons below the board no longer jump up and down while the bot is moving. On very small phones the main button now fits on the screen after a mistake.',
+        de: 'Endspieltrainer: Die Knöpfe unter dem Brett springen nicht mehr, während der Bot zieht. Auf sehr kleinen Handys ist der Hauptknopf nach einem Fehler jetzt ohne Scrollen zu sehen.',
+      },
+      {
+        en: 'Endgame trainer, “How it works”: with a very large interface size the text no longer scrolls sideways. After “Retry”, keyboard users stay where they were.',
+        de: 'Endspieltrainer, „So geht’s“: Bei sehr großer Darstellung lässt sich der Text nicht mehr seitlich verschieben. Wer mit der Tastatur arbeitet, verliert nach „Wiederholen“ nicht mehr die Stelle.',
+      },
+    ],
+  },
+  {
     version: '1.224.0', date: '2026-12-27', changes: [
       {
         en: 'Compare moves: “What if …?” below the table shows more calculated lines, i.e. other moves in the refutation and other replies to the best move. Click any move to see the position on the board.',

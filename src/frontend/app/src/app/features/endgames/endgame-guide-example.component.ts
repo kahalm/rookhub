@@ -74,6 +74,12 @@ interface Ply { ply: number; no: string; san: string; text?: string; mistake?: b
       .board { align-self: center; }
       .side { flex: none; width: 100%; }
     }
+    /* 200 % UI-Größe am Handy: vier Knöpfe zu 48 px sind breiter als das Brett. Die Höhe bleibt. */
+    @media (max-width: 219.98px) {
+      .nav { gap: 0; width: 100%; }
+      .nav ::ng-deep .mat-mdc-icon-button { flex: 1 1 0; width: auto; min-width: 0; padding-left: 0; padding-right: 0; }
+      .nav ::ng-deep .mat-mdc-button-touch-target { width: 100%; }
+    }
     /* Handy quer, große UI-Größe am Desktop: Knöpfe neben dem Brett, Kommentar daneben. */
     @media (max-height: 599.98px) and (min-width: 400px) {
       :host { flex-direction: row; }

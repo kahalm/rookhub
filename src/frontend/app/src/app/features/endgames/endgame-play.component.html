@@ -36,7 +36,7 @@
                 @if (v.lostMate; as l) { <p class="escaped">{{ 'endgames.lostMate' | translate: { move: l.no + '. ' + (l.san | san) } }}</p> }
               }
             } @else {
-              <p class="turn">{{ (v.userToMove ? 'endgames.yourTurn' : 'endgames.botTurn') | translate }}</p>
+              <p class="turn" [attr.data-reserve]="'endgames.yourTurn' | translate"><span>{{ (v.userToMove ? 'endgames.yourTurn' : 'endgames.botTurn') | translate }}</span></p>
               @if (v.escaped; as l) { <p class="escaped">{{ 'endgames.escaped' | translate: { move: l.no + '. ' + (l.san | san), to: l.to, best: l.best } }}</p> }
               @if (v.lostMate; as l) { <p class="escaped">{{ 'endgames.lostMate' | translate: { move: l.no + '. ' + (l.san | san) } }}</p> }
             }

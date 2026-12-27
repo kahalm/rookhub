@@ -105,8 +105,16 @@ export class DuelGame {
    * Chance bei „trotzdem gewinnen“ verrät es nicht.
    */
   get task(): DuelGoal | null {
-    if (!this.ready) return null;
-    const outcome = this.verdict!.outcome;
+    return this.ready ? this.taskAt(this.verdict!.outcome) : null;
+  }
+
+  /** {@link task} schon, während der Bot zieht: was der letzte eigene Zug übrig ließ. Greift der Bot daneben, kommt es anders. */
+  get nextTask(): DuelGoal | null {
+    const last = this.played.at(-1);
+    return this.task ?? (last ? this.taskAt(last.after) : this.goal ?? this.start.goal ?? null);
+  }
+
+  private taskAt(outcome: Outcome): DuelGoal {
     if (outcome < 0) return 'resist';
     if (this.goal === 'try') return 'try';
     return outcome > 0 ? 'win' : 'hold';
