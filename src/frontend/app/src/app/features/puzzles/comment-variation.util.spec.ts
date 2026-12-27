@@ -951,3 +951,194 @@ describe('comment-variation.util — Zug nach dem letzten Lösungszug ohne Gegen
     expect(buildCommentSegments('Now 1...Qf4 fails.', FEN, LINE).some(x => x.move)).toBeTrue();
   });
 });
+
+// Regeln aus dem Bestandsvergleich vom 27.12.2026 (docs/todo-archiv.md, g1); Beispiele frei erfunden.
+describe('comment-variation.util: die Zugnummer bindet', () => {
+  const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  const SPANISH = 'e2e4 e7e5 g1f3 b8c6 f1b5 a7a6'.split(' ');
+  /** Zug-Segmente als „Text → Nummer und Zielfeld", z. B. „3...Nf6 → 3...g8f6". */
+  const shown = (text: string, fen = START, line: string[] = SPANISH, opts = {}) =>
+    buildCommentSegments(text, fen, line, opts).filter(s => s.move).map(s => {
+      const [, side, , , , full] = s.fen!.split(' ');
+      const no = side === 'b' ? `${full}.` : `${+full - 1}...`;
+      return `${s.move} → ${no}${s.from}${s.to}${s.threat ? ' (Drohung)' : ''}`;
+    });
+
+  it('nummerierter Zug hinter einer erwähnten Idee steht bei seiner Nummer, nicht hinter der Idee', () => {
+    expect(shown('The plan is d4. Black can answer with 3...Nf6 here.')).toContain('3...Nf6 → 3...g8f6');
+  });
+
+  it('springt die Nummer, gilt sie statt der bloßen Reihenfolge („2.Nf3 prepares … 3...a6")', () => {
+    expect(shown('After 2.Nf3 the reply 3...a6 comes later.')).toEqual(['2.Nf3 → 2.g1f3', '3...a6 → 3...a7a6']);
+  });
+
+  it('geht die Antwort hinter der letzten Alternative nicht, gehört sie zum Zug davor', () => {
+    const line = 'e2e4 d7d5 e4d5 d8d5'.split(' ');
+    expect(shown('Now 2.exd5 is normal, while 2.e5 gains space. After 2...Qxd5 3.Nc3 White is faster.', START, line))
+      .toEqual(['2.exd5 → 2.e4d5', '2.e5 → 2.e4e5', '2...Qxd5 → 2...d8d5', '3.Nc3 → 3.b1c3']);
+  });
+
+  it('nennt die Klammer hinter einem Zug mit eigener Nummer den anderen, bleibt der Zug davor klickbar', () => {
+    expect(shown('1.e4 c5 (the main alternative is 1...e5 2.Nc3) 2.Nf3 d6', START, SPANISH))
+      .toEqual(['1.e4 → 1.e2e4', 'c5 → 1...c7c5', '1...e5 → 1...e7e5', '2.Nc3 → 2.b1c3', '2.Nf3 → 2.g1f3', 'd6 → 2...d7d6']);
+    // Ohne Klammer bleibt es bei der Erwähnung: die Nummer danach beansprucht denselben Halbzug.
+    expect(shown('1.e4 with c5 in mind, though the main move is 1...e5', START, SPANISH)).toEqual(['1.e4 → 1.e2e4', '1...e5 → 1...e7e5']);
+  });
+
+  it('steht die Antwort ohne Prosa hinter ihrem Zug, ist sie gespielt; die spätere Nummer nennt die Alternative', () => {
+    expect(shown('1 e4 c5 is sharp. A quieter reply is 1...e5 2 Nf3 Nc6.', START, ['e2e4', 'c7c5']))
+      .toEqual(['1 e4 → 1.e2e4', 'c5 → 1...c7c5', '1...e5 → 1...e7e5', '2 Nf3 → 2.g1f3', 'Nc6 → 2...b8c6']);
+  });
+
+  describe('zurück in die Partie', () => {
+    const LINE = 'e2e4 e7e5 g1f3 b8c6 f1b5 g8f6 e1g1 f6e4'.split(' ');
+    /** Feld des Läufers nach „3...Nf6": b5 = Partie, c4 = Nebenvariante. */
+    const bishop = (text: string, opts = {}) => {
+      const fen = buildCommentSegments(text, START, LINE, opts).find(s => s.move?.endsWith('Nf6'))!.fen!;
+      return fen.includes('/1B2p3/') ? 'b5' : fen.includes('/2B1P3/') ? 'c4' : fen;
+    };
+
+    it('eröffnet der Partiezug mit seiner Nummer einen Satz, steht er in der Partie, nicht hinter der Nebenvariante', () => {
+      expect(bishop('1 e4 e5 2 Nf3 Nc6 3 Bb5 3 Bc4 is the Italian. 3...Nf6 4 0-0')).toBe('b5');
+      expect(bishop('1.e4 e5 2.Nf3 Nc6 3.Bb5 (3.Bc4 Bc5) 3...Nf6 4.0-0')).toBe('b5');
+    });
+
+    it('mitten im Satz antwortet er auf die Nebenvariante', () => {
+      expect(bishop('1 e4 e5 2 Nf3 Nc6 3 Bb5 3 Bc4 is met by 3...Nf6 4 d3')).toBe('c4');
+    });
+
+    it('erzählt der Kommentar die Partie nicht, gehört der nächste Satz zur genannten Alternative', () => {
+      expect(bishop('3.Bc4 develops quickly. 3...Nf6 hits the pawn.', { anchor: 5 })).toBe('c4');
+    });
+
+    it('„e.g." ist kein Satzende', () => {
+      expect(bishop('1.e4 e5 2.Nf3 Nc6 3.Bb5 or 3.Bc4, e.g. 3...Nf6 4.d3')).toBe('c4');
+    });
+  });
+
+  it('Antwort auf einen schon genannten Zug ist in der Einleitung keine Drohung', () => {
+    expect(shown('1.e4 e5 (1...c5 2.Nf3) 2.Nf3', START, ['e2e4', 'e7e5'], { atStart: true, anchor: 0 }))
+      .toEqual(['1.e4 → 1.e2e4', 'e5 → 1...e7e5', '1...c5 → 1...c7c5', '2.Nf3 → 2.g1f3', '2.Nf3 → 2.g1f3']);
+  });
+});
+
+describe('comment-variation.util: Züge vor der Aufgabenstellung', () => {
+  const FEN = 'r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3';
+  const moves = (text: string) => buildCommentSegments(text, FEN, ['a7a6', 'b5a4']).filter(s => s.move).map(s => s.move);
+
+  it('der Zug davor bleibt Text, die Fortsetzung steht an der Ausgangsstellung', () => {
+    expect(moves('3.Bb5 a6 4.Ba4 Nf6')).toEqual(['a6', '4.Ba4', 'Nf6']);
+  });
+
+  it('eine Alternative zum Zug davor bleibt ganz Text (ihre Figur steht nicht dort)', () => {
+    expect(moves('3.Bc4 Nf6 4.d3')).toEqual([]);
+  });
+
+  describe('Vorgeschichte und Partie in einem Kommentar', () => {
+    // Nach 4.Ba4, Schwarz am Zug.
+    const LATER = 'r1bqkbnr/1ppp1ppp/p1n5/4p3/B3P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 1 4';
+    const GAME = 'g8f6 e1g1 f8e7 f1e1 b7b5'.split(' ');
+    const shown = (text: string, fen: string, line: string[]) => buildCommentSegments(text, fen, line, { atStart: true, anchor: 0 })
+      .filter(s => s.move).map(s => s.from! + s.to!);
+
+    it('zählt die Vorgeschichte bis zur Aufgabe weiter, ist die Partie danach klickbar', () => {
+      expect(shown('2 Nf3 Nc6 3 Bb5 a6 4 Ba4 - The game goes on. 4...Nf6 5 0-0 Be7 6 Re1 b5', LATER, GAME)).toEqual(GAME);
+      expect(shown('2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.0-0 Be7 6.Re1 b5', LATER, GAME)).toEqual(GAME);
+    });
+
+    it('auch hinter einer Bildunterschrift mit langer Notation', () => {
+      const line = 'h5f4 d4d3 c2c1 b5b2'.split(' ');
+      expect(shown('Position after 37…d5-d4. White is worse. 38.Nf4 d3 39.Rc1 Rb2+', '8/8/3k4/1rp2p1N/3pp1p1/p3P3/P1RK2PP/8 w - - 0 38', line))
+        .toEqual(line);
+    });
+
+    it('zählt das Buch einen Zug anders als die Aufgabe, belegen vier Partiezüge in Folge den Versatz', () => {
+      const line = 'e1g1 f8e7 f1e1 b7b5 a4b3 d7d6'.split(' ');
+      const fen = 'r1bqkb1r/1ppp1ppp/p1n2n2/4p3/B3P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 2 6';
+      const segs = buildCommentSegments('5 0-0 Be7 6 Re1 b5 7 Bb3 d6 (7 ... 0-0 8 c3)', fen, line, { atStart: true, anchor: 0 }).filter(s => s.move);
+      expect(segs.map(s => s.from! + s.to!)).toEqual([...line, 'e8g8', 'c2c3']);
+      expect(segs[0].fen!.split(' ')[5]).toBe('6');   // Zugzahl der Aufgabe, nicht des Buchs
+      // Drei Züge reichen nicht.
+      expect(shown('5 0-0 Be7 6 Re1 h6', fen, line)).toEqual([]);
+    });
+
+    it('führt die Vorgeschichte woandershin, bleibt ihre Fortsetzung Text', () => {
+      expect(shown('2.Nf3 Nc6 3.Bc4 Nf6 4.d3 Be7 5.0-0', LATER, GAME)).toEqual([]);
+    });
+  });
+
+  it('eine Nummer hinter dem Ende der Linie wird bei echter Zugzahl nicht in früheren Stellungen gesucht', () => {
+    expect(moves('3...a6 4.Ba4 is best. (9…Be7 is met by 10.Bxc6 dxc6 11.Nxe5)')).toEqual(['3...a6', '4.Ba4']);
+  });
+
+  it('nur eine Lösung, die ab 1 zählt, wird gesucht', () => {
+    expect(moves('Now 1...a6 2.Ba4 is best.')).toEqual(['1...a6', '2.Ba4']);
+  });
+});
+
+describe('comment-variation.util: Zugnummern in Buchschreibweise', () => {
+  const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  const LINE = ['e2e4', 'e7e5'];
+  const segs = (text: string, line = LINE) => buildCommentSegments(text, START, line).filter(s => s.move);
+
+  it('„1…c5", „1 ... c5", „1. . . c5" sind Züge von Schwarz mit Nummer', () => {
+    for (const no of ['1…', '1 ... ', '1 … ', '1. . . ', '1 . . . ']) {
+      const [c5] = segs(`Instead ${no}c5 is sharper.`);
+      expect(c5?.move).withContext(no).toBe(`${no}c5`);
+      expect([c5.from, c5.to]).withContext(no).toEqual(['c7', 'c5']);
+    }
+  });
+
+  it('weiße Nummern ohne Punkt: „1 e4 e5 2 Nf3 Nc6 3 Bb5" und Alternativen „2 f4 exf4"', () => {
+    const s = segs('1 e4 e5 2 Nf3 2 ... Nc6 3 Bb5. Wilder is 2 f4 exf4.', [...LINE, 'g1f3', 'b8c6']);
+    expect(s.map(x => x.move)).toEqual(['1 e4', 'e5', '2 Nf3', '2 ... Nc6', '3 Bb5', '2 f4', 'exf4']);
+    expect(s[4].fen!.split(' ')[0]).toBe('r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R');
+  });
+
+  it('die Ziffer eines Felds ist keine Zugnummer („Ne2 Nxe4")', () => {
+    expect(segs('1 e4 Nf6 2 Ne2 Nxe4').map(x => x.move)).toEqual(['1 e4', 'Nf6', '2 Ne2', 'Nxe4']);
+  });
+
+  it('die Null der Rochade ist keine Zugnummer („4 0-0 Nxe4")', () => {
+    const line = 'e2e4 e7e5 g1f3 b8c6 f1b5 g8f6 e1g1 f6e4 d2d4'.split(' ');
+    expect(segs('1 e4 e5 2 Nf3 Nc6 3 Bb5 Nf6 4 0-0 Nxe4 5 d4', line).map(x => x.from! + x.to!)).toEqual(line);
+  });
+
+  it('eine Zahl, die nicht zur Stellung passt, macht den Zug zu Text statt ihn woanders zu zeigen', () => {
+    expect(segs('In the game 6 d4 followed.')).toEqual([]);
+  });
+
+  it('zählt der Text Weiß mit Punkt, ist die freie Zahl keine Zugnummer', () => {
+    expect(segs('1.e4 is one of 2 Nf3 systems').map(x => x.move)).not.toContain('2 Nf3');
+  });
+});
+
+describe('comment-variation.util: eigene Zugzählung des Buchs als Versatz', () => {
+  // Aufgaben-FEN beginnt bei Zug 1, der Kommentar zählt die Partie ab Zug 31.
+  const FEN = '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1';
+  const LINE = 'd1d7 g7g6 d7a7 g8g7'.split(' ');
+  const at = (text: string, anchor?: number) =>
+    buildCommentSegments(text, FEN, LINE, { anchor }).filter(s => s.move).map(s => [s.move, s.fen!.split(' ')[0], s.fen!.split(' ')[5]]);
+
+  it('die erste Nummer steht an der Stellung des Kommentars, nicht an der frühesten passenden', () => {
+    // Hinter 2.Ra7 (Buch: 32.Ra7): „32...h5" steht dort, nicht hinter 1.Rd7.
+    expect(at('Also possible is 32...h5 33.h4.', 3)).toEqual([
+      ['32...h5', '6k1/R4p2/6p1/7p/8/8/5PPP/6K1', '3'], ['33.h4', '6k1/R4p2/6p1/7p/7P/8/5PP1/6K1', '3']]);
+  });
+
+  it('gehört die Nummer der anderen Seite, ist es die Alternative zum Zug davor', () => {
+    expect(at('Weaker is 32.Rd8+ Kg7.', 3)[0]).toEqual(['32.Rd8+', '3R2k1/5p1p/6p1/8/8/8/5PPP/6K1', '2']);
+  });
+
+  it('ohne bekannten Ort bleibt die Suche nach der frühesten passenden Stellung', () => {
+    expect(at('Weaker is 32.Rd8+.')[0][1]).toBe('3R2k1/5ppp/8/8/8/8/5PPP/6K1');
+  });
+});
+
+describe('comment-variation.util: Feldangaben mit Leerzeichen oder Schrägstrich', () => {
+  it('„the e4 -square" und „on d4/d5" sind keine Züge, „c5/a5" schon', () => {
+    expect(extractSanTokens('Black controls the e4 -square.')).toEqual([]);
+    expect(extractSanTokens('pressure on d4/d5 by playing Nc6')).toEqual(['Nc6']);
+    expect(extractSanTokens('Black plays c5/a5')).toEqual(['c5', 'a5']);
+  });
+});

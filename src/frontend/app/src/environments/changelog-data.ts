@@ -11,6 +11,22 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.227.0', date: '2026-12-27', changes: [
+      {
+        en: 'Book comments: many more moves are clickable, including notations such as “41…Kg7”, “30 ... g4” and “7 Nc3”.',
+        de: 'Buch-Kommentare: Deutlich mehr Züge sind anklickbar, auch in Schreibweisen wie „41…Kg7“, „30 ... g4“ und „7 Nc3“.',
+      },
+      {
+        en: 'Book comments: clicked moves show the correct position more often, even when the book numbers its moves differently from the puzzle or mentions a side line in between.',
+        de: 'Buch-Kommentare: Angeklickte Züge zeigen öfter die richtige Stellung, auch wenn das Buch die Züge anders zählt als die Aufgabe oder zwischendurch eine Nebenvariante nennt.',
+      },
+      {
+        en: 'Book comments: clickable moves are recognised faster.',
+        de: 'Buch-Kommentare: Die anklickbaren Züge werden schneller erkannt.',
+      },
+    ],
+  },
+  {
     version: '1.226.0', date: '2026-12-27', changes: [
       {
         en: 'Shared tournaments now show name, dates, venue and time control in the link preview instead of an empty board. Tournaments that are no longer listed are marked.',

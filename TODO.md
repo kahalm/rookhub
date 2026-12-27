@@ -24,11 +24,6 @@ Klar, aber eigene Runde mit Messung, Tests oder mehreren Repos.
 
 _Nutzen mittel_
 
-- [ ] **G1 · Klickbare Züge in Buch-Kommentaren: eine gemeinsame Parser-Runde**
-      `features/puzzles/comment-variation.util.ts`. Zuerst zehn bekannte Fälle mit dem heutigen Parser nachrechnen,
-      dann die Regeln für die übrigen Fehlerklassen bauen. Jede Regel nur nach einem Bestandsvergleich über rund
-      125 000 Aufgaben; das Vergleichsskript fehlt und ist neu zu bauen. Verworfene Fassungen vorher lesen.
-      [Einzelheiten](docs/todo-archiv.md#g1) · [Archiv](docs/todo-archiv.md#a15)
 - [ ] **G3 · LeagueHub: neue Saison automatisch finden (vor Herbst 2027)**
       `LeagueRefresh.RunAsync` holt nur Ligen der jüngsten Saison. Die Turniersuche des Crawlers
       (`TournamentSearchController`) auf Tiroler Mannschaftsturniere anwenden (TMM, AUT, Tirol), Namensregeln aus
@@ -37,6 +32,10 @@ _Nutzen mittel_
 
 _Nutzen gering_
 
+- [ ] **G1 · Klickbare Züge in Buch-Kommentaren: Restfälle**
+      Die große Runde ist gebaut (1.227.0, [Archiv](docs/todo-archiv.md#g1)). Offen: Plan der anderen Seite
+      ohne Nummer (94486), „Reinforcing d4“, Antwort nach einer Alternative, die dort auch legal ist. Nur mit
+      Bestandsvergleich (`tools/comment-compare`); lohnt erst, wenn ein Fall gemeldet wird.
 - [ ] **G6 · Frühere Vorbereitungen: Ligaspieler außerhalb des Partiebestands**
       `league:<FIDE>` ohne Treffer führt nirgends hin. Nötig wären ein Tiefenlink auf die Spielerkarte in LeagueHub
       (gibt es nicht, nur als Dialog), Sprung mit Anmelde-Übergabe, Rechteprüfung `league.view` und Texte. Geparkt,
