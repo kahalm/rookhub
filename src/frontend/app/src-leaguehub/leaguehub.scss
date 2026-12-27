@@ -288,6 +288,9 @@ main.wrap.mid > lh-club-add-page:has(lh-club-import-review) { max-width: 1440px;
 /* Teilen */
 .share { margin: 0 0 14px; }
 .share .actions { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.revoke-failed { margin-top: 12px; margin-bottom: 12px; font-size: 15px; }
+.revoke-failed p { margin: 0 0 8px; }
+.revoke-failed .actions { display: flex; flex-wrap: wrap; gap: 8px 12px; }
 .share-out { margin-top: 10px; font-size: 15px; }
 .share-out p { margin: 0 0 6px; }
 .share-out a { color: var(--ink); font-weight: 600; text-underline-offset: 2px; }

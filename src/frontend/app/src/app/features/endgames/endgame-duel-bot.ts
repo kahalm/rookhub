@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js';
-import { EndgameOracle, JudgedMove, Verdict } from './endgame-oracle';
+import { EndgameOracle, JudgedMove, OracleUnavailable, TRICK_CANDIDATES, Verdict } from './endgame-oracle';
 
 const steps = (a: string, b: string) => Math.max(Math.abs(a.charCodeAt(0) - b.charCodeAt(0)), Math.abs(Number(a[1]) - Number(b[1])));
 const toEdge = (s: string) => Math.min(s.charCodeAt(0) - 97, 104 - s.charCodeAt(0), Number(s[1]) - 1, 8 - Number(s[1]));
@@ -65,14 +65,26 @@ export function chooseHumanMove(chess: Chess, verdict: Verdict, strength: BotStr
   return wrong.reduce((a, b) => (b.mate ?? 0) > (a.mate ?? 0) ? b : a);
 }
 
+/** In verlorener Stellung: ein Zug, der sofort remis macht (dritte Wiederholung, 50 Züge). Die Quelle kennt den Verlauf nicht. */
+function savingDraw(chess: Chess, verdict: Verdict): JudgedMove | null {
+  return verdict.moves.find(m => {
+    chess.move({ from: m.from, to: m.to });
+    const drawn = chess.isDraw();
+    chess.undo();
+    return drawn;
+  }) ?? null;
+}
+
 /**
- * Zug des Bots nach dem theoretischen Wert: Er verschenkt nie etwas. Gewonnen = schnellstes Matt, verloren = längster Widerstand
+ * Zug des Bots nach dem theoretischen Wert: Er verschenkt nie etwas. Gewonnen = schnellstes Matt, verloren = sofortiges Remis, sonst längster Widerstand
  * (bei Gleichstand König und Turm beisammen), remis mit der Mehrfigur = Druck auf den König ohne Tausch, remis ohne sie = tauschen.
  */
 export function chooseDuelMove(chess: Chess, verdict: Verdict, random: () => number = Math.random): JudgedMove | null {
   const top = Math.max(...verdict.moves.map(m => m.outcome));
   const keep = verdict.moves.filter(m => m.outcome === top);
   if (!keep.length) return null;
+  const saved = top < 0 ? savingDraw(chess, verdict) : null;
+  if (saved) return saved;
   const pressing = top === 0 && ahead(chess);
   const cost = (m: JudgedMove): number => {
     if (top === 1) return m.mate ?? 999;
@@ -88,11 +100,12 @@ export function chooseDuelMove(chess: Chess, verdict: Verdict, random: () => num
  * Trickreicher Bot: Unter den Zügen, die das Ergebnis halten, nimmt er den, nach dem der größte Anteil der gegnerischen Antworten
  * falsch ist (docs/frontend/endspieltrainer.md, „Was trickreich heißt“). Geprüft werden nur die besten Kandidaten nach
  * {@link chooseDuelMove}: mit der Mehrfigur die mit dem meisten Druck, in verlorener Stellung die, die mindestens halb so lange
- * halten wie der beste und nichts einstellen. Wer gewonnen steht, braucht keine Tricks.
+ * halten wie der beste und nichts einstellen. Wer gewonnen steht, braucht keine Tricks. Nur ein so gewählter Zug trägt `tricky`.
  */
 export async function chooseTrickyMove(chess: Chess, verdict: Verdict, oracle: EndgameOracle, random: () => number = Math.random): Promise<JudgedMove | null> {
   const plain = () => chooseDuelMove(chess, verdict, random);
   if (verdict.outcome === 1 || (verdict.outcome === 0 && !ahead(chess))) return plain();
+  if (verdict.outcome < 0 && savingDraw(chess, verdict)) return plain();
   const keep = verdict.moves.filter(m => m.outcome === verdict.outcome);
   let candidates: JudgedMove[];
   if (verdict.outcome === 0) {
@@ -103,7 +116,7 @@ export async function chooseTrickyMove(chess: Chess, verdict: Verdict, oracle: E
   }
   let best: JudgedMove | null = null, most = 0;
   try {
-    for (const move of candidates.slice(0, oracle.candidates ?? 3)) {
+    for (const move of candidates.slice(0, oracle.candidates ?? TRICK_CANDIDATES)) {
       chess.move({ from: move.from, to: move.to });
       const fen = chess.fen();
       chess.undo();
@@ -111,6 +124,9 @@ export async function chooseTrickyMove(chess: Chess, verdict: Verdict, oracle: E
       const share = reply.moves.filter(m => m.outcome < reply.outcome).length / (reply.moves.length || 1);
       if (share > most) { most = share; best = move; }
     }
-  } catch { return plain(); }   // Datenbank bremst: ohne Tricks weiter, die nächste Frage meldet den Ausfall
-  return best ?? plain();
+  } catch (e) {
+    if (!(e instanceof OracleUnavailable)) throw e;
+    return plain();   // Datenbank bremst: ohne Tricks weiter, die nächste Frage meldet den Ausfall
+  }
+  return best ? { ...best, tricky: true } : plain();
 }

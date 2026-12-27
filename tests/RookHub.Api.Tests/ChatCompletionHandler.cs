@@ -20,6 +20,11 @@ public sealed class ChatCompletionHandler : HttpMessageHandler
         bool Refuse = false, bool Stall = false);
 
     private readonly Queue<Scripted> _script = new();
+    private readonly TaskCompletionSource _stalled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>Fertig, sobald der Leser einer mit <see cref="Stall"/> hinterlegten Antwort auf das nächste Stück wartet:
+    /// ab da läuft seine Frist, ein Test braucht dafür keine Wartezeit.</summary>
+    public Task Stalled => _stalled.Task;
 
     public List<Request> Requests { get; } = new();
 
@@ -96,7 +101,7 @@ public sealed class ChatCompletionHandler : HttpMessageHandler
             {
                 choices = new[] { new { index = 0, delta = new { content = "{\"items\":[" } } },
             }) + "\n\n";
-            var stalled = new StreamContent(new StallingStream(Encoding.UTF8.GetBytes(first)));
+            var stalled = new StreamContent(new StallingStream(Encoding.UTF8.GetBytes(first), _stalled));
             stalled.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("text/event-stream");
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = stalled };
         }
@@ -112,8 +117,9 @@ public sealed class ChatCompletionHandler : HttpMessageHandler
     }
 }
 
-/// <summary>Liefert einmal seine Bytes und danach nichts mehr — bis der Leser aufgibt (Abbruch über den Token).</summary>
-internal sealed class StallingStream(byte[] first) : Stream
+/// <summary>Liefert einmal seine Bytes und danach nichts mehr — bis der Leser aufgibt (Abbruch über den Token).
+/// <paramref name="waiting"/> meldet, dass der Leser jetzt wartet.</summary>
+internal sealed class StallingStream(byte[] first, TaskCompletionSource? waiting = null) : Stream
 {
     private bool _sent;
 
@@ -131,6 +137,7 @@ internal sealed class StallingStream(byte[] first) : Stream
             first.CopyTo(buffer);
             return first.Length;
         }
+        waiting?.TrySetResult();
         await Task.Delay(Timeout.Infinite, cancellationToken);
         return 0;
     }

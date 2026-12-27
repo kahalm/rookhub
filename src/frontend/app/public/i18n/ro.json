@@ -4405,7 +4405,7 @@
         "t": "Antrenor de finaluri",
         "p": [
           "Joacă finaluri de bază împotriva unui bot care rezistă cât mai mult.",
-          "Tu ai piesele și muți primul; botul joacă doar cu regele. Matul câștigă; patul, 50 de mutări fără captură, aceeași poziție de trei ori sau pierderea ultimei piese înseamnă remiză. Poți retrage mutări, dar o astfel de partidă nu contează pentru cel mai bun rezultat. Progresul se păstrează doar pe acest dispozitiv."
+          "Tu ai piesele și muți primul; botul joacă doar cu regele. Matul câștigă; patul, 50 de mutări fără captură, aceeași poziție de trei ori sau pierderea ultimei piese înseamnă remiză. Poți retrage mutări, dar o astfel de partidă nu contează pentru cel mai bun rezultat. Cu un cont, progresul este valabil pe toate dispozitivele tale; fără cont, doar pe acesta."
         ]
       },
       "games": {
@@ -4966,7 +4966,7 @@
   "endgames": {
     "title": "Antrenor de finaluri",
     "intro": "Joacă finaluri de bază împotriva unui bot care rezistă cât mai mult.",
-    "help": "Tu ai piesele și muți primul; botul joacă doar cu regele. Matul câștigă; patul, 50 de mutări fără captură, aceeași poziție de trei ori sau pierderea ultimei piese înseamnă remiză. Poți retrage mutări, dar o astfel de partidă nu contează pentru cel mai bun rezultat. Progresul se păstrează doar pe acest dispozitiv.",
+    "help": "Tu ai piesele și muți primul; botul joacă doar cu regele. Matul câștigă; patul, 50 de mutări fără captură, aceeași poziție de trei ori sau pierderea ultimei piese înseamnă remiză. Poți retrage mutări, dar o astfel de partidă nu contează pentru cel mai bun rezultat. Cu un cont, progresul este valabil pe toate dispozitivele tale; fără cont, doar pe acesta.",
     "back": "Înapoi la finaluri",
     "computing": "Se calculează finalul …",
     "tableFailed": "Finalul nu a putut fi calculat pe acest dispozitiv.",
@@ -4976,6 +4976,7 @@
     "shortest": "Cel mai scurt mat",
     "perfect": "Este cel mai scurt mat posibil.",
     "newBest": "Un nou cel mai bun rezultat!",
+    "accountFull": "Contul tău nu mai poate primi alte dispozitive. Ce rezolvi aici se salvează doar pe acest dispozitiv.",
     "notSaved": "Progresul nu a putut fi salvat pe acest dispozitiv.",
     "takeBack": "Retrage mutarea",
     "takenBack": "Retrase: {{count}}",

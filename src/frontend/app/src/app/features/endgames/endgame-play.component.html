@@ -25,7 +25,7 @@
           </div>
         }
         <mat-card class="status-card" [class.won]="v.end === 'mate'" [class.drawn]="v.end && v.end !== 'mate'">
-          <div class="status" role="status">
+          <div class="status" role="status" tabindex="-1" #status>
             @if (v.end) {
               <h2><mat-icon aria-hidden="true">{{ v.end === 'mate' ? 'check_circle' : 'info' }}</mat-icon>
                 <span>{{ 'endgames.end.' + v.end + '.title' | translate }}</span></h2>
@@ -41,10 +41,12 @@
                 @if (result()?.saved === false) { <p class="warn">{{ 'endgames.notSaved' | translate }}</p> }
               } @else {
                 <p>{{ 'endgames.end.' + v.end + '.text' | translate }}</p>
+                @if (v.lostMate; as l) { <p class="escaped">{{ 'endgames.lostMate' | translate: { move: l.no + '. ' + (l.san | san) } }}</p> }
               }
             } @else {
               <p class="turn">{{ (v.userToMove ? 'endgames.yourTurn' : 'endgames.botTurn') | translate }}</p>
               @if (v.escaped; as l) { <p class="escaped">{{ 'endgames.escaped' | translate: { move: l.no + '. ' + (l.san | san), to: l.to, best: l.best } }}</p> }
+              @if (v.lostMate; as l) { <p class="escaped">{{ 'endgames.lostMate' | translate: { move: l.no + '. ' + (l.san | san) } }}</p> }
             }
           </div>
           @if (v.end !== 'mate') {
@@ -53,18 +55,30 @@
           }
           <div class="actions">
             @if (v.end === 'mate') {
-              <button mat-flat-button color="primary" type="button" class="new" (click)="newPosition()"><mat-icon>casino</mat-icon>{{ 'endgames.newPosition' | translate }}</button>
-              <button mat-stroked-button type="button" class="same" (click)="samePosition()"><mat-icon>replay</mat-icon>{{ 'endgames.samePosition' | translate }}</button>
+              <button mat-flat-button color="primary" type="button" class="new" (click)="newPosition(); keepFocus()"><mat-icon>casino</mat-icon>{{ 'endgames.newPosition' | translate }}</button>
+              <button mat-stroked-button type="button" class="same" (click)="samePosition(); keepFocus()"><mat-icon>replay</mat-icon>{{ 'endgames.samePosition' | translate }}</button>
             } @else {
-              @if (v.end) {
-                <button mat-flat-button color="primary" type="button" class="back" (click)="takeBack()"><mat-icon>undo</mat-icon>{{ 'endgames.takeBack' | translate }}</button>
+              @if (v.end === 'fifty') {
+                <button mat-flat-button color="primary" type="button" class="same" (click)="samePosition(); keepFocus()"><mat-icon>replay</mat-icon>{{ 'endgames.samePosition' | translate }}</button>
+              }
+              @if (v.lostMate && !v.lostMate.last) {
+                @if (v.end && v.end !== 'fifty') {
+                  <button mat-flat-button color="primary" type="button" class="critical" (click)="takeBack(v.lostMate.no); keepFocus()"><mat-icon>undo</mat-icon>{{ 'endgames.fromMistake' | translate }}</button>
+                } @else {
+                  <button mat-stroked-button type="button" class="critical" (click)="takeBack(v.lostMate.no); keepFocus()"><mat-icon>undo</mat-icon>{{ 'endgames.fromMistake' | translate }}</button>
+                }
+              }
+              @if (v.end === 'fifty' || (v.end && v.lostMate)) {
+                <button mat-stroked-button type="button" class="back" (click)="takeBack(); keepFocus()"><mat-icon>undo</mat-icon>{{ 'endgames.takeBack' | translate }}</button>
+              } @else if (v.end) {
+                <button mat-flat-button color="primary" type="button" class="back" (click)="takeBack(); keepFocus()"><mat-icon>undo</mat-icon>{{ 'endgames.takeBack' | translate }}</button>
               } @else if (v.canTakeBack) {
-                <button mat-stroked-button type="button" class="back" (click)="takeBack()"><mat-icon>undo</mat-icon>{{ 'endgames.takeBack' | translate }}</button>
+                <button mat-stroked-button type="button" class="back" (click)="takeBack(); keepFocus()"><mat-icon>undo</mat-icon>{{ 'endgames.takeBack' | translate }}</button>
               }
-              @if (v.userMoves) {
-                <button mat-stroked-button type="button" class="same" (click)="samePosition()"><mat-icon>replay</mat-icon>{{ 'endgames.samePosition' | translate }}</button>
+              @if (v.userMoves && v.end !== 'fifty') {
+                <button mat-stroked-button type="button" class="same" (click)="samePosition(); keepFocus()"><mat-icon>replay</mat-icon>{{ 'endgames.samePosition' | translate }}</button>
               }
-              <button mat-stroked-button type="button" class="new" (click)="newPosition()"><mat-icon>casino</mat-icon>{{ 'endgames.newPosition' | translate }}</button>
+              <button mat-stroked-button type="button" class="new" (click)="newPosition(); keepFocus()"><mat-icon>casino</mat-icon>{{ 'endgames.newPosition' | translate }}</button>
             }
           </div>
           @if (stage()) {

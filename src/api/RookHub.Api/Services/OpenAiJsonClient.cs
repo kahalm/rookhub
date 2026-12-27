@@ -157,13 +157,13 @@ public sealed class OpenAiJsonClient : IClaudeJsonClient
         }
 
         var useSchema = _time.GetUtcNow().UtcTicks >= Volatile.Read(ref _schemaRejectedUntil);
-        var reply = await OpenAiChat.SendAsync(_http, _baseUrl, _apiKey, Body(useSchema), ct, _streamIdle);
+        var reply = await OpenAiChat.SendAsync(_http, _baseUrl, _apiKey, Body(useSchema), ct, _streamIdle, _time);
         if (useSchema && reply.Status == System.Net.HttpStatusCode.BadRequest)
         {
             // Einmal ohne Schema. Abgeschaltet wird es nur, wenn der Server es als Grund nennt oder ohne Schema antwortet —
             // ein 400 wegen des Prompts (zu lang) kommt ohne Schema genauso und lässt das Schema für alle anderen an.
             var rejected = reply;
-            reply = await OpenAiChat.SendAsync(_http, _baseUrl, _apiKey, Body(false), ct, _streamIdle);
+            reply = await OpenAiChat.SendAsync(_http, _baseUrl, _apiKey, Body(false), ct, _streamIdle, _time);
             if (IsSchemaRejection(rejected.Error) || reply.Error == null)
             {
                 _logger.LogWarning("{Purpose} via {Model}: response_format abgelehnt ({Error}) — weiter ohne Schema.",

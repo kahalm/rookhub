@@ -5338,7 +5338,9 @@
         "t": "Endgame trainer",
         "p": [
           "Play out basic endgames against a bot that defends as long as possible.",
-          "You have the pieces and move first; the bot plays the lone king. Checkmate wins; stalemate, 50 moves without a capture, a position repeated three times or losing your last piece is a draw. You can take moves back, but such a game does not count for your best result. Progress is stored on this device only."
+          "Basic checkmates: you have the pieces and move first; the bot plays the lone king. Checkmate wins; stalemate, 50 moves without a capture, a position repeated three times or losing your last piece is a draw.",
+          "Pieces on both sides: you choose your side and the bot plays the other one with a rook or a queen. If one of your moves worsens the result, the page says so at once and you can try again.",
+          "You can take moves back, but such a game does not count for your best result. With an account your progress applies on all your devices, without one only on this device."
         ]
       },
       "games": {
@@ -5958,7 +5960,7 @@
   "endgames": {
     "title": "Endgame trainer",
     "intro": "Play out basic endgames against a bot that defends as long as possible.",
-    "help": "You have the pieces and move first; the bot plays the lone king. Checkmate wins; stalemate, 50 moves without a capture, a position repeated three times or losing your last piece is a draw. You can take moves back, but such a game does not count for your best result. Progress is stored on this device only.",
+    "help": "Basic checkmates: you have the pieces and move first; the bot plays the lone king. Checkmate wins; stalemate, 50 moves without a capture, a position repeated three times or losing your last piece is a draw.\n\nPieces on both sides: you choose your side and the bot plays the other one with a rook or a queen. If one of your moves worsens the result, the page says so at once and you can try again.\n\nYou can take moves back, but such a game does not count for your best result. With an account your progress applies on all your devices, without one only on this device.",
     "back": "Back to the endgames",
     "computing": "Working out the endgame …",
     "tableFailed": "The endgame could not be worked out on this device.",
@@ -5968,6 +5970,7 @@
     "shortest": "Shortest mate",
     "perfect": "That is the shortest possible mate.",
     "newBest": "New best result!",
+    "accountFull": "Your account already covers as many devices as it can hold. What you solve here is saved on this device only.",
     "notSaved": "Your progress could not be saved on this device.",
     "takeBack": "Take back move",
     "takenBack": "Taken back: {{count}}",
@@ -6035,17 +6038,17 @@
       "corner": {
         "title": "Corner",
         "text": "The king is already in the right corner. Finish the mate.",
-        "tip": "Circled: the corners where mate is possible. The arrow shows where the knight goes next."
+        "tip": "Circled: the corners where mate is possible. The arrow shows the best move."
       },
       "w": {
         "title": "W manoeuvre",
         "text": "The king is in the wrong corner. Drive it along the edge to the right one.",
-        "tip": "Circled: the corners the king has to go to. The arrow shows where the knight goes next; its path draws a W."
+        "tip": "Circled: the corners the king has to go to. The arrow shows the best move. Along the way the knight draws a W."
       },
       "free": {
         "title": "Free start",
         "text": "Any position: force the king to the edge first, then into the right corner.",
-        "tip": "Circled: the corners where mate is possible. The arrow shows where the knight goes next."
+        "tip": "Circled: the corners where mate is possible. The arrow shows the best move."
       }
     },
     "tip": "Show tip",
@@ -6109,7 +6112,7 @@
     },
     "side": "Your side",
     "startPosition": "Starting position",
-    "duelHelp": "The bot knows the theoretical value of every position. If one of your moves changes the result, the page says so at once and you can try again from there. The exercise ends with mate, a draw or as soon as a piece is captured. Progress is stored on this device only.",
+    "duelHelp": "The bot knows the theoretical value of every position. If one of your moves changes the result, the page says so at once and you can try again from there. The exercise ends with mate, a draw or as soon as a piece is captured. With an account your progress applies on all your devices, without one only on this device.",
     "goal": {
       "win": "Your move: this position is won.",
       "hold": "Your move: hold the draw.",
@@ -6119,11 +6122,17 @@
     "checking": "Checking the position …",
     "database": {
       "busy": "The endgame database is busy. The exercise continues by itself in about a minute.",
-      "down": "The endgame database is not answering. The exercise continues as soon as it does."
+      "down": "The endgame database is not answering. The exercise continues as soon as it does.",
+      "given-up": "The endgame database still cannot be reached. The page has stopped asking by itself. Try again later."
     },
     "lostWin": "{{move}} gives away the win.",
     "lostDraw": "{{move}} gives away the draw.",
     "nowDraw": "With best play the position is now a draw.",
+    "lostWinLate": "{{move}} gives up the theoretical win.",
+    "lostDrawLate": "{{move}} gives up the theoretical draw.",
+    "late": "With best play, mate takes longer than the 50-move rule still allows. If nothing is captured before then, the game is a draw.",
+    "lateWas": "But with best play, mate would have taken longer than the 50-move rule still allows.",
+    "lostMate": "After {{move}} mate can no longer be forced.",
     "nowLost": "With best play the position is now lost.",
     "rightMoves": "Correct:",
     "tryAgain": "Try again",
@@ -6155,7 +6164,8 @@
       "label": "Strength of the bot",
       "easy": "Easy",
       "medium": "Medium",
-      "strong": "Strong"
+      "strong": "Strong",
+      "tricky": "The tricky bot has no levels."
     },
     "onlyMoves": "Only moves found: {{found}} of {{all}}",
     "chance": "After {{move}} the position was won for you.",

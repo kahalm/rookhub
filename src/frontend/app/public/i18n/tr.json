@@ -4405,7 +4405,7 @@
         "t": "Oyunsonu antrenörü",
         "p": [
           "Mümkün olduğunca uzun direnen bir bota karşı temel oyunsonlarını oynayın.",
-          "Taşlar sizde ve ilk hamle sizin; bot yalnız şahla oynar. Mat kazandırır; pat, taş alınmadan 50 hamle, aynı konumun üç kez oluşması ya da son taşınızı kaybetmek beraberliktir. Hamleleri geri alabilirsiniz, ama o oyun en iyi sonucunuza sayılmaz. İlerleme yalnızca bu cihazda saklanır."
+          "Taşlar sizde ve ilk hamle sizin; bot yalnız şahla oynar. Mat kazandırır; pat, taş alınmadan 50 hamle, aynı konumun üç kez oluşması ya da son taşınızı kaybetmek beraberliktir. Hamleleri geri alabilirsiniz, ama o oyun en iyi sonucunuza sayılmaz. Hesapla ilerlemeniz tüm cihazlarınızda geçerlidir, hesapsız yalnızca bu cihazda."
         ]
       },
       "games": {
@@ -4966,7 +4966,7 @@
   "endgames": {
     "title": "Oyunsonu antrenörü",
     "intro": "Mümkün olduğunca uzun direnen bir bota karşı temel oyunsonlarını oynayın.",
-    "help": "Taşlar sizde ve ilk hamle sizin; bot yalnız şahla oynar. Mat kazandırır; pat, taş alınmadan 50 hamle, aynı konumun üç kez oluşması ya da son taşınızı kaybetmek beraberliktir. Hamleleri geri alabilirsiniz, ama o oyun en iyi sonucunuza sayılmaz. İlerleme yalnızca bu cihazda saklanır.",
+    "help": "Taşlar sizde ve ilk hamle sizin; bot yalnız şahla oynar. Mat kazandırır; pat, taş alınmadan 50 hamle, aynı konumun üç kez oluşması ya da son taşınızı kaybetmek beraberliktir. Hamleleri geri alabilirsiniz, ama o oyun en iyi sonucunuza sayılmaz. Hesapla ilerlemeniz tüm cihazlarınızda geçerlidir, hesapsız yalnızca bu cihazda.",
     "back": "Oyunsonlarına dön",
     "computing": "Oyunsonu hesaplanıyor …",
     "tableFailed": "Oyunsonu bu cihazda hesaplanamadı.",
@@ -4976,6 +4976,7 @@
     "shortest": "En kısa mat",
     "perfect": "Bu mümkün olan en kısa mat.",
     "newBest": "Yeni en iyi sonuç!",
+    "accountFull": "Hesabın daha fazla cihaz kabul edemiyor. Burada çözdüklerin yalnızca bu cihazda saklanır.",
     "notSaved": "İlerlemeniz bu cihaza kaydedilemedi.",
     "takeBack": "Hamleyi geri al",
     "takenBack": "Geri alınan: {{count}}",

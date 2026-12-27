@@ -11,6 +11,98 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.221.1', date: '2026-12-27', changes: [
+      {
+        en: 'Internal: a sharper test for taking a move back while the endgame bot is thinking.',
+        de: 'Intern: schärferer Test für das Zurücknehmen eines Zuges, während der Endspiel-Bot rechnet.',
+      },
+    ],
+  },
+  {
+    version: '1.221.0', date: '2026-12-27', changes: [
+      {
+        en: 'Endgame trainer: with an account, your progress, all switches and your choices now apply on all your devices. What you have already solved is carried over when you next open the trainer on that device.',
+        de: 'Endspieltrainer: Mit Konto gelten dein Fortschritt, alle Schalter und deine Auswahl jetzt auf allen deinen Geräten. Bisher Gelöstes kommt mit, sobald du den Trainer auf dem jeweiligen Gerät das nächste Mal öffnest.',
+      },
+      {
+        en: 'Endgame trainer, bishop and knight: the hint arrow was often wrong. It showed a knight move that was only due later. It now shows the best move for the position on the board.',
+        de: 'Endspieltrainer, Läufer und Springer: Der Pfeil beim Tipp war oft falsch, er zeigte einen Springerzug, der erst später an der Reihe war. Jetzt zeigt er den besten Zug für die Stellung auf dem Brett.',
+      },
+      {
+        en: 'Deleting your account now signs out all devices at once.',
+        de: 'Wer sein Konto löscht, ist jetzt sofort auf allen Geräten abgemeldet.',
+      },
+    ],
+  },
+  {
+    version: '1.220.6', date: '2026-12-27', changes: [
+      {
+        en: 'Previews of links to RookHub, KidHub, LeagueHub, ClubHub and the tournament site now show their image in every messenger.',
+        de: 'Die Vorschau von Links auf RookHub, KidHub, LeagueHub, ClubHub und die Turnierseite zeigt ihr Bild jetzt in jedem Messenger.',
+      },
+    ],
+  },
+  {
+    version: '1.220.5', date: '2026-12-27', changes: [
+      {
+        en: 'LeagueHub: if revoking a share link fails, you are now told, along with the match it belongs to, even if you have already moved on. You can try again right there.',
+        de: 'LeagueHub: Scheitert das Widerrufen eines Teilen-Links, erfährst du es jetzt samt zugehöriger Begegnung, auch wenn du schon weitergegangen bist. Du kannst es gleich dort noch einmal versuchen.',
+      },
+    ],
+  },
+  {
+    version: '1.220.4', date: '2026-12-27', changes: [
+      {
+        en: 'Endgame trainer: on a phone, the message after a wrong move and “Try again” are now directly below the board.',
+        de: 'Endspieltrainer: Am Handy stehen die Meldung nach einem Fehlzug und „Noch einmal versuchen“ jetzt direkt unter dem Brett.',
+      },
+      {
+        en: 'Endgame trainer, bishop and knight: if a move gives away the mate, you are told at once and can go back to just before it.',
+        de: 'Endspieltrainer, Läufer und Springer: Vergibt ein Zug das Matt, erfährst du es sofort und kannst bis vor diesen Zug zurück.',
+      },
+      {
+        en: 'Endgame trainer: messages now take the 50-move rule into account, and after “Play on” the page shows the new goal.',
+        de: 'Endspieltrainer: Die Meldungen berücksichtigen jetzt die 50-Züge-Regel, und nach „Weiterspielen“ steht das neue Ziel da.',
+      },
+      {
+        en: 'Endgame trainer: taking a move back while the tricky bot is thinking no longer reports an outage. The tricky bot setting only affects your result in games where it really played a trick.',
+        de: 'Endspieltrainer: Nimmst du einen Zug zurück, während der trickreiche Bot rechnet, wird kein Ausfall mehr gemeldet. Der Schalter wirkt sich nur noch auf das Ergebnis von Partien aus, in denen wirklich ein Trick fiel.',
+      },
+      {
+        en: 'Endgame trainer: a losing bot now takes an immediate draw by repetition, and the help covers both kinds of exercises.',
+        de: 'Endspieltrainer: Ein verlorener Bot nimmt jetzt ein sofortiges Remis durch Wiederholung mit, und die Hilfe beschreibt beide Arten von Übungen.',
+      },
+    ],
+  },
+  {
+    version: '1.220.3', date: '2026-12-27', changes: [
+      {
+        en: 'Internal: test tools and task list brought up to date.',
+        de: 'Intern: Prüfwerkzeuge und Aufgabenliste auf aktuellem Stand.',
+      },
+    ],
+  },
+  {
+    version: '1.220.2', date: '2026-12-27', changes: [
+      {
+        en: 'LeagueHub: if you switch to another match while a share link is being created, the link of the previous match no longer appears under the new one.',
+        de: 'LeagueHub: Wechselst du die Begegnung, während ein Teilen-Link erstellt wird, erscheint der Link der vorigen nicht mehr unter der neuen.',
+      },
+      {
+        en: 'LeagueHub and ClubHub: shared links now show a preview image.',
+        de: 'LeagueHub und ClubHub: Geteilte Links zeigen jetzt ein Vorschaubild.',
+      },
+    ],
+  },
+  {
+    version: '1.220.1', date: '2026-12-27', changes: [
+      {
+        en: 'Endless: leaving the page while the puzzles are still loading no longer starts a puzzle or the clock in the background.',
+        de: 'Endless: Verlässt du die Seite, während die Puzzles noch laden, starten im Hintergrund weder Puzzle noch Uhr.',
+      },
+    ],
+  },
+  {
     version: '1.220.0', date: '2026-12-26', changes: [
       {
         en: 'Endgame trainer: critical positions in which exactly one move keeps the result.',

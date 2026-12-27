@@ -5338,7 +5338,9 @@
         "t": "Trener završnica",
         "p": [
           "Odigraj osnovne završnice protiv bota koji se brani što dulje može.",
-          "Ti imaš figure i vučeš prvi, a bot igra samim kraljem. Mat pobjeđuje; pat, 50 poteza bez uzimanja, tri puta ista pozicija ili gubitak zadnje figure je remi. Poteze možeš vratiti, ali takva partija se ne računa za tvoj najbolji rezultat. Napredak se sprema samo na ovom uređaju."
+          "Osnovni matovi: ti imaš figure i vučeš prvi, a bot igra samim kraljem. Mat pobjeđuje; pat, 50 poteza bez uzimanja, tri puta ista pozicija ili gubitak zadnje figure je remi.",
+          "Figure na obje strane: ti biraš svoju stranu, a bot igra drugu s topom ili damom. Pogorša li neki tvoj potez rezultat, stranica to odmah kaže i možeš pokušati ponovno.",
+          "Poteze možeš vratiti, ali takva partija se ne računa za tvoj najbolji rezultat. S računom tvoj napredak vrijedi na svim tvojim uređajima, bez računa samo na ovom."
         ]
       },
       "games": {
@@ -5958,7 +5960,7 @@
   "endgames": {
     "title": "Trener završnica",
     "intro": "Odigraj osnovne završnice protiv bota koji se brani što dulje može.",
-    "help": "Ti imaš figure i vučeš prvi, a bot igra samim kraljem. Mat pobjeđuje; pat, 50 poteza bez uzimanja, tri puta ista pozicija ili gubitak zadnje figure je remi. Poteze možeš vratiti, ali takva partija se ne računa za tvoj najbolji rezultat. Napredak se sprema samo na ovom uređaju.",
+    "help": "Osnovni matovi: ti imaš figure i vučeš prvi, a bot igra samim kraljem. Mat pobjeđuje; pat, 50 poteza bez uzimanja, tri puta ista pozicija ili gubitak zadnje figure je remi.\n\nFigure na obje strane: ti biraš svoju stranu, a bot igra drugu s topom ili damom. Pogorša li neki tvoj potez rezultat, stranica to odmah kaže i možeš pokušati ponovno.\n\nPoteze možeš vratiti, ali takva partija se ne računa za tvoj najbolji rezultat. S računom tvoj napredak vrijedi na svim tvojim uređajima, bez računa samo na ovom.",
     "back": "Natrag na završnice",
     "computing": "Završnica se izračunava …",
     "tableFailed": "Završnicu nije bilo moguće izračunati na ovom uređaju.",
@@ -5968,6 +5970,7 @@
     "shortest": "Najkraći mat",
     "perfect": "To je najkraći mogući mat.",
     "newBest": "Novi najbolji rezultat!",
+    "accountFull": "Tvoj račun ne može primiti više uređaja. Ono što ovdje riješiš sprema se samo na ovom uređaju.",
     "notSaved": "Tvoj napredak nije bilo moguće spremiti na ovom uređaju.",
     "takeBack": "Vrati potez",
     "takenBack": "Vraćeno: {{count}}",
@@ -6035,17 +6038,17 @@
       "corner": {
         "title": "Kut",
         "text": "Kralj je već u pravom kutu. Matiraj ga.",
-        "tip": "Zaokruženo: kutovi u kojima je mat moguć. Strelica pokazuje kamo skakač ide sljedeće."
+        "tip": "Zaokruženo: kutovi u kojima je mat moguć. Strelica pokazuje najbolji potez."
       },
       "w": {
         "title": "W-manevar",
         "text": "Kralj je u krivom kutu. Potjeraj ga uz rub u pravi.",
-        "tip": "Zaokruženo: kutovi u koje kralj mora. Strelica pokazuje kamo skakač ide sljedeće; njegov put crta slovo W."
+        "tip": "Zaokruženo: kutovi u koje kralj mora. Strelica pokazuje najbolji potez. Skakač na svom putu crta slovo W."
       },
       "free": {
         "title": "Slobodno",
         "text": "Bilo koja pozicija: najprije potisni kralja na rub, zatim u pravi kut.",
-        "tip": "Zaokruženo: kutovi u kojima je mat moguć. Strelica pokazuje kamo skakač ide sljedeće."
+        "tip": "Zaokruženo: kutovi u kojima je mat moguć. Strelica pokazuje najbolji potez."
       }
     },
     "tip": "Prikaži savjet",
@@ -6109,7 +6112,7 @@
     },
     "side": "Tvoja strana",
     "startPosition": "Početna pozicija",
-    "duelHelp": "Bot zna teorijsku vrijednost svake pozicije. Promijeni li neki tvoj potez rezultat, stranica to odmah kaže i možeš pokušati ponovno od tog mjesta. Vježba završava matom, remijem ili čim se neka figura uzme. Napredak se sprema samo na ovom uređaju.",
+    "duelHelp": "Bot zna teorijsku vrijednost svake pozicije. Promijeni li neki tvoj potez rezultat, stranica to odmah kaže i možeš pokušati ponovno od tog mjesta. Vježba završava matom, remijem ili čim se neka figura uzme. S računom tvoj napredak vrijedi na svim tvojim uređajima, bez računa samo na ovom.",
     "goal": {
       "win": "Ti si na potezu: ova je pozicija dobivena.",
       "hold": "Ti si na potezu: zadrži remi.",
@@ -6119,11 +6122,17 @@
     "checking": "Provjera pozicije …",
     "database": {
       "busy": "Baza završnica trenutačno je zauzeta. Vježba se sama nastavlja za otprilike minutu.",
-      "down": "Baza završnica ne odgovara. Vježba se nastavlja čim se javi."
+      "down": "Baza završnica ne odgovara. Vježba se nastavlja čim se javi.",
+      "given-up": "Baza završnica i dalje nije dostupna. Stranica više ne pokušava sama. Pokušaj ponovno kasnije."
     },
     "lostWin": "{{move}} ispušta pobjedu.",
     "lostDraw": "{{move}} ispušta remi.",
     "nowDraw": "Uz najbolju igru pozicija je sada remi.",
+    "lostWinLate": "{{move}} ispušta teorijsku pobjedu.",
+    "lostDrawLate": "{{move}} ispušta teorijski remi.",
+    "late": "Uz najbolju igru mat traje dulje nego što pravilo 50 poteza još dopušta. Ako prije toga ne padne nijedna figura, bit će remi.",
+    "lateWas": "No uz najbolju igru mat bi trajao dulje nego što pravilo 50 poteza još dopušta.",
+    "lostMate": "Nakon {{move}} mat se više ne može iznuditi.",
     "nowLost": "Uz najbolju igru pozicija je sada izgubljena.",
     "rightMoves": "Ispravno:",
     "tryAgain": "Pokušaj ponovno",
@@ -6155,7 +6164,8 @@
       "label": "Snaga bota",
       "easy": "Lako",
       "medium": "Srednje",
-      "strong": "Snažno"
+      "strong": "Snažno",
+      "tricky": "Lukavi bot nema razine."
     },
     "onlyMoves": "Pronađeni jedini potezi: {{found}} od {{all}}",
     "chance": "Nakon {{move}} pozicija je bila dobivena za tebe.",

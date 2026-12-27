@@ -13,6 +13,7 @@ import { AnalysisEngineService } from '../analysis-engine.service';
 import { AnalysisRoomComponent, ROOM_ENGINE_RETRY_MS, ROOM_GOTO_MS, ROOM_OP_TIMEOUT_MS, participantLabels } from './analysis-room.component';
 import { AnalysisRoomDto, RoomOpEvent } from './analysis-room.models';
 import { ROOM_KEYS_KEY, ROOM_NAME_KEY } from './analysis-room.service';
+import { ANALYSIS_DEPTH_KEY, ANALYSIS_ENGINE_ON_KEY, ANALYSIS_LINES_KEY } from '../analysis-settings';
 import { uciPath } from './analysis-room-state';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -57,8 +58,8 @@ describe('AnalysisRoomComponent', () => {
 
   afterEach(() => {
     engine.engineFatalError$.next(null);
-    localStorage.removeItem(ROOM_KEYS_KEY);
-    localStorage.removeItem(ROOM_NAME_KEY);
+    // Die Engine-Schalter merken sich ihren Stand unter denselben Schlüsseln wie das Analysebrett.
+    for (const k of [ROOM_KEYS_KEY, ROOM_NAME_KEY, ANALYSIS_ENGINE_ON_KEY, ANALYSIS_DEPTH_KEY, ANALYSIS_LINES_KEY]) localStorage.removeItem(k);
   });
 
   /** Teilnehmer-Token anmelden (Phase 3): vor dem Strom geht `join` hinaus — mit Nachweis beantworten. */
