@@ -8018,6 +8018,14 @@
     }
   },
   "woodpecker": {
+    "swap": {
+      "badge": "Zamijenjene boje",
+      "next": "Sa zamijenjenim bojama",
+      "everySecond": "Zamijeni boje u svakom drugom ciklusu",
+      "showComment": "Komentar uz izvornu poziciju",
+      "original": "Ovo je izvorna pozicija iz tečaja.",
+      "back": "Natrag na zamijenjene boje"
+    },
     "solvePoint": {
       "label": "Riješeno nakon:",
       "wholeLine": "cijela varijanta",
@@ -8036,7 +8044,7 @@
     "title": "Woodpecker",
     "new": "Novi trening",
     "intro": "Isti zadaci uvijek iznova, svaki put u pola vremena – po metodi Smitha i Tikkanena.",
-    "rules": "Ciklus 1 ima dvije vrste: „Skupljanje 4 tjedna“ – riješi što više zadataka, oni postaju tvoj set. Ili „Fiksni set“ – biraš tečajeve i poglavlja i rješavaš bez roka dok ih ne prođeš; možeš završiti ranije i nastaviti s obrađenim.\n\nZatim barem jedan dan pauze. Svaki sljedeći ciklus: isti set nasumičnim redoslijedom, u pola vremena (nakon četiri tjedna 14, 7, 4, 2, 1, 1 dan; kod fiksnog seta pola trajanja ciklusa 1).\n\nU svakom ciklusu računa se samo prvi pokušaj po zadatku. Gotovo kad ciklus traje najviše jedan dan, inače nakon ciklusa 7.",
+    "rules": "Ciklus 1 ima dvije vrste: „Skupljanje 4 tjedna“ – riješi što više zadataka, oni postaju tvoj set. Ili „Fiksni set“ – biraš tečajeve i poglavlja i rješavaš bez roka dok ih ne prođeš; možeš završiti ranije i nastaviti s obrađenim.\n\nZatim barem jedan dan pauze. Svaki sljedeći ciklus: isti set nasumičnim redoslijedom, u pola vremena (nakon četiri tjedna 14, 7, 4, 2, 1, 1 dan; kod fiksnog seta pola trajanja ciklusa 1).\n\nU svakom ciklusu računa se samo prvi pokušaj po zadatku. Gotovo kad ciklus traje najviše jedan dan, inače nakon ciklusa 7.\n\nOd 2. ciklusa možeš zamijeniti boje: isti zadaci, samo s druge strane. To biraš pri pokretanju ciklusa ili u izborniku za svaki drugi ciklus.",
     "empty": "Još nema Woodpecker treninga. Odaberi jedan ili više tečajeva za početak.",
     "archive": "Arhiviraj",
     "archiveConfirm": "Arhivirati trening „{{name}}“? Ostaje čitljiv u arhivi, a možeš započeti novi trening.",

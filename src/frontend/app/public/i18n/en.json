@@ -8018,6 +8018,14 @@
     }
   },
   "woodpecker": {
+    "swap": {
+      "badge": "Colours swapped",
+      "next": "With swapped colours",
+      "everySecond": "Swap colours every second cycle",
+      "showComment": "Comment on the original position",
+      "original": "This is the original position from the course.",
+      "back": "Back to swapped colours"
+    },
     "solvePoint": {
       "label": "Solved after:",
       "wholeLine": "whole line",
@@ -8036,7 +8044,7 @@
     "title": "Woodpecker",
     "new": "New training",
     "intro": "The same puzzles again and again, each time in half the time – after the method by Smith and Tikkanen.",
-    "rules": "Cycle 1 comes in two kinds: “Collect for 4 weeks” – solve as many puzzles as you can, they become your set. Or “Fixed set” – you choose courses and chapters and solve until you are through, with no deadline; you can end early and continue with what you have done.\n\nThen at least one day off. Each further cycle: the same set in random order, in half the time (after four weeks 14, 7, 4, 2, 1, 1 days; with a fixed set, half of what cycle 1 took).\n\nOnly the first attempt per puzzle counts in each cycle. Done when a cycle takes one day or less, or after cycle 7.",
+    "rules": "Cycle 1 comes in two kinds: “Collect for 4 weeks” – solve as many puzzles as you can, they become your set. Or “Fixed set” – you choose courses and chapters and solve until you are through, with no deadline; you can end early and continue with what you have done.\n\nThen at least one day off. Each further cycle: the same set in random order, in half the time (after four weeks 14, 7, 4, 2, 1, 1 days; with a fixed set, half of what cycle 1 took).\n\nOnly the first attempt per puzzle counts in each cycle. Done when a cycle takes one day or less, or after cycle 7.\n\nFrom cycle 2 on you can swap the colours: the same puzzles, just from the other side. Choose it when you start a cycle, or for every second cycle in the menu.",
     "empty": "No Woodpecker training yet. Pick one or more courses to start.",
     "archive": "Archive",
     "archiveConfirm": "Archive the training “{{name}}”? It stays readable in the archive, and you can start a new training.",

@@ -11439,6 +11439,9 @@ namespace RookHub.Api.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("ColorsSwapped")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<DateTime?>("ExtendedUntil")
                         .HasColumnType("datetime(6)");
 
@@ -11495,6 +11498,9 @@ namespace RookHub.Api.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("varchar(200)");
+
+                    b.Property<bool>("SwapEverySecond")
+                        .HasColumnType("tinyint(1)");
 
                     b.Property<int>("UserId")
                         .HasColumnType("int");

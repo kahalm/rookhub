@@ -8,6 +8,8 @@ export interface BookHintsHost {
   readonly puzzle: BookPuzzleDto | null;
   readonly isLoggedIn: boolean;
   readonly inWeekly: boolean;
+  /** Vertauschte Farben: gezeigt werden nur die on-the-fly gestuften Tipps, die vorberechneten passen nicht zum Brett. */
+  readonly swap: { readonly showsSwapped: boolean };
   readonly onSolutionPath: boolean;
   readonly hasHints: boolean;
   readonly hintLevel: number;
@@ -37,7 +39,7 @@ export class BookHints {
   get canFlag(): boolean {
     const h = this.h;
     // Off-Path zeigt der Tipp-Knopf Navigations-Hinweise, keine (LLM-)Puzzle-Tipps → nicht flaggbar.
-    return h.isLoggedIn && h.onSolutionPath && h.hasHints && h.hintLevel > 0 && !h.inWeekly;
+    return h.isLoggedIn && h.onSolutionPath && h.hasHints && h.hintLevel > 0 && !h.inWeekly && !h.swap.showsSwapped;
   }
 
   /** Tipps in der aktiven UI-Sprache (Fallback en→de). Vorberechnete Tipps haben Vorrang; fehlen sie

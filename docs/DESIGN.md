@@ -1260,6 +1260,11 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   während der Suche „… rechnet …“, ohne Engine (kein Worker/WASM, Startfehler, auch E-Ink-Geräte) entfällt die Zeile ganz.
 - **Hinweiszeile unter dem Brett** (`.board-hint`, Zugrecht/Tipp): EINE Grundregel in `styles.scss`, 0,875 rem in allen
   Modi (vorher Standard 1em, Buch/Endlos 0,88em, d4).
+- **Woodpecker mit vertauschten Farben** (1.225.0, Issue 36): „Farben vertauscht“ als Angabe in der Zyklus-Zeile der Kontext-Karte,
+  solange die gespiegelte Fassung auf dem Brett steht. Kommentare stehen nie neben dem gespiegelten Brett: Nach der Wertung führt der
+  Rahmenknopf „Kommentar zur Originalstellung“ (`app-book-swap-note`, am Platz des Kommentars, nur wenn es einen gibt) zum Original an derselben
+  Stelle der Lösung; darüber steht dann „Das ist die Originalstellung aus dem Kurs.“, der Knopf heißt „Zurück zu den vertauschten Farben“.
+  Hat irgendein Lösungszug einen lehrreichen Kommentar, läuft kein Auto-Weiter; Einleitung, Floskeln und Partieangaben halten nicht an.
 - **Woodpecker-Statistik = Fenster über dem Löser** (0.992.0, Nutzerwunsch 18.11.2026: „mach die Statistik als
   modales Overlay und pausiere das aktuelle Puzzle währenddessen“; löst den aufklappbaren Block in der Kontext-Card ab,
   0.956.0–0.958.1). In der Kontext-Card bleibt nur der Knopf: eigene kleine Aktionszeile direkt unter der Zyklus-Zeile,
@@ -1806,6 +1811,10 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   **Gemeinsam** (1.128.0): unter den Trainings Einladungen als Karte (Annehmen gefüllt, „Nur Sammlung speichern“ gerahmt, Ablehnen
   als Textknopf), dann „Herausforderungen“ als Aufklappzeilen mit Vergleichstabelle und zugeklappt „Sammlungen (N)“. Ohne Inhalt
   fehlt der Bereich.
+  **Vertauschte Farben** (1.225.0): im Zustand „bereit“ steht über dem Startknopf der Schalter „Mit vertauschten Farben“
+  (`mat-slide-toggle`), vorbelegt aus dem ankreuzbaren ⋮-Eintrag „Jeden zweiten Zyklus mit vertauschten Farben“. Ein laufender
+  getauschter Zyklus sagt es in der Zeile unter dem Titel, die Tabelle zeigt `swap_vert` mit Text für Vorleser neben der Nummer. Die
+  Dashboard-Kachel nennt nur die Vorbelegung als leise Zeile, gewählt wird in der Übersicht.
   **Recaps** (1.127.0): die Karte eines fertigen Trainings hat als Hauptaktion „Recap starten“ bzw. „R3 fortsetzen“ (`replay`), im
   Archiv als Rahmenknopf; darunter eine leise Zeile zur letzten Runde. Der Löser-Kopf zeigt „R3“ statt des Zyklus und „Recap
   beenden“; die Tabelle mit den Vergleichen steht oben im Statistik-Fenster.
@@ -2595,6 +2604,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-27 | 1.225.0 · Woodpecker | Zyklus mit vertauschten Farben: Schalter am Start, ⋮-Eintrag für jeden zweiten Zyklus, Hinweis in Karte, Tabelle, Kachel und Löser; Kommentar nur zusammen mit der Originalstellung (5.12, 8.1) | Kommentare nennen Felder und Farben der Vorlage, neben dem gespiegelten Brett wären sie falsch | Issue 36 |
 | 2026-12-27 | 1.224.1 | RookHub, Endspieltrainer: Lagezeile mit festem Platz, Brett unter 360 px Breite kleiner, Blätterknöpfe der Anleitung unter 220 px Breite schmaler (8.1) | Knöpfe sprangen bei jedem Zug um eine Zeile; Hauptknopf lag bei 320 × 640 unter dem Bild; Dialog rollte bei 200 % seitlich | Review 27.12., Claude |
 | 2026-12-27 | 1.224.0 | RookHub, Züge vergleichen: Zusatzlinien als „Was, wenn …?“, zugeklappt unter der Tabelle, Züge einzeln anklickbar (8.1) | Die Linien waren gerechnet, aber nur der Begründungstext kannte sie | TODO G2, Claude |
 | 2026-12-27 | 1.223.2 | RookHub, Endspieltrainer: quer Brett und Karte nebeneinander, Brett auch nach der Höhe begrenzt, Umschalter nur ab 900 × 600 px über der Karte; Ausfall-Hinweis bleibt bis zur Antwort stehen (8.1) | Hauptknopf lag quer am Handy und auf dem Tablet unter dem Bild; bei 200 % war das Brett höher als das Fenster; Hinweis und Fokus sprangen von selbst | Review 27.12., Claude |

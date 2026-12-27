@@ -8018,6 +8018,14 @@
     }
   },
   "woodpecker": {
+    "swap": {
+      "badge": "Felcserélt színek",
+      "next": "Felcserélt színekkel",
+      "everySecond": "Színcsere minden második ciklusban",
+      "showComment": "Megjegyzés az eredeti álláshoz",
+      "original": "Ez az eredeti állás a kurzusból.",
+      "back": "Vissza a felcserélt színekhez"
+    },
     "solvePoint": {
       "label": "Megoldva innen:",
       "wholeLine": "teljes változat",
@@ -8036,7 +8044,7 @@
     "title": "Woodpecker",
     "new": "Új edzés",
     "intro": "Ugyanazok a feladatok újra és újra, mindig fele annyi idő alatt – Smith és Tikkanen módszere szerint.",
-    "rules": "Az 1. ciklus kétféle lehet: „Gyűjtés 4 hétig” – oldj meg minél több feladatot, ezek lesznek a sorozatod. Vagy „Rögzített sorozat” – te választasz tanfolyamokat és fejezeteket, és határidő nélkül oldod őket, amíg végig nem érsz; hamarabb is befejezheted, és a feldolgozottakkal folytathatod.\n\nUtána legalább egy nap szünet. Minden további ciklus: ugyanaz a sorozat véletlen sorrendben, fele annyi idő alatt (négy hét után 14, 7, 4, 2, 1, 1 nap; rögzített sorozatnál az 1. ciklus idejének fele).\n\nMinden ciklusban feladatonként csak az első próbálkozás számít. Kész, ha egy ciklus legfeljebb egy napig tart, különben a 7. ciklus után.",
+    "rules": "Az 1. ciklus kétféle lehet: „Gyűjtés 4 hétig” – oldj meg minél több feladatot, ezek lesznek a sorozatod. Vagy „Rögzített sorozat” – te választasz tanfolyamokat és fejezeteket, és határidő nélkül oldod őket, amíg végig nem érsz; hamarabb is befejezheted, és a feldolgozottakkal folytathatod.\n\nUtána legalább egy nap szünet. Minden további ciklus: ugyanaz a sorozat véletlen sorrendben, fele annyi idő alatt (négy hét után 14, 7, 4, 2, 1, 1 nap; rögzített sorozatnál az 1. ciklus idejének fele).\n\nMinden ciklusban feladatonként csak az első próbálkozás számít. Kész, ha egy ciklus legfeljebb egy napig tart, különben a 7. ciklus után.\n\nA 2. ciklustól felcserélheted a színeket: ugyanazok a feladatok, csak a másik oldalról. Ezt a ciklus indításakor vagy a menüben minden második ciklusra választhatod.",
     "empty": "Még nincs Woodpecker-edzés. Válassz egy vagy több tanfolyamot a kezdéshez.",
     "archive": "Archiválás",
     "archiveConfirm": "Archiválod a(z) „{{name}}” edzést? Az archívumban olvasható marad, és új edzést kezdhetsz.",

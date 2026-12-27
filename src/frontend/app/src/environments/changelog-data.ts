@@ -11,6 +11,18 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.225.0', date: '2026-12-27', changes: [
+      {
+        en: 'Woodpecker: from cycle 2 on you can solve with swapped colours – the same puzzles, just from the other side. Choose it when you start a cycle, or for every second cycle in the training’s menu.',
+        de: 'Woodpecker: Ab Zyklus 2 kannst du mit vertauschten Farben lösen – dieselben Aufgaben, nur mit der anderen Farbe. Du wählst das beim Start eines Zyklus oder im Menü des Trainings für jeden zweiten.',
+      },
+      {
+        en: 'Woodpecker: for puzzles with swapped colours, comments are shown after solving together with the original position.',
+        de: 'Woodpecker: Kommentare zu Aufgaben mit vertauschten Farben siehst du nach dem Lösen zusammen mit der Originalstellung.',
+      },
+    ],
+  },
+  {
     version: '1.224.1', date: '2026-12-27', changes: [
       {
         en: 'Endgame trainer: the buttons below the board no longer jump up and down while the bot is moving. On very small phones the main button now fits on the screen after a mistake.',

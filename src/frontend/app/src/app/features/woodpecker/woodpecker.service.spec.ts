@@ -29,6 +29,7 @@ describe('WoodpeckerService (Zeitzone an allen Plan-Aufrufen)', () => {
     { name: 'updateStart', method: 'PUT', url: '/api/woodpecker/3/start', run: s => s.updateStart(3, '2026-11-01T00:00:00Z').subscribe() },
     { name: 'finishSet', method: 'POST', url: '/api/woodpecker/3/finish-set', run: s => s.finishSet(3).subscribe() },
     { name: 'startNextCycle', method: 'POST', url: '/api/woodpecker/3/next-cycle', run: s => s.startNextCycle(3).subscribe() },
+    { name: 'updateSwap', method: 'PUT', url: '/api/woodpecker/3/swap-colors', run: s => s.updateSwap(3, true).subscribe() },
     { name: 'next', method: 'GET', url: '/api/woodpecker/3/next', run: s => s.next(3).subscribe() },
     { name: 'recordAttempt', method: 'POST', url: '/api/woodpecker/3/attempts', run: s => s.recordAttempt(3, 9, true, 12, 1).subscribe() },
     { name: 'stats', method: 'GET', url: '/api/woodpecker/3/stats', run: s => s.stats(3).subscribe() },
@@ -53,6 +54,14 @@ describe('WoodpeckerService (Zeitzone an allen Plan-Aufrufen)', () => {
     const plain = http.expectOne(r => r.url === '/api/woodpecker/3/next');
     expect(plain.request.params.has('lang')).toBeFalse();
     plain.flush({});
+  });
+
+  it('startNextCycle: Farbwahl nur mitschicken, wenn es eine gibt (sonst gilt die Einstellung des Plans)', () => {
+    const body = () => { const r = http.expectOne('/api/woodpecker/3/next-cycle?utcOffsetMinutes=' + encodeURIComponent(offset)); r.flush({}); return r.request.body; };
+    svc.startNextCycle(3).subscribe();
+    expect(body()).toEqual({});
+    svc.startNextCycle(3, false).subscribe();
+    expect(body()).toEqual({ swapColors: false });
   });
 
   it('recordAttempt: der Rumpf bleibt, wie die Offline-Warteschlange ihn nachsendet', () => {
