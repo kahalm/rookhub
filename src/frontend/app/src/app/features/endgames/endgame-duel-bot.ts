@@ -65,15 +65,16 @@ export function chooseHumanMove(chess: Chess, verdict: Verdict, strength: BotStr
   return wrong.reduce((a, b) => (b.mate ?? 0) > (a.mate ?? 0) ? b : a);
 }
 
-/** In verlorener Stellung: ein Zug, der sofort remis macht (dritte Wiederholung, 50 Züge). Die Quelle kennt den Verlauf nicht. */
-function savingDraw(chess: Chess, verdict: Verdict): JudgedMove | null {
-  return verdict.moves.find(m => {
-    chess.move({ from: m.from, to: m.to });
-    const drawn = chess.isDraw();
-    chess.undo();
-    return drawn;
-  }) ?? null;
+/** Endet die Partie mit diesem Zug sofort remis (dritte Wiederholung, 50 Züge, Patt, Material)? Die Quelle kennt den Verlauf nicht. */
+export function drawsAtOnce(chess: Chess, move: JudgedMove): boolean {
+  chess.move({ from: move.from, to: move.to });
+  const drawn = chess.isDraw() && !chess.isCheckmate();
+  chess.undo();
+  return drawn;
 }
+
+/** In verlorener Stellung: ein Zug, der sofort remis macht. */
+const savingDraw = (chess: Chess, verdict: Verdict): JudgedMove | null => verdict.moves.find(m => drawsAtOnce(chess, m)) ?? null;
 
 /**
  * Zug des Bots nach dem theoretischen Wert: Er verschenkt nie etwas. Gewonnen = schnellstes Matt, verloren = sofortiges Remis, sonst längster Widerstand
@@ -100,19 +101,23 @@ export function chooseDuelMove(chess: Chess, verdict: Verdict, random: () => num
  * Trickreicher Bot: Unter den Zügen, die das Ergebnis halten, nimmt er den, nach dem der größte Anteil der gegnerischen Antworten
  * falsch ist (docs/frontend/endspieltrainer.md, „Was trickreich heißt“). Geprüft werden nur die besten Kandidaten nach
  * {@link chooseDuelMove}: mit der Mehrfigur die mit dem meisten Druck, in verlorener Stellung die, die mindestens halb so lange
- * halten wie der beste und nichts einstellen. Wer gewonnen steht, braucht keine Tricks. Nur ein so gewählter Zug trägt `tricky`.
+ * halten wie der beste und nichts einstellen. Wer gewonnen steht, braucht keine Tricks. `tricky` trägt
+ * der Zug nur, wenn er dafür vom besten Widerstand bzw. vom meisten Druck abweicht.
  */
 export async function chooseTrickyMove(chess: Chess, verdict: Verdict, oracle: EndgameOracle, random: () => number = Math.random): Promise<JudgedMove | null> {
   const plain = () => chooseDuelMove(chess, verdict, random);
   if (verdict.outcome === 1 || (verdict.outcome === 0 && !ahead(chess))) return plain();
   if (verdict.outcome < 0 && savingDraw(chess, verdict)) return plain();
   const keep = verdict.moves.filter(m => m.outcome === verdict.outcome);
-  let candidates: JudgedMove[];
+  let candidates: JudgedMove[], concedes: (m: JudgedMove) => boolean;
   if (verdict.outcome === 0) {
-    candidates = keep.filter(m => !m.san.includes('x')).map(m => ({ m, cost: pressure(chess, m) })).sort((a, b) => a.cost - b.cost).map(c => c.m);
+    const costs = new Map(keep.map(m => [m, pressure(chess, m)])), low = Math.min(...costs.values());
+    candidates = keep.filter(m => !m.san.includes('x')).sort((a, b) => costs.get(a)! - costs.get(b)!);
+    concedes = m => costs.get(m)! > low;
   } else {
     const longest = Math.max(...keep.map(m => m.mate ?? 0));
     candidates = keep.filter(m => (m.mate ?? 0) * 2 >= longest && !hangs(chess, m)).sort((a, b) => (b.mate ?? 0) - (a.mate ?? 0));
+    concedes = m => (m.mate ?? 0) < longest;
   }
   let best: JudgedMove | null = null, most = 0;
   try {
@@ -128,5 +133,6 @@ export async function chooseTrickyMove(chess: Chess, verdict: Verdict, oracle: E
     if (!(e instanceof OracleUnavailable)) throw e;
     return plain();   // Datenbank bremst: ohne Tricks weiter, die nächste Frage meldet den Ausfall
   }
-  return best ? { ...best, tricky: true } : plain();
+  if (!best) return plain();
+  return concedes(best) ? { ...best, tricky: true } : best;
 }

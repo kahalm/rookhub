@@ -13,6 +13,8 @@ export interface JudgedMove {
   outcome: Outcome;
   /** So viele Züge der Gewinnerseite fehlen danach noch bis zum Matt; `null` = remis oder unbekannt. */
   mate: number | null;
+  /** Halbzüge bis zum nächsten Schlagen oder Matt bei bestem Spiel, auf einen genau; fehlt, wenn die Quelle es nicht sagt. */
+  dtz?: number | null;
   /** Vom trickreichen Bot wegen der vielen falschen Antworten gewählt, nicht als bester Zug. */
   tricky?: true;
 }
@@ -92,7 +94,7 @@ export class TablebaseOracle implements EndgameOracle {
       outcome, mate: outcome ? matesIn(r.dtm) : null,
       moves: r.moves.map(m => {
         const o = outcomeOf(m.category);
-        return { from: m.uci.slice(0, 2), to: m.uci.slice(2, 4), san: m.san, outcome: o, mate: o ? matesIn(m.dtm) : null };
+        return { from: m.uci.slice(0, 2), to: m.uci.slice(2, 4), san: m.san, outcome: o, mate: o ? matesIn(m.dtm) : null, dtz: m.dtz };
       }),
     };
   }

@@ -11,6 +11,30 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.222.2', date: '2026-12-27', changes: [
+      {
+        en: 'Endgame trainer, rook and bishop against rook: in positions near the 50-move limit, real mistakes are reported again, the bot takes a rook you leave hanging and no longer gives its own away.',
+        de: 'Endspieltrainer, Turm und Läufer gegen Turm: In Stellungen nahe der 50-Züge-Grenze werden echte Fehler wieder gemeldet, der Bot schlägt einen eingestellten Turm und stellt seinen eigenen nicht mehr ein.',
+      },
+      {
+        en: 'Endgame trainer: a move that draws at once, for example by repetition, no longer counts as a mistake if the position was a draw anyway. If you had a win, it does. After going back and playing a better move, the task shown is right again.',
+        de: 'Endspieltrainer: Ein Zug, der sofort remis macht, etwa durch Wiederholung, gilt nicht mehr als Fehler, wenn die Stellung ohnehin remis war. Hattest du einen Gewinn, schon. Gehst du zurück und spielst besser, stimmt danach auch die angezeigte Aufgabe wieder.',
+      },
+      {
+        en: 'Endgame trainer: your best result against the tricky bot now counts unless it really gave something up for a trick.',
+        de: 'Endspieltrainer: Dein Bestwert gegen den trickreichen Bot zählt jetzt, solange er für einen Trick nicht wirklich etwas aufgegeben hat.',
+      },
+      {
+        en: 'LeagueHub: revoking a share link that is already revoked no longer looks like a failure. If revoking fails, the notice survives reloading and switching clubs, and only the account that tried it sees it.',
+        de: 'LeagueHub: Ist ein Teilen-Link schon widerrufen, sieht ein weiterer Versuch nicht mehr wie ein Fehlschlag aus. Scheitert ein Widerruf, bleibt der Hinweis auch nach Neuladen und Vereinswechsel stehen, und nur das Konto, das es versucht hat, sieht ihn.',
+      },
+      {
+        en: 'Link previews of courses also work for the newer preview services of Facebook, Instagram and Threads.',
+        de: 'Die Link-Vorschau von Kursen funktioniert auch bei den neueren Vorschau-Diensten von Facebook, Instagram und Threads.',
+      },
+    ],
+  },
+  {
     version: '1.222.1', date: '2026-12-27', changes: [
       {
         en: 'Internal: the tests of the endgame trainer no longer trip over timers of other parts of the app.',

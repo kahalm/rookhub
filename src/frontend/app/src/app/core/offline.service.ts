@@ -87,8 +87,9 @@ export class OfflineService {
    *  eingeordneten Schlüssel rot. */
   /** Nutzer-Spuren im sessionStorage DIESES Tabs, die beim Abmelden ebenfalls verschwinden: die
    *  Discord-Vormerkung bleibt nach einem vorübergehenden Fehler beim Einlösen liegen — der NÄCHSTE, der
-   *  sich im selben Tab anmeldet, würde sonst gefragt, ob er den Discord-Account des vorigen verknüpft. */
-  private static readonly SessionTraceKeys = ['rookhub_discord_link'];
+   *  sich im selben Tab anmeldet, würde sonst gefragt, ob er den Discord-Account des vorigen verknüpft. Und die offenen Widerrufe von
+   *  Teilen-Links in LeagueHub: sie enthalten gültige Link-Schlüssel. */
+  private static readonly SessionTraceKeys = ['rookhub_discord_link', 'lh-share-revokes'];
 
   /** Keys, die beim Abmelden gelöscht werden: Offline-Caches UND die lokalen Nutzer-Spuren. */
   private logoutKeys(): string[] {
