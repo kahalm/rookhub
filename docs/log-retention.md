@@ -14,6 +14,9 @@ den Log-Data-Streams **und** deren Index-Templates.
 
 ## Betreiber-Schritte (Stand 2026-10-25, O-7)
 
+**Angewendet am 2026-12-27** (90 Tage; `scripts/es/ilm-check.sh` meldet „alles verknüpft“). Offen ist nur der monatliche Lauf
+unten (E55 in `TODO.md`). Der folgende Befund ist der Stand davor.
+
 Befund: die Prod-Datenströme `rookhub`, `crawler`, `piratechess` (`*-logs-generic-default`) liegen seit 2026-06-11 **ohne**
 ILM-Policy, und auf dem Host ist kein Retention-Timer eingerichtet (Codereview I1-010). Aus der Sitzung wird Prod-ES
 bewusst nicht angefasst — das macht der Betreiber auf dem Deploy-Host:

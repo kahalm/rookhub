@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.220.3', date: '2026-12-27', changes: [
+      {
+        en: 'Internal: test tools and task list brought up to date.',
+        de: 'Intern: Prüfwerkzeuge und Aufgabenliste auf aktuellem Stand.',
+      },
+    ],
+  },
+  {
     version: '1.220.2', date: '2026-12-27', changes: [
       {
         en: 'LeagueHub: if you switch to another match while a share link is being created, the link of the previous match no longer appears under the new one.',
