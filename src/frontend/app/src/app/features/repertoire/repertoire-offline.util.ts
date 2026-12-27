@@ -98,7 +98,11 @@ export async function tidyRepertoireOffline(): Promise<void> {
   for (const key of keysWithPrefix(localStore(), REPERTOIRE_OFFLINE_PREFIX)) {
     const id = Number(key.slice(REPERTOIRE_OFFLINE_PREFIX.length));
     const pgn = getRepertoireOffline(id)?.pgn;
-    if (typeof pgn === 'string') await storePgn(id, pgn, () => getRepertoireOffline(id));
+    if (typeof pgn !== 'string') continue;
+    await storePgn(id, pgn, () => {
+      const entry = getRepertoireOffline(id);
+      return entry?.pgn === pgn ? entry : null;   // inzwischen neu gespeichert: die neuere Fassung bleibt
+    });
   }
   await sweepOfflinePgns(() => new Set(keysWithPrefix(deviceStorage(), REPERTOIRE_OFFLINE_PREFIX)
     .map(k => readJson<OfflineCopy>(deviceStorage(), k)?.pgnKey ?? '')));

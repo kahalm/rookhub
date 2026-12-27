@@ -124,6 +124,15 @@ describe('repertoire-offline.util', () => {
       expect([await pgnOf(5), getRepertoireOffline(5)!.states.length, getRepertoireOffline(5)!.savedAt]).toEqual(['1. e4 *', 1, '2026-07-18T00:00:00Z']);
     });
 
+    it('kommt während des Umzugs eine neuere Fassung, gewinnt sie', async () => {
+      old(5);
+      const running = tidyRepertoireOffline();
+      const { pgn: _old, ...rest } = entry(5, 'Neuer');
+      localStorage.setItem(REPERTOIRE_OFFLINE_PREFIX + 5, JSON.stringify({ ...rest, pgnKey: 'neuer', pgnChars: 9 }));
+      await running;
+      expect([getRepertoireOffline(5)!.pgnKey, getRepertoireOffline(5)!.pgnChars]).toEqual(['neuer', 9]);
+    });
+
     it('nimmt IndexedDB nichts an, bleibt die Kopie, wie sie war, und Speichern nutzt den alten Ort', async () => {
       old(5);
       spyOn(IDBObjectStore.prototype, 'put').and.throwError(new DOMException('voll', 'QuotaExceededError'));
