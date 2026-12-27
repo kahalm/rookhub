@@ -71,6 +71,15 @@ export function refreshRepertoireOffline(id: number, pgn: string, states: LineSt
   saveRepertoireOffline({ ...entry, ...settings, pgn, states, savedAt: new Date().toISOString() });
 }
 
+/** Linien und Name einer bestehenden Offline-Kopie auffrischen (Ansicht mit Netz); der Trainingsstand bleibt, wie er ist: dort
+ *  können Bewertungen stehen, die noch nicht am Server sind. No-op ohne Offline-Kopie. */
+export function refreshRepertoireOfflinePgn(id: number, pgn: string, meta: Pick<Repertoire, 'name' | 'description'>): void {
+  const entry = getRepertoireOffline(id);
+  if (!entry) return;
+  saveRepertoireOffline({ ...entry, meta: { ...entry.meta, name: meta.name, description: meta.description }, pgn,
+    savedAt: new Date().toISOString() });
+}
+
 /** Trainer-Einstellungen einer bestehenden Offline-Kopie nachziehen — so wie der Server sie gerade lieferte bzw.
  * annahm (nur die übergebenen Felder; PGN/Zustände bleiben). No-op ohne Felder oder ohne Offline-Kopie. */
 export function updateRepertoireOfflineSettings(id: number, settings: OfflineTrainerSettings): void {

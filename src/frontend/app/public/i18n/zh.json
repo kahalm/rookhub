@@ -1287,7 +1287,6 @@
       "extensionBadge": "被 RepCheck 扩展和对手备战使用",
       "sectionSharedWithMe": "与我分享的",
       "sectionSharedWithMeHint": "其他成员与你分享的开局库。",
-      "offlineListHint": "你已离线 — 显示已下载的开局库；只能训练。恢复联网后结果会同步。",
       "offlineSaveTooltip": "离线保存开局库（无网络也能训练）",
       "offlineRemoveTooltip": "移除离线副本",
       "offlineSaved": "“{{name}}”已离线保存",

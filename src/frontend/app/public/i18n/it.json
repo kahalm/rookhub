@@ -1287,7 +1287,6 @@
       "extensionBadge": "Usato dall'estensione RepCheck e dalla preparazione avversari",
       "sectionSharedWithMe": "Condivisi con me",
       "sectionSharedWithMeHint": "Repertori che altri membri hanno condiviso con te.",
-      "offlineListHint": "Sei offline — vengono mostrati i repertori scaricati; è disponibile solo l'allenamento. I risultati si sincronizzano quando torni online.",
       "offlineSaveTooltip": "Salva repertorio offline (allenati senza internet)",
       "offlineRemoveTooltip": "Rimuovi copia offline",
       "offlineSaved": "“{{name}}” salvato offline",

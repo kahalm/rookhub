@@ -617,14 +617,14 @@ describe('RepertoireListComponent: ganze Karte klickbar', () => {
     expect(went()).toEqual([]);
   });
 
-  it('offline (nur Training möglich): die Fläche gehört „Trainieren“', async () => {
+  it('offline: die Fläche gehört „Öffnen“, „Trainieren“ bleibt eigenes Ziel', async () => {
     saveRepertoireOffline({ meta: rep(3, { needsReimport: false }), pgn: '1. e4 c6 *', states: [], config: null, savedAt: '2026-11-19T00:00:00Z' });
     const { card, went } = await render(() => throwError(() => new Error('offline')));
-    const train = card.querySelector<HTMLElement>('mat-card-actions a')!;
-    expect(train.getAttribute('href')).toBe('/repertoires/3/train');
-    expectWholeTileClickable(card, train);
-    clickFreeSpot(card, train);
-    expect(went()).toEqual(['/repertoires/3/train']);
+    const open = card.querySelector<HTMLElement>('a.rep-open')!;
+    expectWholeTileClickable(card, open);
+    clickFreeSpot(card, open);
+    clickCenter(card.querySelector('.rep-train')!);
+    expect(went()).toEqual(['/repertoires/3', '/repertoires/3/train']);
   });
 });
 

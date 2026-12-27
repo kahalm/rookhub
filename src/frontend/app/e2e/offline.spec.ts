@@ -216,6 +216,13 @@ async function expectDownloadedContentWorks(page: Page): Promise<void> {
     await expect(page.locator('mat-card', { hasText: REP_NAME })).toBeVisible();
   });
 
+  await test.step('Repertoire lässt sich aus der Offline-Kopie ansehen', async () => {
+    await page.goto(`/repertoires/${REP_ID}`, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.offline-banner')).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('app-repertoire-lines')).toBeVisible();
+    await expectBoardWithPieces(page);
+  });
+
   await test.step('Repertoire-Training läuft aus der Offline-Kopie', async () => {
     await page.goto(`/repertoires/${REP_ID}/train?mode=learn`, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('.offline-chip')).toBeVisible({ timeout: 20_000 });

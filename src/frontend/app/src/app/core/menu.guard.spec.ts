@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, UrlTree } from '@angular/router';
-import { Observable, of, throwError, isObservable } from 'rxjs';
+import { NEVER, Observable, of, throwError, isObservable } from 'rxjs';
 import { menuGuard } from './menu.guard';
 import { AuthService } from './auth.service';
 import { MenuService } from './menu.service';
@@ -30,6 +30,15 @@ describe('menuGuard', () => {
     (isObservable(result) ? result : of(result as any)).subscribe(v => (value = v));
     return value;
   }
+
+  it('Offline-Modus: Repertoires warten nicht auf /api/menu, andere Seiten und unbekannte Einträge schon', () => {
+    localStorage.setItem('rookhub_offline_mode', '1');
+    configure(true, NEVER, ['repertoires', 'courses']);
+    expect(runSync('repertoires')).toBe(true);
+    expect(runSync('courses')).toBeUndefined();
+    localStorage.removeItem('rookhub_offline_mode');
+    expect(runSync('repertoires')).toBeUndefined();
+  });
 
   it('lässt durch, wenn der Menüeintrag sichtbar ist', () => {
     configure(true, of(true));

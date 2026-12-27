@@ -1,5 +1,7 @@
+import { Location } from '@angular/common';
 import { DestroyRef, Injectable, inject } from '@angular/core';
 import { AuthService } from './auth.service';
+import { isOfflineMode } from './offline-mode';
 
 /**
  * Hält die Rechte aktuell (0.589.0, Wunsch 2026-09-28: „sollte immer wieder neue Infos holen"): beim Start (vor dem
@@ -22,6 +24,7 @@ export class PermissionRefresher {
   static readonly MinGapMs = PermissionRefresher.IntervalMs;
 
   private readonly auth = inject(AuthService);
+  private readonly location = inject(Location);
   private readonly destroyRef = inject(DestroyRef);
   private started = false;
   private last = 0;
@@ -46,6 +49,8 @@ export class PermissionRefresher {
       document.removeEventListener('visibilitychange', onVisible);
       clearInterval(timer);
     });
+    // Offline-Modus auf den Repertoire-Seiten: sie brauchen nur die Anmeldung und nehmen die Kopie, also gar nicht warten.
+    if (isOfflineMode() && /^\/repertoires(\/|$)/.test(this.location.path())) { void this.refresh(); return Promise.resolve(); }
     // Offline oder träge: nicht den Start aufhalten — die Claims des Tokens tragen bis dahin.
     return Promise.race([this.refresh(), new Promise<void>(r => setTimeout(r, PermissionRefresher.StartTimeoutMs))]);
   }

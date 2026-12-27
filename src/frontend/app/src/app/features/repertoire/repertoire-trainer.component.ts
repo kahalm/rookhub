@@ -27,6 +27,7 @@ import { parsePgnTextParallel } from '../../shared/pgn-viewer/pgn-parse-pool';
 import { isInfoLineGame } from './repertoire-info-line.util';
 import { isStateDue, isStateDueOrUntrained, isStateLearnable, earliestDueIso, hoursUntilReturnIfSolved, relDueLabel } from './repertoire-sr.util';
 import { OfflineTrainerSettings, getRepertoireOffline, refreshRepertoireOffline, updateRepertoireOfflineSettings } from './repertoire-offline.util';
+import { isOfflineMode } from '../../core/offline-mode';
 import { DEFAULT_LINE_ORDER, LineOrder, effectiveLineOrder, lineOrderLabelKey, readLegacyFrequencyOrder } from './repertoire-line-order';
 import { openTrainOrderDialog } from './train-order-dialog.component';
 import { OfflineQueueService } from '../../core/offline-queue.service';
@@ -398,6 +399,7 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
 
   private loadRepertoire(): void {
     this.loadSub?.unsubscribe();
+    if (isOfflineMode() && this.startFromCopy()) return;
     this.loadSub = forkJoin({
       pgn: this.training.getPgn(this.repertoireId),
       states: this.training.getLineStates(this.repertoireId),
@@ -416,21 +418,25 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
       error: err => {
         // Server unerreichbar → heruntergeladene Kopie verwenden (Offline-Training); ohne Kopie
         // zeigt der Leerzustand den Ladefehler (nie „keine Linien“).
-        const cached = getRepertoireOffline(this.repertoireId);
-        if (cached) {
-          this.offlineSession = true;
-          this.repertoireName ??= cached.meta?.name || null;
-          this.sr.setSrLevels(cached.config);
-          // Offline gibt es keine Gegner-Sitzung (die Reihung käme vom Server): ein gewähltes „Nach dem Gegner" fällt auf die Vorgabe.
-          this.lineOrder = effectiveLineOrder(cached.lineOrder, readLegacyFrequencyOrder());
-          void this.initSession(cached.pgn, cached.states);
-        } else {
-          this.loadError = err ?? true;
-          this.s.phase = 'EMPTY';
-          this.cdr.markForCheck();
-        }
+        if (this.startFromCopy()) return;
+        this.loadError = err ?? true;
+        this.s.phase = 'EMPTY';
+        this.cdr.markForCheck();
       },
     });
+  }
+
+  /** Sitzung aus der heruntergeladenen Kopie beginnen; `false`, wenn es keine gibt. */
+  private startFromCopy(): boolean {
+    const cached = getRepertoireOffline(this.repertoireId);
+    if (!cached) return false;
+    this.offlineSession = true;
+    this.repertoireName ??= cached.meta?.name || null;
+    this.sr.setSrLevels(cached.config);
+    // Offline gibt es keine Gegner-Sitzung (die Reihung käme vom Server): ein gewähltes „Nach dem Gegner" fällt auf die Vorgabe.
+    this.lineOrder = effectiveLineOrder(cached.lineOrder, readLegacyFrequencyOrder());
+    void this.initSession(cached.pgn, cached.states);
+    return true;
   }
 
   /** Name + gespeicherter Gegner (`GET /api/repertoires/{id}`). Ein Ausfall ändert nichts (Titel bleibt „Repertoire-Trainer“, kein

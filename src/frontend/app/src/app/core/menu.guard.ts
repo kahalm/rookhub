@@ -5,6 +5,7 @@ import { AuthService } from './auth.service';
 import { MenuService } from './menu.service';
 import { loginRedirect } from './auth.guard';
 import { blockedNotice } from './blocked-notice';
+import { isOfflineMode } from './offline-mode';
 
 /**
  * Sperrt den direkten URL-Aufruf einer Seite, deren Menüeintrag der Admin für den
@@ -27,6 +28,8 @@ export function menuGuard(key: string): CanActivateFn {
     const auth = inject(AuthService);
     const router = inject(Router);
     const blocked = blockedNotice();
+    // Offline-Modus: nicht auf /api/menu warten, der zuletzt geladene Stand genügt. Fehlt der Eintrag dort, wird wie sonst gefragt.
+    if (key === 'repertoires' && auth.isLoggedIn && isOfflineMode() && menu.isVisible(key)) return true;
     return menu.check(key).pipe(
       map(ok => {
         if (ok) return true;

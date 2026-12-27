@@ -58,6 +58,7 @@ export const STORAGE_KEYS: readonly StorageKeyEntry[] = [
   u('rookhub_book_complete_', 'Vollständig-Marker der Kurskopien', true),
   u('rookhub_daily_offline', 'Tagespuzzle-Cache'),
   u('rookhub_repertoire_offline_', 'heruntergeladene Repertoires', true),
+  u('rookhub_offline_mode', 'Schalter „Offline-Modus“ der Repertoires — ohne die Kopien des Kontos wäre die Liste leer'),
   u('rookhub_courses_cache', 'letzte Kursliste'),
 
   // --- Nutzer-Spuren (früher OfflineService.LocalTracePrefixes) ---------------------------------------------------
