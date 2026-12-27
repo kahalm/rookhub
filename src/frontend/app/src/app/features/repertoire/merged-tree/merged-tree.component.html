@@ -45,7 +45,7 @@
               {{ 'repertoire.mergedTree.player.button' | translate: { name: player()?.name ?? ('repertoire.mergedTree.player.everyone' | translate) } }}
             </button>
           }
-          @if (shareable(); as rep) { <app-repertoire-share-button [target]="shareTarget" [loading]="share.loading()" (opened)="share.load(rep.id)" /> }
+          @if (shareable(); as rep) { <app-repertoire-share-button kind="icon" [target]="shareTarget" [loading]="share.loading()" (opened)="share.load(rep.id)" /> }
         }
       </div>
     }

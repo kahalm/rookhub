@@ -2095,9 +2095,9 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   bleibt die Kurve bei dem Zug, den sie ersetzt. Meisterpartien bringen ihre Varianten mit; ist der Kommentar übersetzt, stehen die
   Varianten, die er schon als Text enthält, nur dort.
 - **Baum eines einzelnen Repertoires** ist der Gesamtbaum mit nur diesem, keine zweite Ansicht: „Baum“ auf der Repertoire-Seite öffnet ihn.
-  Überschrift „Nur „Name““, mit dazugenommenen „„Name“ und 2 weitere“, einzeilig mit Auslassung; der Zurück-Pfeil führt zum
+  Überschrift „Nur „Name““, mit dazugenommenen „„Name“ + 2“, 24 px, einzeilig mit Auslassung; der Zurück-Pfeil führt zum
   Repertoire. Im Auswahlfenster ist dieses fest angehakt, darunter steht, dass die Wahl nur für diesen Aufruf gilt. „Teilen“
-  steht im Kopf rechts, am Handy als Symbol in der Brettzeile der Optionen, nur bei genau einem Repertoire und ohne Entwurf.
+  steht als Symbol im Kopf rechts, am Handy in der Brettzeile der Optionen, nur bei genau einem Repertoire und ohne Entwurf.
 - **Gesamtbaum am Handy** (unter 600 px): fester Rahmen (4.6), Fußzeile aus. Von oben: Kopf (Zurück, Titel, Weiß/Schwarz),
   Brett (so breit wie möglich, höchstens `100dvh − 375px`, nie unter 240 px), Zugzeile („Einen Zug zurück“, Start und Züge
   einzeilig, waagrecht wischbar, das Ende sichtbar, Entwurfszüge kursiv), Inhaltsbereich (nie unter 96 px, scrollt allein),

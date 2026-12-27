@@ -1790,7 +1790,7 @@
       "linkTooLarge": "Preveliko za poveznicu samo za gledanje. Ova poveznica otvara ploču za analizu s pozicijom."
     },
     "mergedTree": {
-      "only": {"title": "Samo „{{name}}“", "titleMore": "„{{name}}“ i još {{count}}", "back": "Natrag na repertoar", "help": "Stablo prikazuje samo ovaj repertoar. Pod „Repertoari“ dodaješ druge. To vrijedi samo za ovaj posjet, tvoj odabir u zajedničkom stablu ostaje kakav jest.", "chooseHint": "Vrijedi samo za ovaj posjet. Tvoj odabir u zajedničkom stablu ostaje kakav jest."},
+      "only": {"title": "Samo „{{name}}“", "titleMore": "„{{name}}“ + {{count}}", "back": "Natrag na repertoar", "help": "Stablo prikazuje samo ovaj repertoar. Pod „Repertoari“ dodaješ druge. To vrijedi samo za ovaj posjet, tvoj odabir u zajedničkom stablu ostaje kakav jest.", "chooseHint": "Vrijedi samo za ovaj posjet. Tvoj odabir u zajedničkom stablu ostaje kakav jest."},
       "ownMove": "Tvoj potez",
       "writeIn": "Upisuj u: {{name}}",
       "writeNone": "Upisuj u: još ništa",

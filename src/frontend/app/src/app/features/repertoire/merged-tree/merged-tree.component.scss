@@ -5,7 +5,9 @@
 .title-wrap { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .title-wrap h1 { margin: 0; }
 /* Baum eines einzelnen Repertoires: ein langer Name endet mit Auslassung, das „?“ bleibt sichtbar. */
-h1.only { display: flex; align-items: center; min-width: 0; }
+h1.only { display: flex; align-items: center; min-width: 0; font-size: 24px; }
+/* Der Titel nimmt, was die Knöpfe übrig lassen, statt sie in eine zweite Zeile zu schieben. */
+.title-wrap:has(> .only) { flex: 1 1 0; min-width: min(100%, 14rem); }
 .only-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .back-link { flex: none; margin-left: -8px; }
 /* min-width: ein langer Name in „Schreiben in: …“ machte die Seite sonst breiter als den Bildschirm. */

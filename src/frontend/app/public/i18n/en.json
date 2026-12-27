@@ -1790,7 +1790,7 @@
       "linkTooLarge": "Too large for a view-only link. This link opens the analysis board with the position."
     },
     "mergedTree": {
-      "only": {"title": "Only “{{name}}”", "titleMore": "“{{name}}” and {{count}} more", "back": "Back to the repertoire", "help": "The tree shows only this repertoire. Use “Repertoires” to add others. This applies to this visit only, your selection in the merged tree stays as it is.", "chooseHint": "Applies to this visit only. Your selection in the merged tree stays as it is."},
+      "only": {"title": "Only “{{name}}”", "titleMore": "“{{name}}” + {{count}}", "back": "Back to the repertoire", "help": "The tree shows only this repertoire. Use “Repertoires” to add others. This applies to this visit only, your selection in the merged tree stays as it is.", "chooseHint": "Applies to this visit only. Your selection in the merged tree stays as it is."},
       "ownMove": "Your move",
       "writeIn": "Write to: {{name}}",
       "writeNone": "Write to: nothing yet",
