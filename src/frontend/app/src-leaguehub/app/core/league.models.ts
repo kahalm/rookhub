@@ -324,5 +324,7 @@ export interface OpeningTree {
   board?: number;
   online?: number;
   /** Nächste Züge: Anzahl, Score aus SEINER Sicht (%, null = kein Ergebnis), jüngstes Jahr. */
-  moves: { san: string; n: number; score: number | null; last: string | null }[];
+  moves: { san: string; n: number; score: number | null; last: string | null; w?: number; d?: number; l?: number }[];
+  /** Tiefer, als der Baum zählt: leer. */
+  tooDeep?: boolean;
 }
