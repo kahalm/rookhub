@@ -18,7 +18,7 @@ import { START_FEN } from '../../../shared/pgn-viewer/pgn-parser';
 import { LIST_TIMEOUT_MS } from '../position-repertoires.component';
 import { MergedTrainMistake, MergedTrainSession } from './merged-train-session';
 import { MergedTreePrefsService } from './merged-tree-prefs.service';
-import { DEFAULT_SCOPE, movesParam, parseColor, replayMoves } from './merged-tree.util';
+import { DEFAULT_SCOPE, movesParam, parseColor, parseOnly, replayMoves } from './merged-tree.util';
 import { TREE_NARROW, TreeFrameBarDirective, useTreeFrame } from './tree-frame';
 
 /**
@@ -66,10 +66,10 @@ export class MergedTrainComponent implements OnInit {
     const query = this.route.snapshot.queryParamMap;
     const steps = replayMoves(query.get('moves'));
     this.moves = movesParam(steps.map(s => s.san)) || null;
-    const urlColor = parseColor(query.get('color'));
+    const urlColor = parseColor(query.get('color')), only = parseOnly(query.get('only'));
     this.prefs.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(saved => {
       const base = saved ?? DEFAULT_SCOPE;
-      const scope = urlColor ? { ...base, color: urlColor } : base;
+      const scope = { ...base, ...(urlColor && { color: urlColor }), ...(only && { only }) };
       this.scope.set(scope);
       const last = steps.at(-1);
       this.session.start(last?.fen ?? START_FEN, scope.color, last && [last.from as 'a1', last.to as 'a1']);
@@ -87,8 +87,8 @@ export class MergedTrainComponent implements OnInit {
     );
   }
 
-  get treeQuery(): { moves: string | null; color: string | null } {
-    return { moves: this.moves, color: this.scope()?.color ?? null };
+  get treeQuery(): { moves: string | null; color: string | null; only: string | null } {
+    return { moves: this.moves, color: this.scope()?.color ?? null, only: this.scope()?.only?.join(',') ?? null };
   }
 
   san(moves: readonly string[]): string {

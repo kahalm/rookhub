@@ -14,7 +14,7 @@ describe('MergedTreeSelectDialogComponent', () => {
     TestBed.configureTestingModule({
       imports: [MergedTreeSelectDialogComponent],
       providers: [provideNoopAnimations(), provideTranslateService(), { provide: MatDialogRef, useValue: { close } },
-        { provide: MAT_DIALOG_DATA, useValue: { repertoires, selected: new Set(selected), writeTarget } }],
+        { provide: MAT_DIALOG_DATA, useValue: { repertoires, selected: new Set(selected), writeTarget, fixed: writeTarget } }],
     });
     const f = TestBed.createComponent(MergedTreeSelectDialogComponent);
     f.detectChanges();

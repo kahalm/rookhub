@@ -40,7 +40,7 @@ const PAGES: BoardPage[] = [
   { name: 'Kurs blättern', url: async d => '/courses/' + (await d.course()).bookId + '/browse' },
   { name: 'Kalkulation', url: async d => '/courses/' + await d.calcCourse() + '/calc', ownIcon: 'flip_camera_android' },
   { name: 'Repertoire-Detail', url: async d => '/repertoires/' + await d.repertoire() },
-  { name: 'Repertoire-Baum', url: async d => '/repertoires/' + await d.repertoire() + '?mode=tree' },
+  { name: 'Repertoire-Baum', url: async d => '/repertoires/tree?only=' + await d.repertoire() },
   { name: 'Repertoire-Trainer', url: async d => '/repertoires/' + await d.repertoire() + '/train?mode=learn' },
   { name: 'geteilte Linie', as: 'guest', url: async d => '/l/' + await d.sharedLine(), ownIcon: 'swap_vert' },
   { name: 'Abweichungstrainer', as: 'admin', url: d => d.deviationUrl() },

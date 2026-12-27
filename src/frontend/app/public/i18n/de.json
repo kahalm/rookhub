@@ -1790,6 +1790,7 @@
       "linkTooLarge": "Zu groß für einen Nur-Ansehen-Link. Dieser Link öffnet das Analysebrett mit der Stellung."
     },
     "mergedTree": {
+      "only": {"title": "Nur „{{name}}“", "titleMore": "„{{name}}“ und {{count}} weitere", "back": "Zurück zum Repertoire", "help": "Der Baum zeigt nur dieses Repertoire. Über „Repertoires“ nimmst du weitere dazu. Das gilt nur für diesen Aufruf, deine Auswahl im Gesamtbaum bleibt, wie sie ist.", "chooseHint": "Gilt nur für diesen Aufruf. Deine Auswahl im Gesamtbaum bleibt, wie sie ist."},
       "ownMove": "Dein Zug",
       "writeIn": "Schreiben in: {{name}}",
       "writeNone": "Schreiben in: noch nichts",

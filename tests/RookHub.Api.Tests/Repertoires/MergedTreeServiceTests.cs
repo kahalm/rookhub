@@ -83,8 +83,8 @@ public class MergedTreeServiceTests : IDisposable
         await _db.SaveChangesAsync();
     }
 
-    private Task<MergedTreeResultDto> TreeAsync(int user, string fen, string color = "w", int[]? include = null, int[]? exclude = null) =>
-        _svc.GetAsync(user, new MergedTreeRequestDto { Fen = fen, Color = color, Include = include?.ToList(), Exclude = exclude?.ToList() },
+    private Task<MergedTreeResultDto> TreeAsync(int user, string fen, string color = "w", int[]? include = null, int[]? exclude = null, int[]? only = null) =>
+        _svc.GetAsync(user, new MergedTreeRequestDto { Fen = fen, Color = color, Include = include?.ToList(), Exclude = exclude?.ToList(), Only = only?.ToList() },
             CancellationToken.None);
 
     private static string[] Sans(MergedTreeResultDto r) => r.Moves.Select(m => m.San).ToArray();
@@ -219,6 +219,23 @@ public class MergedTreeServiceTests : IDisposable
         Assert.Equal(new[] { true, false }, white.Repertoires.Select(r => r.Selected));
         // Für Schwarz ist „A“ kein Ziel und bleibt abgewählt; die Vorbereitung ist als Ziel dabei.
         Assert.Equal(new[] { false, true }, black.Repertoires.Select(r => r.Selected));
+    }
+
+    [Fact]
+    public async Task Tree_Only_CountsExactlyThese_WithoutTheWriteTarget_AndNeverAForeignOne()
+    {
+        var (user, other) = (await UserAsync(), await UserAsync("o"));
+        var target = await RepertoireAsync(user, "A", Line("1. e4 e5"));
+        var course = await RepertoireAsync(user, "B", Line("1. d4 d5"));
+        var prep = await RepertoireAsync(user, "Prep: X", Line("1. c4 c5"));
+        var foreign = await RepertoireAsync(other, "Fremd", Line("1. g3 g6"));
+        await TargetAsync(target, RepertoireWriteTarget.White);
+
+        Assert.Equal(new[] { "d4" }, Sans(await TreeAsync(user, StartFen, only: [course])));
+        // Die Abwahl aus dem Gesamtbaum zählt hier nicht, eine Vorbereitung muss nicht extra gewählt sein.
+        Assert.Equal(new[] { "c4", "d4" }, Sans(await TreeAsync(user, StartFen, exclude: [course], only: [course, prep])).Order());
+        Assert.Empty((await TreeAsync(user, StartFen, only: [foreign])).Moves);
+        Assert.Empty((await TreeAsync(user, StartFen, only: [])).Moves);
     }
 
     [Fact]

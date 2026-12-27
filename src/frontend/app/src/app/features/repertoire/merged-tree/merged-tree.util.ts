@@ -14,6 +14,8 @@ export interface TreeStep { san: string; from: string; to: string; fen: string; 
 
 /** Mehr Halbzüge nimmt die Adresse nicht an. Sie ist fremde Eingabe, und jeder Zug wird nachgespielt. */
 export const MAX_STEPS = 300;
+/** So viele Repertoires nimmt `?only=` an, wie der Server je Liste. */
+const MAX_ONLY = 2000;
 
 /** Zugpfad aus der Adresse (`?moves=e4,c5`) ab der Grundstellung nachspielen. Beim ersten ungültigen Zug ist Schluss, die
  *  gültigen davor bleiben. */
@@ -37,6 +39,12 @@ export function movesParam(sans: readonly string[]): string { return sans.map(ca
 
 export const DEFAULT_SCOPE: RepertoireScope = { color: 'w', include: [], exclude: [] };
 
+/** Vorauswahl aus der Adresse (`?only=12,34`): zuerst das Repertoire, dessen Baum es ist, dahinter die dazugenommenen. */
+export function parseOnly(raw: string | null): readonly number[] | undefined {
+  const ids = (raw ?? '').split(',', MAX_ONLY).map(Number).filter(n => Number.isInteger(n) && n > 0);
+  return ids.length > 0 ? [...new Set(ids)] : undefined;
+}
+
 export function parseColor(v: unknown): TrainColor | null { return v === 'w' || v === 'b' ? v : null; }
 
 /** Gespeicherter Stand vom Server. Unbrauchbares fällt je Feld auf die Vorgabe zurück. */
@@ -52,6 +60,7 @@ type Selectable = Pick<MergedTreeRepertoire, 'id' | 'shared' | 'prep'>;
 function selectedByDefault(r: Selectable): boolean { return !r.shared && !r.prep; }
 
 export function isSelected(r: Selectable, scope: RepertoireScope): boolean {
+  if (scope.only) return scope.only.includes(r.id);
   return selectedByDefault(r) ? !scope.exclude.includes(r.id) : scope.include.includes(r.id);
 }
 
@@ -138,7 +147,7 @@ export function missingDatabaseMoves(known: readonly { san: string }[], populari
 /** Schlüssel einer Anfrage: Stellung (mit e.p.-Feld, daraus entstehen Züge) plus Farbe und Auswahl. */
 export function requestKey(fen: string, scope: RepertoireScope): string {
   const ids = (list: readonly number[]) => [...list].sort((a, b) => a - b).join(',');
-  return `${fen.split(' ').slice(0, 4).join(' ')}|${scope.color}|${ids(scope.include)}|${ids(scope.exclude)}`;
+  return `${fen.split(' ').slice(0, 4).join(' ')}|${scope.color}|${ids(scope.include)}|${ids(scope.exclude)}|${scope.only ? ids(scope.only) : '-'}`;
 }
 
 /** Ist das Repertoire mit diesem Wert Schreibziel der Farbe? */

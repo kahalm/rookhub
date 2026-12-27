@@ -27,7 +27,7 @@ public class PositionCommentService(AppDbContext db, RepertoirePositionLookupSer
     {
         var color = RepertoireColorFilter.Parse(request.Color);
         var key = RepertoireReach.Key(request.Fen);
-        var found = await lookup.FindAsync(userId, request.Fen, null, new RepertoireSelection(request.Include, request.Exclude, color), color, ct);
+        var found = await lookup.FindAsync(userId, request.Fen, null, new RepertoireSelection(request.Include, request.Exclude, color, request.Only), color, ct);
         var result = new PositionCommentsResultDto { PendingRepertoires = found.Searched.Count - found.Fresh.Count };
 
         var hits = found.Hits;
