@@ -138,6 +138,8 @@ export interface ExplorerPosition {
   opening: string | null;
   eco: string | null;
   moves: ExplorerPositionMove[];
+  /** Nur bei den Partien eines Spielers: SEINE Farbe in diesen Partien. */
+  playerColor?: 'w' | 's';
 }
 
 /** Eine Partie, die eine Stellung erreicht hat (`GET /api/explorer/games`). */

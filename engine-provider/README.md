@@ -542,7 +542,7 @@ Alles, was UCI spricht, funktioniert — der Provider startet es einfach als Unt
 Es geht auch direkt, wenn Python 3.10–3.14 und eine Engine vorhanden sind:
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install "aiohttp==3.14.3"
+python3 -m venv .venv && .venv/bin/pip install "aiohttp==3.14.5"
 curl -O https://raw.githubusercontent.com/lichess-org/external-engine/d0eeb24229bae3cf5eb1e6696c0487ea05ef09ad/example-provider.py
 echo "aea0bb0258c7afbb4177eba91d1beaed5a9d102d1d46122aae7f6f00433c44a1  example-provider.py" | sha256sum -c - || rm -f example-provider.py
 curl -O https://raw.githubusercontent.com/kahalm/rookhub/fa7c72261e6620016ed824f83e8a9d03b6bac359/engine-provider/patch_force_close.py
@@ -588,7 +588,7 @@ aiohttp-Fassung als fertiges Paket, mit einer neueren Python müsste pip sie ers
 Dann in der PowerShell:
 
 ```powershell
-pip install "aiohttp==3.14.3"
+pip install "aiohttp==3.14.5"
 ```
 
 (Das `externally-managed-environment` aus dem Abschnitt oben betrifft nur Linux/macOS.)

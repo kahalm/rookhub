@@ -3,7 +3,7 @@ import { Observable, map, of, switchMap, timer } from 'rxjs';
 import { LatestRequest } from '../../shared/latest-request.util';
 import type { TrainColor } from '../../shared/repertoire/repertoire-color.util';
 import { PrepApiService } from '../prep/prep-api.service';
-import { TreePlayer, playerColor, playerFilter, playerPosition } from './merged-tree/tree-player.util';
+import { PlayerLimit, TreePlayer, playerColor, playerFilter, playerLimit, playerPosition } from './merged-tree/tree-player.util';
 import { TREND_DELAY_MS, TREND_MIN_GAMES } from './move-trend.util';
 import { normalizeFen } from './position-filter.util';
 import { ExplorerPosition, ExplorerSettings, RepertoireExplorerService } from './repertoire-explorer.service';
@@ -11,7 +11,7 @@ import { ExplorerPosition, ExplorerSettings, RepertoireExplorerService } from '.
 /** Statistik aus den Partien EINES Spielers statt aus dem Explorer. Sein Baum kennt keine FEN, nur Zugfolgen. */
 export interface PlayerSource { player: TreePlayer; mine: TrainColor; sans: readonly string[]; }
 
-interface Loaded { position: ExplorerPosition; tooDeep: boolean; }
+interface Loaded { position: ExplorerPosition; tooDeep: boolean; limit: PlayerLimit | null; }
 
 /**
  * Zugstatistik der Stellung im Repertoire-Baum (wie oft wird welcher Zug dort gespielt) — dieselbe Quelle und Auswahl wie
@@ -42,6 +42,8 @@ export class TreePopularityService implements OnDestroy {
   readonly loading = signal(false);
   /** Der Spielerbaum reicht nicht bis zu dieser Stellung. */
   readonly tooDeep = signal(false);
+  /** Von diesem Spieler sind nur die jüngsten Partien gezählt; `null` = alle (oder kein Spieler). */
+  readonly limit = signal<PlayerLimit | null>(null);
   /** i18n-Key eines Hinweises (Token fehlt, Lichess bremst, Fehler); null = keiner. */
   readonly note = signal<string | null>(null);
 
@@ -73,7 +75,10 @@ export class TreePopularityService implements OnDestroy {
   load(fen: string, from: PlayerSource | null = null): void {
     const source = from ? [from.player.id, from.player.allYears, playerColor(from.mine, from.player.role)].join('|') : '';
     // Zahlen eines anderen Spielers oder seiner anderen Farbe nie unter der neuen Auswahl zeigen, auch nicht bis die Antwort da ist.
-    if (source !== this.shownSource) { this.position.set(null); this.note.set(null); this.tooDeep.set(false); this.shownSource = source; }
+    if (source !== this.shownSource) {
+      this.position.set(null); this.note.set(null); this.tooDeep.set(false); this.limit.set(null);
+      this.shownSource = source;
+    }
     this.shown = null;
     this.recentRequest.cancel();
     this.request.run(this.explorer.effectiveSettings().pipe(
@@ -89,6 +94,7 @@ export class TreePopularityService implements OnDestroy {
         const r = loaded.position;
         this.loading.set(false);
         this.tooDeep.set(loaded.tooDeep);
+        this.limit.set(loaded.limit);
         this.fen.set(fen);
         this.settings.set(s);
         if (r.status === 'ok') this.cache.set(key, loaded);
@@ -112,10 +118,10 @@ export class TreePopularityService implements OnDestroy {
   }
 
   private fetch(fen: string, s: ExplorerSettings, from: PlayerSource | null): Observable<Loaded> {
-    if (!from) return this.explorer.position(fen, s).pipe(map(position => ({ position, tooDeep: false })));
+    if (!from) return this.explorer.position(fen, s).pipe(map(position => ({ position, tooDeep: false, limit: null })));
     const filter = playerFilter(from.player);
     return this.prep.tree$(from.player.id, { all: false, twin: false, years: filter.years }, playerColor(from.mine, from.player.role), from.sans, filter)
-      .pipe(map(tree => ({ position: playerPosition(tree), tooDeep: tree.tooDeep === true })));
+      .pipe(map(tree => ({ position: playerPosition(tree), tooDeep: tree.tooDeep === true, limit: playerLimit(tree) })));
   }
 
   ngOnDestroy(): void { this.request.cancel(); this.recentRequest.cancel(); }

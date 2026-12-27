@@ -377,6 +377,21 @@ describe('NavbarComponent entrümpelte Toolbar (UI-Welle Navbar)', () => {
     expect(entries(['puzzles', 'guess'])).toEqual(['nav.puzzles', 'nav.guess']);
   });
 
+  it('Endspieltrainer: auch allein im Trainings-Menü; Gäste finden ihn direkt im ☰', () => {
+    const fixture = render({ loggedIn: true, keys: ['endgames'] });
+    openMenu(fixture);
+    const training = Array.from(document.querySelectorAll<HTMLButtonElement>('.cdk-overlay-container .nav-main-menu button'))
+      .find(b => b.textContent?.includes('nav.groupTraining'))!;
+    training.click();
+    fixture.detectChanges();
+    expect(Array.from(document.querySelectorAll('.cdk-overlay-container .nav-submenu button')).map(b => b.textContent?.trim())).toEqual(['nav.endgames']);
+    TestBed.resetTestingModule();
+    const guest = render({ loggedIn: false, keys: ['endgames'] });
+    const close = openMenu(guest);
+    expect(document.querySelector('.cdk-overlay-container .nav-main-menu [routerLink="/endgames"]')).not.toBeNull();
+    close();
+  });
+
   // d3-rk-theme-menu-label-zustand: der Eintrag nannte den IST-Zustand („Dunkles Design“) und schaltete beim Tippen weiter
   // (dunkel → System). Jetzt ein Untermenü „Design“ wie „Sprache“: drei Wahlen, die aktive mit Häkchen.
   it('ausgeloggt: ☰ → Design öffnet System/Hell/Dunkel, die aktive Wahl trägt das Häkchen', () => {

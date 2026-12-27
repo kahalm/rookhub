@@ -7,6 +7,7 @@ import { HandoffService } from '@rh/core/handoff.service';
 import { LocaleService } from '@rh/core/locale.service';
 import { ThemeService } from '@rh/core/theme.service';
 import { LeagueHubAppComponent } from './app.component';
+import { ShareRevokeFailures } from './core/share-revoke-failures';
 import { ClubContextService } from './core/club-context.service';
 import { TEST_CLUB, provideTestClub } from './core/club-context.testing';
 
@@ -127,6 +128,27 @@ describe('LeagueHubAppComponent Umschalter zwischen Vereinen', () => {
     expect(el.querySelector('.club-switch')).toBeNull();
     expect(el.querySelector('.lede')!.textContent).toContain('Aufstellungs-Prognosen für eure Mannschaftskämpfe');
     expect(el.querySelector('.lede')!.textContent).not.toContain('Tirol');
+  });
+
+  it('gescheiterter Widerruf eines Teilen-Links steht über jeder Seite, bis er klappt oder geschlossen wird', async () => {
+    const f = await create([TEST_CLUB]);
+    const el = f.nativeElement as HTMLElement;
+    const failures = TestBed.inject(ShareRevokeFailures);
+    const again = jasmine.createSpy('again').and.rejectWith(new Error('500'));
+    failures.add('T1', 'Schwaz – Absam (Landesliga, Runde 1)', again);
+    failures.add('T2', 'Schwaz – Hall (Landesliga, Runde 2)', again);
+    f.detectChanges();
+    const notes = () => Array.from(el.querySelectorAll('.revoke-failed[role="alert"] .err')).map(p => p.textContent!.trim());
+    expect(notes()[0]).toBe('Der Teilen-Link zu Schwaz – Absam (Landesliga, Runde 1) ließ sich nicht widerrufen und gilt weiter.');
+    const [retry, close] = Array.from(el.querySelectorAll<HTMLButtonElement>('.revoke-failed button'));
+    retry.click(); await f.whenStable(); f.detectChanges();
+    expect([notes().length, retry.disabled]).toEqual([2, false]);
+    again.and.resolveTo({});
+    retry.click(); await f.whenStable(); f.detectChanges();
+    expect(notes()).toEqual([jasmine.stringContaining('Hall')]);
+    expect(close.isConnected).toBeFalse();
+    el.querySelectorAll<HTMLButtonElement>('.revoke-failed button')[1].click(); f.detectChanges();
+    expect(notes()).toEqual([]);
   });
 
   it('zwei Vereine: Umschalter; Wechsel merkt den Verein und lädt neu', async () => {

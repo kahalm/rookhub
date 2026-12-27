@@ -43,7 +43,7 @@ describe('HelpComponent', () => {
       expect(ids.has(section)).withContext(`${key} → ${section}`).toBeTrue();
     }
     // Die Menüpunkte seit etwa v0.5xx haben einen EIGENEN Abschnitt, nicht nur einen Verweis.
-    ['guess', 'games', 'reconstruct', 'worksheets', 'leaderboards', 'chessable'].forEach(id =>
+    ['guess', 'endgames', 'games', 'reconstruct', 'worksheets', 'leaderboards', 'chessable'].forEach(id =>
       expect(ids).toContain(id),
     );
   });

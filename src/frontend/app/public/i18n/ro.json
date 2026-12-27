@@ -361,6 +361,7 @@
     "groupLibrary": "Analiză și colecție",
     "groupCommunity": "Comunitate",
     "guess": "Joc pe puncte",
+    "endgames": "Antrenor de finaluri",
     "tournamentCalendar": "Calendar turnee",
     "tournamentHistory": "Turneele mele",
     "tournamentBookmarks": "Marcate",
@@ -2941,6 +2942,7 @@
         "training-videos": "Ore cu antrenorul",
         "favorites": "Favorite",
         "guess": "Joc pe puncte",
+        "endgames": "Antrenor de finaluri",
         "games": "Partide",
         "reconstruct": "Reconstituie partida",
         "remembered": "Memorate",
@@ -4394,6 +4396,13 @@
           "„Partidele de maestru” sunt deschise tuturor, chiar și fără cont; acolo joci partea câștigătorului. Conectat, poți juca și propriile partide la „Analizele tale” și poți alege partea – adaugă o partidă ca PGN și va fi analizată în fundal."
         ]
       },
+      "endgames": {
+        "t": "Antrenor de finaluri",
+        "p": [
+          "Joacă finaluri de bază împotriva unui bot care rezistă cât mai mult.",
+          "Tu ai piesele și muți primul; botul joacă doar cu regele. Matul câștigă; patul, 50 de mutări fără captură, aceeași poziție de trei ori sau pierderea ultimei piese înseamnă remiză. Poți retrage mutări, dar o astfel de partidă nu contează pentru cel mai bun rezultat. Cu un cont, progresul este valabil pe toate dispozitivele tale; fără cont, doar pe acesta."
+        ]
+      },
       "games": {
         "t": "Partide și foi de joc",
         "p": [
@@ -4947,6 +4956,71 @@
       "moveFailed": "Această mutare nu funcționează în această poziție.",
       "games": "Partide ({{count}})",
       "anonHint": "Poți naviga fără cont. Solicitarea calculării unei partide necesită conectare, pentru că folosește timpul de motor al cuiva."
+    }
+  },
+  "endgames": {
+    "title": "Antrenor de finaluri",
+    "intro": "Joacă finaluri de bază împotriva unui bot care rezistă cât mai mult.",
+    "help": "Tu ai piesele și muți primul; botul joacă doar cu regele. Matul câștigă; patul, 50 de mutări fără captură, aceeași poziție de trei ori sau pierderea ultimei piese înseamnă remiză. Poți retrage mutări, dar o astfel de partidă nu contează pentru cel mai bun rezultat. Cu un cont, progresul este valabil pe toate dispozitivele tale; fără cont, doar pe acesta.",
+    "back": "Înapoi la finaluri",
+    "computing": "Se calculează finalul …",
+    "tableFailed": "Finalul nu a putut fi calculat pe acest dispozitiv.",
+    "yourTurn": "Tu muți: dă mat regelui negru.",
+    "botTurn": "Botul mută …",
+    "yourMoves": "Mutările tale",
+    "shortest": "Cel mai scurt mat",
+    "perfect": "Este cel mai scurt mat posibil.",
+    "newBest": "Un nou cel mai bun rezultat!",
+    "accountFull": "Contul tău nu mai poate primi alte dispozitive. Ce rezolvi aici se salvează doar pe acest dispozitiv.",
+    "notSaved": "Progresul nu a putut fi salvat pe acest dispozitiv.",
+    "takeBack": "Retrage mutarea",
+    "takenBack": "Retrase: {{count}}",
+    "takenBackResult": "Mutări retrase: {{count}}. Rezolvat, dar nu contează pentru cel mai bun rezultat.",
+    "newPosition": "Poziție nouă",
+    "samePosition": "Aceeași poziție din nou",
+    "hard": "Greu: regele în centru",
+    "hardNext": "Se aplică de la următoarea poziție.",
+    "moves": "Mutări",
+    "progress": {
+      "none": "Încă nerezolvat",
+      "solved": "Rezolvat: {{count}}×",
+      "best": "cel mai bun rezultat: cel mai scurt mat +{{count}}",
+      "perfect": "cel mai bun rezultat: cel mai scurt mat"
+    },
+    "themes": {
+      "queen": {
+        "title": "Rege și damă",
+        "text": "Împinge regele la margine și dă-i mat fără să-l pui în pat."
+      },
+      "rook": {
+        "title": "Rege și turn",
+        "text": "Taie calea regelui cu turnul și apropie-ți regele."
+      },
+      "rooks": {
+        "title": "Rege și două turnuri",
+        "text": "Împinge regele înapoi linie cu linie cu ambele turnuri."
+      }
+    },
+    "end": {
+      "mate": {
+        "title": "Șah mat!"
+      },
+      "stalemate": {
+        "title": "Remiză prin pat",
+        "text": "Regele negru nu este în șah, dar nu are nicio mutare legală: toate câmpurile marcate îi sunt interzise. De aceea partida este remiză. Retrage mutarea și lasă-i regelui un câmp sau dă șah."
+      },
+      "material": {
+        "title": "Remiză: nicio piesă",
+        "text": "Regele ți-a capturat ultima piesă, iar un rege singur nu poate da mat. Retrage mutarea și ține piesa apărată sau departe de rege."
+      },
+      "repetition": {
+        "title": "Remiză prin repetare",
+        "text": "Aceeași poziție a apărut de trei ori. Retrage mutarea și încearcă alt plan."
+      },
+      "fifty": {
+        "title": "Remiză prin regula celor 50 de mutări",
+        "text": "Au trecut 50 de mutări fără captură. Ia-o de la capăt și folosește regele și piesele împreună."
+      }
     }
   },
   "tournamentDirectory": {

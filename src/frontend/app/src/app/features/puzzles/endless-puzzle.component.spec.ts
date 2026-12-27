@@ -496,6 +496,17 @@ describe('EndlessPuzzleComponent gauntlet (Kette)', () => {
     c.ngOnDestroy();
   });
 
+  it('Verlassen, bevor die Kette da ist: kein Puzzle und keine Uhr mehr (K39)', () => {
+    const c = makeComponent();
+    let answer!: (chain: unknown[]) => void;
+    c['puzzleService'].getRandomBatch = () => ({ subscribe: (h: any) => { answer = p => h.next(p); return { unsubscribe() {} }; } });
+    c.startGame();
+    c.ngOnDestroy();
+    answer([{ ...PUZZLE, id: 100 }]);
+    expect(c.puzzle).toBeNull();
+    expect(c.run.timer.running).toBeFalse();
+  });
+
   it('Lösen rückt eine Stelle in der Kette weiter', () => {
     const c = makeComponent();
     c.startGame();

@@ -1,13 +1,13 @@
 /**
  * Unter jedem Brett dieselbe Zugleiste (`app-move-nav`, DESIGN 5.12). Eine Datei mit eigener Leiste, erkannt am Symbol für
- * „Anfang“, steht in OWN: mit dem fachlichen Grund. Eine neue Leiste ohne Eintrag macht den Test
+ * „Anfang“ (Material-Symbol oder ⏮), steht in OWN: mit dem fachlichen Grund. Eine neue Leiste ohne Eintrag macht den Test
  * rot, ein Eintrag, der nicht mehr gebraucht wird, ebenfalls.
  *
  * Gelesen werden die Quelltexte wie in board-flip-everywhere.spec.ts.
  */
 type Served = { __karma__?: { files?: Record<string, unknown> } };
 
-const START_ICON = /<mat-icon[^>]*>\s*(first_page|skip_previous)\s*<\/mat-icon>/;
+const START_ICON = /<mat-icon[^>]*>\s*(first_page|skip_previous)\s*<\/mat-icon>|⏮/;
 
 const OWN: Readonly<Record<string, string>> = {
   'src/app/shared/move-nav/move-nav.component.ts': 'die gemeinsame Leiste selbst',
@@ -22,6 +22,8 @@ const OWN: Readonly<Record<string, string>> = {
   'src/app/features/games/summary/summary-game-board.component.ts': 'gleiche Reihenfolge wie auf der Partieseite',
   'src/app/features/ebooks/ebook-board.component.html': '„Ende“ führt auch aus einer eigenen Nebenlinie in die Partie zurück, „vor“ nicht',
   'src-turnier/app/features/tournaments/live/live-board-study.component.ts': 'folgt der laufenden Partie: „Ende“ ist die Live-Stellung, „vor“ geht auch in die eigene Variante',
+  'src/app/features/games/sheet-workbench/sheet-workbench.component.html': 'auch in LeagueHub, dessen Gestaltung ohne Material-Knöpfe auskommt; blättert durch die gelesenen Züge des Formulars',
+  'src/app/shared/player-card/game-replay.component.ts': 'auch in LeagueHub, dessen Gestaltung ohne Material-Knöpfe auskommt; Namen in der Sprache der Spielerkarte',
 };
 
 /** Hat dieser Quelltext eine eigene Leiste? Kommentare zählen nicht. */
@@ -35,6 +37,8 @@ describe('Unter jedem Brett dieselbe Zugleiste (oder begründet eine eigene)', (
     expect(hasOwnNav('<mat-icon class="x">\n skip_previous\n</mat-icon>')).toBeTrue();
     expect(hasOwnNav('<!-- <mat-icon>first_page</mat-icon> --><app-move-nav />')).toBeFalse();
     expect(hasOwnNav('<mat-icon>chevron_left</mat-icon>')).toBeFalse();
+    expect(hasOwnNav('<button type="button" class="btn-sec">⏮</button>')).toBeTrue();
+    expect(hasOwnNav('/** ⏮: an den Anfang */ <!-- ⏮ --><app-move-nav />')).toBeFalse();
   });
 
   it('keine eigene Leiste ohne Eintrag, kein überholter Eintrag', async () => {

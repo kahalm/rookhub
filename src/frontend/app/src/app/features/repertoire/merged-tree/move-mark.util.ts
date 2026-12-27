@@ -1,4 +1,4 @@
-import type { PositionMark } from '../../../core/repertoire.service';
+import type { MergedTreeResult } from '../../../core/repertoire.service';
 import { canonSan } from '../repertoire-tree-arrows.util';
 
 /** Zeichen an einem Zug der Liste. */
@@ -12,16 +12,17 @@ export interface MoveMark {
 }
 
 /** Je Zug (`canonSan`) sein Zeichen. Zugzeichen und Bewertung ergänzen sich; ein Repertoire ohne Zeichen urteilt nicht. */
-export function moveMarks(marks: readonly PositionMark[]): ReadonlyMap<string, MoveMark> {
-  const bySan = new Map<string, PositionMark[]>();
-  for (const m of marks) bySan.set(canonSan(m.san), [...(bySan.get(canonSan(m.san)) ?? []), m]);
-  return new Map([...bySan].map(([san, list]) => {
-    const signs = distinct(list.map(m => m.sign)), evaluations = distinct(list.map(m => m.evaluation));
+export function moveMarks(result: Pick<MergedTreeResult, 'moves' | 'repertoires'> | null | undefined): ReadonlyMap<string, MoveMark> {
+  const names = new Map(result?.repertoires.map(r => [r.id, r.name]));
+  return new Map((result?.moves ?? []).filter(m => m.marks?.length).map(({ san, marks }) => {
+    const signs = distinct(marks!.map(m => m.sign)), evaluations = distinct(marks!.map(m => m.evaluation));
     const divided = signs.length > 1 || evaluations.length > 1;
-    return [san, {
+    return [canonSan(san), {
       sign: divided ? null : signs[0] ?? null,
       evaluation: divided ? null : evaluations[0] ?? null,
-      split: divided ? list.map(m => ({ text: [m.sign, m.evaluation].filter(Boolean).join(' '), repertoires: m.repertoires.join(', ') })) : [],
+      split: divided ? marks!.map(m => ({
+        text: [m.sign, m.evaluation].filter(Boolean).join(' '), repertoires: m.repertoireIds.map(id => names.get(id) ?? '').join(', '),
+      })) : [],
     }];
   }));
 }

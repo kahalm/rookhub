@@ -414,6 +414,7 @@
     "groupLibrary": "Analyse & Sammlung",
     "groupCommunity": "Community",
     "guess": "Punktepartie",
+    "endgames": "Endspieltrainer",
     "tournamentCalendar": "Turnierkalender",
     "tournamentHistory": "Meine Turniere",
     "tournamentBookmarks": "Gemerkt",
@@ -1888,7 +1889,7 @@
       "repertoiresRow": "Repertoires",
       "writeRow": "Schreiben in",
       "writeNothing": "noch nichts",
-      "player": {"row": "Statistik von", "everyone": "allen", "button": "Statistik von: {{name}}", "title": "Statistik von einem Spieler", "hint": "Prozent, Balken und Datenbankzüge kommen dann aus den Partien dieses Spielers, mit der anderen Farbe als deiner. Als Vorbild hat er deine Farbe.", "hintModel": "Prozent, Balken und Datenbankzüge kommen gerade aus seinen Partien mit deiner Farbe. Ein anderer Spieler beginnt wieder als Gegner, mit der anderen Farbe.", "useEveryone": "Statistik von allen", "lastYears": "Letzte {{years}} Jahre", "allYears": "Alle Jahre", "by": "Züge von {{name}} · {{count}} Partien ansehen", "byOne": "Züge von {{name}} · {{count}} Partie ansehen", "against": "Züge gegen {{name}} · {{count}} Partien ansehen", "againstOne": "Züge gegen {{name}} · {{count}} Partie ansehen", "none": "Keine Partie von {{name}} erreicht diese Stellung.", "tooDeep": "Partien einzelner Spieler werden nur bis Zug 15 ausgewertet.", "gone": "Diesen Spieler gibt es im Partiebestand nicht mehr.", "roleRow": "Spieler als", "opponent": "Gegner", "model": "Vorbild", "periodRow": "Zeitraum", "asOpponent": "als Gegner", "asModel": "als Vorbild", "statusLastYears": "letzte {{years}} Jahre", "statusAllYears": "alle Jahre", "games": {"toMoves": "Züge", "count": "{{count}} Partien, neueste zuerst", "more": "{{count}} weitere", "online": "Online-Partie", "partial": "nur die ersten Züge", "none": "Keine Partie erreicht diese Stellung.", "failed": "Die Partien konnten nicht geladen werden.", "moreFailed": "Weitere Partien konnten nicht geladen werden."}},
+      "player": {"row": "Statistik von", "everyone": "allen", "button": "Statistik von: {{name}}", "title": "Statistik von einem Spieler", "hint": "Prozent, Balken und Datenbankzüge kommen dann aus den Partien dieses Spielers, mit der anderen Farbe als deiner. Als Vorbild hat er deine Farbe.", "hintModel": "Prozent, Balken und Datenbankzüge kommen gerade aus seinen Partien mit deiner Farbe. Ein anderer Spieler beginnt wieder als Gegner, mit der anderen Farbe.", "useEveryone": "Statistik von allen", "lastYears": "Letzte {{years}} Jahre", "allYears": "Alle Jahre", "by": "Züge von {{name}} · {{count}} Partien ansehen", "byOne": "Züge von {{name}} · {{count}} Partie ansehen", "against": "Züge gegen {{name}} · {{count}} Partien ansehen", "againstOne": "Züge gegen {{name}} · {{count}} Partie ansehen", "none": "Keine Partie von {{name}} erreicht diese Stellung.", "tooDeep": "Partien einzelner Spieler werden nur bis Zug 15 ausgewertet.", "limited": "Nur die jüngsten {{loaded}} von {{total}} Partien im Bestand sind gezählt (seit {{since}}), ältere fehlen.", "gone": "Diesen Spieler gibt es im Partiebestand nicht mehr.", "roleRow": "Spieler als", "opponent": "Gegner", "model": "Vorbild", "periodRow": "Zeitraum", "asOpponent": "als Gegner", "asModel": "als Vorbild", "statusLastYears": "letzte {{years}} Jahre", "statusAllYears": "alle Jahre", "games": {"toMoves": "Züge", "count": "{{count}} Partien, neueste zuerst", "more": "{{count}} weitere", "online": "Online-Partie", "partial": "nur die ersten Züge", "none": "Keine Partie erreicht diese Stellung.", "failed": "Die Partien konnten nicht geladen werden.", "limited": "Partien im Bestand vor {{since}} sind nicht geladen und fehlen hier.", "moreFailed": "Weitere Partien konnten nicht geladen werden."}},
       "statsRow": "Elo und Bedenkzeit",
       "noLinesHere": "Linien siehst du nach dem ersten Zug und mit mindestens einem gewählten Repertoire.",
       "noTraining": "An dieser Stellung gibt es nichts zu trainieren.",
@@ -3589,6 +3590,7 @@
         "training-videos": "Trainerstunden",
         "favorites": "Favoriten",
         "guess": "Punktepartie",
+        "endgames": "Endspieltrainer",
         "games": "Partien",
         "master-games": "Meisterpartien",
         "reconstruct": "Partie rekonstruieren",
@@ -5374,6 +5376,15 @@
           "Die „Meisterpartien“ stehen allen offen, auch ohne Konto; dort spielst du die Seite des Gewinners. Angemeldet spielst du unter „Eigene Analysen“ auch deine eigenen Partien und wählst die Seite – wirf eine Partie als PGN ein, sie wird im Hintergrund analysiert."
         ]
       },
+      "endgames": {
+        "t": "Endspieltrainer",
+        "p": [
+          "Spiel Grundendspiele gegen einen Bot aus, der sich so lange wie möglich wehrt.",
+          "Grundmatts: Du hast die Figuren und ziehst zuerst, der Bot spielt den blanken König. Matt gewinnt; Patt, 50 Züge ohne Schlagen, dreimal dieselbe Stellung oder der Verlust der letzten Figur ist Remis.",
+          "Figuren auf beiden Seiten: Du wählst deine Seite, der Bot spielt die andere mit Turm oder Dame. Verschlechtert einer deiner Züge das Ergebnis, sagt es die Seite sofort, und du kannst es noch einmal versuchen.",
+          "Züge kannst du zurücknehmen, dann zählt die Partie aber nicht für dein bestes Ergebnis. Mit Konto gilt dein Fortschritt auf allen deinen Geräten, ohne Konto nur auf diesem."
+        ]
+      },
       "games": {
         "t": "Partien & Partieformulare",
         "p": [
@@ -5987,6 +5998,225 @@
       "noGames": "Das Lichess-Konto „{{user}}“ hat keine Partien.",
       "title": "Letzte Partien des Lichess-Kontos „{{user}}“"
     }
+  },
+  "endgames": {
+    "title": "Endspieltrainer",
+    "intro": "Spiel Grundendspiele gegen einen Bot aus, der sich so lange wie möglich wehrt.",
+    "help": "Grundmatts: Du hast die Figuren und ziehst zuerst, der Bot spielt den blanken König. Matt gewinnt; Patt, 50 Züge ohne Schlagen, dreimal dieselbe Stellung oder der Verlust der letzten Figur ist Remis.\n\nFiguren auf beiden Seiten: Du wählst deine Seite, der Bot spielt die andere mit Turm oder Dame. Verschlechtert einer deiner Züge das Ergebnis, sagt es die Seite sofort, und du kannst es noch einmal versuchen.\n\nZüge kannst du zurücknehmen, dann zählt die Partie aber nicht für dein bestes Ergebnis. Mit Konto gilt dein Fortschritt auf allen deinen Geräten, ohne Konto nur auf diesem.",
+    "back": "Zurück zu den Endspielen",
+    "computing": "Endspiel wird durchgerechnet …",
+    "tableFailed": "Das Endspiel ließ sich auf diesem Gerät nicht durchrechnen.",
+    "yourTurn": "Du bist am Zug: Setz den schwarzen König matt.",
+    "botTurn": "Der Bot zieht …",
+    "yourMoves": "Deine Züge",
+    "shortest": "Kürzestes Matt",
+    "perfect": "Das ist das kürzeste mögliche Matt.",
+    "newBest": "Neues bestes Ergebnis!",
+    "accountFull": "Dein Konto kann keine weiteren Geräte aufnehmen. Was du hier löst, wird nur auf diesem Gerät gespeichert.",
+    "notSaved": "Dein Fortschritt konnte auf diesem Gerät nicht gespeichert werden.",
+    "takeBack": "Zug zurücknehmen",
+    "takenBack": "Zurückgenommen: {{count}}",
+    "takenBackResult": "Zurückgenommene Züge: {{count}}. Gelöst, zählt aber nicht für dein bestes Ergebnis.",
+    "newPosition": "Neue Stellung",
+    "samePosition": "Dieselbe Stellung noch einmal",
+    "hard": "Schwer: König im Zentrum",
+    "hardNext": "Gilt ab der nächsten Stellung.",
+    "moves": "Züge",
+    "progress": {
+      "none": "Noch nicht gelöst",
+      "solved": "Gelöst: {{count}}×",
+      "best": "bestes Ergebnis: kürzestes Matt +{{count}}",
+      "perfect": "bestes Ergebnis: kürzestes Matt"
+    },
+    "themes": {
+      "queen": {
+        "title": "König und Dame",
+        "text": "Dräng den König an den Rand und setz ihn matt, ohne ihn patt zu setzen."
+      },
+      "rook": {
+        "title": "König und Turm",
+        "text": "Schneide dem König mit dem Turm den Weg ab und führe deinen König heran."
+      },
+      "rooks": {
+        "title": "König und zwei Türme",
+        "text": "Dräng den König mit beiden Türmen Reihe um Reihe zurück."
+      },
+      "bishops": {
+        "title": "König und zwei Läufer",
+        "text": "Bau mit beiden Läufern eine Wand und führ den König in eine Ecke."
+      },
+      "bishop-knight": {
+        "title": "König, Läufer und Springer",
+        "text": "Das schwerste Grundmatt: Es geht nur in einer Ecke, die die Farbe deines Läufers hat."
+      }
+    },
+    "end": {
+      "mate": {
+        "title": "Schachmatt!"
+      },
+      "stalemate": {
+        "title": "Remis durch Patt",
+        "text": "Der schwarze König steht nicht im Schach, hat aber keinen legalen Zug: Jedes markierte Feld ist ihm verwehrt. Damit endet die Partie remis. Nimm den Zug zurück und lass dem König ein Feld oder gib Schach."
+      },
+      "material": {
+        "title": "Remis: keine Figur mehr",
+        "text": "Der König hat deine letzte Figur geschlagen, und ein König allein kann nicht mattsetzen. Nimm den Zug zurück und halte die Figur gedeckt oder außer Reichweite des Königs."
+      },
+      "repetition": {
+        "title": "Remis durch Wiederholung",
+        "text": "Dieselbe Stellung kam dreimal vor. Nimm den Zug zurück und versuch einen anderen Plan."
+      },
+      "fifty": {
+        "title": "Remis durch die 50-Züge-Regel",
+        "text": "50 Züge lang wurde nichts geschlagen. Fang noch einmal an und setz König und Figuren gemeinsam ein."
+      }
+    },
+    "hardFar": "Schwer: König im Zentrum, deine Figuren weit weg",
+    "covered": "Gesperrte Felder zeigen",
+    "escaped": "Nach {{move}} ist dir der König entwischt: Matt in {{to}} statt in {{best}}.",
+    "firstLoss": "Erster Zug mit Zeitverlust: {{move}} (Matt in {{to}} statt in {{best}}).",
+    "stage": "Etappe",
+    "stages": {
+      "corner": {
+        "title": "Ecke",
+        "text": "Der König steht schon in der richtigen Ecke. Setz ihn matt.",
+        "tip": "Eingekreist: die Ecken, in denen das Matt geht. Der Pfeil zeigt den besten Zug."
+      },
+      "w": {
+        "title": "W-Manöver",
+        "text": "Der König steht in der falschen Ecke. Treib ihn am Rand entlang in die richtige.",
+        "tip": "Eingekreist: die Ecken, in die der König muss. Der Pfeil zeigt den besten Zug. Der Springer läuft auf seinem Weg ein W."
+      },
+      "free": {
+        "title": "Freie Stellung",
+        "text": "Beliebige Stellung: Dräng den König zuerst an den Rand, dann in die richtige Ecke.",
+        "tip": "Eingekreist: die Ecken, in denen das Matt geht. Der Pfeil zeigt den besten Zug."
+      }
+    },
+    "tip": "Tipp zeigen",
+    "movesLeft": "50-Züge-Regel: verbleibende Züge: {{count}}",
+    "computingLong": "Am Handy kann das bis zu einer halben Minute dauern.",
+    "matesTitle": "Grundmatts",
+    "duelsTitle": "Figuren auf beiden Seiten",
+    "duels": {
+      "queen-rook": {
+        "title": "Dame gegen Turm",
+        "text": "Theoretisch gewonnen, aber gegen die beste Verteidigung harte Arbeit.",
+        "strong": "Dame",
+        "weak": "Turm"
+      },
+      "rook-bishop": {
+        "title": "Turm und Läufer gegen Turm",
+        "text": "Meist remis, in der Praxis oft verloren. Gewinn die berühmten Ausnahmen oder halte das Remis.",
+        "strong": "Turm und Läufer",
+        "weak": "Turm"
+      },
+      "rook-knight": {
+        "title": "Turm und Springer gegen Turm",
+        "text": "Theoretisch remis. Halte es als Verteidiger oder überspiel einen fehlbaren Gegner.",
+        "strong": "Turm und Springer",
+        "weak": "Turm"
+      }
+    },
+    "kinds": {
+      "philidor": {
+        "title": "Philidor",
+        "text": "Die berühmte Lehrbuchstellung, zufällig gespiegelt."
+      },
+      "third": {
+        "title": "Dritte Reihe",
+        "text": "Der Turm sperrt den König auf der dritten Reihe ab, vom Verteidiger aus gezählt."
+      },
+      "cochrane": {
+        "title": "Cochrane",
+        "text": "Der Turm fesselt den Läufer an seinen König, dein König weicht zur Seite aus."
+      },
+      "second": {
+        "title": "Zweite Reihe",
+        "text": "König und Turm stehen nebeneinander auf der vorletzten Reihe oder Linie."
+      },
+      "random": {
+        "title": "Zufällig",
+        "text": "Eine zufällige Stellung dieser Art."
+      },
+      "hard": {
+        "title": "Schwer",
+        "text": "Selbst bei bestem Spiel dauert das Matt 28 bis 35 Züge."
+      },
+      "anyway": {
+        "title": "Trotzdem gewinnen",
+        "text": "Theoretisch remis. Der Bot verteidigt wie ein Mensch: Je enger die Stellung, desto öfter greift er daneben."
+      },
+      "critical": {
+        "title": "Kritisch",
+        "text": "Genau ein Zug hält das Ergebnis. Finde ihn und spiel dann weiter."
+      }
+    },
+    "side": "Deine Seite",
+    "startPosition": "Startstellung",
+    "duelHelp": "Der Bot kennt den theoretischen Wert jeder Stellung. Ändert einer deiner Züge das Ergebnis, sagt es die Seite sofort, und du kannst es ab dort noch einmal versuchen. Die Übung endet mit Matt, mit Remis oder sobald eine Figur geschlagen wird. Mit Konto gilt dein Fortschritt auf allen deinen Geräten, ohne Konto nur auf diesem.",
+    "goal": {
+      "win": "Du bist am Zug: Diese Stellung ist gewonnen.",
+      "hold": "Du bist am Zug: Halte das Remis.",
+      "resist": "Du bist am Zug: Die Stellung ist verloren. Halte so lange durch, wie du kannst.",
+      "try": "Du bist am Zug: Theoretisch ist es remis. Stell Probleme und spiel auf Gewinn."
+    },
+    "checking": "Stellung wird geprüft …",
+    "database": {
+      "busy": "Die Endspiel-Datenbank ist gerade ausgelastet. Die Übung geht in etwa einer Minute von selbst weiter.",
+      "down": "Die Endspiel-Datenbank antwortet nicht. Sobald sie wieder da ist, geht die Übung weiter.",
+      "given-up": "Die Endspiel-Datenbank ist weiter nicht erreichbar. Von selbst fragt die Seite nicht mehr nach. Versuch es später noch einmal."
+    },
+    "lostWin": "{{move}} verschenkt den Gewinn.",
+    "lostDraw": "{{move}} verschenkt das Remis.",
+    "nowDraw": "Bei bestem Spiel ist die Stellung jetzt remis.",
+    "lostWinLate": "{{move}} gibt den theoretischen Gewinn auf.",
+    "lostDrawLate": "{{move}} gibt das theoretische Remis auf.",
+    "late": "Bei bestem Spiel dauert das Matt länger, als die 50-Züge-Regel noch zulässt. Fällt vorher keine Figur, wird es remis.",
+    "lateWas": "Das Matt hätte bei bestem Spiel aber länger gedauert, als die 50-Züge-Regel noch zulässt.",
+    "lostMate": "Nach {{move}} ist kein Matt mehr zu erzwingen.",
+    "nowLost": "Bei bestem Spiel ist die Stellung jetzt verloren.",
+    "rightMoves": "Richtig:",
+    "tryAgain": "Noch einmal versuchen",
+    "goOn": "Weiterspielen",
+    "fromMistake": "Ab dem Fehler noch einmal",
+    "duelEnd": {
+      "won": "Gewonnen!",
+      "drawn": "Remis",
+      "lost": "Verloren"
+    },
+    "duelReason": {
+      "mate": "Schachmatt.",
+      "capture": "Eine Figur wurde geschlagen, damit steht das Ergebnis fest.",
+      "stalemate": "Patt: kein legaler Zug, aber auch kein Schach.",
+      "material": "Das Material reicht nicht mehr zum Matt.",
+      "repetition": "Dieselbe Stellung kam dreimal vor.",
+      "fifty": "50 Züge lang wurde nichts geschlagen."
+    },
+    "yourMate": "Deine Züge bis zum Matt",
+    "held": "Gehalten bis zum Matt",
+    "bestDefence": "Beste Verteidigung",
+    "resisted": {
+      "none": "Noch nicht gespielt",
+      "solved": "Gespielt: {{count}}×",
+      "best": "bestes Ergebnis: beste Verteidigung −{{count}} Züge",
+      "perfect": "bestes Ergebnis: beste Verteidigung"
+    },
+    "strength": {
+      "label": "Stärke des Bots",
+      "easy": "Leicht",
+      "medium": "Mittel",
+      "strong": "Stark",
+      "tricky": "Der trickreiche Bot hat keine Stufen."
+    },
+    "onlyMoves": "Einzige Züge gefunden: {{found}} von {{all}}",
+    "chance": "Nach {{move}} war die Stellung für dich gewonnen.",
+    "tricky": "Trickreicher Bot",
+    "trickyHint": "Der Bot sucht die Züge, nach denen die meisten deiner Antworten falsch sind. Solche Partien zählen nicht für dein bestes Ergebnis.",
+    "trap": "Richtige Züge: {{right}} von {{legal}}.",
+    "human": "Menschlicher Gegner (Maia)",
+    "humanReady": "Maia zieht wie ein Mensch mit etwa {{elo}} Punkten auf Lichess.",
+    "humanFallback": "Bis dahin spielt der eingebaute Bot."
   },
   "masterGames": {
     "title": "Meisterpartien",

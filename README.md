@@ -46,14 +46,14 @@ Weitere Nachbar-Repos, zum Entwickeln nicht noetig: [`piratechess_docker`](https
 
 | Schicht | Technologie | Version |
 |---------|-------------|---------|
-| Frontend | Angular + Angular Material | 22.1 |
+| Frontend | Angular + Angular Material | 22.3 |
 | Backend | ASP.NET Core Web API | 10.0 |
 | ORM | EF Core + Microting-Fork von Pomelo (MySQL/MariaDB) | 10.0 |
 | Auth | JWT Bearer + BCrypt | - |
 | Datenbank | MariaDB | 11.8 |
 | Crawler | AngleSharp (HTML-Parsing) | 1.7 |
 | VPN (optional) | Gluetun (WireGuard) | - |
-| API Docs | Swagger / Swashbuckle | 10.2 |
+| API Docs | Swagger / Swashbuckle | 10.3 |
 
 ## Voraussetzungen
 

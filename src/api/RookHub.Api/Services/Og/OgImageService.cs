@@ -92,9 +92,9 @@ public partial class OgImageService
     /// <summary>Text, der höchstens <paramref name="maxWidth"/> breit wird — die Schrift schrumpft, bis er passt.</summary>
     private static void DrawFittedText(SKCanvas canvas, string text, float x, float y, float size, float maxWidth, SKTypeface? face, SKColor color)
     {
-        using var paint = new SKPaint { Color = color, IsAntialias = true, Typeface = face ?? SKTypeface.Default, TextSize = size };
+        using var paint = new TextPen { Color = color, IsAntialias = true, Typeface = face ?? SKTypeface.Default, TextSize = size };
         while (paint.MeasureText(text) > maxWidth && paint.TextSize > 14) paint.TextSize -= 1;
-        canvas.DrawText(text, x, y, paint);
+        paint.Draw(canvas, text, x, y);
     }
 
     private byte[] Render(string fen, bool flip, IReadOnlyList<double?>? curve, TrainCard? train = null)
@@ -193,7 +193,7 @@ public partial class OgImageService
         var offY = y + (Square - drawH) / 2f - bounds.Top * scale;
 
         var matrix = SKMatrix.CreateScaleTranslation(scale, scale, offX, offY);
-        canvas.DrawPicture(picture, ref matrix);
+        canvas.DrawPicture(picture, in matrix);
     }
 
     /// <summary>Die Kurve in <paramref name="rect"/>: die Fläche zwischen Mittellinie und Kurve, hell über der Mitte (Weiß
@@ -214,11 +214,12 @@ public partial class OgImageService
         using (var background = new SKPaint { Color = GraphBackground, Style = SKPaintStyle.Fill })
             canvas.DrawRect(rect, background);
         using var line = SmoothPath(points);
-        using (var area = new SKPath(line))
+        using (var outline = new SKPathBuilder(line))
         {
-            area.LineTo(points[^1].X, rect.MidY);
-            area.LineTo(points[0].X, rect.MidY);
-            area.Close();
+            outline.LineTo(points[^1].X, rect.MidY);
+            outline.LineTo(points[0].X, rect.MidY);
+            outline.Close();
+            using var area = outline.Detach();
             foreach (var (half, color) in new[]
                      {
                          (SKRect.Create(rect.Left, rect.Top, rect.Width, rect.Height / 2), GraphWhite),
@@ -245,11 +246,11 @@ public partial class OgImageService
     /// </summary>
     internal static SKPath SmoothPath(IReadOnlyList<SKPoint> p)
     {
-        var path = new SKPath();
-        if (p.Count == 0) return path;
+        using var path = new SKPathBuilder();
+        if (p.Count == 0) return path.Detach();
         path.MoveTo(p[0]);
         var n = p.Count;
-        if (n == 1) return path;
+        if (n == 1) return path.Detach();
         var d = new float[n - 1];
         for (var i = 0; i < n - 1; i++)
         {
@@ -278,7 +279,7 @@ public partial class OgImageService
             var h = (p[i + 1].X - p[i].X) / 3;
             path.CubicTo(p[i].X + h, p[i].Y + m[i] * h, p[i + 1].X - h, p[i + 1].Y - m[i + 1] * h, p[i + 1].X, p[i + 1].Y);
         }
-        return path;
+        return path.Detach();
     }
 
     /// <summary>Lädt (gecacht) die SKPicture für ein FEN-Figurenzeichen (Großbuchstabe=Weiß).</summary>

@@ -188,6 +188,7 @@
     "groupLibrary": "Elemzés és gyűjtemény",
     "groupCommunity": "Közösség",
     "guess": "Pontjátszma",
+    "endgames": "Végjátéktréner",
     "tournamentCalendar": "Versenynaptár",
     "tournamentHistory": "Versenyeim",
     "tournamentBookmarks": "Megjelölt",
@@ -1512,7 +1513,7 @@
       "repertoiresRow": "Repertoárok",
       "writeRow": "Írás ide",
       "writeNothing": "még semmi",
-      "player": {"row": "Statisztika", "everyone": "mindenki", "button": "Statisztika: {{name}}", "title": "Egy játékos statisztikája", "hint": "A százalékok, a sávok és az adatbázislépések ekkor ennek a játékosnak a játszmáiból jönnek, a tiéddel ellentétes színnel. Példaképként a te színeddel játszik.", "hintModel": "A százalékok, a sávok és az adatbázislépések most ennek a játékosnak a te színeddel játszott játszmáiból jönnek. Egy másik játékos újra ellenfélként kezd, az ellentétes színnel.", "useEveryone": "Mindenki statisztikája", "lastYears": "Utolsó {{years}} év", "allYears": "Minden év", "by": "{{name}} lépései · {{count}} játszma megtekintése", "byOne": "{{name}} lépései · {{count}} játszma megtekintése", "against": "Lépések {{name}} ellen · {{count}} játszma megtekintése", "againstOne": "Lépések {{name}} ellen · {{count}} játszma megtekintése", "none": "{{name}} egyetlen játszmája sem éri el ezt az állást.", "tooDeep": "Egy játékos játszmáit csak a 15. lépésig értékeljük ki.", "gone": "Ez a játékos már nincs a játszmagyűjteményben.", "roleRow": "A játékos szerepe", "opponent": "Ellenfél", "model": "Példakép", "periodRow": "Időszak", "asOpponent": "ellenfélként", "asModel": "példaképként", "statusLastYears": "utolsó {{years}} év", "statusAllYears": "minden év", "games": {"toMoves": "Lépések", "count": "{{count}} játszma, a legújabbak elöl", "more": "További {{count}}", "online": "Online játszma", "partial": "csak az első lépések", "none": "Egyetlen játszma sem éri el ezt az állást.", "failed": "A játszmákat nem sikerült betölteni.", "moreFailed": "A további játszmákat nem sikerült betölteni."}},
+      "player": {"row": "Statisztika", "everyone": "mindenki", "button": "Statisztika: {{name}}", "title": "Egy játékos statisztikája", "hint": "A százalékok, a sávok és az adatbázislépések ekkor ennek a játékosnak a játszmáiból jönnek, a tiéddel ellentétes színnel. Példaképként a te színeddel játszik.", "hintModel": "A százalékok, a sávok és az adatbázislépések most ennek a játékosnak a te színeddel játszott játszmáiból jönnek. Egy másik játékos újra ellenfélként kezd, az ellentétes színnel.", "useEveryone": "Mindenki statisztikája", "lastYears": "Utolsó {{years}} év", "allYears": "Minden év", "by": "{{name}} lépései · {{count}} játszma megtekintése", "byOne": "{{name}} lépései · {{count}} játszma megtekintése", "against": "Lépések {{name}} ellen · {{count}} játszma megtekintése", "againstOne": "Lépések {{name}} ellen · {{count}} játszma megtekintése", "none": "{{name}} egyetlen játszmája sem éri el ezt az állást.", "tooDeep": "Egy játékos játszmáit csak a 15. lépésig értékeljük ki.", "limited": "Az adatbázisban lévő {{total}} játszmából csak a legutóbbi {{loaded}} számít bele ({{since}} óta), a régebbiek hiányoznak.", "gone": "Ez a játékos már nincs a játszmagyűjteményben.", "roleRow": "A játékos szerepe", "opponent": "Ellenfél", "model": "Példakép", "periodRow": "Időszak", "asOpponent": "ellenfélként", "asModel": "példaképként", "statusLastYears": "utolsó {{years}} év", "statusAllYears": "minden év", "games": {"toMoves": "Lépések", "count": "{{count}} játszma, a legújabbak elöl", "more": "További {{count}}", "online": "Online játszma", "partial": "csak az első lépések", "none": "Egyetlen játszma sem éri el ezt az állást.", "failed": "A játszmákat nem sikerült betölteni.", "limited": "Az adatbázis {{since}} előtti játszmái nincsenek betöltve, itt hiányoznak.", "moreFailed": "A további játszmákat nem sikerült betölteni."}},
       "statsRow": "Élő-pont és időkontroll",
       "noLinesHere": "A vonalak az első lépés után és legalább egy kiválasztott repertoárral jelennek meg.",
       "noTraining": "Ebben az állásban nincs mit gyakorolni.",
@@ -3056,6 +3057,7 @@
         "training-videos": "Edzői órák",
         "favorites": "Kedvencek",
         "guess": "Pontjátszma",
+        "endgames": "Végjátéktréner",
         "games": "Játszmák",
         "master-games": "Mesterjátszmák",
         "reconstruct": "Játszma rekonstruálása",
@@ -5578,6 +5580,225 @@
       "title": "A(z) „{{user}}” Lichess-fiók legutóbbi játszmái"
     }
   },
+  "endgames": {
+    "title": "Végjátéktréner",
+    "intro": "Játssz le alapvető végjátékokat egy bot ellen, amely a lehető legtovább védekezik.",
+    "help": "Alapmattok: nálad vannak a tisztek, és te lépsz először; a bot a magányos királlyal játszik. A matt győzelem; a patt, az ütés nélküli 50 lépés, a háromszor ismétlődő állás vagy az utolsó tiszt elvesztése döntetlen.\n\nTisztek mindkét oldalon: te választod ki az oldaladat, a másikat a bot játssza bástyával vagy vezérrel. Ha egy lépésed rontja az eredményt, az oldal azonnal szól, és újra megpróbálhatod.\n\nA lépéseket visszavonhatod, de az ilyen játszma nem számít a legjobb eredményedbe. Fiókkal az előrehaladásod minden eszközödön érvényes, fiók nélkül csak ezen.",
+    "back": "Vissza a végjátékokhoz",
+    "computing": "A végjáték kiszámítása …",
+    "tableFailed": "A végjátékot nem sikerült kiszámítani ezen az eszközön.",
+    "yourTurn": "Te lépsz: adj mattot a sötét királynak.",
+    "botTurn": "A bot lép …",
+    "yourMoves": "A lépéseid",
+    "shortest": "Legrövidebb matt",
+    "perfect": "Ez a lehető legrövidebb matt.",
+    "newBest": "Új legjobb eredmény!",
+    "accountFull": "A fiókod nem tud több eszközt befogadni. Amit itt megoldasz, csak ezen az eszközön mentődik.",
+    "notSaved": "A haladásodat nem sikerült menteni ezen az eszközön.",
+    "takeBack": "Lépés visszavonása",
+    "takenBack": "Visszavonva: {{count}}",
+    "takenBackResult": "Visszavont lépések: {{count}}. Megoldva, de nem számít a legjobb eredményedbe.",
+    "newPosition": "Új állás",
+    "samePosition": "Ugyanaz az állás újra",
+    "hard": "Nehéz: király a centrumban",
+    "hardNext": "A következő állástól érvényes.",
+    "moves": "Lépések",
+    "progress": {
+      "none": "Még nincs megoldva",
+      "solved": "Megoldva: {{count}}×",
+      "best": "legjobb eredmény: legrövidebb matt +{{count}}",
+      "perfect": "legjobb eredmény: legrövidebb matt"
+    },
+    "themes": {
+      "queen": {
+        "title": "Király és vezér",
+        "text": "Szorítsd a királyt a tábla szélére, és adj mattot patt nélkül."
+      },
+      "rook": {
+        "title": "Király és bástya",
+        "text": "Vágd el a király útját a bástyával, és hozd közelebb a saját királyodat."
+      },
+      "rooks": {
+        "title": "Király és két bástya",
+        "text": "Szorítsd vissza a királyt sorról sorra a két bástyával."
+      },
+      "bishops": {
+        "title": "Király és két futó",
+        "text": "Építs falat a két futóval, és tereld a királyt a sarokba."
+      },
+      "bishop-knight": {
+        "title": "Király, futó és huszár",
+        "text": "A legnehezebb alapmatt: csak a futód színével egyező sarokban lehetséges."
+      }
+    },
+    "end": {
+      "mate": {
+        "title": "Matt!"
+      },
+      "stalemate": {
+        "title": "Döntetlen patt miatt",
+        "text": "A sötét király nincs sakkban, de nincs szabályos lépése: minden megjelölt mező tiltott számára. Ezért a játszma döntetlen. Vond vissza a lépést, és hagyj egy mezőt a királynak, vagy adj sakkot."
+      },
+      "material": {
+        "title": "Döntetlen: nincs több tiszt",
+        "text": "A király leütötte az utolsó tisztedet, és egy magányos király nem tud mattot adni. Vond vissza a lépést, és tartsd a tisztet védve vagy a királytól távol."
+      },
+      "repetition": {
+        "title": "Döntetlen ismétlés miatt",
+        "text": "Ugyanaz az állás háromszor fordult elő. Vond vissza a lépést, és próbálj másik tervet."
+      },
+      "fifty": {
+        "title": "Döntetlen az 50 lépéses szabály szerint",
+        "text": "50 lépés telt el ütés nélkül. Kezdd újra, és használd együtt a királyt és a tiszteket."
+      }
+    },
+    "hardFar": "Nehéz: király a centrumban, a tisztjeid messze",
+    "covered": "A király elől elzárt mezők mutatása",
+    "escaped": "{{move}} után kicsúszott a király: matt {{to}} lépésben {{best}} helyett.",
+    "firstLoss": "Az első időt vesztő lépés: {{move}} (matt {{to}} lépésben {{best}} helyett).",
+    "stage": "Szakasz",
+    "stages": {
+      "corner": {
+        "title": "Sarok",
+        "text": "A király már a jó sarokban áll. Adj mattot.",
+        "tip": "Bekarikázva: a sarkok, ahol a matt lehetséges. A nyíl a legjobb lépést mutatja."
+      },
+      "w": {
+        "title": "W-manőver",
+        "text": "A király a rossz sarokban áll. Tereld a tábla szélén a jó sarokba.",
+        "tip": "Bekarikázva: a sarkok, ahová a királynak mennie kell. A nyíl a legjobb lépést mutatja. A huszár útja egy W betűt rajzol."
+      },
+      "free": {
+        "title": "Szabad állás",
+        "text": "Tetszőleges állás: előbb szorítsd a királyt a tábla szélére, aztán a jó sarokba.",
+        "tip": "Bekarikázva: a sarkok, ahol a matt lehetséges. A nyíl a legjobb lépést mutatja."
+      }
+    },
+    "tip": "Tipp mutatása",
+    "movesLeft": "50 lépéses szabály: hátralévő lépések: {{count}}",
+    "computingLong": "Telefonon ez akár fél percig is tarthat.",
+    "matesTitle": "Alapmattok",
+    "duelsTitle": "Tisztek mindkét oldalon",
+    "duels": {
+      "queen-rook": {
+        "title": "Vezér bástya ellen",
+        "text": "Elméletileg nyert, de a legjobb védekezés ellen kemény munka.",
+        "strong": "Vezér",
+        "weak": "Bástya"
+      },
+      "rook-bishop": {
+        "title": "Bástya és futó bástya ellen",
+        "text": "Többnyire döntetlen, a gyakorlatban mégis sokszor elvész. Nyerd meg a híres kivételeket, vagy tartsd a döntetlent.",
+        "strong": "Bástya és futó",
+        "weak": "Bástya"
+      },
+      "rook-knight": {
+        "title": "Bástya és huszár bástya ellen",
+        "text": "Elméletileg döntetlen. Tartsd meg védőként, vagy játszd ki a hibázó ellenfelet.",
+        "strong": "Bástya és huszár",
+        "weak": "Bástya"
+      }
+    },
+    "kinds": {
+      "philidor": {
+        "title": "Philidor",
+        "text": "A híres tankönyvi állás, véletlenszerűen tükrözve."
+      },
+      "third": {
+        "title": "Harmadik sor",
+        "text": "A bástya a védő felől számított harmadik soron vágja el a királyt."
+      },
+      "cochrane": {
+        "title": "Cochrane",
+        "text": "A bástya a királyához köti a futót, a királyod pedig oldalra lép."
+      },
+      "second": {
+        "title": "Második sor",
+        "text": "A király és a bástya egymás mellett áll az utolsó előtti soron vagy vonalon."
+      },
+      "random": {
+        "title": "Véletlen",
+        "text": "Egy véletlen állás ebből a fajtából."
+      },
+      "hard": {
+        "title": "Nehéz",
+        "text": "A matt a legjobb játékkal is 28–35 lépés."
+      },
+      "anyway": {
+        "title": "Nyerd meg mégis",
+        "text": "Elméletileg döntetlen. A bot emberként védekezik: minél szorosabb az állás, annál többször hibázik."
+      },
+      "critical": {
+        "title": "Kritikus",
+        "text": "Pontosan egy lépés tartja meg az eredményt. Találd meg, aztán játssz tovább."
+      }
+    },
+    "side": "A te oldalad",
+    "startPosition": "Kezdőállás",
+    "duelHelp": "A bot minden állás elméleti értékét ismeri. Ha egy lépésed megváltoztatja az eredményt, az oldal azonnal szól, és onnan újra próbálhatod. A gyakorlat mattal, döntetlennel vagy az első ütéssel ér véget. Fiókkal az előrehaladásod minden eszközödön érvényes, fiók nélkül csak ezen.",
+    "goal": {
+      "win": "Te lépsz: ez az állás nyert.",
+      "hold": "Te lépsz: tartsd a döntetlent.",
+      "resist": "Te lépsz: az állás vesztett. Tarts ki, ameddig csak tudsz.",
+      "try": "Te lépsz: elméletileg döntetlen. Állítsd nehéz feladatok elé, és játssz nyerésre."
+    },
+    "checking": "Állás ellenőrzése …",
+    "database": {
+      "busy": "A végjáték-adatbázis most túlterhelt. A gyakorlat körülbelül egy perc múlva magától folytatódik.",
+      "down": "A végjáték-adatbázis nem válaszol. Amint újra elérhető, a gyakorlat folytatódik.",
+      "given-up": "A végjáték-adatbázis továbbra sem érhető el. Az oldal már nem próbálkozik magától. Próbáld meg később újra."
+    },
+    "lostWin": "{{move}} elengedi a nyerést.",
+    "lostDraw": "{{move}} elengedi a döntetlent.",
+    "nowDraw": "A legjobb játékkal az állás most döntetlen.",
+    "lostWinLate": "{{move}} feladja az elméleti győzelmet.",
+    "lostDrawLate": "{{move}} feladja az elméleti döntetlent.",
+    "late": "A legjobb játékkal a matt tovább tart, mint amennyit az 50 lépéses szabály még megenged. Ha addig nem esik le tiszt, döntetlen lesz.",
+    "lateWas": "A legjobb játékkal azonban a matt tovább tartott volna, mint amennyit az 50 lépéses szabály még megenged.",
+    "lostMate": "{{move}} után már nem kényszeríthető ki a matt.",
+    "nowLost": "A legjobb játékkal az állás most vesztett.",
+    "rightMoves": "Helyes:",
+    "tryAgain": "Próbáld újra",
+    "goOn": "Játssz tovább",
+    "fromMistake": "Újra a hibától",
+    "duelEnd": {
+      "won": "Nyertél!",
+      "drawn": "Döntetlen",
+      "lost": "Vesztettél"
+    },
+    "duelReason": {
+      "mate": "Sakk-matt.",
+      "capture": "Egy tiszt leesett, ezzel eldőlt az eredmény.",
+      "stalemate": "Patt: nincs szabályos lépés, de sakk sincs.",
+      "material": "Nem maradt elég anyag a matthoz.",
+      "repetition": "Ugyanaz az állás háromszor fordult elő.",
+      "fifty": "50 lépés ütés nélkül."
+    },
+    "yourMate": "Lépéseid a mattig",
+    "held": "Kitartás a mattig",
+    "bestDefence": "Legjobb védekezés",
+    "resisted": {
+      "none": "Még nem játszottad",
+      "solved": "Lejátszva: {{count}}×",
+      "best": "legjobb eredmény: legjobb védekezés −{{count}} lépés",
+      "perfect": "legjobb eredmény: legjobb védekezés"
+    },
+    "strength": {
+      "label": "A bot ereje",
+      "easy": "Könnyű",
+      "medium": "Közepes",
+      "strong": "Erős",
+      "tricky": "A trükkös botnak nincsenek szintjei."
+    },
+    "onlyMoves": "Megtalált egyetlen lépések: {{found}} / {{all}}",
+    "chance": "{{move}} után az állás nyert volt számodra.",
+    "tricky": "Trükkös bot",
+    "trickyHint": "A bot azokat a lépéseket keresi, amelyek után a legtöbb válaszod hibás. Az ilyen játszmák nem számítanak a legjobb eredményedbe.",
+    "trap": "Helyes lépések: {{right}} / {{legal}}.",
+    "human": "Emberi ellenfél (Maia)",
+    "humanReady": "Maia úgy játszik, mint egy kb. {{elo}} pontos ember a Lichessen.",
+    "humanFallback": "Addig a beépített bot játszik."
+  },
   "masterGames": {
     "title": "Mesterjátszmák",
     "intro": "Elemzett mesterjátszmák keresése könyvekből és gyűjteményekből.",
@@ -6385,6 +6606,15 @@
         "p": [
           "A pontjátszmában egy elemzett játszmát lépésről lépésre találsz ki: átveszed az egyik oldalt, megteszed a lépésedet, és azonnal pontot kapsz – ahhoz a lépéshez mérve, amelyet valóban megtettek, a motor értékelése alapján.",
           "A „Mesterjátszmák” mindenki számára nyitottak, fiók nélkül is; ott a győztes oldalát játszod. Bejelentkezve a „Saját elemzések” alatt a saját játszmáidat is játszhatod, és választhatsz oldalt – adj hozzá egy játszmát PGN-ként, és a háttérben elemezzük."
+        ]
+      },
+      "endgames": {
+        "t": "Végjátéktréner",
+        "p": [
+          "Játssz le alapvető végjátékokat egy bot ellen, amely a lehető legtovább védekezik.",
+          "Alapmattok: nálad vannak a tisztek, és te lépsz először; a bot a magányos királlyal játszik. A matt győzelem; a patt, az ütés nélküli 50 lépés, a háromszor ismétlődő állás vagy az utolsó tiszt elvesztése döntetlen.",
+          "Tisztek mindkét oldalon: te választod ki az oldaladat, a másikat a bot játssza bástyával vagy vezérrel. Ha egy lépésed rontja az eredményt, az oldal azonnal szól, és újra megpróbálhatod.",
+          "A lépéseket visszavonhatod, de az ilyen játszma nem számít a legjobb eredményedbe. Fiókkal az előrehaladásod minden eszközödön érvényes, fiók nélkül csak ezen."
         ]
       },
       "games": {

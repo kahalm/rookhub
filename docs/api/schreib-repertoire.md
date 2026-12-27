@@ -67,9 +67,11 @@ hochgeladene Dateien bleiben unverändert. Prüfreihenfolge wie beim Speichern.
   Leerzeichen, eckige und geschweifte Klammern zu runden. Der Linien-Schlüssel und damit der Lernstand hängen nur an den Zügen.
 - Sie gehören zum Zug nach dieser Zugfolge: alle eigenen Linien der Farbe, die ihn so erreichen, tragen dieselben. Eine neue, verlängerte
   oder verkürzte Linie übernimmt sie.
-- Ändert sich nur eine Notiz, bleibt der Stellungsindex gültig (`SourceUpdatedAt` zieht mit): das Repertoire wird nicht neu eingelesen.
-- Angezeigt werden sie wie die der Kurse, über `position-comments` („Kommentare zur Stellung“ und Zeichen am Zug). Im Zugpfad und in
-  der Grundstellung liest die Seite sie über `GET …/own-lines/note`: die Antwort nennt in `path` (`ply` ab 1) auch die Notizen aller Züge davor.
+- Ändert sich nur eine Notiz, bleibt der Stellungsindex gültig (`SourceUpdatedAt` zieht mit): das Repertoire wird nicht neu eingelesen,
+  nur die Zeichen der eigenen Linien werden im Index ersetzt.
+- Angezeigt werden sie wie die der Kurse: Zeichen über `marks` von `merged-tree`, Kommentare über `position-comments`. Den Zugpfad einer
+  über einen Link geöffneten Stellung liest die Seite über `GET …/own-lines/note`: die Antwort nennt in `path` (`ply` ab 1) auch die
+  Notizen aller Züge davor.
 
 ## Entfernen
 

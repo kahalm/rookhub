@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatButtonModule } from '@angular/material/button';
-import { contrast, parseColor } from '@rh/testing/contrast';
+import { contrast, parseColor, resolveColor, setDarkTheme } from '@rh/testing/contrast';
 import { flexAlign } from '@rh/testing/flex-align';
 
 /** Der Löschknopf der geteilten Seite „Konto löschen" als echter Material-Knopf. */
@@ -77,6 +77,27 @@ describe('clubhub.scss', () => {
     card.appendChild(probe);
     expect(getComputedStyle(card.querySelector('.auth-required')!).borderLeftColor).toBe(getComputedStyle(probe).color);
   });
+
+  // Design-Durchsicht d14 (d14-c-feldrahmen-kontrast): vorher --line, 1,3–1,4:1 — man sah kaum, wo das Feld anfängt.
+  for (const dark of [false, true]) {
+    it(`Feldrahmen heben sich mit mindestens 3:1 von Karte und Seite ab (${dark ? 'dunkel' : 'hell'})`, () => {
+      const before = setDarkTheme(dark);
+      try {
+        const el = mount(`<label class="field"><input></label><label class="field"><select></select></label>
+          <label class="field"><textarea></textarea></label><input class="bare-input">
+          <app-login><div class="mat-mdc-card"></div></app-login>`);
+        const outline = getComputedStyle(el.querySelector('.mat-mdc-card')!).getPropertyValue('--mat-sys-outline').trim();
+        const borders = Array.from(el.querySelectorAll('input, select, textarea'))
+          .map(f => parseColor(getComputedStyle(f).borderTopColor));
+        expect(borders.length).toBe(4);
+        for (const line of [...borders, resolveColor(outline)]) {
+          for (const ground of ['--card', '--paper']) {
+            expect(contrast(line, resolveColor(`var(${ground})`))).withContext(ground).toBeGreaterThanOrEqual(3);
+          }
+        }
+      } finally { setDarkTheme(before); }
+    });
+  }
 
   // UI-Sweep 2026-10-11 (d2-c-auth-centered): die 80vh-Zentrierung liess am Handy 240–280 px leer über der Karte.
   it('Anmelde-Masken: keine 80vh-Zentrierung — die Karte steht direkt unter dem Kopf', () => {

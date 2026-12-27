@@ -303,6 +303,17 @@ internal sealed class RepertoireIndexLineConfiguration : IEntityTypeConfiguratio
     }
 }
 
+internal sealed class RepertoireIndexMarkConfiguration : IEntityTypeConfiguration<RepertoireIndexMark>
+{
+    public void Configure(EntityTypeBuilder<RepertoireIndexMark> e)
+    {
+        // Eine Linie kann denselben Zug zweimal und verschieden beurteilen (Zugumstellung in einer Variante).
+        e.HasKey(m => new { m.KeyHash, m.RepertoireId, m.GameIndex, m.Uci, m.Sign, m.Evaluation });
+        e.HasIndex(m => m.RepertoireId);
+        e.Property(m => m.Uci).HasMaxLength(5);
+    }
+}
+
 internal sealed class RepertoireIndexStateConfiguration : IEntityTypeConfiguration<RepertoireIndexState>
 {
     public void Configure(EntityTypeBuilder<RepertoireIndexState> e)

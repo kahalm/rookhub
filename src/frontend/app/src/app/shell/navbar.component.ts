@@ -172,6 +172,7 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
           <!-- Gesamtbaum: hängt am Recht der Repertoires, kein eigener Menüpunkt in der MenuRegistry. -->
           @if (can('repertoires')) { <button mat-menu-item routerLink="/repertoires/tree">{{ 'repertoire.mergedTree.title' | translate }}</button> }
           @if (can('guess')) { <button mat-menu-item routerLink="/guess">{{ 'nav.guess' | translate }}</button> }
+          @if (can('endgames')) { <button mat-menu-item routerLink="/endgames">{{ 'nav.endgames' | translate }}</button> }
           @if (can('favorites')) { <button mat-menu-item routerLink="/favorites">{{ 'nav.favorites' | translate }}</button> }
           @if (can('worksheets')) { <button mat-menu-item routerLink="/worksheets">{{ 'nav.worksheets' | translate }}</button> }
         </mat-menu>
@@ -280,6 +281,7 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
             }
           }
           @if (can('puzzles')) { <button mat-menu-item routerLink="/puzzles">{{ 'nav.puzzles' | translate }}</button> }
+          @if (can('endgames')) { <button mat-menu-item routerLink="/endgames">{{ 'nav.endgames' | translate }}</button> }
           @if (can('analysis')) { <button mat-menu-item routerLink="/analysis">{{ 'nav.analysis' | translate }}</button> }
           @if (can('help')) { <button mat-menu-item routerLink="/help">{{ 'nav.help' | translate }}</button> }
           <button mat-menu-item (click)="quickstartClick.emit()">{{ 'nav.info' | translate }}</button>
@@ -525,7 +527,7 @@ export class NavbarComponent implements OnInit {
    *  (Community braucht keinen Getter — der Discord-Link ist immer da.) */
   get anyTraining(): boolean {
     return this.can('puzzles') || this.can('weekly') || this.can('training-goals')
-      || this.can('repertoires') || this.can('guess') || this.can('favorites')
+      || this.can('repertoires') || this.can('guess') || this.can('endgames') || this.can('favorites')
       || this.can('worksheets') || this.can('woodpecker') || this.can('training-videos') || (this.showCourses && this.can('courses'))
       || this.hasMyVideos;
   }

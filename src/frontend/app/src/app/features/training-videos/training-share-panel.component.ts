@@ -7,7 +7,6 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SnackbarService } from '../../core/snackbar.service';
 import { apiErrorText } from '../../core/api-error';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
-import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import {
   TRAINING_SHARE_DAYS, TRAINING_SHARE_DEFAULT_DAYS, TrainingShare, TrainingVideosService,
 } from './training-videos.service';
@@ -22,7 +21,7 @@ import { copyText } from '../../shared/clipboard.util';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-training-share-panel',
   standalone: true,
-  imports: [DatePipe, MatButtonModule, MatIconModule, MatButtonToggleModule, TranslatePipe, IconLabelDirective],
+  imports: [DatePipe, MatButtonModule, MatIconModule, MatButtonToggleModule, TranslatePipe],
   template: `
     <section class="share" [attr.aria-label]="'trainingVideos.share.title' | translate">
       <h2>{{ 'trainingVideos.share.title' | translate }}</h2>

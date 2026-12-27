@@ -100,13 +100,19 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
         return result;
     }
 
-    /// <summary>Neuer Text mit denselben Zügen: ein gültiger Stellungsindex zieht mit, statt das ganze Repertoire neu einzulesen.</summary>
+    /// <summary>Neuer Text mit denselben Zügen: ein gültiger Stellungsindex zieht mit, statt das ganze Repertoire neu einzulesen;
+    /// neu geschrieben werden nur die Zeichen der eigenen Linien.</summary>
     private async Task WriteNotesAsync(Repertoire rep, RepertoireFile own, string pgn, CancellationToken ct)
     {
         var index = await db.RepertoireIndexStates.FirstOrDefaultAsync(s => s.RepertoireId == rep.Id, ct);
         var fresh = RepertoirePositionIndexer.IsFresh(index, rep.UpdatedAt);
         Write(rep, own, pgn);
-        if (fresh) index!.SourceUpdatedAt = rep.UpdatedAt;
+        if (!fresh) return;
+        index!.SourceUpdatedAt = rep.UpdatedAt;
+        if (index.MarksVersion == RepertoireMarkIndex.CurrentVersion && await RepertoireMarkIndex.ReplaceOwnAsync(db, rep.Id, pgn, ct)) return;
+        // Der Hintergrunddienst liest sie neu. Immer schreiben: er kann die alte Datei gerade gelesen haben und sie für aktuell erklären.
+        index.MarksVersion = 0;
+        db.Entry(index).Property(s => s.MarksVersion).IsModified = true;
     }
 
     private static MoveNote NoteOf(OwnLineNoteDto dto)

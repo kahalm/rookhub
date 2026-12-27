@@ -37,16 +37,16 @@ public static class CourseEpubBoardImage
         var canvas = surface.Canvas;
         canvas.Clear(SKColors.White);
 
-        using (var text = new SKPaint { Color = SKColors.Black, IsAntialias = true, Typeface = Bold.Value, TextSize = 52 })
+        using (var text = new TextPen { Color = SKColors.Black, IsAntialias = true, Typeface = Bold.Value, TextSize = 52 })
         {
             while (text.MeasureText(label) > 560 && text.TextSize > 24) text.TextSize -= 2;
-            canvas.DrawText(label, 20, 62, text);
+            text.Draw(canvas, label, 20, 62);
         }
-        using (var text = new SKPaint { Color = SKColors.Black, IsAntialias = true, Typeface = Regular.Value, TextSize = 40 })
+        using (var text = new TextPen { Color = SKColors.Black, IsAntialias = true, Typeface = Regular.Value, TextSize = 40 })
         {
             while (text.MeasureText(sideText) > 330 && text.TextSize > 20) text.TextSize -= 2;
             text.TextAlign = SKTextAlign.Right;
-            canvas.DrawText(sideText, Width - 80, 60, text);
+            text.Draw(canvas, sideText, Width - 80, 60);
         }
         using (var fill = new SKPaint { Color = whiteToMove ? SKColors.White : SKColors.Black, IsAntialias = true })
             canvas.DrawCircle(Width - 40, 45, 24, fill);
@@ -61,7 +61,7 @@ public static class CourseEpubBoardImage
         using (var border = new SKPaint { Color = SKColors.Black, Style = SKPaintStyle.Stroke, StrokeWidth = 3 })
             canvas.DrawRect(ox, oy, 8 * Square, 8 * Square, border);
 
-        using (var coord = new SKPaint { Color = SKColors.Black, IsAntialias = true, Typeface = Bold.Value, TextSize = 28, TextAlign = SKTextAlign.Center })
+        using (var coord = new TextPen { Color = SKColors.Black, IsAntialias = true, Typeface = Bold.Value, TextSize = 28, TextAlign = SKTextAlign.Center })
         {
             for (var i = 0; i < 8; i++)
             {
@@ -69,10 +69,10 @@ public static class CourseEpubBoardImage
                 var rank = (flip ? i + 1 : 8 - i).ToString();
                 var cx = ox + (i + 0.5f) * Square;
                 var cy = oy + (i + 0.5f) * Square + 10;
-                canvas.DrawText(file, cx, oy - 10, coord);
-                canvas.DrawText(file, cx, oy + 8 * Square + 30, coord);
-                canvas.DrawText(rank, Margin / 2f, cy, coord);
-                canvas.DrawText(rank, Width - Margin / 2f, cy, coord);
+                coord.Draw(canvas, file, cx, oy - 10);
+                coord.Draw(canvas, file, cx, oy + 8 * Square + 30);
+                coord.Draw(canvas, rank, Margin / 2f, cy);
+                coord.Draw(canvas, rank, Width - Margin / 2f, cy);
             }
         }
 
@@ -129,7 +129,7 @@ public static class CourseEpubBoardImage
         var offX = x + (Square - bounds.Width * scale) / 2f - bounds.Left * scale;
         var offY = y + (Square - bounds.Height * scale) / 2f - bounds.Top * scale;
         var matrix = SKMatrix.CreateScaleTranslation(scale, scale, offX, offY);
-        canvas.DrawPicture(picture, ref matrix);
+        canvas.DrawPicture(picture, in matrix);
     }
 
     /// <summary>Dieselben cburnett-Figuren wie die Link-Vorschau (<see cref="OgImageService"/>).</summary>

@@ -50,13 +50,28 @@ describe('PgnViewerComponent', () => {
     const board = el.querySelector('.board-wrap')!.getBoundingClientRect();
     const side = el.querySelector('.side')!.getBoundingClientRect();
     if (window.innerWidth >= 900) {
-      const expected = Math.min(720, Math.max(360, Math.min(window.innerHeight - 320, window.innerWidth - 480)));
+      const expected = Math.min(720, Math.max(300, Math.min(window.innerHeight * 0.9 - 240, window.innerWidth - 480)));
       expect(Math.round(board.width)).toBe(Math.round(expected));
       expect(side.width).toBeGreaterThanOrEqual(320);
       expect(side.left).toBeGreaterThan(board.right);
     } else {
       expect(side.top).toBeGreaterThanOrEqual(board.bottom);
     }
+  });
+
+  // 26.12.2026: bei 1280 × 900 schnitt das Fenster den Knopf „In welchen Repertoires?“ unten ab.
+  it('breit: Zugleiste und Repertoire-Knopf liegen ganz im Fenster', async () => {
+    const fixture = await setup({ pgn: '[White "a"]\n[Black "b"]\n\n1. e4 e5 *' });
+    document.body.appendChild(fixture.nativeElement);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    if (window.innerWidth > 768 && window.innerHeight >= 600) {
+      const body = el.querySelector('.viewer-body')!;
+      el.querySelector<HTMLElement>('.extras')!.style.height = '40px';   // der Knopf steht nur für Angemeldete da
+      expect(el.querySelector('.extras')!.getBoundingClientRect().bottom).toBeLessThanOrEqual(body.getBoundingClientRect().bottom + 1);
+      expect(body.scrollHeight).toBeLessThanOrEqual(body.clientHeight + 1);
+    }
+    el.remove();
   });
 
   it('d14: Ergebnis im Kopf als „½–½“, offen („*“) gar nicht', async () => {

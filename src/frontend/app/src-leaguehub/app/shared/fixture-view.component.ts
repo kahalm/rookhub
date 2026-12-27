@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
 import { LeagueApiService } from '../core/league-api.service';
+import { ShareRevokeFailures } from '../core/share-revoke-failures';
 import { PHASE_TEXT, pct, shareText, shortTeam, tn } from '../core/league-format';
 import { Board, Candidate, Fixture, FixturePairing, ForecastSide, ForecastStats, ForecastTally, GameSources } from '../core/league.models';
 import { GameSourcesComponent } from './game-sources.component';
@@ -294,6 +295,7 @@ interface ShareOut { kind: 'text' | 'link' | 'info' | 'error'; text: string; cop
                       <a [href]="waLink(linkMessage(o.url))" target="_blank" rel="noopener">In WhatsApp öffnen</a>
                       <button type="button" class="btn-sec" (click)="revoke(o.token)">Link widerrufen</button>
                     </p>
+                    @if (o.text) { <p class="err" role="alert">{{ o.text }}</p> }
                   } @else {
                     <p [class.err]="o.kind === 'error'">{{ o.text }}</p>
                   }
@@ -406,8 +408,13 @@ export class FixtureViewComponent {
     computation: (): ShareOut | null => null,
   });
   readonly copied = signal(false);
-  /** „Link teilen" ist unterwegs: der Knopf ist gesperrt, ein Doppeltipp legte sonst zwei gültige Links an (G1-006). */
-  readonly sharing = signal(false);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly revokeFailures = inject(ShareRevokeFailures);
+  /** Zu welcher Begegnung ein Teilen-Link gehört. */
+  private readonly shareKey = computed(() => `${this.tnr()}|${this.round()}|${this.team()}`);
+  /** „Link teilen" ist unterwegs: der Knopf ist gesperrt, ein Doppeltipp legte sonst zwei gültige Links an (G1-006). Gilt je
+   *  Begegnung: nach einem Wechsel ist er für die neue frei. */
+  readonly sharing = linkedSignal({ source: this.shareKey, computation: () => false });
 
   readonly tn = tn;
   readonly pct = pct;
@@ -649,18 +656,22 @@ export class FixtureViewComponent {
 
   async shareLink(): Promise<void> {
     if (this.sharing()) return;
+    // Wechselt die Begegnung während der Anfrage, gehört die Antwort zur alten und wird verworfen (K40).
+    const key = this.shareKey();
     this.sharing.set(true);
     this.shareOut.set({ kind: 'info', text: 'Link wird erstellt …', url: '', token: '', until: '' });
     try {
       const r = await this.api.createShare(this.tnr()!, this.round(), this.team());
+      if (this.shareKey() !== key) return;
       const url = `${location.origin}/s/${r.token}`;
       this.copied.set(false);
       this.shareOut.set({ kind: 'link', text: '', url, token: r.token, until: r.expires.split('-').reverse().join('.') });
     } catch (err) {
+      if (this.shareKey() !== key) return;
       const msg = (err as { error?: { message?: string } })?.error?.message ?? 'Link nicht erstellt.';
       this.shareOut.set({ kind: 'error', text: msg, url: '', token: '', until: '' });
     } finally {
-      this.sharing.set(false);
+      if (this.shareKey() === key) this.sharing.set(false);
     }
   }
 
@@ -669,11 +680,17 @@ export class FixtureViewComponent {
   }
 
   async revoke(token: string): Promise<void> {
+    // Der Kasten kann inzwischen weg sein oder den Link einer anderen Begegnung zeigen (K40).
+    const shown = () => !this.destroyRef.destroyed && this.shareOut()?.token === token;
+    const name = `${shortTeam(this.home())} – ${shortTeam(this.away())} (${this.leagueName()}, Runde ${this.round()})`;
     try {
       await this.api.deleteShare(token);
+      if (!shown()) return;
       this.shareOut.set({ kind: 'info', text: 'Link widerrufen. Wer ihn öffnet, sieht nur noch „Link ungültig“.', url: '', token: '', until: '' });
     } catch {
-      this.shareOut.set({ kind: 'error', text: 'Widerrufen hat nicht geklappt.', url: '', token: '', until: '' });
+      // Der Link gilt weiter: stehen lassen, damit man es noch einmal versuchen kann, bzw. überall melden.
+      if (shown()) this.shareOut.update(o => o && { ...o, text: 'Widerrufen hat nicht geklappt. Der Link gilt weiter.' });
+      else this.revokeFailures.add(token, name, () => this.api.deleteShare(token));
     }
   }
 }

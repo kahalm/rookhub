@@ -618,4 +618,41 @@ public class MergedTreeServiceTests : IDisposable
     public void Endpoint_StaysOnTheGlobalLimiter() =>
         Assert.Null(typeof(RepertoireController).GetMethod(nameof(RepertoireController.MergedTree))!
             .GetCustomAttribute<EnableRateLimitingAttribute>());
+
+    private static string[] MarksOf(MergedTreeResultDto r) => r.Moves.SelectMany(m => m.Marks.Select(k =>
+        $"{m.San} {k.Sign}{k.Evaluation} {string.Join(",", k.RepertoireIds.Select(id => r.Repertoires.Single(x => x.Id == id).Name))}")).ToArray();
+
+    [Fact]
+    public async Task Marks_OneEntryPerJudgementWithItsRepertoires_AlsoInTheStartPosition()
+    {
+        var user = await UserAsync();
+        await RepertoireAsync(user, "B", Line("1. e4! e5 2. Nf3! Nc6") + Line("1. e4! e5 2. Nf3! Nf6"));
+        await RepertoireAsync(user, "A", Line("1. e4 e5 2. Nf3 $1 Nc6"));
+        await RepertoireAsync(user, "C", Line("1. e4 $16 e5 2. Nf3 $6 Nc6"));
+        await RepertoireAsync(user, "Schwarz", Line("1. e4 e5 2. Nf3?? Nc6", color: "black"));
+        Task<MergedTreeResultDto> AskAsync(string color, params string[] sans) => _svc.GetAsync(user,
+            new MergedTreeRequestDto { Fen = sans.Length == 0 ? StartFen : FenAfter(sans), Color = color }, CancellationToken.None);
+
+        Assert.Equal(["Nf3 ! A,B", "Nf3 ?! C"], MarksOf(await AskAsync("w", "e4", "e5")));
+        Assert.Equal(["Nf3 ?? Schwarz"], MarksOf(await AskAsync("b", "e4", "e5")));
+        Assert.Equal(["e4 ! B", "e4 ± C"], MarksOf(await AskAsync("w")));
+        Assert.Empty(MarksOf(await AskAsync("w", "e4", "e5", "Nf3")));
+    }
+
+    [Fact]
+    public async Task Marks_NotReadYet_LeaveTheMovesWithoutSigns()
+    {
+        var user = await UserAsync();
+        await RepertoireAsync(user, "A", Line("1. e4! e5"));
+        var request = new MergedTreeRequestDto { Fen = StartFen, Color = "w" };
+        Assert.Single(MarksOf(await _svc.GetAsync(user, request, CancellationToken.None)));
+        (await _db.RepertoireIndexStates.SingleAsync()).MarksVersion = 0;
+        await _db.SaveChangesAsync();
+
+        var result = await _svc.GetAsync(user, request, CancellationToken.None);
+
+        Assert.Equal("e4", Assert.Single(result.Moves).San);
+        Assert.Empty(MarksOf(result));
+        Assert.False(result.Repertoires[0].Pending);
+    }
 }

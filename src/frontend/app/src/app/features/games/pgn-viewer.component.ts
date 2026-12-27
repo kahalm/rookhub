@@ -142,7 +142,7 @@ export interface PgnViewerData {
     .viewer-body {
       flex: 1; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 16px;
       width: min(96vw, calc(var(--board-size) + 508px));
-      --board-size: clamp(360px, min(calc(100vh - 320px), calc(100vw - 480px)), 720px);
+      --board-size: clamp(300px, min(calc(90vh - 240px), calc(100vw - 480px)), 720px);
       --reading-board: var(--board-size);
     }
     /* Die Kurve unter dem Brett braucht rund 240 px; um so viel wird das Brett kleiner, wo es sonst nicht passt. */

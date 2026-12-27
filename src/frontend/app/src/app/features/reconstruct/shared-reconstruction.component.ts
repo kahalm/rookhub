@@ -142,7 +142,7 @@ export function buildRows(parts: SharedReconstructionPart[]): SharedRow[] {
           <div class="body">
             <div class="board-section">
               <div class="board-wrap">
-                <app-chess-board [fen]="boardFen()" [flipped]="flipped" />
+                <app-chess-board [fen]="boardFen()" />
               </div>
               <div class="nav">
                 <app-move-nav [atStart]="stepIndex <= 0" [atEnd]="stepIndex >= steps.length - 1" (first)="go('start')" (previous)="go(-1)" (next)="go(1)" (last)="go('end')">
@@ -278,7 +278,6 @@ export class SharedReconstructionComponent implements OnInit {
   loading = true;
   /** Netz/5xx: „Erneut versuchen“ statt „gibt es nicht“. */
   loadFailed = false;
-  flipped = false;
   rows: SharedRow[] = [];
   /** Die anspringbaren Zeilen (alles außer den Lücken) — sie tragen eine Stellung. */
   steps: SharedRow[] = [];
