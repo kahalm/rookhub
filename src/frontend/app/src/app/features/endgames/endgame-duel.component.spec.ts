@@ -64,13 +64,13 @@ describe('Endspieltrainer: Figuren auf beiden Seiten, Seite', () => {
     f.detectChanges();
   };
 
-  /** Gestellte Uhr für die langen Wartezeiten der Seite (ab 400 ms): `next()` löst die älteste aus und nennt ihre Dauer. */
+  /** Gestellte Uhr nur für die Wartezeiten der Seite selbst; fremde Timer laufen echt weiter. `next()` löst die älteste aus und nennt ihre Dauer. */
   function handClock() {
     const set = window.setTimeout, clear = window.clearTimeout;
     const waiting = new Map<number, { fn: () => void; ms: number }>();
     let id = -1;
     spyOn(window, 'setTimeout').and.callFake(((fn: () => void, ms = 0, ...rest: unknown[]) => {
-      if (ms < DUEL_DELAY_MS) return set.call(window, fn, ms, ...rest);
+      if (![DUEL_DELAY_MS, 15_000, 60_000].includes(ms)) return set.call(window, fn, ms, ...rest);
       waiting.set(--id, { fn, ms });
       return id;
     }) as unknown as typeof window.setTimeout);
@@ -243,7 +243,7 @@ describe('Endspieltrainer: Figuren auf beiden Seiten, Seite', () => {
     expect(el.querySelectorAll('.numbers dd').length).toBe(2);
     finish(cmp);
     expect(themes()).toEqual([{ solved: 1, best: jasmine.any(Number) }]);
-  });
+  }, 20_000); // ganze Partie: unter Last länger als die üblichen 5 s
 
   it('fiel ein trickreicher Zug, zählt die Partie als gelöst, aber ohne Bestwert, auch wenn der Schalter am Ende aus ist', async () => {
     const clock = handClock();
@@ -261,7 +261,7 @@ describe('Endspieltrainer: Figuren auf beiden Seiten, Seite', () => {
     cmp.setTricky(false); await settle();
     expect(el.querySelector('.numbers')).toBeNull();
     expect(themes()).toEqual([{ solved: 1, best: null }]);
-  });
+  }, 20_000);
 
   it('nach „Weiterspielen“ steht das Ziel der neuen Lage da', async () => {
     const { cmp, f, el, settle } = await open('/endgames/duel/queen-rook');

@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.222.1', date: '2026-12-27', changes: [
+      {
+        en: 'Internal: the tests of the endgame trainer no longer trip over timers of other parts of the app.',
+        de: 'Intern: Die Tests des Endspieltrainers stolpern nicht mehr über Wartezeiten anderer Teile der App.',
+      },
+    ],
+  },
+  {
     version: '1.222.0', date: '2026-12-27', changes: [
       {
         en: 'Merged tree: with access to player preparation, the move statistics can now come from a single player, as an opponent or as a role model, for the last 10 years or all years. Each move shows the number of games and the year of the last one.',
