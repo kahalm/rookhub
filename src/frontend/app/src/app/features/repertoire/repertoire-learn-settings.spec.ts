@@ -63,6 +63,7 @@ describe('Lernen in Portionen (#88)', () => {
       'e4', 'Nf3', 'Bb5',
     ]);
     expect([learned.length, s.phase, s.pendingRepeat, s.currentPly]).toEqual([1, 'LINE_DONE', false, 6]);
+    expect(s.learnStatus).withContext('fertig: keine Statuszeile').toBeNull();
   });
 
   it('passt alles in eine Portion, entfällt die Schlussrunde; ohne Haken ebenso', () => {

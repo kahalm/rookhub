@@ -97,7 +97,7 @@
     }
     .side-task > .prompt { margin: 0 0 8px; }
     /* Woran man beim Lernen ist; öffnet die Einstellung. */
-    .side-info > .learn-status { align-self: flex-start; flex: none; max-width: 100%; margin: 0 0 0 -8px; padding: 0 8px; }
+    .side-info > .learn-status { align-self: flex-start; flex: none; max-width: 100%; padding: 0 8px; }
     /* Handy: der Kommentar direkt unter dem Brett, darunter Zähler und Züge; die feste Leiste ist eine flache Zeile
      * (Aufgabe bzw. „Weiter“ links, Nebenaktionen als Symbole rechts, Beschriftung nur für Bildschirmleser). */
     @media (max-width: 599.98px) {

@@ -180,7 +180,7 @@ export abstract class TrainerSessionState {
 
   /** Lernen: woran man gerade ist (i18n-Schlüssel und Werte). */
   get learnStatus(): { key: string; params: Record<string, number> } | null {
-    if (this.mode !== 'learn' || !this.currentLine) return null;
+    if (this.mode !== 'learn' || !this.currentLine || (this.phase === 'LINE_DONE' && !this.pendingRepeat)) return null;
     const passes = this.learnSettings.passes;
     if (!this.portionEnds.length) return { key: 'statusSingle', params: { pass: Math.min(this.learnPass + (this.phase === 'LINE_DONE' ? 0 : 1), passes), passes } };
     if (this.portionStage === 'whole') return { key: 'statusWhole', params: {} };
