@@ -28,6 +28,8 @@ import { isInfoLineGame } from './repertoire-info-line.util';
 import { isStateDue, isStateDueOrUntrained, isStateLearnable, earliestDueIso, hoursUntilReturnIfSolved, relDueLabel } from './repertoire-sr.util';
 import { OfflineTrainerSettings, getRepertoireOffline, refreshRepertoireOffline, updateRepertoireOfflineSettings } from './repertoire-offline.util';
 import { DEFAULT_LINE_ORDER, LineOrder, effectiveLineOrder, lineOrderLabelKey, readLegacyFrequencyOrder } from './repertoire-line-order';
+import { LearnSettingsDialogComponent } from './learn-settings-dialog.component';
+import { LearnSettings, readLearnSettings } from './repertoire-learn-settings';
 import { openTrainOrderDialog } from './train-order-dialog.component';
 import { OfflineQueueService } from '../../core/offline-queue.service';
 import { SnackbarService } from '../../core/snackbar.service';
@@ -136,6 +138,8 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
     retryAfterWrong: () => this.evalCmp.reset(),
   });
   private get s(): TrainerSession { return this.session; }
+  get learnStatus(): TrainerSession['learnStatus'] { return this.s.learnStatus; }
+  get fromMemory(): boolean { return this.s.fromMemory; }
 
   /** Reihenfolge der Linien (0.996.0) — je Nutzer und Repertoire am Server gewählt (`GET …/training/config`), offline aus
    *  der Kopie; Vorgabe „Wenig trainierte zuerst". Bis die Einstellung da ist bzw. solange nichts gewählt wurde, gilt der
@@ -365,6 +369,7 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   };
 
   ngOnInit(): void {
+    this.s.learnSettings = readLearnSettings();
     this.repertoireId = Number(this.route.snapshot.paramMap.get('id')) || 0;
     this.chapterFilter = this.route.snapshot.queryParamMap.get('chapter');
     this.s.mode = this.route.snapshot.queryParamMap.get('mode') === 'learn' ? 'learn' : 'quiz';
@@ -877,6 +882,16 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
     this.training.makeDue(this.repertoireId, keys).subscribe({
       next: () => this.reloadStatesAndRebuild(),
       error: () => { this.poolBusy = false; this.cdr.markForCheck(); this.warn('repertoireTrainer.poolFailed'); },
+    });
+  }
+
+  /** „Lernen einstellen": Portionen und Wiederholungen; gilt für alle Repertoires. */
+  openLearnSettings(): void {
+    this.dialog.open<LearnSettingsDialogComponent, void, LearnSettings>(LearnSettingsDialogComponent,
+      { width: '420px', maxWidth: '94vw', autoFocus: 'dialog' }).afterClosed().subscribe(s => {
+      if (!s || this.destroyed) return;
+      this.s.useLearnSettings(s);
+      this.cdr.markForCheck();
     });
   }
 

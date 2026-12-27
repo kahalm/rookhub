@@ -1861,6 +1861,9 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Zeile mit „Weiter“, und die Reihenfolge steht beschriftet im ⋮, das in die Titelzeile rückt. Beim Halt nach einem
   Gegnerzug sind Zug und Kommentar des nächsten eigenen Zugs verdeckt; dort und bei „Linie fertig“ steht keine
   Zugaufforderung, und „Nächste Linie“ kommt vor der Nachbetrachtung.
+- **Repertoire-Trainer, Lernen einstellen** (#88): Dialog mit Plus/Minus-Zeilen (Züge je Portion, So oft selbst spielen) und Schaltern, mit
+  Beispielen zur Aufteilung. Im Lern-Modus steht über den Kommentaren eine Zeile als Textknopf (`tune`), die sagt, woran man ist
+  („Portion 1 von 2 · ansehen“), und den Dialog öffnet.
 - Repertoire-Trainer (d3): Kopf = Name des Repertoires, „Repertoire-Trainer“ leise daneben; **Reihenfolge der Linien**
   (0.996.0, löst den Umschalter „Häufigste Linien zuerst“ ab) als beschrifteter Rahmenknopf `.order-btn` (`sort` + die
   GELTENDE Reihenfolge als Text, `aria-label` „Reihenfolge im Training: <Wert>“, Tooltip sagt, was der Knopf tut) — er
@@ -2617,6 +2620,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 |---|---|---|---|---|
 | 2026-12-27 | 1.226.0 | Turnierseite: geteilte Turniere bekommen eine Vorschaukarte mit Name, Termin, Ort und Bedenkzeit, „Nicht mehr ausgeschrieben“ als rote Marke (8.2) | Der Link zeigte ein leeres Brett, das nichts über das Turnier sagt | TODO G4, Claude |
 | 2026-12-27 | 1.225.0 · Woodpecker | Zyklus mit vertauschten Farben: Schalter am Start, ⋮-Eintrag für jeden zweiten Zyklus, Hinweis in Karte, Tabelle, Kachel und Löser; Kommentar nur zusammen mit der Originalstellung (5.12, 8.1) | Kommentare nennen Felder und Farben der Vorlage, neben dem gespiegelten Brett wären sie falsch | Issue 36 |
+| 2026-12-27 | offen | RookHub, Repertoire-Trainer: „Lernen einstellen“ mit Portionen und Wiederholungen, Statuszeile im Lern-Modus (8.1) | Mehrere Züge am Stück lernen; die Vorgabe bleibt Zug für Zug | Issue #88 |
 | 2026-12-27 | offen | RookHub, Repertoire-Trainer: fester Bildschirm, nur Kommentare rollen; am Handy Kommentar unter dem Brett, Nebenaktionen als Symbole, Reihenfolge im ⋮ (8.1) | Lange Kommentare schoben „Weiter“ aus dem Bild, und beim Halt nach dem Gegnerzug stand der nächste eigene Zug schon da | Issue #88 |
 | 2026-12-27 | 1.224.1 | RookHub, Endspieltrainer: Lagezeile mit festem Platz, Brett unter 360 px Breite kleiner, Blätterknöpfe der Anleitung unter 220 px Breite schmaler (8.1) | Knöpfe sprangen bei jedem Zug um eine Zeile; Hauptknopf lag bei 320 × 640 unter dem Bild; Dialog rollte bei 200 % seitlich | Review 27.12., Claude |
 | 2026-12-27 | 1.224.0 | RookHub, Züge vergleichen: Zusatzlinien als „Was, wenn …?“, zugeklappt unter der Tabelle, Züge einzeln anklickbar (8.1) | Die Linien waren gerechnet, aber nur der Begründungstext kannte sie | TODO G2, Claude |

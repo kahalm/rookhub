@@ -150,6 +150,18 @@ chessable line".
   Enter überspringt.
 - Linien mit `[ChessableOid]` zeigen hinter dem Linienlabel einen Textlink „Chessable" (`https://www.chessable.com/variation/<oid>/`).
 
+## Trainer: Lernen in Portionen (#88)
+
+„Lernen einstellen“ (⋮ des Trainers und Statuszeile im Lern-Modus, `LearnSettingsDialogComponent`): `rookhub_rep_train_learn` =
+`{ size, even, passes, whole }`, gilt für alle Repertoires und wandert mit dem Konto. Vorgabe `size` 1 = Zug für Zug, drei Durchgänge.
+
+- Ab `size` 2: erst alle Züge der Portion ansehen (Kommentare halten an), dann `passes`-mal aus dem Gedächtnis spielen, dann die nächste
+  Portion. Bei mehreren Portionen mit `whole` zum Schluss einmal die ganze Linie; erst danach kommt sie in den Übungspool.
+- `learnPortions(moves, size, even)` zählt eigene Züge. Gleichmäßig bei 7: 8 → 4 + 4, 9 → 5 + 4, 15 → 5 + 5 + 5; sonst 9 → 7 + 2.
+- Beim Spielen aus dem Gedächtnis (`TrainerSession.fromMemory`, auch in den Wiederholungen Zug für Zug) stehen der gesuchte Zug und sein
+  Kommentar nicht da. Ein falscher Zug zeigt den richtigen noch einmal.
+- Neue Werte beginnen die laufende Linie von vorn.
+
 ## Trainer: Reihenfolge der Linien (0.996.0)
 
 Wunsch des Users 19.11.: „wenn ich ein repo reviewe und er hat lines die schon 1 mal trainiert wurden und welche die noch

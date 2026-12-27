@@ -7,13 +7,13 @@ import { normFen } from './repertoire-tree.util';
 import { destsAt, userMoveCount } from './repertoire-trainer.util';
 import { lineKeyOf } from './repertoire-trainer-queue.util';
 import {
-  ADVANCE_MS, BoardMove, HINT_PLAYED_MS, LEARN_GAP_MS, LEARN_REPEATS, OPP_MOVE_DELAY_MS,
+  ADVANCE_MS, BoardMove, HINT_PLAYED_MS, LEARN_GAP_MS, OPP_MOVE_DELAY_MS,
 } from './repertoire-trainer-state';
 import { TrainerLearnMode } from './repertoire-trainer-learn';
 
 // Typen, Zeiten und Uhr stehen seit W7a in repertoire-trainer-state.ts — hier weiter erreichbar wie bisher.
 export {
-  ADVANCE_MS, HINT_PLAYED_MS, LEARN_GAP_MS, LEARN_REPEATS, LEARN_SHOW_MS, OPP_MOVE_DELAY_MS, TOLERATED_HOLD_MS, browserClock,
+  ADVANCE_MS, HINT_PLAYED_MS, LEARN_GAP_MS, LEARN_REWIND_MS, LEARN_SHOW_MS, OPP_MOVE_DELAY_MS, TOLERATED_HOLD_MS, browserClock,
 } from './repertoire-trainer-state';
 export type {
   BoardMove, PlayedComment, TrainerClock, TrainerMode, TrainerOutcome, TrainerPhase, TrainerSessionHooks,
@@ -67,7 +67,7 @@ export class TrainerSession extends TrainerLearnMode {
     return queue.reduce((sum, l) => sum + userMoveCount(l, this.hooks.colorOf(l)), 0);
   }
 
-  startCurrentLine(): void {
+  override startCurrentLine(): void {
     const line = this.queue[this.qIndex];
     if (!line) { this.phase = 'DONE'; this.hooks.changed(); return; }
     // Timer der VORHERIGEN Linie unbedingt wegräumen — sonst kann ein spät feuernder
@@ -89,6 +89,7 @@ export class TrainerSession extends TrainerLearnMode {
     this.reviewPly = 0;
     this.fen = this.chess.fen();
     this.lastMove = undefined;
+    this.planPortions();
     this.advanceToUserMove();
   }
 
@@ -96,6 +97,7 @@ export class TrainerSession extends TrainerLearnMode {
   protected override advanceToUserMove(): void {
     const line = this.queue[this.qIndex];
     if (!line) { this.phase = 'DONE'; this.hooks.changed(); return; }
+    if (this.portionStep()) return;
     if (this.currentPly >= line.moves.length) { this.finishLine(); return; }
 
     if (this.chess.turn() === this.color) {
@@ -105,9 +107,9 @@ export class TrainerSession extends TrainerLearnMode {
       this.hintLevel = 0;
       this.hintUci = null;
       if (this.mode === 'learn') {
-        // Nur der ERSTE Durchlauf (learnPass 0) zeigt den erwarteten Zug vor (geführtes Lernen);
-        // die Wiederholungs-Durchläufe verlangen ihn aus dem Gedächtnis.
-        if (this.learnPass === 0) { this.enterLearnShow(); }
+        // Nur der ERSTE Durchlauf (bzw. das Ansehen einer Portion) zeigt den erwarteten Zug vor;
+        // danach wird er aus dem Gedächtnis verlangt.
+        if (!this.fromMemory) { this.enterLearnShow(); }
         else { this.enterLearnPlay(); }
         return;
       }
@@ -138,7 +140,8 @@ export class TrainerSession extends TrainerLearnMode {
       // dauerhaft (bis der User „Weiter" bestätigt) — sonst nur die kurze Pause bis zum nächsten Zug.
       if (this.mode === 'learn') {
         const playedComment = (line.comments?.[this.currentPly - 1] || '').trim();
-        if (playedComment) { this.enterCommentHold(playedComment); return; }
+        // Portionen: beim Spielen aus dem Gedächtnis nicht noch einmal anhalten.
+        if (playedComment && !(this.portionEnds.length && this.fromMemory)) { this.enterCommentHold(playedComment); return; }
         this.oppTimer = this.clock.setTimeout(() => { this.oppTimer = null; this.advanceToUserMove(); }, LEARN_GAP_MS);
       } else {
         this.advanceToUserMove();
@@ -152,10 +155,11 @@ export class TrainerSession extends TrainerLearnMode {
     this.nextRepeatAt = null;
     this.reviewPly = this.currentPly;   // Nachbetrachtung beginnt in der Schlussstellung
 
-    // Learn-Modus: eine Linie muss LEARN_REPEATS-mal durchgespielt werden, bevor sie in den Pool wandert.
+    // Learn-Modus: eine Linie muss so oft wie eingestellt durchgespielt werden, bevor sie in den Pool wandert
+    // (Portionen haben ihre Durchgänge schon hinter sich).
     if (this.mode === 'learn' && line) {
       this.learnPass++;
-      if (this.learnPass < LEARN_REPEATS) {
+      if (!this.portionEnds.length && this.learnPass < this.learnSettings.passes) {
         // Noch nicht oft genug → beim „Weiter" dieselbe Linie erneut (noch nicht in den Pool).
         this.pendingRepeat = true;
         this.phase = 'LINE_DONE';

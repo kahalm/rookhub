@@ -51,6 +51,7 @@
           <!-- Nur am Handy (dort steht der Knopf nicht in der Leiste, damit der Kommentar unters Brett passt). -->
           <button mat-menu-item class="order-item" (click)="openOrder()"><mat-icon>sort</mat-icon>{{ 'repertoire.trainOrder.title' | translate }}: {{ lineOrderLabelKey | translate }}</button>
         }
+        <button mat-menu-item class="learn-settings-item" (click)="openLearnSettings()"><mat-icon>school</mat-icon>{{ 'repertoireTrainer.learnSettings.title' | translate }}</button>
         <button mat-menu-item (click)="openConfig()"><mat-icon>tune</mat-icon>{{ 'srConfig.title' | translate }}</button>
         @if (phase !== 'EMPTY') {
           <button mat-menu-item class="delete-item reset-item" (click)="resetProgress()" [disabled]="resetting">
@@ -261,6 +262,12 @@
               }
             </div>
           }
+          @if (learnStatus; as st) {
+            <button mat-button class="learn-status" (click)="openLearnSettings(); $event.stopPropagation()"
+                    [matTooltip]="'repertoireTrainer.learnSettings.title' | translate">
+              <mat-icon>tune</mat-icon>{{ 'repertoireTrainer.learnSettings.' + st.key | translate: st.params }}
+            </button>
+          }
           <!-- Nur dieser Bereich rollt; der Kommentar zum Zug, um den es gerade geht, steht oben.
                Neuer Zug = neuer Bereich, der wieder oben beginnt. -->
           @for (key of [commentKey]; track key) {
@@ -385,7 +392,7 @@
             </ng-container>
             <p *ngIf="outcome !== 'wrong'" class="tap-hint">{{ 'repertoireTrainer.tapToContinue' | translate }}</p>
           </div>
-          <p *ngIf="phase === 'PLAYING'" class="hint">{{ (mode === 'learn' ? 'repertoireTrainer.learnPlay' : 'repertoireTrainer.playYourMove') | translate }}</p>
+          <p *ngIf="phase === 'PLAYING'" class="hint">{{ (fromMemory ? 'repertoireTrainer.learnRecall' : mode === 'learn' ? 'repertoireTrainer.learnPlay' : 'repertoireTrainer.playYourMove') | translate }}</p>
           @if (canHint || canSkip || canToggleComments) {
             <div class="trainer-actions">
               @if (canHint) {

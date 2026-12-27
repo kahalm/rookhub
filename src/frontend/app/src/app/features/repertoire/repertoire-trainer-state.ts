@@ -8,6 +8,7 @@ import { RepertoireGraph, normFen } from './repertoire-tree.util';
 import {
   LineMoveToken, commentParagraphs, lineChapterTitle, lineLabel, lineMoveTokens, plyComment, plyPrettyLabel,
 } from './repertoire-trainer-line-view.util';
+import { DEFAULT_LEARN_SETTINGS, LearnSettings } from './repertoire-learn-settings';
 
 export type TrainerPhase = 'LOADING' | 'EMPTY' | 'PLAYING' | 'FEEDBACK' | 'DONE' | 'LINE_DONE' | 'LEARN_SHOW' | 'COMMENT';
 export type TrainerOutcome = 'correct' | 'tolerated' | 'wrong';
@@ -27,9 +28,8 @@ export const HINT_PLAYED_MS = 900;
 export const OPP_MOVE_DELAY_MS = 250;   // kurze Pause vor jedem automatischen Gegnerzug
 export const LEARN_SHOW_MS = 1000;      // Zug im Learn-Modus ohne Kommentar so lange zeigen, dann zurücknehmen
 export const LEARN_GAP_MS = 400;        // Learn: Pause zwischen Gegnerzug und dem Zeigen des eigenen Zugs (fühlte sich beim Wiederholen zu lang an, halbiert von 800)
-// Learn-Modus: wie oft eine Linie durchgespielt werden muss, bevor sie in den Übungspool wandert
-// (1× geführt lernen + 2× „durchklicken").
-export const LEARN_REPEATS = 3;
+/** Portionen: so lange steht die letzte Stellung, bevor das Brett für den nächsten Durchgang zurückspringt. */
+export const LEARN_REWIND_MS = 900;
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -112,8 +112,16 @@ export abstract class TrainerSessionState {
   learnComment = '';
   /** COMMENT-Phase: Kommentar eines gerade gespielten Gegnerzugs, hält bis der User „Weiter" bestätigt. */
   holdComment = '';
-  /** Learn-Modus: wie oft die AKTUELLE Linie schon komplett durchgespielt wurde (bis {@link LEARN_REPEATS}). */
+  /** Learn-Modus: wie oft die AKTUELLE Linie schon komplett durchgespielt wurde (bis `learnSettings.passes`). */
   learnPass = 0;
+  /** Wie gelernt wird (#88); die Vorgabe ist Zug für Zug mit drei Durchläufen. */
+  learnSettings: LearnSettings = { ...DEFAULT_LEARN_SETTINGS };
+  /** Portionen der aktuellen Linie als Halbzug, vor dem die Portion endet; leer = Zug für Zug. */
+  portionEnds: number[] = [];
+  portion = 0;
+  /** Portion ansehen → aus dem Gedächtnis spielen → (zum Schluss) die ganze Linie. */
+  portionStage: 'show' | 'play' | 'whole' = 'show';
+  portionPass = 0;
   /** LINE_DONE: true = beim „Weiter" wird DIESELBE Linie erneut gestartet (Learn-Wiederholung). */
   pendingRepeat = false;
   /** Nachbetrachtung (LINE_DONE, 0.890.0): angezeigte Stellung als Halbzug-Zahl (0 = Anfang … `currentPly` = Schluss). */
@@ -161,6 +169,25 @@ export abstract class TrainerSessionState {
   reviewStep(delta: number): void { this.reviewTo(this.reviewPly + delta); }
 
   // ===== Anzeige =====
+
+  /** Lernen: der Zug wird gerade nicht vorgezeigt, sondern erinnert — dann steht er auch nirgends. */
+  get fromMemory(): boolean {
+    return this.mode === 'learn' && (this.portionEnds.length ? this.portionStage !== 'show' : this.learnPass > 0);
+  }
+
+  /** Lernen: der gesuchte Zug ist verdeckt. */
+  private get recalling(): boolean { return this.phase === 'PLAYING' && this.fromMemory; }
+
+  /** Lernen: woran man gerade ist (i18n-Schlüssel und Werte). */
+  get learnStatus(): { key: string; params: Record<string, number> } | null {
+    if (this.mode !== 'learn' || !this.currentLine) return null;
+    const passes = this.learnSettings.passes;
+    if (!this.portionEnds.length) return { key: 'statusSingle', params: { pass: Math.min(this.learnPass + (this.phase === 'LINE_DONE' ? 0 : 1), passes), passes } };
+    if (this.portionStage === 'whole') return { key: 'statusWhole', params: {} };
+    const at = { n: this.portion + 1, of: this.portionEnds.length };
+    return this.portionStage === 'show' ? { key: 'statusShow', params: at }
+      : { key: 'statusPlay', params: { ...at, pass: Math.min(this.portionPass + 1, passes), passes } };
+  }
 
   get isPlayable(): boolean {
     if (this.phase === 'PLAYING') return true;
@@ -275,13 +302,12 @@ export abstract class TrainerSessionState {
    *  erscheint der aktuelle Halbzug NICHT — sonst stünde die Lösung in der Zugliste. */
   get movesInLine(): LineMoveToken[] {
     // COMMENT hält noch beim Gegnerzug — der nächste eigene Zug bleibt verdeckt.
-    const revealCurrent = this.phase !== 'COMMENT' && (this.mode === 'learn' || this.phase !== 'PLAYING');
+    const revealCurrent = this.phase !== 'COMMENT' && !this.recalling && (this.mode === 'learn' || this.phase !== 'PLAYING');
     return lineMoveTokens(this.currentLine, this.currentPly, revealCurrent);
   }
 
-  /** PGN-Kommentar zum AKTUELL zu spielenden Halbzug (Lern-Modus). */
-  /** Kommentar zum anstehenden Halbzug; leer, solange noch der Kommentar des Gegnerzugs steht (COMMENT). */
-  get currentComment(): string { return this.phase === 'COMMENT' ? '' : plyComment(this.currentLine, this.currentPly); }
+  /** Kommentar zum anstehenden Halbzug (Lern-Modus); leer beim Halt am Gegnerzug und wenn der Zug erinnert werden soll. */
+  get currentComment(): string { return this.phase === 'COMMENT' || this.recalling ? '' : plyComment(this.currentLine, this.currentPly); }
 
   /** Zug, zu dem {@link holdComment} gehört (der zuletzt gespielte Gegnerzug). */
   get holdLabel(): string { return plyPrettyLabel(this.currentLine, this.currentPly - 1); }
