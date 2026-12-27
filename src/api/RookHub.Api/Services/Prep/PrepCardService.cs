@@ -437,7 +437,8 @@ public sealed partial class PrepCardService(AppDbContext db, IMemoryCache cache,
     /// <summary>Eröffnungsbaum an der Stellung nach <paramref name="line"/> — Form wie <see cref="LeagueProfileStore.TreeAsync"/>,
     /// gezählt je Stellung über <see cref="OpeningTreeCounter"/> (Zugumstellungen inklusive, 1.050.0).
     /// Geht <paramref name="line"/> über <see cref="LeagueProfileStore.TreeMaxPlies"/> hinaus: leer mit <c>tooDeep: true</c>, statt der
-    /// Zahlen zu einer früheren Stellung.</summary>
+    /// Zahlen zu einer früheren Stellung. Genau an der Grenze stimmt <c>total</c>, Fortsetzungen zählt der Baum dort aber keine mehr:
+    /// ebenfalls <c>tooDeep: true</c>.</summary>
     public async Task<JsonObject> TreeAsync(Loaded l, string color, string? line, LeagueProfileStore.TreeFilter filter, CancellationToken ct)
     {
         color = TreeColor(color);
@@ -461,6 +462,7 @@ public sealed partial class PrepCardService(AppDbContext db, IMemoryCache cache,
         o["color"] = color;
         o["line"] = string.Join(' ', prefix);
         LeagueProfileStore.WriteTree(o, r);
+        if (prefix.Count == LeagueProfileStore.TreeMaxPlies) o["tooDeep"] = true;
         Scope(o, l);
         return o;
     }

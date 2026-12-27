@@ -1,4 +1,6 @@
+using System.Buffers.Binary;
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
@@ -13,10 +15,12 @@ public sealed partial class PrepCardService
     /// <summary>Was eine Online-Partie erst auf ihrer Seite braucht (die Auswahl lädt nur die Eröffnung).</summary>
     private sealed record OnlineDetail(long Id, string Moves, string? Opponent, int? OpponentRating, int? PlayerRating, string Site);
 
-    /// <summary><c>{ id, fide, name, color, line, total, skip, tooDeep?, games[] }</c>; <c>total</c> = das des Baums mit denselben
+    /// <summary><c>{ id, fide, name, color, line, total, skip, limited, since, tooDeep?, games[] }</c>; <c>total</c> = das des Baums mit denselben
     /// Parametern. Reihenfolge: Datum absteigend (ohne Datum hinten), am selben Tag die Brettpartien wie in der Karte, dann
     /// online nach Id absteigend. <c>key</c> ist je Partie fest: <c>p&lt;PrepId&gt;</c>, <c>o&lt;OnlineId&gt;</c>,
-    /// <c>l&lt;Prüfsumme&gt;</c> (Partien von LeagueHub haben keine eigene Id).</summary>
+    /// <c>l&lt;Prüfsumme&gt;</c> (Partien von LeagueHub haben keine eigene Id). Online-Partien eines verborgenen Kontos nennen nur
+    /// ihr Jahr und stehen am Ende dieses Jahres in der Reihenfolge ihres Schlüssels (<see cref="HiddenKey"/>): der Platz zwischen
+    /// datierten Partien verriete sonst den Tag.</summary>
     public async Task<JsonObject> TreeGamesAsync(Loaded l, string color, string? line, LeagueProfileStore.TreeFilter filter,
         int skip, int take, CancellationToken ct)
     {
@@ -27,6 +31,8 @@ public sealed partial class PrepCardService
         o["color"] = color;
         o["line"] = string.Join(' ', prefix);
         o["skip"] = skip;
+        o["limited"] = l.Limited;                 // ältere Bestandspartien fehlen; „games“ (Zahl im Bestand) heißt hier schon die Liste
+        o["since"] = l.Since is { } since ? DateText(since) : null;
         if (prefix.Count > LeagueProfileStore.TreeMaxPlies)
         {
             o["total"] = 0;
@@ -39,12 +45,18 @@ public sealed partial class PrepCardService
         var hits = OpeningTreeCounter.Find(prefix, pick.Games, LeagueProfileStore.TreeMaxPlies);
         o["total"] = hits.Count;
 
+        // Konten Minderjähriger: die Partie zählt und steht da, aber ohne Gegner, Seite, PGN, Tag und Id
+        var hidden = pick.Online.Count > 0 && l.Player.FideId is { } fide
+                     && (await LeagueHiddenAccounts.FidesAsync(db, new[] { fide }, ct)).Contains(fide);
+
         var boards = pick.Board.Count;
-        int Day(int i) => i < boards ? pick.Board[i].PlayedOn ?? -1 : DayOf(pick.Online[i - boards].PlayedAt);
+        int OnlineDay(DateTime t) => hidden ? t.Year * 10000 : DayOf(t);
+        int Day(int i) => i < boards ? pick.Board[i].PlayedOn ?? -1 : OnlineDay(pick.Online[i - boards].PlayedAt);
         // Brettpartien stehen in der Liste vorn und in der Reihenfolge der Karte: ihr Platz entscheidet den Gleichstand
         var page = hits.OrderByDescending(h => Day(h.Index))
             .ThenBy(h => h.Index < boards ? h.Index : boards)
-            .ThenByDescending(h => h.Index < boards ? 0 : pick.Online[h.Index - boards].Id)
+            .ThenBy(h => hidden && h.Index >= boards ? HiddenKey(pick.Online[h.Index - boards].Id) : "", StringComparer.Ordinal)
+            .ThenByDescending(h => hidden || h.Index < boards ? 0 : pick.Online[h.Index - boards].Id)
             .Skip(skip).Take(take).ToList();
 
         var onBoard = page.Where(h => h.Index < boards).Select(h => pick.Board[h.Index]).ToList();
@@ -53,9 +65,6 @@ public sealed partial class PrepCardService
         var details = ids.Count == 0 ? [] : await db.LeagueOnlineGames.AsNoTracking().Where(g => ids.Contains(g.Id))
             .Select(g => new OnlineDetail(g.Id, g.Moves, g.Opponent, g.OpponentRating, g.PlayerRating, g.Account.Site))
             .ToDictionaryAsync(g => g.Id, ct);
-        // Konten Minderjähriger: die Partie zählt und steht da, aber ohne Gegner, Seite und PGN
-        var hidden = ids.Count > 0 && l.Player.FideId is { } fide
-                     && (await LeagueHiddenAccounts.FidesAsync(db, new[] { fide }, ct)).Contains(fide);
 
         var games = new JsonArray();
         var next = 0;                               // die nächste Brettpartie der Seite in onBoard/pgns
@@ -74,10 +83,13 @@ public sealed partial class PrepCardService
             var row = pick.Online[h.Index - boards];
             if (!details.TryGetValue(row.Id, out var d)) continue;     // inzwischen mit seinem Konto gelöscht
             var played = OnlineGame(l, row.PlayedAt, row.White, row.Result, d);
-            var entry = Listed("o" + row.Id.ToString(CultureInfo.InvariantCulture), played, color, true, false, h.Ply,
-                hidden ? null : played.Raw);
+            var entry = Listed(hidden ? HiddenKey(row.Id) : "o" + row.Id.ToString(CultureInfo.InvariantCulture), played, color, true, false,
+                h.Ply, hidden ? null : played.Raw);
             if (hidden)
+            {
                 foreach (var field in new[] { "vs", "event", "vs_elo" }) entry[field] = "";
+                entry["date"] = row.PlayedAt.Year.ToString("D4", CultureInfo.InvariantCulture);
+            }
             games.Add((JsonNode)entry);
         }
         o["games"] = games;
@@ -88,6 +100,17 @@ public sealed partial class PrepCardService
     private static string LeagueKey(LeagueProfileBuilder.Game game, string moves) => PrepPgn.Hash(string.Join('\n',
         new[] { "Date", "Event", "Round", "White", "Black", "Result" }.Select(h => game.Headers.GetValueOrDefault(h)).Append(moves)))
         .ToString("x16", CultureInfo.InvariantCulture);
+
+    private static readonly byte[] HiddenSecret = RandomNumberGenerator.GetBytes(32);
+
+    /// <summary>Schlüssel einer Partie eines verborgenen Kontos: <c>h&lt;HMAC&gt;</c> mit einem Geheimnis, das nur dieser Prozess kennt —
+    /// eine bloße Prüfsumme der Id ließe sich durchprobieren. Hält bis zum Neustart; das reicht, um beim Blättern Doppelte zu erkennen.</summary>
+    private static string HiddenKey(long id)
+    {
+        Span<byte> bytes = stackalloc byte[8];
+        BinaryPrimitives.WriteInt64LittleEndian(bytes, id);
+        return "h" + Convert.ToHexStringLower(HMACSHA256.HashData(HiddenSecret, bytes).AsSpan(0, 8));
+    }
 
     private static int DayOf(DateTime t) => t.Year * 10000 + t.Month * 100 + t.Day;
 

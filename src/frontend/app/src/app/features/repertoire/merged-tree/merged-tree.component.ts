@@ -27,6 +27,7 @@ import { LoadErrorComponent } from '../../../shared/load-error/load-error.compon
 import { LoadingSpinnerComponent } from '../../../shared/loading-spinner/loading-spinner.component';
 import { ChessBoardComponent, UserBoardMove } from '../../../shared/pgn-viewer/chess-board.component';
 import { START_FEN } from '../../../shared/pgn-viewer/pgn-parser';
+import { cardDate } from '../../../shared/player-card/card-lang';
 import { TrainColor } from '../../../shared/repertoire/repertoire-color.util';
 import { whiteToMove } from '../../../shared/chess/fen-side';
 import { localizeSan } from '../../../shared/chess/keyboard-move.util';
@@ -61,7 +62,7 @@ import { openTreePlayerDialog } from './tree-player-dialog.component';
 import { TreePlayerGamesComponent } from './tree-player-games.component';
 import { TreePlayerGamesService } from './tree-player-games.service';
 import { TreePlayerRowComponent } from './tree-player-row.component';
-import { PlayerRole, TreePlayer, playerColor } from './tree-player.util';
+import { PlayerRole, TreePlayer } from './tree-player.util';
 
 /** So viele Antworten merkt sich die Seite (je Stellung, Farbe und Auswahl). */
 const CACHE_MAX = 300;
@@ -235,15 +236,25 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   /** Seine Partien stehen in der Spielervorbereitung; ohne deren Recht fehlt die Auswahl, ein gemerkter Spieler gilt nicht. */
   readonly canFilterPlayer = computed(() => this.auth.has('prep.view'));
   readonly player = computed(() => (this.canFilterPlayer() ? this.prefs.player() : null));
-  /** Seine Züge oder die seiner Gegner, je nachdem, wer am Zug ist. */
+  /** Seine Züge oder die seiner Gegner, je nachdem, wer am Zug ist. Seine Farbe steht in der Statistik selbst: nach einem Farbwechsel
+   *  gehört die gezeigte Antwort des Baums noch zur alten Farbe. */
   readonly playerText = computed((): string | null => {
     const player = this.player(), a = this.answer(), position = this.shownPopularity();
     if (!player || !a || !position) return null;
     this.translate.currentLang();
     if (this.popularity.tooDeep()) return this.translate.instant('repertoire.mergedTree.player.tooDeep');
     const key = position.total === 0 ? 'none'
-      : (whiteToMove(a.fen) === (playerColor(a.color, player.role) === 'w') ? 'by' : 'against') + (position.total === 1 ? 'One' : '');
+      : (whiteToMove(a.fen) === (position.playerColor === 'w') ? 'by' : 'against') + (position.total === 1 ? 'One' : '');
     return this.translate.instant(`repertoire.mergedTree.player.${key}`, { name: player.name, count: position.total });
+  });
+
+  /** Satz an der Spielerzeile, wenn nur seine jüngsten Partien gezählt sind (wie auf `/prep`). */
+  readonly playerLimitText = computed((): string | null => {
+    const limit = this.player() && this.popularity.limit();
+    if (!limit) return null;
+    const lang = this.translate.currentLang() || 'en';
+    return this.translate.instant('repertoire.mergedTree.player.limited',
+      { loaded: limit.loaded.toLocaleString(lang), total: limit.total.toLocaleString(lang), since: cardDate(limit.since, lang) });
   });
 
   readonly canOpenGames = computed(() => !this.popularity.tooDeep() && (this.shownPopularity()?.total ?? 0) > 0);
@@ -290,10 +301,11 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   setPlayer(player: TreePlayer | null): void {
     const scope = this.scope();
     if (!scope) return;
+    // Ein gerade gewählter Spieler beginnt mit den Zügen, auch wenn die Adresse noch `games=1` trägt.
+    if ((!player || !this.player()) && this.playerGames.listOpen()) this.playerGames.drop('list');
     this.prefs.player.set(player);
     this.prefs.save(scope);
     this.loadPopularity();
-    if (!player && this.playerGames.listOpen()) this.playerGames.drop('list');
   }
 
   private loadPopularity(): void {
