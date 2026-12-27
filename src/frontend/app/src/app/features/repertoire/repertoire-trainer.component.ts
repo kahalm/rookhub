@@ -20,6 +20,7 @@ import { PreferencesService } from '../../core/preferences.service';
 import { RepertoireTrainingService, LineStateDto, RepertoireMeta, RepertoireOpponent, SrConfigDto } from './repertoire-training.service';
 import { TrainerSrSync } from './repertoire-trainer-sr-sync';
 import { buildToleranceGraph } from './repertoire-tree.util';
+import { loadToleranceGraph } from './repertoire-tolerance-loader';
 import { chapterColorsOf, mergeChapterColorsFromServer, storeRepertoireColor, TrainColor } from '../../shared/repertoire/repertoire-color.util';
 import { SrConfigDialogComponent } from './sr-config-dialog.component';
 import { ParsedGame, exceedsSyncLimits, parsePgnTextWithSource } from '../../shared/pgn-viewer/pgn-parser';
@@ -489,12 +490,15 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
 
   /** Session aus PGN + SR-Zuständen aufbauen (frisch vom Server oder aus der Offline-Kopie). */
   private async initSession(pgn: string, states: LineStateDto[]): Promise<void> {
-    this.s.graph = buildToleranceGraph(pgn);
     // Info-Linien (Erklärungen, siehe isInfoLineGame) werden nicht abgefragt — weder im Quiz noch im
     // Lern-Modus, und „Alle in den Pool" nimmt sie nicht auf. Ansehen kann man sie in der Linienliste.
     // Das GANZE Repertoire, in Portionen (0.712.0) — vorher fragte der Trainer nur die ersten 2 MB/500 Partien ab.
-    const parsed = exceedsSyncLimits(pgn) ? await parsePgnTextParallel(pgn) : parsePgnTextWithSource(pgn);
+    // Große Repertoires lesen Worker, die geduldeten Züge daneben in einem eigenen.
+    const [graph, parsed] = exceedsSyncLimits(pgn)
+      ? await Promise.all([loadToleranceGraph(pgn), parsePgnTextParallel(pgn)])
+      : [buildToleranceGraph(pgn), parsePgnTextWithSource(pgn)];
     if (this.destroyed) return;   // während des Zerlegens verlassen (F3-025)
+    this.s.graph = graph;
     this.allLines = parsed.filter(p => !isInfoLineGame(p.raw)).map(p => p.game);
     this.rawByLine = new WeakMap(parsed.map(p => [p.game, p.raw] as [ParsedGame, string]));
     // Trainingsfarbe je Kapitel automatisch erkennen + manuelle Overrides drüberlegen. Dadurch

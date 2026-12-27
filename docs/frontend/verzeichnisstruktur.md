@@ -102,7 +102,7 @@ app/src/app/
   `accepted.delete(expectedSan)` steckt im Kern, der `expected` zuerst prüft. Der Lern-Modus gibt
   bewusst eine LEERE Alternativen-Liste mit (er duldet keine). Der Graph des Trainers
   (`buildToleranceGraph`) liest nur Partien mit `[%alt]`-Marke und fehlt ganz, wenn es keine gibt: alle Züge durchzuspielen
-  hielt einen Kurs mit 1 000 Linien rund 8 s an. Unangetastet: `pendingWrong`/
+  hielt einen Kurs mit 1 000 Linien rund 8 s an. Große Repertoires rechnen ihn im Worker (`repertoire-tolerance-loader.ts`). Unangetastet: `pendingWrong`/
   Mausrutscher/Streak, `lineHadWrong` als Urteil über die LINIE, der Eval-Vergleich und die
   Anzeige (`expectedDisplay`, `movesInLine`, `currentMovePrettyLabel`) — dort ist SAN Text für
   Menschen. `normSan` bleibt bestehen (es speist `lineKeyFromSans`, den handgespiegelten Gegenpart
