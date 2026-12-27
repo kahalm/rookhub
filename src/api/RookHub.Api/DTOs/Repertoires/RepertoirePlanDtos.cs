@@ -50,6 +50,8 @@ public sealed class PlanRuleDto
     /// <c>:K</c> (König noch auf dem Ausgangsfeld) oder Figur + Feld (<c>o:Pf4</c>); <c>z:Nf3</c> = der Gegner hat gerade das gespielt.</summary>
     public string? Feature { get; set; }
     public bool Negated { get; set; }
+    /// <summary>Weitere Bedingungen, die zugleich gelten (nur selbst zusammengestellte Regeln).</summary>
+    public List<PlanConditionDto> And { get; set; } = new();
     public int Hits { get; set; }
     public int Total { get; set; }
     public int Missed { get; set; }
@@ -68,6 +70,9 @@ public sealed class PlanRuleDto
     /// <summary>Andere Merkmale, die die Stellungen genauso aufteilen (nur <c>where</c>, nur unter den Vorschlägen): gleiche Zahlen, gleiche Belege.</summary>
     public List<PlanReasonDto> Same { get; set; } = new();
 }
+
+/// <summary>Eine Bedingung: Merkmal vorhanden oder (<c>Negated</c>) nicht.</summary>
+public sealed record PlanConditionDto(string Feature, bool Negated);
 
 /// <summary>Eine andere Begründung derselben Regel, mit eigener Kennung zum Festhalten.</summary>
 public sealed record PlanReasonDto(string Key, string Feature, bool Negated);

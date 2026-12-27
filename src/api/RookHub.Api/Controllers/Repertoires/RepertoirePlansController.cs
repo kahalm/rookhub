@@ -28,6 +28,12 @@ public class RepertoirePlansController(RepertoirePlanService plans, RepertoirePl
         CancellationToken ct, [FromQuery] bool variations = false)
         => Ok(await plans.CompareAsync(GetUserId(), id, chapter, moves, ct, variations));
 
+    /// <summary>Eine Regel zu ihrer Kennung (<c>key</c>), auch mit mehreren Bedingungen zugleich; unlesbar → 400.</summary>
+    [HttpGet("rule")]
+    public async Task<ActionResult<PlanRuleDto>> Rule(int id, [FromQuery] string? chapter, [FromQuery] string? key, CancellationToken ct,
+        [FromQuery] bool variations = false)
+        => Ok(await plans.RuleAsync(GetUserId(), id, chapter, key, ct, variations));
+
     /// <summary>Festgehaltene Merkregeln des Kapitels (übernommen und verworfen), jede mit den Zahlen von heute.</summary>
     [HttpGet("rules")]
     public async Task<ActionResult<List<SavedPlanRuleDto>>> Rules(int id, [FromQuery] string? chapter, CancellationToken ct,

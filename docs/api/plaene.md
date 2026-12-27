@@ -12,6 +12,7 @@ keinen Index und nichts neu einzulesen.
 | GET | `/api/repertoires/{id}/plans/chapters` | `{ repertoireName, chapters: [{ name, lines, color }] }` in der Reihenfolge der PGN |
 | GET | `/api/repertoires/{id}/plans?chapter=<Name>` | Auswertung des Kapitels, siehe unten |
 | GET | `/api/repertoires/{id}/plans/compare?chapter=<Name>&moves=<SAN>&moves=<SAN>` | zwei bis vier eigene Züge gegenübergestellt, siehe „Züge vergleichen“; sonst 400 |
+| GET | `/api/repertoires/{id}/plans/rule?chapter=<Name>&key=<Kennung>` | eine Regel mit den Zahlen von heute, auch mit mehreren Bedingungen; unlesbare Kennung 400 |
 | GET | `/api/repertoires/{id}/plans/rules?chapter=<Name>` | festgehaltene Merkregeln des Kapitels, siehe „Merkregeln festhalten“ |
 | PUT | `/api/repertoires/{id}/plans/rules` | Rumpf `{ chapter, key, dismissed, text, note, positions, variations }`: legt an oder ändert, Antwort die Regel |
 | DELETE | `/api/repertoires/{id}/plans/rules/{ruleId}` | löst eine festgehaltene Regel (204) |
@@ -66,8 +67,11 @@ Kapitel. Festgehaltene Regeln gehören dem Konto: Besitzer und Empfänger haben 
   vorn. Vorrang hat die, auf deren Feld die Figur vom Zielfeld aus wirkt („Lb2, wenn kein Bauer auf d4 steht“, nicht „auf g6“);
   sie darf dafür bis zu 10 Prozentpunkte Trefferquote schlechter sein. Danach zählt die Quote, dann, was man am schnellsten sieht.
 - **Andere Begründungen:** `same[]` (nur `where`) nennt bis zu vier weitere Merkmale, die genauso trennen, je mit `key`, `feature`,
-  `negated`; Zahlen und Belege sind die der Regel. Im Client wird jede eine eigene Regel (`withReasons`), wählbar unter „Andere
-  Begründung“ und einzeln zu übernehmen oder zu verwerfen.
+  `negated`; Zahlen und Belege sind die der Regel. Im Client wird jede eine eigene Regel (`withReasons`), unter „Begründungen“
+  anzukreuzen.
+- **Mehrere Bedingungen zugleich:** `w|c1|Bb2|m:Pd4|-|m:Pb3|+` (höchstens vier) zählt die Stellungen, in denen alle zutreffen; die erste steht
+  in `feature`/`negated`, die weiteren in `and[]`. Vorgeschlagen werden solche Regeln nicht, der Nutzer kreuzt sie zusammen. Die
+  Zahlen liefert `GET …/plans/rule`, gespeichert wird die Kennung wie jede andere.
 - Schlagzüge und der Normalfall (ein Zielfeld in mindestens 80 % der Stellungen) bekommen keine `where`-Regel;
   Zurückschlagen auf demselben Feld keine `reply`-Regel; eine Voraussetzung, die in mindestens 90 % der Linien steht,
   keine `order`-Regel.

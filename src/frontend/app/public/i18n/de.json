@@ -9203,6 +9203,7 @@
     },
     "rule": {
       "where": "[a], [c].",
+      "and": "und",
       "order": "[a] erst nach [b].",
       "reply": "Auf [b] folgt [a].",
       "pair": "Spielt der Gegner [b], gehört [a] dazu."
@@ -9322,8 +9323,9 @@
       "evidence": "Belege ({{count}})",
       "exceptions": "Ausnahmen ({{count}})",
       "counter": "Andere Fälle ({{count}})",
-      "reasons": "Andere Begründung ({{count}})",
-      "reasonsLabel": "Begründung auswählen",
+      "reasons": "Begründungen ({{count}})",
+      "reasonsHint": "Kreuz an, was für dich der Grund ist. Mehrere gelten zusammen.",
+      "reasonsFailed": "Die Begründungen ließen sich nicht zusammen auswerten.",
       "emptyTaken": "Keine weiteren Vorschläge bei dieser Einstellung: Du hast alle übernommen oder verworfen.",
       "obvious": "Selbstverständlich ({{count}})",
       "obviousDesc": "Sonst ginge der Zug nicht oder kostete eine Figur. Das muss man sich nicht extra merken."
@@ -9342,6 +9344,7 @@
     "saved": {
       "title": "Meine Merkregeln",
       "keep": "Übernehmen",
+      "reword": "Umformulieren",
       "isKept": "Übernommen",
       "dismiss": "Verwerfen",
       "edit": "Umformulieren oder Notiz",

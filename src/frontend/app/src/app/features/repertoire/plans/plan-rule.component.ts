@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, input, viewChild } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SanPipe } from '../../../shared/chess/san.pipe';
 import { CountPipe } from '../../../shared/format/count';
@@ -22,12 +22,12 @@ export function sentenceParts(template: string): { slot: 'a' | 'b' | 'c' | null;
   imports: [SanPipe, CountPipe, TranslatePipe],
   template: `
     @if (text(); as own) { <p class="sentence own">{{ own }}</p> }
-    <p class="sentence" [class.suggested]="!!text()">
+    <p #suggested class="sentence" [class.suggested]="!!text()">
       <!-- Ohne Leerraum zwischen den Stücken: sonst stünde vor Komma und Punkt ein Leerzeichen. -->
       @for (p of parts('plans.rule.' + rule().kind | translate); track $index) {@switch (p.slot) {
         @case ('a') {<b>{{ ownDots() }}{{ rule().san | san }}</b>}
         @case ('b') {<b>{{ rule().kind === 'order' ? ownDots() : oppDots() }}{{ rule().other | san }}</b>}
-        @case ('c') {@if (condition(); as c) {<span>{{ c.key | translate: { square: c.params['square'], move: oppDots() + ((c.move ?? '') | san) } }}</span>}}
+        @case ('c') {@for (c of conditions(); track $index) {<span>{{ $first ? '' : ' ' + ('plans.rule.and' | translate) + ' ' }}{{ c.key | translate: { square: c.params['square'], move: oppDots() + ((c.move ?? '') | san) } }}</span>}}
         @default {<span>{{ p.text }}</span>}
       }}
     </p>
@@ -82,12 +82,16 @@ export class PlanRuleComponent {
   /** Eigener Wortlaut einer übernommenen Regel: steht dann oben, der vorgeschlagene Satz klein darunter. */
   readonly text = input<string | null>(null);
 
+  private readonly suggested = viewChild.required<ElementRef<HTMLElement>>('suggested');
+  /** Der vorgeschlagene Satz, wie er dasteht (Sprache und Zugschreibweise des Nutzers). */
+  sentence(): string { return (this.suggested().nativeElement.textContent ?? '').replace(/\s+/g, ' ').trim(); }
+
   readonly parts = sentenceParts;
   readonly ownDots = computed(() => this.color() === 'b' ? '…' : '');
   readonly oppDots = computed(() => this.color() === 'w' ? '…' : '');
-  readonly condition = computed(() => {
+  readonly conditions = computed(() => {
     const r = this.rule();
-    return r.feature ? featureText(r.feature, r.negated, this.color()) : null;
+    return r.feature ? [{ feature: r.feature, negated: r.negated }, ...(r.and ?? [])].map(c => featureText(c.feature, c.negated, this.color())) : [];
   });
   readonly otherwise = computed(() => this.rule().otherwise.map(s => this.ownDots() + s).join(', '));
 }

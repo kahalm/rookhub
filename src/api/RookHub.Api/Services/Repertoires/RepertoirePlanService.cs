@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs.Repertoires;
 using RookHub.Api.Exceptions;
+using RookHub.Api.Models;
 
 namespace RookHub.Api.Services.Repertoires;
 
@@ -43,6 +44,14 @@ public class RepertoirePlanService(AppDbContext db)
         if (sans.Count is < RepertoirePlanAnalysis.MinCompare or > RepertoirePlanAnalysis.MaxCompare)
             throw new DomainValidationException("Choose two to four different moves.");
         return (await AnalyzeAsync(userId, repertoireId, chapter, variations, ct)).Analysis.Compare(sans);
+    }
+
+    /// <summary>Eine Regel zu ihrer Kennung, mit den Zahlen von heute — für zusammengestellte Begründungen, die nicht unter den Vorschlägen stehen.</summary>
+    public async Task<PlanRuleDto> RuleAsync(int userId, int repertoireId, string? chapter, string? key, CancellationToken ct, bool variations = false)
+    {
+        if (string.IsNullOrWhiteSpace(key) || key.Length > RepertoirePlanRule.MaxKey) throw new DomainValidationException("Rule key is missing or too long.");
+        var (analysis, _, _) = await AnalyzeAsync(userId, repertoireId, chapter, variations, ct);
+        return analysis.Evaluate(key.Trim()) ?? throw new DomainValidationException("Unknown rule.");
     }
 
     /// <summary>Die Auswertung selbst — für Aufrufer, die gespeicherte Regeln gegen den heutigen Stand prüfen.</summary>

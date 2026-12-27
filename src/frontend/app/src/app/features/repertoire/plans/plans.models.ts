@@ -27,6 +27,8 @@ export interface PlanRule {
   other?: string | null;
   feature?: string | null;
   negated: boolean;
+  /** Weitere Bedingungen, die zugleich gelten. */
+  and?: { feature: string; negated: boolean }[];
   hits: number;
   total: number;
   missed: number;

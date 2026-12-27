@@ -51,6 +51,6 @@ public sealed partial class RepertoirePlanAnalysis
         if (events.Count == 0 || san.Contains('x') || events.Any(e => !e.First || e.Origin != events[0].Origin)) return null;
         var all = FirstMoves(events[0].Origin);
         return Conditions(all, san, OwnFeatures(events[0].Origin, all))
-            .Select(c => Where(events[0].Origin, san, c.Feature, c.Negated)).FirstOrDefault(r => r.Level <= 0);
+            .Select(c => Where(events[0].Origin, san, [(c.Feature, c.Negated)])).FirstOrDefault(r => r.Level <= 0);
     }
 }

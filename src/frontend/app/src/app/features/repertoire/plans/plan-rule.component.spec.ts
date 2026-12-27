@@ -6,7 +6,7 @@ import { testRule } from './plans.util.spec';
 
 const TEXTS = {
   plans: {
-    rule: { where: '[a], [c].', order: '[a] only after [b].', reply: 'Against [b], play [a].', pair: 'When the opponent plays [b], [a] belongs with it.' },
+    rule: { where: '[a], [c].', and: 'and', order: '[a] only after [b].', reply: 'Against [b], play [a].', pair: 'When the opponent plays [b], [a] belongs with it.' },
     feature: { white: { N: 'when a white knight is on {{square}}', short: 'when White has castled short' }, justPlayed: 'right after {{move}}' },
     stat: {
       where: 'holds in {{hits}} of {{total}} positions', whereMissed: 'also {{count}} times without', otherwise: 'otherwise {{moves}}',
@@ -44,6 +44,11 @@ describe('PlanRuleComponent', () => {
     expect(r.sentence).toBe('…Be7, when a white knight is on c3.');
     expect(r.stat).toEqual(['holds in 6 of 6 positions', 'also 1 times without', 'otherwise …Bb4+, …Bd6']);
     expect(r.el.classList.contains('weak')).toBeFalse();
+  });
+
+  it('mehrere Bedingungen stehen mit „und“ im Satz', () => {
+    const r = render(testRule({ feature: 'o:Nc3', and: [{ feature: 'o:O-O', negated: false }] }));
+    expect(r.sentence).toBe('…Be7, when a white knight is on c3 and when White has castled short.');
   });
 
   it('Wohin für Weiß ohne „…“, der letzte Zug des Gegners mit', () => {

@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
-import { PlanChapter, PlanChapters, PlanCompare, SavePlanRuleRequest, SavedPlanRule } from './plans.models';
+import { PlanChapter, PlanChapters, PlanCompare, PlanRule, SavePlanRuleRequest, SavedPlanRule } from './plans.models';
 import { withReasons } from './plans.util';
 
 /** Seite „Pläne“ eines Repertoires (docs/api/plaene.md). */
@@ -22,6 +22,11 @@ export class RepertoirePlansService {
   compare(repertoireId: number, chapter: string, moves: readonly string[], variations = false): Observable<PlanCompare> {
     return this.http.get<PlanCompare>(`/api/repertoires/${repertoireId}/plans/compare`,
       { params: { ...this.params(chapter, variations), moves: [...moves] } });
+  }
+
+  /** Eine Regel zu ihrer Kennung, auch mit mehreren Bedingungen zugleich. */
+  rule(repertoireId: number, chapter: string, key: string, variations = false): Observable<PlanRule> {
+    return this.http.get<PlanRule>(`/api/repertoires/${repertoireId}/plans/rule`, { params: { ...this.params(chapter, variations), key } });
   }
 
   /** `variations` steht nur in der Anfrage, wenn Nebenvarianten mitzählen. */

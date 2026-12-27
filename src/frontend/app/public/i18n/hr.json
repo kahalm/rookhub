@@ -9203,6 +9203,7 @@
     },
     "rule": {
       "where": "[a], [c].",
+      "and": "i",
       "order": "[a] tek nakon [b].",
       "reply": "Na [b] slijedi [a].",
       "pair": "Kad protivnik odigra [b], uz to ide [a]."
@@ -9322,8 +9323,9 @@
       "evidence": "Primjeri ({{count}})",
       "exceptions": "Iznimke ({{count}})",
       "counter": "Ostali slučajevi ({{count}})",
-      "reasons": "Drugo obrazloženje ({{count}})",
-      "reasonsLabel": "Odaberi obrazloženje",
+      "reasons": "Obrazloženja ({{count}})",
+      "reasonsHint": "Označi što je za tebe razlog. Više njih vrijedi zajedno.",
+      "reasonsFailed": "Obrazloženja se nisu mogla zajedno procijeniti.",
       "emptyTaken": "Uz ovu postavku nema daljnjih prijedloga: sve je preuzeto ili odbačeno.",
       "obvious": "Samo po sebi jasno ({{count}})",
       "obviousDesc": "Inače potez ne bi bio moguć ili bi stajao figuru. To ne treba posebno pamtiti."
@@ -9342,6 +9344,7 @@
     "saved": {
       "title": "Moja pravila",
       "keep": "Preuzmi",
+      "reword": "Preformuliraj",
       "isKept": "Preuzeto",
       "dismiss": "Odbaci",
       "edit": "Preformuliraj ili dodaj bilješku",

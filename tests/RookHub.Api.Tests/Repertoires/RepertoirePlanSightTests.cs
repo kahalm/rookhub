@@ -31,6 +31,24 @@ public class RepertoirePlanSightTests
     }
 
     [Fact]
+    public void Evaluate_SeveralConditions_CountOnlyWhereAllHold()
+    {
+        var analysis = RepertoirePlanAnalysis.Build(PlanTestLines.Source(Lines), 'w');
+
+        // Ohne …d5 bleiben zwei der drei Stellungen mit Lb2; die dritte ist jetzt eine Ausnahme.
+        var rule = analysis.Evaluate("w|c1|Bb2|m:Pd4|-|o:Pd5|-")!;
+        Assert.Equal((2, 2, 1), (rule.Hits, rule.Total, rule.Missed));
+        Assert.Equal(("m:Pd4", true), (rule.Feature, rule.Negated));
+        Assert.Equal([new PlanConditionDto("o:Pd5", true)], rule.And);
+        Assert.Equal("w|c1|Bb2", rule.Group);
+        Assert.Equal("w|c1|Bb2|m:Pd4|-|o:Pd5|-", rule.Key);
+        // Halbe Bedingung, unbekanntes Vorzeichen, mehr als vier.
+        Assert.Null(analysis.Evaluate("w|c1|Bb2|m:Pd4|-|o:Pd5"));
+        Assert.Null(analysis.Evaluate("w|c1|Bb2|m:Pd4|-|o:Pd5|?"));
+        Assert.Null(analysis.Evaluate("w|c1|Bb2|a|+|b|+|c|+|d|+|e|+"));
+    }
+
+    [Fact]
     public void Where_BlockedLine_DoesNotCount()
     {
         // Wie oben, aber auf c3 steht der eigene Springer im Weg: d4 sieht der Läufer nicht, die gewöhnliche Reihenfolge gilt.

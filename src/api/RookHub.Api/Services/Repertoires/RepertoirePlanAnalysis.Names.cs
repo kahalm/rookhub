@@ -72,9 +72,10 @@ public sealed partial class RepertoirePlanAnalysis
         var p = key.Split('|');
         switch (p[0])
         {
-            case "w" when p.Length == 5:
+            case "w" when p.Length >= 5:
                 p[2] = NameOf(true, p[2], p[1]);
-                if (p[3].StartsWith("z:", StringComparison.Ordinal)) p[3] = "z:" + NameOf(false, p[3][2..]);
+                for (int i = 3; i < p.Length; i += 2)
+                    if (p[i].StartsWith("z:", StringComparison.Ordinal)) p[i] = "z:" + NameOf(false, p[i][2..]);
                 break;
             case "o" when p.Length == 3:
                 p[1] = NameOf(true, p[1]);

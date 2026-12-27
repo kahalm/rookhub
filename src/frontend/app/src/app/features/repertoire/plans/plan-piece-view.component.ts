@@ -10,6 +10,7 @@ import { PieceOverview, PieceTarget, boardFen, ownOrigins, pieceOverview, spotOf
 import { PlanRuleComponent, sentenceParts } from './plan-rule.component';
 import { PlanRuleActionsComponent } from './plan-rule-actions.component';
 import { PlanRuleReasonsComponent } from './plan-rule-reasons.component';
+import { PlanReasonsStore } from './plan-reasons.store';
 import { PlanSavedStore } from './plan-saved.store';
 import { PlanSpotCardComponent } from './plan-spot-card.component';
 
@@ -70,7 +71,7 @@ export const TARGET_PREVIEW = 4;
               @if (ruleFor(t); as r) {
                 <app-plan-rule [rule]="r" [color]="chapter().color" [lineCount]="chapter().lines.length" [text]="saved?.get(r.key)?.text ?? null">
                   <div class="rule-tools"><app-plan-rule-actions [ruleKey]="r.key" />
-                    <app-plan-rule-reasons [rules]="rulesFor(t)" [current]="r.key" [color]="chapter().color" (pick)="choose(r, $event)" /></div>
+                    <app-plan-rule-reasons [rules]="rulesFor(t)" [color]="chapter().color" /></div>
                 </app-plan-rule>
               } @else {
                 <div class="note">
@@ -165,8 +166,7 @@ export class PlanPieceViewComponent {
   protected readonly saved = inject(PlanSavedStore, { optional: true });
   private readonly chosen = signal<string | null>(null);
   private readonly open = signal<ReadonlySet<string>>(new Set());
-  /** Gewählte Begründung je Entscheidung. */
-  private readonly reason = signal<ReadonlyMap<string, string>>(new Map());
+  private readonly reasons = inject(PlanReasonsStore);
 
   /** Alle eigenen Figuren, die im Kapitel ziehen, in Brettreihenfolge. */
   readonly movers = computed(() => {
@@ -213,17 +213,15 @@ export class PlanPieceViewComponent {
   rulesFor(t: PieceTarget): PlanRule[] {
     const origin = this.origin();
     const mine = this.chapter().rules.filter(r => r.kind === 'where' && r.origin === origin && r.san === t.san);
-    const kept = mine.find(r => this.saved?.isKept(r.key));
+    const kept = this.saved?.keptFor(`w|${origin}|${t.san}`)?.rule;
     return kept ? [kept] : mine.filter(r => r.level <= this.level() && !this.saved?.isDismissed(r.key));
   }
 
-  /** Die gezeigte: die unter „Andere Begründung“ gewählte, sonst die beste. */
+  /** Die gezeigte: mit den angekreuzten Begründungen, sonst die beste. */
   ruleFor(t: PieceTarget): PlanRule | null {
     const rules = this.rulesFor(t);
-    return rules.find(r => r.key === this.reason().get(r.group)) ?? rules[0] ?? null;
+    return rules.length ? this.reasons.shown(rules).rule : null;
   }
-
-  choose(rule: PlanRule, key: string): void { this.reason.set(new Map(this.reason()).set(rule.group, key)); }
 
   isOpen(t: PieceTarget): boolean { return this.open().has(this.origin() + t.san); }
 

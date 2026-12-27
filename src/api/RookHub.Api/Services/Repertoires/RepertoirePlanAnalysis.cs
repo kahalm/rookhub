@@ -258,7 +258,7 @@ public sealed partial class RepertoirePlanAnalysis
         var p = CurrentKey(key ?? "").Split('|');
         return p[0] switch
         {
-            "w" when p.Length == 5 && p[4] is "+" or "-" => Where(p[1], p[2], p[3], p[4] == "-"),
+            "w" when ReadConditions(p) is { } conditions => Where(p[1], p[2], conditions),
             "o" when p.Length == 3 => Order(p[1], p[2]),
             "r" when p.Length == 3 => Reply(p[1], p[2]),
             "p" when p.Length == 3 => Pair(p[1], p[2]),
@@ -312,9 +312,9 @@ public sealed partial class RepertoirePlanAnalysis
                 if (san.Key.Contains('x') || san.Count() >= .8 * all.Count) continue;
                 foreach (var c in Conditions(all, san.Key, excluded))
                 {
-                    var rule = Where(group.Key, san.Key, c.Feature, c.Negated);
+                    var rule = Where(group.Key, san.Key, [(c.Feature, c.Negated)]);
                     if (rule.Level == NoLevel) continue;
-                    rule.Same = c.Same.Select(s => new PlanReasonDto(WhereKey(group.Key, san.Key, s.Feature, s.Negated), s.Feature, s.Negated)).ToList();
+                    rule.Same = c.Same.Select(s => new PlanReasonDto(WhereKey(group.Key, san.Key, [s]), s.Feature, s.Negated)).ToList();
                     rules.Add(rule);
                 }
             }
@@ -376,7 +376,24 @@ public sealed partial class RepertoirePlanAnalysis
 
     private sealed record Condition(string Feature, bool Negated, List<(string Feature, bool Negated)> Same);
 
-    private static string WhereKey(string origin, string san, string feature, bool negated) => $"w|{origin}|{san}|{feature}|{(negated ? "-" : "+")}";
+    /// <summary>So viele Bedingungen gelten in einer Regel höchstens zusammen.</summary>
+    public const int MaxConditions = 4;
+
+    private static string WhereKey(string origin, string san, IEnumerable<(string Feature, bool Negated)> conditions) =>
+        $"w|{origin}|{san}|" + string.Join('|', conditions.Select(c => $"{c.Feature}|{(c.Negated ? "-" : "+")}"));
+
+    /// <summary>Die Bedingungen einer <c>where</c>-Kennung (<c>w|c1|Bb2|m:Pd4|-|m:Pb3|+</c>), <c>null</c> = unlesbar.</summary>
+    private static List<(string Feature, bool Negated)>? ReadConditions(string[] p)
+    {
+        if (p.Length < 5 || p.Length % 2 == 0 || (p.Length - 3) / 2 > MaxConditions) return null;
+        var result = new List<(string, bool)>();
+        for (int i = 3; i < p.Length; i += 2)
+        {
+            if (p[i + 1] is not ("+" or "-")) return null;
+            result.Add((p[i], p[i + 1] == "-"));
+        }
+        return result;
+    }
 
     private static bool Passes((double Accuracy, double Precision, double Coverage, int Support) t, int a, int b, int nA, int nB) =>
         a >= t.Support && a + b > 0 && a / (double)(a + b) >= t.Precision - Eps && a >= t.Coverage * nA - Eps
@@ -395,26 +412,29 @@ public sealed partial class RepertoirePlanAnalysis
         return p + (negated ? .5 : 0);
     }
 
-    private PlanRuleDto Where(string origin, string san, string feature, bool negated)
+    /// <summary>Mehrere Bedingungen gelten zusammen: gezählt werden die Stellungen, in denen alle zutreffen.</summary>
+    private PlanRuleDto Where(string origin, string san, IReadOnlyList<(string Feature, bool Negated)> conditions)
     {
+        bool Fits(Ev e) => conditions.All(c => Holds(e, c.Feature, c.Negated));
         var all = FirstMoves(origin);
         var mine = all.Where(e => e.San == san).ToList();
         var other = all.Where(e => e.San != san).ToList();
-        var hit = mine.Where(e => Holds(e, feature, negated)).ToList();
-        var wrong = other.Where(e => Holds(e, feature, negated)).ToList();
-        var counter = other.Where(e => !Holds(e, feature, negated)).ToList();
+        var hit = mine.Where(Fits).ToList();
+        var wrong = other.Where(Fits).ToList();
+        var counter = other.Where(e => !Fits(e)).ToList();
         int a = hit.Count, b = wrong.Count, nA = mine.Count, nB = other.Count;
         var level = nA >= 2 && nB >= 1 ? LevelOf(WhereLevels, t => Passes(t, a, b, nA, nB)) : NoLevel;
         return new PlanRuleDto
         {
-            Key = WhereKey(origin, san, feature, negated),
+            Key = WhereKey(origin, san, conditions),
             Group = $"w|{origin}|{san}",
             Kind = "where",
             Origin = origin,
             Piece = PieceOf(origin),
             San = san,
-            Feature = feature,
-            Negated = negated,
+            Feature = conditions[0].Feature,
+            Negated = conditions[0].Negated,
+            And = conditions.Skip(1).Select(c => new PlanConditionDto(c.Feature, c.Negated)).ToList(),
             Hits = a,
             Total = a + b,
             Missed = nA - a,
@@ -422,7 +442,7 @@ public sealed partial class RepertoirePlanAnalysis
             Weak = all.Count > 0 && (a + nB - b) / (double)all.Count < .85,
             Obvious = IsObvious(mine, other),
             Evidence = Spots(hit),
-            Exceptions = Spots(mine.Where(e => !Holds(e, feature, negated)).Concat(wrong)),
+            Exceptions = Spots(mine.Where(e => !Fits(e)).Concat(wrong)),
             Counter = Spots(counter),
             Otherwise = counter.GroupBy(e => e.San).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)
                 .Select(g => g.Key).Take(3).ToList(),

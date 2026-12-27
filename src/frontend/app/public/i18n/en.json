@@ -9203,6 +9203,7 @@
     },
     "rule": {
       "where": "[a] [c].",
+      "and": "and",
       "order": "[a] only after [b].",
       "reply": "Against [b], play [a].",
       "pair": "When the opponent plays [b], [a] belongs with it."
@@ -9322,8 +9323,9 @@
       "evidence": "Evidence ({{count}})",
       "exceptions": "Exceptions ({{count}})",
       "counter": "Other cases ({{count}})",
-      "reasons": "Other reason ({{count}})",
-      "reasonsLabel": "Choose the reason",
+      "reasons": "Reasons ({{count}})",
+      "reasonsHint": "Tick what the reason is for you. Several apply together.",
+      "reasonsFailed": "The reasons could not be evaluated together.",
       "emptyTaken": "No further suggestions at this setting: you have kept or dismissed them all.",
       "obvious": "Self-evident ({{count}})",
       "obviousDesc": "Otherwise the move would be impossible or would lose a piece. No need to memorise it."
@@ -9342,6 +9344,7 @@
     "saved": {
       "title": "My rules",
       "keep": "Keep",
+      "reword": "Reword",
       "isKept": "Kept",
       "dismiss": "Dismiss",
       "edit": "Reword or add a note",

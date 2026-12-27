@@ -52,6 +52,21 @@ public class RepertoirePlanServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task RuleAsync_EvaluatesAKey_AndRejectsUnreadableOnes()
+    {
+        var user = await CreateUserAsync("a");
+        var rep = await CreateRepertoireAsync(user, PlanTestLines.Pgn("Läufer", PlanTestLines.Bishop));
+
+        var rule = await _service.RuleAsync(user, rep.Id, "Läufer", "w|c7|c5|o:Bf4|+|m:O-O|+", default);
+
+        Assert.Equal((3, 3), (rule.Hits, rule.Total));
+        Assert.Single(rule.And);
+        await Assert.ThrowsAsync<DomainValidationException>(() => _service.RuleAsync(user, rep.Id, "Läufer", "quatsch", default));
+        await Assert.ThrowsAsync<DomainValidationException>(() => _service.RuleAsync(user, rep.Id, "Läufer", " ", default));
+        await Assert.ThrowsAsync<NotFoundException>(() => _service.RuleAsync(user + 1, rep.Id, "Läufer", "o|a6|b5", default));
+    }
+
+    [Fact]
     public async Task ChapterAsync_ComputesFromThePgn_WithGameIndexOfTheRepertoire()
     {
         var user = await CreateUserAsync("a");

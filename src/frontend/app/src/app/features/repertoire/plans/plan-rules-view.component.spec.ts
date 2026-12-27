@@ -1,6 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { signal } from '@angular/core';
+import { of } from 'rxjs';
+import { PlanReasonsStore } from './plan-reasons.store';
+import { RepertoirePlansService } from './plans.service';
 import { PlanRulesViewComponent } from './plan-rules-view.component';
 import { PlanSavedStore } from './plan-saved.store';
 import { SavedPlanRule } from './plans.models';
@@ -13,7 +16,7 @@ export function fakeSavedStore(items: SavedPlanRule[] = []) {
   const store = {
     items: list, busy: signal<ReadonlySet<string>>(new Set()),
     kept: () => list().filter(i => !i.dismissed), dismissed: () => list().filter(i => i.dismissed),
-    get, isKept: (key: string) => get(key)?.dismissed === false, isDismissed: (key: string) => get(key)?.dismissed === true,
+    get, keptFor: (group: string) => list().find(i => !i.dismissed && i.key.startsWith(group)) ?? null, isKept: (key: string) => get(key)?.dismissed === false, isDismissed: (key: string) => get(key)?.dismissed === true,
     keep: jasmine.createSpy('keep'), dismiss: jasmine.createSpy('dismiss'), save: jasmine.createSpy('save'),
     release: jasmine.createSpy('release'), load: jasmine.createSpy('load'),
   };
@@ -23,9 +26,11 @@ export const savedRule = (part: Partial<SavedPlanRule>): SavedPlanRule =>
   ({ id: 1, key: 'w|f8|Be7|o:Nc3|+', dismissed: false, updatedAt: '2026-01-01T00:00:00Z', rule: testChapter().rules[0], ...part });
 
 describe('PlanRulesViewComponent', () => {
+  const api = { rule: jasmine.createSpy('rule') };
+
   function create(level = 0, change?: (c: ReturnType<typeof testChapter>) => void, store?: ReturnType<typeof fakeSavedStore>) {
     TestBed.configureTestingModule({
-      providers: [provideTranslateService(), ...(store ? [{ provide: PlanSavedStore, useValue: store }] : [])],
+      providers: [provideTranslateService(), PlanReasonsStore, { provide: RepertoirePlansService, useValue: api }, ...(store ? [{ provide: PlanSavedStore, useValue: store }] : [])],
     });
     const fixture = TestBed.createComponent(PlanRulesViewComponent);
     const chapter = testChapter();
@@ -86,7 +91,7 @@ describe('PlanRulesViewComponent', () => {
     expect(count(el, 'app-plan-spot-card')).toBe(0);
   });
 
-  it('„Andere Begründung“ stellt die Formulierungen derselben Entscheidung zur Wahl und schließt die Stellen', () => {
+  it('„Begründungen“ zum Ankreuzen: mehrere gelten zusammen, der Server zählt neu, eine bleibt stehen', () => {
     const fixture = create(0, c => c.rules.push(testRule({ key: 'w|f8|Be7|o:Nf3|-', group: 'w|f8|Be7', feature: 'o:Nf3', negated: true })));
     const c = fixture.componentInstance;
     const el: HTMLElement = fixture.nativeElement;
@@ -100,12 +105,19 @@ describe('PlanRulesViewComponent', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     toggle.click();
     fixture.detectChanges();
-    const options = el.querySelectorAll<HTMLInputElement>('mat-radio-button input');
-    expect([...options].map(o => o.checked)).toEqual([true, false]);
-    options[1].click();
+    const boxes = () => [...el.querySelectorAll<HTMLInputElement>('mat-checkbox input')];
+    expect(boxes().map(o => [o.checked, o.disabled])).toEqual([[true, true], [false, false]]);
+    const both = testRule({ key: 'w|f8|Be7|o:Nc3|+|o:Nf3|-', group: 'w|f8|Be7', feature: 'o:Nc3', and: [{ feature: 'o:Nf3', negated: true }], hits: 1, total: 1 });
+    api.rule.and.returnValue(of(both));
+    boxes()[1].click();
+    fixture.detectChanges();
+    expect(api.rule.calls.mostRecent().args[2]).toBe('w|f8|Be7|o:Nc3|+|o:Nf3|-');
+    expect(c.current(group)).toBe(both);
+    expect(count(el, 'app-plan-spot-card')).toBe(0);
+    boxes()[0].click();
     fixture.detectChanges();
     expect(c.current(group).key).toBe('w|f8|Be7|o:Nf3|-');
-    expect(count(el, 'app-plan-spot-card')).toBe(0);
+    expect(boxes().map(o => [o.checked, o.disabled])).toEqual([[false, false], [true, true]]);
     // Fällt die gewählte weg, steht wieder die beste.
     expect(c.current({ ...group, rules: group.rules.slice(0, 1) }).key).toBe('w|f8|Be7|o:Nc3|+');
   });
@@ -127,6 +139,30 @@ describe('PlanRulesViewComponent', () => {
     el.querySelector<HTMLButtonElement>('button.dismiss')!.click();
     expect(store.keep).toHaveBeenCalledOnceWith('w|f8|Be7|o:Nc3|+');
     expect(store.dismiss).toHaveBeenCalledOnceWith('w|f8|Be7|o:Nc3|+');
+  });
+
+  it('„Umformulieren“ öffnet den Satz als Feld und übernimmt ihn in eigenen Worten, unverändert ohne eigenen Wortlaut', async () => {
+    const store = fakeSavedStore();
+    const fixture = create(0, undefined, store);
+    const el: HTMLElement = fixture.nativeElement;
+    const open = async () => {
+      el.querySelector<HTMLButtonElement>('button.reword')!.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      return el.querySelector<HTMLTextAreaElement>('form.edit textarea')!;
+    };
+    const submit = () => el.querySelector<HTMLButtonElement>('form.edit button[type=submit]')!.click();
+    let area = await open();
+    expect(area.value).toBe(el.querySelector('.sentence')!.textContent!.trim());
+    submit();
+    expect(store.save.calls.mostRecent().args.slice(0, 2)).toEqual(['w|f8|Be7|o:Nc3|+', { dismissed: false, text: null }]);
+    area.value = ' Mit Springer c3 nach e7 ';
+    area.dispatchEvent(new Event('input'));
+    submit();
+    expect(store.save.calls.mostRecent().args[1]).toEqual({ dismissed: false, text: 'Mit Springer c3 nach e7' });
+    store.save.calls.mostRecent().args[2]();
+    fixture.detectChanges();
+    expect(count(el, 'form.edit')).toBe(0);
   });
 
   it('eine übernommene Regel nimmt ihre ganze Entscheidung aus den Vorschlägen, eine verworfene nur sich', () => {

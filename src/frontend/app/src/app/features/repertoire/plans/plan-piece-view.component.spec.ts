@@ -2,12 +2,15 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideTranslateService } from '@ngx-translate/core';
 import { ChessBoardComponent } from '../../../shared/pgn-viewer/chess-board.component';
+import { of } from 'rxjs';
 import { PlanPieceViewComponent } from './plan-piece-view.component';
+import { PlanReasonsStore } from './plan-reasons.store';
+import { RepertoirePlansService } from './plans.service';
 import { testChapter } from './plans.util.spec';
 
 describe('PlanPieceViewComponent', () => {
   function create(level = 0) {
-    TestBed.configureTestingModule({ providers: [provideTranslateService()] });
+    TestBed.configureTestingModule({ providers: [provideTranslateService(), PlanReasonsStore, { provide: RepertoirePlansService, useValue: { rule: () => of(testChapter().rules[0]) } }] });
     const fixture = TestBed.createComponent(PlanPieceViewComponent);
     fixture.componentRef.setInput('chapter', testChapter());
     fixture.componentRef.setInput('level', level);
@@ -88,7 +91,9 @@ describe('PlanPieceViewComponent', () => {
     fixture.detectChanges();
     fixture.nativeElement.querySelector('button.reasons').click();
     fixture.detectChanges();
-    fixture.nativeElement.querySelectorAll('mat-radio-button input')[1].click();
+    fixture.nativeElement.querySelectorAll('mat-checkbox input')[1].click();
+    fixture.detectChanges();
+    fixture.nativeElement.querySelectorAll('mat-checkbox input')[0].click();
     fixture.detectChanges();
     expect(c.ruleFor(target)!.feature).toBe('m:Pe6');
   });

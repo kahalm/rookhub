@@ -9203,6 +9203,7 @@
     },
     "rule": {
       "where": "[a], [c].",
+      "and": "és",
       "order": "[a] csak [b] után.",
       "reply": "[b] után [a] következik.",
       "pair": "Ha az ellenfél [b] lépést játszik, [a] tartozik hozzá."
@@ -9322,8 +9323,9 @@
       "evidence": "Példák ({{count}})",
       "exceptions": "Kivételek ({{count}})",
       "counter": "Egyéb esetek ({{count}})",
-      "reasons": "Más indok ({{count}})",
-      "reasonsLabel": "Válassz indokot",
+      "reasons": "Indokok ({{count}})",
+      "reasonsHint": "Jelöld be, mi az indok számodra. Több együtt érvényes.",
+      "reasonsFailed": "Az indokokat nem sikerült együtt kiértékelni.",
       "emptyTaken": "Ennél a beállításnál nincs több javaslat: mindet megtartottad vagy elvetetted.",
       "obvious": "Magától értetődő ({{count}})",
       "obviousDesc": "Különben a lépés nem lenne lehetséges, vagy egy tisztbe kerülne. Ezt nem kell külön megjegyezni."
@@ -9342,6 +9344,7 @@
     "saved": {
       "title": "Saját szabályaim",
       "keep": "Megtartás",
+      "reword": "Átfogalmazás",
       "isKept": "Megtartva",
       "dismiss": "Elvetés",
       "edit": "Átfogalmazás vagy jegyzet",

@@ -28,6 +28,8 @@ export class PlanSavedStore {
   private readonly byKey = computed(() => new Map(this.items().map(i => [i.key, i])));
 
   get(key: string): SavedPlanRule | null { return this.byKey().get(key) ?? null; }
+  /** Die übernommene Regel zu einer Entscheidung, gleich mit welchen Begründungen. */
+  keptFor(group: string): SavedPlanRule | null { return this.kept().find(i => i.key === group || i.key.startsWith(group + '|')) ?? null; }
   isKept(key: string): boolean { return this.get(key)?.dismissed === false; }
   isDismissed(key: string): boolean { return this.get(key)?.dismissed === true; }
 

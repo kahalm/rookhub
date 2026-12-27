@@ -23,6 +23,7 @@ import { sequence } from './plans.util';
 import { PlanPieceViewComponent } from './plan-piece-view.component';
 import { PlanPinTrayComponent } from './plan-pin-tray.component';
 import { PlanPins } from './plan-pins.store';
+import { PlanReasonsStore } from './plan-reasons.store';
 import { PlanSavedStore } from './plan-saved.store';
 import { PlanCompareViewComponent } from './plan-compare-view.component';
 import { PlanSetupsViewComponent } from './plan-setups-view.component';
@@ -53,7 +54,7 @@ function storedLevel(): number {
     TranslatePipe, HelpHintComponent, IconLabelDirective, LoadErrorComponent, LoadingSpinnerComponent, SanPipe, CountPipe,
     PlanPieceViewComponent,
   ],
-  providers: [PlanPins, PlanSavedStore],
+  providers: [PlanPins, PlanSavedStore, PlanReasonsStore],
   templateUrl: './repertoire-plans.component.html',
   styleUrl: './repertoire-plans.component.scss',
 })
@@ -65,6 +66,7 @@ export class RepertoirePlansComponent {
   private readonly translate = inject(TranslateService);
   private readonly pins = inject(PlanPins);
   private readonly saved = inject(PlanSavedStore);
+  private readonly reasons = inject(PlanReasonsStore);
 
   readonly id = Number(this.route.snapshot.paramMap.get('id'));
   readonly views = VIEWS;
@@ -129,6 +131,7 @@ export class RepertoirePlansComponent {
     this.selected.set(name);
     this.pins.clear();
     this.saved.load(this.id, name, this.variations());
+    this.reasons.load(this.id, name, this.variations());
     this.chapterLoading.set(true);
     this.chapterError.set(null);
     this.api.chapter(this.id, name, this.variations()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
