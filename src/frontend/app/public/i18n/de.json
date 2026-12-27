@@ -5948,6 +5948,15 @@
     }
   },
   "endgames": {
+    "guide": {
+      "open": "So geht’s",
+      "goal": "Ziel",
+      "mirrored": "Deine eigene Stellung kann gespiegelt oder gedreht sein. Der Weg bleibt derselbe.",
+      "steps": "Schritt für Schritt",
+      "basics": "Grundlagen",
+      "example": "Beispiel",
+      "mistakes": "Typische Fehler"
+    },
     "title": "Endspieltrainer",
     "intro": "Spiel Grundendspiele gegen einen Bot aus, der sich so lange wie möglich wehrt.",
     "help": "Grundmatts: Du hast die Figuren und ziehst zuerst, der Bot spielt den blanken König. Matt gewinnt; Patt, 50 Züge ohne Schlagen, dreimal dieselbe Stellung oder der Verlust der letzten Figur ist Remis.\n\nFiguren auf beiden Seiten: Du wählst deine Seite, der Bot spielt die andere mit Turm oder Dame. Verschlechtert einer deiner Züge das Ergebnis, sagt es die Seite sofort, und du kannst es noch einmal versuchen.\n\nZüge kannst du zurücknehmen, dann zählt die Partie aber nicht für dein bestes Ergebnis. Mit Konto gilt dein Fortschritt auf allen deinen Geräten, ohne Konto nur auf diesem.",

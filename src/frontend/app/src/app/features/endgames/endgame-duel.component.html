@@ -4,6 +4,7 @@
       <a mat-icon-button routerLink="/endgames" [appIconLabel]="'endgames.back' | translate"><mat-icon>arrow_back</mat-icon></a>
       <h1>{{ 'endgames.duels.' + d.id + '.title' | translate }}</h1>
       <app-help-hint [text]="'endgames.duelHelp' | translate" />
+      <app-endgame-guide-button [guide]="guide()!" />
     </div>
   }
   @if (failed()) {

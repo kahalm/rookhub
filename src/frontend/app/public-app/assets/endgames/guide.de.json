@@ -1,0 +1,869 @@
+{
+ "queen": {
+  "goal": "Dräng den König mit der Dame an den Rand, hol deinen eigenen König heran und setz dann matt.",
+  "steps": [
+   {"title":"Einen Springerzug Abstand halten","text":"Stell die Dame so, dass sie einen Springerzug vom König entfernt steht. Dort kann er sie nicht angreifen, und sie nimmt ihm viele Felder.","fen":"8/8/2Q5/4k3/8/8/8/4K3 b - - 1 1","arrows":[["h1","c6"]],"circles":["e5"]},
+   {"title":"Dem König nachziehen","text":"Macht der König einen Schritt, macht die Dame denselben Schritt. So wird sein Platz immer kleiner, ganz ohne Schach.","fen":"8/8/2Q5/5k2/8/8/8/4K3 w - - 2 2","arrows":[["e5","f5"],["c6","d6"]]},
+   {"title":"Am Rand einsperren","text":"Steht der König am Rand, hör mit dem Nachziehen auf. Stell die Dame auf die Linie daneben: Hier kann er die h-Linie nicht mehr verlassen.","fen":"6Q1/8/8/7k/8/8/8/4K3 b - - 7 4","circles":["g4","g5","g6"]},
+   {"title":"Deinen König holen","text":"Die Dame bleibt stehen, jetzt läuft dein König. Er muss bis auf zwei Felder an den anderen König heran.","fen":"6Q1/8/7k/8/8/8/8/4K3 w - - 8 5","arrows":[["e1","d2"],["d2","e3"],["e3","f4"]]},
+   {"title":"Mattsetzen","text":"Setz die Dame direkt vor den König. Dein König deckt sie, und es bleibt kein Feld mehr.","fen":"6Q1/8/8/7k/5K2/8/8/8 w - - 14 8","arrows":[["g8","g5"],["f4","g5"]]}
+  ],
+  "example": {
+   "fen": "8/8/8/4k3/8/8/8/4K2Q w - - 0 1",
+   "side": "w",
+   "end": "mate",
+   "moves": [
+    {"san":"Qc6","text":"Ein Springerzug Abstand zum König."},
+    {"san":"Kf5"},
+    {"san":"Qd6","text":"Der König ging nach rechts, die Dame auch."},
+    {"san":"Kg5"},
+    {"san":"Qe6"},
+    {"san":"Kh5"},
+    {"san":"Qg8","text":"Der König steht am Rand. Die Dame sperrt die g-Linie, jetzt braucht sie nicht mehr zu ziehen."},
+    {"san":"Kh6"},
+    {"san":"Kd2","text":"Nun kommt dein König."},
+    {"san":"Kh5"},
+    {"san":"Ke3"},
+    {"san":"Kh6"},
+    {"san":"Kf4"},
+    {"san":"Kh5"},
+    {"san":"Qg5#","text":"Matt, die Dame ist vom König gedeckt."}
+   ]
+  },
+  "mistakes": [
+   {"text":"Patt: Steht der König in der Ecke und die Dame einen Springerzug entfernt, hat er kein Feld, aber auch kein Schach. Das ist remis.","fen":"7k/8/6Q1/8/8/8/8/4K3 b - - 0 1","circles":["g8","g7","h7"]},
+   {"text":"Die Dame ungedeckt neben den König stellen: Er schlägt sie, und die Partie ist remis."},
+   {"text":"Nur Schach geben: Allein kann die Dame nicht mattsetzen. Nutze die Züge, um deinen König zu holen."}
+  ]
+ },
+ "rook": {
+  "goal": "Sperr den König mit dem Turm in einen Kasten, mach den Kasten mit Hilfe deines Königs immer kleiner und setz am Rand matt.",
+  "steps": [
+   {"title":"Den Weg abschneiden","text":"Stell den Turm auf eine Reihe oder Linie, über die der König nicht hinweg kann. Von hier an kommt er nicht mehr auf die untere Bretthälfte.","fen":"8/8/4k3/7R/8/4K3/8/8 b - - 1 1","arrows":[["h1","h5"]],"circles":["d5","e5","f5"]},
+   {"title":"Den König heranführen","text":"Dein König geht dem anderen entgegen. Allein kommt der Turm nicht weiter.","fen":"8/8/3k4/7R/8/4K3/8/8 w - - 2 2","arrows":[["e3","e4"]]},
+   {"title":"Opposition: jetzt Schach","text":"Stehen sich die Könige mit einem Feld dazwischen gegenüber, heißt das Opposition. Bist du dann am Zug, gib von der Seite Schach: Dein König nimmt die Felder davor, also muss der andere zurück.","fen":"8/8/3k4/7R/3K4/8/8/8 w - - 6 4","arrows":[["h5","h6"]],"circles":["d4","d6"]},
+   {"title":"Den Kasten verkleinern","text":"Der Turm sperrt jetzt Reihe und Linie zugleich: Der König sitzt in einem Kasten aus sechs Feldern. Dein König deckt den Turm und läuft dann außen herum. So nimmt er dem anderen ein Feld nach dem anderen, und der Turm hält den Kasten zu.","fen":"8/2k5/3R4/4K3/8/8/8/8 b - - 11 6","circles":["a7","b7","c7","a8","b8","c8"]},
+   {"title":"Wartezug und Matt","text":"Fehlt am Ende nur, dass der andere ziehen muss, mach mit dem Turm einen Wartezug auf derselben Reihe. Der König muss in die Ecke, und der Turm setzt am Rand matt.","fen":"8/k1K5/3R4/8/8/8/8/8 w - - 22 12","arrows":[["d6","e6"]]}
+  ],
+  "example": {
+   "fen": "8/8/4k3/8/8/4K3/8/7R w - - 0 1",
+   "side": "w",
+   "end": "mate",
+   "moves": [
+    {"san":"Rh5","text":"Die fünfte Reihe ist gesperrt."},
+    {"san":"Kd6"},
+    {"san":"Ke4"},
+    {"san":"Kc6"},
+    {"san":"Kd4"},
+    {"san":"Kd6"},
+    {"san":"Rh6+","text":"Die Könige stehen in Opposition, also Schach. Der König muss eine Reihe zurück."},
+    {"san":"Kd7"},
+    {"san":"Ke5","text":"Dein König rückt nach."},
+    {"san":"Kc7"},
+    {"san":"Rd6","text":"Der Kasten: Der König hat nur noch sechs Felder."},
+    {"san":"Kc8"},
+    {"san":"Ke6"},
+    {"san":"Kc7"},
+    {"san":"Ke7"},
+    {"san":"Kb8"},
+    {"san":"Kd8","text":"Dein König geht außen herum."},
+    {"san":"Kb7"},
+    {"san":"Kd7","text":"Jetzt muss Schwarz ziehen und verliert das nächste Feld."},
+    {"san":"Ka8"},
+    {"san":"Kc7"},
+    {"san":"Ka7"},
+    {"san":"Re6","text":"Ein Wartezug: Der König muss in die Ecke."},
+    {"san":"Ka8"},
+    {"san":"Ra6#"}
+   ]
+  },
+  "mistakes": [
+   {"text":"Den Turm einstellen: Greift der König den Turm an, deck ihn oder zieh ihn auf derselben Reihe weit weg."},
+   {"text":"Patt in der Ecke: Hier steht der König nicht im Schach und hat kein Feld. Das ist remis.","fen":"k7/1R6/1K6/8/8/8/8/8 b - - 0 1","circles":["a7","b8"]},
+   {"text":"Zu früh Schach geben: Stehen die Könige nicht in Opposition, weicht der König nach vorn aus, und der Kasten ist offen."}
+  ]
+ },
+ "rooks": {
+  "goal": "Dräng den König mit beiden Türmen Reihe um Reihe an den Rand. Deinen König brauchst du dafür nicht.",
+  "steps": [
+   {"title":"Eine Reihe sperren","text":"Ein Turm sperrt die Reihe vor dem König. Weiter nach unten kommt er nicht.","fen":"8/8/8/4k3/R7/8/8/1R2K3 b - - 1 1","arrows":[["a1","a4"]],"circles":["d4","e4","f4"]},
+   {"title":"Abwechselnd Schach geben","text":"Der andere Turm gibt eine Reihe weiter Schach. Der König muss zurück, weil der erste Turm die Reihe davor sperrt.","fen":"8/8/8/3k4/R7/8/8/1R2K3 w - - 2 2","arrows":[["b1","b5"]],"circles":["c4","d4","e4"]},
+   {"title":"Angegriffen? Weit weg ziehen","text":"Greift der König einen Turm an, zieh ihn auf derselben Reihe ans andere Ende des Bretts. Die Reihe bleibt gesperrt.","fen":"8/8/2k5/1R6/R7/8/8/4K3 w - - 4 3","arrows":[["b5","h5"]]},
+   {"title":"Die Treppe bis zum Matt","text":"Stehen beide Türme weit weg auf verschiedenen Linien, geht es Reihe um Reihe weiter: Schach, Schach, Matt.","fen":"8/8/2k5/7R/6R1/8/8/4K3 w - - 8 5","arrows":[["g4","g6"],["h5","h7"],["g6","g8"]]}
+  ],
+  "example": {
+   "fen": "8/8/8/4k3/8/8/8/RR2K3 w - - 0 1",
+   "side": "w",
+   "end": "mate",
+   "moves": [
+    {"san":"Ra4","text":"Die vierte Reihe ist gesperrt."},
+    {"san":"Kd5"},
+    {"san":"Rb5+","text":"Der erste Schritt der Treppe."},
+    {"san":"Kc6","text":"Der König greift den Turm an."},
+    {"san":"Rh5","text":"Ans andere Ende, die fünfte Reihe bleibt zu."},
+    {"san":"Kb6"},
+    {"san":"Rg4","text":"Auch der zweite Turm geht hinüber, auf eine andere Linie. So stehen sich die Türme nicht im Weg."},
+    {"san":"Kc6"},
+    {"san":"Rg6+"},
+    {"san":"Kd7"},
+    {"san":"Rh7+"},
+    {"san":"Ke8"},
+    {"san":"Rg8#","text":"Matt: Ein Turm sperrt die siebte Reihe, der andere gibt Schach."}
+   ]
+  },
+  "mistakes": [
+   {"text":"Dem angegriffenen Turm nicht helfen: Schau vor jedem Schach, ob der König einen Turm schlagen kann."},
+   {"text":"Beide Türme auf dieselbe Linie stellen: Dann versperrt einer dem anderen den Weg, und die Treppe stockt."}
+  ]
+ },
+ "bishops": {
+  "goal": "Bau mit beiden Läufern eine Wand, treib den König mit Hilfe deines Königs in eine Ecke und setz dort matt.",
+  "steps": [
+   {"title":"Die Wand","text":"Stell die Läufer nebeneinander. Zusammen sperren sie zwei Diagonalen in jede Richtung, und der König kommt nicht mehr durch.","fen":"8/8/8/3k4/8/3BB3/8/4K3 b - - 3 2","arrows":[["d3","a6"],["d3","h7"],["e3","a7"],["e3","h6"]],"circles":["c5","c4","d4","e4"]},
+   {"title":"Den König dazunehmen","text":"Die Läufer halten die Wand, dein König rückt nach. Er nimmt dem anderen die Felder, auf denen er sonst durchkäme.","fen":"8/8/8/4k3/8/3BB3/8/4K3 w - - 4 3","arrows":[["e1","d2"]]},
+   {"title":"Die Wand vorschieben","text":"Schieb die Läufer Schritt für Schritt vor. Hier nimmt der Läufer dem König c6 und d7. Prüf vor jedem Zug, ob ein Loch entsteht oder ein Läufer ungedeckt neben dem König steht.","fen":"8/2k5/8/8/1BB5/2K5/8/8 w - - 14 8","arrows":[["c4","b5"]],"circles":["c6","d7"]},
+   {"title":"In die Ecke","text":"Das Matt kommt in der Ecke oder direkt daneben. Bring deinen König zwei Felder neben den anderen, so dass der nur noch dort pendelt.","fen":"8/k1K5/2B5/8/1B6/8/8/8 b - - 27 14","arrows":[["d7","c7"]],"circles":["a8"]},
+   {"title":"Zwei Läuferschachs","text":"Am Ende gibt erst der eine Läufer Schach, dann der andere. Jeder Zug muss ein Schach sein oder dem König ein Feld lassen.","fen":"k1B5/2K5/8/8/1B6/8/8/8 w - - 32 17","arrows":[["c8","b7"],["b4","c5"]]}
+  ],
+  "example": {
+   "fen": "8/8/8/4k3/8/8/3BB3/4K3 w - - 0 1",
+   "side": "w",
+   "end": "mate",
+   "moves": [
+    {"san":"Be3"},
+    {"san":"Kd5"},
+    {"san":"Bd3","text":"Die Wand steht: Nach unten kommt der König nicht mehr."},
+    {"san":"Ke5"},
+    {"san":"Kd2","text":"Dein König hilft mit."},
+    {"san":"Kd6"},
+    {"san":"Bc4","text":"Der Läufer nimmt d5 und e6."},
+    {"san":"Kc7"},
+    {"san":"Bc5","text":"Beide Läufer stehen wieder nebeneinander, weiter vorn."},
+    {"san":"Kc6"},
+    {"san":"Bb4","text":"Der König griff den Läufer an. Er weicht aus und bleibt auf seiner Diagonale."},
+    {"san":"Kb7"},
+    {"san":"Kc3"},
+    {"san":"Kc7"},
+    {"san":"Bb5","text":"Der Läufer nimmt c6 und d7."},
+    {"san":"Kb6"},
+    {"san":"Kc4","text":"Dein König deckt beide Läufer."},
+    {"san":"Ka7"},
+    {"san":"Bc6","text":"Jetzt sind auch a8 und b7 gesperrt."},
+    {"san":"Kb6"},
+    {"san":"Kd5"},
+    {"san":"Ka7"},
+    {"san":"Kd6"},
+    {"san":"Kb8"},
+    {"san":"Kd7","text":"Der König darf nicht mehr zur Mitte zurück."},
+    {"san":"Ka7"},
+    {"san":"Kc7"},
+    {"san":"Ka6"},
+    {"san":"Bd7","text":"Der Läufer will nach c8."},
+    {"san":"Ka7"},
+    {"san":"Bc8","text":"Jetzt bleibt nur die Ecke."},
+    {"san":"Ka8"},
+    {"san":"Bb7+"},
+    {"san":"Ka7"},
+    {"san":"Bc5#","text":"Matt mit dem zweiten Läufer."}
+   ]
+  },
+  "mistakes": [
+   {"text":"Patt in der Ecke: Der König steht nicht im Schach und hat kein Feld. Gib auf den letzten Zügen Schach oder lass ihm ein Feld.","fen":"7k/2B5/4B1K1/8/8/8/8/8 b - - 0 1","circles":["g8","g7","h7"]},
+   {"text":"Einen Läufer ungedeckt neben den König stellen: Mit einem Läufer allein gibt es kein Matt."}
+  ]
+ },
+ "bishop-knight-corner": {
+  "goal": "Der König steht schon bei der richtigen Ecke: Halt ihn dort fest und setz mit Springer und Läufer matt.",
+  "steps": [
+   {"title":"Die richtige Ecke erkennen","text":"Erzwingen lässt sich das Matt nur in einer Ecke, die die Farbe deines Läufers hat. Hier ist der Läufer weißfeldrig, also passt a8.","fen":"8/k7/8/2K5/8/3B4/8/4N3 w - - 0 1","circles":["a8","h1"]},
+   {"title":"Den Ausgang schließen","text":"Der Läufer nimmt b7 und c8, dein König die Felder daneben. Der andere König hat nur noch drei Felder am Rand.","fen":"1k6/8/B1K5/8/8/8/8/4N3 b - - 3 2","arrows":[["d3","a6"]],"circles":["b7","c8","c7","b6"]},
+   {"title":"Dein König nach b6","text":"Auf b6 steht dein König einen Springerzug von der Ecke entfernt. Er sperrt a7 und b7, übrig bleiben a8 und b8.","fen":"k7/8/BK6/8/8/8/8/4N3 b - - 7 4","arrows":[["b5","b6"]],"circles":["a8","b8"]},
+   {"title":"Den Springer holen","text":"Jetzt hat der Springer Zeit. Er soll genau dann Schach geben, wenn der König auf b8 steht.","fen":"1k6/8/BK6/8/1N6/8/8/8 w - - 12 7","arrows":[["b4","c6"]],"circles":["b8"]},
+   {"title":"Läufer setzt matt","text":"Der Springer nimmt b8, der König muss in die Ecke, und der Läufer setzt matt.","fen":"k7/8/BKN5/8/8/8/8/8 w - - 14 8","arrows":[["a6","b7"]]}
+  ],
+  "example": {
+   "fen": "8/k7/8/2K5/8/3B4/8/4N3 w - - 0 1",
+   "side": "w",
+   "end": "mate",
+   "moves": [
+    {"san":"Kc6"},
+    {"san":"Kb8"},
+    {"san":"Ba6","text":"Der Läufer sperrt b7 und c8, der König kommt nicht mehr heraus."},
+    {"san":"Ka7"},
+    {"san":"Kb5","text":"Der König greift den Läufer an, also deckst du ihn."},
+    {"san":"Ka8"},
+    {"san":"Kb6","text":"Der beste Platz für deinen König."},
+    {"san":"Kb8"},
+    {"san":"Nc2","text":"Erst jetzt läuft der Springer los."},
+    {"san":"Ka8"},
+    {"san":"Nb4"},
+    {"san":"Kb8"},
+    {"san":"Nc6+","text":"Schach zur richtigen Zeit: Der König steht auf b8."},
+    {"san":"Ka8"},
+    {"san":"Bb7#"}
+   ]
+  },
+  "mistakes": [
+   {"text":"Patt: Kommt der Springer nach c6, während der König auf a8 steht, hat der kein Feld und kein Schach. Steht er auf a8 und dein Springer noch auf b4, gib zuerst mit dem Läufer auf b7 Schach und setz dann mit dem Springer auf c6 matt.","fen":"k7/8/BKN5/8/8/8/8/8 b - - 0 1","circles":["b8","a7","b7"]},
+   {"text":"Mit dem Springer Schach geben, bevor der Ausgang zu ist: Der König läuft in die Mitte, und alles beginnt von vorn."}
+  ]
+ },
+ "bishop-knight-w": {
+  "goal": "Treib den König am Rand entlang aus der falschen Ecke in die Ecke, die die Farbe deines Läufers hat.",
+  "steps": [
+   {"title":"Falsche und richtige Ecke","text":"Der Läufer läuft auf den weißen Feldern. In der schwarzen Ecke h8 lässt sich das Matt nicht erzwingen, der König muss nach a8.","fen":"6k1/5N2/5K2/8/4B3/8/8/8 w - - 0 1","circles":["a8"]},
+   {"title":"Zuerst die Ecke absperren","text":"Der Läufer deckt g8, der König darf nicht zurück in die falsche Ecke. Dein König und der Springer sperren die übrigen Felder.","fen":"5k2/5N1B/5K2/8/8/8/8/8 b - - 3 2","arrows":[["f5","h7"]],"circles":["g8"]},
+   {"title":"Der Springer läuft ein W","text":"Der Springer geht von f7 über e5, d7 und c5 nach b7. Sein Weg sieht aus wie ein W und nimmt dem König am Rand ein Feld nach dem anderen.","fen":"4k3/5N1B/5K2/8/8/8/8/8 w - - 4 3","arrows":[["f7","e5"],["e5","d7"],["d7","c5"],["c5","b7"]]},
+   {"title":"Dein König geht mit","text":"Während der Springer springt, geht dein König auf der sechsten Reihe mit: e6, d6, c6. Der Läufer macht Wartezüge und deckt die Felder seiner Farbe.","fen":"4k3/3N4/5K2/3B4/8/8/8/8 w - - 12 7","arrows":[["f6","e6"],["e6","d6"],["d6","c6"]]},
+   {"title":"Nicht ausreißen lassen","text":"Der Springer hat auf b7 Schach gegeben, jetzt geht dein König nach c6. Damit ist der andere König bei der richtigen Ecke gefangen.","fen":"2k5/1N3B2/3K4/8/8/8/8/8 w - - 24 13","arrows":[["d6","c6"]],"circles":["a8"]},
+   {"title":"Matt in der Ecke","text":"Das Ende kennst du aus der Etappe Ecke: Der Springer nimmt ein Feld mit Schach, der Läufer setzt matt.","fen":"8/k1K5/3N4/8/2B5/8/8/8 w - - 34 18","arrows":[["d6","c8"],["c4","d5"]]}
+  ],
+  "example": {
+   "fen": "6k1/5N2/5K2/8/4B3/8/8/8 w - - 0 1",
+   "side": "w",
+   "end": "mate",
+   "moves": [
+    {"san":"Bf5"},
+    {"san":"Kf8"},
+    {"san":"Bh7","text":"Das Feld g8 ist zu, der König muss weg von der falschen Ecke."},
+    {"san":"Ke8"},
+    {"san":"Ne5","text":"Der erste Strich des W."},
+    {"san":"Kd8","text":"Der König versucht zu entkommen."},
+    {"san":"Be4","text":"Der Läufer kommt rechtzeitig zurück und deckt b7 und c6."},
+    {"san":"Ke8"},
+    {"san":"Bd5","text":"Ein Wartezug: Schwarz muss ziehen."},
+    {"san":"Kf8"},
+    {"san":"Nd7+","text":"Der zweite Strich."},
+    {"san":"Ke8"},
+    {"san":"Ke6"},
+    {"san":"Kd8"},
+    {"san":"Kd6"},
+    {"san":"Ke8"},
+    {"san":"Be6"},
+    {"san":"Kd8"},
+    {"san":"Bf7","text":"Jetzt ist e8 zu."},
+    {"san":"Kc8"},
+    {"san":"Nc5","text":"Der dritte Strich."},
+    {"san":"Kd8"},
+    {"san":"Nb7+","text":"Das W ist fertig."},
+    {"san":"Kc8"},
+    {"san":"Kc6","text":"Dein König sperrt den Ausgang."},
+    {"san":"Kb8"},
+    {"san":"Nd6","text":"Der Springer nimmt b7 und c8."},
+    {"san":"Ka7"},
+    {"san":"Bc4","text":"Der Läufer nimmt a6."},
+    {"san":"Kb8"},
+    {"san":"Kb6"},
+    {"san":"Ka8"},
+    {"san":"Kc7"},
+    {"san":"Ka7"},
+    {"san":"Nc8+","text":"Der Springer nimmt a7."},
+    {"san":"Ka8"},
+    {"san":"Bd5#"}
+   ]
+  },
+  "mistakes": [
+   {"text":"Den König zur Mitte entwischen lassen: Überleg vor jedem Zug, wohin er laufen kann. Nach dem ersten Springerzug versucht er es hier über d8 und c7."},
+   {"text":"Die 50-Züge-Regel vergessen: Aus der falschen Ecke dauert es bei bestem Spiel hier 19 Züge. Planloses Schachgeben kostet zu viel Zeit."}
+  ]
+ },
+ "bishop-knight-free": {
+  "goal": "Dräng den König aus der Mitte an den Rand und führ ihn dann mit dem W-Manöver in die Ecke deiner Läuferfarbe.",
+  "steps": [
+   {"title":"Die Mitte nehmen","text":"Hol zuerst deinen König. König, Läufer und Springer stellen sich gemeinsam in die Mitte.","fen":"8/8/2k5/8/8/8/4K3/2BN4 w - - 2 2","arrows":[["e2","d3"]]},
+   {"title":"Felder aufteilen","text":"Der Läufer deckt die Felder seiner Farbe, der Springer die der anderen Farbe. Dein König steht nah dabei und schließt die Lücke.","fen":"8/8/8/2k5/5B2/3K4/1N6/8 b - - 7 4","circles":["c4","d4","d6"]},
+   {"title":"An den Rand drängen","text":"Rück mit dem König nach, sobald der andere zurückweicht. Gute Verteidiger laufen in die Ecke, in der das Matt nicht geht.","fen":"8/8/k2B4/8/2K5/8/1N6/8 w - - 12 7","arrows":[["c4","c5"]],"circles":["a8"]},
+   {"title":"Die falsche Ecke schließen","text":"Hier läuft der Läufer auf den schwarzen Feldern, a8 ist also die falsche Ecke. Springer und Läufer nehmen a8 und b8, der König muss am Rand entlang.","fen":"8/k1B5/1NK5/8/8/8/8/8 b - - 21 11","arrows":[["a4","b6"]],"circles":["a8","b8"]},
+   {"title":"Weiter mit dem W","text":"Jetzt läuft der Springer sein W, hier von b6 über d5, b4 und d3 nach b2. Der König wird zur Ecke a1 getrieben. Übe das in der Etappe W-Manöver.","fen":"1B6/8/1NK5/k7/8/8/8/8 w - - 24 13","arrows":[["b6","d5"],["d5","b4"],["b4","d3"],["d3","b2"]],"circles":["a1"]}
+  ],
+  "example": {
+   "fen": "8/8/8/3k4/8/8/8/2BNK3 w - - 0 1",
+   "side": "w",
+   "end": "mate",
+   "moves": [
+    {"san":"Ke2","text":"Der König zuerst."},
+    {"san":"Kc6"},
+    {"san":"Kd3"},
+    {"san":"Kd5"},
+    {"san":"Bf4"},
+    {"san":"Kc5"},
+    {"san":"Nb2","text":"Der Springer deckt c4, der Läufer d6."},
+    {"san":"Kb4"},
+    {"san":"Bd6+"},
+    {"san":"Ka5"},
+    {"san":"Kc4","text":"Der andere König steht am Rand, deiner rückt nach."},
+    {"san":"Ka6"},
+    {"san":"Kc5"},
+    {"san":"Kb7"},
+    {"san":"Na4","text":"Springer und König nehmen b6 und c6."},
+    {"san":"Ka7"},
+    {"san":"Kc6"},
+    {"san":"Ka8","text":"Die falsche Ecke: Hier geht kein erzwungenes Matt."},
+    {"san":"Bc7"},
+    {"san":"Ka7"},
+    {"san":"Nb6","text":"Die Ecke ist zu. Jetzt beginnt das W-Manöver."},
+    {"san":"Ka6"},
+    {"san":"Bb8","text":"Der Läufer nimmt a7, der König muss weiter."},
+    {"san":"Ka5"},
+    {"san":"Nd5","text":"Der erste Strich des W, es führt zur Ecke a1."},
+    {"san":"Ka4"},
+    {"san":"Be5","text":"Der Läufer deckt b2 und c3, der König kommt nicht heraus."},
+    {"san":"Ka5"},
+    {"san":"Bd4","text":"Ein Wartezug."},
+    {"san":"Ka6"},
+    {"san":"Nb4+","text":"Der zweite Strich."},
+    {"san":"Ka5"},
+    {"san":"Kc5"},
+    {"san":"Ka4"},
+    {"san":"Kc4"},
+    {"san":"Ka5"},
+    {"san":"Bc5"},
+    {"san":"Ka4"},
+    {"san":"Bb6","text":"Jetzt ist a5 zu."},
+    {"san":"Ka3"},
+    {"san":"Nd3","text":"Der dritte Strich."},
+    {"san":"Ka4"},
+    {"san":"Nb2+","text":"Das W ist fertig."},
+    {"san":"Ka3"},
+    {"san":"Kc3"},
+    {"san":"Ka2"},
+    {"san":"Nc4","text":"Der Springer nimmt a3 und b2."},
+    {"san":"Kb1"},
+    {"san":"Be3"},
+    {"san":"Ka2"},
+    {"san":"Kc2"},
+    {"san":"Ka1"},
+    {"san":"Kb3"},
+    {"san":"Kb1"},
+    {"san":"Na3+","text":"Der Springer nimmt b1."},
+    {"san":"Ka1"},
+    {"san":"Bd4#","text":"Matt in der richtigen Ecke."}
+   ]
+  },
+  "mistakes": [
+   {"text":"Den König zu spät holen: Läufer und Springer allein können ihn nicht an den Rand drängen."},
+   {"text":"In der falschen Ecke auf Matt spielen: Es lässt sich dort nicht erzwingen. Fang gleich mit dem Weg zur anderen Ecke an."}
+  ]
+ },
+ "queen-rook-strong": {
+  "goal": "Dräng den König an den Rand, trenn den Turm von ihm und gewinn den Turm mit einer Gabel oder setz matt.",
+  "steps": [
+   {"title":"König und Dame zusammen","text":"Führ deinen König heran und nimm dem anderen mit der Dame die Felder. Der Turm bleibt meist dicht beim König, sonst fällt er durch eine Gabel.","fen":"1k6/8/6Q1/3K4/8/2r5/8/8 w - - 0 1","arrows":[["d5","d6"]]},
+   {"title":"Ruhige Züge finden","text":"Schachs helfen nur, wenn sie den König zurückdrängen. Oft ist ein ruhiger Damenzug stärker, nach dem jeder schwarze Zug etwas verschlechtert.","fen":"1kr1Q3/8/3K4/8/8/8/8/8 w - - 4 3","arrows":[["e8","e4"]]},
+   {"title":"Philidors Stellung erreichen","text":"König auf c6, Dame auf a5, König und Turm auf b8 und b7: Ist Schwarz hier am Zug, verschlechtert jeder Zug seine Stellung. Das ist Zugzwang.","fen":"1k6/1r6/2K5/Q7/8/8/8/8 b - - 13 7","circles":["b7","b8"]},
+   {"title":"Den Turm gabeln","text":"Steht der Turm allein, such Schachs, die näher an eine Gabel führen. Hier greift die Dame König und Turm zugleich an.","fen":"8/k6Q/2K5/8/8/8/8/1r6 b - - 21 11","arrows":[["h7","a7"],["h7","b1"]]}
+  ],
+  "example": {
+   "fen": "1k6/8/6Q1/3K4/8/2r5/8/8 w - - 0 1",
+   "side": "w",
+   "end": "mate",
+   "moves": [
+    {"san":"Kd6","text":"Der König hilft mit, der andere steht schon am Rand."},
+    {"san":"Rc7"},
+    {"san":"Qe8+"},
+    {"san":"Rc8"},
+    {"san":"Qe4","text":"Ein ruhiger Zug."},
+    {"san":"Rc7"},
+    {"san":"Qe5","text":"Wieder ein ruhiger Zug: Schwarz muss ziehen, und jeder Zug schadet ihm."},
+    {"san":"Rb7"},
+    {"san":"Kc6+","text":"Abzugsschach: Der König geht der Dame aus dem Weg."},
+    {"san":"Ka7"},
+    {"san":"Qa1+"},
+    {"san":"Kb8"},
+    {"san":"Qa5","text":"Philidors Stellung mit Schwarz am Zug."},
+    {"san":"Rb1","text":"So hält sich der Turm am längsten."},
+    {"san":"Qd8+"},
+    {"san":"Ka7"},
+    {"san":"Qd4+"},
+    {"san":"Kb8"},
+    {"san":"Qh8+"},
+    {"san":"Ka7"},
+    {"san":"Qh7+","text":"Gabel: König und Turm sind angegriffen."},
+    {"san":"Kb8"},
+    {"san":"Qxb1+"},
+    {"san":"Kc8"},
+    {"san":"Kd6"},
+    {"san":"Kd8"},
+    {"san":"Qb8#"}
+   ]
+  },
+  "mistakes": [
+   {"text":"Patt übersehen: Hier gibt der Turm auf g6 Schach. Schlägt dein König ihn, ist es patt.","fen":"7k/8/4QK2/8/8/8/8/6r1 b - - 0 1","arrows":[["g1","g6"]]},
+   {"text":"Dame und König auf dieselbe Reihe oder Linie stellen, wenn der Turm dorthin kann: Er fesselt die Dame oder greift beide an."},
+   {"text":"Endlos Schach geben: Schachs ohne Plan bringen den König nur wieder in die Mitte."}
+  ],
+  "kinds": {
+   "philidor": {
+    "steps": [
+     {"title":"Einen Zug verlieren","text":"Die Stellung ist erst dann am stärksten, wenn Schwarz am Zug ist. Du bist am Zug, also gibst du den Zug mit einem Dreieck der Dame ab: e5, a1, zurück nach a5.","fen":"1k6/1r6/2K5/Q7/8/8/8/8 w - - 0 1","arrows":[["a5","e5"],["e5","a1"],["a1","a5"]]},
+     {"title":"Zugzwang nutzen","text":"Jetzt muss Schwarz ziehen, und jeder Zug schadet ihm: Meist verliert der Turm den Kontakt zum König. Danach gewinnt die Dame ihn mit einer Folge von Schachs oder setzt matt.","fen":"1k6/1r6/2K5/Q7/8/8/8/8 b - - 0 1","circles":["b7"]}
+    ],
+    "example": {
+     "fen": "1k6/1r6/2K5/Q7/8/8/8/8 w - - 0 1",
+     "side": "w",
+     "end": "open",
+     "moves": [
+      {"san":"Qe5+"},
+      {"san":"Ka7"},
+      {"san":"Qa1+"},
+      {"san":"Kb8"},
+      {"san":"Qa5","text":"Dieselbe Stellung wie am Anfang, aber Schwarz ist am Zug."},
+      {"san":"Rb1"},
+      {"san":"Qd8+"},
+      {"san":"Ka7"},
+      {"san":"Qd4+"},
+      {"san":"Kb8"},
+      {"san":"Qh8+"},
+      {"san":"Ka7"},
+      {"san":"Qh7+","text":"Der Turm fällt."},
+      {"san":"Kb8"},
+      {"san":"Qxb1+"}
+     ]
+    }
+   },
+   "third": {
+    "steps": [
+     {"title":"Warum das schwer ist","text":"Der Turm steht auf der dritten Reihe des Verteidigers und lässt deinen König nicht vorbei. Einfach Schach geben reicht nicht.","fen":"8/3k4/3r4/8/3K4/8/8/4Q3 w - - 0 1","circles":["a6","b6","c6","e6","f6","g6","h6"]},
+     {"title":"Den Turm mit dem König angreifen","text":"Dein König geht auf der fünften Reihe an den Turm heran. Jedes Mal muss der Turm ausweichen oder Schach geben.","fen":"8/4k3/5r2/2K5/6Q1/8/8/8 w - - 12 7","arrows":[["c5","d5"]]},
+     {"title":"Bis die Sperre bricht","text":"Damenschachs drängen den König auf die letzte Reihe, dann greift dein König den Turm noch einmal an. Jetzt hält sich der Turm am längsten, wenn er die dritte Reihe verlässt.","fen":"2k5/4Q3/2r5/4K3/8/8/8/8 w - - 24 13","arrows":[["e5","d5"]]}
+    ],
+    "example": {
+     "fen": "8/3k4/3r4/8/3K4/8/8/4Q3 w - - 0 1",
+     "side": "w",
+     "end": "open",
+     "moves": [
+      {"san":"Kc5"},
+      {"san":"Rc6+"},
+      {"san":"Kb5"},
+      {"san":"Re6"},
+      {"san":"Qd2+"},
+      {"san":"Rd6"},
+      {"san":"Qf4","text":"Ein ruhiger Zug: Der Turm ist weiter an den König gebunden."},
+      {"san":"Ke6"},
+      {"san":"Qg4+"},
+      {"san":"Ke7"},
+      {"san":"Kc5","text":"Angriff auf den Turm."},
+      {"san":"Rf6"},
+      {"san":"Kd5","text":"Und noch einmal."},
+      {"san":"Rd6+"},
+      {"san":"Ke5"},
+      {"san":"Rb6"},
+      {"san":"Qg7+"},
+      {"san":"Kd8"},
+      {"san":"Qg1","text":"Wieder ruhig, die Dame greift den Turm an."},
+      {"san":"Kc7"},
+      {"san":"Qc5+"},
+      {"san":"Rc6"},
+      {"san":"Qe7+"},
+      {"san":"Kc8"},
+      {"san":"Kd5"},
+      {"san":"Rc2","text":"Der Turm verlässt die dritte Reihe. Von hier geht es an den Rand und zu Philidors Stellung."}
+     ]
+    }
+   },
+   "critical": {
+    "steps": [
+     {"title":"Erst die Drohung sehen","text":"Dein König ist am Rand gefangen, und Schwarz droht mit dem Turm Matt auf der ersten Reihe. Schachs mit der Dame verlieren hier sogar.","fen":"8/8/8/8/8/1k6/4r3/QK6 w - - 0 1","arrows":[["e2","e1"]]},
+     {"title":"Das Mattfeld von fern decken","text":"Die Dame geht auf der a-Linie dorthin, wo sie das Mattfeld auf der ersten Reihe deckt. Gegen den Turm auf e2 ist das a5, denn von dort sieht sie e1. Steht er auf f2, ist es a6, steht er auf h2, ist es a8.","fen":"8/8/8/8/8/1k6/4r3/QK6 w - - 0 1","arrows":[["a1","a5"],["a5","e1"]]},
+     {"title":"Steht der Turm direkt daneben","text":"Steht der Turm auf d2, geht der König nach c1 und greift ihn an.","fen":"8/8/8/8/8/1k6/3r4/QK6 w - - 0 1","arrows":[["b1","c1"],["c1","d2"]]}
+    ]
+   }
+  }
+ },
+ "queen-rook-weak": {
+  "goal": "Theoretisch ist das meist verloren. Halt den Turm sicher, mach jeden Schritt schwer und warte auf Patt oder einen Fehler der Dame.",
+  "steps": [
+   {"title":"Turm nah beim König","text":"Stell den Turm neben oder vor deinen König, möglichst gedeckt. Allein in der Ferne fällt er oft durch eine Gabel.","fen":"1k6/2r5/3K2Q1/8/8/8/8/8 w - - 9 6","circles":["b8","c7"]},
+   {"title":"Dritte Reihe halten","text":"Besonders zäh ist der Turm auf der dritten Reihe von dir aus, mit deinem König dahinter. Der andere König kommt dann schwer vorbei.","fen":"8/3k4/3r4/8/3K4/8/8/4Q3 w - - 0 1","circles":["a6","b6","c6","e6","f6","g6","h6"]},
+   {"title":"Vor jedem Zug Gabeln prüfen","text":"Muss der Turm weg, such ein Feld, das die Dame nicht mit Schach angreifen kann. Hier hält c2 am längsten, jeder andere Zug verliert schneller.","fen":"2k5/4Q3/2r5/3K4/8/8/8/8 b - - 0 1","arrows":[["c6","c2"]]},
+   {"title":"Auf Patt spielen","text":"Kann dein König nicht mehr ziehen, darfst du den Turm hergeben. Ein Turmschach direkt neben dem König rettet dann das Remis.","fen":"7k/8/4QK2/8/8/8/8/6r1 b - - 0 1","arrows":[["g1","g6"]]},
+   {"title":"Züge zählen","text":"Nach 50 Zügen ohne Schlagen ist es remis. Bei bestem Spiel braucht die Dame höchstens 35 Züge bis zum Matt, aber kaum jemand spielt fehlerfrei."}
+  ],
+  "example": {
+   "fen": "2k5/4Q3/2r5/3K4/8/8/8/8 b - - 0 1",
+   "side": "b",
+   "end": "open",
+   "closing": "Die Dame gewinnt bei bestem Spiel in 7 Zügen. Bis hierher musste sie viele genaue Züge finden.",
+   "moves": [
+    {"san":"Rc2","text":"Am längsten hält sich der Turm jetzt abseits der dritten Reihe, auf einem Feld ohne schnelle Gabel."},
+    {"san":"Qe8+"},
+    {"san":"Kc7"},
+    {"san":"Qf7+"},
+    {"san":"Kb8","text":"Alle anderen Königszüge verlieren viel schneller."},
+    {"san":"Qg6"},
+    {"san":"Rc3"},
+    {"san":"Kd6"},
+    {"san":"Rc7","text":"Der Turm kommt zum König zurück und ist gedeckt."},
+    {"san":"Qe8+"},
+    {"san":"Rc8"},
+    {"san":"Qe4"},
+    {"san":"Rc7"},
+    {"san":"Qe5"},
+    {"san":"Rb7","text":"Hartnäckiger als jeder andere Zug."},
+    {"san":"Kc6+"},
+    {"san":"Ka7"},
+    {"san":"Qa1+"},
+    {"san":"Kb8"},
+    {"san":"Qa5"},
+    {"san":"Rb1","text":"Auch hier der längste Widerstand. Die Dame muss jetzt eine genaue Folge von Schachs finden."}
+   ]
+  },
+  "mistakes": [
+   {"text":"Den Turm ungedeckt und allein stehen lassen: Zwei oder drei Schachs genügen oft, und er ist weg."},
+   {"text":"Den König freiwillig an den Rand stellen: Dort braucht die Dame viel weniger Züge."}
+  ],
+  "kinds": {
+   "philidor": {
+    "steps": [
+     {"title":"Zugzwang","text":"Könntest du passen, müsste Weiß erst einen Zug verlieren. Du musst aber ziehen, und der Turm verliert den Kontakt zum König.","fen":"1k6/1r6/2K5/Q7/8/8/8/8 b - - 0 1","circles":["b7","b8"]},
+     {"title":"Das zäheste Feld","text":"Am längsten hält der Turm auf b1, dort dauert es noch 7 Züge. Auf Feldern wie g7, e7 oder b2 ist spätestens in 3 Zügen matt.","fen":"1k6/1r6/2K5/Q7/8/8/8/8 b - - 0 1","arrows":[["b7","b1"]],"circlesBad":["g7","e7","b2"]}
+    ],
+    "example": {
+     "fen": "1k6/1r6/2K5/Q7/8/8/8/8 b - - 0 1",
+     "side": "b",
+     "end": "open",
+     "moves": [
+      {"san":"Rb1"},
+      {"san":"Qd8+"},
+      {"san":"Ka7"},
+      {"san":"Qd4+"},
+      {"san":"Kb8"},
+      {"san":"Qh8+"},
+      {"san":"Ka7"},
+      {"san":"Qh7+","text":"Findet Weiß alle vier Schachs, ist der Turm weg."}
+     ]
+    }
+   },
+   "third": {
+    "steps": [
+     {"title":"Die Aufstellung","text":"Turm auf der dritten Reihe von dir aus, König dahinter. Der weiße König darf die Reihe nicht überschreiten.","fen":"8/3k4/3r4/8/3K4/8/8/4Q3 w - - 0 1","circles":["a6","b6","c6","e6","f6","g6","h6"]},
+     {"title":"Seitlich ausweichen oder Schach","text":"Greift der König den Turm an, bleib auf der Reihe: Gib Schach oder weich seitlich aus. Auf ein Damenschach stell den Turm gedeckt dazwischen.","fen":"8/3k4/3r4/2K5/8/8/8/4Q3 b - - 0 1","arrows":[["d6","c6"]]},
+     {"title":"Nah am Turm bleiben","text":"Dein König bleibt neben dem Turm und möglichst in der Mitte. Erst wenn er auf die letzte Reihe muss, bricht die Sperre.","fen":"8/4k3/3r4/2K5/6Q1/8/8/8 b - - 10 6","circles":["e7","d6"]}
+    ],
+    "example": {
+     "fen": "8/3k4/3r4/2K5/8/8/8/4Q3 b - - 0 1",
+     "side": "b",
+     "end": "open",
+     "closing": "Weiß braucht von hier noch 22 Züge und muss dabei genau spielen.",
+     "moves": [
+      {"san":"Rc6+","text":"Schach und auf der Reihe bleiben."},
+      {"san":"Kb5"},
+      {"san":"Re6"},
+      {"san":"Qd2+"},
+      {"san":"Rd6","text":"Dazwischen, gedeckt vom König."},
+      {"san":"Qf4"},
+      {"san":"Ke6","text":"Der König bleibt beim Turm."},
+      {"san":"Qg4+"},
+      {"san":"Ke7"},
+      {"san":"Kc5"},
+      {"san":"Rf6","text":"Seitlich weg."},
+      {"san":"Kd5"},
+      {"san":"Rd6+","text":"Wieder Schach auf derselben Reihe."},
+      {"san":"Ke5"},
+      {"san":"Rb6"}
+     ]
+    }
+   },
+   "critical": {
+    "steps": [
+     {"title":"Zuerst die Schachs","text":"Sieh dir zuerst jedes Turmschach an. In etwa 9 von 10 Stellungen dieser Übung ist der rettende Zug ein Schach.","fen":"7k/8/4QK2/8/8/8/8/6r1 b - - 0 1","circles":["f1","g6"]},
+     {"title":"Was kommt danach?","text":"Rechne bei jedem Schach weiter: Fällt die Dame durch einen Spieß, wird es patt, oder folgt das nächste Schach? Hier rettet nur g6, auf f1 verliert der Turm.","fen":"7k/8/4QK2/8/8/8/8/6r1 b - - 0 1","arrows":[["g1","g6"]]}
+    ],
+    "example": {
+     "fen": "7k/8/4QK2/8/8/8/8/6r1 b - - 0 1",
+     "side": "b",
+     "end": "stalemate",
+     "moves": [
+      {"san":"Rg6+","text":"Der einzige Zug."},
+      {"san":"Kxg6","text":"Schlägt der König, ist es patt. Weicht er aus, schlägt der Turm die Dame."}
+     ]
+    }
+   }
+  }
+ },
+ "rook-bishop-strong": {
+  "goal": "Gewonnen ist es vor allem dann, wenn der andere König am Rand steht und dein König ihm gegenüber: Dann droht der Turm ständig matt.",
+  "steps": [
+   {"title":"König gegenüber","text":"Dein König soll dem anderen am Rand genau gegenüberstehen, mit einem Feld dazwischen. Dann ist jedes freie Schach des Turms auf der letzten Reihe Matt.","fen":"1r3k2/8/5K2/3B4/8/8/3R4/8 w - - 18 10","circles":["f6","f8"]},
+   {"title":"Läufer als Schild","text":"Der Läufer steht nah bei deinem König. Gibt der Turm Schach, stellst du den Läufer dazwischen und bleibst mit dem König stehen.","fen":"5k2/5B2/1r3K2/8/8/8/6R1/8 w - - 24 13","arrows":[["f7","e6"]]},
+   {"title":"Schachs von beiden Seiten","text":"Wechsle mit dem Turm die Seite. Schwarz muss jedes Mal die letzte Reihe decken, irgendwann kommt der Turm zu spät.","fen":"1r3k2/5B2/5K2/8/8/8/3R4/8 w - - 22 12","arrows":[["d2","g2"],["g2","g8"]]},
+   {"title":"Ruhig bleiben","text":"Zwischen den Drohungen sind stille Züge oft die besten: ein Wartezug des Turms oder ein Läuferzug, der dem Turm ein Feld nimmt.","fen":"1r3k2/1B6/5K2/8/8/8/8/3R4 w - - 14 8","arrows":[["d1","d2"]]}
+  ],
+  "example": {
+   "fen": "4k3/5R2/5K2/5B2/8/8/r7/8 w - - 0 1",
+   "side": "w",
+   "end": "mate",
+   "moves": [
+    {"san":"Re7+","text":"Der einzige Gewinnzug."},
+    {"san":"Kd8"},
+    {"san":"Rd7+"},
+    {"san":"Ke8"},
+    {"san":"Rd6","text":"Der Turm macht Platz und bleibt auf der d-Linie."},
+    {"san":"Ra8"},
+    {"san":"Be4"},
+    {"san":"Rb8"},
+    {"san":"Bc6+","text":"Der König muss dem weißen König gegenüber."},
+    {"san":"Kf8"},
+    {"san":"Rd1","text":"Der schwarze Turm muss auf der letzten Reihe bleiben, sonst ist auf d8 matt."},
+    {"san":"Rc8"},
+    {"san":"Bb7","text":"Der Läufer verjagt den Turm."},
+    {"san":"Rb8"},
+    {"san":"Rd2","text":"Ein Wartezug. Schlägt der Turm den Läufer, ist auf d8 matt."},
+    {"san":"Kg8"},
+    {"san":"Bd5+"},
+    {"san":"Kf8"},
+    {"san":"Be6","text":"Der Läufer deckt g8 und c8."},
+    {"san":"Ke8"},
+    {"san":"Bf7+"},
+    {"san":"Kf8"},
+    {"san":"Rg2","text":"Seitenwechsel: Es droht Matt auf g8."},
+    {"san":"Rb6+"},
+    {"san":"Be6","text":"Der Läufer als Schild."},
+    {"san":"Rxe6+"},
+    {"san":"Kxe6"},
+    {"san":"Ke8"},
+    {"san":"Rg8#"}
+   ]
+  },
+  "mistakes": [
+   {"text":"Den eigenen König aus der Gegenüberstellung ziehen: Damit verschwinden die Mattdrohungen, und meist ist es remis."},
+   {"text":"Türme tauschen: Mit dem Läufer allein kannst du nicht gewinnen."}
+  ],
+  "kinds": {
+   "philidor": {
+    "steps": [
+     {"title":"Die Ausgangsstellung","text":"Weißer König und Läufer stehen in der Mitte vor dem König am Rand. Nur das Schach auf f8 gewinnt.","fen":"3k4/4r3/3K4/3B4/8/8/8/5R2 w - - 0 1","arrows":[["f1","f8"]]},
+     {"title":"Den Turm weglocken","text":"Am besten steht der schwarze Turm auf der e-Linie auf e2. Ein Wartezug zwingt ihn auf ein schlechteres Feld.","fen":"3k4/5R2/3K4/3B4/8/8/4r3/8 w - - 4 3","arrows":[["f7","g7"]],"circles":["e2"]},
+     {"title":"Läufer nimmt Felder","text":"Der Läufer geht nach b3: Er nimmt dem Turm c2 und c4. Am längsten hält der Turm jetzt auf c3, aber auch dort steht er schlecht. Danach kehrt der Läufer über e6 in die Mitte zurück.","fen":"3k4/1R6/3K4/3B4/8/8/8/2r5 w - - 8 5","arrows":[["d5","b3"],["c1","c3"]],"circles":["c2","c4"]},
+     {"title":"Der letzte Seitenwechsel","text":"Der König muss nach c8, der Turm greift von rechts und links an. Am Ende kann Schwarz nur noch den Turm für den Läufer geben.","fen":"2k5/1R6/3K4/3B4/8/2r5/8/8 w - - 20 11","arrows":[["b7","b4"],["b4","a4"],["a4","a8"]]}
+    ],
+    "example": {
+     "fen": "3k4/4r3/3K4/3B4/8/8/8/5R2 w - - 0 1",
+     "side": "w",
+     "end": "open",
+     "closing": "König und Turm gegen König: Das Matt kennst du aus den Grundmatts.",
+     "moves": [
+      {"san":"Rf8+","text":"Der einzige Gewinnzug."},
+      {"san":"Re8"},
+      {"san":"Rf7"},
+      {"san":"Re2","text":"Das beste Feld für den Turm."},
+      {"san":"Rg7","text":"Ein Wartezug: Der Turm muss e2 verlassen."},
+      {"san":"Re1"},
+      {"san":"Rb7","text":"Seitenwechsel mit der Drohung Matt auf b8."},
+      {"san":"Rc1"},
+      {"san":"Bb3","text":"Nimmt c2 und c4."},
+      {"san":"Rc3"},
+      {"san":"Be6","text":"Der Läufer deckt jetzt c8. Damit hilft der Turm dort nicht mehr gegen das Schach auf b8."},
+      {"san":"Rd3+"},
+      {"san":"Bd5","text":"Der Läufer als Schild."},
+      {"san":"Rc3"},
+      {"san":"Rd7+"},
+      {"san":"Kc8"},
+      {"san":"Rh7","text":"Es droht Matt auf h8."},
+      {"san":"Kb8"},
+      {"san":"Rb7+"},
+      {"san":"Kc8"},
+      {"san":"Rb4"},
+      {"san":"Rd3"},
+      {"san":"Ra4","text":"Es droht Matt auf a8. Schwarz muss den Turm geben."},
+      {"san":"Rxd5+"},
+      {"san":"Kxd5"}
+     ]
+    }
+   },
+   "critical": {
+    "steps": [
+     {"title":"Schach auf der letzten Reihe","text":"Prüf zuerst Turmschachs am Rand. Hier folgt ein zweites Schach auf c8, vom Läufer gedeckt, und der Turm auf c3 fällt.","fen":"3k4/3B4/4K3/8/8/2r5/1R6/8 w - - 0 1","arrows":[["b2","b8"],["b8","c8"],["c8","c3"]]},
+     {"title":"Oder ein stiller Turmzug","text":"Geht kein Schach, such einen Turmzug mit Mattdrohung. Hier droht der Läufer Schach auf g6 und danach der Turm Matt auf d8.","fen":"4k2r/8/5K2/5B2/8/8/8/6R1 w - - 0 1","arrows":[["g1","d1"],["f5","g6"],["d1","d8"]]},
+     {"title":"Auch der König kann ziehen","text":"Manchmal muss zuerst dein König gegenüber. Hier geht er nach e6, dem anderen genau gegenüber. Jeder andere Zug verschenkt den Gewinn.","fen":"r3k3/8/3K4/2B5/1R6/8/8/8 w - - 0 1","arrows":[["d6","e6"]],"circles":["e8","e6"]}
+    ]
+   }
+  }
+ },
+ "rook-bishop-strong-anyway": {
+  "goal": "Theoretisch ist es remis. Du gewinnst nur, wenn der Verteidiger einen Fehler macht, also stell ihm bei jedem Zug eine Aufgabe.",
+  "steps": [
+   {"title":"An den Rand halten","text":"Dein Turm sperrt die vorletzte Reihe, der König bleibt am Rand. Dort gibt es die meisten Mattdrohungen.","fen":"4k3/R7/8/3K4/3B4/8/8/3r4 b - - 0 1","circles":["b7","c7","d7","e7","f7"]},
+   {"title":"Den König nach vorn","text":"Rück mit dem König vor, damit er dem anderen gegenüber stehen kann. Schon hier verlieren einige normal aussehende Turmzüge.","fen":"4k3/R7/8/4K3/3B4/8/3r4/8 b - - 2 2","arrows":[["e5","e6"]]},
+   {"title":"Den Fehler bestrafen","text":"Der Turm greift den Läufer nicht mehr an. Jetzt kann dein König sofort nach e6, dem anderen genau gegenüber, und die Stellung ist gewonnen.","fen":"4k3/R7/8/4K3/3B4/8/7r/8 w - - 3 3","arrows":[["e5","e6"]],"circles":["e8"]},
+   {"title":"Philidor erkennen","text":"König und Läufer in der Mitte, der andere König am Rand gegenüber: Das ist Philidors Stellung. Von hier gewinnst du mit dem Verfahren aus der Übung Philidor.","fen":"4k3/R7/4K3/4B3/8/8/3r4/8 w - - 7 5"},
+   {"title":"Geduld haben","text":"Wiederhole keine Stellung dreimal und achte auf die 50 Züge. Wechsle die Seite mit dem Turm und versuch es mit einer neuen Aufstellung."}
+  ],
+  "example": {
+   "fen": "4k3/R7/8/3K4/3B4/8/8/3r4 b - - 0 1",
+   "side": "w",
+   "end": "open",
+   "closing": "Bei bestem Spiel ist es von hier Matt in 18. Ohne den Fehler im zweiten Zug wäre die Stellung remis geblieben.",
+   "moves": [
+    {"san":"Rd2","text":"Bisher macht Schwarz alles richtig: Der Turm fesselt den Läufer."},
+    {"san":"Ke5","text":"Eine neue Aufgabe. Schwarz hat zwölf Züge, fünf davon verlieren."},
+    {"san":"Rh2","mistake":true,"text":"Der Turm geht weit weg, das sieht vernünftig aus, verliert aber."},
+    {"san":"Ke6","text":"Der einzige Gewinnzug: Die Könige stehen sich gegenüber."},
+    {"san":"Re2+"},
+    {"san":"Be5","text":"Der Läufer als Schild, Philidors Stellung ist erreicht."},
+    {"san":"Rd2"},
+    {"san":"Rb7","text":"Weiter wie in der Übung Philidor."}
+   ]
+  },
+  "mistakes": [
+   {"text":"Türme tauschen: Mit dem Läufer allein gibt es kein Matt."},
+   {"text":"Den Läufer einstellen: Hier rückt der König zu früh nach e6, und der Turm schlägt auf d4.","fen":"4k3/R7/4K3/8/3B4/8/3r4/8 b - - 0 1","arrows":[["d2","d4"]]}
+  ]
+ },
+ "rook-bishop-weak": {
+  "goal": "Remis ist möglich: Lass den weißen König nicht vor deinem König am Rand zur Ruhe kommen, und halte den Turm aktiv.",
+  "steps": [
+   {"title":"Nicht gegenüberstehen","text":"Gefährlich ist es, wenn dein König am Rand steht, der weiße genau davor und der Läufer daneben. Geh rechtzeitig zur Seite.","fen":"3k4/4r3/3K4/3B4/8/8/8/5R2 w - - 0 1","circles":["d6","d8"]},
+   {"title":"Den König mit Schachs vertreiben","text":"Gib von unten Schach, sobald der weiße König keinen Schild hat. So kommt er nicht auf das Feld, von dem er Matt droht.","fen":"2k5/R7/2K5/4B3/8/8/3r4/8 b - - 6 4","arrows":[["d2","c2"]]},
+   {"title":"Eine feste Aufstellung wählen","text":"Merk dir zwei Aufstellungen: Cochrane, dort fesselt dein Turm den Läufer an den König, und die zweite Reihe mit König und Turm nebeneinander. Zu beiden gibt es eine eigene Übung.","fen":"4k3/R7/8/3K4/3B4/8/3r4/8 w - - 0 1","arrows":[["d2","d5"]]},
+   {"title":"Turmtausch anbieten","text":"Werden die Türme getauscht, ist es sofort remis, denn der Läufer allein kann nicht mattsetzen. Den Läufer darfst du natürlich auch umsonst schlagen, aber gib nie den Turm für ihn her."}
+  ],
+  "example": {
+   "fen": "2k5/R7/8/3KB3/8/8/4r3/8 b - - 0 1",
+   "side": "b",
+   "end": "repetition",
+   "moves": [
+    {"san":"Rd2+","text":"Der weiße König hat keinen Schild, also Schach."},
+    {"san":"Ke6"},
+    {"san":"Rc2","text":"Der einzige Zug: Der Turm geht auf die Linie seines Königs."},
+    {"san":"Kd5"},
+    {"san":"Rd2+"},
+    {"san":"Kc6","text":"Der König sucht das Feld gegenüber."},
+    {"san":"Rc2+","text":"Wieder der einzige Zug: Er muss weg."},
+    {"san":"Kd5"},
+    {"san":"Rd2+","text":"Zum dritten Mal dieselbe Stellung, das ist remis."}
+   ]
+  },
+  "mistakes": [
+   {"text":"Den Turm für den Läufer geben: König und Turm gegen König ist verloren."},
+   {"text":"Nur abwarten: Hier sieht ein Turmzug nach h2 harmlos aus, danach steht der weiße König auf e6, und Schwarz ist verloren.","fen":"4k3/R7/8/4K3/3B4/8/3r4/8 b - - 0 1","arrows":[["e5","e6"]],"circles":["h2"]}
+  ],
+  "kinds": {
+   "cochrane": {
+    "steps": [
+     {"title":"Den Läufer fesseln","text":"Dein Turm greift den Läufer an, und direkt dahinter steht der weiße König: Der Läufer darf nicht weg. Halt den Turm auf dieser Linie, zum Beispiel auf d2.","fen":"4k3/R7/8/3K4/3B4/8/3r4/8 w - - 1 2","arrows":[["d2","d5"]],"circles":["d4"]},
+     {"title":"Zur anderen Seite gehen","text":"Verlässt der weiße König die Linie, geht dein König auf die andere Seite: Steht er auf e5, gehst du nach d8. So stehen sich die Könige nicht gegenüber.","fen":"4k3/R7/8/4K3/3B4/8/3r4/8 b - - 2 2","arrows":[["e8","d8"]],"circles":["e5"]},
+     {"title":"Zurück zur Fesselung","text":"Kommt der König zurück auf die Linie, gehst du auch zurück nach e8. Der Läufer ist wieder gefesselt.","fen":"3k4/R7/8/3K4/3B4/8/3r4/8 b - - 4 3","arrows":[["d8","e8"]]}
+    ],
+    "example": {
+     "fen": "4k3/R7/8/3K4/3B4/8/8/3r4 b - - 0 1",
+     "side": "b",
+     "end": "repetition",
+     "moves": [
+      {"san":"Rd2"},
+      {"san":"Ke5","text":"Weiß hebt die Fesselung auf."},
+      {"san":"Kd8","text":"Weg vom weißen König."},
+      {"san":"Kd5"},
+      {"san":"Ke8","text":"Zurück, der Läufer ist wieder gefesselt."},
+      {"san":"Kc5","text":"Nun über die andere Seite."},
+      {"san":"Kf8","text":"Wieder in die Gegenrichtung."},
+      {"san":"Kd5"},
+      {"san":"Ke8","text":"Zum dritten Mal dieselbe Stellung: remis."}
+     ]
+    }
+   },
+   "second": {
+    "steps": [
+     {"title":"Nebeneinander auf der vorletzten Reihe","text":"König und Turm stehen auf der vorletzten Reihe. Der Turm wartet dort mit kleinen Zügen, zum Beispiel zwischen a7 und c7. Meide Felder, die der Läufer angreift, hier b7.","fen":"8/2r3k1/8/4K3/4B3/8/8/3R4 w - - 1 2","circles":["a7","c7","g7"]},
+     {"title":"Schach von der Seite","text":"Kommt der weiße König zu nah, gib auf der Reihe oder von der Seite Schach. Muss der Läufer dazwischen, ist er gebunden.","fen":"8/2r3k1/6B1/6K1/8/8/8/3R4 b - - 6 4","arrows":[["c7","c5"]]},
+     {"title":"Bei Turmschach zur Mitte","text":"Gibt der weiße Turm auf der g-Linie Schach, geh nach f8. Auf den markierten Feldern h8, h7 und f7 verlierst du hier.","fen":"8/1r4k1/6R1/5BK1/8/8/8/8 b - - 12 7","arrows":[["g7","f8"]],"circlesBad":["h8","h7","f7"]}
+    ],
+    "example": {
+     "fen": "8/r5k1/8/4K3/4B3/8/8/3R4 b - - 0 1",
+     "side": "b",
+     "end": "open",
+     "closing": "Weiß ist nicht weitergekommen, die Stellung ist remis.",
+     "moves": [
+      {"san":"Rc7","text":"Warten auf der Reihe. Nach b7 darf der Turm nicht, dort steht er im Läuferangriff."},
+      {"san":"Kf5"},
+      {"san":"Rf7+","text":"Schach, der König muss sich entscheiden."},
+      {"san":"Kg5"},
+      {"san":"Rc7","text":"Zurück zum Warten."},
+      {"san":"Bg6"},
+      {"san":"Rc5+","text":"Schach von der Seite."},
+      {"san":"Bf5"},
+      {"san":"Rc7"},
+      {"san":"Rd6"},
+      {"san":"Rb7"},
+      {"san":"Rg6+","text":"Jetzt kommt es auf das richtige Feld an."},
+      {"san":"Kf8","text":"Nur dieses Feld hält das Remis."}
+     ]
+    }
+   },
+   "critical": {
+    "steps": [
+     {"title":"Die Mattdrohung suchen","text":"Frag zuerst: Was würde Weiß jetzt ziehen? Hier droht der Turm auf h8 matt, also muss dein Turm e8 decken können.","fen":"3k4/7R/2K5/2B5/8/8/8/2r5 b - - 0 1","arrows":[["c1","e1"],["e1","e8"]],"circles":["h8"]},
+     {"title":"Schach von der Seite prüfen","text":"Hier droht der Turm Schach auf g8. Dein Turm könnte nur auf e8 dazwischen, würde dort geschlagen, und es wäre matt. Das Schach auf e6 vertreibt vorher den weißen König.","fen":"2k5/8/1BK5/8/4r3/6R1/8/8 b - - 0 1","arrows":[["e4","e6"]],"circles":["g8"]},
+     {"title":"Den Turm zum König holen","text":"Manchmal rettet ein ruhiger Zug. Hier will der weiße König nach e3, deinem genau gegenüber. Nur f2 hält: Kommt er trotzdem, gibst du auf e2 Schach, und dein König deckt den Turm.","fen":"8/8/5r2/8/4B3/3K2R1/8/4k3 b - - 0 1","arrows":[["f6","f2"],["f2","e2"]],"circles":["e3"]}
+    ]
+   }
+  }
+ },
+ "rook-knight-strong-anyway": {
+  "goal": "Theoretisch ist es remis, und die Verteidigung ist hier meist leichter als gegen den Läufer. Du brauchst einen Fehler, also spiel auf Matt und Gabel.",
+  "steps": [
+   {"title":"Den König am Rand halten","text":"Bring König und Springer nah an den anderen König. Am Rand und in der Ecke hat der Verteidiger die wenigsten guten Züge.","fen":"8/1k6/1N6/2K5/8/r7/8/5R2 b - - 0 1","circles":["b7"]},
+   {"title":"Fluchtfelder mit dem Springer nehmen","text":"Der Springer deckt Felder am Rand, dein König hält ihn gedeckt. Hier nimmt er a8 und c8, der König muss nach b8.","fen":"8/1k6/rN6/2K5/8/8/8/5R2 w - - 1 2","arrows":[["f1","f7"]],"circles":["a8","c8"]},
+   {"title":"Matt drohen","text":"König nah heran, Turm auf die vorletzte Reihe: Dann droht Matt, und der Verteidiger muss Material geben.","fen":"1k6/5R2/rN6/2K5/8/8/8/8 w - - 3 3","arrows":[["c5","c6"],["f7","b7"]]},
+   {"title":"Nach Gabeln suchen","text":"Prüf bei jedem Springerschach, ob der Turm danach angegriffen ist. Hier gibt der Springer auf h6 Schach und greift zugleich den Turm auf f5 an.","fen":"6k1/2K5/8/5r2/6N1/8/4R3/8 w - - 0 1","arrows":[["g4","h6"],["h6","f5"]]}
+  ],
+  "example": {
+   "fen": "8/1k6/1N6/2K5/8/r7/8/5R2 b - - 0 1",
+   "side": "w",
+   "end": "open",
+   "closing": "Turm gegen König ist gewonnen. Mit dem Turm weiter weg, zum Beispiel auf a2 oder d3, hätte Schwarz das Remis gehalten.",
+   "moves": [
+    {"san":"Ra6","mistake":true,"text":"Der Turm greift den Springer an und wirkt aktiv. Er steht aber seinem König im Weg, und das verliert."},
+    {"san":"Rf7+","text":"Der einzige Gewinnzug."},
+    {"san":"Kb8","text":"Der Springer sperrt a8 und c8."},
+    {"san":"Kc6","text":"Es droht Matt auf b7."},
+    {"san":"Rxb6+","text":"Nur so geht es noch weiter."},
+    {"san":"Kxb6"}
+   ]
+  },
+  "mistakes": [
+   {"text":"Türme tauschen: Der Springer allein kann nicht mattsetzen."},
+   {"text":"Den Springer weit weg vom König stellen: Dann greift der Turm ihn an oder fesselt ihn, und der Druck ist weg."}
+  ]
+ },
+ "rook-knight-weak": {
+  "goal": "Das ist remis: Halte deinen König von Rand und Ecke fern und den Turm weit weg vom Springer.",
+  "steps": [
+   {"title":"König in die Mitte","text":"In der Mitte lässt sich kein Matt erzwingen. Weich einem Turmschach nach vorn aus, nicht nach hinten.","fen":"8/1R2k3/8/5K2/5N2/8/8/5r2 b - - 8 5","arrows":[["e7","d6"]]},
+   {"title":"Turm auf Abstand","text":"Der Turm gibt am besten von weit weg Schach. Dort erreicht ihn der Springer nicht so leicht mit einer Gabel.","fen":"1R6/5k2/3K4/7N/8/8/8/6r1 b - - 0 1","arrows":[["g1","d1"],["d1","d6"]]},
+   {"title":"Vor Gabeln hüten","text":"Schau bei jedem Zug, welche Schachs der Springer hat. Hier war der König nach g8 gegangen: Das Schach auf h6 trifft König und Turm.","fen":"6k1/2K5/8/5r2/6N1/8/4R3/8 w - - 0 1","arrows":[["g4","h6"],["h6","f5"]]},
+   {"title":"Turmtausch ist remis","text":"Der Springer allein kann nicht mattsetzen. Biete den Turmtausch an, wann immer es geht, ohne dabei etwas zu verlieren."}
+  ],
+  "example": {
+   "fen": "1R6/5k2/3K4/7N/8/8/8/6r1 b - - 0 1",
+   "side": "b",
+   "end": "open",
+   "closing": "Der König steht frei in der Mitte, und Weiß hat keine Mattdrohung. Die Stellung ist remis.",
+   "moves": [
+    {"san":"Rd1+","text":"Schach von weit weg."},
+    {"san":"Ke5"},
+    {"san":"Re1+"},
+    {"san":"Kf5"},
+    {"san":"Rf1+"},
+    {"san":"Nf4","text":"Der Springer muss dazwischen und ist jetzt gebunden."},
+    {"san":"Ke7","text":"Der König geht zur Mitte."},
+    {"san":"Rb7+"},
+    {"san":"Kd6","text":"Nach vorn, weg vom Rand."},
+    {"san":"Rb6+"},
+    {"san":"Kc5","text":"Der König greift sogar den Turm an."}
+   ]
+  },
+  "mistakes": [
+   {"text":"Den Turm neben den eigenen König stellen: Hier verliert der Turmzug nach a6, weil der König danach keine Fluchtfelder hat.","fen":"8/1k6/1N6/2K5/8/r7/8/5R2 b - - 0 1","arrows":[["a3","a6"]],"circles":["a6"]},
+   {"text":"Den König freiwillig in die Ecke stellen: Dort setzen Turm und Springer zusammen matt."}
+  ],
+  "kinds": {
+   "critical": {
+    "steps": [
+     {"title":"Nach dem Turmschach suchen","text":"In allen Stellungen dieser Übung rettet dich genau ein Zug, und der ist ein Turmschach. Prüf also zuerst alle Schachs.","fen":"2r4k/8/6KN/8/8/8/1R6/8 b - - 0 1","arrows":[["c8","c6"]]},
+     {"title":"Das richtige Schach wählen","text":"Nicht jedes Schach hilft: Auf g4 steht der Turm sicher, auf h6 schlägt ihn der König. Schau, wohin der weiße König gehen kann.","fen":"4RN1k/8/6K1/8/7r/8/8/8 b - - 0 1","arrows":[["h4","g4"]],"circlesBad":["h6"]}
+    ]
+   }
+  }
+ }
+}

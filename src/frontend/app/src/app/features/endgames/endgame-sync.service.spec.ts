@@ -301,6 +301,19 @@ describe('Endspieltrainer: Abgleich mit dem Konto', () => {
     expect(merged.themes).toEqual({ queen: { solved: 4, best: 3 } });
   });
 
+  it('eine überholte Antwort stellt keine Einstellung zurück, ihre Zähler gelten', () => {
+    // Tab A fragt (nichts bestätigt), Tab B ändert „Schwer“ und bekommt es bestätigt, dann erst kommt die Antwort für A.
+    const now: Stored = { device: 'd', hard: true, seq: 1, done: 1, pending: {} };
+    const late: AccountState = { own: { queen: { solved: 2, best: 0 } }, others: {}, settings: { hard: 'off' }, seq: 0, full: false };
+    const merged = mergeAccount(now, late, 0);
+    expect([merged.hard, merged.done, merged.themes]).toEqual([true, 1, { queen: { solved: 2, best: 0 } }]);
+  });
+
+  it('hat das Konto die Nummer dieses Geräts vergessen, kommen Einstellungen weiter an', () => {
+    const merged = mergeAccount({ device: 'd', hard: true, seq: 4, done: 4, pending: {} }, { own: {}, others: {}, settings: { hard: 'off' }, seq: 0, full: false });
+    expect(merged.hard).toBeFalse();
+  });
+
   it('ein Schalter, den die vorige Fassung nur als Auswahl ablegte, kommt nach dem Aktualisieren an', () => {
     const merged = mergeAccount({ device: 'd', stages: { tip: 'on' } }, { own: {}, others: {}, settings: { tip: 'on' }, seq: 0, full: false });
     expect(merged.tip).toBeTrue();

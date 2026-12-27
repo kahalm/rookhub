@@ -28,6 +28,7 @@ Antwort beider: `{ own, others, settings, seq, full }`; `own` = Zähler des meld
   Browser-Speicher zählt als neues Gerät, sobald dort etwas gelöst wird.
 * **Gleichzeitige Meldungen**: eindeutiger Index + `Solved`/`Best`/`Seq` als Nebenläufigkeits-Kennzeichen, bei einem Zusammenstoß wird neu gelesen und
   wieder zusammengeführt (höchstens fünf Versuche; `EndgameProgressSqlTests` gegen MariaDB).
-* **Kontolöschung**: `TrainingDataEraser.ActivitiesAsync`, relational als `DELETE` ohne Laden (ein gleichzeitig meldendes Gerät hält sie nicht auf).
+* **Kontolöschung**: `TrainingDataEraser.EndgamesAsync`, relational als `DELETE` ohne Laden und erst nach dem Anonymisieren. Der PUT sperrt die Nutzerzeile
+  (`FOR UPDATE`), die Löschung hält sie zu diesem Zeitpunkt auch: eine gleichzeitige Meldung wird mitgelöscht oder findet kein Konto mehr.
   Ausgegebene Tokens gelten danach sofort nicht mehr, und für ein gelöschtes Konto antwortet der PUT 404. **Zusammenlegen** (`GuestAccountService.MergeAsync`) betrifft nur Gastkonten der
   Erweiterung; die haben keine Anmeldung im Browser und damit hier keine Zeilen.

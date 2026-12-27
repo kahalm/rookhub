@@ -50,6 +50,8 @@ const EXCEPTIONS: Readonly<Record<string, readonly FlipException[]>> = {
     { match: 'boardFen()', why: 'Knopf im Kopf der Brettkarte', ownButton: '<mat-icon>swap_vert</mat-icon>' }],
 
   // ── bewusst ohne ──
+  'src/app/features/endgames/endgame-guide-diagram.component.ts': [
+    { match: 'diagram().fen', why: 'kleines Diagramm im Text der Anleitung; das Beispielbrett darunter ist drehbar' }],
   'src/app/features/admin/tabs/admin-diagram-corrections.component.ts': [
     { match: 'c.oldFen', why: 'Mini-Vorschau vorher/nachher' },
     { match: 'c.newFen', why: 'Mini-Vorschau vorher/nachher' }],

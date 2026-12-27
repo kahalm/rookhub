@@ -5529,6 +5529,15 @@
     }
   },
   "endgames": {
+    "guide": {
+      "open": "Így kell",
+      "goal": "Cél",
+      "mirrored": "A saját állásod lehet tükrözött vagy elforgatott. A módszer ugyanaz marad.",
+      "steps": "Lépésről lépésre",
+      "basics": "Alapok",
+      "example": "Példa",
+      "mistakes": "Tipikus hibák"
+    },
     "title": "Végjátéktréner",
     "intro": "Játssz le alapvető végjátékokat egy bot ellen, amely a lehető legtovább védekezik.",
     "help": "Alapmattok: nálad vannak a tisztek, és te lépsz először; a bot a magányos királlyal játszik. A matt győzelem; a patt, az ütés nélküli 50 lépés, a háromszor ismétlődő állás vagy az utolsó tiszt elvesztése döntetlen.\n\nTisztek mindkét oldalon: te választod ki az oldaladat, a másikat a bot játssza bástyával vagy vezérrel. Ha egy lépésed rontja az eredményt, az oldal azonnal szól, és újra megpróbálhatod.\n\nA lépéseket visszavonhatod, de az ilyen játszma nem számít a legjobb eredményedbe. Fiókkal az előrehaladásod minden eszközödön érvényes, fiók nélkül csak ezen.",

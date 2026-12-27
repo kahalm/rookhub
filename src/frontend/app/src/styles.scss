@@ -109,8 +109,9 @@ html:root .tomove-dot.black { background: #000; border: 2px solid color-mix(in s
   opacity: 1;
 }
 @media (min-width: 900px) { .cg-wrap coords { font-size: 12px; } }
-/* Mini-Bretter unter 200 px (Klasse aus app-chess-board): keine Koordinaten, DESIGN 5.12 (d13-rk-minibrett-koordinaten). */
-.cg-wrap.cg-mini coords { display: none; }
+/* Mini-Bretter unter 200 px (Klasse aus app-chess-board): keine Koordinaten, DESIGN 5.12 (d13-rk-minibrett-koordinaten),
+   außer wo der Text daneben Felder nennt (`--rh-mini-coords: flex`, Anleitungen im Endspieltrainer). */
+.cg-wrap.cg-mini coords { display: var(--rh-mini-coords, none); font-size: 9px; }
 .cg-wrap coords.files { text-transform: none; }
 .cg-wrap coords.ranks {
   top: 0 !important;
@@ -390,6 +391,32 @@ html .mat-mdc-dialog-actions > .why:has(~ .mat-mdc-button-base ~ .mat-mdc-button
   .pgn-viewer-dialog .mat-mdc-dialog-container {
     border-radius: 0 !important;
   }
+}
+
+/* Anleitung „So geht’s“ (Endspieltrainer, DESIGN 8.1). Am Handy und in niedrigen Fenstern (quer, UI-Größe 200 % am Desktop) das
+   ganze Fenster; nur der Text rollt, „Schließen“ bleibt stehen, auch unter 320 px (dort rollen Dialoge sonst als Ganzes, _narrow.scss).
+   Der Inhalt ist dann Größen-Container: Bretter richten sich nach seiner Höhe (cqh). */
+.endgame-guide-panel.cdk-overlay-pane.mat-mdc-dialog-panel { width: 760px; max-width: 94vw; max-height: 92vh; }
+@media (max-width: 599.98px), (max-height: 599.98px) {
+  body .endgame-guide-panel.cdk-overlay-pane.mat-mdc-dialog-panel {
+    width: 100%; max-width: 100% !important; height: 100%; max-height: 100% !important;
+  }
+  body .endgame-guide-panel .mat-mdc-dialog-container .mat-mdc-dialog-surface { max-height: none; border: 0; border-radius: 0; }
+  body .endgame-guide-panel .mat-mdc-dialog-container .mat-mdc-dialog-content {
+    flex: 1 1 0; min-height: 0; max-height: none; overflow: auto; container-type: size;
+  }
+}
+/* Niedrig: Titel und „Schließen“ in einer Zeile oben. */
+@media (max-height: 599.98px) {
+  body .endgame-guide-panel app-endgame-guide-dialog {
+    display: grid; grid-template: 'title actions' auto 'guide guide' minmax(0, 1fr) / minmax(0, 1fr) auto;
+  }
+  body .endgame-guide-panel .mat-mdc-dialog-container .mat-mdc-dialog-title {
+    grid-area: title; align-self: center; padding-block: 4px; font-size: 1.2rem; line-height: 1.2;
+    &::before { display: none; }
+  }
+  body .endgame-guide-panel .mat-mdc-dialog-container .mat-mdc-dialog-content { grid-area: guide; }
+  body .endgame-guide-panel .mat-mdc-dialog-container .mat-mdc-dialog-actions { grid-area: actions; min-height: 0; padding: 4px 12px 4px 0; }
 }
 
 /* In die Brett-Vollbild-Hülle projizierte Elemente (siehe PuzzleBoardComponent <ng-content>):

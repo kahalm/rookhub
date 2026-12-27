@@ -1,6 +1,7 @@
 .play-page { max-width: min(var(--page-max-width), 96vw); margin: 0 auto; padding: 8px 16px 16px; box-sizing: border-box; }
 .header { display: flex; align-items: center; gap: 4px; margin: 0 0 4px -12px; }
 .header h1 { margin: 0; font-size: 1.5rem; line-height: 1.25; min-width: 0; }
+.header app-endgame-guide-button { margin-left: 8px; }
 
 // Brett neben der Karte ab 900 px, darunter einspaltig (DESIGN 5.12, wie die Puzzle-Löser).
 .play-layout { display: flex; gap: 1.5rem; align-items: flex-start; }
@@ -36,6 +37,18 @@
 }
 @media (max-width: 768px) {
   .board-section { width: 100%; }
+}
+@media (max-width: 599.98px) {
+  // Titel und „So geht’s“ in einer Zeile, das Brett soll nicht nach unten rutschen.
+  .header h1 { font-size: 1.2rem; }
+  .header app-endgame-guide-button { margin-left: auto; }
+}
+// UI-Größe ab 125 % am Handy: der Titel bekommt die Zeile, „So geht’s“ und (?) stehen darunter. Sonst steht er buchstabenweise da (DESIGN 3.7).
+@media (max-width: 359.98px) {
+  .header { flex-wrap: wrap; }
+  .header h1 { flex: 1 1 calc(100% - 52px); }
+  .header app-endgame-guide-button { margin-left: 12px; }
+  .header app-help-hint { order: 1; }
 }
 @media (pointer: coarse) {
   .actions button { min-height: 44px; }

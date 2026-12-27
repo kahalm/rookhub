@@ -4,7 +4,7 @@ Wunsch: Issue #37 (Übersicht), Stufe 1 = #30 „Grundmatts“ (1.215.0), Stufe 
 Stufe 3 = #32 Läufer + Springer (1.217.0),
 Stufe 4 = #33 Dame gegen Turm und Turm + Läufer gegen Turm, je von beiden Seiten (1.218.0),
 Stufe 5 = #34 Remis-Endspiele halten oder trotzdem gewinnen (1.219.0),
-Stufe 6 = #35 kritische Stellungen, trickreicher und menschlicher Bot (1.220.0). Zwei Teile: Grundmatts (der Nutzer hat die Figuren und
+Stufe 6 = #35 kritische Stellungen, trickreicher und menschlicher Bot (1.220.0). Anleitungen „So geht’s“ in jeder Übung (1.223.0). Zwei Teile: Grundmatts (der Nutzer hat die Figuren und
 beginnt, ein Bot spielt den blanken König) und Endspiele mit Figuren auf beiden Seiten. Ohne Konto nutzbar. Grundmatts und Dame gegen
 Turm rechnet der Browser selbst; Endspiele mit fünf Steinen fragen `GET /api/tablebase`. Am Server liegen sonst der Menü-Schlüssel
 `endgames` (Vorgabe „alle“), der reservierte Kurs-Alias und seit 1.221.0 Fortschritt und Einstellungen des Kontos (`docs/api/endspieltrainer.md`).
@@ -21,6 +21,8 @@ Turm rechnet der Browser selbst; Endspiele mit fünf Steinen fragen `GET /api/ta
 | `endgame-game.ts` | eine Partie: Züge, Spielende, Zurücknehmen (ohne Angular) |
 | `endgame-progress.ts` | Fortschritt und Einstellungen im `localStorage`; was ans Konto geht und wie dessen Antwort eingearbeitet wird |
 | `endgame-sync.service.ts` | Abgleich mit dem Konto (`EndgameSync`) |
+| `endgame-guide.ts`, `endgame-guide.service.ts`, `endgame-guide-*.component.ts` | Anleitungen: Typen und Zuordnung, Laden, Knopf, Dialog, Diagramm, Beispiel |
+| `public-app/assets/endgames/guide.{de,en}.json` | Inhalt der Anleitungen |
 | `endgames.component.ts`, `endgame-play.component.*` | Übersicht und Übung |
 
 ## Tabelle: im Browser gerechnet statt mitgeliefert
@@ -93,6 +95,27 @@ allen Geräten. Ohne Konto bleibt alles im Browser und geht auch später in kein
   zählt das Ergebnis weiter für dieses Konto und geht nach der nächsten Anmeldung hinaus. Meldet sich in einem anderen Tab ein anderes Konto an, zählt nur
   die laufende Übung noch fürs alte (`played`); jede neue Stellung, „Dieselbe Stellung noch einmal“ und jeder Schalter gehen ans neue (`account()`).
 * **„Als Nutzer ansehen“**: nur `GET`, der Stand lebt im Speicher der Seite. Gelöste Übungen zählen nicht, die Seite sagt „nicht gespeichert“.
+
+## Anleitungen „So geht’s“ (1.223.0)
+
+Knopf im Kopf jeder Übung, auch während die Tabelle noch rechnet. Der Dialog zeigt Ziel, Schritte mit Diagramm, ein Beispiel zum Durchspielen und
+typische Fehler.
+
+* **Zuordnung** (`themeGuide`, `duelGuide`): Grundmatt = eine Einheit, bei Etappen je Etappe; Duelle = eine Einheit je Seite, „Trotzdem gewinnen“ hat eine eigene
+  (`…-anyway`), weil dort das Ziel ein anderes ist. `kinds` = Zusatz der gewählten Startstellung (Philidor, Kritisch …), steht vor den Grundlagen;
+  „Zufällig“ und „Schwer“ haben keinen.
+* **Inhalt** je Sprache in einer Datei außerhalb der i18n-Dateien, geladen beim ersten Öffnen. Deutsch bekommt Deutsch, alle anderen Sprachen Englisch. Der
+  Service Worker holt sie wie die Sprachdateien (`lazy`, nach einem Update von selbst neu): offline da, sobald sie auf dem Gerät einmal geöffnet war.
+* **Diagramme** zeigen immer die mitgelieferte Stellung aus der Sicht des Lernenden, nie die gespiegelte der Übung, denn die Texte nennen Felder. Bei Etappen und Duellen
+  sagt ein Satz, dass die eigene Stellung gespiegelt oder gedreht sein kann.
+* **Laufende Übung**: bleibt unverändert, Lesen zählt nichts. Der Dialog legt einen Verlaufseintrag an, damit die Zurück-Taste nur ihn schließt und nicht die
+  Übung verlässt. Pfeiltasten blättern im Beispiel mit dem Fokus, sonst im ersten sichtbaren; Pos1/Ende nur mit Fokus darin, sonst rollen sie den Text.
+* **Bretter** sind reine Anzeige (`pointer-events: none`), sonst hielte chessground jedes Wischen fest, das auf einer Figur beginnt. Kein Vollbild am Beispiel, dort
+  fehlten Blätterknöpfe und Kommentar. Rahmen des Dialogs: `.endgame-guide-panel` in `styles.scss`, der Inhalt ist im Vollbild ein Größen-Container (`cqh`).
+* **Inhalt ändern**: Züge in SAN mit englischen Buchstaben, `mistake` = der Zug kippt das Ergebnis, `circles` = gemeinte Felder, `circlesBad` = Felder, auf denen
+  es schiefgeht (rotes Kreuz), beide Sprachen zusammen. Aussagen über Gewinn, Remis und Zugzahlen
+  gegen die Tabellen oder die Endspiel-Datenbank prüfen. `endgame-guide.spec.ts` prüft nur die Form: Jede wählbare Übung hat ihre Einheit, Stellungen sind gültig, Züge spielbar,
+  das Ende stimmt, beide Sprachen sind gleich vollständig. Eine neue Übung oder Startstellung ohne Anleitung macht ihn rot.
 
 ## Prüfen
 

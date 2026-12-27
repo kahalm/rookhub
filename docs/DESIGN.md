@@ -227,7 +227,7 @@ Turnierseite (`applyUiScaleEarly()` in beiden `main.ts`, vor dem ersten Bild).
   Rasterspuren als `minmax(min(100%, 280px), 1fr)`, einzeilige Leisten brechen unter 320 px um (`features/narrow-window.spec.ts`).
 - **Unter 300 px** (Handy ab 150 %): gemeinsame Regeln in `src/_narrow.scss` (Wörter trennen, Knopftexte umbrechen, Felder schmaler,
   Dialoge ohne Materials 280-px-Mindestbreite). Dialoge scrollen unter 320 px (ab 125 %) als Ganzes, damit Titel + Inhalt + Knöpfe nie höher als das Fenster
-  sind (UI-Sweep `overlay`).
+  sind (UI-Sweep `overlay`). Lange Lesetexte im bildschirmfüllenden Dialog (Anleitung im Endspieltrainer) rollen dagegen innen, damit „Schließen“ stehen bleibt.
   In Zeilen aus Text + Knöpfen nimmt der Text die ganze Breite, die Knöpfe stehen darunter — nie Text in einer Spalte aus einzelnen
   Buchstaben (UI-Sweep `stacked-text`). Kopfleiste: Vollbild steht unter 260 px, „Anmelden“ unter 320 px oben im ☰.
 - **Regel für neue UI:** Lagen/Größen aus `getBoundingClientRect` nie als px-Werte zurück in ein Element INNERHALB der
@@ -888,7 +888,7 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   (UX-060, `styles.scss`); KidHub ≈ 2,2 % der Brettbreite (`KID_COORDS`). Lesbar heißt ≥ 4,5:1 zum eigenen Feld:
   im Thema brown ist auch das dunkle Feld (#c0ae91) zu hell für helle Schrift — dort dunkle Schrift mit hellem Hof
   auf beiden Feldfarben (a1-rk-brett-koordinaten-dunkle-felder). **Bretter unter 200 px Breite ohne Koordinaten**
-  (`.cg-mini`, setzt `app-chess-board` selbst); ist so ein Brett gedreht, steht „Weiß/Schwarz am Zug“ darunter
+  (`.cg-mini`, setzt `app-chess-board` selbst; Ausnahme `--rh-mini-coords: flex`, wo der Text daneben Felder nennt); ist so ein Brett gedreht, steht „Weiß/Schwarz am Zug“ darunter
   (d13-rk-minibrett-koordinaten).
 - Brettthemen (`board-theme-*`) und Figurensätze (`piece-set-*`) nur über `styles.scss`.
 - **Auflagen decken das gezeichnete Brett** (1.122.1): Rahmen, Umwandlungs-Auswahl und Schleier liegen auf ≤ 1 px genau auf
@@ -1534,6 +1534,11 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Kartenkopf mit Warnsymbol, Hauptknopf „Noch einmal versuchen“, daneben „Weiterspielen“. Meldung und
   Knöpfe müssen am Handy ohne Scrollen zu sehen sein: Dort steht die Karte direkt unter dem Brett, die Umschalter darunter (1.220.4). Schwarze
   Züge immer „1… Ke6“. Umschaltergruppen brechen am Handy um; wirkt eine nicht, ist sie gesperrt und eine Hinweiszeile sagt warum.
+  Anleitung (1.223.0): `mat-stroked-button` „So geht’s“ (`menu_book`) im Kopf neben dem Titel, immer mit Text, nie im ⋮. Unter 360 px steht er
+  unter dem Titel. Dialog 760 px, am Handy und bei weniger als 600 px Höhe das ganze Fenster, die Zurück-Taste schließt nur ihn: Ziel, nummerierte Schritte (Diagramm 232 px links
+  vom Text, am Handy darunter), Beispielbrett mit Kommentar und Zugliste, typische Fehler. Nur der Text rollt, „Schließen“ bleibt immer zu sehen (unter 600 px Höhe oben neben dem Titel).
+  Das Beispielbrett passt samt Knöpfen in die sichtbare Höhe, quer stehen die Knöpfe daneben; Bretter mit Koordinaten auch unter 200 px, ohne Bedienung (Wischen rollt den Text) und
+  ohne Vollbild. Markierungen grün, im Fehlerteil rot; schlechte Felder tragen überall ein rotes Kreuz statt eines Kreises. Ein Zug, der das Ergebnis kippt, trägt Symbol, „?“ und das Wort „Fehler“.
   Verschwindet ein gedrückter Knopf, geht der Fokus auf die Lage in der Karte (1.220.4). Eigenschaften des Bots (1.220.0) sind Schalter unten in der Karte mit einer Hinweiszeile, solange sie an sind.
 - **Gleichartige Übersichten** (`/repertoires`, `/courses`, künftig jede weitere Liste derselben Art; 1.058.0): EIN
   Aktualisieren-Banner (`app-reprocess-banner`, ohne hineingereichten Zusatz) samt Laufanzeige, EINE Markierung
@@ -2584,6 +2589,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-27 | 1.223.0 | RookHub, Endspieltrainer: „So geht’s“ im Kopf jeder Übung, Anleitung als Dialog mit Diagrammen und Beispielbrett (8.1); Kreuz statt Kreis auf schlechten Feldern, Koordinaten dort auch an kleinen Brettern (5.12), „Schließen“ bleibt auch unter 320 px stehen (3.7) | Den Gewinnweg soll man nachlesen können, ohne die laufende Partie zu verlieren | Nutzerwunsch 27.12., Claude |
 | 2026-12-27 | 1.220.4 | RookHub, Endspieltrainer: am Handy Karte direkt unter dem Brett, Hauptknopf bei 50-Züge-Remis und vergebenem Matt, gesperrte Stärke mit Grund (8.1). LeagueHub: gescheiterter Widerruf eines Teilen-Links steht über jeder Seite (8.4) | Meldung nach einem Fehlzug lag unter dem Bild; Text und Hauptknopf widersprachen sich; ein weiter gültiger Link darf nicht unbemerkt bleiben | Review 27.12., Claude |
 | 2026-12-27 | 1.222.0 | Zugleiste: Ausnahme 36 px am Analysebrett bis 480 px benannt; Analysebrett und Kurs-Durchblättern brechen die Zeile um, wenn sie nicht passt, Tippflächen bleiben gleich (5.12) | Mit den größeren Knöpfen ragte die Leiste am Tablet und am Handy aus dem Fenster | Prüfung PR #67 |
 | 2026-12-27 | 1.220.2 | LeagueHub und ClubHub: eigene Vorschaubilder (8.4, 8.5), Aufbau wie bei RookHub (Motiv links, Name rechts) | Geteilte Links zeigten nur Text; ClubHub bleibt neutral, dort liegen Daten von Kindern | K41 |

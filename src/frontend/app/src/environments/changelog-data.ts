@@ -11,6 +11,22 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.223.0', date: '2026-12-27', changes: [
+      {
+        en: 'Endgame trainer: every exercise now has a “How to” button. It explains the winning (or drawing) method step by step, with diagrams, an example game to play through and typical mistakes. Your exercise stays as it is while you read.',
+        de: 'Endspieltrainer: Jede Übung hat jetzt den Knopf „So geht’s“. Er erklärt den Weg zum Gewinn (oder zum Remis) Schritt für Schritt, mit Diagrammen, einem Beispiel zum Durchspielen und typischen Fehlern. Deine Übung bleibt beim Lesen stehen.',
+      },
+      {
+        en: 'Endgame trainer: a switch changed in two tabs at almost the same time no longer jumps back.',
+        de: 'Endspieltrainer: Ein Schalter springt nicht mehr zurück, wenn zwei Tabs fast gleichzeitig speichern.',
+      },
+      {
+        en: 'Deleting your account now also removes endgame progress that another device sends at that very moment.',
+        de: 'Beim Löschen des Kontos verschwindet jetzt auch ein Endspiel-Stand, den ein anderes Gerät im selben Moment meldet.',
+      },
+    ],
+  },
+  {
     version: '1.222.2', date: '2026-12-27', changes: [
       {
         en: 'Endgame trainer, rook and bishop against rook: in positions near the 50-move limit, real mistakes are reported again, the bot takes a rook you leave hanging and no longer gives its own away.',

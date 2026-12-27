@@ -23,6 +23,9 @@ import { DuelChance, DuelEnd, DuelGame, DuelGoal, DuelMove, DuelStart } from './
 import { DuelKind, DuelSide, EndgameDuel, duelById, duelKey, duelStart, isDrawn } from './endgame-duels';
 import { EndgameOracle, JudgedMove, OracleUnavailable, TableOracle, TablebaseOracle, Verdict } from './endgame-oracle';
 import { keepFocus } from './endgame-focus';
+import { duelGuide } from './endgame-guide';
+import { EndgameGuideButtonComponent } from './endgame-guide-button.component';
+import { EndgameGuideData } from './endgame-guide-dialog.component';
 import { EndgameProgress, NO_PROGRESS } from './endgame-progress';
 import { EndgameProgressComponent } from './endgame-progress.component';
 import { EndgameSync } from './endgame-sync.service';
@@ -71,7 +74,7 @@ interface View {
   selector: 'app-endgame-duel',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, MatButtonModule, MatButtonToggleModule, MatCardModule, MatIconModule, MatProgressBarModule, MatSlideToggleModule, TranslatePipe, SanPipe, HelpHintComponent,
-    IconLabelDirective, LoadErrorComponent, LoadingSpinnerComponent, PuzzleBoardComponent, EndgameProgressComponent],
+    IconLabelDirective, LoadErrorComponent, LoadingSpinnerComponent, PuzzleBoardComponent, EndgameGuideButtonComponent, EndgameProgressComponent],
   templateUrl: './endgame-duel.component.html',
   styleUrl: './endgame-play.component.scss',
 })
@@ -90,6 +93,14 @@ export class EndgameDuelComponent {
   protected readonly strengths = BOT_STRENGTHS;
   /** Remis-Endspiel: Stärke wählbar, der Bot darf danebengreifen. */
   readonly drawn = computed(() => { const d = this.duel(); return !!d && isDrawn(d, this.side(), this.kind()); });
+  /** Anleitung zu dem, was gerade geübt wird. */
+  protected readonly guide = computed<EndgameGuideData | null>(() => {
+    const duel = this.duel(), side = this.side(), kind = this.kind();
+    return duel && {
+      unit: duelGuide(duel, side, kind), kind, mirrored: true,
+      names: [`endgames.duels.${duel.id}.title`, `endgames.duels.${duel.id}.${side}`, `endgames.kinds.${kind}.title`],
+    };
+  });
   readonly start = signal<DuelStart | null>(null);
   readonly view = signal<View | null>(null);
   readonly failed = signal(false);

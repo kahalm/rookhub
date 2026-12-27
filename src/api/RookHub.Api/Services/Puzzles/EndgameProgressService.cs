@@ -1,3 +1,4 @@
+using System.Data;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
@@ -45,7 +46,7 @@ public partial class EndgameProgressService
         Validate(dto);
         for (var attempt = 1; ; attempt++)
         {
-            try { return await SyncOnceAsync(userId, dto, ct); }
+            try { return await SyncLockedAsync(userId, dto, ct); }
             // Zwei Anfragen zugleich: dieselbe Zeile doppelt angelegt oder zwischen Lesen und Schreiben geändert. Neu lesen
             // und noch einmal zusammenführen, sonst ginge der höhere Stand verloren.
             catch (DbUpdateException ex) when (attempt < MaxAttempts && (ex is DbUpdateConcurrencyException || AuthService.IsUniqueViolation(ex)))
@@ -53,6 +54,22 @@ public partial class EndgameProgressService
                 _db.ChangeTracker.Clear();
             }
         }
+    }
+
+    /// <summary>Die Sperre auf die Nutzerzeile reiht Meldung und Kontolöschung (die sie beim Anonymisieren sperrt und erst danach diese Tabellen
+    /// leert) hintereinander: sonst schriebe eine Meldung, die das Konto noch vorfand, nach der Löschung neue Zeilen.</summary>
+    private async Task<EndgameProgressDto> SyncLockedAsync(int userId, SaveEndgameProgressDto dto, CancellationToken ct)
+    {
+        if (!_db.Database.IsRelational()) return await SyncOnceAsync(userId, dto, ct);
+        return await _db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            _db.ChangeTracker.Clear();
+            await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
+            await _db.Database.ExecuteSqlInterpolatedAsync($"SELECT Id FROM AppUsers WHERE Id = {userId} FOR UPDATE", ct);
+            var result = await SyncOnceAsync(userId, dto, ct);
+            await tx.CommitAsync(ct);
+            return result;
+        });
     }
 
     private async Task<EndgameProgressDto> SyncOnceAsync(int userId, SaveEndgameProgressDto dto, CancellationToken ct)
