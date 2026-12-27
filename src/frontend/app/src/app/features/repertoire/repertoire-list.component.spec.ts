@@ -697,7 +697,8 @@ describe('RepertoireListComponent Sperre eigener Änderungen', () => {
     r.fixture.detectChanges();
   }
 
-  afterEach(() => TestBed.resetTestingModule());
+  // Die Liste merkt sich die Farbe je Repertoire am Gerät — sonst trainieren spätere Specs Repertoire 1 mit Schwarz.
+  afterEach(() => { localStorage.clear(); TestBed.resetTestingModule(); });
 
   it('⋮-Menü sperrt per PUT, danach Schloss an der Karte', async () => {
     const r = await render(rep());
