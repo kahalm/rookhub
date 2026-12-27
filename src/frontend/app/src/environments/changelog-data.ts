@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.227.1', date: '2026-12-27', changes: [
+      {
+        en: 'Internal: tool for comparing two versions of the move detection in book comments.',
+        de: 'Intern: Werkzeug zum Vergleichen zweier Fassungen der Zugerkennung in Buch-Kommentaren.',
+      },
+    ],
+  },
+  {
     version: '1.227.0', date: '2026-12-27', changes: [
       {
         en: 'Book comments: many more moves are clickable, including notations such as “41…Kg7”, “30 ... g4” and “7 Nc3”.',
