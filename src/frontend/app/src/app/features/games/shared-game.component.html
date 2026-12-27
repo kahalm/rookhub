@@ -171,11 +171,10 @@
               } @else if (lc0Waiting(); as lc0) {
                 <!-- Wartende Lc0-Analyse (0.833.0): Stand statt fehlendem Eintrag — offline sieht man so sofort. -->
                 <button mat-menu-item class="lc0-waiting" disabled>
+                  <mat-icon>{{ lc0.engineOnline === false ? 'cloud_off' : 'hourglass_top' }}</mat-icon>
                   @if (lc0.engineOnline === false) {
-                    <mat-icon>cloud_off</mat-icon>
                     <span>{{ (lc0.engineLastSeenAt ? 'games.lc0.waitingOfflineSince' : 'games.lc0.waitingOffline') | translate:{ since: (lc0.engineLastSeenAt | date:'short') } }}</span>
                   } @else {
-                    <mat-icon>hourglass_top</mat-icon>
                     <span>{{ 'games.lc0.running' | translate:lc0Progress(lc0) }}</span>
                   }
                 </button>

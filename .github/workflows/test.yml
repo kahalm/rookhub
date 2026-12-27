@@ -92,16 +92,16 @@ jobs:
       - uses: ./.github/actions/dotnet-sdk
         with:
           channel: '10.0'
-      - run: dotnet test tests/RookHub.Api.Tests --filter "${{ matrix.filter }}" --verbosity normal
+      - run: dotnet test tests/RookHub.Api.Tests --filter "${{ matrix.filter }}" --verbosity normal -p:SlimMigrations=true
       # Die Wartungswerkzeuge unter tools/ referenzieren die API, gehen aber in kein Image und in keinen Test —
       # ohne diesen Schritt fiel eine API-Aenderung, die sie bricht, erst beim naechsten Lauf von Hand auf
       # (Codereview A6-011). Nur in einer Haelfte: die API ist dort schon gebaut, der Schritt kostet Sekunden.
       # CiWorkflowTests haelt fest, dass jedes tools/<Name>/<Name>.csproj hier gebaut wird.
-      - run: dotnet build tools/LibraryImport --verbosity minimal
+      - run: dotnet build tools/LibraryImport --verbosity minimal -p:SlimMigrations=true
         if: matrix.shard == 'rest'
-      - run: dotnet build tools/ScoresheetBench --verbosity minimal
+      - run: dotnet build tools/ScoresheetBench --verbosity minimal -p:SlimMigrations=true
         if: matrix.shard == 'rest'
-      - run: dotnet build tools/DiagramCli --verbosity minimal
+      - run: dotnet build tools/DiagramCli --verbosity minimal -p:SlimMigrations=true
         if: matrix.shard == 'rest'
 
   # Zweite API-Suite gegen eine ECHTE MariaDB. Grund: test-rookhub laeuft gegen EF InMemory,
@@ -151,7 +151,7 @@ jobs:
       # OHNE database= - jeder Test legt sein eigenes Wegwerf-Schema an und raeumt es weg.
       # Fehlt die Variable, ueberspringen sich die Tests (siehe MySqlFactAttribute), damit
       # `dotnet test` ohne Docker lokal gruen bleibt statt rot.
-      - run: dotnet test tests/RookHub.Api.IntegrationTests --verbosity normal
+      - run: dotnet test tests/RookHub.Api.IntegrationTests --verbosity normal -p:SlimMigrations=true
         env:
           ROOKHUB_TEST_MYSQL: "server=127.0.0.1;port=3306;user=root;password=test"
 
@@ -197,7 +197,7 @@ jobs:
           channel: '10.0'
       # CRAWLER_REPO gesetzt = der Abgleich gegen die Crawler-DTOs ueberspringt sich NICHT
       # (CrawlerSourceTheoryAttribute) — ein falscher Pfad waere sonst ein stilles Gruen.
-      - run: dotnet test tests/RookHub.Api.Tests --filter "FullyQualifiedName~CrawlerContractTests" --verbosity normal
+      - run: dotnet test tests/RookHub.Api.Tests --filter "FullyQualifiedName~CrawlerContractTests" --verbosity normal -p:SlimMigrations=true
         env:
           CRAWLER_REPO: ${{ github.workspace }}/_crawler
 

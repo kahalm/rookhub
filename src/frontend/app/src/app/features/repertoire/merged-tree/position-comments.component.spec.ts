@@ -7,7 +7,7 @@ import { PositionComment, PositionCommentPlace, PositionCommentsResult, Repertoi
 import { PENDING_POLL_MS } from '../position-repertoires.component';
 import { lineKeyFromSans } from '../repertoire-line-key.util';
 import { PositionCommentsComponent } from './position-comments.component';
-import { MARKS_DELAY_MS, PositionNotesService } from './position-notes.service';
+import { COMMENTS_DELAY_MS, PositionNotesService } from './position-notes.service';
 
 const SCOPE: RepertoireScope = { color: 'w', include: [], exclude: [] };
 const K = 'repertoire.mergedTree.comments.';
@@ -19,7 +19,7 @@ function comment(text: string, over: Partial<PositionComment> = {}): PositionCom
   return { text, kind: 'chapter', places: [place()], ...over };
 }
 const result = (comments: PositionComment[], over: Partial<PositionCommentsResult> = {}): PositionCommentsResult =>
-  ({ comments, marks: [], truncated: false, pendingRepertoires: 0, ...over });
+  ({ comments, truncated: false, pendingRepertoires: 0, ...over });
 
 describe('PositionCommentsComponent', () => {
   let fixture: ComponentFixture<PositionCommentsComponent>;
@@ -54,9 +54,9 @@ describe('PositionCommentsComponent', () => {
 
   it('fragt neben dem Brett erst, wenn die Stellung kurz steht; schon Gelesenes kommt sofort', fakeAsync(() => {
     create(false);
-    tick(MARKS_DELAY_MS - 1);
+    tick(COMMENTS_DELAY_MS - 1);
     fixture.componentRef.setInput('fen', 'B'); fixture.detectChanges();
-    tick(MARKS_DELAY_MS - 1);
+    tick(COMMENTS_DELAY_MS - 1);
     expect(api.positionComments).withContext('durchgeklickt').not.toHaveBeenCalled();
     tick(1);
     expect(api.positionComments).toHaveBeenCalledOnceWith('B', SCOPE);

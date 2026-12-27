@@ -11,6 +11,262 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.222.1', date: '2026-12-27', changes: [
+      {
+        en: 'Internal: the tests of the endgame trainer no longer trip over timers of other parts of the app.',
+        de: 'Intern: Die Tests des Endspieltrainers stolpern nicht mehr über Wartezeiten anderer Teile der App.',
+      },
+    ],
+  },
+  {
+    version: '1.222.0', date: '2026-12-27', changes: [
+      {
+        en: 'Merged tree: with access to player preparation, the move statistics can now come from a single player, as an opponent or as a role model, for the last 10 years or all years. Each move shows the number of games and the year of the last one.',
+        de: 'Gesamtbaum: Mit Zugang zur Spielervorbereitung kann die Zugstatistik jetzt von einem einzelnen Spieler kommen, als Gegner oder als Vorbild, für die letzten 10 oder alle Jahre. Bei jedem Zug stehen die Zahl der Partien und das Jahr der letzten.',
+      },
+      {
+        en: 'From there you can open the player’s games that reach the position and replay them from that point. If only the latest games are counted, the page says so. Online games of hidden accounts show only the year.',
+        de: 'Von dort öffnest du die Partien des Spielers, die die Stellung erreichen, und spielst sie ab dieser Stellung nach. Sind nur die jüngsten Partien gezählt, sagt es die Seite. Online-Partien verborgener Konten zeigen nur das Jahr.',
+      },
+      {
+        en: 'The move bar below the board (start, back, forward, end) now looks and works the same on the analysis board, in the analysis room, when browsing courses, in shared lines, reconstructions, the game viewer and the repertoire and deviation trainers, with larger tap targets. If it does not fit, it wraps instead of running off the screen.',
+        de: 'Die Zugleiste unter dem Brett (Anfang, zurück, vor, Ende) sieht jetzt überall gleich aus und hat größere Tippflächen: Analysebrett, Analyseraum, Kurs-Durchblättern, geteilte Linien, Rekonstruktionen, Partiefenster sowie Repertoire- und Abweichungs-Trainer. Passt sie nicht in die Breite, bricht sie um, statt aus dem Bild zu ragen.',
+      },
+      {
+        en: 'Internal: two groups of tests no longer depend on timing or on the order in which they run.',
+        de: 'Intern: Zwei Gruppen von Tests hängen nicht mehr von der Uhr oder der Reihenfolge ab.',
+      },
+    ],
+  },
+  {
+    version: '1.221.1', date: '2026-12-27', changes: [
+      {
+        en: 'Internal: a sharper test for taking a move back while the endgame bot is thinking.',
+        de: 'Intern: schärferer Test für das Zurücknehmen eines Zuges, während der Endspiel-Bot rechnet.',
+      },
+    ],
+  },
+  {
+    version: '1.221.0', date: '2026-12-27', changes: [
+      {
+        en: 'Endgame trainer: with an account, your progress, all switches and your choices now apply on all your devices. What you have already solved is carried over when you next open the trainer on that device.',
+        de: 'Endspieltrainer: Mit Konto gelten dein Fortschritt, alle Schalter und deine Auswahl jetzt auf allen deinen Geräten. Bisher Gelöstes kommt mit, sobald du den Trainer auf dem jeweiligen Gerät das nächste Mal öffnest.',
+      },
+      {
+        en: 'Endgame trainer, bishop and knight: the hint arrow was often wrong. It showed a knight move that was only due later. It now shows the best move for the position on the board.',
+        de: 'Endspieltrainer, Läufer und Springer: Der Pfeil beim Tipp war oft falsch, er zeigte einen Springerzug, der erst später an der Reihe war. Jetzt zeigt er den besten Zug für die Stellung auf dem Brett.',
+      },
+      {
+        en: 'Deleting your account now signs out all devices at once.',
+        de: 'Wer sein Konto löscht, ist jetzt sofort auf allen Geräten abgemeldet.',
+      },
+    ],
+  },
+  {
+    version: '1.220.6', date: '2026-12-27', changes: [
+      {
+        en: 'Previews of links to RookHub, KidHub, LeagueHub, ClubHub and the tournament site now show their image in every messenger.',
+        de: 'Die Vorschau von Links auf RookHub, KidHub, LeagueHub, ClubHub und die Turnierseite zeigt ihr Bild jetzt in jedem Messenger.',
+      },
+    ],
+  },
+  {
+    version: '1.220.5', date: '2026-12-27', changes: [
+      {
+        en: 'LeagueHub: if revoking a share link fails, you are now told, along with the match it belongs to, even if you have already moved on. You can try again right there.',
+        de: 'LeagueHub: Scheitert das Widerrufen eines Teilen-Links, erfährst du es jetzt samt zugehöriger Begegnung, auch wenn du schon weitergegangen bist. Du kannst es gleich dort noch einmal versuchen.',
+      },
+    ],
+  },
+  {
+    version: '1.220.4', date: '2026-12-27', changes: [
+      {
+        en: 'Endgame trainer: on a phone, the message after a wrong move and “Try again” are now directly below the board.',
+        de: 'Endspieltrainer: Am Handy stehen die Meldung nach einem Fehlzug und „Noch einmal versuchen“ jetzt direkt unter dem Brett.',
+      },
+      {
+        en: 'Endgame trainer, bishop and knight: if a move gives away the mate, you are told at once and can go back to just before it.',
+        de: 'Endspieltrainer, Läufer und Springer: Vergibt ein Zug das Matt, erfährst du es sofort und kannst bis vor diesen Zug zurück.',
+      },
+      {
+        en: 'Endgame trainer: messages now take the 50-move rule into account, and after “Play on” the page shows the new goal.',
+        de: 'Endspieltrainer: Die Meldungen berücksichtigen jetzt die 50-Züge-Regel, und nach „Weiterspielen“ steht das neue Ziel da.',
+      },
+      {
+        en: 'Endgame trainer: taking a move back while the tricky bot is thinking no longer reports an outage. The tricky bot setting only affects your result in games where it really played a trick.',
+        de: 'Endspieltrainer: Nimmst du einen Zug zurück, während der trickreiche Bot rechnet, wird kein Ausfall mehr gemeldet. Der Schalter wirkt sich nur noch auf das Ergebnis von Partien aus, in denen wirklich ein Trick fiel.',
+      },
+      {
+        en: 'Endgame trainer: a losing bot now takes an immediate draw by repetition, and the help covers both kinds of exercises.',
+        de: 'Endspieltrainer: Ein verlorener Bot nimmt jetzt ein sofortiges Remis durch Wiederholung mit, und die Hilfe beschreibt beide Arten von Übungen.',
+      },
+    ],
+  },
+  {
+    version: '1.220.3', date: '2026-12-27', changes: [
+      {
+        en: 'Internal: test tools and task list brought up to date.',
+        de: 'Intern: Prüfwerkzeuge und Aufgabenliste auf aktuellem Stand.',
+      },
+    ],
+  },
+  {
+    version: '1.220.2', date: '2026-12-27', changes: [
+      {
+        en: 'LeagueHub: if you switch to another match while a share link is being created, the link of the previous match no longer appears under the new one.',
+        de: 'LeagueHub: Wechselst du die Begegnung, während ein Teilen-Link erstellt wird, erscheint der Link der vorigen nicht mehr unter der neuen.',
+      },
+      {
+        en: 'LeagueHub and ClubHub: shared links now show a preview image.',
+        de: 'LeagueHub und ClubHub: Geteilte Links zeigen jetzt ein Vorschaubild.',
+      },
+    ],
+  },
+  {
+    version: '1.220.1', date: '2026-12-27', changes: [
+      {
+        en: 'Endless: leaving the page while the puzzles are still loading no longer starts a puzzle or the clock in the background.',
+        de: 'Endless: Verlässt du die Seite, während die Puzzles noch laden, starten im Hintergrund weder Puzzle noch Uhr.',
+      },
+    ],
+  },
+  {
+    version: '1.220.0', date: '2026-12-26', changes: [
+      {
+        en: 'Endgame trainer: critical positions in which exactly one move keeps the result.',
+        de: 'Endspieltrainer: Kritische Stellungen, in denen genau ein Zug das Ergebnis hält.',
+      },
+      {
+        en: 'Endgame trainer: a tricky bot that looks for the moves after which most of your replies are wrong, and Maia as a human-like opponent in “Win it anyway”.',
+        de: 'Endspieltrainer: Ein trickreicher Bot, der die Züge sucht, nach denen die meisten deiner Antworten falsch sind, und Maia als menschlicher Gegner bei „Trotzdem gewinnen“.',
+      },
+    ],
+  },
+  {
+    version: '1.219.0', date: '2026-12-26', changes: [
+      {
+        en: 'Endgame trainer: rook and knight against rook, plus “Win it anyway” for drawn endgames. The bot defends with human mistakes in three strengths.',
+        de: 'Endspieltrainer: Turm und Springer gegen Turm, dazu „Trotzdem gewinnen“ in Remis-Endspielen. Der Bot verteidigt mit menschlichen Fehlern in drei Stärken.',
+      },
+      {
+        en: 'Endgame trainer: at the end you see how many only moves you found and which chances the bot gave you.',
+        de: 'Endspieltrainer: Am Ende siehst du, wie viele einzige Züge du gefunden hast und welche Chancen dir der Bot gab.',
+      },
+    ],
+  },
+  {
+    version: '1.218.0', date: '2026-12-26', changes: [
+      {
+        en: 'Endgame trainer: queen against rook and rook and bishop against rook, from either side. Start from textbook positions (Philidor, Cochrane, second and third rank) or random ones.',
+        de: 'Endspieltrainer: Dame gegen Turm sowie Turm und Läufer gegen Turm, jeweils von beiden Seiten. Du startest aus Lehrbuchstellungen (Philidor, Cochrane, zweite und dritte Reihe) oder zufälligen.',
+      },
+      {
+        en: 'Endgame trainer: if a move gives away the win or the draw, the page says so at once and you can try again from there.',
+        de: 'Endspieltrainer: Verschenkt ein Zug den Gewinn oder das Remis, sagt es die Seite sofort, und du kannst es ab dort noch einmal versuchen.',
+      },
+    ],
+  },
+  {
+    version: '1.217.0', date: '2026-12-26', changes: [
+      {
+        en: 'Endgame trainer: king, bishop and knight against king, in three stages: mate in the right corner, the W manoeuvre out of the wrong corner, and free positions. A tip shows the right corners and where the knight goes next.',
+        de: 'Endspieltrainer: König, Läufer und Springer gegen König in drei Etappen: Matt in der richtigen Ecke, W-Manöver aus der falschen Ecke und freie Stellung. Ein Tipp zeigt die richtigen Ecken und wohin der Springer als Nächstes gehört.',
+      },
+      {
+        en: 'Endgame trainer: the page shows how many moves are left under the 50-move rule.',
+        de: 'Endspieltrainer: Die Seite zeigt, wie viele Züge nach der 50-Züge-Regel noch bleiben.',
+      },
+    ],
+  },
+  {
+    version: '1.216.0', date: '2026-12-26', changes: [
+      {
+        en: 'Endgame trainer: new exercise king and two bishops, with a hard mode where your pieces start far away.',
+        de: 'Endspieltrainer: neue Übung König und zwei Läufer, auf Wunsch schwer mit weit entfernten Figuren.',
+      },
+      {
+        en: 'Endgame trainer: a move that lets the king slip away is pointed out at once, and after checkmate you see the first move that lost time. You can also mark all squares the king cannot enter.',
+        de: 'Endspieltrainer: Lässt ein Zug den König entwischen, steht das sofort da, und nach dem Matt siehst du den ersten Zug mit Zeitverlust. Auf Wunsch markiert das Brett alle Felder, die dem König gesperrt sind.',
+      },
+    ],
+  },
+  {
+    version: '1.215.0', date: '2026-12-26', changes: [
+      {
+        en: 'New: endgame trainer in the training menu, also without an account. Checkmate the lone king with king and queen, king and rook or king and two rooks. The bot holds out as long as possible.',
+        de: 'Neu: Endspieltrainer im Trainingsmenü, auch ohne Konto. Setz den blanken König mit König und Dame, König und Turm oder König und zwei Türmen matt. Der Bot hält so lange wie möglich durch.',
+      },
+      {
+        en: 'Endgame trainer: after a stalemate you see why it is a draw and can take the move back. After checkmate, your move count is shown next to the shortest possible one.',
+        de: 'Endspieltrainer: Nach einem Patt siehst du, warum es remis ist, und kannst den Zug zurücknehmen. Nach dem Matt steht deine Zugzahl neben der kürzesten möglichen.',
+      },
+    ],
+  },
+  {
+    version: '1.214.0', date: '2026-12-26', changes: [
+      {
+        en: 'Merged tree: a bar next to each move shows how often White wins, draws or Black wins. The option “Wins and draws” turns it off.',
+        de: 'Gesamtbaum: Ein Balken neben jedem Zug zeigt, wie oft Weiß gewinnt, remis spielt oder Schwarz gewinnt. Mit „Siege und Remis“ lässt er sich abschalten.',
+      },
+      {
+        en: 'Master games and similar games on the phone: the board stays in place, and tabs below it switch between comment, moves and extras.',
+        de: 'Meisterpartien und ähnliche Partien am Handy: Das Brett bleibt stehen, darunter wechseln Reiter zwischen Kommentar, Zügen und Extras.',
+      },
+      {
+        en: 'Game window and shared repertoire line on the phone: tapping “Copy FEN” or “Flip board” no longer jumps to another move.',
+        de: 'Partiefenster und geteilte Repertoire-Linie am Handy: Ein Tipp auf „FEN kopieren“ oder „Brett drehen“ blättert nicht mehr weiter.',
+      },
+      {
+        en: 'Game window on large screens: the button “In which repertoires?” is no longer cut off at the bottom.',
+        de: 'Partiefenster am großen Bildschirm: Der Knopf „In welchen Repertoires?“ ist unten nicht mehr abgeschnitten.',
+      },
+    ],
+  },
+  {
+    version: '1.213.1', date: '2026-12-26', changes: [
+      {
+        en: 'LeagueHub: the background list of league games to analyse only reads online accounts with new games and no longer fails when the database is busy.',
+        de: 'LeagueHub: Die Hintergrundliste der zu analysierenden Liga-Partien liest nur noch Online-Konten mit neuen Partien und scheitert nicht mehr, wenn die Datenbank viel zu tun hat.',
+      },
+    ],
+  },
+  {
+    version: '1.213.0', date: '2026-12-26', changes: [
+      {
+        en: 'Behind the scenes: Angular 22.3 and all libraries updated to their current versions, among them the PDF reader, the diagram recognition and the preview images.',
+        de: 'Hinter den Kulissen: Angular 22.3 und alle Bibliotheken auf den aktuellen Stand gebracht, darunter der PDF-Leser, die Diagrammerkennung und die Vorschaubilder.',
+      },
+    ],
+  },
+  {
+    version: '1.212.5', date: '2026-12-26', changes: [
+      {
+        en: 'Leaderboards: anonymous guest profiles no longer appear and no longer take up a rank.',
+        de: 'Bestenlisten: Anonyme Gastprofile erscheinen nicht mehr und belegen keinen Platz mehr.',
+      },
+      {
+        en: 'ClubHub: the borders of input fields are clearly visible, in light and dark mode.',
+        de: 'ClubHub: Die Rahmen der Eingabefelder sind deutlich zu sehen, hell wie dunkel.',
+      },
+    ],
+  },
+  {
+    version: '1.212.4', date: '2026-12-26', changes: [
+      {
+        en: 'Behind the scenes: five end-to-end tests adjusted to the new result notation and menus.',
+        de: 'Hinter den Kulissen: Fünf Gesamttests an die neue Ergebnis-Schreibweise und die geänderten Menüs angepasst.',
+      },
+    ],
+  },
+  {
+    version: '1.212.3', date: '2026-12-26', changes: [
+      {
+        en: 'Behind the scenes: the split tournament search for India and Russia was checked, to-do list updated.',
+        de: 'Hinter den Kulissen: Die geteilte Turniersuche für Indien und Russland ist geprüft, Aufgabenliste nachgeführt.',
+      },
+    ],
+  },
+  {
     version: '1.212.2', date: '2026-12-26', changes: [
       {
         en: 'Behind the scenes: the screenshot check knows more intended “not found” answers and waits for the live boards.',

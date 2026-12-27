@@ -361,6 +361,7 @@
     "groupLibrary": "Analýza a sbírka",
     "groupCommunity": "Komunita",
     "guess": "Hra na body",
+    "endgames": "Trenér koncovek",
     "tournamentCalendar": "Kalendář turnajů",
     "tournamentHistory": "Moje turnaje",
     "tournamentBookmarks": "Záložky",
@@ -2941,6 +2942,7 @@
         "training-videos": "Lekce s trenérem",
         "favorites": "Oblíbené",
         "guess": "Hra na body",
+        "endgames": "Trenér koncovek",
         "games": "Partie",
         "reconstruct": "Rekonstruovat partii",
         "remembered": "Zapamatované",
@@ -4394,6 +4396,13 @@
           "„Mistrovské partie“ jsou otevřené všem, i bez účtu; hrajete tam za stranu vítěze. Přihlášeni můžete hrát i vlastní partie v „Vaše vlastní analýzy“ a zvolit stranu – přidejte partii jako PGN a analyzuje se na pozadí."
         ]
       },
+      "endgames": {
+        "t": "Trenér koncovek",
+        "p": [
+          "Hrajte základní koncovky proti botovi, který se brání co nejdéle.",
+          "Máte figury a táhnete první; bot hraje osamoceným králem. Mat vyhrává; pat, 50 tahů bez braní, třikrát stejná pozice nebo ztráta poslední figury je remíza. Tahy můžete vrátit, ale taková partie se nepočítá do nejlepšího výsledku. S účtem platí tvůj postup na všech tvých zařízeních, bez účtu jen na tomto."
+        ]
+      },
       "games": {
         "t": "Partie a zápisy",
         "p": [
@@ -4947,6 +4956,71 @@
       "moveFailed": "Tento tah v této pozici nefunguje.",
       "games": "Partie ({{count}})",
       "anonHint": "Procházet můžete i bez účtu. Vyžádání výpočtu partie vyžaduje přihlášení, protože spotřebovává něčí čas enginu."
+    }
+  },
+  "endgames": {
+    "title": "Trenér koncovek",
+    "intro": "Hrajte základní koncovky proti botovi, který se brání co nejdéle.",
+    "help": "Máte figury a táhnete první; bot hraje osamoceným králem. Mat vyhrává; pat, 50 tahů bez braní, třikrát stejná pozice nebo ztráta poslední figury je remíza. Tahy můžete vrátit, ale taková partie se nepočítá do nejlepšího výsledku. S účtem platí tvůj postup na všech tvých zařízeních, bez účtu jen na tomto.",
+    "back": "Zpět na koncovky",
+    "computing": "Koncovka se počítá …",
+    "tableFailed": "Koncovku se na tomto zařízení nepodařilo spočítat.",
+    "yourTurn": "Jste na tahu: dejte mat černému králi.",
+    "botTurn": "Bot táhne …",
+    "yourMoves": "Vaše tahy",
+    "shortest": "Nejkratší mat",
+    "perfect": "To je nejkratší možný mat.",
+    "newBest": "Nový nejlepší výsledek!",
+    "accountFull": "Tvůj účet už nemůže přijmout další zařízení. Co zde vyřešíš, uloží se jen na tomto zařízení.",
+    "notSaved": "Postup se na tomto zařízení nepodařilo uložit.",
+    "takeBack": "Vrátit tah",
+    "takenBack": "Vráceno: {{count}}",
+    "takenBackResult": "Vrácené tahy: {{count}}. Vyřešeno, ale nepočítá se do nejlepšího výsledku.",
+    "newPosition": "Nová pozice",
+    "samePosition": "Stejná pozice znovu",
+    "hard": "Těžké: král v centru",
+    "hardNext": "Platí od další pozice.",
+    "moves": "Tahy",
+    "progress": {
+      "none": "Zatím nevyřešeno",
+      "solved": "Vyřešeno: {{count}}×",
+      "best": "nejlepší výsledek: nejkratší mat +{{count}}",
+      "perfect": "nejlepší výsledek: nejkratší mat"
+    },
+    "themes": {
+      "queen": {
+        "title": "Král a dáma",
+        "text": "Zatlačte krále na okraj a dejte mu mat, ne pat."
+      },
+      "rook": {
+        "title": "Král a věž",
+        "text": "Odřízněte krále věží a přibližte vlastního krále."
+      },
+      "rooks": {
+        "title": "Král a dvě věže",
+        "text": "Zatlačujte krále oběma věžemi řadu po řadě."
+      }
+    },
+    "end": {
+      "mate": {
+        "title": "Šach mat!"
+      },
+      "stalemate": {
+        "title": "Remíza patem",
+        "text": "Černý král není v šachu, ale nemá žádný možný tah: všechna označená pole jsou mu zapovězena. Partie proto končí remízou. Vraťte tah a nechte králi pole, nebo dejte šach."
+      },
+      "material": {
+        "title": "Remíza: žádné figury",
+        "text": "Král sebral vaši poslední figuru a samotný král mat dát nemůže. Vraťte tah a držte figuru krytou nebo mimo dosah krále."
+      },
+      "repetition": {
+        "title": "Remíza opakováním",
+        "text": "Stejná pozice nastala třikrát. Vraťte tah a zkuste jiný plán."
+      },
+      "fifty": {
+        "title": "Remíza podle pravidla 50 tahů",
+        "text": "Uplynulo 50 tahů bez braní. Začněte znovu a používejte krále a figury společně."
+      }
     }
   },
   "tournamentDirectory": {

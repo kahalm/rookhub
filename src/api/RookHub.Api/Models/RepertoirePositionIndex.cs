@@ -37,6 +37,21 @@ public class RepertoireIndexLine
     public bool IsOwn { get; set; }
 }
 
+/// <summary>Ein Zeichen an einem Zug: „in Linie <see cref="GameIndex"/> steht am Zug <see cref="Uci"/> aus Stellung <see cref="KeyHash"/>
+/// ein ‚!‘“. Nur Züge mit Zeichen stehen hier. Ohne Fremdschlüssel wie <see cref="RepertoireIndexPosition"/>.</summary>
+public class RepertoireIndexMark
+{
+    /// <summary>Stellung VOR dem Zug, Hash wie in <see cref="RepertoireIndexPosition"/>.</summary>
+    public long KeyHash { get; set; }
+    public int RepertoireId { get; set; }
+    public int GameIndex { get; set; }
+    public string Uci { get; set; } = string.Empty;
+    /// <summary>Zugzeichen als NAG (1–6), 0 = keins.</summary>
+    public byte Sign { get; set; }
+    /// <summary>Bewertung als NAG (10, 13–19), 0 = keine.</summary>
+    public byte Evaluation { get; set; }
+}
+
 /// <summary>
 /// Stand des Stellungsindex eines Repertoires. Gültig, wenn <see cref="Complete"/>, <see cref="Version"/> gleich der
 /// aktuellen Indexfassung und <see cref="SourceUpdatedAt"/> gleich <c>Repertoire.UpdatedAt</c> ist — alle Schreiber des
@@ -50,6 +65,9 @@ public class RepertoireIndexState
     public int Version { get; set; }
     /// <summary><c>false</c> während des Aufbaus: die Zeilen sind unvollständig und werden nicht gelesen.</summary>
     public bool Complete { get; set; }
+    /// <summary>Fassung der Zeichen (<see cref="RepertoireIndexMark"/>), getrennt von <see cref="Version"/>: fehlen nur sie, bleibt der
+    /// Index gültig und der Hintergrunddienst trägt sie nach. Gelesen werden nur Zeichen der aktuellen Fassung.</summary>
+    public int MarksVersion { get; set; }
     public int Lines { get; set; }
     public int Positions { get; set; }
     /// <summary>Deckel <c>MaxPositionsPerLine</c>/<c>MaxPositionsPerRepertoire</c> erreicht.</summary>

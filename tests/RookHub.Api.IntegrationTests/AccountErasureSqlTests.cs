@@ -2,12 +2,15 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
+using System.Data.Common;
 using RookHub.Api.Data;
+using RookHub.Api.DTOs.Puzzles;
 using RookHub.Api.Models;
 using RookHub.Api.Services;
 using RookHub.Api.Services.Accounts;
 using RookHub.Api.Services.Courses;
 using RookHub.Api.Services.Engines.AnalysisRooms;
+using RookHub.Api.Services.Puzzles;
 using RookHub.Api.Services.Social;
 using Xunit;
 
@@ -51,6 +54,51 @@ public class AccountErasureSqlTests(AccountErasureSqlFixture fixture) : IAsyncLi
             await using var other = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseMySql(connectionString, DbServerVersion.Current).Options);
             Updated += await other.AnalysisJobs.Where(j => j.UserId == userId).ExecuteUpdateAsync(u => u
                 .SetProperty(j => j.CurrentDepth, j => j.CurrentDepth + 1).SetProperty(j => j.ResultJson, "{}"), cancellationToken);
+            return result;
+        }
+    }
+
+    /// <summary>Ein zweites Gerät meldet seinen Endspiel-Stand genau dann, wenn die Löschung dessen Tabellen zum ersten Mal anfasst (nach dem
+    /// Lesen bzw. vor dem Löschen), und noch einmal gleich danach: Letzteres wartet auf die Löschung und darf nichts neu anlegen.</summary>
+    private sealed class EndgameSyncDuringErasure(string connectionString, int userId) : DbCommandInterceptor
+    {
+        private bool _done;
+        public Task? Late { get; private set; }
+
+        public async Task SyncAsync(int solved)
+        {
+            await using var other = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseMySql(connectionString, DbServerVersion.Current, o => o.EnableRetryOnFailure()).Options);
+            await new EndgameProgressService(other).SyncAsync(userId, new SaveEndgameProgressDto
+            {
+                DeviceId = "22222222-2222-2222-2222-222222222222", Progress = new() { ["queen"] = new() { Solved = solved, Best = 0 } },
+                Changed = new() { ["hard"] = new() { Value = solved % 2 == 0 ? "on" : "off", Seq = solved } },
+            });
+        }
+
+        private bool Mine(DbCommand c) => !_done && c.CommandText.Contains("`Endgame") && (_done = true);
+
+        public override async ValueTask<DbDataReader> ReaderExecutedAsync(DbCommand command, CommandExecutedEventData eventData, DbDataReader result,
+            CancellationToken cancellationToken = default)
+        {
+            if (Mine(command)) await SyncAsync(2);
+            return result;
+        }
+
+        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (Mine(command)) await SyncAsync(2);
+            return result;
+        }
+
+        public override async ValueTask<int> NonQueryExecutedAsync(DbCommand command, CommandExecutedEventData eventData, int result,
+            CancellationToken cancellationToken = default)
+        {
+            if (Late is null && command.CommandText.Contains("DELETE") && command.CommandText.Contains("`Endgame"))
+            {
+                Late = SyncAsync(3);
+                await Task.Delay(300, cancellationToken);
+            }
             return result;
         }
     }
@@ -180,6 +228,24 @@ public class AccountErasureSqlTests(AccountErasureSqlFixture fixture) : IAsyncLi
         {
             Assert.True(await db.AppUsers.AnyAsync(u => u.Id == owner && u.DeletedAt != null));
             Assert.False(await db.AnalysisJobs.AnyAsync());
+        }
+    }
+
+    [MySqlFact]
+    public async Task EndgameTrainer_SyncingMeanwhile_NeitherStopsTheErasureNorComesBack()
+    {
+        int owner;
+        await using (var db = Context()) owner = await UserAsync(db, "konto");
+        var device = new EndgameSyncDuringErasure(fixture.Schema.ConnectionString, owner);
+        await device.SyncAsync(1);
+
+        await using (var db = Context(device)) await Profile(db).EraseUserAsync(owner);
+
+        await Assert.ThrowsAsync<RookHub.Api.Exceptions.NotFoundException>(() => device.Late!);
+        await using (var db = Context())
+        {
+            Assert.True(await db.AppUsers.AnyAsync(u => u.Id == owner && u.DeletedAt != null));
+            Assert.Equal((0, 0, 0), (await db.EndgameProgresses.CountAsync(), await db.EndgameDevices.CountAsync(), await db.EndgameSettings.CountAsync()));
         }
     }
 

@@ -175,6 +175,9 @@ describe('SeasonReportPageComponent', () => {
       doc.close();
       await loaded;
       const main = doc.querySelector('main')!;
+      // Der Rahmen lädt seine Schrift selbst; mit der breiteren Ersatzschrift bricht eine Zeile um (CI 25.12.2026: 224 statt 200 px).
+      void main.offsetHeight;
+      await doc.fonts.ready;
       const top = main.getBoundingClientRect().top;
       const h = main.querySelector('section.panel')!.getBoundingClientRect().top - top;
       frame.remove();

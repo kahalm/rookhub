@@ -382,7 +382,7 @@ test('Kurs für eine Gruppe: Mitglied sieht ihn, Nichtmitglied nicht, nach dem E
     // Entziehen: Admin → Gruppen → Mitglied entfernen.
     await a.page.goto('/admin?tab=groups');
     const groupRow = a.page.locator('app-admin-groups-tab tr.mat-mdc-row').filter({ hasText: groupName });
-    await groupRow.getByTitle('Mitglieder verwalten').click();
+    await groupRow.getByRole('button', { name: 'Mitglieder verwalten' }).click();
     const chip = a.page.locator('app-admin-groups-tab .member-panel mat-chip').filter({ hasText: member.auth!.username });
     await chip.getByRole('button', { name: 'Entfernen' }).click();
     const confirm = a.page.locator('app-confirm-dialog');

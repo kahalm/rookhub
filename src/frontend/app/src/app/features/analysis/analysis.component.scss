@@ -69,7 +69,9 @@
 }
 .back-btn { width: 100%; margin-bottom: 8px; }
 .muted { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); font-style: italic; margin: 8px 0 0; }
-.controls { display: flex; align-items: center; gap: 2px; }
+/* Die Leiste braucht rund 400 px (Finger), im App-Vollbild 442 px. Zwischen 900 und 1099 px hat die Seitenspalte weniger, auf
+   schmalen Handys auch: dort bricht sie um, statt das ⋮ aus dem Fenster zu schieben. */
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
 /* b1-w-analyse-verlauf-klebt: den Abstand zum Brett trägt der Kopf selbst — am h1 wirkte er bei zentrierter Ausrichtung
    nur halb, und ohne Vollbild-Knopf (Safari/iOS) klebte „Verlauf" 4 px über dem Brett. */
 .header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
@@ -88,12 +90,10 @@
 /* UI-Sweep 2026-10-11: neun Symbolknöpfe (seit dem „+" in 0.749.0) brauchen 432 px — am Handy ragte das ⋮ aus dem Fenster.
    Unter 480 px rücken sie auf 36 px zusammen, auch die in app-mark-position-button und app-position-menu. */
 @media (max-width: 480px) {
-  .controls { gap: 0; }
+  .controls { gap: 0; margin-inline: -8px; }   /* 318 px in einer Zeile, auch bei 360 px Breite */
   .controls ::ng-deep .mat-mdc-icon-button { width: 36px; height: 36px; padding: 6px; --mat-icon-button-state-layer-size: 36px; }
   .controls ::ng-deep .mat-mdc-icon-button .mat-mdc-button-touch-target { width: 36px; height: 36px; }
 }
-/* Unter 320 px (Handy mit UI-Größe 125–200 %, DESIGN 3.7) bricht die Leiste um, statt aus dem Fenster zu ragen. */
-@media (max-width: 319.98px) { .controls { flex-wrap: wrap; } }
 .movetree { margin-top: 8px; }
 // UI-Sweep 2026-11-10 (d10-rk-zugbaum-hinweis-lang-tastatur): .tree-hint entfällt, der Text steht hinter dem ? der Zugreihe.
 .controls .tree-help { margin: 0 4px; }

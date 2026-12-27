@@ -140,11 +140,13 @@ Kleine klare Punkte aus Abschnitt 1. Rest und Nachmessung stehen als eigene Punk
 - **K1 Niederländischer Kalender: Spielort**: Crawler liefert `city`/`address`, `KnsbDirectorySweepService` verortet. Probe
   über 206 Termine: 120 Pins, 52 mehrdeutig, 34 ohne Treffer. Wirkt auf Prod erst nach beiden Tags (B3).
 - **K2 Indien und Russland an der 2000-Zeilen-Grenze**: `DirectorySearchWindows` halbiert das Datumsfenster, höchstens
-  32 Abrufe je Liste. Nicht gegen den echten Crawler gemessen (M12).
+  32 Abrufe je Liste. Gemessen auf Prod am 2026-12-26 (M12, erledigt; auf Dev ist der Nachtlauf abgeschaltet): am 25.12.
+  je 11 Abrufe, IND 2 929 und RUS 3 358 Zeilen, nichts abgeschnitten, 0 Absagen, 136 Einträge einmal nicht geliefert.
+  Stichprobe von 20 davon: alle bei chess-results gelöscht. Beide Länder laufen in der Rotation, etwa einmal je Woche.
 - **K3 Mehrdeutige Orte, Stufe 1**: ein einziger Haufen bei 8 km = Pin, Bestand noch nicht nachgelaufen (M13, Stufe 2: M1).
 - **K5 Crawler-VPN-Wechsel**: 1 s Leerlaufzeit und eine Wiederholung wie piratechess 52bc403 (M14).
 - **K6 PGN-Größengrenze der Partie-Analyse**: 1 Million Zeichen, geprüft vor dem Parsen (`GameAnalysisIntakeLimitTests`).
-- **K7 CSP**: `base-uri`, `form-action`, `frame-ancestors` in `nginx.conf` (M16).
+- **K7 CSP**: `base-uri`, `form-action`, `frame-ancestors` in `nginx.conf` (M16, erledigt am 2026-12-26: PDF- und EPUB-Bücher auf Dev in Chromium 161 und 111 geöffnet, keine CSP-Meldung).
 - **K8 Repertoire-Fortschritt je Kapitel**: `POST /api/repertoires/{id}/training/reset-lines`, Texte in 25 Sprachen.
 - **K9 Leeres Chessable-Repertoire**, **K10 ClubHub-Menüpunkt**, **K11 Ausblenden eines Fehlers meldet Fehlschlag**.
 - **K12 Abzugsangriff und verlorene Figur auch in der Widerlegung**: nur im Prompt für Claude (M15).
@@ -164,6 +166,23 @@ Kleine klare Punkte aus Abschnitt 1. Rest und Nachmessung stehen als eigene Punk
 - **K33 Laptop-Worker: entartete Rechtecke**: `work()` wie `cut.py` (B22, Rest K42).
 - **K34 Brasilien (cbx.org.br)**: Urteil in `docs/turnierquellen.md`; offen ist der Vorlauf, Mitte Januar 2027 nachmessen.
 - **K35 Zurückgestellte Partie-Analysen auf Dev** (hinfällig): 45 Analysen, alle fertig, keine zurückgestellt.
+
+**Erledigt am 2026-12-27 (1.220.1 bis 1.220.3)**
+
+- **K36 Turnierkarte: Popup mit mehreren Turnieren**: behoben schon mit 1.212.0 (`stopPropagation` am Popup-Knoten, Farben
+  aus dem Thema). Nachgeprüft auf Dev, hell und dunkel, 390 und 1366 px; neuer Sweep-Zustand `karte-popup-zurueck`.
+- **K37 `my-videos` im Routenkatalog**: behoben schon mit 1.212.0, Endspieltrainer ist ebenfalls eingetragen.
+- **K38 Pakete mit gemeldeten Schwachstellen**: behoben mit 1.213.0 (MailKit 5.2.0, `Microsoft.Bcl.Cryptography` 10.0.16). `dotnet
+  list package --vulnerable --include-transitive` meldet für alle sechs .NET-Projekte nichts, für den Stand davor drei Einträge.
+- **K39 Endless nach dem Verlassen**: `EndlessRunStore.leave()`.
+- **K40 LeagueHub: Teilen-Link der alten Begegnung**: Vergleich von Turnier, Runde und Mannschaft vor dem Übernehmen.
+- **K41 Vorschaubilder**: `design/og-leaguehub.html`, `design/og-clubhub.html`, `tools/ui-sweep/og-hubs.mjs`.
+- **K42 Entartete Rechtecke**: `worker/worker.py` und `fs/prep.py` in `~/claude/ebook-board-training`, Kopien
+  `*.bak-20261227` daneben. Auf den Laptop muss die Datei noch (B22).
+- **G7 SkiaSharp 4 und Svg.Skia 6**: mit 1.213.0.
+- **B2 Hintergrundjobs auf Prod**: `BackgroundJobs.Paused` steht seit 2026-12-24 02:03 UTC auf `false`.
+- **E57 Fünf beschädigte PDFs** (1929, 4416, 4726, 5261, 6503): am 2026-12-24 getauscht, Prüfsummen auf Prod gleich den
+  reparierten Fassungen. Übersetzt werden sie trotzdem nicht: es sind Scans fast ohne Text.
 
 **Analyse, Partien und Fehler-Erklärungen**
 
@@ -925,7 +944,7 @@ Beim ersten und zweiten Vergleich aufgefallen, NICHT behoben:
 
 ### A16 · [~] Plan: Kurs-Kommentare mehrsprachig — Übersetzung je Linie (`CommentSets.BookPuzzleId`) (2026-09-26, Stufe A GEBAUT in 0.547.0, Stufe B in 0.548.0, Stufe C in 0.549.0)
 
-_Noch offen in `TODO.md`: E28, B2._
+_Noch offen in `TODO.md`: E28._
 
 #### Stand (Stufe A, 0.547.0)
 
@@ -2761,7 +2780,7 @@ _Nichts mehr offen._
 
 ### A61 · Periodisch
 
-_Noch offen in `TODO.md`: K32, G7, G8, E1, B5, B14, M6, R1, R2, R3, R4, R5, R6._
+_Noch offen in `TODO.md`: K32, G8, E1, B5, B14, M6, R1, R2, R3, R4, R5, R6._
 
 - [ ] **Unerwartete Chessable-Antworten aus RepCheck prüfen** (seit 0.478.8 / RepCheck 1.60.0) — letzter: **nie**.
   RepCheck stoppt „Kurs holen“, sobald Chessable etwas anderes liefert als erwartet, und bittet den Nutzer, VOR einem

@@ -76,6 +76,28 @@ describe('TreePlayerGamesService', () => {
     expect(svc.loadingMore()).toBeFalse();
   });
 
+  it('kennt die Kürzung seiner Partien und vergisst sie mit der Stellung', () => {
+    api.and.returnValue(of(page(['a'], 1, { limited: true, since: '2015.10.11' })));
+    svc.load(from(['e4']));
+    expect([svc.limited(), svc.since()]).toEqual([true, '2015.10.11']);
+    api.and.returnValue(of(page(['a'], 1, { limited: false, since: null })));
+    svc.load(from(['d4']));
+    expect([svc.limited(), svc.since()]).toEqual([false, null]);
+  });
+
+  it('blättert Partien eines verborgenen Kontos ohne Dopplung, öffnen lassen sie sich auch per Schlüssel nicht', () => {
+    const hidden = (key: string) => game(key, { date: '2024', vs: '', event: '', vs_elo: '', online: true, pgn: null });
+    api.and.returnValue(of({ total: 3, skip: 0, games: [hidden('h1'), hidden('h2')] }));
+    svc.load(from(['e4']));
+    api.and.returnValue(of({ total: 3, skip: 2, games: [hidden('h2'), hidden('h3')] }));
+    svc.more();
+    expect(keys()).toEqual(['h1', 'h2', 'h3']);
+    svc.onParams(convertToParamMap({ games: '1', game: 'h2' }));
+    expect(svc.game()).toBeNull();
+    svc.findGame();
+    expect(navigate.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ queryParams: { game: null } }));
+  });
+
   it('scheitert eine weitere Seite, bleibt die Liste; eine leere beendet sie', () => {
     svc.load(from(['e4']));
     api.and.returnValue(throwError(() => new Error('weg')));

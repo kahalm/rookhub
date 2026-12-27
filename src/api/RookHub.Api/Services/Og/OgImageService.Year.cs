@@ -98,8 +98,7 @@ public partial class OgImageService
         using var stripe = Fill(YearColor("orange"));
         for (var x = -YearTape; x < Width + YearTape; x += 54)
         {
-            using var p = new SKPath();
-            p.AddPoly([new(x + 18, top), new(x + 45, top), new(x + 27, top + YearTape), new(x, top + YearTape)]);
+            using var p = Polygon(new(x + 18, top), new(x + 45, top), new(x + 27, top + YearTape), new(x, top + YearTape));
             c.DrawPath(p, stripe);
         }
         c.Restore();
@@ -121,7 +120,7 @@ public partial class OgImageService
             using var yearPaint = Paint(size, YearBold.Value, YearColor("cream"), year);
             var yearWidth = yearPaint.MeasureText(year);
             var width = YearText(c, name, YearPad, baseline, size, room - yearWidth - 24, 56, YearBold.Value, YearColor("orange"));
-            c.DrawText(year, YearPad + width + 24, baseline, yearPaint);
+            yearPaint.Draw(c, year, YearPad + width + 24, baseline);
             end = YearPad + width + 24 + yearWidth;
         }
         using var rule = Fill(YearColor("orange"));
@@ -217,8 +216,7 @@ public partial class OgImageService
                      ('e', Tall(t / 2, m, h - t / 2)), ('c', Tall(w - t / 2, m, h - t / 2)),
                  })
         {
-            using var path = new SKPath();
-            path.AddPoly(points.Select(p => new SKPoint(x + p.X + (h - p.Y) * 0.07f, y + p.Y)).ToArray());
+            using var path = Polygon(points.Select(p => new SKPoint(x + p.X + (h - p.Y) * 0.07f, y + p.Y)).ToArray());
             using var paint = Fill(YearColor(on.Contains(key) ? "red" : "trackRed"));
             c.DrawPath(path, paint);
         }
@@ -272,14 +270,28 @@ public partial class OgImageService
         YearText(c, name, left, y, 62, right - left, 42, YearSemi.Value, YearColor("cream"));
     }
 
+    /// <summary>Geschlossenes Vieleck durch die Punkte.</summary>
+    private static SKPath Polygon(params SKPoint[] points)
+    {
+        using var builder = new SKPathBuilder();
+        builder.AddPoly(points, close: true);
+        return builder.Detach();
+    }
+
     private static SKPaint Fill(SKColor color) => new() { Color = color, Style = SKPaintStyle.Fill, IsAntialias = true };
     private static SKPaint Stroke(SKColor color, float width) => new() { Color = color, Style = SKPaintStyle.Stroke, StrokeWidth = width, IsAntialias = true };
 
+    private static bool HasGlyphs(SKTypeface face, string text)
+    {
+        using var font = new SKFont(face);
+        return font.ContainsGlyphs(text);
+    }
+
     /// <summary>Fehlt der Schrift ein Zeichen (Barlow kennt z. B. kein Kyrillisch), nimmt der ganze Text DejaVu statt leerer Kästchen.</summary>
-    private static SKPaint Paint(float size, SKTypeface? face, SKColor color, string text) => new()
+    private static TextPen Paint(float size, SKTypeface? face, SKColor color, string text) => new()
     {
         Color = color, IsAntialias = true, TextSize = size,
-        Typeface = (face is not null && face.ContainsGlyphs(text) ? face : FontBold.Value) ?? SKTypeface.Default,
+        Typeface = (face is not null && HasGlyphs(face, text) ? face : FontBold.Value) ?? SKTypeface.Default,
     };
 
     /// <summary>Text in einer Zeile: schrumpft bis <paramref name="min"/>, danach „…". Liefert die gezeichnete Breite.</summary>
@@ -295,7 +307,7 @@ public partial class OgImageService
             text = text[..(n > 1 ? chars[n - 1] : text.Length)].TrimEnd() + "…";
         }
         paint.TextAlign = align;
-        c.DrawText(text, x, y, paint);
+        paint.Draw(c, text, x, y);
         return paint.MeasureText(text);
     }
 }

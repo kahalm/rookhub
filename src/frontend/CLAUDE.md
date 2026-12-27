@@ -41,6 +41,7 @@ stehen je Bereich in `rookhub/docs/frontend/` (Index unten); neue Feature-Doku d
 - RepCheck-Abschiedsseite `/repcheck/bye` (öffentlich, nach der Deinstallation) + Admin-Reiter „RepCheck-Trichter“ (`features/repcheck/`, `admin/tabs/admin-repcheck-funnel`, 1.181.0) → `docs/frontend/repcheck-trichter.md`
 - Trainerstunden `/training-videos` (Video + Segmentliste, Nachspielen, Trainerkommentare an der Partie, `features/training-videos/`, 0.986.0) → `docs/frontend/trainerstunden.md`
 - „Taktiken trainieren“ am Ende der Zusammenfassung (0.968.0; Übersicht „Empfohlene Übungen“ seit 0.973.0 entfallen) → `docs/frontend/empfohlene-uebungen.md`
+- Endspieltrainer `/endgames` (Grundmatts gegen einen Bot, Tabellen im Web Worker, `features/endgames/`, 1.215.0) → `docs/frontend/endspieltrainer.md`
 - Ganze Kachel klickbar: Baustein `rh-tile` / `rh-tile-target` (`src/_tile.scss`), Treffertest `testing/tile-hit.ts` (DESIGN 5.2, 0.997.0) → `docs/frontend/ganze-kachel-klickbar.md`
 
 ## Zusammenspiel
@@ -107,9 +108,9 @@ Frontend (dieses Projekt)  --/api/-->  RookHub API (.NET)  --proxy-->  Crawler A
 
 | Komponente | Version |
 |-----------|---------|
-| Angular | 22.0 |
-| Angular Material | 22.0.4 |
-| Angular CDK | 22.0.4 |
+| Angular | 22.3 |
+| Angular Material | 22.3.5 |
+| Angular CDK | 22.3.5 |
 | TypeScript | 6.0 |
 | RxJS | 7.8 |
 | Node (Build) | node:24-alpine (Docker); lokal ≥22.22.3 bzw. ≥24.15 (Angular 22 laesst Node 20 fallen) |
@@ -287,7 +288,8 @@ Default-Browser ist `ChromeHeadlessNoSandbox` (`--no-sandbox --disable-gpu --dis
 - **Leck-Wache** (1.078.2): `testing/test-leak-guard.spec.ts` ist ein globales `afterEach` — nach dem Abbau darf an
   `<html>` weder `cdk-global-scrollblock` (offenes MatDialog: schließen UND den Mikrotask abwarten) noch `dark-theme`
   hängen (ThemeService über TestBed holen, nicht `new`; von Hand gesetzte Klasse im eigenen `afterEach` entfernen), und
-  `window.scrollX` muss 0 sein. Der Spec mit dem Leck wird rot.
+  `window.scrollX` muss 0 sein. Der Spec mit dem Leck wird rot. `localStorage`/`sessionStorage` leert sie vor jedem Spec
+  (globales `beforeEach`); bei einem Teillauf mit `--include` fehlt sie, gemerkte Werte also trotzdem selbst aufräumen.
 - **Verbindung unter Last** (1.078.2): `pingTimeout`/`browserDisconnectTimeout` 30 s — bei Last 20–40 brach Karma mit
   „Disconnected … ping timeout“ mitten im Lauf ab (kein Testfehler).
 

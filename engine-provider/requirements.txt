@@ -7,4 +7,4 @@
 #
 # Wer hier anhebt, zieht die zwei pip-install-Zeilen in README.md nach (Wege ohne Docker);
 # DeploymentConfigTests prueft das.
-aiohttp==3.14.3
+aiohttp==3.14.5

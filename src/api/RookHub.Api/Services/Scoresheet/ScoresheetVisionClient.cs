@@ -142,9 +142,8 @@ public class ClaudeScoresheetVisionClient : IScoresheetVisionClient
                 OutputConfig = outputConfig,
                 Messages =
                 [
-                    new()
+                    new UserMessageParam
                     {
-                        Role = Role.User,
                         Content = Content(pages, instructions),
                     },
                 ],

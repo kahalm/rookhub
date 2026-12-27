@@ -361,6 +361,7 @@
     "groupLibrary": "Analisis & koleksi",
     "groupCommunity": "Komunitas",
     "guess": "Permainan poin",
+    "endgames": "Pelatih permainan akhir",
     "tournamentCalendar": "Kalender turnamen",
     "tournamentHistory": "Turnamen saya",
     "tournamentBookmarks": "Ditandai",
@@ -2941,6 +2942,7 @@
         "training-videos": "Sesi pelatih",
         "favorites": "Favorit",
         "guess": "Permainan poin",
+        "endgames": "Pelatih permainan akhir",
         "games": "Partai",
         "reconstruct": "Rekonstruksi partai",
         "remembered": "Diingat",
@@ -4394,6 +4396,13 @@
           "“Partai master” terbuka untuk semua orang, bahkan tanpa akun; di sana Anda memainkan sisi pemenang. Saat masuk, Anda juga dapat memainkan partai Anda sendiri di “Analisis Anda sendiri” dan memilih sisi – tambahkan partai sebagai PGN dan partai dianalisis di latar belakang."
         ]
       },
+      "endgames": {
+        "t": "Pelatih permainan akhir",
+        "p": [
+          "Mainkan permainan akhir dasar melawan bot yang bertahan selama mungkin.",
+          "Anda memegang buah dan melangkah lebih dulu; bot bermain dengan raja saja. Skakmat menang; pat, 50 langkah tanpa memakan, posisi yang sama tiga kali, atau kehilangan buah terakhir berarti remis. Anda boleh membatalkan langkah, tetapi partai itu tidak dihitung untuk hasil terbaik Anda. Dengan akun, kemajuan Anda berlaku di semua perangkat Anda; tanpa akun hanya di perangkat ini."
+        ]
+      },
       "games": {
         "t": "Partai & lembar skor",
         "p": [
@@ -4947,6 +4956,71 @@
       "moveFailed": "Langkah itu tidak berlaku di posisi ini.",
       "games": "Partai ({{count}})",
       "anonHint": "Anda bisa menelusuri tanpa akun. Meminta partai untuk dihitung memerlukan login, karena memakai waktu mesin milik seseorang."
+    }
+  },
+  "endgames": {
+    "title": "Pelatih permainan akhir",
+    "intro": "Mainkan permainan akhir dasar melawan bot yang bertahan selama mungkin.",
+    "help": "Anda memegang buah dan melangkah lebih dulu; bot bermain dengan raja saja. Skakmat menang; pat, 50 langkah tanpa memakan, posisi yang sama tiga kali, atau kehilangan buah terakhir berarti remis. Anda boleh membatalkan langkah, tetapi partai itu tidak dihitung untuk hasil terbaik Anda. Dengan akun, kemajuan Anda berlaku di semua perangkat Anda; tanpa akun hanya di perangkat ini.",
+    "back": "Kembali ke permainan akhir",
+    "computing": "Menghitung permainan akhir …",
+    "tableFailed": "Permainan akhir tidak dapat dihitung di perangkat ini.",
+    "yourTurn": "Giliran Anda: skakmat raja hitam.",
+    "botTurn": "Bot melangkah …",
+    "yourMoves": "Langkah Anda",
+    "shortest": "Mat terpendek",
+    "perfect": "Itu mat terpendek yang mungkin.",
+    "newBest": "Hasil terbaik baru!",
+    "accountFull": "Akun Anda tidak dapat menampung perangkat lain. Yang Anda selesaikan di sini hanya disimpan di perangkat ini.",
+    "notSaved": "Kemajuan Anda tidak dapat disimpan di perangkat ini.",
+    "takeBack": "Batalkan langkah",
+    "takenBack": "Dibatalkan: {{count}}",
+    "takenBackResult": "Langkah dibatalkan: {{count}}. Selesai, tetapi tidak dihitung untuk hasil terbaik Anda.",
+    "newPosition": "Posisi baru",
+    "samePosition": "Posisi yang sama lagi",
+    "hard": "Sulit: raja di tengah",
+    "hardNext": "Berlaku mulai posisi berikutnya.",
+    "moves": "Langkah",
+    "progress": {
+      "none": "Belum diselesaikan",
+      "solved": "Selesai: {{count}}×",
+      "best": "hasil terbaik: mat terpendek +{{count}}",
+      "perfect": "hasil terbaik: mat terpendek"
+    },
+    "themes": {
+      "queen": {
+        "title": "Raja dan menteri",
+        "text": "Giring raja ke tepi dan skakmat tanpa membuatnya pat."
+      },
+      "rook": {
+        "title": "Raja dan benteng",
+        "text": "Potong jalan raja dengan benteng dan dekatkan raja Anda."
+      },
+      "rooks": {
+        "title": "Raja dan dua benteng",
+        "text": "Dorong raja mundur baris demi baris dengan kedua benteng."
+      }
+    },
+    "end": {
+      "mate": {
+        "title": "Skakmat!"
+      },
+      "stalemate": {
+        "title": "Remis karena pat",
+        "text": "Raja hitam tidak sedang diskak, tetapi tidak punya langkah sah: semua petak bertanda tertutup baginya. Karena itu partai berakhir remis. Batalkan langkah dan sisakan satu petak untuk raja, atau beri skak."
+      },
+      "material": {
+        "title": "Remis: tidak ada buah lagi",
+        "text": "Raja memakan buah terakhir Anda, dan raja sendirian tidak bisa memberi mat. Batalkan langkah dan jaga buah tetap terlindung atau jauh dari raja."
+      },
+      "repetition": {
+        "title": "Remis karena pengulangan",
+        "text": "Posisi yang sama muncul tiga kali. Batalkan langkah dan coba rencana lain."
+      },
+      "fifty": {
+        "title": "Remis karena aturan 50 langkah",
+        "text": "50 langkah berlalu tanpa memakan. Mulai lagi dan gunakan raja serta buah bersama-sama."
+      }
     }
   },
   "tournamentDirectory": {

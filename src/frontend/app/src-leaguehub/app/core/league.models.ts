@@ -325,6 +325,11 @@ export interface OpeningTree {
   online?: number;
   /** Nächste Züge: Anzahl, Score aus SEINER Sicht (%, null = kein Ergebnis), jüngstes Jahr. */
   moves: { san: string; n: number; score: number | null; last: string | null; w?: number; d?: number; l?: number }[];
-  /** Tiefer, als der Baum zählt: leer. */
+  /** Ab hier zählt der Baum keine Züge mehr (Halbzug 30); dahinter ist auch `total` 0. */
   tooDeep?: boolean;
+  /** Nur Spielervorbereitung: ältere Bestandspartien fehlen; geladen sind die jüngsten `loaded` von `games`, ab `since`. */
+  limited?: boolean;
+  loaded?: number;
+  games?: number;
+  since?: string | null;
 }

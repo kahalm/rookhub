@@ -157,6 +157,7 @@
           @if (player(); as p) {
             <app-tree-player-row [player]="p" [compact]="mobile()" [locked]="draft() !== null" (openOptions)="openPlayerOptions()"
                                  (toggleYears)="toggleAllYears()" (roleChange)="setRole($event)" (clear)="setPlayer(null)" />
+            @if (playerLimitText(); as text) { <p class="player-limited" role="status"><mat-icon>warning</mat-icon>{{ text }}</p> }
           }
           <app-repertoire-tree
             [children]="gamesShown() ? [] : shownMoves()"
