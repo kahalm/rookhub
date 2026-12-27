@@ -7087,6 +7087,11 @@
       "against": "… und gegen {{move}}",
       "notPossible": "geht nicht",
       "yourReply": "deine Antwort",
+      "whatIf": "Was, wenn …?",
+      "whatIfKind": {
+        "defence": "Andere Züge nach {{move}}",
+        "bestMoveTry": "Andere Antworten auf {{move}}"
+      },
       "explaining": "Die Begründung wird geschrieben …",
       "noExplanation": "Keine Begründung — das Sprachmodell hat nichts Brauchbares geliefert.",
       "history": "Frühere Vergleiche",

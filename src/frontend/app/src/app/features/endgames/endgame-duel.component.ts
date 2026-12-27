@@ -53,6 +53,8 @@ interface View {
   goal: DuelGoal | null;
   /** Was die Stellung jetzt verlangt; `goal` ist das Ziel der ganzen Partie. */
   task: DuelGoal | null;
+  /** Dasselbe für den nächsten eigenen Zug; danach richtet sich der Platz für die Lagezeile. */
+  nextTask: DuelGoal | null;
   tricked: boolean;
   /** Das Matt dauert länger, als die 50-Züge-Regel noch zulässt. */
   late: boolean;
@@ -323,7 +325,7 @@ export class EndgameDuelComponent {
       else sans[sans.length - 1].black = m.san;
     }
     this.view.set({
-      fen: g.fen, sans, ready: g.ready, userToMove: g.userToMove, end: g.end, passed: g.passed, goal: g.goal, task: g.task, tricked: g.tricked, late: g.late, par: g.par, total: g.total,
+      fen: g.fen, sans, ready: g.ready, userToMove: g.userToMove, end: g.end, passed: g.passed, goal: g.goal, task: g.task, nextTask: g.nextTask, tricked: g.tricked, late: g.late, par: g.par, total: g.total,
       dests: g.dests() as Map<Key, Key[]>,
       lastMove: last && [last.from, last.to],
       check: g.inCheck, mistake: g.mistake, mistakes: g.mistakes, chances: [...g.chances], onlyMoves: g.onlyMoves, userMoves: g.played.length, movesLeft: g.movesLeft, takebacks: g.takebacks,

@@ -282,6 +282,21 @@ describe('Endspieltrainer: Abgleich mit dem Konto', () => {
     expect([arrived('bishop-knight'), arrived('hard'), p.takeArrived()('hard')]).toEqual([false, true, false]);
   });
 
+  it('zweiter Tab: seine Bestätigung zwischen Anfrage und Antwort gilt, die überholte Antwort stellt nichts zurück', () => {
+    const server = new Server();
+    server.settings['hard'] = 'off';
+    setup(user(1));
+    const p = sync.open(), mine = one(wait()), late = server.handle(mine);   // verarbeitet, die Antwort ist noch unterwegs
+    new EndgameProgress(1).setHard(true);
+    const other = uploadOf(entry(1))!;
+    put(1, mergeAccount(entry(1), server.handle({ request: { body: other } } as TestRequest)));
+    expect([entry(1).hard, entry(1).pending, entry(1).done]).toEqual([true, {}, 1]);
+    mine.flush(late);
+    expect([p.hard, entry(1).done]).toEqual([true, 1]);
+    sync.request();
+    expect(one(wait()).request.body.initial).toEqual({ hard: 'on' });
+  });
+
   it('gesperrter Speicher: ohne feste Gerätekennung geht nichts hinaus', () => {
     setup(user(1));
     spyOn(Storage.prototype, 'setItem').and.throwError('QuotaExceededError');

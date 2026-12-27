@@ -150,7 +150,9 @@ stärkere Seite; wer die Verteidigung wählt, spielt Schwarz und sieht das Brett
   kommt aus dem aktuellen Urteil (`task`), nach „Weiterspielen“ also mit dem neuen Ziel.
 * **Aufbau** (1.223.2, beide Seiten teilen `endgame-play.component.scss`): Im Dokument stehen Brett, Karte mit Meldung und Knöpfen, Umschalter, Züge, und so
   geht auch die Tab-Taste. Nur ab 900 × 600 px rücken die Umschalter per `order` über die Karte. Nebeneinander ab 900 px, quer schon ab 560 px; unter
-  600 px Höhe richtet sich das Brett nur nach der Höhe, damit es ganz im Bild steht. Einspaltig bleiben 400 px der Fensterhöhe für Kopf und Karte frei.
+  600 px Höhe richtet sich das Brett nur nach der Höhe, damit es ganz im Bild steht. Einspaltig bleiben 400 px der Fensterhöhe für Kopf und Karte frei,
+  unter 360 px Breite 440 px (das Brett dort mindestens 200 px, 1.224.1). Die Lagezeile hält den Platz für den Text des eigenen Zugs frei (`data-reserve`,
+  `nextTask`), sonst sprängen die Knöpfe bei jedem Zug des Bots.
 * **Fokus**: Hatte ein Knopf den Fokus und verschwindet er, geht der Fokus auf die Lage (`endgame-focus.ts`, vor der Änderung aufrufen), nicht auf die
   Zug-Eingabe, sonst öffnete sich am Handy die Tastatur. Lag er auf der Seite, bleibt er dort (1.223.2).
 * **Ende**: Matt, Remis oder das erste Schlagen, denn danach steht das Ergebnis fest. Gezählt wird bis zum Matt: gespielte

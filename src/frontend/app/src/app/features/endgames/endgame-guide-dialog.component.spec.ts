@@ -183,6 +183,20 @@ describe('Endspieltrainer: „So geht’s“ in der Übung', () => {
     expect(all('.steps li').length).toBe(guide['queen'].steps.length);
   });
 
+  it('„Wiederholen“ nach einem Ladefehler: der Fokus geht auf den Inhalt und bleibt dort, wenn der Text da ist', async () => {
+    const { press, settle } = await open('/endgames/queen', EndgamePlayComponent);
+    await press();
+    http.expectOne('/assets/endgames/guide.de.json').flush(null, { status: 503, statusText: 'x' });
+    await settle();
+    const button = dialog().querySelector<HTMLButtonElement>('app-load-error .retry')!;
+    button.focus(); button.click(); await settle();
+    expect(button.isConnected).toBeFalse();
+    expect(document.activeElement).withContext('während des Ladens').toBe(dialog().querySelector('.guide'));
+    http.expectOne('/assets/endgames/guide.de.json').flush(guide); await settle();
+    expect(all('.steps li').length).toBe(guide['queen'].steps.length);
+    expect(document.activeElement).withContext('Text da').toBe(dialog().querySelector('.guide'));
+  });
+
   it('Bretter sind reine Anzeige: Wischen auf einer Figur rollt den Text; Knöpfe bleiben bedienbar, kein Vollbild ohne Blätterknöpfe', async () => {
     const { show } = await open('/endgames/queen', EndgamePlayComponent);
     await show();
@@ -255,7 +269,21 @@ describe('Endspieltrainer: „So geht’s“ in der Übung', () => {
     });
   }
 
-  // 200 % UI-Größe (195 px) nur im Browser messbar: Brett und Brettzeile richten sich dort per Skript nach der Breite.
+  it('200 % UI-Größe (195 px): die vier Blätterknöpfe passen nebeneinander, der Dialog rollt nicht seitlich', async () => {
+    const { show } = await open('/endgames/queen', EndgamePlayComponent);
+    await show();
+    const m = inFrame(dialog().closest<HTMLElement>('.cdk-overlay-container')!, 195, root => {
+      // Chessground schreibt feste Pixelmaße, im Browser richtet sich das Brett nach seinem Kasten.
+      root.querySelectorAll('app-chess-board, app-endgame-guide-diagram').forEach(b => b.replaceChildren());
+      const g = root.querySelector<HTMLElement>('.guide')!, buttons = Array.from(root.querySelectorAll('.nav button')).map(b => b.getBoundingClientRect());
+      return { scroll: g.scrollWidth, client: g.clientWidth, rows: new Set(buttons.map(b => b.top)).size, narrowest: Math.min(...buttons.map(b => b.width)), height: buttons[0].height };
+    }, 422, true);
+    expect(m.scroll).toBeLessThanOrEqual(m.client);
+    expect(m.rows).toBe(1);
+    expect(m.narrowest).toBeGreaterThanOrEqual(36);
+    expect(m.height).toBe(48);
+  });
+
   it('schmal: der Inhalt läuft auf 360 px nicht über', async () => {
     await duel('queen-rook', 'strong', 'third');
     const [scroll, client] = inFrame(dialog(), 360, root => {

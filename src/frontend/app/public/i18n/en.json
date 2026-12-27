@@ -7087,6 +7087,11 @@
       "against": "… and against {{move}}",
       "notPossible": "not possible",
       "yourReply": "your answer",
+      "whatIf": "What if …?",
+      "whatIfKind": {
+        "defence": "Other moves after {{move}}",
+        "bestMoveTry": "Other replies to {{move}}"
+      },
       "explaining": "The explanation is being written …",
       "noExplanation": "No explanation — the language model gave nothing usable.",
       "history": "Earlier comparisons",

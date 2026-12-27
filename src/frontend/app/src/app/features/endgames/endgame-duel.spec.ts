@@ -254,9 +254,9 @@ describe('Endspiele mit Figuren auf beiden Seiten', () => {
         '3k4/R7/2K5/8/3B4/8/8/6r1': { outcome: 1, mate: 12, moves: [j('a7', 'a8', 'Ra8+', 1, 20, 9), j('d4', 'g1', 'Bxg1', 1, 12, 1)] },
       };
     }
-    const HOLDS = j('d1', 'c1', 'Rc1+', -1, 60, -70), HANGS = j('d1', 'g1', 'Rg1', -1, 12, -1), TAKES = j('d1', 'd4', 'Rxd4', -1, 14, -20);
-    async function defending(flipped: JudgedMove[], clock: number) {
-      const boards = byBoard(flipped);
+    const HOLDS = j('d1', 'c1', 'Rc1+', -1, 60, -70), HANGS = j('d1', 'g1', 'Rg1', -1, 12, -1), TAKES = j('d1', 'd4', 'Rxd4', -1, 14, -70);   // nach den Zahlen zu lang: nur die Regel fürs Schlagen lässt es verlieren
+    async function defending(flipped: JudgedMove[], clock: number, more: Record<string, Verdict> = {}) {
+      const boards = { ...byBoard(flipped), ...more };
       const g = new DuelGame({ fen: `4k3/R7/8/3K4/3B4/8/8/3r4 b - - ${clock} 60`, user: 'b' }, { judge: fen => Promise.resolve(boards[fen.split(' ')[0]]) });
       await g.advance(); g.play('e8', 'd8'); await g.advance();
       expect(g.task).toBe('hold');
@@ -287,9 +287,31 @@ describe('Endspiele mit Figuren auf beiden Seiten', () => {
     });
 
     it('irgendein Zug hält das Ergebnis immer, auch wenn die Zahlen es knapp verneinen', async () => {
-      const g = await defending([j('d1', 'c1', 'Rc1+', -1, 40, -56), j('d1', 'd2', 'Rd2', -1, 30, -50), TAKES], 40);
-      g.play('d1', 'c1');
-      expect(g.mistake).toBeNull();
+      // Das Schlagen dauert nach den Zahlen genauso lang bzw. länger, gehalten wird trotzdem der ruhige Zug.
+      for (const takes of [{ ...TAKES, dtz: -56 }, TAKES]) {
+        const flipped = [j('d1', 'c1', 'Rc1+', -1, 40, -56), j('d1', 'd2', 'Rd2', -1, 30, -50), takes];
+        const g = await defending(flipped, 40, {
+          '3k4/R7/2K5/8/3B4/8/8/2r5': { outcome: 1, mate: 40, moves: [j('c6', 'd6', 'Kd6', 1, 39, 55)] },
+          '3k4/R7/3K4/8/3B4/8/8/2r5': { outcome: -1, mate: 39, moves: [j('c1', 'd1', 'Rd1', -1, 39, -60)] },
+        });
+        g.play('d1', 'c1');
+        expect([g.mistake, g.played.at(-1)!.after]).toEqual([null, 0]);
+        await g.advance(() => 0);
+        expect([g.moves.at(-1)!.san, g.task]).toEqual(['Kd6', 'hold']);
+
+        const other = await defending(flipped, 40);
+        other.play('d1', 'd4');
+        expect(other.played.at(-1)!.after).withContext(`Schlagen, dtz ${takes.dtz}`).toBe(-1);
+      }
+    });
+
+    it('was sofort fällt, fällt auch beim Zählerstand 99', async () => {
+      const g = await defending([HOLDS, HANGS], 96);
+      g.play('d1', 'g1');
+      expect(g.fen.split(' ')[4]).toBe('99');
+      expect(g.mistake?.after).toBe(-1);
+      g.goOn(); await g.advance(() => 0);
+      expect(g.end).toEqual({ result: 'lost', reason: 'capture' });
     });
 
     it('der Nutzer greift an: der Bot stellt den Turm nicht ein, und täte er es, gewönne das Schlagen', async () => {

@@ -7087,6 +7087,11 @@
       "against": "… i protiv {{move}}",
       "notPossible": "nije moguće",
       "yourReply": "tvoj odgovor",
+      "whatIf": "Što ako …?",
+      "whatIfKind": {
+        "defence": "Drugi potezi nakon {{move}}",
+        "bestMoveTry": "Drugi odgovori na {{move}}"
+      },
       "explaining": "Piše se objašnjenje …",
       "noExplanation": "Nema objašnjenja — jezični model nije dao ništa upotrebljivo.",
       "history": "Ranije usporedbe",

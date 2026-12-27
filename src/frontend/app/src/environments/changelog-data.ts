@@ -11,6 +11,34 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.224.1', date: '2026-12-27', changes: [
+      {
+        en: 'Endgame trainer: the buttons below the board no longer jump up and down while the bot is moving. On very small phones the main button now fits on the screen after a mistake.',
+        de: 'Endspieltrainer: Die Knöpfe unter dem Brett springen nicht mehr, während der Bot zieht. Auf sehr kleinen Handys ist der Hauptknopf nach einem Fehler jetzt ohne Scrollen zu sehen.',
+      },
+      {
+        en: 'Endgame trainer, “How it works”: with a very large interface size the text no longer scrolls sideways. After “Retry”, keyboard users stay where they were.',
+        de: 'Endspieltrainer, „So geht’s“: Bei sehr großer Darstellung lässt sich der Text nicht mehr seitlich verschieben. Wer mit der Tastatur arbeitet, verliert nach „Wiederholen“ nicht mehr die Stelle.',
+      },
+    ],
+  },
+  {
+    version: '1.224.0', date: '2026-12-27', changes: [
+      {
+        en: 'Compare moves: “What if …?” below the table shows more calculated lines, i.e. other moves in the refutation and other replies to the best move. Click any move to see the position on the board.',
+        de: 'Züge vergleichen: Unter der Tabelle zeigt „Was, wenn …?“ weitere berechnete Linien, also andere Züge in der Widerlegung und andere Antworten auf den besten Zug. Ein Klick auf einen Zug zeigt die Stellung auf dem Brett.',
+      },
+    ],
+  },
+  {
+    version: '1.223.3', date: '2026-12-27', changes: [
+      {
+        en: 'Tournament calendar: places with long names such as “São Martinho do Porto” are now found. Before, the map pin could land on a shorter namesake hundreds of kilometres away.',
+        de: 'Turnierkalender: Orte mit langen Namen wie „São Martinho do Porto“ werden jetzt gefunden. Bisher konnte der Punkt auf der Karte bei einem kürzeren Namensvetter landen, Hunderte Kilometer entfernt.',
+      },
+    ],
+  },
+  {
     version: '1.223.2', date: '2026-12-27', changes: [
       {
         en: 'Endgame trainer: with the phone turned sideways, on a tablet and with a large interface size, board, message and main button now fit on the screen together.',
