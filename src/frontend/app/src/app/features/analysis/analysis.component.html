@@ -140,10 +140,7 @@
           <div class="controls">
             <!-- appIconLabel statt matTooltip (Codereview UX-014): derselbe Text wird auch der zugängliche Name —
                  mit Tooltip allein hießen die Knöpfe für Screenreader nur „Schaltfläche". -->
-            <button mat-icon-button (click)="goTo(0)" [disabled]="ply === 0" [appIconLabel]="'analysis.start' | translate"><mat-icon>first_page</mat-icon></button>
-            <button mat-icon-button (click)="prev()" [disabled]="ply === 0" [appIconLabel]="'pgnViewer.nav.previous' | translate"><mat-icon>chevron_left</mat-icon></button>
-            <button mat-icon-button (click)="next()" [disabled]="ply >= line.length" [appIconLabel]="'pgnViewer.nav.next' | translate"><mat-icon>chevron_right</mat-icon></button>
-            <button mat-icon-button (click)="goTo(line.length)" [disabled]="ply >= line.length" [appIconLabel]="'pgnViewer.nav.last' | translate"><mat-icon>last_page</mat-icon></button>
+            <app-move-nav [atStart]="ply === 0" [atEnd]="ply >= line.length" (first)="goTo(0)" (previous)="prev()" (next)="next()" (last)="goTo(line.length)" />
             <!-- Ohne Engine kein Stern (0.859.0, Wunsch 2026-10-27: „braucht man in dem Modus nicht, gibt ja das +"). -->
             @if (!study) {
               <button mat-icon-button class="star-btn" [class.on]="!!currentNode.starred" (click)="toggleStar()"

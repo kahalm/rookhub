@@ -14,12 +14,12 @@ import { withSideToMove } from './reconstruct-moves.util';
 import { PartKind, ReconstructService, SharedReconstruction, SharedReconstructionPart } from './reconstruct.service';
 import { isBoardHotkey } from '../../shared/keyboard.util';
 import { localizeSan } from '../puzzles/keyboard-move.util';
-import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { ShareUnavailableComponent } from '../../shared/share-unavailable/share-unavailable.component';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { loadErrorKind } from '../../shared/load-error/load-error-cause';
 import { AuthService } from '../../core/auth.service';
 import { formatResult } from '../../shared/format/result';
+import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
 
 /**
  * Eine Zeile der geteilten Partie: ein Zug, eine erinnerte Stellung oder eine LÜCKE.
@@ -102,10 +102,8 @@ export function buildRows(parts: SharedReconstructionPart[]): SharedRow[] {
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-shared-reconstruction',
   standalone: true,
-  imports: [IconLabelDirective,
-    CommonModule, MatButtonModule, MatCardModule, MatIconModule, MatProgressSpinnerModule,
-    TranslatePipe, ChessBoardComponent, RouterLink, ShareUnavailableComponent, LoadErrorComponent,
-  ],
+  imports: [CommonModule, MatButtonModule, MatCardModule, MatIconModule, MatProgressSpinnerModule,
+    TranslatePipe, ChessBoardComponent, RouterLink, ShareUnavailableComponent, LoadErrorComponent, MoveNavComponent],
   template: `
     <div class="shared-page">
       @if (loading) {
@@ -144,30 +142,12 @@ export function buildRows(parts: SharedReconstructionPart[]): SharedRow[] {
           <div class="body">
             <div class="board-section">
               <div class="board-wrap">
-                <app-chess-board [flipTool]="false" [fen]="boardFen()" [flipped]="flipped" />
+                <app-chess-board [fen]="boardFen()" [flipped]="flipped" />
               </div>
               <div class="nav">
-                <button mat-icon-button [disabled]="stepIndex <= 0" (click)="go('start')"
-                        [appIconLabel]="'reconstruct.plyFirst' | translate">
-                  <mat-icon>first_page</mat-icon>
-                </button>
-                <button mat-icon-button [disabled]="stepIndex <= 0" (click)="go(-1)"
-                        [appIconLabel]="'reconstruct.plyPrev' | translate">
-                  <mat-icon>chevron_left</mat-icon>
-                </button>
-                <span class="muted ply-count">{{ 'reconstruct.plyPosition' | translate:{ shown: stepIndex + 1, total: steps.length } }}</span>
-                <button mat-icon-button [disabled]="stepIndex >= steps.length - 1" (click)="go(1)"
-                        [appIconLabel]="'reconstruct.plyNext' | translate">
-                  <mat-icon>chevron_right</mat-icon>
-                </button>
-                <button mat-icon-button [disabled]="stepIndex >= steps.length - 1" (click)="go('end')"
-                        [appIconLabel]="'reconstruct.plyLast' | translate">
-                  <mat-icon>last_page</mat-icon>
-                </button>
-                <button mat-icon-button (click)="flipped = !flipped"
-                        [appIconLabel]="'pgnViewer.nav.flip' | translate">
-                  <mat-icon>swap_vert</mat-icon>
-                </button>
+                <app-move-nav [atStart]="stepIndex <= 0" [atEnd]="stepIndex >= steps.length - 1" (first)="go('start')" (previous)="go(-1)" (next)="go(1)" (last)="go('end')">
+                  <span class="muted ply-count">{{ 'reconstruct.plyPosition' | translate:{ shown: stepIndex + 1, total: steps.length } }}</span>
+                </app-move-nav>
               </div>
             </div>
 

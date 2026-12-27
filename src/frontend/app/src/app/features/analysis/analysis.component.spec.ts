@@ -1768,14 +1768,14 @@ describe('AnalysisComponent Brett-Steuerknöpfe (zugänglicher Name)', () => {
   afterEach(() => fixture.destroy());
 
   it('jeder Symbolknopf der Zugreihe hat ein aria-label mit dem Text seines Tooltips', () => {
-    const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.moves-card .controls > button'));
+    const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.moves-card .controls > button, .moves-card .controls > app-move-nav button'));
     // Anfang, Zurück, Vor, Ende, Stern, Brett drehen, Zurücksetzen (das ⋮-Menü ist eine eigene Komponente)
     expect(buttons.length).toBe(7);
     expect(buttons.map(b => b.getAttribute('aria-label'))).toEqual([
-      'analysis.start', 'pgnViewer.nav.previous', 'pgnViewer.nav.next', 'pgnViewer.nav.last',
+      'pgnViewer.nav.first', 'pgnViewer.nav.previous', 'pgnViewer.nav.next', 'pgnViewer.nav.last',
       'analysis.star.add', 'analysis.flip', 'analysis.reset',
     ]);
-    const debugButtons = fixture.debugElement.queryAll(By.css('.moves-card .controls > button'));
+    const debugButtons = fixture.debugElement.queryAll(By.css('.moves-card .controls > button, .moves-card .controls > app-move-nav button'));
     expect(debugButtons.map(d => d.injector.get(MatTooltip).message)).toEqual(buttons.map(b => b.getAttribute('aria-label')!));
   });
 

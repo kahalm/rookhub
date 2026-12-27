@@ -6,10 +6,11 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { ChessBoardComponent } from '../../shared/pgn-viewer/chess-board.component';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { MoveListComponent } from '../../shared/pgn-viewer/move-list.component';
+import { BoardTapComponent } from '../../shared/move-nav/board-tap.component';
+import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
 import { PgnViewerService } from '../../shared/pgn-viewer/pgn-viewer.service';
 import { PreferencesService } from '../../core/preferences.service';
 import { RepertoireService, SharedLine } from '../../core/repertoire.service';
@@ -30,9 +31,9 @@ import { spokenNotation } from '../../shared/chess/san-notation';
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-shared-line',
   standalone: true,
-  imports: [IconLabelDirective,
+  imports: [
     CommonModule, MatButtonModule, MatIconModule, MatCardModule, MatProgressSpinnerModule,
-    TranslatePipe, SanPipe, ChessBoardComponent, MoveListComponent, RouterLink, ShareUnavailableComponent, LoadErrorComponent,
+    TranslatePipe, SanPipe, ChessBoardComponent, MoveListComponent, RouterLink, ShareUnavailableComponent, LoadErrorComponent, MoveNavComponent, BoardTapComponent,
   ],
   providers: [PgnViewerService],
   template: `
@@ -79,16 +80,12 @@ import { spokenNotation } from '../../shared/chess/san-notation';
           <div class="body">
             <div class="board-section">
               <div class="board-wrap">
-                <app-chess-board [flipTool]="false" [fen]="service.currentFen" [lastMove]="service.lastMove" [flipped]="flipped" />
-                <div class="board-tap board-tap-prev" (click)="service.goBack()"></div>
-                <div class="board-tap board-tap-next" (click)="service.goForward()"></div>
+                <app-chess-board [fen]="service.currentFen" [lastMove]="service.lastMove" [flipped]="flipped" />
+                <app-board-tap (previous)="service.goBack()" (next)="service.goForward()" />
               </div>
               <div class="nav">
-                <button mat-icon-button (click)="service.goToStart()" [disabled]="service.currentMoveIndex < 0" [appIconLabel]="'pgnViewer.nav.first' | translate"><mat-icon>skip_previous</mat-icon></button>
-                <button mat-icon-button (click)="service.goBack()" [disabled]="service.currentMoveIndex < 0" [appIconLabel]="'pgnViewer.nav.previous' | translate"><mat-icon>navigate_before</mat-icon></button>
-                <button mat-icon-button (click)="service.goForward()" [disabled]="!service.currentGame || service.currentMoveIndex >= service.currentGame.moves.length - 1" [appIconLabel]="'pgnViewer.nav.next' | translate"><mat-icon>navigate_next</mat-icon></button>
-                <button mat-icon-button (click)="service.goToEnd()" [disabled]="!service.currentGame || service.currentMoveIndex >= service.currentGame.moves.length - 1" [appIconLabel]="'pgnViewer.nav.last' | translate"><mat-icon>skip_next</mat-icon></button>
-                <button mat-icon-button (click)="flipped = !flipped" [appIconLabel]="'pgnViewer.nav.flip' | translate"><mat-icon>swap_vert</mat-icon></button>
+                <app-move-nav [atStart]="service.currentMoveIndex < 0" [atEnd]="!service.currentGame || service.currentMoveIndex >= service.currentGame.moves.length - 1"
+                              (first)="service.goToStart()" (previous)="service.goBack()" (next)="service.goForward()" (last)="service.goToEnd()" />
               </div>
             </div>
             <div class="moves-section">
@@ -125,10 +122,6 @@ import { spokenNotation } from '../../shared/chess/san-notation';
     .board-section { width: var(--board-size); display: flex; flex-direction: column; align-items: center; gap: 8px; flex-shrink: 0; }
     .board-wrap { position: relative; width: var(--board-size); }
     .board-wrap app-chess-board { display: block; width: var(--board-size); }
-    /* Nur über dem (quadratischen) Brett, nicht über der Knopfzeile darüber: sonst blätterte ein Tipp auf „FEN kopieren“. */
-    .board-tap { display: none; position: absolute; bottom: 0; width: 40%; aspect-ratio: 2 / 5; z-index: 10; cursor: pointer; }
-    .board-tap-prev { left: 0; }
-    .board-tap-next { right: 0; }
     .nav { display: flex; gap: 4px; }
     .moves-section { flex: 1; border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 4px; min-width: 180px; overflow: auto; max-height: 60vh; }
     /* a1-rk-geteilt-recon-tablet: zweispaltig erst ab 900 px (DESIGN 4.2). Tablet hochkant (769–899 px) stapelt Brett
@@ -155,7 +148,6 @@ import { spokenNotation } from '../../shared/chess/san-notation';
       .rep { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .date { flex: none; }
       .board-wrap { width: 100%; }
-      .board-tap { display: block; }
       .moves-section { border-left: none; border-right: none; border-radius: 0; border-bottom: none; }
     }
     @media (max-width: 299.98px) { .meta, .nav { flex-wrap: wrap; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
