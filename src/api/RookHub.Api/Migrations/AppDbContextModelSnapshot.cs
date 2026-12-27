@@ -199,6 +199,9 @@ namespace RookHub.Api.Migrations
                     b.Property<int>("CurrentNps")
                         .HasColumnType("int");
 
+                    b.Property<bool>("EngineChosen")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("EngineId")
                         .IsRequired()
                         .HasMaxLength(64)

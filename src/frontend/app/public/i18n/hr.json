@@ -3754,7 +3754,7 @@
     },
     "engines": {
       "title": "Enginei",
-      "help": "Svi registrirani enginei svih računa: tko ih koristi u pozadini, što čeka, što svaki engine upravo računa i koliko je obavljeno. Na svakoj kartici engine možeš dodati na pozadinski popis njegova vlasnika ili ga ukloniti s popisa; poslovi koji već čekaju ostaju na engineu. Osvježava se svakih 15 sekundi dok je kartica vidljiva. Lichess enginei prikazuju se samo oznakom.",
+      "help": "Svi registrirani enginei svih računa: tko ih koristi u pozadini, što čeka, što svaki engine upravo računa i koliko je obavljeno. Na svakoj kartici engine možeš dodati na pozadinski popis njegova vlasnika ili ga ukloniti s popisa; kad ispadne s popisa, njegovi poslovi na čekanju prelaze na preostale enginee, osim onih za koje je taj engine izričito odabran. Osvježava se svakih 15 sekundi dok je kartica vidljiva. Lichess enginei prikazuju se samo oznakom.",
       "state": {
         "working": "Računa",
         "live": "Analiza uživo",

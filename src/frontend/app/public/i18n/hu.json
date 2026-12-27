@@ -3221,7 +3221,7 @@
     },
     "engines": {
       "title": "Motorok",
-      "help": "Minden fiók összes regisztrált motorja: ki használja őket a háttérben, mi vár, mit számol éppen az egyes motorok, és mennyi készült el. Minden kártyán felveheted a motort a tulajdonosa háttérlistájára, vagy eltávolíthatod egy listáról; a már várakozó feladatok a motoron maradnak. 15 másodpercenként frissül, amíg a lap látható. A Lichess-motorok csak azonosítóval jelennek meg.",
+      "help": "Minden fiók összes regisztrált motorja: ki használja őket a háttérben, mi vár, mit számol éppen az egyes motorok, és mennyi készült el. Minden kártyán felveheted a motort a tulajdonosa háttérlistájára, vagy eltávolíthatod egy listáról; ha lekerül a listáról, a várakozó feladatai a többi motorra kerülnek, kivéve azokat, amelyekhez kifejezetten ezt a motort választották. 15 másodpercenként frissül, amíg a lap látható. A Lichess-motorok csak azonosítóval jelennek meg.",
       "state": {
         "working": "Számol",
         "live": "Élő elemzés",

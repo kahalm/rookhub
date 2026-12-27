@@ -579,7 +579,7 @@ zwei neue Fakten (Abzugsangriff, verlorene Figur), Absatz 2 des Auftrags. Offen:
 
 ### A3 · [~] Fehler-Erklärungen: taktischer Grund statt Engine-Linie — 0.971.0 (2026-11-14)
 
-_Noch offen in `TODO.md`: K18, E47, B12._
+_Noch offen in `TODO.md`: E47, B12._
 
 `docs/api/zuege-vergleichen.md` → „Der taktische Grund statt der nacherzählten Engine-Linie“. Fertig: andere Verteidigungen in der
 Widerlegung als Zusatzlinien (`MoveComparisonDefences`), Gabel-/Feld-Fakten, Figurenliste, neuer Fable-Auftrag, Admin-Weg

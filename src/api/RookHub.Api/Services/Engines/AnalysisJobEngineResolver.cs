@@ -7,7 +7,7 @@ namespace RookHub.Api.Services.Engines;
 /// <summary>
 /// Vor dem Lauf eines Hintergrund-Analyseauftrags (zweite Zerlegungsrunde W7b aus <see cref="AnalysisJobWorker"/>):
 /// wessen Engine, ob sie (noch) rechnen darf, und welche Arbeit an den Broker geht. Scheitert ein Schritt, stellt er
-/// den Auftrag selbst ein (<see cref="AnalysisJobTransitions"/>) und liefert <c>null</c>.
+/// den Auftrag selbst ein (<see cref="AnalysisJobClaim.SettleWaitingAsync"/>, nur solange er noch auf dieser Engine wartet) und liefert <c>null</c>.
 /// </summary>
 internal static class AnalysisJobEngineResolver
 {
@@ -26,7 +26,7 @@ internal static class AnalysisJobEngineResolver
         // zum Abbrechen) — ohne diese zweite Prüfung rechnete der Hintergrund daneben weiter.
         if (tracker.IsEngineBusy(engineId))
         {
-            await AnalysisJobTransitions.PauseAsync(db, job, null);
+            await AnalysisJobClaim.SettleWaitingAsync(db, job, engineId, AnalysisJobStatus.Paused, null);
             return null;
         }
 
@@ -36,32 +36,33 @@ internal static class AnalysisJobEngineResolver
         if (job.EngineOwnerUserId is int houseOwner
             && !await EngineOwnerResolver.IsHouseEngineSharedAsync(db, houseOwner, ct))
         {
-            await AnalysisJobTransitions.FailAsync(db, job, EngineOwnerResolver.HouseEngineWithdrawnError);
+            await AnalysisJobClaim.SettleWaitingAsync(db, job, engineId, AnalysisJobStatus.Failed, EngineOwnerResolver.HouseEngineWithdrawnError);
             return null;
         }
         var registry = scope.ServiceProvider.GetRequiredService<EngineRegistry>();
         EngineLookup lookup;
-        try { lookup = await registry.ResolveAsync(engineOwnerId, job.EngineId, ct); }
+        try { lookup = await registry.ResolveAsync(engineOwnerId, engineId, ct); }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             // Live hat begonnen / gelöscht / Shutdown — MUSS vor dem Filter darunter stehen, sonst wäre
             // der eigene Abbruch als „Lichess nicht erreichbar" mit 60 s Backoff im Auftrag gelandet.
-            await AnalysisJobTransitions.PauseAsync(db, job, null);
+            await AnalysisJobClaim.SettleWaitingAsync(db, job, engineId, AnalysisJobStatus.Paused, null);
             return null;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
-            await AnalysisJobTransitions.ApplyAsync(db, job, BrokerFailurePolicy.LichessUnreachable);
+            var unreachable = BrokerFailurePolicy.LichessUnreachable;
+            await AnalysisJobClaim.SettleWaitingAsync(db, job, engineId, AnalysisJobStatus.Paused, unreachable.Error, unreachable.Backoff);
             return null;
         }
         if (lookup.Failure == EngineLookupFailure.NoToken)
         {
-            await AnalysisJobTransitions.FailAsync(db, job, "Kein Lichess-Token hinterlegt");
+            await AnalysisJobClaim.SettleWaitingAsync(db, job, engineId, AnalysisJobStatus.Failed, "Kein Lichess-Token hinterlegt");
             return null;
         }
         if (lookup.Engine is not { } engine)
         {
-            await AnalysisJobTransitions.FailAsync(db, job, "Engine nicht (mehr) registriert");
+            await AnalysisJobClaim.SettleWaitingAsync(db, job, engineId, AnalysisJobStatus.Failed, "Engine nicht (mehr) registriert");
             return null;
         }
         return engine;

@@ -20,8 +20,8 @@ Tabellen `MoveComparisons` + `MoveComparisonLines`, Pumpe `MoveComparisonPumpSer
   Stufe `Interactive`) auf die direkt angemeldete Engine mit dem Namen aus `MoveComparison:EngineName` (Vorgabe `RookHub Gross`,
   leer = aus). Gesucht beim Engine-Besitzer des Vergleichs, sonst bei der Haus-Engine (Freigabe muss gelten; `EngineOwnerUserId` =
   Haus). Ist sie gerade aus (seit `EngineAvailability.OfflineAfter` kein Poll oder Zeitplan zu), gilt beim ANLEGEN die alte Regel
-  unten (Hintergrund-Engines) — schon wartende Aufträge bleiben auf ihr (sie steht in keiner Hintergrund-Liste: kein Umverteilen,
-  kein Reihum-Wechsel) und laufen, sobald sie wieder pollt. Live-Analyse auf ihr hat weiter Vorrang (Worker wartet). Die Sperrzeiten
+  unten (Hintergrund-Engines) — schon wartende Aufträge bleiben auf ihr (ausdrücklich genannt, `EngineChosen`, und in keiner Hintergrund-Liste:
+  kein Umverteilen, kein Reihum-Wechsel) und laufen, sobald sie wieder pollt. Live-Analyse auf ihr hat weiter Vorrang (Worker wartet). Die Sperrzeiten
   der Haus-Engine gelten für diese Aufträge nicht mehr (sie sind kein Stapel).
 * **Seit 1.148.0 nur, wenn jemand wartet** (Messung 12.12.: 30 Zusammenfassungen, Median 77 min, p90 243 min, die Hälfte davon
   Zugvergleiche): auf „RookHub Gross“ gehen nur noch selbst angelegte Vergleiche und solche, auf die eine Zusammenfassung wartet

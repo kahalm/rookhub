@@ -34,16 +34,9 @@ _Nutzen mittel_
       (`TournamentSearchController`) auf Tiroler Mannschaftsturniere anwenden (TMM, AUT, Tirol), Namensregeln aus
       `league_of()` in `~/claude/league-analyzer/parse.py` übernehmen, Funde erst als Vorschlag zeigen. Bis dahin je
       Liga `POST /api/league/admin/chessresults/import`.
-- [ ] **G4 · Link-Vorschau: Turnier und Kalendereintrag als Karte mit Text**
-      `/t/{id}` und `/tournaments/calendar/{id}` zeigen eine textfreie Grundstellung (`OgMetaService.cs` Z. 292,
-      303). Karte mit Name, Ort, Datum und Bedenkzeit über `OgCard`.
 
 _Nutzen gering_
 
-- [ ] **G5 · Aufträge umhängen, wenn eine Engine aus der Hintergrund-Liste fällt**
-      `EngineSettingsService.SetBackgroundMembershipAsync` ändert nur die Liste, `AnalysisJobRebalancer` fasst Engines
-      außerhalb der Liste nie an. Beim Entfernen nur die automatisch zugeteilten Aufträge umhängen, von Hand gewählte
-      lassen. Behelf: Partie neu anstoßen. Der faire Anteil je Partie ist verworfen (`docs/api/punktepartie.md`).
 - [ ] **G6 · Frühere Vorbereitungen: Ligaspieler außerhalb des Partiebestands**
       `league:<FIDE>` ohne Treffer führt nirgends hin. Nötig wären ein Tiefenlink auf die Spielerkarte in LeagueHub
       (gibt es nicht, nur als Dialog), Sprung mit Anmelde-Übergabe, Rechteprüfung `league.view` und Texte. Geparkt,
@@ -166,7 +159,8 @@ _Nutzen gering_
       falls doch, zuerst livechesscloud (Turniere mit DGT-Brettern).
 - [ ] **E27 · Ganzen Bestand neu verorten (`geocode-missing?force=true`)**
       Soll das laufen, obwohl bestehende Pins verschwinden können? Nur rund 60 künftige Turniere würden genauer.
-      **Empfehlung:** nein; allenfalls nach Stufe 1 der mehrdeutigen Orte zuerst auf Dev.
+      Auf Dev verschwanden dabei am 27.12. 2 121 Pins, großteils richtige (zurückgespielt).
+      **Empfehlung:** nein, erst nach M1.
 - [ ] **E28 · Kurs-Übersetzung: Rang eines wartenden Automatik-Auftrags**
       Soll er beim Anfordern dem Nutzer zugerechnet und vorgezogen werden
       (`CourseTranslationJobService.RequestAsync`)? Er zählt dann gegen das Limit von einem offenen Auftrag.
@@ -251,21 +245,12 @@ _Nutzen gering_
 
 Prod, Stacks, Konten und Rechtstexte. Claude macht davon nur, was ausdrücklich beauftragt ist.
 
-_Nutzen hoch_
-
-- [ ] **B1 · DataProtection-Schlüssel dauerhaft speichern**
-      Auf Dev erledigt und getestet, auf Prod im Stack eingetragen. Wirkt dort mit dem nächsten neuen Container; bis
-      dahin verfallen Passwort-Links, geteilte LeagueHub-Partien, Engine-Freigaben sowie E-Book- und Video-Ausweise bei
-      jedem Neuanlegen. Nach dem nächsten Tag prüfen, dass `/keys` eingehängt ist, dann streichen.
-
 _Nutzen mittel_
 
-- [ ] **B3 · Satelliten taggen**
-      Ungetaggt sind schach-bot v2.84.5 (e08f842), piratechess (3 Commits nach v1.0.54) und der Crawler (2 nach
-      v1.161.0). Mit dem Crawler-Tag kommt der niederländische Kalender zurück (33a7810, auf Prod seit 06.11. ohne
-      Treffer): im nächsten Nachtlauf prüfen, ob Kind 19 frisch ist und
-      Orte trägt. Explorer-Image neu bauen (läuft 14341b2, im Repo
-      b38c572).
+- [ ] **B3 · Getaggte Satelliten auf Prod ausrollen**
+      Getaggt am 27.12.: Crawler v1.209.1, piratechess v1.0.57, schach-bot v2.84.8, log-watcher v0.27.1. Auf Prod laufen
+      noch die alten Container. Danach im nächsten Nachtlauf prüfen, ob der niederländische Kalender (Kind 19) frisch ist
+      und Orte trägt.
 - [ ] **B4 · Web-Push: VAPID-Schlüssel eintragen**
       Schlüsselpaar erzeugen, `WEBPUSH_SUBJECT`, `WEBPUSH_PUBLIC_KEY`, `WEBPUSH_PRIVATE_KEY` in die `.env`, die drei
       `WebPush__`-Zeilen aus `compose.vpn.example` in den Stack, API neu anlegen. Der Code ist seit 0.264.0 fertig,
@@ -367,8 +352,13 @@ _Nutzen mittel_
       `geocode-missing` OHNE `force` laufen lassen (Schritt des Betreibers): Mit `force` verlor Dev 2 121 Pins,
       darunter Białystok, Helsinki und São Paulo; wurde zurückgespielt. `force` erst nach M1. [Einzelheiten](docs/todo-archiv.md#k3)
 - [ ] **M14 · Crawler: VPN-Wechsel nachzählen**
-      Der Fix (1 s Leerlaufzeit, eine Wiederholung) liegt im Crawler. Nach dem Crawler-Tag eine Woche „VPN rotation
+      Der Fix (1 s Leerlaufzeit, eine Wiederholung) liegt im Crawler. Sobald v1.209.1 auf Prod läuft, eine Woche „VPN rotation
       failed“ zählen; vorher scheiterten rund 5 % der Wechsel.
+
+- [ ] **M16 · Turnierkalender: „Abgesagt“ bei zusammengeführten Einträgen**
+      Die Detailseite schreibt „Abgesagt“ (Feld `Cancelled`), die Link-Vorschau seit 1.226.0 „Nicht mehr ausgeschrieben“.
+      Bekannt ist nur, dass keine Quelle das Turnier mehr führt; Text angleichen, bei zusammengeführten Einträgen auf den
+      geltenden verweisen.
 
 _Nutzen gering_
 
@@ -426,17 +416,17 @@ _Nutzen mittel_
   Zuletzt **2026-12-23** (109 Textfehler, behoben in 1.200.3; davor 2026-11-10, 2026-08-26). Nur die seither
   geänderten Texte lesen; Vollständigkeit und Platzhalter hält `i18n-parity.spec.ts` fest.
 - **R4 · Code-Review**
-  Zuletzt **2026-11-09** (Delta, `CODE_REVIEW_2026-11-09.md`; davor Vollreview 2026-09-29, 2026-08-25, 2026-08-10,
-  2026-08-07). Seither rund 550 Commits, ein Delta-Review ist fällig, sobald du es willst. Fixes immer unabhängig
+  Zuletzt **2026-12-24** (Delta, `CODE_REVIEW_2026-12.md`, 26.12. umgesetzt; davor 2026-11-09, Vollreview 2026-09-29,
+  2026-08-25). Fixes immer unabhängig
   gegenlesen lassen.
 - **R5 · Security-Review**
-  Zuletzt **2026-11-09** (im Delta-Review; davor 2026-09-29, 2026-08-10, 2026-07-18). Am 2026-12-23 für jetzt nicht
-  gewählt.
+  Zuletzt **2026-12-24** (mit dem Code-Review; davor 2026-11-09, 2026-09-29, 2026-08-10).
 - **R6 · Frameworks und Abhängigkeiten aktualisieren**
-  Zuletzt **2026-12-26** (nur dieses Repo: Angular 22.3, zone.js 0.16, Anthropic 13, SkiaSharp 4, MailKit 5, OnnxRuntime
+  Zuletzt **2026-12-26** (dieses Repo: Angular 22.3, zone.js 0.16, Anthropic 13, SkiaSharp 4, MailKit 5, OnnxRuntime
   1.32, Playwright 1.66, Frontend-Lock). Checkliste: `AngleSharp`, `Anthropic`, .NET-Pakete in drei Repos, Playwright,
   Frontend-Lock. SkiaSharp nur mit Bildvergleich (Vorschaubilder, Diagrammerkennung). Beim .NET-Sprung den SDK-Kanal in
-  `test.yml` und `audit.yml` mitziehen. Zurückgestellte Sprünge: M2, M6. Crawler und piratechess stehen noch aus.
+  `test.yml` und `audit.yml` mitziehen. Zurückgestellte Sprünge: M2, M6. Crawler und piratechess sind am 27.12.
+  gehoben.
 
 _Nutzen gering_
 

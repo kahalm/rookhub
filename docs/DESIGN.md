@@ -2133,6 +2133,9 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 - **Merken ist auf allen Breiten der gefüllte Hauptknopf** (`mat-flat-button color="primary"`, Klasse `bookmark-primary`) —
   die Entscheidung vom 27.09. (Rahmenknopf am Laptop) ist mit d10 aufgehoben; „Merken aufheben“ bleibt ein Rahmenknopf
   (d10-t-merken-kein-hauptknopf-ab-tablet). Mannschaftsergebnisse über `LocalScorePipe` (de „1,5 : 6,5“, d10-t-ergebnis-dezimalpunkt).
+- **Link-Vorschau** (1.226.0): eigene Karte 1200 × 630 ohne Brett in den Farben des Vorschaubilds (`#14213f`, Akzent `#f9a51a`), Name groß,
+  darunter Termin, Ort und Bedenkzeit mit Bezeichnung; was fehlt, entfällt. Nicht mehr ausgeschrieben = rote Marke mit
+  diesem Wortlaut neben „Turnier“ (nie „Abgesagt“: das weiß die Vorschau nicht), nicht bei zusammengeführten Einträgen. Kleinste Schrift 30 px.
 - Datenschutz mit eigener Einleitung (`LegalSiteKind 'turnier'`).
 - **Kalender am Handy** (Agenda, d7): 3 Turniere je Tag („+n weitere“ klappt auf), nach Kalenderwochen gegliedert
   (Kopf „KW 41 · 5.–11. Okt.“) mit Wochen-Sprungleiste darüber (nicht klebend — die Reiter-Hülle ist ein
@@ -2604,6 +2607,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-27 | 1.226.0 | Turnierseite: geteilte Turniere bekommen eine Vorschaukarte mit Name, Termin, Ort und Bedenkzeit, „Nicht mehr ausgeschrieben“ als rote Marke (8.2) | Der Link zeigte ein leeres Brett, das nichts über das Turnier sagt | TODO G4, Claude |
 | 2026-12-27 | 1.225.0 · Woodpecker | Zyklus mit vertauschten Farben: Schalter am Start, ⋮-Eintrag für jeden zweiten Zyklus, Hinweis in Karte, Tabelle, Kachel und Löser; Kommentar nur zusammen mit der Originalstellung (5.12, 8.1) | Kommentare nennen Felder und Farben der Vorlage, neben dem gespiegelten Brett wären sie falsch | Issue 36 |
 | 2026-12-27 | 1.224.1 | RookHub, Endspieltrainer: Lagezeile mit festem Platz, Brett unter 360 px Breite kleiner, Blätterknöpfe der Anleitung unter 220 px Breite schmaler (8.1) | Knöpfe sprangen bei jedem Zug um eine Zeile; Hauptknopf lag bei 320 × 640 unter dem Bild; Dialog rollte bei 200 % seitlich | Review 27.12., Claude |
 | 2026-12-27 | 1.224.0 | RookHub, Züge vergleichen: Zusatzlinien als „Was, wenn …?“, zugeklappt unter der Tabelle, Züge einzeln anklickbar (8.1) | Die Linien waren gerechnet, aber nur der Begründungstext kannte sie | TODO G2, Claude |

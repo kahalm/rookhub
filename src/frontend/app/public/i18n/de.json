@@ -3754,7 +3754,7 @@
     },
     "engines": {
       "title": "Engines",
-      "help": "Alle registrierten Engines aller Konten: wer sie im Hintergrund nutzt, was wartet, was jede Engine gerade rechnet und wie viel erledigt wurde. Auf jeder Karte nimmst du die Engine in die Hintergrund-Liste ihres Besitzers auf oder aus einer Liste heraus; schon wartende Aufträge bleiben auf der Engine. Frischt sich alle 15 Sekunden auf, solange der Tab sichtbar ist. Lichess-Engines erscheinen nur mit ihrer Kennung.",
+      "help": "Alle registrierten Engines aller Konten: wer sie im Hintergrund nutzt, was wartet, was jede Engine gerade rechnet und wie viel erledigt wurde. Auf jeder Karte nimmst du die Engine in die Hintergrund-Liste ihres Besitzers auf oder aus einer Liste heraus; fällt sie aus der Liste, gehen ihre wartenden Aufträge auf die übrigen Engines, außer du hast sie für diese Engine gewählt. Frischt sich alle 15 Sekunden auf, solange der Tab sichtbar ist. Lichess-Engines erscheinen nur mit ihrer Kennung.",
       "state": {
         "working": "Rechnet",
         "live": "Live-Analyse",

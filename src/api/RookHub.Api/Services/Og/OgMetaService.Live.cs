@@ -26,11 +26,12 @@ public partial class OgMetaService
     private async Task<OgPage?> ResolveLivePageAsync(string id, string? path, string baseUrl, string canonical, CancellationToken ct)
     {
         if (!TournamentIdValidator.IsValid(id)) return null;
-        // Bild: dasselbe Turnier-Motiv wie /t/{id} — eine Live-Stellung wäre im Messenger nach Minuten veraltet (Bilder werden
+        // Bild: dieselbe Turnierkarte wie /t/{id} — eine Live-Stellung wäre im Messenger nach Minuten veraltet (Bilder werden
         // nach der Adresse gemerkt).
-        var img = $"{baseUrl}/api/og/img/tournament/{Uri.EscapeDataString(id)}.png";
+        var card = await TournamentCardAsync(id, ct);
+        var img = TournamentImageUrl(baseUrl, "tournament", id, card);
         var status = _live is null ? null : await _live.GetLinkedStatusAsync(id, ct);
-        var tourName = status?.TourName ?? await TryTournamentNameAsync(id, ct) ?? "Schachturnier";
+        var tourName = status?.TourName ?? card.Title!;
         if (status is null)
             return new OgPage($"Live-Bretter · {tourName}", "Live-Bretter mit Uhren auf der Turnierseite", img, canonical);
 

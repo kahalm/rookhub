@@ -3754,7 +3754,7 @@
     },
     "engines": {
       "title": "Engines",
-      "help": "All registered engines of all accounts: who uses them in the background, what is waiting, what each engine is computing right now and how much got done. On each card you can add the engine to its owner’s background list or remove it from a list; jobs already waiting stay on the engine. Refreshes every 15 seconds while the tab is visible. Lichess engines appear only by their ID.",
+      "help": "All registered engines of all accounts: who uses them in the background, what is waiting, what each engine is computing right now and how much got done. On each card you can add the engine to its owner’s background list or remove it from a list; when it leaves the list, its waiting jobs move to the remaining engines unless they were created for this engine on purpose. Refreshes every 15 seconds while the tab is visible. Lichess engines appear only by their ID.",
       "state": {
         "working": "Computing",
         "live": "Live analysis",

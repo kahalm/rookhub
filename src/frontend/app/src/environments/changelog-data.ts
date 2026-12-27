@@ -11,6 +11,18 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.226.0', date: '2026-12-27', changes: [
+      {
+        en: 'Shared tournaments now show name, dates, venue and time control in the link preview instead of an empty board. Tournaments that are no longer listed are marked.',
+        de: 'Geteilte Turniere zeigen in der Link-Vorschau jetzt Name, Termin, Ort und Bedenkzeit statt eines leeren Bretts. Turniere, die nicht mehr ausgeschrieben sind, sind gekennzeichnet.',
+      },
+      {
+        en: 'When you remove an engine from the background list or delete it, the remaining engines take over its waiting jobs. Jobs you assigned to that engine yourself stay with it.',
+        de: 'Nimmst du eine Engine aus der Hintergrund-Liste oder löschst sie, übernehmen die übrigen Engines ihre wartenden Aufträge. Aufträge, für die du die Engine selbst gewählt hast, bleiben bei ihr.',
+      },
+    ],
+  },
+  {
     version: '1.225.0', date: '2026-12-27', changes: [
       {
         en: 'Woodpecker: from cycle 2 on you can solve with swapped colours – the same puzzles, just from the other side. Choose it when you start a cycle, or for every second cycle in the training’s menu.',
