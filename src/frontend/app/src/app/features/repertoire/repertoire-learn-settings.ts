@@ -8,14 +8,16 @@ export interface LearnSettings {
   even: boolean;
   /** So oft spielt man eine Portion (bei `size` 1 die Linie) selbst. */
   passes: number;
-  /** Nach mehreren Portionen die ganze Linie einmal am Stück. */
+  /** Nach mehreren Portionen alles einmal am Stück. */
   whole: boolean;
+  /** Erst dort beginnen, wo die Linie von schon gelernten abzweigt. */
+  onlyNew: boolean;
 }
 
 export const LEARN_SETTINGS_KEY = 'rookhub_rep_train_learn';
 export const LEARN_SIZE_MAX = 20;
 export const LEARN_PASSES_MAX = 10;
-export const DEFAULT_LEARN_SETTINGS: Readonly<LearnSettings> = { size: 1, even: true, passes: 3, whole: true };
+export const DEFAULT_LEARN_SETTINGS: Readonly<LearnSettings> = { size: 1, even: true, passes: 3, whole: true, onlyNew: false };
 
 function clampInt(v: unknown, max: number, fallback: number): number {
   return typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(1, Math.round(v))) : fallback;
@@ -29,6 +31,7 @@ export function readLearnSettings(): LearnSettings {
     even: typeof s?.even === 'boolean' ? s.even : d.even,
     passes: clampInt(s?.passes, LEARN_PASSES_MAX, d.passes),
     whole: typeof s?.whole === 'boolean' ? s.whole : d.whole,
+    onlyNew: typeof s?.onlyNew === 'boolean' ? s.onlyNew : d.onlyNew,
   };
 }
 

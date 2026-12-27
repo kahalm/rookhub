@@ -5,7 +5,7 @@ import { ExpectedMove, judgeMove, resolveExpectedUci } from '../../shared/chess/
 import { destsAt } from './repertoire-trainer.util';
 import { BoardMove, LEARN_REWIND_MS, LEARN_SHOW_MS, TrainerSessionState } from './repertoire-trainer-state';
 import { LearnSettings, learnPortions } from './repertoire-learn-settings';
-import { whiteToMove } from '../../shared/chess/fen-side';
+import { ownPlies } from './repertoire-learned-moves';
 
 /**
  * Lern-Modus der Trainer-Sitzung ({@link TrainerSession}): der erwartete Zug wird vorgezeigt (mit Kommentar bis zum
@@ -35,7 +35,7 @@ export abstract class TrainerLearnMode extends TrainerSessionState {
     const line = this.queue[this.qIndex];
     const { size, even } = this.learnSettings;
     if (!line || this.mode !== 'learn' || size <= 1) return;
-    const own = line.moves.map((_, i) => i).filter(i => whiteToMove(line.fens[i]) === (this.color === 'w'));
+    const own = ownPlies(line, this.color).filter(i => i >= this.learnStart);
     let taken = 0;
     this.portionEnds = learnPortions(own.length, size, even).map(n => own[(taken += n) - 1] + 1);
     // Eine letzte Antwort des Gegners gehört noch zur letzten Portion.
@@ -57,7 +57,7 @@ export abstract class TrainerLearnMode extends TrainerSessionState {
           this.portionStage = 'show';
           return false;   // gleich weiter mit der nächsten Portion
         }
-        if (ends.length > 1 && this.learnSettings.whole) this.rewind(0, () => { this.portionStage = 'whole'; });
+        if (ends.length > 1 && this.learnSettings.whole) this.rewind(this.learnStart, () => { this.portionStage = 'whole'; });
         else this.finishLine();
         return true;
       }
@@ -68,7 +68,7 @@ export abstract class TrainerLearnMode extends TrainerSessionState {
     return true;
   }
 
-  private get portionStart(): number { return this.portion ? this.portionEnds[this.portion - 1] : 0; }
+  private get portionStart(): number { return this.portion ? this.portionEnds[this.portion - 1] : this.learnStart; }
 
   /** Die erreichte Stellung kurz stehen lassen, dann zum Halbzug `ply` zurück und von dort weiter. */
   private rewind(ply: number, then: () => void): void {

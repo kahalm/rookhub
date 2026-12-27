@@ -75,8 +75,9 @@ export class TrainerSession extends TrainerLearnMode {
     this.clearTimers();
     // Brett-Orientierung / „am Zug"-Text / Eval-Vorzeichen richten sich nach der Farbe DIESER Linie.
     this.color = this.hooks.colorOf(line);
-    this.chess = new Chess(line.fens[0]);
-    this.currentPly = 0;
+    this.learnStart = this.mode === 'learn' && this.learnSettings.onlyNew ? this.hooks.learnFrom?.(line) ?? 0 : 0;
+    this.chess = new Chess(line.fens[this.learnStart]);
+    this.currentPly = this.learnStart;
     this.lineHadWrong = false;
     this.lineHadHint = false;
     this.pendingWrong = false;
@@ -88,7 +89,8 @@ export class TrainerSession extends TrainerLearnMode {
     this.holdComment = '';
     this.reviewPly = 0;
     this.fen = this.chess.fen();
-    this.lastMove = undefined;
+    const before = this.learnStart ? line.moves[this.learnStart - 1] : undefined;
+    this.lastMove = before ? [before.from as Key, before.to as Key] : undefined;
     this.planPortions();
     this.advanceToUserMove();
   }

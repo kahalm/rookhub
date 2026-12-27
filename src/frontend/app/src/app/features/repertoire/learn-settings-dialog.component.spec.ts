@@ -30,8 +30,9 @@ describe('LearnSettingsDialogComponent', () => {
     expect(f.componentInstance.examples()).toEqual([{ n: 8, parts: '7 + 1' }, { n: 15, parts: '7 + 7 + 1' }]);
     click('.passes .less');
     expect(readLearnSettings().size).toBe(1);
+    click('.only-new button');
     click('.save');
-    const saved = { size: 7, even: false, passes: 2, whole: true };
+    const saved = { size: 7, even: false, passes: 2, whole: true, onlyNew: true };
     expect(readLearnSettings()).toEqual(saved);
     expect(close).toHaveBeenCalledOnceWith(saved);
   });

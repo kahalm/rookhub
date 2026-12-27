@@ -30,6 +30,7 @@ import { OfflineTrainerSettings, getRepertoireOffline, refreshRepertoireOffline,
 import { DEFAULT_LINE_ORDER, LineOrder, effectiveLineOrder, lineOrderLabelKey, readLegacyFrequencyOrder } from './repertoire-line-order';
 import { LearnSettingsDialogComponent } from './learn-settings-dialog.component';
 import { LearnSettings, readLearnSettings } from './repertoire-learn-settings';
+import { LearnedMoves } from './repertoire-learned-moves';
 import { openTrainOrderDialog } from './train-order-dialog.component';
 import { OfflineQueueService } from '../../core/offline-queue.service';
 import { SnackbarService } from '../../core/snackbar.service';
@@ -132,12 +133,28 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   readonly session = new TrainerSession({
     changed: () => { this.syncReviewEngine(); this.cdr.markForCheck(); },
     colorOf: line => this.colorOf(line),
-    lineLearned: key => this.sr.promoteLearned(key),
+    lineLearned: key => {
+      this.sr.promoteLearned(key);
+      const line = this.s.currentLine;
+      if (line) this.learnedMoves?.add(line, this.colorOf(line));
+    },
+    learnFrom: line => this.learnFrom(line),
     lineReviewed: req => this.sr.review(req, dueAt => this.session.showNextRepeat(dueAt)),
     wrongMove: (startFen, fenAfterPlayer, san, color) => this.evalCmp.start(startFen, fenAfterPlayer, san, color),
     retryAfterWrong: () => this.evalCmp.reset(),
   });
   private get s(): TrainerSession { return this.session; }
+  /** Züge der gelernten Linien dieses Repertoires; `null` = noch nicht gesammelt (erst bei „Nur neue Züge" nötig). */
+  private learnedMoves: LearnedMoves | null = null;
+
+  private learnFrom(line: ParsedGame): number {
+    if (this.sr.stateOf(lineKeyOf(line))?.inPool) return 0;   // ausdrücklich noch einmal gelernt → ganz
+    if (!this.learnedMoves) {
+      this.learnedMoves = new LearnedMoves();
+      for (const l of this.allLines) if (this.sr.stateOf(lineKeyOf(l))?.inPool) this.learnedMoves.add(l, this.colorOf(l));
+    }
+    return this.learnedMoves.startPly(line, this.colorOf(line));
+  }
   get learnStatus(): TrainerSession['learnStatus'] { return this.s.learnStatus; }
   get fromMemory(): boolean { return this.s.fromMemory; }
 
@@ -787,6 +804,7 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
    * nie trainierte, beim Lernen alle — in der gewählten Reihenfolge ({@link storedOpponentQueue}).</p> */
   private buildQueue(): void {
     this.s.clearTimers();
+    this.learnedMoves = null;
     const now = Date.now();
     const usable = playableLines(this.lineSet, this.singleLineKey);
     const againstOpponent = !!this.opponent && !this.offlineSession;

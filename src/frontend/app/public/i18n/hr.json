@@ -52,11 +52,13 @@
       "even": "Ravnomjerno podijeli dijelove",
       "example": "Broj poteza {{n}}: {{parts}}",
       "passes": "Koliko puta igraš",
-      "whole": "Na kraju odigraj cijelu liniju",
+      "whole": "Na kraju odigraj sve odjednom",
       "statusSingle": "Potez po potez · krug {{pass}} od {{passes}}",
       "statusShow": "Dio {{n}} od {{of}} · gledaj",
       "statusPlay": "Dio {{n}} od {{of}} · igraj, {{pass}} od {{passes}}",
-      "statusWhole": "Za kraj: cijela linija"
+      "onlyNew": "Uči samo nove poteze",
+      "onlyNewHint": "Linija počinje ondje gdje se odvaja od već naučenih linija ovog repertoara.",
+      "statusWhole": "Za kraj: sve odjednom"
     },
     "learnDone": "Sve linije naučene — sad su u bazenu za vježbanje.",
     "nothingToLearn": "Ovdje nema ništa novo za naučiti — svaka linija je već u bazenu.",

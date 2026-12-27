@@ -52,11 +52,13 @@
       "even": "Portionen gleichmäßig teilen",
       "example": "{{n}} Züge: {{parts}}",
       "passes": "So oft selbst spielen",
-      "whole": "Zum Schluss die ganze Linie spielen",
+      "whole": "Zum Schluss alles am Stück spielen",
       "statusSingle": "Zug für Zug · Durchgang {{pass}} von {{passes}}",
       "statusShow": "Portion {{n}} von {{of}} · ansehen",
       "statusPlay": "Portion {{n}} von {{of}} · selbst spielen, {{pass}} von {{passes}}",
-      "statusWhole": "Zum Schluss: die ganze Linie"
+      "onlyNew": "Nur neue Züge lernen",
+      "onlyNewHint": "Eine Linie beginnt dort, wo sie von schon gelernten Linien dieses Repertoires abzweigt.",
+      "statusWhole": "Zum Schluss: alles am Stück"
     },
     "learnDone": "Alle Linien gelernt — sie sind jetzt im Übungspool.",
     "nothingToLearn": "Hier gibt es nichts Neues zu lernen — jede Linie ist bereits im Pool.",

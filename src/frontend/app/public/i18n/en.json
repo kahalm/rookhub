@@ -52,11 +52,13 @@
       "even": "Split portions evenly",
       "example": "{{n}} moves: {{parts}}",
       "passes": "Times you play it yourself",
-      "whole": "Finish with the whole line",
+      "whole": "Finish by playing it all in one go",
       "statusSingle": "Move by move · round {{pass}} of {{passes}}",
       "statusShow": "Portion {{n}} of {{of}} · watch",
       "statusPlay": "Portion {{n}} of {{of}} · your turn, {{pass}} of {{passes}}",
-      "statusWhole": "To finish: the whole line"
+      "onlyNew": "Learn new moves only",
+      "onlyNewHint": "A line starts where it branches off from lines of this repertoire you have already learned.",
+      "statusWhole": "To finish: all in one go"
     },
     "learnDone": "All lines learned — they're now in your practice pool.",
     "nothingToLearn": "Nothing new to learn here — every line is already in your pool.",

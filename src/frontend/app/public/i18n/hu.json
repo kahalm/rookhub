@@ -4088,11 +4088,13 @@
       "even": "Egyenletes adagok",
       "example": "{{n}} lépés: {{parts}}",
       "passes": "Ennyiszer játszod meg",
-      "whole": "A végén az egész változat",
+      "whole": "A végén az egész egyben",
       "statusSingle": "Lépésenként · {{pass}}. kör, összesen {{passes}}",
       "statusShow": "{{n}}. adag, összesen {{of}} · figyeld",
       "statusPlay": "{{n}}. adag, összesen {{of}} · te jössz, {{pass}}/{{passes}}",
-      "statusWhole": "Végül: az egész változat"
+      "onlyNew": "Csak az új lépések tanulása",
+      "onlyNewHint": "A változat ott kezdődik, ahol eltér a repertoár már megtanult változataitól.",
+      "statusWhole": "Végül: az egész egyben"
     },
     "learnDone": "Minden változatot megtanultál — bekerültek a gyakorlókészletbe.",
     "nothingToLearn": "Itt nincs új tanulnivaló — minden változat már a készletedben van.",

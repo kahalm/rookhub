@@ -1,7 +1,8 @@
-import { parsePgnText } from '../../shared/pgn-viewer/pgn-parser';
+import { ParsedGame, parsePgnText } from '../../shared/pgn-viewer/pgn-parser';
 import {
   DEFAULT_LEARN_SETTINGS, LEARN_SETTINGS_KEY, LearnSettings, learnPortions, readLearnSettings, saveLearnSettings,
 } from './repertoire-learn-settings';
+import { LearnedMoves } from './repertoire-learned-moves';
 import { TrainerSession } from './repertoire-trainer-session';
 
 describe('Lernen in Portionen (#88)', () => {
@@ -19,19 +20,19 @@ describe('Lernen in Portionen (#88)', () => {
   });
 
   it('Vorgabe wie bisher; Unsinn im Speicher fällt auf die Vorgabe bzw. in die Grenzen', () => {
-    expect(readLearnSettings()).toEqual({ size: 1, even: true, passes: 3, whole: true });
+    expect(readLearnSettings()).toEqual({ size: 1, even: true, passes: 3, whole: true, onlyNew: false });
     localStorage.setItem(LEARN_SETTINGS_KEY, '{"size":99,"passes":0,"even":"ja"}');
-    expect(readLearnSettings()).toEqual({ size: 20, even: true, passes: 1, whole: true });
-    saveLearnSettings({ size: 7, even: false, passes: 2, whole: false });
-    expect(readLearnSettings()).toEqual({ size: 7, even: false, passes: 2, whole: false });
+    expect(readLearnSettings()).toEqual({ size: 20, even: true, passes: 1, whole: true, onlyNew: false });
+    saveLearnSettings({ size: 7, even: false, passes: 2, whole: false, onlyNew: false });
+    expect(readLearnSettings()).toEqual({ size: 7, even: false, passes: 2, whole: false, onlyNew: false });
   });
 
   /** Spielt eine Linie durch: Zeit läuft in kleinen Schritten, jeder verlangte Zug wird richtig gespielt. */
-  function learn(pgn: string, settings: Partial<LearnSettings>, color: 'w' | 'b' = 'w') {
+  function learn(pgn: string, settings: Partial<LearnSettings>, color: 'w' | 'b' = 'w', learnFrom?: (l: ParsedGame) => number) {
     let timers: { fn: () => void }[] = [];
     const learned: string[] = [];
     const s = new TrainerSession({
-      changed: () => {}, colorOf: () => color, lineLearned: k => learned.push(k), lineReviewed: () => {}, wrongMove: () => {}, retryAfterWrong: () => {},
+      changed: () => {}, learnFrom, colorOf: () => color, lineLearned: k => learned.push(k), lineReviewed: () => {}, wrongMove: () => {}, retryAfterWrong: () => {},
     }, {
       setTimeout: fn => { const t = { fn }; timers.push(t); return t; },
       clearTimeout: t => { timers = timers.filter(x => x !== t); },
@@ -90,7 +91,7 @@ describe('Lernen in Portionen (#88)', () => {
       changed: () => {}, colorOf: () => 'w', lineLearned: () => {}, lineReviewed: () => {}, wrongMove: () => {}, retryAfterWrong: () => {},
     }, { setTimeout: fn => { timers.push(fn); return fn; }, clearTimeout: t => { timers = timers.filter(x => x !== t); } });
     s.mode = 'learn';
-    s.learnSettings = { size: 7, even: true, passes: 1, whole: true };
+    s.learnSettings = { size: 7, even: true, passes: 1, whole: true, onlyNew: false };
     s.start(parsePgnText(PGN));
     while (s.phase !== 'PLAYING' || !s.dests.size) { if (!s.tap()) timers.shift()!(); }
     expect([s.currentPly, s.portionStage]).toEqual([0, 'play']);
@@ -102,10 +103,40 @@ describe('Lernen in Portionen (#88)', () => {
 
   it('neue Einstellung: laufende Linie beginnt von vorn, eine gelernte bleibt gelernt', () => {
     const done = learn(PGN, { size: 7, passes: 1 });
-    done.s.useLearnSettings({ size: 2, even: true, passes: 1, whole: true });
+    done.s.useLearnSettings({ size: 2, even: true, passes: 1, whole: true, onlyNew: false });
     expect(done.s.phase).toBe('LINE_DONE');
     const open = learn(PGN, {});            // steht nach dem ersten Durchgang
-    open.s.useLearnSettings({ size: 2, even: true, passes: 1, whole: true });
+    open.s.useLearnSettings({ size: 2, even: true, passes: 1, whole: true, onlyNew: false });
     expect([open.s.phase, open.s.currentPly, open.s.learnPass, open.s.portionEnds]).toEqual(['LEARN_SHOW', 0, 0, [3, 6]]);
+  });
+
+  describe('nur neue Züge', () => {
+    const line = (moves: string) => parsePgnText(`[Event "R"]\n[White "x"]\n[Black "A"]\n\n${moves} *\n`)[0];
+    const known = new LearnedMoves();
+    known.add(line('1. e4 e5 2. Nf3 Nc6 3. Bb5 a6'), 'w');
+
+    it('beginnt mit dem Gegnerzug vor dem ersten neuen eigenen Zug, auch nach Zugumstellung', () => {
+      const from = (m: string) => known.startPly(line(m), 'w');
+      expect(from('1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 4. O-O')).toBe(5);     // 3… Sf6 kommt, 4. O-O ist neu
+      expect(from('1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3')).toBe(3);      // anderer eigener Zug in bekannter Stellung
+      expect(from('1. e4 Nc6 2. Nf3 e5 3. Bb5 Nf6 4. O-O')).toBe(1);     // 2. Sf3 ist in dieser Stellung neu
+      expect(from('1. d4 d5')).toBe(0);
+      expect(from('1. e4 e5 2. Nf3 Nc6 3. Bb5 d6')).toBe(3);             // alles bekannt → der letzte eigene Zug
+      expect(new LearnedMoves().startPly(line('1. e4 e5'), 'b')).toBe(0);
+    });
+
+    const PGN2 = '[Event "R"]\n[White "x"]\n[Black "A"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 4. O-O Nxe4 5. d4 Nd6 6. Bxc6 *\n';
+    const from = (l: ParsedGame) => known.startPly(l, 'w');
+
+    it('Portionen, Wiederholungen und Schlussrunde bleiben im neuen Teil', () => {
+      const { s, log, learned } = learn(PGN2, { size: 2, passes: 1, onlyNew: true }, 'w', from);
+      expect(log).toEqual(['zeigt O-O', 'zeigt d4', 'O-O', 'd4', 'zeigt Bxc6', 'Bxc6', 'O-O', 'd4', 'Bxc6']);
+      expect([learned.length, s.currentPly]).toEqual([1, 11]);
+    });
+
+    it('auch Zug für Zug; ohne den Schalter von Zug 1 an', () => {
+      expect(learn(PGN2, { passes: 1, onlyNew: true }, 'w', from).log).toEqual(['zeigt O-O', 'O-O', 'zeigt d4', 'd4', 'zeigt Bxc6', 'Bxc6']);
+      expect(learn(PGN2, { passes: 1 }, 'w', from).log[0]).toBe('zeigt e4');
+    });
   });
 });

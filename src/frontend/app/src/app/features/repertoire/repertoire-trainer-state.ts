@@ -52,6 +52,8 @@ export interface TrainerSessionHooks {
   colorOf(line: ParsedGame): TrainColor;
   /** Lern-Modus: Linie oft genug durchgespielt → in den Pool. */
   lineLearned(lineKey: string): void;
+  /** Lern-Modus, „Nur neue Züge": Halbzug, ab dem die Linie zu lernen ist. */
+  learnFrom?(line: ParsedGame): number;
   /** Abfragen: Urteil über die Linie (fehlerfrei oder nicht). Die Fälligkeit kommt über {@link TrainerSession.showNextRepeat} zurück. */
   lineReviewed(req: LineReviewRequest): void;
   /** Fehlzug: Bewertungsvergleich Spielerzug ↔ Repertoirezug starten. */
@@ -122,6 +124,8 @@ export abstract class TrainerSessionState {
   /** Portion ansehen → aus dem Gedächtnis spielen → (zum Schluss) die ganze Linie. */
   portionStage: 'show' | 'play' | 'whole' = 'show';
   portionPass = 0;
+  /** Halbzug, bei dem das Lernen der aktuellen Linie beginnt. */
+  learnStart = 0;
   /** LINE_DONE: true = beim „Weiter" wird DIESELBE Linie erneut gestartet (Learn-Wiederholung). */
   pendingRepeat = false;
   /** Nachbetrachtung (LINE_DONE, 0.890.0): angezeigte Stellung als Halbzug-Zahl (0 = Anfang … `currentPly` = Schluss). */
