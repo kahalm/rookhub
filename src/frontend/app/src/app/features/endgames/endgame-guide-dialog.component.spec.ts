@@ -213,11 +213,12 @@ describe('Endspieltrainer: „So geht’s“ in der Übung', () => {
     }
   });
 
+  // Über den Dialog gesucht: ein früherer Test kann einen leeren Overlay-Kasten vor unserem hinterlassen.
   for (const [w, h] of [[390, 844], [312, 675], [195, 422], [740, 360], [844, 390], [700, 450], [1366, 768]]) {
     it(`${w} × ${h}: „Schließen“ ist sofort zu sehen, Brett und Blätterknöpfe passen zusammen in den sichtbaren Teil`, async () => {
       const { show } = await open('/endgames/queen', EndgamePlayComponent);
       await show();
-      const m = inFrame(document.querySelector<HTMLElement>('.cdk-overlay-container')!, w, root => {
+      const m = inFrame(dialog().closest<HTMLElement>('.cdk-overlay-container')!, w, root => {
         const box = (sel: string) => root.querySelector(sel)!.getBoundingClientRect();
         const panel = box('.mat-mdc-dialog-panel'), nav = box('.nav'), beside = nav.height > nav.width;
         // Auf rollenden Seiten bleibt der Rollbalken stehen, wie überall bei Dialogen.

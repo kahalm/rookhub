@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.223.1', date: '2026-12-27', changes: [
+      {
+        en: 'Internal: the tests of the endgame guides no longer depend on the order in which they run.',
+        de: 'Intern: Die Tests der Endspiel-Anleitungen hängen nicht mehr von ihrer Reihenfolge ab.',
+      },
+    ],
+  },
+  {
     version: '1.223.0', date: '2026-12-27', changes: [
       {
         en: 'Endgame trainer: every exercise now has a “How to” button. It explains the winning (or drawing) method step by step, with diagrams, an example game to play through and typical mistakes. Your exercise stays as it is while you read.',
