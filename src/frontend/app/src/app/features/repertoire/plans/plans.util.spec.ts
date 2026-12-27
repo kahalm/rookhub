@@ -128,3 +128,20 @@ describe('Pläne: Hilfsfunktionen', () => {
     expect(['e1', 'd8', 'a1', 'c8', 'g1', 'b7'].map(pieceAtStart)).toEqual(['K', 'Q', 'R', 'B', 'N', 'P']);
   });
 });
+
+/** Der Turm von h1 geht einmal aus der Rochade (f1) und einmal von h1 nach e1. */
+describe('erster Zug des Turms vor und nach der Rochade', () => {
+  it('ist ein Zielfeld', () => {
+    const chapter: PlanChapter = {
+      ...testChapter(), color: 'w', commonPlies: 0,
+      lines: [
+        testLine(0, 'mit Rochade', 'e4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6 Re1 d6'),
+        testLine(1, 'ohne', 'd4 d5 Nf3 Nf6 g3 g6 Bg2 Bg7 Kf1 O-O Kg1 a6 h4 a5 Kh2 h6 Re1 b6'),
+      ],
+      events: [[8, 0], [16, 1]].map(([ply, line]) => ({ origin: 'h1', piece: 'R', san: 'Re1', ply, first: true, lines: [line] })),
+    };
+    const o = pieceOverview(chapter, 'h1');
+    expect(o.first.map(t => [t.san, t.events.length, t.lines])).toEqual([['Re1', 2, 2]]);
+    expect(targetNote(o, o.first[0])).toBe('only');
+  });
+});

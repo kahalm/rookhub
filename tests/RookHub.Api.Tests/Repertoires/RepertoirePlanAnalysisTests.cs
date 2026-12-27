@@ -51,6 +51,40 @@ public class RepertoirePlanAnalysisTests
         Assert.False(Assert.Single(dto.Events, e => e.San == "Ng1").First);
     }
 
+    /// <summary>Turm von a1 nach c1: einmal steht der andere noch auf h1 (Rc1), zweimal auf f1 mit freier Reihe (Rac1).</summary>
+    private static readonly (string Name, string Moves)[] RookToC1 =
+    [
+        ("frueh", "1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. Rc1 O-O"),
+        ("spaet", "1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 Nbd7 7. Qc2 a6 8. Bd3 c6 9. O-O Re8 10. Rac1 h6"),
+        ("spaet2", "1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 Nbd7 7. Qc2 a6 8. Bd3 c6 9. O-O b6 10. Rac1 h6"),
+    ];
+
+    [Fact]
+    public void Build_SamePieceSameSquare_IsOneMoveHoweverItIsWritten()
+    {
+        var dto = Analyze('w', RookToC1);
+
+        Assert.All(dto.Events.Where(e => e.Origin == "a1"), e => Assert.Equal("Rc1", e.San));
+        Assert.Equal(3, dto.Events.Count(e => e.Origin == "a1"));
+        Assert.Contains(dto.Lines[1].Moves, m => m.San == "Rac1");   // die Linie bleibt wie geschrieben
+        Assert.DoesNotContain(dto.Rules, r => r.San == "Rac1" || r.Other == "Rac1");
+    }
+
+    [Fact]
+    public void Build_TwoRooksToTheSameSquare_StayTwoMoves()
+    {
+        var other = ("anderer Turm", "1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 Nbd7 7. Qc2 a6 8. Bd3 c6 9. O-O Re8 10. Rfc1 h6");
+        var analysis = RepertoirePlanAnalysis.Build(PlanTestLines.Source([.. RookToC1, other]), 'w');
+        var dto = analysis.ToDto(PlanTestLines.Chapter);
+
+        Assert.All(dto.Events.Where(e => e.Origin == "a1"), e => Assert.Equal("Rac1", e.San));
+        Assert.Equal("Rfc1", Assert.Single(dto.Events, e => e.Origin == "h1" && e.First).San);
+        // Kennung und Vergleich finden den Zug auch in der alten Schreibweise.
+        Assert.Equal("w|a1|Rac1|m:O-O|+", analysis.CurrentKey("w|a1|Rc1|m:O-O|+"));
+        Assert.Equal(2, analysis.Evaluate("w|a1|Rc1|m:O-O|+")!.Hits);
+        Assert.Equal(["Rac1", "Rfc1"], analysis.Compare(["Rc1", "Rfc1"]).Columns.Select(c => c.San));
+    }
+
     [Fact]
     public void Build_EnPassant_RemovesTheCapturedPawn()
     {

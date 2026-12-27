@@ -46,7 +46,7 @@ public sealed partial class RepertoirePlanAnalysis
 
     public sealed record SourceLine(int GameIndex, string Name, IReadOnlyList<PgnMove> Moves, bool Variation = false);
 
-    private sealed record Mv(string San, string From, string To, string Fen, string Origin, char Piece);
+    private sealed record Mv(string San, string From, string To, string Fen, string Origin, char Piece, string Name = "");
     private sealed record Line(int GameIndex, string Name, List<Mv> Moves, bool Variation);
     private readonly record struct FirstMove(int Ply, string Origin);
 
@@ -85,6 +85,7 @@ public sealed partial class RepertoirePlanAnalysis
             if (moves.Count == 0) { a.SkippedLines++; continue; }
             a._lines.Add(new Line(src.GameIndex, src.Name, moves, src.Variation));
         }
+        a.NameMoves();
         a.Index();
         return a;
     }
@@ -153,18 +154,18 @@ public sealed partial class RepertoirePlanAnalysis
             for (int k = 0; k < moves.Count; k++)
             {
                 var m = moves[k];
-                if (k >= _common) (IsMine(k) ? mine : opponent).TryAdd(m.San, new FirstMove(k, m.Origin));
+                if (k >= _common) (IsMine(k) ? mine : opponent).TryAdd(m.Name, new FirstMove(k, m.Origin));
                 if (!IsMine(k)) continue;
                 var first = moved.Add(m.Origin);
                 var before = k > 0 ? moves[k - 1].Fen : StartPlacement;
-                if (!byKey.TryGetValue((m.Origin, m.San, before), out var e))
+                if (!byKey.TryGetValue((m.Origin, m.Name, before), out var e))
                 {
                     e = new Ev
                     {
-                        Origin = m.Origin, San = m.San, FenBefore = before, FenAfter = m.Fen, To = m.To, Ply = k, First = first,
-                        Opponent = k > 0 ? moves[k - 1].San : null, OpponentTo = k > 0 ? moves[k - 1].To : null,
+                        Origin = m.Origin, San = m.Name, FenBefore = before, FenAfter = m.Fen, To = m.To, Ply = k, First = first,
+                        Opponent = k > 0 ? moves[k - 1].Name : null, OpponentTo = k > 0 ? moves[k - 1].To : null,
                     };
-                    byKey.Add((m.Origin, m.San, before), e);
+                    byKey.Add((m.Origin, m.Name, before), e);
                     _events.Add(e);
                 }
                 if (e.Lines.Count == 0 || e.Lines[^1] != li) e.Lines.Add(li);   // Zugwiederholung: dieselbe Linie nur einmal
@@ -252,7 +253,7 @@ public sealed partial class RepertoirePlanAnalysis
     /// </summary>
     public PlanRuleDto? Evaluate(string key)
     {
-        var p = (key ?? "").Split('|');
+        var p = CurrentKey(key ?? "").Split('|');
         return p[0] switch
         {
             "w" when p.Length == 5 && p[4] is "+" or "-" => Where(p[1], p[2], p[3], p[4] == "-"),
@@ -341,19 +342,20 @@ public sealed partial class RepertoirePlanAnalysis
                 count[f] = e.San == san ? (c.A + 1, c.B) : (c.A, c.B + 1);
             }
         var loose = WhereLevels[^1];
-        var candidates = new List<(string Feature, bool Negated, double Accuracy, double Priority)>();
+        var mine = all.Where(e => e.San == san).ToList();
+        var candidates = new List<(string Feature, bool Negated, double Score, double Priority)>();
         foreach (var (f, (a, b)) in count)
         {
             if (excluded.Contains(f)) continue;
-            if (Passes(loose, a, b, nA, nB)) candidates.Add((f, false, (a + nB - b) / (double)all.Count, Priority(f, false)));
+            if (Passes(loose, a, b, nA, nB)) candidates.Add((f, false, (a + nB - b) / (double)all.Count + InSight(mine, f, false), Priority(f, false)));
             int a2 = nA - a, b2 = nB - b;
             // „Der Gegner hat NICHT gerade … gespielt“ gilt fast überall und sagt nichts.
             if (!f.StartsWith("z:", StringComparison.Ordinal) && Passes(loose, a2, b2, nA, nB))
-                candidates.Add((f, true, (a2 + b) / (double)all.Count, Priority(f, true)));
+                candidates.Add((f, true, (a2 + b) / (double)all.Count + InSight(mine, f, true), Priority(f, true)));
         }
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var result = new List<(string, bool)>();
-        foreach (var c in candidates.OrderByDescending(c => c.Accuracy).ThenBy(c => c.Priority).ThenBy(c => c.Feature, StringComparer.Ordinal))
+        foreach (var c in candidates.OrderByDescending(c => c.Score).ThenBy(c => c.Priority).ThenBy(c => c.Feature, StringComparer.Ordinal))
         {
             var signature = string.Concat(all.Select(e => Holds(e, c.Feature, c.Negated) ? '1' : '0'));
             if (!seen.Add(signature)) continue;

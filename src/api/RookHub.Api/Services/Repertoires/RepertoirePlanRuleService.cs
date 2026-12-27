@@ -43,7 +43,8 @@ public partial class RepertoirePlanRuleService(AppDbContext db, RepertoirePlanSe
         if (name.Length > RepertoirePlanRule.MaxChapter) throw new DomainValidationException("Chapter name is too long.");
 
         var rows = await RowsAsync(userId, repertoireId, name, ct);
-        var row = rows.FirstOrDefault(r => r.RuleKey == key);
+        var row = rows.FirstOrDefault(r => r.RuleKey == key)
+            ?? (own ? null : rows.FirstOrDefault(r => analysis.CurrentKey(r.RuleKey) == analysis.CurrentKey(key)));
         if (row is null)
         {
             // Nur lesbare Kennungen kommen neu hinein; eine schon gespeicherte bleibt änderbar.
@@ -98,7 +99,7 @@ public partial class RepertoirePlanRuleService(AppDbContext db, RepertoirePlanSe
     private static SavedPlanRuleDto ToDto(RepertoirePlanRule row, RepertoirePlanAnalysis analysis) => new()
     {
         Id = row.Id,
-        Key = row.RuleKey,
+        Key = RepertoirePlanRule.IsOwn(row.RuleKey) ? row.RuleKey : analysis.CurrentKey(row.RuleKey),
         Dismissed = row.Dismissed,
         Text = row.Text,
         Note = row.Note,

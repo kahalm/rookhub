@@ -38,6 +38,10 @@ Kapitel. Festgehaltene Regeln gehören dem Konto: Besitzer und Empfänger haben 
 - `commonPlies`: Halbzüge, die alle Linien gemeinsam haben. Regeln zählen erst danach.
 - `events[]`: jeder Zug der trainierten Seite, je Stellung davor EINMAL: `origin` (Ausgangsfeld der Figur in der
   Grundstellung, „der Springer von g8“), `piece`, `san`, `ply`, `first` (erster Zug dieser Figur), `lines[]`.
+- **Ein Name je Zug** (`RepertoirePlanAnalysis.Names.cs`): `san` in `events`, `rules`, `setups` und `compare` ist nicht die Schreibweise
+  der Linie, sondern steht für Figur und Zielfeld. „Tc1“ und „Tac1“ des Turms von a1 sind derselbe Zug.
+  Genommen wird die kürzeste Schreibweise. Gehen im Kapitel beide Türme (Springer …) auf das Feld, behält jeder seine genaue
+  (`Rac1`, `Rfc1`). `lines[].moves[].san` bleibt wie geschrieben.
 - `rules[]`: die Vorschläge, siehe „Regelarten“.
 
 ## Regelarten
@@ -58,6 +62,9 @@ Kapitel. Festgehaltene Regeln gehören dem Konto: Besitzer und Empfänger haben 
   `z:<san>` = der Gegner hat gerade diesen Zug gespielt.
 - **Nie das Merkmal, das der Zug selbst erzeugt:** Merkmale der ziehenden Figur auf einem ihrer Zielfelder (beim
   König auch die Rochade) scheiden als Bedingung aus.
+- **Zuerst, was die Figur sieht** (`RepertoirePlanAnalysis.Sight.cs`): Trennen mehrere Bedingungen die Stellungen gleich, bleibt eine
+  übrig. Vorrang hat die, auf deren Feld die Figur vom Zielfeld aus wirkt („Lb2, wenn kein Bauer auf d4 steht“, nicht „auf g6“);
+  sie darf dafür bis zu 10 Prozentpunkte Trefferquote schlechter sein. Danach zählt die Quote, dann, was man am schnellsten sieht.
 - Schlagzüge und der Normalfall (ein Zielfeld in mindestens 80 % der Stellungen) bekommen keine `where`-Regel;
   Zurückschlagen auf demselben Feld keine `reply`-Regel; eine Voraussetzung, die in mindestens 90 % der Linien steht,
   keine `order`-Regel.
@@ -111,6 +118,8 @@ Tabelle `RepertoirePlanRules`, eine Zeile je Konto, Repertoire, Kapitel und Kenn
 - Gespeichert wird nur die Kennung. Jede Antwort trägt unter `rule` die Regel mit den Zahlen, Belegen und Ausnahmen von
   **heute** (`RepertoirePlanAnalysis.Evaluate`): ändert sich das Repertoire, ändern sich die Zahlen mit. Kommt die Regel im
   Kapitel nicht mehr vor, sind alle Zahlen 0; liegt sie unter allen Schwellen, ist `level` 99.
+- Ändert sich der Name eines Zugs (`Rc1` → `Rac1`, weil ein zweiter Turm dazukam), gehört die Regel weiter zu ihrem Vorschlag
+  (`CurrentKey`); die Antwort trägt die heutige Kennung.
 - Neu angelegt wird nur eine lesbare Kennung (sonst 400); je Kapitel höchstens 300 Zeilen. Kapitelname und Kennung
   unterscheiden Groß- und Kleinschreibung (Spalten in `utf8mb4_bin`).
 - **Eigene Regel ohne Vorschlag:** `key` = `x|` + bis zu 40 Zeichen (Buchstaben, Ziffern, `-`), vom Client vergeben. `text` ist

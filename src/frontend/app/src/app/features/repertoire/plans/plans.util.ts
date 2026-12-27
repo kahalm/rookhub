@@ -107,11 +107,13 @@ export interface PieceOverview {
   neverLines: number;
 }
 
-function targets(chapter: PlanChapter, events: PlanEvent[]): PieceTarget[] {
+/** `byStart`: auch nach dem Feld trennen, von dem die Figur kommt. Beim ersten Zug nicht: Der Turm von h1 steht nach der
+ * Rochade auf f1, Te1 bleibt derselbe Zug. */
+function targets(chapter: PlanChapter, events: PlanEvent[], byStart: boolean): PieceTarget[] {
   const by = new Map<string, PieceTarget>();
   for (const e of events) {
     const m = chapter.lines[e.lines[0]].moves[e.ply];
-    const key = m.from + m.to + e.san;
+    const key = (byStart ? m.from : '') + m.to + e.san;
     let t = by.get(key);
     if (!t) by.set(key, t = { san: e.san, from: m.from, to: m.to, events: [], lines: 0, minMove: Infinity, maxMove: 0 });
     t.events.push(e);
@@ -133,8 +135,8 @@ export function pieceOverview(chapter: PlanChapter, origin: string): PieceOvervi
   return {
     origin,
     piece: mine[0]?.piece ?? pieceAtStart(origin),
-    first: targets(chapter, firstEvents),
-    later: targets(chapter, mine.filter(e => !e.first)),
+    first: targets(chapter, firstEvents, false),
+    later: targets(chapter, mine.filter(e => !e.first), true),
     firstCount: firstEvents.length,
     neverLines: chapter.lines.length - moved.size,
   };

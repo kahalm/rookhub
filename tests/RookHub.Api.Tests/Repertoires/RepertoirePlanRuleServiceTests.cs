@@ -63,6 +63,28 @@ public class RepertoirePlanRuleServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task SavedRule_FollowsItsMove_WhenASecondRookMakesTheNameLonger()
+    {
+        var user = await CreateUserAsync("a");
+        const string start = "1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 Nbd7 7. Qc2 a6 8. Bd3 c6 9. O-O ";
+        var rep = await CreateRepertoireAsync(user, PlanTestLines.Pgn("Turm", ("eins", start + "Re8 10. Rac1 h6"), ("zwei", start + "b6 10. Rac1 h6")));
+        rep.Color = "w";
+        await _db.SaveChangesAsync();
+        var saved = await _service.SaveAsync(user, rep.Id, new SavePlanRuleRequest("Turm", "w|a1|Rc1|m:O-O|+"), default);
+        Assert.Equal("w|a1|Rc1|m:O-O|+", saved.Key);
+        rep.Files.First().PgnContent += PlanTestLines.Pgn("Turm", ("drei", start + "c5 10. Rfc1 h6"));
+        await _db.SaveChangesAsync();
+
+        var listed = Assert.Single(await _service.ListAsync(user, rep.Id, "Turm", default));
+        Assert.Equal("w|a1|Rac1|m:O-O|+", listed.Key);
+        Assert.Equal(2, listed.Rule!.Hits);
+        // Unter der heutigen Kennung geändert: dieselbe Zeile, keine zweite.
+        var again = await _service.SaveAsync(user, rep.Id, new SavePlanRuleRequest("Turm", listed.Key, Note: "neu"), default);
+        Assert.Equal(saved.Id, again.Id);
+        Assert.Equal(1, await _db.RepertoirePlanRules.CountAsync());
+    }
+
+    [Fact]
     public async Task ListAsync_CountsAgainAfterThePgnChanged()
     {
         var (user, rep) = await SetupAsync();

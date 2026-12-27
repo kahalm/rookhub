@@ -12,7 +12,7 @@ public sealed partial class RepertoirePlanAnalysis
     /// <param name="moves">Eigene Züge (SAN); einer, der im Kapitel nicht vorkommt, bekommt eine leere Spalte.</param>
     public PlanCompareDto Compare(IReadOnlyList<string> moves)
     {
-        var columns = moves.Select(san => (San: san, Events: _events.Where(e => e.Ply >= _common && e.San == san).ToList())).ToList();
+        var columns = moves.Select(san => NameOf(true, san)).Distinct().Select(san => (San: san, Events: _events.Where(e => e.Ply >= _common && e.San == san).ToList())).ToList();
         // Was der Zug selbst herstellt, ist in seiner Spalte kein Unterschied, sondern der Zug.
         var own = columns.Select(c => c.Events.GroupBy(e => e.Origin)
             .SelectMany(g => OwnFeatures(g.Key, g.ToList())).ToHashSet(StringComparer.Ordinal)).ToList();

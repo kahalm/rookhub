@@ -35,7 +35,7 @@ public sealed partial class RepertoirePlanAnalysis
 
     private List<Bundle> Split(List<int> lines, int ply, int depth, List<PlanSetupStepDto> steps)
     {
-        var parts = lines.GroupBy(li => _lines[li].Moves.Count > ply ? _lines[li].Moves[ply].San : "")
+        var parts = lines.GroupBy(li => _lines[li].Moves.Count > ply ? _lines[li].Moves[ply].Name : "")
             .OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).ToList();
         // Hier spielt der Gegner überall dasselbe: das trennt nichts, einen Zug weiter schauen.
         if (parts.Count == 1)
@@ -79,7 +79,7 @@ public sealed partial class RepertoirePlanAnalysis
     {
         var moves = new Dictionary<string, int>(StringComparer.Ordinal);
         for (int k = _common, last = SetupPly(line); k <= last; k++)
-            if (IsMine(k)) moves.TryAdd(_lines[line].Moves[k].San, k);
+            if (IsMine(k)) moves.TryAdd(_lines[line].Moves[k].Name, k);
         return moves;
     }
 
