@@ -40,6 +40,7 @@ import { featureText } from './plans.util';
     :host { display: contents; }
     .list { flex: 1 0 100%; display: flex; flex-direction: column; padding-left: 4px; }
     .n { margin-left: 6px; font-size: 13px; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
+    @media (max-width: 599.98px) { .n { display: block; margin-left: 0; } }
   `],
 })
 export class PlanRuleReasonsComponent {
