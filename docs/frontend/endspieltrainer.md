@@ -130,22 +130,29 @@ stärkere Seite; wer die Verteidigung wählt, spielt Schwarz und sieht das Brett
   Browser selbst (`endgame-queen-rook.ts`, im selben Worker; höchstens Matt in 35, Philidor Matt in 10, im Zugzwang 7; 6000 Stichproben gegen die
   Züge von chess.js ohne Abweichung). Gemessen: 1,6–2,1 s in Node, 2,4 s bis zum Brett im Chromium. Fünf Steine kommen von `GET /api/tablebase` (`docs/api/endspiel-datenbank.md`): zwei Anfragen je
   Zugpaar, gefragt mit Zugzähler 0, damit der Zwischenspeicher trifft. „cursed“/„blessed“ zählt als remis. Weil der Zähler fehlt, kann ein
-  solches Remis einen Zug später als Gewinn erscheinen; ändert sich das Urteil, ohne dass jemand einen Fehler machte, gilt das alte weiter (`pin`).
+  solches Remis einen Zug später als Gewinn erscheinen; ändert sich das Urteil, ohne dass jemand einen Fehler machte, gilt das alte weiter (`pin`,
+  1.222.2). Ein Zug, der sofort schlägt oder mattsetzt, wird dabei nie umgewertet, und ein verlierender bleibt verlierend, wenn der Weg zum Schlagen (`dtz`)
+  samt Zähler unter 100 Halbzügen bleibt. Mindestens ein Zug hält immer. Das alte Urteil gilt nur auf dem Weg, auf dem es entstand, sonst wird neu gefragt.
 * **50-Züge-Regel**: Das Urteil kennt ihren Zähler nicht. Dauert das Matt bei bestem Spiel länger, als sie noch zulässt, sagt die Seite das dazu und
   spricht beim Fehler nur vom „theoretischen“ Remis oder Gewinn (`DuelMove.beforeLate`/`afterLate`, `DuelGame.late`). Eine Näherung, ein Schlagzug
   setzt den Zähler zurück. Bei „Trotzdem gewinnen“ bleibt der Hinweis aus, sonst verriete er die Chance.
 * **Ausfall oder Drosselung**: Hinweis in der Karte, die Partie bleibt stehen. Die Seite fragt von selbst noch fünfmal (alle 15 s, gebremst
   alle 60 s; auch HTTP 429 der eigenen API zählt als gebremst), danach nur auf Knopfdruck, und der Text sagt das (`given-up`). Jede eigene Aktion
-  zählt die Versuche neu. `DuelGame.advance()` setzt an derselben Stelle fort. Nur `OracleUnavailable` gilt als Ausfall.
+  zählt die Versuche neu. Hinweis und „Wiederholen“ bleiben während der Nachfrage stehen, erst die Antwort ändert sie; bei `given-up` entfällt „Stellung wird
+  geprüft“ (1.223.2). Der Knopf räumt den Hinweis sofort weg; läuft gerade eine Nachfrage, fragt er nicht noch einmal (`retry`). `DuelGame.advance()` setzt an derselben Stelle fort. Nur `OracleUnavailable` gilt als Ausfall.
 * **Zurücknehmen, während der Bot rechnet**: Er bekommt eine eigene Kopie des Bretts samt Zugfolge; Antwort und Fehler einer überholten `generation`
   verfallen.
 * **Fehler** = ein Zug verschlechtert den theoretischen Ausgang. Der Bot wartet dann, „Noch einmal versuchen“ ist der Hauptknopf,
   „Weiterspielen“ der zweite. Am Ende stehen alle Fehler mit den richtigen Zügen da und „Ab dem Fehler noch einmal“.
+  Ein Zug, der sofort remis macht (dritte Wiederholung, 50 Züge, Patt), zählt als Remis (1.222.2): Er ist kein Fehler und keine Chance, außer er
+  verschenkt einen Gewinn, den ein anderer Zug hielt.
 * **Ziel** (`goal`, für die Wertung) folgt aus der Startstellung: gewinnen, Remis halten oder (verloren) durchhalten. Der Satz „Du bist am Zug …“
   kommt aus dem aktuellen Urteil (`task`), nach „Weiterspielen“ also mit dem neuen Ziel.
-* **Aufbau am Handy**: Brett, dann die Karte mit Meldung und Knöpfen, erst darunter die Umschalter (nur per `order`, die Reihenfolge im Dokument bleibt).
-* **Fokus**: Verschwindet der gedrückte Knopf, geht der Fokus auf die Lage (`endgame-focus.ts`), nicht auf die Zug-Eingabe, sonst öffnete sich am
-  Handy die Tastatur.
+* **Aufbau** (1.223.2, beide Seiten teilen `endgame-play.component.scss`): Im Dokument stehen Brett, Karte mit Meldung und Knöpfen, Umschalter, Züge, und so
+  geht auch die Tab-Taste. Nur ab 900 × 600 px rücken die Umschalter per `order` über die Karte. Nebeneinander ab 900 px, quer schon ab 560 px; unter
+  600 px Höhe richtet sich das Brett nur nach der Höhe, damit es ganz im Bild steht. Einspaltig bleiben 400 px der Fensterhöhe für Kopf und Karte frei.
+* **Fokus**: Hatte ein Knopf den Fokus und verschwindet er, geht der Fokus auf die Lage (`endgame-focus.ts`, vor der Änderung aufrufen), nicht auf die
+  Zug-Eingabe, sonst öffnete sich am Handy die Tastatur. Lag er auf der Seite, bleibt er dort (1.223.2).
 * **Ende**: Matt, Remis oder das erste Schlagen, denn danach steht das Ergebnis fest. Gezählt wird bis zum Matt: gespielte
   Züge der Gewinnerseite plus die, die laut Tabelle noch fehlen. Beim Durchhalten steht das neben der besten Verteidigung; der Bestwert ist
   der kleinste Rückstand darauf.
@@ -186,7 +193,7 @@ stärkere Seite; wer die Verteidigung wählt, spielt Schwarz und sieht das Brett
     vier Anfragen je Zugpaar, meist drei, weil das Ergebnis des gewählten danach im Zwischenspeicher liegt; das Limit je Besucher ist 60 in der Minute). Bremst die Datenbank, zieht er ohne Tricks.
   * In verlorener Stellung nur Züge, die mindestens halb so lange halten wie der beste und nichts einstellen.
   * Schalter „Trickreicher Bot“, Vorgabe aus: überall, wo der Bot nicht gewonnen steht. Partien, in denen wirklich ein trickreicher Zug
-    fiel (`DuelGame.tricked`), zählen als gelöst, aber nicht für den Bestwert, denn der vergleicht mit dem längsten Widerstand. Der Schalter allein ändert nichts.
+    fiel (`DuelGame.tricked`; seit 1.222.2 nur, wenn er vom längsten Widerstand bzw. vom meisten Druck abweicht), zählen als gelöst, aber nicht für den Bestwert, denn der vergleicht mit dem längsten Widerstand. Der Schalter allein ändert nichts.
   * Nach einem Fehler steht dabei, wie viele Züge richtig waren, wenn es weniger als die Hälfte waren.
 * **Menschlicher Gegner (Maia)**: Schalter bei „Trotzdem gewinnen“. Der Verteidiger zieht dann mit dem Netz des Maia-Sparrings
   (`docs/api/maia-sparring-im-analysebrett.md`), Leicht / Mittel / Stark = 1000 / 1600 / 2200 Punkte auf Lichess, solange die Stellung remis ist; danach wehrt er sich

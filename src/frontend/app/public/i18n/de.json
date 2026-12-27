@@ -6169,7 +6169,7 @@
     "onlyMoves": "Einzige Züge gefunden: {{found}} von {{all}}",
     "chance": "Nach {{move}} war die Stellung für dich gewonnen.",
     "tricky": "Trickreicher Bot",
-    "trickyHint": "Der Bot sucht die Züge, nach denen die meisten deiner Antworten falsch sind. Solche Partien zählen nicht für dein bestes Ergebnis.",
+    "trickyHint": "Der Bot sucht die Züge, nach denen die meisten deiner Antworten falsch sind. Wehrt er sich dafür kürzer als möglich, zählt die Partie nicht für dein bestes Ergebnis.",
     "trap": "Richtige Züge: {{right}} von {{legal}}.",
     "human": "Menschlicher Gegner (Maia)",
     "humanReady": "Maia zieht wie ein Mensch mit etwa {{elo}} Punkten auf Lichess.",

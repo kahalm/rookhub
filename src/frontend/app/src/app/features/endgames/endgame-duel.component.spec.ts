@@ -156,6 +156,13 @@ describe('Endspieltrainer: Figuren auf beiden Seiten, Seite', () => {
     expect(el.querySelector('.human')).toBeNull();
   });
 
+  it('der Hinweis zum trickreichen Bot nennt die Bedingung, unter der das beste Ergebnis nicht zählt', async () => {
+    const condition = { de: 'Wehrt er sich dafür kürzer', en: 'If it gives up a longer defence', hr: 'Ako se zbog toga brani kraće', hu: 'Ha emiatt rövidebb ideig' };
+    for (const [lang, words] of Object.entries(condition)) {
+      expect(((await loadTranslations(lang))['endgames'] as Record<string, string>)['trickyHint']).withContext(lang).toContain(words);
+    }
+  });
+
   it('Maia: Schalter bei „Trotzdem gewinnen“, Modell erst auf Knopfdruck; ihr Zug kommt aufs Brett, ihr Fehler zählt als Chance', async () => {
     const move = (uci: string, san: string, category: string) => ({ uci, san, category, dtm: category === 'draw' ? 0 : 30 });
     const answers: Record<string, unknown> = {
@@ -309,19 +316,127 @@ describe('Endspieltrainer: Figuren auf beiden Seiten, Seite', () => {
     clearTimeout((cmp as unknown as { timer: number }).timer);
   });
 
-  it('verschwindet der gedrückte Knopf, geht der Fokus auf die Lage, nicht auf die Zug-Eingabe', async () => {
-    const { cmp, f, el, settle } = await open('/endgames/duel/queen-rook');
-    document.body.appendChild(f.nativeElement);
+  /** Danach steht „… verschenkt den Gewinn“ da. */
+  async function blunder(cmp: EndgameDuelComponent, f: ComponentFixture<unknown>, settle: () => Promise<void>) {
     const fen = `${QUEEN_ROOK_PHILIDOR} w - - 0 1`;
     begin(cmp, { fen, user: 'w' }); await settle();
     const bad = new TableOracle(tables).now(fen).moves.find(m => m.outcome < 1)!;
     move(f, bad.from, bad.to);
-    const back = el.querySelector('.back') as HTMLButtonElement;
-    back.focus(); back.click(); await settle();
-    expect(document.activeElement).toBe(el.querySelector('.status'));
+  }
+
+  it('verschwindet der gedrückte Knopf, geht der Fokus auf die Lage, nicht auf die Zug-Eingabe, und die Seite rollt nicht', async () => {
+    const { cmp, f, el, settle } = await open('/endgames/duel/queen-rook');
+    document.body.appendChild(f.nativeElement);
+    const focus = spyOn(HTMLElement.prototype, 'focus').and.callThrough();
+    const step = spyOn(cmp as unknown as { step(): Promise<void> }, 'step').and.callThrough();
+    const press = async (button: string) => {
+      const b = el.querySelector(button) as HTMLButtonElement;
+      step.and.resolveTo();   // die Antwort steht noch aus, sonst führte erst sie den Fokus nach
+      b.focus(); focus.calls.reset(); b.click(); await settle();
+      step.and.callThrough();
+      expect(b.isConnected).withContext(button).toBeFalse();
+      expect(document.activeElement).withContext(button).toBe(el.querySelector('.status'));
+      expect(focus.calls.allArgs()).withContext(button).toEqual([[{ preventScroll: true }]]);
+    };
+    await blunder(cmp, f, settle); await press('.back');
+    await blunder(cmp, f, settle); await press('.on');
+    // Nach dem Fehler schlägt der Turm die Dame: Ende mit „Ab dem Fehler noch einmal“.
+    begin(cmp, { fen: '7k/8/8/3r4/8/8/3Q4/3K4 w - - 0 1', user: 'w' }); await settle();
+    move(f, 'd2', 'd4'); cmp.goOn(); await settle();
+    expect(cmp.view()!.end).withContext('Dame geschlagen').not.toBeNull();
+    await press('.critical');
     const next = el.querySelector('.new') as HTMLButtonElement;   // bleibt stehen: Fokus bleibt
     next.focus(); next.click(); await settle();
     expect(document.activeElement).toBe(el.querySelector('.new'));
+  });
+
+  describe('Ausfall der Datenbank', () => {
+    const focused = async () => {
+      const clock = handClock(), page = await open('/endgames/duel/rook-bishop');
+      document.body.appendChild(page.f.nativeElement);
+      return { clock, ...page, retry: () => page.el.querySelector('.retry') as HTMLButtonElement, status: page.el.querySelector('.status') };
+    };
+    const ok = () => of(answer('win', ['a1a2', 'Ra2', 'win']));
+
+    it('die Nachfrage von selbst holt den Fokus nicht von der Seite', async () => {
+      const { clock, cmp, settle } = await focused();
+      (document.activeElement as HTMLElement | null)?.blur();
+      clock.next(); await settle();
+      expect(document.activeElement).withContext('noch Ausfall').toBe(document.body);
+      lookup.and.returnValue(ok());
+      clock.next(); await settle();
+      expect(cmp.view()!.ready).toBeTrue();
+      expect(document.activeElement).withContext('wieder da').toBe(document.body);
+    });
+
+    it('Hinweis, Knopf und sein Fokus bleiben während der Nachfrage stehen, erst der Erfolg räumt sie weg', async () => {
+      const { clock, cmp, el, settle, retry, status } = await focused();
+      const button = retry(); button.focus();
+      const slow = new Subject<unknown>(); lookup.and.returnValue(slow);
+      clock.next(); await settle();
+      expect(cmp.waiting()).toBe('down');
+      expect(retry()).toBe(button);
+      slow.next({ status: 'unavailable', category: null, moves: [] }); slow.complete(); await settle();
+      expect(retry()).toBe(button);
+      expect(document.activeElement).toBe(button);
+      lookup.and.returnValue(ok());
+      clock.next(); await settle();
+      expect(el.querySelector('.warn, .retry')).toBeNull();
+      expect(document.activeElement).toBe(status);
+    });
+
+    it('„Wiederholen“ reagiert sofort, führt den Fokus nach und fragt nicht doppelt', async () => {
+      const { clock, cmp, el, settle, retry, status } = await focused();
+      const slow = new Subject<unknown>(); lookup.and.returnValue(slow); lookup.calls.reset();
+      clock.next(); await settle();
+      retry().focus(); retry().click(); await settle();
+      expect(el.querySelector('.warn, .retry')).toBeNull();
+      expect(text(el.querySelector('.turn'))).toBe('Stellung wird geprüft …');
+      expect(document.activeElement).toBe(status);
+      expect(lookup).withContext('die laufende Nachfrage zählt').toHaveBeenCalledTimes(1);
+      slow.next({ status: 'unavailable', category: null, moves: [] }); slow.complete(); await settle();
+      expect(cmp.waiting()).toBe('down');
+      expect(clock.count).toBe(1);
+      lookup.and.returnValue(ok()); lookup.calls.reset();
+      retry().click(); await settle();
+      expect(lookup).withContext('sonst fragt der Knopf').toHaveBeenCalledTimes(1);
+      expect([cmp.waiting(), cmp.view()!.ready, clock.count]).toEqual([null, true, 0]);
+    });
+
+    it('fragt die Seite nicht mehr nach, steht auch nicht „wird geprüft“ da', async () => {
+      const { clock, cmp, el, settle, retry } = await focused();
+      expect(el.querySelector('.turn')).not.toBeNull();
+      while (clock.next()) await settle();
+      expect(cmp.waiting()).toBe('given-up');
+      expect(el.querySelector('.turn')).toBeNull();
+      const slow = new Subject<unknown>(); lookup.and.returnValue(slow);
+      retry().click(); await settle();
+      expect(text(el.querySelector('.turn'))).toBe('Stellung wird geprüft …');
+    });
+  });
+
+  it('Brett, Meldung und Hauptknopf passen zusammen ins Bild; das Brett ist nie höher als das Fenster', async () => {
+    const { cmp, f, el, settle } = await open('/endgames/duel/queen-rook');
+    await blunder(cmp, f, settle);
+    const at = (width: number, height: number) => inFrame(el, width, root => {
+      const r = (s: string) => root.querySelector(s)!.getBoundingClientRect();
+      root.ownerDocument.body.style.margin = '0';
+      // Chessground schreibt feste Pixelmaße in das Original; hier zählt das Quadrat samt den 24 px darüber.
+      root.querySelector<HTMLElement>('app-puzzle-board')!.outerHTML = '<div style="padding-top:24px"><div style="aspect-ratio:1"></div></div>';
+      return { board: r('.board-section'), card: r('.status-card'), main: r('.actions .back'), top: root.getBoundingClientRect().top };
+    }, height, true);
+    const NAV = 64;
+    for (const [w, h] of [[844, 390], [667, 375], [768, 1024], [820, 1180], [360, 740], [390, 844], [412, 915], [720, 450]]) {
+      const { board, main, top } = at(w, h);
+      expect(board.bottom - top + NAV).withContext(`Brett ${w}×${h}`).toBeLessThanOrEqual(h);
+      expect(main.bottom - top + NAV).withContext(`Hauptknopf ${w}×${h}`).toBeLessThanOrEqual(h);
+    }
+    const quer = at(844, 390);
+    expect(quer.board.right).withContext('quer nebeneinander').toBeLessThanOrEqual(quer.card.left);
+    for (const [w, h] of [[360, 740], [390, 844], [412, 915]]) expect(at(w, h).board.width).withContext(`${w}: volle Breite`).toBeCloseTo(w * 0.96 - 32, 0);
+    const klein = at(195, 422);
+    expect(klein.board.height).toBeLessThanOrEqual(422 - NAV);
+    expect(klein.card.top - klein.board.bottom).withContext('Meldung direkt darunter').toBeLessThanOrEqual(24);
   });
 
   it('am Handy steht die Karte direkt unter dem Brett, die Umschalter darunter; breit bleiben sie über der Karte', async () => {
@@ -332,6 +447,7 @@ describe('Endspieltrainer: Figuren auf beiden Seiten, Seite', () => {
     expect(card).toBeLessThan(stages);
     const wide = tops(1200);
     expect(wide[2]).toBeLessThan(wide[1]);
+    expect(!!(el.querySelector('.status-card')!.compareDocumentPosition(el.querySelector('.stages')!) & Node.DOCUMENT_POSITION_FOLLOWING)).withContext('Tab-Reihenfolge').toBeTrue();
   });
 
   it('unbekanntes Endspiel führt zur Übersicht, dort stehen beide mit ihren zwei Seiten', async () => {

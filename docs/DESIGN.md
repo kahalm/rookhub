@@ -1532,14 +1532,16 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Kreuze statt Kreise oder Flächen; Kreise bleiben für wenige, gemeinte Felder. Etappen einer Übung (1.217.0) = Umschalter über
   der Karte mit einem erklärenden Satz darunter, kein Untermenü. Kippt ein Zug das Ergebnis (1.218.0), hält die Übung an: Meldung als
   Kartenkopf mit Warnsymbol, Hauptknopf „Noch einmal versuchen“, daneben „Weiterspielen“. Meldung und
-  Knöpfe müssen am Handy ohne Scrollen zu sehen sein: Dort steht die Karte direkt unter dem Brett, die Umschalter darunter (1.220.4). Schwarze
+  Hauptknopf müssen ohne Scrollen zu sehen sein: Am Handy steht die Karte direkt unter dem Brett, die Umschalter darunter (1.220.4), das Brett lässt 400 px der
+  Höhe frei; quer (ab 560 px Breite) steht sie daneben, unter 600 px Höhe wird das Brett so klein, dass es ganz im Bild steht (1.223.2). Umschalter über der Karte nur ab 900 × 600 px;
+  im Dokument steht die Karte immer davor. Wartet die Seite von selbst auf eine Datenquelle, bleiben Hinweis und „Wiederholen“ bis zur Antwort stehen, und der Fokus bewegt sich nicht. Schwarze
   Züge immer „1… Ke6“. Umschaltergruppen brechen am Handy um; wirkt eine nicht, ist sie gesperrt und eine Hinweiszeile sagt warum.
   Anleitung (1.223.0): `mat-stroked-button` „So geht’s“ (`menu_book`) im Kopf neben dem Titel, immer mit Text, nie im ⋮. Unter 360 px steht er
   unter dem Titel. Dialog 760 px, am Handy und bei weniger als 600 px Höhe das ganze Fenster, die Zurück-Taste schließt nur ihn: Ziel, nummerierte Schritte (Diagramm 232 px links
   vom Text, am Handy darunter), Beispielbrett mit Kommentar und Zugliste, typische Fehler. Nur der Text rollt, „Schließen“ bleibt immer zu sehen (unter 600 px Höhe oben neben dem Titel).
   Das Beispielbrett passt samt Knöpfen in die sichtbare Höhe, quer stehen die Knöpfe daneben; Bretter mit Koordinaten auch unter 200 px, ohne Bedienung (Wischen rollt den Text) und
   ohne Vollbild. Markierungen grün, im Fehlerteil rot; schlechte Felder tragen überall ein rotes Kreuz statt eines Kreises. Ein Zug, der das Ergebnis kippt, trägt Symbol, „?“ und das Wort „Fehler“.
-  Verschwindet ein gedrückter Knopf, geht der Fokus auf die Lage in der Karte (1.220.4). Eigenschaften des Bots (1.220.0) sind Schalter unten in der Karte mit einer Hinweiszeile, solange sie an sind.
+  Verschwindet ein Knopf, der den Fokus hatte, geht der Fokus auf die Lage in der Karte (1.220.4). Eigenschaften des Bots (1.220.0) sind Schalter unten in der Karte mit einer Hinweiszeile, solange sie an sind.
 - **Gleichartige Übersichten** (`/repertoires`, `/courses`, künftig jede weitere Liste derselben Art; 1.058.0): EIN
   Aktualisieren-Banner (`app-reprocess-banner`, ohne hineingereichten Zusatz) samt Laufanzeige, EINE Markierung
   „braucht neuen Import“ an der Karte (`app-stale-badge`: (!) `error_outline` in `--rh-warn`, 18 px, 8 px neben dem
@@ -2589,6 +2591,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-27 | 1.223.2 | RookHub, Endspieltrainer: quer Brett und Karte nebeneinander, Brett auch nach der Höhe begrenzt, Umschalter nur ab 900 × 600 px über der Karte; Ausfall-Hinweis bleibt bis zur Antwort stehen (8.1) | Hauptknopf lag quer am Handy und auf dem Tablet unter dem Bild; bei 200 % war das Brett höher als das Fenster; Hinweis und Fokus sprangen von selbst | Review 27.12., Claude |
 | 2026-12-27 | 1.223.0 | RookHub, Endspieltrainer: „So geht’s“ im Kopf jeder Übung, Anleitung als Dialog mit Diagrammen und Beispielbrett (8.1); Kreuz statt Kreis auf schlechten Feldern, Koordinaten dort auch an kleinen Brettern (5.12), „Schließen“ bleibt auch unter 320 px stehen (3.7) | Den Gewinnweg soll man nachlesen können, ohne die laufende Partie zu verlieren | Nutzerwunsch 27.12., Claude |
 | 2026-12-27 | 1.220.4 | RookHub, Endspieltrainer: am Handy Karte direkt unter dem Brett, Hauptknopf bei 50-Züge-Remis und vergebenem Matt, gesperrte Stärke mit Grund (8.1). LeagueHub: gescheiterter Widerruf eines Teilen-Links steht über jeder Seite (8.4) | Meldung nach einem Fehlzug lag unter dem Bild; Text und Hauptknopf widersprachen sich; ein weiter gültiger Link darf nicht unbemerkt bleiben | Review 27.12., Claude |
 | 2026-12-27 | 1.222.0 | Zugleiste: Ausnahme 36 px am Analysebrett bis 480 px benannt; Analysebrett und Kurs-Durchblättern brechen die Zeile um, wenn sie nicht passt, Tippflächen bleiben gleich (5.12) | Mit den größeren Knöpfen ragte die Leiste am Tablet und am Handy aus dem Fenster | Prüfung PR #67 |

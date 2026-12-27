@@ -5750,7 +5750,7 @@
     "onlyMoves": "Megtalált egyetlen lépések: {{found}} / {{all}}",
     "chance": "{{move}} után az állás nyert volt számodra.",
     "tricky": "Trükkös bot",
-    "trickyHint": "A bot azokat a lépéseket keresi, amelyek után a legtöbb válaszod hibás. Az ilyen játszmák nem számítanak a legjobb eredményedbe.",
+    "trickyHint": "A bot azokat a lépéseket keresi, amelyek után a legtöbb válaszod hibás. Ha emiatt rövidebb ideig védekezik, mint tudna, a játszma nem számít a legjobb eredményedbe.",
     "trap": "Helyes lépések: {{right}} / {{legal}}.",
     "human": "Emberi ellenfél (Maia)",
     "humanReady": "Maia úgy játszik, mint egy kb. {{elo}} pontos ember a Lichessen.",

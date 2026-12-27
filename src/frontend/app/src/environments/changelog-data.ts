@@ -11,6 +11,22 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.223.2', date: '2026-12-27', changes: [
+      {
+        en: 'Endgame trainer: with the phone turned sideways, on a tablet and with a large interface size, board, message and main button now fit on the screen together.',
+        de: 'Endspieltrainer: Am quer gehaltenen Handy, auf dem Tablet und bei großer Darstellung passen Brett, Meldung und Hauptknopf jetzt zusammen ins Bild.',
+      },
+      {
+        en: 'Endgame trainer: while the endgame database cannot be reached, the notice and the “Retry” button stay put instead of flickering, and the keyboard focus no longer jumps.',
+        de: 'Endspieltrainer: Ist die Endspiel-Datenbank nicht erreichbar, bleiben Hinweis und „Wiederholen“ ruhig stehen, statt kurz zu verschwinden, und der Tastaturfokus springt nicht mehr.',
+      },
+      {
+        en: 'Endgame trainer: the note on the tricky bot now says exactly when a game does not count towards your best result.',
+        de: 'Endspieltrainer: Der Hinweis zum trickreichen Bot sagt jetzt genau, wann eine Partie nicht für dein bestes Ergebnis zählt.',
+      },
+    ],
+  },
+  {
     version: '1.223.1', date: '2026-12-27', changes: [
       {
         en: 'Internal: the tests of the endgame guides no longer depend on the order in which they run.',

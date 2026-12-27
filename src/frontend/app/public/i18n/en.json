@@ -6169,7 +6169,7 @@
     "onlyMoves": "Only moves found: {{found}} of {{all}}",
     "chance": "After {{move}} the position was won for you.",
     "tricky": "Tricky bot",
-    "trickyHint": "The bot looks for the moves after which most of your replies are wrong. Such games do not count towards your best result.",
+    "trickyHint": "The bot looks for the moves after which most of your replies are wrong. If it gives up a longer defence for that, the game does not count towards your best result.",
     "trap": "Correct moves: {{right}} of {{legal}}.",
     "human": "Human opponent (Maia)",
     "humanReady": "Maia plays like a person rated about {{elo}} on Lichess.",
