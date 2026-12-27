@@ -168,6 +168,25 @@ describe('Endspiel: Partie', () => {
     expect(g.firstLoss).toBeNull();
   });
 
+  for (const [fen, from, to] of [
+    ['8/3N4/8/k7/8/1B6/6K1/8', 'd7', 'c5'], ['8/5B2/8/8/1N6/8/3k4/6K1', 'f7', 'c4'],   // Läufer + Springer
+  ] as const) it(`vergebenes Matt (Gabel) wird sofort gemeldet; zurück geht es bis vor diesen Zug (${fen})`, () => {
+    const g = game(fen);
+    expect(g.play(from, to)).toBeTrue();
+    const san = g.moves[0].san;
+    expect(g.lostMate).toEqual({ no: 1, san, last: true });
+    g.reply(() => 0);
+    if (!g.end) {
+      // Der Nutzer zieht weiter, der Bot holt sich eine Figur.
+      while (!g.end) { const [from, to] = [...g.dests()].map(([f, t]) => [f, t[0]] as const)[0]; g.play(from, to); g.reply(() => 0); }
+      expect(g.end).toBe('material');
+      expect(g.lostMate).toEqual({ no: 1, san, last: false });
+    }
+    g.takeBack(g.lostMate!.no);
+    expect(g.fen).toBe(fen + W);
+    expect([g.lostMate, g.takebacks, g.userMoves]).toEqual([null, 1, 0]);
+  });
+
   it('gesperrte Felder: auch hinter dem König auf der Linie, ohne die eigenen Figuren', () => {
     const g = game('8/8/8/3k3R/8/8/8/K7');
     const taken = g.takenSquares();

@@ -9,7 +9,7 @@ import { EndgameProgress, ThemeProgress } from './endgame-progress';
 import { EndgameProgressComponent } from './endgame-progress.component';
 import { ENDGAME_THEMES, progressKey } from './endgame-themes';
 
-/** Endspieltrainer `/endgames`: Themen mit Fortschritt (Issue #30, Übersicht #37). Ohne Anmeldung, alles im Browser. */
+/** Endspieltrainer `/endgames`: Themen mit Fortschritt (Issue #30, Übersicht #37). Ohne Anmeldung; mit fünf Steinen über die Endspiel-Datenbank, sonst im Browser. */
 @Component({
   selector: 'app-endgames',
   changeDetection: ChangeDetectionStrategy.OnPush,

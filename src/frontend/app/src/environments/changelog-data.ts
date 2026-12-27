@@ -11,6 +11,30 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.220.4', date: '2026-12-27', changes: [
+      {
+        en: 'Endgame trainer: on a phone, the message after a wrong move and “Try again” are now directly below the board.',
+        de: 'Endspieltrainer: Am Handy stehen die Meldung nach einem Fehlzug und „Noch einmal versuchen“ jetzt direkt unter dem Brett.',
+      },
+      {
+        en: 'Endgame trainer, bishop and knight: if a move gives away the mate, you are told at once and can go back to just before it.',
+        de: 'Endspieltrainer, Läufer und Springer: Vergibt ein Zug das Matt, erfährst du es sofort und kannst bis vor diesen Zug zurück.',
+      },
+      {
+        en: 'Endgame trainer: messages now take the 50-move rule into account, and after “Play on” the page shows the new goal.',
+        de: 'Endspieltrainer: Die Meldungen berücksichtigen jetzt die 50-Züge-Regel, und nach „Weiterspielen“ steht das neue Ziel da.',
+      },
+      {
+        en: 'Endgame trainer: taking a move back while the tricky bot is thinking no longer reports an outage. The tricky bot setting only affects your result in games where it really played a trick.',
+        de: 'Endspieltrainer: Nimmst du einen Zug zurück, während der trickreiche Bot rechnet, wird kein Ausfall mehr gemeldet. Der Schalter wirkt sich nur noch auf das Ergebnis von Partien aus, in denen wirklich ein Trick fiel.',
+      },
+      {
+        en: 'Endgame trainer: a losing bot now takes an immediate draw by repetition, and the help covers both kinds of exercises.',
+        de: 'Endspieltrainer: Ein verlorener Bot nimmt jetzt ein sofortiges Remis durch Wiederholung mit, und die Hilfe beschreibt beide Arten von Übungen.',
+      },
+    ],
+  },
+  {
     version: '1.220.3', date: '2026-12-27', changes: [
       {
         en: 'Internal: test tools and task list brought up to date.',

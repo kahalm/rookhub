@@ -310,6 +310,17 @@ describe('EndlessRunStore.leave — Seite verlassen, während die Kette lädt (K
     });
   }
 
+  it('fragt nach dem Verlassen keine Kette mehr ab, wenn die schwächsten Themen erst dann da sind', () => {
+    const h = makeStore();
+    let ready!: () => void;
+    (h.run as any).profile.ensureWorstThemes = (cb: () => void) => { ready = cb; };
+    h.run.start();
+    h.run.leave();
+    ready();
+    expect(h.puzzleService.getRandomBatch).not.toHaveBeenCalled();
+    expect(h.host.loads).toBe(0);
+  });
+
   it('meldet einen späten Fehler nicht mehr auf der nächsten Seite', () => {
     const answer = new Subject<any>();
     const h = makeStore({ batch: () => answer });

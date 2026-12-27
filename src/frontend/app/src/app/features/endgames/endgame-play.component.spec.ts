@@ -46,7 +46,7 @@ describe('Endspieltrainer: Seiten', () => {
     f.debugElement.query(By.directive(PuzzleBoardComponent)).componentInstance.moveMade.emit({ orig, dest });
     f.detectChanges();
   };
-  const primaries = (el: HTMLElement) => Array.from(el.querySelectorAll('button.mat-mdc-unelevated-button')).map(b => b.className.match(/\b(new|same|back)\b/)?.[1]);
+  const primaries = (el: HTMLElement) => Array.from(el.querySelectorAll('button.mat-mdc-unelevated-button')).map(b => b.className.match(/\b(new|same|back|critical)\b/)?.[1]);
   const text = (el: Element | null) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
   it('zeigt eine Stellung mit dem Nutzer am Zug, noch ohne Zurücknehmen und ohne Primärknopf', async () => {
@@ -95,6 +95,49 @@ describe('Endspieltrainer: Seiten', () => {
       '/endgames/duel/queen-rook', '/endgames/duel/rook-bishop', '/endgames/duel/rook-knight']);
     expect(text(cards[0].querySelector('app-endgame-progress'))).toContain('Gelöst: 1× · bestes Ergebnis: kürzestes Matt');
     expect(text(cards[1].querySelector('app-endgame-progress'))).toBe('Noch nicht gelöst');
+  });
+
+  it('Läufer + Springer: vergebenes Matt steht sofort da; nach dem Figurverlust geht es bis vor den Fehler zurück', async () => {
+    const { el, cmp, f } = await open();
+    const c = cmp as unknown as { begin(s: unknown): void; tables: EndgameTables };
+    c.tables = { ...c.tables, ...tablesFor('bn') };
+    const fen = '8/3N4/8/k7/8/1B6/6K1/8 w - - 0 1';
+    c.begin({ fen, shortest: 30 }); f.detectChanges();
+    jasmine.clock().install();
+    try {
+      move(f, 'd7', 'c5'); jasmine.clock().tick(1000); f.detectChanges();
+      expect(text(el.querySelector('.escaped'))).toBe('Nach 1. Sc5 ist kein Matt mehr zu erzwingen.');
+      expect(el.querySelector('.critical')).withContext('„Zug zurücknehmen“ reicht').toBeNull();
+      move(f, 'g2', 'g1'); jasmine.clock().tick(1000); f.detectChanges();
+    } finally { jasmine.clock().uninstall(); }
+    expect(cmp.view()!.end).toBe('material');
+    expect(text(el.querySelector('.escaped'))).toContain('1. Sc5');
+    expect(primaries(el)).toEqual(['critical']);
+    expect(el.querySelector('.back')).not.toBeNull();
+    (el.querySelector('.critical') as HTMLButtonElement).click(); f.detectChanges();
+    expect(cmp.view()!.fen).toBe(fen);
+  });
+
+  it('50-Züge-Remis: Hauptknopf ist „Dieselbe Stellung noch einmal“, wie es der Text rät', async () => {
+    const { el, cmp, f } = await open();
+    setup(cmp, QUEEN.replace('0 1', '99 60')); f.detectChanges();
+    move(f, 'c5', 'c4');
+    expect(cmp.view()!.end).toBe('fifty');
+    expect(primaries(el)).toEqual(['same']);
+    expect(el.querySelectorAll('.same').length).toBe(1);
+    expect(el.querySelector('.back')).not.toBeNull();
+  });
+
+  it('verschwindet der gedrückte Knopf, geht der Fokus auf die Lage, nicht auf die Zug-Eingabe', async () => {
+    const { el, cmp, f } = await open();
+    document.body.appendChild(f.nativeElement);
+    for (const button of ['.back', '.same']) {
+      setup(cmp, QUEEN); f.detectChanges();
+      move(f, 'c5', 'b6');   // patt
+      const b = el.querySelector(button) as HTMLButtonElement;
+      b.focus(); b.click(); f.detectChanges(); await f.whenStable();
+      expect(document.activeElement).withContext(button).toBe(el.querySelector('.status'));
+    }
   });
 
   it('nicht gespeichert wird gesagt', async () => {

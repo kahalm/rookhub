@@ -4,9 +4,10 @@ Wunsch: Issue #37 (Übersicht), Stufe 1 = #30 „Grundmatts“ (1.215.0), Stufe 
 Stufe 3 = #32 Läufer + Springer (1.217.0),
 Stufe 4 = #33 Dame gegen Turm und Turm + Läufer gegen Turm, je von beiden Seiten (1.218.0),
 Stufe 5 = #34 Remis-Endspiele halten oder trotzdem gewinnen (1.219.0),
-Stufe 6 = #35 kritische Stellungen, trickreicher und menschlicher Bot (1.220.0). Der Nutzer hat die Figuren und beginnt, ein Bot spielt den blanken
-König. Ohne Konto nutzbar, alles im Browser: kein Endpunkt, keine Migration. Am Server liegen nur der Menü-Schlüssel `endgames`
-(Vorgabe „alle“) und der reservierte Kurs-Alias.
+Stufe 6 = #35 kritische Stellungen, trickreicher und menschlicher Bot (1.220.0). Zwei Teile: Grundmatts (der Nutzer hat die Figuren und
+beginnt, ein Bot spielt den blanken König) und Endspiele mit Figuren auf beiden Seiten. Ohne Konto nutzbar. Grundmatts und Dame gegen
+Turm rechnet der Browser selbst; Endspiele mit fünf Steinen fragen `GET /api/tablebase`. Kein eigener Endpunkt, keine Migration. Am
+Server liegen sonst nur der Menü-Schlüssel `endgames` (Vorgabe „alle“) und der reservierte Kurs-Alias.
 
 ## Aufbau
 
@@ -49,6 +50,9 @@ König. Ohne Konto nutzbar, alles im Browser: kein Endpunkt, keine Migration. Am
   drei Felder weg und die Läufer mindestens vier auseinander.
 * **Rückmeldung je Zug**: verlängert ein eigener Zug das kürzeste Matt um mindestens 3 Züge (`ESCAPE_LOSS`), steht das unter der
   Lage („König entwischt: Matt in 12 statt in 9“, der Zug selbst zählt mit). Nach dem Matt steht der erste Zug mit Zeitverlust.
+* **Vergebenes Matt** (Läufer + Springer, etwa eine Gabel): Lässt sich nach einem Zug kein Matt mehr erzwingen, steht das sofort da und bleibt
+  stehen (`EndgameGame.lostMate`). „Ab dem Fehler noch einmal“ führt bis vor genau diesen Zug zurück; ist es der letzte, reicht „Zug
+  zurücknehmen“. Bei den anderen Grundmatts fällt die Figur immer im Zug danach (je Thema 400 Startstellungen, alle ersten Züge gezählt).
 * **„Gesperrte Felder zeigen“**: Kreuze auf allen Feldern, die Weiß dem König gerade nimmt (auch hinter ihm auf der Linie), solange
   die Partie läuft. Form statt Farbe, damit es auf E-Ink lesbar ist.
 * **Etappen** (Läufer + Springer, statt „schwer“), je mit eigenem Fortschritt (`bishop-knight-corner`, `-w`, `-free`): „Ecke“ = König
@@ -60,8 +64,9 @@ König. Ohne Konto nutzbar, alles im Browser: kein Endpunkt, keine Migration. Am
 * **50-Züge-Regel**: die verbleibenden Züge stehen bei Läufer + Springer immer da, sonst ab 25.
 * **Bot**: ein sofortiges Remis (letzte Figur schlagen, dreifache Wiederholung, 50 Züge) geht vor, sonst das längste Matt; unter
   gleich guten Zügen Zufall.
-* **Ende**: Matt vor allem anderen, dann Patt, ungenügendes Material, dreifache Wiederholung, 50-Züge-Regel. Bei jedem Remis ist
-  „Zug zurücknehmen“ der Primärknopf; beim Patt sind die dem König verwehrten Felder eingekreist (Text sagt dasselbe).
+* **Ende**: Matt vor allem anderen, dann Patt, ungenügendes Material, dreifache Wiederholung, 50-Züge-Regel. Bei Remis ist
+  „Zug zurücknehmen“ der Primärknopf (nach einem früher vergebenen Matt „Ab dem Fehler noch einmal“), nur bei der 50-Züge-Regel „Dieselbe
+  Stellung noch einmal“, denn dort hilft ein einzelner Zug nicht; beim Patt sind die dem König verwehrten Felder eingekreist (Text sagt dasselbe).
 * **Zurücknehmen** geht samt Antwort des Bots zurück, nicht nach dem Matt, und wird gezählt und nach der Partie genannt. Eine
   solche Partie gilt als gelöst, zählt aber nicht als bestes Ergebnis (sonst wäre der Bestwert geschenkt).
 * **Fortschritt**: `rookhub_endgames_<Konto-Id|0>`, bleibt beim Abmelden (es gibt keine Serverkopie). Scheitert das Speichern,
@@ -79,16 +84,27 @@ stärkere Seite; wer die Verteidigung wählt, spielt Schwarz und sieht das Brett
 * **Quelle** (`EndgameOracle`): sagt zu jeder Stellung den Ausgang und zu jedem Zug, was er daraus macht. Dame gegen Turm rechnet der
   Browser selbst (`endgame-queen-rook.ts`, im selben Worker; höchstens Matt in 35, Philidor Matt in 10, im Zugzwang 7; 6000 Stichproben gegen die
   Züge von chess.js ohne Abweichung). Gemessen: 1,6–2,1 s in Node, 2,4 s bis zum Brett im Chromium. Fünf Steine kommen von `GET /api/tablebase` (`docs/api/endspiel-datenbank.md`): zwei Anfragen je
-  Zugpaar, gefragt mit Zugzähler 0, damit der Zwischenspeicher trifft. „cursed“/„blessed“ zählt als remis.
+  Zugpaar, gefragt mit Zugzähler 0, damit der Zwischenspeicher trifft. „cursed“/„blessed“ zählt als remis. Weil der Zähler fehlt, kann ein
+  solches Remis einen Zug später als Gewinn erscheinen; ändert sich das Urteil, ohne dass jemand einen Fehler machte, gilt das alte weiter (`pin`).
+* **50-Züge-Regel**: Das Urteil kennt ihren Zähler nicht. Dauert das Matt bei bestem Spiel länger, als sie noch zulässt, sagt die Seite das dazu und
+  spricht beim Fehler nur vom „theoretischen“ Remis oder Gewinn (`DuelMove.beforeLate`/`afterLate`, `DuelGame.late`). Eine Näherung, ein Schlagzug
+  setzt den Zähler zurück. Bei „Trotzdem gewinnen“ bleibt der Hinweis aus, sonst verriete er die Chance.
 * **Ausfall oder Drosselung**: Hinweis in der Karte, die Partie bleibt stehen. Die Seite fragt von selbst noch fünfmal (alle 15 s, gebremst
-  alle 60 s), danach auf Knopfdruck; `DuelGame.advance()` setzt an derselben Stelle fort.
+  alle 60 s; auch HTTP 429 der eigenen API zählt als gebremst), danach nur auf Knopfdruck, und der Text sagt das (`given-up`). Jede eigene Aktion
+  zählt die Versuche neu. `DuelGame.advance()` setzt an derselben Stelle fort. Nur `OracleUnavailable` gilt als Ausfall.
+* **Zurücknehmen, während der Bot rechnet**: Er bekommt eine eigene Kopie des Bretts samt Zugfolge; Antwort und Fehler einer überholten `generation`
+  verfallen.
 * **Fehler** = ein Zug verschlechtert den theoretischen Ausgang. Der Bot wartet dann, „Noch einmal versuchen“ ist der Hauptknopf,
   „Weiterspielen“ der zweite. Am Ende stehen alle Fehler mit den richtigen Zügen da und „Ab dem Fehler noch einmal“.
-* **Ziel** folgt aus der Startstellung: gewinnen, Remis halten oder (verloren) durchhalten.
+* **Ziel** (`goal`, für die Wertung) folgt aus der Startstellung: gewinnen, Remis halten oder (verloren) durchhalten. Der Satz „Du bist am Zug …“
+  kommt aus dem aktuellen Urteil (`task`), nach „Weiterspielen“ also mit dem neuen Ziel.
+* **Aufbau am Handy**: Brett, dann die Karte mit Meldung und Knöpfen, erst darunter die Umschalter (nur per `order`, die Reihenfolge im Dokument bleibt).
+* **Fokus**: Verschwindet der gedrückte Knopf, geht der Fokus auf die Lage (`endgame-focus.ts`), nicht auf die Zug-Eingabe, sonst öffnete sich am
+  Handy die Tastatur.
 * **Ende**: Matt, Remis oder das erste Schlagen, denn danach steht das Ergebnis fest. Gezählt wird bis zum Matt: gespielte
   Züge der Gewinnerseite plus die, die laut Tabelle noch fehlen. Beim Durchhalten steht das neben der besten Verteidigung; der Bestwert ist
   der kleinste Rückstand darauf.
-* **Bot**: verschenkt nie etwas. Gewonnen = schnellstes Matt, verloren = längster Widerstand (Gleichstand: König und Turm beisammen), remis mit
+* **Bot**: verschenkt nie etwas. Gewonnen = schnellstes Matt, verloren = ein sofortiges Remis (dritte Wiederholung, 50 Züge), sonst längster Widerstand (Gleichstand: König und Turm beisammen), remis mit
   der Mehrfigur = König heran und den gegnerischen an den Rand, ohne Tausch und ohne Wiederholung.
 * **Startstellungen**: Dame gegen Turm wird ausgewürfelt (zufällig Matt in 12–27, schwer 28–35, dritte Reihe = Turm auf der sechsten Reihe,
   König dahinter, Matt in 18 oder mehr). Für fünf Steine gibt es eine feste Liste `DUEL_POSITIONS`, jede Stellung über die Endspiel-Datenbank
@@ -99,7 +115,8 @@ stärkere Seite; wer die Verteidigung wählt, spielt Schwarz und sieht das Brett
 
 * Turm + Springer gegen Turm (`rook-knight`) kommt dazu; Turm + Läufer hat die Art „Trotzdem gewinnen“ (`anyway`). Das sind dieselben geprüften
   Remisstellungen wie für die Verteidigung, von der anderen Seite; der Bot macht den ersten Zug. Ziel `try`: nur ein Sieg zählt.
-* **Stärke** des Bots (`leicht`, `mittel`, `stark`; gemerkt, gilt ab dem nächsten Zug) nur in diesen Remis-Endspielen (`isDrawn`):
+* **Stärke** des Bots (`leicht`, `mittel`, `stark`; gemerkt, gilt ab dem nächsten Zug) nur in diesen Remis-Endspielen (`isDrawn`), gesperrt, solange der
+  trickreiche Bot spielt (er kennt keine Stufen):
   * verteidigt der Bot, greift er mit Wahrscheinlichkeit „Anteil der falschen Züge × 0,8 / 0,4 / 0,15“ daneben: enge Stellungen kosten Fehler,
     bequeme nicht. Er wählt den falschen Zug, der am spätesten verliert, und nie einen, nach dem sofort etwas geschlagen werden kann;
   * hat der Bot die Mehrfigur, zieht er in 60 / 25 / 0 % der Fälle irgendeinen Remiszug statt den mit dem meisten Druck. Das Remis verschenkt er nie.
@@ -120,11 +137,11 @@ stärkere Seite; wer die Verteidigung wählt, spielt Schwarz und sieht das Brett
   nach dem der größte Teil der legalen Züge des Nutzers das Ergebnis verschlechtert (`chooseTrickyMove`). Der Anteil statt der bloßen Zahl, weil
   ein erzwungener Zug (einer von einem) keine Falle ist. Verworfen: Tiefe der Kette einziger Züge und Wahrscheinlichkeit menschlicher Fehler, beides
   bräuchte ein Vielfaches an Anfragen.
-  * **Kosten**: nur die besten Kandidaten werden vorausgeprüft, zwölf mit der Tabelle im Browser, drei über die API (also bis zu fünf Anfragen je
-    Zugpaar, das Ergebnis des gewählten liegt danach schon im Zwischenspeicher). Bremst die Datenbank, zieht er ohne Tricks.
+  * **Kosten**: nur die besten Kandidaten werden vorausgeprüft, zwölf mit der Tabelle im Browser, zwei über die API (`TRICK_CANDIDATES`; also höchstens
+    vier Anfragen je Zugpaar, meist drei, weil das Ergebnis des gewählten danach im Zwischenspeicher liegt; das Limit je Besucher ist 60 in der Minute). Bremst die Datenbank, zieht er ohne Tricks.
   * In verlorener Stellung nur Züge, die mindestens halb so lange halten wie der beste und nichts einstellen.
-  * Schalter „Trickreicher Bot“, Vorgabe aus: überall, wo der Bot nicht gewonnen steht. Solche Partien zählen als gelöst, aber nicht für den Bestwert, denn
-    der vergleicht mit dem längsten Widerstand.
+  * Schalter „Trickreicher Bot“, Vorgabe aus: überall, wo der Bot nicht gewonnen steht. Partien, in denen wirklich ein trickreicher Zug
+    fiel (`DuelGame.tricked`), zählen als gelöst, aber nicht für den Bestwert, denn der vergleicht mit dem längsten Widerstand. Der Schalter allein ändert nichts.
   * Nach einem Fehler steht dabei, wie viele Züge richtig waren, wenn es weniger als die Hälfte waren.
 * **Menschlicher Gegner (Maia)**: Schalter bei „Trotzdem gewinnen“. Der Verteidiger zieht dann mit dem Netz des Maia-Sparrings
   (`docs/api/maia-sparring-im-analysebrett.md`), Leicht / Mittel / Stark = 1000 / 1600 / 2200 Punkte auf Lichess, solange die Stellung remis ist; danach wehrt er sich

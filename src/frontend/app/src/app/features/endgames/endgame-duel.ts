@@ -14,16 +14,40 @@ export type DuelGoal = 'win' | 'hold' | 'resist' | 'try';
 /** Der Bot hat in einer Remisstellung danebengegriffen: ab hier war gewonnen. */
 export interface DuelChance { ply: number; no: number; san: string; }
 
-/** Wählt den Zug des Bots; austauschbar für fehlbare Gegner. */
+/** Wählt den Zug des Bots; austauschbar für fehlbare Gegner. `chess` ist eine eigene Kopie samt Zugfolge, er darf darauf ziehen. */
 export type DuelBot = (chess: Chess, verdict: Verdict, random?: () => number) => JudgedMove | null | Promise<JudgedMove | null>;
 
 /** Ende der Übung aus Sicht des Nutzers. `capture` = eine Figur fiel, der Rest ist entschieden oder klar remis. */
 export interface DuelEnd { result: 'won' | 'drawn' | 'lost'; reason: 'mate' | 'capture' | 'stalemate' | 'material' | 'repetition' | 'fifty'; }
 
 /** Ein eigener Zug: Ausgang davor und danach und die Züge, die ihn gehalten hätten. */
-export interface DuelMove { ply: number; no: number; san: string; before: Outcome; after: Outcome; right: string[]; legal: number; }
+export interface DuelMove {
+  ply: number; no: number; san: string; before: Outcome; after: Outcome; right: string[]; legal: number;
+  /** Der Gewinn davor bzw. der des Gegners danach dauert länger, als die 50-Züge-Regel zulässt ({@link tooLong}). */
+  beforeLate: boolean; afterLate: boolean;
+}
 
 const moveNumber = (fen: string) => Number(fen.split(' ')[5]);
+
+/**
+ * Reicht die 50-Züge-Regel nicht bis zum Matt? Das Urteil kennt ihren Zähler nicht. Nur eine Näherung: Fällt vorher eine Figur,
+ * beginnt er neu. Ein Matt im letzten erlaubten Zug zählt noch.
+ */
+function tooLong(fen: string, v: { outcome: Outcome; mate: number | null }): boolean {
+  return v.outcome !== 0 && v.mate !== null && v.mate * 2 - (v.outcome > 0 ? 1 : 0) > 100 - Number(fen.split(' ')[4]);
+}
+
+/**
+ * Dasselbe Urteil mit dem Ausgang `expected`. Gefragt wird ohne den Zähler der 50-Züge-Regel, darum kann ein Gewinn, der eben noch
+ * zu lang war („cursed“, gilt als remis), einen Zug später als Gewinn erscheinen, ohne dass jemand einen Fehler machte.
+ */
+function pin(v: Verdict, expected: Outcome): Verdict {
+  const moves = v.moves.map(m => {
+    const outcome = v.outcome < expected ? (m.outcome === v.outcome ? expected : m.outcome) : Math.min(m.outcome, expected) as Outcome;
+    return outcome === m.outcome ? m : { ...m, outcome, mate: null };
+  });
+  return { outcome: expected, mate: null, moves };
+}
 
 /**
  * Übungspartie mit Figuren auf beiden Seiten gegen einen Bot, der den theoretischen Wert jeder Stellung kennt. Die Quelle
@@ -39,6 +63,10 @@ export class DuelGame {
   readonly played: DuelMove[] = [];
   /** Fehler des Bots in dieser Partie. */
   readonly chances: DuelChance[] = [];
+  /** Stellungen, deren Urteil {@link pin} festhielt: gilt auch nach dem Zurücknehmen. */
+  private readonly pinned = new Map<string, Verdict>();
+  /** Halbzüge, an denen der Bot einen trickreichen Zug wählte. */
+  private readonly tricks: number[] = [];
   /** Der letzte eigene Zug hat das Ergebnis verschlechtert; der Bot wartet auf „weiter“ oder „noch einmal“. */
   mistake: DuelMove | null = null;
   goal: DuelGoal | null = null;
@@ -53,6 +81,24 @@ export class DuelGame {
   get moves(): Move[] { return this.chess.history({ verbose: true }); }
   get movesLeft(): number { return Math.ceil((100 - Number(this.chess.fen().split(' ')[4])) / 2); }
   get userToMove(): boolean { return this.turn === this.start.user; }
+  /** In dieser Partie fiel ein trickreicher Zug: Der Vergleich mit dem besten Spiel gilt dann nicht. */
+  get tricked(): boolean { return this.tricks.length > 0; }
+
+  /**
+   * Was die Stellung auf dem Brett jetzt verlangt; nach einem Fehler anders als {@link goal}, das für die Wertung bleibt. Eine
+   * Chance bei „trotzdem gewinnen“ verrät es nicht.
+   */
+  get task(): DuelGoal | null {
+    if (!this.ready) return null;
+    const outcome = this.verdict!.outcome;
+    if (outcome < 0) return 'resist';
+    if (this.goal === 'try') return 'try';
+    return outcome > 0 ? 'win' : 'hold';
+  }
+
+  /** Das Matt dauert länger, als die 50-Züge-Regel zulässt. Bei „trotzdem gewinnen“ still, sonst verriete es die Chance. */
+  get late(): boolean { return this.ready && this.task !== 'try' && tooLong(this.fen, this.verdict!); }
+
   /** Der Nutzer kann ziehen. */
   get ready(): boolean { return this.userToMove && !!this.verdict && !this.end; }
 
@@ -109,8 +155,10 @@ export class DuelGame {
     const record: DuelMove = {
       ply: this.chess.history().length, no: moveNumber(this.chess.fen()), san: move.san, before: v.outcome, after: move.outcome,
       right: v.moves.filter(m => m.outcome === v.outcome).map(m => m.san), legal: v.moves.length,
+      beforeLate: tooLong(this.fen, v), afterLate: false,
     };
     this.apply(move);
+    record.afterLate = tooLong(this.fen, { outcome: -move.outcome as Outcome, mate: move.mate });
     this.played.push(record);
     this.mistake = record.after < record.before ? record : null;
     return true;
@@ -121,10 +169,18 @@ export class DuelGame {
 
   /**
    * Bot ziehen lassen, falls er dran ist, und das Urteil für den Nutzer holen. Wirft {@link OracleUnavailable}, wenn die Quelle
-   * nicht antwortet; ein zweiter Aufruf setzt fort. `false` = inzwischen wurde zurückgenommen.
+   * nicht antwortet; ein zweiter Aufruf setzt fort. `false` = inzwischen wurde zurückgenommen, auch ein Fehler zählt dann nicht mehr.
    */
   async advance(random?: () => number): Promise<boolean> {
     const generation = this.generation;
+    try { return await this.proceed(generation, random); }
+    catch (e) {
+      if (generation !== this.generation) return false;
+      throw e;
+    }
+  }
+
+  private async proceed(generation: number, random?: () => number): Promise<boolean> {
     if (this.end) return true;
     this.verdict ??= await this.ask(generation);
     if (generation !== this.generation) return false;
@@ -135,10 +191,11 @@ export class DuelGame {
     }
     if (this.userToMove) return true;
     const before = this.verdict!.outcome;
-    const reply = await this.bot(this.chess, this.verdict!, random);
+    const reply = await this.bot(this.copy(), this.verdict!, random);
     if (generation !== this.generation) return false;
     if (reply) {
       if (before === 0 && reply.outcome < 0) this.chances.push({ ply: this.chess.history().length, no: moveNumber(this.chess.fen()), san: reply.san });
+      if (reply.tricky) this.tricks.push(this.chess.history().length);
       this.apply(reply);
     }
     if (this.end) return true;
@@ -146,9 +203,23 @@ export class DuelGame {
     return generation === this.generation;
   }
 
+  /** Brett samt Zugfolge (Wiederholungen) für den Bot: Er rechnet asynchron, währenddessen kann der Nutzer zurücknehmen. */
+  private copy(): Chess {
+    const board = new Chess(this.start.fen);
+    for (const san of this.chess.history()) board.move(san);
+    return board;
+  }
+
   private async ask(generation: number): Promise<Verdict | null> {
-    const verdict = await this.oracle.judge(this.chess.fen());
-    return generation === this.generation ? verdict : this.verdict;
+    const fen = this.fen, known = this.pinned.get(fen);
+    if (known) return known;
+    const verdict = await this.oracle.judge(fen);
+    if (generation !== this.generation) return this.verdict;
+    const expected = this.last && 0 - this.last.outcome as Outcome;
+    if (expected === null || verdict.outcome === expected) return verdict;
+    const pinned = pin(verdict, expected);
+    this.pinned.set(fen, pinned);
+    return pinned;
   }
 
   private apply(move: JudgedMove): void {
@@ -166,6 +237,7 @@ export class DuelGame {
     while (this.chess.history().length > to.ply) this.chess.undo();
     this.played.splice(this.played.findIndex(m => m.ply === to.ply));
     while ((this.chances.at(-1)?.ply ?? -1) > to.ply) this.chances.pop();
+    while ((this.tricks.at(-1) ?? -1) > to.ply) this.tricks.pop();
     this.verdict = null;
     this.last = null;
     this.mistake = null;

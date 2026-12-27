@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -23,6 +23,7 @@ import { BOT_STRENGTHS, BotStrength, chooseDuelMove, chooseHumanMove, chooseTric
 import { DuelChance, DuelEnd, DuelGame, DuelGoal, DuelMove, DuelStart } from './endgame-duel';
 import { DuelKind, DuelSide, EndgameDuel, duelById, duelKey, duelStart, isDrawn } from './endgame-duels';
 import { EndgameOracle, JudgedMove, OracleUnavailable, TableOracle, TablebaseOracle, Verdict } from './endgame-oracle';
+import { keepFocus } from './endgame-focus';
 import { EndgameProgress, NO_PROGRESS } from './endgame-progress';
 import { EndgameProgressComponent } from './endgame-progress.component';
 import { EndgameTablesService } from './endgame-tables.service';
@@ -45,6 +46,11 @@ interface View {
   end: DuelEnd | null;
   passed: boolean;
   goal: DuelGoal | null;
+  /** Was die Stellung jetzt verlangt; `goal` ist das Ziel der ganzen Partie. */
+  task: DuelGoal | null;
+  tricked: boolean;
+  /** Das Matt dauert länger, als die 50-Züge-Regel noch zulässt. */
+  late: boolean;
   par: number | null;
   total: number | null;
   mistake: DuelMove | null;
@@ -54,7 +60,8 @@ interface View {
   userMoves: number;
   movesLeft: number;
   takebacks: number;
-  sans: { no: number; white: string; black?: string }[];
+  /** Ohne `white`, wenn Schwarz begann. */
+  sans: { no: number; white?: string; black?: string }[];
 }
 
 /** Übung mit Figuren auf beiden Seiten, `/endgames/duel/:duel` (docs/frontend/endspieltrainer.md). */
@@ -83,14 +90,18 @@ export class EndgameDuelComponent {
   readonly start = signal<DuelStart | null>(null);
   readonly view = signal<View | null>(null);
   readonly failed = signal(false);
-  /** Die Endspiel-Datenbank antwortet nicht: `busy` = sie bremst uns, sonst Ausfall. */
-  readonly waiting = signal<'busy' | 'down' | null>(null);
+  /** Die Endspiel-Datenbank antwortet nicht: `busy` = sie bremst uns, `down` = Ausfall, `given-up` = es fragt nur noch der Knopf. */
+  readonly waiting = signal<'busy' | 'down' | 'given-up' | null>(null);
+  /** Hinter der Zugnummer: eigene Züge als Schwarz „1… Ke6“, als Weiß „1. Ke6“. */
+  protected readonly dots = computed(() => this.start()?.user === 'b' ? '… ' : '. ');
   readonly progress = signal(NO_PROGRESS);
   readonly result = signal<{ saved: boolean; newBest: boolean } | null>(null);
 
   readonly tricky = signal(this.store.choice('tricky', ['off', 'on']) === 'on');
   /** Tricks helfen nur einem Bot, der nicht ohnehin gewonnen steht. */
   readonly canTrick = computed(() => this.kind() !== 'anyway' && !this.resisting());
+  /** Der trickreiche Bot kennt keine Stufen. */
+  readonly noStrength = computed(() => this.tricky() && this.canTrick());
   /** Verlorene Stellung: Es zählt, wie lange der Nutzer durchhält. */
   readonly resisting = computed(() => !!this.duel()?.local && this.side() === 'weak' && this.kind() !== 'critical');
   protected readonly maia = inject(MaiaEngineService);
@@ -101,6 +112,8 @@ export class EndgameDuelComponent {
   private game: DuelGame | null = null;
   private timer?: ReturnType<typeof setTimeout>;
   private retries = 0;
+  private readonly injector = inject(Injector);
+  private readonly status = viewChild<ElementRef<HTMLElement>>('status');
 
   constructor() {
     inject(ActivatedRoute).paramMap.pipe(takeUntilDestroyed()).subscribe(p => {
@@ -202,17 +215,22 @@ export class EndgameDuelComponent {
     this.advance();
   }
 
-  /** Bot antworten lassen und das nächste Urteil holen; bei einem Ausfall später noch einmal. */
+  /** Was der Fehler verschenkte und wie es jetzt steht; vorsichtiger, wenn die 50-Züge-Regel dem Matt zuvorkommen kann. */
+  protected lostKey(m: DuelMove): string { return m.before === 1 ? (m.beforeLate ? 'endgames.lostWinLate' : 'endgames.lostWin') : m.afterLate ? 'endgames.lostDrawLate' : 'endgames.lostDraw'; }
+  protected nowKey(m: DuelMove): string { return m.after === 0 ? (m.beforeLate ? 'endgames.lateWas' : 'endgames.nowDraw') : m.afterLate ? 'endgames.late' : 'endgames.nowLost'; }
+
+  /** Für Knöpfe, die mit dem Druck verschwinden können. */
+  protected keepFocus(): void { keepFocus(this.injector, this.status); }
+
+  /** Bot antworten lassen und das nächste Urteil holen, immer auf Wunsch des Nutzers; bei einem Ausfall fragt die Seite später nach. */
   advance(delay = 0): void {
     clearTimeout(this.timer);
+    this.retries = 0;
     this.waiting.set(null);
     this.refresh();
     if (this.game!.end) { this.finish(); return; }
     if (delay) this.timer = setTimeout(() => void this.step(), delay); else void this.step();
   }
-
-  /** „Erneut versuchen“. */
-  retry(): void { this.retries = 0; this.advance(); }
 
   private async step(): Promise<void> {
     const game = this.game!;
@@ -225,17 +243,18 @@ export class EndgameDuelComponent {
     } catch (e) {
       if (this.game !== game) return;
       this.refresh();
-      const busy = e instanceof OracleUnavailable && e.rateLimited;
-      this.waiting.set(busy ? 'busy' : 'down');
+      if (!(e instanceof OracleUnavailable)) throw e;   // Programmfehler, kein Ausfall
       clearTimeout(this.timer);
-      if (this.retries++ < RETRIES) this.timer = setTimeout(() => { this.waiting.set(null); void this.step(); }, busy ? 60_000 : 15_000);
+      if (this.retries++ >= RETRIES) { this.waiting.set('given-up'); return; }
+      this.waiting.set(e.rateLimited ? 'busy' : 'down');
+      this.timer = setTimeout(() => { this.waiting.set(null); this.keepFocus(); void this.step(); }, e.rateLimited ? 60_000 : 15_000);
     }
   }
 
   private finish(): void {
     const g = this.game!, total = g.total;
     if (this.result() || (!g.passed && g.goal !== 'resist')) return;
-    const over = this.tricky() || total === null || g.par === null || (g.goal !== 'win' && g.goal !== 'resist') ? null : Math.max(0, g.goal === 'win' ? total - g.par : g.par - total);
+    const over = g.tricked || total === null || g.par === null || (g.goal !== 'win' && g.goal !== 'resist') ? null : Math.max(0, g.goal === 'win' ? total - g.par : g.par - total);
     this.result.set(this.store.recordMate(this.key(), over, g.takebacks === 0));
     this.progress.set(this.store.of(this.key()));
   }
@@ -244,11 +263,11 @@ export class EndgameDuelComponent {
     const g = this.game!, moves = g.moves, last = moves.at(-1);
     const sans: View['sans'] = [];
     for (const m of moves) {
-      if (m.color === 'w' || !sans.length) sans.push({ no: Number(m.before.split(' ')[5]), white: m.color === 'w' ? m.san : '…', black: m.color === 'b' ? m.san : undefined });
+      if (m.color === 'w' || !sans.length) sans.push({ no: Number(m.before.split(' ')[5]), white: m.color === 'w' ? m.san : undefined, black: m.color === 'b' ? m.san : undefined });
       else sans[sans.length - 1].black = m.san;
     }
     this.view.set({
-      fen: g.fen, sans, ready: g.ready, userToMove: g.userToMove, end: g.end, passed: g.passed, goal: g.goal, par: g.par, total: g.total,
+      fen: g.fen, sans, ready: g.ready, userToMove: g.userToMove, end: g.end, passed: g.passed, goal: g.goal, task: g.task, tricked: g.tricked, late: g.late, par: g.par, total: g.total,
       dests: g.dests() as Map<Key, Key[]>,
       lastMove: last && [last.from, last.to],
       check: g.inCheck, mistake: g.mistake, mistakes: g.mistakes, chances: [...g.chances], onlyMoves: g.onlyMoves, userMoves: g.played.length, movesLeft: g.movesLeft, takebacks: g.takebacks,

@@ -6,7 +6,9 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslationObject, provideTranslateService } from '@ngx-translate/core';
-import { of } from 'rxjs';
+import { Chess } from 'chess.js';
+import { Subject, of } from 'rxjs';
+import { inFrame } from '../../testing/phone-frame';
 import { applyTranslations, loadTranslations } from '../../testing/real-translations';
 import { MaiaEngineService } from '../analysis/maia/maia-engine.service';
 import { TablebaseService } from '../analysis/tablebase.service';
@@ -60,6 +62,27 @@ describe('Endspieltrainer: Figuren auf beiden Seiten, Seite', () => {
     f.debugElement.query(By.directive(PuzzleBoardComponent)).componentInstance.moveMade.emit({ orig, dest });
     f.detectChanges();
   };
+
+  /** Gestellte Uhr für die langen Wartezeiten der Seite (ab 400 ms): `next()` löst die älteste aus und nennt ihre Dauer. */
+  function handClock() {
+    const set = window.setTimeout, clear = window.clearTimeout;
+    const waiting = new Map<number, { fn: () => void; ms: number }>();
+    let id = -1;
+    spyOn(window, 'setTimeout').and.callFake(((fn: () => void, ms = 0, ...rest: unknown[]) => {
+      if (ms < DUEL_DELAY_MS) return set.call(window, fn, ms, ...rest);
+      waiting.set(--id, { fn, ms });
+      return id;
+    }) as unknown as typeof window.setTimeout);
+    spyOn(window, 'clearTimeout').and.callFake((n => { if (!waiting.delete(n as number)) clear.call(window, n as number); }) as typeof window.clearTimeout);
+    return {
+      get count() { return waiting.size; },
+      next(): number | undefined { const [first] = waiting; if (!first) return undefined; waiting.delete(first[0]); first[1].fn(); return first[1].ms; },
+    };
+  }
+  const finish = (cmp: EndgameDuelComponent) => (cmp as unknown as { finish(): void }).finish();
+  const themes = () => Object.values(JSON.parse(localStorage.getItem(KEY)!).themes ?? {});
+  const answer = (category: string, ...moves: [uci: string, san: string, category: string][]) =>
+    ({ status: 'ok', category, dtm: category === 'draw' ? 0 : 20, moves: moves.map(([uci, san, c]) => ({ uci, san, category: c, dtm: c === 'draw' ? 0 : 20 })) });
 
   it('Seite und Startstellung wählen; Schwarz sieht das Brett von seiner Seite, die Wahl bleibt gemerkt', async () => {
     const { cmp, el, settle } = await open('/endgames/duel/queen-rook');
@@ -138,8 +161,8 @@ describe('Endspieltrainer: Figuren auf beiden Seiten, Seite', () => {
       b: { status: 'ok', category: 'draw', dtm: 0, moves: [move('d1d2', 'Rd2', 'loss'), move('e8d8', 'Kd8', 'draw')] },
       w: { status: 'ok', category: 'win', dtm: 29, moves: [move('a7b7', 'Rb7', 'win')] },
     };
-    lookup.and.callFake((fen: string) => of(answers[fen.split(' ')[1]]));
     const { cmp, el, settle } = await open('/endgames/duel/rook-knight');
+    lookup.and.callFake((fen: string) => of(answers[fen.split(' ')[1]]));
     (el.querySelector('.human button') as HTMLButtonElement).click(); await settle();
     expect(maia.prepare).toHaveBeenCalled();
     expect(maia.download).not.toHaveBeenCalled();
@@ -151,6 +174,161 @@ describe('Endspieltrainer: Figuren auf beiden Seiten, Seite', () => {
     expect(maia.chooseMove).toHaveBeenCalledWith(jasmine.any(String), 1600);
     expect(cmp.view()!.sans[0].black).toBe('Rd2');
     expect(cmp.view()!.chances.length).toBe(1);
+  });
+
+  it('fragt nach einem Ausfall fünfmal von selbst nach, sagt danach, dass es nicht mehr von selbst geht; „Neue Stellung“ zählt neu', async () => {
+    const clock = handClock();
+    const { cmp, el, settle } = await open('/endgames/duel/rook-bishop');
+    const warn = () => text(el.querySelector('.warn'));
+    for (let i = 0; i < 5; i++) {
+      expect(warn()).withContext(`${i}`).toContain('geht die Übung weiter');
+      expect(clock.next()).toBe(15_000); await settle();
+    }
+    expect(cmp.waiting()).toBe('given-up');
+    expect(warn()).toContain('Von selbst fragt die Seite nicht mehr nach');
+    expect(clock.count).toBe(0);
+    expect(el.querySelector('.retry')).not.toBeNull();
+    (el.querySelector('.new') as HTMLButtonElement).click(); await settle();
+    expect(cmp.waiting()).toBe('down');
+    lookup.and.returnValue(of(answer('win', ['a1a2', 'Ra2', 'win'])));
+    clock.next(); await settle();
+    expect([cmp.waiting(), cmp.view()!.ready]).toEqual([null, true]);
+  });
+
+  it('gebremst: eigener Text, nächste Frage erst nach einer Minute', async () => {
+    const clock = handClock();
+    lookup.and.returnValue(of({ status: 'rateLimited', category: null, moves: [] }));
+    const { el } = await open('/endgames/duel/rook-bishop');
+    expect(text(el.querySelector('.warn'))).toContain('ausgelastet');
+    expect(clock.next()).toBe(60_000);
+  });
+
+  it('Zurücknehmen, während der trickreiche Bot rechnet, meldet keinen Ausfall', async () => {
+    const clock = handClock();
+    const start = '4k3/R7/8/3K4/3B4/8/8/3r4 b - - 0 1';
+    const first = new Subject<unknown>();
+    lookup.and.callFake((fen: string) => fen.startsWith('4k3/R7/8/3K4') ? of(answer('draw', ['e8d8', 'Kd8', 'draw']))
+      : fen.startsWith('3k4/R7/8/3K4') ? of(answer('draw', ['d5c6', 'Kc6', 'draw'], ['d5d6', 'Kd6', 'draw'])) : first);
+    const { cmp, f, el, settle } = await open('/endgames/duel/rook-bishop');
+    cmp.setSide('weak'); cmp.setTricky(true);
+    begin(cmp, { fen: start, user: 'b' }); await settle();
+    move(f, 'e8', 'd8'); clock.next(); await settle();
+    (el.querySelector('.back') as HTMLButtonElement).click(); await settle();
+    first.next(answer('draw', ['d1d2', 'Rd2', 'loss'], ['d1d3', 'Rd3', 'draw'])); first.complete(); await settle();
+    expect(cmp.waiting()).toBeNull();
+    expect(cmp.view()!.fen).toBe(start);
+    expect(cmp.view()!.ready).toBeTrue();
+    expect(clock.count).toBe(0);
+  });
+
+  it('der gemerkte Schalter nimmt dem Turm weder Ergebnis noch Bestwert, und Umschalten nach dem Ende ändert nichts; gewertet wird einmal', async () => {
+    localStorage.setItem(KEY, JSON.stringify({ stages: { tricky: 'on', 'queen-rook:side': 'weak' } }));
+    const { cmp, f, el, settle } = await open('/endgames/duel/queen-rook');
+    expect(cmp.tricky()).toBeTrue();
+    begin(cmp, { fen: `${QUEEN_ROOK_PHILIDOR} b - - 0 1`, user: 'b' }); await settle();
+    const clock = handClock();
+    for (let i = 0; i < 12 && !cmp.view()!.end; i++) {
+      const [from, to] = [...cmp.view()!.dests].map(([o, d]) => [o, d[0]])[0];
+      move(f, from, to);
+      clock.next(); await settle();
+    }
+    expect(cmp.view()!.end?.result).toBe('lost');
+    expect(cmp.view()!.goal).toBe('resist');
+    expect(el.querySelectorAll('.numbers dd').length).toBe(2);
+    cmp.setTricky(false); await settle();
+    cmp.setTricky(true); await settle();
+    expect(el.querySelectorAll('.numbers dd').length).toBe(2);
+    finish(cmp);
+    expect(themes()).toEqual([{ solved: 1, best: jasmine.any(Number) }]);
+  });
+
+  it('fiel ein trickreicher Zug, zählt die Partie als gelöst, aber ohne Bestwert, auch wenn der Schalter am Ende aus ist', async () => {
+    const clock = handClock();
+    const { cmp, f, el, settle } = await open('/endgames/duel/queen-rook');
+    cmp.setTricky(true);
+    begin(cmp, { fen: `${QUEEN_ROOK_PHILIDOR} w - - 0 1`, user: 'w' }); await settle();
+    const oracle = new TableOracle(tables);
+    for (let i = 0; i < 30 && !cmp.view()!.end; i++) {
+      const best = oracle.now(cmp.view()!.fen).moves.filter(m => m.outcome === 1).sort((a, b) => a.mate! - b.mate!)[0];
+      move(f, best.from, best.to);
+      clock.next(); await settle();
+    }
+    expect(cmp.view()!.end?.result).toBe('won');
+    expect(cmp.view()!.tricked).toBeTrue();
+    cmp.setTricky(false); await settle();
+    expect(el.querySelector('.numbers')).toBeNull();
+    expect(themes()).toEqual([{ solved: 1, best: null }]);
+  });
+
+  it('nach „Weiterspielen“ steht das Ziel der neuen Lage da', async () => {
+    const { cmp, f, el, settle } = await open('/endgames/duel/queen-rook');
+    const fen = `${QUEEN_ROOK_PHILIDOR} w - - 0 1`;
+    begin(cmp, { fen, user: 'w' }); await settle();
+    const oracle = new TableOracle(tables), board = new Chess(fen);
+    // Ohne Schlagzug des Bots, sonst wäre die Übung mit ihm zu Ende.
+    const bad = oracle.now(fen).moves.find(m => { board.move(m.san); const quiet = m.outcome === 0 && !board.moves().some(x => x.includes('x')); board.undo(); return quiet; })!;
+    move(f, bad.from, bad.to);
+    (el.querySelector('.on') as HTMLButtonElement).click(); await settle();
+    expect(text(el.querySelector('.turn'))).toBe('Du bist am Zug: Halte das Remis.');
+  });
+
+  it('schwarze Züge stehen als „1… Kd8“ in Liste, Meldung und Schluss', async () => {
+    lookup.and.returnValue(of(answer('draw', ['e8d8', 'Kd8', 'loss'], ['e8f8', 'Kf8', 'draw'])));
+    const { cmp, f, el, settle } = await open('/endgames/duel/rook-bishop');
+    cmp.setSide('weak');
+    begin(cmp, { fen: '4k3/R7/8/3K4/3B4/8/8/3r4 b - - 0 1', user: 'b' }); await settle();
+    move(f, 'e8', 'd8');
+    expect(text(el.querySelector('.status h2 span'))).toBe('1… Kd8 verschenkt das Remis.');
+    expect(text(el.querySelector('.moves .pair'))).toBe('1… Kd8');
+  });
+
+  it('passt das Matt nicht mehr in die 50-Züge-Regel, behauptet die Meldung keine Tatsache; danach steht der Hinweis bei der Aufgabe', async () => {
+    const { cmp, f, el, settle } = await open('/endgames/duel/queen-rook');
+    cmp.setSide('weak');
+    begin(cmp, { fen: '3r4/8/8/8/5KQ1/8/8/4k3 b - - 90 46', user: 'b' }); await settle();
+    move(f, 'd8', 'd3');
+    expect(text(el.querySelector('.status h2 span'))).toBe('46… Td3 gibt das theoretische Remis auf.');
+    expect(text(el.querySelector('.status p'))).toContain('länger, als die 50-Züge-Regel noch zulässt');
+    (el.querySelector('.on') as HTMLButtonElement).click(); await settle();
+    expect(text(el.querySelector('.late'))).toContain('Fällt vorher keine Figur, wird es remis.');
+  });
+
+  it('trickreicher Bot: die Stärke ist gesperrt und sagt warum', async () => {
+    const { cmp, el, settle } = await open('/endgames/duel/rook-bishop');
+    cmp.setSide('weak'); await settle();
+    const disabled = () => Array.from(el.querySelectorAll<HTMLButtonElement>('.strength button')).map(b => b.disabled);
+    expect(disabled()).toEqual([false, false, false]);
+    cmp.setTricky(true); await settle();
+    expect(disabled()).toEqual([true, true, true]);
+    expect(text(el.querySelector('.no-strength'))).toBe('Der trickreiche Bot hat keine Stufen.');
+    cmp.setSide('strong'); cmp.setKind('anyway'); await settle();   // dort gibt es keine Tricks
+    expect(disabled()).toEqual([false, false, false]);
+    clearTimeout((cmp as unknown as { timer: number }).timer);
+  });
+
+  it('verschwindet der gedrückte Knopf, geht der Fokus auf die Lage, nicht auf die Zug-Eingabe', async () => {
+    const { cmp, f, el, settle } = await open('/endgames/duel/queen-rook');
+    document.body.appendChild(f.nativeElement);
+    const fen = `${QUEEN_ROOK_PHILIDOR} w - - 0 1`;
+    begin(cmp, { fen, user: 'w' }); await settle();
+    const bad = new TableOracle(tables).now(fen).moves.find(m => m.outcome < 1)!;
+    move(f, bad.from, bad.to);
+    const back = el.querySelector('.back') as HTMLButtonElement;
+    back.focus(); back.click(); await settle();
+    expect(document.activeElement).toBe(el.querySelector('.status'));
+    const next = el.querySelector('.new') as HTMLButtonElement;   // bleibt stehen: Fokus bleibt
+    next.focus(); next.click(); await settle();
+    expect(document.activeElement).toBe(el.querySelector('.new'));
+  });
+
+  it('am Handy steht die Karte direkt unter dem Brett, die Umschalter darunter; breit bleiben sie über der Karte', async () => {
+    const { el } = await open('/endgames/duel/queen-rook');
+    const tops = (width: number) => inFrame(el, width, root => ['.board-section', '.status-card', '.stages'].map(s => root.querySelector(s)!.getBoundingClientRect().top));
+    const [board, card, stages] = tops(390);
+    expect(board).toBeLessThan(card);
+    expect(card).toBeLessThan(stages);
+    const wide = tops(1200);
+    expect(wide[2]).toBeLessThan(wide[1]);
   });
 
   it('unbekanntes Endspiel führt zur Übersicht, dort stehen beide mit ihren zwei Seiten', async () => {

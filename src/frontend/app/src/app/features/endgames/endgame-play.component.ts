@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -17,7 +17,8 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
 import { PuzzleBoardComponent } from '../puzzles/puzzle-board.component';
 import { knightTarget } from './endgame-bot';
-import { EndgameEnd, EndgameGame, LostTime } from './endgame-game';
+import { keepFocus } from './endgame-focus';
+import { EndgameEnd, EndgameGame, LostMate, LostTime } from './endgame-game';
 import { EndgameProgress, NO_PROGRESS } from './endgame-progress';
 import { EndgameProgressComponent } from './endgame-progress.component';
 import { EndgameStart, randomStart } from './endgame-start';
@@ -52,6 +53,8 @@ interface View {
   /** Meldung zum letzten eigenen Zug, solange der Nutzer wieder am Zug ist. */
   escaped: LostTime | null;
   firstLoss: LostTime | null;
+  /** Kein Matt mehr zu erzwingen: der Zug, der es vergab. */
+  lostMate: LostMate | null;
 }
 
 /** Übung eines Themas, `/endgames/:theme`: Brett, Bot, Ergebnis (docs/frontend/endspieltrainer.md). */
@@ -81,6 +84,8 @@ export class EndgamePlayComponent {
   readonly covered = signal(this.store.covered);
   readonly result = signal<{ saved: boolean; newBest: boolean } | null>(null);
   private readonly playedHard = signal(this.hard());
+  private readonly injector = inject(Injector);
+  private readonly status = viewChild<ElementRef<HTMLElement>>('status');
 
   private tables: EndgameTables | null = null;
   private game: EndgameGame | null = null;
@@ -161,11 +166,14 @@ export class EndgamePlayComponent {
     }, BOT_DELAY_MS);
   }
 
-  takeBack(): void {
+  takeBack(no?: number): void {
     clearTimeout(this.botTimer);
-    this.game?.takeBack();
+    this.game?.takeBack(no);
     this.refresh();
   }
+
+  /** Für Knöpfe, die mit dem Druck verschwinden können. */
+  protected keepFocus(): void { keepFocus(this.injector, this.status); }
 
   private finish(): void {
     const game = this.game!;
@@ -207,6 +215,8 @@ export class EndgamePlayComponent {
       movesLeft: g.movesLeft,
       shapes: this.shapes(g),
       escaped: g.turn === 'w' && !end ? g.escaped : null,
+      // Am Ende erklärt der Text den letzten Zug schon selbst (Patt, Figur geschlagen).
+      lostMate: g.turn === 'w' && !(end && g.lostMate?.last) ? g.lostMate : null,
       firstLoss: g.firstLoss,
     });
   }
