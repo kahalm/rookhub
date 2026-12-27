@@ -23,6 +23,9 @@ import { DuelChance, DuelEnd, DuelGame, DuelGoal, DuelMove, DuelStart } from './
 import { DuelKind, DuelSide, EndgameDuel, duelById, duelKey, duelStart, isDrawn } from './endgame-duels';
 import { EndgameOracle, JudgedMove, OracleUnavailable, TableOracle, TablebaseOracle, Verdict } from './endgame-oracle';
 import { keepFocus } from './endgame-focus';
+import { duelGuide } from './endgame-guide';
+import { EndgameGuideButtonComponent } from './endgame-guide-button.component';
+import { EndgameGuideData } from './endgame-guide-dialog.component';
 import { EndgameProgress, NO_PROGRESS } from './endgame-progress';
 import { EndgameProgressComponent } from './endgame-progress.component';
 import { EndgameSync } from './endgame-sync.service';
@@ -71,7 +74,7 @@ interface View {
   selector: 'app-endgame-duel',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, MatButtonModule, MatButtonToggleModule, MatCardModule, MatIconModule, MatProgressBarModule, MatSlideToggleModule, TranslatePipe, SanPipe, HelpHintComponent,
-    IconLabelDirective, LoadErrorComponent, LoadingSpinnerComponent, PuzzleBoardComponent, EndgameProgressComponent],
+    IconLabelDirective, LoadErrorComponent, LoadingSpinnerComponent, PuzzleBoardComponent, EndgameGuideButtonComponent, EndgameProgressComponent],
   templateUrl: './endgame-duel.component.html',
   styleUrl: './endgame-play.component.scss',
 })
@@ -90,6 +93,14 @@ export class EndgameDuelComponent {
   protected readonly strengths = BOT_STRENGTHS;
   /** Remis-Endspiel: Stärke wählbar, der Bot darf danebengreifen. */
   readonly drawn = computed(() => { const d = this.duel(); return !!d && isDrawn(d, this.side(), this.kind()); });
+  /** Anleitung zu dem, was gerade geübt wird. */
+  protected readonly guide = computed<EndgameGuideData | null>(() => {
+    const duel = this.duel(), side = this.side(), kind = this.kind();
+    return duel && {
+      unit: duelGuide(duel, side, kind), kind, mirrored: true,
+      names: [`endgames.duels.${duel.id}.title`, `endgames.duels.${duel.id}.${side}`, `endgames.kinds.${kind}.title`],
+    };
+  });
   readonly start = signal<DuelStart | null>(null);
   readonly view = signal<View | null>(null);
   readonly failed = signal(false);
@@ -120,6 +131,9 @@ export class EndgameDuelComponent {
   private game: DuelGame | null = null;
   private timer?: ReturnType<typeof setTimeout>;
   private retries = 0;
+  /** Nummer der laufenden Frage an Bot und Datenbank, 0 = keine. */
+  private asking = 0;
+  private asked = 0;
   private readonly injector = inject(Injector);
   private readonly status = viewChild<ElementRef<HTMLElement>>('status');
 
@@ -264,12 +278,22 @@ export class EndgameDuelComponent {
     if (delay) this.timer = setTimeout(() => void this.step(), delay); else void this.step();
   }
 
+  /** „Wiederholen“: Der Hinweis weicht sofort „Stellung wird geprüft“. Läuft gerade eine Nachfrage von selbst, zählt deren Antwort. */
+  retry(): void {
+    clearTimeout(this.timer);
+    this.retries = 0;
+    this.waiting.set(null);
+    if (!this.asking) void this.step();
+  }
+
   private async step(): Promise<void> {
-    const game = this.game!;
+    const game = this.game!, id = this.asking = ++this.asked;
     try {
       const current = await game.advance();
       if (!current || this.game !== game) return;
       this.retries = 0;
+      this.keepFocus();
+      this.waiting.set(null);
       this.refresh();
       if (game.end) this.finish();
     } catch (e) {
@@ -279,8 +303,9 @@ export class EndgameDuelComponent {
       clearTimeout(this.timer);
       if (this.retries++ >= RETRIES) { this.waiting.set('given-up'); return; }
       this.waiting.set(e.rateLimited ? 'busy' : 'down');
-      this.timer = setTimeout(() => { this.waiting.set(null); this.keepFocus(); void this.step(); }, e.rateLimited ? 60_000 : 15_000);
-    }
+      // Hinweis und Knopf bleiben während der Nachfrage stehen, erst die Antwort ändert sie.
+      this.timer = setTimeout(() => void this.step(), e.rateLimited ? 60_000 : 15_000);
+    } finally { if (this.asking === id) this.asking = 0; }
   }
 
   private finish(): void {

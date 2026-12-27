@@ -6000,6 +6000,15 @@
     }
   },
   "endgames": {
+    "guide": {
+      "open": "Kako se igra",
+      "goal": "Cilj",
+      "mirrored": "Tvoja pozicija može biti zrcaljena ili okrenuta. Postupak ostaje isti.",
+      "steps": "Korak po korak",
+      "basics": "Osnove",
+      "example": "Primjer",
+      "mistakes": "Tipične pogreške"
+    },
     "title": "Trener završnica",
     "intro": "Odigraj osnovne završnice protiv bota koji se brani što dulje može.",
     "help": "Osnovni matovi: ti imaš figure i vučeš prvi, a bot igra samim kraljem. Mat pobjeđuje; pat, 50 poteza bez uzimanja, tri puta ista pozicija ili gubitak zadnje figure je remi.\n\nFigure na obje strane: ti biraš svoju stranu, a bot igra drugu s topom ili damom. Pogorša li neki tvoj potez rezultat, stranica to odmah kaže i možeš pokušati ponovno.\n\nPoteze možeš vratiti, ali takva partija se ne računa za tvoj najbolji rezultat. S računom tvoj napredak vrijedi na svim tvojim uređajima, bez računa samo na ovom.",
@@ -6212,7 +6221,7 @@
     "onlyMoves": "Pronađeni jedini potezi: {{found}} od {{all}}",
     "chance": "Nakon {{move}} pozicija je bila dobivena za tebe.",
     "tricky": "Lukavi bot",
-    "trickyHint": "Bot traži poteze nakon kojih je većina tvojih odgovora pogrešna. Takve se partije ne broje za tvoj najbolji rezultat.",
+    "trickyHint": "Bot traži poteze nakon kojih je većina tvojih odgovora pogrešna. Ako se zbog toga brani kraće nego što bi mogao, partija se ne broji za tvoj najbolji rezultat.",
     "trap": "Ispravni potezi: {{right}} od {{legal}}.",
     "human": "Ljudski protivnik (Maia)",
     "humanReady": "Maia igra kao čovjek s oko {{elo}} bodova na Lichessu.",

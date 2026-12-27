@@ -4,6 +4,7 @@
       <a mat-icon-button routerLink="/endgames" [appIconLabel]="'endgames.back' | translate"><mat-icon>arrow_back</mat-icon></a>
       <h1>{{ 'endgames.themes.' + t.id + '.title' | translate }}</h1>
       <app-help-hint [text]="'endgames.help' | translate" />
+      <app-endgame-guide-button [guide]="guide()!" />
     </div>
   }
   @if (failed()) {
@@ -15,15 +16,6 @@
                           [check]="v.check" [viewOnly]="!!v.end" [reviewShapes]="v.shapes" [taskKey]="start()" (moveMade)="onMove($event)" />
       </div>
       <div class="info-section">
-        @if (theme()!.stages; as stages) {
-          <div class="stages">
-            <mat-button-toggle-group [value]="stage()" (change)="setStage($event.value)" hideSingleSelectionIndicator="true"
-                                     [attr.aria-label]="'endgames.stage' | translate">
-              @for (s of stages; track s) { <mat-button-toggle [value]="s">{{ 'endgames.stages.' + s + '.title' | translate }}</mat-button-toggle> }
-            </mat-button-toggle-group>
-            <p class="hint">{{ 'endgames.stages.' + stage() + '.text' | translate }}</p>
-          </div>
-        }
         <mat-card class="status-card" [class.won]="v.end === 'mate'" [class.drawn]="v.end && v.end !== 'mate'">
           <div class="status" role="status" tabindex="-1" #status>
             @if (v.end) {
@@ -91,6 +83,15 @@
           <mat-slide-toggle class="covered" [checked]="covered()" (change)="setCovered($event.checked)">{{ 'endgames.covered' | translate }}</mat-slide-toggle>
           <app-endgame-progress [progress]="progress()" />
         </mat-card>
+        @if (theme()!.stages; as stages) {
+          <div class="stages">
+            <mat-button-toggle-group [value]="stage()" (change)="setStage($event.value)" hideSingleSelectionIndicator="true"
+                                     [attr.aria-label]="'endgames.stage' | translate">
+              @for (s of stages; track s) { <mat-button-toggle [value]="s">{{ 'endgames.stages.' + s + '.title' | translate }}</mat-button-toggle> }
+            </mat-button-toggle-group>
+            <p class="hint">{{ 'endgames.stages.' + stage() + '.text' | translate }}</p>
+          </div>
+        }
         @if (v.sans.length) {
           <section class="moves" [attr.aria-label]="'endgames.moves' | translate">
             @for (m of v.sans; track m.no) {

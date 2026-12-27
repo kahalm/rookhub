@@ -4,6 +4,7 @@
       <a mat-icon-button routerLink="/endgames" [appIconLabel]="'endgames.back' | translate"><mat-icon>arrow_back</mat-icon></a>
       <h1>{{ 'endgames.duels.' + d.id + '.title' | translate }}</h1>
       <app-help-hint [text]="'endgames.duelHelp' | translate" />
+      <app-endgame-guide-button [guide]="guide()!" />
     </div>
   }
   @if (failed()) {
@@ -15,27 +16,6 @@
                           [dests]="v.dests" [lastMove]="v.lastMove" [check]="v.check" [viewOnly]="!!v.end || !!v.mistake" [taskKey]="start()" (moveMade)="onMove($event)" />
       </div>
       <div class="info-section">
-        <div class="stages">
-          <mat-button-toggle-group class="sides" [value]="side()" (change)="setSide($event.value)" hideSingleSelectionIndicator="true"
-                                   [attr.aria-label]="'endgames.side' | translate">
-            <mat-button-toggle value="strong">{{ 'endgames.duels.' + duel()!.id + '.strong' | translate }}</mat-button-toggle>
-            <mat-button-toggle value="weak">{{ 'endgames.duels.' + duel()!.id + '.weak' | translate }}</mat-button-toggle>
-          </mat-button-toggle-group>
-          @if (kinds().length > 1) {
-          <mat-button-toggle-group class="kinds" [value]="kind()" (change)="setKind($event.value)" hideSingleSelectionIndicator="true"
-                                   [attr.aria-label]="'endgames.startPosition' | translate">
-            @for (k of kinds(); track k) { <mat-button-toggle [value]="k">{{ 'endgames.kinds.' + k + '.title' | translate }}</mat-button-toggle> }
-          </mat-button-toggle-group>
-          }
-          <p class="hint">{{ 'endgames.kinds.' + kind() + '.text' | translate }}</p>
-          @if (drawn()) {
-            <mat-button-toggle-group class="strength" [value]="strength()" [disabled]="noStrength()" (change)="setStrength($event.value)" hideSingleSelectionIndicator="true"
-                                     [attr.aria-label]="'endgames.strength.label' | translate">
-              @for (s of strengths; track s) { <mat-button-toggle [value]="s">{{ 'endgames.strength.' + s | translate }}</mat-button-toggle> }
-            </mat-button-toggle-group>
-            @if (noStrength()) { <p class="hint no-strength">{{ 'endgames.strength.tricky' | translate }}</p> }
-          }
-        </div>
         <mat-card class="status-card" [class.won]="v.passed" [class.drawn]="v.mistake || (v.end && !v.passed)">
           <div class="status" role="status" tabindex="-1" #status>
             @if (v.end; as end) {
@@ -66,7 +46,7 @@
               <p>{{ nowKey(m) | translate }}
                 @if (m.right.length < m.legal / 2) { {{ 'endgames.trap' | translate: { right: m.right.length, legal: m.legal } }} }</p>
             } @else {
-              <p class="turn">{{ (v.ready ? 'endgames.goal.' + v.task : v.userToMove ? 'endgames.checking' : 'endgames.botTurn') | translate }}</p>
+              @if (waiting() !== 'given-up') { <p class="turn">{{ (v.ready ? 'endgames.goal.' + v.task : v.userToMove ? 'endgames.checking' : 'endgames.botTurn') | translate }}</p> }
               @if (v.late) { <p class="late">{{ 'endgames.late' | translate }}</p> }
               @if (waiting(); as w) { <p class="warn">{{ 'endgames.database.' + w | translate }}</p> }
             }
@@ -77,7 +57,7 @@
           }
           <div class="actions">
             @if (waiting()) {
-              <button mat-flat-button color="primary" type="button" class="retry" (click)="advance(); keepFocus()"><mat-icon>refresh</mat-icon>{{ 'common.retry' | translate }}</button>
+              <button mat-flat-button color="primary" type="button" class="retry" (click)="retry(); keepFocus()"><mat-icon>refresh</mat-icon>{{ 'common.retry' | translate }}</button>
             }
             @if (v.mistake && !v.end) {
               <button mat-flat-button color="primary" type="button" class="back" (click)="takeBack(); keepFocus()"><mat-icon>undo</mat-icon>{{ 'endgames.tryAgain' | translate }}</button>
@@ -125,6 +105,27 @@
           }
           <app-endgame-progress [progress]="progress()" [texts]="resisting() ? 'resisted' : 'progress'" />
         </mat-card>
+        <div class="stages">
+          <mat-button-toggle-group class="sides" [value]="side()" (change)="setSide($event.value)" hideSingleSelectionIndicator="true"
+                                   [attr.aria-label]="'endgames.side' | translate">
+            <mat-button-toggle value="strong">{{ 'endgames.duels.' + duel()!.id + '.strong' | translate }}</mat-button-toggle>
+            <mat-button-toggle value="weak">{{ 'endgames.duels.' + duel()!.id + '.weak' | translate }}</mat-button-toggle>
+          </mat-button-toggle-group>
+          @if (kinds().length > 1) {
+          <mat-button-toggle-group class="kinds" [value]="kind()" (change)="setKind($event.value)" hideSingleSelectionIndicator="true"
+                                   [attr.aria-label]="'endgames.startPosition' | translate">
+            @for (k of kinds(); track k) { <mat-button-toggle [value]="k">{{ 'endgames.kinds.' + k + '.title' | translate }}</mat-button-toggle> }
+          </mat-button-toggle-group>
+          }
+          <p class="hint">{{ 'endgames.kinds.' + kind() + '.text' | translate }}</p>
+          @if (drawn()) {
+            <mat-button-toggle-group class="strength" [value]="strength()" [disabled]="noStrength()" (change)="setStrength($event.value)" hideSingleSelectionIndicator="true"
+                                     [attr.aria-label]="'endgames.strength.label' | translate">
+              @for (s of strengths; track s) { <mat-button-toggle [value]="s">{{ 'endgames.strength.' + s | translate }}</mat-button-toggle> }
+            </mat-button-toggle-group>
+            @if (noStrength()) { <p class="hint no-strength">{{ 'endgames.strength.tricky' | translate }}</p> }
+          }
+        </div>
         @if (v.sans.length) {
           <section class="moves" [attr.aria-label]="'endgames.moves' | translate">
             @for (m of v.sans; track m.no) {

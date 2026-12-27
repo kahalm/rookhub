@@ -6,6 +6,7 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslationObject, provideTranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../core/auth.service';
+import { inFrame } from '../../testing/phone-frame';
 import { applyTranslations, loadTranslations } from '../../testing/real-translations';
 import { PuzzleBoardComponent } from '../puzzles/puzzle-board.component';
 import { BOT_DELAY_MS, EndgamePlayComponent } from './endgame-play.component';
@@ -140,6 +141,35 @@ describe('Endspieltrainer: Seiten', () => {
       b.focus(); b.click(); f.detectChanges(); await f.whenStable();
       expect(document.activeElement).withContext(button).toBe(el.querySelector('.status'));
     }
+  });
+
+  it('auch „Ab dem Fehler noch einmal“ führt den Fokus nach, während der Partie und am Ende', async () => {
+    const { el, cmp, f } = await open();
+    document.body.appendChild(f.nativeElement);
+    const c = cmp as unknown as { begin(s: unknown): void; tables: EndgameTables };
+    c.tables = { ...c.tables, ...tablesFor('bn') };
+    const reply = async () => { await new Promise(r => setTimeout(r, BOT_DELAY_MS + 50)); f.detectChanges(); };
+    for (const ended of [false, true]) {
+      c.begin({ fen: '8/3N4/8/k7/8/1B6/6K1/8 w - - 0 1', shortest: 30 }); f.detectChanges();
+      move(f, 'd7', 'c5'); await reply();   // vergibt das Matt
+      if (ended) { move(f, 'g2', 'g1'); await reply(); }   // und verliert eine Figur
+      else { cmp.view.update(v => ({ ...v!, lostMate: { ...v!.lostMate!, last: false } })); f.detectChanges(); }
+      const b = el.querySelector('.critical') as HTMLButtonElement;
+      expect(b.classList.contains('mat-mdc-unelevated-button')).withContext('Hauptknopf').toBe(ended);
+      b.focus(); b.click(); f.detectChanges(); await f.whenStable();
+      expect(document.activeElement).withContext(`Ende: ${ended}`).toBe(el.querySelector('.status'));
+    }
+  });
+
+  it('Etappen stehen im Dokument hinter der Karte, sichtbar nur auf breiten, hohen Fenstern darüber', async () => {
+    load.and.resolveTo(tablesFor('bn'));
+    const { el } = await open('/endgames/bishop-knight');
+    const above = (width: number, height: number) => inFrame(el, width, root => {
+      const [card, stages] = ['.status-card', '.stages'].map(s => root.querySelector(s)!.getBoundingClientRect().top);
+      return stages < card;
+    }, height);
+    expect(!!(el.querySelector('.status-card')!.compareDocumentPosition(el.querySelector('.stages')!) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTrue();
+    expect([above(390, 844), above(844, 390), above(932, 430), above(1200, 844)]).toEqual([false, false, false, true]);
   });
 
   it('nicht gespeichert wird gesagt', async () => {

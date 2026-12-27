@@ -172,6 +172,7 @@ export const STORAGE_KEYS: readonly StorageKeyEntry[] = [
   { key: 'rookhub_last_solved_', prefix: true, cls: 'session', why: 'zuletzt gelöstes Puzzle je Modus' },
   { key: 'rookhub_weekly_mode_', prefix: true, cls: 'session', why: 'Wochenpost: Modus je Post' },
   { key: 'leaguehub-round', cls: 'session', why: 'LeagueHub: gewählte Runde' },
+  { key: 'lh-share-revokes', cls: 'session', why: 'LeagueHub: Teilen-Links des Kontos, deren Widerruf noch offen ist (samt Schlüssel) — beim Abmelden geräumt (OfflineService.SessionTraceKeys)' },
   { key: 'rookhub_practice_puzzles', cls: 'session', why: 'Endless „Fehler nachspielen“: die Puzzles der Übungsrunde (offline spielbar)' },
   { key: 'rookhub_live_turned', cls: 'session', why: 'Live-Bretter: von Hand gedrehte Bretter (nur diese Sitzung, nicht im Link)' },
   { key: 'rookhub_stale_route_reload', cls: 'session', why: 'Adressen, die nach „nicht gefunden“ schon einmal neu geladen wurden (Schleifensperre)' },

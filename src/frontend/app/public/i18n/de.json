@@ -6000,6 +6000,15 @@
     }
   },
   "endgames": {
+    "guide": {
+      "open": "So geht’s",
+      "goal": "Ziel",
+      "mirrored": "Deine eigene Stellung kann gespiegelt oder gedreht sein. Der Weg bleibt derselbe.",
+      "steps": "Schritt für Schritt",
+      "basics": "Grundlagen",
+      "example": "Beispiel",
+      "mistakes": "Typische Fehler"
+    },
     "title": "Endspieltrainer",
     "intro": "Spiel Grundendspiele gegen einen Bot aus, der sich so lange wie möglich wehrt.",
     "help": "Grundmatts: Du hast die Figuren und ziehst zuerst, der Bot spielt den blanken König. Matt gewinnt; Patt, 50 Züge ohne Schlagen, dreimal dieselbe Stellung oder der Verlust der letzten Figur ist Remis.\n\nFiguren auf beiden Seiten: Du wählst deine Seite, der Bot spielt die andere mit Turm oder Dame. Verschlechtert einer deiner Züge das Ergebnis, sagt es die Seite sofort, und du kannst es noch einmal versuchen.\n\nZüge kannst du zurücknehmen, dann zählt die Partie aber nicht für dein bestes Ergebnis. Mit Konto gilt dein Fortschritt auf allen deinen Geräten, ohne Konto nur auf diesem.",
@@ -6212,7 +6221,7 @@
     "onlyMoves": "Einzige Züge gefunden: {{found}} von {{all}}",
     "chance": "Nach {{move}} war die Stellung für dich gewonnen.",
     "tricky": "Trickreicher Bot",
-    "trickyHint": "Der Bot sucht die Züge, nach denen die meisten deiner Antworten falsch sind. Solche Partien zählen nicht für dein bestes Ergebnis.",
+    "trickyHint": "Der Bot sucht die Züge, nach denen die meisten deiner Antworten falsch sind. Wehrt er sich dafür kürzer als möglich, zählt die Partie nicht für dein bestes Ergebnis.",
     "trap": "Richtige Züge: {{right}} von {{legal}}.",
     "human": "Menschlicher Gegner (Maia)",
     "humanReady": "Maia zieht wie ein Mensch mit etwa {{elo}} Punkten auf Lichess.",

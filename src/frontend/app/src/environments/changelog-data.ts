@@ -11,6 +11,70 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.223.2', date: '2026-12-27', changes: [
+      {
+        en: 'Endgame trainer: with the phone turned sideways, on a tablet and with a large interface size, board, message and main button now fit on the screen together.',
+        de: 'Endspieltrainer: Am quer gehaltenen Handy, auf dem Tablet und bei großer Darstellung passen Brett, Meldung und Hauptknopf jetzt zusammen ins Bild.',
+      },
+      {
+        en: 'Endgame trainer: while the endgame database cannot be reached, the notice and the “Retry” button stay put instead of flickering, and the keyboard focus no longer jumps.',
+        de: 'Endspieltrainer: Ist die Endspiel-Datenbank nicht erreichbar, bleiben Hinweis und „Wiederholen“ ruhig stehen, statt kurz zu verschwinden, und der Tastaturfokus springt nicht mehr.',
+      },
+      {
+        en: 'Endgame trainer: the note on the tricky bot now says exactly when a game does not count towards your best result.',
+        de: 'Endspieltrainer: Der Hinweis zum trickreichen Bot sagt jetzt genau, wann eine Partie nicht für dein bestes Ergebnis zählt.',
+      },
+    ],
+  },
+  {
+    version: '1.223.1', date: '2026-12-27', changes: [
+      {
+        en: 'Internal: the tests of the endgame guides no longer depend on the order in which they run.',
+        de: 'Intern: Die Tests der Endspiel-Anleitungen hängen nicht mehr von ihrer Reihenfolge ab.',
+      },
+    ],
+  },
+  {
+    version: '1.223.0', date: '2026-12-27', changes: [
+      {
+        en: 'Endgame trainer: every exercise now has a “How to” button. It explains the winning (or drawing) method step by step, with diagrams, an example game to play through and typical mistakes. Your exercise stays as it is while you read.',
+        de: 'Endspieltrainer: Jede Übung hat jetzt den Knopf „So geht’s“. Er erklärt den Weg zum Gewinn (oder zum Remis) Schritt für Schritt, mit Diagrammen, einem Beispiel zum Durchspielen und typischen Fehlern. Deine Übung bleibt beim Lesen stehen.',
+      },
+      {
+        en: 'Endgame trainer: a switch changed in two tabs at almost the same time no longer jumps back.',
+        de: 'Endspieltrainer: Ein Schalter springt nicht mehr zurück, wenn zwei Tabs fast gleichzeitig speichern.',
+      },
+      {
+        en: 'Deleting your account now also removes endgame progress that another device sends at that very moment.',
+        de: 'Beim Löschen des Kontos verschwindet jetzt auch ein Endspiel-Stand, den ein anderes Gerät im selben Moment meldet.',
+      },
+    ],
+  },
+  {
+    version: '1.222.2', date: '2026-12-27', changes: [
+      {
+        en: 'Endgame trainer, rook and bishop against rook: in positions near the 50-move limit, real mistakes are reported again, the bot takes a rook you leave hanging and no longer gives its own away.',
+        de: 'Endspieltrainer, Turm und Läufer gegen Turm: In Stellungen nahe der 50-Züge-Grenze werden echte Fehler wieder gemeldet, der Bot schlägt einen eingestellten Turm und stellt seinen eigenen nicht mehr ein.',
+      },
+      {
+        en: 'Endgame trainer: a move that draws at once, for example by repetition, no longer counts as a mistake if the position was a draw anyway. If you had a win, it does. After going back and playing a better move, the task shown is right again.',
+        de: 'Endspieltrainer: Ein Zug, der sofort remis macht, etwa durch Wiederholung, gilt nicht mehr als Fehler, wenn die Stellung ohnehin remis war. Hattest du einen Gewinn, schon. Gehst du zurück und spielst besser, stimmt danach auch die angezeigte Aufgabe wieder.',
+      },
+      {
+        en: 'Endgame trainer: your best result against the tricky bot now counts unless it really gave something up for a trick.',
+        de: 'Endspieltrainer: Dein Bestwert gegen den trickreichen Bot zählt jetzt, solange er für einen Trick nicht wirklich etwas aufgegeben hat.',
+      },
+      {
+        en: 'LeagueHub: revoking a share link that is already revoked no longer looks like a failure. If revoking fails, the notice survives reloading and switching clubs, and only the account that tried it sees it.',
+        de: 'LeagueHub: Ist ein Teilen-Link schon widerrufen, sieht ein weiterer Versuch nicht mehr wie ein Fehlschlag aus. Scheitert ein Widerruf, bleibt der Hinweis auch nach Neuladen und Vereinswechsel stehen, und nur das Konto, das es versucht hat, sieht ihn.',
+      },
+      {
+        en: 'Link previews of courses also work for the newer preview services of Facebook, Instagram and Threads.',
+        de: 'Die Link-Vorschau von Kursen funktioniert auch bei den neueren Vorschau-Diensten von Facebook, Instagram und Threads.',
+      },
+    ],
+  },
+  {
     version: '1.222.1', date: '2026-12-27', changes: [
       {
         en: 'Internal: the tests of the endgame trainer no longer trip over timers of other parts of the app.',

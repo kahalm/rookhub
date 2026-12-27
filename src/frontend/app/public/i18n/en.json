@@ -6000,6 +6000,15 @@
     }
   },
   "endgames": {
+    "guide": {
+      "open": "How to",
+      "goal": "Goal",
+      "mirrored": "Your own position may be mirrored or turned. The method stays the same.",
+      "steps": "Step by step",
+      "basics": "The basics",
+      "example": "Example",
+      "mistakes": "Common mistakes"
+    },
     "title": "Endgame trainer",
     "intro": "Play out basic endgames against a bot that defends as long as possible.",
     "help": "Basic checkmates: you have the pieces and move first; the bot plays the lone king. Checkmate wins; stalemate, 50 moves without a capture, a position repeated three times or losing your last piece is a draw.\n\nPieces on both sides: you choose your side and the bot plays the other one with a rook or a queen. If one of your moves worsens the result, the page says so at once and you can try again.\n\nYou can take moves back, but such a game does not count for your best result. With an account your progress applies on all your devices, without one only on this device.",
@@ -6212,7 +6221,7 @@
     "onlyMoves": "Only moves found: {{found}} of {{all}}",
     "chance": "After {{move}} the position was won for you.",
     "tricky": "Tricky bot",
-    "trickyHint": "The bot looks for the moves after which most of your replies are wrong. Such games do not count towards your best result.",
+    "trickyHint": "The bot looks for the moves after which most of your replies are wrong. If it gives up a longer defence for that, the game does not count towards your best result.",
     "trap": "Correct moves: {{right}} of {{legal}}.",
     "human": "Human opponent (Maia)",
     "humanReady": "Maia plays like a person rated about {{elo}} on Lichess.",

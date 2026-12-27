@@ -7,7 +7,7 @@ import { AuthService } from '../../core/auth.service';
 import { registerLogoutFlush } from '../../core/logout-flush';
 import { OFFLINE_QUEUE_RETRY_BACKOFF_MS, isTransientHttpStatus } from '../../core/offline-queue.service';
 import { SEND_AS_USER } from '../../core/send-as-user';
-import { AccountState, EndgameArea, EndgameProgress, KEY_PREFIX, Stored, mergeAccount, storedArea, uploadOf } from './endgame-progress';
+import { AccountState, EndgameArea, EndgameProgress, KEY_PREFIX, Stored, confirmedOf, mergeAccount, storedArea, uploadOf } from './endgame-progress';
 
 const URL = '/api/endgames/progress';
 /** Mehrere Änderungen kurz nacheinander gehen zusammen hinaus. */
@@ -113,7 +113,7 @@ export class EndgameSync {
     if (this.busy && !token) { this.again = true; return; }
     const view = this.auth.isImpersonating;
     const area = view ? this.viewOf(userId) : storedArea(userId);
-    const sent = view ? null : uploadOf(area.read());
+    const stored = area.read(), sent = view ? null : uploadOf(stored), before = confirmedOf(stored);
     if (!view && !sent) return;   // Speicher gesperrt: ohne feste Kennung zählte jeder Aufruf als neues Gerät
     this.busy = true;
     this.unsent = false;
@@ -126,7 +126,7 @@ export class EndgameSync {
         this.busy = false;
         this.failures = 0;
         // In den Eintrag des Kontos, das gefragt hat, auch wenn inzwischen ein anderes angemeldet ist.
-        area.write(mergeAccount(area.read(), state));
+        area.write(mergeAccount(area.read(), state, before));
         this.bump();
         this.next();
       },
