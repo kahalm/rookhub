@@ -551,6 +551,42 @@ describe('FixtureViewComponent', () => {
     expect(el.querySelector('.linkrow')).not.toBeNull();
   });
 
+  for (const [input, value] of [['team', 'Absam'], ['round', 2], ['tnr', 43]] as const) {
+    it(`Teilen-Link: Wechsel (${input}) während der Anfrage — die späte Antwort der alten Begegnung erscheint nicht (K40)`, async () => {
+      const answers: ((r: { token: string; expires: string }) => void)[] = [];
+      api.createShare.and.callFake(() => new Promise(r => { answers.push(r); }));
+      render(OPEN, { tnr: 42 });
+      const c = fixture.componentInstance;
+      const old = c.shareLink();
+      fixture.componentRef.setInput(input, value);
+      fixture.detectChanges();
+      expect(c.sharing()).withContext('Knopf der neuen Begegnung ist frei').toBeFalse();
+      const next = c.shareLink();
+
+      answers[0]({ token: 'ALT', expires: '2026-10-10' });
+      await old;
+      expect(c.shareOut()?.kind).toBe('info');
+      expect(c.sharing()).withContext('die neue Anfrage läuft noch').toBeTrue();
+
+      answers[1]({ token: 'NEU', expires: '2026-10-11' });
+      await next;
+      expect(c.shareOut()?.token).toBe('NEU');
+      expect(c.sharing()).toBeFalse();
+    });
+  }
+
+  it('Teilen-Link: späte Absage der alten Begegnung erscheint nicht unter der neuen (K40)', async () => {
+    let fail!: (e: unknown) => void;
+    api.createShare.and.returnValue(new Promise((_, no) => { fail = no; }));
+    render(OPEN, { tnr: 42 });
+    const old = fixture.componentInstance.shareLink();
+    fixture.componentRef.setInput('team', 'Absam');
+    fixture.detectChanges();
+    fail({ error: { message: 'Runde ist gesperrt' } });
+    await old;
+    expect(fixture.componentInstance.shareOut()).toBeNull();
+  });
+
   it('Teilen-Link: nach einer Absage ist der Knopf wieder frei', async () => {
     api.createShare.and.rejectWith({ error: { message: 'Runde ist gesperrt' } });
     render(OPEN, { tnr: 42 });

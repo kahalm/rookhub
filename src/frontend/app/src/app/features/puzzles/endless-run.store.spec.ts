@@ -1,4 +1,4 @@
-import { throwError } from 'rxjs';
+import { Subject, throwError } from 'rxjs';
 import { EndlessRunHost, EndlessRunScreen, EndlessRunStore } from './endless-run.store';
 import { EndlessRunClock } from './endless-run-timer';
 import { ManualClock } from '../../testing/manual-clock';
@@ -291,6 +291,40 @@ describe('EndlessRunStore', () => {
 });
 
 /** G3-002: ein offline gespielter oder beendeter Lauf darf nicht vom älteren Server-Spielstand ersetzt werden. */
+describe('EndlessRunStore.leave — Seite verlassen, während die Kette lädt (K39)', () => {
+  for (const timed of [false, true]) {
+    it(`startet danach weder Puzzle noch Uhr (${timed ? 'auf Zeit' : 'klassisch'})`, () => {
+      const answer = new Subject<any>();
+      const h = makeStore({ batch: () => answer });
+      h.run.config.timed = timed;
+      h.run.start();
+      expect(answer.observed).withContext('Anfrage läuft').toBeTrue();
+
+      h.run.leave();
+      answer.next(CHAIN.map(p => ({ ...p })));
+
+      expect(h.host.loads).toBe(0);
+      expect(h.run.timer.running).toBeFalse();
+      expect(h.run.chain).toEqual([]);
+      expect(h.storage.saveActiveGameLocal).not.toHaveBeenCalled();
+    });
+  }
+
+  it('meldet einen späten Fehler nicht mehr auf der nächsten Seite', () => {
+    const answer = new Subject<any>();
+    const h = makeStore({ batch: () => answer });
+    h.run.start();
+    h.run.leave();
+    const states = h.host.states.length;
+
+    answer.error(new Error('500'));
+
+    expect(h.host.notices).toEqual([]);
+    expect(h.host.states.length).toBe(states);
+    expect(h.host.loads).toBe(0);
+  });
+});
+
 describe('EndlessRunStore.syncFromServer — Server-Spielstand gegen lokal jüngeren (G3-002)', () => {
   const SERVER_GAME = { lives: 3, solved: 2, level: 1, chainIndex: 2, seed: 's1' };
   function withServer(h: Harness, pending: boolean, localGame: object | null): void {

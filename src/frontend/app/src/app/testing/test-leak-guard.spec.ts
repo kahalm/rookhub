@@ -8,7 +8,16 @@ import { TestBed } from '@angular/core/testing';
  *
  * Läuft als globales afterEach (oberste Ebene einer Spec-Datei); `resetTestingModule` baut das Fixture hier selbst ab,
  * damit die Reihenfolge gegenüber Angulars eigenem Abbau-Hook egal ist (der zweite Aufruf tut nichts mehr).
+ *
+ * Der Browser-Speicher wird dagegen nicht geprüft, sondern vor jedem Spec geleert: rund 30 Schlüssel blieben liegen
+ * (gemessen 27.12.2026), die meisten schreibt die Komponente nebenbei. Ein gemerktes „Engine aus“ aus dem Analyseraum
+ * ließ so je nach Reihenfolge fünf Specs der Bewertungsleiste scheitern. Das globale beforeEach läuft vor denen der Specs.
  */
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+});
+
 afterEach(async () => {
   TestBed.resetTestingModule();
   await Promise.resolve();
@@ -22,4 +31,15 @@ afterEach(async () => {
   html.classList.remove('cdk-global-scrollblock', 'dark-theme');
   if (window.scrollX !== 0 || window.scrollY !== 0) window.scrollTo(0, 0);
   expect(found).withContext('Spec lässt Zustand im Dokument liegen (testing/test-leak-guard.spec.ts)').toEqual([]);
+});
+
+describe('Leck-Wache: Browser-Speicher', () => {
+  // Zwei gleiche Specs: in jeder Reihenfolge läuft einer nach dem anderen und fände dessen Rest.
+  for (const n of [1, 2]) {
+    it(`beginnt leer, auch wenn der Spec davor etwas liegen lässt (${n})`, () => {
+      expect([localStorage.length, sessionStorage.length]).toEqual([0, 0]);
+      localStorage.setItem('leak-guard-spec', '1');
+      sessionStorage.setItem('leak-guard-spec', '1');
+    });
+  }
 });

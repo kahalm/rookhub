@@ -193,9 +193,8 @@ Sprach-Achse, damit der Vergleich mit älteren Läufen weiter greift.
   von `src/app/testing/tile-hit.ts`: Ecken, Textstellen und die Mitte der Nebenelemente prüfen nur die Specs. Seltene
   Zustände dazu in `states.mjs`: `dashboard--woodpecker-bereit`/`-pause`, `repertoires--offline` (gestellter Ausfall mit
   Vorrat im Speicher), `ebooks--sammlungskarte`, `weekly--bestenliste` — diese sind gestellt (`mock`), es liegen dafür keine Daten auf Dev. Dazu ohne `mock`, mit
-  den festen Orten aus `stable.mjs`: `tournaments-calendar--karte-popup`, `--karte-popup-turnier` und `--kalender-karte`.
-  `--karte-popup-turnier` meldet derzeit immer „Bedienschritt gescheitert“: ein Fehler der App (K36 in `TODO.md`), nicht des
-  Werkzeugs. `tiles` im Bericht = geprüfte Kacheln.
+  den festen Orten aus `stable.mjs`: `tournaments-calendar--karte-popup`, `--karte-popup-turnier`, `--karte-popup-zurueck` (zurück zur Liste)
+  und `--kalender-karte`. `tiles` im Bericht = geprüfte Kacheln.
 - **weitergeleitet** — die Seite landete woanders (z. B. auf der Anmeldung).
 
 ### Erster Blick und Scrollen (DESIGN.md 4.6, ohne Modell gemessen)

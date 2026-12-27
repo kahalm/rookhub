@@ -520,6 +520,7 @@ describe('CalculationComponent Speichern', () => {
     component.flushSave();
     expect(warnings).toEqual(['calc.saveFailed']);
     expect(component.saving).toBeFalse();
+    component.stopTraining();   // sonst tickt die Kapitel-Uhr bis zum Ende des Laufs
 
     // Erneuter Versuch möglich, weil die Änderung als „noch offen" markiert bleibt.
     const { component: c2, saved } = make();
