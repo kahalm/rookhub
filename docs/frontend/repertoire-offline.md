@@ -14,6 +14,8 @@ Issue #76. Alles im Browser, der Server ändert sich nicht.
 - **Von selbst**: Netzfehler oder 5xx beim Laden der Angaben oder der Linien → Kopie mit Hinweis und „Wiederholen“. Bei 4xx
   (gelöscht, nicht mehr geteilt) bleibt es beim Fehler. Dauert das Laden über 3 s und es gibt eine Kopie, steht unter dem
   Ladekreis „Im Offline-Modus öffnen“.
+- **Bis zum Schalter kommen**: Antwortet der Server gar nicht, wartet `menuGuard` höchstens 2 s (`MENU_WAIT_MS`) und nimmt dann den
+  zuletzt geladenen Stand, auf allen Seiten. Sonst käme man mit ausgeschaltetem Offline-Modus nicht mehr in die Liste.
 - **In der Kopie** gehen Linien, Kommentare, Varianten, Zugbaum, Stellungsfilter (nur Hauptzüge, Varianten kennt der Server) und
   Training. Bearbeiten, Lochfinder, Teilen, Zugstatistik, Karteikarten, Pool-Aktionen und Videos sind ausgeblendet.
 - **Speicherort**: Die PGN liegt in IndexedDB (`core/offline-pgn-store.ts`, Datenbank `rookhub-offline`), der Rest als kleiner Eintrag

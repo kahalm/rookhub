@@ -1,7 +1,7 @@
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideRouter, UrlTree } from '@angular/router';
 import { NEVER, Observable, of, throwError, isObservable } from 'rxjs';
-import { menuGuard } from './menu.guard';
+import { MENU_WAIT_MS, menuGuard } from './menu.guard';
 import { AuthService } from './auth.service';
 import { MenuService } from './menu.service';
 import { SnackbarService } from './snackbar.service';
@@ -39,6 +39,24 @@ describe('menuGuard', () => {
     localStorage.removeItem('rookhub_offline_mode');
     expect(runSync('repertoires')).toBeUndefined();
   });
+
+  it('antwortet der Server nicht, genügt nach kurzer Zeit der zuletzt geladene Stand', fakeAsync(() => {
+    const opened = (key: string, loggedIn = true) => {
+      TestBed.resetTestingModule();
+      configure(loggedIn, NEVER, ['repertoires', 'dashboard']);
+      const seen: (boolean | UrlTree)[] = [];
+      const sub = (TestBed.runInInjectionContext(() => menuGuard(key)({} as any, {} as any)) as Observable<boolean | UrlTree>).subscribe(v => seen.push(v));
+      tick(MENU_WAIT_MS - 1);
+      expect(seen).withContext(key).toEqual([]);
+      tick(1);
+      sub.unsubscribe();
+      return seen;
+    };
+    expect(opened('repertoires')).toEqual([true]);
+    expect(opened('dashboard')).toEqual([true]);
+    expect(opened('courses')).withContext('nicht im letzten Stand').toEqual([]);
+    expect(opened('repertoires', false)).withContext('Gast').toEqual([]);
+  }));
 
   it('lässt durch, wenn der Menüeintrag sichtbar ist', () => {
     configure(true, of(true));
