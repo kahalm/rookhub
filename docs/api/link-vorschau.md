@@ -79,10 +79,11 @@ Basis-URL für `og:url`/`og:image`: `App:BaseUrl`; Turnierseite `App:TurnierBase
 
 KidHub (`/stars/{n}/unlock` u. a.) und ClubHub (alles angemeldet) teilen nichts Öffentliches mit Inhalt — bleiben `none`.
 
-**Feste og-Tags in der Shell**: LeagueHub und ClubHub tragen in ihrer `index.html` Name, einen Satz und
-`twitter:card=summary`, noch ohne Bild (eigene `og-image.png` gibt es nicht). Das gilt überall dort, wo die API keine
-eigene Vorschau baut. ClubHub nennt nur Name und einen neutralen Satz, dort liegen Daten von Kindern. Test:
-`OgHubShellTests`.
+**Feste og-Tags in der Shell**: LeagueHub und ClubHub tragen in ihrer `index.html` Name, einen Satz und seit 1.220.2
+ein eigenes Bild (`public-leaguehub/og-image.png`, `public-clubhub/og-image.png`, 1200×630). Das gilt überall dort, wo die
+API keine eigene Vorschau baut. ClubHub nennt nur Name und einen neutralen Satz, auch im Bild: dort liegen Daten von
+Kindern. Vorlagen `design/og-leaguehub.html` und `design/og-clubhub.html`, neu erzeugen mit
+`node tools/ui-sweep/og-hubs.mjs`. Test: `OgHubShellTests`.
 
 ## Roter Faden als Beschreibung (1.021.0)
 

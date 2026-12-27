@@ -107,6 +107,8 @@ export class EndlessRunStore {
   static readonly BONUS_FLASH_SECONDS = 2;
   /** Läuft gerade das Nachladen eines Blocks im Hintergrund (Lauf auf Zeit)? */
   private refilling = false;
+  /** Die Seite ist verlassen ({@link leave}). */
+  private left = false;
 
   private readonly storage = inject(EndlessStorageService);
   private readonly chainService = inject(EndlessChainService);
@@ -495,10 +497,12 @@ export class EndlessRunStore {
    */
   private generateChainBlock(startIndex: number, then?: () => void, count = ENDLESS_CHAIN_BLOCK): void {
     this.profile.ensureWorstThemes(() => {
+    if (this.left) return;
     const { themes, themesAny } = this.profile.batchThemes();
     this.chainService.fetchBlock(this.profile.chainRequest(startIndex, count, this.timedChainStart()), themes, themesAny).subscribe({
       next: pool => {
-        if (this.timeUp()) return;   // Uhr während des Ladens abgelaufen: der Lauf ist schon gewertet
+        // Uhr während des Ladens abgelaufen: der Lauf ist schon gewertet. Seite verlassen: kein unsichtbares Puzzle, keine Uhr (K39).
+        if (this.left || this.timeUp()) return;
         const block = pool || [];
         if (block.length === 0) {
           if (startIndex === 0) this.abortToConfig('endless.offlineNoCache', 5000);
@@ -514,6 +518,7 @@ export class EndlessRunStore {
         if (then) then();
       },
       error: () => {
+        if (this.left) return;
         // FALLE: einfach `then()` (= loadCurrent) rufen führte bei einem SERVER-Fehler in eine
         // unbegrenzte Schleife — loadCurrent findet keine Kette, landet in handleChainEnd, das
         // generiert erneut, der Request scheitert wieder … Das Frontend feuerte dauerhaft Requests
@@ -794,6 +799,12 @@ export class EndlessRunStore {
   }
 
   stopSessionTimer(): void { this.timer.stop(); }
+
+  /** Seite verlassen: Uhr anhalten; eine noch laufende Ketten-Anfrage startet danach weder Puzzle noch Uhr (K39). */
+  leave(): void {
+    this.left = true;
+    this.stopSessionTimer();
+  }
 
   /** Laufender Run: finalen Live-Zeitstand sichern — der 1-s-Tick kann bis zu 1 s hinterherhängen. */
   saveLiveIfRunning(): void {

@@ -288,7 +288,8 @@ Default-Browser ist `ChromeHeadlessNoSandbox` (`--no-sandbox --disable-gpu --dis
 - **Leck-Wache** (1.078.2): `testing/test-leak-guard.spec.ts` ist ein globales `afterEach` — nach dem Abbau darf an
   `<html>` weder `cdk-global-scrollblock` (offenes MatDialog: schließen UND den Mikrotask abwarten) noch `dark-theme`
   hängen (ThemeService über TestBed holen, nicht `new`; von Hand gesetzte Klasse im eigenen `afterEach` entfernen), und
-  `window.scrollX` muss 0 sein. Der Spec mit dem Leck wird rot.
+  `window.scrollX` muss 0 sein. Der Spec mit dem Leck wird rot. `localStorage`/`sessionStorage` leert sie vor jedem Spec
+  (globales `beforeEach`); bei einem Teillauf mit `--include` fehlt sie, gemerkte Werte also trotzdem selbst aufräumen.
 - **Verbindung unter Last** (1.078.2): `pingTimeout`/`browserDisconnectTimeout` 30 s — bei Last 20–40 brach Karma mit
   „Disconnected … ping timeout“ mitten im Lauf ab (kein Testfehler).
 

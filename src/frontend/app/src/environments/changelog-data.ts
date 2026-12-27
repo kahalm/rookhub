@@ -11,6 +11,34 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.220.3', date: '2026-12-27', changes: [
+      {
+        en: 'Internal: test tools and task list brought up to date.',
+        de: 'Intern: Prüfwerkzeuge und Aufgabenliste auf aktuellem Stand.',
+      },
+    ],
+  },
+  {
+    version: '1.220.2', date: '2026-12-27', changes: [
+      {
+        en: 'LeagueHub: if you switch to another match while a share link is being created, the link of the previous match no longer appears under the new one.',
+        de: 'LeagueHub: Wechselst du die Begegnung, während ein Teilen-Link erstellt wird, erscheint der Link der vorigen nicht mehr unter der neuen.',
+      },
+      {
+        en: 'LeagueHub and ClubHub: shared links now show a preview image.',
+        de: 'LeagueHub und ClubHub: Geteilte Links zeigen jetzt ein Vorschaubild.',
+      },
+    ],
+  },
+  {
+    version: '1.220.1', date: '2026-12-27', changes: [
+      {
+        en: 'Endless: leaving the page while the puzzles are still loading no longer starts a puzzle or the clock in the background.',
+        de: 'Endless: Verlässt du die Seite, während die Puzzles noch laden, starten im Hintergrund weder Puzzle noch Uhr.',
+      },
+    ],
+  },
+  {
     version: '1.220.0', date: '2026-12-26', changes: [
       {
         en: 'Endgame trainer: critical positions in which exactly one move keeps the result.',
