@@ -167,7 +167,7 @@ internal static class OpenAiChat
             || reply.Status is HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout);
 
     internal static async Task<Reply> SendAsync(HttpClient http, string baseUrl, string? apiKey, JsonObject body,
-        CancellationToken ct, TimeSpan? streamIdle = null)
+        CancellationToken ct, TimeSpan? streamIdle = null, TimeProvider? time = null)
     {
         body["stream"] = true;
         body["stream_options"] = new JsonObject { ["include_usage"] = true };
@@ -201,7 +201,7 @@ internal static class OpenAiChat
                 return ParseCompletion(response.StatusCode, await response.Content.ReadAsStringAsync(ct));
             try
             {
-                return await ReadStreamAsync(response, streamIdle ?? DefaultStreamIdle, ct);
+                return await ReadStreamAsync(response, streamIdle ?? DefaultStreamIdle, time ?? TimeProvider.System, ct);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
@@ -217,7 +217,8 @@ internal static class OpenAiChat
     /// <summary>Server-Sent Events: <c>data: {…}</c>-Zeilen bis <c>data: [DONE]</c>. Gesammelt wird nur
     /// <c>delta.content</c> (Denken steht bei vLLM in <c>reasoning</c>/<c>reasoning_content</c> und bleibt draußen),
     /// dazu der Stoppgrund und die Tokens aus dem letzten Stück.</summary>
-    private static async Task<Reply> ReadStreamAsync(HttpResponseMessage response, TimeSpan idle, CancellationToken ct)
+    private static async Task<Reply> ReadStreamAsync(HttpResponseMessage response, TimeSpan idle, TimeProvider time,
+        CancellationToken ct)
     {
         await using var stream = await response.Content.ReadAsStreamAsync(ct);
         using var reader = new StreamReader(stream, Encoding.UTF8);
@@ -226,13 +227,16 @@ internal static class OpenAiChat
         int input = 0, output = 0;
         // Die Frist gilt je Zeile, nicht fuer die ganze Antwort: der HttpClient-Timeout deckt bei einem Strom nur die
         // Kopfzeilen, und eine lange Antwort darf lange dauern — nur schweigen darf sie nicht.
-        using var idleCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        // Die Frist läuft auf der Uhr des Aufrufers (CancelAfter nimmt die des Konstruktors): ein Test stellt sie von Hand
+        // vor, statt auf echte Zeit zu warten.
+        using var idleCts = new CancellationTokenSource(Timeout.InfiniteTimeSpan, time);
+        using var readCts = CancellationTokenSource.CreateLinkedTokenSource(ct, idleCts.Token);
         async Task<string?> NextLineAsync()
         {
             idleCts.CancelAfter(idle);
             try
             {
-                return await reader.ReadLineAsync(idleCts.Token);
+                return await reader.ReadLineAsync(readCts.Token);
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
