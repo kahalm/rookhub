@@ -1523,13 +1523,16 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 - **Endspieltrainer** (`/endgames`, 1.215.0): Übersicht als Kacheln (5.2) mit Figurenzeichen, Titel, einem Satz und einer leisen
   Fortschrittszeile. Übung = Brett links, EINE Karte rechts (am Handy darunter): Lage, Zugzahl, Knöpfe, Schalter, Fortschritt; die
-  Zugliste steht darunter. Während der Partie kein Primärknopf; am Ende genau einer: nach dem Matt „Neue Stellung“, nach jedem
-  Remis „Zug zurücknehmen“ (weiterlernen vor neu anfangen). Beim Patt sind die dem König verwehrten Felder eingekreist, der Text
+  Zugliste steht darunter. Während der Partie kein Primärknopf; am Ende genau einer: nach dem Matt „Neue Stellung“, nach
+  Remis „Zug zurücknehmen“ (weiterlernen vor neu anfangen), wurde das Matt schon früher vergeben „Ab dem Fehler noch einmal“ (1.220.4). Ausnahme
+  50-Züge-Regel (1.220.4): „Dieselbe Stellung noch einmal“, denn ein einzelner Zug rettet dort nichts. Hauptknopf und Text raten immer dasselbe. Beim Patt sind die dem König verwehrten Felder eingekreist, der Text
   sagt dasselbe. Zurückgenommene Züge werden immer genannt. Viele markierte Felder auf einmal (gesperrte Felder, 1.216.0) = kleine
   Kreuze statt Kreise oder Flächen; Kreise bleiben für wenige, gemeinte Felder. Etappen einer Übung (1.217.0) = Umschalter über
   der Karte mit einem erklärenden Satz darunter, kein Untermenü. Kippt ein Zug das Ergebnis (1.218.0), hält die Übung an: Meldung als
-  Kartenkopf mit Warnsymbol, Hauptknopf „Noch einmal versuchen“, daneben „Weiterspielen“. Umschaltergruppen brechen am Handy um;
-  Eigenschaften des Bots (1.220.0) sind Schalter unten in der Karte mit einer Hinweiszeile, solange sie an sind.
+  Kartenkopf mit Warnsymbol, Hauptknopf „Noch einmal versuchen“, daneben „Weiterspielen“. Meldung und
+  Knöpfe müssen am Handy ohne Scrollen zu sehen sein: Dort steht die Karte direkt unter dem Brett, die Umschalter darunter (1.220.4). Schwarze
+  Züge immer „1… Ke6“. Umschaltergruppen brechen am Handy um; wirkt eine nicht, ist sie gesperrt und eine Hinweiszeile sagt warum.
+  Verschwindet ein gedrückter Knopf, geht der Fokus auf die Lage in der Karte (1.220.4). Eigenschaften des Bots (1.220.0) sind Schalter unten in der Karte mit einer Hinweiszeile, solange sie an sind.
 - **Gleichartige Übersichten** (`/repertoires`, `/courses`, künftig jede weitere Liste derselben Art; 1.058.0): EIN
   Aktualisieren-Banner (`app-reprocess-banner`, ohne hineingereichten Zusatz) samt Laufanzeige, EINE Markierung
   „braucht neuen Import“ an der Karte (`app-stale-badge`: (!) `error_outline` in `--rh-warn`, 18 px, 8 px neben dem
@@ -2023,6 +2026,17 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   dahinter rechts der Textknopf „Auch spielen“ (`add`, ≥ 44 px, in der Herkunftszeile, nie im Zug-Knopf; gesperrt, solange gespeichert
   wird; scheitert das, Snackbar und der Zug bleibt). Brettpfeile zeigen verdrängte Züge **nicht**: sie zeigen, was man selbst spielt. In
   „Stellungen üben“ ist so ein Zug kein Fehler: eigener Hinweis mit den eigenen Zügen, der Zug geht zurück.
+- **Gesamtbaum: Statistik von einem Spieler** (nur mit `prep.view`): Rahmenknopf „Statistik von: …“ im Kopf (`person_search`), am Handy eine
+  Zeile im Reiter Optionen. Das Fenster hat ein Suchfeld und ohne Eingabe die Gegner früherer Vorbereitungen. Ist ein Spieler gewählt,
+  steht über der Zugliste eine getönte Zeile mit Name, „Letzte 10 Jahre“/„Alle Jahre“, Umschalter „Gegner | Vorbild“ (als Vorbild hat er
+  meine Farbe) und ✕ (≥ 44 px). **Am Handy** ist sie eine Statuszeile: Name, darunter leise „als Gegner · letzte 10 Jahre“, dazu ✕; Antippen
+  führt zum Umschalter „Spieler als“ in den Optionen, dort steht auch der Zeitraum. Unter der Zeile steht „Züge von …“ bzw. „Züge gegen …“, je
+  nach Rolle und Seite am Zug. Unter dem Anteil jedes Zugs steht leise (11 px) „510 Partien · zuletzt 2026“, ohne Spieler nur die
+  Zahl der Partien. Elo und Bedenkzeit gelten dann nicht: ⚙ fehlt, die Zeile in den Optionen ist gesperrt.
+- **Gesamtbaum: Partien des Spielers**: die Zeile „Züge von … · 240 Partien ansehen“ ist ein Knopf (≥ 44 px, Pfeil rechts), sobald es Partien gibt. Die
+  Liste ersetzt die Zugliste, Brett, Zugzeile und Spielerzeile bleiben: oben „← Züge“ und „240 Partien, neueste zuerst“, je Zeile Gegner mit Elo,
+  darunter leise „Jahr · Turnier“, rechts Ergebnis und Pfeil, am Ende „20 weitere“. Eine Teilpartie hat keinen Pfeil und sagt „nur die ersten Züge“.
+  Eine Partie ersetzt die ganze Seite und beginnt an der Stellung; „← Zurück“ und die Zurück-Geste führen zu derselben Zeile der Liste.
 - **Partiefenster am Handy** (Nachspiel-Dialog der Meisterpartien und „Ähnliche Partien“, bis 768 px Breite und ab 560 px Höhe): fester
   Rahmen, von oben Kopf, Brett (so breit wie möglich, nie unter 200 px), Zugleiste, EIN Inhaltsbereich (nie unter 96 px, scrollt allein) und
   die gemeinsame Reiterleiste `app-bottom-tabs`: **Kommentar** (`chat`, Vorgabe: Zug und Kommentar der Stellung auf dem Brett, aufrecht in
@@ -2325,6 +2339,11 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 ### 8.4 LeagueHub (`src-leaguehub/`, `leaguehub.scss`)
 
+- Vorschaubild `public-leaguehub/og-image.png` (1200 × 630, 1.220.2): dunkler Grund, links eine Brettliste mit Balken ohne
+  Namen, rechts Symbol, Name, zwei Zeilen. Vorlage `design/og-leaguehub.html`.
+- **Gescheiterter Widerruf eines Teilen-Links** (1.220.4): Der Link gilt weiter. Ist seine Begegnung noch zu sehen, bleibt der Link-Kasten mit der
+  Meldung stehen; sonst steht über jeder Seite ein Hinweis (`role="alert"`, `.err`) mit Begegnung, Liga und Runde, „Noch einmal widerrufen“
+  und „Hinweis schließen“.
 - Hell/dunkel über `ThemeService`; Schriften Barlow / Barlow Semi Condensed (`public-leaguehub/fonts`, Inhalts-Hash
   im Dateinamen, `HubFontHashTests`).
 - **Farben:**
@@ -2438,6 +2457,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 ### 8.5 ClubHub (`src-clubhub/`, `clubhub.scss`)
 
+- Vorschaubild `public-clubhub/og-image.png` (1200 × 630, 1.220.2): nur Symbol, Name und „Interner Bereich des
+  Schachvereins“, nie ein Hinweis auf Kinder oder die Kartei. Vorlage `design/og-clubhub.html`.
 - Bild: **Karteikasten** — Kopf in Leinengrün mit Bereichen als Karteireitern, Karteiblatt mit roter Kopflinie,
   „heute“ als Textmarker. Hell/dunkel über `ThemeService`. Kein Service Worker.
 - **Farben:**
@@ -2559,6 +2580,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-27 | 1.220.4 | RookHub, Endspieltrainer: am Handy Karte direkt unter dem Brett, Hauptknopf bei 50-Züge-Remis und vergebenem Matt, gesperrte Stärke mit Grund (8.1). LeagueHub: gescheiterter Widerruf eines Teilen-Links steht über jeder Seite (8.4) | Meldung nach einem Fehlzug lag unter dem Bild; Text und Hauptknopf widersprachen sich; ein weiter gültiger Link darf nicht unbemerkt bleiben | Review 27.12., Claude |
+| 2026-12-27 | 1.220.2 | LeagueHub und ClubHub: eigene Vorschaubilder (8.4, 8.5), Aufbau wie bei RookHub (Motiv links, Name rechts) | Geteilte Links zeigten nur Text; ClubHub bleibt neutral, dort liegen Daten von Kindern | K41 |
 | 2026-12-26 | 1.220.0 | RookHub, Endspieltrainer: „Trickreicher Bot“ und „Menschlicher Gegner (Maia)“ als Schalter in der Karte (8.1) | Seltene Zusatzwahl, soll die Startstellungen nicht verdrängen | Issue #35, Claude |
 | 2026-12-26 | 1.218.0 | RookHub, Endspieltrainer: Fehler hält die Übung an, Wiederholen ist der Hauptknopf (8.1) | Gelernt wird an der Stelle, an der das Ergebnis kippt | Issue #33, Claude |
 | 2026-12-26 | 1.217.0 | RookHub, Endspieltrainer: Etappen als Umschalter über der Karte (8.1) | Drei Etappen gehören zu einem Endspiel, nicht zu drei Kacheln | Issue #32, Claude |
@@ -2575,6 +2598,10 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-25 | offen | RookHub, Repertoire: Tooltip der Farbmarke nennt die Herkunft; Snackbar, wenn die Farbe ein Schreibziel wegnimmt oder eine Kapitelfarbe nicht gespeichert wurde (8.1). LeagueHub, „Interessante Stellung“: Blättern stellt das Brett zurück (5.12) | „Automatisch erkannt“ stimmte nicht immer; nichts still ändern oder verlieren | Prüfung PR #26/#41 |
 | 2026-12-23 | offen | Nächste Aufgabe oder Linie beginnt überall ungedreht, auch bei gleicher Farbe: Fehler nachspielen, Trainerstunden, Repertoire- und Abweichungs-Trainer, „Stellungen üben“ im Gesamtbaum, Aufgabenblatt, Durchblättern (5.12) | Bisher nur an den Puzzle-Seiten, sonst nur beim Farbwechsel | Rückmeldung zu PR #22 |
 | 2026-12-25 | offen | RookHub, Video-Archiv: Videos aus geteilten Kursen stehen in denselben Listen, erkennbar an „Geteilt“ bzw. Symbol `group`, ohne Löschen und Herunterladen (8.1) | Wer einen Kurs geteilt bekommt, soll auch dessen Videos sehen | Betreiber |
+| 2026-12-24 | offen | RookHub, Gesamtbaum: Partien des gewählten Spielers zur Stellung; die Liste ersetzt die Zugliste, eine Partie die ganze Seite (8.1) | Von der Zahl zur Partie, ohne die Stellung zu verlieren | Nutzerwunsch 2026-12-24 |
+| 2026-12-24 | offen | RookHub, Gesamtbaum: Umschalter „Gegner / Vorbild“ für den gewählten Spieler, breit in der Spielerzeile, am Handy in den Optionen; dort über der Zugliste nur eine Statuszeile (8.1) | Sehen, was ein Vorbild in den eigenen Stellungen spielt; am Handy ist über der Liste kein Platz für zwei Schalter | Nutzerwunsch 24.12. |
+| 2026-12-24 | offen | RookHub, Gesamtbaum: Statistik von einem Spieler mit Filterzeile über der Zugliste (8.1) | Bei der Vorbereitung sehen, was der Gegner an jeder Stellung spielt | Nutzerwunsch 23.12. |
+| 2026-12-24 | offen | RookHub, Gesamtbaum: Zahl der Partien unter dem Anteil jedes Zugs, bei einem Spieler mit dem Jahr der letzten (8.1) | Prozent allein sagt nicht, ob ein Zug fünfmal oder fünfhundertmal gespielt wurde und ob noch aktuell | Nutzerwunsch 24.12. |
 | 2026-12-23 | offen | RookHub, Gesamtbaum und „Stellungen üben“ unter 600 px: fester Rahmen mit Brett als festem Bereich, vier Reiter unten, bei offenem Entwurf „Zurück/Verwerfen/Speichern“, beim Üben die Aktionen in der Leiste (4.6 Ausnahme, 8.1) | Brett und Aktionen bleiben am Handy stehen, nur die Liste bewegt sich | Nutzerwunsch 23.12. |
 | 2026-12-23 | offen | RookHub, Gesamtbaum: gespeichert, aber das Nachfragen ist zu Ende → eigener Text mit „Neu laden“; „Verwerfen“ beim Speichern gesperrt; eigener Hinweis für Züge über eine andere Zugfolge (8.1) | Keine Aktualisierung behaupten, die nicht läuft; den richtigen Grund nennen | Issue #6 |
 | 2026-12-23 | offen | RookHub, Gesamtbaum: nach dem Speichern zeigt der Entwurfskasten bis zum neuen Baum „Gespeichert, der Baum wird aktualisiert …“ ohne Knöpfe; die Nachfrage beim Verlassen gilt für beide Farben (8.1) | Gespeichertes sah wie ungespeichert aus | Issue #6 |

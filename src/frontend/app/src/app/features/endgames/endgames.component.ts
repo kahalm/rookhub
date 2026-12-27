@@ -1,15 +1,15 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { TranslatePipe } from '@ngx-translate/core';
-import { AuthService } from '../../core/auth.service';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { DuelSide, ENDGAME_DUELS, EndgameDuel, duelKey } from './endgame-duels';
-import { EndgameProgress, ThemeProgress } from './endgame-progress';
+import { ThemeProgress } from './endgame-progress';
 import { EndgameProgressComponent } from './endgame-progress.component';
+import { EndgameSync } from './endgame-sync.service';
 import { ENDGAME_THEMES, progressKey } from './endgame-themes';
 
-/** Endspieltrainer `/endgames`: Themen mit Fortschritt (Issue #30, Übersicht #37). Ohne Anmeldung, alles im Browser. */
+/** Endspieltrainer `/endgames`: Themen mit Fortschritt (Issue #30, Übersicht #37). Auch ohne Anmeldung; mit fünf Steinen über die Endspiel-Datenbank, sonst im Browser. */
 @Component({
   selector: 'app-endgames',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -18,6 +18,7 @@ import { ENDGAME_THEMES, progressKey } from './endgame-themes';
     <div class="endgames-page">
       <div class="header"><h1>{{ 'endgames.title' | translate }}</h1></div>
       <p class="intro">{{ 'endgames.intro' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'endgames.help' | translate" /></span></p>
+      @if (progress().full) { <p class="intro account-full">{{ 'endgames.accountFull' | translate }}</p> }
       <h2 class="section">{{ 'endgames.matesTitle' | translate }}</h2>
       <div class="themes">
         @for (t of themes; track t.id) {
@@ -27,7 +28,7 @@ import { ENDGAME_THEMES, progressKey } from './endgame-themes';
               <h3><a class="rh-tile-target" [routerLink]="['/endgames', t.id]">{{ 'endgames.themes.' + t.id + '.title' | translate }}</a></h3>
               <p>{{ 'endgames.themes.' + t.id + '.text' | translate }}</p>
               @for (s of t.stages ?? [null]; track s) {
-                <app-endgame-progress [progress]="progress.of(key(t, s))" [label]="s ? ('endgames.stages.' + s + '.title' | translate) : ''" />
+                <app-endgame-progress [progress]="progress().of(key(t, s))" [label]="s ? ('endgames.stages.' + s + '.title' | translate) : ''" />
               }
             </div>
           </mat-card>
@@ -71,10 +72,17 @@ export class EndgamesComponent {
   readonly duels = ENDGAME_DUELS;
   protected readonly sides: readonly DuelSide[] = ['strong', 'weak'];
   protected readonly key = progressKey;
-  protected readonly progress = new EndgameProgress(inject(AuthService).currentUser?.userId);
+  private readonly sync = inject(EndgameSync);
+  protected readonly progress = computed(() => {
+    this.sync.revision();
+    const store = this.sync.shown();
+    return { of: (key: string) => store.of(key), full: store.full };
+  });
+
+  constructor() { this.sync.request(); }
 
   /** Alle Startstellungen einer Seite zusammen, ohne Bestwert (der gehört zur einzelnen Art). */
   protected played(d: EndgameDuel, side: DuelSide): ThemeProgress {
-    return { solved: d.kinds[side].reduce((n, k) => n + this.progress.of(duelKey(d, side, k)).solved, 0), best: null };
+    return { solved: d.kinds[side].reduce((n, k) => n + this.progress().of(duelKey(d, side, k)).solved, 0), best: null };
   }
 }

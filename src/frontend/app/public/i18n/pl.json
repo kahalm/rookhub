@@ -4400,7 +4400,7 @@
         "t": "Trener końcówek",
         "p": [
           "Rozgrywaj podstawowe końcówki przeciwko botowi, który broni się jak najdłużej.",
-          "Masz figury i zaczynasz; bot gra samym królem. Mat wygrywa; pat, 50 posunięć bez bicia, trzykrotnie ta sama pozycja lub strata ostatniej figury to remis. Możesz cofać posunięcia, ale taka partia nie liczy się do najlepszego wyniku. Postęp jest zapisywany tylko na tym urządzeniu."
+          "Masz figury i zaczynasz; bot gra samym królem. Mat wygrywa; pat, 50 posunięć bez bicia, trzykrotnie ta sama pozycja lub strata ostatniej figury to remis. Możesz cofać posunięcia, ale taka partia nie liczy się do najlepszego wyniku. Z kontem twój postęp obowiązuje na wszystkich twoich urządzeniach, bez konta tylko na tym."
         ]
       },
       "games": {
@@ -4961,7 +4961,7 @@
   "endgames": {
     "title": "Trener końcówek",
     "intro": "Rozgrywaj podstawowe końcówki przeciwko botowi, który broni się jak najdłużej.",
-    "help": "Masz figury i zaczynasz; bot gra samym królem. Mat wygrywa; pat, 50 posunięć bez bicia, trzykrotnie ta sama pozycja lub strata ostatniej figury to remis. Możesz cofać posunięcia, ale taka partia nie liczy się do najlepszego wyniku. Postęp jest zapisywany tylko na tym urządzeniu.",
+    "help": "Masz figury i zaczynasz; bot gra samym królem. Mat wygrywa; pat, 50 posunięć bez bicia, trzykrotnie ta sama pozycja lub strata ostatniej figury to remis. Możesz cofać posunięcia, ale taka partia nie liczy się do najlepszego wyniku. Z kontem twój postęp obowiązuje na wszystkich twoich urządzeniach, bez konta tylko na tym.",
     "back": "Wróć do końcówek",
     "computing": "Obliczanie końcówki …",
     "tableFailed": "Nie udało się obliczyć końcówki na tym urządzeniu.",
@@ -4971,6 +4971,7 @@
     "shortest": "Najkrótszy mat",
     "perfect": "To najkrótszy możliwy mat.",
     "newBest": "Nowy najlepszy wynik!",
+    "accountFull": "Twoje konto nie może przyjąć więcej urządzeń. To, co tu rozwiążesz, zapisuje się tylko na tym urządzeniu.",
     "notSaved": "Nie udało się zapisać postępu na tym urządzeniu.",
     "takeBack": "Cofnij posunięcie",
     "takenBack": "Cofnięte: {{count}}",

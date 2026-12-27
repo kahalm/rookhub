@@ -31,6 +31,8 @@
   .play-layout { flex-direction: column; gap: 12px; }
   .board-section { width: min(100%, calc(100vh - 180px)); align-self: center; }
   .info-section { width: 100%; }
+  // Die Lage direkt unter das Brett: Meldung und Hauptknopf sollen am Handy ohne Scrollen zu sehen sein. Umschalter und Züge danach.
+  .stages, .moves { order: 1; }
 }
 @media (max-width: 768px) {
   .board-section { width: 100%; }

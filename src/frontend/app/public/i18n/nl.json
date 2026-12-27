@@ -4400,7 +4400,7 @@
         "t": "Eindspeltrainer",
         "p": [
           "Speel basiseindspelen uit tegen een bot die zich zo lang mogelijk verdedigt.",
-          "Jij hebt de stukken en begint; de bot speelt de kale koning. Mat wint; pat, 50 zetten zonder slaan, driemaal dezelfde stelling of het verlies van je laatste stuk is remise. Je kunt zetten terugnemen, maar zo'n partij telt niet voor je beste resultaat. De voortgang staat alleen op dit apparaat."
+          "Jij hebt de stukken en begint; de bot speelt de kale koning. Mat wint; pat, 50 zetten zonder slaan, driemaal dezelfde stelling of het verlies van je laatste stuk is remise. Je kunt zetten terugnemen, maar zo'n partij telt niet voor je beste resultaat. Met een account geldt je voortgang op al je apparaten, zonder account alleen op dit apparaat."
         ]
       },
       "games": {
@@ -4961,7 +4961,7 @@
   "endgames": {
     "title": "Eindspeltrainer",
     "intro": "Speel basiseindspelen uit tegen een bot die zich zo lang mogelijk verdedigt.",
-    "help": "Jij hebt de stukken en begint; de bot speelt de kale koning. Mat wint; pat, 50 zetten zonder slaan, driemaal dezelfde stelling of het verlies van je laatste stuk is remise. Je kunt zetten terugnemen, maar zo'n partij telt niet voor je beste resultaat. De voortgang staat alleen op dit apparaat.",
+    "help": "Jij hebt de stukken en begint; de bot speelt de kale koning. Mat wint; pat, 50 zetten zonder slaan, driemaal dezelfde stelling of het verlies van je laatste stuk is remise. Je kunt zetten terugnemen, maar zo'n partij telt niet voor je beste resultaat. Met een account geldt je voortgang op al je apparaten, zonder account alleen op dit apparaat.",
     "back": "Terug naar de eindspelen",
     "computing": "Eindspel wordt doorgerekend …",
     "tableFailed": "Het eindspel kon op dit apparaat niet worden doorgerekend.",
@@ -4971,6 +4971,7 @@
     "shortest": "Kortste mat",
     "perfect": "Dat is het kortst mogelijke mat.",
     "newBest": "Nieuw beste resultaat!",
+    "accountFull": "Je account kan geen apparaten meer opnemen. Wat je hier oplost, wordt alleen op dit apparaat opgeslagen.",
     "notSaved": "Je voortgang kon op dit apparaat niet worden opgeslagen.",
     "takeBack": "Zet terugnemen",
     "takenBack": "Teruggenomen: {{count}}",

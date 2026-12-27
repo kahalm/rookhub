@@ -4400,7 +4400,7 @@
         "t": "Treinador de finais",
         "p": [
           "Jogue finais básicos contra um bot que resiste o máximo possível.",
-          "Tem as peças e joga primeiro; o bot joga com o rei sozinho. O mate ganha; afogamento, 50 lances sem capturas, três vezes a mesma posição ou perder a última peça dão empate. Pode voltar atrás nos lances, mas essa partida não conta para o seu melhor resultado. O progresso fica só neste dispositivo."
+          "Tem as peças e joga primeiro; o bot joga com o rei sozinho. O mate ganha; afogamento, 50 lances sem capturas, três vezes a mesma posição ou perder a última peça dão empate. Pode voltar atrás nos lances, mas essa partida não conta para o seu melhor resultado. Com uma conta, o seu progresso vale em todos os seus dispositivos; sem conta, só neste."
         ]
       },
       "games": {
@@ -4961,7 +4961,7 @@
   "endgames": {
     "title": "Treinador de finais",
     "intro": "Jogue finais básicos contra um bot que resiste o máximo possível.",
-    "help": "Tem as peças e joga primeiro; o bot joga com o rei sozinho. O mate ganha; afogamento, 50 lances sem capturas, três vezes a mesma posição ou perder a última peça dão empate. Pode voltar atrás nos lances, mas essa partida não conta para o seu melhor resultado. O progresso fica só neste dispositivo.",
+    "help": "Tem as peças e joga primeiro; o bot joga com o rei sozinho. O mate ganha; afogamento, 50 lances sem capturas, três vezes a mesma posição ou perder a última peça dão empate. Pode voltar atrás nos lances, mas essa partida não conta para o seu melhor resultado. Com uma conta, o seu progresso vale em todos os seus dispositivos; sem conta, só neste.",
     "back": "Voltar aos finais",
     "computing": "A calcular o final …",
     "tableFailed": "Não foi possível calcular o final neste dispositivo.",
@@ -4971,6 +4971,7 @@
     "shortest": "Mate mais curto",
     "perfect": "É o mate mais curto possível.",
     "newBest": "Novo melhor resultado!",
+    "accountFull": "A sua conta não aceita mais dispositivos. O que resolver aqui fica guardado apenas neste dispositivo.",
     "notSaved": "Não foi possível guardar o seu progresso neste dispositivo.",
     "takeBack": "Voltar atrás um lance",
     "takenBack": "Anulados: {{count}}",

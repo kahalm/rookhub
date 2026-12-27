@@ -82,6 +82,22 @@ describe('RepertoireTreeComponent', () => {
     expect(fixture.nativeElement.querySelector('.child-results')).toBeNull();
   });
 
+  it('nennt auf Wunsch die Zahl der Partien und das Jahr der letzten', async () => {
+    const e4 = START_STATS.moves.find(m => m.san === 'e4')!;
+    const fixture = await render({ ...START_STATS, moves: [{ ...e4, games: 1, lastYear: '2024' }] });
+    expect(fixture.nativeElement.querySelector('.child-games')).toBeNull();
+
+    fixture.componentRef.setInput('gameCounts', true);
+    fixture.detectChanges();
+    const text = () => itemFor(fixture, 'e4').querySelector('.child-games')!.textContent!.replace(/\s+/g, ' ').trim();
+    expect(text()).toBe('repertoire.tree.gamesOne · repertoire.tree.lastPlayed');
+    expect(itemFor(fixture, 'b4').querySelector('.child-games')).withContext('ohne Partien').toBeNull();
+
+    fixture.componentRef.setInput('popularity', START_STATS);   // Explorer: kein Jahr
+    fixture.detectChanges();
+    expect(text()).toBe('repertoire.tree.games');
+  });
+
   it('mit Figurensymbolen nennt das aria-label der Zeile auch den Balken (es überdeckt dessen eigenes)', async () => {
     const [e4] = START_STATS.moves;
     setSanNotation('figurine');

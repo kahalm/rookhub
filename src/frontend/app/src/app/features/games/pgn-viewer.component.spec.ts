@@ -256,13 +256,14 @@ describe('PgnViewerComponent', () => {
     it('die Tippzonen zum Blättern liegen nur über dem Brett: die Knopfzeile darüber bleibt antippbar', async () => {
       const fixture = await phone();
       const el: HTMLElement = fixture.nativeElement;
+      const flip = el.querySelector<HTMLElement>('[data-testid="board-flip"]')!;
+      flip.scrollIntoView({ block: 'center', inline: 'nearest' });   // der Bericht eines roten Specs davor schiebt die Seite aus dem Fenster
       const square = el.querySelector('.cg-square')!.getBoundingClientRect();
       for (const zone of el.querySelectorAll('.board-tap')) {
         const z = zone.getBoundingClientRect();
         expect(Math.abs(z.top - square.top)).toBeLessThan(2);
         expect(Math.abs(z.bottom - square.bottom)).toBeLessThan(2);
       }
-      const flip = el.querySelector<HTMLElement>('[data-testid="board-flip"]')!;
       const r = flip.getBoundingClientRect();
       expect(flip.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))).toBeTrue();
       el.remove();

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -9,18 +9,19 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslatePipe } from '@ngx-translate/core';
 import { DrawShape } from 'chessground/draw';
 import { Key } from 'chessground/types';
-import { AuthService } from '../../core/auth.service';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
 import { PuzzleBoardComponent } from '../puzzles/puzzle-board.component';
-import { knightTarget } from './endgame-bot';
-import { EndgameEnd, EndgameGame, LostTime } from './endgame-game';
+import { tipMove } from './endgame-bot';
+import { keepFocus } from './endgame-focus';
+import { EndgameEnd, EndgameGame, LostMate, LostTime } from './endgame-game';
 import { EndgameProgress, NO_PROGRESS } from './endgame-progress';
 import { EndgameProgressComponent } from './endgame-progress.component';
 import { EndgameStart, randomStart } from './endgame-start';
+import { EndgameSync } from './endgame-sync.service';
 import { EndgameTables } from './endgame-tables';
 import { EndgameTablesService } from './endgame-tables.service';
 import { EndgameStage, EndgameTheme, progressKey, themeById } from './endgame-themes';
@@ -52,6 +53,8 @@ interface View {
   /** Meldung zum letzten eigenen Zug, solange der Nutzer wieder am Zug ist. */
   escaped: LostTime | null;
   firstLoss: LostTime | null;
+  /** Kein Matt mehr zu erzwingen: der Zug, der es vergab. */
+  lostMate: LostMate | null;
 }
 
 /** Übung eines Themas, `/endgames/:theme`: Brett, Bot, Ergebnis (docs/frontend/endspieltrainer.md). */
@@ -66,22 +69,31 @@ interface View {
 export class EndgamePlayComponent {
   private readonly tablesService = inject(EndgameTablesService);
   private readonly router = inject(Router);
-  private readonly store = new EndgameProgress(inject(AuthService).currentUser?.userId);
+  private readonly sync = inject(EndgameSync);
+  private readonly store = signal(this.sync.open());
 
   readonly theme = signal<EndgameTheme | null>(null);
   readonly failed = signal(false);
   readonly view = signal<View | null>(null);
   readonly start = signal<EndgameStart | null>(null);
-  readonly progress = signal(NO_PROGRESS);
-  readonly hard = signal(this.store.hard);
+  readonly hard = signal(this.store().hard);
   /** Einstellung geändert, während eine Partie läuft: sie gilt erst für die nächste Stellung. */
   readonly hardPending = computed(() => this.hard() !== this.playedHard() && !!this.view()?.userMoves && !this.view()?.end);
   readonly stage = signal<EndgameStage | null>(null);
-  readonly tip = signal(this.store.tip);
-  readonly covered = signal(this.store.covered);
+  readonly progress = computed(() => {
+    this.sync.revision();
+    const theme = this.theme();
+    return theme ? this.store().of(progressKey(theme, this.stage())) : NO_PROGRESS;
+  });
+  readonly tip = signal(this.store().tip);
+  readonly covered = signal(this.store().covered);
   readonly result = signal<{ saved: boolean; newBest: boolean } | null>(null);
   private readonly playedHard = signal(this.hard());
+  private readonly injector = inject(Injector);
+  private readonly status = viewChild<ElementRef<HTMLElement>>('status');
 
+  /** Wem die laufende Übung zählt: dem Konto, das sie begonnen hat. */
+  private played = this.store();
   private tables: EndgameTables | null = null;
   private game: EndgameGame | null = null;
   private botTimer?: ReturnType<typeof setTimeout>;
@@ -99,8 +111,7 @@ export class EndgamePlayComponent {
     this.theme.set(theme);
     this.failed.set(false);
     this.view.set(null);
-    this.stage.set(this.store.stage(theme));
-    this.showProgress();
+    this.stage.set(this.account().stage(theme));
     try {
       const tables = await this.tablesService.load(theme.material);
       if (this.theme() !== theme) return;   // inzwischen anderes Thema oder Seite verlassen
@@ -109,7 +120,24 @@ export class EndgamePlayComponent {
     } catch { if (this.theme() === theme) this.failed.set(true); }
   }
 
+  /** Für alles, was neu beginnt oder gespeichert wird: das jetzt angemeldete Konto. */
+  private account(): EndgameProgress {
+    const store = this.sync.current(this.store());
+    this.store.set(store);
+    return store;
+  }
+
+  /** Was inzwischen vom Konto kam, gilt ab hier und nie mitten in einer Partie. */
   newPosition(): void {
+    const store = this.account(), arrived = store.takeArrived(), theme = this.theme()!;
+    if (arrived('hard')) this.hard.set(store.hard);
+    if (arrived('tip')) this.tip.set(store.tip);
+    if (arrived('covered')) this.covered.set(store.covered);
+    if (arrived(theme.id)) this.stage.set(store.stage(theme));
+    this.place();
+  }
+
+  private place(): void {
     this.playedHard.set(this.hard());
     const stage = this.stage();
     this.begin(randomStart(this.tables![this.theme()!.material]!, !stage && this.hard(), Math.random, stage ?? 'free'));
@@ -119,6 +147,7 @@ export class EndgamePlayComponent {
 
   private begin(start: EndgameStart): void {
     clearTimeout(this.botTimer);
+    this.played = this.account();
     this.start.set(start);
     this.result.set(null);
     this.game = new EndgameGame(start, this.tables!);
@@ -127,26 +156,25 @@ export class EndgamePlayComponent {
 
   setHard(hard: boolean): void {
     this.hard.set(hard);
-    this.store.setHard(hard);
-    if (this.view()?.userMoves === 0) this.newPosition();
+    this.account().setHard(hard);
+    if (this.view()?.userMoves === 0) this.place();
   }
 
   setStage(stage: EndgameStage): void {
     this.stage.set(stage);
-    this.store.setStage(this.theme()!, stage);
-    this.showProgress();
-    this.newPosition();
+    this.account().setStage(this.theme()!, stage);
+    this.place();
   }
 
   setTip(tip: boolean): void {
     this.tip.set(tip);
-    this.store.setTip(tip);
+    this.account().setTip(tip);
     this.refresh();
   }
 
   setCovered(covered: boolean): void {
     this.covered.set(covered);
-    this.store.setCovered(covered);
+    this.account().setCovered(covered);
     this.refresh();
   }
 
@@ -161,22 +189,22 @@ export class EndgamePlayComponent {
     }, BOT_DELAY_MS);
   }
 
-  takeBack(): void {
+  takeBack(no?: number): void {
     clearTimeout(this.botTimer);
-    this.game?.takeBack();
+    this.game?.takeBack(no);
     this.refresh();
   }
+
+  /** Für Knöpfe, die mit dem Druck verschwinden können. */
+  protected keepFocus(): void { keepFocus(this.injector, this.status); }
 
   private finish(): void {
     const game = this.game!;
     if (game.end === 'mate') {
-      this.result.set(this.store.recordMate(progressKey(this.theme()!, this.stage()), game.userMoves - game.start.shortest, game.takebacks === 0));
-      this.showProgress();
+      this.result.set(this.played.recordMate(progressKey(this.theme()!, this.stage()), game.userMoves - game.start.shortest, game.takebacks === 0));
     }
     this.refresh();
   }
-
-  private showProgress(): void { this.progress.set(this.store.of(progressKey(this.theme()!, this.stage()))); }
 
   /** Markierungen der App: Patt → verwehrte Felder; sonst nach Wunsch gesperrte Felder und der Tipp. */
   private shapes(g: EndgameGame): DrawShape[] {
@@ -184,8 +212,8 @@ export class EndgamePlayComponent {
     const shapes: DrawShape[] = this.covered() ? g.takenSquares().map(orig => ({ orig, customSvg: { html: TAKEN } })) : [];
     if (this.tip() && this.stage()) {
       for (const orig of RIGHT_CORNERS[g.bishopColor]) shapes.push({ orig, brush: 'green' });
-      const knight = g.turn === 'w' ? knightTarget(g.fen, this.tables!) : null;
-      if (knight) shapes.push({ orig: knight.from, dest: knight.to, brush: 'green' });
+      const best = g.turn === 'w' ? tipMove(g.fen, this.tables!) : null;
+      if (best) shapes.push({ orig: best.from, dest: best.to, brush: 'green' });
     }
     return shapes;
   }
@@ -207,6 +235,8 @@ export class EndgamePlayComponent {
       movesLeft: g.movesLeft,
       shapes: this.shapes(g),
       escaped: g.turn === 'w' && !end ? g.escaped : null,
+      // Am Ende erklärt der Text den letzten Zug schon selbst (Patt, Figur geschlagen).
+      lostMate: g.turn === 'w' && !(end && g.lostMate?.last) ? g.lostMate : null,
       firstLoss: g.firstLoss,
     });
   }

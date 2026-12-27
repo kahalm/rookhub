@@ -125,6 +125,21 @@ public class PrepController : BaseApiController
             ? Ok(await cards.TreeAsync(l, color ?? "w", line, await FilterAsync(source, speeds, years, unsure), ct))
             : NotFound();
 
+    public const int DefaultTreeGames = 20;
+    public const int MaxTreeGames = 50;
+
+    /// <summary>Die Partien zur Stellung des Baums, seitenweise (<c>skip</c>, <c>take</c> 1–50, Vorgabe 20), jede mit PGN; sonst
+    /// Parameter wie <c>tree</c>.</summary>
+    [HttpGet("player/{id:int}/tree/games")]
+    [HasPermission(Permissions.PrepView)]
+    public async Task<IActionResult> TreeGames(int id, [FromQuery] string? color, [FromQuery] string? line, [FromQuery] string? source,
+        [FromQuery] string? speeds, [FromQuery] int? years, [FromQuery] bool? unsure, [FromQuery] bool? all, [FromQuery] bool? twin,
+        [FromQuery] int? skip, [FromQuery] int? take, [FromServices] PrepCardService cards, CancellationToken ct) =>
+        await cards.LoadAsync(id, all == true, twin == true, ct, years) is { } l
+            ? Ok(await cards.TreeGamesAsync(l, color ?? "w", line, await FilterAsync(source, speeds, years, unsure),
+                Math.Max(0, skip ?? 0), Math.Clamp(take ?? DefaultTreeGames, 1, MaxTreeGames), ct))
+            : NotFound();
+
     /// <summary>Die letzten Partien samt PGN zum Nachspielen; <c>color</c> w/s = nur mit dieser Farbe.</summary>
     [HttpGet("player/{id:int}/recent")]
     [HasPermission(Permissions.PrepView)]

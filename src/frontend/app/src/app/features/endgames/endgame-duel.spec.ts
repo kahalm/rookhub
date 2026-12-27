@@ -5,7 +5,7 @@ import { seeded } from '../../testing/seeded-random';
 import { chooseDuelMove, chooseHumanMove, chooseTrickyMove } from './endgame-duel-bot';
 import { DuelGame } from './endgame-duel';
 import { DUEL_POSITIONS, ENDGAME_DUELS, duelById, duelStart, transformed } from './endgame-duels';
-import { EndgameOracle, JudgedMove, Outcome, OracleUnavailable, TableOracle, TablebaseOracle, Verdict } from './endgame-oracle';
+import { EndgameOracle, TRICK_CANDIDATES, JudgedMove, Outcome, OracleUnavailable, TableOracle, TablebaseOracle, Verdict } from './endgame-oracle';
 import { QR_DRAW, queenRookTables } from './endgame-queen-rook';
 
 describe('Endspiele mit Figuren auf beiden Seiten', () => {
@@ -73,6 +73,22 @@ describe('Endspiele mit Figuren auf beiden Seiten', () => {
     await g.advance();
     expect(g.fen).toBe(start);
     expect([g.ready, g.takebacks, g.mistakes.length]).toEqual([true, 1, 0]);
+  });
+
+  it('nach „Weiterspielen“ gilt die neue Lage als Aufgabe, das Ziel der Partie bleibt', async () => {
+    const start = `${PHILIDOR} w - - 0 1`;
+    const g = new DuelGame({ fen: start, user: 'w' }, oracle);
+    await g.advance();
+    expect(g.task).toBe('win');
+    for (const bad of (await oracle.judge(start)).moves.filter(m => m.outcome === 0)) {
+      g.play(bad.from, bad.to);
+      expect(g.task).toBeNull();
+      g.goOn();
+      await g.advance(() => 0);
+      if (!g.end) break;
+      g.takeBack(); await g.advance();
+    }
+    expect([g.end, g.task, g.goal]).toEqual([null, 'hold', 'win']);
   });
 
   it('Durchhalten: der Turm verliert, gezählt werden die Züge bis zum Matt gegen die beste Verteidigung', async () => {
@@ -158,6 +174,7 @@ describe('Endspiele mit Figuren auf beiden Seiten', () => {
       await g.advance();
       expect(g.chances.map(c => [c.no, c.san])).toEqual([[1, 'd1d2']]);
       expect([g.goal, g.ready, g.passed]).toEqual(['try', true, false]);
+      expect(g.task).withContext('verrät die Chance nicht').toBe('try');
       g.play('a7', 'b7');
       expect(g.mistake?.before).toBe(1);
       expect(g.onlyMoves).toEqual({ found: 0, all: 1 });
@@ -176,7 +193,185 @@ describe('Endspiele mit Figuren auf beiden Seiten', () => {
     });
   });
 
+  it('50-Züge-Regel: ein Matt, das nicht mehr hineinpasst, gilt nur als theoretisch', async () => {
+    const at = async (clock: number, san: string) => {
+      const g = new DuelGame({ fen: `3r4/8/8/8/5KQ1/8/8/4k3 b - - ${clock} 60`, user: 'b' }, oracle);
+      await g.advance();
+      const m = (await oracle.judge(g.fen)).moves.find(x => x.san === san)!;
+      g.play(m.from, m.to);
+      return { g, m, left: 100 - Number(g.fen.split(' ')[4]) };
+    };
+    const tight = await at(90, 'Rd3');
+    expect(tight.m.mate).toBe(22);
+    expect([tight.g.mistake!.after, tight.g.mistake!.afterLate, tight.g.mistake!.beforeLate]).toEqual([-1, true, false]);
+    tight.g.goOn(); await tight.g.advance(() => 0);
+    expect([tight.g.task, tight.g.late]).toEqual(['resist', true]);
+    // Matt in 22 des Gegners am Zug braucht 43 Halbzüge: nach dem Zug darf der Zähler auf höchstens 57 stehen.
+    expect((await at(56, 'Rd3')).g.mistake!.afterLate).toBeFalse();
+    expect((await at(57, 'Rd3')).g.mistake!.afterLate).toBeTrue();
+  });
+
+  it('50-Züge-Regel: Hinweis, wenn die Züge für den Gewinn nicht mehr reichen', async () => {
+    const mate = (await oracle.judge(`${PHILIDOR} w - - 0 1`)).mate!;
+    const late = async (clock: number) => { const g = new DuelGame({ fen: `${PHILIDOR} w - - ${clock} 60`, user: 'w' }, oracle); await g.advance(); return g; };
+    expect((await late(100 - (2 * mate - 1))).late).toBeFalse();
+    const g = await late(100 - (2 * mate - 1) + 1);
+    expect([g.late, g.task]).toEqual([true, 'win']);
+    const bad = (await oracle.judge(g.fen)).moves.find(m => m.outcome === 0 && !m.san.includes('x'))!;
+    g.play(bad.from, bad.to);
+    expect(g.mistake!.beforeLate).toBeTrue();
+  });
+
+  it('kippt das Urteil, ohne dass jemand falsch zog („cursed“), gilt das alte weiter', async () => {
+    const START = '4k3/R7/8/3K4/3B4/8/8/3r4 b - - 0 1';
+    const j = (from: string, to: string, san: string, outcome: Outcome, mate: number | null = null): JudgedMove => ({ from, to, san, outcome, mate });
+    const byBoard: Record<string, Verdict> = {
+      '4k3/R7/8/3K4/3B4/8/8/3r4': { outcome: 0, mate: null, moves: [j('e8', 'd8', 'Kd8', 0)] },
+      '3k4/R7/8/3K4/3B4/8/8/3r4': { outcome: 1, mate: 60, moves: [j('d5', 'c6', 'Kc6', 1, 60), j('a7', 'a1', 'Ra1', 0)] },
+      '3k4/R7/2K5/8/3B4/8/8/3r4': { outcome: -1, mate: 59, moves: [j('d1', 'c1', 'Rc1+', -1, 59), j('d1', 'd4', 'Rxd4', -1, 40)] },
+    };
+    const judge = jasmine.createSpy('judge').and.callFake((fen: string) => Promise.resolve(byBoard[fen.split(' ')[0]]));
+    const g = new DuelGame({ fen: START, user: 'b' }, { judge }, (_, v) => v.moves[0]);
+    await g.advance();
+    g.play('e8', 'd8'); await g.advance();
+    expect(g.moves.map(m => m.san)).toEqual(['Kd8', 'Kc6']);
+    expect([g.task, g.chances.length]).toEqual(['hold', 0]);
+    g.play('d1', 'c1');
+    expect([g.mistake, g.mistakes.length]).toEqual([null, 0]);
+    g.takeBack(); await g.advance();
+    expect(g.task).withContext('auch nach dem Zurücknehmen').toBe('hold');
+  });
+
+  describe('Zugwahl ohne Quelle', () => {
+    it('verloren: ein sofortiges Remis durch dritte Wiederholung geht vor, auch beim trickreichen Bot', async () => {
+      const chess = new Chess('5Q2/7K/8/8/8/8/2k3r1/8 w - - 0 1');
+      for (const san of ['Qh6', 'Rd2', 'Qf8', 'Kd3', 'Qh6', 'Rc2', 'Qf8', 'Rd2', 'Qh6', 'Rc2', 'Qf8']) chess.move(san);
+      const v = oracle.now(chess.fen());
+      expect(v.outcome).toBe(-1);
+      for (const r of [0, 0.5, 0.99]) {
+        expect(chooseDuelMove(chess, v, () => r)!.san).toBe('Rd2');
+        expect((await chooseTrickyMove(chess, v, oracle, () => r))!.san).toBe('Rd2');
+      }
+    });
+
+    const FEN = '4k3/R7/8/3K4/3B4/8/8/3r4';
+    const m = (from: string, to: string, outcome: Outcome, mate: number | null = null): JudgedMove => ({ from, to, san: `${from}${to}`, outcome, mate });
+
+    it('mit der Mehrfigur rückt der eigene König heran, gleich welcher Zug zuerst in der Liste steht', () => {
+      const chess = new Chess(`${FEN} w - - 0 1`), away = m('d5', 'c4', 0), near = m('d5', 'd6', 0);
+      for (const moves of [[away, near], [near, away]]) for (const r of [0, 0.99])
+        expect(chooseDuelMove(chess, { outcome: 0, mate: null, moves }, () => r)!.to).toBe('d6');
+    });
+
+    it('verloren: bei gleich langem Widerstand bleiben König und Turm beisammen', () => {
+      const chess = new Chess(`${FEN} b - - 0 1`), apart = m('d1', 'h1', -1, 12), together = m('d1', 'd4', -1, 12), short = m('e8', 'd8', -1, 11);
+      for (const moves of [[apart, together, short], [short, together, apart]]) for (const r of [0, 0.99])
+        expect(chooseDuelMove(chess, { outcome: -1, mate: 12, moves }, () => r)!.to).toBe('d4');
+    });
+
+    it('zieht mit der Mehrfigur je nach Stärke manchmal ziellos: leicht 60 %, mittel 25 %, stark nie', () => {
+      const chess = new Chess(`${FEN} w - - 0 1`), v: Verdict = { outcome: 0, mate: null, moves: [m('d5', 'c4', 0), m('d5', 'd6', 0)] };
+      // Erster Wurf: ziellos oder nicht; zweiter: welcher Zug.
+      const pick = (strength: 'easy' | 'medium' | 'strong', first: number) => { const dice = [first, 0]; return chooseHumanMove(chess, v, strength, () => dice.shift() ?? 0)!.to; };
+      expect([pick('easy', 0.59), pick('easy', 0.61)]).toEqual(['c4', 'd6']);
+      expect([pick('medium', 0.24), pick('medium', 0.26)]).toEqual(['c4', 'd6']);
+      expect(pick('strong', 0)).toBe('d6');
+    });
+  });
+
   describe('Trickreicher Bot', () => {
+    /** Quelle, deren Antworten der Test einzeln freigibt. */
+    function gated(): { oracle: EndgameOracle; asked: string[]; answer(v: Verdict | Error): Promise<void> } {
+      const open: { yes(v: Verdict): void; no(e: Error): void }[] = [], asked: string[] = [];
+      return {
+        asked,
+        oracle: { judge: fen => { asked.push(fen); return new Promise((yes, no) => open.push({ yes, no })); } },
+        async answer(v) { const o = open.shift()!; if (v instanceof Error) o.no(v); else o.yes(v); await new Promise(r => setTimeout(r)); },
+      };
+    }
+    const j = (from: string, to: string, san: string, outcome: Outcome = 0, mate: number | null = null): JudgedMove => ({ from, to, san, outcome, mate });
+    const START = '4k3/R7/8/3K4/3B4/8/8/3r4 b - - 0 1';
+    const mine: Verdict = { outcome: 0, mate: null, moves: [j('e8', 'd8', 'Kd8')] };
+    const bots: Verdict = { outcome: 0, mate: null, moves: [j('d5', 'c6', 'Kc6'), j('d5', 'd6', 'Kd6')] };
+    const trap: Verdict = { outcome: 0, mate: null, moves: [j('d1', 'd2', 'Rd2'), j('d1', 'd3', 'Rd3', -1, 9)] };
+
+    async function thinking() {
+      const g = gated();
+      const game = new DuelGame({ fen: START, user: 'b' }, g.oracle, (c, v, r) => chooseTrickyMove(c, v, g.oracle, r));
+      const first = game.advance(); await g.answer(mine); await first;
+      game.play('e8', 'd8');
+      const pending = game.advance(() => 0);
+      await g.answer(bots);   // jetzt prüft der Bot seinen ersten Kandidaten
+      return { g, game, pending };
+    }
+
+    it('Zurücknehmen, während er rechnet: die alte Antwort verfällt ohne Fehler, und die Stellung bleibt', async () => {
+      const { g, game, pending } = await thinking();
+      game.takeBack();
+      await g.answer(trap); await g.answer(trap);
+      await expectAsync(pending).toBeResolvedTo(false);
+      expect(game.fen).toBe(START);
+    });
+
+    it('auch ein Ausfall, der erst nach dem Zurücknehmen kommt, zählt nicht mehr; ohne Zurücknehmen schon', async () => {
+      const g = gated(), game = new DuelGame({ fen: START, user: 'b' }, g.oracle);
+      const first = game.advance(); await g.answer(mine); await first;
+      game.play('e8', 'd8');
+      const stale = game.advance();
+      game.takeBack();
+      await g.answer(new OracleUnavailable(false));
+      await expectAsync(stale).toBeResolvedTo(false);
+      const current = game.advance();
+      const failed = expectAsync(current).toBeRejectedWithError(OracleUnavailable);
+      await g.answer(new OracleUnavailable(false));
+      await failed;
+    });
+
+    it('der Bot bekommt eine eigene Kopie samt Zugfolge', async () => {
+      const seen: { history: string[]; fen: string }[] = [];
+      const answers = [mine, bots, mine];
+      const game = new DuelGame({ fen: START, user: 'b' }, { judge: () => Promise.resolve(answers.shift()!) }, (c, v) => {
+        seen.push({ history: c.history(), fen: c.fen() });
+        c.undo();
+        return v.moves[0];
+      });
+      await game.advance();
+      game.play('e8', 'd8');
+      await game.advance();
+      expect(seen).toEqual([{ history: ['Kd8'], fen: '3k4/R7/8/3K4/3B4/8/8/3r4 w - - 1 2' }]);
+      expect(game.moves.map(m => m.san)).toEqual(['Kd8', 'Kc6']);
+    });
+
+    it('die Partie merkt sich, ob ein trickreicher Zug fiel; Zurücknehmen löscht ihn wieder', async () => {
+      const { g, game, pending } = await thinking();
+      expect(game.tricked).toBeFalse();
+      await g.answer(trap); await g.answer(trap); await g.answer(mine);
+      await pending;
+      expect(game.tricked).toBeTrue();
+      game.takeBack();
+      expect(game.tricked).toBeFalse();
+    });
+
+    it('findet er keine Falle, zieht er normal, und die Partie gilt nicht als trickreich', async () => {
+      const { g, game, pending } = await thinking();
+      const harmless: Verdict = { ...trap, moves: [trap.moves[0]] };
+      await g.answer(harmless); await g.answer(harmless); await g.answer(mine);
+      await pending;
+      expect(game.moves.length).toBe(2);
+      expect(game.tricked).toBeFalse();
+    });
+
+    it('verloren: stellt nichts ein, auch wenn danach die meisten Antworten falsch wären', async () => {
+      const chess = new Chess(START), judge = jasmine.createSpy('judge').and.resolveTo(trap);
+      const v: Verdict = { outcome: -1, mate: 30, moves: [j('d1', 'd4', 'Rxd4+', -1, 30), j('d1', 'd2', 'Rd2', -1, 20), j('e8', 'd8', 'Kd8', -1, 5)] };
+      expect((await chooseTrickyMove(chess, v, { judge }))!.san).toBe('Rd2');
+      expect(judge).toHaveBeenCalledTimes(1);   // Txd4 hängt, Kd8 hält zu kurz
+    });
+
+    it('ein Programmfehler der Quelle wird nicht als „ohne Tricks“ verschluckt', async () => {
+      await expectAsync(chooseTrickyMove(new Chess(START.replace(' b ', ' w ')), bots, { judge: () => Promise.reject(new TypeError('x')) })).toBeRejectedWithError(TypeError);
+    });
+
     const wrongShare = async (fen: string) => { const v = await oracle.judge(fen); return v.moves.filter(m => m.outcome < v.outcome).length / v.moves.length; };
 
     it('Turm gegen Dame: nimmt unter den ernsthaften Zügen den mit den meisten falschen Antworten und wird nicht viel kürzer', async () => {
@@ -194,12 +389,13 @@ describe('Endspiele mit Figuren auf beiden Seiten', () => {
       expect(tricky).toBeGreaterThan(plain);
     });
 
-    it('fragt höchstens drei Stellungen voraus und zieht ohne Tricks, wenn die Quelle ausfällt', async () => {
+    it('fragt höchstens zwei Stellungen voraus und zieht ohne Tricks, wenn die Quelle ausfällt', async () => {
       const chess = new Chess('4k3/R7/8/3K4/3B4/8/8/3r4 w - - 0 1');
       const v: Verdict = { outcome: 0, mate: null, moves: chess.moves({ verbose: true }).map(x => ({ from: x.from, to: x.to, san: x.san, outcome: 0, mate: null })) };
       const judge = jasmine.createSpy('judge').and.resolveTo({ outcome: 0, mate: null, moves: [] } as Verdict);
       expect(await chooseTrickyMove(chess, v, { judge })).not.toBeNull();
-      expect(judge).toHaveBeenCalledTimes(3);
+      expect(TRICK_CANDIDATES).toBe(2);
+      expect(judge).toHaveBeenCalledTimes(2);
       judge.and.rejectWith(new OracleUnavailable(true));
       expect(await chooseTrickyMove(chess, v, { judge })).not.toBeNull();
     });

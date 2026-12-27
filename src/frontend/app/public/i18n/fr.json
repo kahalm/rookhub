@@ -4400,7 +4400,7 @@
         "t": "Entraîneur de finales",
         "p": [
           "Jouez des finales de base contre un bot qui résiste le plus longtemps possible.",
-          "Vous avez les pièces et jouez en premier ; le bot joue le roi seul. Le mat gagne ; le pat, 50 coups sans prise, trois fois la même position ou la perte de votre dernière pièce donnent la nulle. Vous pouvez reprendre des coups, mais la partie ne compte alors pas pour votre meilleur résultat. La progression reste sur cet appareil."
+          "Vous avez les pièces et jouez en premier ; le bot joue le roi seul. Le mat gagne ; le pat, 50 coups sans prise, trois fois la même position ou la perte de votre dernière pièce donnent la nulle. Vous pouvez reprendre des coups, mais la partie ne compte alors pas pour votre meilleur résultat. Avec un compte, votre progression vaut sur tous vos appareils ; sans compte, sur celui-ci uniquement."
         ]
       },
       "games": {
@@ -4961,7 +4961,7 @@
   "endgames": {
     "title": "Entraîneur de finales",
     "intro": "Jouez des finales de base contre un bot qui résiste le plus longtemps possible.",
-    "help": "Vous avez les pièces et jouez en premier ; le bot joue le roi seul. Le mat gagne ; le pat, 50 coups sans prise, trois fois la même position ou la perte de votre dernière pièce donnent la nulle. Vous pouvez reprendre des coups, mais la partie ne compte alors pas pour votre meilleur résultat. La progression reste sur cet appareil.",
+    "help": "Vous avez les pièces et jouez en premier ; le bot joue le roi seul. Le mat gagne ; le pat, 50 coups sans prise, trois fois la même position ou la perte de votre dernière pièce donnent la nulle. Vous pouvez reprendre des coups, mais la partie ne compte alors pas pour votre meilleur résultat. Avec un compte, votre progression vaut sur tous vos appareils ; sans compte, sur celui-ci uniquement.",
     "back": "Retour aux finales",
     "computing": "Calcul de la finale …",
     "tableFailed": "La finale n'a pas pu être calculée sur cet appareil.",
@@ -4971,6 +4971,7 @@
     "shortest": "Mat le plus court",
     "perfect": "C'est le mat le plus court possible.",
     "newBest": "Nouveau meilleur résultat !",
+    "accountFull": "Votre compte ne peut plus accueillir d'autres appareils. Ce que vous résolvez ici est enregistré uniquement sur cet appareil.",
     "notSaved": "Votre progression n'a pas pu être enregistrée sur cet appareil.",
     "takeBack": "Reprendre le coup",
     "takenBack": "Repris : {{count}}",

@@ -13,15 +13,20 @@ export interface JudgedMove {
   outcome: Outcome;
   /** So viele Züge der Gewinnerseite fehlen danach noch bis zum Matt; `null` = remis oder unbekannt. */
   mate: number | null;
+  /** Vom trickreichen Bot wegen der vielen falschen Antworten gewählt, nicht als bester Zug. */
+  tricky?: true;
 }
 
 /** Urteil über eine Stellung aus Sicht der Seite am Zug. */
 export interface Verdict { outcome: Outcome; mate: number | null; moves: JudgedMove[]; }
 
+/** So viele Züge prüft der trickreiche Bot über die API voraus: das Limit je Besucher liegt bei 60 Anfragen in der Minute. */
+export const TRICK_CANDIDATES = 2;
+
 /** Kennt den theoretischen Wert jeder Stellung einer Übung: Tabelle im Browser oder Endspiel-Datenbank. */
 export interface EndgameOracle {
   judge(fen: string): Promise<Verdict>;
-  /** So viele eigene Züge darf der trickreiche Bot vorausprüfen (je einer Anfrage); Vorgabe 3. */
+  /** So viele eigene Züge darf der trickreiche Bot vorausprüfen (je eine Anfrage); Vorgabe {@link TRICK_CANDIDATES}. */
   readonly candidates?: number;
 }
 

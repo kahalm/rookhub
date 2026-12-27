@@ -31,7 +31,7 @@ public class ProfileService
     // email: Hinweis an die BISHERIGE Adresse, wenn der Reset-Anker wechselt.
     // discordLink: vermerkt eine frei gewordene Discord-ID samt bisherigem Konto (A1-011, Tabelle DiscordLinkReleases).
     // rooms: offene Analyseräume (Singleton) — die Kontolöschung hält sie an, solange sie Namen daraus entfernt.
-    // cache: Bremse der Passwortabfragen je Konto (AuthService.VerifyOwnPasswordAsync); config: eingetragenes Haus-Konto.
+    // cache: Bremse der Passwortabfragen je Konto (AuthService.VerifyOwnPasswordAsync) und Auth-Zustand der Tokens (AuthUserValidation); config: eingetragenes Haus-Konto.
     public ProfileService(AppDbContext db, IBackgroundTaskQueue taskQueue, ILogger<ProfileService> logger, BookAdminService bookAdmin,
         IEmailSender email, DiscordLinkService discordLink, IMemoryCache? cache = null, IConfiguration? config = null,
         AnalysisRoomHub? rooms = null)
@@ -446,6 +446,8 @@ public class ProfileService
             }
         }
         else erased = await EraseWithGuestsAsync(userId, rooms);
+        // Schon ausgegebene Tokens gelten sofort nicht mehr: ein zweites Gerät schriebe dem gelöschten Konto sonst noch bis zu 60 s Daten.
+        if (_cache is not null) foreach (var id in erased) AuthUserValidation.Invalidate(_cache, id);
         try { await rooms.FinishAsync(_db, erased); }
         catch (Exception ex)
         {
