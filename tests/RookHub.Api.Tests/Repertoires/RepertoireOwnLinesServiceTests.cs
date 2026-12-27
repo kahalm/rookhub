@@ -575,6 +575,32 @@ public class RepertoireOwnLinesServiceTests : IDisposable
         Assert.DoesNotContain("{", await OwnAsync(rep));
     }
 
+    /// <summary>Der Baum zeigt ein geändertes Zeichen sofort; die Zeichen der Kursdatei bleiben unberührt.</summary>
+    [Fact]
+    public async Task Note_ReplacesTheSignsOfTheOwnLinesInTheIndex()
+    {
+        var user = await UserAsync();
+        var rep = await RepertoireAsync(user);
+        await SaveAsync(user, rep, "d4 d5 c4 e6");
+        await SaveAsync(user, rep, "d4 d5 c4 c6");
+        var indexer = new RepertoirePositionIndexer(_db);
+        await indexer.IndexAsync(rep, CancellationToken.None);
+        _db.RepertoireIndexMarks.Add(new RepertoireIndexMark { KeyHash = 1, RepertoireId = rep, GameIndex = 0, Uci = "e2e4", Sign = 2 });
+        await _db.SaveChangesAsync();
+        var dto = new OwnLineDto { Moves = ["d4", "d5", "c4"], Color = "w" };
+        async Task<string[]> OwnMarksAsync() => (await _db.RepertoireIndexMarks.AsNoTracking().OrderBy(m => m.GameIndex).ToListAsync())
+            .Select(m => $"{m.Uci} {m.Sign} {m.Evaluation}").ToArray();
+
+        await _service.NoteAsync(user, rep, dto, new OwnLineNoteDto { Sign = "!", Evaluation = "±" });
+        Assert.Equal(["e2e4 2 0", "c2c4 1 16", "c2c4 1 16"], await OwnMarksAsync());
+        await _service.NoteAsync(user, rep, dto, new OwnLineNoteDto { Sign = "?!" });
+        Assert.Equal(["e2e4 2 0", "c2c4 6 0", "c2c4 6 0"], await OwnMarksAsync());
+
+        var state = await _db.RepertoireIndexStates.AsNoTracking().SingleAsync();
+        Assert.True(RepertoirePositionIndexer.IsFresh(state, (await StoredAsync(rep)).UpdatedAt));
+        Assert.Equal(RepertoireMarkIndex.CurrentVersion, state.MarksVersion);
+    }
+
     /// <summary>Der Zugpfad zeigt an jedem Zug, was dort steht, mit einer einzigen Anfrage.</summary>
     [Fact]
     public async Task Note_Read_NamesTheNotesOnTheWay()

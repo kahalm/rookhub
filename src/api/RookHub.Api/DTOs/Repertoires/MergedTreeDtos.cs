@@ -57,6 +57,19 @@ public class MergedTreeMoveDto
     public bool OwnFile { get; set; }
     /// <summary>Herkunft, die meisten Linien zuerst.</summary>
     public List<MergedTreeMoveSourceDto> Repertoires { get; set; } = new();
+    /// <summary>Zeichen an diesem Zug aus der angefragten Stellung, je Urteil ein Eintrag.</summary>
+    public List<MergedTreeMarkDto> Marks { get; set; } = new();
+}
+
+/// <summary>Ein Urteil über einen Zug und die Repertoires, die es so schreiben.</summary>
+public class MergedTreeMarkDto
+{
+    /// <summary>„!“, „?“, „!!“, „??“, „!?“ oder „?!“; sonst <c>null</c>.</summary>
+    public string? Sign { get; set; }
+    /// <summary>„=“, „∞“, „⩲“, „⩱“, „±“, „∓“, „+−“ oder „−+“; sonst <c>null</c>.</summary>
+    public string? Evaluation { get; set; }
+    /// <summary>Ids aus <see cref="MergedTreeResultDto.Repertoires"/>, in deren Reihenfolge.</summary>
+    public List<int> RepertoireIds { get; set; } = new();
 }
 
 public class MergedTreeMoveSourceDto

@@ -1897,7 +1897,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Antippen (44 px hoch) zeigt darunter Herkunft und Tiefe, ohne den Zug zu spielen. Züge ohne Wert haben kein Feld, die Spalte bleibt.
   **Zeichen aus den Repertoires**: das Zugzeichen direkt am Zug („Dc2!“), die Bewertung („±“) halbfett vorn in der zweiten Zeile.
   Schreiben die Repertoires Verschiedenes, steht keins davon; „Verschieden beurteilt“ (Knopf in der zweiten Zeile) klappt auf, wer was
-  schreibt. Ohne eigene Farbe, ohne Schalter; in der Grundstellung nur an eigenen Zügen.
+  schreibt. Ohne eigene Farbe, ohne Schalter; sie stehen zugleich mit der Liste da, auch in der Grundstellung.
   **Breit (ab 600 px) steht jeder Schalter dort, wo er wirkt**, immer als Symbolknopf (Name als Tooltip und `aria-label`, `aria-pressed`,
   an = `secondary-container`). *Seitenkopf*: was für die ganze Seite gilt (Farbe, Repertoires, Schreiben in, Statistik von). *Unter dem
   Brett*: Pfeile (`north_east`) und rechts „Ab hier trainieren“. *Zugzeile* rechts oben (dieselbe wie am Handy, einzeilig wischbar, Zurück als
@@ -2647,6 +2647,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-23 | offen | Nächste Aufgabe oder Linie beginnt überall ungedreht, auch bei gleicher Farbe: Fehler nachspielen, Trainerstunden, Repertoire- und Abweichungs-Trainer, „Stellungen üben“ im Gesamtbaum, Aufgabenblatt, Durchblättern (5.12) | Bisher nur an den Puzzle-Seiten, sonst nur beim Farbwechsel | Rückmeldung zu PR #22 |
 | 2026-12-25 | offen | RookHub, Video-Archiv: Videos aus geteilten Kursen stehen in denselben Listen, erkennbar an „Geteilt“ bzw. Symbol `group`, ohne Löschen und Herunterladen (8.1) | Wer einen Kurs geteilt bekommt, soll auch dessen Videos sehen | Betreiber |
 | 2026-12-25 | offen | RookHub, Gesamtbaum: Zeichen aus den Repertoires (!, ?!, ±) am Zug; bei verschiedenen Urteilen keins, sondern „Verschieden beurteilt“ zum Aufklappen (8.1) | Sehen, was der Kurs empfiehlt oder für einen Fehler hält, ohne ein falsches Einvernehmen zu zeigen | Issue #39 |
+| 2026-12-27 | offen | RookHub, Gesamtbaum: Zeichen aus den Repertoires erscheinen zugleich mit der Zugliste, auch in der Grundstellung (8.1) | Nachträglich aufspringende Zeichen lenken ab, und beim ersten Zug fehlten sie | Rückmeldung aus der Nutzung |
 | 2026-12-24 | offen | RookHub, Gesamtbaum: Kommentare zur Stellung als aufklappbare Zeile, am Handy im Reiter „Linien“ (8.1) | Lesen, was die eigenen Repertoires zu einer Stellung sagen, ohne jede Linie zu öffnen | Nutzerwunsch 2026-12-24 |
 | 2026-12-25 | offen | RookHub, Gesamtbaum: Kommentare, die um die Züge herum geschrieben sind, zeigen den Zug davor und danach halbfett (8.1) | Das Satzstück allein war nicht zu verstehen | Nutzerbefund 2026-12-25 |
 | 2026-12-25 | offen | RookHub, Gesamtbaum: eine Kommentar-Fundstelle nennt ihre Linie und öffnet sie (8.1) | Ein Kapitel hat viele Linien, der Text war dort nicht zu finden | Nutzerbefund 2026-12-25 |

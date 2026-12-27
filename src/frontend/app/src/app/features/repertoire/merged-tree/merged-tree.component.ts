@@ -13,7 +13,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, finalize, switchMap, timeout } from 'rxjs';
-import { MergedTreeMove, MergedTreeRepertoire, MergedTreeResult, PositionMark, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
+import { MergedTreeMove, MergedTreeRepertoire, MergedTreeResult, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
 import { apiErrorText } from '../../../core/api-error';
 import { AuthService } from '../../../core/auth.service';
 import { SnackbarService } from '../../../core/snackbar.service';
@@ -233,6 +233,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   readonly crumbs = computed(() => {
     const known = this.draft()?.knownUntil ?? Infinity;
     const scope = this.scope(), steps = this.steps(), sans = steps.map(s => s.san);
+    this.answer();   // mit ihr füllt sich `cache`, der selbst nicht beobachtbar ist
     return sans.map((san, i) => ({ san, depth: i + 1, draft: i >= known, sign: scope ? this.signsAt(scope, steps, i, i >= known) : '' }));
   });
 
@@ -240,7 +241,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   private signsAt(scope: RepertoireScope, steps: readonly TreeStep[], i: number, draft: boolean): string {
     const path = steps.slice(0, i + 1).map(s => s.san);
     if (draft) return noteSigns(this.moveNotes.draftNote(scope.color, path));
-    const listed = moveMarks(this.notes.known(steps[i - 1]?.fen ?? START_FEN, scope)).get(canonSan(steps[i].san));
+    const listed = moveMarks(this.cache.get(requestKey(steps[i - 1]?.fen ?? START_FEN, scope))).get(canonSan(steps[i].san));
     return noteSigns(listed ?? this.moveNotes.savedNote(scope.color, path));
   }
 
@@ -283,17 +284,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   readonly evaluations = computed(() => (this.display.evaluationOn() ? this.evaluation.evaluations() : null));
 
   /** Zeichen aus den Repertoires je Zug der Liste („Qc2!“). */
-  readonly marks = computed(() => moveMarks(this.steps().length > 0 ? this.notes.marks() : this.firstMoveMarks()));
-
-  /** In der Grundstellung läse der Server jede Linie. Dort stehen nur die Zeichen an eigenen Zügen, einzeln geholt. */
-  private readonly firstMoveMarks = computed((): PositionMark[] => {
-    const target = this.writeTarget(), color = this.scope()?.color;
-    if (!target || !color) return [];
-    return (this.answer()?.result.moves ?? []).flatMap(m => {
-      const note = this.moveNotes.savedNote(color, [m.san]);
-      return note?.sign || note?.evaluation ? [{ san: m.san, sign: note.sign, evaluation: note.evaluation, repertoires: [target.name] }] : [];
-    });
-  });
+  readonly marks = computed(() => moveMarks(this.answer()?.result));
 
   private readonly databaseMoves = computed((): TreeMove[] => {
     const settings = this.popularity.settings();
@@ -511,20 +502,12 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
       const fen = show ? this.answer()!.fen : '', sans = show ? this.shownMoves().map(m => m.san) : [];
       untracked(() => this.evaluation.show(fen, sans));
     });
-    effect(() => {
-      const a = this.answer(), scope = this.scope();
-      // In der Grundstellung läse der Server jede Linie, siehe `firstMoveMarks`.
-      const show = scope !== null && a !== null && !this.stale() && !this.gamesShown() && !isStart(a.fen) && a.result.moves.length > 0;
-      untracked(() => this.notes.showMarks(a?.fen ?? '', show ? scope : null));
-    });
-    // Zeichen an eigenen Zügen: am Zug auf dem Brett (Zugpfad), in der Grundstellung an den ersten Zügen der Liste.
+    // Zeichen an eigenen Zügen des Zugpfads: über einen Link geöffnet, sind die Listen davor noch nicht geladen.
     effect(() => {
       const target = this.writeTarget(), color = this.scope()?.color;
-      if (!target || !color || this.stale()) return;
+      if (!target || !color || this.stale() || !this.lastMoveInTree()?.ownFile) return;
       const sans = this.steps().map(s => s.san);
-      const paths = sans.length === 0 ? this.answer()!.result.moves.filter(m => m.ownFile).map(m => [m.san])
-        : this.lastMoveInTree()?.ownFile ? [sans] : [];
-      untracked(() => paths.forEach(path => this.moveNotes.loadSaved(target.id, color, path)));
+      untracked(() => this.moveNotes.loadSaved(target.id, color, sans));
     });
     let wasOpen = false;
     afterRenderEffect(() => {

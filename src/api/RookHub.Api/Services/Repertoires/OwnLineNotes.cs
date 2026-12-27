@@ -20,10 +20,10 @@ public static partial class OwnLineNotes
 {
     public const int MaxCommentLength = 2000;
 
-    private static readonly Dictionary<string, int> SignNags = new()
+    internal static readonly Dictionary<string, int> SignNags = new()
         { ["!"] = 1, ["?"] = 2, ["!!"] = 3, ["??"] = 4, ["!?"] = 5, ["?!"] = 6 };
 
-    private static readonly Dictionary<string, int> EvaluationNags = new()
+    internal static readonly Dictionary<string, int> EvaluationNags = new()
         { ["="] = 10, ["∞"] = 13, ["⩲"] = 14, ["⩱"] = 15, ["±"] = 16, ["∓"] = 17, ["+−"] = 18, ["−+"] = 19 };
 
     [GeneratedRegex(@"\{(?<c>[^}]*)\}|\$(?<n>\d{1,9})|(?<t>[^\s{}]+)|(?<x>[{}])", RegexOptions.NonBacktracking)]
@@ -86,7 +86,7 @@ public static partial class OwnLineNotes
         return (moves, notes);
     }
 
-    private static string? ValueOf(Dictionary<string, int> nags, int nag) => nags.FirstOrDefault(n => n.Value == nag).Key;
+    internal static string? ValueOf(Dictionary<string, int> nags, int nag) => nags.FirstOrDefault(n => n.Value == nag).Key;
 
     /// <summary>Kopfzeilen einer Partie und ihr Zugtext.</summary>
     public static (string Headers, string MoveText) Split(string game)

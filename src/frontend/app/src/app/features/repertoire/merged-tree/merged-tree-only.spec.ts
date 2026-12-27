@@ -65,7 +65,7 @@ describe('MergedTreeComponent: nur ein Repertoire', () => {
         { provide: SnackbarService, useValue: { quick: () => undefined, warn: () => undefined, info: () => undefined } },
         { provide: RepertoireShareService, useValue: { copyPgn } },
         { provide: RepertoireService, useValue: { mergedTree, getPgnText, saveOwnLine, ownLineNote: () => of({}),
-          positionComments: () => of({ pendingRepertoires: 0, truncated: false, comments: [], marks: [] }) } },
+          positionComments: () => of({ pendingRepertoires: 0, truncated: false, comments: [] }) } },
         { provide: RepertoireExplorerService, useValue: {
           sources: () => of({ online: true, local: false, localRatings: [], localSpeeds: [] }),
           effectiveSettings: () => of({ source: 'local', database: 'masters', ratings: [], speeds: [], thresholdPercent: 1 }),
