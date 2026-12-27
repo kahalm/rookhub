@@ -9322,7 +9322,8 @@
       "evidence": "Példák ({{count}})",
       "exceptions": "Kivételek ({{count}})",
       "counter": "Egyéb esetek ({{count}})",
-      "rephrase": "Mondd másképp ({{index}}/{{count}})",
+      "reasons": "Más indok ({{count}})",
+      "reasonsLabel": "Válassz indokot",
       "emptyTaken": "Ennél a beállításnál nincs több javaslat: mindet megtartottad vagy elvetetted.",
       "obvious": "Magától értetődő ({{count}})",
       "obviousDesc": "Különben a lépés nem lenne lehetséges, vagy egy tisztbe kerülne. Ezt nem kell külön megjegyezni."

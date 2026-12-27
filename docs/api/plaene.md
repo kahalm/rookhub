@@ -62,9 +62,12 @@ Kapitel. Festgehaltene Regeln gehören dem Konto: Besitzer und Empfänger haben 
   `z:<san>` = der Gegner hat gerade diesen Zug gespielt.
 - **Nie das Merkmal, das der Zug selbst erzeugt:** Merkmale der ziehenden Figur auf einem ihrer Zielfelder (beim
   König auch die Rochade) scheiden als Bedingung aus.
-- **Zuerst, was die Figur sieht** (`RepertoirePlanAnalysis.Sight.cs`): Trennen mehrere Bedingungen die Stellungen gleich, bleibt eine
-  übrig. Vorrang hat die, auf deren Feld die Figur vom Zielfeld aus wirkt („Lb2, wenn kein Bauer auf d4 steht“, nicht „auf g6“);
+- **Zuerst, was die Figur sieht** (`RepertoirePlanAnalysis.Sight.cs`): Trennen mehrere Bedingungen die Stellungen gleich, steht eine
+  vorn. Vorrang hat die, auf deren Feld die Figur vom Zielfeld aus wirkt („Lb2, wenn kein Bauer auf d4 steht“, nicht „auf g6“);
   sie darf dafür bis zu 10 Prozentpunkte Trefferquote schlechter sein. Danach zählt die Quote, dann, was man am schnellsten sieht.
+- **Andere Begründungen:** `same[]` (nur `where`) nennt bis zu vier weitere Merkmale, die genauso trennen, je mit `key`, `feature`,
+  `negated`; Zahlen und Belege sind die der Regel. Im Client wird jede eine eigene Regel (`withReasons`), wählbar unter „Andere
+  Begründung“ und einzeln zu übernehmen oder zu verwerfen.
 - Schlagzüge und der Normalfall (ein Zielfeld in mindestens 80 % der Stellungen) bekommen keine `where`-Regel;
   Zurückschlagen auf demselben Feld keine `reply`-Regel; eine Voraussetzung, die in mindestens 90 % der Linien steht,
   keine `order`-Regel.

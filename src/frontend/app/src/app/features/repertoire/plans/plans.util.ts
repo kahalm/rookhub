@@ -69,6 +69,11 @@ export function featureText(feature: string, negated: boolean, color: PlanColor)
 /** Regeln einer Entscheidung (gleiche `group`): die Formulierungen, die bei dieser Reglerstellung gelten. */
 export interface RuleGroup { group: string; kind: PlanRule['kind']; origin: string | null; rules: PlanRule[]; }
 
+/** Jede andere Begründung als eigene Regel hinter der, zu der sie gehört: Übernehmen und Verwerfen gelten dann je Begründung. */
+export function withReasons(chapter: PlanChapter): PlanChapter {
+  return { ...chapter, rules: chapter.rules.flatMap(({ same, ...rule }) => [rule, ...(same ?? []).map(s => ({ ...rule, ...s }))]) };
+}
+
 /** Regeln bis zur Stufe `level`, gebündelt nach Entscheidung, in der Reihenfolge des Servers. */
 export function ruleGroups(rules: readonly PlanRule[], level: number): RuleGroup[] {
   const groups = new Map<string, RuleGroup>();

@@ -1,3 +1,4 @@
+using RookHub.Api.DTOs.Repertoires;
 using RookHub.Api.Services.Repertoires;
 
 namespace RookHub.Api.Tests.Repertoires;
@@ -22,7 +23,10 @@ public class RepertoirePlanSightTests
 
         var bishop = rules.Where(r => r.Group == "w|c1|Bb2").ToList();
         Assert.Equal("w|c1|Bb2|m:Pd4|-", bishop[0].Key);
+        // Die andere geht nicht verloren: gleiche Zahlen, zur Auswahl unter derselben Regel, mit eigener Kennung.
         Assert.DoesNotContain(bishop, r => r.Feature == "o:Pg6");
+        Assert.Contains(new PlanReasonDto("w|c1|Bb2|o:Pg6|-", "o:Pg6", true), bishop[0].Same);
+        Assert.InRange(bishop[0].Same.Count, 1, RepertoirePlanAnalysis.MaxSame);
         Assert.Equal((3, 3, 0), (bishop[0].Hits, bishop[0].Total, bishop[0].Missed));
     }
 

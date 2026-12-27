@@ -9322,7 +9322,8 @@
       "evidence": "Evidence ({{count}})",
       "exceptions": "Exceptions ({{count}})",
       "counter": "Other cases ({{count}})",
-      "rephrase": "Say it differently ({{index}}/{{count}})",
+      "reasons": "Other reason ({{count}})",
+      "reasonsLabel": "Choose the reason",
       "emptyTaken": "No further suggestions at this setting: you have kept or dismissed them all.",
       "obvious": "Self-evident ({{count}})",
       "obviousDesc": "Otherwise the move would be impossible or would lose a piece. No need to memorise it."

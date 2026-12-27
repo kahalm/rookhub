@@ -86,7 +86,7 @@ describe('PlanRulesViewComponent', () => {
     expect(count(el, 'app-plan-spot-card')).toBe(0);
   });
 
-  it('„Anders sagen“ wechselt die Formulierung derselben Entscheidung und schließt die Stellen', () => {
+  it('„Andere Begründung“ stellt die Formulierungen derselben Entscheidung zur Wahl und schließt die Stellen', () => {
     const fixture = create(0, c => c.rules.push(testRule({ key: 'w|f8|Be7|o:Nf3|-', group: 'w|f8|Be7', feature: 'o:Nf3', negated: true })));
     const c = fixture.componentInstance;
     const el: HTMLElement = fixture.nativeElement;
@@ -96,12 +96,22 @@ describe('PlanRulesViewComponent', () => {
     el.querySelector<HTMLButtonElement>('app-plan-rule-spots .tools > button')!.click();
     fixture.detectChanges();
     expect(count(el, 'app-plan-spot-card')).toBe(2);
-    el.querySelector<HTMLButtonElement>('button.rephrase')!.click();
+    const toggle = el.querySelector<HTMLButtonElement>('button.reasons')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    fixture.detectChanges();
+    const options = el.querySelectorAll<HTMLInputElement>('mat-radio-button input');
+    expect([...options].map(o => o.checked)).toEqual([true, false]);
+    options[1].click();
     fixture.detectChanges();
     expect(c.current(group).key).toBe('w|f8|Be7|o:Nf3|-');
     expect(count(el, 'app-plan-spot-card')).toBe(0);
-    c.rephrase(group);
-    expect(c.index(group)).toBe(0);
+    // Fällt die gewählte weg, steht wieder die beste.
+    expect(c.current({ ...group, rules: group.rules.slice(0, 1) }).key).toBe('w|f8|Be7|o:Nc3|+');
+  });
+
+  it('bei nur einer Begründung gibt es nichts zu wählen', () => {
+    expect(count(create(0).nativeElement, 'button.reasons')).toBe(0);
   });
 
   it('ohne Speicher gibt es weder „Übernehmen“ noch „Meine Merkregeln“', () => {

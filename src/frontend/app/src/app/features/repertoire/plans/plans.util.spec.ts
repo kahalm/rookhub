@@ -2,7 +2,7 @@ import { Chess } from 'chess.js';
 import { PlanChapter, PlanEvent, PlanLine, PlanRule } from './plans.models';
 import {
   blackPly, boardFen, featureText, fenAt, lastMoveAt, ownOrigins, pieceAtStart, pieceOverview, ruleGroups, sequence, spotOf,
-  targetNote,
+  targetNote, withReasons,
 } from './plans.util';
 
 /** Eine erfundene Linie aus SAN-Zügen, mit Feldern und Stellung je Halbzug wie vom Server. */
@@ -143,5 +143,15 @@ describe('erster Zug des Turms vor und nach der Rochade', () => {
     const o = pieceOverview(chapter, 'h1');
     expect(o.first.map(t => [t.san, t.events.length, t.lines])).toEqual([['Re1', 2, 2]]);
     expect(targetNote(o, o.first[0])).toBe('only');
+  });
+});
+
+describe('withReasons', () => {
+  it('macht aus jeder anderen Begründung eine Regel mit eigener Kennung und denselben Belegen', () => {
+    const rule = testRule({ key: 'a', feature: 'm:Pd4', negated: true, hits: 3, evidence: [{ line: 0, ply: 4, lines: 1 }],
+      same: [{ key: 'b', feature: 'o:Pg6', negated: true }] });
+    const rules = withReasons({ ...testChapter(), rules: [rule, testRule({ key: 'c' })] }).rules;
+    expect(rules.map(r => r.key)).toEqual(['a', 'b', 'c']);
+    expect(rules[1]).toEqual({ ...rules[0], key: 'b', feature: 'o:Pg6' });
   });
 });

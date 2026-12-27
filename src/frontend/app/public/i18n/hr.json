@@ -9322,7 +9322,8 @@
       "evidence": "Primjeri ({{count}})",
       "exceptions": "Iznimke ({{count}})",
       "counter": "Ostali slučajevi ({{count}})",
-      "rephrase": "Reci drugačije ({{index}}/{{count}})",
+      "reasons": "Drugo obrazloženje ({{count}})",
+      "reasonsLabel": "Odaberi obrazloženje",
       "emptyTaken": "Uz ovu postavku nema daljnjih prijedloga: sve je preuzeto ili odbačeno.",
       "obvious": "Samo po sebi jasno ({{count}})",
       "obviousDesc": "Inače potez ne bi bio moguć ili bi stajao figuru. To ne treba posebno pamtiti."

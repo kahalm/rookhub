@@ -65,7 +65,12 @@ public sealed class PlanRuleDto
     public List<PlanSpotDto> Counter { get; set; } = new();
     /// <summary>Was sonst gespielt wird (SAN).</summary>
     public List<string> Otherwise { get; set; } = new();
+    /// <summary>Andere Merkmale, die die Stellungen genauso aufteilen (nur <c>where</c>, nur unter den Vorschlägen): gleiche Zahlen, gleiche Belege.</summary>
+    public List<PlanReasonDto> Same { get; set; } = new();
 }
+
+/// <summary>Eine andere Begründung derselben Regel, mit eigener Kennung zum Festhalten.</summary>
+public sealed record PlanReasonDto(string Key, string Feature, bool Negated);
 
 /// <summary>Alles, was die Seite „Pläne“ für ein Kapitel braucht. Gerechnet beim Aufruf aus der PGN, nichts davon ist gespeichert.</summary>
 public sealed class PlanChapterDto

@@ -1,7 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { PlanChapter, PlanChapters, PlanCompare, SavePlanRuleRequest, SavedPlanRule } from './plans.models';
+import { withReasons } from './plans.util';
 
 /** Seite „Pläne“ eines Repertoires (docs/api/plaene.md). */
 @Injectable({ providedIn: 'root' })
@@ -13,7 +14,8 @@ export class RepertoirePlansService {
   }
 
   chapter(repertoireId: number, chapter: string, variations = false): Observable<PlanChapter> {
-    return this.http.get<PlanChapter>(`/api/repertoires/${repertoireId}/plans`, { params: this.params(chapter, variations) });
+    return this.http.get<PlanChapter>(`/api/repertoires/${repertoireId}/plans`, { params: this.params(chapter, variations) })
+      .pipe(map(withReasons));
   }
 
   /** Zwei bis vier eigene Züge (englische SAN) gegenübergestellt. */

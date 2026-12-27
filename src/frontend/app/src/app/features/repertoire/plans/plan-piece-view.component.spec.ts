@@ -78,6 +78,21 @@ describe('PlanPieceViewComponent', () => {
     expect(create(2).nativeElement.querySelectorAll('app-plan-rule').length).toBe(2);
   });
 
+  it('lässt auch hier die Begründung wählen', () => {
+    const fixture = create(0);
+    const c = fixture.componentInstance;
+    const target = c.overview()!.first[0];
+    const first = c.ruleFor(target)!;
+    const chapter = c.chapter();
+    fixture.componentRef.setInput('chapter', { ...chapter, rules: [...chapter.rules, { ...first, key: 'w|f8|Be7|m:Pe6|+', feature: 'm:Pe6' }] });
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('button.reasons').click();
+    fixture.detectChanges();
+    fixture.nativeElement.querySelectorAll('mat-radio-button input')[1].click();
+    fixture.detectChanges();
+    expect(c.ruleFor(target)!.feature).toBe('m:Pe6');
+  });
+
   it('klappt lange Listen erst auf Wunsch ganz auf', () => {
     const fixture = create();
     const c = fixture.componentInstance;

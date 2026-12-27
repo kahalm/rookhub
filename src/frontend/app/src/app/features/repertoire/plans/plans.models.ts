@@ -40,6 +40,8 @@ export interface PlanRule {
   exceptions: PlanSpot[];
   counter: PlanSpot[];
   otherwise: string[];
+  /** Andere Merkmale mit genau denselben Zahlen und Belegen; {@link withReasons} macht daraus ganze Regeln. */
+  same?: { key: string; feature: string; negated: boolean }[];
 }
 
 export interface PlanChapter {

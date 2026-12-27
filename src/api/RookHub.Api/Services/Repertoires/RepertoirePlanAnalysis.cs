@@ -32,6 +32,8 @@ public sealed partial class RepertoirePlanAnalysis
     public const int MaxRulesPerKind = 40;
     public const int MaxSpots = 24;
     public const int MaxAlternatives = 4;
+    /// <summary>So viele Bedingungen mit genau derselben Aufteilung nennt eine Regel zusätzlich zur Auswahl.</summary>
+    public const int MaxSame = 4;
     public const int NoLevel = 99;
     public const string StartPlacement = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR";
     private const double Eps = 1e-9;
@@ -308,10 +310,12 @@ public sealed partial class RepertoirePlanAnalysis
             {
                 // Schlagzüge ergeben sich aus der Stellung, und der Normalfall braucht keine Bedingung.
                 if (san.Key.Contains('x') || san.Count() >= .8 * all.Count) continue;
-                foreach (var (feature, negated) in Conditions(all, san.Key, excluded))
+                foreach (var c in Conditions(all, san.Key, excluded))
                 {
-                    var rule = Where(group.Key, san.Key, feature, negated);
-                    if (rule.Level != NoLevel) rules.Add(rule);
+                    var rule = Where(group.Key, san.Key, c.Feature, c.Negated);
+                    if (rule.Level == NoLevel) continue;
+                    rule.Same = c.Same.Select(s => new PlanReasonDto(WhereKey(group.Key, san.Key, s.Feature, s.Negated), s.Feature, s.Negated)).ToList();
+                    rules.Add(rule);
                 }
             }
         }
@@ -329,8 +333,9 @@ public sealed partial class RepertoirePlanAnalysis
     }
 
     /// <summary>Bis zu vier Bedingungen, die die Stellungen mit <paramref name="san"/> von den übrigen trennen — jede teilt
-    /// die Stellungen anders auf (gleiche Aufteilung = dieselbe Aussage in anderen Worten, nur die beste bleibt).</summary>
-    private List<(string Feature, bool Negated)> Conditions(List<Ev> all, string san, HashSet<string> excluded)
+    /// die Stellungen anders auf. Bei gleicher Aufteilung zählt die beste, die übrigen stehen unter <c>Same</c>: Welche der Grund ist,
+    /// sagen die Zahlen nicht.</summary>
+    private List<Condition> Conditions(List<Ev> all, string san, HashSet<string> excluded)
     {
         int nA = all.Count(e => e.San == san), nB = all.Count - nA;
         if (nA < 2 || nB < 1) return [];
@@ -353,17 +358,25 @@ public sealed partial class RepertoirePlanAnalysis
             if (!f.StartsWith("z:", StringComparison.Ordinal) && Passes(loose, a2, b2, nA, nB))
                 candidates.Add((f, true, (a2 + b) / (double)all.Count + InSight(mine, f, true), Priority(f, true)));
         }
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        var result = new List<(string, bool)>();
+        var bySplit = new Dictionary<string, Condition>(StringComparer.Ordinal);
+        var result = new List<Condition>();
         foreach (var c in candidates.OrderByDescending(c => c.Score).ThenBy(c => c.Priority).ThenBy(c => c.Feature, StringComparer.Ordinal))
         {
             var signature = string.Concat(all.Select(e => Holds(e, c.Feature, c.Negated) ? '1' : '0'));
-            if (!seen.Add(signature)) continue;
-            result.Add((c.Feature, c.Negated));
-            if (result.Count == MaxAlternatives) break;
+            if (bySplit.TryGetValue(signature, out var best))
+            {
+                if (best.Same.Count < MaxSame) best.Same.Add((c.Feature, c.Negated));
+                continue;
+            }
+            if (result.Count == MaxAlternatives) continue;
+            result.Add(bySplit[signature] = new Condition(c.Feature, c.Negated, []));
         }
         return result;
     }
+
+    private sealed record Condition(string Feature, bool Negated, List<(string Feature, bool Negated)> Same);
+
+    private static string WhereKey(string origin, string san, string feature, bool negated) => $"w|{origin}|{san}|{feature}|{(negated ? "-" : "+")}";
 
     private static bool Passes((double Accuracy, double Precision, double Coverage, int Support) t, int a, int b, int nA, int nB) =>
         a >= t.Support && a + b > 0 && a / (double)(a + b) >= t.Precision - Eps && a >= t.Coverage * nA - Eps
@@ -394,7 +407,7 @@ public sealed partial class RepertoirePlanAnalysis
         var level = nA >= 2 && nB >= 1 ? LevelOf(WhereLevels, t => Passes(t, a, b, nA, nB)) : NoLevel;
         return new PlanRuleDto
         {
-            Key = $"w|{origin}|{san}|{feature}|{(negated ? "-" : "+")}",
+            Key = WhereKey(origin, san, feature, negated),
             Group = $"w|{origin}|{san}",
             Kind = "where",
             Origin = origin,

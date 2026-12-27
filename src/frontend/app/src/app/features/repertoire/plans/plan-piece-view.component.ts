@@ -9,6 +9,7 @@ import { PLAN_COMPARE_MAX, PlanChapter, PlanRule, START_PLACEMENT } from './plan
 import { PieceOverview, PieceTarget, boardFen, ownOrigins, pieceOverview, spotOf, targetNote } from './plans.util';
 import { PlanRuleComponent, sentenceParts } from './plan-rule.component';
 import { PlanRuleActionsComponent } from './plan-rule-actions.component';
+import { PlanRuleReasonsComponent } from './plan-rule-reasons.component';
 import { PlanSavedStore } from './plan-saved.store';
 import { PlanSpotCardComponent } from './plan-spot-card.component';
 
@@ -24,7 +25,7 @@ export const TARGET_PREVIEW = 4;
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatButtonModule, MatChipsModule, TranslatePipe, ChessBoardComponent, SanPipe, CountPipe, PlanRuleComponent,
-    PlanRuleActionsComponent, PlanSpotCardComponent],
+    PlanRuleReasonsComponent, PlanRuleActionsComponent, PlanSpotCardComponent],
   template: `
     <div class="two">
       <div class="left">
@@ -68,7 +69,8 @@ export const TARGET_PREVIEW = 4;
               </p>
               @if (ruleFor(t); as r) {
                 <app-plan-rule [rule]="r" [color]="chapter().color" [lineCount]="chapter().lines.length" [text]="saved?.get(r.key)?.text ?? null">
-                  <div class="rule-tools"><app-plan-rule-actions [ruleKey]="r.key" /></div>
+                  <div class="rule-tools"><app-plan-rule-actions [ruleKey]="r.key" />
+                    <app-plan-rule-reasons [rules]="rulesFor(t)" [current]="r.key" [color]="chapter().color" (pick)="choose(r, $event)" /></div>
                 </app-plan-rule>
               } @else {
                 <div class="note">
@@ -163,6 +165,8 @@ export class PlanPieceViewComponent {
   protected readonly saved = inject(PlanSavedStore, { optional: true });
   private readonly chosen = signal<string | null>(null);
   private readonly open = signal<ReadonlySet<string>>(new Set());
+  /** Gewählte Begründung je Entscheidung. */
+  private readonly reason = signal<ReadonlyMap<string, string>>(new Map());
 
   /** Alle eigenen Figuren, die im Kapitel ziehen, in Brettreihenfolge. */
   readonly movers = computed(() => {
@@ -204,16 +208,22 @@ export class PlanPieceViewComponent {
   pieceName(o: { piece: string }): string { return 'plans.piece.' + o.piece; }
   pieceParams(o: { origin: string }): Record<string, string> { return { square: o.origin, file: o.origin[0] }; }
 
-  /**
-   * Die Regel zu diesem Zielfeld: eine übernommene zuerst (auch unter der Reglerstellung), sonst die beste, die bei der
-   * Reglerstellung gilt und nicht verworfen ist.
-   */
-  ruleFor(t: PieceTarget): PlanRule | null {
+  /** Die Regeln zu diesem Zielfeld: nur die übernommene (auch unter der Reglerstellung), sonst alle, die bei der
+   * Reglerstellung gelten und nicht verworfen sind. */
+  rulesFor(t: PieceTarget): PlanRule[] {
     const origin = this.origin();
     const mine = this.chapter().rules.filter(r => r.kind === 'where' && r.origin === origin && r.san === t.san);
-    return mine.find(r => this.saved?.isKept(r.key))
-      ?? mine.find(r => r.level <= this.level() && !this.saved?.isDismissed(r.key)) ?? null;
+    const kept = mine.find(r => this.saved?.isKept(r.key));
+    return kept ? [kept] : mine.filter(r => r.level <= this.level() && !this.saved?.isDismissed(r.key));
   }
+
+  /** Die gezeigte: die unter „Andere Begründung“ gewählte, sonst die beste. */
+  ruleFor(t: PieceTarget): PlanRule | null {
+    const rules = this.rulesFor(t);
+    return rules.find(r => r.key === this.reason().get(r.group)) ?? rules[0] ?? null;
+  }
+
+  choose(rule: PlanRule, key: string): void { this.reason.set(new Map(this.reason()).set(rule.group, key)); }
 
   isOpen(t: PieceTarget): boolean { return this.open().has(this.origin() + t.san); }
 

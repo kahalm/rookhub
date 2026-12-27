@@ -8,6 +8,7 @@ import { PlanChapter, PlanRule, PlanRuleKind } from './plans.models';
 import { RuleGroup, ruleGroups } from './plans.util';
 import { PlanRuleComponent } from './plan-rule.component';
 import { PlanRuleActionsComponent } from './plan-rule-actions.component';
+import { PlanRuleReasonsComponent } from './plan-rule-reasons.component';
 import { PlanRuleSpotsComponent } from './plan-rule-spots.component';
 import { PlanSavedListComponent } from './plan-saved-list.component';
 import { PlanSavedStore } from './plan-saved.store';
@@ -19,14 +20,14 @@ const isObvious = (g: RuleGroup): boolean => g.rules.every(r => !!r.obvious);
 /**
  * Ansicht „Merkregeln“: oben die übernommenen Regeln des Kapitels, darunter die Vorschläge in vier Abschnitten. Jede
  * Regel nennt ihre Zahlen; Belege und Ausnahmen klappen als Stellungen auf. Gibt es zu einer Entscheidung mehrere
- * Formulierungen, wechselt „Anders sagen“. Übernommene und verworfene Regeln stehen nicht mehr unter den Vorschlägen.
+ * Begründungen, stehen sie unter „Andere Begründung“ zur Wahl. Übernommene und verworfene Regeln stehen nicht mehr unter den Vorschlägen.
  */
 @Component({
   selector: 'app-plan-rules-view',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgTemplateOutlet, MatButtonModule, MatIconModule, TranslatePipe, CountPipe, PlanRuleComponent, PlanRuleActionsComponent,
-    PlanRuleSpotsComponent, PlanSavedListComponent],
+    PlanRuleReasonsComponent, PlanRuleSpotsComponent, PlanSavedListComponent],
   template: `
     @if (saved) { <app-plan-saved-list [chapter]="chapter()" /> }
     @if (total() === 0) {
@@ -62,12 +63,7 @@ const isObvious = (g: RuleGroup): boolean => g.rules.every(r => !!r.obvious);
     <app-plan-rule [rule]="r" [color]="chapter().color" [lineCount]="chapter().lines.length">
       <app-plan-rule-spots [chapter]="chapter()" [rule]="r">
         <app-plan-rule-actions [ruleKey]="r.key" />
-        @if (g.rules.length > 1) {
-          <button mat-button type="button" class="rephrase" (click)="rephrase(g)">
-            <mat-icon>autorenew</mat-icon>
-            {{ 'plans.rules.rephrase' | translate: { index: index(g) + 1, count: g.rules.length } }}
-          </button>
-        }
+        <app-plan-rule-reasons [rules]="g.rules" [current]="r.key" [color]="chapter().color" (pick)="choose(g, $event)" />
       </app-plan-rule-spots>
     </app-plan-rule>
     </ng-template>
@@ -89,7 +85,7 @@ export class PlanRulesViewComponent {
   readonly level = input(0);
   protected readonly saved = inject(PlanSavedStore, { optional: true });
 
-  private readonly chosen = signal<ReadonlyMap<string, number>>(new Map());
+  private readonly chosen = signal<ReadonlyMap<string, string>>(new Map());
 
   /** Vorschläge ohne das, was schon festgehalten ist: eine übernommene Regel nimmt ihre ganze Entscheidung mit, eine verworfene nur sich. */
   private readonly open = computed(() => {
@@ -110,11 +106,8 @@ export class PlanRulesViewComponent {
   /** Stehen nur deshalb keine Vorschläge da, weil alle festgehalten sind? */
   readonly taken = computed(() => this.total() === 0 && ruleGroups(this.chapter().rules, this.level()).some(g => !isObvious(g)));
 
-  /** Welche Formulierung der Entscheidung gerade steht (bleibt in den Grenzen, wenn der Regler welche wegnimmt). */
-  index(g: RuleGroup): number { return (this.chosen().get(g.group) ?? 0) % g.rules.length; }
-  current(g: RuleGroup): PlanRule { return g.rules[this.index(g)]; }
+  /** Die gewählte Begründung der Entscheidung, sonst die beste (auch wenn Regler oder „Verwerfen“ die gewählte wegnehmen). */
+  current(g: RuleGroup): PlanRule { return g.rules.find(r => r.key === this.chosen().get(g.group)) ?? g.rules[0]; }
 
-  rephrase(g: RuleGroup): void {
-    this.chosen.set(new Map(this.chosen()).set(g.group, (this.index(g) + 1) % g.rules.length));
-  }
+  choose(g: RuleGroup, key: string): void { this.chosen.set(new Map(this.chosen()).set(g.group, key)); }
 }

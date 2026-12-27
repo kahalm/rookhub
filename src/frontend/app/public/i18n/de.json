@@ -9322,7 +9322,8 @@
       "evidence": "Belege ({{count}})",
       "exceptions": "Ausnahmen ({{count}})",
       "counter": "Andere Fälle ({{count}})",
-      "rephrase": "Anders sagen ({{index}}/{{count}})",
+      "reasons": "Andere Begründung ({{count}})",
+      "reasonsLabel": "Begründung auswählen",
       "emptyTaken": "Keine weiteren Vorschläge bei dieser Einstellung: Du hast alle übernommen oder verworfen.",
       "obvious": "Selbstverständlich ({{count}})",
       "obviousDesc": "Sonst ginge der Zug nicht oder kostete eine Figur. Das muss man sich nicht extra merken."
