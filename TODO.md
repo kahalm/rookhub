@@ -364,9 +364,9 @@ _Nutzen mittel_
       `GuessScoring` gibt bis zu 2 Punkte, in ruhigen Stellungen auch für Patzer. Zuerst per Abfrage gegen
       `CandidatesJson` zählen, wie oft das vorkam; danach wohl höchstens „schlechter“ (0 Punkte).
 
-- [ ] **M13 · Mehrdeutige Orte, Stufe 1: messen und nachlaufen**
-      Neue und neu verortete Turniere bekommen den Pin seit 1.201.0 von selbst, der Bestand nicht. Auf Dev
-      `geocode-missing` ohne `force` laufen lassen und Pins vorher und nachher vergleichen, danach auf Prod (Schritt des
+- [ ] **M13 · Turnierorte: Nachlauf auf Prod**
+      Dev ist nachgelaufen (27.12.: 431 neue Pins, kein vorhandener verändert, 3 falsch). Lange Ortsnamen sind seit
+      1.223.3 behoben, deshalb auf Prod `geocode-missing` mit `force` laufen lassen und vergleichen (Schritt des
       Betreibers). [Einzelheiten](docs/todo-archiv.md#k3)
 - [ ] **M14 · Crawler: VPN-Wechsel nachzählen**
       Der Fix (1 s Leerlaufzeit, eine Wiederholung) liegt im Crawler. Nach dem Crawler-Tag eine Woche „VPN rotation

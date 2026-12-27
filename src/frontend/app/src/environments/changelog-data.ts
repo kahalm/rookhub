@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.223.3', date: '2026-12-27', changes: [
+      {
+        en: 'Tournament calendar: places with long names such as “São Martinho do Porto” are now found. Before, the map pin could land on a shorter namesake hundreds of kilometres away.',
+        de: 'Turnierkalender: Orte mit langen Namen wie „São Martinho do Porto“ werden jetzt gefunden. Bisher konnte der Punkt auf der Karte bei einem kürzeren Namensvetter landen, Hunderte Kilometer entfernt.',
+      },
+    ],
+  },
+  {
     version: '1.223.2', date: '2026-12-27', changes: [
       {
         en: 'Endgame trainer: with the phone turned sideways, on a tablet and with a large interface size, board, message and main button now fit on the screen together.',
