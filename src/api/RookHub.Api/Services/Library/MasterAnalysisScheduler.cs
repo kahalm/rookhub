@@ -293,9 +293,8 @@ public class MasterAnalysisScheduler : BackgroundService, IBackgroundJobInfo
         while (true)
         {
             var commented = !_uncommentedPhase;
-            var q = db.LibraryGames.AsNoTracking()
-                .Where(g => g.Status != LibraryGameStatus.Rejected && g.Status != LibraryGameStatus.Duplicate
-                    && g.Id > _cursor
+            var q = db.LibraryGames.AsNoTracking().Listed()
+                .Where(g => g.Id > _cursor
                     && !db.GameAnalyses.Any(a => a.LibraryGameId == g.Id));
             q = commented
                 ? q.Where(g => g.CommentedPlies > 0)

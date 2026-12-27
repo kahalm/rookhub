@@ -18,7 +18,7 @@ import { ChapterColorOverrides, TRAINING_LINES_ALL, TRAINING_LINES_KEY, TRAINING
 interface Want { repertoire: number | null; color: 'w' | 'b' | null }
 
 /**
- * Abschnitt „Trainingslinien" der Spielerkarte (Wunsch 2026-10-07): die Linien eines eigenen Repertoires (nur „Für Extension
+ * Abschnitt „Trainingslinien" der Spielerkarte (Wunsch 2026-10-07): die Linien eines eigenen Repertoires (nur „Für RepCheck
  * und Vorbereitung verwenden"), gereiht danach, wie wahrscheinlich DIESER Gegner sie aufs Brett bringt — gemessen an seinen
  * Partien (Filter der Karte). Je Linie „Trainieren" (Trainer der Haupt-App mit `?line=`), dazu „Alle in dieser Reihenfolge
  * trainieren" (`?opponent=`: der Trainer holt dieselben Linien und sortiert danach). Von LeagueHub aus per Einmal-Code
@@ -639,7 +639,7 @@ const GERMAN: Record<string, string> = {
   'playerCard.lines.against': 'Trainingslinien gegen {{who}}',
   'playerCard.lines.title': 'Trainingslinien',
   'playerCard.lines.sub': '— deine Linien, wahrscheinlichste zuerst',
-  'playerCard.lines.noRepertoire': 'Kein Repertoire ist für die Vorbereitung freigegeben. In RookHub unter „Repertoires“ → Bearbeiten „Für Extension und Vorbereitung verwenden“ anhaken.',
+  'playerCard.lines.noRepertoire': 'Kein Repertoire ist für die Vorbereitung freigegeben. In RookHub unter „Repertoires“ → Bearbeiten „Für RepCheck und Vorbereitung verwenden“ anhaken.',
   'playerCard.lines.repertoire': 'Repertoire',
   'playerCard.lines.count': 'Linien',
   'playerCard.lines.countAll': 'Alle',

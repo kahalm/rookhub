@@ -4,7 +4,7 @@ using Chess;
 namespace RookHub.Api.Services.Repertoires;
 
 /// <summary>
-/// Die Kommentare EINER Linie zu einer Stellung und die Zeichen an den Zügen, die sie dort spielt.
+/// Die Kommentare EINER Linie zu einer Stellung (<see cref="Read"/>) und die Zeichen an allen ihren Zügen (<see cref="Marks"/>).
 ///
 /// <para>Zerlegt wird mit den Token von <see cref="PgnTreeMerger"/>, zugeordnet nach dessen Regeln: ein Kommentar nach einem Zug
 /// gehört zur Stellung nach dem Zug, einer vor dem ersten Zug zur Startstellung, einer am Anfang einer Variante zur Stellung,
@@ -28,13 +28,11 @@ internal static partial class PositionCommentReader
     /// <param name="MoveAfter">Zug, in den der Satz hineinläuft („4...d5“).</param>
     public readonly record struct Comment(string Text, bool IsVariation, int Ply, string? MoveBefore = null, string? MoveAfter = null);
 
-    /// <summary>Ein Zug aus der gesuchten Stellung mit seinen Zeichen; mindestens eines ist gesetzt.</summary>
-    /// <param name="San">Ohne Zeichen und ohne Schach.</param>
+    /// <summary>Ein Zug mit seinen Zeichen; mindestens eines ist gesetzt.</summary>
+    /// <param name="From">Hash der Stellung vor dem Zug (<see cref="RepertoirePositionIndexer.HashKey"/>).</param>
     /// <param name="Sign">„!“, „?“, „!!“, „??“, „!?“ oder „?!“.</param>
     /// <param name="Evaluation">„=“, „∞“, „⩲“, „⩱“, „±“, „∓“, „+−“ oder „−+“.</param>
-    public readonly record struct Mark(string San, string? Sign, string? Evaluation);
-
-    public readonly record struct Reading(List<Comment> Comments, List<Mark> Marks);
+    public readonly record struct Mark(long From, string Uci, string? Sign, string? Evaluation);
 
     private static readonly Dictionary<int, string> Signs = new() { [1] = "!", [2] = "?", [3] = "!!", [4] = "??", [5] = "!?", [6] = "?!" };
 
@@ -73,16 +71,35 @@ internal static partial class PositionCommentReader
     /// <param name="section">Ein PGN-Abschnitt mit seinen Köpfen.</param>
     /// <param name="key">Gesuchte Stellung (<see cref="RepertoireReach.Key"/>).</param>
     /// <param name="replay">Arbeitsdeckel über alle Linien der Anfrage; ist er erreicht, bleibt es bei den bisherigen Funden.</param>
-    public static Reading Read(string section, string key, ReplayBudget? replay = null)
+    public static List<Comment> Read(string section, string key, ReplayBudget? replay = null)
     {
         var found = new List<Comment>();
-        var marks = new List<Mark>();
-        var reading = new Reading(found, marks);
         var moveText = PgnMoveTree.ExtractMovetext(section);
-        if (moveText.AsSpan().IndexOfAny("{$!?=∞⩲⩱±∓+") < 0) return reading;
+        if (moveText.Contains('{')) Walk(section, PgnTreeMerger.Tokens(moveText).ToList(), key, found, null, replay);
+        return found;
+    }
+
+    /// <summary>Alle Züge der Linie samt Varianten, die ein Zeichen tragen. Gespielt wird nur bis zum letzten davon, eine Linie ohne Zeichen
+    /// gar nicht.</summary>
+    /// <inheritdoc cref="Read" path="/param"/>
+    public static List<Mark> Marks(string section, ReplayBudget? replay = null)
+    {
+        var marks = new List<Mark>();
+        var moveText = PgnMoveTree.ExtractMovetext(section);
+        if (moveText.AsSpan().IndexOfAny("$!?=∞⩲⩱±∓+") < 0) return marks;
+        var tokens = PgnTreeMerger.Tokens(moveText).ToList();
+        var end = tokens.FindLastIndex(t => t.Kind == 'n' || (t.Kind == 'm' && (t.Value[^1] is '!' or '?' || WrittenEvaluations.ContainsKey(t.Value))));
+        if (end >= 0) Walk(section, tokens, null, null, marks, replay, end);
+        return marks;
+    }
+
+    /// <param name="last">Hinter diesem Token gibt es nichts mehr zu finden.</param>
+    private static void Walk(string section, List<(char Kind, string Value)> tokens, string? key, List<Comment>? found, List<Mark>? marks,
+        ReplayBudget? replay, int last = int.MaxValue)
+    {
         var startFen = PgnMoveTree.StartFenOf(section);
         var board = RepertoireLineSource.BoardFor(startFen);
-        if (board == null) return reading;
+        if (board == null) return;
 
         var stack = new Stack<Sequence>();
         var main = new Sequence();
@@ -93,6 +110,7 @@ internal static partial class PositionCommentReader
 
         void Take(string comment)
         {
+            if (found == null) return;
             var text = PgnTreeMerger.PlainText(comment);
             if (text.Length == 0) return;
             // Reste um die Züge herum („,“, „.“, „(“) und Aufzählungspunkte vor Varianten („•“) sagen nichts, „!?“ oder „±“ schon.
@@ -106,8 +124,7 @@ internal static partial class PositionCommentReader
             if (EndsMidSentence().IsMatch(text)) open = found.Count - 1;
         }
 
-        var tokens = PgnTreeMerger.Tokens(moveText).ToList();
-        for (var t = 0; t < tokens.Count; t++)
+        for (var t = 0; t < tokens.Count && t <= last; t++)
         {
             var (kind, value) = tokens[t];
             switch (kind)
@@ -135,7 +152,7 @@ internal static partial class PositionCommentReader
                     now = stack.Pop();
                     if (!now.Dead && now.Last != null)
                     {
-                        if (replay?.Take(ply) == false) return reading;
+                        if (replay?.Take(ply) == false) return;
                         board.Move(now.Last);
                         ply++;
                     }
@@ -145,27 +162,26 @@ internal static partial class PositionCommentReader
                     var san = value.TrimEnd('!', '?', '+', '#');
                     var isNull = san is "--" or "Z0" or "null";
                     if (isNull ? now.Last == null && stack.Count == 0 : !PgnMoveTree.IsMoveToken(san)) break;
-                    if (!isNull && replay?.Take(ply) == false) return reading;
+                    if (!isNull && replay?.Take(ply) == false) return;
+                    var signs = isNull ? default : SignsOf(value, tokens, t);
                     // Die Stellung vor dem Zug nur bestimmen, wenn er ein Zeichen trägt.
-                    var mark = isNull ? default : MarkOf(san, value, tokens, t);
-                    var marked = (mark.Sign ?? mark.Evaluation) != null && (here ??= RepertoireReach.Key(board.ToFen()) == key);
+                    var from = marks != null && (signs.Sign ?? signs.Evaluation) != null ? RepertoirePositionIndexer.HashFen(board.ToFen()) : (long?)null;
                     if (isNull || !TryMove(board, san)) { now.Dead = true; open = -1; break; }
-                    if (marked) marks.Add(mark);
+                    if (from is { } hash) marks!.Add(new Mark(hash, PgnParser.ToUci(board.ExecutedMoves[^1]), signs.Sign, signs.Evaluation));
                     now.Played++;
                     now.Last = san;
                     now.LastShown = $"{ply / 2 + 1}{(ply % 2 == 0 ? "." : "...")}{value}";
                     ply++;
-                    if (open >= 0) found[open] = found[open] with { MoveAfter = now.LastShown };
+                    if (open >= 0) found![open] = found[open] with { MoveAfter = now.LastShown };
                     open = -1;
                     here = null;
                     break;
             }
         }
-        return reading;
     }
 
     /// <summary>Die Zeichen am Zug <paramref name="at"/> und direkt dahinter; von jeder Sorte zählt das erste.</summary>
-    private static Mark MarkOf(string san, string written, List<(char Kind, string Value)> tokens, int at)
+    private static (string? Sign, string? Evaluation) SignsOf(string written, List<(char Kind, string Value)> tokens, int at)
     {
         var suffix = written[written.TrimEnd('!', '?').Length..];
         var sign = Signs.ContainsValue(suffix) ? suffix : null;
@@ -183,7 +199,7 @@ internal static partial class PositionCommentReader
             else if (kind == 'm' && WrittenEvaluations.TryGetValue(value, out var e)) evaluation ??= e;
             else break;
         }
-        return new Mark(san, sign, evaluation);
+        return (sign, evaluation);
     }
 
     private static bool TryMove(ChessBoard board, string san)

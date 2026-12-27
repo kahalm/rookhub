@@ -12,9 +12,9 @@
   } @else {
     <span class="chapter-name" [class.chapter-name--none]="!chapter().name">{{ label() }}</span>
     <span class="chapter-counts">
-      {{ (chapter().lineCount === 1 ? 'courses.detail.lineCountOne' : 'courses.detail.lineCount') | translate:{ count: chapter().lineCount } }}
+      {{ (chapter().lineCount === 1 ? 'courses.detail.lineCountOne' : 'courses.detail.lineCount') | translate:{ count: (chapter().lineCount | count) } }}
       @if (chapter().quizCount > 0 && chapter().quizCount !== chapter().lineCount) {
-        <span class="quiz-count">· {{ 'courses.detail.quizCount' | translate:{ count: chapter().quizCount } }}</span>
+        <span class="quiz-count">· {{ 'courses.detail.quizCount' | translate:{ count: (chapter().quizCount | count) } }}</span>
       }
       <!-- Kalkulationsbuch: erreichte Punkte der Selbstbewertung, nur für bewertete Kapitel. -->
       @if (isCalculation() && calcScore(); as score) {
@@ -36,7 +36,7 @@
       @if (isCalculation() || chapter().quizCount > 0) {
         <span class="chapter-progress">
           <mat-progress-bar mode="determinate" [value]="chapter().progressPercent"></mat-progress-bar>
-          <span class="chapter-label">{{ chapter().solvedCount }}/{{ isCalculation() ? chapter().lineCount : chapter().quizCount }}</span>
+          <span class="chapter-label">{{ chapter().solvedCount | count }}/{{ (isCalculation() ? chapter().lineCount : chapter().quizCount) | count }}</span>
         </span>
       } @else {
         <span class="chapter-progress chapter-progress--none" aria-hidden="true"></span>

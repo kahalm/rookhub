@@ -17,7 +17,12 @@
   .overview-head .header-actions { margin-left: auto; }
 }
 @media (max-width: 599.98px) {
+  .overview-head { column-gap: 8px; }
   .overview-head .header-actions { flex-wrap: nowrap; }
+  // Kopfknöpfe schmal, damit sie neben dem Titel bleiben; der Kurztext hält 4 px Abstand zum Symbol.
+  .overview-head .header-actions .mdc-button { min-width: 0; padding: 0 12px; }
+  .overview-head .header-actions .mdc-button > .mat-icon { margin: 0; }
+  .overview-head .header-actions .overview-short { margin-left: 4px; }
   // Titel einzeilig neben den Knöpfen (brach sonst zweizeilig um).
   .overview-head h1 { font-size: 1.6rem; line-height: 1.2; }
 }
@@ -49,4 +54,14 @@
   color: color-mix(in srgb, var(--rh-ink) 60%, transparent);
 }
 // Hauptaktion der Karte (gefüllter Knopf, DESIGN 5.2): gleiche Höhe und Schrift an beiden Karten.
-.mat-mdc-card .overview-card-primary { height: 32px; padding: 0 10px; font-size: 0.82rem; line-height: 32px; }
+// Symbol so weit vom Rand wie der Text (Materials −8 px sind für 24 px Polster gedacht).
+.mat-mdc-card .overview-card-primary {
+  height: 32px; padding: 0 10px; font-size: 0.82rem; line-height: 32px;
+  --mat-button-filled-icon-offset: 0px; --mat-button-outlined-icon-offset: 0px;
+}
+// Anzeige-Abzeichen der Karte (Thema des Kurses, Art des Repertoires): getönte Fläche, DESIGN 5.9.
+.mat-mdc-card .overview-card-chip {
+  display: inline-block; padding: 0 8px; border-radius: 999px;
+  font-size: 0.72rem; font-weight: 600; line-height: 18px;
+  background: color-mix(in srgb, var(--mat-sys-primary) 16%, transparent); color: var(--mat-sys-primary);
+}

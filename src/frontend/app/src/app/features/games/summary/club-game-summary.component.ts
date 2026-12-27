@@ -40,6 +40,7 @@ import { MarkOrigin } from '../../../shared/mark-position/marked-positions.servi
 import { GameTextPart, gameHeadingIndex, mergeGameSection } from './summary-game-text.util';
 import { DiagramSpec, InlinePart, MASTER_GAME_PATH, SummaryBlock, gameMovePairs, gamePositions, moveLabel, linkSummaryMoves, summaryMoveText, parseInline, parseSummary, positionsOf, visibleSummaryBlocks, withGameBlock, withGameBlockUnder, withoutRedThread } from './summary-markdown.util';
 import { SpokenMovesDirective } from '../../../shared/chess/spoken-moves.directive';
+import { formatResult } from '../../../shared/format/result';
 
 /** Unter dieser Breite steht das Seitenbrett unter dem Text (Spalten erst ab 900 px). */
 const NARROW = '(max-width: 899.98px)';
@@ -97,11 +98,11 @@ interface ResolvedDiagram {
             <div class="head-main">
               <!-- Elo beider Spieler gleich oben (1.051.0, Wunsch 2026-11-29): „Binder, Moriz (2212) – Shengelia, David (2503)“. -->
               <span class="players"><strong>{{ anonToken !== null ? ('games.review.white' | translate) : (g.white || '?') }}</strong>@if (eloOf(g, 'white'); as e) { <span class="elo"> ({{ e }})</span> } – <strong>{{ anonToken !== null ? ('games.review.black' | translate) : (g.black || '?') }}</strong>@if (eloOf(g, 'black'); as e) { <span class="elo"> ({{ e }})</span> }
-                @if (g.result && g.result !== '*') { <span class="result">{{ g.result }}</span> }</span>
+                @if (resultText(); as r) { <span class="result">{{ r }}</span> }</span>
               <span class="meta">{{ 'games.summary.title' | translate }}
                 @if (summary()?.doneAt) { · {{ summary()!.doneAt | date:'mediumDate' }} }</span>
             </div>
-            <div class="head-actions">
+            <div class="head-actions" [class.menu-only]="canShareClub() && !isAdmin">
               @if (anonToken === null) {
                 <a mat-stroked-button [routerLink]="gameLink()" class="to-game" [class.in-menu]="canShare() || canShareClub()">
                   <mat-icon>sports_esports</mat-icon> {{ 'games.summary.toGame' | translate }}
@@ -174,7 +175,7 @@ interface ResolvedDiagram {
                     <!-- „Die Partie“ (Wunsch 2026-11-13): ganze Zugfolge aus dem PGN, jeder Halbzug ein Zug-Knopf; Paare brechen nie in sich um. -->
                     <section class="game-moves">
                       @if (!b.bare) { <h2>{{ 'games.summary.theGame' | translate }}</h2> }
-                      <p class="game-line">@for (pair of gameMoves(); track $index) {<span class="gm-pair"><span class="gm-no">{{ pair.number }}</span>@for (m of pair.moves; track m.ply) {<button type="button" class="gm" appSpokenMoves [class.gm-on]="m.ply === boardPly()" [attr.aria-current]="m.ply === boardPly() ? 'step' : null" (click)="showGamePly(m.ply)">{{ m.san | san }}</button>}</span>}@if (g.result && g.result !== '*') {<span class="gm-result">{{ g.result }}</span>}</p>
+                      <p class="game-line">@for (pair of gameMoves(); track $index) {<span class="gm-pair"><span class="gm-no">{{ pair.number }}</span>@for (m of pair.moves; track m.ply) {<button type="button" class="gm" appSpokenMoves [class.gm-on]="m.ply === boardPly()" [attr.aria-current]="m.ply === boardPly() ? 'step' : null" (click)="showGamePly(m.ply)">{{ m.san | san }}</button>}</span>}@if (resultText(); as r) {<span class="gm-result">{{ r }}</span>}</p>
                     </section>
                   }
                   @case ('gameText') {
@@ -316,6 +317,8 @@ interface ResolvedDiagram {
   `,
   styles: [`
     .summary-page { max-width: 860px; margin: 0 auto; padding: 16px; }
+    /* d14: Fehlerkarte so breit wie auf der Partieseite. */
+    .summary-page:has(> app-share-unavailable) { max-width: var(--page-max-width, 1240px); }
     .summary-page.with-board { max-width: min(var(--page-max-width), 96vw); }
     .with-board .summary-text { max-width: 75ch; }
     @media (min-width: 900px) {
@@ -377,7 +380,7 @@ interface ResolvedDiagram {
       .head-actions { order: 1; flex: 1 1 100%; }
     }
     /* Am Handy steht „Zur Partie“ nur im ⋮ (und als Zurück-Pfeil), sobald es das Menü gibt — sonst bricht die Knopfzeile um. */
-    @media (max-width: 599.98px) { .to-game.in-menu { display: none; } }
+    @media (max-width: 599.98px) { .to-game.in-menu, .head-actions.menu-only { display: none; } }
     @media (max-width: 299.98px) { .head-main { order: 1; flex: 1 0 100%; } .head-actions { max-width: 100%; } .head-actions mat-icon { display: none; } .summary-menu { margin-left: auto; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .game-line { line-height: 1.9; overflow-wrap: normal; }
     .gm-pair { display: inline-block; white-space: nowrap; margin-right: 0.6em; }
@@ -501,11 +504,8 @@ export class ClubGameSummaryComponent implements OnInit {
     const at = gameHeadingIndex(shown);
     return at >= 0 ? withGameBlockUnder(shown, at) : withGameBlock(shown);
   });
-  /** Ergebnis hinter dem letzten Partiezug des verschmolzenen Texts („½–½“ statt „1/2-1/2“). */
-  readonly resultText = computed(() => {
-    const r = this.game()?.result;
-    return !r || r === '*' ? '' : r === '1/2-1/2' ? '½–½' : r.replace('-', '–');
-  });
+  /** Ergebnis im Kopf und hinter dem letzten Partiezug („½–½“ statt „1/2-1/2“). */
+  readonly resultText = computed(() => formatResult(this.game()?.result));
   readonly gameMoves = computed(() => gameMovePairs(this.positions()));
   private readonly positions = computed(() => positionsOf(this.game()?.pgn ?? ''));
   /** Bewertungen der tiefen Analyse (Wunsch 2026-11-30); `null` = keine geladen (dann keine Leisten). */
@@ -652,6 +652,8 @@ export class ClubGameSummaryComponent implements OnInit {
   /** Die Aktionen der Partie (Teilen, Widerrufen mit Rückfrage) — erst beim ersten Klick geholt: die Lese-Seite braucht sie nicht. */
   private get actions(): GameActionsService { return this.injector.get(GameActionsService); }
   private readonly auth = inject(AuthService);
+  /** Ohne Admin-Recht gibt es an der Vereinspartie kein „Neu schreiben“ — am Handy bliebe unter dem Kopf eine leere Knopfzeile. */
+  get isAdmin(): boolean { return this.auth.isAdmin; }
   /** Teilen-Token der eigenen Partie (kommt mit `GET /api/games/{id}`); nach „Widerrufen“ das neue. */
   private readonly ownShareToken = signal<string | null>(null);
   /** Läuft gerade ein Teilen-Aufruf (Token anlegen)? Sperrt die Einträge gegen Doppelklick. */

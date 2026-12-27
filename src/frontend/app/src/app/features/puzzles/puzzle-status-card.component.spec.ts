@@ -42,6 +42,15 @@ describe('PuzzleStatusCardComponent', () => {
     expect(el.querySelector('.psc-show-solution')).toBeNull();
   });
 
+  it('d14: nach dem Aufgeben hat jeder Textknopf ein Symbol, auch „Wiederholen“', async () => {
+    const fixture = await setup();
+    for (const [k, v] of Object.entries({ state: 'FAILED', gaveUp: true, canFavorite: true, canRoom: true })) fixture.componentRef.setInput(k, v);
+    fixture.detectChanges();
+    const buttons = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.psc-actions button[mat-button]'));
+    expect(buttons.length).toBe(4);
+    buttons.forEach(b => expect(b.querySelector('mat-icon')).withContext(b.textContent!).not.toBeNull());
+  });
+
   it('showFailedNext aus: kein „Nächstes Puzzle“ nach dem Scheitern, „Nochmal“ bleibt (Knopf steht unter dem Brett)', async () => {
     const fixture = await setup();
     fixture.componentRef.setInput('mode', 'book');

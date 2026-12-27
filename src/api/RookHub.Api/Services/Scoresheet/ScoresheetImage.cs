@@ -90,8 +90,8 @@ public static class ScoresheetImage
             if (codec == null) return null;
             if (DecodeInfo(codec, maxPixels, maxDecodePixels) is not { } target) return null;
             using var decoded = target.Width == codec.Info.Width && target.Height == codec.Info.Height
-                ? SKBitmap.Decode(codec)
-                : DecodeScaled(codec, target);
+                ? SkiaRaster.DecodeUnmanaged(codec)
+                : SkiaRaster.DecodeUnmanaged(codec, target);
             if (decoded == null) return null;
 
             using var upright = Orient(decoded, codec.EncodedOrigin);
@@ -100,7 +100,7 @@ public static class ScoresheetImage
             var scale = Math.Min(1.0, (double)maxEdge / Math.Max(bmp.Width, bmp.Height));
             using var resized = scale < 1.0
                 ? bmp.Resize(new SKImageInfo((int)Math.Round(bmp.Width * scale), (int)Math.Round(bmp.Height * scale)),
-                    SKFilterQuality.High)
+                    SkiaRaster.Downscale)
                 : null;
             using var image = SKImage.FromBitmap(resized ?? bmp);
             using var encoded = image.Encode(SKEncodedImageFormat.Jpeg, quality);
@@ -133,8 +133,8 @@ public static class ScoresheetImage
             if (codec == null) return null;
             if (DecodeInfo(codec, MaxPixels, MaxDecodePixels) is not { } target) return null;
             using var decoded = target.Width == codec.Info.Width && target.Height == codec.Info.Height
-                ? SKBitmap.Decode(codec)
-                : DecodeScaled(codec, target);
+                ? SkiaRaster.DecodeUnmanaged(codec)
+                : SkiaRaster.DecodeUnmanaged(codec, target);
             if (decoded == null) return null;
             using var upright = Orient(decoded, codec.EncodedOrigin);
             using var turned = Orient(upright ?? decoded, origin.Value);
@@ -176,8 +176,8 @@ public static class ScoresheetImage
             if (codec == null) return null;
             if (DecodeInfo(codec, MaxPixels, MaxDecodePixels) is not { } target) return null;
             using var decoded = target.Width == codec.Info.Width && target.Height == codec.Info.Height
-                ? SKBitmap.Decode(codec)
-                : DecodeScaled(codec, target);
+                ? SkiaRaster.DecodeUnmanaged(codec)
+                : SkiaRaster.DecodeUnmanaged(codec, target);
             if (decoded == null) return null;
             using var upright = Orient(decoded, codec.EncodedOrigin);
             using var turned = Orient(upright ?? decoded, turn.Value);
@@ -190,7 +190,7 @@ public static class ScoresheetImage
             if (width < 1 || height < 1) return null;
             using var cut = new SKBitmap(width, height);
             using (var canvas = new SKCanvas(cut))
-                canvas.DrawBitmap(bmp, SKRect.Create(left, top, width, height), SKRect.Create(0, 0, width, height));
+                canvas.DrawBitmap(bmp, SKRect.Create(left, top, width, height), SKRect.Create(0, 0, width, height), SKSamplingOptions.Default);
             return Encode(cut, quality);
         }
         catch
@@ -222,8 +222,8 @@ public static class ScoresheetImage
             top = Math.Clamp(top, 0, bmp.Height - size);
             using var cut = new SKBitmap(size, size);
             using (var canvas = new SKCanvas(cut))
-                canvas.DrawBitmap(bmp, SKRect.Create(left, top, size, size), SKRect.Create(0, 0, size, size));
-            using var resized = size > maxEdge ? cut.Resize(new SKImageInfo(maxEdge, maxEdge), SKFilterQuality.High) : null;
+                canvas.DrawBitmap(bmp, SKRect.Create(left, top, size, size), SKRect.Create(0, 0, size, size), SKSamplingOptions.Default);
+            using var resized = size > maxEdge ? cut.Resize(new SKImageInfo(maxEdge, maxEdge), SkiaRaster.Downscale) : null;
             using var image = SKImage.FromBitmap(resized ?? cut);
             using var encoded = image.Encode(SKEncodedImageFormat.Jpeg, quality);
             return encoded?.ToArray();
@@ -232,15 +232,6 @@ public static class ScoresheetImage
         {
             return null;
         }
-    }
-
-    /// <summary>Wie <see cref="SKBitmap.Decode(SKCodec)"/> (premultipliziert, ohne Farbraum), nur in der verkleinerten
-    /// Größe, die <see cref="DecodeInfo"/> gewählt hat.</summary>
-    private static SKBitmap? DecodeScaled(SKCodec codec, SKImageInfo target)
-    {
-        if (target.AlphaType == SKAlphaType.Unpremul) target.AlphaType = SKAlphaType.Premul;
-        target.ColorSpace = null;
-        return SKBitmap.Decode(codec, target);
     }
 
     /// <summary>Wendet die EXIF-Drehung an; <c>null</c> = schon aufrecht.</summary>
@@ -255,7 +246,7 @@ public static class ScoresheetImage
                 var dst = new SKBitmap(src.Width, src.Height);
                 using var c = new SKCanvas(dst);
                 c.RotateDegrees(180, src.Width / 2f, src.Height / 2f);
-                c.DrawBitmap(src, 0, 0);
+                c.DrawBitmap(src, 0, 0, SKSamplingOptions.Default);
                 return dst;
             }
             case SKEncodedOrigin.RightTop: // 90° im Uhrzeigersinn
@@ -264,7 +255,7 @@ public static class ScoresheetImage
                 using var c = new SKCanvas(dst);
                 c.Translate(dst.Width, 0);
                 c.RotateDegrees(90);
-                c.DrawBitmap(src, 0, 0);
+                c.DrawBitmap(src, 0, 0, SKSamplingOptions.Default);
                 return dst;
             }
             case SKEncodedOrigin.LeftBottom: // 90° gegen den Uhrzeigersinn
@@ -273,7 +264,7 @@ public static class ScoresheetImage
                 using var c = new SKCanvas(dst);
                 c.Translate(0, dst.Height);
                 c.RotateDegrees(270);
-                c.DrawBitmap(src, 0, 0);
+                c.DrawBitmap(src, 0, 0, SKSamplingOptions.Default);
                 return dst;
             }
             default:

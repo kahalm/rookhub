@@ -74,7 +74,8 @@ public static class EngineAvailability
         }
     }
 
-    /// <summary>Direkt angemeldete Engines des Besitzers, die seit <see cref="OfflineAfter"/> (oder nie) gepollt haben.
+    /// <summary>Direkt angemeldete Engines des Besitzers, die seit <see cref="OfflineAfter"/> (oder nie) gepollt haben, und
+    /// solche, deren Token widerrufen ist.
     /// Unbekannte Kennungen und Lichess-Engines zählen nicht als aus — über sie wissen wir nichts.</summary>
     private static async Task<HashSet<string>> OfflineEngineIdsAsync(AppDbContext db, int ownerId,
         IReadOnlyList<string> engines, DateTimeOffset nowUtc, CancellationToken ct)
@@ -83,7 +84,8 @@ public static class EngineAvailability
         if (local.Count == 0) return [];
         var cutoff = nowUtc.UtcDateTime - OfflineAfter;
         var ids = await db.ExternalEngineRegistrations.AsNoTracking()
-            .Where(r => r.UserId == ownerId && local.Contains(r.Id) && (r.LastSeenAt == null || r.LastSeenAt < cutoff))
+            .Where(r => r.UserId == ownerId && local.Contains(r.Id)
+                && (r.LastSeenAt == null || r.LastSeenAt < cutoff || r.ProviderSelector.StartsWith(ProviderSecrets.RevokedPrefix)))
             .Select(r => r.Id)
             .ToListAsync(ct);
         return ids.ToHashSet(StringComparer.Ordinal);

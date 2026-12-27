@@ -38,6 +38,7 @@ public class PrivacyPeriodsDocTests
         ["Discord-Verknüpfungs-Token"] = "linkCodes",
         ["ClubHub-Verknüpfungscode"] = "linkCodes",
         ["`RctTrainingDays`"] = "account",
+        ["`EndgameProgresses`"] = "account",
         ["`OnlineGameTimes`"] = "account",
         ["`ChessableActivities`"] = "account",
         ["`TrainingLessons`"] = "account",

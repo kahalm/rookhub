@@ -194,6 +194,23 @@ describe('TreePopularityService', () => {
       expect(tree$).toHaveBeenCalledTimes(3);
     });
 
+    it('meldet die Kürzung, auch aus dem Speicher, und nie beim nächsten Spieler', () => {
+      const { svc } = make(jasmine.createSpy('position').and.returnValue(of(STATS(100))));
+      const next = new Subject<any>();
+      tree$.and.returnValues(of(TREE('s', { limited: true, loaded: 3000, games: 8530, since: '2015.10.11' })), next);
+      const limit = { loaded: 3000, total: 8530, since: '2015.10.11' };
+      svc.load(AFTER_E4, from());
+      expect(svc.limit()).toEqual(limit);
+      svc.load(AFTER_E4, from({ id: 8 }));
+      expect(svc.limit()).toBeNull();
+      next.next(TREE('s', { limited: false }));
+      expect(svc.limit()).toBeNull();
+      svc.load(AFTER_E4, from());
+      expect(svc.limit()).toEqual(limit);
+      svc.load(AFTER_E4);
+      expect(svc.limit()).withContext('ohne Spieler').toBeNull();
+    });
+
     it('sagt, wenn die Stellung zu tief liegt oder es den Spieler nicht mehr gibt', () => {
       const { svc } = make(jasmine.createSpy('position'));
       tree$.and.returnValues(of(TREE('s', { total: 0, moves: [], tooDeep: true })), throwError(() => ({ status: 404 })), throwError(() => ({ status: 500 })));

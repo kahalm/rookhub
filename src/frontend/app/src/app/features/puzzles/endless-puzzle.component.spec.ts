@@ -496,6 +496,17 @@ describe('EndlessPuzzleComponent gauntlet (Kette)', () => {
     c.ngOnDestroy();
   });
 
+  it('Verlassen, bevor die Kette da ist: kein Puzzle und keine Uhr mehr (K39)', () => {
+    const c = makeComponent();
+    let answer!: (chain: unknown[]) => void;
+    c['puzzleService'].getRandomBatch = () => ({ subscribe: (h: any) => { answer = p => h.next(p); return { unsubscribe() {} }; } });
+    c.startGame();
+    c.ngOnDestroy();
+    answer([{ ...PUZZLE, id: 100 }]);
+    expect(c.puzzle).toBeNull();
+    expect(c.run.timer.running).toBeFalse();
+  });
+
   it('Lösen rückt eine Stelle in der Kette weiter', () => {
     const c = makeComponent();
     c.startGame();
@@ -1482,8 +1493,17 @@ describe('EndlessPuzzleComponent d4 (Kennzahlen-Leiste, Tiefen-Regler)', () => {
     expect(el.textContent!.split('endless.game.levelRange').length - 1).toBe(1);
   });
 
+  // d14-rk-endlos-level-0-statt-stufe-1
+  it('die Stufe zählt ab 1 wie auf der Startkarte (gespeichert ab 0)', () => {
+    const el = renderEndless(c => {
+      TestBed.inject(TranslateService).setTranslation('en', { endless: { game: { levelRange: 'Stufe {{level}}' } } }, true);
+      running(c);
+    });
+    expect(el.querySelector('.qs-level')!.textContent).toContain('Stufe 1');
+  });
+
   // d4-rk-endless-regler-ohne-beschriftung
-  it('der Tiefen-Regler hat den sichtbaren Namen „Stockfish-Tiefe“ (Label umschließt das Feld)', () => {
+  it('der Tiefen-Regler hat den sichtbaren Namen „Rechentiefe des Computers“ (Label umschließt das Feld)', () => {
     const el = renderEndless(running);
     const input = el.querySelector('.stats-card input[type="range"]') as HTMLInputElement;
     const label = input.closest('label')!;
@@ -1536,7 +1556,7 @@ describe('EndlessPuzzleComponent Bildschirme (Charakterisierung Z19)', () => {
     const card = el.querySelector('.gameover-card')!;
     expect(card.querySelector('.stockfish-fish')).toBeNull();   // kein Pokal
     expect(card.querySelector('mat-card-title')!.textContent!.trim()).toBe('endless.gameOver.title');
-    expect(texts(card, '.go-value')).toEqual(['1650', '4', '6', c.formatTime(125)]);
+    expect(texts(card, '.go-value')).toEqual(['1650', '4', '7', c.formatTime(125)]);
     expect(texts(card, '.go-label')).toEqual(['endless.gameOver.maxRating', 'endless.gameOver.puzzlesSolved',
       'endless.gameOver.levelReached', 'endless.gameOver.time']);
     expect(card.querySelector('.mistake-ratings')!.textContent).toContain('endless.gameOver.livesLostAt');

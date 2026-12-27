@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { Subject, of, throwError } from 'rxjs';
 import { TrainingVideosListComponent, displayFen, looksLikeFen, pickPart, sortPositionHits } from './training-videos-list.component';
 import { TrainingLessonListItem, TrainingSearchHit, TrainingVideosService } from './training-videos.service';
@@ -53,6 +53,25 @@ describe('TrainingVideosListComponent', () => {
     const failed = await render({ list: () => throwError(() => new Error('x')) });
     expect((failed.nativeElement as HTMLElement).querySelector('app-load-error')).not.toBeNull();
     expect((failed.nativeElement as HTMLElement).querySelector('.empty-state')).toBeNull();
+  });
+
+  it('d14: Züge in Zusammenfassung und Treffer in der Sprache der Oberfläche; Partie und Art nicht zusammengeklebt', async () => {
+    const lesson = { id: 4, date: '2026-10-27', summary: 'Nach 14.Qe3? Nc6', durationSec: 3725, hasVideo: true, segmentCount: 18, ownerName: null,
+      games: [{ key: 'g', kind: 'own', white: 'Anna', black: 'Ben', event: null, year: null, eco: null, result: null, fromSec: null, toSec: null, rookhubGameId: null, matchConfidence: null, hasPgn: false }] } as unknown as TrainingLessonListItem;
+    const fixture = await render({ list: () => of([lesson]), searchText: () => of({ hits: [hit({ text: 'Besser Rxe5' })], truncated: false }) });
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('.lesson')!.textContent).toContain('Nach 14.Qe3? Nc6');
+    TestBed.inject(TranslateService).use('de');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelector('.lesson')!.textContent).toContain('Nach 14.De3? Sc6');
+    const name = el.querySelector('.game-name')!, kind = el.querySelector('.chip.kind')!;
+    expect(name.parentElement!.textContent).toMatch(/Ben\s+trainingVideos/);
+    expect(kind.getBoundingClientRect().left - name.getBoundingClientRect().right).toBeGreaterThanOrEqual(6);
+    fixture.componentInstance.query.set('Turm');
+    fixture.componentInstance.submit();
+    await fixture.whenStable();
+    expect(el.textContent).toContain('Besser Txe5');
   });
 
   it('Textsuche erst ab drei Buchstaben; Treffer verlinken auf Zeit und Segment', async () => {

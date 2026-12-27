@@ -115,9 +115,9 @@ public sealed class SimilarGamesService
     private IQueryable<LibraryGame> Matching(string prefix)
     {
         var withSeparator = prefix + " ";
-        return _db.LibraryGames.AsNoTracking().Where(g => g.OpeningLine != null
+        return _db.LibraryGames.AsNoTracking().Listed().Where(g => g.OpeningLine != null
             && (g.OpeningLine == prefix || g.OpeningLine.StartsWith(withSeparator))
-            && g.CommentedPlies > 0 && g.Status != LibraryGameStatus.Duplicate && g.Status != LibraryGameStatus.Rejected);
+            && g.CommentedPlies > 0);
     }
 
     private Task<int> CountAsync(string prefix, CancellationToken ct) => Matching(prefix).CountAsync(ct);

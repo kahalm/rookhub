@@ -137,7 +137,7 @@
                   <!-- d4-rk-endless-level-flagge-doppelt + d4-rk-endless-level-doppelt: Stufe samt Wertungsfenster nur HIER
                        (vorher „Lv 0“ hier und „Level 0 (719–759)“ in der Aktionszeile); Treppe statt Fähnchen — die Flagge
                        gehört „Aufgeben“. -->
-                  <span class="qs-pill qs-level"><mat-icon aria-hidden="true">stairs</mat-icon>{{ 'endless.game.levelRange' | translate:{ level: level, min: currentMinRating, max: currentMaxRating } }}</span>
+                  <span class="qs-pill qs-level"><mat-icon aria-hidden="true">stairs</mat-icon>{{ 'endless.game.levelRange' | translate:{ level: level + 1, min: currentMinRating, max: currentMaxRating } }}</span>
                   <div class="qs-hearts" role="img" [attr.aria-label]="'endless.game.lives' | translate:{ lives: lives, max: 3 }">
                     @for (i of [1,2,3]; track i) {
                       <mat-icon class="heart-sm" [class.full]="i <= lives">

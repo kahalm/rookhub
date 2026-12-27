@@ -128,6 +128,7 @@ export const STORAGE_KEYS: readonly StorageKeyEntry[] = [
   d('rookhub_live_main', 'Live-Bretter: „Großes Brett“ an/aus und zuletzt gewähltes Hauptbrett (je Gerät)'),
   d('rookhub_live_view_keys', 'Live-Bretter: Bearbeitungsschlüssel selbst geteilter Ansichten (Gäste ändern ihre Ansicht weiter)'),
   d('rookhub_game_', 'Partie-Rückblick: Pfeil, Symbole, Linien, Engine-Ansicht', true),
+  { key: 'rookhub_endgames_', prefix: true, cls: 'queue', why: 'Endspieltrainer: Fortschritt und Einstellungen je Konto-Id (0 = ohne Konto); trägt, was noch nicht im Konto steht' },
   d('rookhub_guess_accept', 'Punktepartie: angenommene Züge'),
   d('rookhub_guess_comment_lang', 'Punktepartie: Kommentarsprache'),
   d('rookhub_guess_list_filter', 'Punktepartien: Filter'),

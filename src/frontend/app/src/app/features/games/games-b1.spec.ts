@@ -60,11 +60,11 @@ describe('UI-Sweep b1 — Partie-Seite (SharedGameComponent)', () => {
   });
 
   it('b1-rk-vereinspartie-sperrkarte-ultrawide: Sperr-/Fehlerkarte bleibt bei der Seitenbreite', () => {
-    expect(all).toMatch(/\.shared-page > \.empty-state, ?\.shared-page > \.load-card \{[^}]*max-width: min\(var\(--page-max-width, 1240px\), 96vw\); margin-inline: auto/);
+    expect(all).toMatch(/\.shared-page > app-share-unavailable, ?\.shared-page > \.load-card \{[^}]*max-width: min\(var\(--page-max-width, 1240px\), 96vw\); margin-inline: auto/);
   });
 
   it('b1-rk-partie-grund-unter-knopf: Hülle so breit wie der Knopf, Grund bricht ausgewogen ohne eigene Breite', () => {
-    expect(all).toMatch(/\.analyze-wrap \{[^}]*min-width: 220px; max-width: 280px/);
+    expect(all).toMatch(/\.analyze-wrap:has\(> ?\.analyze-no-engine\) \{ ?min-width: 220px/);
     expect(all).toMatch(/\.analyze-no-engine \{[^}]*width: 0; min-width: 100%; text-wrap: balance/);
   });
 

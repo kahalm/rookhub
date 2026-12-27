@@ -32,5 +32,6 @@ describe('AdminPuzzleTagsComponent', () => {
     fixture.detectChanges();
     const p = (fixture.nativeElement as HTMLElement).querySelector('mat-card-content p') as HTMLElement;
     expect(p.querySelector('app-help-hint')).not.toBeNull();
+    expect(getComputedStyle(p).marginTop).toBe('0px');   // d14: Polster oben = unten
   });
 });

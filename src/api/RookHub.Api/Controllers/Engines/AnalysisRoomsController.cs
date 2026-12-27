@@ -137,7 +137,8 @@ public class AnalysisRoomsController : BaseApiController
     /// Strom eines Raums (<c>text/event-stream</c>): <c>retry</c>, dann <c>snapshot</c> (Vollstand, Id = Version) — oder beim
     /// Wiederverbinden mit <c>Last-Event-ID</c> (bzw. <c>?since=</c>) nur die fehlenden <c>op</c>-Ereignisse, wenn der Raum sie
     /// noch hat —, dann je Änderung <c>op</c>, <c>presence</c> (wer da ist, Leiter) und <c>cursor</c> (Stelle eines Teilnehmers).
-    /// <c>pid</c> = Teilnehmer-Kennung des Browsers, <c>name</c> = Name eines Gasts (angemeldet zählt der Kontoname). 429
+    /// <c>pid</c> = Teilnehmer-Kennung des Browsers, <c>name</c> = Name eines Gasts (angemeldet zählt der Kontoname; das Konto steht im
+    /// Nachweis <c>proof</c>, ein EventSource schickt keine Anmeldung mit). 429
     /// <c>room_too_many_streams</c>, wenn die Adresse oder der Raum voll ist.
     /// </summary>
     [HttpGet("{token}/stream")]
@@ -163,8 +164,7 @@ public class AnalysisRoomsController : BaseApiController
             return;
         }
         if (int.TryParse(Request.Headers["Last-Event-ID"].FirstOrDefault(), out var lastId)) since = lastId;
-        var (display, user) = await _rooms.DisplayNameAsync(GetUserIdOrNull(), name, ct);
-        var join = await _rooms.JoinAsync(token, pid!, display, user, since, ct, proof);
+        var join = await _rooms.JoinAsync(token, pid!, name, since, ct, proof);
         if (join.Status != AnalysisRoomService.JoinStatus.Ok)
         {
             if (join.Status == AnalysisRoomService.JoinStatus.Forbidden)

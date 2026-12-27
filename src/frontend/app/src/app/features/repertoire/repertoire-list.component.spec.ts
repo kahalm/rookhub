@@ -16,6 +16,8 @@ import { saveRepertoireOffline, hasRepertoireOffline, getRepertoireOffline } fro
 import { TrainOrderDialogComponent } from './train-order-dialog.component';
 import { REPERTOIRE_OFFLINE_PREFIX } from '../../core/offline.service';
 import { Router } from '@angular/router';
+import { inFrame } from '../../testing/phone-frame';
+import { useRealTranslations } from '../../testing/real-translations';
 import { clickCenter, clickFreeSpot, expectWholeTileClickable } from '../../testing/tile-hit';
 
 /**
@@ -309,7 +311,7 @@ describe('RepertoireListComponent Karten-Aktionen (⋮-Menü)', () => {
   });
 
   // UI-Sweep 2026-10-11 (r2-rg-rep-cards): die API schickt die Art als NAMEN — „None" zeigt keine Marke mehr,
-  // „Opening" die farbige; eine Datei heißt „1 Datei" (eigener Einzahl-Schlüssel).
+  // „Opening" die gemeinsame getönte (.overview-card-chip); eine Datei heißt „1 Datei" (eigener Einzahl-Schlüssel).
   it('Art-Marke nur bei echter Art (auch als Name aus der API), Einzahl bei einer Datei', async () => {
     const fixture = await render([rep(1, { kind: 'None' }), rep(2, { kind: 'Opening', fileCount: 3 })]);
     const cards = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('mat-card'));
@@ -317,7 +319,7 @@ describe('RepertoireListComponent Karten-Aktionen (⋮-Menü)', () => {
     expect(cards[0].querySelector('.kind-chip')).toBeNull();
     expect(cards[0].textContent).toContain('repertoire.list.fileCountOne');
     const chip = cards[1].querySelector('.kind-chip');
-    expect(chip?.classList).toContain('kind-opening');
+    expect(chip?.classList).toContain('overview-card-chip');
     expect(chip?.textContent).toContain('repertoire.kind.opening');
     expect(cards[1].textContent).not.toContain('repertoire.list.fileCountOne');
   });
@@ -329,6 +331,10 @@ describe('RepertoireListComponent Karten-Aktionen (⋮-Menü)', () => {
     expect(cards[0].querySelector('mat-card-content')).toBeNull();
     expect(cards[1].querySelector('mat-card-content')?.textContent).toContain('Meine Eröffnungen');
     expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('noDescription');
+    // d14: leise Unterzeile, höchstens zwei Zeilen, voller Text im Tooltip
+    const desc = cards[1].querySelector<HTMLElement>('p.rep-desc.overview-card-meta')!;
+    expect(desc.title).toBe('Meine Eröffnungen');
+    expect(getComputedStyle(desc).webkitLineClamp).toBe('2');
   });
 
   it('geteilte Karte: im Menü nur die eigene Trainings-Reihenfolge und die beiden PGN-Downloads — keine Besitzer-Aktionen', async () => {
@@ -767,4 +773,59 @@ describe('RepertoireListComponent Sperre eigener Änderungen', () => {
       expect(r.info.calls.allArgs().map(a => a[0])).toEqual(message ? [message] : []);
     });
   }
+});
+
+/** Design-Check d14: Kopf am Handy in einer Zeile, Offline-Liste ohne Server-Aktionen. */
+describe('RepertoireListComponent Design-Check d14', () => {
+  let list: () => any;
+  const rep = (over: Record<string, unknown> = {}) => ({ id: 1, name: 'Caro-Kann', kind: 1, fileCount: 1, isPublic: false, ...over });
+  async function render() {
+    await TestBed.configureTestingModule({
+      imports: [RepertoireListComponent],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'de' }),
+        { provide: RepertoireService, useValue: { list: () => list(), cachedList: () => null } },
+        { provide: RepertoireTrainingService, useValue: {} },
+        { provide: MatDialog, useValue: {} },
+        { provide: SnackbarService, useValue: { info: () => {} } },
+      ],
+    }).compileComponents();
+    await useRealTranslations('de');
+    const fixture = TestBed.createComponent(RepertoireListComponent);
+    fixture.detectChanges();
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+  afterEach(() => { localStorage.clear(); TestBed.resetTestingModule(); });
+
+  for (const ext of [false, true]) {
+    it(`Handy 390 px: Titel ${ext ? 'ohne' : 'mit'} ⓘ und beide Knöpfe in einer Zeile`, async () => {
+      list = () => of([rep({ useForExtension: ext })]);
+      const { el } = await render();
+      expect(!!el.querySelector('.title-row .info-toggle')).toBe(!ext);
+      inFrame(el, 390, root => {
+        const h1 = root.querySelector<HTMLElement>('.overview-head h1')!;
+        h1.style.letterSpacing = '-0.65px';   // die Ersatzschrift im Test läuft 10 px breiter als Roboto
+        const title = h1.getBoundingClientRect();
+        const actions = root.querySelector('.header-actions')!.getBoundingClientRect();
+        expect(actions.top).toBeLessThan(title.bottom);
+        expect(actions.right).toBeLessThanOrEqual(390);
+        const buttons = Array.from(root.querySelectorAll('.header-actions .mat-mdc-button-base'));
+        expect(buttons.length).toBe(2);
+        for (const b of buttons) expect(b.getBoundingClientRect().width).toBeGreaterThanOrEqual(48);
+      });
+      const create = el.querySelector('.new-btn')!;
+      expect(create.getAttribute('title')).toBe(create.getAttribute('aria-label'));
+    });
+  }
+
+  it('Offline-Liste: kein „Neues Repertoire“, kein Aktualisieren-Banner', async () => {
+    localStorage.clear();
+    saveRepertoireOffline({ meta: rep() as any, pgn: '1. e4 *', states: [], config: null, savedAt: '' });
+    list = () => throwError(() => ({ status: 504 }));
+    const { el } = await render();
+    expect(el.querySelector('.offline-banner')).not.toBeNull();
+    expect(el.querySelectorAll('.header-actions .mat-mdc-button-base').length).toBe(0);
+    expect(el.querySelector('app-reprocess-banner')).toBeNull();
+  });
 });

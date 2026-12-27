@@ -302,11 +302,11 @@ describe('WeeklyListComponent Ladefehler (F1-014)', () => {
 describe('WeeklyListComponent: ganze Karte klickbar', () => {
   afterEach(() => TestBed.resetTestingModule());
 
-  async function render() {
+  async function render(players = [{ userId: 2, name: 'anna', solvedCount: 12, playedCount: 12, totalSeconds: 300, completed: true }]) {
     const weekly = {
       getAll: () => of([{ id: 1, title: 'Wochenpost 12: Gabeln und Spieße', scheduledAt: '2026-07-09T19:00:00', description: 'Zwölf Aufgaben zum Aufwärmen' }]),
       getAllProgress: () => of([{ weeklyPostId: 1, total: 12, solvedCount: 3, playedCount: 5, totalSeconds: 95 }]),
-      getResults: () => of({ total: 12, players: [{ userId: 2, name: 'anna', solvedCount: 12, playedCount: 12, totalSeconds: 300, completed: true }] }),
+      getResults: () => of({ total: 12, players }),
     };
     await TestBed.configureTestingModule({
       imports: [WeeklyListComponent],
@@ -342,6 +342,39 @@ describe('WeeklyListComponent: ganze Karte klickbar', () => {
     expect(clickCenter(board)?.closest('.lb')).toBe(board);
     expectWholeTileClickable(card, play);
     expect(went().length).toBe(3);
+  });
+
+  it('d14: „Spielen“ und Bestenlisten-Knopf halten 8 px Abstand, am Handy ragt nichts aus der Karte', async () => {
+    const { fixture, card } = await render();
+    for (const width of ['1000px', '390px']) {
+      (fixture.nativeElement as HTMLElement).style.cssText = `display: block; width: ${width}`;
+      const play = card.querySelector('.wp-play')!.getBoundingClientRect();
+      const toggle = card.querySelector('.wp-actions button')!.getBoundingClientRect();
+      expect(toggle.left - play.right).withContext(width).toBeGreaterThanOrEqual(8);
+      expect(toggle.right).withContext(width).toBeLessThanOrEqual(card.getBoundingClientRect().right);
+    }
+  });
+
+  it('d14: Bestenliste — Namen einzeilig mit „…“, nichts ragt hinaus, am Handy Nebenwerte unter dem Namen', async () => {
+    const p = { userId: 2, solvedCount: 10, playedCount: 12, totalSeconds: 412, completed: true };
+    const { fixture, card } = await render([{ ...p, name: 'Schachfreund' }, { ...p, name: 'x'.repeat(40) }]);
+    (fixture.nativeElement as HTMLElement).style.cssText = 'display: block; width: 390px';
+    clickCenter(card.querySelector('.wp-actions button')!);
+    fixture.detectChanges();
+    // Das Karma-Fenster ist breit: die Handy-Regeln (Spalten aus, Unterzeile an) von Hand nachgestellt.
+    card.querySelectorAll<HTMLElement>('.lb-acc, .lb-time').forEach(e => e.style.display = 'none');
+    card.querySelectorAll<HTMLElement>('.lb-sub').forEach(e => e.style.display = 'block');
+    const [short, long] = Array.from(card.querySelectorAll<HTMLElement>('.lb-name'));
+    expect(short.scrollWidth).withContext('kurzer Name ungekürzt').toBeLessThanOrEqual(short.clientWidth);
+    expect(long.scrollWidth).withContext('langer Name gekürzt').toBeGreaterThan(long.clientWidth);
+    expect(long.getBoundingClientRect().height).toBe(short.getBoundingClientRect().height);
+    const box = card.querySelector<HTMLElement>('.lb-scroll')!;
+    expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
+    expect(card.querySelector('.lb-sub')!.textContent).toMatch(/10\/12 · .*⏱ 6:52/);
+    const css = ((WeeklyListComponent as any).ɵcmp.styles as string[]).join('').replace(/\[_ngcontent-%COMP%\]/g, '').replace(/\s/g, '');
+    const phone = css.slice(css.lastIndexOf('@media(max-width:599.98px)'));
+    expect(phone).toContain('.lb-table.lb-acc,.lb-table.lb-time{display:none');
+    expect(phone).toContain('.lb-sub{display:block');
   });
 
   it('Bearbeiten: der Stift öffnet nur das Formular — dann ist die Karte keine Kachel mehr', async () => {

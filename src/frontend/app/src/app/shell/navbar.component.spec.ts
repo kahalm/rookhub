@@ -377,6 +377,21 @@ describe('NavbarComponent entrümpelte Toolbar (UI-Welle Navbar)', () => {
     expect(entries(['puzzles', 'guess'])).toEqual(['nav.puzzles', 'nav.guess']);
   });
 
+  it('Endspieltrainer: auch allein im Trainings-Menü; Gäste finden ihn direkt im ☰', () => {
+    const fixture = render({ loggedIn: true, keys: ['endgames'] });
+    openMenu(fixture);
+    const training = Array.from(document.querySelectorAll<HTMLButtonElement>('.cdk-overlay-container .nav-main-menu button'))
+      .find(b => b.textContent?.includes('nav.groupTraining'))!;
+    training.click();
+    fixture.detectChanges();
+    expect(Array.from(document.querySelectorAll('.cdk-overlay-container .nav-submenu button')).map(b => b.textContent?.trim())).toEqual(['nav.endgames']);
+    TestBed.resetTestingModule();
+    const guest = render({ loggedIn: false, keys: ['endgames'] });
+    const close = openMenu(guest);
+    expect(document.querySelector('.cdk-overlay-container .nav-main-menu [routerLink="/endgames"]')).not.toBeNull();
+    close();
+  });
+
   // d3-rk-theme-menu-label-zustand: der Eintrag nannte den IST-Zustand („Dunkles Design“) und schaltete beim Tippen weiter
   // (dunkel → System). Jetzt ein Untermenü „Design“ wie „Sprache“: drei Wahlen, die aktive mit Häkchen.
   it('ausgeloggt: ☰ → Design öffnet System/Hell/Dunkel, die aktive Wahl trägt das Häkchen', () => {
@@ -560,6 +575,36 @@ describe('NavbarComponent entrümpelte Toolbar (UI-Welle Navbar)', () => {
     expect(hidden().some(h => h.contains(panels[1]))).withContext('Sprache sichtbar').toBeFalse();
     trigger.click();
     fixture.detectChanges();
+  });
+});
+
+describe('NavbarComponent Hauptmenü ohne Symbole (d14)', () => {
+  it('angemeldeter Admin: interne Ziele im ☰ tragen kein Symbol, der Konto-Eintrag ist markiert', () => {
+    TestBed.configureTestingModule({
+      imports: [NavbarComponent],
+      providers: [
+        provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }), provideRouter([]),
+        { provide: AuthService, useValue: { currentUser$: of({ username: 'u' }), isLoggedIn: true, isAdmin: true, isAdminLive: true, logout: () => {}, has: () => true } },
+        { provide: CourseService, useValue: { checkAccess: () => of({ hasAccess: true }), accessChanged$: of(undefined) } },
+        USER_VIDEOS_STUB,
+        { provide: CatalogService, useValue: { access: () => of({ hasAccess: true }) } },
+        { provide: MenuService, useValue: { visible$: of(new Set<string>(['puzzles', 'courses', 'friends'])) } },
+        { provide: InAppNotificationService, useValue: { unseenCount$: of(0), refreshCount: () => {}, reset: () => {}, list: () => of([]), markAllSeen: () => of(null) } },
+        { provide: MessageService, useValue: { userUnread$: of(0), refreshUserUnread: () => {}, reset: () => {} } },
+        { provide: LocaleService, useValue: { languages: [], current: 'en', use: () => {} } },
+        { provide: ThemeService, useValue: { preference: 'system', isDark: false, toggle: () => {}, setPreference: () => {} } },
+        { provide: EinkService, useValue: { enabled: signal(false) } },
+      ],
+    });
+    const fixture = TestBed.createComponent(NavbarComponent);
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('mat-toolbar button[aria-label="nav.menu"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const items = Array.from(document.querySelectorAll<HTMLElement>('.cdk-overlay-container .nav-main-menu [mat-menu-item]'));
+    expect(items.length).toBeGreaterThan(4);
+    const withIcon = items.filter(i => i.querySelector('mat-icon:not(.mat-mdc-menu-submenu-icon)'));
+    expect(withIcon.map(i => i.textContent!.trim())).toEqual([]);
+    expect(items.filter(i => i.classList.contains('nav-account-item')).length).toBe(1);
   });
 });
 

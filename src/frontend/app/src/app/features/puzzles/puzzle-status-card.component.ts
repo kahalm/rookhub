@@ -289,7 +289,7 @@ const CK = {
                     (prev)="reviewPrev.emit()" (next)="reviewNext.emit()" />
                 }
                 <div class="psc-actions">
-                  <button mat-button (click)="retryClicked.emit()">{{ 'common.retry' | translate }}</button>
+                  <button mat-button (click)="retryClicked.emit()"><mat-icon>replay</mat-icon> {{ 'common.retry' | translate }}</button>
                   @if (solutionHidden) {
                     <button mat-button class="psc-show-solution" (click)="showSolutionClicked.emit()">
                       <mat-icon>visibility</mat-icon> {{ 'puzzles.result.showSolution' | translate }}
@@ -344,7 +344,11 @@ const CK = {
     .psc-elo { font-size: 1.2em; font-weight: bold; }
     .psc-elo-up { color: var(--rh-success); }
     .psc-elo-down { color: var(--rh-error); }
-    .psc-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; margin-top: 0.25rem; }
+    /* Textknöpfe mit 8 px Polster: vier Knöpfe samt Symbol passen am Laptop in eine Zeile. */
+    .psc-actions {
+      display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; margin-top: 0.25rem;
+      --mat-button-text-horizontal-padding: 8px; --mat-button-text-with-icon-horizontal-padding: 8px;
+    }
     .psc-loved { color: #e91e63; }
   `],
 })

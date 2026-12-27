@@ -151,6 +151,14 @@ describe('i18n Sprachdateien', () => {
     expect(de['legal.privacy.dataUsage']).toContain('Endlos-\u2060/Kurs-Fortschritt');
   });
 
+  /** d14-rk-konto-loeschen-ergaenzungsstrich (DESIGN 5.13): „Turnier-Abos/-Favoriten“ brach nach dem Strich um. */
+  it('de/hu: „Wort/-Wort“ hält den Ergänzungsstrich am Wort (U+2060)', async () => {
+    for (const lang of ['de', 'hu']) {
+      const bad = Object.entries(await load(lang)).filter(([, v]) => /\/-\p{L}/u.test(v)).map(([k]) => k);
+      expect(bad).withContext(`${lang}: „/-“ ohne U+2060`).toEqual([]);
+    }
+  });
+
   /**
    * d3-rk-partie-grund-strich-zeilenanfang (DESIGN 5.13): der Grund unter „Partie analysieren“ brach mit text-wrap:
    * balance genau vor dem Gedankenstrich um — die zweite Zeile begann mit „— versuch es …“. Kurze Gründe
@@ -162,6 +170,22 @@ describe('i18n Sprachdateien', () => {
       const bad = Object.entries(all).filter(([k, v]) => k.endsWith('NoEngine') && / [—–]/.test(v)).map(([k]) => k);
       expect(bad).withContext(`${lang}: „ —“ mit normalem Leerzeichen`).toEqual([]);
       expect(all['games.analyzeNoEngine']).toContain(' —');
+    }
+  });
+
+  /** d14-rk-raum-ungueltig-tage-umbruch (DESIGN 5.13): „nach 7 / Tagen“ brach zwischen Zahl und Einheit um. */
+  it('analysisRoom.notFound: nach der 7 ein geschütztes Leerzeichen, in allen Sprachen', async () => {
+    for (const lang of SUPPORTED_LANGS) {
+      const text = (await load(lang))['analysisRoom.notFound'];
+      if (text) expect(text).withContext(lang).not.toContain('7 ');
+    }
+  });
+
+  /** d14-k-endlos-kachel-gedankenstrich: in KidHubs großen, kurzen Texten begann die zweite Zeile mit dem Gedankenstrich. */
+  it('KidHub (kids.*): vor „–“/„—“ ein geschütztes Leerzeichen, in allen Sprachen', async () => {
+    for (const lang of SUPPORTED_LANGS) {
+      const bad = Object.entries(await load(lang)).filter(([k, v]) => k.startsWith('kids.') && / [—–]/.test(v)).map(([k]) => k);
+      expect(bad).withContext(lang).toEqual([]);
     }
   });
 
@@ -195,6 +219,14 @@ describe('i18n Sprachdateien', () => {
     for (const [lang, parts] of Object.entries(words)) {
       const text = (await load(lang))['legal.privacy.dataAnalysisRooms'];
       for (const part of parts) expect(text).withContext(lang).toContain(part);
+    }
+  });
+
+  it('Datenschutz: der Absatz zu Analyseräumen nennt die Angabe, die nach einer Kontolöschung im Raum steht', async () => {
+    for (const lang of ['de', 'en', 'hr', 'hu']) {
+      const dict = await load(lang);
+      expect(dict['analysisRoom.deletedAccount']).withContext(lang).toBeTruthy();
+      expect(dict['legal.privacy.dataAnalysisRooms']).withContext(lang).toContain(dict['analysisRoom.deletedAccount']);
     }
   });
 
@@ -257,6 +289,16 @@ describe('i18n Sprachdateien', () => {
         expect(l[k]).withContext(`${lang}: ${k} auf Englisch`).not.toBe(en[k]);
         expect(placeholders(l[k] ?? '')).withContext(`${lang}: ${k} Platzhalter`).toBe(placeholders(en[k]));
       }
+    }
+  });
+
+  it('Rückfrage beim Widerruf eines Engine-Tokens: in allen Sprachen übersetzt, nennt Token und „Externe Engine“', async () => {
+    const key = 'profile.tokens.revokeConfirmEngine';
+    for (const lang of SUPPORTED_LANGS) {
+      const l = await load(lang);
+      expect(l[key]).withContext(lang).toContain('{{name}}');
+      expect(l[key]).withContext(lang).toContain(l['profile.engine.title']);
+      if (lang !== 'en') expect(l[key]).withContext(`${lang}: auf Englisch`).not.toBe(en[key]);
     }
   });
 
@@ -323,7 +365,7 @@ describe('i18n Sprachdateien', () => {
    */
   it('jeder Menüpunkt aus MenuRegistry hat admin.menu.items.<key> in allen gepflegten Sprachen', async () => {
     const menuKeys = ['dashboard', 'repertoires', 'tournaments', 'tournament-calendar', 'friends', 'puzzles', 'favorites',
-      'worksheets', 'training-goals', 'analysis', 'guess', 'games', 'master-games', 'reconstruct', 'scoresheet', 'remembered',
+      'worksheets', 'training-goals', 'analysis', 'guess', 'endgames', 'games', 'master-games', 'reconstruct', 'scoresheet', 'remembered',
       'ebooks', 'maxims', 'weekly', 'courses', 'woodpecker', 'training-videos', 'catalog', 'leaderboards', 'visitors', 'stats',
       'chessable', 'install', 'help'];
     const all = [en, ...(await Promise.all(FORMAT_LOCALES.filter(l => l !== 'en').map(load)))];

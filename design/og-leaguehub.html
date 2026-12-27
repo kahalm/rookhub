@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- Vorlage für public-leaguehub/og-image.png (1200×630), selbst gezeichnet: Symbol, Farben und Schrift von LeagueHub, dazu
+     eine Brettliste ohne Namen. Neu erzeugen: node tools/ui-sweep/og-hubs.mjs -->
+<html lang="de"><head><meta charset="utf-8"><style>
+@font-face { font-family: BSC; font-weight: 700; src: url(../src/frontend/app/public-leaguehub/fonts/barlow-semi-condensed-latin-700-normal-fb958c8c.woff2); }
+@font-face { font-family: BSC; font-weight: 600; src: url(../src/frontend/app/public-leaguehub/fonts/barlow-semi-condensed-latin-600-normal-f158417e.woff2); }
+@font-face { font-family: B; font-weight: 400; src: url(../src/frontend/app/public-leaguehub/fonts/barlow-latin-400-normal-b0a8ad37.woff2); }
+* { margin: 0; box-sizing: border-box; }
+body { width: 1200px; height: 630px; background: #0f141b; color: #e6ebf1; overflow: hidden; position: relative; }
+.list { position: absolute; left: 72px; top: 83px; width: 464px; height: 464px; background: #161d26; border: 2px solid #28323e; border-radius: 10px; padding: 16px 28px; display: flex; flex-direction: column; justify-content: space-around; }
+.row { display: grid; grid-template-columns: 34px 30px 1fr; align-items: center; gap: 16px; font: 600 28px BSC; color: #97a5b5; }
+.sq { width: 26px; height: 26px; border: 2px solid #97a5b5; border-radius: 3px; }
+.w { background: #e9edf2; } .s { background: #0b0f14; }
+.track { height: 22px; border-radius: 4px; background: #222b36; overflow: hidden; display: flex; gap: 3px; }
+.track i { background: #5d6b7b; } .track i:first-child { background: #ff4d63; }
+.text { position: absolute; left: 592px; top: 174px; }
+.name { display: flex; align-items: center; gap: 20px; font: 700 76px/84px BSC; }
+.name svg { width: 84px; height: 84px; }
+.claim { margin-top: 20px; font: 600 38px/44px BSC; color: #ff8090; }
+.more { margin-top: 20px; font: 400 27px/39px B; color: #b9c4d0; }
+</style></head><body>
+<div class="list" id="list"></div>
+<div class="text">
+  <div class="name"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#28323e"/><rect x="6" y="6" width="10" height="10" fill="#fff"/><rect x="16" y="16" width="10" height="10" fill="#fff"/><rect x="16" y="6" width="10" height="10" fill="#c8102e"/></svg>LeagueHub</div>
+  <div class="claim">Schachligen in Tirol</div>
+  <div class="more">Aufstellungs-Prognosen<br>Ergebnisse · Partien</div>
+</div>
+<script>
+const rows = [[62, 21], [48, 30], [71, 12], [39, 26], [55, 18], [83, 9], [44, 33], [58, 15]];
+document.getElementById('list').innerHTML = rows.map(([a, b], i) => '<div class="row"><span>' + (i + 1) + '</span><span class="sq '
+  + (i % 2 ? 's' : 'w') + '"></span><span class="track"><i style="width:' + a + '%"></i><i style="width:' + b + '%"></i></span></div>').join('');
+</script></body></html>

@@ -19,7 +19,7 @@ function comment(text: string, over: Partial<PositionComment> = {}): PositionCom
   return { text, kind: 'chapter', places: [place()], ...over };
 }
 const result = (comments: PositionComment[], over: Partial<PositionCommentsResult> = {}): PositionCommentsResult =>
-  ({ comments, marks: [], truncated: false, pendingRepertoires: 0, ...over });
+  ({ comments, truncated: false, pendingRepertoires: 0, ...over });
 
 describe('PositionCommentsComponent', () => {
   let fixture: ComponentFixture<PositionCommentsComponent>;

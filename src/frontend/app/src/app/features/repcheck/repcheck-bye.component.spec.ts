@@ -55,6 +55,15 @@ describe('RepcheckByeComponent (/repcheck/bye)', () => {
     expect(el(f).querySelectorAll('mat-radio-button').length).toBe(6);
   });
 
+  it('d14: „freiwillig“ steht als Hinweis unter dem Feld, der Zähler bleibt', async () => {
+    const f = await open({});
+    http.expectOne(UNINSTALL_URL).flush(null);
+    await f.whenStable();
+    const hints = Array.from(el(f).querySelectorAll('mat-hint')).map(h => h.textContent!.trim());
+    expect(hints).toContain('common.optional');
+    expect(el(f).querySelector('[data-testid="bye-count"]')).not.toBeNull();
+  });
+
   it('ungültige oder fehlende Parameter werden null', () => {
     const p = readUninstallParams(convertToParamMap({ v: 'x<script>', b: 'safari', l: 'xx', i: 'not-a-uuid' }));
     expect(p).toEqual({ installId: null, version: null, browser: null, lang: null });

@@ -222,12 +222,12 @@ describe('OpeningExplorerComponent', () => {
     expect(gamesSpy.calls.mostRecent().args[0]).toBe('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1');
     const items = fixture.nativeElement.querySelectorAll('ul.games li');
     expect(items.length).toBe(2);
-    expect(items[0].textContent).toContain('1-0');
+    expect(items[0].textContent).toContain('1–0');
     expect(items[0].textContent).toContain('Caruana, Fabiano (2818) – Carlsen, Magnus (2882)');
     // 1.137.0: die Partie öffnet in RookHub (Zug raten), an der Stellung nach dem Zug; lichess.org bleibt als Symbol daneben.
     expect(items[0].querySelector('a').getAttribute('href')).toBe('/explorer/game/lichess/g1?ply=1');
     expect(items[0].querySelector('a.ext').getAttribute('href')).toBe('https://lichess.org/g1');
-    expect(items[1].textContent).toContain('½-½');
+    expect(items[1].textContent).toContain('½–½');
     expect(items[1].textContent).toContain('Ding, Liren – Nepo (2790)');
     expect(items[1].querySelector('a')).toBeNull();   // lokale Meisterpartie: kein Link
   }));
@@ -271,7 +271,7 @@ describe('OpeningExplorerComponent', () => {
     expect(row.querySelector('td.share-col')).not.toBeNull();
     expect(row.querySelector('td.count-col')).not.toBeNull();
     const c = fixture.componentInstance;
-    expect(c.compact(950)).toBe((950).toLocaleString());
+    expect(c.compact(950)).toBe('950');
     expect(c.compact(369_974)).withContext('ohne Übersetzung der englische Schlüssel').toBe('analysis.explorer.thousands');
     expect(c.compact(1_700_000)).not.toContain('1.700.000');
   }));

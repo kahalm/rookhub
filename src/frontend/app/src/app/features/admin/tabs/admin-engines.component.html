@@ -242,7 +242,7 @@
           </div>
 
           <div class="rh-dots meta">
-            <span><code>{{ e.id }}</code></span>
+            @if (e.name) { <span><code>{{ e.id }}</code></span> }
             @if (e.ownerName) { <span>{{ 'admin.engines.owner' | translate:{ name: e.ownerName } }}</span> }
             @if (e.maxThreads) { <span>{{ 'admin.engines.threads' | translate:{ count: e.maxThreads } }}</span> }
             @if (e.maxHash) { <span>{{ 'admin.engines.hash' | translate:{ mb: count(e.maxHash) } }}</span> }

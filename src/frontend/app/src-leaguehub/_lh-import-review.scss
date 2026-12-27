@@ -1,6 +1,7 @@
 /* Übersicht vor dem PGN-Import */
 .review-head { display: grid; gap: 8px; margin-bottom: 10px; }
 .review-head p { margin: 0; }
+.review-head .seg { justify-self: start; max-width: 100%; }
 .review-table td { vertical-align: top; }
 .review-table tr.off td { color: var(--muted); }
 .review-table input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--ink); }

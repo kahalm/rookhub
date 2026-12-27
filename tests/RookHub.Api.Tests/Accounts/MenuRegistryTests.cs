@@ -91,7 +91,7 @@ public class MenuRegistryTests
         string[] mirrored =
         [
             "dashboard", "repertoires", "tournaments", "tournament-calendar", "friends", "puzzles", "favorites",
-            "worksheets", "training-goals", "analysis", "guess", "games", "master-games", "reconstruct", "scoresheet", "remembered",
+            "worksheets", "training-goals", "analysis", "guess", "endgames", "games", "master-games", "reconstruct", "scoresheet", "remembered",
             "ebooks", "maxims", "weekly", "courses", "woodpecker", "training-videos", "catalog", "leaderboards", "visitors", "stats",
             "chessable", "install", "help",
         ];

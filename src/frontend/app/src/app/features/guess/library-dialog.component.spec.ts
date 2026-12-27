@@ -226,6 +226,6 @@ describe('LibraryDialogComponent', () => {
     const meta = fixture.componentInstance.meta(row);
     expect(meta).toContain('London');
     expect(meta).toContain('1851');
-    expect(meta).toContain('Aagaard,Jacob');
+    expect(meta).toContain('Aagaard, Jacob');
   });
 });

@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideTranslateService } from '@ngx-translate/core';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
@@ -166,6 +166,17 @@ describe('WoodpeckerListComponent', () => {
     expect(el.querySelector<HTMLAnchorElement>('.actions a')?.getAttribute('href')).toBe('/woodpecker/7/solve');
   });
 
+  it('d14: bereit → „Zyklus 2 von 7 · Ziel 14 Tage“ gehört zum Zyklus, den der Knopf startet', () => {
+    const { fixture, el } = render([plan({ status: 'ready', cycles: [cycle({ finishedAt: new Date().toISOString(), attempted: 250 })] })]);
+    const t = TestBed.inject(TranslateService);
+    t.setTranslation('en', { woodpecker: { cycleOf: 'Cycle {{n}} of {{max}}', target: 'Target {{days}} days' } });
+    t.use('en');
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(el.querySelector('.plan .meta')!.textContent).toContain('Cycle 2 of 7');
+    expect(el.querySelector('.plan .meta')!.textContent).toContain('Target 14 days');
+  });
+
   it('Löschen fragt nach und entfernt die Karte nur bei Ja', () => {
     const { fixture, c, el } = render([plan()]);
     service.delete.and.returnValue(of(void 0));
@@ -311,6 +322,7 @@ describe('WoodpeckerListComponent (UI-Sweep c1)', () => {
     expect(page).toContain('max-width:var(--page-max-width)');
     expect(page).not.toContain('96vw');
     expect(page).toContain('padding:16px');
+    expect(page).withContext('Inhalt so breit wie auf den übrigen Seiten').not.toContain('border-box');
   });
 
   it('c1-wp-dialog-fokus-datum: Dialoge öffnen mit Fokus auf dem Dialog, Breiten nach DESIGN 5.6', () => {

@@ -27,7 +27,8 @@ import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
 import { mediaSignal } from '../../shared/layout/wide-media';
-import { Ebook, EbookGroupOption, EbookList, EbookService, EbookSort, READABLE_FORMATS, ebookAuthorNames, ebookDisplayTitle, ebookReadableLanguages, formatBytes } from './ebook.service';
+import { Ebook, EbookGroupOption, EbookList, EbookService, EbookSort, READABLE_FORMATS, ebookAuthorNames, ebookDisplayTitle, ebookReadableLanguages } from './ebook.service';
+import { formatBytes } from '../../shared/format/bytes';
 import { EbookFilterPanelComponent, ebookLanguageLabel } from './ebook-filter-panel.component';
 import { EbookTagLabelPipe } from './ebook-tags';
 import { EbookEditDialogComponent, EbookEditDialogData } from './ebook-edit-dialog.component';
@@ -482,7 +483,7 @@ export class EbookListComponent implements OnInit, OnDestroy {
         groups,
         selected: books.length === 1 ? (books[0].groupIds ?? []) : [],
       };
-      this.dialog.open(EbookVisibilityDialogComponent, { data, width: '440px', maxWidth: '94vw' })
+      this.dialog.open(EbookVisibilityDialogComponent, { data, width: '440px', maxWidth: '94vw', autoFocus: 'dialog' })
         .afterClosed().subscribe((updated: number | null | undefined) => {
           if (updated == null) return;
           this.snackbar.quick(this.translate.instant(updated === 1 ? 'ebooks.bulk.doneOne' : 'ebooks.bulk.done', { n: updated }));

@@ -53,6 +53,7 @@ Basis-URL für `og:url`/`og:image`: `App:BaseUrl`; Turnierseite `App:TurnierBase
 | `/weekly/{id}` | Wochenpost (öffentlich lesbar) | keine | Karte: erstes Puzzle (Löser-Sicht), Titel, Anzahl, Datum; nur veröffentlichte (`weekly`) |
 | `/analysis?fen=…&orientation=black` | Analysebrett mit Stellung (⋮ → „Stellung teilen") | keine | Diagramm + Zugrecht (`position`, Kennung `w-`/`b-` + FEN base64url) |
 | `/maxims` | Merksätze | keine | keine (offen: allgemeine Karte) |
+| `/endgames`, `/endgames/{thema}`, `/endgames/duel/{endspiel}` | Endspieltrainer (zufällige Stellung) | keine | keine (offen: allgemeine Karte) |
 | `/ebooks`, `/ebooks/{id}` | Bibliothek (Datei nur mit Freigabe/Ausweis) | keine | keine (offen: Titelbild öffentlicher Bücher) |
 | `/{slug}`, `/{slug}/{kapitel}` | öffentlicher Kurs (Kurz-URL) | keine | seit 2026-11-22 Karte „Chess course“/„Course chapter“: erste Aufgabe in Löser-Sicht, Name, Kapitel, Anzahl Stellungen (`course`, Kennung `{slug}` bzw. `{slug}~{kapitel base64url}`). Nur `IsPublic` + `PublicSlug`; die Weiche schickt nur Vorschau-Abrufer (siehe „Kurs-Kurz-URLs“) |
 | `/guess/{id}` | Punktepartie | keine | keine (offen) |
@@ -78,10 +79,17 @@ Basis-URL für `og:url`/`og:image`: `App:BaseUrl`; Turnierseite `App:TurnierBase
 
 KidHub (`/stars/{n}/unlock` u. a.) und ClubHub (alles angemeldet) teilen nichts Öffentliches mit Inhalt — bleiben `none`.
 
-**Feste og-Tags in der Shell**: LeagueHub und ClubHub tragen in ihrer `index.html` Name, einen Satz und
-`twitter:card=summary`, noch ohne Bild (eigene `og-image.png` gibt es nicht). Das gilt überall dort, wo die API keine
-eigene Vorschau baut. ClubHub nennt nur Name und einen neutralen Satz, dort liegen Daten von Kindern. Test:
-`OgHubShellTests`.
+**Feste og-Tags in der Shell**: LeagueHub und ClubHub tragen in ihrer `index.html` Name, einen Satz und seit 1.220.2
+ein eigenes Bild (`public-leaguehub/og-image.png`, `public-clubhub/og-image.png`, 1200×630). Das gilt überall dort, wo die
+API keine eigene Vorschau baut. ClubHub nennt nur Name und einen neutralen Satz, auch im Bild: dort liegen Daten von
+Kindern. Vorlagen `design/og-leaguehub.html` und `design/og-clubhub.html`, neu erzeugen mit
+`node tools/ui-sweep/og-hubs.mjs`. Test: `OgHubShellTests`.
+
+**Vollständige Bildadresse**: In allen fünf `index.html` steht `og:image` relativ (`/og-image.png`), weil dieselbe Datei auf Dev und Prod
+liegt. Open Graph verlangt eine vollständige Adresse; der nginx setzt sie beim Ausliefern ein (`map $rookhub_og_shell_image` +
+`sub_filter`), auch in Seiten, die der Renderer unverändert durchreicht. Nur für Vorschau-Abrufer (`$rookhub_og_bot`), denn der Service
+Worker prüft die `index.html` gegen ihren Hash, und nur für die eigenen Hosts, denn der Host-Kopf kommt vom Client. Auf anderen Hosts
+bleibt die Adresse relativ; eine neue Domain gehört in die `map`. Tests: `DeploymentConfigTests.Nginx_MakesShellImageAbsolute…`.
 
 ## Roter Faden als Beschreibung (1.021.0)
 

@@ -23,7 +23,7 @@
       </mat-form-field>
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="preset-kind-field">
         <mat-label>{{ 'trainingGoals.theme.label' | translate }}</mat-label>
-        <mat-select [(ngModel)]="presetEdit.theme">
+        <mat-select canSelectNullableOptions [(ngModel)]="presetEdit.theme">
           <mat-option [value]="null">{{ 'trainingGoals.theme.unset' | translate }}</mat-option>
           @for (t of activityThemes; track t) {
             <mat-option [value]="t">{{ ('trainingGoals.theme.' + t) | translate }}</mat-option>

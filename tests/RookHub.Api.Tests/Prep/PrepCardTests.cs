@@ -243,13 +243,33 @@ public class PrepCardTests : IDisposable
         var e4 = (await cards.TreeAsync(l, "w", null, Board, default))["moves"]!.AsArray()[0]!;
         Assert.Equal((2, 1, 0), (e4["w"]!.GetValue<int>(), e4["d"]!.GetValue<int>(), e4["l"]!.GetValue<int>()));
 
-        // Springer hin und her: 30 Halbzüge gehen noch, beim 31. wäre die Antwort sonst die der Stellung davor
+        // Springer hin und her: beim 31. Halbzug wäre die Antwort sonst die der Stellung davor
         var line = Enumerable.Range(0, 31).Select(i => (i % 4) switch { 0 => "Nf3", 1 => "Nf6", 2 => "Ng1", _ => "Ng8" }).ToList();
-        Assert.Null((await cards.TreeAsync(l, "w", string.Join(' ', line.Take(30)), Board, default))["tooDeep"]);
+        Assert.Null((await cards.TreeAsync(l, "w", string.Join(' ', line.Take(29)), Board, default))["tooDeep"]);
         var deep = await cards.TreeAsync(l, "w", string.Join(' ', line), Board, default);
         Assert.True(deep["tooDeep"]!.GetValue<bool>());
         Assert.Equal(0, deep["total"]!.GetValue<int>());
         Assert.Empty(deep["moves"]!.AsArray());
+    }
+
+    /// <summary>Genau am 30. Halbzug zählt die Partie noch, ihre Fortsetzung nicht mehr — das muss die Antwort sagen.</summary>
+    [Fact]
+    public async Task Tree_AtTheDepthLimit_TotalButTooDeep()
+    {
+        var line = "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3 O-O h3 Nb8 d4 Nbd7 Nbd2 Bb7 Bc2 Re8 Nf1 Bf8 Ng3 g6 a4 c5 d5".Split(' ');
+        var text = string.Join(' ', line.Select((san, i) => i % 2 == 0 ? $"{i / 2 + 1}. {san}" : san));
+        await new PrepImportService(_db).ImportChunkAsync(PrepSources.Mega, 0, 0,
+            Game("Huber, Franz", "Mair, Josef", text, "1-0", "2024.01.01", "990001"), default);
+        var cards = Cards();
+        var l = await LoadedHuberAsync(cards);
+
+        var before = await cards.TreeAsync(l, "w", string.Join(' ', line.Take(29)), Board, default);
+        Assert.Null(before["tooDeep"]);
+        Assert.Equal("c5", Assert.Single(before["moves"]!.AsArray())!["san"]!.GetValue<string>());
+        var at = await cards.TreeAsync(l, "w", string.Join(' ', line.Take(30)), Board, default);
+        Assert.Equal(1, at["total"]!.GetValue<int>());
+        Assert.Empty(at["moves"]!.AsArray());
+        Assert.True(at["tooDeep"]!.GetValue<bool>());
     }
 
     [Fact]
@@ -763,6 +783,64 @@ public class PrepCardTests : IDisposable
             Assert.DoesNotContain(secret, answer.ToJsonString(), StringComparison.OrdinalIgnoreCase);
         // die Brettpartien bleiben, wie sie sind
         Assert.All(Listed(answer).Where(g => !g["online"]!.GetValue<bool>()), g => Assert.NotNull(g["pgn"]));
+    }
+
+    /// <summary>Verborgenes Konto: nur das Jahr, ein Schlüssel ohne Id, und auch der Platz in der Liste verrät keinen Tag.</summary>
+    [Fact]
+    public async Task TreeGames_HiddenAccount_OnlyTheYear_KeyWithoutId()
+    {
+        await SeedHuberAsync();
+        await SeedOnlineAsync();
+        var account = await _db.LeagueOnlineAccounts.SingleAsync(a => a.UserName == "huberfranz");
+        // rund um die Brettpartie vom 2024.05.17
+        foreach (var (month, day) in new[] { (8, 23), (1, 28), (11, 29), (5, 17), (3, 26) })
+            _db.LeagueOnlineGames.Add(new LeagueOnlineGame { AccountId = account.Id, FideId = "990001", ExternalId = $"h{month}",
+                PlayedAt = new DateTime(2024, month, day, 12, 0, 0, DateTimeKind.Utc), Speed = "blitz", White = true, Result = "1-0", Line = "e4", Moves = "e4", Plies = 1 });
+        _db.LeagueAccountScans.Add(new LeagueAccountScan { FideId = "990001", BirthYear = DateTime.UtcNow.Year - 12, ScannedAt = DateTime.UtcNow, Version = 1 });
+        await _db.SaveChangesAsync();
+        var cards = Cards();
+        var l = await LoadedHuberAsync(cards);
+
+        var answer = await cards.TreeGamesAsync(l, "w", null, Both, 0, 50, default);
+        var all = Listed(answer);
+        var of2024 = all.Where(g => Text(g, "date").StartsWith("2024", StringComparison.Ordinal)).ToList();
+        Assert.Equal(new[] { "2024.05.17", "2024", "2024", "2024", "2024", "2024" }, of2024.Select(g => Text(g, "date")));
+        var hidden = all.Where(g => g["online"]!.GetValue<bool>()).ToList();
+        Assert.Equal(7, hidden.Count);
+        Assert.All(hidden, g => Assert.Matches("^[0-9]{4}$", Text(g, "date")));
+        Assert.All(hidden, g => Assert.Matches("^h[0-9a-f]{16}$", Text(g, "key")));
+        Assert.Equal(all.Count, all.Select(g => Text(g, "key")).Distinct().Count());
+        // innerhalb des Jahres nach Schlüssel, nicht nach Tag oder Id
+        var keys2024 = of2024.Skip(1).Select(g => Text(g, "key")).ToList();
+        Assert.Equal(keys2024.OrderBy(k => k, StringComparer.Ordinal), keys2024);
+        // keine weiteren Felder als die geprüften: ein neues muss hier bewusst dazu
+        Assert.All(hidden, g => Assert.Equal(
+            new[] { "color", "date", "event", "key", "online", "opening", "partial", "pgn", "ply", "result", "score", "vs", "vs_elo" },
+            g.AsObject().Select(p => p.Key).OrderBy(k => k, StringComparer.Ordinal)));
+        foreach (var day in new[] { "08.23", "01.28", "11.29", "03.26", "08-23", "01-28", "11-29", "03-26" })
+            Assert.DoesNotContain(day, answer.ToJsonString());
+        foreach (var id in await _db.LeagueOnlineGames.Select(g => g.Id).ToListAsync())
+            Assert.DoesNotContain($"\"o{id}\"", answer.ToJsonString());
+
+        // Blättern: dieselben Schlüssel in derselben Reihenfolge, ohne Lücke und Dopplung
+        var paged = new List<string>();
+        for (var skip = 0; skip < all.Count; skip += 3)
+            paged.AddRange(Listed(await cards.TreeGamesAsync(l, "w", null, Both, skip, 3, default)).Select(g => Text(g, "key")));
+        Assert.Equal(all.Select(g => Text(g, "key")), paged);
+    }
+
+    [Fact]
+    public async Task TreeGames_Limited_SaysSo()
+    {
+        await SeedHuberAsync();
+        var huber = await Player("990001");
+        var cards = Cards(limit: 2);
+        var part = await cards.TreeGamesAsync((await cards.LoadAsync(huber.Id, false, false, default))!, "w", null, Board, 0, 20, default);
+        Assert.True(part["limited"]!.GetValue<bool>());
+        Assert.Equal("2023.03.01", Text(part, "since"));
+        var all = await cards.TreeGamesAsync((await cards.LoadAsync(huber.Id, true, false, default))!, "w", null, Board, 0, 20, default);
+        Assert.False(all["limited"]!.GetValue<bool>());
+        Assert.Null(all["since"]);
     }
 
     [Fact]

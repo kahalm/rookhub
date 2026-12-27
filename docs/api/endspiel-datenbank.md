@@ -13,6 +13,10 @@ gar nicht erst raus. EINE Leitung (`TablebaseGate`, Singleton): eine Anfrage zur
 die Stellung nach dem Zug; `Flip`, DTZ/DTM mit umgekehrtem Vorzeichen). Der Browser fragt nicht direkt bei Lichess (CSP
 `connect-src 'self'`, gemeinsamer Speicher).
 
+Zweiter Nutzer ist der Endspieltrainer (`docs/frontend/endspieltrainer.md`): Endspiele mit fünf Steinen, zwei bis vier Anfragen je
+Zugpaar, immer mit Zugzähler 0. Das Limit `anonymous-read` (60 je Minute und Besucher) antwortet mit HTTP 429; der gemeinsame
+`tablebase.service.ts` meldet das wie eine Bremse von Lichess (`rateLimited`), nicht als Ausfall.
+
 Frontend `features/analysis/tablebase-panel.component.ts` (+ `tablebase.service.ts`): im Analysebrett (Engine-Karte, nicht
 im Maia-Sparring) und in der Live-Engine der Partieseite (`LiveEnginePanelComponent`). Fragt 200 ms nach dem letzten
 Stellungswechsel, zeigt Ergebnis (Weiß gewinnt / Remis / Gewinn mit 50-Züge-Remis), Matt in n bzw. DTZ und jeden Zug mit

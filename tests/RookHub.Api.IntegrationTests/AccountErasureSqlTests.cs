@@ -2,11 +2,15 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
+using System.Data.Common;
 using RookHub.Api.Data;
+using RookHub.Api.DTOs.Puzzles;
 using RookHub.Api.Models;
 using RookHub.Api.Services;
 using RookHub.Api.Services.Accounts;
 using RookHub.Api.Services.Courses;
+using RookHub.Api.Services.Engines.AnalysisRooms;
+using RookHub.Api.Services.Puzzles;
 using RookHub.Api.Services.Social;
 using Xunit;
 
@@ -50,6 +54,51 @@ public class AccountErasureSqlTests(AccountErasureSqlFixture fixture) : IAsyncLi
             await using var other = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseMySql(connectionString, DbServerVersion.Current).Options);
             Updated += await other.AnalysisJobs.Where(j => j.UserId == userId).ExecuteUpdateAsync(u => u
                 .SetProperty(j => j.CurrentDepth, j => j.CurrentDepth + 1).SetProperty(j => j.ResultJson, "{}"), cancellationToken);
+            return result;
+        }
+    }
+
+    /// <summary>Ein zweites Gerät meldet seinen Endspiel-Stand genau dann, wenn die Löschung dessen Tabellen zum ersten Mal anfasst (nach dem
+    /// Lesen bzw. vor dem Löschen), und noch einmal gleich danach: Letzteres wartet auf die Löschung und darf nichts neu anlegen.</summary>
+    private sealed class EndgameSyncDuringErasure(string connectionString, int userId) : DbCommandInterceptor
+    {
+        private bool _done;
+        public Task? Late { get; private set; }
+
+        public async Task SyncAsync(int solved)
+        {
+            await using var other = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseMySql(connectionString, DbServerVersion.Current, o => o.EnableRetryOnFailure()).Options);
+            await new EndgameProgressService(other).SyncAsync(userId, new SaveEndgameProgressDto
+            {
+                DeviceId = "22222222-2222-2222-2222-222222222222", Progress = new() { ["queen"] = new() { Solved = solved, Best = 0 } },
+                Changed = new() { ["hard"] = new() { Value = solved % 2 == 0 ? "on" : "off", Seq = solved } },
+            });
+        }
+
+        private bool Mine(DbCommand c) => !_done && c.CommandText.Contains("`Endgame") && (_done = true);
+
+        public override async ValueTask<DbDataReader> ReaderExecutedAsync(DbCommand command, CommandExecutedEventData eventData, DbDataReader result,
+            CancellationToken cancellationToken = default)
+        {
+            if (Mine(command)) await SyncAsync(2);
+            return result;
+        }
+
+        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (Mine(command)) await SyncAsync(2);
+            return result;
+        }
+
+        public override async ValueTask<int> NonQueryExecutedAsync(DbCommand command, CommandExecutedEventData eventData, int result,
+            CancellationToken cancellationToken = default)
+        {
+            if (Late is null && command.CommandText.Contains("DELETE") && command.CommandText.Contains("`Endgame"))
+            {
+                Late = SyncAsync(3);
+                await Task.Delay(300, cancellationToken);
+            }
             return result;
         }
     }
@@ -182,6 +231,24 @@ public class AccountErasureSqlTests(AccountErasureSqlFixture fixture) : IAsyncLi
         }
     }
 
+    [MySqlFact]
+    public async Task EndgameTrainer_SyncingMeanwhile_NeitherStopsTheErasureNorComesBack()
+    {
+        int owner;
+        await using (var db = Context()) owner = await UserAsync(db, "konto");
+        var device = new EndgameSyncDuringErasure(fixture.Schema.ConnectionString, owner);
+        await device.SyncAsync(1);
+
+        await using (var db = Context(device)) await Profile(db).EraseUserAsync(owner);
+
+        await Assert.ThrowsAsync<RookHub.Api.Exceptions.NotFoundException>(() => device.Late!);
+        await using (var db = Context())
+        {
+            Assert.True(await db.AppUsers.AnyAsync(u => u.Id == owner && u.DeletedAt != null));
+            Assert.Equal((0, 0, 0), (await db.EndgameProgresses.CountAsync(), await db.EndgameDevices.CountAsync(), await db.EndgameSettings.CountAsync()));
+        }
+    }
+
     /// <summary>Zeilen anderer Konten, die auf das gelöschte zeigen: Herausforderungen, Mitarbeit an Blättern und Räumen gehen, die Blätter
     /// und Räume der anderen bleiben; ebenso die Lösungskorrekturen in Büchern.</summary>
     [MySqlFact]
@@ -216,6 +283,49 @@ public class AccountErasureSqlTests(AccountErasureSqlFixture fixture) : IAsyncLi
             Assert.Equal("raum-fremd", Assert.Single(await db.AnalysisRooms.ToListAsync()).Token);
             Assert.Equal([other], await db.AnalysisRoomMembers.Select(m => m.UserId).ToListAsync());
             Assert.Equal(1, await db.EbookSolutionCorrections.CountAsync());
+        }
+    }
+
+    /// <summary>Fremde Analyseräume: Suche in <c>NotesJson</c> und das Schreiben als UPDATE gegen echtes MariaDB. Die Kontonummer
+    /// muss ganz passen (ein Konto, dessen Nummer mit denselben Ziffern beginnt, bleibt stehen).</summary>
+    [MySqlFact]
+    public async Task ForeignAnalysisRooms_KeepText_LoseNameAndNumber()
+    {
+        int leaver, other;
+        await using (var db = Context())
+        {
+            leaver = await UserAsync(db, "paula");
+            other = await UserAsync(db, "olaf");
+            var longer = leaver * 10 + 1;
+            RoomComment Of(string text, string name, int? uid, string pid) => new()
+                { Id = "c" + text, Path = "e2e4", Text = text, Name = name, Uid = uid, By = pid, At = DateTime.UtcNow };
+            AnalysisRoom Room(string token, int? owner, string? lastMoveBy, params RoomComment[] comments)
+            {
+                var notes = new RoomNotes();
+                notes.Comments.AddRange(comments);
+                return new AnalysisRoom { Token = token, OwnerUserId = owner, EditKeyHash = "h", StartFen = "f", Version = 5, LastMoveBy = lastMoveBy,
+                    NotesJson = comments.Length == 0 ? null : notes.Serialize() };
+            }
+            db.AnalysisRooms.AddRange(
+                Room("raumFremd1", other, "paula", Of("plan", "paula", leaver, "pidAAAAAAAA1"), Of("antwort", "olaf", other, "pidBBBBBBBB2")),
+                Room("raumGast02", null, "paula"),
+                Room("raumAnder3", other, "olaf", Of("fremd", "paul", longer, "pidCCCCCCCC3")),
+                Room("raumEigen4", leaver, "olaf", Of("weg", "olaf", other, "pidBBBBBBBB2")));
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = Context()) await Profile(db).EraseUserAsync(leaver);
+
+        await using (var db = Context())
+        {
+            var rooms = await db.AnalysisRooms.AsNoTracking().ToDictionaryAsync(r => r.Token);
+            Assert.Equal(["raumAnder3", "raumFremd1", "raumGast02"], rooms.Keys.Order(StringComparer.Ordinal));
+            var foreign = rooms["raumFremd1"];
+            Assert.Equal([("plan", "", null), ("antwort", "olaf", (int?)other)],
+                RoomNotes.Parse(foreign.NotesJson).Comments.Select(c => (c.Text, c.Name, c.Uid)));
+            Assert.Equal((null, 6), (foreign.LastMoveBy, foreign.Version));
+            Assert.Equal((null, null, 6), (rooms["raumGast02"].LastMoveBy, rooms["raumGast02"].NotesJson, rooms["raumGast02"].Version));
+            Assert.Equal(("olaf", 5), (rooms["raumAnder3"].LastMoveBy, rooms["raumAnder3"].Version));
         }
     }
 

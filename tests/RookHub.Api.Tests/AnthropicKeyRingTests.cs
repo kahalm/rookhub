@@ -25,14 +25,14 @@ public class AnthropicKeyRingTests
     private const string OkMessage =
         """{"id":"msg_1","type":"message","role":"assistant","model":"claude-opus-5","content":[{"type":"text","text":"{\"hint1\":\"a\",\"hint2\":\"b\",\"hint3\":\"c\"}"}],"stop_reason":"end_turn","stop_sequence":null,"usage":{"input_tokens":3,"output_tokens":4}}""";
 
-    /// <summary>Antwortet je Schlüssel (Kopf <c>x-api-key</c>) mit einer festen Antwort und zählt die Aufrufe.</summary>
+    /// <summary>Antwortet je Schlüssel (Kopf <c>Authorization: Bearer …</c>, so sendet ihn das SDK seit 13.0) mit einer festen Antwort und zählt die Aufrufe.</summary>
     private sealed class KeyHandler(Func<string, HttpResponseMessage> respond) : HttpMessageHandler
     {
         public ConcurrentDictionary<string, int> Calls { get; } = new();
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
-            var key = request.Headers.TryGetValues("x-api-key", out var v) ? v.First() : "";
+            var key = request.Headers.Authorization is { Scheme: "Bearer", Parameter: { } p } ? p : "";
             Calls.AddOrUpdate(key, 1, (_, n) => n + 1);
             return Task.FromResult(respond(key));
         }

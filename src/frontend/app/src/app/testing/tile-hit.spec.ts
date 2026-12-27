@@ -150,8 +150,9 @@ describe('rh-tile: ganze Kachel klickbar', () => {
 
     it('die Eckpunkte liegen im Eckbogen, nicht daneben — und ohne den Baustein melden sie die Karte weiter', () => {
       const el = mount(ROUND(''));
-      const card = el.querySelector('.card')!, box = card.getBoundingClientRect();
+      const card = el.querySelector('.card')!;
       const problems = tileHitProblems(card, el.querySelector('.open')!);
+      const box = card.getBoundingClientRect();   // erst danach: der Treffertest scrollt die Karte ins Fenster
       const corner = problems.find(p => p.startsWith('Ecke oben links'))!;
       expect(corner).withContext(problems.join('\n')).toContain('trifft <div.card>');   // die Karte selbst, nicht das Raster dahinter
       const [x, y] = /\((\d+)\/(\d+)\)/.exec(corner)!.slice(1).map(Number);

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs.Chessable;
 using RookHub.Api.Models;
+using RookHub.Api.Services.Accounts;
 
 namespace RookHub.Api.Services.Chessable;
 
@@ -185,8 +186,23 @@ public static partial class ExtensionUsage
     /// Abschiedsseite: Besuch (ohne Grund) bzw. Rückmeldung. Mit Kennung wird die jüngste Rückmeldung derselben Installation
     /// innerhalb von <see cref="FeedbackMergeWindow"/> ergänzt, sonst eine neue angelegt; die Installation gilt als deinstalliert.
     /// Ungültige Felder werden verworfen, nicht abgelehnt (die Seite soll immer funktionieren). Keine IP.
+    /// <para>Zwei gleichzeitige Meldungen derselben Installation (Seite doppelt offen) legen beide die Installationszeile an — die
+    /// zweite scheiterte am eindeutigen Index mit 500, ihre Rückmeldung war weg. Sie liest neu und ergänzt dann.</para>
     /// </summary>
     public static async Task RecordUninstallAsync(AppDbContext db, RepCheckUninstallInputDto dto, DateTime nowUtc, CancellationToken ct = default)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                await RecordUninstallOnceAsync(db, dto, nowUtc, ct);
+                return;
+            }
+            catch (DbUpdateException ex) when (attempt < 2 && AuthService.IsUniqueViolation(ex)) { db.ChangeTracker.Clear(); }
+        }
+    }
+
+    private static async Task RecordUninstallOnceAsync(AppDbContext db, RepCheckUninstallInputDto dto, DateTime nowUtc, CancellationToken ct)
     {
         var installId = NormalizeInstallId(dto.InstallId);
         var reason = dto.Reason is { } r && Reasons.Contains(r.Trim().ToLowerInvariant()) ? r.Trim().ToLowerInvariant() : null;

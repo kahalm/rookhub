@@ -163,9 +163,11 @@ interface ShownMatch { match: LiveMatchSlot; home: string; away: string; boards:
                   aria-controls="live-opts" [attr.aria-label]="'tournaments.live.options' | translate">
             <mat-icon>tune</mat-icon><span class="tool-label">{{ 'tournaments.live.options' | translate }}</span>
           </button>
+          @if (!noRound()) {
           <span class="live-state" [class.is-live]="state() === 'live'" role="status">
             <mat-icon aria-hidden="true">{{ stateIcon() }}</mat-icon>{{ ('tournaments.live.state.' + state()) | translate }}
           </span>
+          }
           <div class="live-opts" id="live-opts" [class.open]="optsOpen()">
           <mat-slide-toggle [checked]="evalOn()" (change)="setEval($event.checked)">{{ 'tournaments.live.engineBar' | translate }}</mat-slide-toggle>
           <!-- Besten Zug zeigen (1.030.0): je Gerät, nicht in Adresse/geteilter Ansicht; braucht den Balken (die Bewertung liefert den Zug) -->
@@ -199,7 +201,7 @@ interface ShownMatch { match: LiveMatchSlot; home: string; away: string; boards:
         }
 
         @if (!layout()) {
-          <app-loading-spinner />
+          @if (boardsFailed()) { <app-load-error (retry)="retryBoards()" /> } @else { <app-loading-spinner /> }
         } @else {
           @if (!sourcesLast()) { <ng-container [ngTemplateOutlet]="sourceList" /> }
           @if (layout()!.team && matches().length === 1 && matches()[0].boards.length === 0) {
@@ -378,10 +380,15 @@ export class LiveBoardsComponent implements OnInit {
   readonly sourcesOpen = signal(false);
   /** Bretter-Ansicht statt Hinweis/Fehler/„nicht verknüpft“ — nur dann gibt es etwas zu teilen. */
   readonly boardsShown = computed(() => !this.viewMissing() && !this.loadFailed() && !!this.status()?.linked);
+  /** Verknüpft, aber der Server kennt (noch) keine Runde und die Adresse nennt keine: es gibt nichts zu verbinden. */
+  readonly noRound = computed(() => !this.viewToken() && this.round() === null && !this.status()?.rounds.length);
+  /** Noch kein Stand und keiner in Sicht: Ladefehler statt eines Ladekreises ohne Ende (DESIGN 5.10, d14). */
+  readonly boardsFailed = computed(() => !this.layout() && (this.noRound() || this.state() === 'offline'));
   readonly viewNote = computed(() => this.canEdit() ? 'tournaments.live.sharedOwner' : 'tournaments.live.sharedViewer');
 
   private streamSub: Subscription | null = null;
   private streamKey = '';
+  private roundsSub: Subscription | null = null;
   private ticker: ReturnType<typeof setInterval> | null = null;
   /** Zustand, wie er wirklich ist — angezeigt wird {@link state}, bei kurzen Abrissen verzögert. */
   private rawState: LiveState = 'connecting';
@@ -598,7 +605,7 @@ export class LiveBoardsComponent implements OnInit {
 
   ngOnInit(): void {
     this.destroyRef.onDestroy(() => {
-      this.stopStream(); this.clearLostTimer(); if (this.saveTimer) clearTimeout(this.saveTimer);
+      this.stopStream(); this.roundsSub?.unsubscribe(); this.clearLostTimer(); if (this.saveTimer) clearTimeout(this.saveTimer);
       // Titel und Favicon zurück, offene Blitze weg (Verlassen der Seite, 1.042.0)
       this.tab.stop();
       for (const t of this.flashTimers.values()) clearTimeout(t);
@@ -640,6 +647,21 @@ export class LiveBoardsComponent implements OnInit {
         this.connect();
       },
       error: () => { this.loading.set(false); this.loadFailed.set(true); },
+    });
+  }
+
+  /** „Erneut versuchen“ ohne Bretter: Rundenliste und Strom neu. */
+  retryBoards(): void {
+    this.stopStream();
+    this.load();
+  }
+
+  /** Der Strom steht, die Rundenliste kam beim Laden aber leer (Lichess hat gebremst): still nachholen, sonst fehlt die Rundenwahl. */
+  private refetchRounds(): void {
+    if (this.roundsSub || this.status()?.rounds.length) return;
+    this.roundsSub = this.api.status(this.id).subscribe({
+      next: s => { this.roundsSub = null; if (s.linked) this.status.set(s); },
+      error: () => { this.roundsSub = null; },
     });
   }
 
@@ -777,6 +799,7 @@ export class LiveBoardsComponent implements OnInit {
         this.received.set(rec);
         this.layout.set(e.layout);
         this.setState(e.state);
+        this.refetchRounds();
         break;
       }
       case 'layout': this.layout.set(e.layout); break;

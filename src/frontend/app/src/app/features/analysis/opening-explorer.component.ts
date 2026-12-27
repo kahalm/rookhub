@@ -8,6 +8,8 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SanPipe } from '../../shared/chess/san.pipe';
+import { formatCount } from '../../shared/format/count';
+import { pctLocale } from '../../shared/format/pct';
 import { Observable, Subject, Subscription, debounceTime, of, switchMap, tap, timer, catchError, map } from 'rxjs';
 import { Chess } from 'chess.js';
 import {
@@ -223,6 +225,7 @@ function readOpen(): boolean {
     }
   `,
   styles: [`
+    .note a { color: var(--mat-sys-primary); }
     :host { display: block; }
     .head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .title { display: inline-flex; align-items: center; gap: 2px; font: inherit; font-weight: 600; color: inherit;
@@ -393,7 +396,7 @@ export class OpeningExplorerComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   gameResult(g: ExplorerGame): string {
-    return g.winner === 'white' ? '1-0' : g.winner === 'black' ? '0-1' : '½-½';
+    return g.winner === 'white' ? '1–0' : g.winner === 'black' ? '0–1' : '½–½';
   }
 
   private closeGames(): void {
@@ -457,12 +460,13 @@ export class OpeningExplorerComponent implements OnInit, OnChanges, OnDestroy {
    * im Deutschen keine Tausender und schrieb „369.974", das die Spalte sprengte.
    */
   compact(n: number): string {
-    if (n >= 1_000_000) return n.toLocaleString(undefined, { notation: 'compact', maximumFractionDigits: 1 });
+    const lang = this.translate?.currentLang();   // App-Sprache, nicht die des Browsers (DESIGN 5.13)
+    if (n >= 1_000_000) return n.toLocaleString(pctLocale(lang), { notation: 'compact', maximumFractionDigits: 1 });
     if (n >= 10_000) {
-      const k = Math.round(n / 1000).toLocaleString();
+      const k = formatCount(Math.round(n / 1000), lang);
       return this.translate ? this.translate.instant('analysis.explorer.thousands', { n: k }) : `${k}K`;
     }
-    return n.toLocaleString();
+    return formatCount(n, lang);
   }
 
   ratingLabel(r: number): string {

@@ -9,6 +9,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SnackbarService } from '../../core/snackbar.service';
 import { OfflineService } from '../../core/offline.service';
 import { OfflineQueueService } from '../../core/offline-queue.service';
+import { formatBytes } from '../../shared/format/bytes';
 
 /**
  * Karte „Offline-Einstellungen": Pool-Größen (Puzzles/Endlos-Läufe), Cache-Größe + Leeren,
@@ -64,7 +65,7 @@ import { OfflineQueueService } from '../../core/offline-queue.service';
 export class OfflineSettingsCardComponent implements OnInit {
   offlinePuzzleCount = 10;
   offlineEndlessRuns = 2;
-  offlineSize = '0 B';
+  offlineSize = '';
   offlineBooks = 0;
   offlineRepertoires = 0;
   offlinePending = 0;
@@ -98,7 +99,7 @@ export class OfflineSettingsCardComponent implements OnInit {
   }
 
   private refreshOfflineSize(): void {
-    this.offlineSize = this.offline.formatSize(this.offline.cacheSizeBytes());
+    this.offlineSize = formatBytes(this.offline.cacheSizeBytes(), this.translate.currentLang());
     this.offlineBooks = this.offline.cachedBookCount();
     this.offlineRepertoires = this.offline.cachedRepertoireCount();
     this.offlinePending = this.offlineQueue.pendingCount();

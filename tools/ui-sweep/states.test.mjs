@@ -99,6 +99,10 @@ test('erwartete Fehlantworten: nur Methode + Pfad + Status der Route, Zustände 
   // Routen ohne Liste: nichts ist erwartet.
   assert.ok(!isExpectedFailure(ROUTES.find(r => routeId(r) === 'rookhub__ebooks'), 'GET /api/tournaments/1 → 404'));
   assert.ok(!isExpectedFailure(undefined, 'GET /api/x → 404'));
+  const shared = ROUTES.find(r => routeId(r) === 'rookhub__g-summary-invalid');
+  assert.ok(isExpectedFailure(shared, 'GET /api/games/shared/ungueltig/summary?lang=de → 404'), 'Sprache der Zusammenfassung');
+  assert.ok(isExpectedFailure(shared, 'GET /api/share-links/target?kind=g&token=BC61 → 404'), 'Link gehört jemand anderem');
+  assert.ok(!isExpectedFailure(shared, 'GET /api/share-links/target?kind=g&token=BC61 → 500'));
   const byId = new Map(ROUTES.map(r => [routeId(r), r]));
   // Zustände erben die Liste; nur wer einen Ausfall stellt (mock mit status ≥ 400), darf sie erweitern.
   for (const d of withStates(ROUTES, routeId)) {

@@ -12,7 +12,7 @@ public enum UploadOutcome
     WithoutBestmove,
     /// <summary>Der Anfragende ist weg — Antwort 200 sofort, der Provider stoppt die Engine.</summary>
     RequesterGone,
-    /// <summary>Die Verbindung zum Provider ist gerissen.</summary>
+    /// <summary>Die Verbindung zum Provider ist gerissen, oder ihm wurde der Auftrag entzogen.</summary>
     ProviderGone,
 }
 
@@ -40,7 +40,7 @@ public static class EngineUploadPump
     public static async Task<UploadResult> RunAsync(PendingJob job, Stream body, CancellationToken aborted, ILogger logger)
     {
         job.Accepted.TrySetResult();
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(aborted, job.RequesterGone);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(aborted, job.RequesterGone, job.ProviderDropped);
         var ct = linked.Token;
         var reader = new UploadLineReader(body, MaxLineBytes);
         var emit = new EmitBuilder(job.RootFen);

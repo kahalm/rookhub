@@ -62,11 +62,11 @@
             @if (isAdminRole(role)) {
               <p class="all-perms">{{ 'admin.roles.allPermissions' | translate }}</p>
             } @else if (role.permissions.length) {
-              <mat-chip-set>
+              <ul class="perm-list">
                 @for (p of role.permissions; track p) {
-                  <mat-chip>{{ permKey(p) | translate }}</mat-chip>
+                  <li class="perm-chip">{{ permKey(p) | translate }}</li>
                 }
-              </mat-chip-set>
+              </ul>
             } @else {
               <p class="no-perms">{{ 'admin.roles.noPermissions' | translate }}</p>
             }

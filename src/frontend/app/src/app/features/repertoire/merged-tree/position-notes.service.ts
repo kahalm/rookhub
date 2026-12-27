@@ -1,31 +1,18 @@
-import { DestroyRef, Injectable, inject, signal } from '@angular/core';
-import { Observable, defer, finalize, of, share, switchMap, tap, timeout, timer } from 'rxjs';
-import { PositionCommentsResult, PositionMark, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
-import { LatestRequest } from '../../../shared/latest-request.util';
+import { Injectable, inject } from '@angular/core';
+import { Observable, defer, finalize, of, share, tap, timeout } from 'rxjs';
+import { PositionCommentsResult, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
 import { LIST_TIMEOUT_MS } from '../position-repertoires.component';
 import { requestKey } from './merged-tree.util';
 
-/** So lange muss eine Stellung stehen, bevor nach ihren Zeichen gefragt wird: beim Durchklicken liest der Server nichts umsonst. */
-export const MARKS_DELAY_MS = 400;
 /** So viele Antworten merkt sich die Seite. */
 const CACHE_MAX = 100;
 
-/**
- * Kommentare und Zeichen der Repertoires zu einer Stellung. Beides steht in EINER Antwort, für die der Server PGN liest; wer
- * dieselbe Stellung braucht (Zugliste, „Kommentare zur Stellung“), teilt sie sich.
- */
+/** Kommentare der Repertoires zu einer Stellung. Der Server liest dafür PGN; wer dieselbe Stellung braucht, teilt sich die Antwort. */
 @Injectable()
 export class PositionNotesService {
   private readonly api = inject(RepertoireService);
   private readonly cache = new Map<string, PositionCommentsResult>();
   private readonly running = new Map<string, Observable<PositionCommentsResult>>();
-  private readonly request = new LatestRequest();
-  private shown = '';
-
-  constructor() { inject(DestroyRef).onDestroy(() => this.request.cancel()); }
-
-  /** Zeichen an den Zügen der gezeigten Stellung; leer, bis sie da sind. */
-  readonly marks = signal<readonly PositionMark[]>([]);
 
   get(fen: string, scope: RepertoireScope): Observable<PositionCommentsResult> {
     return defer(() => {
@@ -46,26 +33,10 @@ export class PositionNotesService {
     });
   }
 
-  /** Zeichen zu dieser Stellung holen; `null` = keine zeigen. */
-  showMarks(fen: string, scope: RepertoireScope | null): void {
-    const key = scope ? requestKey(fen, scope) : '';
-    if (key === this.shown) return;
-    this.shown = key;
-    this.request.cancel();
-    this.marks.set([]);
-    if (!scope) return;
-    this.request.run((this.cache.has(key) ? of(0) : timer(MARKS_DELAY_MS)).pipe(switchMap(() => this.get(fen, scope))), {
-      next: r => this.marks.set(r.marks),
-      error: () => { this.shown = ''; },   // ohne Zeichen geht es auch; die nächste Stellung fragt neu
-    });
-  }
-
   /** Die Repertoires haben sich geändert. */
   clear(): void {
     this.cache.clear();
     this.running.clear();
-    this.request.cancel();
-    this.shown = '';
   }
 
   /** Nur Vollständiges merken. */

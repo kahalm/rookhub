@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -78,6 +79,33 @@ public sealed partial class AnalysisRoomService
     /// selbst trägt weder Konto noch Schlüssel). Aus dem nie ausgegebenen Hash des Bearbeitungsschlüssels abgeleitet.</summary>
     private static string EditorMark(AnalysisRoom row, string proof) => Hash($"room-editor:{row.EditKeyHash}:{proof}")[..ProofLength];
 
+    /// <summary>Zusatz am Nachweis für Angemeldete: der Strom kennt das Konto nur von hier und zeigt dessen Namen. Kontonummer
+    /// (8 Hex-Stellen) + Marke aus dem nie ausgegebenen Hash des Bearbeitungsschlüssels, also nicht selbst zu bilden.</summary>
+    private static string AccountMark(AnalysisRoom row, string proof, int userId)
+    {
+        var id = userId.ToString("x8", CultureInfo.InvariantCulture);
+        return id + Hash($"room-account:{row.EditKeyHash}:{proof}:{id}")[..ProofLength];
+    }
+
+    private const int AccountMarkLength = 8 + ProofLength;
+
+    /// <summary>Nachweis zerlegen: Kennungs-Nachweis, Bearbeitungsrecht, Konto. Jeder Zusatz gilt nur mit seiner Marke; ein
+    /// Nachweis ohne Konto (Gast, vor dem Zusatz ausgestellt) gilt weiter.</summary>
+    private static (string? Identity, bool Editor, int? UserId) ReadProof(AnalysisRoom row, string? proof)
+    {
+        if (proof is not { Length: >= ProofLength }) return (null, false, null);
+        var (identity, rest) = (proof[..ProofLength], proof[ProofLength..]);
+        int? userId = null;
+        if (rest.Length is AccountMarkLength or AccountMarkLength + ProofLength)
+        {
+            var account = rest[^AccountMarkLength..];
+            if (int.TryParse(account[..8], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var id)
+                && Same(account, AccountMark(row, identity, id))) userId = id;
+            rest = rest[..^AccountMarkLength];
+        }
+        return (identity, Same(rest, EditorMark(row, identity)), userId);
+    }
+
     internal static bool Same(string a, string b) =>
         CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(a), Encoding.ASCII.GetBytes(b));
 
@@ -118,7 +146,7 @@ public sealed partial class AnalysisRoomService
     {
         if (userId is { } id)
         {
-            var name = await _db.AppUsers.Where(u => u.Id == id).Select(u => u.Username).FirstOrDefaultAsync(ct);
+            var name = await _db.AppUsers.Where(u => u.Id == id && u.DeletedAt == null).Select(u => u.Username).FirstOrDefaultAsync(ct);
             if (name is not null) return (CleanName(name) ?? "?", true);
         }
         return (CleanName(guestName) ?? "Gast", false);
@@ -271,6 +299,7 @@ public sealed partial class AnalysisRoomService
         using var handle = _hub.Acquire(token);
         using var _ = await handle.LockAsync(ct);
         var room = handle.Room;
+        userId = _hub.Enter(room, userId);
         var row = await _db.AnalysisRooms.FirstOrDefaultAsync(r => r.Token == token, ct);
         if (row is null || Expired(row)) return (OpResult.NotFound, null);
         if (!CanEdit(row, userId, key)) return (OpResult.Forbidden, null);
@@ -278,7 +307,13 @@ public sealed partial class AnalysisRoomService
         var pid = req.ParticipantId!;
         var isLeader = row.LeaderId == pid;
         var shared = row.Mode == ModeShared;
-        var name = AnalysisRoomHub.NameOf(room, pid) ?? (await DisplayNameAsync(userId, req.Name, ct)).Name;
+        // Leer = Konto gelöscht (die Oberfläche zeigt dort eine neutrale Angabe).
+        var name = AnalysisRoomHub.NameOf(room, pid);
+        if (name is null)
+        {
+            (name, var account) = await DisplayNameAsync(userId, req.Name, ct);
+            if (!account) name = AnalysisRoomHub.Shown(room, pid, name);
+        }
         var tree = RoomTree.Parse(row.TreeJson);
         var treeChanged = false;
         string? uci = null;
@@ -291,6 +326,7 @@ public sealed partial class AnalysisRoomService
         // Phase 3: die öffentliche Kennung allein reicht nicht — das geheime Teilnehmer-Token muss dazu passen (bzw. bekommt sie).
         if (!Owns(room, notes, pid, secret)) return (OpResult.ParticipantMismatch, null);
         var (color, notesChanged) = TakeSeat(row, room, notes, pid, secret!, address);
+        AnalysisRoomHub.Link(room, pid, userId);
         var engine = NormalizeEngine(row.EngineMode);
         var stopLines = false;
         int? eventColor = null;
@@ -318,7 +354,7 @@ public sealed partial class AnalysisRoomService
                 }
                 // Im gemeinsamen Brett zieht der Zug alle mit; im freien Modus nur der des Leiters (ihm folgt, wer „Folgen“ an hat).
                 if (shared || isLeader) pos = [.. path, uci];
-                row.LastMoveBy = name;
+                row.LastMoveBy = name.Length == 0 ? null : name;
                 break;
             }
             case "remove":
@@ -409,7 +445,8 @@ public sealed partial class AnalysisRoomService
             {
                 var c = notes.Comment(req.CommentId);
                 if (c is null) return (OpResult.CommentNotFound, null);
-                var author = c.Uid is { } uid ? uid == userId : c.By == pid;
+                // Ohne Namen = Konto des Autors gelöscht: ändern dürfen dann nur noch Leitung und Besitz.
+                var author = c.Name.Length > 0 && (c.Uid is { } uid ? uid == userId : c.By == pid);
                 if (!author && !isLeader && !owner) return (OpResult.NotAuthor, null);
                 if (kind == "deleteComment")
                 {
@@ -550,6 +587,7 @@ public sealed partial class AnalysisRoomService
         if (!IsParticipantId(pid) || !IsParticipantSecret(secret)) return (OpResult.BadRequest, null);
         using var handle = _hub.Acquire(token);
         using var _ = await handle.LockAsync(ct);
+        userId = _hub.Enter(handle.Room, userId);
         var row = await _db.AnalysisRooms.FirstOrDefaultAsync(r => r.Token == token, ct);
         if (row is null || Expired(row)) return (OpResult.NotFound, null);
         var notes = RoomNotes.Parse(row.NotesJson);
@@ -563,6 +601,7 @@ public sealed partial class AnalysisRoomService
             row.SizeBytes = AnalysisRoomLimits.SizeOf(row.TreeJson, row.NotesJson);
             await _db.SaveChangesAsync(ct);
         }
+        AnalysisRoomHub.Link(handle.Room, pid!, userId);
         // „Meine Analyseräume“ (1.103.0): mit Konto beigetreten → der Raum steht auch in dessen Liste.
         if (userId is { } uid && row.OwnerUserId != uid
             && !await _db.AnalysisRoomMembers.AnyAsync(m => m.RoomId == row.Id && m.UserId == uid, ct))
@@ -570,7 +609,7 @@ public sealed partial class AnalysisRoomService
             _db.AnalysisRoomMembers.Add(new AnalysisRoomMember { RoomId = row.Id, UserId = uid, JoinedAt = Clock() });
             await _db.SaveChangesAsync(ct);
         }
-        return (OpResult.Ok, editor ? proof + EditorMark(row, proof) : proof);
+        return (OpResult.Ok, proof + (editor ? EditorMark(row, proof) : "") + (userId is { } account ? AccountMark(row, proof, account) : ""));
     }
 
     /// <summary>
@@ -624,9 +663,10 @@ public sealed partial class AnalysisRoomService
     /// Beitritt eines Stroms unter der Schleuse: aktueller Stand, Platz im Raum, die ersten Rahmen (nichts, Nachschub ab
     /// <paramref name="since"/> oder Vollstand) und „zuletzt aktiv“ höchstens stündlich. Speichert
     /// sonst nichts: wer nur zusieht, belegt keinen dauerhaften Platz. Voll (<see cref="AnalysisRoomHub.MaxConnectionsPerRoom"/>
-    /// Ströme) gilt nicht für Leute mit Bearbeitungsrecht (Nachweis aus <see cref="ClaimAsync"/>).
+    /// Ströme) gilt nicht für Leute mit Bearbeitungsrecht (Nachweis aus <see cref="ClaimAsync"/>). Der Name kommt vom Konto im
+    /// Nachweis, ohne Konto gilt <paramref name="guestName"/>.
     /// </summary>
-    public async Task<JoinResult> JoinAsync(string token, string participantId, string name, bool user, int? since, CancellationToken ct,
+    public async Task<JoinResult> JoinAsync(string token, string participantId, string? guestName, int? since, CancellationToken ct,
         string? proof = null)
     {
         var handle = _hub.Acquire(token);
@@ -636,8 +676,7 @@ public sealed partial class AnalysisRoomService
             {
                 var row = await _db.AnalysisRooms.FirstOrDefaultAsync(r => r.Token == token, ct);
                 if (row is null || Expired(row)) { handle.Dispose(); return new JoinResult(JoinStatus.NotFound, null, null); }
-                var identity = proof is { Length: >= ProofLength } ? proof[..ProofLength] : null;
-                var editor = identity is not null && Same(proof![ProofLength..], EditorMark(row, identity));
+                var (identity, editor, account) = ReadProof(row, proof);
                 if (!editor && AnalysisRoomHub.Connections(handle.Room) >= AnalysisRoomHub.MaxConnectionsPerRoom)
                 {
                     handle.Dispose();
@@ -658,6 +697,9 @@ public sealed partial class AnalysisRoomService
                 var color = notes.Colors.TryGetValue(participantId, out var stored) ? stored
                     : AnalysisRoomHub.ColorOf(handle.Room, participantId) ?? notes.NextColor(AnalysisRoomHub.OtherColors(handle.Room, notes.Colors));
                 AnalysisRoomHub.Remember(handle.Room, participantId, identity, color);
+                account = _hub.Enter(handle.Room, account);
+                AnalysisRoomHub.Link(handle.Room, participantId, account);
+                var (name, user) = await DisplayNameAsync(account, guestName, ct);
                 if (Clock() - row.LastActivityAt > TouchEvery) row.LastActivityAt = Clock();
                 if (_db.Entry(row).State == EntityState.Modified) await _db.SaveChangesAsync(ct);
                 var first = new List<string> { "retry: 3000\n\n" };
@@ -667,7 +709,8 @@ public sealed partial class AnalysisRoomService
                 // Teilt der Leiter gerade seine Engine, sieht ein Neuer das sofort (nicht erst beim nächsten Update).
                 if (AnalysisRoomHub.CurrentLinesFrame(handle.Room) is { } lines) first.Add(lines);
                 var sub = AnalysisRoomHub.Subscribe(handle.Room, first);
-                AnalysisRoomHub.Join(handle.Room, participantId, name, user, row.LeaderId, color);
+                name = AnalysisRoomHub.Shown(handle.Room, participantId, name);
+                AnalysisRoomHub.Join(handle.Room, participantId, name, user && name.Length > 0, row.LeaderId, color);
                 return new JoinResult(JoinStatus.Ok, handle, sub);
             }
         }
