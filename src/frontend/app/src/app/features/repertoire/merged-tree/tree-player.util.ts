@@ -32,7 +32,15 @@ export function playerFilter(player: TreePlayer): TreeFilter {
 /** Mit welcher Farbe seine Partien zählen. */
 export function playerColor(mine: TrainColor, role: PlayerRole): 'w' | 's' { return (mine === 'w') === (role === 'model') ? 'w' : 's'; }
 
-/** Sein Baum in der Form der Explorer-Statistik. Der Server zählt Siege aus SEINER Sicht, hier steht Weiß/Remis/Schwarz. */
+/** Ein Spieler mit sehr vielen Partien: gezählt sind nur die jüngsten seines Bestands. */
+export interface PlayerLimit { loaded: number; total: number; since: string | null; }
+
+export function playerLimit(tree: OpeningTree): PlayerLimit | null {
+  return tree.limited ? { loaded: tree.loaded ?? 0, total: tree.games ?? 0, since: tree.since ?? null } : null;
+}
+
+/** Sein Baum in der Form der Explorer-Statistik. Der Server zählt Siege aus SEINER Sicht, hier steht Weiß/Remis/Schwarz.
+ *  An der Tiefengrenze kennt er noch die Zahl der Partien, aber keine Züge mehr: ohne Zahl steht dann kein Strich neben jedem Zug. */
 export function playerPosition(tree: OpeningTree): ExplorerPosition {
   const white = tree.color === 'w';
   const moves = tree.moves.map(m => {
@@ -41,6 +49,6 @@ export function playerPosition(tree: OpeningTree): ExplorerPosition {
       averageRating: null, opening: null, eco: null, lastYear: m.last };
   });
   const sum = (of: 'white' | 'draws' | 'black') => moves.reduce((n, m) => n + m[of], 0);
-  return { status: 'ok', retryAfterSeconds: null, source: 'local', database: 'masters', total: tree.total,
+  return { status: 'ok', retryAfterSeconds: null, source: 'local', database: 'masters', total: tree.tooDeep ? 0 : tree.total, playerColor: tree.color,
     white: sum('white'), draws: sum('draws'), black: sum('black'), opening: null, eco: null, moves };
 }

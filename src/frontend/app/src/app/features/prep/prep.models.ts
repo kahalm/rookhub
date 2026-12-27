@@ -86,8 +86,9 @@ export interface PrepOptions { all: boolean; twin: boolean; years: number | null
 
 /** Eine Partie des Spielers, die eine Stellung erreicht (`GET /api/prep/player/{id}/tree/games`). */
 export interface TreeGame {
-  /** Je Partie fest. */
+  /** Je Partie fest; bei einem verborgenen Konto nur bis zum Neustart des Servers. */
   key: string;
+  /** `JJJJ.MM.TT`; bei einem verborgenen Konto nur das Jahr. */
   date: string | null;
   event: string | null;
   /** Gegner und PGN fehlen bei Online-Partien eines verborgenen Kontos. */
@@ -112,6 +113,9 @@ export interface TreeGames {
   skip: number;
   /** Die Zugfolge ist länger, als der Server auswertet. */
   tooDeep?: boolean;
+  /** Ältere Bestandspartien als `since` sind nicht geladen und fehlen in Liste und Zahl. */
+  limited?: boolean;
+  since?: string | null;
   /** Neueste zuerst. */
   games: TreeGame[];
 }

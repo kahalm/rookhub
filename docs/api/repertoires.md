@@ -295,7 +295,8 @@ Startseiten-Kachel „Repertoires“, Eintrag im ☰-Menü unter Training (Menü
 - **Statistik von einem Spieler** (nur mit Recht `prep.view`): Prozent, Balken und Datenbankzüge kommen aus den Partien eines Spielers des
   Partiebestands (`GET /api/prep/player/{id}/tree`): als Gegner (Vorgabe) mit der Farbe, die der eigenen gegenübersteht, als Vorbild mit der
   eigenen. „Züge von/gegen“ folgt daraus, „Ab hier trainieren“ hängt nicht davon ab. Brett- und Online-Partien zusammen,
-  online nur gesicherte Konten. Vorgabe letzte 10 Jahre, umschaltbar auf alle. Gezählt wird bis Halbzug 30, danach sagt es ein Satz.
+  online nur gesicherte Konten. Vorgabe letzte 10 Jahre, umschaltbar auf alle. Gezählt wird bis Halbzug 30, ab dort sagt es ein Satz.
+  Sind nur seine jüngsten Bestandspartien geladen (`limited`), steht das unter der Spielerzeile und am Ende der Partienliste.
   Der Spieler steht im Anzeige-Zustand `repertoire.mergedTree` (`player`: `id`, `name`, `allYears`, `role` = `opponent`/`model`; ohne `role` = Gegner), nie in
   der Adresse. Ein neu gewählter Spieler beginnt als Gegner.
 - **Zahl der Partien** steht unter dem Anteil jedes Zugs, bei einem gewählten Spieler dahinter das Jahr seiner letzten Partie mit dem Zug
