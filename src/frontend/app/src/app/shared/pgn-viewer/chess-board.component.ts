@@ -30,6 +30,9 @@ export interface BoardArrow {
   label?: string;
 }
 
+/** Ein vom Aufrufer eingekreistes Feld; `svg` = eigenes Zeichen statt des Kreises (Raster 0..100 über dem Feld). */
+export interface BoardCircle { square: string; brush: string; svg?: string; }
+
 @Component({
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-chess-board',
@@ -125,6 +128,8 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
    * zieht: die bleiben stehen, wenn sich diese Liste ändert.
    */
   @Input() arrows: readonly BoardArrow[] = [];
+  /** Eingekreiste Felder, vorgegeben wie `arrows`. */
+  readonly circles = input<readonly BoardCircle[]>([]);
   /**
    * Ein Symbol an einem Feld (seit 0.557.0: die Klasse des aktuellen Zugs am Zielfeld, wie chess.com beim Durchsehen) —
    * gezeichnet als Chessground-`customSvg` zusammen mit den Pfeilen, Inhalt im Raster 0..100 über dem Feld.
@@ -327,7 +332,7 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
   }
 
   /** Mini-Brett (unter 200 px): ohne Koordinaten (`.cg-mini`, styles.scss) — auf 11–20 px breiten Feldern liegen sie
-   *  unter bzw. über den Figuren (d13-rk-minibrett-koordinaten). Im Brett-Vollbild wird neu gemessen, dort sind sie da. */
+   *  unter bzw. über den Figuren (d13-rk-minibrett-koordinaten); wo der Text Felder nennt, holt `--rh-mini-coords: flex` sie zurück. Im Brett-Vollbild wird neu gemessen, dort sind sie da. */
   private markMini(el: HTMLElement, width: number): void {
     el.classList.toggle('cg-mini', width < 200);
     el.closest?.('.cb-fs-host')?.classList.toggle('cb-mini', width < 200);
@@ -374,7 +379,7 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
       });
     }
     if (changes['fen'] && !changes['fen'].firstChange) this.fenChangedAt = Date.now();
-    if (changes['arrows'] || changes['badge'] || changes['fen']) this.applyArrows();
+    if (changes['arrows'] || changes['circles'] || changes['badge'] || changes['fen']) this.applyArrows();
   }
 
   /**
@@ -387,7 +392,7 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
   private applyArrows(): void {
     if (this.badgeTimer !== null) { clearTimeout(this.badgeTimer); this.badgeTimer = null; }
     if (!this.ground) return;
-    const hasShapes = (this.arrows?.length ?? 0) > 0 || !!this.badge;
+    const hasShapes = (this.arrows?.length ?? 0) > 0 || this.circles().length > 0 || !!this.badge;
     if (hasShapes && this.boardWidth() === 0) {
       // Ungemessen/verborgen: alte Pfeile weg (sonst zeichnet chessground sie beim nächsten Rendern mit NaN), merken.
       if (this.ground.state.drawable.autoShapes.length > 0) this.ground.setAutoShapes([]);
@@ -401,6 +406,7 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
       ...(a.lineWidth != null ? { modifiers: { lineWidth: a.lineWidth } } : {}),
       ...(a.label != null ? { label: { text: a.label } } : {}),
     }));
+    for (const c of this.circles()) shapes.push({ orig: c.square as Key, ...(c.svg ? { customSvg: { html: c.svg } } : { brush: c.brush }) });
     const badge = this.badge;
     const wait = badge ? this.fenChangedAt + ChessBoardComponent.AnimationMs + ChessBoardComponent.BadgeSettleMs - Date.now() : 0;
     if (badge && wait > 0) {

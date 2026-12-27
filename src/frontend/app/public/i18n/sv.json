@@ -80,8 +80,6 @@
     "linePaused": "Linjen pausad — återuppta den i linjelistan",
     "pausedNote": "Den här linjen är pausad — den visas bara för att du valde den.",
     "reviewNav": "Stega genom linjen",
-    "reviewStart": "Till början",
-    "reviewEnd": "Till slutställningen",
     "reviewEngine": "Motor",
     "reviewEngineTip": "Motor på/av (som på analysbrädet) — sparas på den här enheten",
     "reviewEngineOffline": "Ingen motor offline — stegningen fungerar ändå",
@@ -715,8 +713,7 @@
       "first": "Första draget",
       "previous": "Föregående drag",
       "next": "Nästa drag",
-      "last": "Sista draget",
-      "flip": "Vänd brädet"
+      "last": "Sista draget"
     }
   },
   "profile": {
@@ -2111,8 +2108,6 @@
       "line": "Linje",
       "infoLine": "Förklaringslinje (inget förhör)",
       "selectHint": "Välj en linje till vänster för att visa den.",
-      "first": "Första draget",
-      "last": "Sista draget",
       "play": "Spela automatiskt",
       "pause": "Paus",
       "prevLine": "Föregående linje",
@@ -3835,7 +3830,6 @@
     "lines": "Linjer",
     "calculating": "Beräknar…",
     "engineOff": "Motor av",
-    "start": "Start",
     "flip": "Vänd brädet",
     "reset": "Återställ",
     "noMoves": "Inga drag ännu — spela drag på brädet.",
@@ -4406,7 +4400,7 @@
         "t": "Slutspelstränare",
         "p": [
           "Spela ut grundläggande slutspel mot en bot som försvarar sig så länge som möjligt.",
-          "Du har pjäserna och drar först; boten spelar den ensamma kungen. Matt vinner; patt, 50 drag utan slag, samma ställning tre gånger eller förlust av din sista pjäs är remi. Du kan ta tillbaka drag, men då räknas partiet inte för ditt bästa resultat. Framstegen sparas bara på den här enheten."
+          "Du har pjäserna och drar först; boten spelar den ensamma kungen. Matt vinner; patt, 50 drag utan slag, samma ställning tre gånger eller förlust av din sista pjäs är remi. Du kan ta tillbaka drag, men då räknas partiet inte för ditt bästa resultat. Med ett konto gäller dina framsteg på alla dina enheter, utan konto bara på den här."
         ]
       },
       "games": {
@@ -4967,7 +4961,7 @@
   "endgames": {
     "title": "Slutspelstränare",
     "intro": "Spela ut grundläggande slutspel mot en bot som försvarar sig så länge som möjligt.",
-    "help": "Du har pjäserna och drar först; boten spelar den ensamma kungen. Matt vinner; patt, 50 drag utan slag, samma ställning tre gånger eller förlust av din sista pjäs är remi. Du kan ta tillbaka drag, men då räknas partiet inte för ditt bästa resultat. Framstegen sparas bara på den här enheten.",
+    "help": "Du har pjäserna och drar först; boten spelar den ensamma kungen. Matt vinner; patt, 50 drag utan slag, samma ställning tre gånger eller förlust av din sista pjäs är remi. Du kan ta tillbaka drag, men då räknas partiet inte för ditt bästa resultat. Med ett konto gäller dina framsteg på alla dina enheter, utan konto bara på den här.",
     "back": "Tillbaka till slutspelen",
     "computing": "Slutspelet räknas ut …",
     "tableFailed": "Slutspelet kunde inte räknas ut på den här enheten.",
@@ -4977,6 +4971,7 @@
     "shortest": "Kortaste matt",
     "perfect": "Det är kortast möjliga matt.",
     "newBest": "Nytt bästa resultat!",
+    "accountFull": "Ditt konto kan inte ta emot fler enheter. Det du löser här sparas bara på den här enheten.",
     "notSaved": "Dina framsteg kunde inte sparas på den här enheten.",
     "takeBack": "Ta tillbaka draget",
     "takenBack": "Tillbakatagna: {{count}}",
@@ -5696,10 +5691,6 @@
     "sideWhite": "Vit",
     "sideBlack": "Svart",
     "plyPosition": "Drag {{shown}} av {{total}}",
-    "plyPrev": "Ett drag tillbaka (pil vänster)",
-    "plyNext": "Ett drag framåt (pil höger)",
-    "plyFirst": "Till början",
-    "plyLast": "Till slutet",
     "continueHere": "Fortsätt härifrån",
     "arrowHint": "Piltangenterna ← → stegar genom dragen. Om markören står i dragfältet, klicka på brädet först.",
     "generated": "genererat",

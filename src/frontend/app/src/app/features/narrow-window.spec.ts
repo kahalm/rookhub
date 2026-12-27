@@ -76,12 +76,13 @@ describe('Schmales Fenster (Handy mit großer UI-Größe)', () => {
   }
 
   const WRAP: [string, Type<unknown>, string][] = [
-    ['Analyse', AnalysisComponent, '.controls'], ['Partieseite', SharedGameComponent, '.nav'], ['Zusammenfassung', SummaryGameBoardComponent, '.nav'],
-    ['Partie-Analyse', GameAnalysisDetailComponent, '.nav'], ['Kurs blättern', CourseBrowseComponent, '.controls'],
+    ['Partieseite', SharedGameComponent, '.nav'], ['Zusammenfassung', SummaryGameBoardComponent, '.nav'],
+    ['Partie-Analyse', GameAnalysisDetailComponent, '.nav'],
     ['Lernkarten', FlashcardsComponent, '.fc-study-nav'], ['Partie korrigieren', GameEditComponent, '.header'],
     ['Punktepartie', GuessListComponent, '.header'], ['Repertoire', RepertoireDetailComponent, '.header-actions'],
     ['Lückensuche', GapProposalsComponent, '.gap-row .gap-depth-pick'],
   ];
+  // Analyse und „Kurs blättern“ brechen auf jeder Breite um; gemessen in ihren eigenen Specs („Zugleiste im Fenster“).
   const at = (text: string, selector: string, from = 0) => text.indexOf(`${selector} {`, from);
   for (const [name, cmp, selector] of WRAP) {
     it(`${name}: ${selector} bricht unter 320 px um, nach der letzten gegenteiligen Regel`, () => {

@@ -92,8 +92,6 @@
     "linePaused": "Line paused — resume it in the line list",
     "pausedNote": "This line is paused — it only shows up because you picked it.",
     "reviewNav": "Step through the line",
-    "reviewStart": "To the start",
-    "reviewEnd": "To the final position",
     "reviewEngine": "Engine",
     "reviewEngineTip": "Engine on/off (as on the analysis board) — remembered on this device",
     "reviewEngineOffline": "No engine offline — stepping through still works",
@@ -852,8 +850,7 @@
       "first": "First move",
       "previous": "Previous move",
       "next": "Next move",
-      "last": "Last move",
-      "flip": "Flip board"
+      "last": "Last move"
     },
     "clockChart": {
       "title": "Time usage",
@@ -1587,6 +1584,9 @@
       "popNone": "There are no games for this position.",
       "resultsLabel": "White wins {{white}}%, draws {{draws}}%, Black wins {{black}}%",
       "popTip": "How often this move is played in this position",
+      "games": "{{count}} games",
+      "gamesOne": "{{count}} game",
+      "lastPlayed": "last {{year}}",
       "popToken": "lichess.org needs a Lichess token (profile) – or choose the source “RookHub server” in the hole finder.",
       "popRateLimited": "Lichess is slowing us down – the next click carries on.",
       "popFailed": "The popularity of the moves could not be fetched just now.",
@@ -1837,6 +1837,7 @@
       "repertoiresRow": "Repertoires",
       "writeRow": "Write to",
       "writeNothing": "nothing yet",
+      "player": {"row": "Statistics of", "everyone": "everyone", "button": "Statistics of: {{name}}", "title": "Statistics of one player", "hint": "Percentages, bars and database moves then come from this player's games with the colour opposite to yours. As a role model the player has your colour.", "hintModel": "Percentages, bars and database moves currently come from this player's games with your colour. Another player starts as an opponent again, with the other colour.", "useEveryone": "Statistics of everyone", "lastYears": "Last {{years}} years", "allYears": "All years", "by": "Moves by {{name}} · view {{count}} games", "byOne": "Moves by {{name}} · view {{count}} game", "against": "Moves against {{name}} · view {{count}} games", "againstOne": "Moves against {{name}} · view {{count}} game", "none": "No game of {{name}} reaches this position.", "tooDeep": "Games of a single player are only evaluated up to move 15.", "limited": "Only the latest {{loaded}} of {{total}} games in the database are counted (since {{since}}), older ones are missing.", "gone": "This player is no longer in the game collection.", "roleRow": "Player as", "opponent": "Opponent", "model": "Role model", "periodRow": "Period", "asOpponent": "as opponent", "asModel": "as role model", "statusLastYears": "last {{years}} years", "statusAllYears": "all years", "games": {"toMoves": "Moves", "count": "{{count}} games, newest first", "more": "{{count}} more", "online": "Online game", "partial": "first moves only", "none": "No game reaches this position.", "failed": "The games could not be loaded.", "limited": "Games in the database before {{since}} are not loaded and are missing here.", "moreFailed": "More games could not be loaded."}},
       "statsRow": "Rating and time control",
       "noLinesHere": "Lines appear after the first move and with at least one repertoire selected.",
       "noTraining": "There is nothing to train in this position.",
@@ -2575,8 +2576,6 @@
       "line": "Line",
       "infoLine": "Explanation line (no quiz)",
       "selectHint": "Pick a line on the left to view it.",
-      "first": "First move",
-      "last": "Last move",
       "play": "Auto-play",
       "pause": "Pause",
       "prevLine": "Previous line",
@@ -4656,7 +4655,6 @@
     "lines": "Lines",
     "calculating": "Calculating…",
     "engineOff": "Engine off",
-    "start": "Start",
     "flip": "Flip board",
     "reset": "Reset",
     "noMoves": "No moves yet — play moves on the board.",
@@ -5330,7 +5328,9 @@
         "t": "Endgame trainer",
         "p": [
           "Play out basic endgames against a bot that defends as long as possible.",
-          "You have the pieces and move first; the bot plays the lone king. Checkmate wins; stalemate, 50 moves without a capture, a position repeated three times or losing your last piece is a draw. You can take moves back, but such a game does not count for your best result. Progress is stored on this device only."
+          "Basic checkmates: you have the pieces and move first; the bot plays the lone king. Checkmate wins; stalemate, 50 moves without a capture, a position repeated three times or losing your last piece is a draw.",
+          "Pieces on both sides: you choose your side and the bot plays the other one with a rook or a queen. If one of your moves worsens the result, the page says so at once and you can try again.",
+          "You can take moves back, but such a game does not count for your best result. With an account your progress applies on all your devices, without one only on this device."
         ]
       },
       "games": {
@@ -5948,9 +5948,18 @@
     }
   },
   "endgames": {
+    "guide": {
+      "open": "How to",
+      "goal": "Goal",
+      "mirrored": "Your own position may be mirrored or turned. The method stays the same.",
+      "steps": "Step by step",
+      "basics": "The basics",
+      "example": "Example",
+      "mistakes": "Common mistakes"
+    },
     "title": "Endgame trainer",
     "intro": "Play out basic endgames against a bot that defends as long as possible.",
-    "help": "You have the pieces and move first; the bot plays the lone king. Checkmate wins; stalemate, 50 moves without a capture, a position repeated three times or losing your last piece is a draw. You can take moves back, but such a game does not count for your best result. Progress is stored on this device only.",
+    "help": "Basic checkmates: you have the pieces and move first; the bot plays the lone king. Checkmate wins; stalemate, 50 moves without a capture, a position repeated three times or losing your last piece is a draw.\n\nPieces on both sides: you choose your side and the bot plays the other one with a rook or a queen. If one of your moves worsens the result, the page says so at once and you can try again.\n\nYou can take moves back, but such a game does not count for your best result. With an account your progress applies on all your devices, without one only on this device.",
     "back": "Back to the endgames",
     "computing": "Working out the endgame …",
     "tableFailed": "The endgame could not be worked out on this device.",
@@ -5960,6 +5969,7 @@
     "shortest": "Shortest mate",
     "perfect": "That is the shortest possible mate.",
     "newBest": "New best result!",
+    "accountFull": "Your account already covers as many devices as it can hold. What you solve here is saved on this device only.",
     "notSaved": "Your progress could not be saved on this device.",
     "takeBack": "Take back move",
     "takenBack": "Taken back: {{count}}",
@@ -6027,17 +6037,17 @@
       "corner": {
         "title": "Corner",
         "text": "The king is already in the right corner. Finish the mate.",
-        "tip": "Circled: the corners where mate is possible. The arrow shows where the knight goes next."
+        "tip": "Circled: the corners where mate is possible. The arrow shows the best move."
       },
       "w": {
         "title": "W manoeuvre",
         "text": "The king is in the wrong corner. Drive it along the edge to the right one.",
-        "tip": "Circled: the corners the king has to go to. The arrow shows where the knight goes next; its path draws a W."
+        "tip": "Circled: the corners the king has to go to. The arrow shows the best move. Along the way the knight draws a W."
       },
       "free": {
         "title": "Free start",
         "text": "Any position: force the king to the edge first, then into the right corner.",
-        "tip": "Circled: the corners where mate is possible. The arrow shows where the knight goes next."
+        "tip": "Circled: the corners where mate is possible. The arrow shows the best move."
       }
     },
     "tip": "Show tip",
@@ -6101,7 +6111,7 @@
     },
     "side": "Your side",
     "startPosition": "Starting position",
-    "duelHelp": "The bot knows the theoretical value of every position. If one of your moves changes the result, the page says so at once and you can try again from there. The exercise ends with mate, a draw or as soon as a piece is captured. Progress is stored on this device only.",
+    "duelHelp": "The bot knows the theoretical value of every position. If one of your moves changes the result, the page says so at once and you can try again from there. The exercise ends with mate, a draw or as soon as a piece is captured. With an account your progress applies on all your devices, without one only on this device.",
     "goal": {
       "win": "Your move: this position is won.",
       "hold": "Your move: hold the draw.",
@@ -6111,11 +6121,17 @@
     "checking": "Checking the position …",
     "database": {
       "busy": "The endgame database is busy. The exercise continues by itself in about a minute.",
-      "down": "The endgame database is not answering. The exercise continues as soon as it does."
+      "down": "The endgame database is not answering. The exercise continues as soon as it does.",
+      "given-up": "The endgame database still cannot be reached. The page has stopped asking by itself. Try again later."
     },
     "lostWin": "{{move}} gives away the win.",
     "lostDraw": "{{move}} gives away the draw.",
     "nowDraw": "With best play the position is now a draw.",
+    "lostWinLate": "{{move}} gives up the theoretical win.",
+    "lostDrawLate": "{{move}} gives up the theoretical draw.",
+    "late": "With best play, mate takes longer than the 50-move rule still allows. If nothing is captured before then, the game is a draw.",
+    "lateWas": "But with best play, mate would have taken longer than the 50-move rule still allows.",
+    "lostMate": "After {{move}} mate can no longer be forced.",
     "nowLost": "With best play the position is now lost.",
     "rightMoves": "Correct:",
     "tryAgain": "Try again",
@@ -6147,12 +6163,13 @@
       "label": "Strength of the bot",
       "easy": "Easy",
       "medium": "Medium",
-      "strong": "Strong"
+      "strong": "Strong",
+      "tricky": "The tricky bot has no levels."
     },
     "onlyMoves": "Only moves found: {{found}} of {{all}}",
     "chance": "After {{move}} the position was won for you.",
     "tricky": "Tricky bot",
-    "trickyHint": "The bot looks for the moves after which most of your replies are wrong. Such games do not count towards your best result.",
+    "trickyHint": "The bot looks for the moves after which most of your replies are wrong. If it gives up a longer defence for that, the game does not count towards your best result.",
     "trap": "Correct moves: {{right}} of {{legal}}.",
     "human": "Human opponent (Maia)",
     "humanReady": "Maia plays like a person rated about {{elo}} on Lichess.",
@@ -6932,10 +6949,6 @@
     "sideWhite": "White",
     "sideBlack": "Black",
     "plyPosition": "Move {{shown}} of {{total}}",
-    "plyPrev": "One move back (arrow left)",
-    "plyNext": "One move forward (arrow right)",
-    "plyFirst": "To the start",
-    "plyLast": "To the end",
     "continueHere": "Carry on from here",
     "arrowHint": "Arrow keys ← → step through the moves. If your cursor is in the move field, click the board first.",
     "generated": "generated",

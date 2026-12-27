@@ -6,6 +6,9 @@ import { EndgameTables } from './endgame-tables';
 /** Wie eine Übung endet: Matt oder eine der Remisarten. */
 export type EndgameEnd = 'mate' | 'stalemate' | 'material' | 'repetition' | 'fifty';
 
+/** Der Zug, nach dem kein Matt mehr zu erzwingen war; `last` = es ist der letzte eigene Zug. */
+export interface LostMate { no: number; san: string; last: boolean; }
+
 /** Ein Zug des Nutzers, der Zeit kostete: mit ihm Matt in `to`, möglich war Matt in `best` (beide zählen diesen Zug mit). */
 export interface LostTime { no: number; san: string; best: number; to: number; }
 
@@ -70,13 +73,18 @@ export class EndgameGame {
 
   get canTakeBack(): boolean { return this.userMoves > 0 && this.end !== 'mate'; }
 
-  /** Nimmt den letzten eigenen Zug samt Antwort zurück; danach ist der Nutzer wieder am Zug. */
-  takeBack(): void {
-    if (!this.canTakeBack) return;
-    if (this.turn === 'w') this.chess.undo();
-    this.chess.undo();
-    this.quality.pop();
+  /** Zurück vor den eigenen Zug `no` (Vorgabe: der letzte) samt allem danach; der Nutzer ist wieder am Zug. */
+  takeBack(no = this.userMoves): void {
+    if (!this.canTakeBack || no < 1) return;
+    while (this.chess.history().length > (no - 1) * 2) this.chess.undo();
+    this.quality.length = no - 1;
     this.takebacks++;
+  }
+
+  /** Der Zug, der das Matt vergab (Gabel, Figur fällt, Patt); der Bot gibt es nie zurück, darum gilt er bis zum Ende. */
+  get lostMate(): LostMate | null {
+    const i = this.quality.findIndex(q => q.best !== null && q.to === null);
+    return i < 0 ? null : { no: i + 1, san: this.quality[i].san, last: i === this.quality.length - 1 };
   }
 
   /** Der letzte Zug des Nutzers ließ den König entwischen (mindestens {@link ESCAPE_LOSS} Züge verloren). */

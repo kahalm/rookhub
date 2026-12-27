@@ -80,8 +80,6 @@
     "linePaused": "Lijn gepauzeerd — hervat hem in de lijnenlijst",
     "pausedNote": "Deze lijn is gepauzeerd — hij verschijnt alleen omdat je hem hebt gekozen.",
     "reviewNav": "Door de lijn bladeren",
-    "reviewStart": "Naar het begin",
-    "reviewEnd": "Naar de eindstelling",
     "reviewEngine": "Engine",
     "reviewEngineTip": "Engine aan/uit (zoals op het analysebord) — onthouden op dit apparaat",
     "reviewEngineOffline": "Geen engine offline — bladeren werkt nog steeds",
@@ -715,8 +713,7 @@
       "first": "Eerste zet",
       "previous": "Vorige zet",
       "next": "Volgende zet",
-      "last": "Laatste zet",
-      "flip": "Bord draaien"
+      "last": "Laatste zet"
     }
   },
   "profile": {
@@ -2111,8 +2108,6 @@
       "line": "Lijn",
       "infoLine": "Uitleglijn (geen quiz)",
       "selectHint": "Kies links een lijn om hem te bekijken.",
-      "first": "Eerste zet",
-      "last": "Laatste zet",
       "play": "Automatisch afspelen",
       "pause": "Pauze",
       "prevLine": "Vorige lijn",
@@ -3835,7 +3830,6 @@
     "lines": "Lijnen",
     "calculating": "Berekenen…",
     "engineOff": "Motor uit",
-    "start": "Start",
     "flip": "Bord omdraaien",
     "reset": "Opnieuw",
     "noMoves": "Nog geen zetten — speel zetten op het bord.",
@@ -4406,7 +4400,7 @@
         "t": "Eindspeltrainer",
         "p": [
           "Speel basiseindspelen uit tegen een bot die zich zo lang mogelijk verdedigt.",
-          "Jij hebt de stukken en begint; de bot speelt de kale koning. Mat wint; pat, 50 zetten zonder slaan, driemaal dezelfde stelling of het verlies van je laatste stuk is remise. Je kunt zetten terugnemen, maar zo'n partij telt niet voor je beste resultaat. De voortgang staat alleen op dit apparaat."
+          "Jij hebt de stukken en begint; de bot speelt de kale koning. Mat wint; pat, 50 zetten zonder slaan, driemaal dezelfde stelling of het verlies van je laatste stuk is remise. Je kunt zetten terugnemen, maar zo'n partij telt niet voor je beste resultaat. Met een account geldt je voortgang op al je apparaten, zonder account alleen op dit apparaat."
         ]
       },
       "games": {
@@ -4967,7 +4961,7 @@
   "endgames": {
     "title": "Eindspeltrainer",
     "intro": "Speel basiseindspelen uit tegen een bot die zich zo lang mogelijk verdedigt.",
-    "help": "Jij hebt de stukken en begint; de bot speelt de kale koning. Mat wint; pat, 50 zetten zonder slaan, driemaal dezelfde stelling of het verlies van je laatste stuk is remise. Je kunt zetten terugnemen, maar zo'n partij telt niet voor je beste resultaat. De voortgang staat alleen op dit apparaat.",
+    "help": "Jij hebt de stukken en begint; de bot speelt de kale koning. Mat wint; pat, 50 zetten zonder slaan, driemaal dezelfde stelling of het verlies van je laatste stuk is remise. Je kunt zetten terugnemen, maar zo'n partij telt niet voor je beste resultaat. Met een account geldt je voortgang op al je apparaten, zonder account alleen op dit apparaat.",
     "back": "Terug naar de eindspelen",
     "computing": "Eindspel wordt doorgerekend …",
     "tableFailed": "Het eindspel kon op dit apparaat niet worden doorgerekend.",
@@ -4977,6 +4971,7 @@
     "shortest": "Kortste mat",
     "perfect": "Dat is het kortst mogelijke mat.",
     "newBest": "Nieuw beste resultaat!",
+    "accountFull": "Je account kan geen apparaten meer opnemen. Wat je hier oplost, wordt alleen op dit apparaat opgeslagen.",
     "notSaved": "Je voortgang kon op dit apparaat niet worden opgeslagen.",
     "takeBack": "Zet terugnemen",
     "takenBack": "Teruggenomen: {{count}}",
@@ -5696,10 +5691,6 @@
     "sideWhite": "Wit",
     "sideBlack": "Zwart",
     "plyPosition": "Zet {{shown}} van {{total}}",
-    "plyPrev": "Eén zet terug (pijl links)",
-    "plyNext": "Eén zet vooruit (pijl rechts)",
-    "plyFirst": "Naar het begin",
-    "plyLast": "Naar het einde",
     "continueHere": "Hier verdergaan",
     "arrowHint": "Pijltjestoetsen ← → stappen door de zetten. Als je cursor in het zetveld staat, klik dan eerst op het bord.",
     "generated": "gegenereerd",

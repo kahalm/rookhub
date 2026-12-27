@@ -59,6 +59,7 @@ import { loadErrorKind } from '../../shared/load-error/load-error-cause';
 import { joinTitleParts, titleHintQuery } from '../analysis/analysis-title.util';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
+import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
 
 const NO_COMMENTS: PlayedComment[] = [];
 
@@ -93,8 +94,7 @@ function saveShowComments(on: boolean): void {
   imports: [SpokenMovesDirective, IconLabelDirective,
     CommonModule, RouterLink, MatCardModule, MatButtonModule, MatButtonToggleModule,
     MatIconModule, MatProgressBarModule, MatTooltipModule, MatDialogModule, MatMenuModule, TranslatePipe, SanPipe, PuzzleBoardComponent,
-    LoadErrorComponent, RepertoireShareButtonComponent,
-  ],
+    LoadErrorComponent, RepertoireShareButtonComponent, MoveNavComponent],
   templateUrl: './repertoire-trainer.component.html',
   styleUrls: ['./repertoire-trainer.component.scss'],
 })

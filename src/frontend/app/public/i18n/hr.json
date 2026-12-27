@@ -92,8 +92,6 @@
     "linePaused": "Varijanta pauzirana — nastavi je u popisu varijanti",
     "pausedNote": "Ova varijanta je pauzirana — prikazuje se samo jer si je odabrao.",
     "reviewNav": "Prođi kroz varijantu",
-    "reviewStart": "Na početak",
-    "reviewEnd": "Na završnu poziciju",
     "reviewEngine": "Engine",
     "reviewEngineTip": "Engine uklj./isklj. (kao na ploči za analizu) — pamti se na ovom uređaju",
     "reviewEngineOffline": "Bez enginea offline — prolazak kroz poteze i dalje radi",
@@ -852,8 +850,7 @@
       "first": "Prvi potez",
       "previous": "Prethodni potez",
       "next": "Sljedeći potez",
-      "last": "Posljednji potez",
-      "flip": "Okreni ploču"
+      "last": "Posljednji potez"
     },
     "clockChart": {
       "title": "Potrošnja vremena",
@@ -1587,6 +1584,9 @@
       "popNone": "Za ovu poziciju nema partija.",
       "resultsLabel": "Bijeli pobjeđuje {{white}} %, remi {{draws}} %, crni pobjeđuje {{black}} %",
       "popTip": "Koliko se često ovaj potez igra u ovoj poziciji",
+      "games": "Partije: {{count}}",
+      "gamesOne": "Partije: {{count}}",
+      "lastPlayed": "zadnja {{year}}.",
       "popToken": "Za lichess.org potreban je Lichess token (profil) – ili u traženju rupa odaberi izvor „RookHub poslužitelj“.",
       "popRateLimited": "Lichess nas trenutačno usporava – sljedeći klik nastavlja.",
       "popFailed": "Popularnost poteza trenutačno se nije mogla dohvatiti.",
@@ -1837,6 +1837,7 @@
       "repertoiresRow": "Repertoari",
       "writeRow": "Upisuj u",
       "writeNothing": "još ništa",
+      "player": {"row": "Statistika", "everyone": "svi", "button": "Statistika: {{name}}", "title": "Statistika jednog igrača", "hint": "Postoci, trake i potezi iz baze tada dolaze iz partija tog igrača, s bojom suprotnom tvojoj. Kao uzor igra tvojom bojom.", "hintModel": "Postoci, trake i potezi iz baze trenutačno dolaze iz partija tog igrača s tvojom bojom. Drugi igrač ponovno počinje kao protivnik, sa suprotnom bojom.", "useEveryone": "Statistika svih", "lastYears": "Zadnjih {{years}} godina", "allYears": "Sve godine", "by": "Potezi: {{name}} · pogledaj partije ({{count}})", "byOne": "Potezi: {{name}} · pogledaj partiju ({{count}})", "against": "Potezi protiv: {{name}} · pogledaj partije ({{count}})", "againstOne": "Potezi protiv: {{name}} · pogledaj partiju ({{count}})", "none": "Nijedna partija ne doseže ovu poziciju: {{name}}.", "tooDeep": "Partije pojedinog igrača obrađuju se samo do 15. poteza.", "limited": "Uračunato je samo najnovijih {{loaded}} od {{total}} partija u bazi (od {{since}}), starije nedostaju.", "gone": "Ovog igrača više nema u zbirci partija.", "roleRow": "Igrač kao", "opponent": "Protivnik", "model": "Uzor", "periodRow": "Razdoblje", "asOpponent": "kao protivnik", "asModel": "kao uzor", "statusLastYears": "zadnjih {{years}} godina", "statusAllYears": "sve godine", "games": {"toMoves": "Potezi", "count": "Partije: {{count}}, najnovije prve", "more": "Još {{count}}", "online": "Online partija", "partial": "samo prvi potezi", "none": "Nijedna partija ne doseže ovu poziciju.", "failed": "Partije se nisu mogle učitati.", "limited": "Partije u bazi prije {{since}} nisu učitane i ovdje nedostaju.", "moreFailed": "Daljnje partije nisu se mogle učitati."}},
       "statsRow": "Elo i tempo",
       "noLinesHere": "Linije se prikazuju nakon prvog poteza i uz barem jedan odabrani repertoar.",
       "noTraining": "U ovoj poziciji nema se što trenirati.",
@@ -2575,8 +2576,6 @@
       "line": "Linija",
       "infoLine": "Linija objašnjenja (bez kviza)",
       "selectHint": "Odaberi liniju lijevo za pregled.",
-      "first": "Prvi potez",
-      "last": "Zadnji potez",
       "play": "Automatska reprodukcija",
       "pause": "Pauza",
       "prevLine": "Prethodna linija",
@@ -4656,7 +4655,6 @@
     "lines": "Linije",
     "calculating": "Računam…",
     "engineOff": "Engine isključen",
-    "start": "Početak",
     "flip": "Okreni ploču",
     "reset": "Poništi",
     "noMoves": "Još nema poteza — odigraj poteze na ploči.",
@@ -5330,7 +5328,9 @@
         "t": "Trener završnica",
         "p": [
           "Odigraj osnovne završnice protiv bota koji se brani što dulje može.",
-          "Ti imaš figure i vučeš prvi, a bot igra samim kraljem. Mat pobjeđuje; pat, 50 poteza bez uzimanja, tri puta ista pozicija ili gubitak zadnje figure je remi. Poteze možeš vratiti, ali takva partija se ne računa za tvoj najbolji rezultat. Napredak se sprema samo na ovom uređaju."
+          "Osnovni matovi: ti imaš figure i vučeš prvi, a bot igra samim kraljem. Mat pobjeđuje; pat, 50 poteza bez uzimanja, tri puta ista pozicija ili gubitak zadnje figure je remi.",
+          "Figure na obje strane: ti biraš svoju stranu, a bot igra drugu s topom ili damom. Pogorša li neki tvoj potez rezultat, stranica to odmah kaže i možeš pokušati ponovno.",
+          "Poteze možeš vratiti, ali takva partija se ne računa za tvoj najbolji rezultat. S računom tvoj napredak vrijedi na svim tvojim uređajima, bez računa samo na ovom."
         ]
       },
       "games": {
@@ -5948,9 +5948,18 @@
     }
   },
   "endgames": {
+    "guide": {
+      "open": "Kako se igra",
+      "goal": "Cilj",
+      "mirrored": "Tvoja pozicija može biti zrcaljena ili okrenuta. Postupak ostaje isti.",
+      "steps": "Korak po korak",
+      "basics": "Osnove",
+      "example": "Primjer",
+      "mistakes": "Tipične pogreške"
+    },
     "title": "Trener završnica",
     "intro": "Odigraj osnovne završnice protiv bota koji se brani što dulje može.",
-    "help": "Ti imaš figure i vučeš prvi, a bot igra samim kraljem. Mat pobjeđuje; pat, 50 poteza bez uzimanja, tri puta ista pozicija ili gubitak zadnje figure je remi. Poteze možeš vratiti, ali takva partija se ne računa za tvoj najbolji rezultat. Napredak se sprema samo na ovom uređaju.",
+    "help": "Osnovni matovi: ti imaš figure i vučeš prvi, a bot igra samim kraljem. Mat pobjeđuje; pat, 50 poteza bez uzimanja, tri puta ista pozicija ili gubitak zadnje figure je remi.\n\nFigure na obje strane: ti biraš svoju stranu, a bot igra drugu s topom ili damom. Pogorša li neki tvoj potez rezultat, stranica to odmah kaže i možeš pokušati ponovno.\n\nPoteze možeš vratiti, ali takva partija se ne računa za tvoj najbolji rezultat. S računom tvoj napredak vrijedi na svim tvojim uređajima, bez računa samo na ovom.",
     "back": "Natrag na završnice",
     "computing": "Završnica se izračunava …",
     "tableFailed": "Završnicu nije bilo moguće izračunati na ovom uređaju.",
@@ -5960,6 +5969,7 @@
     "shortest": "Najkraći mat",
     "perfect": "To je najkraći mogući mat.",
     "newBest": "Novi najbolji rezultat!",
+    "accountFull": "Tvoj račun ne može primiti više uređaja. Ono što ovdje riješiš sprema se samo na ovom uređaju.",
     "notSaved": "Tvoj napredak nije bilo moguće spremiti na ovom uređaju.",
     "takeBack": "Vrati potez",
     "takenBack": "Vraćeno: {{count}}",
@@ -6027,17 +6037,17 @@
       "corner": {
         "title": "Kut",
         "text": "Kralj je već u pravom kutu. Matiraj ga.",
-        "tip": "Zaokruženo: kutovi u kojima je mat moguć. Strelica pokazuje kamo skakač ide sljedeće."
+        "tip": "Zaokruženo: kutovi u kojima je mat moguć. Strelica pokazuje najbolji potez."
       },
       "w": {
         "title": "W-manevar",
         "text": "Kralj je u krivom kutu. Potjeraj ga uz rub u pravi.",
-        "tip": "Zaokruženo: kutovi u koje kralj mora. Strelica pokazuje kamo skakač ide sljedeće; njegov put crta slovo W."
+        "tip": "Zaokruženo: kutovi u koje kralj mora. Strelica pokazuje najbolji potez. Skakač na svom putu crta slovo W."
       },
       "free": {
         "title": "Slobodno",
         "text": "Bilo koja pozicija: najprije potisni kralja na rub, zatim u pravi kut.",
-        "tip": "Zaokruženo: kutovi u kojima je mat moguć. Strelica pokazuje kamo skakač ide sljedeće."
+        "tip": "Zaokruženo: kutovi u kojima je mat moguć. Strelica pokazuje najbolji potez."
       }
     },
     "tip": "Prikaži savjet",
@@ -6101,7 +6111,7 @@
     },
     "side": "Tvoja strana",
     "startPosition": "Početna pozicija",
-    "duelHelp": "Bot zna teorijsku vrijednost svake pozicije. Promijeni li neki tvoj potez rezultat, stranica to odmah kaže i možeš pokušati ponovno od tog mjesta. Vježba završava matom, remijem ili čim se neka figura uzme. Napredak se sprema samo na ovom uređaju.",
+    "duelHelp": "Bot zna teorijsku vrijednost svake pozicije. Promijeni li neki tvoj potez rezultat, stranica to odmah kaže i možeš pokušati ponovno od tog mjesta. Vježba završava matom, remijem ili čim se neka figura uzme. S računom tvoj napredak vrijedi na svim tvojim uređajima, bez računa samo na ovom.",
     "goal": {
       "win": "Ti si na potezu: ova je pozicija dobivena.",
       "hold": "Ti si na potezu: zadrži remi.",
@@ -6111,11 +6121,17 @@
     "checking": "Provjera pozicije …",
     "database": {
       "busy": "Baza završnica trenutačno je zauzeta. Vježba se sama nastavlja za otprilike minutu.",
-      "down": "Baza završnica ne odgovara. Vježba se nastavlja čim se javi."
+      "down": "Baza završnica ne odgovara. Vježba se nastavlja čim se javi.",
+      "given-up": "Baza završnica i dalje nije dostupna. Stranica više ne pokušava sama. Pokušaj ponovno kasnije."
     },
     "lostWin": "{{move}} ispušta pobjedu.",
     "lostDraw": "{{move}} ispušta remi.",
     "nowDraw": "Uz najbolju igru pozicija je sada remi.",
+    "lostWinLate": "{{move}} ispušta teorijsku pobjedu.",
+    "lostDrawLate": "{{move}} ispušta teorijski remi.",
+    "late": "Uz najbolju igru mat traje dulje nego što pravilo 50 poteza još dopušta. Ako prije toga ne padne nijedna figura, bit će remi.",
+    "lateWas": "No uz najbolju igru mat bi trajao dulje nego što pravilo 50 poteza još dopušta.",
+    "lostMate": "Nakon {{move}} mat se više ne može iznuditi.",
     "nowLost": "Uz najbolju igru pozicija je sada izgubljena.",
     "rightMoves": "Ispravno:",
     "tryAgain": "Pokušaj ponovno",
@@ -6147,12 +6163,13 @@
       "label": "Snaga bota",
       "easy": "Lako",
       "medium": "Srednje",
-      "strong": "Snažno"
+      "strong": "Snažno",
+      "tricky": "Lukavi bot nema razine."
     },
     "onlyMoves": "Pronađeni jedini potezi: {{found}} od {{all}}",
     "chance": "Nakon {{move}} pozicija je bila dobivena za tebe.",
     "tricky": "Lukavi bot",
-    "trickyHint": "Bot traži poteze nakon kojih je većina tvojih odgovora pogrešna. Takve se partije ne broje za tvoj najbolji rezultat.",
+    "trickyHint": "Bot traži poteze nakon kojih je većina tvojih odgovora pogrešna. Ako se zbog toga brani kraće nego što bi mogao, partija se ne broji za tvoj najbolji rezultat.",
     "trap": "Ispravni potezi: {{right}} od {{legal}}.",
     "human": "Ljudski protivnik (Maia)",
     "humanReady": "Maia igra kao čovjek s oko {{elo}} bodova na Lichessu.",
@@ -6932,10 +6949,6 @@
     "sideWhite": "Bijeli",
     "sideBlack": "Crni",
     "plyPosition": "Potez {{shown}} od {{total}}",
-    "plyPrev": "Jedan potez natrag (strelica lijevo)",
-    "plyNext": "Jedan potez naprijed (strelica desno)",
-    "plyFirst": "Na početak",
-    "plyLast": "Na kraj",
     "continueHere": "Nastavi odavde",
     "arrowHint": "Strelice ← → listaju kroz poteze. Ako je pokazivač u polju s potezima, prvo klikni na ploču.",
     "generated": "generirano",

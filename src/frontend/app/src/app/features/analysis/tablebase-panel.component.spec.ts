@@ -82,6 +82,14 @@ describe('TablebasePanelComponent', () => {
     http.expectOne(r => r.url === '/api/tablebase');           // der Fehlschlag wurde nicht festgehalten
   }));
 
+  it('gebremst durch die eigene API (HTTP 429): „ausgelastet“ statt „antwortet nicht“', fakeAsync(() => {
+    const { fixture, el, http } = make(KQK);
+    tick(200);
+    http.expectOne(r => r.url === '/api/tablebase').flush('', { status: 429, statusText: 'Too Many Requests' });
+    fixture.detectChanges();
+    expect(el.textContent).toContain('analysis.tablebase.rateLimited');
+  }));
+
   it('verdictOf: Sicht der Seite am Zug → Weiß-Sicht; 50-Züge-Regel = Remis', () => {
     expect(verdictOf(KQK, result())!.whiteHeight).toBe(100);
     expect(verdictOf(KQK.replace(' w ', ' b '), result())!.text).toBe('0-1 (TB)');

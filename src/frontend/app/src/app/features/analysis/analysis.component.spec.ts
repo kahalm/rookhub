@@ -28,6 +28,7 @@ import { MaiaSparringCardComponent } from './maia/maia-sparring-card.component';
 import { defaults as chessgroundDefaults } from 'chessground/state';
 import { GamesService } from '../games/games.service';
 import { AnalyzeGameService } from '../games/analyze-game.service';
+import { inFrame } from '../../testing/phone-frame';
 
 /**
  * Fokussierter Test des Vorladens aus Query-Params (genutzt vom „Analysieren"-Button
@@ -1768,14 +1769,14 @@ describe('AnalysisComponent Brett-Steuerknöpfe (zugänglicher Name)', () => {
   afterEach(() => fixture.destroy());
 
   it('jeder Symbolknopf der Zugreihe hat ein aria-label mit dem Text seines Tooltips', () => {
-    const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.moves-card .controls > button'));
+    const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.moves-card .controls > button, .moves-card .controls > app-move-nav button'));
     // Anfang, Zurück, Vor, Ende, Stern, Brett drehen, Zurücksetzen (das ⋮-Menü ist eine eigene Komponente)
     expect(buttons.length).toBe(7);
     expect(buttons.map(b => b.getAttribute('aria-label'))).toEqual([
-      'analysis.start', 'pgnViewer.nav.previous', 'pgnViewer.nav.next', 'pgnViewer.nav.last',
+      'pgnViewer.nav.first', 'pgnViewer.nav.previous', 'pgnViewer.nav.next', 'pgnViewer.nav.last',
       'analysis.star.add', 'analysis.flip', 'analysis.reset',
     ]);
-    const debugButtons = fixture.debugElement.queryAll(By.css('.moves-card .controls > button'));
+    const debugButtons = fixture.debugElement.queryAll(By.css('.moves-card .controls > button, .moves-card .controls > app-move-nav button'));
     expect(debugButtons.map(d => d.injector.get(MatTooltip).message)).toEqual(buttons.map(b => b.getAttribute('aria-label')!));
   });
 
@@ -3256,4 +3257,46 @@ describe('AnalysisComponent Tippzonen am Handy (d14-rk-ohne-engine-tippzone-auf-
     expect(m.prev.left).toBeCloseTo(m.bar!.left, 0);
     expect(m.prev.right).toBeLessThanOrEqual(m.wrap.left);
   });
+});
+
+// Bei 900–1099 px ist die Seitenspalte schmaler als die Leiste: das ⋮ ragte mit Fingerbedienung bis 110 px aus dem Fenster.
+// ? und ⋮ sind hier Attrappen in ihren gemessenen Größen, alles andere sind die echten Knöpfe und Stile (iframe).
+describe('AnalysisComponent Zugleiste im Fenster', () => {
+  let el: HTMLElement;
+  let fixture: ComponentFixture<AnalysisComponent>;
+  beforeEach(async () => {
+    fixture = await renderAnalysis();
+    el = fixture.nativeElement as HTMLElement;
+    (el.querySelector('.controls app-help-hint') as HTMLElement).style.cssText = 'flex: none; width: 22px; height: 22px';
+  });
+  afterEach(() => fixture.destroy());
+
+  function bar(root: HTMLElement) {
+    const items = [...root.querySelectorAll<HTMLElement>('.moves-card .controls button, .moves-card .controls app-position-menu')]
+      .map(b => b.getBoundingClientRect()).filter(r => r.width > 0);
+    return {
+      count: items.length, left: Math.min(...items.map(r => r.left)), right: Math.max(...items.map(r => r.right)),
+      nav: root.querySelector('.moves-card .nav-end')!.getBoundingClientRect().width,
+      rows: new Set(items.map(r => Math.round(r.top + r.height / 2))).size, card: root.querySelector('.moves-card')!.getBoundingClientRect(),
+    };
+  }
+
+  for (const finger of [true, false]) {
+    for (const full of [false, true]) {
+      for (const width of [320, 340, 360, 412, 900, 960, 1024, 1099, 1100, 1280]) {
+        it(`${width} px, ${finger ? 'Finger' : 'Maus'}${full ? ', App-Vollbild' : ''}: alles in der Karte und im Fenster`, () => {
+          el.classList.toggle('app-fullscreen', full);
+          const size = width <= 480 ? 36 : 40;
+          (el.querySelector('.controls app-position-menu') as HTMLElement).style.cssText = `flex: none; width: ${size}px; height: ${size}px`;
+          const m = inFrame(el, width, bar, width < 900 ? 844 : 960, finger);
+          expect(m.count).toBe(full ? 9 : 8);
+          expect(m.left).toBeGreaterThanOrEqual(m.card.left);
+          expect(m.right).toBeLessThanOrEqual(m.card.right);
+          expect(m.card.right).toBeLessThanOrEqual(width);
+          expect(m.nav).toBe(width <= 480 ? 36 : finger ? 48 : 44);
+          if (!full && (width >= 1100 || width === 360 || width === 412)) expect(m.rows).withContext('Zeilen').toBe(1);
+        });
+      }
+    }
+  }
 });

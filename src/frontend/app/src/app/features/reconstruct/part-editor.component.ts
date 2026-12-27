@@ -7,7 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ChessBoardComponent, UserBoardMove } from '../../shared/pgn-viewer/chess-board.component';
-import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
+import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
 
 /** Blätter-Ziel des Zug-Editors: Halbzüge vor/zurück oder an Anfang/Ende. */
 export type PlyStep = number | 'start' | 'end';
@@ -22,7 +22,7 @@ export type PlyStep = number | 'start' | 'end';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormsModule, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule,
-    TranslatePipe, ChessBoardComponent, IconLabelDirective],
+    TranslatePipe, ChessBoardComponent, MoveNavComponent],
   template: `
     <div class="side-row" [hidden]="generated()">
       <span class="muted">{{ 'reconstruct.sideToMove' | translate }}</span>
@@ -39,23 +39,9 @@ export type PlyStep = number | 'start' | 'end';
 
     <!-- Blättern durch die eingetippten Züge (am PC auch mit den Pfeiltasten). -->
     <div class="ply-nav">
-      <button mat-icon-button [disabled]="plyShown() === 0" (click)="goPly.emit('start')"
-              [appIconLabel]="'reconstruct.plyFirst' | translate">
-        <mat-icon>first_page</mat-icon>
-      </button>
-      <button mat-icon-button [disabled]="plyShown() === 0" (click)="goPly.emit(-1)"
-              [appIconLabel]="'reconstruct.plyPrev' | translate">
-        <mat-icon>chevron_left</mat-icon>
-      </button>
-      <span class="muted ply-count">{{ 'reconstruct.plyPosition' | translate:{ shown: plyShown(), total: plyTotal() } }}</span>
-      <button mat-icon-button [disabled]="atEnd()" (click)="goPly.emit(1)"
-              [appIconLabel]="'reconstruct.plyNext' | translate">
-        <mat-icon>chevron_right</mat-icon>
-      </button>
-      <button mat-icon-button [disabled]="atEnd()" (click)="goPly.emit('end')"
-              [appIconLabel]="'reconstruct.plyLast' | translate">
-        <mat-icon>last_page</mat-icon>
-      </button>
+      <app-move-nav [atStart]="plyShown() === 0" [atEnd]="atEnd()" (first)="goPly.emit('start')" (previous)="goPly.emit(-1)" (next)="goPly.emit(1)" (last)="goPly.emit('end')">
+        <span class="muted ply-count">{{ 'reconstruct.plyPosition' | translate:{ shown: plyShown(), total: plyTotal() } }}</span>
+      </app-move-nav>
       @if (!atEnd()) {
         <button mat-stroked-button (click)="truncate.emit()">
           <mat-icon>content_cut</mat-icon> {{ 'reconstruct.continueHere' | translate }}

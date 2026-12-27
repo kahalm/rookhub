@@ -80,8 +80,6 @@
     "linePaused": "Linea in pausa — riprendila nell'elenco linee",
     "pausedNote": "Questa linea è in pausa — compare solo perché l'hai scelta tu.",
     "reviewNav": "Scorri la linea",
-    "reviewStart": "All'inizio",
-    "reviewEnd": "Alla posizione finale",
     "reviewEngine": "Motore",
     "reviewEngineTip": "Motore on/off (come sulla scacchiera d'analisi) — memorizzato su questo dispositivo",
     "reviewEngineOffline": "Nessun motore offline — scorrere funziona comunque",
@@ -715,8 +713,7 @@
       "first": "Prima mossa",
       "previous": "Mossa precedente",
       "next": "Mossa successiva",
-      "last": "Ultima mossa",
-      "flip": "Gira scacchiera"
+      "last": "Ultima mossa"
     }
   },
   "profile": {
@@ -2111,8 +2108,6 @@
       "line": "Linea",
       "infoLine": "Linea esplicativa (senza quiz)",
       "selectHint": "Scegli una linea a sinistra per vederla.",
-      "first": "Prima mossa",
-      "last": "Ultima mossa",
       "play": "Riproduzione automatica",
       "pause": "Pausa",
       "prevLine": "Linea precedente",
@@ -3835,7 +3830,6 @@
     "lines": "Linee",
     "calculating": "Calcolo in corso…",
     "engineOff": "Motore spento",
-    "start": "Inizio",
     "flip": "Ruota scacchiera",
     "reset": "Ricomincia",
     "noMoves": "Nessuna mossa ancora — gioca le mosse sulla scacchiera.",
@@ -4406,7 +4400,7 @@
         "t": "Allenatore di finali",
         "p": [
           "Gioca finali di base contro un bot che resiste il più a lungo possibile.",
-          "Tu hai i pezzi e muovi per primo; il bot gioca con il re solo. Il matto vince; lo stallo, 50 mosse senza catture, tre volte la stessa posizione o la perdita dell'ultimo pezzo sono patta. Puoi ritirare le mosse, ma quella partita non conta per il tuo miglior risultato. I progressi restano solo su questo dispositivo."
+          "Tu hai i pezzi e muovi per primo; il bot gioca con il re solo. Il matto vince; lo stallo, 50 mosse senza catture, tre volte la stessa posizione o la perdita dell'ultimo pezzo sono patta. Puoi ritirare le mosse, ma quella partita non conta per il tuo miglior risultato. Con un account i tuoi progressi valgono su tutti i tuoi dispositivi, senza account solo su questo."
         ]
       },
       "games": {
@@ -4967,7 +4961,7 @@
   "endgames": {
     "title": "Allenatore di finali",
     "intro": "Gioca finali di base contro un bot che resiste il più a lungo possibile.",
-    "help": "Tu hai i pezzi e muovi per primo; il bot gioca con il re solo. Il matto vince; lo stallo, 50 mosse senza catture, tre volte la stessa posizione o la perdita dell'ultimo pezzo sono patta. Puoi ritirare le mosse, ma quella partita non conta per il tuo miglior risultato. I progressi restano solo su questo dispositivo.",
+    "help": "Tu hai i pezzi e muovi per primo; il bot gioca con il re solo. Il matto vince; lo stallo, 50 mosse senza catture, tre volte la stessa posizione o la perdita dell'ultimo pezzo sono patta. Puoi ritirare le mosse, ma quella partita non conta per il tuo miglior risultato. Con un account i tuoi progressi valgono su tutti i tuoi dispositivi, senza account solo su questo.",
     "back": "Torna ai finali",
     "computing": "Calcolo del finale …",
     "tableFailed": "Non è stato possibile calcolare il finale su questo dispositivo.",
@@ -4977,6 +4971,7 @@
     "shortest": "Matto più breve",
     "perfect": "È il matto più breve possibile.",
     "newBest": "Nuovo miglior risultato!",
+    "accountFull": "Il tuo account non può accogliere altri dispositivi. Ciò che risolvi qui viene salvato solo su questo dispositivo.",
     "notSaved": "Non è stato possibile salvare i progressi su questo dispositivo.",
     "takeBack": "Ritira la mossa",
     "takenBack": "Ritirate: {{count}}",
@@ -5696,10 +5691,6 @@
     "sideWhite": "Bianco",
     "sideBlack": "Nero",
     "plyPosition": "Mossa {{shown}} di {{total}}",
-    "plyPrev": "Una mossa indietro (freccia sinistra)",
-    "plyNext": "Una mossa avanti (freccia destra)",
-    "plyFirst": "All'inizio",
-    "plyLast": "Alla fine",
     "continueHere": "Prosegui da qui",
     "arrowHint": "I tasti freccia ← → scorrono le mosse. Se il cursore è nel campo delle mosse, clicca prima sulla scacchiera.",
     "generated": "generato",

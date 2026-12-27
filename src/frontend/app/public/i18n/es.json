@@ -80,8 +80,6 @@
     "linePaused": "Línea pausada; reanúdala en la lista de líneas",
     "pausedNote": "Esta línea está pausada; solo aparece porque la elegiste.",
     "reviewNav": "Recorrer la línea",
-    "reviewStart": "Al inicio",
-    "reviewEnd": "A la posición final",
     "reviewEngine": "Motor",
     "reviewEngineTip": "Motor activado/desactivado (como en el tablero de análisis); se recuerda en este dispositivo",
     "reviewEngineOffline": "Sin motor sin conexión; recorrer la línea sigue funcionando",
@@ -715,8 +713,7 @@
       "first": "Primera jugada",
       "previous": "Jugada anterior",
       "next": "Jugada siguiente",
-      "last": "Última jugada",
-      "flip": "Girar tablero"
+      "last": "Última jugada"
     }
   },
   "profile": {
@@ -2111,8 +2108,6 @@
       "line": "Línea",
       "infoLine": "Línea explicativa (sin pregunta)",
       "selectHint": "Elige una línea a la izquierda para verla.",
-      "first": "Primera jugada",
-      "last": "Última jugada",
       "play": "Reproducción automática",
       "pause": "Pausa",
       "prevLine": "Línea anterior",
@@ -3835,7 +3830,6 @@
     "lines": "Líneas",
     "calculating": "Calculando…",
     "engineOff": "Motor apagado",
-    "start": "Inicio",
     "flip": "Girar tablero",
     "reset": "Reiniciar",
     "noMoves": "Sin jugadas aún — juega en el tablero.",
@@ -4406,7 +4400,7 @@
         "t": "Entrenador de finales",
         "p": [
           "Juega finales básicos contra un bot que resiste todo lo posible.",
-          "Tú tienes las piezas y mueves primero; el bot juega con el rey solo. El mate gana; el ahogado, 50 jugadas sin capturas, tres veces la misma posición o perder tu última pieza son tablas. Puedes deshacer jugadas, pero esa partida no cuenta para tu mejor resultado. El progreso se guarda solo en este dispositivo."
+          "Tú tienes las piezas y mueves primero; el bot juega con el rey solo. El mate gana; el ahogado, 50 jugadas sin capturas, tres veces la misma posición o perder tu última pieza son tablas. Puedes deshacer jugadas, pero esa partida no cuenta para tu mejor resultado. Con una cuenta tu progreso vale en todos tus dispositivos; sin cuenta, solo en este."
         ]
       },
       "games": {
@@ -4967,7 +4961,7 @@
   "endgames": {
     "title": "Entrenador de finales",
     "intro": "Juega finales básicos contra un bot que resiste todo lo posible.",
-    "help": "Tú tienes las piezas y mueves primero; el bot juega con el rey solo. El mate gana; el ahogado, 50 jugadas sin capturas, tres veces la misma posición o perder tu última pieza son tablas. Puedes deshacer jugadas, pero esa partida no cuenta para tu mejor resultado. El progreso se guarda solo en este dispositivo.",
+    "help": "Tú tienes las piezas y mueves primero; el bot juega con el rey solo. El mate gana; el ahogado, 50 jugadas sin capturas, tres veces la misma posición o perder tu última pieza son tablas. Puedes deshacer jugadas, pero esa partida no cuenta para tu mejor resultado. Con una cuenta tu progreso vale en todos tus dispositivos; sin cuenta, solo en este.",
     "back": "Volver a los finales",
     "computing": "Calculando el final …",
     "tableFailed": "No se pudo calcular el final en este dispositivo.",
@@ -4977,6 +4971,7 @@
     "shortest": "Mate más corto",
     "perfect": "Es el mate más corto posible.",
     "newBest": "¡Nuevo mejor resultado!",
+    "accountFull": "Tu cuenta no admite más dispositivos. Lo que resuelvas aquí se guarda solo en este dispositivo.",
     "notSaved": "No se pudo guardar tu progreso en este dispositivo.",
     "takeBack": "Deshacer jugada",
     "takenBack": "Deshechas: {{count}}",
@@ -5696,10 +5691,6 @@
     "sideWhite": "Blancas",
     "sideBlack": "Negras",
     "plyPosition": "Jugada {{shown}} de {{total}}",
-    "plyPrev": "Una jugada atrás (flecha izquierda)",
-    "plyNext": "Una jugada adelante (flecha derecha)",
-    "plyFirst": "Al inicio",
-    "plyLast": "Al final",
     "continueHere": "Continuar desde aquí",
     "arrowHint": "Las flechas ← → recorren las jugadas. Si el cursor está en el campo de jugadas, haz clic primero en el tablero.",
     "generated": "generado",

@@ -42,18 +42,16 @@ const EXCEPTIONS: Readonly<Record<string, readonly FlipException[]>> = {
     { match: 'cursorFen', why: 'Knopf ⇅ unter dem Brett', ownButton: '(click)="flipped.set(!flipped())"' }],
   'src/app/features/games/summary/summary-inline-board.component.ts': [
     { match: 'fen()', why: 'Knopf in der Leiste unter dem kleinen Brett', ownButton: '(click)="turned.set(!turned())"' }],
-  'src/app/features/reconstruct/shared-reconstruction.component.ts': [
-    { match: 'boardFen()', why: 'Knopf in der Zugleiste', ownButton: '(click)="flipped = !flipped"' }],
   'src/app/features/repertoire/merged-tree/merged-tree.component.html': [
     { match: '[fullscreenMode]', why: 'Breit Knopf in der Brettzeile, am Handy Knopf im Reiter Optionen', ownButton: '(flip)="board.turn()"' }],
-  'src/app/features/repertoire/shared-line.component.ts': [
-    { match: 'service.currentFen', why: 'Knopf in der Zugleiste', ownButton: '(click)="flipped = !flipped"' }],
   'src/app/features/training-videos/training-lesson.component.ts': [
     { match: 'boardFen()', why: 'Knopf unter dem Brett', ownButton: '(click)="flipped.set(!flipped())"' }],
   'src-turnier/app/features/tournaments/live/live-board-card.component.ts': [
     { match: 'boardFen()', why: 'Knopf im Kopf der Brettkarte', ownButton: '<mat-icon>swap_vert</mat-icon>' }],
 
   // ── bewusst ohne ──
+  'src/app/features/endgames/endgame-guide-diagram.component.ts': [
+    { match: 'diagram().fen', why: 'kleines Diagramm im Text der Anleitung; das Beispielbrett darunter ist drehbar' }],
   'src/app/features/admin/tabs/admin-diagram-corrections.component.ts': [
     { match: 'c.oldFen', why: 'Mini-Vorschau vorher/nachher' },
     { match: 'c.newFen', why: 'Mini-Vorschau vorher/nachher' }],

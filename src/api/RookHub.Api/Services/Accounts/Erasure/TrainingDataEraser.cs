@@ -1,3 +1,4 @@
+using RookHub.Api.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace RookHub.Api.Services.Accounts.Erasure;
@@ -40,6 +41,26 @@ internal static class TrainingDataEraser
         db.TrainingNotes.RemoveRange(await db.TrainingNotes.Where(n => lessonIds.Contains(n.LessonId)).ToListAsync());
         db.TrainingLessonShares.RemoveRange(await db.TrainingLessonShares.Where(x => lessonIds.Contains(x.LessonId)).ToListAsync());
         db.TrainingLessons.RemoveRange(await db.TrainingLessons.Where(l => l.UserId == userId).ToListAsync());
+    }
+
+    /// <summary>
+    /// Endspieltrainer: Zähler je Gerät samt Gerätekennung, Einstellungen. Läuft NACH dem Anonymisieren und speichert selbst: dann ist die
+    /// Nutzerzeile gesperrt, eine gleichzeitige Meldung (EndgameProgressService) ist entweder schon fertig und wird mitgelöscht, oder sie
+    /// wartet und findet kein Konto mehr. Relational ohne Laden, sonst bräche eine Meldung die Löschung über die Nebenläufigkeits-Kennzeichen ab.
+    /// </summary>
+    internal static async Task EndgamesAsync(AppDbContext db, int userId)
+    {
+        if (db.Database.IsRelational())
+        {
+            await db.EndgameDevices.Where(x => x.UserId == userId).ExecuteDeleteAsync();
+            await db.EndgameProgresses.Where(x => x.UserId == userId).ExecuteDeleteAsync();
+            await db.EndgameSettings.Where(x => x.UserId == userId).ExecuteDeleteAsync();
+            return;
+        }
+        db.EndgameProgresses.RemoveRange(await db.EndgameProgresses.Where(x => x.UserId == userId).ToListAsync());
+        db.EndgameDevices.RemoveRange(await db.EndgameDevices.Where(x => x.UserId == userId).ToListAsync());
+        db.EndgameSettings.RemoveRange(await db.EndgameSettings.Where(x => x.UserId == userId).ToListAsync());
+        await db.SaveChangesAsync();
     }
 
     /// <summary>Jahresrückblicke, eigene Aktivitäts-Vorlagen und laufende Timer.</summary>

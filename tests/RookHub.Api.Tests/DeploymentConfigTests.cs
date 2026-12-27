@@ -623,7 +623,9 @@ public class DeploymentConfigTests
         Assert.True(botMap.Success, "map $rookhub_og_bot fehlt");
         var botRe = new Regex(Regex.Match(botMap.Groups["body"].Value, @"""~\*(?<re>[^""]+)""\s+1;").Groups["re"].Value, RegexOptions.IgnoreCase);
         foreach (var ua in new[] { "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)", "WhatsApp/2.23.20.0", "TelegramBot (like TwitterBot)",
-                     "Slackbot-LinkExpanding 1.0", "facebookexternalhit/1.1", "Mozilla/5.0 (compatible; SkypeUriPreview Preview/0.5)" })
+                     "Slackbot-LinkExpanding 1.0", "facebookexternalhit/1.1", "Mozilla/5.0 (compatible; SkypeUriPreview Preview/0.5)",
+                     "meta-externalagent/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)",
+                     "meta-externalfetcher/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)" })
             Assert.Matches(botRe, ua);
         foreach (var ua in new[] { "Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0",
                      "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0 Mobile Safari/537.36" })
@@ -651,6 +653,50 @@ public class DeploymentConfigTests
         Assert.Matches(@"error_page 429 500 502 503 504 = @og_fallback;", body);
         Assert.DoesNotContain("return 30", body);
         Assert.Contains("/__og_course  \"no-cache, must-revalidate\";", nginx);
+    }
+
+    /// <summary>
+    /// og:image der index.html ist relativ, Open Graph verlangt eine vollstaendige Adresse. nginx setzt sie ein, aber nur fuer
+    /// Vorschau-Abrufer (sonst passte die index.html nicht mehr zum Hash des Service Workers) und nur fuer die eigenen Hosts
+    /// (der Host-Kopf kommt vom Client).
+    /// </summary>
+    [Theory]
+    [InlineData("1:rookhub.org", "rookhub.org")]
+    [InlineData("1:rookhub.oberschmid.homes", "rookhub.oberschmid.homes")]
+    [InlineData("1:rookhub-dev.oberschmid.homes", "rookhub-dev.oberschmid.homes")]
+    [InlineData("1:tournament.oberschmid.homes", "tournament.oberschmid.homes")]
+    [InlineData("1:turnier-dev.oberschmid.homes", "turnier-dev.oberschmid.homes")]
+    [InlineData("1:kidhub.oberschmid.homes", "kidhub.oberschmid.homes")]
+    [InlineData("1:leaguehub-dev.oberschmid.homes", "leaguehub-dev.oberschmid.homes")]
+    [InlineData("1:clubhub.oberschmid.homes", "clubhub.oberschmid.homes")]
+    [InlineData("0:rookhub.org", null)]
+    [InlineData("1:boese.example", null)]
+    [InlineData("1:rookhub.org.boese.example", null)]
+    [InlineData("1:boese-rookhub.org", null)]
+    [InlineData("1:rookhubxorg", null)]
+    [InlineData("1:localhost", null)]
+    public void Nginx_MakesShellImageAbsolute_OnlyForPreviewBotsOnOwnHosts(string key, string? host)
+    {
+        var nginx = ReadRepoFile("src/frontend/nginx.conf");
+        var map = Regex.Match(nginx, @"map ""\$rookhub_og_bot:\$host"" \$rookhub_og_shell_image \{\n(?<body>.*?)\n\}", RegexOptions.Singleline).Groups["body"].Value;
+        Assert.Contains("default \"\";", map);
+        var entry = Assert.Single(Regex.Matches(map, @"""~(?<re>\^[^""]+)""\s+""(?<to>[^""]+)"";"));
+        Assert.Equal("https://$host/og-image.png", entry.Groups["to"].Value);
+        Assert.Equal(host is not null, Regex.IsMatch(key, entry.Groups["re"].Value));
+        if (host is not null) Assert.EndsWith(":" + host, key);
+    }
+
+    [Fact]
+    public void Nginx_ReplacesTheShellImageTag_AlsoInRenderedPages()
+    {
+        var nginx = ReadRepoFile("src/frontend/nginx.conf");
+        // Leeres Muster = Filter aus: fuer Menschen und fremde Hosts bleibt die Datei Byte fuer Byte gleich.
+        Assert.Matches(@"map \$rookhub_og_shell_image \$rookhub_og_shell_tag \{\s+default 'property=""og:image"" content=""/og-image\.png""';\s+""""\s+"""";\s+\}", nginx);
+        Assert.Contains("    sub_filter $rookhub_og_shell_tag 'property=\"og:image\" content=\"$rookhub_og_shell_image\"';", nginx);
+        // Die API packt ihre Antworten; gepackt faende der Filter nichts.
+        var rendered = Regex.Matches(nginx, @"\n    location [^\n]+\{(?<body>(?:(?!\n    \}).)*?/api/og/render;.*?)\n    \}", RegexOptions.Singleline);
+        Assert.Equal(2, rendered.Count);
+        Assert.All(rendered, m => Assert.Contains("proxy_set_header Accept-Encoding \"\";", m.Groups["body"].Value));
     }
 
     [Fact]

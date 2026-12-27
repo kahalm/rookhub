@@ -1,8 +1,9 @@
 .play-page { max-width: min(var(--page-max-width), 96vw); margin: 0 auto; padding: 8px 16px 16px; box-sizing: border-box; }
 .header { display: flex; align-items: center; gap: 4px; margin: 0 0 4px -12px; }
 .header h1 { margin: 0; font-size: 1.5rem; line-height: 1.25; min-width: 0; }
+.header app-endgame-guide-button { margin-left: 8px; }
 
-// Brett neben der Karte ab 900 px, darunter einspaltig (DESIGN 5.12, wie die Puzzle-Löser).
+// Brett neben der Karte ab 900 px und quer schon ab 560 px, sonst einspaltig (DESIGN 8.1).
 .play-layout { display: flex; gap: 1.5rem; align-items: flex-start; }
 .board-section { flex: 0 0 auto; width: min(60vw, 820px, calc(100vh - 180px)); min-width: min(280px, 100%); }
 .info-section { flex: 1; min-width: min(250px, 100%); display: flex; flex-direction: column; gap: 1rem; }
@@ -27,13 +28,31 @@
 .computing { text-align: center; }
 .computing p { margin: 0; }
 
-@media (max-width: 899.98px) {
+// Meldung und Hauptknopf sollen ohne Scrollen zu sehen sein: Im Dokument steht die Karte vor den Umschaltern. Nur wo Höhe genug ist, rücken sie darüber.
+@media (min-width: 900px) and (min-height: 600px) {
+  .stages { order: -1; }
+}
+// Niedrig (Handy quer, große UI-Größe am Desktop): das ganze Brett im Bild, auch wenn es dafür klein wird.
+@media (min-width: 560px) and (max-height: 599.98px) {
+  .board-section { width: min(50vw, calc(100vh - 156px)); min-width: min(160px, 100%); }
+}
+// Einspaltig lässt das Brett unter sich Platz für die Karte.
+@media (max-width: 559.98px), (max-width: 899.98px) and (orientation: portrait) {
   .play-layout { flex-direction: column; gap: 12px; }
-  .board-section { width: min(100%, calc(100vh - 180px)); align-self: center; }
+  .board-section { width: min(100%, calc(100vh - 400px)); align-self: center; }
   .info-section { width: 100%; }
 }
-@media (max-width: 768px) {
-  .board-section { width: 100%; }
+@media (max-width: 599.98px) {
+  // Titel und „So geht’s“ in einer Zeile, das Brett soll nicht nach unten rutschen.
+  .header h1 { font-size: 1.2rem; }
+  .header app-endgame-guide-button { margin-left: auto; }
+}
+// UI-Größe ab 125 % am Handy: der Titel bekommt die Zeile, „So geht’s“ und (?) stehen darunter. Sonst steht er buchstabenweise da (DESIGN 3.7).
+@media (max-width: 359.98px) {
+  .header { flex-wrap: wrap; }
+  .header h1 { flex: 1 1 calc(100% - 52px); }
+  .header app-endgame-guide-button { margin-left: 12px; }
+  .header app-help-hint { order: 1; }
 }
 @media (pointer: coarse) {
   .actions button { min-height: 44px; }

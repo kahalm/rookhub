@@ -11,6 +11,190 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.223.2', date: '2026-12-27', changes: [
+      {
+        en: 'Endgame trainer: with the phone turned sideways, on a tablet and with a large interface size, board, message and main button now fit on the screen together.',
+        de: 'Endspieltrainer: Am quer gehaltenen Handy, auf dem Tablet und bei großer Darstellung passen Brett, Meldung und Hauptknopf jetzt zusammen ins Bild.',
+      },
+      {
+        en: 'Endgame trainer: while the endgame database cannot be reached, the notice and the “Retry” button stay put instead of flickering, and the keyboard focus no longer jumps.',
+        de: 'Endspieltrainer: Ist die Endspiel-Datenbank nicht erreichbar, bleiben Hinweis und „Wiederholen“ ruhig stehen, statt kurz zu verschwinden, und der Tastaturfokus springt nicht mehr.',
+      },
+      {
+        en: 'Endgame trainer: the note on the tricky bot now says exactly when a game does not count towards your best result.',
+        de: 'Endspieltrainer: Der Hinweis zum trickreichen Bot sagt jetzt genau, wann eine Partie nicht für dein bestes Ergebnis zählt.',
+      },
+    ],
+  },
+  {
+    version: '1.223.1', date: '2026-12-27', changes: [
+      {
+        en: 'Internal: the tests of the endgame guides no longer depend on the order in which they run.',
+        de: 'Intern: Die Tests der Endspiel-Anleitungen hängen nicht mehr von ihrer Reihenfolge ab.',
+      },
+    ],
+  },
+  {
+    version: '1.223.0', date: '2026-12-27', changes: [
+      {
+        en: 'Endgame trainer: every exercise now has a “How to” button. It explains the winning (or drawing) method step by step, with diagrams, an example game to play through and typical mistakes. Your exercise stays as it is while you read.',
+        de: 'Endspieltrainer: Jede Übung hat jetzt den Knopf „So geht’s“. Er erklärt den Weg zum Gewinn (oder zum Remis) Schritt für Schritt, mit Diagrammen, einem Beispiel zum Durchspielen und typischen Fehlern. Deine Übung bleibt beim Lesen stehen.',
+      },
+      {
+        en: 'Endgame trainer: a switch changed in two tabs at almost the same time no longer jumps back.',
+        de: 'Endspieltrainer: Ein Schalter springt nicht mehr zurück, wenn zwei Tabs fast gleichzeitig speichern.',
+      },
+      {
+        en: 'Deleting your account now also removes endgame progress that another device sends at that very moment.',
+        de: 'Beim Löschen des Kontos verschwindet jetzt auch ein Endspiel-Stand, den ein anderes Gerät im selben Moment meldet.',
+      },
+    ],
+  },
+  {
+    version: '1.222.2', date: '2026-12-27', changes: [
+      {
+        en: 'Endgame trainer, rook and bishop against rook: in positions near the 50-move limit, real mistakes are reported again, the bot takes a rook you leave hanging and no longer gives its own away.',
+        de: 'Endspieltrainer, Turm und Läufer gegen Turm: In Stellungen nahe der 50-Züge-Grenze werden echte Fehler wieder gemeldet, der Bot schlägt einen eingestellten Turm und stellt seinen eigenen nicht mehr ein.',
+      },
+      {
+        en: 'Endgame trainer: a move that draws at once, for example by repetition, no longer counts as a mistake if the position was a draw anyway. If you had a win, it does. After going back and playing a better move, the task shown is right again.',
+        de: 'Endspieltrainer: Ein Zug, der sofort remis macht, etwa durch Wiederholung, gilt nicht mehr als Fehler, wenn die Stellung ohnehin remis war. Hattest du einen Gewinn, schon. Gehst du zurück und spielst besser, stimmt danach auch die angezeigte Aufgabe wieder.',
+      },
+      {
+        en: 'Endgame trainer: your best result against the tricky bot now counts unless it really gave something up for a trick.',
+        de: 'Endspieltrainer: Dein Bestwert gegen den trickreichen Bot zählt jetzt, solange er für einen Trick nicht wirklich etwas aufgegeben hat.',
+      },
+      {
+        en: 'LeagueHub: revoking a share link that is already revoked no longer looks like a failure. If revoking fails, the notice survives reloading and switching clubs, and only the account that tried it sees it.',
+        de: 'LeagueHub: Ist ein Teilen-Link schon widerrufen, sieht ein weiterer Versuch nicht mehr wie ein Fehlschlag aus. Scheitert ein Widerruf, bleibt der Hinweis auch nach Neuladen und Vereinswechsel stehen, und nur das Konto, das es versucht hat, sieht ihn.',
+      },
+      {
+        en: 'Link previews of courses also work for the newer preview services of Facebook, Instagram and Threads.',
+        de: 'Die Link-Vorschau von Kursen funktioniert auch bei den neueren Vorschau-Diensten von Facebook, Instagram und Threads.',
+      },
+    ],
+  },
+  {
+    version: '1.222.1', date: '2026-12-27', changes: [
+      {
+        en: 'Internal: the tests of the endgame trainer no longer trip over timers of other parts of the app.',
+        de: 'Intern: Die Tests des Endspieltrainers stolpern nicht mehr über Wartezeiten anderer Teile der App.',
+      },
+    ],
+  },
+  {
+    version: '1.222.0', date: '2026-12-27', changes: [
+      {
+        en: 'Merged tree: with access to player preparation, the move statistics can now come from a single player, as an opponent or as a role model, for the last 10 years or all years. Each move shows the number of games and the year of the last one.',
+        de: 'Gesamtbaum: Mit Zugang zur Spielervorbereitung kann die Zugstatistik jetzt von einem einzelnen Spieler kommen, als Gegner oder als Vorbild, für die letzten 10 oder alle Jahre. Bei jedem Zug stehen die Zahl der Partien und das Jahr der letzten.',
+      },
+      {
+        en: 'From there you can open the player’s games that reach the position and replay them from that point. If only the latest games are counted, the page says so. Online games of hidden accounts show only the year.',
+        de: 'Von dort öffnest du die Partien des Spielers, die die Stellung erreichen, und spielst sie ab dieser Stellung nach. Sind nur die jüngsten Partien gezählt, sagt es die Seite. Online-Partien verborgener Konten zeigen nur das Jahr.',
+      },
+      {
+        en: 'The move bar below the board (start, back, forward, end) now looks and works the same on the analysis board, in the analysis room, when browsing courses, in shared lines, reconstructions, the game viewer and the repertoire and deviation trainers, with larger tap targets. If it does not fit, it wraps instead of running off the screen.',
+        de: 'Die Zugleiste unter dem Brett (Anfang, zurück, vor, Ende) sieht jetzt überall gleich aus und hat größere Tippflächen: Analysebrett, Analyseraum, Kurs-Durchblättern, geteilte Linien, Rekonstruktionen, Partiefenster sowie Repertoire- und Abweichungs-Trainer. Passt sie nicht in die Breite, bricht sie um, statt aus dem Bild zu ragen.',
+      },
+      {
+        en: 'Internal: two groups of tests no longer depend on timing or on the order in which they run.',
+        de: 'Intern: Zwei Gruppen von Tests hängen nicht mehr von der Uhr oder der Reihenfolge ab.',
+      },
+    ],
+  },
+  {
+    version: '1.221.1', date: '2026-12-27', changes: [
+      {
+        en: 'Internal: a sharper test for taking a move back while the endgame bot is thinking.',
+        de: 'Intern: schärferer Test für das Zurücknehmen eines Zuges, während der Endspiel-Bot rechnet.',
+      },
+    ],
+  },
+  {
+    version: '1.221.0', date: '2026-12-27', changes: [
+      {
+        en: 'Endgame trainer: with an account, your progress, all switches and your choices now apply on all your devices. What you have already solved is carried over when you next open the trainer on that device.',
+        de: 'Endspieltrainer: Mit Konto gelten dein Fortschritt, alle Schalter und deine Auswahl jetzt auf allen deinen Geräten. Bisher Gelöstes kommt mit, sobald du den Trainer auf dem jeweiligen Gerät das nächste Mal öffnest.',
+      },
+      {
+        en: 'Endgame trainer, bishop and knight: the hint arrow was often wrong. It showed a knight move that was only due later. It now shows the best move for the position on the board.',
+        de: 'Endspieltrainer, Läufer und Springer: Der Pfeil beim Tipp war oft falsch, er zeigte einen Springerzug, der erst später an der Reihe war. Jetzt zeigt er den besten Zug für die Stellung auf dem Brett.',
+      },
+      {
+        en: 'Deleting your account now signs out all devices at once.',
+        de: 'Wer sein Konto löscht, ist jetzt sofort auf allen Geräten abgemeldet.',
+      },
+    ],
+  },
+  {
+    version: '1.220.6', date: '2026-12-27', changes: [
+      {
+        en: 'Previews of links to RookHub, KidHub, LeagueHub, ClubHub and the tournament site now show their image in every messenger.',
+        de: 'Die Vorschau von Links auf RookHub, KidHub, LeagueHub, ClubHub und die Turnierseite zeigt ihr Bild jetzt in jedem Messenger.',
+      },
+    ],
+  },
+  {
+    version: '1.220.5', date: '2026-12-27', changes: [
+      {
+        en: 'LeagueHub: if revoking a share link fails, you are now told, along with the match it belongs to, even if you have already moved on. You can try again right there.',
+        de: 'LeagueHub: Scheitert das Widerrufen eines Teilen-Links, erfährst du es jetzt samt zugehöriger Begegnung, auch wenn du schon weitergegangen bist. Du kannst es gleich dort noch einmal versuchen.',
+      },
+    ],
+  },
+  {
+    version: '1.220.4', date: '2026-12-27', changes: [
+      {
+        en: 'Endgame trainer: on a phone, the message after a wrong move and “Try again” are now directly below the board.',
+        de: 'Endspieltrainer: Am Handy stehen die Meldung nach einem Fehlzug und „Noch einmal versuchen“ jetzt direkt unter dem Brett.',
+      },
+      {
+        en: 'Endgame trainer, bishop and knight: if a move gives away the mate, you are told at once and can go back to just before it.',
+        de: 'Endspieltrainer, Läufer und Springer: Vergibt ein Zug das Matt, erfährst du es sofort und kannst bis vor diesen Zug zurück.',
+      },
+      {
+        en: 'Endgame trainer: messages now take the 50-move rule into account, and after “Play on” the page shows the new goal.',
+        de: 'Endspieltrainer: Die Meldungen berücksichtigen jetzt die 50-Züge-Regel, und nach „Weiterspielen“ steht das neue Ziel da.',
+      },
+      {
+        en: 'Endgame trainer: taking a move back while the tricky bot is thinking no longer reports an outage. The tricky bot setting only affects your result in games where it really played a trick.',
+        de: 'Endspieltrainer: Nimmst du einen Zug zurück, während der trickreiche Bot rechnet, wird kein Ausfall mehr gemeldet. Der Schalter wirkt sich nur noch auf das Ergebnis von Partien aus, in denen wirklich ein Trick fiel.',
+      },
+      {
+        en: 'Endgame trainer: a losing bot now takes an immediate draw by repetition, and the help covers both kinds of exercises.',
+        de: 'Endspieltrainer: Ein verlorener Bot nimmt jetzt ein sofortiges Remis durch Wiederholung mit, und die Hilfe beschreibt beide Arten von Übungen.',
+      },
+    ],
+  },
+  {
+    version: '1.220.3', date: '2026-12-27', changes: [
+      {
+        en: 'Internal: test tools and task list brought up to date.',
+        de: 'Intern: Prüfwerkzeuge und Aufgabenliste auf aktuellem Stand.',
+      },
+    ],
+  },
+  {
+    version: '1.220.2', date: '2026-12-27', changes: [
+      {
+        en: 'LeagueHub: if you switch to another match while a share link is being created, the link of the previous match no longer appears under the new one.',
+        de: 'LeagueHub: Wechselst du die Begegnung, während ein Teilen-Link erstellt wird, erscheint der Link der vorigen nicht mehr unter der neuen.',
+      },
+      {
+        en: 'LeagueHub and ClubHub: shared links now show a preview image.',
+        de: 'LeagueHub und ClubHub: Geteilte Links zeigen jetzt ein Vorschaubild.',
+      },
+    ],
+  },
+  {
+    version: '1.220.1', date: '2026-12-27', changes: [
+      {
+        en: 'Endless: leaving the page while the puzzles are still loading no longer starts a puzzle or the clock in the background.',
+        de: 'Endless: Verlässt du die Seite, während die Puzzles noch laden, starten im Hintergrund weder Puzzle noch Uhr.',
+      },
+    ],
+  },
+  {
     version: '1.220.0', date: '2026-12-26', changes: [
       {
         en: 'Endgame trainer: critical positions in which exactly one move keeps the result.',
