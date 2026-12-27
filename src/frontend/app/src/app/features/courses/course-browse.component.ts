@@ -380,9 +380,11 @@ interface ChapterGroup {
     .board-wrap { width: 100%; max-width: min(60vw, max(400px, calc(100vh - 300px)), 820px); }
     .board-side { display: contents; }
     .ply-count { min-width: 56px; text-align: center; font-variant-numeric: tabular-nums; }
-    .controls { display: flex; align-items: center; gap: 6px; }
-    /* Unter 320 px (Handy mit UI-Größe 125–200 %, DESIGN 3.7) bricht die Leiste um, statt aus dem Fenster zu ragen. */
-    @media (max-width: 319.98px) { .controls { flex-wrap: wrap; justify-content: center; } }
+    /* Mit app-move-nav misst die Leiste 348 px (Maus) bzw. 364 px (Finger), ab 100 Halbzügen rund 13 px mehr. Schmale
+       Handys lassen zuerst den Abstand weg (Finger 328 px, passt bei 360 px Breite); was dann nicht passt, bricht um,
+       statt aus dem Fenster zu ragen. Die Tippflächen bleiben gleich groß. */
+    .controls { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
+    @media (max-width: 411.98px) { .controls { column-gap: 0; } }
     .move-strip {
       display: flex; flex-wrap: wrap; gap: 2px 4px; align-items: baseline; width: 100%;
       max-width: 560px; font-size: 0.85rem;
@@ -442,7 +444,8 @@ interface ChapterGroup {
     /* App-Vollbild ab 900 px (Nutzermeldung 2026-12-13, Boox Tab X C): das Brett so groß, wie es die Fläche zulässt —
        vorher blieb es neben der Linienliste bei 566 px (hochkant) bzw. 659 px (quer), und darunter war alles leer.
        Quer: Brett links über die Höhe, rechts Steuerung, Züge, Kommentar und darunter die Liste. 370 px für die rechte
-       Spalte: die Steuerleiste misst 336 px. Rechts oben Platz für die beiden Vollbild-Knöpfe. */
+       Spalte, davon bleiben ihr 342 px: die Steuerleiste misst ohne Abstand 328 px (Finger) bzw. 312 px (Maus), ab
+       100 Halbzügen rund 13 px mehr. Rechts oben Platz für die beiden Vollbild-Knöpfe. */
     @media (min-width: 900px) and (orientation: landscape) {
       :host-context(.app-fullscreen) {
         .browse-container { max-width: none; margin: 0; padding: 0.5rem; }
@@ -452,6 +455,7 @@ interface ChapterGroup {
         .board-wrap { grid-column: 1; grid-row: 1 / span 2; max-width: none; width: min(calc(100vh - 1rem), calc(100vw - 370px)); }
         .board-side { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; align-items: center; gap: 12px;
           max-height: calc(100vh - 1rem - 240px); overflow-y: auto; padding-top: 38px; }
+        .controls { column-gap: 0; }
         .select-hint { grid-column: 2; grid-row: 1; }
         .line-list { grid-column: 2; grid-row: 2; max-height: 100%; box-sizing: border-box; }
         .move-strip, .comment-card, .browse-why { max-width: none; }
