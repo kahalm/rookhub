@@ -17,7 +17,7 @@ namespace RookHub.Api.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.10")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
@@ -8558,6 +8558,48 @@ namespace RookHub.Api.Migrations
                     b.ToTable("RepertoireIndexStates");
                 });
 
+            modelBuilder.Entity("RookHub.Api.Models.RepertoirePositionState", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("KeyHash")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Move")
+                        .HasMaxLength(5)
+                        .HasColumnType("varchar(5)");
+
+                    b.Property<DateTime>("DueAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("FromCardKey")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
+                    b.Property<int>("FromRepertoireId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Lapses")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("LastReviewedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("Level")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Reps")
+                        .HasColumnType("int");
+
+                    b.HasKey("UserId", "KeyHash", "Move");
+
+                    b.HasIndex("UserId", "FromRepertoireId");
+
+                    b.ToTable("RepertoirePositionStates");
+                });
+
             modelBuilder.Entity("RookHub.Api.Models.RepertoireShare", b =>
                 {
                     b.Property<int>("Id")
@@ -8631,6 +8673,9 @@ namespace RookHub.Api.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("varchar(20)");
+
+                    b.Property<DateTime?>("PositionsTakenOverAt")
+                        .HasColumnType("datetime(6)");
 
                     b.Property<int>("RepertoireId")
                         .HasColumnType("int");
@@ -13691,6 +13736,17 @@ namespace RookHub.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Repertoire");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.RepertoirePositionState", b =>
+                {
+                    b.HasOne("RookHub.Api.Models.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("User");
                 });
