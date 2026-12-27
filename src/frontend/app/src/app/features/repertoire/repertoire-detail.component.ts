@@ -33,7 +33,7 @@ import { exceedsSyncLimits } from '../../shared/pgn-viewer/pgn-parser';
 import { commonStartFen, findPositionInGames, formatSansWithNumbers, mergeServerMatches, normalizeFen } from './position-filter.util';
 import { RepertoireDetail } from '../../core/models';
 import { isOfflineMode, setOfflineMode } from '../../core/offline-mode';
-import { getRepertoireOffline, hasRepertoireOffline, refreshRepertoireOfflinePgn } from './repertoire-offline.util';
+import { getRepertoireOffline, hasRepertoireOffline, readRepertoireOfflinePgn, refreshRepertoireOfflinePgn } from './repertoire-offline.util';
 import { loadErrorKind } from '../../shared/load-error/load-error-cause';
 import { downloadBlob } from '../../shared/download.util';
 import { pgnFileName, repertoireDownloadPgn } from '../../shared/pgn-export.util';
@@ -496,6 +496,7 @@ export class RepertoireDetailComponent implements OnInit, DoCheck, OnDestroy {
   private detailSub?: Subscription;
   private pgnSub?: Subscription;
   private slowSub?: Subscription;
+  private copySub?: Subscription;
   /** Zählt die Ladevorgänge: ein überholtes Zerlegen in Portionen schreibt nichts mehr in die Seite. */
   private pgnSeq = 0;
 
@@ -944,6 +945,7 @@ export class RepertoireDetailComponent implements OnInit, DoCheck, OnDestroy {
     this.detailSub?.unsubscribe();
     this.pgnSub?.unsubscribe();
     this.slowSub?.unsubscribe();
+    this.copySub?.unsubscribe();
     this.pgnSeq++;
     this.loadSlow = false;
     this.parseProgress = null;
@@ -953,8 +955,11 @@ export class RepertoireDetailComponent implements OnInit, DoCheck, OnDestroy {
     this.cancelLoad();
     this.hasCopy = hasRepertoireOffline(this.id);
     this.loadError = null;
-    if (this.offlineMode && this.openCopy()) return;
     this.loading = true;
+    if (this.offlineMode) this.openCopy(() => this.loadFromServer()); else this.loadFromServer();
+  }
+
+  private loadFromServer(): void {
     if (this.hasCopy) {
       this.slowSub = timer(RepertoireDetailComponent.SLOW_LOAD_MS).subscribe(() => { this.loadSlow = this.loading; this.cdr.markForCheck(); });
     }
@@ -970,18 +975,22 @@ export class RepertoireDetailComponent implements OnInit, DoCheck, OnDestroy {
       },
       error: err => {
         // Netz oder Server weg: die Kopie. Gelöscht oder nicht mehr geteilt (4xx) bleibt ein Fehler.
-        if (loadErrorKind(err) === 'failed' && this.openCopy()) return;
-        this.loadError = err ?? true;
-        this.loading = false;
-        this.cdr.markForCheck();
+        const fail = () => { this.loadError = err ?? true; this.loading = false; this.cdr.markForCheck(); };
+        if (loadErrorKind(err) === 'failed') this.openCopy(fail); else fail();
       }
     });
   }
 
-  /** Die gespeicherte Kopie zeigen, ohne den Server zu fragen; `false`, wenn es keine gibt. */
-  private openCopy(): boolean {
+  /** Die gespeicherte Kopie zeigen, ohne den Server zu fragen; `none`, wenn es keine (lesbare) gibt. */
+  private openCopy(none: () => void): void {
+    if (!hasRepertoireOffline(this.id)) { none(); return; }
+    this.copySub?.unsubscribe();
+    this.copySub = readRepertoireOfflinePgn(this.id).subscribe(pgn => { if (pgn === null) none(); else this.showCopy(pgn); });
+  }
+
+  private showCopy(pgn: string): void {
     const copy = getRepertoireOffline(this.id);
-    if (!copy) return false;
+    if (!copy) return;
     this.cancelLoad();
     this.repertoire = { ...copy.meta, files: [], isOwner: !copy.meta.isShared } as RepertoireDetail;
     this.offline = true;
@@ -989,8 +998,8 @@ export class RepertoireDetailComponent implements OnInit, DoCheck, OnDestroy {
     if (this.mode === 'edit' || this.mode === 'holes') this.mode = 'lines';
     this.loading = false;
     this.pgnError = null;
-    void this.showPgn(copy.pgn);
-    return true;
+    this.cdr.markForCheck();
+    void this.showPgn(pgn);
   }
 
   /** Knopf im Kopf, beim langen Laden und im Hinweis der Kopie. */
@@ -1009,16 +1018,18 @@ export class RepertoireDetailComponent implements OnInit, DoCheck, OnDestroy {
     this.pgnSub?.unsubscribe();
     this.pgnSub = this.repertoireService.getPgnText(this.id).subscribe({
       next: pgn => {
-        if (this.hasCopy && this.repertoire) refreshRepertoireOfflinePgn(this.id, pgn, this.repertoire);
+        if (this.hasCopy && this.repertoire) void refreshRepertoireOfflinePgn(this.id, pgn, this.repertoire);
         void this.showPgn(pgn);
       },
       error: err => {
-        if (loadErrorKind(err) === 'failed' && this.openCopy()) return;
-        this.pgnError = err ?? true;
-        this.viewerService.loadPgn('');
-        this.treeService.buildTree('');
-        this.recomputeFilter();
-        this.cdr.markForCheck();
+        const fail = () => {
+          this.pgnError = err ?? true;
+          this.viewerService.loadPgn('');
+          this.treeService.buildTree('');
+          this.recomputeFilter();
+          this.cdr.markForCheck();
+        };
+        if (loadErrorKind(err) === 'failed') this.openCopy(fail); else fail();
       }
     });
   }
