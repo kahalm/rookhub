@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.220.5', date: '2026-12-27', changes: [
+      {
+        en: 'LeagueHub: if revoking a share link fails, you are now told, along with the match it belongs to, even if you have already moved on. You can try again right there.',
+        de: 'LeagueHub: Scheitert das Widerrufen eines Teilen-Links, erfährst du es jetzt samt zugehöriger Begegnung, auch wenn du schon weitergegangen bist. Du kannst es gleich dort noch einmal versuchen.',
+      },
+    ],
+  },
+  {
     version: '1.220.4', date: '2026-12-27', changes: [
       {
         en: 'Endgame trainer: on a phone, the message after a wrong move and “Try again” are now directly below the board.',

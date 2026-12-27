@@ -6,6 +6,7 @@ import { HandoffService } from '@rh/core/handoff.service';
 import { LeagueApiService } from '../core/league-api.service';
 import { LineupsApiService } from '../core/lineups';
 import { Fixture } from '../core/league.models';
+import { ShareRevokeFailures } from '../core/share-revoke-failures';
 import { FixtureViewComponent } from './fixture-view.component';
 
 const OPEN: Fixture = {
@@ -585,6 +586,57 @@ describe('FixtureViewComponent', () => {
     fail({ error: { message: 'Runde ist gesperrt' } });
     await old;
     expect(fixture.componentInstance.shareOut()).toBeNull();
+  });
+
+  describe('Widerruf eines Teilen-Links', () => {
+    /** Link zu Schwaz angelegt, Widerruf unterwegs. */
+    async function revoking() {
+      let done!: () => void, fail!: () => void;
+      api.createShare.and.resolveTo({ token: 'ALT', expires: '2026-10-10' });
+      api.deleteShare.and.returnValue(new Promise((yes, no) => { done = () => yes({}); fail = () => no(new Error('500')); }));
+      render(OPEN, { tnr: 42 });
+      const c = fixture.componentInstance;
+      await c.shareLink();
+      return { c, revoked: c.revoke('ALT'), done, fail, failures: TestBed.inject(ShareRevokeFailures) };
+    }
+    async function otherFixtureWithLink(c: FixtureViewComponent) {
+      fixture.componentRef.setInput('team', 'Absam');
+      fixture.detectChanges();
+      api.createShare.and.resolveTo({ token: 'NEU', expires: '2026-10-11' });
+      await c.shareLink();
+    }
+
+    it('scheitert er, bleibt der Link mit der Meldung stehen und lässt sich noch einmal widerrufen', async () => {
+      const { c, revoked, fail, failures } = await revoking();
+      fail(); await revoked; fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('.share-out .err')?.textContent).toContain('Der Link gilt weiter');
+      expect(c.shareOut()?.token).toBe('ALT');
+      expect(failures.list()).toEqual([]);
+    });
+
+    it('Erfolg nach einem Wechsel lässt den Kasten der neuen Begegnung in Ruhe', async () => {
+      const { c, revoked, done, failures } = await revoking();
+      await otherFixtureWithLink(c);
+      done(); await revoked;
+      expect([c.shareOut()?.kind, c.shareOut()?.token]).toEqual(['link', 'NEU']);
+      expect(failures.list()).toEqual([]);
+    });
+
+    it('scheitert er nach einem Wechsel, nennt die Meldung die alte Begegnung, der neue Kasten bleibt', async () => {
+      const { c, revoked, fail, failures } = await revoking();
+      await otherFixtureWithLink(c);
+      fail(); await revoked;
+      expect(c.shareOut()?.token).toBe('NEU');
+      expect(failures.list().map(f => [f.token, f.name])).toEqual([['ALT', 'Schwaz – Kufstein/Wörgl (Landesliga, Runde 1)']]);
+    });
+
+    it('auch wenn die Seite schon verlassen ist', async () => {
+      const { revoked, fail, failures } = await revoking();
+      fixture.destroy();
+      fail(); await revoked;
+      expect(failures.list().length).toBe(1);
+    });
   });
 
   it('Teilen-Link: nach einer Absage ist der Knopf wieder frei', async () => {
