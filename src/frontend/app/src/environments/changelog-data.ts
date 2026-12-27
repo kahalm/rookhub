@@ -11,6 +11,26 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.222.0', date: '2026-12-27', changes: [
+      {
+        en: 'Merged tree: with access to player preparation, the move statistics can now come from a single player, as an opponent or as a role model, for the last 10 years or all years. Each move shows the number of games and the year of the last one.',
+        de: 'Gesamtbaum: Mit Zugang zur Spielervorbereitung kann die Zugstatistik jetzt von einem einzelnen Spieler kommen, als Gegner oder als Vorbild, für die letzten 10 oder alle Jahre. Bei jedem Zug stehen die Zahl der Partien und das Jahr der letzten.',
+      },
+      {
+        en: 'From there you can open the player’s games that reach the position and replay them from that point. If only the latest games are counted, the page says so. Online games of hidden accounts show only the year.',
+        de: 'Von dort öffnest du die Partien des Spielers, die die Stellung erreichen, und spielst sie ab dieser Stellung nach. Sind nur die jüngsten Partien gezählt, sagt es die Seite. Online-Partien verborgener Konten zeigen nur das Jahr.',
+      },
+      {
+        en: 'The move bar below the board (start, back, forward, end) now looks and works the same on the analysis board, in the analysis room, when browsing courses, in shared lines, reconstructions, the game viewer and the repertoire and deviation trainers, with larger tap targets. If it does not fit, it wraps instead of running off the screen.',
+        de: 'Die Zugleiste unter dem Brett (Anfang, zurück, vor, Ende) sieht jetzt überall gleich aus und hat größere Tippflächen: Analysebrett, Analyseraum, Kurs-Durchblättern, geteilte Linien, Rekonstruktionen, Partiefenster sowie Repertoire- und Abweichungs-Trainer. Passt sie nicht in die Breite, bricht sie um, statt aus dem Bild zu ragen.',
+      },
+      {
+        en: 'Internal: two groups of tests no longer depend on timing or on the order in which they run.',
+        de: 'Intern: Zwei Gruppen von Tests hängen nicht mehr von der Uhr oder der Reihenfolge ab.',
+      },
+    ],
+  },
+  {
     version: '1.221.1', date: '2026-12-27', changes: [
       {
         en: 'Internal: a sharper test for taking a move back while the endgame bot is thinking.',

@@ -80,7 +80,7 @@ import { spokenNotation } from '../../shared/chess/san-notation';
           <div class="body">
             <div class="board-section">
               <div class="board-wrap">
-                <app-chess-board [fen]="service.currentFen" [lastMove]="service.lastMove" [flipped]="flipped" />
+                <app-chess-board [fen]="service.currentFen" [lastMove]="service.lastMove" />
                 <app-board-tap (previous)="service.goBack()" (next)="service.goForward()" />
               </div>
               <div class="nav">
@@ -164,7 +164,6 @@ export class SharedLineComponent implements OnInit {
   notFound = false;
   /** Netz/5xx: „Erneut versuchen“ statt „gibt es nicht“ (loadErrorKind). */
   loadFailed = false;
-  flipped = false;
   private readonly auth = inject(AuthService);
   private readonly translate = inject(TranslateService);
   get loggedIn(): boolean { return this.auth.isLoggedIn; }

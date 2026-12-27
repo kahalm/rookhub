@@ -16,6 +16,12 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { AuthService } from '../../core/auth.service';
 import { FavoritesService } from '../../core/favorites.service';
 import { WorksheetService } from '../worksheets/worksheet.service';
+import { SendToWorksheetComponent } from '../worksheets/send-to-worksheet.component';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
+import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
+import { inFrame } from '../../testing/phone-frame';
 
 /**
  * Durchsehen-Ansicht: Gruppierung nach Kapitel, Kapitel-Filter, Zug-Durchsicht (goTo) inkl.
@@ -546,4 +552,73 @@ describe('CourseBrowseComponent Layout', () => {
       TestBed.resetTestingModule();
     });
   }
+
+  // Mit app-move-nav ist die Leiste 348 px (Maus) bzw. 364 px (Finger) breit: sie ragte am Handy aus dem Fenster und im
+  // App-Vollbild quer (Spalte 342 px) links aus der Spalte. Gemessen mit den echten Knöpfen und Stilen im iframe.
+  describe('Zugleiste im Fenster', () => {
+    function render(): HTMLElement {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          provideTranslateService({ fallbackLang: 'en' }),
+          { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: (k: string) => k === 'bookId' ? '5' : null } } } },
+          { provide: Router, useValue: {} },
+          { provide: CourseService, useValue: {
+            getBookPuzzles: () => of([{ id: 7, lineId: 'l', bookFileName: 'b.pgn', round: '1',
+              fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', moves: 'e2e4 e7e5' }]), getChapters: () => of([]),
+            getLineStatus: () => of({ solvedIds: [], failedIds: [] }), getFlashcardMarks: () => of({ lineIds: [] }) } },
+          { provide: PreferencesService, useValue: { boardTheme: 'brown', pieceSet: 'cburnett' } },
+          { provide: SnackbarService, useValue: { info: () => {} } },
+          { provide: AuthService, useValue: { isLoggedIn: false } },
+          { provide: FavoritesService, useValue: { list: () => of([]) } },
+          { provide: MatDialog, useValue: { open: () => {} } },
+          { provide: WorksheetService, useValue: {} },
+        ],
+      });
+      TestBed.overrideComponent(CourseBrowseComponent, { set: { schemas: [NO_ERRORS_SCHEMA], imports: [CommonModule, TranslatePipe,
+        MatMenuModule, MatButtonModule, MatIconModule, IconLabelDirective, SanPipe, MoveNavComponent, SendToWorksheetComponent] } });
+      const fixture = TestBed.createComponent(CourseBrowseComponent);
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    }
+
+    function bar(root: HTMLElement) {
+      const buttons = [...root.querySelectorAll<HTMLElement>('.controls button')].map(b => b.getBoundingClientRect());
+      return {
+        count: buttons.length, left: Math.min(...buttons.map(r => r.left)), right: Math.max(...buttons.map(r => r.right)),
+        nav: root.querySelector('.nav-end')!.getBoundingClientRect().width, rows: new Set(buttons.map(r => Math.round(r.top + r.height / 2))).size,
+        column: root.querySelector('.board-side')!.getBoundingClientRect(), board: root.querySelector('.board-wrap')!.getBoundingClientRect().width,
+      };
+    }
+
+    afterEach(() => TestBed.resetTestingModule());
+
+    for (const finger of [true, false]) {
+      const pointer = finger ? 'Finger' : 'Maus';
+      for (const width of [260, 320, 340, 360, 390, 412]) {
+        it(`${width} px, ${pointer}: kein Knopf außerhalb, Tippflächen unverändert`, () => {
+          const m = inFrame(render(), width, bar, 844, finger);
+          expect(m.count).toBe(6);
+          expect(m.left).toBeGreaterThanOrEqual(0);
+          expect(m.right).toBeLessThanOrEqual(width);
+          expect(m.nav).toBe(finger ? 48 : 44);
+          if (width >= 360) expect(m.rows).withContext('Zeilen').toBe(1);
+        });
+      }
+
+      for (const [width, height] of [[960, 720], [1024, 768], [1280, 960]]) {
+        it(`App-Vollbild quer ${width} × ${height}, ${pointer}: eine Zeile, ganz in der Spalte, Brett so groß wie vorher`, () => {
+          const el = render();
+          el.classList.add('app-fullscreen');
+          const m = inFrame(el, width, bar, height, finger);
+          expect(m.left).toBeGreaterThanOrEqual(m.column.left);
+          expect(m.right).toBeLessThanOrEqual(m.column.right);
+          expect(m.column.right).toBeLessThanOrEqual(width);
+          expect(m.rows).toBe(1);
+          expect(m.nav).toBe(finger ? 48 : 44);
+          expect(Math.round(m.board)).toBe(Math.min(height - 16, width - 370));
+        });
+      }
+    }
+  });
 });
