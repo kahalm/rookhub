@@ -19,16 +19,19 @@ public sealed class ExplorerOnlineQuota : IDisposable
 {
     public const int DefaultPerMinute = 30;
     public const int DefaultLocalPerMinute = 300;
+    public const int DefaultTrendPerMinute = 10;
     public const string PolicyName = "explorer-online";
     public const string LocalPolicyName = "explorer-local";
 
     private readonly PartitionedRateLimiter<int> _limiter;
     private readonly PartitionedRateLimiter<int> _localLimiter;
+    private readonly PartitionedRateLimiter<int> _trendLimiter;
 
     public ExplorerOnlineQuota(IConfiguration? configuration = null)
     {
         _limiter = PerAccount(configuration, "Explorer:OnlinePerAccountPerMinute", DefaultPerMinute);
         _localLimiter = PerAccount(configuration, "Explorer:LocalPerAccountPerMinute", DefaultLocalPerMinute);
+        _trendLimiter = PerAccount(configuration, "Explorer:TrendPerAccountPerMinute", DefaultTrendPerMinute);
     }
 
     private static PartitionedRateLimiter<int> PerAccount(IConfiguration? configuration, string key, int fallback)
@@ -53,6 +56,13 @@ public sealed class ExplorerOnlineQuota : IDisposable
         return false;
     }
 
+    /// <summary>Trend im Gesamtbaum: online ein eigener, kleiner Topf, damit die Nebenanfrage der normalen Statistik nichts wegnimmt.</summary>
+    public bool TryAcquireTrend(int userId, string? source)
+    {
+        using var lease = (IsOnline(source) ? _trendLimiter : _localLimiter).AttemptAcquire(userId);
+        return lease.IsAcquired;
+    }
+
     /// <summary>Für die Controller: <c>true</c> = abgewiesen, die 429-Antwort ist geschrieben (der Controller gibt dann
     /// <c>EmptyResult</c> zurück).</summary>
     public async Task<bool> RejectAsync(HttpContext context, int userId, string? source, CancellationToken ct)
@@ -69,5 +79,6 @@ public sealed class ExplorerOnlineQuota : IDisposable
     {
         _limiter.Dispose();
         _localLimiter.Dispose();
+        _trendLimiter.Dispose();
     }
 }

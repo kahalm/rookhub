@@ -17,12 +17,6 @@
           <mat-button-toggle value="b">{{ 'repertoire.holes.black' | translate }}</mat-button-toggle>
         </mat-button-toggle-group>
         @if (!mobile()) {
-          <mat-button-toggle-group class="sort" [value]="sort()" (change)="setSort($event.value)" hideSingleSelectionIndicator="true"
-                                   [matTooltip]="'repertoire.mergedTree.sortBy' | translate"
-                                   [attr.aria-label]="'repertoire.mergedTree.sortBy' | translate">
-            <mat-button-toggle value="lines">{{ 'repertoire.mergedTree.sortLines' | translate }}</mat-button-toggle>
-            <mat-button-toggle value="popularity">{{ 'repertoire.mergedTree.sortPopularity' | translate }}</mat-button-toggle>
-          </mat-button-toggle-group>
           @if (repertoires().length > 0) {
             @let counts = { selected: selectedIds().size, total: repertoires().length };
             <button mat-stroked-button type="button" class="choose" (click)="chooseRepertoires()"
@@ -52,7 +46,7 @@
 
   @if (!mobile()) { <ng-container [ngTemplateOutlet]="notSavedNote" /> }
 
-  <div class="viewer">
+  <div class="viewer" [class.below]="!mobile() && layouts.layout() === 'below'" [class.columns]="!mobile() && layouts.layout() === 'columns'">
     <div class="board-section">
       <app-chess-board #board
         [fen]="fen()"
@@ -73,46 +67,54 @@
       </app-chess-board>
       @if (!mobile()) {
         <div class="board-bar">
-          <div class="view-toggles">
-            <button mat-icon-button type="button" class="arrows-toggle" [attr.aria-pressed]="arrowsOn()" [appIconLabel]="'repertoire.tree.arrows' | translate" (click)="toggleArrows()">
-              <mat-icon>north_east</mat-icon>
-            </button>
-            <button mat-icon-button type="button" class="database-toggle" [attr.aria-pressed]="databaseMovesOn()" [appIconLabel]="'repertoire.mergedTree.databaseMoves' | translate" (click)="toggleDatabaseMoves()">
-              <mat-icon>storage</mat-icon>
-            </button>
-            <button mat-icon-button type="button" class="results-toggle" [attr.aria-pressed]="resultsOn()" [appIconLabel]="'repertoire.mergedTree.results' | translate" (click)="toggleResults()">
-              <mat-icon>stacked_bar_chart</mat-icon>
-            </button>
-          </div>
+          <button mat-icon-button type="button" class="arrows-toggle" [attr.aria-pressed]="display.arrowsOn()" [appIconLabel]="'repertoire.tree.arrows' | translate" (click)="display.toggleArrows()">
+            <mat-icon>north_east</mat-icon>
+          </button>
           <span class="board-hint">{{ 'repertoire.tree.dragHint' | translate }}</span>
-        </div>
-        @if (draft(); as d) {
-          <div class="draft-bar">
-            <p class="draft-text" role="status">
-              {{ (d.newMoves.length === 1 ? 'repertoire.mergedTree.draftOne' : 'repertoire.mergedTree.draftMany') | translate: { count: d.newMoves.length } }}
-              @if (d.replyMissing) { <span class="reply-missing">{{ 'repertoire.mergedTree.replyMissing' | translate }}</span> }
-            </p>
-            <button mat-flat-button color="primary" type="button" class="draft-save" [disabled]="saveBusy() || loading()" (click)="saveDraft()">
-              @if (writeTarget(); as t) {
-                {{ 'repertoire.mergedTree.saveTo' | translate: { name: t.name } }}
-              } @else {
-                {{ 'repertoire.mergedTree.saveChoose' | translate }}
-              }
+          @if (trainModes().length > 0) {
+            <button mat-flat-button color="primary" type="button" class="train-here" [matMenuTriggerFor]="trainMenu">
+              <mat-icon>fitness_center</mat-icon>
+              {{ 'repertoire.mergedTree.trainHere' | translate }}
             </button>
-            <button mat-button type="button" class="draft-discard" [disabled]="saving() !== null" (click)="discardDraft()">{{ 'repertoire.mergedTree.discard' | translate }}</button>
-          </div>
-        } @else if (savedWaiting()) {
-          <ng-container [ngTemplateOutlet]="savedBox" />
-        }
-        <ng-container [ngTemplateOutlet]="removeBlock" />
+          }
+          <mat-menu #trainMenu="matMenu">
+            @for (mode of trainModes(); track mode) {
+              <button mat-menu-item type="button" [class]="'train-' + mode" (click)="train(mode)">
+                <mat-icon>{{ mode === 'lines' ? 'replay' : 'quiz' }}</mat-icon>
+                <span>{{ (mode === 'lines' ? 'repertoire.mergedTree.repeat' : 'repertoire.mergedTree.practise') | translate }}</span>
+              </button>
+            }
+          </mat-menu>
+        </div>
+        @if (layouts.layout() === 'below') { <ng-container [ngTemplateOutlet]="commentBox" /> }
       }
     </div>
+    @if (!mobile() && layouts.layout() === 'columns' && (display.commentsOn() || moveActions() || engine.session())) {
+      <div class="middle"><ng-container [ngTemplateOutlet]="commentBox" /><ng-container [ngTemplateOutlet]="engineBox" /></div>
+    }
 
     @if (mobile()) {
       <app-tree-move-row [crumbs]="crumbs()" (back)="back()" (depth)="goTo($event)" />
     }
 
     <div #side class="side">
+      <div class="stack">
+      @if (!mobile()) {
+        <app-tree-move-row class="path-row" backIcon="arrow_back" [crumbs]="crumbs()" (back)="back()" (depth)="goTo($event)">
+          <button mat-icon-button type="button" class="comments-toggle" [attr.aria-pressed]="display.commentsOn()" [appIconLabel]="'repertoire.mergedTree.comments.title' | translate" (click)="display.toggleComments()">
+            <mat-icon>chat_bubble_outline</mat-icon>
+          </button>
+          <app-engine-toggle [on]="engine.on()" (toggled)="engine.toggle()" />
+          <app-board-layout-menu />
+        </app-tree-move-row>
+        @if (layouts.layout() === 'below') { <ng-container [ngTemplateOutlet]="engineBox" /> }
+        @else if (layouts.layout() === 'beside' && (display.commentsOn() || moveActions() || engine.session())) {
+          <div class="info" #info>
+            <ng-container [ngTemplateOutlet]="commentBox" /><ng-container [ngTemplateOutlet]="engineBox" />
+          </div>
+          @if (display.commentsOn() || engine.session()) { <app-height-handle [box]="info" [withEngine]="!!engine.session()" /> }
+        }
+      }
       @if (mobile()) {
         @if (draft(); as d) {
           <div class="draft-bar">
@@ -120,6 +122,11 @@
               {{ (d.newMoves.length === 1 ? 'repertoire.mergedTree.draftOne' : 'repertoire.mergedTree.draftMany') | translate: { count: d.newMoves.length } }}
               @if (d.replyMissing) { <span class="reply-missing">{{ 'repertoire.mergedTree.replyMissing' | translate }}</span> }
             </p>
+            <button type="button" class="draft-target draft-note" [disabled]="saving() !== null" (click)="editNote()">
+              <mat-icon>rate_review</mat-icon>
+              <span class="note-text">{{ draftNote() ?? ('repertoire.mergedTree.note.button' | translate) }}</span>
+              <mat-icon>chevron_right</mat-icon>
+            </button>
             <button type="button" class="draft-target" [disabled]="saving() !== null" (click)="chooseTarget()">
               <mat-icon>edit_note</mat-icon>
               <span>
@@ -142,7 +149,11 @@
             <ng-container [ngTemplateOutlet]="notSavedNote" />
             <ng-container [ngTemplateOutlet]="removeBlock" />
           }
+          @if (mobile() && engine.session()) { <app-board-engine-panel class="engine-panel" [fen]="fen()" [compact]="true" (movesPicked)="playLine($event)" /> }
         <div class="tree-panel" [class.filtered]="player()" [attr.aria-busy]="loading()">
+          @if (!mobile()) {
+            <app-tree-list-bar [popularity]="shownPopularity()" [filter]="statsFilter()" [settings]="!player()" (statistics)="chooseStatistics()" />
+          }
           @if (player(); as p) {
             <app-tree-player-row [player]="p" [compact]="mobile()" [locked]="draft() !== null" (openOptions)="openPlayerOptions()"
                                  (toggleYears)="toggleAllYears()" (roleChange)="setRole($event)" (clear)="setPlayer(null)" />
@@ -151,27 +162,26 @@
           <app-repertoire-tree
             [children]="gamesShown() ? [] : shownMoves()"
             [breadcrumbs]="crumbs()"
-            [navigation]="!mobile()"
+            [navigation]="false"
+            [sourceLine]="mobile()"
             [popularity]="gamesShown() ? null : shownPopularity()"
             [popularityLoading]="gamesShown() ? playerGames.loading() || playerGames.loadingMore() : loading() || popularity.loading()"
             [popularityNote]="gamesShown() ? null : popularity.note()"
-            [resultBars]="resultsOn()"
-            [gameCounts]="true"
+            [resultBars]="display.resultsOn()"
+            [twoLines]="true"
+            [trends]="trends()"
+            [evaluations]="evaluations()"
+            [marks]="marks()"
             [popularityText]="playerText()"
             [popularityOpens]="canOpenGames()"
             (popularityOpen)="playerGames.openList()"
-            [backButton]="!gamesShown()"
-            [statsButton]="!player()"
+            [statsButton]="mobile() && !player()"
             [statsFilter]="statsFilter()"
             (statsSettings)="chooseStatistics()"
-            [linesButton]="false"
             [playAlsoBusy]="saveBusy() || loading()"
             (playAlso)="playAlso($event)"
             [emptyKey]="null"
-            (nodeSelected)="play($event)"
-            (goUp)="back()"
-            (goToRoot)="goTo(0)"
-            (goToDepth)="goTo($event)">
+            (nodeSelected)="play($event)">
             @if (gamesShown()) {
               <app-tree-player-games (opened)="showGame($event)" />
             } @else {
@@ -209,7 +219,11 @@
 
         }
         @case ('lines') {
+          @if (canShowComments()) {
+            <app-position-comments class="comments-tab" [embedded]="true" [fen]="fen()" [scope]="scope()" />
+          }
           @if (canShowLines()) {
+            @if (canShowComments()) { <h2 class="lines-title">{{ 'repertoire.tree.filterLines' | translate }}</h2> }
             <app-position-repertoires class="lines-tab" [embedded]="true" [fen]="fen()" [scope]="scope()" />
           } @else if (tabState()) {
             <ng-container [ngTemplateOutlet]="stateBlock" />
@@ -240,46 +254,23 @@
             [selected]="selectedIds().size"
             [total]="repertoires().length"
             [writeName]="writeTarget()?.name ?? null"
-            [sort]="sort()"
             [statsText]="statsFilter() || ((popularity.settings()?.database === 'masters' ? 'repertoire.holes.masters' : 'repertoire.holes.settings.title') | translate)"
             [playerFilter]="canFilterPlayer()"
             [player]="player()"
-            [databaseOn]="databaseMovesOn()"
-            [resultsOn]="resultsOn()"
-            [arrowsOn]="arrowsOn()"
             (flip)="board.turn()"
             (fullscreen)="board.enterFullscreen()"
             (chooseRepertoires)="chooseRepertoires()"
             (chooseTarget)="chooseTarget()"
-            (sortChange)="setSort($event)"
             (statistics)="chooseStatistics()"
             (choosePlayer)="choosePlayer()"
             (roleChange)="setRole($event)"
-            (toggleYears)="toggleAllYears()"
-            (toggleDatabase)="toggleDatabaseMoves()"
-            (toggleResults)="toggleResults()"
-            (toggleArrows)="toggleArrows()" />
+            (toggleYears)="toggleAllYears()" />
         }
       }
 
-      @if (!mobile()) {
-        @if (trainModes().length > 0) {
-          <div class="train-actions">
-            <button mat-flat-button color="primary" type="button" class="train-here" [matMenuTriggerFor]="trainMenu">
-              <mat-icon>fitness_center</mat-icon>
-              {{ 'repertoire.mergedTree.trainHere' | translate }}
-            </button>
-          </div>
-        }
-        <mat-menu #trainMenu="matMenu">
-          @for (mode of trainModes(); track mode) {
-            <button mat-menu-item type="button" [class]="'train-' + mode" (click)="train(mode)">
-              <mat-icon>{{ mode === 'lines' ? 'replay' : 'quiz' }}</mat-icon>
-              <span>{{ (mode === 'lines' ? 'repertoire.mergedTree.repeat' : 'repertoire.mergedTree.practise') | translate }}</span>
-            </button>
-          }
-        </mat-menu>
+      </div>
 
+      @if (!mobile()) {
         @if (canShowLines()) {
           <div class="lines-panel">
             <app-position-repertoires appearance="row" labelKey="repertoire.tree.filterLines" [fen]="fen()" [scope]="scope()" />
@@ -337,11 +328,64 @@
 
 <ng-template #removeBlock>
   @if (canRemove()) {
-    <button mat-stroked-button type="button" class="remove-own" [disabled]="removal.busy()" (click)="removeLastMove()">
+    @if (!mobile()) { <span class="own-move">{{ 'repertoire.mergedTree.ownMove' | translate }}</span> }
+    <button mat-stroked-button type="button" class="note-own" [disabled]="moveNotes.busy()" [attr.aria-label]="'repertoire.mergedTree.note.button' | translate" (click)="editNote()">
+      <mat-icon>rate_review</mat-icon>
+      <span class="label">{{ 'repertoire.mergedTree.note.button' | translate }}</span>
+    </button>
+    <button mat-stroked-button type="button" class="remove-own" [disabled]="removal.busy()" [attr.aria-label]="'repertoire.mergedTree.remove' | translate" (click)="removeLastMove()">
       <mat-icon>delete_outline</mat-icon>
-      {{ 'repertoire.mergedTree.remove' | translate }}
+      <span class="label">{{ (mobile() ? 'repertoire.mergedTree.remove' : 'common.remove') | translate }}</span>
     </button>
   } @else if (notRemovable(); as reason) {
     <p class="note uploaded-only"><mat-icon>info</mat-icon>{{ (reason === 'uploadedOnly' ? 'repertoire.mergedTree.uploadedOnly' : 'repertoire.mergedTree.otherOrderOnly') | translate }}</p>
   }
+</ng-template>
+
+<!-- Breit: was den letzten Zug betrifft, unten im Kommentarkasten. -->
+<ng-template #moveFooter>
+  <div class="move-actions">
+    @if (draft(); as d) {
+      <div class="draft-bar">
+        <p class="draft-text" role="status">
+          {{ (d.newMoves.length === 1 ? 'repertoire.mergedTree.draftOne' : 'repertoire.mergedTree.draftMany') | translate: { count: d.newMoves.length } }}
+          @if (d.replyMissing) { <span class="reply-missing">{{ 'repertoire.mergedTree.replyMissing' | translate }}</span> }
+          @if (!display.commentsOn() && draftNote(); as note) { <span class="note-text">{{ note }}</span> }
+        </p>
+        <button mat-button type="button" class="draft-note" [disabled]="saving() !== null" [attr.aria-label]="'repertoire.mergedTree.note.button' | translate" (click)="editNote()">
+          <mat-icon>rate_review</mat-icon><span class="label">{{ 'repertoire.mergedTree.note.button' | translate }}</span>
+        </button>
+        <button mat-button type="button" class="draft-discard" [disabled]="saving() !== null" (click)="discardDraft()">{{ 'repertoire.mergedTree.discard' | translate }}</button>
+        <button mat-flat-button color="primary" type="button" class="draft-save" [disabled]="saveBusy() || loading()" (click)="saveDraft()"
+                [matTooltip]="writeTarget() ? ('repertoire.mergedTree.saveTo' | translate: { name: writeTarget()!.name }) : ''">
+          {{ (writeTarget() ? 'common.save' : 'repertoire.mergedTree.saveChoose') | translate }}
+        </button>
+      </div>
+    } @else if (savedWaiting()) {
+      <ng-container [ngTemplateOutlet]="savedBox" />
+    } @else {
+      <ng-container [ngTemplateOutlet]="removeBlock" />
+    }
+  </div>
+</ng-template>
+
+<!-- Breit: wohin Kommentar und Engine kommen, sagt die Aufteilung (`BoardLayoutService`). -->
+<ng-template #commentBox>
+    @if (display.commentsOn() || moveActions()) {
+      <section class="move-box" [class.open]="display.commentsOn()" [attr.aria-label]="'repertoire.mergedTree.comments.title' | translate">
+        @if (display.commentsOn()) {
+          <div class="move-text">
+            @if (canShowComments()) {
+              <app-position-comments [fen]="fen()" [scope]="scope()" [lazy]="atStart()" />
+            } @else if (!loading()) {
+              <p class="own-note">{{ draftNote() ?? ('repertoire.mergedTree.comments.none' | translate) }}</p>
+            }
+          </div>
+        }
+        <ng-container [ngTemplateOutlet]="moveFooter" />
+      </section>
+    }
+</ng-template>
+<ng-template #engineBox>
+    @if (engine.session()) { <app-board-engine-panel class="engine-panel" [fen]="fen()" (movesPicked)="playLine($event)" /> }
 </ng-template>

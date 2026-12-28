@@ -180,6 +180,7 @@ public partial class AppDbContext : DbContext
     public DbSet<AnalysisJob> AnalysisJobs => Set<AnalysisJob>();
     public DbSet<EngineThroughputBucket> EngineThroughputBuckets => Set<EngineThroughputBucket>();
     public DbSet<AnalysisHistoryEntry> AnalysisHistoryEntries => Set<AnalysisHistoryEntry>();
+    public DbSet<PositionEvaluation> PositionEvaluations => Set<PositionEvaluation>();
     public DbSet<LineStudy> LineStudies => Set<LineStudy>();
     public DbSet<LineStudyPosition> LineStudyPositions => Set<LineStudyPosition>();
     public DbSet<MoveComparison> MoveComparisons => Set<MoveComparison>();
@@ -257,6 +258,7 @@ public partial class AppDbContext : DbContext
     public DbSet<RepertoireShare> RepertoireShares => Set<RepertoireShare>();
     public DbSet<RepertoireIndexPosition> RepertoireIndexPositions => Set<RepertoireIndexPosition>();
     public DbSet<RepertoireIndexLine> RepertoireIndexLines => Set<RepertoireIndexLine>();
+    public DbSet<RepertoireIndexMark> RepertoireIndexMarks => Set<RepertoireIndexMark>();
     public DbSet<RepertoireIndexState> RepertoireIndexStates => Set<RepertoireIndexState>();
     public DbSet<UserPushSubscription> UserPushSubscriptions => Set<UserPushSubscription>();
     public DbSet<NotificationPushSetting> NotificationPushSettings => Set<NotificationPushSetting>();

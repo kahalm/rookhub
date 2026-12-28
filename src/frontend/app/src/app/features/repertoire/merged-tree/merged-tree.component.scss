@@ -12,14 +12,17 @@
   color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
 .note mat-icon { flex: none; font-size: 18px; width: 18px; height: 18px; }
 
-/* Maße wie die Baum-Ansicht der Repertoire-Seite (repertoire-detail), damit beide Bretter gleich groß sind. */
-.viewer { --board-size: clamp(400px, calc(100vh - 300px), 640px); display: flex; gap: 16px; align-items: flex-start; }
-.board-section { flex: none; width: var(--board-size); display: flex; flex-direction: column; gap: 8px; }
+/* Brett und Leiste darunter passen immer ganz ins Fenster; `--around` ist alles darüber und darunter. */
+:host { --around: 300px; }
+:host-context(.app-fullscreen) { --around: 210px; }
+.viewer { --board-size: clamp(400px, calc(100vh - var(--around)), 640px); display: flex; gap: 16px; align-items: flex-start; }
+/* Wird die Spalte daneben länger als das Fenster, bleibt das Brett stehen. */
+.board-section { position: sticky; top: 8px; flex: none; width: var(--board-size); display: flex; flex-direction: column; gap: 8px; }
 .board-section app-chess-board { display: block; width: 100%; }
-.board-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.view-toggles { display: flex; gap: 4px; }
-.view-toggles [aria-pressed='true'] { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
-.board-hint { font-size: 12px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
+.board-bar { display: flex; align-items: center; gap: 8px; }
+.arrows-toggle, .comments-toggle { flex: none; }
+.board-bar [aria-pressed='true'], .path-row [aria-pressed='true'] { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+.board-hint { flex: 1; min-width: 0; font-size: 12px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 /* Lange Repertoire-Namen kürzen, voller Name im Tooltip bzw. Auswahlfenster. */
 .write-target, .draft-save { max-width: min(100%, 22rem); }
 /* Kaum breiter als mit „allen“: ein gewählter Spieler schiebt das Brett nicht nach unten. Sein voller Name steht über der Zugliste. */
@@ -29,8 +32,9 @@
 .draft-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; border-radius: 4px;
   border: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
 .draft-bar button { min-height: 44px; }
-.remove-own { align-self: flex-start; min-height: 44px; }
+.remove-own, .note-own { min-height: 44px; }
 .draft-text { flex: 1 1 10rem; margin: 0; font-size: 0.9rem; }
+.note-text { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 .reply-missing { display: block; font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
 /* Links oben im schwarzen Balken des Vollbilds, Gegenstück zum Vollbild-Knopf rechts; 44-px-Tippziel. */
 .fs-back { position: fixed; top: 8px; left: 8px; z-index: 90; width: 44px; height: 44px; background: rgba(0, 0, 0, 0.35); }
@@ -38,18 +42,49 @@
 .fs-back:disabled { opacity: 0.35; }
 
 .side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-.tree-panel, .lines-panel { border: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-radius: 4px; }
-/* So hoch wie der Inhalt, höchstens wie das Brett: „Linien dieser Stellung“ bleibt darunter sichtbar. */
-.tree-panel { min-height: 220px; max-height: calc(var(--board-size) - 8px); overflow: hidden; }
-.tree-panel app-repertoire-tree { height: auto; max-height: inherit; }
-.tree-panel.filtered { display: flex; flex-direction: column; }
+/* Breit samt „Linien dieser Stellung“ (62 px) so hoch wie Brett, Werkzeugzeile und Leiste darunter. Die Zugliste nimmt den Rest und
+   scrollt; wird es zu eng, wächst die Spalte. */
+.stack { display: flex; flex-direction: column; gap: 12px; min-height: calc(var(--board-size) + 20px); }
+/* Kommentar und Engine über die ganze Breite untereinander. Mit Engine etwas niedriger, damit die Zugliste ohne Scrollen im Fenster bleibt. */
+.info { flex: none; display: flex; flex-direction: column; gap: 12px; }
+.info .engine-panel { min-width: 0; }
+@media (min-width: 900px) {
+  .info:has(> .engine-panel) > .move-box.open { height: max(124px, calc(var(--board-size) * 0.24)); }
+  .stack:has(.engine-panel) .tree-panel { flex-basis: 160px; min-height: 160px; }
+}
+/* Höhe selbst gezogen (`app-height-handle`): die Zugliste behält mindestens 120 px und bleibt im Fenster. */
+@media (min-width: 900px) {
+  .info.sized { height: var(--info-height); max-height: max(160px, calc(100vh - 392px)); }
+  .info.sized > .move-box.open { flex: 1 1 0; height: 0; min-height: 60px; }
+  .info.sized > .engine-panel { flex: 0 1 auto; min-height: 92px; }
+  /* Kleiner als Kommentar (zwei Zeilen) und Engine (Kopf und zwei Linien) zusammen geht nicht, sonst läge die Zugliste darüber. */
+  .info.sized:has(> .engine-panel) { min-height: 164px; }
+  /* Nur die Engine: mehr als ihr Inhalt braucht, wäre leere Fläche. */
+  .info.sized:not(:has(> .move-box.open)) { height: auto; min-height: 92px; max-height: var(--info-height); }
+  .stack:has(.info.sized) .tree-panel { flex-basis: 120px; min-height: 120px; }
+}
+.path-row, .move-box, .tree-panel, .lines-panel { border: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-radius: 4px; }
+/* Feste Höhe, damit die Liste beim Durchklicken nicht springt. Ausgeblendet bleibt nur die Zeile mit den Knöpfen. */
+.move-box { container-type: inline-size; flex: none; display: flex; flex-direction: column; min-width: 0; background: color-mix(in srgb, var(--mat-sys-primary) 5%, transparent); }
+.move-box.open { height: max(168px, calc(var(--board-size) * 0.32)); }
+.move-text { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px; }
+.own-note { margin: 0; padding: 10px 0; line-height: 1.45; overflow-wrap: anywhere; }
+.move-actions { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 4px; padding: 0 4px 0 12px; }
+.move-box.open .move-actions:has(> *) { border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); padding-block: 2px; }
+/* Flach wie die Knöpfe am Entwurf: drei Rahmen übereinander wären unruhig. */
+.move-actions .note-own, .move-actions .remove-own { border-color: transparent; padding: 0 12px; }
+.move-actions .own-move { margin-right: auto; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
+.move-actions .draft-bar { flex: 1; min-width: 0; padding: 0; border: 0; gap: 0 4px; }
+.move-actions .draft-text { flex-basis: 6rem; }
+.move-actions .note { flex: 1; padding: 6px 0; }
+/* Schmale Spalte (Tablet): nur Symbole, sonst bliebe für den Kommentar nichts. */
+@container (max-width: 439.98px) { .move-actions .label { display: none; } .move-actions mat-icon { margin: 0; } }
+.tree-panel { flex: 1 1 220px; min-height: 220px; display: flex; flex-direction: column; overflow: hidden; }
+.tree-panel app-repertoire-tree { flex: 1 1 0; min-height: 0; height: auto; display: flex; flex-direction: column; }
+.train-here { flex: none; min-height: 44px; }
 .player-limited { flex: none; display: flex; align-items: flex-start; gap: 6px; margin: 0; padding: 4px 12px 8px; font-size: 0.8rem;
   background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent); color: var(--rh-warn); }
 .player-limited mat-icon { flex: none; font-size: 18px; width: 18px; height: 18px; }
-/* Der Baum schrumpft um die Spielerzeile, sonst schneidet der Rahmen das Ende der Liste ab. */
-.tree-panel.filtered app-repertoire-tree { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-.train-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.train-here { min-height: 44px; }
 .state { display: block; padding: 0 12px; }
 .empty-state { text-align: center; padding: 2rem 1rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
 .empty-state p { margin: 0 0 12px; }
@@ -74,10 +109,14 @@
 .mobile .board-section { justify-self: center; width: min(calc(100% - 24px), max(240px, calc(100dvh - 375px))); }
 .mobile .side { min-height: 0; overflow-y: auto; overscroll-behavior: contain; gap: 8px;
   border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
-.mobile .side > * { flex: none; }
-.mobile .side > .draft-bar { margin: 8px 12px 0; }
-.mobile .side > .remove-own { align-self: flex-start; margin: 8px 12px 0; }
-.mobile .tree-panel { border: 0; min-height: 0; max-height: none; overflow: visible; }
+.mobile .stack { display: contents; }
+.mobile .stack > * { flex: none; }
+.mobile .stack > .draft-bar { margin: 8px 12px 0; }
+.mobile .stack > .note-own { align-self: flex-start; margin: 8px 12px 0; }
+.mobile .stack > .remove-own { align-self: flex-start; margin: 8px 12px 0; }
+.mobile .engine-panel { box-sizing: border-box; padding: 8px 12px 0; }
+.mobile .tree-panel { display: block; border: 0; min-height: 0; overflow: visible; }
+.mobile .tree-panel app-repertoire-tree { display: block; }
 .draft-target { flex: 1 1 100%; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0; border: 0; border-radius: 4px;
   background: none; color: inherit; font: inherit; font-size: 0.9rem; text-align: left; cursor: pointer; }
 .draft-target span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -86,6 +125,8 @@
 .draft-target:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
 .lines-tab { display: block; padding: 0 12px 12px; }
 .lines-tab ::ng-deep .pr-panel { max-height: none; border: 0; padding: 0; }
+.comments-tab { padding: 0 12px 4px; border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
+.lines-title { margin: 0; padding: 4px 12px 0; font-size: 0.92rem; font-weight: 500; line-height: 1.4; }
 .tab-empty { margin: 0; padding: 16px 12px; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
 .train-tab { display: flex; flex-direction: column; gap: 8px; padding: 8px 12px; }
 .train-tab .tab-empty { padding: 8px 0; }
@@ -97,8 +138,26 @@
 .train-mode:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
 /* Eine offene Partie ersetzt die Seite; der Baum bleibt bestehen und ist danach wieder da. */
 .merged-tree.replaying > :not(app-tree-game-replay) { display: none; }
-.merged-tree.mobile.replaying { display: block; overflow-y: auto; overscroll-behavior: contain; }
+.merged-tree.mobile.replaying { display: flex; flex-direction: column; }
+:host-context(body:not(.reading-frame-mode)) .merged-tree.mobile.replaying { display: block; overflow-y: auto; overscroll-behavior: contain; }
 @media (min-width: 2400px) {
   .merged-tree { max-width: min(var(--page-max-width-wide, 1880px), 96vw); }
   .viewer { --board-size: clamp(400px, calc(100vh - 300px), 1040px); }
 }
+
+/* Andere Aufteilungen (`BoardLayoutService`), nur ab 900 px. Alles endet am unteren Fensterrand, im hohen Fenster mit dem Brett. */
+.viewer.below, .viewer.columns { --bottom: 204px; }
+:host-context(.app-fullscreen) .viewer.below, :host-context(.app-fullscreen) .viewer.columns { --bottom: 114px; }
+.viewer { --board-max: 640px; }
+@media (min-width: 2400px) { .viewer { --board-max: 1040px; } }
+/* Drei Spalten nutzen auf dem großen Bildschirm die Breite. */
+@media (max-width: 2399.98px) { .merged-tree:has(> .viewer.columns) { max-width: min(var(--page-max-width-columns), 96vw); } }
+/* Kommentar unter dem Brett: das Brett gibt ihm ab, was er mindestens braucht. */
+.viewer.below { --board-size: clamp(300px, calc(100vh - var(--around) - 76px), var(--board-max)); }
+.viewer.below .board-section .move-box.open { height: clamp(124px, calc(100vh - var(--board-size) - var(--bottom) - 39px), 260px); }
+.viewer.columns { --board-size: clamp(360px, calc(100vh - var(--around)), min(var(--board-max), max(460px, 33vw))); }
+.viewer:is(.below, .columns) .stack { min-height: min(calc(100vh - var(--bottom)), calc(var(--board-size) + 285px)); }
+.viewer.columns .middle { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px;
+  height: min(calc(100vh - var(--bottom) + 54px), calc(var(--board-size) + 339px)); }
+.viewer.columns .middle .move-box.open { flex: 1 1 0; height: auto; min-height: 120px; }
+.viewer.columns .middle .engine-panel { flex: 0 1 auto; min-width: 0; }

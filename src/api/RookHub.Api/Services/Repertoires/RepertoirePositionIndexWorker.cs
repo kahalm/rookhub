@@ -86,7 +86,7 @@ public sealed class RepertoirePositionIndexWorker : PeriodicWorker
         ILogger logger, TimeSpan budget, CancellationToken ct)
     {
         var clock = Stopwatch.StartNew();
-        var (stale, orphans) = await indexer.PendingWorkAsync(queue.Snapshot(), ct);
+        var (stale, orphans, withoutMarks) = await indexer.PendingWorkAsync(queue.Snapshot(), ct);
         int done = 0, positions = 0, failed = 0;
         void Failed(int id, Exception ex)
         {
@@ -117,6 +117,16 @@ public sealed class RepertoirePositionIndexWorker : PeriodicWorker
                 logger.LogInformation("Stellungsindex: Repertoire {RepertoireId} mit {Lines} Linien / {Positions} Stellungen in {ElapsedMs} ms",
                     id, r.Lines, r.Positions, r.ElapsedMs);
         }
+        // Zuletzt: diese Repertoires sind schon durchsuchbar, es fehlen nur die Zeichen an ihren Zügen.
+        var marked = 0;
+        foreach (var id in withoutMarks.Where(id => !queue.IsPostponed(id)))
+        {
+            if (clock.Elapsed >= budget || failed >= MaxFailuresPerStep) break;
+            try { if (await indexer.IndexMarksAsync(id, ct) == RepertoirePositionIndexer.IndexOutcome.Indexed) marked++; }
+            catch (Exception ex) when (!ct.IsCancellationRequested) { Failed(id, ex); }
+        }
+        if (marked > 0)
+            logger.LogInformation("Stellungsindex: Zeichen von {Count} Repertoires nachgetragen, {Remaining} offen", marked, withoutMarks.Count - marked);
         if (done > 0)
             logger.LogInformation("Stellungsindex: {Count} Repertoires neu indiziert ({Positions} Stellungen, {ElapsedMs} ms), {Remaining} offen",
                 done, positions, clock.ElapsedMilliseconds, stale.Count - done);

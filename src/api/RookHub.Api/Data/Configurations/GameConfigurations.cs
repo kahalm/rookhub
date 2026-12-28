@@ -542,6 +542,17 @@ internal sealed class AnalysisHistoryEntryConfiguration : IEntityTypeConfigurati
     }
 }
 
+// Bewertungen im Gesamtbaum: je Konto und Stellung eine.
+internal sealed class PositionEvaluationConfiguration : IEntityTypeConfiguration<PositionEvaluation>
+{
+    public void Configure(EntityTypeBuilder<PositionEvaluation> e)
+    {
+        e.HasIndex(p => new { p.UserId, p.KeyHash }).IsUnique();
+        e.HasIndex(p => new { p.UserId, p.UpdatedAt });   // Deckel je Konto: die ältesten zuerst
+        e.HasOne(p => p.User).WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 // „Ohne Engine analysieren" (0.855.0): ein Zugbaum je Nutzer und Partie, je Stellung die Bewertung aus dem Hintergrund.
 internal sealed class LineStudyConfiguration : IEntityTypeConfiguration<LineStudy>
 {

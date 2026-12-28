@@ -146,6 +146,7 @@ Diese Datei lädt in JEDE Sitzung — sie enthält nur Arbeitsregeln, Befehle un
 - Bot-Stats (Bot-intern, HMAC-signiert) → `docs/api/bot-stats.md`
 - Endspiel-Datenbank (Tablebase, offen, 0.729.0) → `docs/api/endspiel-datenbank.md`
 - Externe Engine (auth) — eigener Broker ODER Lichess-External-Engine-Protokoll als CLIENT → `docs/api/externe-engine.md`
+- Schwierigkeit einer Stellung (auth) — Engine-Linien × Maia, Zeile in der Engine-Ansicht des Gesamtbaums → `docs/api/stellungsschwierigkeit.md`
 - Eigener Engine-Broker (0.537.0) — der Provider spricht direkt mit RookHub → `docs/api/eigener-engine-broker.md`
 - Hintergrund-Analyseaufträge (auth) — „diese Stellung rechnen, sobald die Hintergrund-Engine frei ist" → `docs/api/hintergrund-analyseauftraege.md`
 - Engines-Übersicht (Admin, 0.946.0) — alle Engines, Hintergrund-Zuordnung, Warteschlange, wer rechnet was, Durchsatz → `docs/api/admin-engines.md`

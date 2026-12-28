@@ -137,7 +137,7 @@ describe('Figurenbuchstaben der Oberflächensprache', () => {
 
     it('geteilte Linie: letzter Zug in der Linienauswahl; ein Zug im Titel bleibt stehen', () => {
       const { c } = make(SharedLineComponent, 'de');
-      c.service.loadPgn('[Event "Najdorf 6.Bg5"]\n\n1. e4 e5 2. Nf3 *\n\n[Event "B"]\n\n1. e4 Nf6 *\n');
+      c.loadPgn('[Event "Najdorf 6.Bg5"]\n\n1. e4 e5 2. Nf3 *\n\n[Event "B"]\n\n1. e4 Nf6 *\n');
       expect(c.lineLabel(0)).toBe('1. Najdorf 6.Bg5 — 2. Sf3');
       expect(c.lineLabel(1)).toBe('2. B — 1…Sf6');
     });

@@ -1,0 +1,281 @@
+import { DOCUMENT, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, Signal, TemplateRef, Type, computed, effect, inject, input, signal, viewChild } from '@angular/core';
+import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialogRef } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
+import { TranslatePipe } from '@ngx-translate/core';
+import { BoardLayoutMenuComponent } from '../board-layout/board-layout-menu.component';
+import { BoardLayoutService } from '../board-layout/board-layout.service';
+import { BottomTab, BottomTabsComponent } from '../bottom-tabs/bottom-tabs.component';
+import { SanPipe } from '../chess/san.pipe';
+import { EngineToggleComponent } from '../engine-toggle/engine-toggle.component';
+import { HeightHandleComponent } from '../height-handle/height-handle.component';
+import { IconLabelDirective } from '../icon-label/icon-label.directive';
+import { isBoardHotkey } from '../keyboard.util';
+import { PHONE_QUERY, mediaSignal } from '../layout/wide-media';
+import { BoardTapComponent } from '../move-nav/board-tap.component';
+import { MoveNavComponent } from '../move-nav/move-nav.component';
+import type { BoardBadge } from '../pgn-viewer/board-badge';
+import { BoardArrow, ChessBoardComponent } from '../pgn-viewer/chess-board.component';
+import { ReadingCommentComponent } from './reading-comment.component';
+import { ReadingCursor } from './reading-cursor';
+import { ReadingMovesComponent } from './reading-moves.component';
+import { CommentSplitter, moveLabel } from './reading.util';
+
+/** `1` = Kommentare stehen im Text der Notation, sonst neben dem Brett. */
+export const READING_IN_TEXT_KEY = 'rh.reading.commentsInText';
+/** Hängt am `body`, solange die Ansicht am Handy den festen Rahmen hat (Regeln in `styles.scss`). */
+export const READING_FRAME = 'reading-frame-mode';
+
+/** Engine zur Ansicht, kommt von `appReadingEngine` (features/games): `shared/` kennt sie nicht. */
+export interface ReadingEngine {
+  on: Signal<boolean>; toggle(): void; arrows(): readonly BoardArrow[];
+  /** Fenster mit Linien und Fehlergefahr. */
+  panel: Type<unknown>; injector: Injector;
+}
+
+export type ReadingTab = 'comment' | 'moves' | 'more';
+const TABS: readonly BottomTab<ReadingTab>[] = [
+  { id: 'comment', icon: 'chat', label: 'pgnViewer.tabs.comment' },
+  { id: 'moves', icon: 'format_list_numbered', label: 'pgnViewer.tabs.moves' },
+];
+const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pgnViewer.tabs.more' };
+
+/**
+ * Eine Partie oder Linie lesen (DESIGN 8.1 „Leseansicht“): Brett mit Zugleiste, daneben der Kommentar zum Zug auf dem Brett und die
+ * Notation. Am Handy ein fester Rahmen mit Reitern. Blättern, Varianten und Pfeiltasten gehören dem {@link ReadingCursor} der Seite.
+ */
+@Component({
+  selector: 'app-reading-view',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    NgComponentOutlet, NgTemplateOutlet, EngineToggleComponent, MatButtonModule, MatIconModule, TranslatePipe, SanPipe, IconLabelDirective, ChessBoardComponent, BoardTapComponent, MoveNavComponent,
+    BottomTabsComponent, ReadingCommentComponent, ReadingMovesComponent, HeightHandleComponent, BoardLayoutMenuComponent,
+  ],
+  host: { '[class.phone]': 'phone()', '[class.engine-on]': '!!engine()?.on()', '[class.below]': "layout() === 'below'", '[class.columns]': "layout() === 'columns'", '(window:keydown)': 'onKeyDown($event)' },
+  template: `
+    @let c = cursor();
+    <div class="board-col">
+      <div class="board-wrap">
+        <app-chess-board [fen]="c.position().fen" [lastMove]="c.position().lastMove" [flipped]="flipped()" [arrows]="arrows()" [badge]="badge()" />
+        <app-board-tap [always]="phone()" (previous)="c.previous()" (next)="c.next()" />
+      </div>
+      <div class="nav">
+        <div class="switches">
+          @if (!phone() && commented()) {
+            <button mat-icon-button type="button" class="beside" [class.on]="!inText()" [attr.aria-pressed]="!inText()" (click)="toggleInText()"
+                    [appIconLabel]="'reading.commentBeside' | translate"><mat-icon>chat_bubble_outline</mat-icon></button>
+          }
+          @if (engine(); as e) { <app-engine-toggle [on]="e.on()" (toggled)="toggleEngine(e)" /> }
+          @if (!phone() && !inDialog) { <app-board-layout-menu /> }
+        </div>
+        <div class="steps">
+          <app-move-nav [atStart]="c.atStart()" [atEnd]="c.atEnd()" (first)="c.first()" (previous)="c.previous()" (next)="c.next()" (last)="c.last()" />
+        </div>
+      </div>
+      @if (layout() === 'below') { <ng-container [ngTemplateOutlet]="commentBox" /> }
+      @if (!phone() && extras(); as more) { <div class="extras"><ng-container [ngTemplateOutlet]="more" /></div> }
+    </div>
+    @if (layout() === 'columns' && ((commented() && !inText()) || engine()?.on())) {
+      <div class="middle"><ng-container [ngTemplateOutlet]="commentBox" /><ng-container [ngTemplateOutlet]="engineBox" /></div>
+    }
+    <div class="side">
+      @if (c.preview()) {
+        <button type="button" class="trail on" (click)="c.preview.set(null)">
+          <mat-icon aria-hidden="true">arrow_back</mat-icon>
+          <span><b>{{ 'book.variation.previewing' | translate }}</b>{{ 'reading.backToMove' | translate }}</span>
+        </button>
+      } @else if (c.lineId() !== 0) {
+        <button type="button" class="trail on" (click)="c.leave()">
+          <mat-icon aria-hidden="true">arrow_back</mat-icon>
+          <span><b>{{ 'reading.variation' | translate:{ move: (first(c.lineId()) | san:'text') } }}
+              @if (replaced(); as other) { {{ 'reading.instead' | translate:{ move: (other | san:'text') } }} }</b>
+            @if (c.line().parent) { {{ 'reading.backToVariation' | translate:{ move: (first(c.line().parent!) | san:'text') } }} }
+            @else { {{ 'reading.backToMain' | translate }} }</span>
+        </button>
+      }
+      <div class="info" #info>
+        @if (layout() === 'beside') { <ng-container [ngTemplateOutlet]="commentBox" /> }
+        @if (layout() !== 'columns') { <ng-container [ngTemplateOutlet]="engineBox" /> }
+      </div>
+      @if (!phone() && layout() === 'beside' && ((commented() && !inText()) || engine()?.on())) { <app-height-handle [box]="info" [withEngine]="!!engine()?.on()" /> }
+      @if (!phone() || shownTab() === 'moves') {
+        <div class="box moves-box"><app-reading-moves [cursor]="c" [split]="split()" [inText]="!phone() && inText()" [single]="phone()" /></div>
+      }
+      @if (phone() && extras(); as more) {
+        <div class="box extras" [class.off]="shownTab() !== 'more'"><ng-container [ngTemplateOutlet]="more" /></div>
+      }
+    </div>
+    @if (phone() && tabs().length > 1) {
+      <app-bottom-tabs label="pgnViewer.tabsLabel" [tabs]="tabs()" [selected]="shownTab()" (selectedChange)="tab.set($event)" />
+    }
+    <ng-template #commentBox>
+      @if (phone() ? shownTab() === 'comment' : commented() && !inText()) {
+        <div class="box comment-box" #comment><app-reading-comment [cursor]="c" [split]="split()" /></div>
+      }
+    </ng-template>
+    <ng-template #engineBox>
+      @if (engine(); as e) {
+        @if (e.on() && engineVisible()) { <div class="engine-box"><ng-container [ngComponentOutlet]="e.panel" [ngComponentOutletInjector]="e.injector" /></div> }
+      }
+    </ng-template>
+  `,
+  styles: [`
+    /* --reading-board: Brettbreite, von der Seite gesetzt; --reading-phone-board: Höchstmaß am Handy, wenn der Rahmen nicht das Fenster ist. */
+    :host { display: grid; grid-template-columns: var(--reading-board, 480px) minmax(0, 1fr); gap: 16px; }
+    .board-col { min-width: 0; }
+    .board-wrap { position: relative; }
+    app-chess-board { display: block; width: 100%; }
+    .nav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: 8px; }
+    .steps { display: flex; gap: 4px; }
+    .switches { display: flex; }
+    .extras { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .beside.on { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+    /* So hoch wie die Brettspalte, egal wie lang der Inhalt ist; beide Kästen scrollen innen. */
+    .side { display: flex; flex-direction: column; gap: 12px; min-width: 0; height: 0; min-height: 100%; }
+    .trail { flex: none; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 52px; padding: 4px 12px;
+      border: 1px solid var(--mat-sys-outline-variant); border-radius: 4px; background: none; font: inherit; font-size: 0.875rem; text-align: left;
+      color: var(--mat-sys-on-surface-variant); }
+    .trail.on { border-color: transparent; background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); cursor: pointer; }
+    .trail span { min-width: 0; }
+    .trail b { display: block; font-weight: 600; }
+    .trail mat-icon { flex: none; }
+    .trail:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }
+    .box { box-sizing: border-box; overflow-y: auto; border: 1px solid var(--mat-sys-outline-variant); border-radius: 4px; }
+    .comment-box { flex: 0 0 40%; padding: 12px 16px; }
+    :host(.engine-on) .comment-box { flex-basis: 28%; }
+    /* Die Leiste einer Variante steht direkt über den Zügen: Kommentar und Engine springen nicht, wenn sie kommt. */
+    .trail { order: 1; }
+    .moves-box { order: 2; }
+    .engine-box { flex: none; display: flex; flex-direction: column; }
+    .info { display: contents; }
+    /* Höhe selbst gezogen (app-height-handle): die Züge behalten mindestens 120 px. */
+    @media (min-width: 900px) {
+      :host(:not(.phone)) .side .info.sized { flex: 0 1 var(--info-height); display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+      :host(:not(.phone)) .side .info.sized > .comment-box { flex: 1 1 0; min-height: 60px; }
+      :host(:not(.phone)) .side .info.sized > .engine-box { flex: 0 1 auto; min-height: 92px; }
+      :host(:not(.phone)) .side .info.sized:has(> .engine-box) { min-height: 164px; }
+      :host(:not(.phone)) .side .info.sized:not(:has(> .comment-box)) { flex-basis: auto; min-height: 92px; max-height: var(--info-height); }
+      :host(:not(.phone)) .side:has(.info.sized) .moves-box { min-height: 120px; }
+    }
+    .moves-box { flex: 1 1 0; min-height: 0; padding: 8px 12px; }
+
+    /* Andere Aufteilungen (BoardLayoutService). Alles endet am unteren Fensterrand, im hohen Fenster mit dem Brett. */
+    :host { --bottom: 138px; }
+    :host-context(.app-fullscreen) { --bottom: 58px; }
+    :host(.below) { --beside: min(var(--reading-board, 480px), max(300px, calc(100vh - var(--bottom) - 226px))); grid-template-columns: var(--beside) minmax(0, 1fr); }
+    :host(.below) .comment-box, :host(.below.engine-on) .comment-box { margin-top: 8px; height: clamp(124px, calc(100vh - var(--beside) - var(--bottom) - 90px), 260px); }
+    :host(.columns) { --beside: min(var(--reading-board, 480px), max(460px, 33vw)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: var(--beside);
+      grid-template-rows: minmax(min(calc(100vh - var(--bottom)), calc(var(--beside) + 340px)), auto); }
+    .middle { display: flex; flex-direction: column; gap: 12px; min-width: 0; height: 0; min-height: 100%; }
+    .middle .comment-box, :host(.engine-on) .middle .comment-box { flex: 1 1 0; min-height: 120px; }
+    .middle .engine-box { flex: 0 1 auto; min-height: 60px; }
+
+    @media (max-width: 899.98px) {
+      :host { grid-template-columns: minmax(0, 1fr); }
+      /* Unter dem Brett bleibt der Kommentar im Bild. */
+      .board-col { width: min(100%, var(--reading-board, 480px), max(300px, calc(100vh - 460px))); margin: 0 auto; }
+      .side { height: auto; min-height: 0; }
+      .comment-box, :host(.engine-on) .comment-box { flex: none; height: 180px; }
+      .moves-box { flex: none; max-height: 60vh; }
+    }
+
+    /* Handy: Brett, Zugleiste und Reiter stehen fest, dazwischen scrollt EIN Bereich. */
+    :host(.phone) { display: flex; flex-direction: column; gap: 0; min-height: 0; }
+    :host(.phone) .board-col { flex: none; width: 100%; }
+    :host(.phone) .board-wrap { width: max(200px, min(100%, var(--reading-phone-board, calc(100dvh - 400px)))); margin: 0 auto; }
+    :host(.phone) .nav { margin: 0; padding: 4px 0; }
+    :host(.phone) .side { flex: 1 1 0; gap: 0; height: auto; min-height: 0; }
+    :host(.phone) .trail, :host(.phone) .moves-box { order: 0; }
+    :host(.phone) .trail { border: 0; border-radius: 0; }
+    :host(.phone) .box { flex: 1 1 0; height: auto; min-height: 0; max-height: none; padding: 10px 14px; border: 0; border-radius: 0;
+      border-top: 1px solid var(--mat-sys-outline-variant); }
+    :host(.phone) .engine-box { padding: 8px 12px 0; border-top: 1px solid var(--mat-sys-outline-variant); }
+    :host(.phone) .extras { margin: 0; }
+    :host(.phone) .extras.off { display: none; }
+    :host(.phone) app-bottom-tabs { flex: none; padding-bottom: env(safe-area-inset-bottom);
+      background: var(--mat-sys-surface-container); border-top: 1px solid var(--mat-sys-outline-variant); }
+  `],
+})
+export class ReadingViewComponent {
+  readonly cursor = input.required<ReadingCursor>();
+  readonly flipped = input(false);
+  /** Macht Züge in Kommentaren antippbar. */
+  readonly split = input<CommentSplitter>(text => [{ text }]);
+
+  /** Zeichen am Zielfeld des Zugs, z. B. aus der Auswertung. */
+  readonly badge = input<BoardBadge | null>(null);
+  /** Was zur Stellung noch dazugehört: breit unter dem Brett, am Handy im Reiter „Extras“. */
+  readonly extras = input<TemplateRef<unknown> | null>(null);
+
+  readonly engine = signal<ReadingEngine | null>(null);
+
+  readonly phone = mediaSignal(PHONE_QUERY);
+  /** Ohne einen einzigen Kommentar entfallen Kasten und Schalter; am Handy bleibt der Reiter, solange er Varianten anbietet. */
+  readonly commented = computed(() => this.cursor().lines().some(l => l.intro || l.moves.some(m => m.comment)));
+  readonly tabs = computed(() => [...(this.commented() || this.cursor().lines().length > 1 ? TABS : TABS.slice(1)), ...(this.extras() ? [MORE] : [])]);
+  readonly tab = signal<ReadingTab>('comment');
+  readonly shownTab = computed(() => (this.tabs().some(t => t.id === this.tab()) ? this.tab() : 'moves'));
+  readonly inText = signal(readInText());
+  /** Am Handy steht die Engine über den Zügen. */
+  readonly engineVisible = computed(() => !this.phone() || this.shownTab() === 'moves');
+  private readonly commentBox = viewChild<ElementRef<HTMLElement>>('comment');
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly layouts = inject(BoardLayoutService);
+  /** Im Partiefenster (Dialog) ist die Höhe eine andere, dort bleibt es bei der Vorgabe. */
+  readonly inDialog = !!inject(MatDialogRef, { optional: true });
+  readonly layout = computed(() => this.phone() || this.inDialog ? 'beside' : this.layouts.layout());
+
+  constructor() {
+    const body = inject(DOCUMENT).body;
+    effect(() => { body.classList.toggle(READING_FRAME, this.phone() && !this.host.closest('.cdk-overlay-container')); });
+    inject(DestroyRef).onDestroy(() => body.classList.remove(READING_FRAME));
+    // Ein neuer Kommentar beginnt oben, auch wenn der vorige gescrollt war.
+    effect(() => {
+      this.cursor().move();
+      const box = this.commentBox()?.nativeElement;
+      if (box) box.scrollTop = 0;
+    });
+  }
+
+  arrows(): BoardArrow[] {
+    const engine = this.engine(), own = this.cursor().position().arrows as BoardArrow[];
+    return engine?.on() && this.engineVisible() ? [...own, ...engine.arrows()] : own;
+  }
+
+  toggleEngine(engine: ReadingEngine): void {
+    // Am Handy im Reiter „Kommentar“ ist sie nicht zu sehen: dann holt der Knopf sie her, statt sie auszuschalten.
+    const hidden = !this.engineVisible();
+    if (hidden) this.tab.set('moves');
+    if (!(hidden && engine.on())) engine.toggle();
+  }
+
+  first(lineId: number): string { return moveLabel(this.cursor().lines()[lineId].moves[0]); }
+
+  /** Der Zug, den die Variante ersetzt. */
+  replaced(): string {
+    const { parent, at } = this.cursor().line();
+    const other = parent === null ? undefined : this.cursor().lines()[parent].moves[at];
+    return other ? moveLabel(other) : '';
+  }
+
+  toggleInText(): void {
+    this.inText.update(v => !v);
+    try { localStorage.setItem(READING_IN_TEXT_KEY, this.inText() ? '1' : '0'); } catch { /* gesperrter Speicher: gilt bis zum Neuladen */ }
+  }
+
+  onKeyDown(event: KeyboardEvent): void {
+    if (!isBoardHotkey(event, this.host)) return;
+    const c = this.cursor();
+    const action = { ArrowLeft: () => c.previous(), ArrowRight: () => c.next(), Home: () => c.first(), End: () => c.last() }[event.key];
+    if (!action) return;
+    event.preventDefault();
+    action();
+  }
+}
+
+function readInText(): boolean {
+  try { return localStorage.getItem(READING_IN_TEXT_KEY) === '1'; } catch { return false; }
+}
