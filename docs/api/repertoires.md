@@ -165,6 +165,13 @@ chessable line".
   diesem Teil. Sind alle eigenen Züge bekannt, bleibt der letzte. Eine Linie, die schon im Pool ist, wird ganz gelernt. Abfragen
   fragt weiter die ganze Linie.
 - Neue Werte beginnen die laufende Linie von vorn.
+- **Zug zurück** (Knopf, Taste ←; `TrainerSession.stepBack`): zum vorigen Halt, also zum vorigen eigenen Zug oder zum Kommentar der Antwort. Beim
+  Ansehen bleibt der Zug dann stehen, bis man weitertippt; aus dem Gedächtnis wird er noch einmal gespielt.
+- **Was ist neu** (`LearnedMoves.novelty`): Vergleich je Farbe und Stellung mit den Linien im Pool. Anzeige erst, wenn der erste neue Zug auf dem
+  Brett steht.
+
+Tasten des Trainers (`repertoire-trainer-keys.ts`): Leertaste/Enter weiter, H Tipp, S überspringen, P pausieren, K Kommentare, nach einem Fehlzug
+M Mausrutscher und L Lösung zeigen, bei fertiger Linie ←/→/Pos1/Ende blättern, E Engine, A Analysebrett.
 
 ## Trainer: Reihenfolge der Linien (0.996.0)
 

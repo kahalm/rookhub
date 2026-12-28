@@ -30,7 +30,7 @@ import { OfflineTrainerSettings, getRepertoireOffline, refreshRepertoireOffline,
 import { DEFAULT_LINE_ORDER, LineOrder, effectiveLineOrder, lineOrderLabelKey, readLegacyFrequencyOrder } from './repertoire-line-order';
 import { LearnSettingsDialogComponent } from './learn-settings-dialog.component';
 import { LearnSettings, readLearnSettings } from './repertoire-learn-settings';
-import { LearnedMoves } from './repertoire-learned-moves';
+import { LearnedMoves, LineNovelty } from './repertoire-learned-moves';
 import { openTrainOrderDialog } from './train-order-dialog.component';
 import { OfflineQueueService } from '../../core/offline-queue.service';
 import { SnackbarService } from '../../core/snackbar.service';
@@ -42,7 +42,8 @@ import {
   TrainerLineSet, TrainerPositionFilter, UNRANKED, continueQueue, extendQueue, lineKeyOf, opponentLines, orderLines, playableLines, reopenTrainer, storedOpponentLines,
 } from './repertoire-trainer-queue.util';
 import { BoardMove, PlayedComment, TrainerMode, TrainerOutcome, TrainerPhase, TrainerSession } from './repertoire-trainer-session';
-import { LineMoveToken, lineChapterTitle, lineLabel } from './repertoire-trainer-line-view.util';
+import { LineMoveToken, lineChapterTitle, lineLabel, plyPrettyLabel } from './repertoire-trainer-line-view.util';
+import { prettyMoveLabel } from './repertoire-move-format.util';
 import { RepertoireShareButtonComponent } from './share/repertoire-share-button.component';
 import { RepertoireShareTarget, lineShareTarget } from './share/repertoire-share.util';
 import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
@@ -136,6 +137,7 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
     lineLearned: key => {
       this.sr.promoteLearned(key);
       const line = this.s.currentLine;
+      void this.novelty;   // vor dem Eintragen festhalten
       if (line) this.learnedMoves?.add(line, this.colorOf(line));
     },
     learnFrom: line => this.learnFrom(line),
@@ -144,16 +146,37 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
     retryAfterWrong: () => this.evalCmp.reset(),
   });
   private get s(): TrainerSession { return this.session; }
-  /** Züge der gelernten Linien dieses Repertoires; `null` = noch nicht gesammelt (erst bei „Nur neue Züge" nötig). */
+  /** Züge der gelernten Linien dieses Repertoires; `null` = noch nicht gesammelt (erst beim Lernen nötig). */
   private learnedMoves: LearnedMoves | null = null;
+  private noveltyOf: { line: ParsedGame; novelty: LineNovelty | null } | null = null;
 
-  private learnFrom(line: ParsedGame): number {
-    if (this.sr.stateOf(lineKeyOf(line))?.inPool) return 0;   // ausdrücklich noch einmal gelernt → ganz
+  private learned(): LearnedMoves {
     if (!this.learnedMoves) {
       this.learnedMoves = new LearnedMoves();
       for (const l of this.allLines) if (this.sr.stateOf(lineKeyOf(l))?.inPool) this.learnedMoves.add(l, this.colorOf(l));
     }
-    return this.learnedMoves.startPly(line, this.colorOf(line));
+    return this.learnedMoves;
+  }
+
+  /** Lernen: was an der Linie neu ist. Einmal je Linie bestimmt, damit sie sich nicht mit sich selbst vergleicht, sobald sie gelernt ist. */
+  get novelty(): LineNovelty | null {
+    const line = this.s.currentLine;
+    if (this.mode !== 'learn' || !line) return null;
+    if (this.noveltyOf?.line !== line) this.noveltyOf = { line, novelty: this.learned().novelty(line, this.colorOf(line)) };
+    return this.noveltyOf.novelty;
+  }
+
+  /** „Neu ab 9… Ld7, schon gelernt: 9… b6“, sobald der Zug in der Zugliste steht. */
+  get noveltyNote(): { key: string; params: { move: string; others: string } } | null {
+    const n = this.novelty, line = this.s.currentLine;
+    if (!n || !line || (this.movesInLine.at(-1)?.ply ?? -1) < n.from) return null;
+    const others = n.others.slice(0, 4).map(san => prettyMoveLabel(line.fens[0], san, n.from)).join(', ') + (n.others.length > 4 ? ' …' : '');
+    return { key: others ? 'repertoireTrainer.newFromOthers' : 'repertoireTrainer.newFrom', params: { move: plyPrettyLabel(line, n.from), others } };
+  }
+
+  private learnFrom(line: ParsedGame): number {
+    if (this.sr.stateOf(lineKeyOf(line))?.inPool) return 0;   // ausdrücklich noch einmal gelernt → ganz
+    return this.learned().startPly(line, this.colorOf(line));
   }
   get learnStatus(): TrainerSession['learnStatus'] { return this.s.learnStatus; }
   get fromMemory(): boolean { return this.s.fromMemory; }
@@ -233,6 +256,9 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   get expectedDisplay(): string { return this.s.expectedDisplay; }
   get wrongRevealed(): boolean { return this.s.wrongRevealed; }
   get learnComment(): string { return this.s.learnComment; }
+  get learnWaits(): boolean { return this.s.learnWaits; }
+  get canStepBack(): boolean { return this.s.canStepBack; }
+  stepBack(): void { this.s.stepBack(); }
   get holdComment(): string { return this.s.holdComment; }
   get pendingRepeat(): boolean { return this.s.pendingRepeat; }
   get nextRepeatAt(): string | null { return this.s.nextRepeatAt; }
@@ -805,6 +831,7 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   private buildQueue(): void {
     this.s.clearTimers();
     this.learnedMoves = null;
+    this.noveltyOf = null;
     const now = Date.now();
     const usable = playableLines(this.lineSet, this.singleLineKey);
     const againstOpponent = !!this.opponent && !this.offlineSession;

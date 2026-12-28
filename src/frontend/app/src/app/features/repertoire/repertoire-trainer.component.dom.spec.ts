@@ -18,7 +18,7 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
   let lastFixture: ComponentFixture<RepertoireTrainerComponent> | null = null;
   afterEach(() => localStorage.removeItem('rookhub_rep_train_chaptercolor_1'));
 
-  async function render(pgn: string): Promise<HTMLElement> {
+  async function render(pgn: string, learned: string[] = []): Promise<HTMLElement> {
     localStorage.setItem('rookhub_rep_train_chaptercolor_1', JSON.stringify({ 'Chapter A': 'w', '?': 'w' }));
     await TestBed.configureTestingModule({
       imports: [RepertoireTrainerComponent],
@@ -30,7 +30,8 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
           paramMap: { get: () => '1' },
           queryParamMap: { get: (k: string) => k === 'mode' ? 'learn' : null },
         } } },
-        { provide: RepertoireTrainingService, useValue: { getPgn: () => of(pgn), getLineStates: () => of([]) } },
+        { provide: RepertoireTrainingService, useValue: { getPgn: () => of(pgn), getLineStates: () => of(learned.map(sans => ({ lineKey: lineKeyFromSans(sans.split(' ')), level: 1, reps: 1, lapses: 0,
+          dueAt: '2100-01-01T00:00:00Z', lastReviewedAt: null, inPool: true, paused: false }))) } },
         { provide: StockfishService, useValue: { init: () => Promise.resolve(), getEval: () => Promise.resolve('') } },
         { provide: RepertoireExplorerService, useValue: { run: () => EMPTY, effectiveSettings: () => of(DEFAULT_EXPLORER_SETTINGS) } },
       ],
@@ -64,6 +65,27 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
     expect(el.querySelector('.line-moves')!.textContent).not.toContain('Nf3');
     expect(el.querySelector('.prompt')).withContext('noch nichts zu ziehen').toBeNull();
     expect(el.querySelector('.side-task .comment-hold button')).not.toBeNull();
+  });
+
+  it('Lernen grenzt ab: bekannte Züge blass, der erste neue markiert, darunter was dort schon gelernt ist', async () => {
+    const kopf = '[Event "Rep"]\n[White "x"]\n[Black "Chapter A"]\n\n';
+    const el = await render(`${kopf}1. e4 c5 2. Nf3 *\n\n${kopf}1. e4 e5 {Hält das Zentrum.} 2. Nf3 *\n`, ['e4 c5 Nf3']);
+    expect(el.querySelector('.novelty')).withContext('der neue Zug ist noch nicht gespielt').toBeNull();
+    const s = (lastFixture!.componentInstance as unknown as { session: { phase: string; currentPly: number; reviewPly: number } }).session;
+    s.phase = 'LINE_DONE'; s.currentPly = 3; s.reviewPly = 3;
+    lastFixture!.componentRef.injector.get(ChangeDetectorRef).markForCheck(); lastFixture!.detectChanges();
+    expect([...el.querySelectorAll('.line-moves .mv')].map(m => [m.classList.contains('fresh'), m.classList.contains('branch')]))
+      .toEqual([[false, false], [true, true], [true, false]]);
+    expect(el.querySelector('.novelty')!.textContent).toContain('repertoireTrainer.newFromOthers');
+    expect(lastFixture!.componentInstance.noveltyNote!.params).toEqual({ move: '1… e5', others: '1… c5' });
+  });
+
+  it('„Zug zurück“ steht beim Lernen immer da, am Anfang gesperrt: der Tipp darauf heißt nicht „Weiter“', async () => {
+    const el = await render('[Event "Rep"]\n[White "1.e4"]\n[Black "Chapter A"]\n\n1. e4 {Zentrum.} e5 2. Nf3 *');
+    const back = el.querySelector<HTMLButtonElement>('.back-btn')!;
+    expect(back.getAttribute('aria-disabled')).toBe('true');
+    back.click();
+    expect(lastFixture!.componentInstance.phase).toBe('LEARN_SHOW');
   });
 
   // d4-rk-lernen-anweisung-widerspruch

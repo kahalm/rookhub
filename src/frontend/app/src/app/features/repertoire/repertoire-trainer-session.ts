@@ -87,6 +87,7 @@ export class TrainerSession extends TrainerLearnMode {
     this.oppMoving = false;
     this.nextRepeatAt = null;
     this.holdComment = '';
+    this.learnHold = false;
     this.reviewPly = 0;
     this.fen = this.chess.fen();
     const before = this.learnStart ? line.moves[this.learnStart - 1] : undefined;
@@ -141,9 +142,8 @@ export class TrainerSession extends TrainerLearnMode {
       // Learn: hat der gerade gespielte Gegnerzug einen Kommentar, halten wir an und zeigen ihn
       // dauerhaft (bis der User „Weiter" bestätigt) — sonst nur die kurze Pause bis zum nächsten Zug.
       if (this.mode === 'learn') {
-        const playedComment = (line.comments?.[this.currentPly - 1] || '').trim();
-        // Portionen: beim Spielen aus dem Gedächtnis nicht noch einmal anhalten.
-        if (playedComment && !(this.portionEnds.length && this.fromMemory)) { this.enterCommentHold(playedComment); return; }
+        const comment = this.holdCommentAt(this.currentPly);
+        if (comment) { this.enterCommentHold(comment); return; }
         this.oppTimer = this.clock.setTimeout(() => { this.oppTimer = null; this.advanceToUserMove(); }, LEARN_GAP_MS);
       } else {
         this.advanceToUserMove();
@@ -209,7 +209,7 @@ export class TrainerSession extends TrainerLearnMode {
   tap(): boolean {
     if (this.phase === 'LINE_DONE') this.continueLine();
     else if (this.phase === 'COMMENT') this.continueFromComment();
-    else if (this.phase === 'LEARN_SHOW' && this.learnComment) this.learnRetract();
+    else if (this.learnWaits) this.learnRetract();
     else if (this.phase === 'FEEDBACK' && this.outcome !== 'wrong' && this.advanceTimer !== null) this.runAdvance();
     else if (this.phase === 'FEEDBACK' && this.outcome === 'wrong' && this.wrongShown) this.retryWrong();
     else return false;

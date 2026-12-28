@@ -2,6 +2,7 @@ import { Chess } from 'chess.js';
 import { Key } from 'chessground/types';
 import { applyUci, tryLoadFen } from '../../shared/chess/puzzle-move.util';
 import { ExpectedMove, judgeMove, resolveExpectedUci } from '../../shared/chess/line-solver';
+import { whiteToMove } from '../../shared/chess/fen-side';
 import { destsAt } from './repertoire-trainer.util';
 import { BoardMove, LEARN_REWIND_MS, LEARN_SHOW_MS, TrainerSessionState } from './repertoire-trainer-state';
 import { LearnSettings, learnPortions } from './repertoire-learn-settings';
@@ -113,6 +114,56 @@ export abstract class TrainerLearnMode extends TrainerSessionState {
     this.startCurrentLine();
   }
 
+  // ===== Zug zurück =====
+
+  /** Kommentar des Gegnerzugs vor Halbzug `ply`, an dem das Lernen anhält; '' = kein Halt. Portionen halten beim Spielen aus dem
+   *  Gedächtnis nicht noch einmal an. */
+  protected holdCommentAt(ply: number): string {
+    const line = this.queue[this.qIndex];
+    if (!line || ply < 1 || whiteToMove(line.fens[ply - 1]) === (this.color === 'w')) return '';   // eigener Zug: kein Halt
+    return this.portionEnds.length && this.fromMemory ? '' : (line.comments?.[ply - 1] || '').trim();
+  }
+
+  /** Letzter Halt vor dem, bei dem man gerade ist: ein eigener Zug oder ein Gegnerzug mit Kommentar. */
+  private get previousStop(): { ply: number; comment: string; show?: boolean } | null {
+    const line = this.queue[this.qIndex];
+    if (this.mode !== 'learn' || !line || !['PLAYING', 'LEARN_SHOW', 'COMMENT'].includes(this.phase)) return null;
+    const from = this.portionEnds.length && this.portionStage === 'play' ? this.portionStart : this.learnStart;
+    const own = ownPlies(line, this.color);
+    for (let ply = this.currentPly; ply >= from; ply--) {
+      const here = ply === this.currentPly;
+      if (!here && own.includes(ply)) return { ply, comment: '' };
+      const comment = ply > from && !(here && this.phase === 'COMMENT') ? this.holdCommentAt(ply) : '';
+      if (comment) return { ply, comment };
+    }
+    // Am Anfang des ersten Spielens führt der Weg noch einmal zum zuletzt angesehenen Zug der Portion.
+    if (this.portionEnds.length && this.portionStage === 'play' && this.portionPass === 0) {
+      const last = own.filter(ply => ply >= from && ply < this.portionEnds[this.portion]).pop();
+      if (last !== undefined) return { ply: last, comment: '', show: true };
+    }
+    return null;
+  }
+
+  get canStepBack(): boolean { return !!this.previousStop; }
+
+  /** „Zug zurück“: zum vorigen Halt. Beim Ansehen bleibt der Zug dann stehen, bis man weitertippt. */
+  stepBack(): void {
+    const stop = this.previousStop, line = this.queue[this.qIndex];
+    if (!stop || !line) return;
+    this.clearTimers();
+    this.oppMoving = false;
+    this.holdComment = '';
+    if (stop.show) this.portionStage = 'show';
+    this.chess = new Chess(line.fens[stop.ply]);
+    this.fen = this.startFen = this.chess.fen();
+    const m = stop.ply > 0 ? line.moves[stop.ply - 1] : undefined;
+    this.lastMove = m ? [m.from as Key, m.to as Key] : undefined;
+    this.currentPly = stop.ply;
+    if (stop.comment) this.enterCommentHold(stop.comment);
+    else if (this.fromMemory) this.enterLearnPlay();
+    else this.enterLearnShow(true);
+  }
+
   // ===== Lern-Modus =====
 
   /** Kommentar eines gerade gespielten Gegnerzugs dauerhaft anzeigen (COMMENT), bis der User „Weiter" bestätigt. */
@@ -145,8 +196,9 @@ export abstract class TrainerLearnMode extends TrainerSessionState {
 
   /** Zeigt den erwarteten Zug (view-only). Ohne Kommentar nach {@link LEARN_SHOW_MS} zurücknehmen; MIT Kommentar
    *  stehen lassen, bis der User weitertippt. */
-  protected enterLearnShow(): void {
+  protected enterLearnShow(hold = false): void {
     this.clearLearn();
+    this.learnHold = hold;
     const line = this.queue[this.qIndex];
     const expected = line?.moves[this.currentPly];
     if (!expected) { this.finishLine(); return; }
@@ -163,7 +215,7 @@ export abstract class TrainerLearnMode extends TrainerSessionState {
     this.learnComment = !this.fromMemory ? (line.comments?.[this.currentPly] || '').trim() : '';
     this.phase = 'LEARN_SHOW';
     this.hooks.changed();
-    if (!this.learnComment) {
+    if (!this.learnWaits) {
       this.learnTimer = this.clock.setTimeout(() => { this.learnTimer = null; this.learnRetract(); }, LEARN_SHOW_MS);
     }
   }

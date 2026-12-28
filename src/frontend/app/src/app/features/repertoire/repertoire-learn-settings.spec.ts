@@ -110,6 +110,80 @@ describe('Lernen in Portionen (#88)', () => {
     expect([open.s.phase, open.s.currentPly, open.s.learnPass, open.s.portionEnds]).toEqual(['LEARN_SHOW', 0, 0, [3, 6]]);
   });
 
+  describe('Zug zurück', () => {
+    function start(settings: Partial<LearnSettings>, pgn = PGN) {
+      let timers: { fn: () => void }[] = [];
+      const s = new TrainerSession({
+        changed: () => {}, colorOf: () => 'w', lineLearned: () => {}, lineReviewed: () => {}, wrongMove: () => {}, retryAfterWrong: () => {},
+      }, { setTimeout: fn => { const t = { fn }; timers.push(t); return t; }, clearTimeout: t => { timers = timers.filter(x => x !== t); } });
+      s.mode = 'learn';
+      s.learnSettings = { ...DEFAULT_LEARN_SETTINGS, ...settings };
+      s.start(parsePgnText(pgn));
+      const at = () => [s.phase, s.currentPly, s.fen === s.currentLine!.fens[s.currentPly + (s.phase === 'LEARN_SHOW' ? 1 : 0)]];
+      const play = () => { const m = s.currentLine!.moves[s.currentPly]; s.onMove({ orig: m.from as never, dest: m.to as never }); };
+      return { s, at, play, tick: () => timers.shift()!.fn(), waiting: () => timers.length };
+    }
+
+    it('führt zum Kommentar der Antwort und davor zum eigenen Zug, der dann stehen bleibt', () => {
+      const { s, at, play, tick, waiting } = start({});
+      expect(s.canStepBack).withContext('am Anfang nichts davor').toBeFalse();
+      tick(); play(); tick();
+      expect(at()).toEqual(['COMMENT', 2, true]);
+      s.tap();
+      expect(at()).toEqual(['LEARN_SHOW', 2, true]);
+      s.stepBack();
+      expect([...at(), s.holdComment]).toEqual(['COMMENT', 2, true, 'Antwort.']);
+      s.stepBack();
+      expect([...at(), waiting(), s.learnWaits]).toEqual(['LEARN_SHOW', 0, true, 0, true]);
+      expect(s.canStepBack).toBeFalse();
+      s.tap(); play(); tick();
+      expect(at()).withContext('geht normal weiter').toEqual(['COMMENT', 2, true]);
+    });
+
+    it('auch während die Antwort des Gegners noch aussteht', () => {
+      const { s, at, play, tick, waiting } = start({}, '[Event "R"]\n[White "x"]\n[Black "A"]\n\n1. e4 e5 2. Nf3 *\n');
+      tick(); play();
+      expect(s.oppMoving).toBeTrue();
+      s.stepBack();
+      expect([...at(), s.oppMoving, waiting()]).toEqual(['LEARN_SHOW', 0, true, false, 0]);
+    });
+
+    it('aus dem Gedächtnis: der vorige Zug wird noch einmal gespielt, nicht gezeigt', () => {
+      const { s, at, play, tick } = start({ size: 7, passes: 2 });
+      while (!(s.fromMemory && s.dests.size)) { if (!s.tap()) tick(); }
+      play(); tick(); tick();
+      expect(at()).toEqual(['PLAYING', 2, true]);
+      s.stepBack();
+      expect([...at(), s.fromMemory, s.movesInLine.length]).toEqual(['PLAYING', 0, true, true, 0]);
+      s.stepBack();
+      expect([...at(), s.portionStage]).withContext('vom ersten Spielen zurück zum Ansehen').toEqual(['LEARN_SHOW', 4, true, 'show']);
+      while (!(s.fromMemory && s.dests.size)) { if (!s.tap()) tick(); }
+      expect(at()).toEqual(['PLAYING', 0, true]);
+    });
+
+    it('nicht beim Abfragen und nicht bei fertiger Linie', () => {
+      expect(learn(PGN, { passes: 1 }).s.canStepBack).toBeFalse();
+      const { s } = start({});
+      s.mode = 'quiz';
+      s.start(parsePgnText(PGN));
+      expect(s.canStepBack).toBeFalse();
+    });
+  });
+
+  it('was an einer Linie neu ist: ab welchem Zug, und was dort schon gelernt ist', () => {
+    const line = (moves: string) => parsePgnText(`[Event "R"]\n[White "x"]\n[Black "A"]\n\n${moves} *\n`)[0];
+    const known = new LearnedMoves();
+    expect(known.novelty(line('1. e4 e5'), 'w')).withContext('noch nichts gelernt').toBeNull();
+    known.add(line('1. e4 e5 2. Nf3 Nf6'), 'w');
+    known.add(line('1. e4 e5 2. Nf3 Nc6 3. Bb5'), 'w');
+    known.add(line('1. e4 e5 2. Nf3 Nc6 3. Bc4'), 'w');
+    expect(known.novelty(line('1. e4 e5 2. Nf3 d6 3. d4'), 'w')).toEqual({ known: [true, true, true, false, false], from: 3, others: ['Nc6', 'Nf6'] });
+    expect(known.novelty(line('1. e4 e5 2. Nf3 Nf6 3. d4'), 'w')).toEqual({ known: [true, true, true, true, false], from: 4, others: [] });
+    expect(known.novelty(line('1. Nf3 e5 2. e4 Nc6'), 'w')).withContext('Zugumstellung').toEqual({ known: [false, false, false, true], from: 0, others: ['e4'] });
+    expect(known.novelty(line('1. e4 e5'), 'w')).withContext('alles bekannt').toBeNull();
+    expect(known.novelty(line('1. e4 e5'), 'b')).withContext('andere Farbe').toBeNull();
+  });
+
   describe('nur neue Züge', () => {
     const line = (moves: string) => parsePgnText(`[Event "R"]\n[White "x"]\n[Black "A"]\n\n${moves} *\n`)[0];
     const known = new LearnedMoves();

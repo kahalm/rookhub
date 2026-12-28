@@ -112,6 +112,8 @@ export abstract class TrainerSessionState {
   oppMoving = false;
   /** Learn-Modus: Kommentar des gerade gezeigten Zugs (hält die Anzeige, bis der User weitertippt). */
   learnComment = '';
+  /** Lernen: nach „Zug zurück“ bleibt der gezeigte Zug auch ohne Kommentar stehen, bis man weitertippt. */
+  learnHold = false;
   /** COMMENT-Phase: Kommentar eines gerade gespielten Gegnerzugs, hält bis der User „Weiter" bestätigt. */
   holdComment = '';
   /** Learn-Modus: wie oft die AKTUELLE Linie schon komplett durchgespielt wurde (bis `learnSettings.passes`). */
@@ -181,6 +183,9 @@ export abstract class TrainerSessionState {
 
   /** Lernen: der gesuchte Zug ist verdeckt. */
   private get recalling(): boolean { return this.phase === 'PLAYING' && this.fromMemory; }
+
+  /** LEARN_SHOW wartet auf „Weiter“, statt nach {@link LEARN_SHOW_MS} von selbst weiterzugehen. */
+  get learnWaits(): boolean { return this.phase === 'LEARN_SHOW' && (!!this.learnComment || this.learnHold); }
 
   /** Lernen: woran man gerade ist (i18n-Schlüssel und Werte). */
   get learnStatus(): { key: string; params: Record<string, number> } | null {
