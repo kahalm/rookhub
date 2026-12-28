@@ -453,6 +453,17 @@ export class TrainerSession extends TrainerLearnMode {
     this.startCurrentLine();
   }
 
+  /** Jetzt diese Linie; die laufende kommt danach wieder dran, von vorn. */
+  jumpTo(line: ParsedGame): void {
+    const at = this.queue.indexOf(line);
+    if (at === this.qIndex) return;
+    if (at >= 0) {
+      this.queue = this.queue.filter(l => l !== line);
+      if (at < this.qIndex) this.qIndex--;
+    }
+    this.reinsertLine(line);
+  }
+
   /** Nach „Lösung zeigen": der erwartete Zug ist gespielt → mit der Linie fortfahren. */
   continueAfterWrong(): void {
     this.currentPly++;

@@ -63,7 +63,7 @@
      * Rest geht an die Seitenspalte — bei 1 920 × 1 080 vorher 696 px (gleiche Teilung), jetzt 820 px. Die
      * Umbruchgrenze bleibt (Basis 480 + 340 px). */
     app-puzzle-board { flex: 10 1 480px; max-width: min(820px, calc(100vh - 200px)); }
-    .side { flex: 1 1 340px; min-width: min(300px, 100%); max-width: 520px; }
+    .side { flex: 1 1 340px; min-width: min(300px, 100%); max-width: 720px; }
     /* a1-rk-trainer-brett-hoehe: einspaltig (Tablet hochkant) das Brett so hoch, dass Aufgabe und Einprägen-Knopf
      * darunter noch über der Falz stehen; die Infospalte nimmt die volle Breite statt 520 px links. */
     @media (max-width: 899.98px) {
@@ -86,46 +86,43 @@
       .side-info { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
       .side-info > * { flex: none; }
       .side-info > .side-comments { flex: 1 1 0; min-height: 72px; overflow-y: auto; }
-      .line-moves { max-height: 132px; }
-      .side-task { flex: none; max-height: 66%; overflow-y: auto; padding-top: 8px;
-        border-top: 1px solid var(--mat-sys-outline-variant); }
+      .side-info > app-line-branches { flex: 0 1 auto; max-height: 34%; }
+      .line-moves { max-height: 84px; }
+      .side-task { flex: none; max-height: 66%; overflow-y: auto; padding-top: 8px; }
     }
     /* Einspaltig rollt die Seite; Aufgabe und Knöpfe bleiben am unteren Fensterrand stehen. */
     @media (max-width: 899.98px) {
       .side-task { position: sticky; bottom: 0; z-index: 2; max-height: 50vh; overflow-y: auto; padding: 8px 0;
         background: var(--mat-sys-surface); border-top: 1px solid var(--mat-sys-outline-variant); }
     }
-    .side-task > .prompt { margin: 0 0 8px; }
-    /* Woran man beim Lernen ist; öffnet die Einstellung. */
-    .side-info > .learn-status { align-self: flex-start; flex: none; max-width: 100%; padding: 0 8px; }
-    /* Handy: der Kommentar direkt unter dem Brett, darunter Zähler und Züge; die feste Leiste ist eine flache Zeile
-     * (Aufgabe bzw. „Weiter“ links, Nebenaktionen als Symbole rechts, Beschriftung nur für Bildschirmleser). */
+    /* Aufbau wie der Gesamtbaum: umrandete Felder untereinander, Schalter und Nebenaktionen als Symbole. */
+    .side-info { display: flex; flex-direction: column; gap: 8px; }
+    .panel { border: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-radius: 4px; }
+    .move-panel { display: flex; align-items: flex-start; padding: 2px 4px; }
+    .move-panel > button { flex: none; }
+    .move-panel [aria-pressed='true'] { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+    .side-comments { background: color-mix(in srgb, var(--mat-sys-primary) 5%, transparent); }
+    .side-comments:empty { background: none; }
+    .no-comment { color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
+    /* Eine Zeile: links die Aufgabe bzw. „Weiter“, rechts die Nebenaktionen. */
+    .side-task { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+    .side-task > * { flex: 1 1 100%; }
+    .side-task > .prompt { flex: 1 1 200px; margin: 0; }
+    .side-task > .feedback.learn { flex: 1 1 200px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 0; background: none; font-weight: 600; }
+    .side-task > .feedback.learn p { order: 1; margin: 0; }
+    .side-task > .comment-hold, .side-task > .peek-actions { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+    .comment-hold button, .peek-end, .learn-continue { flex: 1 1 auto; max-width: 240px; }
+    .side-task > .trainer-actions { flex: 0 1 auto; margin: 0 0 0 auto; gap: 4px; align-items: center; }
+    .counts > .learn-status { margin: 0 0 0 auto; max-width: 100%; padding: 0 8px; }
+    /* Handy: Zugzeile direkt unter dem Brett, darunter Kommentar, Alternativen, Zähler. */
     @media (max-width: 599.98px) {
-      .side-info { display: flex; flex-direction: column; }
+      .side-info > * { order: 1; }
       .side-info > mat-progress-bar { order: -2; }
-      .side-info > .learn-status, .side-info > .side-comments { order: -1; }
-      .side-comments > .ctx-comment:first-child { margin-top: 8px; }
-      .side-task { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-      .side-task > * { flex: 1 1 100%; }
-      .side-task > .prompt { margin: 0; }
-      .side-task > .feedback.learn { padding: 6px 10px; }
-      .side-task > .feedback.learn p { margin: 0; }
-      .side-task > .hint { display: none; }   /* sagt dasselbe wie die Aufgabe darüber */
-      .side-task > .tap-hint { flex: 1 1 0; min-width: 0; margin: 0; }
-      .side-task > .comment-hold { flex: 1 1 0; min-width: 0; align-items: stretch; }
-      .comment-hold .tap-hint { display: none; }
-      .side-task > .trainer-actions { flex: 0 1 auto; margin: 0 0 0 auto; }
-      .trainer-actions .back-btn, .trainer-actions .reading-toggle, .trainer-actions .skip-btn, .trainer-actions .pause-btn, .trainer-actions .comments-toggle { min-width: 44px; padding: 0 12px; }
-      .trainer-actions .back-btn mat-icon, .trainer-actions .reading-toggle mat-icon, .trainer-actions .skip-btn mat-icon, .trainer-actions .pause-btn mat-icon, .trainer-actions .comments-toggle mat-icon { margin: 0; }
-      .action-label { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
-        clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
-    }
-    /* Neben fünf Symbolen (je 44 px) bleiben „Weiter“ hier 64 px. */
-    @media (max-width: 379.98px) {
-      .side-task { column-gap: 4px; }
-      .side-task > .trainer-actions { gap: 4px; }
-      .comment-hold button { min-width: 0; padding: 0 4px; }
-      .side-task > .tap-hint { flex-basis: 100%; }
+      .side-info > .move-panel, .side-info > .side-comments, .side-info > app-line-branches { order: -1; }
+      .move-panel { padding: 0; }
+      .move-panel > button, .trainer-actions .skip-btn, .trainer-actions .pause-btn { --mat-icon-button-state-layer-size: 44px; }
+      .line-moves { max-height: 88px; }
+      .comment-hold button, .peek-end, .learn-continue { max-width: none; }
     }
     /* a1-rk-trainer-ultrawide-brett: Breitbild-Stufe (DESIGN 4.1) — Seite im breiten Token, Brett bis zur
      * Fensterhöhe (≤ 1 100 px), Seitenspalte daneben ≤ 640 px, beides mittig. */
@@ -135,37 +132,34 @@
       app-puzzle-board { flex: 0 0 auto; width: min(calc(100vh - 200px), 1100px); max-width: none; }
       .side { max-width: 640px; }
     }
-    .counts { display: flex; align-items: center; gap: 14px; margin: 10px 0; flex-wrap: wrap; }
+    .counts { display: flex; align-items: center; gap: 4px 14px; min-height: 40px; margin: 0; flex-wrap: wrap; }
     .counts .ok { color: var(--rh-success); } .counts .bad { color: var(--rh-error); }
     .counts .streak { display: inline-flex; align-items: center; gap: 2px; padding: 2px 8px; border-radius: 999px;
       background: color-mix(in srgb, var(--rh-warn) 22%, transparent); color: var(--rh-warn); font-weight: 600; font-size: .85rem; }
     .counts .streak mat-icon { font-size: 16px; width: 16px; height: 16px; }
-    .line-label { font-size: 13px; opacity: .85; margin: 4px 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .line-label { font-size: 13px; opacity: .85; margin: -4px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     /* Züge der aktuellen Linie: bereits gespielte grau, aktueller in Primary hervorgehoben, verbleibende
      * gedimmt. Monospace + wrap, damit lange Linien lesbar bleiben. */
-    .line-moves { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; margin: 4px 0 10px;
-      padding: 8px 10px; border-radius: 6px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    .line-moves { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 4px;
+      flex: 1; min-width: 0; padding: 6px 8px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
       font-size: 13px; line-height: 1.5;
-      background: var(--mat-sys-surface-container-high, rgba(255,255,255,.04));
       max-height: 200px; overflow-y: auto; }
     .line-moves .mv-num { opacity: .6; font-size: 12px; margin-left: 4px; }
     .line-moves .mv-num:first-child { margin-left: 0; }
-    .line-moves .mv { padding: 0 2px; border-radius: 3px; }
+    .line-moves .mv { min-height: 28px; padding: 0 4px; border-radius: 3px; }
+    .line-moves .mv:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
     .line-moves .mv.past { opacity: .55; }
     /* Lernen: was noch keine gelernte Linie enthält, steht kräftig da; am ersten solchen Zug beginnt das Neue. */
     .line-moves .mv.fresh { opacity: 1; }
     .line-moves .mv.branch { font-weight: 700; box-shadow: inset 0 -2px 0 var(--rh-info); }
-    .novelty { display: flex; align-items: flex-start; gap: 6px; margin: 0 0 8px; font-size: 13px; overflow-wrap: anywhere; }
-    .novelty mat-icon { flex: none; font-size: 18px; width: 18px; height: 18px; color: var(--rh-info); }
     .line-moves .mv.current { background: color-mix(in srgb, var(--mat-sys-primary, #1565c0) 22%, transparent);
       color: var(--mat-sys-primary, #1565c0); font-weight: 700; padding: 0 6px; }
     .line-moves .mv.current::before { content: '▸ '; }
     .line-moves .mv.future { opacity: .8; }
     /* Prosa-Block für den aktuellen Zug-Kommentar im Lern-Modus (Chessable-artig): eigener
      * Kasten unter der Züge-Liste mit Move-Label als Überschrift und Absätzen. */
-    .ctx-comment { margin: 4px 0 12px; padding: 12px 14px; border-radius: 8px;
-      background: var(--mat-sys-surface-container-high, rgba(21,101,192,.10));
-      border-left: 3px solid var(--mat-sys-primary, #1565c0); }
+    .ctx-comment { padding: 10px 12px; }
+    .ctx-comment + .ctx-comment { border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
     .ctx-comment .ctx-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
       font-weight: 600; color: var(--mat-sys-primary, #1565c0); }
     .ctx-comment .ctx-head mat-icon { font-size: 18px; width: 18px; height: 18px; }
@@ -179,7 +173,6 @@
     .feedback.wrong { background: rgba(198,40,40,.12); }
     .feedback.learn { background: rgba(21,101,192,.12); }
     .line-done { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-    .comment-hold { display: flex; flex-direction: column; align-items: center; gap: 8px; }
     .tap-hint { font-size: 12px; opacity: .7; margin: 0; }
     @media (pointer: coarse) { .keys-hint { display: none; } }   /* Tastaturhinweis nur mit Maus/Trackpad (DESIGN 5.11) */
     .repeat-due { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: var(--mat-sys-primary, #1565c0); }
@@ -204,7 +197,7 @@
     .opponent-note .on-moves { font-weight: 400; opacity: .85; }
     /* 0.890.0: Nachbetrachtung im „Linie fertig“-Kasten */
     .mv-btn { border: 0; background: none; padding: 0 2px; font: inherit; color: inherit; cursor: pointer; border-radius: 3px; }
-    .mv-btn.active { background: color-mix(in srgb, var(--rh-accent) 25%, transparent); font-weight: 600; }
+    .mv-btn.active, .line-moves .mv-btn.active { opacity: 1; background: color-mix(in srgb, var(--rh-accent) 25%, transparent); font-weight: 600; }
     .review { margin: 8px 0; min-width: 0; }
     .review-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 4px; }
     .review-nav .engine-toggle.on { border-color: var(--rh-accent); }
@@ -222,12 +215,12 @@
 :host-context(.app-fullscreen) { --reading-around: 250px; }
 app-reading-view { --reading-board: clamp(300px, calc(100vh - var(--reading-around)), 640px); }
 .reading-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-.reading-about { flex: 1; min-width: 0; }
+.reading-about { flex: 1 1 12rem; min-width: 0; }
+.reading-head app-line-branches { flex: 0 1 auto; }
 .reading-title { display: flex; align-items: center; gap: 6px; margin: 0; }
 .reading-title mat-icon { flex: none; color: var(--rh-success); }
 .reading-title b { flex: none; }
 .reading-line { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.reading-head .novelty { margin: 4px 0 0; }
 .reading-head button { flex: none; }
 .reading-extras { display: flex; flex-wrap: wrap; gap: 4px; }
 @media (max-width: 2399.98px) { .trainer:has(app-reading-view.columns) { max-width: min(var(--page-max-width-columns), 96vw); } }
@@ -236,7 +229,8 @@ app-reading-view { --reading-board: clamp(300px, calc(100vh - var(--reading-arou
   .trainer:has(app-reading-view) { padding: 0; }
   .reading-head { flex: none; flex-wrap: wrap; margin: 0; padding: 4px 12px; }
   .reading-about { flex-basis: 100%; }
-  .reading-toggle, .reading-next { flex: 1 1 0 !important; }
+  .reading-head app-line-branches { flex: 1 1 100%; }
+  .reading-head .reading-toggle, .reading-next { flex: 1 1 0 !important; }
 }
 
 /* App-Vollbild (Host-Klasse auf app-root): Seitenkopf weg — das Brett bekommt den Platz. */

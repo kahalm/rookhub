@@ -204,10 +204,8 @@
         <div class="reading-about">
           <p class="reading-title">@if (reading.learned) { <mat-icon>done_all</mat-icon><b>{{ 'repertoireTrainer.lineLearned' | translate }}</b> }
             <span class="reading-line">{{ currentLineLabel | san:'text' }}</span></p>
-          @if (readingNote; as n) {
-            <p class="novelty"><mat-icon>call_split</mat-icon><span>{{ n.key | translate: n.params | san:'text' }}</span></p>
-          }
         </div>
+        @if (branch; as b) { <app-line-branches compact [moves]="b.moves" (pick)="pickBranch($event)" /> }
         <button mat-stroked-button class="reading-toggle comments-on" aria-pressed="true" aria-keyshortcuts="R" (click)="toggleReading()"
                 [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.reading' | translate), key: 'R' }">
           <mat-icon>check</mat-icon>{{ 'repertoireTrainer.reading' | translate }}
@@ -271,10 +269,16 @@
             @if (currentLineNew) {
               <span class="line-new" [matTooltip]="'repertoireTrainer.lineNewTip' | translate">{{ 'repertoireTrainer.lineNew' | translate }}</span>
             }
+            @if (learnStatus; as st) {
+              <button mat-button class="learn-status" (click)="openLearnSettings(); $event.stopPropagation()"
+                      [matTooltip]="'repertoireTrainer.learnSettings.title' | translate">
+                <mat-icon>tune</mat-icon>{{ 'repertoireTrainer.learnSettings.' + st.key | translate: st.params }}
+              </button>
+            }
           </div>
-          @if (currentLineLabel || currentChessableUrl) {
-            <p class="line-label" [matTooltip]="currentLineChapter || ''">{{ currentLineLabel | san:'text' }}
-              @if (currentChessableUrl) {
+          @if (shownLabel || currentChessableUrl) {
+            <p class="line-label" [matTooltip]="peek.other ? '' : currentLineChapter">{{ shownLabel | san:'text' }}
+              @if (currentChessableUrl && !peek.other) {
                 <a class="chessable-link" [href]="currentChessableUrl" target="_blank" rel="noopener"
                    [attr.aria-label]="'repertoireTrainer.openOnChessable' | translate" (click)="$event.stopPropagation()">Chessable</a>
               }
@@ -288,33 +292,46 @@
           @if (currentLinePaused) {
             <p class="paused-note" role="status"><mat-icon>pause_circle</mat-icon>{{ 'repertoireTrainer.pausedNote' | translate }}</p>
           }
-          @if (movesInLine.length > 0) {
+          <!-- Zugzeile wie im Gesamtbaum: links ein Zug zurück, rechts die Schalter. -->
+          <div class="move-panel panel" (click)="$event.stopPropagation()">
+            @if (mode === 'learn' && phase !== 'LINE_DONE') {
+              <button mat-icon-button class="back-btn" aria-keyshortcuts="ArrowLeft" [disabled]="peek.isOpen ? peek.ply === 0 : !canStepBack" disabledInteractive
+                      (click)="peek.isOpen ? peek.step(-1) : stepBack()" [matTooltip]="'repertoireTrainer.stepBackTip' | translate" [attr.aria-label]="'repertoireTrainer.stepBack' | translate">
+                <mat-icon>undo</mat-icon>
+              </button>
+            }
             <div class="line-moves" [attr.aria-label]="'repertoireTrainer.movesInLine' | translate">
-              @for (m of movesInLine; track m.ply) {
+              @for (m of shownMoves; track m.ply) {
                 @if (m.num !== null) { <span class="mv-num">{{ m.num }}.</span> }
-                @if (canReview) {
-                  <!-- Nachbetrachtung (0.890.0): Zug anklicken = Stellung nach diesem Zug -->
-                  <button type="button" class="mv mv-btn" appSpokenMoves [ngClass]="m.state" [class.active]="m.ply === reviewPly - 1" [class.fresh]="novelty && !novelty.known[m.ply]" [class.branch]="novelty?.from === m.ply"
-                          (click)="reviewTo(m.ply + 1); $event.stopPropagation()">{{ m.san | san }}</button>
-                } @else {
-                  <span class="mv" [ngClass]="m.state" [class.fresh]="novelty && !novelty.known[m.ply]" [class.branch]="novelty?.from === m.ply">{{ m.san | san }}</span>
-                }
+                <button type="button" class="mv mv-btn" appSpokenMoves [ngClass]="m.state" [class.active]="m.ply === activePly" [class.fresh]="shownNovelty && !shownNovelty.known[m.ply]" [class.branch]="shownNovelty?.from === m.ply"
+                        [attr.aria-current]="m.ply === activePly ? 'true' : null" (click)="goToMove(m.ply)">{{ m.san | san }}</button>
               }
             </div>
-          }
-          @if (noveltyNote; as n) {
-            <p class="novelty"><mat-icon>call_split</mat-icon><span>{{ n.key | translate: n.params | san:'text' }}</span></p>
-          }
-          @if (learnStatus; as st) {
-            <button mat-button class="learn-status" (click)="openLearnSettings(); $event.stopPropagation()"
-                    [matTooltip]="'repertoireTrainer.learnSettings.title' | translate">
-              <mat-icon>tune</mat-icon>{{ 'repertoireTrainer.learnSettings.' + st.key | translate: st.params }}
-            </button>
-          }
+            @if (canToggleComments) {
+              <button mat-icon-button class="comments-toggle" aria-keyshortcuts="K" [attr.aria-pressed]="showComments" (click)="toggleShowComments()"
+                      [matTooltip]="'repertoireTrainer.showCommentsTip' | translate" [attr.aria-label]="'repertoireTrainer.showComments' | translate">
+                <mat-icon>chat_bubble_outline</mat-icon>
+              </button>
+            }
+            @if (reading.available) {
+              <button mat-icon-button class="reading-toggle" aria-pressed="false" aria-keyshortcuts="R" (click)="toggleReading()"
+                      [matTooltip]="'repertoireTrainer.readingTip' | translate" [attr.aria-label]="'repertoireTrainer.reading' | translate">
+                <mat-icon>menu_book</mat-icon>
+              </button>
+            }
+          </div>
           <!-- Nur dieser Bereich rollt; der Kommentar zum Zug, um den es gerade geht, steht oben.
                Neuer Zug = neuer Bereich, der wieder oben beginnt. -->
           @for (key of [commentKey]; track key) {
-          <div class="side-comments">
+          <div class="side-comments panel">
+            @if (peek.isOpen) {
+              @if (peek.ply > 0) {
+                <div class="ctx-comment peek-comment" role="status">
+                  <div class="ctx-head"><mat-icon>visibility</mat-icon><span>{{ peek.label | san:'text' }}</span></div>
+                  @for (p of peek.comment; track $index) { <p>{{ p }}</p> } @empty { <p class="no-comment">{{ 'repertoireTrainer.noComment' | translate }}</p> }
+                </div>
+              }
+            } @else {
             @if (phase === 'COMMENT') {
               <div class="ctx-comment hold-comment" role="status" [attr.aria-label]="'repertoireTrainer.moveComment' | translate">
                 <div class="ctx-head">
@@ -348,36 +365,40 @@
                 }
               </div>
             }
+            }
           </div>
           }
+          @if (branch; as b) { <app-line-branches class="panel" [moves]="b.moves" (pick)="pickBranch($event)" /> }
         </div>
         <div class="side-task">
-          <!-- d4-rk-lernen-anweisung-widerspruch: in LEARN_SHOW spielt der Trainer den Zug selbst vor (Brett gesperrt) —
-               dort ohne Imperativ „spiel …“. -->
-          <!-- COMMENT und LINE_DONE: nichts zu ziehen, die Aufgabe heißt „Weiter“ bzw. „Nächste Linie“. -->
-          @if (phase !== 'COMMENT' && phase !== 'LINE_DONE') {
-            <p class="prompt">{{ (phase === 'LEARN_SHOW'
-              ? (color === 'w' ? 'repertoireTrainer.whiteToMoveLearn' : 'repertoireTrainer.blackToMoveLearn')
-              : (color === 'w' ? 'repertoireTrainer.whiteToMove' : 'repertoireTrainer.blackToMove')) | translate }}</p>
+          @if (peek.isOpen) {
+            <div class="peek-actions">
+              <button mat-flat-button color="primary" class="peek-end" (click)="endPeek(); $event.stopPropagation()" [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ((mode === 'learn' ? 'repertoireTrainer.resumeLearning' : 'repertoireTrainer.continue') | translate), key: ('repertoireTrainer.keySpace' | translate) }" aria-keyshortcuts="Space Enter">
+                {{ (mode === 'learn' ? 'repertoireTrainer.resumeLearning' : 'repertoireTrainer.continue') | translate }}
+              </button>
+              @if (peek.other) {
+                <button mat-stroked-button class="peek-learn" (click)="learnPeeked(); $event.stopPropagation()">{{ 'repertoireTrainer.learnThisLine' | translate }}</button>
+              }
+            </div>
+          } @else {
+          <!-- COMMENT und LINE_DONE: nichts zu ziehen, die Aufgabe heißt „Weiter“ bzw. „Nächste Linie“. LEARN_SHOW: der Trainer spielt vor. -->
+          @if (phase === 'PLAYING' || phase === 'FEEDBACK') {
+            <p class="prompt">{{ (fromMemory ? 'repertoireTrainer.learnRecall' : mode === 'learn' ? 'repertoireTrainer.learnPlay'
+              : color === 'w' ? 'repertoireTrainer.whiteToMove' : 'repertoireTrainer.blackToMove') | translate }}</p>
           }
 
           @if (phase === 'LEARN_SHOW') {
             <div class="feedback learn">
-              <p><mat-icon>visibility</mat-icon> {{ 'repertoireTrainer.learnShow' | translate: { move: (expectedDisplay | san) } }}</p>
+              <p>{{ 'repertoireTrainer.learnShow' | translate: { move: (expectedDisplay | san) } }}</p>
+              @if (learnWaits) {
+                <button mat-flat-button color="primary" class="learn-continue" (click)="onPlayClick(); $event.stopPropagation()" [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.continue' | translate), key: ('repertoireTrainer.keySpace' | translate) }" aria-keyshortcuts="Space Enter">{{ 'repertoireTrainer.continue' | translate }}</button>
+              }
             </div>
-            <!-- UI-Sweep 2026-10-12 (v1-rk-trainer-learn-comment-doppelt): der Kommentar steht nur in der Kontextkarte
-                 oben (ctx-comment); hier nur der Hinweis, dass der Zug bis zum Weitertippen stehen bleibt. -->
-            @if (learnWaits) {
-              <p class="tap-hint">{{ 'repertoireTrainer.pressToContinue' | translate }}</p>
-            }
           }
 
           @if (phase === 'COMMENT') {
             <div class="comment-hold">
-              <button mat-flat-button color="primary" (click)="continueFromComment(); $event.stopPropagation()" [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.continue' | translate), key: ('repertoireTrainer.keySpace' | translate) }" aria-keyshortcuts="Space Enter">
-                {{ 'repertoireTrainer.continue' | translate }}
-              </button>
-              <p class="tap-hint">{{ 'repertoireTrainer.pressToContinue' | translate }}</p>
+              <button mat-flat-button color="primary" (click)="continueFromComment(); $event.stopPropagation()" [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.continue' | translate), key: ('repertoireTrainer.keySpace' | translate) }" aria-keyshortcuts="Space Enter">{{ 'repertoireTrainer.continue' | translate }}</button>
             </div>
           }
 
@@ -435,51 +456,30 @@
             </ng-container>
             <p *ngIf="outcome !== 'wrong'" class="tap-hint">{{ 'repertoireTrainer.tapToContinue' | translate }}</p>
           </div>
-          <p *ngIf="phase === 'PLAYING'" class="hint">{{ (fromMemory ? 'repertoireTrainer.learnRecall' : mode === 'learn' ? 'repertoireTrainer.learnPlay' : 'repertoireTrainer.playYourMove') | translate }}</p>
-          @if (canHint || canSkip || canToggleComments) {
+          }
+          @if (canHint || canSkip) {
             <div class="trainer-actions">
-              @if (mode === 'learn' && phase !== 'LINE_DONE') {
-                <!-- disabledInteractive: sonst fiele der Tipp auf den gesperrten Knopf durch und hieße „Weiter“. -->
-                <button mat-stroked-button class="back-btn" aria-keyshortcuts="ArrowLeft" [disabled]="!canStepBack" disabledInteractive (click)="stepBack(); $event.stopPropagation()"
-                        [matTooltip]="'repertoireTrainer.stepBackTip' | translate">
-                  <mat-icon>undo</mat-icon><span class="action-label">{{ 'repertoireTrainer.stepBack' | translate }}</span>
-                </button>
-              }
-              @if (canHint) {
+              @if (canHint && !peek.isOpen) {
                 <button mat-stroked-button class="hint-btn" aria-keyshortcuts="H" (click)="hint(); $event.stopPropagation()"
                         [matTooltip]="'repertoireTrainer.hintTip' | translate">
                   <mat-icon>lightbulb</mat-icon>{{ (hintLevel === 0 ? 'repertoireTrainer.hint' : hintLevel === 1 ? 'repertoireTrainer.hintArrow' : 'repertoireTrainer.hintPlay') | translate }}
                 </button>
               }
               @if (canSkip) {
-                <button mat-stroked-button class="skip-btn" aria-keyshortcuts="S" (click)="skipLine(); $event.stopPropagation()"
-                        [matTooltip]="'repertoireTrainer.skipLineTip' | translate">
-                  <mat-icon>skip_next</mat-icon><span class="action-label">{{ 'repertoireTrainer.skipLine' | translate }}</span>
+                <button mat-icon-button class="skip-btn" aria-keyshortcuts="S" (click)="skipLine(); $event.stopPropagation()"
+                        [matTooltip]="'repertoireTrainer.skipLineTip' | translate" [attr.aria-label]="'repertoireTrainer.skipLine' | translate">
+                  <mat-icon>skip_next</mat-icon>
                 </button>
               }
               @if (canPause) {
-                <button mat-stroked-button class="pause-btn" aria-keyshortcuts="P" (click)="pauseLine(); $event.stopPropagation()"
-                        [matTooltip]="'repertoireTrainer.pauseLineTip' | translate">
-                  <mat-icon>pause_circle</mat-icon><span class="action-label">{{ 'repertoireTrainer.pauseLine' | translate }}</span>
-                </button>
-              }
-              @if (reading.available) {
-                <button mat-stroked-button class="reading-toggle" aria-pressed="false" aria-keyshortcuts="R" (click)="toggleReading(); $event.stopPropagation()"
-                        [matTooltip]="'repertoireTrainer.readingTip' | translate">
-                  <mat-icon>menu_book</mat-icon><span class="action-label">{{ 'repertoireTrainer.reading' | translate }}</span>
-                </button>
-              }
-              @if (canToggleComments) {
-                <!-- 0.893.0: Schalter wie „Häufigste zuerst“ (Häkchen + aria-pressed), gemerkt je Gerät, Taste K -->
-                <button mat-stroked-button class="comments-toggle" aria-keyshortcuts="K" [class.comments-on]="showComments" [attr.aria-pressed]="showComments"
-                        (click)="toggleShowComments(); $event.stopPropagation()"
-                        [matTooltip]="'repertoireTrainer.showCommentsTip' | translate">
-                  <mat-icon>{{ showComments ? 'check' : 'chat_bubble_outline' }}</mat-icon><span class="action-label">{{ 'repertoireTrainer.showComments' | translate }}</span>
+                <button mat-icon-button class="pause-btn" aria-keyshortcuts="P" (click)="pauseLine(); $event.stopPropagation()"
+                        [matTooltip]="'repertoireTrainer.pauseLineTip' | translate" [attr.aria-label]="'repertoireTrainer.pauseLine' | translate">
+                  <mat-icon>pause_circle</mat-icon>
                 </button>
               }
             </div>
           }
-          @if (phase === 'LINE_DONE') {
+          @if (phase === 'LINE_DONE' && !peek.isOpen) {
             <div class="line-done">
               <p class="hint"><mat-icon>done_all</mat-icon>
                 {{ (pendingRepeat ? 'repertoireTrainer.linePassDone' : 'repertoireTrainer.lineDone') | translate }}</p>

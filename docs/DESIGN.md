@@ -1869,9 +1869,17 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 - **Repertoire-Trainer, Lernen einstellen** (#88): Dialog mit Plus/Minus-Zeilen (Züge je Portion, So oft selbst spielen) und Schaltern, mit
   Beispielen zur Aufteilung. Im Lern-Modus steht über den Kommentaren eine Zeile als Textknopf (`tune`), die sagt, woran man ist
   („Portion 1 von 2 · ansehen“), und den Dialog öffnet.
-- **Repertoire-Trainer, Zug zurück und Neues abgrenzen** (#88): Beim Lernen steht „Zug zurück“ (`undo`) immer als erster Knopf der Aktionszeile,
-  ohne Ziel gesperrt (`disabledInteractive`). In der Zugliste sind Züge aus schon gelernten Linien blass, neue kräftig, der erste neue fett und
-  mit `--rh-info` unterstrichen; darunter sagt `.novelty` (`call_split`), ab wo es neu ist und was dort schon gelernt ist.
+- **Repertoire-Trainer, Aufbau wie der Gesamtbaum** (#88): Die Seitenspalte (bis 720 px) besteht aus umrandeten Feldern: Zugzeile, Kommentar
+  (nimmt den Rest), Alternativen; darunter eine Zeile mit der Aufgabe bzw. „Weiter“ und rechts den Nebenaktionen. Zugzeile: links „Zug
+  zurück“ (`undo`, beim Lernen immer da, ohne Ziel gesperrt mit `disabledInteractive`), rechts die Schalter „Kommentare zeigen“ und „Leseansicht“;
+  sie, „Überspringen“ und „Pausieren“ sind Symbolknöpfe mit Tooltip (samt Taste) und `aria-label`. Beschriftet bleiben „Weiter“ und „Tipp“.
+- **Repertoire-Trainer, Neues und Alternativen** (#88): In der Zugliste sind Züge aus schon gelernten Linien blass, neue kräftig, der erste neue
+  fett und mit `--rh-info` unterstrichen. `app-line-branches` nennt beim Lernen die Züge der letzten Verzweigung: `check_circle` grün = alle Linien
+  gelernt, `timelapse` = teilweise, `radio_button_unchecked` = keine, dazu Balken und „2 von 5 gelernt“, der Zug der Linie hinterlegt. In der
+  Kopfzeile der Leseansicht als `compact` (Pillen in einer Zeile).
+- **Repertoire-Trainer, kurz woanders hinsehen** (#88): Jeder Zug der Zugliste und jede Alternative ist anklickbar und zeigt ihre Stellung; das
+  Lernen ruht so lange. Hauptknopf „Weiter lernen“ (Leertaste, Tipp aufs Brett), bei einer Alternative daneben „Diese Linie lernen“. In der
+  laufenden Linie geht es nie über die Zugliste hinaus, sonst stünde die Lösung da.
 - **Repertoire-Trainer, Leseansicht** (#88): Nach einer gelernten Linie geht `app-reading-view` von selbst auf, beim Lernen steht der Knopf
   „Leseansicht“ (`menu_book`) immer in der Aktionszeile, beim Abfragen erst bei fertiger Linie (sonst stünde die Lösung da). Darüber eine Zeile:
   „Linie gelernt“ und Name, was neu ist, rechts der Schalter und EIN Hauptknopf („Nächste Linie“ bzw. „Weiter lernen“). Bekannte Züge
@@ -2693,6 +2701,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 |---|---|---|---|---|
 | 2026-12-27 | 1.226.0 | Turnierseite: geteilte Turniere bekommen eine Vorschaukarte mit Name, Termin, Ort und Bedenkzeit, „Nicht mehr ausgeschrieben“ als rote Marke (8.2) | Der Link zeigte ein leeres Brett, das nichts über das Turnier sagt | TODO G4, Claude |
 | 2026-12-27 | 1.225.0 · Woodpecker | Zyklus mit vertauschten Farben: Schalter am Start, ⋮-Eintrag für jeden zweiten Zyklus, Hinweis in Karte, Tabelle, Kachel und Löser; Kommentar nur zusammen mit der Originalstellung (5.12, 8.1) | Kommentare nennen Felder und Farben der Vorlage, neben dem gespiegelten Brett wären sie falsch | Issue 36 |
+| 2026-12-28 | offen | RookHub, Repertoire-Trainer: Aufbau wie der Gesamtbaum (Felder, Symbolknöpfe), Alternativen mit Lernstand, Züge anklickbar (8.1) | Knöpfe und Hinweise nahmen dem Kommentar den Platz; der Satz „schon gelernt“ sagte weniger als eine Liste | Issue #88 |
 | 2026-12-28 | offen | RookHub, Repertoire-Trainer: „Zug zurück“ beim Lernen, neue Züge gegen gelernte Linien abgegrenzt, Leseansicht beim Lernen und nach der gelernten Linie, Tasten an jedem Knopf (8.1) | Ein zu schnell gemachter Zug ließ sich nicht noch einmal ansehen; was an einer Linie neu ist, war nicht zu sehen | Issue #88 |
 | 2026-12-27 | offen | RookHub, Repertoire-Trainer: „Lernen einstellen“ mit Portionen und Wiederholungen, Statuszeile im Lern-Modus (8.1) | Mehrere Züge am Stück lernen; die Vorgabe bleibt Zug für Zug | Issue #88 |
 | 2026-12-27 | offen | RookHub, Repertoire-Trainer: fester Bildschirm, nur Kommentare rollen; am Handy Kommentar unter dem Brett, Nebenaktionen als Symbole, Reihenfolge im ⋮ (8.1) | Lange Kommentare schoben „Weiter“ aus dem Bild, und beim Halt nach dem Gegnerzug stand der nächste eigene Zug schon da | Issue #88 |

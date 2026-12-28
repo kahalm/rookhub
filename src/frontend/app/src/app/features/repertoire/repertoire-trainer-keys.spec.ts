@@ -1,6 +1,7 @@
 import { parsePgnText } from '../../shared/pgn-viewer/pgn-parser';
 import { TrainerKeyActions, handleTrainerKey } from './repertoire-trainer-keys';
 import { TrainerReading } from './repertoire-trainer-reading';
+import { TrainerPeek } from './repertoire-trainer-peek';
 import { TrainerSession } from './repertoire-trainer-session';
 
 describe('Tasten im Repertoire-Trainer', () => {
@@ -19,6 +20,7 @@ describe('Tasten im Repertoire-Trainer', () => {
       canPause: true, pauseLine: () => calls.push('pause'), canToggleComments: true, toggleShowComments: () => calls.push('kommentare'),
       reading: new TrainerReading(() => s, () => undefined), toggleReading: () => page.reading.toggle(),
       reviewEngineAvailable: true, toggleReviewEngine: () => calls.push('engine'), analysisLink: '/analysis',
+      peek: new TrainerPeek(() => s), endPeek: () => page.peek.close(),
     };
   });
 
@@ -40,6 +42,48 @@ describe('Tasten im Repertoire-Trainer', () => {
     expect([s.wrongRevealed, s.wrong]).toEqual([true, 1]);
     expect(press(' ')).toBeTrue();
     expect([s.phase, s.currentPly, s.oppMoving]).toEqual(['PLAYING', 1, true]);
+  });
+
+  it('Ansehen einer anderen Stellung: Pfeile blättern, nie weiter als bekannt; Leertaste geht zurück, und das Lernen läuft weiter', () => {
+    const [line, other] = parsePgnText(PGN + '\n[Event "R"]\n[White "y"]\n[Black "A"]\n\n1. e4 c5 2. Nf3 *\n');
+    s.start([line, other]);
+    move('e2', 'e4');
+    page.peek.show(line, 1, null);
+    expect(page.peek.isOpen).withContext('„richtig“ steht noch kurz').toBeFalse();
+    timers.shift()!(); timers.shift()!();
+    expect(s.currentPly).toBe(2);
+    page.peek.show(line, 1, null);
+    press('ArrowRight'); press('ArrowRight');
+    expect([page.peek.ply, page.peek.label]).withContext('der gesuchte Zug bleibt verdeckt').toEqual([2, '1… e5']);
+    press('Home');
+    expect(page.peek.fen).toBe(line.fens[0]);
+    page.peek.show(other, 2, null);
+    press('End');
+    expect([page.peek.other, page.peek.ply, page.peek.moves.length]).toEqual([true, 3, 3]);
+    expect(press(' ')).toBeTrue();
+    expect([page.peek.isOpen, s.phase, s.currentPly]).toEqual([false, 'PLAYING', 2]);
+  });
+
+  it('Ansehen hält den laufenden Gegnerzug an und setzt ihn danach fort', () => {
+    const [line] = parsePgnText(PGN);
+    s.start([line]);
+    move('e2', 'e4'); timers.shift()!();
+    page.peek.show(line, 0, null);
+    expect(timers.length).toBe(0);
+    page.peek.close();
+    expect(timers.length).toBe(1);
+    timers.shift()!();
+    expect(s.currentPly).toBe(2);
+  });
+
+  it('„Diese Linie lernen“ zieht sie vor, die laufende kommt danach', () => {
+    const name = () => s.queue.map(l => l.headers['White']);
+    s.start(parsePgnText(['a', 'b', 'c'].map(x => PGN.replace('"x"', `"${x}"`)).join('\n')));
+    s.jumpTo(s.queue[2]);
+    expect([name(), s.qIndex]).toEqual([['c', 'a', 'b'], 0]);
+    s.skipLine();
+    s.jumpTo(s.queue[0]);
+    expect([name(), s.qIndex]).withContext('schon erledigte Linie noch einmal').toEqual([['c', 'a', 'b'], 0]);
   });
 
   it('Lernen: ← = Zug zurück; bei fertiger Linie blättert sie', () => {

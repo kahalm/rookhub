@@ -35,6 +35,9 @@ import { ReadingViewComponent } from '../../shared/reading/reading-view.componen
 import { ReadingEngineDirective } from '../games/reading-engine.directive';
 import { splitLineComment } from './reading-comment.util';
 import { LearnedMoves, LineNovelty } from './repertoire-learned-moves';
+import { BranchMove, LineBranch, LineBranches } from './repertoire-line-branches';
+import { LineBranchesComponent } from './line-branches.component';
+import { TrainerPeek } from './repertoire-trainer-peek';
 import { openTrainOrderDialog } from './train-order-dialog.component';
 import { OfflineQueueService } from '../../core/offline-queue.service';
 import { SnackbarService } from '../../core/snackbar.service';
@@ -46,8 +49,7 @@ import {
   TrainerLineSet, TrainerPositionFilter, UNRANKED, continueQueue, extendQueue, lineKeyOf, opponentLines, orderLines, playableLines, reopenTrainer, storedOpponentLines,
 } from './repertoire-trainer-queue.util';
 import { BoardMove, PlayedComment, TrainerMode, TrainerOutcome, TrainerPhase, TrainerSession } from './repertoire-trainer-session';
-import { LineMoveToken, lineChapterTitle, lineLabel, plyPrettyLabel } from './repertoire-trainer-line-view.util';
-import { prettyMoveLabel } from './repertoire-move-format.util';
+import { LineMoveToken, lineChapterTitle, lineLabel } from './repertoire-trainer-line-view.util';
 import { RepertoireShareButtonComponent } from './share/repertoire-share-button.component';
 import { RepertoireShareTarget, lineShareTarget } from './share/repertoire-share.util';
 import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
@@ -69,7 +71,6 @@ import { SanPipe } from '../../shared/chess/san.pipe';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
 
-interface NoveltyNote { key: string; params: { move: string; others: string } }
 
 const NO_COMMENTS: PlayedComment[] = [];
 
@@ -104,7 +105,7 @@ function saveShowComments(on: boolean): void {
   imports: [SpokenMovesDirective, IconLabelDirective,
     CommonModule, RouterLink, MatCardModule, MatButtonModule, MatButtonToggleModule,
     MatIconModule, MatProgressBarModule, MatTooltipModule, MatDialogModule, MatMenuModule, TranslatePipe, SanPipe, PuzzleBoardComponent,
-    LoadErrorComponent, RepertoireShareButtonComponent, MoveNavComponent, ReadingViewComponent, ReadingEngineDirective],
+    LoadErrorComponent, RepertoireShareButtonComponent, MoveNavComponent, ReadingViewComponent, ReadingEngineDirective, LineBranchesComponent],
   templateUrl: './repertoire-trainer.component.html',
   styleUrls: ['./repertoire-trainer.component.scss'],
 })
@@ -147,6 +148,7 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
       const line = this.s.currentLine;
       void this.novelty;   // vor dem Eintragen festhalten
       if (line) this.learnedMoves?.add(line, this.colorOf(line));
+      this.branchOf = null;
     },
     learnFrom: line => this.learnFrom(line),
     lineReviewed: req => this.sr.review(req, dueAt => this.session.showNextRepeat(dueAt)),
@@ -174,17 +176,66 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
     return this.noveltyOf.novelty;
   }
 
-  /** „Neu ab 9… Ld7, schon gelernt: 9… b6“, sobald der Zug in der Zugliste steht. */
-  get noveltyNote(): NoveltyNote | null {
-    return this.novelty && (this.movesInLine.at(-1)?.ply ?? -1) >= this.novelty.from ? this.readingNote : null;
+  // ===== Alternativen und kurzes Ansehen (#88) =====
+
+  readonly peek = new TrainerPeek(() => this.session);
+  private branches: LineBranches | null = null;
+  private branchOf: { line: ParsedGame; ply: number; branch: LineBranch | null } | null = null;
+
+  /** Beim Lernen: die letzte Stelle, an der das Repertoire mehrere Züge hat, bis zum gezeigten Zug. */
+  get branch(): LineBranch | null {
+    const line = this.shownLine;
+    if (this.mode !== 'learn' || !line) return null;
+    const ply = this.reading.isOpen ? this.reading.ply - 1 : this.peek.isOpen ? this.peek.ply - 1
+      : this.canReview ? this.reviewPly - 1 : this.movesInLine.length - 1;
+    if (this.branchOf?.line !== line || this.branchOf.ply !== ply) {
+      this.branches ??= new LineBranches(this.allLines, l => this.colorOf(l), l => !!this.sr.stateOf(lineKeyOf(l))?.inPool);
+      this.branchOf = { line, ply, branch: this.branches.before(line, ply, this.colorOf(line), this.s.currentLine) };
+    }
+    return this.branchOf.branch;
   }
 
-  /** Dasselbe für die Leseansicht, dort steht ohnehin die ganze Linie. */
-  get readingNote(): NoveltyNote | null {
-    const n = this.novelty, line = this.s.currentLine;
-    if (!n || !line) return null;
-    const others = n.others.slice(0, 4).map(san => prettyMoveLabel(line.fens[0], san, n.from)).join(', ') + (n.others.length > 4 ? ' …' : '');
-    return { key: others ? 'repertoireTrainer.newFromOthers' : 'repertoireTrainer.newFrom', params: { move: plyPrettyLabel(line, n.from), others } };
+  /** Die Linie, um die es in Zugliste und Namen gerade geht. */
+  private get shownLine(): ParsedGame | undefined { return this.peek.line ?? this.s.currentLine; }
+  get shownLabel(): string { return lineLabel(this.shownLine); }
+  get shownMoves(): LineMoveToken[] { return this.peek.isOpen ? this.peek.moves : this.movesInLine; }
+  get shownNovelty(): LineNovelty | null { return this.peek.isOpen ? this.peek.novelty : this.novelty; }
+  /** Halbzug, dessen Stellung angesehen wird; -1 = die Sitzung steht dort, wo sie steht. */
+  get activePly(): number { return this.peek.isOpen ? this.peek.ply - 1 : this.canReview ? this.reviewPly - 1 : -1; }
+
+  /** Zug in der Zugliste angeklickt. */
+  goToMove(ply: number): void {
+    if (this.peek.isOpen) this.peek.to(ply + 1);
+    else if (this.canReview) this.reviewTo(ply + 1);
+    else this.peek.show(this.s.currentLine!, ply + 1, this.novelty);
+  }
+
+  /** Zug aus der Liste der Alternativen. */
+  pickBranch(m: BranchMove): void {
+    const reading = this.reading.isOpen;
+    if (m.current) {
+      if (reading) this.reading.cursor.goTo(0, m.ply); else this.goToMove(m.ply);
+      return;
+    }
+    if (reading) this.reading.close();
+    if (m.line === this.s.currentLine && this.peek.isOpen) this.endPeek();
+    else this.peek.show(m.line, m.ply + 1, this.learned().novelty(m.line, this.colorOf(m.line)), reading);
+    this.syncReviewEngine();
+  }
+
+  endPeek(): void {
+    const reading = this.peek.fromReading;
+    this.peek.close();
+    if (reading) this.reading.open();
+    this.syncReviewEngine();
+    this.cdr.markForCheck();
+  }
+
+  /** Die angesehene Linie jetzt lernen; die laufende kommt danach. */
+  learnPeeked(): void {
+    const line = this.peek.line;
+    this.peek.reset();
+    if (line) this.s.jumpTo(line);
   }
 
   private learnFrom(line: ParsedGame): number {
@@ -257,9 +308,9 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   get queue(): ParsedGame[] { return this.s.queue; }
   get qIndex(): number { return this.s.qIndex; }
   /** Brett: beim Durchklicken der fertigen Linie deren Stellung (Nachbetrachtung, 0.890.0). */
-  get fen(): string { return this.s.viewFen; }
+  get fen(): string { return this.peek.isOpen ? this.peek.fen : this.s.viewFen; }
   get dests(): Map<Key, Key[]> { return this.s.dests; }
-  get lastMove(): [Key, Key] | undefined { return this.s.viewLastMove; }
+  get lastMove(): [Key, Key] | undefined { return this.peek.isOpen ? this.peek.lastMove : this.s.viewLastMove; }
   get correct(): number { return this.s.correct; }
   get wrong(): number { return this.s.wrong; }
   get currentStreak(): number { return this.s.currentStreak; }
@@ -276,8 +327,8 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   get pendingRepeat(): boolean { return this.s.pendingRepeat; }
   get nextRepeatAt(): string | null { return this.s.nextRepeatAt; }
   get oppMoving(): boolean { return this.s.oppMoving; }
-  get isPlayable(): boolean { return this.s.isPlayable; }
-  get premovable(): boolean { return this.s.premovable; }
+  get isPlayable(): boolean { return !this.peek.isOpen && this.s.isPlayable; }
+  get premovable(): boolean { return !this.peek.isOpen && this.s.premovable; }
   get progressPct(): number { return this.s.progressPct; }
   get currentLineLabel(): string { return this.s.currentLineLabel; }
   get currentLineChapter(): string { return this.s.currentLineChapter; }
@@ -287,7 +338,7 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   get currentMovePrettyLabel(): string { return this.s.currentMovePrettyLabel; }
   get holdLabel(): string { return this.s.holdLabel; }
   /** Wechselt mit jedem Zug und nach dem Halt beim Gegnerzug: der Kommentarbereich beginnt dann wieder oben. */
-  get commentKey(): string { return `${this.qIndex}:${this.s.currentPly}:${this.phase === 'COMMENT'}`; }
+  get commentKey(): string { return `${this.qIndex}:${this.s.currentPly}:${this.phase === 'COMMENT'}:${this.peek.isOpen ? this.peek.ply : ''}`; }
   get userColorName(): 'white' | 'black' { return this.s.userColorName; }
   /** Die laufende Linie — zugleich die Kennung der Aufgabe fürs Brett (`[taskKey]`). */
   get currentLine() { return this.s.currentLine; }
@@ -310,7 +361,7 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   get hintLevel(): number { return this.s.hintLevel; }
   get canHint(): boolean { return this.s.canHint; }
   get canSkip(): boolean { return this.s.canSkip; }
-  get boardShapes(): DrawShape[] { return this.s.boardShapes; }
+  get boardShapes(): DrawShape[] { return this.peek.isOpen ? [] : this.s.boardShapes; }
   /** Der Schalter „Kommentare zeigen" steht, solange eine Linie läuft (nicht im Lade-/Leer-/Fertig-Zustand). */
   get canToggleComments(): boolean { return !['LOADING', 'EMPTY', 'DONE'].includes(this.s.phase); }
   /** Kommentare der zuletzt gespielten Züge — nur mit „Kommentare zeigen". */
@@ -388,6 +439,7 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
 
   /** Leseansicht auf/zu (Taste R). */
   toggleReading(): void {
+    if (this.peek.isOpen) this.endPeek();
     this.reading.toggle();
     this.syncReviewEngine();
     this.cdr.markForCheck();
@@ -403,7 +455,7 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
 
   /** Engine nur im „Linie fertig"-Kasten mit eingeschaltetem Schalter; sonst aus (bei jedem Zustandswechsel abgeglichen). */
   private syncReviewEngine(): void {
-    const want = this.s.canReview && !this.reading.isOpen && this.reviewEngineOn && this.reviewEngineAvailable && !this.destroyed;
+    const want = this.s.canReview && !this.reading.isOpen && !this.peek.isOpen && this.reviewEngineOn && this.reviewEngineAvailable && !this.destroyed;
     this.reviewEngine.sync(want ? this.s.viewFen : null);
   }
 
@@ -852,6 +904,9 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
     this.s.clearTimers();
     this.learnedMoves = null;
     this.noveltyOf = null;
+    this.branches = null;
+    this.branchOf = null;
+    this.peek.reset();
     this.reading.reset();
     const now = Date.now();
     const usable = playableLines(this.lineSet, this.singleLineKey);
@@ -1052,6 +1107,7 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
 
   /** Klick/Tippen aufs Brett = „Weiter" (Linie fertig, Kommentar, Vorzeigen mit Kommentar, Feedback überspringen). */
   onPlayClick(): void {
+    if (this.peek.isOpen) { this.endPeek(); return; }
     // Linie fertig: Klick ins Brett geht nur dann zur nächsten Linie, wenn nicht analysiert wird (Wunsch 2026-11-07) —
     // also weder die Engine zugeschaltet noch in der Zugliste von der Schlussstellung weggeblättert. Sonst bleibt der
     // Klick beim Brett; weiter geht es mit dem Knopf, Leertaste oder Enter.

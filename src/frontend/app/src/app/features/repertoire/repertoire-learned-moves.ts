@@ -53,9 +53,9 @@ export function ownPlies(line: ParsedGame, color: TrainColor): number[] {
   return line.moves.map((_, i) => i).filter(i => whiteToMove(line.fens[i]) === (color === 'w'));
 }
 
-function positionKey(line: ParsedGame, ply: number, color: TrainColor): string { return `${color}|${normFen(line.fens[ply])}`; }
+export function positionKey(line: ParsedGame, ply: number, color: TrainColor): string { return `${color}|${normFen(line.fens[ply])}`; }
 
-function moveKey(line: ParsedGame, ply: number): string {
+export function moveKey(line: ParsedGame, ply: number): string {
   const m = line.moves[ply];
   return `${m.from}${m.to}${m.promotion ?? ''}`;
 }

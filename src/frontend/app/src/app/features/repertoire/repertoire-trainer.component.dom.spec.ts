@@ -49,7 +49,7 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
     expect(el.querySelectorAll('.ctx-comment').length).toBe(1);
     expect(el.querySelector('.ctx-comment')!.textContent).toContain('Weiß besetzt das Zentrum.');
     expect(el.querySelectorAll('.comment-box').length).toBe(0);
-    expect(el.querySelector('.tap-hint')).not.toBeNull();   // Halt bis zum Weitertippen bleibt
+    expect(el.querySelector('.learn-continue')).not.toBeNull();   // Halt bis zum Weitertippen bleibt
   });
 
   it('Halt beim Kommentar des Gegnerzugs: nur dieser Kommentar, der nächste eigene Zug bleibt verdeckt', async () => {
@@ -67,17 +67,25 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
     expect(el.querySelector('.side-task .comment-hold button')).not.toBeNull();
   });
 
-  it('Lernen grenzt ab: bekannte Züge blass, der erste neue markiert, darunter was dort schon gelernt ist', async () => {
+  it('Lernen grenzt ab: bekannte Züge blass, der erste neue markiert; die Alternativen zeigen ihren Lernstand und lassen sich ansehen', async () => {
     const kopf = '[Event "Rep"]\n[White "x"]\n[Black "Chapter A"]\n\n';
     const el = await render(`${kopf}1. e4 c5 2. Nf3 *\n\n${kopf}1. e4 e5 {Hält das Zentrum.} 2. Nf3 *\n`, ['e4 c5 Nf3']);
-    expect(el.querySelector('.novelty')).withContext('der neue Zug ist noch nicht gespielt').toBeNull();
+    expect(el.querySelector('app-line-branches')).withContext('der neue Zug ist noch nicht gespielt').toBeNull();
     const s = (lastFixture!.componentInstance as unknown as { session: { phase: string; currentPly: number; reviewPly: number } }).session;
     s.phase = 'LINE_DONE'; s.currentPly = 3; s.reviewPly = 3;
     lastFixture!.componentRef.injector.get(ChangeDetectorRef).markForCheck(); lastFixture!.detectChanges();
     expect([...el.querySelectorAll('.line-moves .mv')].map(m => [m.classList.contains('fresh'), m.classList.contains('branch')]))
       .toEqual([[false, false], [true, true], [true, false]]);
-    expect(el.querySelector('.novelty')!.textContent).toContain('repertoireTrainer.newFromOthers');
-    expect(lastFixture!.componentInstance.noveltyNote!.params).toEqual({ move: '1… e5', others: '1… c5' });
+    const rows = () => [...el.querySelectorAll<HTMLButtonElement>('.branch-move')];
+    expect(rows().map(b => [b.querySelector('.san')!.textContent, b.classList.contains('done'), b.classList.contains('open'), b.getAttribute('aria-current')]))
+      .toEqual([['1… c5', true, false, null], ['1… e5', false, true, 'true']]);
+    const c = lastFixture!.componentInstance;
+    rows()[0].click(); lastFixture!.detectChanges();
+    expect([c.peek.other, c.fen.split(' ')[0]]).toEqual([true, 'rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR']);
+    expect(el.querySelector('.peek-learn')).not.toBeNull();
+    expect([...el.querySelectorAll('.line-moves .mv')].map(m => m.textContent!.trim())).toEqual(['e4', 'c5']);
+    rows()[1].click(); lastFixture!.detectChanges();
+    expect(c.peek.isOpen).withContext('der Zug der laufenden Linie führt zurück').toBeFalse();
   });
 
   it('„Zug zurück“ steht beim Lernen immer da, am Anfang gesperrt: der Tipp darauf heißt nicht „Weiter“', async () => {
@@ -89,13 +97,11 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
   });
 
   // d4-rk-lernen-anweisung-widerspruch
-  it('LEARN_SHOW (Trainer spielt vor, Brett gesperrt): Überschrift ohne „spiel …“-Imperativ', async () => {
+  it('LEARN_SHOW (Trainer spielt vor, Brett gesperrt): kein „spiel …“-Imperativ', async () => {
     // Mit Kommentar hält LEARN_SHOW bis zum Weitertippen (ohne springt es nach 1 s zurück).
     const el = await render('[Event "Rep"]\n[White "1.e4"]\n[Black "Chapter A"]\n\n1. e4 {Zentrum.} e5 2. Nf3 *');
     expect(el.querySelector('.feedback.learn')).withContext('LEARN_SHOW erwartet').not.toBeNull();
-    const prompt = el.querySelector('.prompt')!.textContent!;
-    expect(prompt).toContain('repertoireTrainer.whiteToMoveLearn');
-    expect(prompt).not.toMatch(/repertoireTrainer\.whiteToMove(?!Learn)/);
+    expect(el.querySelector('.prompt')).toBeNull();
   });
 
   it('Figurenbuchstaben der Oberflächensprache: Zugliste, Kommentar-Überschrift und vorgezeigter Zug', async () => {
@@ -293,7 +299,7 @@ describe('RepertoireTrainerComponent Brettgröße (a1)', () => {
 
   // b1-rk-trainer-brett-1920
   it('Brett wächst vor der Seitenspalte (bei 1 920 × 1 080 bis zum 820-px-Deckel), Gruppe mittig, Umbruchbasis unverändert', () => {
-    expect(css).toMatch(/\.side(\[[^\]]*\])?\{flex:11340px;min-width:min\(300px,100%\);max-width:520px/);
+    expect(css).toMatch(/\.side(\[[^\]]*\])?\{flex:11340px;min-width:min\(300px,100%\);max-width:720px/);
     const play = /\.play(\[[^\]]*\])?\{([^}]*)\}/.exec(css)!;
     expect(play[2]).toContain('justify-content:center');
     expect(play[2]).toContain('flex-wrap:wrap');

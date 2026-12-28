@@ -171,8 +171,10 @@ chessable line".
 - Neue Werte beginnen die laufende Linie von vorn.
 - **Zug zurück** (Knopf, Taste ←; `TrainerSession.stepBack`): zum vorigen Halt, also zum vorigen eigenen Zug oder zum Kommentar der Antwort. Beim
   Ansehen bleibt der Zug dann stehen, bis man weitertippt; aus dem Gedächtnis wird er noch einmal gespielt.
-- **Was ist neu** (`LearnedMoves.novelty`): Vergleich je Farbe und Stellung mit den Linien im Pool. Anzeige erst, wenn der erste neue Zug auf dem
-  Brett steht.
+- **Was ist neu** (`LearnedMoves.novelty`): Vergleich je Farbe und Stellung mit den Linien im Pool, auch über Zugumstellungen; einmal je Linie bestimmt.
+- **Alternativen** (`LineBranches`, `app-line-branches`): beim Lernen die Züge der letzten Verzweigung bis zum gezeigten Zug, je mit Zahl der Linien und
+  der gelernten. Ein Klick zeigt die Stellung (`TrainerPeek`): die Sitzung ruht und geht danach dort weiter. „Diese Linie lernen“
+  (`TrainerSession.jumpTo`) zieht eine noch nicht gelernte Linie mit diesem Zug vor, die laufende kommt danach von vorn.
 - **Leseansicht** (`TrainerReading`): beim Lernen jederzeit, solange stehen die Timer; `TrainerSession.resume` macht dort weiter. Nach der gelernten
   Linie von selbst, beim Abfragen nur auf Knopfdruck bei fertiger Linie.
 
