@@ -79,7 +79,6 @@
     "reviewNav": "ラインを順に見る",
     "reviewEngine": "エンジン",
     "reviewEngineTip": "エンジンのオン/オフ（解析ボードと同じ）— この端末に保存されます",
-    "reviewEngineOffline": "オフラインではエンジンなし — 順に見ることはできます",
     "openInAnalysis": "解析ボードで開く",
     "reviewKeys": "← → でラインを順に見る、Home/End でジャンプ、スペース/Enter = 次のライン",
     "openOnChessable": "このラインをChessableで開く",

@@ -71,10 +71,11 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
     lastFixture!.componentRef.injector.get(ChangeDetectorRef).markForCheck(); lastFixture!.detectChanges();
     const karten = el.querySelectorAll('.side-comments .ctx-comment');
     expect(karten.length).toBe(1);
-    expect(karten[0].textContent).toContain('1… e5');
+    expect(karten[0].textContent).toContain('1…e5');
     expect(karten[0].textContent).toContain('Hält das Zentrum.');
     expect(el.querySelector('.side')!.textContent).not.toContain('Greift e5 an.');
     expect(el.querySelector('.line-moves')!.textContent).not.toContain('Nf3');
+    expect(el.querySelector('.line-moves .active')!.textContent!.trim()).withContext('hinterlegt wie in der Leseansicht').toBe('e5');
     expect(el.querySelector('.prompt')).withContext('noch nichts zu ziehen').toBeNull();
     expect(el.querySelector('.side-task .comment-hold button')).not.toBeNull();
   });
@@ -90,7 +91,7 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
       .toEqual([[false, false], [true, true], [true, false]]);
     const rows = () => [...el.querySelectorAll<HTMLButtonElement>('.branch-move')];
     expect(rows().map(b => [b.querySelector('.san')!.textContent, b.classList.contains('done'), b.classList.contains('open'), b.getAttribute('aria-current')]))
-      .toEqual([['1… c5', true, false, null], ['1… e5', false, true, 'true']]);
+      .toEqual([['1…c5', true, false, null], ['1…e5', false, true, 'true']]);
     const c = lastFixture!.componentInstance;
     rows()[0].click(); lastFixture!.detectChanges();
     expect([c.peek.other, c.fen.split(' ')[0]]).toEqual([true, 'rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR']);
@@ -100,12 +101,29 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
     expect(c.peek.isOpen).withContext('der Zug der laufenden Linie führt zurück').toBeFalse();
   });
 
-  it('„Zug zurück“ steht beim Lernen immer da, am Anfang gesperrt: der Tipp darauf heißt nicht „Weiter“', async () => {
+  it('„Zug zurück“ steht unter dem Brett immer da, am Anfang gesperrt: der Tipp darauf heißt nicht „Weiter“; „vor“ schon', async () => {
     const el = await render('[Event "Rep"]\n[White "1.e4"]\n[Black "Chapter A"]\n\n1. e4 {Zentrum.} e5 2. Nf3 *');
-    const back = el.querySelector<HTMLButtonElement>('.back-btn')!;
-    expect(back.getAttribute('aria-disabled')).toBe('true');
-    back.click();
+    const nav = (c: string) => el.querySelector<HTMLButtonElement>(`.board-nav .${c}`)!;
+    expect(nav('nav-prev').getAttribute('aria-disabled')).toBe('true');
+    nav('nav-prev').click();
     expect(lastFixture!.componentInstance.phase).toBe('LEARN_SHOW');
+    nav('nav-next').click();
+    expect(lastFixture!.componentInstance.phase).toBe('PLAYING');
+  });
+
+  it('Leseansicht: derselbe Kopf, dieselben Alternativen, derselbe Schalter und ein Hauptknopf wie beim Lernen', async () => {
+    const kopf = '[Event "Rep"]\n[White "x"]\n[Black "Chapter A"]\n\n';
+    const el = await render(`${kopf}1. e4 {Zentrum.} e5 *\n\n${kopf}1. d4 d5 *\n`), f = lastFixture!;
+    if (f.componentInstance.phone()) return;   // dort hat die Leseansicht ihren festen Rahmen
+    const shared = () => ['.counts', '.line-label', 'app-line-branches', '.reading-switch'].map(q => el.querySelector(q)?.textContent?.trim());
+    const lernen = shared();
+    expect(lernen.every(t => !!t)).withContext(String(lernen)).toBeTrue();
+    el.querySelector<HTMLButtonElement>('.reading-switch')!.click(); f.detectChanges(); f.detectChanges();
+    expect(el.querySelector('app-reading-view')).not.toBeNull();
+    expect(shared()).toEqual(lernen);
+    expect(el.querySelectorAll('.mat-mdc-unelevated-button').length).toBe(1);
+    el.querySelector<HTMLButtonElement>('.side-task .reading-next')!.click(); f.detectChanges();
+    expect([el.querySelector('app-reading-view'), f.componentInstance.phase]).toEqual([null, 'LEARN_SHOW']);
   });
 
   // d4-rk-lernen-anweisung-widerspruch
@@ -124,7 +142,7 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
     lastFixture!.componentRef.injector.get(ChangeDetectorRef).markForCheck(); lastFixture!.detectChanges();
     expect(el.querySelector('.line-moves .mv')!.textContent!.trim()).toBe('Sf3');
     expect(el.querySelector('.feedback.learn')!.textContent).toContain('Merke: Sf3');
-    expect(el.querySelector('.ctx-comment')!.parentElement!.textContent).toContain('1. Sf3');
+    expect(el.querySelector('.ctx-comment')!.parentElement!.textContent).toContain('1.Sf3');
   });
 
   it('richtiger Zug: kein Rückmeldungs-Kasten (nur der Zähler); geduldeter Zug behält seinen', async () => {
@@ -304,38 +322,22 @@ describe('RepertoireTrainerComponent Brettgröße (a1)', () => {
     return css.slice(at, css.indexOf('}}', at) + 2);
   }
 
-  // a1-rk-trainer-brett-hoehe
-  it('Laptop: Brett höchstens Fensterhöhe − 200 px (keine Mini-Scrollleiste)', () => {
-    expect(css).toMatch(/app-puzzle-board(\[[^\]]*\])?\{flex:101480px;max-width:min\(820px,(calc\()?100vh-200px\)?\)/);
+  // a1-rk-trainer-brett-hoehe, b1-rk-trainer-brett-1920
+  it('neben der Spalte: Brett bis Fensterhöhe − 250 px und 820 px, Leseansicht genauso breit, beides mittig', () => {
+    const w = block('@media(min-width:900px){');
+    expect(w).toMatch(/--trainer-board:max\(300px,min\(820px,(calc\()?100vh-250px\)?,(calc\()?100vw-420px\)?\)\)/);
+    expect(css).toMatch(/app-reading-view(\[[^\]]*\])?\{--reading-board:var\(--trainer-board\)/);
+    expect(css).toMatch(/\.play(\[[^\]]*\])?,app-reading-view(\[[^\]]*\])?:not\(\.columns\)(\[[^\]]*\])?\{max-width:calc\(var\(--trainer-board\)\+16px\+var\(--trainer-side\)\);margin:0auto/);
   });
 
-  // b1-rk-trainer-brett-1920
-  it('Brett wächst vor der Seitenspalte (bei 1 920 × 1 080 bis zum 820-px-Deckel), Gruppe mittig, Umbruchbasis unverändert', () => {
-    expect(css).toMatch(/\.side(\[[^\]]*\])?\{flex:11340px;min-width:min\(300px,100%\);max-width:720px/);
-    const play = /\.play(\[[^\]]*\])?\{([^}]*)\}/.exec(css)!;
-    expect(play[2]).toContain('justify-content:center');
-    expect(play[2]).toContain('flex-wrap:wrap');
-  });
-
-  // b1-rk-trainer-brett-handy-schmal
-  it('Handy: Brett volle Inhaltsbreite (der Höhenabzug − 540 px gilt nur 600–900 px)', () => {
-    const h = block('@media(max-width:599.98px){app-puzzle-board');
-    expect(h).toMatch(/app-puzzle-board(\[[^\]]*\])?\{max-width:100%;?\}/);
-    expect(css.indexOf('@media(max-width:599.98px){app-puzzle-board')).toBeGreaterThan(css.indexOf('@media(max-width:899.98px)'));
-  });
-
-  it('einspaltig: Brett volle Zeile bis Fensterhöhe − 540 px (Nachprüfung a1: Kommentar + Einprägen-Knopf über der Falz), Infospalte ohne 520-px-Deckel', () => {
-    const n = block('@media(max-width:899.98px)');
-    expect(n).toMatch(/app-puzzle-board(\[[^\]]*\])?\{flex-basis:100%;max-width:min\(100%,(calc\()?100vh-540px\)?\)/);
-    expect(n).toMatch(/\.side(\[[^\]]*\])?\{max-width:none/);
+  it('einspaltig: am Handy volle Inhaltsbreite, am Tablet bis Fensterhöhe − 540 px (Kommentar und Knopf über der Falz)', () => {
+    expect(css).toContain('--trainer-board:100%');
+    expect(css).toMatch(/@media\(min-width:600px\)and\(max-width:899\.98px\)\{[^{]*\{--trainer-board:max\(300px,(calc\()?100vh-540px\)?\)/);
   });
 
   // a1-rk-trainer-ultrawide-brett
-  it('ab 2400 px Brett bis Fensterhöhe (≤ 1 100 px), Seitenspalte ≤ 640 px, mittig', () => {
-    const w = block('@media(min-width:2400px)');
-    expect(w).toMatch(/app-puzzle-board(\[[^\]]*\])?\{flex:00auto;width:min\((calc\()?100vh-200px\)?,1100px\);max-width:none/);
-    expect(w).toMatch(/\.side(\[[^\]]*\])?\{max-width:640px/);
-    expect(w).toMatch(/\.play(\[[^\]]*\])?\{justify-content:center/);
+  it('ab 2400 px Brett bis Fensterhöhe (≤ 1 100 px), Seitenspalte ≤ 640 px', () => {
+    expect(css).toMatch(/--trainer-board:max\(400px,min\(1100px,(calc\()?100vh-250px\)?\)\);--trainer-side:640px/);
     expect(css.slice(0, css.indexOf('@media(min-width:2400px)'))).not.toContain('1100px');
   });
 });

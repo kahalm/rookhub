@@ -79,7 +79,6 @@
     "reviewNav": "Пройти по линии",
     "reviewEngine": "Движок",
     "reviewEngineTip": "Движок вкл./выкл. (как на доске анализа) — запоминается на этом устройстве",
-    "reviewEngineOffline": "Офлайн движка нет — пролистывать всё равно можно",
     "openInAnalysis": "Открыть на доске анализа",
     "reviewKeys": "← → по линии, Home/End — в начало/конец; Пробел/Enter = следующая линия",
     "openOnChessable": "Открыть эту линию на Chessable",

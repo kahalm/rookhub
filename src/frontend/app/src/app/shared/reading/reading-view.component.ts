@@ -63,6 +63,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
       </div>
       <div class="nav">
         <div class="switches">
+          @if (switches(); as more) { <ng-container [ngTemplateOutlet]="more" /> }
           @if (!phone() && commented()) {
             <button mat-icon-button type="button" class="beside" [class.on]="!inText()" [attr.aria-pressed]="!inText()" (click)="toggleInText()"
                     [appIconLabel]="'reading.commentBeside' | translate"><mat-icon>chat_bubble_outline</mat-icon></button>
@@ -81,6 +82,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
       <div class="middle"><ng-container [ngTemplateOutlet]="commentBox" /><ng-container [ngTemplateOutlet]="engineBox" /></div>
     }
     <div class="side">
+      @if (head(); as top) { <div class="head"><ng-container [ngTemplateOutlet]="top" /></div> }
       @if (c.preview()) {
         <button type="button" class="trail on" (click)="c.preview.set(null)">
           <mat-icon aria-hidden="true">arrow_back</mat-icon>
@@ -106,6 +108,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
       @if (phone() && extras(); as more) {
         <div class="box extras" [class.off]="shownTab() !== 'more'"><ng-container [ngTemplateOutlet]="more" /></div>
       }
+      @if (foot(); as end) { <div class="foot"><ng-container [ngTemplateOutlet]="end" /></div> }
     </div>
     @if (phone() && tabs().length > 1) {
       <app-bottom-tabs label="pgnViewer.tabsLabel" [tabs]="tabs()" [selected]="shownTab()" (selectedChange)="tab.set($event)" />
@@ -133,7 +136,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
     .extras { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
     .beside.on { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
     /* So hoch wie die Brettspalte, egal wie lang der Inhalt ist; beide Kästen scrollen innen. */
-    .side { display: flex; flex-direction: column; gap: 12px; min-width: 0; height: 0; min-height: 100%; }
+    .side { display: flex; flex-direction: column; gap: var(--reading-gap, 12px); min-width: 0; height: 0; min-height: 100%; }
     .trail { flex: none; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 52px; padding: 4px 12px;
       border: 1px solid var(--mat-sys-outline-variant); border-radius: 4px; background: none; font: inherit; font-size: 0.875rem; text-align: left;
       color: var(--mat-sys-on-surface-variant); }
@@ -148,6 +151,8 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
     /* Die Leiste einer Variante steht direkt über den Zügen: Kommentar und Engine springen nicht, wenn sie kommt. */
     .trail { order: 1; }
     .moves-box { order: 2; }
+    .head, .foot { flex: none; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .foot { order: 3; }
     .engine-box { flex: none; display: flex; flex-direction: column; }
     .info { display: contents; }
     /* Höhe selbst gezogen (app-height-handle): die Züge behalten mindestens 120 px. */
@@ -208,6 +213,11 @@ export class ReadingViewComponent {
   readonly badge = input<BoardBadge | null>(null);
   /** Was zur Stellung noch dazugehört: breit unter dem Brett, am Handy im Reiter „Extras“. */
   readonly extras = input<TemplateRef<unknown> | null>(null);
+
+  /** Von der Seite: Kopf und Fuß der Spalte neben dem Brett und Schalter vor den eigenen. */
+  readonly head = input<TemplateRef<unknown> | null>(null);
+  readonly foot = input<TemplateRef<unknown> | null>(null);
+  readonly switches = input<TemplateRef<unknown> | null>(null);
 
   /** Je Halbzug der Hauptlinie: schon aus anderen Linien bekannt. Diese stehen blass da, am ersten neuen beginnt die Marke. */
   readonly known = input<readonly boolean[] | null>(null);

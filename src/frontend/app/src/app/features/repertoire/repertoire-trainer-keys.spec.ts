@@ -3,6 +3,7 @@ import { TrainerKeyActions, handleTrainerKey } from './repertoire-trainer-keys';
 import { TrainerReading } from './repertoire-trainer-reading';
 import { LineComments } from './reading-comment.util';
 import { TrainerPeek } from './repertoire-trainer-peek';
+import { TrainerSteps } from './repertoire-trainer-steps';
 import { TrainerSession } from './repertoire-trainer-session';
 
 describe('Tasten im Repertoire-Trainer', () => {
@@ -17,11 +18,12 @@ describe('Tasten im Repertoire-Trainer', () => {
     s = new TrainerSession({
       changed: () => page?.reading.sessionChanged(), colorOf: () => 'w', lineLearned: () => {}, lineReviewed: () => {}, wrongMove: () => {}, retryAfterWrong: () => {},
     }, { setTimeout: fn => { timers.push(fn); return fn; }, clearTimeout: t => { timers = timers.filter(x => x !== t); } });
+    const peek = new TrainerPeek(() => s);
     page = {
       canPause: true, pauseLine: () => calls.push('pause'), canToggleComments: true, toggleShowComments: () => calls.push('kommentare'),
       reading: new TrainerReading(() => s, () => undefined), toggleReading: () => page.reading.toggle(),
       reviewEngineAvailable: true, toggleReviewEngine: () => calls.push('engine'), analysisLink: '/analysis',
-      peek: new TrainerPeek(() => s), endPeek: () => page.peek.close(),
+      peek, endPeek: () => peek.close(), steps: new TrainerSteps(() => s, peek, () => peek.close(), at => peek.show(s.currentLine!, at, null)),
     };
   });
 
@@ -55,7 +57,7 @@ describe('Tasten im Repertoire-Trainer', () => {
     expect(s.currentPly).toBe(2);
     page.peek.show(line, 1, null);
     press('ArrowRight'); press('ArrowRight');
-    expect([page.peek.ply, page.peek.label]).withContext('der gesuchte Zug bleibt verdeckt').toEqual([2, '1… e5']);
+    expect([page.peek.ply, page.peek.label]).withContext('der gesuchte Zug bleibt verdeckt').toEqual([2, '1…e5']);
     press('Home');
     expect(page.peek.fen).toBe(line.fens[0]);
     page.peek.show(other, 2, null);
@@ -122,6 +124,21 @@ describe('Tasten im Repertoire-Trainer', () => {
     expect([page.peek.isOpen, s.phase]).withContext('wieder beim Lernen').toEqual([false, 'COMMENT']);
     s.mode = 'quiz'; s.phase = 'COMMENT';
     expect(press('ArrowRight')).withContext('nur beim Lernen').toBeFalse();
+  });
+
+  it('Leiste unter dem Brett: gesperrt, was nichts bewirkt; Anfang zeigt den Beginn der Linie, Ende führt zurück zum Lernen', () => {
+    const can = () => [page.steps.canBack, page.steps.canForward];
+    s.mode = 'learn';
+    s.start(parsePgnText(PGN.replace('1. e4 e5', '1. e4 e5 {Hält dagegen.}')));
+    expect(can()).withContext('wird vorgezeigt').toEqual([false, false]);
+    timers.shift()!(); move('e2', 'e4'); timers.shift()!();
+    expect(can()).withContext('Halt am Kommentar').toEqual([true, true]);
+    page.steps.first();
+    expect([page.peek.ply, ...can()]).toEqual([0, false, true]);
+    page.steps.last();
+    expect([page.peek.isOpen, s.phase]).toEqual([false, 'COMMENT']);
+    s.mode = 'quiz'; s.phase = 'PLAYING';
+    expect([...can(), page.steps.back(), page.steps.forward()]).withContext('beim Abfragen').toEqual([false, false, false, false]);
   });
 
   it('Züge im Kommentar: die Pfeile blättern durch sie, vor dem ersten geht es zurück zum Lernen', () => {

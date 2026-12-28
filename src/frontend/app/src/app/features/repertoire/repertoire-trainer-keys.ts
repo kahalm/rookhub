@@ -1,6 +1,7 @@
 import { isBoardHotkey } from '../../shared/keyboard.util';
 import type { TrainerReading } from './repertoire-trainer-reading';
 import type { TrainerPeek } from './repertoire-trainer-peek';
+import type { TrainerSteps } from './repertoire-trainer-steps';
 import type { TrainerSession } from './repertoire-trainer-session';
 
 /** Was die Seite selbst zu den Tasten beiträgt; alles andere macht die Sitzung. */
@@ -16,13 +17,14 @@ export interface TrainerKeyActions {
   toggleReading(): void;
   peek: TrainerPeek;
   endPeek(): void;
+  steps: TrainerSteps;
 }
 
 /** Leertaste/Enter = „Weiter" (wie Klick/Tippen); „h" = Tipp, „s" = Linie überspringen, „p" = Linie pausieren,
  *  „k" = Kommentare zeigen an/aus; nach einem Fehlzug „m" = Mausrutscher, „l" = Lösung zeigen; bei fertiger Linie „e" = Engine,
  *  „a" = Analysebrett; „r" = Leseansicht (offen gehören ihr Pfeile und „e");
  *  beim Ansehen einer anderen Stellung blättern die Pfeile, Leertaste/Enter/Esc = zurück;
- *  beim Lernen ← = Zug zurück, → = „Weiter“; im „Linie fertig"-Kasten ←/→/Pos1/Ende = durch die Linie klicken. */
+ *  ←/→/Pos1/Ende wie die Leiste unter dem Brett ({@link TrainerSteps}). */
 export function handleTrainerKey(e: KeyboardEvent, s: TrainerSession, page: TrainerKeyActions): void {
   if (!isBoardHotkey(e)) return;
   if (press(e.key.length === 1 ? e.key.toLowerCase() : e.key, s, page)) e.preventDefault();
@@ -30,19 +32,15 @@ export function handleTrainerKey(e: KeyboardEvent, s: TrainerSession, page: Trai
 
 /** `true`, wenn die Taste etwas bewirkt hat. */
 function press(key: string, s: TrainerSession, page: TrainerKeyActions): boolean {
-  if (page.peek.isOpen && !['s', 'p', 'k', 'r'].includes(key)) return pressPeek(key, s, page);
+  if (page.peek.isOpen && !['s', 'p', 'k', 'r'].includes(key)) return pressPeek(key, page);
   const reading = page.reading.isOpen;
   if (reading && !['s', 'p', 'a', 'r', ' ', 'Spacebar', 'Enter'].includes(key)) return false;
   switch (key) {
     case 'r': return page.reading.available && (page.toggleReading(), true);
-    case 'ArrowLeft':
-      if (s.canStepBack) { s.stepBack(); return true; }
-      return s.canReview && (s.reviewStep(-1), true);
-    case 'ArrowRight':
-      if (s.canReview) { s.reviewStep(1); return true; }
-      return s.mode === 'learn' && s.tap();
-    case 'Home': return s.canReview && (s.reviewTo(0), true);
-    case 'End': return s.canReview && (s.reviewTo(s.currentPly), true);
+    case 'ArrowLeft': return page.steps.back();
+    case 'ArrowRight': return page.steps.forward();
+    case 'Home': return page.steps.first();
+    case 'End': return page.steps.last();
     case 'h': return s.canHint && (s.hint(), true);
     case 's': return s.canSkip && (s.skipLine(), true);
     case 'p': return page.canPause && (page.pauseLine(), true);
@@ -62,14 +60,12 @@ function press(key: string, s: TrainerSession, page: TrainerKeyActions): boolean
   }
 }
 
-function pressPeek(key: string, s: TrainerSession, page: TrainerKeyActions): boolean {
+function pressPeek(key: string, page: TrainerKeyActions): boolean {
   switch (key) {
-    case 'ArrowLeft': page.peek.step(-1); return true;
-    case 'ArrowRight':
-      if (s.mode === 'learn' && page.peek.atEnd) page.endPeek(); else page.peek.step(1);
-      return true;
-    case 'Home': page.peek.to(0); return true;
-    case 'End': page.peek.to(Infinity); return true;
+    case 'ArrowLeft': return page.steps.back();
+    case 'ArrowRight': return page.steps.forward();
+    case 'Home': return page.steps.first();
+    case 'End': return page.steps.last();
     case ' ': case 'Spacebar': case 'Enter': case 'Escape': page.endPeek(); return true;
     default: return false;
   }

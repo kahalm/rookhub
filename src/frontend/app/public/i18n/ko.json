@@ -79,7 +79,6 @@
     "reviewNav": "라인 단계별 보기",
     "reviewEngine": "엔진",
     "reviewEngineTip": "엔진 켜기/끄기(분석 보드와 동일) — 이 기기에 저장됩니다",
-    "reviewEngineOffline": "오프라인에서는 엔진 없음 — 단계별 보기는 가능합니다",
     "openInAnalysis": "분석 보드에서 열기",
     "reviewKeys": "← → 라인 단계별 이동, Home/End 점프, 스페이스/Enter = 다음 라인",
     "openOnChessable": "이 라인을 Chessable에서 열기",

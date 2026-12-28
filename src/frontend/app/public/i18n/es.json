@@ -79,7 +79,6 @@
     "reviewNav": "Recorrer la línea",
     "reviewEngine": "Motor",
     "reviewEngineTip": "Motor activado/desactivado (como en el tablero de análisis); se recuerda en este dispositivo",
-    "reviewEngineOffline": "Sin motor sin conexión; recorrer la línea sigue funcionando",
     "openInAnalysis": "Abrir en el tablero de análisis",
     "reviewKeys": "← → recorrer la línea, Inicio/Fin saltar; Espacio/Intro = siguiente línea",
     "openOnChessable": "Abrir esta línea en Chessable",

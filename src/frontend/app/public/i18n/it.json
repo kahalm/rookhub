@@ -79,7 +79,6 @@
     "reviewNav": "Scorri la linea",
     "reviewEngine": "Motore",
     "reviewEngineTip": "Motore on/off (come sulla scacchiera d'analisi) — memorizzato su questo dispositivo",
-    "reviewEngineOffline": "Nessun motore offline — scorrere funziona comunque",
     "openInAnalysis": "Apri sulla scacchiera d'analisi",
     "reviewKeys": "← → scorri la linea, Home/Fine salta; Spazio/Invio = linea successiva",
     "openOnChessable": "Apri questa linea su Chessable",

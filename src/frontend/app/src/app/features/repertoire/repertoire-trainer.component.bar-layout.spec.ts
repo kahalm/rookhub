@@ -141,12 +141,12 @@ describe('RepertoireTrainerComponent Seitenspalte mit langem Kommentar', () => {
     doc.write(`<!doctype html><html><head><style>
         :root { --page-max-width: 1240px; } body { margin: 0; } * { box-sizing: border-box; }
         app-puzzle-board { display: block; aspect-ratio: 1; } ${css}
-      </style></head><body><div class="trainer"><div style="height:100px"></div><div class="play">
-        <app-puzzle-board id="brett"></app-puzzle-board>
+      </style></head><body><div _nghost-rt><div class="trainer"><div style="height:100px"></div><div class="play">
+        <div class="board-col"><app-puzzle-board id="brett"></app-puzzle-board><div class="board-nav" style="height:44px"></div></div>
         <div class="side"><div class="side-info"><div class="counts">Linie 1</div><div class="side-comments" id="text">
           <div class="ctx-comment">${'<p>Ein langer Absatz zum Zug, der über mehrere Zeilen geht und Platz braucht.</p>'.repeat(absaetze)}</div></div></div>
         <div class="side-task"><div class="comment-hold"><button id="weiter" style="height:40px">Weiter</button></div></div></div>
-      </div></div></body></html>`);
+      </div></div></div></body></html>`);
     doc.close();
     await loaded;
     doc.querySelectorAll('body *').forEach(e => e.setAttribute('_ngcontent-rt', ''));
@@ -162,7 +162,7 @@ describe('RepertoireTrainerComponent Seitenspalte mit langem Kommentar', () => {
       expect(knopf.bottom).toBeLessThanOrEqual(height);
       expect(Math.abs(knopf.top - kurz)).toBeLessThanOrEqual(1);
       expect(rect(doc, 'text').top).withContext('Text beginnt über der Leiste').toBeLessThan(knopf.top);
-      if (width >= 900) expect(doc.querySelector('.side')!.getBoundingClientRect().bottom).toBeLessThanOrEqual(rect(doc, 'brett').bottom + 1);
+      if (width >= 900) expect(doc.querySelector('.side')!.getBoundingClientRect().bottom).toBeLessThanOrEqual(doc.querySelector('.board-nav')!.getBoundingClientRect().bottom + 1);
     });
   }
 });
@@ -188,7 +188,7 @@ describe('RepertoireTrainerComponent App-Vollbild quer', () => {
         :root { --page-max-width: 1240px; } body { margin: 0; } app-puzzle-board { display: block; aspect-ratio: 1; }
         ${css}
       </style></head><body class="app-fullscreen"><div _nghost-rt><div class="trainer"><div class="play">
-        <app-puzzle-board></app-puzzle-board><div class="side">${'<p>Text der Seitenspalte, der umbrechen darf.</p>'.repeat(4)}</div>
+        <div class="board-col"><app-puzzle-board></app-puzzle-board><div class="board-nav" style="height:44px"></div></div><div class="side">${'<p>Text der Seitenspalte, der umbrechen darf.</p>'.repeat(4)}</div>
       </div></div></div></body></html>`);
     doc.close();
     await loaded;
@@ -197,11 +197,12 @@ describe('RepertoireTrainerComponent App-Vollbild quer', () => {
       overflow: doc.documentElement.scrollWidth - doc.documentElement.clientWidth };
   }
 
-  // Brettbreite = min(Höhe − 16, Breite − 360), unverändert gegenüber 1.153.2
-  for (const [w, h, size] of [[1280, 960, 920], [1024, 768, 664], [1366, 768, 752], [1920, 1080, 1064]]) {
+  // Brettbreite = min(Höhe − 16 − 52 für die Leiste darunter, Breite − 360)
+  for (const [w, h, size] of [[1280, 960, 892], [1024, 768, 664], [1366, 768, 700], [1920, 1080, 1012]]) {
     it(`${w} × ${h}: Spalte neben dem ${size}-px-Brett, mindestens 300 px breit, ganz im Schirm`, async () => {
       const { board, side, overflow } = await render(w, h);
       expect(Math.round(board.width)).toBe(size);
+      expect(board.bottom + 52).withContext('Leiste im Bild').toBeLessThanOrEqual(h);
       expect(side.top).toBeLessThan(board.top + 1);
       expect(side.left).toBeGreaterThanOrEqual(board.right);
       expect(side.width).toBeGreaterThanOrEqual(300);

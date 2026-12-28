@@ -79,7 +79,6 @@
     "reviewNav": "लाइन में आगे-पीछे जाएँ",
     "reviewEngine": "इंजन",
     "reviewEngineTip": "इंजन चालू/बंद (विश्लेषण बोर्ड की तरह) — इस डिवाइस पर याद रखा जाता है",
-    "reviewEngineOffline": "ऑफ़लाइन इंजन नहीं — आगे-पीछे जाना फिर भी काम करता है",
     "openInAnalysis": "विश्लेषण बोर्ड पर खोलें",
     "reviewKeys": "← → लाइन में आगे-पीछे, Home/End से छलाँग; Space/Enter = अगली लाइन",
     "openOnChessable": "यह लाइन Chessable पर खोलें",

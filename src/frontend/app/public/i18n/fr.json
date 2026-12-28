@@ -79,7 +79,6 @@
     "reviewNav": "Parcourir la ligne",
     "reviewEngine": "Moteur",
     "reviewEngineTip": "Moteur activé/désactivé (comme sur l'échiquier d'analyse) — mémorisé sur cet appareil",
-    "reviewEngineOffline": "Pas de moteur hors ligne — le parcours fonctionne quand même",
     "openInAnalysis": "Ouvrir sur l'échiquier d'analyse",
     "reviewKeys": "← → parcourir la ligne, Début/Fin pour sauter ; Espace/Entrée = ligne suivante",
     "openOnChessable": "Ouvrir cette ligne sur Chessable",

@@ -28,7 +28,7 @@ export function startNumbering(startFen: string): StartNumbering {
   return { side, fullMove };
 }
 
-/** Menschenlesbares Label eines Halbzugs, z. B. „3. exd5" (Weiß) oder „2… d6" (Schwarz).
+/** Menschenlesbares Label eines Halbzugs, z. B. „3.exd5" (Weiß) oder „2…d6" (Schwarz).
  * `ply` = 0-basierter Halbzug-Index ab dem Start-FEN. */
 export function prettyMoveLabel(startFen: string, san: string, ply: number): string {
   const { side, fullMove } = startNumbering(startFen);
@@ -38,5 +38,5 @@ export function prettyMoveLabel(startFen: string, san: string, ply: number): str
     if (curSide === 'b') num++;
     curSide = curSide === 'w' ? 'b' : 'w';
   }
-  return curSide === 'w' ? `${num}. ${san}` : `${num}… ${san}`;
+  return curSide === 'w' ? `${num}.${san}` : `${num}…${san}`;
 }

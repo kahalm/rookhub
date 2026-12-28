@@ -536,12 +536,12 @@ describe('RepertoireTrainerComponent (line mode, due-strict pool)', () => {
     (c as any).session.currentPly = 3;
     expect(c.currentComment).toContain('Philidor Defence');
     expect(c.commentParts(c.session.currentPly).length).toBeGreaterThan(0);
-    expect(c.currentMovePrettyLabel).toBe('2… d6');
+    expect(c.currentMovePrettyLabel).toBe('2…d6');
     // Am nächsten Halbzug (d4, Ply 4) gibt es keinen Kommentar mehr.
     (c as any).session.currentPly = 4;
     expect(c.currentComment).toBe('');
     expect(c.commentParts(c.session.currentPly)).toEqual([]);
-    expect(c.currentMovePrettyLabel).toBe('3. d4');
+    expect(c.currentMovePrettyLabel).toBe('3.d4');
   });
 
   it('streak: correct move increments (best follows); showSolution resets, bestStreak stays', () => {

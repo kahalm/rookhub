@@ -79,7 +79,6 @@
     "reviewNav": "Varyantta adım adım ilerle",
     "reviewEngine": "Motor",
     "reviewEngineTip": "Motor açık/kapalı (analiz tahtasındaki gibi) — bu cihazda hatırlanır",
-    "reviewEngineOffline": "Çevrimdışıyken motor yok — adım adım ilerleme yine çalışır",
     "openInAnalysis": "Analiz tahtasında aç",
     "reviewKeys": "← → varyantta adım adım ilerler, Home/End atlar; Boşluk/Enter = sonraki varyant",
     "openOnChessable": "Bu varyantı Chessable'da aç",

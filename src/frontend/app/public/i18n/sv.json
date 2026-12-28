@@ -79,7 +79,6 @@
     "reviewNav": "Stega genom linjen",
     "reviewEngine": "Motor",
     "reviewEngineTip": "Motor på/av (som på analysbrädet) — sparas på den här enheten",
-    "reviewEngineOffline": "Ingen motor offline — stegningen fungerar ändå",
     "openInAnalysis": "Öppna på analysbrädet",
     "reviewKeys": "← → stega genom linjen, Home/End hoppa; Mellanslag/Enter = nästa linje",
     "openOnChessable": "Öppna den här linjen på Chessable",

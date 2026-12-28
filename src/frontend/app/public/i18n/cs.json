@@ -79,7 +79,6 @@
     "reviewNav": "Procházet variantu",
     "reviewEngine": "Engine",
     "reviewEngineTip": "Engine zap./vyp. (jako na analytické šachovnici) — pamatuje se v tomto zařízení",
-    "reviewEngineOffline": "Offline bez enginu — procházení stále funguje",
     "openInAnalysis": "Otevřít na analytické šachovnici",
     "reviewKeys": "← → procházení varianty, Home/End skok; mezerník/Enter = další varianta",
     "openOnChessable": "Otevřít tuto variantu na Chessable",

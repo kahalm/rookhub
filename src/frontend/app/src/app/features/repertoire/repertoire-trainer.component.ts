@@ -72,6 +72,9 @@ import { joinTitleParts, titleHintQuery } from '../analysis/analysis-title.util'
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
+import { EngineToggleComponent } from '../../shared/engine-toggle/engine-toggle.component';
+import { PHONE_QUERY, mediaSignal } from '../../shared/layout/wide-media';
+import { TrainerSteps } from './repertoire-trainer-steps';
 
 
 const NO_COMMENTS: PlayedComment[] = [];
@@ -107,7 +110,7 @@ function saveShowComments(on: boolean): void {
   imports: [SpokenMovesDirective, IconLabelDirective,
     CommonModule, RouterLink, MatCardModule, MatButtonModule, MatButtonToggleModule,
     MatIconModule, MatProgressBarModule, MatTooltipModule, MatDialogModule, MatMenuModule, TranslatePipe, SanPipe, PuzzleBoardComponent,
-    LoadErrorComponent, RepertoireShareButtonComponent, MoveNavComponent, ReadingViewComponent, ReadingEngineDirective, LineBranchesComponent, CommentPartsComponent],
+    LoadErrorComponent, RepertoireShareButtonComponent, MoveNavComponent, ReadingViewComponent, ReadingEngineDirective, LineBranchesComponent, CommentPartsComponent, EngineToggleComponent],
   templateUrl: './repertoire-trainer.component.html',
   styleUrls: ['./repertoire-trainer.component.scss'],
 })
@@ -181,6 +184,8 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   // ===== Alternativen und kurzes Ansehen (#88) =====
 
   readonly peek = new TrainerPeek(() => this.session);
+  readonly steps = new TrainerSteps(() => this.session, this.peek, () => this.endPeek(), position => this.goToMove(position - 1));
+  readonly phone = mediaSignal(PHONE_QUERY);
   private branches: LineBranches | null = null;
   private branchOf: { line: ParsedGame; ply: number; branch: LineBranch | null } | null = null;
 
@@ -202,8 +207,8 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   get shownLabel(): string { return lineLabel(this.shownLine); }
   get shownMoves(): LineMoveToken[] { return this.peek.isOpen ? this.peek.moves : this.movesInLine; }
   get shownNovelty(): LineNovelty | null { return this.peek.isOpen ? this.peek.novelty : this.novelty; }
-  /** Halbzug, dessen Stellung angesehen wird; -1 = die Sitzung steht dort, wo sie steht. */
-  get activePly(): number { return this.peek.isOpen ? this.peek.ply - 1 : this.canReview ? this.reviewPly - 1 : -1; }
+  /** Halbzug, dessen Stellung angesehen wird oder an dessen Kommentar das Lernen hält; -1 = keiner davon. */
+  get activePly(): number { return this.peek.isOpen ? this.peek.ply - 1 : this.canReview ? this.reviewPly - 1 : this.phase === 'COMMENT' ? this.s.currentPly - 1 : -1; }
 
   /** Zug in der Zugliste angeklickt. */
   goToMove(ply: number): void {
@@ -333,8 +338,11 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   get wrongRevealed(): boolean { return this.s.wrongRevealed; }
   get learnComment(): string { return this.s.learnComment; }
   get learnWaits(): boolean { return this.s.learnWaits; }
-  get canStepBack(): boolean { return this.s.canStepBack; }
-  stepBack(): void { this.s.stepBack(); }
+  /** Hauptknopf der Leseansicht: weiter mit dem Lernen bzw. mit der nächsten Linie. */
+  get readingNextKey(): string {
+    return 'repertoireTrainer.' + (this.phase !== 'LINE_DONE' ? 'resumeLearning' : this.pendingRepeat ? 'repeatLine' : 'nextLine');
+  }
+  leaveReading(): void { if (this.phase === 'LINE_DONE') this.continueLine(); else this.toggleReading(); }
   get holdComment(): string { return this.s.holdComment; }
   get pendingRepeat(): boolean { return this.s.pendingRepeat; }
   get nextRepeatAt(): string | null { return this.s.nextRepeatAt; }

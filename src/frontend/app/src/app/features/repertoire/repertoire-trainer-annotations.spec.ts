@@ -165,7 +165,7 @@ describe('TrainerSession.playedComments (Kommentare zeigen, 0.893.0)', () => {
     s.start(lines);
     expect(s.playedComments).toEqual([]);
     s.onMove({ orig: 'e2' as any, dest: 'e4' as any });
-    expect(s.playedComments.map(c => [c.label, c.paragraphs.join()])).toEqual([['1. e4', 'Zentrum.']]);
+    expect(s.playedComments.map(c => [c.label, c.paragraphs.join()])).toEqual([['1.e4', 'Zentrum.']]);
     clock.advance(2000);
     expect(s.phase).toBe('PLAYING');                               // kein Halt
     const all = s.playedComments;

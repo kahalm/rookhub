@@ -79,7 +79,6 @@
     "reviewNav": "التنقل عبر الخط",
     "reviewEngine": "المحرك",
     "reviewEngineTip": "تشغيل/إيقاف المحرك (كما في رقعة التحليل) — يُحفظ على هذا الجهاز",
-    "reviewEngineOffline": "لا محرك دون اتصال — التنقل لا يزال يعمل",
     "openInAnalysis": "فتح في رقعة التحليل",
     "reviewKeys": "← → للتنقل عبر الخط، Home/End للقفز؛ Space/Enter = الخط التالي",
     "openOnChessable": "فتح هذا الخط على Chessable",

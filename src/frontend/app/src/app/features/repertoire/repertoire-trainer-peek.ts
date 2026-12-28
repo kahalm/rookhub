@@ -37,6 +37,13 @@ export class TrainerPeek {
   get inPlace(): boolean { return !!this.open?.inPlace; }
   /** In der laufenden Linie so weit vorn, wie es geht. */
   get atEnd(): boolean { const p = this.open; return !!p && !this.other && !p.comment && p.ply >= p.reach; }
+  /** Es kommt noch ein Zug, den {@link step} zeigen kann. */
+  get canStepOn(): boolean {
+    const p = this.open;
+    if (!p) return false;
+    if (p.comment) { const { parts, at } = p.comment; return parts.some((c, i) => i > at && !!c.move); }
+    return p.ply < (this.other ? p.line.moves.length : p.reach);
+  }
   get fen(): string { return this.commentMove?.fen ?? this.open!.line.fens[this.ply]; }
   get lastMove(): [Key, Key] | undefined {
     const c = this.commentMove;

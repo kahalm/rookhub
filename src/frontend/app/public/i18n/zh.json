@@ -79,7 +79,6 @@
     "reviewNav": "逐步浏览变化线",
     "reviewEngine": "引擎",
     "reviewEngineTip": "引擎开/关（与分析棋盘相同）— 在本设备上记住",
-    "reviewEngineOffline": "离线时没有引擎 — 仍可逐步浏览",
     "openInAnalysis": "在分析棋盘中打开",
     "reviewKeys": "← → 逐步浏览变化线，Home/End 跳转；空格/回车 = 下一条变化线",
     "openOnChessable": "在 Chessable 上打开这条变化线",
