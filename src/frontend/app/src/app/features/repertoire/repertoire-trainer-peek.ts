@@ -1,14 +1,20 @@
 import type { Key } from 'chessground/types';
 import type { ParsedGame } from '../../shared/pgn-viewer/pgn-parser';
+import type { CommentPart } from '../../shared/reading/reading.util';
 import type { LineNovelty } from './repertoire-learned-moves';
-import { LineMoveToken, commentParagraphs, lineMoveTokens, plyComment, plyPrettyLabel } from './repertoire-trainer-line-view.util';
+import { LineMoveToken, lineMoveTokens, plyPrettyLabel } from './repertoire-trainer-line-view.util';
 import type { TrainerSession } from './repertoire-trainer-session';
 
-interface Peeked { line: ParsedGame; ply: number; reach: number; novelty: LineNovelty | null; during: ParsedGame; fromReading: boolean }
+interface Peeked {
+  line: ParsedGame; ply: number; reach: number; novelty: LineNovelty | null; during: ParsedGame; fromReading: boolean;
+  /** Zug aus einem Kommentar, der statt der Stellung der Linie auf dem Brett steht. */
+  comment: { parts: readonly CommentPart[]; at: number } | null;
+  inPlace: boolean;
+}
 
 /**
- * Kurz woanders hinsehen (#88): eine frühere Stellung der laufenden Linie oder eine Alternative aus dem Repertoire. Die Sitzung ruht so
- * lange und geht danach genau dort weiter. In der laufenden Linie geht es nie über das hinaus, was schon in der Zugliste steht.
+ * Kurz woanders hinsehen (#88): eine frühere Stellung der laufenden Linie, eine Alternative aus dem Repertoire oder ein Zug aus einem
+ * Kommentar. Die Sitzung ruht so lange und geht danach genau dort weiter. In der laufenden Linie geht es nie über das hinaus, was schon in der Zugliste steht.
  */
 export class TrainerPeek {
   private at: Peeked | null = null;
@@ -25,14 +31,21 @@ export class TrainerPeek {
   get ply(): number { return this.open?.ply ?? 0; }
   get novelty(): LineNovelty | null { return this.open?.novelty ?? null; }
   get fromReading(): boolean { return !!this.open?.fromReading; }
-  get fen(): string { return this.open!.line.fens[this.ply]; }
+  /** Der angetippte Kommentarzug. */
+  get commentMove(): CommentPart | null { const c = this.open?.comment; return c ? c.parts[c.at] : null; }
+  /** Nur das Brett zeigt etwas anderes: der Kommentar, in dem man tippt, bleibt an seinem Platz. */
+  get inPlace(): boolean { return !!this.open?.inPlace; }
+  /** In der laufenden Linie so weit vorn, wie es geht. */
+  get atEnd(): boolean { const p = this.open; return !!p && !this.other && !p.comment && p.ply >= p.reach; }
+  get fen(): string { return this.commentMove?.fen ?? this.open!.line.fens[this.ply]; }
   get lastMove(): [Key, Key] | undefined {
+    const c = this.commentMove;
+    if (c?.from && c.to) return [c.from as Key, c.to as Key];
     const m = this.ply > 0 ? this.open!.line.moves[this.ply - 1] : undefined;
     return m ? [m.from as Key, m.to as Key] : undefined;
   }
   get moves(): LineMoveToken[] { return lineMoveTokens(this.line, this.open?.reach ?? 0, false); }
   get label(): string { return plyPrettyLabel(this.line, this.ply - 1); }
-  get comment(): string[] { return commentParagraphs(this.ply > 0 ? plyComment(this.line, this.ply - 1).replace(/\[%[^\]]*\]/g, '').trim() : ''); }
 
   /** Während „richtig“ oder „auch spielbar“ kurz stehen bleibt, geht es nicht: die Sitzung zieht gleich selbst weiter. */
   get available(): boolean {
@@ -46,15 +59,36 @@ export class TrainerPeek {
     const from = this.open;
     const reach = line === during ? s.movesInLine.length : Math.max(ply, from?.line === line ? from.reach : 0);
     if (!from) s.clearTimers();
-    this.at = { line, ply: Math.min(ply, reach), reach, novelty, during, fromReading: from?.fromReading ?? fromReading };
+    this.at = { line, ply: Math.min(ply, reach), reach, novelty, during, fromReading: from?.fromReading ?? fromReading, comment: null, inPlace: false };
   }
 
-  /** Blättern; in einer Alternative auch weiter in die Linie hinein. */
-  step(delta: number): void { this.to(this.ply + delta); }
+  /** Zug aus dem Kommentar zum Halbzug `ply` zeigen. Läuft die Linie noch, bleibt daneben alles, wie es ist. */
+  showCommentMove(line: ParsedGame, ply: number, parts: readonly CommentPart[], part: CommentPart, novelty: LineNovelty | null): void {
+    if (this.open?.line !== line) {
+      this.show(line, ply + 1, novelty);
+      if (this.open) this.open.inPlace = this.session().phase !== 'LINE_DONE';
+    }
+    const p = this.open, at = parts.indexOf(part);
+    if (!p || at < 0) return;
+    p.ply = Math.min(ply + 1, p.reach);
+    p.comment = { parts, at };
+  }
+
+  /** Blättern; in einer Alternative auch weiter in die Linie hinein, in einem Kommentar durch dessen Züge und davor wieder hinaus. */
+  step(delta: number): void {
+    const p = this.open, c = p?.comment;
+    if (!p || !c) { this.to(this.ply + delta); return; }
+    let at = c.at + delta;
+    while (c.parts[at] && !c.parts[at].move) at += delta;
+    if (c.parts[at]) c.at = at;
+    else if (delta < 0) { if (p.inPlace) this.close(); else p.comment = null; }
+  }
 
   to(ply: number): void {
     const p = this.open;
     if (!p) return;
+    p.comment = null;
+    p.inPlace = false;
     p.ply = Math.max(0, Math.min(ply, this.other ? p.line.moves.length : p.reach));
     p.reach = Math.max(p.reach, p.ply);
   }

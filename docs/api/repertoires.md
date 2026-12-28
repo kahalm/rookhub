@@ -175,11 +175,13 @@ chessable line".
 - **Alternativen** (`LineBranches`, `app-line-branches`): beim Lernen die Züge der letzten Verzweigung bis zum gezeigten Zug, je mit Zahl der Linien und
   der gelernten. Ein Klick zeigt die Stellung (`TrainerPeek`): die Sitzung ruht und geht danach dort weiter. „Diese Linie lernen“
   (`TrainerSession.jumpTo`) zieht eine noch nicht gelernte Linie mit diesem Zug vor, die laufende kommt danach von vorn.
+- **Züge in Kommentaren** (`LineComments`, `app-comment-parts`): zerlegt wie in der Leseansicht (`splitLineComment`); ein Klick zeigt die Stellung über
+  `TrainerPeek.showCommentMove`, die Sitzung ruht so lange.
 - **Leseansicht** (`TrainerReading`): beim Lernen jederzeit, solange stehen die Timer; `TrainerSession.resume` macht dort weiter. Nach der gelernten
   Linie von selbst, beim Abfragen nur auf Knopfdruck bei fertiger Linie.
 
 Tasten des Trainers (`repertoire-trainer-keys.ts`): Leertaste/Enter weiter, H Tipp, S überspringen, P pausieren, K Kommentare, nach einem Fehlzug
-M Mausrutscher und L Lösung zeigen, R Leseansicht, bei fertiger Linie ←/→/Pos1/Ende blättern, E Engine, A Analysebrett.
+M Mausrutscher und L Lösung zeigen, R Leseansicht, beim Lernen ← Zug zurück und → weiter, bei fertiger Linie ←/→/Pos1/Ende blättern, E Engine, A Analysebrett.
 
 ## Trainer: Reihenfolge der Linien (0.996.0)
 

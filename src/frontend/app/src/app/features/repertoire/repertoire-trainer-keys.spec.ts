@@ -1,6 +1,7 @@
 import { parsePgnText } from '../../shared/pgn-viewer/pgn-parser';
 import { TrainerKeyActions, handleTrainerKey } from './repertoire-trainer-keys';
 import { TrainerReading } from './repertoire-trainer-reading';
+import { LineComments } from './reading-comment.util';
 import { TrainerPeek } from './repertoire-trainer-peek';
 import { TrainerSession } from './repertoire-trainer-session';
 
@@ -90,7 +91,7 @@ describe('Tasten im Repertoire-Trainer', () => {
     s.mode = 'learn';
     s.learnSettings = { ...s.learnSettings, passes: 1 };
     s.start(parsePgnText(PGN));
-    expect(press('ArrowLeft')).withContext('am Anfang').toBeFalse();
+    expect([press('ArrowLeft'), press('ArrowRight')]).withContext('am Anfang').toEqual([false, false]);
     timers.shift()!(); move('e2', 'e4');
     expect(press('ArrowLeft')).toBeTrue();
     expect([s.phase, s.currentPly]).toEqual(['LEARN_SHOW', 0]);
@@ -101,6 +102,42 @@ describe('Tasten im Repertoire-Trainer', () => {
     expect(s.reviewPly).toBe(2);
     press('Home');
     expect(s.reviewPly).toBe(0);
+  });
+
+  it('Lernen: → = „Weiter“ wie die Leertaste, beim Kommentar, nach „Zug zurück“ und am Ende des Ansehens; ziehen muss man selbst', () => {
+    s.mode = 'learn';
+    s.start(parsePgnText(PGN.replace('1. e4 e5', '1. e4 {Zentrum.} e5 {Hält dagegen.}')));
+    expect([press('ArrowRight'), s.phase, press('ArrowRight')]).toEqual([true, 'PLAYING', false]);
+    move('e2', 'e4'); timers.shift()!();
+    expect(s.phase).toBe('COMMENT');
+    expect([press('ArrowRight'), s.phase]).toEqual([true, 'LEARN_SHOW']);
+    press('ArrowLeft'); press('ArrowLeft');
+    expect([s.phase, s.currentPly]).toEqual(['LEARN_SHOW', 0]);
+    expect([press('ArrowRight'), s.phase]).toEqual([true, 'PLAYING']);
+    move('e2', 'e4'); timers.shift()!();
+    page.peek.show(s.currentLine!, 1, null);
+    press('ArrowRight');
+    expect([page.peek.isOpen, page.peek.ply]).toEqual([true, 2]);
+    press('ArrowRight');
+    expect([page.peek.isOpen, s.phase]).withContext('wieder beim Lernen').toEqual([false, 'COMMENT']);
+    s.mode = 'quiz'; s.phase = 'COMMENT';
+    expect(press('ArrowRight')).withContext('nur beim Lernen').toBeFalse();
+  });
+
+  it('Züge im Kommentar: die Pfeile blättern durch sie, vor dem ersten geht es zurück zum Lernen', () => {
+    s.mode = 'learn';
+    const [line] = parsePgnText(PGN.replace('1. e4 e5', '1. e4 {Nach 1...c5 2.Nf3 d6 wird es sizilianisch.} e5'));
+    s.start([line]);
+    const parts = new LineComments().parts(line, 0), moves = parts.filter(p => p.move);
+    expect(moves.map(p => p.move)).toEqual(['1...c5', '2.Nf3', 'd6']);
+    page.peek.showCommentMove(line, 0, parts, moves[0], null);
+    expect([page.peek.inPlace, page.peek.commentMove, page.peek.fen]).toEqual([true, moves[0], moves[0].fen!]);
+    press('ArrowRight'); press('ArrowRight'); press('ArrowRight');
+    expect([page.peek.commentMove, page.peek.lastMove]).toEqual([moves[2], ['d7', 'd6']]);
+    press('ArrowLeft'); press('ArrowLeft');
+    expect(page.peek.commentMove).toBe(moves[0]);
+    press('ArrowLeft');
+    expect([page.peek.isOpen, s.phase, s.learnWaits]).toEqual([false, 'LEARN_SHOW', true]);
   });
 
   it('R = Leseansicht beim Lernen: das Lernen ruht und geht an derselben Stelle weiter', () => {

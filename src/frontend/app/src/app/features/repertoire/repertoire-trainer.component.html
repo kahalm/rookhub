@@ -324,11 +324,11 @@
                Neuer Zug = neuer Bereich, der wieder oben beginnt. -->
           @for (key of [commentKey]; track key) {
           <div class="side-comments panel">
-            @if (peek.isOpen) {
+            @if (peek.isOpen && !peek.inPlace) {
               @if (peek.ply > 0) {
                 <div class="ctx-comment peek-comment" role="status">
                   <div class="ctx-head"><mat-icon>visibility</mat-icon><span>{{ peek.label | san:'text' }}</span></div>
-                  @for (p of peek.comment; track $index) { <p>{{ p }}</p> } @empty { <p class="no-comment">{{ 'repertoireTrainer.noComment' | translate }}</p> }
+                  @if (commentParts(peek.ply - 1).length) { <p><app-comment-parts [parts]="commentParts(peek.ply - 1)" [active]="peek.commentMove" (pick)="pickCommentMove(peek.ply - 1, $event)" /></p> } @else { <p class="no-comment">{{ 'repertoireTrainer.noComment' | translate }}</p> }
                 </div>
               }
             } @else {
@@ -338,7 +338,7 @@
                   <mat-icon>chat_bubble</mat-icon>
                   <span>{{ holdLabel | san:'text' }}</span>
                 </div>
-                <p>{{ holdComment }}</p>
+                <p><app-comment-parts [parts]="commentParts(session.currentPly - 1)" [active]="peek.commentMove" (pick)="pickCommentMove(session.currentPly - 1, $event)" /></p>
               </div>
             }
             @if (mode === 'learn' && currentComment) {
@@ -347,9 +347,7 @@
                   <mat-icon>chat_bubble</mat-icon>
                   <span>{{ currentMovePrettyLabel | san:'text' }}</span>
                 </div>
-                @for (p of currentCommentParagraphs; track $index) {
-                  <p>{{ p }}</p>
-                }
+                <p><app-comment-parts [parts]="commentParts(session.currentPly)" [active]="peek.commentMove" (pick)="pickCommentMove(session.currentPly, $event)" /></p>
               </div>
             }
             <!-- „Kommentare zeigen" (0.893.0): Kommentar der zuletzt gespielten Züge während des Spiels, ohne Halt und ohne
@@ -360,9 +358,7 @@
                   <mat-icon>chat_bubble</mat-icon>
                   <span>{{ c.label | san:'spokenText' }}</span>
                 </div>
-                @for (p of c.paragraphs; track $index) {
-                  <p>{{ p }}</p>
-                }
+                <p><app-comment-parts [parts]="commentParts(c.ply)" [active]="peek.commentMove" (pick)="pickCommentMove(c.ply, $event)" /></p>
               </div>
             }
             }
@@ -391,14 +387,14 @@
             <div class="feedback learn">
               <p>{{ 'repertoireTrainer.learnShow' | translate: { move: (expectedDisplay | san) } }}</p>
               @if (learnWaits) {
-                <button mat-flat-button color="primary" class="learn-continue" (click)="onPlayClick(); $event.stopPropagation()" [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.continue' | translate), key: ('repertoireTrainer.keySpace' | translate) }" aria-keyshortcuts="Space Enter">{{ 'repertoireTrainer.continue' | translate }}</button>
+                <button mat-flat-button color="primary" class="learn-continue" (click)="onPlayClick(); $event.stopPropagation()" [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.continue' | translate), key: ('repertoireTrainer.keySpaceRight' | translate) }" aria-keyshortcuts="Space Enter ArrowRight">{{ 'repertoireTrainer.continue' | translate }}</button>
               }
             </div>
           }
 
           @if (phase === 'COMMENT') {
             <div class="comment-hold">
-              <button mat-flat-button color="primary" (click)="continueFromComment(); $event.stopPropagation()" [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.continue' | translate), key: ('repertoireTrainer.keySpace' | translate) }" aria-keyshortcuts="Space Enter">{{ 'repertoireTrainer.continue' | translate }}</button>
+              <button mat-flat-button color="primary" (click)="continueFromComment(); $event.stopPropagation()" [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.continue' | translate), key: ('repertoireTrainer.keySpaceRight' | translate) }" aria-keyshortcuts="Space Enter ArrowRight">{{ 'repertoireTrainer.continue' | translate }}</button>
             </div>
           }
 
@@ -513,7 +509,7 @@
                   </div>
                   @if (reviewBestLine) { <p class="best-line">{{ reviewBestLine | san:'text' }}</p> }
                 }
-                @if (reviewComment) { <p class="review-comment">{{ reviewComment }}</p> }
+                @if (reviewComment) { <p class="review-comment"><app-comment-parts [parts]="commentParts(reviewPly - 1)" [active]="peek.commentMove" (pick)="pickCommentMove(reviewPly - 1, $event)" /></p> }
                 <p class="tap-hint keys-hint">{{ 'repertoireTrainer.reviewKeys' | translate }}</p>
               </div>
               <!-- Beim Analysieren (Engine an / weggeblättert) führt ein Tipp aufs Brett NICHT weiter — dann kein „Aufs Brett tippen". -->

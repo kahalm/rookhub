@@ -321,8 +321,6 @@ export abstract class TrainerSessionState {
   /** Zug, zu dem {@link holdComment} gehört (der zuletzt gespielte Gegnerzug). */
   get holdLabel(): string { return plyPrettyLabel(this.currentLine, this.currentPly - 1); }
 
-  get currentCommentParagraphs(): string[] { return commentParagraphs(this.currentComment); }
-
   /** Menschenlesbares Label des aktuellen Halbzugs, z. B. „3. exd5" oder „2… d6". */
   get currentMovePrettyLabel(): string { return plyPrettyLabel(this.currentLine, this.currentPly); }
 

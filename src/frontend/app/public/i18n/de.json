@@ -26,6 +26,7 @@
     "lineDone": "Linie fertig",
     "withKey": "{{label}} (Taste {{key}})",
     "keySpace": "Leertaste",
+    "keySpaceRight": "Leertaste oder →",
     "stepBack": "Zug zurück",
     "lineLearned": "Linie gelernt",
     "reading": "Leseansicht",

@@ -33,7 +33,9 @@ import { LearnSettings, readLearnSettings } from './repertoire-learn-settings';
 import { TrainerReading } from './repertoire-trainer-reading';
 import { ReadingViewComponent } from '../../shared/reading/reading-view.component';
 import { ReadingEngineDirective } from '../games/reading-engine.directive';
-import { splitLineComment } from './reading-comment.util';
+import { LineComments, splitLineComment } from './reading-comment.util';
+import { CommentPartsComponent } from '../../shared/reading/comment-parts.component';
+import type { CommentPart } from '../../shared/reading/reading.util';
 import { LearnedMoves, LineNovelty } from './repertoire-learned-moves';
 import { BranchMove, LineBranch, LineBranches } from './repertoire-line-branches';
 import { LineBranchesComponent } from './line-branches.component';
@@ -105,7 +107,7 @@ function saveShowComments(on: boolean): void {
   imports: [SpokenMovesDirective, IconLabelDirective,
     CommonModule, RouterLink, MatCardModule, MatButtonModule, MatButtonToggleModule,
     MatIconModule, MatProgressBarModule, MatTooltipModule, MatDialogModule, MatMenuModule, TranslatePipe, SanPipe, PuzzleBoardComponent,
-    LoadErrorComponent, RepertoireShareButtonComponent, MoveNavComponent, ReadingViewComponent, ReadingEngineDirective, LineBranchesComponent],
+    LoadErrorComponent, RepertoireShareButtonComponent, MoveNavComponent, ReadingViewComponent, ReadingEngineDirective, LineBranchesComponent, CommentPartsComponent],
   templateUrl: './repertoire-trainer.component.html',
   styleUrls: ['./repertoire-trainer.component.scss'],
 })
@@ -186,7 +188,7 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   get branch(): LineBranch | null {
     const line = this.shownLine;
     if (this.mode !== 'learn' || !line) return null;
-    const ply = this.reading.isOpen ? this.reading.ply - 1 : this.peek.isOpen ? this.peek.ply - 1
+    const ply = this.reading.isOpen ? this.reading.ply - 1 : this.peek.isOpen && !this.peek.inPlace ? this.peek.ply - 1
       : this.canReview ? this.reviewPly - 1 : this.movesInLine.length - 1;
     if (this.branchOf?.line !== line || this.branchOf.ply !== ply) {
       this.branches ??= new LineBranches(this.allLines, l => this.colorOf(l), l => !!this.sr.stateOf(lineKeyOf(l))?.inPool);
@@ -208,6 +210,16 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
     if (this.peek.isOpen) this.peek.to(ply + 1);
     else if (this.canReview) this.reviewTo(ply + 1);
     else this.peek.show(this.s.currentLine!, ply + 1, this.novelty);
+  }
+
+  private readonly comments = new LineComments();
+  /** Kommentar zum Halbzug der gezeigten Linie, in Text und Züge zerlegt. */
+  commentParts(ply: number): readonly CommentPart[] { return this.comments.parts(this.shownLine, ply); }
+
+  /** Zug in einem Kommentar angeklickt. */
+  pickCommentMove(ply: number, part: CommentPart): void {
+    this.peek.showCommentMove(this.shownLine!, ply, this.commentParts(ply), part, this.shownNovelty);
+    this.syncReviewEngine();
   }
 
   /** Zug aus der Liste der Alternativen. */
@@ -334,11 +346,10 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   get currentLineChapter(): string { return this.s.currentLineChapter; }
   get movesInLine(): LineMoveToken[] { return this.s.movesInLine; }
   get currentComment(): string { return this.s.currentComment; }
-  get currentCommentParagraphs(): string[] { return this.s.currentCommentParagraphs; }
   get currentMovePrettyLabel(): string { return this.s.currentMovePrettyLabel; }
   get holdLabel(): string { return this.s.holdLabel; }
   /** Wechselt mit jedem Zug und nach dem Halt beim Gegnerzug: der Kommentarbereich beginnt dann wieder oben. */
-  get commentKey(): string { return `${this.qIndex}:${this.s.currentPly}:${this.phase === 'COMMENT'}:${this.peek.isOpen ? this.peek.ply : ''}`; }
+  get commentKey(): string { return `${this.qIndex}:${this.s.currentPly}:${this.phase === 'COMMENT'}:${this.peek.isOpen && !this.peek.inPlace ? this.peek.ply : ''}`; }
   get userColorName(): 'white' | 'black' { return this.s.userColorName; }
   /** Die laufende Linie — zugleich die Kennung der Aufgabe fürs Brett (`[taskKey]`). */
   get currentLine() { return this.s.currentLine; }

@@ -4115,6 +4115,7 @@
     "lineDone": "Változat kész",
     "withKey": "{{label}} (billentyű: {{key}})",
     "keySpace": "szóköz",
+    "keySpaceRight": "szóköz vagy →",
     "stepBack": "Lépés vissza",
     "lineLearned": "Változat megtanulva",
     "reading": "Olvasónézet",

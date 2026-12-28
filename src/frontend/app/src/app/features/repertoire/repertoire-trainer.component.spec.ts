@@ -535,12 +535,12 @@ describe('RepertoireTrainerComponent (line mode, due-strict pool)', () => {
     // currentPly=3 = Schwarz-Halbzug d6, an dem der Kommentar hängt.
     (c as any).session.currentPly = 3;
     expect(c.currentComment).toContain('Philidor Defence');
-    expect(c.currentCommentParagraphs.length).toBe(1);
+    expect(c.commentParts(c.session.currentPly).length).toBeGreaterThan(0);
     expect(c.currentMovePrettyLabel).toBe('2… d6');
     // Am nächsten Halbzug (d4, Ply 4) gibt es keinen Kommentar mehr.
     (c as any).session.currentPly = 4;
     expect(c.currentComment).toBe('');
-    expect(c.currentCommentParagraphs).toEqual([]);
+    expect(c.commentParts(c.session.currentPly)).toEqual([]);
     expect(c.currentMovePrettyLabel).toBe('3. d4');
   });
 

@@ -52,6 +52,18 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
     expect(el.querySelector('.learn-continue')).not.toBeNull();   // Halt bis zum Weitertippen bleibt
   });
 
+  it('Züge im Kommentar sind Knöpfe: der Tipp zeigt ihre Stellung, der Kommentar bleibt stehen, und das Lernen geht danach dort weiter', async () => {
+    const el = await render('[Event "Rep"]\n[White "1.e4"]\n[Black "Chapter A"]\n\n1. e4 {Nach 1...c5 2.Nf3 wird es sizilianisch.} e5 2. Nf3 *');
+    const c = lastFixture!.componentInstance, card = el.querySelector('.ctx-comment')!, before = c.fen;
+    const moves = [...card.querySelectorAll<HTMLButtonElement>('.cmt-move')];
+    expect(moves.map(m => m.textContent)).toEqual(['1...c5', '2.Nf3']);
+    moves[1].click(); lastFixture!.detectChanges();
+    expect(c.fen.split(' ')[0]).toBe('rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R');
+    expect([c.isPlayable, el.querySelector('.ctx-comment') === card, moves[1].classList.contains('active')]).toEqual([false, true, true]);
+    el.querySelector<HTMLButtonElement>('.peek-end')!.click(); lastFixture!.detectChanges();
+    expect([c.peek.isOpen, c.phase, c.fen]).toEqual([false, 'LEARN_SHOW', before]);
+  });
+
   it('Halt beim Kommentar des Gegnerzugs: nur dieser Kommentar, der nächste eigene Zug bleibt verdeckt', async () => {
     const el = await render('[Event "Rep"]\n[White "1.e4"]\n[Black "Chapter A"]\n\n1. e4 e5 {Hält das Zentrum.} 2. Nf3 {Greift e5 an.} *');
     const s = (lastFixture!.componentInstance as unknown as { session: { phase: string; holdComment: string; currentPly: number } }).session;

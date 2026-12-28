@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { CommentPartsComponent } from './comment-parts.component';
 import { ReadingCursor } from './reading-cursor';
 import { CommentSplitter, ucisTo } from './reading.util';
 
@@ -7,15 +8,8 @@ import { CommentSplitter, ucisTo } from './reading.util';
   selector: 'app-comment-text',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `@for (p of parts(); track $index) {@if (p.move) {<button type="button" class="cmt-move" (click)="cursor().show(p)">{{ p.move }}</button>} @else {<span [class.heading]="p.heading">{{ p.text }}</span>}}`,
-  styles: [`
-    :host { white-space: pre-line; }
-    .heading { display: block; font-weight: 600; }
-    .cmt-move { display: inline; padding: 0 4px; border: 0; border-radius: 4px; font: inherit; color: inherit; cursor: pointer;
-      background: color-mix(in srgb, currentColor 12%, transparent); }
-    .cmt-move:hover { background: color-mix(in srgb, currentColor 22%, transparent); }
-    .cmt-move:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 1px; }
-  `],
+  imports: [CommentPartsComponent],
+  template: `<app-comment-parts [parts]="parts()" (pick)="cursor().show($event)" />`,
 })
 export class CommentTextComponent {
   readonly cursor = input.required<ReadingCursor>();

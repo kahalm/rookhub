@@ -26,6 +26,7 @@
     "lineDone": "Line complete",
     "withKey": "{{label}} (key {{key}})",
     "keySpace": "Space",
+    "keySpaceRight": "Space or →",
     "stepBack": "Move back",
     "lineLearned": "Line learned",
     "reading": "Reading view",

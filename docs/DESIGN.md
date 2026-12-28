@@ -1879,12 +1879,15 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Kopfzeile der Leseansicht als `compact` (Pillen in einer Zeile).
 - **Repertoire-Trainer, kurz woanders hinsehen** (#88): Jeder Zug der Zugliste und jede Alternative ist anklickbar und zeigt ihre Stellung; das
   Lernen ruht so lange. Hauptknopf „Weiter lernen“ (Leertaste, Tipp aufs Brett), bei einer Alternative daneben „Diese Linie lernen“. In der
-  laufenden Linie geht es nie über die Zugliste hinaus, sonst stünde die Lösung da.
+  laufenden Linie geht es nie über die Zugliste hinaus, sonst stünde die Lösung da. Auch Züge in Kommentaren sind anklickbar
+  (`app-comment-parts`, wie in der Leseansicht): nur das Brett wechselt, der Kommentar bleibt stehen, der gezeigte Zug ist in Primär
+  hinterlegt; ←/→ gehen durch die Züge des Kommentars.
 - **Repertoire-Trainer, Leseansicht** (#88): Nach einer gelernten Linie geht `app-reading-view` von selbst auf, beim Lernen steht der Knopf
   „Leseansicht“ (`menu_book`) immer in der Aktionszeile, beim Abfragen erst bei fertiger Linie (sonst stünde die Lösung da). Darüber eine Zeile:
   „Linie gelernt“ und Name, was neu ist, rechts der Schalter und EIN Hauptknopf („Nächste Linie“ bzw. „Weiter lernen“). Bekannte Züge
   sind wie in der Zugliste des Trainers blass (`known`). „Im Analysebrett öffnen“ und „Teilen“ stehen unter dem Brett, am Handy unter Extras.
 - **Tastenkürzel im Repertoire-Trainer**: Jeder Knopf mit Taste nennt sie im Tooltip („Mausrutscher (Taste M)“) und in `aria-keyshortcuts`;
+  beim Lernen ist → dasselbe wie „Weiter“ (Gegenstück zu ← „Zug zurück“), gezogen wird trotzdem selbst.
   `app-move-nav` mit `keys`, wenn die Seite auch mit den Pfeiltasten blättert.
 - Repertoire-Trainer (d3): Kopf = Name des Repertoires, „Repertoire-Trainer“ leise daneben; **Reihenfolge der Linien**
   (0.996.0, löst den Umschalter „Häufigste Linien zuerst“ ab) als beschrifteter Rahmenknopf `.order-btn` (`sort` + die
@@ -2701,6 +2704,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 |---|---|---|---|---|
 | 2026-12-27 | 1.226.0 | Turnierseite: geteilte Turniere bekommen eine Vorschaukarte mit Name, Termin, Ort und Bedenkzeit, „Nicht mehr ausgeschrieben“ als rote Marke (8.2) | Der Link zeigte ein leeres Brett, das nichts über das Turnier sagt | TODO G4, Claude |
 | 2026-12-27 | 1.225.0 · Woodpecker | Zyklus mit vertauschten Farben: Schalter am Start, ⋮-Eintrag für jeden zweiten Zyklus, Hinweis in Karte, Tabelle, Kachel und Löser; Kommentar nur zusammen mit der Originalstellung (5.12, 8.1) | Kommentare nennen Felder und Farben der Vorlage, neben dem gespiegelten Brett wären sie falsch | Issue 36 |
+| 2026-12-28 | offen | RookHub, Repertoire-Trainer: Züge in Kommentaren anklickbar, → = „Weiter“ beim Lernen (8.1) | Varianten im Kommentar ließen sich nur in der Leseansicht ansehen; ← ging zurück, vorwärts ging nur die Leertaste | Issue #88 |
 | 2026-12-28 | offen | RookHub, Repertoire-Trainer: Aufbau wie der Gesamtbaum (Felder, Symbolknöpfe), Alternativen mit Lernstand, Züge anklickbar (8.1) | Knöpfe und Hinweise nahmen dem Kommentar den Platz; der Satz „schon gelernt“ sagte weniger als eine Liste | Issue #88 |
 | 2026-12-28 | offen | RookHub, Repertoire-Trainer: „Zug zurück“ beim Lernen, neue Züge gegen gelernte Linien abgegrenzt, Leseansicht beim Lernen und nach der gelernten Linie, Tasten an jedem Knopf (8.1) | Ein zu schnell gemachter Zug ließ sich nicht noch einmal ansehen; was an einer Linie neu ist, war nicht zu sehen | Issue #88 |
 | 2026-12-27 | offen | RookHub, Repertoire-Trainer: „Lernen einstellen“ mit Portionen und Wiederholungen, Statuszeile im Lern-Modus (8.1) | Mehrere Züge am Stück lernen; die Vorgabe bleibt Zug für Zug | Issue #88 |

@@ -26,6 +26,7 @@
     "lineDone": "Linija gotova",
     "withKey": "{{label}} (tipka {{key}})",
     "keySpace": "razmaknica",
+    "keySpaceRight": "razmaknica ili →",
     "stepBack": "Potez natrag",
     "lineLearned": "Linija naučena",
     "reading": "Prikaz za čitanje",
