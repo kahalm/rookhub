@@ -1872,6 +1872,10 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 - **Repertoire-Trainer, Zug zurück und Neues abgrenzen** (#88): Beim Lernen steht „Zug zurück“ (`undo`) immer als erster Knopf der Aktionszeile,
   ohne Ziel gesperrt (`disabledInteractive`). In der Zugliste sind Züge aus schon gelernten Linien blass, neue kräftig, der erste neue fett und
   mit `--rh-info` unterstrichen; darunter sagt `.novelty` (`call_split`), ab wo es neu ist und was dort schon gelernt ist.
+- **Repertoire-Trainer, Leseansicht** (#88): Nach einer gelernten Linie geht `app-reading-view` von selbst auf, beim Lernen steht der Knopf
+  „Leseansicht“ (`menu_book`) immer in der Aktionszeile, beim Abfragen erst bei fertiger Linie (sonst stünde die Lösung da). Darüber eine Zeile:
+  „Linie gelernt“ und Name, was neu ist, rechts der Schalter und EIN Hauptknopf („Nächste Linie“ bzw. „Weiter lernen“). Bekannte Züge
+  sind wie in der Zugliste des Trainers blass (`known`). „Im Analysebrett öffnen“ und „Teilen“ stehen unter dem Brett, am Handy unter Extras.
 - **Tastenkürzel im Repertoire-Trainer**: Jeder Knopf mit Taste nennt sie im Tooltip („Mausrutscher (Taste M)“) und in `aria-keyshortcuts`;
   `app-move-nav` mit `keys`, wenn die Seite auch mit den Pfeiltasten blättert.
 - Repertoire-Trainer (d3): Kopf = Name des Repertoires, „Repertoire-Trainer“ leise daneben; **Reihenfolge der Linien**
@@ -2689,7 +2693,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 |---|---|---|---|---|
 | 2026-12-27 | 1.226.0 | Turnierseite: geteilte Turniere bekommen eine Vorschaukarte mit Name, Termin, Ort und Bedenkzeit, „Nicht mehr ausgeschrieben“ als rote Marke (8.2) | Der Link zeigte ein leeres Brett, das nichts über das Turnier sagt | TODO G4, Claude |
 | 2026-12-27 | 1.225.0 · Woodpecker | Zyklus mit vertauschten Farben: Schalter am Start, ⋮-Eintrag für jeden zweiten Zyklus, Hinweis in Karte, Tabelle, Kachel und Löser; Kommentar nur zusammen mit der Originalstellung (5.12, 8.1) | Kommentare nennen Felder und Farben der Vorlage, neben dem gespiegelten Brett wären sie falsch | Issue 36 |
-| 2026-12-28 | offen | RookHub, Repertoire-Trainer: „Zug zurück“ beim Lernen, neue Züge gegen gelernte Linien abgegrenzt, Tasten an jedem Knopf (8.1) | Ein zu schnell gemachter Zug ließ sich nicht noch einmal ansehen; was an einer Linie neu ist, war nicht zu sehen | Issue #88 |
+| 2026-12-28 | offen | RookHub, Repertoire-Trainer: „Zug zurück“ beim Lernen, neue Züge gegen gelernte Linien abgegrenzt, Leseansicht beim Lernen und nach der gelernten Linie, Tasten an jedem Knopf (8.1) | Ein zu schnell gemachter Zug ließ sich nicht noch einmal ansehen; was an einer Linie neu ist, war nicht zu sehen | Issue #88 |
 | 2026-12-27 | offen | RookHub, Repertoire-Trainer: „Lernen einstellen“ mit Portionen und Wiederholungen, Statuszeile im Lern-Modus (8.1) | Mehrere Züge am Stück lernen; die Vorgabe bleibt Zug für Zug | Issue #88 |
 | 2026-12-27 | offen | RookHub, Repertoire-Trainer: fester Bildschirm, nur Kommentare rollen; am Handy Kommentar unter dem Brett, Nebenaktionen als Symbole, Reihenfolge im ⋮ (8.1) | Lange Kommentare schoben „Weiter“ aus dem Bild, und beim Halt nach dem Gegnerzug stand der nächste eigene Zug schon da | Issue #88 |
 | 2026-12-27 | 1.224.1 | RookHub, Endspieltrainer: Lagezeile mit festem Platz, Brett unter 360 px Breite kleiner, Blätterknöpfe der Anleitung unter 220 px Breite schmaler (8.1) | Knöpfe sprangen bei jedem Zug um eine Zeile; Hauptknopf lag bei 320 × 640 unter dem Bild; Dialog rollte bei 200 % seitlich | Review 27.12., Claude |

@@ -164,6 +164,13 @@ export abstract class TrainerLearnMode extends TrainerSessionState {
     else this.enterLearnShow(true);
   }
 
+  /** Nach einer Unterbrechung (`clearTimers`) dort weiter, wo man war; ein gezeigter Zug bleibt bis zum Weitertippen stehen. */
+  resume(): void {
+    if (this.phase === 'LEARN_SHOW') this.learnHold = true;
+    else if (this.phase === 'PLAYING' && this.oppMoving) { this.advanceToUserMove(); return; }
+    this.hooks.changed();
+  }
+
   // ===== Lern-Modus =====
 
   /** Kommentar eines gerade gespielten Gegnerzugs dauerhaft anzeigen (COMMENT), bis der User „Weiter" bestätigt. */

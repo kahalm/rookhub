@@ -1,4 +1,5 @@
 import { isBoardHotkey } from '../../shared/keyboard.util';
+import type { TrainerReading } from './repertoire-trainer-reading';
 import type { TrainerSession } from './repertoire-trainer-session';
 
 /** Was die Seite selbst zu den Tasten beiträgt; alles andere macht die Sitzung. */
@@ -10,11 +11,13 @@ export interface TrainerKeyActions {
   reviewEngineAvailable: boolean;
   toggleReviewEngine(): void;
   analysisLink: string | null;
+  reading: TrainerReading;
+  toggleReading(): void;
 }
 
 /** Leertaste/Enter = „Weiter" (wie Klick/Tippen); „h" = Tipp, „s" = Linie überspringen, „p" = Linie pausieren,
  *  „k" = Kommentare zeigen an/aus; nach einem Fehlzug „m" = Mausrutscher, „l" = Lösung zeigen; bei fertiger Linie „e" = Engine,
- *  „a" = Analysebrett;
+ *  „a" = Analysebrett; „r" = Leseansicht (offen gehören ihr Pfeile und „e");
  *  beim Lernen ← = Zug zurück; im „Linie fertig"-Kasten ←/→/Pos1/Ende = durch die Linie klicken. */
 export function handleTrainerKey(e: KeyboardEvent, s: TrainerSession, page: TrainerKeyActions): void {
   if (!isBoardHotkey(e)) return;
@@ -23,7 +26,10 @@ export function handleTrainerKey(e: KeyboardEvent, s: TrainerSession, page: Trai
 
 /** `true`, wenn die Taste etwas bewirkt hat. */
 function press(key: string, s: TrainerSession, page: TrainerKeyActions): boolean {
+  const reading = page.reading.isOpen;
+  if (reading && !['s', 'p', 'a', 'r', ' ', 'Spacebar', 'Enter'].includes(key)) return false;
   switch (key) {
+    case 'r': return page.reading.available && (page.toggleReading(), true);
     case 'ArrowLeft':
       if (s.canStepBack) { s.stepBack(); return true; }
       return s.canReview && (s.reviewStep(-1), true);
@@ -42,6 +48,7 @@ function press(key: string, s: TrainerSession, page: TrainerKeyActions): boolean
       window.open(page.analysisLink, '_blank', 'noopener');
       return true;
     case ' ': case 'Spacebar': case 'Enter':
+      if (reading && s.phase !== 'LINE_DONE') { page.toggleReading(); return true; }
       if (s.phase === 'FEEDBACK' && s.outcome === 'wrong' && s.wrongRevealed) { s.continueAfterWrong(); return true; }
       return s.tap();
     default: return false;

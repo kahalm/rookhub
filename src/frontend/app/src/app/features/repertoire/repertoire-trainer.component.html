@@ -1,5 +1,5 @@
 <div class="trainer">
-  <div class="bar">
+  <div class="bar" [class.reading-hide]="reading.isOpen">
     <!-- Offline führt „Zurück" zur Liste (die Detail-Seite braucht den Server). -->
     <a mat-button [routerLink]="offlineSession ? ['/repertoires'] : ['/repertoires', repertoireId]"><mat-icon>arrow_back</mat-icon> {{ 'common.back' | translate }}</a>
     <!-- d3-rk-trainer-leer-zwei-aktionen: Name des Repertoires als Titel (Weiß/Schwarz/Endspiel sahen gleich aus),
@@ -196,7 +196,47 @@
       }
     </mat-card>
 
-    <div *ngSwitchDefault class="play" (click)="onPlayClick()">
+    <ng-container *ngSwitchDefault>
+    @if (reading.isOpen) {
+    <!-- Leseansicht (#88): nach einer gelernten Linie von selbst, beim Lernen jederzeit auf Zuruf. -->
+    <section class="reading">
+      <div class="reading-head">
+        <div class="reading-about">
+          <p class="reading-title">@if (reading.learned) { <mat-icon>done_all</mat-icon><b>{{ 'repertoireTrainer.lineLearned' | translate }}</b> }
+            <span class="reading-line">{{ currentLineLabel | san:'text' }}</span></p>
+          @if (readingNote; as n) {
+            <p class="novelty"><mat-icon>call_split</mat-icon><span>{{ n.key | translate: n.params | san:'text' }}</span></p>
+          }
+        </div>
+        <button mat-stroked-button class="reading-toggle comments-on" aria-pressed="true" aria-keyshortcuts="R" (click)="toggleReading()"
+                [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.reading' | translate), key: 'R' }">
+          <mat-icon>check</mat-icon>{{ 'repertoireTrainer.reading' | translate }}
+        </button>
+        @if (phase === 'LINE_DONE') {
+          <button mat-flat-button color="primary" class="reading-next" (click)="continueLine()" aria-keyshortcuts="Space Enter"
+                  [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ((pendingRepeat ? 'repertoireTrainer.repeatLine' : 'repertoireTrainer.nextLine') | translate), key: ('repertoireTrainer.keySpace' | translate) }">
+            {{ (pendingRepeat ? 'repertoireTrainer.repeatLine' : 'repertoireTrainer.nextLine') | translate }}
+          </button>
+        } @else {
+          <button mat-flat-button color="primary" class="reading-next" (click)="toggleReading()" aria-keyshortcuts="Space Enter"
+                  [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.resumeLearning' | translate), key: ('repertoireTrainer.keySpace' | translate) }">
+            {{ 'repertoireTrainer.resumeLearning' | translate }}
+          </button>
+        }
+      </div>
+      <app-reading-view appReadingEngine [cursor]="reading.cursor" [flipped]="userColorName === 'black'" [split]="splitComment"
+                        [known]="novelty?.known ?? null" [extras]="readingExtras" />
+      <ng-template #readingExtras>
+        <div class="reading-extras">
+          @if (analysisLink; as link) {
+            <a mat-button class="to-analysis" [href]="link" target="_blank" rel="noopener" [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.openInAnalysis' | translate), key: 'A' }" aria-keyshortcuts="A"><mat-icon>open_in_new</mat-icon>{{ 'repertoireTrainer.openInAnalysis' | translate }}</a>
+          }
+          <app-repertoire-share-button kind="text" [target]="shareTarget" [offline]="offlineSession" />
+        </div>
+      </ng-template>
+    </section>
+    } @else {
+    <div class="play" (click)="onPlayClick()">
       <app-puzzle-board
         [taskKey]="currentLine" [fen]="fen" [orientation]="userColorName"
         [turnColor]="boardTurn"
@@ -423,6 +463,12 @@
                   <mat-icon>pause_circle</mat-icon><span class="action-label">{{ 'repertoireTrainer.pauseLine' | translate }}</span>
                 </button>
               }
+              @if (reading.available) {
+                <button mat-stroked-button class="reading-toggle" aria-pressed="false" aria-keyshortcuts="R" (click)="toggleReading(); $event.stopPropagation()"
+                        [matTooltip]="'repertoireTrainer.readingTip' | translate">
+                  <mat-icon>menu_book</mat-icon><span class="action-label">{{ 'repertoireTrainer.reading' | translate }}</span>
+                </button>
+              }
               @if (canToggleComments) {
                 <!-- 0.893.0: Schalter wie „Häufigste zuerst“ (Häkchen + aria-pressed), gemerkt je Gerät, Taste K -->
                 <button mat-stroked-button class="comments-toggle" aria-keyshortcuts="K" [class.comments-on]="showComments" [attr.aria-pressed]="showComments"
@@ -479,6 +525,8 @@
         </div>
       </div>
     </div>
+    }
+    </ng-container>
   </ng-container>
 
   <!-- Nach der Stellungs-Sitzung: nächstes Repertoire, nach dem letzten zurück zum Gesamtbaum. -->

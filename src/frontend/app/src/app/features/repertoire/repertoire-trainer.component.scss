@@ -115,10 +115,17 @@
       .side-task > .comment-hold { flex: 1 1 0; min-width: 0; align-items: stretch; }
       .comment-hold .tap-hint { display: none; }
       .side-task > .trainer-actions { flex: 0 1 auto; margin: 0 0 0 auto; }
-      .trainer-actions .back-btn, .trainer-actions .skip-btn, .trainer-actions .pause-btn, .trainer-actions .comments-toggle { min-width: 44px; padding: 0 12px; }
-      .trainer-actions .back-btn mat-icon, .trainer-actions .skip-btn mat-icon, .trainer-actions .pause-btn mat-icon, .trainer-actions .comments-toggle mat-icon { margin: 0; }
+      .trainer-actions .back-btn, .trainer-actions .reading-toggle, .trainer-actions .skip-btn, .trainer-actions .pause-btn, .trainer-actions .comments-toggle { min-width: 44px; padding: 0 12px; }
+      .trainer-actions .back-btn mat-icon, .trainer-actions .reading-toggle mat-icon, .trainer-actions .skip-btn mat-icon, .trainer-actions .pause-btn mat-icon, .trainer-actions .comments-toggle mat-icon { margin: 0; }
       .action-label { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
         clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+    }
+    /* Neben fünf Symbolen (je 44 px) bleiben „Weiter“ hier 64 px. */
+    @media (max-width: 379.98px) {
+      .side-task { column-gap: 4px; }
+      .side-task > .trainer-actions { gap: 4px; }
+      .comment-hold button { min-width: 0; padding: 0 4px; }
+      .side-task > .tap-hint { flex-basis: 100%; }
     }
     /* a1-rk-trainer-ultrawide-brett: Breitbild-Stufe (DESIGN 4.1) — Seite im breiten Token, Brett bis zur
      * Fensterhöhe (≤ 1 100 px), Seitenspalte daneben ≤ 640 px, beides mittig. */
@@ -209,6 +216,28 @@
     .eval-depth { font-size: 12px; opacity: .7; }
     .best-line { margin: 4px 0 0; font-size: 13px; overflow-wrap: anywhere; }
     .review-comment { margin: 6px 0 0; font-size: 13px; white-space: pre-line; }
+
+/* Leseansicht im Trainer (#88) */
+:host { --reading-around: 350px; }
+:host-context(.app-fullscreen) { --reading-around: 250px; }
+app-reading-view { --reading-board: clamp(300px, calc(100vh - var(--reading-around)), 640px); }
+.reading-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.reading-about { flex: 1; min-width: 0; }
+.reading-title { display: flex; align-items: center; gap: 6px; margin: 0; }
+.reading-title mat-icon { flex: none; color: var(--rh-success); }
+.reading-title b { flex: none; }
+.reading-line { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reading-head .novelty { margin: 4px 0 0; }
+.reading-head button { flex: none; }
+.reading-extras { display: flex; flex-wrap: wrap; gap: 4px; }
+@media (max-width: 2399.98px) { .trainer:has(app-reading-view.columns) { max-width: min(var(--page-max-width-columns), 96vw); } }
+@media (min-width: 2400px) { app-reading-view { --reading-board: clamp(400px, calc(100vh - var(--reading-around)), 1040px); } }
+@media (max-width: 599.98px) {
+  .trainer:has(app-reading-view) { padding: 0; }
+  .reading-head { flex: none; flex-wrap: wrap; margin: 0; padding: 4px 12px; }
+  .reading-about { flex-basis: 100%; }
+  .reading-toggle, .reading-next { flex: 1 1 0 !important; }
+}
 
 /* App-Vollbild (Host-Klasse auf app-root): Seitenkopf weg — das Brett bekommt den Platz. */
 :host-context(.app-fullscreen) .bar { display: none; }

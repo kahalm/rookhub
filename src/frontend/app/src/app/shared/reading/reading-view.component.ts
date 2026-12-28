@@ -67,11 +67,11 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
             <button mat-icon-button type="button" class="beside" [class.on]="!inText()" [attr.aria-pressed]="!inText()" (click)="toggleInText()"
                     [appIconLabel]="'reading.commentBeside' | translate"><mat-icon>chat_bubble_outline</mat-icon></button>
           }
-          @if (engine(); as e) { <app-engine-toggle [on]="e.on()" (toggled)="toggleEngine(e)" /> }
+          @if (engine(); as e) { <app-engine-toggle key="E" [on]="e.on()" (toggled)="toggleEngine(e)" /> }
           @if (!phone() && !inDialog) { <app-board-layout-menu /> }
         </div>
         <div class="steps">
-          <app-move-nav [atStart]="c.atStart()" [atEnd]="c.atEnd()" (first)="c.first()" (previous)="c.previous()" (next)="c.next()" (last)="c.last()" />
+          <app-move-nav keys [atStart]="c.atStart()" [atEnd]="c.atEnd()" (first)="c.first()" (previous)="c.previous()" (next)="c.next()" (last)="c.last()" />
         </div>
       </div>
       @if (layout() === 'below') { <ng-container [ngTemplateOutlet]="commentBox" /> }
@@ -101,7 +101,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
       </div>
       @if (!phone() && layout() === 'beside' && ((commented() && !inText()) || engine()?.on())) { <app-height-handle [box]="info" [withEngine]="!!engine()?.on()" /> }
       @if (!phone() || shownTab() === 'moves') {
-        <div class="box moves-box"><app-reading-moves [cursor]="c" [split]="split()" [inText]="!phone() && inText()" [single]="phone()" /></div>
+        <div class="box moves-box"><app-reading-moves [cursor]="c" [known]="known()" [split]="split()" [inText]="!phone() && inText()" [single]="phone()" /></div>
       }
       @if (phone() && extras(); as more) {
         <div class="box extras" [class.off]="shownTab() !== 'more'"><ng-container [ngTemplateOutlet]="more" /></div>
@@ -209,6 +209,9 @@ export class ReadingViewComponent {
   /** Was zur Stellung noch dazugehört: breit unter dem Brett, am Handy im Reiter „Extras“. */
   readonly extras = input<TemplateRef<unknown> | null>(null);
 
+  /** Je Halbzug der Hauptlinie: schon aus anderen Linien bekannt. Diese stehen blass da, am ersten neuen beginnt die Marke. */
+  readonly known = input<readonly boolean[] | null>(null);
+
   readonly engine = signal<ReadingEngine | null>(null);
 
   readonly phone = mediaSignal(PHONE_QUERY);
@@ -268,7 +271,8 @@ export class ReadingViewComponent {
 
   onKeyDown(event: KeyboardEvent): void {
     if (!isBoardHotkey(event, this.host)) return;
-    const c = this.cursor();
+    const c = this.cursor(), engine = this.engine();
+    if (event.key.toLowerCase() === 'e' && engine) { event.preventDefault(); this.toggleEngine(engine); return; }
     const action = { ArrowLeft: () => c.previous(), ArrowRight: () => c.next(), Home: () => c.first(), End: () => c.last() }[event.key];
     if (!action) return;
     event.preventDefault();

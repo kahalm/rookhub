@@ -25,7 +25,7 @@ type Piece = { kind: 'move'; index: number; number: boolean } | { kind: 'text'; 
     <ng-template #mv let-id="id" let-i="i" let-number="number">
       @let m = cursor().lines()[id].moves[i];
       @let here = id === cursor().lineId() && i === cursor().index();
-      <button type="button" class="m" [class.active]="here" [attr.aria-current]="here ? 'true' : null" (click)="cursor().goTo(id, i)">
+      <button type="button" class="m" [class.active]="here" [class.old]="id === 0 && known()?.[i]" [class.branch]="id === 0 && i === firstNew()" [attr.aria-current]="here ? 'true' : null" (click)="cursor().goTo(id, i)">
         {{ (number === null ? m.san : label(m, number)) | san:'text' }}
         @if (m.comment && !inText()) { <i class="dot" role="img" [attr.aria-label]="'reading.hasComment' | translate"></i> }
         @if (single() && m.alternatives.length) { <span class="fork"><mat-icon aria-hidden="true">call_split</mat-icon>{{ m.alternatives.length }}</span> }
@@ -77,6 +77,8 @@ type Piece = { kind: 'move'; index: number; number: boolean } | { kind: 'text'; 
       font-weight: 500; text-align: left; cursor: pointer; }
     .m:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
     .m.active { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
+    .m.old:not(.active) { opacity: 0.6; }
+    .m.branch { font-weight: 700; text-decoration: underline 2px var(--rh-info); text-underline-offset: 4px; }
     .dot { display: inline-block; width: 6px; height: 6px; margin-left: 4px; border-radius: 50%; background: var(--mat-sys-primary); vertical-align: middle; }
     .m.active .dot { background: currentColor; }
     .fork { margin-left: 6px; font-size: 0.75rem; color: var(--mat-sys-on-surface-variant); }
@@ -103,6 +105,8 @@ export class ReadingMovesComponent {
   readonly split = input<CommentSplitter>(text => [{ text }]);
   readonly inText = input(false);
   readonly single = input(false);
+  readonly known = input<readonly boolean[] | null>(null);
+  readonly firstNew = computed(() => this.known()?.indexOf(false) ?? -1);
 
   readonly label = moveLabel;
   readonly start = lineStart;

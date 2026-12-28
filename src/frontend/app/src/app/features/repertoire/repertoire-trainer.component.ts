@@ -30,6 +30,10 @@ import { OfflineTrainerSettings, getRepertoireOffline, refreshRepertoireOffline,
 import { DEFAULT_LINE_ORDER, LineOrder, effectiveLineOrder, lineOrderLabelKey, readLegacyFrequencyOrder } from './repertoire-line-order';
 import { LearnSettingsDialogComponent } from './learn-settings-dialog.component';
 import { LearnSettings, readLearnSettings } from './repertoire-learn-settings';
+import { TrainerReading } from './repertoire-trainer-reading';
+import { ReadingViewComponent } from '../../shared/reading/reading-view.component';
+import { ReadingEngineDirective } from '../games/reading-engine.directive';
+import { splitLineComment } from './reading-comment.util';
 import { LearnedMoves, LineNovelty } from './repertoire-learned-moves';
 import { openTrainOrderDialog } from './train-order-dialog.component';
 import { OfflineQueueService } from '../../core/offline-queue.service';
@@ -65,6 +69,8 @@ import { SanPipe } from '../../shared/chess/san.pipe';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
 
+interface NoveltyNote { key: string; params: { move: string; others: string } }
+
 const NO_COMMENTS: PlayedComment[] = [];
 
 /** „Kommentare zeigen" (0.893.0) merkt sich ebenfalls das Gerät; Vorgabe aus. */
@@ -98,7 +104,7 @@ function saveShowComments(on: boolean): void {
   imports: [SpokenMovesDirective, IconLabelDirective,
     CommonModule, RouterLink, MatCardModule, MatButtonModule, MatButtonToggleModule,
     MatIconModule, MatProgressBarModule, MatTooltipModule, MatDialogModule, MatMenuModule, TranslatePipe, SanPipe, PuzzleBoardComponent,
-    LoadErrorComponent, RepertoireShareButtonComponent, MoveNavComponent],
+    LoadErrorComponent, RepertoireShareButtonComponent, MoveNavComponent, ReadingViewComponent, ReadingEngineDirective],
   templateUrl: './repertoire-trainer.component.html',
   styleUrls: ['./repertoire-trainer.component.scss'],
 })
@@ -130,9 +136,11 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   private readonly sr = new TrainerSrSync({
     repertoireId: () => this.repertoireId, training: () => this.training, queue: () => this.offlineQueue,
   });
+  readonly reading = new TrainerReading(() => this.session, line => this.rawByLine.get(line));
+  readonly splitComment = splitLineComment;
   /** Das Abspielen der Linien (Phasen, Timer, Zugurteil). */
   readonly session = new TrainerSession({
-    changed: () => { this.syncReviewEngine(); this.cdr.markForCheck(); },
+    changed: () => { this.reading.sessionChanged(); this.syncReviewEngine(); this.cdr.markForCheck(); },
     colorOf: line => this.colorOf(line),
     lineLearned: key => {
       this.sr.promoteLearned(key);
@@ -167,9 +175,14 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   }
 
   /** „Neu ab 9… Ld7, schon gelernt: 9… b6“, sobald der Zug in der Zugliste steht. */
-  get noveltyNote(): { key: string; params: { move: string; others: string } } | null {
+  get noveltyNote(): NoveltyNote | null {
+    return this.novelty && (this.movesInLine.at(-1)?.ply ?? -1) >= this.novelty.from ? this.readingNote : null;
+  }
+
+  /** Dasselbe für die Leseansicht, dort steht ohnehin die ganze Linie. */
+  get readingNote(): NoveltyNote | null {
     const n = this.novelty, line = this.s.currentLine;
-    if (!n || !line || (this.movesInLine.at(-1)?.ply ?? -1) < n.from) return null;
+    if (!n || !line) return null;
     const others = n.others.slice(0, 4).map(san => prettyMoveLabel(line.fens[0], san, n.from)).join(', ') + (n.others.length > 4 ? ' …' : '');
     return { key: others ? 'repertoireTrainer.newFromOthers' : 'repertoireTrainer.newFrom', params: { move: plyPrettyLabel(line, n.from), others } };
   }
@@ -373,6 +386,13 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   reviewTo(ply: number): void { this.s.reviewTo(ply); }
   reviewStep(delta: number): void { this.s.reviewStep(delta); }
 
+  /** Leseansicht auf/zu (Taste R). */
+  toggleReading(): void {
+    this.reading.toggle();
+    this.syncReviewEngine();
+    this.cdr.markForCheck();
+  }
+
   toggleReviewEngine(): void {
     if (!this.reviewEngineAvailable) return;
     this.reviewEngineOn = !this.reviewEngineOn;
@@ -383,7 +403,7 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
 
   /** Engine nur im „Linie fertig"-Kasten mit eingeschaltetem Schalter; sonst aus (bei jedem Zustandswechsel abgeglichen). */
   private syncReviewEngine(): void {
-    const want = this.s.canReview && this.reviewEngineOn && this.reviewEngineAvailable && !this.destroyed;
+    const want = this.s.canReview && !this.reading.isOpen && this.reviewEngineOn && this.reviewEngineAvailable && !this.destroyed;
     this.reviewEngine.sync(want ? this.s.viewFen : null);
   }
 
@@ -407,7 +427,7 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
     const line = this.s.currentLine;
     if (!line) return null;
     return lineShareTarget({ repertoireId: this.repertoireId, repertoireName: this.repertoireName, game: line,
-      raw: this.rawByLine.get(line), ply: this.phase === 'LINE_DONE' ? this.reviewPly : this.s.currentPly,
+      raw: this.rawByLine.get(line), ply: this.reading.isOpen ? this.reading.ply : this.phase === 'LINE_DONE' ? this.reviewPly : this.s.currentPly,
       flipped: this.userColorName === 'black' });
   };
 
@@ -832,6 +852,7 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
     this.s.clearTimers();
     this.learnedMoves = null;
     this.noveltyOf = null;
+    this.reading.reset();
     const now = Date.now();
     const usable = playableLines(this.lineSet, this.singleLineKey);
     const againstOpponent = !!this.opponent && !this.offlineSession;
@@ -935,6 +956,7 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
     this.dialog.open<LearnSettingsDialogComponent, void, LearnSettings>(LearnSettingsDialogComponent,
       { width: '420px', maxWidth: '94vw', autoFocus: 'dialog' }).afterClosed().subscribe(s => {
       if (!s || this.destroyed) return;
+      this.reading.close();
       this.s.useLearnSettings(s);
       this.cdr.markForCheck();
     });

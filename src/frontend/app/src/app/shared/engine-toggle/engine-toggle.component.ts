@@ -12,7 +12,7 @@ import { IconLabelDirective } from '../icon-label/icon-label.directive';
   imports: [MatButtonModule, MatIconModule, TranslatePipe, IconLabelDirective],
   template: `
     <button mat-icon-button type="button" class="engine-toggle" [class.on]="on()" [attr.aria-pressed]="on()" (click)="toggled.emit()"
-            [appIconLabel]="'repertoire.mergedTree.engine' | translate"><mat-icon>memory</mat-icon></button>
+            [appIconLabel]="('repertoire.mergedTree.engine' | translate) + (key() ? ' (' + key() + ')' : '')" [attr.aria-keyshortcuts]="key() || null"><mat-icon>memory</mat-icon></button>
   `,
   styles: [`
     :host { flex: none; }
@@ -21,5 +21,7 @@ import { IconLabelDirective } from '../icon-label/icon-label.directive';
 })
 export class EngineToggleComponent {
   readonly on = input.required<boolean>();
+  /** Taste, mit der die Seite sie schaltet; steht im Hinweis. */
+  readonly key = input('');
   readonly toggled = output<void>();
 }

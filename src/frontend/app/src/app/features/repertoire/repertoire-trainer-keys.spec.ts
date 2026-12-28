@@ -1,5 +1,6 @@
 import { parsePgnText } from '../../shared/pgn-viewer/pgn-parser';
 import { TrainerKeyActions, handleTrainerKey } from './repertoire-trainer-keys';
+import { TrainerReading } from './repertoire-trainer-reading';
 import { TrainerSession } from './repertoire-trainer-session';
 
 describe('Tasten im Repertoire-Trainer', () => {
@@ -12,10 +13,11 @@ describe('Tasten im Repertoire-Trainer', () => {
   beforeEach(() => {
     timers = []; calls = [];
     s = new TrainerSession({
-      changed: () => {}, colorOf: () => 'w', lineLearned: () => {}, lineReviewed: () => {}, wrongMove: () => {}, retryAfterWrong: () => {},
+      changed: () => page?.reading.sessionChanged(), colorOf: () => 'w', lineLearned: () => {}, lineReviewed: () => {}, wrongMove: () => {}, retryAfterWrong: () => {},
     }, { setTimeout: fn => { timers.push(fn); return fn; }, clearTimeout: t => { timers = timers.filter(x => x !== t); } });
     page = {
       canPause: true, pauseLine: () => calls.push('pause'), canToggleComments: true, toggleShowComments: () => calls.push('kommentare'),
+      reading: new TrainerReading(() => s, () => undefined), toggleReading: () => page.reading.toggle(),
       reviewEngineAvailable: true, toggleReviewEngine: () => calls.push('engine'), analysisLink: '/analysis',
     };
   });
@@ -50,10 +52,50 @@ describe('Tasten im Repertoire-Trainer', () => {
     expect([s.phase, s.currentPly]).toEqual(['LEARN_SHOW', 0]);
     press(' '); move('e2', 'e4'); timers.shift()!(); timers.shift()!(); timers.shift()!(); move('g1', 'f3');
     expect(s.phase).toBe('LINE_DONE');
+    press('r');   // die Leseansicht liegt darüber
     press('ArrowLeft');
     expect(s.reviewPly).toBe(2);
     press('Home');
     expect(s.reviewPly).toBe(0);
+  });
+
+  it('R = Leseansicht beim Lernen: das Lernen ruht und geht an derselben Stelle weiter', () => {
+    s.mode = 'learn';
+    s.start(parsePgnText(PGN));
+    expect(press('r')).toBeTrue();
+    expect([page.reading.isOpen, timers.length, page.reading.ply]).toEqual([true, 0, 1]);
+    expect([press('ArrowLeft'), press('k')]).withContext('gehört der Leseansicht').toEqual([false, false]);
+    press(' ');
+    expect([page.reading.isOpen, s.phase, s.learnWaits]).toEqual([false, 'LEARN_SHOW', true]);
+    press(' '); move('e2', 'e4');
+    press('r'); press('r');
+    expect([s.oppMoving, timers.length]).withContext('die Antwort kommt noch').toEqual([true, 1]);
+    timers.shift()!();
+    expect(s.currentPly).toBe(2);
+  });
+
+  it('nach der gelernten Linie geht die Leseansicht von selbst auf, mit der nächsten wieder zu', () => {
+    s.mode = 'learn';
+    s.learnSettings = { ...s.learnSettings, passes: 2 };
+    s.start(parsePgnText(PGN + '\n' + PGN));
+    const through = () => { while (s.phase !== 'LINE_DONE') { if (s.dests.size) { const m = s.currentLine!.moves[s.currentPly]; move(m.from, m.to); } else timers.shift()!(); } };
+    through();
+    expect(page.reading.isOpen).withContext('ein Durchgang fehlt noch').toBeFalse();
+    press(' '); through();
+    expect([page.reading.isOpen, page.reading.ply]).toEqual([true, 3]);
+    page.reading.cursor.previous();
+    press('r');
+    expect([page.reading.isOpen, s.reviewPly]).toEqual([false, 2]);
+    press('r'); press(' ');
+    expect([page.reading.isOpen, s.qIndex, s.phase]).toEqual([false, 1, 'LEARN_SHOW']);
+  });
+
+  it('beim Abfragen gibt es die Leseansicht erst bei fertiger Linie, und sie geht nicht von selbst auf', () => {
+    s.start(parsePgnText(PGN));
+    expect(press('r')).toBeFalse();
+    s.currentPly = 3; s.phase = 'LINE_DONE'; page.reading.sessionChanged();
+    expect(page.reading.isOpen).toBeFalse();
+    expect(press('r')).toBeTrue();
   });
 
   it('E = Engine und A = Analysebrett nur bei fertiger Linie; P und K immer, nie mit Strg', () => {

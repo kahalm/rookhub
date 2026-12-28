@@ -173,9 +173,11 @@ chessable line".
   Ansehen bleibt der Zug dann stehen, bis man weitertippt; aus dem Gedächtnis wird er noch einmal gespielt.
 - **Was ist neu** (`LearnedMoves.novelty`): Vergleich je Farbe und Stellung mit den Linien im Pool. Anzeige erst, wenn der erste neue Zug auf dem
   Brett steht.
+- **Leseansicht** (`TrainerReading`): beim Lernen jederzeit, solange stehen die Timer; `TrainerSession.resume` macht dort weiter. Nach der gelernten
+  Linie von selbst, beim Abfragen nur auf Knopfdruck bei fertiger Linie.
 
 Tasten des Trainers (`repertoire-trainer-keys.ts`): Leertaste/Enter weiter, H Tipp, S überspringen, P pausieren, K Kommentare, nach einem Fehlzug
-M Mausrutscher und L Lösung zeigen, bei fertiger Linie ←/→/Pos1/Ende blättern, E Engine, A Analysebrett.
+M Mausrutscher und L Lösung zeigen, R Leseansicht, bei fertiger Linie ←/→/Pos1/Ende blättern, E Engine, A Analysebrett.
 
 ## Trainer: Reihenfolge der Linien (0.996.0)
 

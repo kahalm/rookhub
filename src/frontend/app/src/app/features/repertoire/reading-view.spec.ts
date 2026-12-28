@@ -162,7 +162,7 @@ describe('ReadingViewComponent', () => {
   it('alle Symbolknöpfe der Zugleiste tragen einen Namen', () => {
     const { el } = make();
     expect([...el.querySelectorAll('.nav button')].map(b => b.getAttribute('aria-label')))
-      .toEqual(['reading.commentBeside', 'pgnViewer.nav.first', 'pgnViewer.nav.previous', 'pgnViewer.nav.next', 'pgnViewer.nav.last']);
+      .toEqual(['reading.commentBeside', 'pgnViewer.nav.first (pgnViewer.nav.keyHome)', 'pgnViewer.nav.previous (←)', 'pgnViewer.nav.next (→)', 'pgnViewer.nav.last (pgnViewer.nav.keyEnd)']);
   });
 
   it('ohne Kommentare entfallen Kasten, Schalter und am Handy der Reiter', () => {
