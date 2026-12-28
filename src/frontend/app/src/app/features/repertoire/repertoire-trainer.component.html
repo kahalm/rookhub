@@ -34,6 +34,13 @@
            die Einstellung geladen ist (sonst stünde kurz die Vorgabe da).
            d3-rk-trainer-symbolknoepfe-ohne-text: beschriftet statt nacktem Symbol; Einstellungen und das gefährliche
            „Fortschritt zurücksetzen“ (zuletzt, rot) im ⋮ (DESIGN 5.4/5.5). -->
+      @if (phase !== 'EMPTY' && learnChaptersLabel; as l) {
+        <button mat-stroked-button class="order-btn chapters-btn" (click)="openLearnChapters()"
+                [matTooltip]="'repertoireTrainer.learnChapters.title' | translate"
+                [attr.aria-label]="('repertoireTrainer.learnChapters.title' | translate) + ': ' + (l.key | translate: l)">
+          <mat-icon>bookmark</mat-icon><span class="order-label">{{ l.key | translate: l }}</span>
+        </button>
+      }
       @if (showOrderButton) {
         <button mat-stroked-button class="order-btn" (click)="openOrder()"
                 [matTooltip]="'repertoire.trainOrder.change' | translate"
@@ -51,6 +58,9 @@
         @if (showOrderButton) {
           <!-- Nur am Handy (dort steht der Knopf nicht in der Leiste, damit der Kommentar unters Brett passt). -->
           <button mat-menu-item class="order-item" (click)="openOrder()"><mat-icon>sort</mat-icon>{{ 'repertoire.trainOrder.title' | translate }}: {{ lineOrderLabelKey | translate }}</button>
+        }
+        @if (learnChaptersLabel; as l) {
+          <button mat-menu-item class="chapters-item" [class.order-item]="phase !== 'EMPTY'" (click)="openLearnChapters()"><mat-icon>bookmark</mat-icon>{{ 'repertoireTrainer.learnChapters.title' | translate }}: {{ l.key | translate: l }}</button>
         }
         <button mat-menu-item class="learn-settings-item" (click)="openLearnSettings()"><mat-icon>school</mat-icon>{{ 'repertoireTrainer.learnSettings.title' | translate }}</button>
         <button mat-menu-item (click)="openConfig()"><mat-icon>tune</mat-icon>{{ 'srConfig.title' | translate }}</button>
@@ -131,11 +141,17 @@
         </div>
       } @else if (mode === 'learn') {
         <mat-icon>school</mat-icon>
-        <p>{{ 'repertoireTrainer.nothingToLearn' | translate }}</p>
+        <p>{{ (openElsewhere ? 'repertoireTrainer.learnChapters.selectionDone' : 'repertoireTrainer.nothingToLearn') | translate }}</p>
         <div class="msg-actions">
+          @if (openElsewhere) {
+          <button mat-flat-button color="primary" class="more-chapters" (click)="openLearnChapters()">
+            <mat-icon>bookmark</mat-icon> {{ 'repertoireTrainer.learnChapters.choose' | translate }}
+          </button>
+          } @else {
           <button mat-flat-button color="primary" (click)="setMode('quiz')">
             <mat-icon>fitness_center</mat-icon> {{ 'repertoireTrainer.switchToQuiz' | translate }}
           </button>
+          }
         </div>
       } @else {
       <mat-icon>{{ nextDueAt ? 'schedule' : 'school' }}</mat-icon>
@@ -191,6 +207,9 @@
         <button mat-flat-button color="primary" (click)="setMode('quiz')">
           <mat-icon>fitness_center</mat-icon> {{ 'repertoireTrainer.switchToQuiz' | translate }}
         </button>
+        @if (openElsewhere) {
+          <button mat-stroked-button class="more-chapters" (click)="openLearnChapters()">{{ 'repertoireTrainer.learnChapters.choose' | translate }}</button>
+        }
       } @else {
         <p>{{ 'repertoireTrainer.done' | translate: { correct: correct, total: sessionUserMoves } }}</p>
         <button mat-flat-button color="primary" (click)="restart()">{{ 'repertoireTrainer.again' | translate }}</button>

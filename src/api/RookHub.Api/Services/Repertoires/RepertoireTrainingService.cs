@@ -88,7 +88,7 @@ public class RepertoireTrainingService
         // Ein Wert, den die Liste nicht (mehr) kennt, gilt als „nichts gewählt“ — das Frontend fällt auf die Vorgabe.
         var pref = await _db.RepertoireTrainingPrefs.AsNoTracking()
             .Where(p => p.UserId == userId && p.RepertoireId == repertoireId)
-            .Select(p => new { p.LineOrder, p.ChapterColorsJson }).FirstOrDefaultAsync(ct);
+            .Select(p => new { p.LineOrder, p.ChapterColorsJson, p.SkippedChaptersJson }).FirstOrDefaultAsync(ct);
         var lineOrder = pref?.LineOrder;
         return new SrConfigDto(effective, userLevels ?? DefaultLevels, repLevels, source)
         {
@@ -97,6 +97,7 @@ public class RepertoireTrainingService
             LineOrder = RepertoireLineOrders.IsValid(lineOrder) ? lineOrder : null,
             HasOpponent = RepertoireOpponentDto.Parse(rep.OpponentJson) is not null,
             ChapterColors = ReadChapterColors(pref?.ChapterColorsJson, withAuto: true),
+            SkippedChapters = ReadSkippedChapters(pref?.SkippedChaptersJson),
             RepertoireColor = RepertoireChapterColors.Parse(rep.Color)?.ToString(),
         };
     }
@@ -161,25 +162,53 @@ public class RepertoireTrainingService
             var opponentJson = await _db.Repertoires.Where(r => r.Id == repertoireId).Select(r => r.OpponentJson).FirstOrDefaultAsync(ct);
             if (!RepertoireLineOrders.IsValidFor(order, RepertoireOpponentDto.Parse(opponentJson) is not null)) return false;
         }
-        if (await UpsertLineOrderAsync(userId, repertoireId, order!, ct)) return true;
-        // Wettlauf auf dem Unique-Index (UserId, RepertoireId) — zwei Geräte stellen gleichzeitig um: den verworfenen
-        // Insert vergessen, die Zeile des anderen laden und den eigenen Wert hineinschreiben (der letzte gewinnt).
-        _db.ChangeTracker.Clear();
-        if (!await UpsertLineOrderAsync(userId, repertoireId, order!, ct))
-            throw new DbUpdateException("Line order could not be saved.");
+        await SavePrefAsync(userId, repertoireId, p => p.LineOrder = order!, ct);
         return true;
     }
 
+    /// <summary>Längster Kapitelname, der sich beim Lernen auslassen lässt.</summary>
+    public const int MaxSkippedChapterLength = 1000;
+
+    /// <summary>Kapitel, die DIESER Nutzer beim Lernen auslässt; die Liste ersetzt die gespeicherte, leer = alle lernen. null = kein
+    /// Lesezugriff (404), false = ungültig (Name fehlt oder zu lang, zu viele).</summary>
+    public async Task<bool?> SetSkippedChaptersAsync(int userId, int repertoireId, IReadOnlyCollection<string> chapters, CancellationToken ct = default)
+    {
+        if (!await CanTrainAsync(userId, repertoireId, ct)) return null;
+        if (chapters.Count > MaxChapterColors || chapters.Any(c => c is null || c.Length > MaxSkippedChapterLength)) return false;
+        var json = chapters.Count == 0 ? null : JsonSerializer.Serialize(chapters.Distinct(StringComparer.Ordinal));
+        await SavePrefAsync(userId, repertoireId, p => p.SkippedChaptersJson = json, ct);
+        return true;
+    }
+
+    private static List<string>? ReadSkippedChapters(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try { return JsonSerializer.Deserialize<List<string>>(json); }
+        catch (JsonException) { return null; }
+    }
+
+    /// <summary>Eine Einstellung in die Zeile (Nutzer, Repertoire) schreiben. Wettlauf auf dem Unique-Index — zwei Geräte stellen
+    /// gleichzeitig um: den verworfenen Insert vergessen, die Zeile des anderen laden und den eigenen Wert hineinschreiben
+    /// (der letzte gewinnt).</summary>
+    private async Task SavePrefAsync(int userId, int repertoireId, Action<RepertoireTrainingPref> set, CancellationToken ct)
+    {
+        if (await TrySavePrefAsync(userId, repertoireId, set, ct)) return;
+        _db.ChangeTracker.Clear();
+        if (!await TrySavePrefAsync(userId, repertoireId, set, ct))
+            throw new DbUpdateException("Training preference could not be saved.");
+    }
+
     /// <summary>false = der Insert stieß auf die Zeile eines parallelen Aufrufs.</summary>
-    private async Task<bool> UpsertLineOrderAsync(int userId, int repertoireId, string order, CancellationToken ct)
+    private async Task<bool> TrySavePrefAsync(int userId, int repertoireId, Action<RepertoireTrainingPref> set, CancellationToken ct)
     {
         var pref = await _db.RepertoireTrainingPrefs
             .FirstOrDefaultAsync(p => p.UserId == userId && p.RepertoireId == repertoireId, ct);
-        if (pref == null)
-            _db.RepertoireTrainingPrefs.Add(new RepertoireTrainingPref { UserId = userId, RepertoireId = repertoireId, LineOrder = order });
-        else { pref.LineOrder = order; pref.UpdatedAt = DateTime.UtcNow; }
+        var isNew = pref == null;
+        if (pref == null) _db.RepertoireTrainingPrefs.Add(pref = new RepertoireTrainingPref { UserId = userId, RepertoireId = repertoireId });
+        set(pref);
+        pref.UpdatedAt = DateTime.UtcNow;
         try { await _db.SaveChangesAsync(ct); return true; }
-        catch (DbUpdateException ex) when (pref == null && AuthService.IsUniqueViolation(ex)) { return false; }
+        catch (DbUpdateException ex) when (isNew && AuthService.IsUniqueViolation(ex)) { return false; }
     }
 
     /// <summary>Globale Nutzer-Intervalle der 9 Stufen (fällt auf die eingebauten Defaults zurück).</summary>

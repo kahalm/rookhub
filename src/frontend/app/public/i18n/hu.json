@@ -4152,6 +4152,21 @@
     "learnShow": "Jegyezd meg ezt a lépést: {{move}}",
     "learnPlay": "Most játszd le a mutatott lépést.",
     "learnRecall": "Játszd meg a lépést emlékezetből.",
+    "learnChapters": {
+      "title": "Tanulandó fejezetek",
+      "hint": "Új változatok csak ezekből a fejezetekből jönnek. A már megtanultakat továbbra is kikérdezi.",
+      "onlyQuick": "Csak Quickstarter",
+      "withoutQuick": "Quickstarter nélkül",
+      "all": "Minden fejezet",
+      "open": "Megtanulandó változatok: {{n}}",
+      "done": "Minden megtanulva",
+      "none": "Nincs kiválasztott fejezet",
+      "allChapters": "Minden fejezet",
+      "some": "{{n}} / {{total}} fejezet",
+      "selectionDone": "A kiválasztott fejezetekben mindent megtanultál.",
+      "choose": "Fejezetek kiválasztása",
+      "saveFailed": "A fejezetválasztást nem sikerült menteni."
+    },
     "learnSettings": {
       "title": "Tanulás beállítása",
       "size": "Lépések adagonként",

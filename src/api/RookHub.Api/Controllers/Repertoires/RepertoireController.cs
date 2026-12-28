@@ -295,6 +295,16 @@ public class RepertoireController : BaseApiController
         return res is null ? RepertoireNotFound() : res.Value ? NoContent() : BadRequest(new { message = "Invalid chapter colors." });
     }
 
+    /// <summary>Kapitel, die der Trainer beim Lernen auslässt <c>{ chapters: [Name] }</c> — je Nutzer und Repertoire (Besitzer ODER
+    /// Freigabe-Empfänger); ersetzt die Liste, leer = alle lernen. Gelesen mit <c>GET …/training/config</c>
+    /// (<c>skippedChapters</c>). 404 ohne Lesezugriff, 400 ungültig.</summary>
+    [HttpPut("{id:int}/training/skipped-chapters")]
+    public async Task<IActionResult> SetSkippedChapters(int id, [FromBody] SetSkippedChaptersRequest req, CancellationToken ct)
+    {
+        var res = await _training.SetSkippedChaptersAsync(GetUserId(), id, req.Chapters, ct);
+        return res is null ? RepertoireNotFound() : res.Value ? NoContent() : BadRequest(new { message = "Invalid chapters." });
+    }
+
     /// <summary>Pausiert/aktiviert Linien (Kapitel = alle seine Linien-Schlüssel) — pausierte Linien
     /// fallen NICHT in den Übungspool. 404 nicht eigenes Repertoire.</summary>
     [HttpPost("{id:int}/training/pause")]

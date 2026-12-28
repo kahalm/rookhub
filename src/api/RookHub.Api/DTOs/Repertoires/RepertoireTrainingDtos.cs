@@ -119,6 +119,9 @@ public record SrConfigDto(
     /// (1.020.2) — schlägt die Auto-Erkennung. Vorher nur im localStorage des Geräts.</summary>
     public Dictionary<string, string>? ChapterColors { get; init; }
 
+    /// <summary>Kapitel, die beim Lernen ausgelassen werden (Wahl DIESES Nutzers); <c>null</c> = keine.</summary>
+    public List<string>? SkippedChapters { get; init; }
+
     /// <summary>Festgelegte Farbe des Repertoires (<c>w</c>/<c>b</c>), <c>null</c> = automatisch.</summary>
     public string? RepertoireColor { get; init; }
 }
@@ -129,6 +132,13 @@ public class SetChapterColorsRequest
 {
     [Required]
     public Dictionary<string, string> Colors { get; set; } = new();
+}
+
+/// <summary>Setzt die beim Lernen ausgelassenen Kapitel (ersetzt die gespeicherte Liste; leer = alle Kapitel lernen).</summary>
+public class SetSkippedChaptersRequest
+{
+    [Required]
+    public List<string> Chapters { get; set; } = new();
 }
 
 /// <summary>Setzt die Reihenfolge der Linien im Trainer für den anfragenden Nutzer und dieses Repertoire.</summary>

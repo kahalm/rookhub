@@ -40,6 +40,9 @@ import { LearnedMoves, LineNovelty } from './repertoire-learned-moves';
 import { BranchMove, LineBranch, LineBranches } from './repertoire-line-branches';
 import { ReadingMovesComponent } from '../../shared/reading/reading-moves.component';
 import { LearnTextCursor, LineReadings } from './repertoire-trainer-text';
+import { LearnChapter, learnChapters, uniqueLines, withoutChapters } from './learn-chapters';
+import { openLearnChaptersDialog } from './learn-chapters-dialog.component';
+import { linesInChapter } from './repertoire-trainer.util';
 import { LineBranchesComponent } from './line-branches.component';
 import { TrainerPeek } from './repertoire-trainer-peek';
 import { openTrainOrderDialog } from './train-order-dialog.component';
@@ -202,7 +205,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     const ply = this.reading.isOpen ? this.reading.ply - 1 : this.peek.isOpen && !this.peek.inPlace ? this.peek.ply - 1
       : this.canReview ? this.reviewPly - 1 : this.movesInLine.length - 1;
     if (this.branchOf?.line !== line || this.branchOf.ply !== ply) {
-      this.branches ??= new LineBranches(this.allLines, l => this.colorOf(l), l => !!this.sr.stateOf(lineKeyOf(l))?.inPool);
+      this.branches ??= new LineBranches(uniqueLines(this.learnScope, l => this.colorOf(l)), l => this.colorOf(l), l => !!this.sr.stateOf(lineKeyOf(l))?.inPool);
       this.branchOf = { line, ply, path: this.branches.path(line, ply, this.colorOf(line), this.s.currentLine, this.reading.isOpen) };
     }
     return this.branchOf.path;
@@ -598,6 +601,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
           this.sr.setSrLevels(cached.config);
           // Offline gibt es keine Gegner-Sitzung (die Reihung käme vom Server): ein gewähltes „Nach dem Gegner" fällt auf die Vorgabe.
           this.lineOrder = effectiveLineOrder(cached.lineOrder, readLegacyFrequencyOrder());
+          this.skippedChapters = new Set(cached.skippedChapters);
           void this.initSession(cached.pgn, cached.states);
         } else {
           this.loadError = err ?? true;
@@ -629,15 +633,19 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     if (!config) {
       // Server-Einstellungen nicht zu haben: was die Offline-Kopie weiß, sonst Vorgabe/Geräte-Schalter (steht schon).
       const cached = getRepertoireOffline(this.repertoireId);
-      if (cached) this.lineOrder = effectiveLineOrder(cached.lineOrder, readLegacyFrequencyOrder(), this.storedOpponentSession);
+      if (cached) {
+        this.lineOrder = effectiveLineOrder(cached.lineOrder, readLegacyFrequencyOrder(), this.storedOpponentSession);
+        this.skippedChapters = new Set(cached.skippedChapters);
+      }
       return {};
     }
     this.lineOrder = effectiveLineOrder(config.lineOrder, readLegacyFrequencyOrder(), this.storedOpponentSession);
+    this.skippedChapters = new Set(config.skippedChapters);
     // Kapitelfarben aus dem Konto (1.020.2): nach dem Abmelden bzw. auf einem neuen Gerät sonst wieder die Auto-Erkennung.
     const recolored = storeRepertoireColor(this.repertoireId, config.repertoireColor);
     if ((mergeChapterColorsFromServer(this.repertoireId, config.chapterColors) || recolored) && this.allLines.length)
       this.chapterColors = chapterColorsOf(this.repertoireId, this.allLines);
-    return { ...this.useLevels(config), lineOrder: config.lineOrder ?? null };
+    return { ...this.useLevels(config), lineOrder: config.lineOrder ?? null, skippedChapters: config.skippedChapters ?? null };
   }
 
   /** Nur die effektiven Intervalle übernehmen (Reihenfolge nach Wiederkehr, lokales Fälligkeits-Rechnen). */
@@ -892,6 +900,49 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     this.cdr.markForCheck();   // OnPush: die Antwort des Dialogs markiert diese Ansicht nicht
   }
 
+  // ===== Kapitel zum Lernen (#88) =====
+
+  /** Beim Lernen ausgelassene Kapitel; ein ausdrücklich gewähltes Kapitel, eine Linie, Stellung oder ein Gegner geht vor. */
+  private skippedChapters: ReadonlySet<string> = new Set();
+  private get chaptersApply(): boolean {
+    return this.mode === 'learn' && !this.chapterFilter && !this.singleLineKey && !this.positionFilter && !this.opponent;
+  }
+
+  /** Die Linien, um die es beim Lernen geht — aus ihnen kommen Warteschlange, Alternativen und deren Lernstand. */
+  private get learnScope(): ParsedGame[] {
+    if (this.chaptersApply) return withoutChapters(this.allLines, this.skippedChapters);
+    return this.chapterFilter && !this.singleLineKey ? linesInChapter(this.allLines, this.chapterFilter) : this.allLines;
+  }
+
+  private chaptersOf: LearnChapter[] | null = null;
+  private get chapters(): LearnChapter[] {
+    return this.chaptersOf ??= learnChapters(playableLines({ ...this.lineSet, chapter: null }), l => this.colorOf(l), l => this.isLearnable(l));
+  }
+
+  /** Beschriftung des Knopfs „Kapitel zum Lernen“; `null` = kein Knopf (nur ein Kapitel, anderer Modus, Auswahl gilt nicht). */
+  get learnChaptersLabel(): { key: string; n: number; total: number } | null {
+    if (!this.sessionLoaded || this.offlineSession || !this.chaptersApply || this.chapters.length < 2) return null;
+    const total = this.chapters.length, n = this.chapters.filter(c => !this.skippedChapters.has(c.key)).length;
+    return { key: 'repertoireTrainer.learnChapters.' + (n === total || n === 0 ? 'allChapters' : 'some'), n: n || total, total };
+  }
+
+  /** In der Auswahl ist nichts mehr offen, in den ausgelassenen Kapiteln schon. */
+  get openElsewhere(): boolean {
+    return !!this.learnChaptersLabel && this.chapters.some(c => this.skippedChapters.has(c.key) && c.open > 0);
+  }
+
+  openLearnChapters(): void {
+    openLearnChaptersDialog(this.dialog, {
+      repertoireId: this.repertoireId, repertoireName: this.repertoireName, chapters: this.chapters, skipped: this.skippedChapters,
+      colorOf: l => this.colorOf(l), isOpen: l => this.isLearnable(l),
+    }).subscribe(skipped => {
+      if (!skipped || this.destroyed) return;
+      this.skippedChapters = new Set(skipped);
+      this.buildQueue();
+      this.cdr.markForCheck();
+    });
+  }
+
   /** Häufigkeiten holen — Runde um Runde, bis alles ausgewertet ist; dann die Sitzung aufbauen. */
   private loadFrequencies(): void {
     this.s.clearTimers();
@@ -979,17 +1030,20 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     this.noveltyOf = null;
     this.branches = null;
     this.branchOf = null;
+    this.chaptersOf = null;
     this.peek.reset();
     this.reading.reset();
     const now = Date.now();
-    const usable = playableLines(this.lineSet, this.singleLineKey);
+    // Dieselbe Linie in zwei Kapiteln (Kurzfassung und ausführlich) hat EINEN Lernstand und kommt je Sitzung einmal.
+    const unique = (lines: ParsedGame[]) => uniqueLines(lines, l => this.colorOf(l));
+    const usable = unique(playableLines({ ...this.lineSet, lines: this.learnScope }, this.singleLineKey));
     const againstOpponent = !!this.opponent && !this.offlineSession;
     const stored = this.storedOpponentSession;
     // Eine ausdrücklich gewählte (`?line=`) PAUSIERTE Linie wird trotzdem gezeigt — mit Hinweis „pausiert" (0.889.0).
     const explicitPaused = !!this.singleLineKey && usable.length === 1 && this.isPausedKey(this.singleLineKey);
     const queue = explicitPaused ? usable
       : this.positionFilter ? this.positionFilter.queue(this.lineSet, {
-        isPaused: k => this.isPausedKey(k), isDue: l => this.isDue(l, now), order: ls => this.ordered(ls) })
+        isPaused: k => this.isPausedKey(k), isDue: l => this.isDue(l, now), order: ls => this.ordered(unique(ls)) })
       : stored ? this.storedOpponentQueue(now)
       : againstOpponent
       ? this.opponentLines()                                       // der Reihe nach, unabhängig von Fälligkeit und Modus

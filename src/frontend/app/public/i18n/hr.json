@@ -58,6 +58,21 @@
     "learnShow": "Zapamti ovaj potez: {{move}}",
     "learnPlay": "Sad odigraj prikazani potez.",
     "learnRecall": "Odigraj potez po sjećanju.",
+    "learnChapters": {
+      "title": "Poglavlja za učenje",
+      "hint": "Nove linije dolaze samo iz ovih poglavlja. Već naučene linije i dalje se ponavljaju.",
+      "onlyQuick": "Samo Quickstarter",
+      "withoutQuick": "Bez Quickstartera",
+      "all": "Sva poglavlja",
+      "open": "Linije za učenje: {{n}}",
+      "done": "Sve naučeno",
+      "none": "Nijedno poglavlje nije odabrano",
+      "allChapters": "Sva poglavlja",
+      "some": "Poglavlja: {{n}} od {{total}}",
+      "selectionDone": "U odabranim poglavljima sve je naučeno.",
+      "choose": "Odaberi poglavlja",
+      "saveFailed": "Odabir poglavlja nije moguće spremiti."
+    },
     "learnSettings": {
       "title": "Postavke učenja",
       "size": "Poteza po dijelu",

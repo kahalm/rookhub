@@ -21,6 +21,8 @@ export interface OfflineRepertoire {
   /** Gewählte Reihenfolge der Linien im Trainer (`LineOrder`, 0.996.0) — wie der Server sie lieferte; `null`/fehlend
    *  (auch bei Kopien von vor 0.996.0) = nichts gewählt → `effectiveLineOrder`. */
   lineOrder?: string | null;
+  /** Beim Lernen ausgelassene Kapitel; `null`/fehlend = keine. */
+  skippedChapters?: string[] | null;
   savedAt: string;
 }
 
@@ -60,7 +62,7 @@ export function cachedRepertoires(): Repertoire[] {
 
 /** Die Trainer-Einstellungen in der Offline-Kopie: effektive Intervalle und gewählte Reihenfolge. Ein fehlendes Feld
  * heißt „nicht anfassen" — NICHT „zurücksetzen". */
-export type OfflineTrainerSettings = Partial<Pick<OfflineRepertoire, 'config' | 'lineOrder'>>;
+export type OfflineTrainerSettings = Partial<Pick<OfflineRepertoire, 'config' | 'lineOrder' | 'skippedChapters'>>;
 
 /** PGN + SR-Zustände einer bestehenden Offline-Kopie auffrischen (Meta bleibt) — und mit `settings` in DEMSELBEN
  * Schreibvorgang die Trainer-Einstellungen, die der Server gerade lieferte (ohne: Config/Reihenfolge bleiben).

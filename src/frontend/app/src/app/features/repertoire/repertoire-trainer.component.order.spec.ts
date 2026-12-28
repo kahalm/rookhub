@@ -71,6 +71,7 @@ interface Made {
 
 function make(opts: {
   states?: LineStateDto[];
+  pgn?: string;
   query?: Record<string, string>;
   /** `undefined` = Test-Double ohne `getConfig`; sonst die Antwort bzw. ein Observable (Fehler, verzögert). */
   config?: SrConfigDto | Observable<SrConfigDto>;
@@ -83,7 +84,7 @@ function make(opts: {
   const route = { snapshot: { paramMap: { get: () => '1' }, queryParamMap: { get: (k: string) => query[k] ?? null } } };
   const states = opts.states ?? MIXED();
   const training: Record<string, jasmine.Spy> = {
-    getPgn: jasmine.createSpy('getPgn').and.callFake(() => opts.offline ? throwError(() => new Error('offline')) : of(PGN)),
+    getPgn: jasmine.createSpy('getPgn').and.callFake(() => opts.offline ? throwError(() => new Error('offline')) : of(opts.pgn ?? PGN)),
     getLineStates: jasmine.createSpy('getLineStates').and.callFake(() => opts.offline ? throwError(() => new Error('offline')) : of(states)),
     reviewLine: jasmine.createSpy('reviewLine').and.returnValue(of(due('A', 3, { dueAt: new Date(FUTURE()).toISOString() }))),
     promote: jasmine.createSpy('promote').and.returnValue(of({ affected: 1 })),
@@ -549,6 +550,65 @@ describe('RepertoireTrainerComponent — Reihenfolge der Linien (0.996.0)', () =
       expect(c.offlineSession).toBeFalse();
       expect(c.lineOrder).toBe('repertoire');
       expect(names(c)).toBe('ABCD');
+    });
+  });
+
+  describe('Kapitel zum Lernen', () => {
+    afterEach(() => localStorage.removeItem(REPERTOIRE_OFFLINE_PREFIX + '1'));
+    const line = (white: string, chapter: string, moves: string) => `[Event "Rep"]\n[White "${white}"]\n[Black "${chapter}"]\n\n${moves} *\n`;
+    /** Kurzfassung (A und der Anfang von B), dann ausführlich: A gleich, B länger, C. */
+    const COURSE = [line('A kurz', 'Quickstarter', '1. e4 e5 2. Nf3 Nc6'), line('B kurz', 'Quickstarter', '1. d4 d5'),
+      line('A', 'Offen', '1. e4 e5 2. Nf3 Nc6'), line('B', 'Geschlossen', '1. d4 d5 2. c4 e6'), line('C', 'Geschlossen', '1. c4 e5 2. Nc3 Nf6')].join('\n');
+    const course = (skippedChapters: string[] | null, opts: Parameters<typeof make>[0] = {}) =>
+      make({ pgn: COURSE, query: { mode: 'learn' }, states: [], config: { ...config('repertoire'), skippedChapters }, ...opts });
+    const white = (c: RepertoireTrainerComponent) => c.queue.map(l => l.headers['White']).join();
+
+    it('ohne Auswahl kommen alle Kapitel, dieselbe Linie in zwei Kapiteln nur einmal', () => {
+      const { c } = course(null);
+      expect(white(c)).toBe('A kurz,B kurz,B,C');
+      expect(c.learnChaptersLabel).toEqual({ key: 'repertoireTrainer.learnChapters.allChapters', n: 3, total: 3 });
+    });
+
+    it('dieselbe Linie kommt auch beim Abfragen nur einmal', () => {
+      expect(white(course(null, { query: {}, states: [due('A', 1)] }).c)).toBe('A kurz');
+    });
+
+    it('ausgelassene Kapitel fehlen beim Lernen und in den Alternativen', () => {
+      const { c } = course(['Quickstarter']);
+      expect(white(c)).toBe('A,B,C');
+      expect(c.learnChaptersLabel).toEqual({ key: 'repertoireTrainer.learnChapters.some', n: 2, total: 3 });
+      c.reading.open();
+      expect(c.branchPath[0].moves.map(m => [m.san, m.lines])).toEqual([['e4', 1], ['d4', 1], ['c4', 1]]);
+    });
+
+    it('Abfragen, ein gewähltes Kapitel und eine gewählte Linie bleiben von der Auswahl unberührt', () => {
+      const skipped = ['Quickstarter'];
+      expect(white(course(skipped, { query: {}, states: [{ ...due('A', 1), lineKey: lineKeyFromSans(['d4', 'd5']) }] }).c)).toBe('B kurz');
+      const chapter = course(skipped, { query: { mode: 'learn', chapter: 'Quickstarter' } }).c;
+      expect([white(chapter), chapter.learnChaptersLabel]).toEqual(['A kurz,B kurz', null]);
+      expect(white(course(skipped, { query: { mode: 'learn', line: lineKeyFromSans(['d4', 'd5']) } }).c)).toBe('B kurz');
+    });
+
+    it('gibt es die übrigen Kapitel nicht mehr, gelten alle', () => {
+      const { c } = course(['Quickstarter', 'Offen', 'Geschlossen']);
+      expect(white(c)).toBe('A kurz,B kurz,B,C');
+      expect(c.learnChaptersLabel?.key).toBe('repertoireTrainer.learnChapters.allChapters');
+    });
+
+    it('Auswahl gelernt, anderes offen: der Leerzustand bietet die Kapitelwahl; die Wahl baut neu auf', () => {
+      const { c, dialogResult } = course(['Quickstarter', 'Geschlossen'], { states: [due('A', 1)] });
+      expect([c.phase, c.openElsewhere]).toEqual(['EMPTY', true]);
+      c.openLearnChapters();   // abgebrochen
+      expect(c.phase).toBe('EMPTY');
+      dialogResult.value = ['Quickstarter'];
+      c.openLearnChapters();
+      expect([white(c), c.openElsewhere]).toEqual(['B,C', true]);
+    });
+
+    it('offline gilt die Auswahl der Kopie, ohne Knopf', () => {
+      localStorage.setItem(REPERTOIRE_OFFLINE_PREFIX + '1', JSON.stringify({ meta: { id: 1, name: 'R' }, pgn: COURSE, states: [], config: null, lineOrder: 'repertoire', skippedChapters: ['Quickstarter'] }));
+      const { c } = course(null, { offline: true });
+      expect([white(c), c.learnChaptersLabel]).toEqual(['A,B,C', null]);
     });
   });
 });

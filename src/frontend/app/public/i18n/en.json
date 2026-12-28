@@ -58,6 +58,21 @@
     "learnShow": "Memorise this move: {{move}}",
     "learnPlay": "Now play the move you were shown.",
     "learnRecall": "Play the move from memory.",
+    "learnChapters": {
+      "title": "Chapters to learn",
+      "hint": "New lines come only from these chapters. Lines you have already learned are still reviewed.",
+      "onlyQuick": "Quickstarter only",
+      "withoutQuick": "Without Quickstarter",
+      "all": "All chapters",
+      "open": "Lines to learn: {{n}}",
+      "done": "All learned",
+      "none": "No chapter selected",
+      "allChapters": "All chapters",
+      "some": "{{n}} of {{total}} chapters",
+      "selectionDone": "Everything in the selected chapters is learned.",
+      "choose": "Choose chapters",
+      "saveFailed": "Could not save the chapter selection."
+    },
     "learnSettings": {
       "title": "Learning settings",
       "size": "Moves per portion",

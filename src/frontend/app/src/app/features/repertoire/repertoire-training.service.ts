@@ -40,6 +40,8 @@ export interface SrConfigDto {
   hasOpponent?: boolean;
   /** Eigene Trainingsfarben je Kapitel im Konto (1.020.2); `null` = keine. */
   chapterColors?: Record<string, string> | null;
+  /** Kapitel, die beim Lernen ausgelassen werden; `null`/fehlend = keine. */
+  skippedChapters?: string[] | null;
   /** Vom Besitzer festgelegte Farbe des Repertoires, `null` = automatisch. */
   repertoireColor?: 'w' | 'b' | null;
 }
@@ -172,6 +174,11 @@ export class RepertoireTrainingService {
    *  geteiltes fremdes Repertoire — jeder hat seine eigene). 400 bei einem Wert außerhalb von `LINE_ORDERS`. */
   setLineOrder(repertoireId: number, order: LineOrder): Observable<void> {
     return this.http.put<void>(`/api/repertoires/${repertoireId}/training/line-order`, { order });
+  }
+
+  /** Kapitel, die der Trainer beim Lernen auslässt (ersetzt die Liste; leer = alle lernen). */
+  setSkippedChapters(repertoireId: number, chapters: string[]): Observable<void> {
+    return this.http.put<void>(`/api/repertoires/${repertoireId}/training/skipped-chapters`, { chapters });
   }
 
   /** Pro-Repertoire-Override setzen (levels=null → Override löschen = globale Defaults). */

@@ -8820,6 +8820,9 @@ namespace RookHub.Api.Migrations
                     b.Property<int>("RepertoireId")
                         .HasColumnType("int");
 
+                    b.Property<string>("SkippedChaptersJson")
+                        .HasColumnType("longtext");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime(6)");
 

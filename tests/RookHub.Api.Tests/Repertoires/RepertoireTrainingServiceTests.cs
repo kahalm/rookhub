@@ -600,6 +600,36 @@ public class RepertoireTrainingServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task SkippedChapters_SavedPerUser_ReplaceTheList_OtherPrefsStay()
+    {
+        var user = await CreateUserAsync();
+        var repId = await CreateRepertoireAsync(user);
+        Assert.Null((await _service.GetConfigAsync(user, repId))!.SkippedChapters);
+        Assert.True(await _service.SetSkippedChaptersAsync(user, repId, ["Quickstart", "", "Quickstart"]));
+        Assert.Null((await _service.GetConfigAsync(user, repId))!.LineOrder);   // die Zeile entstand nur für die Kapitel
+        Assert.True(await _service.SetLineOrderAsync(user, repId, "random"));
+        Assert.Equal(["Quickstart", ""], (await _service.GetConfigAsync(user, repId))!.SkippedChapters!);
+        Assert.True(await _service.SetSkippedChaptersAsync(user, repId, ["Endspiele"]));
+        Assert.Equal(["Endspiele"], (await _service.GetConfigAsync(user, repId))!.SkippedChapters!);
+        Assert.True(await _service.SetSkippedChaptersAsync(user, repId, []));
+        var cfg = (await _service.GetConfigAsync(user, repId))!;
+        Assert.Null(cfg.SkippedChapters);
+        Assert.Equal("random", cfg.LineOrder);
+    }
+
+    [Fact]
+    public async Task SkippedChapters_InvalidOrForeign()
+    {
+        var user = await CreateUserAsync();
+        var other = await CreateUserAsync("other");
+        var repId = await CreateRepertoireAsync(user);
+        Assert.False(await _service.SetSkippedChaptersAsync(user, repId, [null!]));
+        Assert.False(await _service.SetSkippedChaptersAsync(user, repId, [new string('k', 1001)]));
+        Assert.False(await _service.SetSkippedChaptersAsync(user, repId, Enumerable.Range(0, 1001).Select(i => $"K{i}").ToList()));
+        Assert.Null(await _service.SetSkippedChaptersAsync(other, repId, ["A"]));
+    }
+
+    [Fact]
     public async Task ChapterColors_InvalidOrForeign()
     {
         var user = await CreateUserAsync();

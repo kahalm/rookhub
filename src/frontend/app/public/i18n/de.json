@@ -58,6 +58,21 @@
     "learnShow": "Diesen Zug einprägen: {{move}}",
     "learnPlay": "Spiel jetzt den gezeigten Zug.",
     "learnRecall": "Spiel den Zug aus dem Gedächtnis.",
+    "learnChapters": {
+      "title": "Kapitel zum Lernen",
+      "hint": "Neue Linien kommen nur aus diesen Kapiteln. Was du schon gelernt hast, wird weiter abgefragt.",
+      "onlyQuick": "Nur Quickstarter",
+      "withoutQuick": "Ohne Quickstarter",
+      "all": "Alle Kapitel",
+      "open": "Offene Linien: {{n}}",
+      "done": "Alles gelernt",
+      "none": "Kein Kapitel gewählt",
+      "allChapters": "Alle Kapitel",
+      "some": "{{n}} von {{total}} Kapiteln",
+      "selectionDone": "In den gewählten Kapiteln ist alles gelernt.",
+      "choose": "Kapitel wählen",
+      "saveFailed": "Kapitelauswahl konnte nicht gespeichert werden."
+    },
     "learnSettings": {
       "title": "Lernen einstellen",
       "size": "Züge je Portion",
