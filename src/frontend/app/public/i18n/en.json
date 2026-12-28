@@ -55,8 +55,6 @@
     "learnSettings": {
       "title": "Learning settings",
       "size": "Moves per portion",
-      "less": "Fewer",
-      "more": "More",
       "singleHint": "You see each move and play it right away, then the whole line from memory.",
       "sizeHint": "You first see all moves of a portion, then play them from memory.",
       "even": "Split portions evenly",

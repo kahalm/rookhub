@@ -55,8 +55,6 @@
     "learnSettings": {
       "title": "Postavke učenja",
       "size": "Poteza po dijelu",
-      "less": "Manje",
-      "more": "Više",
       "singleHint": "Vidiš svaki potez i odmah ga odigraš, a zatim cijelu liniju po sjećanju.",
       "sizeHint": "Prvo vidiš sve poteze jednog dijela, a zatim ih odigraš po sjećanju.",
       "even": "Ravnomjerno podijeli dijelove",

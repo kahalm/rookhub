@@ -22,10 +22,10 @@ import {
         <span class="name">{{ 'repertoireTrainer.learnSettings.size' | translate }}</span>
         <span class="step">
           <button mat-icon-button class="less" (click)="change('size', -1)" [disabled]="value().size <= 1"
-                  [appIconLabel]="'repertoireTrainer.learnSettings.less' | translate"><mat-icon>remove</mat-icon></button>
+                  [appIconLabel]="'common.showLess' | translate"><mat-icon>remove</mat-icon></button>
           <output aria-live="polite">{{ value().size }}</output>
           <button mat-icon-button class="more" (click)="change('size', 1)" [disabled]="value().size >= sizeMax"
-                  [appIconLabel]="'repertoireTrainer.learnSettings.more' | translate"><mat-icon>add</mat-icon></button>
+                  [appIconLabel]="'common.showMore' | translate"><mat-icon>add</mat-icon></button>
         </span>
       </div>
       @if (value().size === 1) {
@@ -44,10 +44,10 @@ import {
         <span class="name">{{ 'repertoireTrainer.learnSettings.passes' | translate }}</span>
         <span class="step">
           <button mat-icon-button class="less" (click)="change('passes', -1)" [disabled]="value().passes <= 1"
-                  [appIconLabel]="'repertoireTrainer.learnSettings.less' | translate"><mat-icon>remove</mat-icon></button>
+                  [appIconLabel]="'common.showLess' | translate"><mat-icon>remove</mat-icon></button>
           <output aria-live="polite">{{ value().passes }}</output>
           <button mat-icon-button class="more" (click)="change('passes', 1)" [disabled]="value().passes >= passesMax"
-                  [appIconLabel]="'repertoireTrainer.learnSettings.more' | translate"><mat-icon>add</mat-icon></button>
+                  [appIconLabel]="'common.showMore' | translate"><mat-icon>add</mat-icon></button>
         </span>
       </div>
       @if (value().size > 1) {
