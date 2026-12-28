@@ -7,6 +7,7 @@ import { DEFAULT_SR_LEVELS } from './repertoire-sr.util';
 import { REPERTOIRE_OFFLINE_PREFIX } from '../../core/offline.service';
 import { DEFAULT_EXPLORER_SETTINGS, ExplorerAnalysisResult } from './repertoire-explorer.service';
 import { TrainOrderDialogComponent } from './train-order-dialog.component';
+import { LINE_TIES_KEY, saveLineTies } from './repertoire-line-order';
 
 /**
  * Reihenfolge der Linien im Trainer (0.996.0): je Nutzer und Repertoire gewählt, Vorgabe „Wenig trainierte zuerst“.
@@ -190,10 +191,23 @@ describe('RepertoireTrainerComponent — Reihenfolge der Linien (0.996.0)', () =
       expect(random).not.toHaveBeenCalled();
     });
 
-    it('„Viel trainierte zuerst“ ergibt dort mangels Trainingsstand ebenfalls die Repertoire-Reihenfolge; „Zufällig“ mischt', () => {
+    it('die Einstellung gilt nur fürs Abfragen: auch bei „Zufällig“ und „Häufigste zuerst“ die Repertoire-Reihenfolge, ohne Abruf und ohne Knopf', () => {
       fixShuffle();
-      expect(names(make({ query: { mode: 'learn' }, states: [], config: config('mostTrained') }).c)).toBe('ABCD');
-      expect(names(make({ query: { mode: 'learn' }, states: [], config: config('random') }).c)).toBe('ADCB');
+      const run = jasmine.createSpy('run').and.returnValue(new Subject<ExplorerAnalysisResult>());
+      for (const order of ['mostTrained', 'random', 'frequency'] as const) {
+        const { c } = make({ query: { mode: 'learn' }, states: [], config: config(order), explorer: { run, effectiveSettings: () => of(DEFAULT_EXPLORER_SETTINGS) } });
+        expect(names(c)).withContext(order).toBe('ABCD');
+        expect(c.showOrderButton).withContext(order).toBeFalse();
+      }
+      expect(run).not.toHaveBeenCalled();
+    });
+
+    it('„Häufigste zuerst“: erst beim Wechsel zum Abfragen werden die Häufigkeiten geholt', () => {
+      const run = jasmine.createSpy('run').and.returnValue(new Subject<ExplorerAnalysisResult>());
+      const { c } = make({ query: { mode: 'learn' }, states: [due('A', 2)], config: config('frequency'), explorer: { run, effectiveSettings: () => of(DEFAULT_EXPLORER_SETTINGS) } });
+      c.setMode('quiz');
+      expect(run).toHaveBeenCalledTimes(1);
+      expect(c.phase).toBe('LOADING');
     });
 
     it('Wechsel Abfragen → Lernen → Abfragen baut jedes Mal nach der Regel des Modus', () => {
@@ -319,6 +333,17 @@ describe('RepertoireTrainerComponent — Reihenfolge der Linien (0.996.0)', () =
       expect(markForCheck).toHaveBeenCalled();           // OnPush: die Dialog-Antwort zeichnet die Ansicht nicht von selbst
     });
 
+    it('nur „Bei Gleichstand“ geändert: dieselbe Reihenfolge, aber neu aufgebaut', () => {
+      fixShuffle();
+      const { c, dialogResult } = make({ states: ['A', 'B', 'C', 'D'].map(n => due(n, 0)), config: config(null) });
+      expect(names(c)).toBe('ADCB');
+      saveLineTies('repertoire');
+      dialogResult.value = 'leastTrained';
+      c.openOrder();
+      localStorage.removeItem(LINE_TIES_KEY);
+      expect(names(c)).toBe('ABCD');
+    });
+
     it('abgebrochen oder dieselbe Reihenfolge: die laufende Sitzung bleibt, wie sie ist', () => {
       fixShuffle();
       const { c, dialogResult } = make({ config: config(null) });
@@ -348,18 +373,16 @@ describe('RepertoireTrainerComponent — Reihenfolge der Linien (0.996.0)', () =
       expect(c.freqRunning).toBeTrue();
     });
 
-    it('während die Häufigkeiten laden auf „Lernen“: gemerkt, aufgebaut wird einmal, wenn sie da sind', () => {
+    it('während die Häufigkeiten laden auf „Lernen“: das braucht sie nicht und fängt sofort an', () => {
       const answer = new Subject<ExplorerAnalysisResult>();
       const run = jasmine.createSpy('run').and.returnValue(answer);
       const { c } = make({ states: [due('A', 2)], config: config('frequency'), explorer: { run, effectiveSettings: () => of(DEFAULT_EXPLORER_SETTINGS) } });
       expect(c.phase).toBe('LOADING');
       c.setMode('learn');
       expect(c.mode).toBe('learn');
-      expect(c.phase).toBe('LOADING');
-      expect(c.freqRunning).toBeTrue();
-      c.finishFrequencies();
+      expect(c.freqRunning).toBeFalse();
       expect(c.phase).not.toBe('LOADING');
-      expect(names(c).length).toBe(3);   // B, C, D sind noch nicht gelernt
+      expect(names(c)).toBe('BCD');   // noch nicht gelernt
     });
 
     it('während die Häufigkeiten laden auf eine andere Reihenfolge: Abruf abbrechen — kein zweiter Neuaufbau hinterher', () => {

@@ -205,10 +205,11 @@ und nur für Repertoires mit gespeichertem Gegner — siehe „Trainer gegen den
 | `frequency` | Häufigste zuerst | absteigend nach Linien-Häufigkeit (Lichess-Explorer, `TrainerFrequencyLoader`), Linien ohne Wert zuletzt — der frühere Geräte-Schalter. OHNE Häufigkeiten (offline, kein Token, Abruf gescheitert) gilt die Vorgabe |
 | `opponent` | Nach dem Gegner | in der Reihenfolge des GESPEICHERTEN Gegners (wahrscheinlichste zuerst, was er nicht kennt dahinter in Repertoire-Reihenfolge). Nur wählbar, wenn das Repertoire einen gespeicherten Gegner hat (`GET …/training/config` → `hasOpponent`; der Server lehnt den Wert sonst mit 400 ab); OHNE Gegner-Sitzung (offline, Gegner inzwischen entfernt) gilt die Vorgabe |
 
-- **Gleichstand** (gleiche Wiederkehr bzw. Häufigkeit): beim Abfragen zufällig, beim Lernen in Repertoire-Reihenfolge.
+- **Gleichstand** (gleiche Wiederkehr bzw. Häufigkeit): beim Abfragen zufällig oder in Repertoire-Reihenfolge, „Bei Gleichstand“ im selben
+  Dialog (`rookhub_rep_train_ties`, für alle Repertoires, wandert mit dem Konto; Vorgabe zufällig).
   Die Sortierung ist stabil. Eine reine Funktion: `orderLines(lines, rule)` in `repertoire-trainer-queue.util.ts`.
-- **Geltung**: Abfragen (fällige Pool-Linien) UND Lernen (ungelernte Linien — sie haben keinen Trainingsstand, `leastTrained`/
-  `mostTrained` ergeben dort über die Gleichstand-Regel die Repertoire-Reihenfolge wie bisher). **Unberührt**: die
+- **Geltung**: nur Abfragen (fällige Pool-Linien). Lernen bringt die ungelernten Linien immer in Repertoire-Reihenfolge, ohne Knopf und
+  ohne Häufigkeiten zu holen (`orderApplies`); gegen den gespeicherten Gegner gilt die Einstellung in beiden Modi. **Unberührt**: die
   AUSDRÜCKLICHE Gegner-Sitzung (`?opponent=`, Reihenfolge des Gegners ohne Fälligkeit) und eine ausdrücklich gewählte
   Einzellinie (`?line=`). Gegen den GESPEICHERTEN Gegner eines „Prep: …“ gilt die Einstellung seit 0.999.3 (Abschnitt unten).
 - **Jeder Neuaufbau** geht durch dieselbe Stelle (`buildQueue` → `ordered`): Start, Moduswechsel, „Erneut trainieren“,

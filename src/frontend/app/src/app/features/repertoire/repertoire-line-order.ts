@@ -1,4 +1,4 @@
-import { localStore, readRaw } from '../../core/local-json-store';
+import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
 
 /**
  * Reihenfolge der Linien im Repertoire-Trainer (0.996.0) — je Nutzer UND Repertoire einstellbar, am Server gespeichert
@@ -52,6 +52,20 @@ const LEGACY_FREQ_ORDER_KEY = 'rookhub_rep_train_freq_order';
 
 export function readLegacyFrequencyOrder(): boolean {
   return readRaw(localStore(), LEGACY_FREQ_ORDER_KEY) === '1';
+}
+
+/** Was beim Abfragen zwischen gleich weit trainierten (bzw. gleich häufigen) Linien entscheidet. Gilt für alle Repertoires und
+ *  wandert mit dem Konto (`ui-prefs-sync`). */
+export type LineTies = 'random' | 'repertoire';
+export const LINE_TIES_KEY = 'rookhub_rep_train_ties';
+
+/** Vorgabe: gemischt. */
+export function readLineTies(): LineTies { return readRaw(localStore(), LINE_TIES_KEY) === 'repertoire' ? 'repertoire' : 'random'; }
+export function saveLineTies(ties: LineTies): void { writeRaw(localStore(), LINE_TIES_KEY, ties); }
+
+/** Kann bei dieser Reihenfolge ein Gleichstand offen bleiben? Gegen den gespeicherten Gegner entscheidet meist seine Reihenfolge. */
+export function hasOpenTies(order: LineOrder, hasOpponent: boolean): boolean {
+  return order === 'frequency' || ((order === 'leastTrained' || order === 'mostTrained') && !hasOpponent);
 }
 
 /** i18n-Schlüssel des Namens einer Reihenfolge („Wenig trainierte zuerst" …). */

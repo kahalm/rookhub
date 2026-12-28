@@ -1794,6 +1794,10 @@
       "title": "Training order",
       "change": "Change the order of the lines",
       "scope": "Applies to reviewing and learning this repertoire – for you, on all your devices.",
+      "scopeQuiz": "Applies to reviewing this repertoire – for you, on all your devices. When learning, lines come in the order of the repertoire.",
+      "ties": "For ties",
+      "tiesRandom": "Random",
+      "tiesRepertoire": "As in repertoire",
       "saved": "Order saved",
       "saveFailed": "The order could not be saved – please try again.",
       "option": {
