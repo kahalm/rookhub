@@ -56,6 +56,8 @@ export interface TrainerSessionHooks {
   lineLearned(lineKey: string): void;
   /** Lern-Modus, „Nur neue Züge": Halbzug, ab dem die Linie zu lernen ist. */
   learnFrom?(line: ParsedGame): number;
+  /** Halbzug, bei dem die Linie in jedem Modus beginnt (Entscheidungen); 0 = von vorn. */
+  enterAt?(line: ParsedGame): number;
   /** Abfragen: Urteil über die Linie (fehlerfrei oder nicht). Die Fälligkeit kommt über {@link TrainerSession.showNextRepeat} zurück. */
   lineReviewed(req: LineReviewRequest): void;
   /** Fehlzug: Bewertungsvergleich Spielerzug ↔ Repertoirezug starten. */

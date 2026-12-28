@@ -122,6 +122,9 @@ public record SrConfigDto(
     /// <summary>Kapitel, die beim Lernen ausgelassen werden (Wahl DIESES Nutzers); <c>null</c> = keine.</summary>
     public List<string>? SkippedChapters { get; init; }
 
+    /// <summary>Entscheidungen zwischen mehreren eigenen Zügen (DIESES Nutzers); <c>null</c> = keine.</summary>
+    public RepertoireDecisionsDto? Decisions { get; init; }
+
     /// <summary>Festgelegte Farbe des Repertoires (<c>w</c>/<c>b</c>), <c>null</c> = automatisch.</summary>
     public string? RepertoireColor { get; init; }
 }
@@ -139,6 +142,18 @@ public class SetSkippedChaptersRequest
 {
     [Required]
     public List<string> Chapters { get; set; } = new();
+}
+
+/// <summary>Was der Nutzer spielt, wo das Repertoire mehrere eigene Züge hat (ersetzt die gespeicherten Entscheidungen).</summary>
+public class RepertoireDecisionsDto
+{
+    /// <summary>Stellung (Farbe, Brett, Zugrecht, Rochade) → gewählter Zug in UCI; leer = ausdrücklich alle lernen.</summary>
+    [Required]
+    public Dictionary<string, string> Choices { get; set; } = new();
+
+    /// <summary>Einzelne Linien (Schlüssel wie beim Lernstand) abweichend davon: <c>true</c> = trotzdem lernen, <c>false</c> = ruht.</summary>
+    [Required]
+    public Dictionary<string, bool> Lines { get; set; } = new();
 }
 
 /// <summary>Setzt die Reihenfolge der Linien im Trainer für den anfragenden Nutzer und dieses Repertoire.</summary>

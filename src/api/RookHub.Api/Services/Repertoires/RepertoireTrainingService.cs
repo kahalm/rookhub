@@ -88,7 +88,7 @@ public class RepertoireTrainingService
         // Ein Wert, den die Liste nicht (mehr) kennt, gilt als „nichts gewählt“ — das Frontend fällt auf die Vorgabe.
         var pref = await _db.RepertoireTrainingPrefs.AsNoTracking()
             .Where(p => p.UserId == userId && p.RepertoireId == repertoireId)
-            .Select(p => new { p.LineOrder, p.ChapterColorsJson, p.SkippedChaptersJson }).FirstOrDefaultAsync(ct);
+            .Select(p => new { p.LineOrder, p.ChapterColorsJson, p.SkippedChaptersJson, p.DecisionsJson }).FirstOrDefaultAsync(ct);
         var lineOrder = pref?.LineOrder;
         return new SrConfigDto(effective, userLevels ?? DefaultLevels, repLevels, source)
         {
@@ -98,6 +98,7 @@ public class RepertoireTrainingService
             HasOpponent = RepertoireOpponentDto.Parse(rep.OpponentJson) is not null,
             ChapterColors = ReadChapterColors(pref?.ChapterColorsJson, withAuto: true),
             SkippedChapters = ReadSkippedChapters(pref?.SkippedChaptersJson),
+            Decisions = ReadDecisions(pref?.DecisionsJson),
             RepertoireColor = RepertoireChapterColors.Parse(rep.Color)?.ToString(),
         };
     }
@@ -184,6 +185,30 @@ public class RepertoireTrainingService
     {
         if (string.IsNullOrWhiteSpace(json)) return null;
         try { return JsonSerializer.Deserialize<List<string>>(json); }
+        catch (JsonException) { return null; }
+    }
+
+    public const int MaxDecisions = 1000;
+    public const int MaxDecisionLines = 5000;
+    private const int MaxDecisionKeyLength = 120;
+
+    /// <summary>Entscheidungen DIESES Nutzers zwischen mehreren eigenen Zügen; ersetzt die gespeicherten, leer = keine. null = kein
+    /// Lesezugriff (404), false = ungültig (Schlüssel fehlt oder zu lang, kein UCI-Zug, zu viele).</summary>
+    public async Task<bool?> SetDecisionsAsync(int userId, int repertoireId, RepertoireDecisionsDto decisions, CancellationToken ct = default)
+    {
+        if (!await CanTrainAsync(userId, repertoireId, ct)) return null;
+        if (decisions.Choices.Count > MaxDecisions || decisions.Lines.Count > MaxDecisionLines
+            || decisions.Choices.Any(c => c.Key.Length is 0 or > MaxDecisionKeyLength || c.Value is not ("" or { Length: 4 or 5 }))
+            || decisions.Lines.Keys.Any(k => k.Length is 0 or > MaxDecisionKeyLength)) return false;
+        var json = decisions.Choices.Count + decisions.Lines.Count == 0 ? null : JsonSerializer.Serialize(decisions);
+        await SavePrefAsync(userId, repertoireId, p => p.DecisionsJson = json, ct);
+        return true;
+    }
+
+    private static RepertoireDecisionsDto? ReadDecisions(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try { return JsonSerializer.Deserialize<RepertoireDecisionsDto>(json); }
         catch (JsonException) { return null; }
     }
 

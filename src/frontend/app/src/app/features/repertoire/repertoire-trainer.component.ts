@@ -43,6 +43,7 @@ import { LearnTextCursor, LineReadings } from './repertoire-trainer-text';
 import { LearnChapter, learnChapters, uniqueLines, withoutChapters } from './learn-chapters';
 import { openLearnChaptersDialog } from './learn-chapters-dialog.component';
 import { linesInChapter } from './repertoire-trainer.util';
+import { DecisionScope, NO_DECISIONS, RepertoireDecisions, forkKey, repertoireForks } from './decisions/repertoire-decisions';
 import { LineBranchesComponent } from './line-branches.component';
 import { TrainerPeek } from './repertoire-trainer-peek';
 import { openTrainOrderDialog } from './train-order-dialog.component';
@@ -165,6 +166,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
       this.branchOf = null;
     },
     learnFrom: line => this.learnFrom(line),
+    enterAt: line => this.decided?.startOf(line) ?? 0,
     lineReviewed: req => this.sr.review(req, dueAt => this.session.showNextRepeat(dueAt)),
     wrongMove: (startFen, fenAfterPlayer, san, color) => this.evalCmp.start(startFen, fenAfterPlayer, san, color),
     retryAfterWrong: () => this.evalCmp.reset(),
@@ -602,6 +604,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
           // Offline gibt es keine Gegner-Sitzung (die Reihung käme vom Server): ein gewähltes „Nach dem Gegner" fällt auf die Vorgabe.
           this.lineOrder = effectiveLineOrder(cached.lineOrder, readLegacyFrequencyOrder());
           this.skippedChapters = new Set(cached.skippedChapters);
+          this.decisions = cached.decisions ?? NO_DECISIONS;
           void this.initSession(cached.pgn, cached.states);
         } else {
           this.loadError = err ?? true;
@@ -636,16 +639,18 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
       if (cached) {
         this.lineOrder = effectiveLineOrder(cached.lineOrder, readLegacyFrequencyOrder(), this.storedOpponentSession);
         this.skippedChapters = new Set(cached.skippedChapters);
+        this.decisions = cached.decisions ?? NO_DECISIONS;
       }
       return {};
     }
     this.lineOrder = effectiveLineOrder(config.lineOrder, readLegacyFrequencyOrder(), this.storedOpponentSession);
     this.skippedChapters = new Set(config.skippedChapters);
+    this.decisions = config.decisions ?? NO_DECISIONS;
     // Kapitelfarben aus dem Konto (1.020.2): nach dem Abmelden bzw. auf einem neuen Gerät sonst wieder die Auto-Erkennung.
     const recolored = storeRepertoireColor(this.repertoireId, config.repertoireColor);
     if ((mergeChapterColorsFromServer(this.repertoireId, config.chapterColors) || recolored) && this.allLines.length)
       this.chapterColors = chapterColorsOf(this.repertoireId, this.allLines);
-    return { ...this.useLevels(config), lineOrder: config.lineOrder ?? null, skippedChapters: config.skippedChapters ?? null };
+    return { ...this.useLevels(config), lineOrder: config.lineOrder ?? null, skippedChapters: config.skippedChapters ?? null, decisions: config.decisions ?? null };
   }
 
   /** Nur die effektiven Intervalle übernehmen (Reihenfolge nach Wiederkehr, lokales Fälligkeits-Rechnen). */
@@ -904,19 +909,47 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
 
   /** Beim Lernen ausgelassene Kapitel; ein ausdrücklich gewähltes Kapitel, eine Linie, Stellung oder ein Gegner geht vor. */
   private skippedChapters: ReadonlySet<string> = new Set();
-  private get chaptersApply(): boolean {
-    return this.mode === 'learn' && !this.chapterFilter && !this.singleLineKey && !this.positionFilter && !this.opponent;
+  private get chaptersApply(): boolean { return this.mode === 'learn' && this.wholeRepertoire; }
+  private get wholeRepertoire(): boolean { return !this.chapterFilter && !this.singleLineKey && !this.positionFilter && !this.opponent; }
+
+  // ===== Entscheidungen zwischen mehreren eigenen Zügen (#88) =====
+
+  private decisions: RepertoireDecisions = NO_DECISIONS;
+  /** Einmal je Warteschlange; `undefined` = noch nicht bestimmt. */
+  private decidedScope: DecisionScope | null | undefined;
+
+  /** Was die Entscheidungen für die Linien heißen, beim Lernen und beim Abfragen; `null` = nichts entschieden oder ausdrücklich
+   *  etwas anderes gewählt (Kapitel, Linie, Stellung, Gegner). */
+  private get decided(): DecisionScope | null {
+    if (!this.wholeRepertoire || !(Object.keys(this.decisions.choices).length + Object.keys(this.decisions.lines).length)) return null;
+    return this.decidedScope ??= new DecisionScope(repertoireForks(this.allLines, l => this.colorOf(l)), l => this.colorOf(l), this.decisions);
   }
+
+  /** Beim Lernen: die Stellung der letzten Verzweigung, wenn dort eigene Züge zur Wahl stehen. */
+  get forkHere(): string | null {
+    const line = this.shownLine, ply = this.branchPath[this.branchPath.length - 1]?.ply;
+    if (!line || ply === undefined || this.offlineSession || (line.fens[ply].split(' ')[1] === 'b') !== (this.colorOf(line) === 'b')) return null;
+    return forkKey(line, ply, this.colorOf(line));
+  }
+
+  /** Die laufende Linie beginnt später, weil der Weg dorthin über einen abgewählten Zug ginge. */
+  get startsLater(): boolean { const line = this.s.currentLine; return !!line && !this.peek.other && !!this.decided?.startOf(line); }
 
   /** Die Linien, um die es beim Lernen geht — aus ihnen kommen Warteschlange, Alternativen und deren Lernstand. */
   private get learnScope(): ParsedGame[] {
-    if (this.chaptersApply) return withoutChapters(this.allLines, this.skippedChapters);
+    const decided = this.decided;
+    if (this.chaptersApply || decided) {
+      const lines = this.chaptersApply ? withoutChapters(this.allLines, this.skippedChapters) : this.allLines;
+      return decided ? lines.filter(l => !decided.rests(l)) : lines;
+    }
     return this.chapterFilter && !this.singleLineKey ? linesInChapter(this.allLines, this.chapterFilter) : this.allLines;
   }
 
+  private isOpenLine(line: ParsedGame): boolean { return this.isLearnable(line) && !this.decided?.rests(line); }
+
   private chaptersOf: LearnChapter[] | null = null;
   private get chapters(): LearnChapter[] {
-    return this.chaptersOf ??= learnChapters(playableLines({ ...this.lineSet, chapter: null }), l => this.colorOf(l), l => this.isLearnable(l));
+    return this.chaptersOf ??= learnChapters(playableLines({ ...this.lineSet, chapter: null }), l => this.colorOf(l), l => this.isOpenLine(l));
   }
 
   /** Beschriftung des Knopfs „Kapitel zum Lernen“; `null` = kein Knopf (nur ein Kapitel, anderer Modus, Auswahl gilt nicht). */
@@ -934,7 +967,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   openLearnChapters(): void {
     openLearnChaptersDialog(this.dialog, {
       repertoireId: this.repertoireId, repertoireName: this.repertoireName, chapters: this.chapters, skipped: this.skippedChapters,
-      colorOf: l => this.colorOf(l), isOpen: l => this.isLearnable(l),
+      colorOf: l => this.colorOf(l), isOpen: l => this.isOpenLine(l),
     }).subscribe(skipped => {
       if (!skipped || this.destroyed) return;
       this.skippedChapters = new Set(skipped);
@@ -1031,6 +1064,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     this.branches = null;
     this.branchOf = null;
     this.chaptersOf = null;
+    this.decidedScope = undefined;
     this.peek.reset();
     this.reading.reset();
     const now = Date.now();

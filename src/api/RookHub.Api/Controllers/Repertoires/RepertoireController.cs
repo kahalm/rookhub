@@ -305,6 +305,16 @@ public class RepertoireController : BaseApiController
         return res is null ? RepertoireNotFound() : res.Value ? NoContent() : BadRequest(new { message = "Invalid chapters." });
     }
 
+    /// <summary>Entscheidungen, wo das Repertoire mehrere eigene Züge hat <c>{ choices: { Stellung: UCI | "" }, lines: { Schlüssel: bool } }</c>
+    /// — je Nutzer und Repertoire (Besitzer ODER Freigabe-Empfänger); ersetzt die gespeicherten. Gelesen mit
+    /// <c>GET …/training/config</c> (<c>decisions</c>). 404 ohne Lesezugriff, 400 ungültig.</summary>
+    [HttpPut("{id:int}/training/decisions")]
+    public async Task<IActionResult> SetDecisions(int id, [FromBody] RepertoireDecisionsDto req, CancellationToken ct)
+    {
+        var res = await _training.SetDecisionsAsync(GetUserId(), id, req, ct);
+        return res is null ? RepertoireNotFound() : res.Value ? NoContent() : BadRequest(new { message = "Invalid decisions." });
+    }
+
     /// <summary>Pausiert/aktiviert Linien (Kapitel = alle seine Linien-Schlüssel) — pausierte Linien
     /// fallen NICHT in den Übungspool. 404 nicht eigenes Repertoire.</summary>
     [HttpPost("{id:int}/training/pause")]

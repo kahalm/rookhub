@@ -1890,6 +1890,10 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 - **Kapitel zum Lernen** (Repertoire-Trainer): beim Lernen links neben der Reihenfolge ein Rahmenknopf (`bookmark`) mit der geltenden Auswahl
   („Alle Kapitel“, „31 von 40 Kapiteln“), unter 1120 px im ⋮; nur bei mehreren Kapiteln. Ist die Auswahl gelernt und anderswo etwas offen, führt der
   Leerzustand zur Kapitelwahl.
+- **Entscheidungen** (Repertoire, `decisions/`): Liste der Stellungen mit mehreren eigenen Zügen (Mini-Brett, Züge mit Zahl der Linien, abgewählte durchgestrichen),
+  gruppiert in offen, entschieden, erledigt. „Durchgehen“ ist der Hauptknopf, daneben „Empfehlungen übernehmen (n)“. Der Vergleich füllt das Fenster: je Zug eine Karte mit
+  Brett, Kommentar, Zahlen und Linien, unten fest „Das spiele ich“; der empfohlene Zug hat vor der Wahl den gefüllten Knopf. Am Handy stehen alle Bretter als Reiter
+  nebeneinander, darunter der Text des gewählten. Nichts ruht ohne Klick. Beim Lernen führt `alt_route` in der Kopfzeile von der Verzweigung hierher und zurück.
 - **Tastenkürzel im Repertoire-Trainer**: Jeder Knopf mit Taste nennt sie im Tooltip („Mausrutscher (Taste M)“) und in `aria-keyshortcuts`;
   beim Lernen ist → dasselbe wie „Weiter“ (Gegenstück zu ← „Zug zurück“), gezogen wird trotzdem selbst.
   `app-move-nav` mit `keys`, wenn die Seite auch mit den Pfeiltasten blättert.
@@ -2706,6 +2710,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-28 | offen | RookHub, Repertoire: Seite „Entscheidungen“ mit Vergleich mehrerer eigener Züge, Weg dorthin aus dem Lernen über `alt_route` (8.1) | Welchen von mehreren Zügen man spielt, lässt sich nur im direkten Vergleich entscheiden | Entwurf, Wunsch User 28.12. |
 | 2026-12-28 | offen | RookHub, Repertoire-Trainer: beim Lernen Knopf „Kapitel zum Lernen“ neben der Reihenfolge, unter 1120 px im ⋮; Dialog mit Schnellwahl, Kästchen je Kapitel und Zahl offener Linien (8.1) | Kurzfassung und ausführliche Kapitel eines Kurses gehören nicht in denselben Lerntopf | Wunsch User 28.12. |
 | 2026-12-28 | offen | RookHub, Repertoire-Trainer (5.6, 8.1): im Dialog „Reihenfolge im Training“ zusätzlich „Bei Gleichstand: Zufällig / Wie im Repertoire“ und „Beim Lernen: Wie beim Abfragen / Wie im Repertoire“; Vorgaben wie bisher | Beim Abfragen sprangen gleich weit trainierte Linien scheinbar wild | Wunsch User 28.12. |
 | 2026-12-28 | offen | RookHub, Repertoire-Trainer (8.1): Alternativen in der Kopfzeile in der Reihenfolge des Repertoires statt nach Zahl der Linien | Nach Zahl sortiert sah es aus, als liefe das Lernen durcheinander | Wunsch User 28.12. |

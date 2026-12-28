@@ -178,6 +178,14 @@ chessable line".
 - **Alternativen** (`LineBranches`, `app-line-branches`): beim Lernen der Weg über die Verzweigungen bis zum gezeigten Zug (`path`) und die Züge der letzten, je mit Zahl der Linien und
   der gelernten. Ein Klick zeigt die Stellung (`TrainerPeek`): die Sitzung ruht und geht danach dort weiter. „Diese Linie lernen“
   (`TrainerSession.jumpTo`) zieht eine noch nicht gelernte Linie mit diesem Zug vor, die laufende kommt danach von vorn.
+- **Entscheidungen** (`/repertoires/:id/decisions`, `decisions/`): Stellungen, in denen das Repertoire mehrere eigene Züge hat, zum Vergleichen und Festlegen.
+  Gespeichert je Nutzer und Repertoire (`RepertoireTrainingPrefs.DecisionsJson`, auch in der Offline-Kopie): `PUT …/training/decisions`
+  `{ choices: { "w|Brett Zugrecht Rochade": UCI }, lines: { Schlüssel: bool } }`, gelesen mit `decisions` aus `GET …/training/config`. Leerer Zug = alle lernen,
+  `lines` = Ausnahmen für einzelne Linien. 404 ohne Lesezugriff, 400 ungültig (höchstens 1000 Stellungen, 5000 Linien).
+  Ohne Entscheidung ändert sich nichts. Mit Entscheidung ruht beim Lernen UND Abfragen jede Linie mit einem abgewählten Zug, der Lernstand bleibt.
+  Ausnahme (`DecisionScope`): Entsteht eine spätere Stellung der Linie auch nach dem gewählten Zug (das Repertoire zeigt es, oder die beiden Züge lassen sich
+  binnen zwei Zügen tauschen) und kommt danach noch ein eigener Zug, beginnt die Linie dort (`enterAt`). Ein ausdrücklich gewähltes Kapitel, eine Linie,
+  Stellung oder ein Gegner geht vor. Empfehlung (`Fork.recommended`): die anderen Züge heißen im Titel „Alternative“ mit Zugnummer, sonst steht nur einer im Quickstarter.
 - **Kapitel zum Lernen** (`LearnChaptersDialogComponent`, `learn-chapters.ts`): Knopf in der Kopfleiste beim Lernen, unter 1120 px im ⋮. Gespeichert sind die
   AUSGELASSENEN Kapitel je Nutzer und Repertoire (`RepertoireTrainingPrefs.SkippedChaptersJson`, auch in der Offline-Kopie): ein neues Kapitel wird
   gelernt. Schnellwahl „Nur/Ohne Quickstarter“, wenn Kapitel so heißen. Gilt nur fürs Lernen; schon Gelerntes wird weiter abgefragt. `?chapter=`, `?line=`,

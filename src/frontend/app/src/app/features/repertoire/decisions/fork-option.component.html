@@ -1,0 +1,66 @@
+@let c = cursor();
+@let p = c.position();
+<div class="inner" [class.above]="boardAbove()">
+<div class="board">
+  @if (!boardAbove()) { <app-chess-board [fen]="p.fen" [lastMove]="lastMove()" [arrows]="p.arrows" [flipped]="!white()" [taskKey]="fork().key" /> }
+  <div class="nav">
+    <app-move-nav keys [atStart]="c.atStart()" [atEnd]="c.atEnd()" (first)="c.first()" (previous)="c.previous()" (next)="c.next()" (last)="c.last()" />
+  </div>
+</div>
+<div class="text">
+  <div class="scroll">
+    <div class="title">
+      <h2>{{ label() | san:'text' }}</h2>
+      @if (recommended(); as r) { <span class="mark" [matTooltip]="'repertoire.decisions.why.' + r.why | translate">{{ 'repertoire.decisions.recommended' | translate }}</span> }
+    </div>
+    @if (comments().length) {
+      <div class="comments" [class.short]="long() && !unfolded()">
+        @for (text of comments(); track $index) { <p><app-comment-parts [parts]="text" [active]="c.part()" (pick)="c.show($event)" /></p> }
+      </div>
+      @if (long()) { <button mat-button class="unfold" [attr.aria-expanded]="unfolded()" (click)="unfolded.set(!unfolded())">{{ (unfolded() ? 'common.showLess' : 'repertoire.decisions.wholeComment') | translate }}</button> }
+    } @else { <p class="quiet">{{ 'repertoire.decisions.noComment' | translate }}</p> }
+    <dl>
+      @let f = facts();
+      <dt>{{ 'repertoire.decisions.lines' | translate }}</dt><dd>{{ (f.learned ? 'repertoire.decisions.linesLearned' : 'repertoire.decisions.linesNone') | translate: f }}</dd>
+      <dt>{{ 'repertoire.decisions.ownMoves' | translate }}</dt><dd>{{ f.moves }}</dd>
+      @if (evaluation() !== '') { <dt>{{ 'repertoire.decisions.evaluation' | translate }}</dt><dd [matTooltip]="'repertoire.decisions.evaluationTip' | translate">{{ evaluation() ?? '…' }}</dd> }
+      @if (f.queens) { <dt>{{ 'repertoire.decisions.queens' | translate }}</dt><dd>{{ 'repertoire.decisions.of' | translate: { n: f.queens, total: f.lines } }}</dd> }
+      @if (f.long) { <dt>{{ 'repertoire.decisions.longCastling' | translate }}</dt><dd>{{ 'repertoire.decisions.of' | translate: { n: f.long, total: f.lines } }}</dd> }
+    </dl>
+    @if (replies()[0].san) {
+      <h3>{{ 'repertoire.decisions.replies' | translate }}</h3>
+      <div class="replies">
+        @for (r of replies(); track r.san) {
+          @if (r.san) {
+            <button type="button" [attr.aria-pressed]="r === reply()" [matTooltip]="'repertoire.decisions.replyLines' | translate: { n: r.lines.length }" (click)="pickReply(r.san)">{{ r.san | san }}</button>
+          }
+        }
+      </div>
+    }
+    @if (reply().lines.length > 1) {
+      <mat-form-field class="pick" subscriptSizing="dynamic">
+        <mat-label>{{ 'repertoire.decisions.line' | translate }}</mat-label>
+        <mat-select [value]="at()" (selectionChange)="at.set($event.value)">
+          @for (l of reply().lines; track l.line) {
+            <mat-option [value]="l">{{ lineLabel(l.line) | san:'text' }}@if (state() === 'other' && rests(l.line)) { ({{ 'repertoire.decisions.restsShort' | translate }}) }</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    } @else { <p class="quiet">{{ lineLabel(at().line) | san:'text' }}</p> }
+    @if (state() === 'other') {
+      <mat-slide-toggle class="keep" [checked]="start() !== null" [disabled]="saving()" (change)="keepLine.emit({ line: at().line, learn: $event.checked })">{{ 'repertoire.decisions.keepLine' | translate }}</mat-slide-toggle>
+      <p class="quiet">
+        @if (start() === null) { {{ 'repertoire.decisions.lineRests' | translate }} }
+        @else if (start()) { {{ 'repertoire.decisions.lineJoins' | translate: { move: (startLabel() | san:'text') } }} }
+        @else { {{ 'repertoire.decisions.lineKept' | translate: { move: (label() | san:'text') } }} }
+      </p>
+    }
+    <app-reading-moves flow [cursor]="c" [split]="split" />
+  </div>
+  <div class="choice">
+    @if (state() === 'chosen') { <p class="mine"><mat-icon aria-hidden="true">check</mat-icon>{{ 'repertoire.decisions.mine' | translate }}</p> }
+    @else if (state() === 'open' && recommended()) { <button mat-flat-button color="primary" class="choose" [disabled]="saving()" (click)="choose.emit()">{{ 'repertoire.decisions.choose' | translate }}</button> }
+    @else { <button mat-stroked-button class="choose" [disabled]="saving()" (click)="choose.emit()">{{ 'repertoire.decisions.choose' | translate }}</button> }
+  </div>
+</div>
+</div>

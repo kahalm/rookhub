@@ -1,6 +1,7 @@
 import { REPERTOIRE_OFFLINE_PREFIX } from '../../core/offline.service';
 import { hasKey, keysWithPrefix, localStore, readJson, removeKey, writeJson } from '../../core/local-json-store';
 import { Repertoire } from '../../core/models';
+import type { RepertoireDecisions } from './decisions/repertoire-decisions';
 import { LineStateDto, SrLevel } from './repertoire-training.service';
 
 /**
@@ -23,6 +24,8 @@ export interface OfflineRepertoire {
   lineOrder?: string | null;
   /** Beim Lernen ausgelassene Kapitel; `null`/fehlend = keine. */
   skippedChapters?: string[] | null;
+  /** Entscheidungen zwischen mehreren eigenen Zügen. */
+  decisions?: RepertoireDecisions | null;
   savedAt: string;
 }
 
@@ -62,7 +65,7 @@ export function cachedRepertoires(): Repertoire[] {
 
 /** Die Trainer-Einstellungen in der Offline-Kopie: effektive Intervalle und gewählte Reihenfolge. Ein fehlendes Feld
  * heißt „nicht anfassen" — NICHT „zurücksetzen". */
-export type OfflineTrainerSettings = Partial<Pick<OfflineRepertoire, 'config' | 'lineOrder' | 'skippedChapters'>>;
+export type OfflineTrainerSettings = Partial<Pick<OfflineRepertoire, 'config' | 'lineOrder' | 'skippedChapters' | 'decisions'>>;
 
 /** PGN + SR-Zustände einer bestehenden Offline-Kopie auffrischen (Meta bleibt) — und mit `settings` in DEMSELBEN
  * Schreibvorgang die Trainer-Einstellungen, die der Server gerade lieferte (ohne: Config/Reihenfolge bleiben).

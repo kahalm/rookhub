@@ -4,7 +4,8 @@ import { applyUci, tryFreeMove, tryLoadFen } from '../../shared/chess/puzzle-mov
 import { ExpectedMove, judgeMove, resolveExpectedUci } from '../../shared/chess/line-solver';
 import type { ParsedGame } from '../../shared/pgn-viewer/pgn-parser';
 import { normFen } from './repertoire-tree.util';
-import { destsAt, userMoveCount } from './repertoire-trainer.util';
+import { ownPlies } from './repertoire-learned-moves';
+import { destsAt } from './repertoire-trainer.util';
 import { lineKeyOf } from './repertoire-trainer-queue.util';
 import {
   ADVANCE_MS, BoardMove, HINT_PLAYED_MS, LEARN_GAP_MS, OPP_MOVE_DELAY_MS,
@@ -64,7 +65,7 @@ export class TrainerSession extends TrainerLearnMode {
   }
 
   private countUserMoves(queue: ParsedGame[]): number {
-    return queue.reduce((sum, l) => sum + userMoveCount(l, this.hooks.colorOf(l)), 0);
+    return queue.reduce((sum, l) => sum + ownPlies(l, this.hooks.colorOf(l)).filter(ply => ply >= (this.hooks.enterAt?.(l) ?? 0)).length, 0);
   }
 
   override startCurrentLine(): void {
@@ -75,7 +76,7 @@ export class TrainerSession extends TrainerLearnMode {
     this.clearTimers();
     // Brett-Orientierung / „am Zug"-Text / Eval-Vorzeichen richten sich nach der Farbe DIESER Linie.
     this.color = this.hooks.colorOf(line);
-    this.learnStart = this.mode === 'learn' && this.learnSettings.onlyNew ? this.hooks.learnFrom?.(line) ?? 0 : 0;
+    this.learnStart = Math.max(this.hooks.enterAt?.(line) ?? 0, this.mode === 'learn' && this.learnSettings.onlyNew ? this.hooks.learnFrom?.(line) ?? 0 : 0);
     this.chess = new Chess(line.fens[this.learnStart]);
     this.currentPly = this.learnStart;
     this.lineHadWrong = false;

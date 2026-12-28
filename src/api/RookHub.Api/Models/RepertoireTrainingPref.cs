@@ -31,5 +31,9 @@ public class RepertoireTrainingPref
     /// Abgewählte: ein Kapitel, das später dazukommt, wird gelernt.</summary>
     public string? SkippedChaptersJson { get; set; }
 
+    /// <summary>Entscheidungen, wo das Repertoire mehrere eigene Züge hat, als JSON (<c>RepertoireDecisionsDto</c>); <c>null</c> =
+    /// keine. Linien, die nur über einen abgewählten Zug entstehen, ruhen im Trainer; ihr Lernstand bleibt.</summary>
+    public string? DecisionsJson { get; set; }
+
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }

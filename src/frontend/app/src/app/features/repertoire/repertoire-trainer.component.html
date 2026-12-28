@@ -62,6 +62,9 @@
         @if (learnChaptersLabel; as l) {
           <button mat-menu-item class="chapters-item" [class.chapters-wide]="phase !== 'EMPTY'" (click)="openLearnChapters()"><mat-icon>bookmark</mat-icon>{{ 'repertoireTrainer.learnChapters.title' | translate }}: {{ l.key | translate: l }}</button>
         }
+        @if (sessionLoaded) {
+          <a mat-menu-item class="decisions-item" [routerLink]="['/repertoires', repertoireId, 'decisions']" [queryParams]="mode === 'learn' ? { from: 'learn' } : {}"><mat-icon>alt_route</mat-icon>{{ 'repertoire.decisions.title' | translate }}</a>
+        }
         <button mat-menu-item class="learn-settings-item" (click)="openLearnSettings()"><mat-icon>school</mat-icon>{{ 'repertoireTrainer.learnSettings.title' | translate }}</button>
         <button mat-menu-item (click)="openConfig()"><mat-icon>tune</mat-icon>{{ 'srConfig.title' | translate }}</button>
         @if (phase !== 'EMPTY') {
@@ -93,6 +96,7 @@
          gewählte Reihenfolge „Nach dem Gegner"); gegen den gespeicherten Gegner sonst, was von ihm gilt (0.999.3). -->
     <p class="freq-notice opponent-notice">{{ opponentNotice | translate }}</p>
   }
+  @if (startsLater && !learning) { <p class="freq-notice starts-later">{{ 'repertoire.decisions.startsLater' | translate }}</p> }
   @if (orderApplies && lineOrder === 'frequency' && freqNotice && !freqRunning) {
     <p class="freq-notice">{{ freqNotice | translate }}</p>
   }
@@ -503,6 +507,10 @@
     <div class="learn-head">
       @if (branchPath.length) { <app-line-branches [path]="branchPath" (pick)="pickBranch($event)" /> }
       @else { <span class="only-line">{{ shownLabel | san:'text' }}</span> }
+      @if (forkHere; as at) {
+        <a mat-icon-button class="fork-link" [routerLink]="['/repertoires', repertoireId, 'decisions']" [queryParams]="{ at, from: 'learn' }" (click)="$event.stopPropagation()"
+           [appIconLabel]="'repertoire.decisions.compare' | translate"><mat-icon>alt_route</mat-icon></a>
+      }
       <button mat-icon-button class="learn-status" (click)="openLearnSettings(); $event.stopPropagation()" [matTooltip]="'repertoireTrainer.learnSettings.title' | translate"
               [attr.aria-label]="'repertoireTrainer.learnSettings.title' | translate"><mat-icon>tune</mat-icon></button>
     </div>
@@ -519,6 +527,7 @@
         }
       }
     </p>
+    @if (startsLater) { <p class="lead starts-later">{{ 'repertoire.decisions.startsLater' | translate }}</p> }
     <ng-container [ngTemplateOutlet]="notes" />
   </ng-template>
   <!-- Wie weit man in der Linie ist; der Text dazu gilt auch für Zug für Zug. -->

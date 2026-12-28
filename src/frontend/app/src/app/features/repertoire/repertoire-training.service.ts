@@ -6,6 +6,7 @@ import { Observable, map } from 'rxjs';
 import { isTransientHttpStatus, OfflineQueueService } from '../../core/offline-queue.service';
 import { SnackbarService } from '../../core/snackbar.service';
 import { RepertoireService } from '../../core/repertoire.service';
+import type { RepertoireDecisions } from './decisions/repertoire-decisions';
 import type { LineOrder } from './repertoire-line-order';
 import { ChapterColorChoice, readChapterChoices, setChapterColorSink } from '../../shared/repertoire/repertoire-color.util';
 
@@ -42,6 +43,8 @@ export interface SrConfigDto {
   chapterColors?: Record<string, string> | null;
   /** Kapitel, die beim Lernen ausgelassen werden; `null`/fehlend = keine. */
   skippedChapters?: string[] | null;
+  /** Entscheidungen zwischen mehreren eigenen Zügen; `null`/fehlend = keine. */
+  decisions?: RepertoireDecisions | null;
   /** Vom Besitzer festgelegte Farbe des Repertoires, `null` = automatisch. */
   repertoireColor?: 'w' | 'b' | null;
 }
@@ -179,6 +182,11 @@ export class RepertoireTrainingService {
   /** Kapitel, die der Trainer beim Lernen auslässt (ersetzt die Liste; leer = alle lernen). */
   setSkippedChapters(repertoireId: number, chapters: string[]): Observable<void> {
     return this.http.put<void>(`/api/repertoires/${repertoireId}/training/skipped-chapters`, { chapters });
+  }
+
+  /** Entscheidungen zwischen mehreren eigenen Zügen (ersetzt die gespeicherten). */
+  setDecisions(repertoireId: number, decisions: RepertoireDecisions): Observable<void> {
+    return this.http.put<void>(`/api/repertoires/${repertoireId}/training/decisions`, decisions);
   }
 
   /** Pro-Repertoire-Override setzen (levels=null → Override löschen = globale Defaults). */

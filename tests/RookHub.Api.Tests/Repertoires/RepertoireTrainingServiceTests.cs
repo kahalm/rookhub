@@ -629,6 +629,46 @@ public class RepertoireTrainingServiceTests : IDisposable
         Assert.Null(await _service.SetSkippedChaptersAsync(other, repId, ["A"]));
     }
 
+    private static RepertoireDecisionsDto Decisions(string key, string move, params (string Key, bool Learn)[] lines) =>
+        new() { Choices = new() { [key] = move }, Lines = lines.ToDictionary(l => l.Key, l => l.Learn) };
+
+    [Fact]
+    public async Task Decisions_SavedPerUser_ReplaceTheOld_OtherPrefsStay()
+    {
+        var user = await CreateUserAsync();
+        var repId = await CreateRepertoireAsync(user);
+        Assert.Null((await _service.GetConfigAsync(user, repId))!.Decisions);
+        Assert.True(await _service.SetSkippedChaptersAsync(user, repId, ["Quickstart"]));
+        Assert.True(await _service.SetDecisionsAsync(user, repId, Decisions("w|a", "e2e4", ("l1", true), ("l2", false))));
+        var saved = (await _service.GetConfigAsync(user, repId))!.Decisions!;
+        Assert.Equal("e2e4", saved.Choices["w|a"]);
+        Assert.True(saved.Lines["l1"]);
+        Assert.False(saved.Lines["l2"]);
+        Assert.True(await _service.SetDecisionsAsync(user, repId, Decisions("w|b", "")));   // „alle lernen“ ist auch eine Entscheidung
+        saved = (await _service.GetConfigAsync(user, repId))!.Decisions!;
+        Assert.Equal(new KeyValuePair<string, string>("w|b", ""), Assert.Single(saved.Choices));
+        Assert.Empty(saved.Lines);
+        Assert.True(await _service.SetDecisionsAsync(user, repId, new RepertoireDecisionsDto()));
+        var cfg = (await _service.GetConfigAsync(user, repId))!;
+        Assert.Null(cfg.Decisions);
+        Assert.Equal(["Quickstart"], cfg.SkippedChapters!);
+    }
+
+    [Fact]
+    public async Task Decisions_InvalidOrForeign()
+    {
+        var user = await CreateUserAsync();
+        var other = await CreateUserAsync("other");
+        var repId = await CreateRepertoireAsync(user);
+        Assert.False(await _service.SetDecisionsAsync(user, repId, Decisions("", "e2e4")));
+        Assert.False(await _service.SetDecisionsAsync(user, repId, Decisions(new string('k', 121), "e2e4")));
+        Assert.False(await _service.SetDecisionsAsync(user, repId, Decisions("w|a", "e4")));
+        Assert.False(await _service.SetDecisionsAsync(user, repId, Decisions("w|a", null!)));
+        Assert.False(await _service.SetDecisionsAsync(user, repId, new RepertoireDecisionsDto { Choices = Enumerable.Range(0, 1001).ToDictionary(i => $"k{i}", _ => "") }));
+        Assert.False(await _service.SetDecisionsAsync(user, repId, new RepertoireDecisionsDto { Lines = Enumerable.Range(0, 5001).ToDictionary(i => $"k{i}", _ => true) }));
+        Assert.Null(await _service.SetDecisionsAsync(other, repId, Decisions("w|a", "e2e4")));
+    }
+
     [Fact]
     public async Task ChapterColors_InvalidOrForeign()
     {

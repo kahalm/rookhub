@@ -611,4 +611,48 @@ describe('RepertoireTrainerComponent — Reihenfolge der Linien (0.996.0)', () =
       expect([white(c), c.learnChaptersLabel]).toEqual(['A,B,C', null]);
     });
   });
+
+  describe('Entscheidungen', () => {
+    beforeEach(() => localStorage.removeItem('rookhub_rep_color_1'));   // feste Farbe aus einem anderen Test
+    afterEach(() => localStorage.removeItem(REPERTOIRE_OFFLINE_PREFIX + '1'));
+    const line = (white: string, moves: string, chapter = 'Offen') => `[Event "Rep"]\n[White "${white}"]\n[Black "${chapter}"]\n\n${moves} *\n`;
+    const PGN2 = [line('Haupt', '1. e4 e5 2. Nf3 Nc6 3. Bb5'), line('Nur Nc3', '1. e4 e5 2. Nc3 Bc5 3. Nf3 d6 4. Bc4', 'Anders'), line('Ruht', '1. e4 e5 2. Nc3 Nc6 3. f4')].join('\n');
+    const KEY2 = 'w|rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq';
+    const decided = (move: string, lines: Record<string, boolean> = {}) => ({ choices: { [KEY2]: move }, lines });
+    const start = (decisions: SrConfigDto['decisions'], opts: Parameters<typeof make>[0] = {}) =>
+      make({ pgn: PGN2, query: { mode: 'learn' }, states: [], config: { ...config('repertoire'), decisions }, ...opts });
+    const white = (c: RepertoireTrainerComponent) => c.queue.map(l => l.headers['White']).join();
+
+    it('ohne Entscheidung kommt alles, die Verzweigung führt zum Vergleich', () => {
+      const { c } = start(null);
+      expect(white(c)).toBe('Haupt,Nur Nc3,Ruht');
+      c.goToMove(2);
+      expect(c.forkHere).toBeNull();   // bis dahin gibt es nur einen Weg
+      expect(start(decided('')).c.queue.length).withContext('ausdrücklich alle lernen').toBe(3);
+    });
+
+    it('beim Lernen ruht, was nur über den abgewählten Zug entsteht; der Rest beginnt an der gemeinsamen Stellung', () => {
+      const { c } = start(decided('g1f3'));
+      expect(white(c)).toBe('Haupt,Nur Nc3');
+      expect([c.startsLater, c.movesInLine.length]).toEqual([false, 1]);   // der vorgezeigte Zug
+      c.skipLine();
+      expect([c.startsLater, c.movesInLine.length]).toEqual([true, 6]);
+      expect(c.fen.split(' ')[0]).toBe('rnbqk1nr/pppp1ppp/8/2b1p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R');
+    });
+
+    it('beim Abfragen gilt dasselbe, ein ausdrücklich gewähltes Kapitel geht vor', () => {
+      const states = [['e4', 'e5', 'Nf3', 'Nc6', 'Bb5'], ['e4', 'e5', 'Nc3', 'Bc5', 'Nf3', 'd6', 'Bc4'], ['e4', 'e5', 'Nc3', 'Nc6', 'f4']].map(s => due('A', 1, { lineKey: lineKeyFromSans(s) }));
+      const { c } = start(decided('g1f3'), { query: {}, states });
+      expect(white(c)).toBe('Haupt,Nur Nc3');
+      expect(c.sessionUserMoves).withContext('3 und nur noch einer').toBe(4);
+      expect(white(start(decided('g1f3'), { query: { chapter: 'Offen' }, states }).c)).toBe('Haupt,Ruht');
+    });
+
+    it('einzelne Linien abweichend, auch offline', () => {
+      const own = decided('g1f3', { [lineKeyFromSans(['e4', 'e5', 'Nc3', 'Nc6', 'f4'])]: true, [lineKeyFromSans(['e4', 'e5', 'Nc3', 'Bc5', 'Nf3', 'd6', 'Bc4'])]: false });
+      expect(white(start(own).c)).toBe('Haupt,Ruht');
+      localStorage.setItem(REPERTOIRE_OFFLINE_PREFIX + '1', JSON.stringify({ meta: { id: 1, name: 'R' }, pgn: PGN2, states: [], config: null, lineOrder: 'repertoire', decisions: own }));
+      expect(white(start(null, { offline: true }).c)).toBe('Haupt,Ruht');
+    });
+  });
 });

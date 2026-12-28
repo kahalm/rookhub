@@ -8812,6 +8812,9 @@ namespace RookHub.Api.Migrations
                     b.Property<string>("ChapterColorsJson")
                         .HasColumnType("longtext");
 
+                    b.Property<string>("DecisionsJson")
+                        .HasColumnType("longtext");
+
                     b.Property<string>("LineOrder")
                         .IsRequired()
                         .HasMaxLength(20)
