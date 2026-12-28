@@ -4089,8 +4089,6 @@
     "learnSettings": {
       "title": "Tanulás beállítása",
       "size": "Lépések adagonként",
-      "less": "Kevesebb",
-      "more": "Több",
       "singleHint": "Minden lépést látsz és rögtön meg is játszol, utána az egész változatot emlékezetből.",
       "sizeHint": "Előbb látod az adag összes lépését, majd emlékezetből játszod meg őket.",
       "even": "Egyenletes adagok",

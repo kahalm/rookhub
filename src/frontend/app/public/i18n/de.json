@@ -51,8 +51,6 @@
     "learnSettings": {
       "title": "Lernen einstellen",
       "size": "Züge je Portion",
-      "less": "Weniger",
-      "more": "Mehr",
       "singleHint": "Du siehst jeden Zug und spielst ihn sofort nach, danach die ganze Linie aus dem Gedächtnis.",
       "sizeHint": "Du siehst erst alle Züge einer Portion und spielst sie dann aus dem Gedächtnis.",
       "even": "Portionen gleichmäßig teilen",
