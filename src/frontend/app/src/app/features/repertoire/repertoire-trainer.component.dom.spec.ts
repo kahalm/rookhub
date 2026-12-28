@@ -1,3 +1,4 @@
+import { DEFAULT_LEARN_SETTINGS, LEARN_SETTINGS_KEY, saveLearnSettings } from './repertoire-learn-settings';
 import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
@@ -44,22 +45,21 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('zeigt den Kommentar zum vorgezeigten Zug nur einmal (Kontextkarte), nicht noch als Kommentarbox', async () => {
+  it('zeigt den Kommentar zum vorgezeigten Zug nur einmal, im Text unter dem Zug', async () => {
     const el = await render('[Event "Rep"]\n[White "1.e4"]\n[Black "Chapter A"]\n\n1. e4 {Weiß besetzt das Zentrum.} e5 2. Nf3 *');
-    expect(el.querySelectorAll('.ctx-comment').length).toBe(1);
-    expect(el.querySelector('.ctx-comment')!.textContent).toContain('Weiß besetzt das Zentrum.');
-    expect(el.querySelectorAll('.comment-box').length).toBe(0);
+    expect([...el.querySelectorAll('.text-box .comment')].map(c => c.textContent!.trim())).toEqual(['Weiß besetzt das Zentrum.']);
+    expect(el.querySelector('.ctx-comment, .comment-box')).toBeNull();
     expect(el.querySelector('.learn-continue')).not.toBeNull();   // Halt bis zum Weitertippen bleibt
   });
 
   it('Züge im Kommentar sind Knöpfe: der Tipp zeigt ihre Stellung, der Kommentar bleibt stehen, und das Lernen geht danach dort weiter', async () => {
     const el = await render('[Event "Rep"]\n[White "1.e4"]\n[Black "Chapter A"]\n\n1. e4 {Nach 1...c5 2.Nf3 wird es sizilianisch.} e5 2. Nf3 *');
-    const c = lastFixture!.componentInstance, card = el.querySelector('.ctx-comment')!, before = c.fen;
+    const c = lastFixture!.componentInstance, card = el.querySelector('.text-box .comment')!, before = c.fen;
     const moves = [...card.querySelectorAll<HTMLButtonElement>('.cmt-move')];
     expect(moves.map(m => m.textContent)).toEqual(['1...c5', '2.Nf3']);
     moves[1].click(); lastFixture!.detectChanges();
     expect(c.fen.split(' ')[0]).toBe('rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R');
-    expect([c.isPlayable, el.querySelector('.ctx-comment') === card, moves[1].classList.contains('active')]).toEqual([false, true, true]);
+    expect([c.isPlayable, el.querySelector('.text-box .comment') === card, moves[1].classList.contains('active')]).toEqual([false, true, true]);
     el.querySelector<HTMLButtonElement>('.peek-end')!.click(); lastFixture!.detectChanges();
     expect([c.peek.isOpen, c.phase, c.fen]).toEqual([false, 'LEARN_SHOW', before]);
   });
@@ -69,13 +69,10 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
     const s = (lastFixture!.componentInstance as unknown as { session: { phase: string; holdComment: string; currentPly: number } }).session;
     s.phase = 'COMMENT'; s.holdComment = 'Hält das Zentrum.'; s.currentPly = 2;
     lastFixture!.componentRef.injector.get(ChangeDetectorRef).markForCheck(); lastFixture!.detectChanges();
-    const karten = el.querySelectorAll('.side-comments .ctx-comment');
-    expect(karten.length).toBe(1);
-    expect(karten[0].textContent).toContain('1…e5');
-    expect(karten[0].textContent).toContain('Hält das Zentrum.');
+    expect([...el.querySelectorAll('.text-box .comment')].map(c => c.textContent!.trim())).toEqual(['Hält das Zentrum.']);
     expect(el.querySelector('.side')!.textContent).not.toContain('Greift e5 an.');
-    expect(el.querySelector('.line-moves')!.textContent).not.toContain('Nf3');
-    expect(el.querySelector('.line-moves .active')!.textContent!.trim()).withContext('hinterlegt wie in der Leseansicht').toBe('e5');
+    expect(el.querySelector('.text-box')!.textContent).not.toContain('Nf3');
+    expect(el.querySelector('.text-box .m.active')!.textContent!.trim()).toBe('e5');
     expect(el.querySelector('.prompt')).withContext('noch nichts zu ziehen').toBeNull();
     expect(el.querySelector('.side-task .comment-hold button')).not.toBeNull();
   });
@@ -87,16 +84,16 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
     const s = (lastFixture!.componentInstance as unknown as { session: { phase: string; currentPly: number; reviewPly: number } }).session;
     s.phase = 'LINE_DONE'; s.currentPly = 3; s.reviewPly = 3;
     lastFixture!.componentRef.injector.get(ChangeDetectorRef).markForCheck(); lastFixture!.detectChanges();
-    expect([...el.querySelectorAll('.line-moves .mv')].map(m => [m.classList.contains('fresh'), m.classList.contains('branch')]))
-      .toEqual([[false, false], [true, true], [true, false]]);
+    expect([...el.querySelectorAll('.text-box .m')].map(m => m.classList.contains('old'))).toEqual([true, false, false]);
     const rows = () => [...el.querySelectorAll<HTMLButtonElement>('.branch-move')];
     expect(rows().map(b => [b.querySelector('.san')!.textContent, b.classList.contains('done'), b.classList.contains('open'), b.getAttribute('aria-current')]))
-      .toEqual([['1…c5', true, false, null], ['1…e5', false, true, 'true']]);
+      .toEqual([['c5', true, false, null], ['e5', false, true, 'true']]);
+    expect(rows()[1].querySelector('.san')!.parentElement!.innerText.replace('e5', '')).withContext('keine Zahlen in der Zeile').not.toMatch(/\d/);
     const c = lastFixture!.componentInstance;
     rows()[0].click(); lastFixture!.detectChanges();
     expect([c.peek.other, c.fen.split(' ')[0]]).toEqual([true, 'rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR']);
     expect(el.querySelector('.peek-learn')).not.toBeNull();
-    expect([...el.querySelectorAll('.line-moves .mv')].map(m => m.textContent!.trim())).toEqual(['e4', 'c5']);
+    expect([...el.querySelectorAll('.text-box .m')].map(m => m.textContent!.trim())).toEqual(['1.e4', 'c5']);
     rows()[1].click(); lastFixture!.detectChanges();
     expect(c.peek.isOpen).withContext('der Zug der laufenden Linie führt zurück').toBeFalse();
   });
@@ -114,8 +111,7 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
   it('Leseansicht: derselbe Kopf, dieselben Alternativen, derselbe Schalter und ein Hauptknopf wie beim Lernen', async () => {
     const kopf = '[Event "Rep"]\n[White "x"]\n[Black "Chapter A"]\n\n';
     const el = await render(`${kopf}1. e4 {Zentrum.} e5 *\n\n${kopf}1. d4 d5 *\n`), f = lastFixture!;
-    if (f.componentInstance.phone()) return;   // dort hat die Leseansicht ihren festen Rahmen
-    const shared = () => ['.counts', '.line-label', 'app-line-branches', '.reading-switch'].map(q => el.querySelector(q)?.textContent?.trim());
+    const shared = () => ['.lead', 'app-line-branches', '.reading-switch'].map(q => el.querySelector(q)?.textContent?.trim());
     const lernen = shared();
     expect(lernen.every(t => !!t)).withContext(String(lernen)).toBeTrue();
     el.querySelector<HTMLButtonElement>('.reading-switch')!.click(); f.detectChanges(); f.detectChanges();
@@ -140,9 +136,8 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
     tr.setTranslation('de', { repertoireTrainer: { learnShow: 'Merke: {{move}}' } });
     tr.use('de');
     lastFixture!.componentRef.injector.get(ChangeDetectorRef).markForCheck(); lastFixture!.detectChanges();
-    expect(el.querySelector('.line-moves .mv')!.textContent!.trim()).toBe('Sf3');
+    expect(el.querySelector('.text-box .m')!.textContent!.trim()).toBe('1.Sf3');
     expect(el.querySelector('.feedback.learn')!.textContent).toContain('Merke: Sf3');
-    expect(el.querySelector('.ctx-comment')!.parentElement!.textContent).toContain('1.Sf3');
   });
 
   it('richtiger Zug: kein Rückmeldungs-Kasten (nur der Zähler); geduldeter Zug behält seinen', async () => {
@@ -169,8 +164,34 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
 
   it('ein PGN-Platzhalter „?" als Linienname erscheint nicht', async () => {
     const el = await render('[Event "?"]\n[White "?"]\n[Black "?"]\n\n1. e4 e5 2. Nf3 *');
-    expect(el.querySelector('.line-label')).toBeNull();
-    expect(el.querySelector('.line-moves')).not.toBeNull();
+    expect(el.querySelector('.learn-head')!.textContent).not.toContain('?');
+    expect(el.querySelector('.title-chapter')).toBeNull();
+  });
+
+  it('Portion lesen: der Text endet mit der Portion, der Hauptknopf nennt die Zahl der Züge, danach wächst derselbe Text beim Spielen', async () => {
+    saveLearnSettings({ ...DEFAULT_LEARN_SETTINGS, size: 2 });
+    const el = await render('[Event "Rep"]\n[White "x"]\n[Black "Chapter A"]\n\n1. e4 {Zentrum.} e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 *'), f = lastFixture!;
+    localStorage.removeItem(LEARN_SETTINGS_KEY);
+    f.detectChanges();
+    const text = () => [...el.querySelectorAll('app-reading-moves .m')].map(m => m.textContent!.trim());
+    expect([!!el.querySelector('app-reading-view'), text()]).toEqual([true, ['1.e4', '1…e5', '2.Nf3']]);
+    expect(el.querySelector('.reading-next')!.textContent).toContain('repertoireTrainer.playMoves');
+    expect([...el.querySelectorAll('.portions i')].map(i => i.className)).toEqual(['now', '']);
+    el.querySelector<HTMLButtonElement>('.reading-next')!.click(); f.detectChanges();
+    expect([f.componentInstance.phase, text(), !!el.querySelector('.show-move')]).toEqual(['PLAYING', [], true]);
+  });
+
+  it('viele Alternativen: die häufigsten und die eigene, der Rest auf Knopfdruck', async () => {
+    const kopf = '[Event "Rep"]\n[White "x"]\n[Black "Chapter A"]\n\n';
+    const firsts = ['e4', 'd4', 'c4', 'Nf3', 'g3', 'b3', 'f4', 'Nc3', 'e3', 'd3'];
+    const el = await render(firsts.map(m => `${kopf}1. ${m} *\n`).join('\n')), f = lastFixture!;
+    const moves = () => el.querySelectorAll('.branch-move').length, more = () => el.querySelector<HTMLButtonElement>('app-line-branches .more')!;
+    const few = f.componentInstance.phone() ? 4 : 6;
+    expect([moves(), more().textContent!.trim(), !!el.querySelector('[aria-current].branch-move')]).toEqual([few, '+' + (10 - few), true]);
+    more().click(); f.detectChanges();
+    expect(moves()).toBe(10);
+    more().click(); f.detectChanges();
+    expect(moves()).toBe(few);
   });
 });
 

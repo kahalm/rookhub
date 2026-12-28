@@ -101,6 +101,7 @@ export class TrainerSession extends TrainerLearnMode {
     const line = this.queue[this.qIndex];
     if (!line) { this.phase = 'DONE'; this.hooks.changed(); return; }
     if (this.portionStep()) return;
+    if (this.readsPortion) { this.enterRead(); return; }
     if (this.currentPly >= line.moves.length) { this.finishLine(); return; }
 
     if (this.chess.turn() === this.color) {
@@ -209,6 +210,7 @@ export class TrainerSession extends TrainerLearnMode {
   tap(): boolean {
     if (this.phase === 'LINE_DONE') this.continueLine();
     else if (this.phase === 'COMMENT') this.continueFromComment();
+    else if (this.phase === 'READ') this.playPortion();
     else if (this.learnWaits) this.learnRetract();
     else if (this.phase === 'FEEDBACK' && this.outcome !== 'wrong' && this.advanceTimer !== null) this.runAdvance();
     else if (this.phase === 'FEEDBACK' && this.outcome === 'wrong' && this.wrongShown) this.retryWrong();

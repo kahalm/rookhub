@@ -53,7 +53,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
     NgComponentOutlet, NgTemplateOutlet, EngineToggleComponent, MatButtonModule, MatIconModule, TranslatePipe, SanPipe, IconLabelDirective, ChessBoardComponent, BoardTapComponent, MoveNavComponent,
     BottomTabsComponent, ReadingCommentComponent, ReadingMovesComponent, HeightHandleComponent, BoardLayoutMenuComponent,
   ],
-  host: { '[class.phone]': 'phone()', '[class.engine-on]': '!!engine()?.on()', '[class.below]': "layout() === 'below'", '[class.columns]': "layout() === 'columns'", '(window:keydown)': 'onKeyDown($event)' },
+  host: { '[class.phone]': 'phone()', '[class.flow]': 'flow()', '[class.engine-on]': '!!engine()?.on()', '[class.below]': "layout() === 'below'", '[class.columns]': "layout() === 'columns'", '(window:keydown)': 'onKeyDown($event)' },
   template: `
     @let c = cursor();
     <div class="board-col">
@@ -64,12 +64,12 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
       <div class="nav">
         <div class="switches">
           @if (switches(); as more) { <ng-container [ngTemplateOutlet]="more" /> }
-          @if (!phone() && commented()) {
+          @if (!phone() && !flow() && commented()) {
             <button mat-icon-button type="button" class="beside" [class.on]="!inText()" [attr.aria-pressed]="!inText()" (click)="toggleInText()"
                     [appIconLabel]="'reading.commentBeside' | translate"><mat-icon>chat_bubble_outline</mat-icon></button>
           }
           @if (engine(); as e) { <app-engine-toggle key="E" [on]="e.on()" (toggled)="toggleEngine(e)" /> }
-          @if (!phone() && !inDialog) { <app-board-layout-menu /> }
+          @if (!phone() && !inDialog && !flow()) { <app-board-layout-menu /> }
         </div>
         <div class="steps">
           <app-move-nav keys [atStart]="c.atStart()" [atEnd]="c.atEnd()" (first)="c.first()" (previous)="c.previous()" (next)="c.next()" (last)="c.last()" />
@@ -83,12 +83,12 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
     }
     <div class="side">
       @if (head(); as top) { <div class="head"><ng-container [ngTemplateOutlet]="top" /></div> }
-      @if (c.preview()) {
-        <button type="button" class="trail on" (click)="c.preview.set(null)">
+      @if (!flow() && c.preview()) {
+        <button type="button" class="trail on" (click)="c.goTo(c.lineId(), c.index())">
           <mat-icon aria-hidden="true">arrow_back</mat-icon>
           <span><b>{{ 'book.variation.previewing' | translate }}</b>{{ 'reading.backToMove' | translate }}</span>
         </button>
-      } @else if (c.lineId() !== 0) {
+      } @else if (!flow() && c.lineId() !== 0) {
         <button type="button" class="trail on" (click)="c.leave()">
           <mat-icon aria-hidden="true">arrow_back</mat-icon>
           <span><b>{{ 'reading.variation' | translate:{ move: (first(c.lineId()) | san:'text') } }}
@@ -101,9 +101,12 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
         @if (layout() === 'beside') { <ng-container [ngTemplateOutlet]="commentBox" /> }
         @if (layout() !== 'columns') { <ng-container [ngTemplateOutlet]="engineBox" /> }
       </div>
-      @if (!phone() && layout() === 'beside' && ((commented() && !inText()) || engine()?.on())) { <app-height-handle [box]="info" [withEngine]="!!engine()?.on()" /> }
+      @if (!phone() && !flow() && layout() === 'beside' && ((commented() && !inText()) || engine()?.on())) { <app-height-handle [box]="info" [withEngine]="!!engine()?.on()" /> }
       @if (!phone() || shownTab() === 'moves') {
-        <div class="box moves-box"><app-reading-moves [cursor]="c" [known]="known()" [split]="split()" [inText]="!phone() && inText()" [single]="phone()" /></div>
+        <div class="box moves-box">
+          @if (lead(); as before) { <ng-container [ngTemplateOutlet]="before" /> }
+          <app-reading-moves [cursor]="c" [known]="known()" [split]="split()" [flow]="flow()" [inText]="!phone() && inText()" [single]="phone() && !flow()" />
+        </div>
       }
       @if (phone() && extras(); as more) {
         <div class="box extras" [class.off]="shownTab() !== 'more'"><ng-container [ngTemplateOutlet]="more" /></div>
@@ -114,7 +117,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
       <app-bottom-tabs label="pgnViewer.tabsLabel" [tabs]="tabs()" [selected]="shownTab()" (selectedChange)="tab.set($event)" />
     }
     <ng-template #commentBox>
-      @if (phone() ? shownTab() === 'comment' : commented() && !inText()) {
+      @if (!flow() && (phone() ? shownTab() === 'comment' : commented() && !inText())) {
         <div class="box comment-box" #comment><app-reading-comment [cursor]="c" [split]="split()" /></div>
       }
     </ng-template>
@@ -186,6 +189,12 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
       .moves-box { flex: none; max-height: 60vh; }
     }
 
+    /* Lesetext: Kopf, Text und Fuß sind EIN Feld. */
+    :host(.flow) .side { gap: 0; border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; box-sizing: border-box; overflow: hidden; }
+    :host(.flow) .side .box { border-width: 1px 0 0; border-radius: 0; }
+    :host(.flow) .foot { gap: 0; }
+    @media (min-width: 600px) and (max-width: 899.98px) { :host(.flow) .moves-box { height: 180px; } }
+
     /* Handy: Brett, Zugleiste und Reiter stehen fest, dazwischen scrollt EIN Bereich. */
     :host(.phone) { display: flex; flex-direction: column; gap: 0; min-height: 0; }
     :host(.phone) .board-col { flex: none; width: 100%; }
@@ -197,6 +206,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
     :host(.phone) .box { flex: 1 1 0; height: auto; min-height: 0; max-height: none; padding: 10px 14px; border: 0; border-radius: 0;
       border-top: 1px solid var(--mat-sys-outline-variant); }
     :host(.phone) .engine-box { padding: 8px 12px 0; border-top: 1px solid var(--mat-sys-outline-variant); }
+    :host(.flow.phone) .side { width: auto; margin: 0 8px 8px; }
     :host(.phone) .extras { margin: 0; }
     :host(.phone) .extras.off { display: none; }
     :host(.phone) app-bottom-tabs { flex: none; padding-bottom: env(safe-area-inset-bottom);
@@ -206,6 +216,10 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
 export class ReadingViewComponent {
   readonly cursor = input.required<ReadingCursor>();
   readonly flipped = input(false);
+  /** Züge und Kommentare als ein Lesetext statt in zwei Feldern, auch am Handy (ohne Reiter). */
+  readonly flow = input(false);
+  /** Steht im Lesetext vor dem ersten Zug. */
+  readonly lead = input<TemplateRef<unknown> | null>(null);
   /** Macht Züge in Kommentaren antippbar. */
   readonly split = input<CommentSplitter>(text => [{ text }]);
 
@@ -227,7 +241,7 @@ export class ReadingViewComponent {
   readonly phone = mediaSignal(PHONE_QUERY);
   /** Ohne einen einzigen Kommentar entfallen Kasten und Schalter; am Handy bleibt der Reiter, solange er Varianten anbietet. */
   readonly commented = computed(() => this.cursor().lines().some(l => l.intro || l.moves.some(m => m.comment)));
-  readonly tabs = computed(() => [...(this.commented() || this.cursor().lines().length > 1 ? TABS : TABS.slice(1)), ...(this.extras() ? [MORE] : [])]);
+  readonly tabs = computed(() => this.flow() ? [] : [...(this.commented() || this.cursor().lines().length > 1 ? TABS : TABS.slice(1)), ...(this.extras() ? [MORE] : [])]);
   readonly tab = signal<ReadingTab>('comment');
   readonly shownTab = computed(() => (this.tabs().some(t => t.id === this.tab()) ? this.tab() : 'moves'));
   readonly inText = signal(readInText());
@@ -239,7 +253,7 @@ export class ReadingViewComponent {
   private readonly layouts = inject(BoardLayoutService);
   /** Im Partiefenster (Dialog) ist die Höhe eine andere, dort bleibt es bei der Vorgabe. */
   readonly inDialog = !!inject(MatDialogRef, { optional: true });
-  readonly layout = computed(() => this.phone() || this.inDialog ? 'beside' : this.layouts.layout());
+  readonly layout = computed(() => this.phone() || this.inDialog || this.flow() ? 'beside' : this.layouts.layout());
 
   constructor() {
     const body = inject(DOCUMENT).body;

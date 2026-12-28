@@ -1,3 +1,4 @@
+import { DEFAULT_LEARN_SETTINGS, LEARN_SETTINGS_KEY, saveLearnSettings } from './repertoire-learn-settings';
 import { fakeAsync, tick } from '@angular/core/testing';
 import { EMPTY, Subject, of, throwError } from 'rxjs';
 import { RepertoireTrainerComponent } from './repertoire-trainer.component';
@@ -104,6 +105,9 @@ function make(
 }
 
 describe('RepertoireTrainerComponent (line mode, due-strict pool)', () => {
+  // Zeitgesteuertes Vorführen; das Lesen im eigenen Tempo prüft repertoire-learn-settings.spec.ts.
+  beforeEach(() => saveLearnSettings({ ...DEFAULT_LEARN_SETTINGS, read: false }));
+  afterEach(() => localStorage.removeItem(LEARN_SETTINGS_KEY));
   // Farbe des Repertoires: andere Specs speichern sie für dieselbe Id, sie stünde über der erkannten.
   beforeEach(() => localStorage.removeItem('rookhub_rep_color_1'));
   afterEach(() => {
@@ -396,7 +400,7 @@ describe('RepertoireTrainerComponent (line mode, due-strict pool)', () => {
     c.onMove({ orig: 'e2' as any, dest: 'e4' as any });   // eigener Zug e4
     tick(400);                                            // Gegner spielt e5 (mit Kommentar)
     expect(c.phase).toBe('COMMENT');                      // → hält an statt kurz aufzublitzen
-    expect(c.holdComment).toContain('Open game');
+    expect((c as any).session.holdComment).toContain('Open game');
     c.continueFromComment();                              // „Weiter"
     expect(c.phase).not.toBe('COMMENT');
   }));
@@ -709,6 +713,9 @@ describe('RepertoireTrainerComponent offline', () => {
  * Linie einmal nicht über ein Brett kanonisiert ankommt — und genau daran hing bisher „richtig".</p>
  */
 describe('RepertoireTrainerComponent — Feldvergleich statt Zug-TEXT', () => {
+  // Zeitgesteuertes Vorführen; das Lesen im eigenen Tempo prüft repertoire-learn-settings.spec.ts.
+  beforeEach(() => saveLearnSettings({ ...DEFAULT_LEARN_SETTINGS, read: false }));
+  afterEach(() => localStorage.removeItem(LEARN_SETTINGS_KEY));
   afterEach(() => {
     localStorage.removeItem('rookhub_rep_train_color_1');
     localStorage.removeItem('rookhub_rep_train_chaptercolor_1');

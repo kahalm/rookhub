@@ -157,9 +157,11 @@ chessable line".
 ## Trainer: Lernen in Portionen (#88)
 
 „Lernen einstellen“ (⋮ des Trainers und Statuszeile im Lern-Modus, `LearnSettingsDialogComponent`): `rookhub_rep_train_learn` =
-`{ size, even, passes, whole, onlyNew }`, gilt für alle Repertoires und wandert mit dem Konto. Vorgabe `size` 1 = Zug für Zug, drei Durchgänge.
+`{ size, even, passes, whole, onlyNew, read }`, gilt für alle Repertoires und wandert mit dem Konto. Vorgabe `size` 1 = Zug für Zug, drei Durchgänge.
 
-- Ab `size` 2: erst alle Züge der Portion ansehen (Kommentare halten an), dann `passes`-mal aus dem Gedächtnis spielen, dann die nächste
+- Ab `size` 2 mit `read` (Vorgabe): Phase `READ`, die Leseansicht zeigt den Text bis zum Ende der Portion, `playPortion()` (Hauptknopf, Leertaste, R)
+  beginnt das Spielen; „L“ zeigt dabei den gesuchten Zug. Bei `size` 1 wartet der gezeigte Zug auf „Weiter“.
+- Ohne `read` führt der Trainer die Züge der Portion der Reihe nach vor (Kommentare halten an). Danach `passes`-mal aus dem Gedächtnis spielen, dann die nächste
   Portion. Bei mehreren Portionen mit `whole` zum Schluss einmal alles am Stück; erst danach kommt sie in den Übungspool.
 - `learnPortions(moves, size, even)` zählt eigene Züge. Gleichmäßig bei 7: 8 → 4 + 4, 9 → 5 + 4, 15 → 5 + 5 + 5; sonst 9 → 7 + 2.
 - Beim Spielen aus dem Gedächtnis (`TrainerSession.fromMemory`, auch in den Wiederholungen Zug für Zug) stehen der gesuchte Zug und sein
@@ -172,7 +174,7 @@ chessable line".
 - **Zug zurück** (Leiste unter dem Brett, Taste ←; `TrainerSteps`, `TrainerSession.stepBack`): zum vorigen Halt, also zum vorigen eigenen Zug oder zum Kommentar der Antwort. Beim
   Ansehen bleibt der Zug dann stehen, bis man weitertippt; aus dem Gedächtnis wird er noch einmal gespielt.
 - **Was ist neu** (`LearnedMoves.novelty`): Vergleich je Farbe und Stellung mit den Linien im Pool, auch über Zugumstellungen; einmal je Linie bestimmt.
-- **Alternativen** (`LineBranches`, `app-line-branches`): beim Lernen die Züge der letzten Verzweigung bis zum gezeigten Zug, je mit Zahl der Linien und
+- **Alternativen** (`LineBranches`, `app-line-branches`): beim Lernen der Weg über die Verzweigungen bis zum gezeigten Zug (`path`) und die Züge der letzten, je mit Zahl der Linien und
   der gelernten. Ein Klick zeigt die Stellung (`TrainerPeek`): die Sitzung ruht und geht danach dort weiter. „Diese Linie lernen“
   (`TrainerSession.jumpTo`) zieht eine noch nicht gelernte Linie mit diesem Zug vor, die laufende kommt danach von vorn.
 - **Züge in Kommentaren** (`LineComments`, `app-comment-parts`): zerlegt wie in der Leseansicht (`splitLineComment`); ein Klick zeigt die Stellung über

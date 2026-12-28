@@ -31,8 +31,9 @@ describe('LearnSettingsDialogComponent', () => {
     click('.passes .less');
     expect(readLearnSettings().size).toBe(1);
     click('.only-new button');
+    click('.read button');
     click('.save');
-    const saved = { size: 7, even: false, passes: 2, whole: true, onlyNew: true };
+    const saved = { size: 7, even: false, passes: 2, whole: true, onlyNew: true, read: false };
     expect(readLearnSettings()).toEqual(saved);
     expect(close).toHaveBeenCalledOnceWith(saved);
   });

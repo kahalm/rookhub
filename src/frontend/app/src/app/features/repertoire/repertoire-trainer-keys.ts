@@ -21,7 +21,7 @@ export interface TrainerKeyActions {
 }
 
 /** Leertaste/Enter = „Weiter" (wie Klick/Tippen); „h" = Tipp, „s" = Linie überspringen, „p" = Linie pausieren,
- *  „k" = Kommentare zeigen an/aus; nach einem Fehlzug „m" = Mausrutscher, „l" = Lösung zeigen; bei fertiger Linie „e" = Engine,
+ *  „k" = Kommentare zeigen an/aus; nach einem Fehlzug „m" = Mausrutscher, „l" = Lösung zeigen (beim Lernen: Zug zeigen); bei fertiger Linie „e" = Engine,
  *  „a" = Analysebrett; „r" = Leseansicht (offen gehören ihr Pfeile und „e");
  *  beim Ansehen einer anderen Stellung blättern die Pfeile, Leertaste/Enter/Esc = zurück;
  *  ←/→/Pos1/Ende wie die Leiste unter dem Brett ({@link TrainerSteps}). */
@@ -44,9 +44,11 @@ function press(key: string, s: TrainerSession, page: TrainerKeyActions): boolean
     case 'h': return s.canHint && (s.hint(), true);
     case 's': return s.canSkip && (s.skipLine(), true);
     case 'p': return page.canPause && (page.pauseLine(), true);
-    case 'k': return page.canToggleComments && (page.toggleShowComments(), true);
+    case 'k': return s.mode !== 'learn' && page.canToggleComments && (page.toggleShowComments(), true);
     case 'm': return openMistake(s) && (s.mouseslip(), true);
-    case 'l': return openMistake(s) && (s.showSolution(), true);
+    case 'l':
+      if (s.canShowMove) { s.showMove(); return true; }
+      return openMistake(s) && (s.showSolution(), true);
     case 'e': return s.canReview && page.reviewEngineAvailable && (page.toggleReviewEngine(), true);
     case 'a':
       if (!s.canReview || !page.analysisLink) return false;

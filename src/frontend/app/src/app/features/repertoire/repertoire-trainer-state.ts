@@ -10,7 +10,9 @@ import {
 } from './repertoire-trainer-line-view.util';
 import { DEFAULT_LEARN_SETTINGS, LearnSettings } from './repertoire-learn-settings';
 
-export type TrainerPhase = 'LOADING' | 'EMPTY' | 'PLAYING' | 'FEEDBACK' | 'DONE' | 'LINE_DONE' | 'LEARN_SHOW' | 'COMMENT';
+export type TrainerPhase = 'LOADING' | 'EMPTY' | 'PLAYING' | 'FEEDBACK' | 'DONE' | 'LINE_DONE' | 'LEARN_SHOW' | 'COMMENT'
+  /** Lernen: die Züge einer Portion lesen, bis man sie spielt. */
+  | 'READ';
 export type TrainerOutcome = 'correct' | 'tolerated' | 'wrong';
 export type TrainerMode = 'quiz' | 'learn';
 export interface BoardMove { orig: Key; dest: Key; promotion?: string }
@@ -293,7 +295,7 @@ export abstract class TrainerSessionState {
 
   /** „Linie überspringen" ist möglich: eine Linie läuft. */
   get canSkip(): boolean {
-    return !!this.queue[this.qIndex] && ['PLAYING', 'FEEDBACK', 'COMMENT', 'LEARN_SHOW', 'LINE_DONE'].includes(this.phase);
+    return !!this.queue[this.qIndex] && ['PLAYING', 'FEEDBACK', 'COMMENT', 'LEARN_SHOW', 'READ', 'LINE_DONE'].includes(this.phase);
   }
 
   get progressPct(): number {

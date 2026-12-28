@@ -3,7 +3,9 @@ import {
   DEFAULT_LEARN_SETTINGS, LEARN_SETTINGS_KEY, LearnSettings, learnPortions, readLearnSettings, saveLearnSettings,
 } from './repertoire-learn-settings';
 import { LearnedMoves } from './repertoire-learned-moves';
+import { TrainerReading } from './repertoire-trainer-reading';
 import { TrainerSession } from './repertoire-trainer-session';
+import { LineReadings } from './repertoire-trainer-text';
 
 describe('Lernen in Portionen (#88)', () => {
   beforeEach(() => localStorage.removeItem(LEARN_SETTINGS_KEY));
@@ -20,11 +22,11 @@ describe('Lernen in Portionen (#88)', () => {
   });
 
   it('Vorgabe wie bisher; Unsinn im Speicher fällt auf die Vorgabe bzw. in die Grenzen', () => {
-    expect(readLearnSettings()).toEqual({ size: 1, even: true, passes: 3, whole: true, onlyNew: false });
+    expect(readLearnSettings()).toEqual({ size: 1, even: true, passes: 3, whole: true, onlyNew: false, read: true });
     localStorage.setItem(LEARN_SETTINGS_KEY, '{"size":99,"passes":0,"even":"ja"}');
-    expect(readLearnSettings()).toEqual({ size: 20, even: true, passes: 1, whole: true, onlyNew: false });
-    saveLearnSettings({ size: 7, even: false, passes: 2, whole: false, onlyNew: false });
-    expect(readLearnSettings()).toEqual({ size: 7, even: false, passes: 2, whole: false, onlyNew: false });
+    expect(readLearnSettings()).toEqual({ size: 20, even: true, passes: 1, whole: true, onlyNew: false, read: true });
+    saveLearnSettings({ size: 7, even: false, passes: 2, whole: false, onlyNew: false, read: false });
+    expect(readLearnSettings()).toEqual({ size: 7, even: false, passes: 2, whole: false, onlyNew: false, read: false });
   });
 
   /** Spielt eine Linie durch: Zeit läuft in kleinen Schritten, jeder verlangte Zug wird richtig gespielt. */
@@ -38,7 +40,7 @@ describe('Lernen in Portionen (#88)', () => {
       clearTimeout: t => { timers = timers.filter(x => x !== t); },
     });
     s.mode = 'learn';
-    s.learnSettings = { ...DEFAULT_LEARN_SETTINGS, ...settings };
+    s.learnSettings = { ...DEFAULT_LEARN_SETTINGS, read: false, ...settings };
     s.start(parsePgnText(pgn));
     const log: string[] = [];
     for (let i = 0; i < 400 && s.phase !== 'LINE_DONE'; i++) {
@@ -91,7 +93,7 @@ describe('Lernen in Portionen (#88)', () => {
       changed: () => {}, colorOf: () => 'w', lineLearned: () => {}, lineReviewed: () => {}, wrongMove: () => {}, retryAfterWrong: () => {},
     }, { setTimeout: fn => { timers.push(fn); return fn; }, clearTimeout: t => { timers = timers.filter(x => x !== t); } });
     s.mode = 'learn';
-    s.learnSettings = { size: 7, even: true, passes: 1, whole: true, onlyNew: false };
+    s.learnSettings = { size: 7, even: true, passes: 1, whole: true, onlyNew: false, read: false };
     s.start(parsePgnText(PGN));
     while (s.phase !== 'PLAYING' || !s.dests.size) { if (!s.tap()) timers.shift()!(); }
     expect([s.currentPly, s.portionStage]).toEqual([0, 'play']);
@@ -103,11 +105,83 @@ describe('Lernen in Portionen (#88)', () => {
 
   it('neue Einstellung: laufende Linie beginnt von vorn, eine gelernte bleibt gelernt', () => {
     const done = learn(PGN, { size: 7, passes: 1 });
-    done.s.useLearnSettings({ size: 2, even: true, passes: 1, whole: true, onlyNew: false });
+    done.s.useLearnSettings({ size: 2, even: true, passes: 1, whole: true, onlyNew: false, read: false });
     expect(done.s.phase).toBe('LINE_DONE');
     const open = learn(PGN, {});            // steht nach dem ersten Durchgang
-    open.s.useLearnSettings({ size: 2, even: true, passes: 1, whole: true, onlyNew: false });
+    open.s.useLearnSettings({ size: 2, even: true, passes: 1, whole: true, onlyNew: false, read: false });
     expect([open.s.phase, open.s.currentPly, open.s.learnPass, open.s.portionEnds]).toEqual(['LEARN_SHOW', 0, 0, [3, 6]]);
+  });
+
+  describe('Portion lesen', () => {
+    function reader(settings: Partial<LearnSettings>, pgn = PGN, color: 'w' | 'b' = 'w') {
+      let timers: (() => void)[] = [];
+      const s: TrainerSession = new TrainerSession({
+        changed: () => reading?.sessionChanged(), colorOf: () => color, lineLearned: () => {}, lineReviewed: () => {}, wrongMove: () => {}, retryAfterWrong: () => {},
+      }, { setTimeout: fn => { timers.push(fn); return fn; }, clearTimeout: t => { timers = timers.filter(x => x !== t); } });
+      const reading = new TrainerReading(() => s, new LineReadings(() => undefined));
+      s.mode = 'learn';
+      s.learnSettings = { ...DEFAULT_LEARN_SETTINGS, size: 2, passes: 1, whole: false, ...settings };
+      s.start(parsePgnText(pgn));
+      const play = () => {
+        while (s.phase === 'PLAYING' || s.phase === 'FEEDBACK' || s.phase === 'COMMENT') {
+          if (s.phase === 'COMMENT') { s.tap(); continue; }
+          if (!s.dests.size) { timers.shift()!(); continue; }
+          const m = s.currentLine!.moves[s.currentPly];
+          s.onMove({ orig: m.from as never, dest: m.to as never });
+        }
+      };
+      return { s, reading, play, timers: () => timers.length };
+    }
+    const text = (r: TrainerReading) => r.cursor.lines()[0].moves.map(m => m.san);
+
+    it('die Züge der Portion stehen da, bis man sie spielt; danach kommt die nächste', () => {
+      const { s, reading, play, timers } = reader({});
+      expect([s.phase, s.portionMoves, reading.portion, timers()]).toEqual(['READ', 2, true, 0]);
+      expect(text(reading)).toEqual(['e4', 'e5', 'Nf3']);
+      reading.cursor.next(); reading.cursor.next();
+      reading.close();
+      expect([s.phase, s.currentPly, s.portionStage, reading.isOpen]).withContext('gespielt wird ab dem Anfang der Portion').toEqual(['PLAYING', 0, 'play', false]);
+      play();
+      expect([s.phase, s.portion, s.portionMoves, reading.portion]).toEqual(['READ', 1, 1, true]);
+      expect(text(reading)).toEqual(['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6']);
+      expect(reading.cursor.mainIndex()).withContext('der Gegnerzug steht schon auf dem Brett').toBe(3);
+      s.tap(); play();
+      expect([s.phase, reading.learned]).toEqual(['LINE_DONE', true]);
+      expect(text(reading).length).withContext('gelernt: die ganze Linie').toBe(6);
+    });
+
+    it('eine Alternative ansehen führt an dieselbe Stelle zurück, ohne das Spielen zu beginnen', () => {
+      const { s, reading } = reader({});
+      reading.cursor.next(); reading.cursor.next();
+      const at = reading.cursor.mainIndex();
+      reading.suspend();
+      s.useLearnSettings(s.learnSettings);
+      expect([s.phase, reading.isOpen]).toEqual(['READ', false]);
+      reading.open();
+      expect([reading.portion, reading.cursor.mainIndex()]).toEqual([true, at]);
+    });
+
+    it('Zug zurück führt vom Spielen wieder zum Lesen', () => {
+      const { s, reading } = reader({});
+      s.tap();
+      expect(s.phase).toBe('PLAYING');
+      for (let i = 0; i < 5 && s.phase !== 'READ'; i++) s.stepBack();
+      expect([s.phase, reading.portion]).toEqual(['READ', true]);
+    });
+
+    it('aus dem Gedächtnis: der gesuchte Zug lässt sich zeigen', () => {
+      const { s } = reader({});
+      expect(s.canShowMove).toBeFalse();
+      s.tap();
+      expect(s.canShowMove).toBeTrue();
+      s.showMove();
+      expect([s.phase, s.currentPly]).toEqual(['LEARN_SHOW', 0]);
+    });
+
+    it('Zug für Zug wartet auch dann, bis man weiter will', () => {
+      const { s, timers } = reader({ size: 1 });
+      expect([s.phase, timers()]).toEqual(['LEARN_SHOW', 0]);
+    });
   });
 
   describe('Zug zurück', () => {
@@ -117,7 +191,7 @@ describe('Lernen in Portionen (#88)', () => {
         changed: () => {}, colorOf: () => 'w', lineLearned: () => {}, lineReviewed: () => {}, wrongMove: () => {}, retryAfterWrong: () => {},
       }, { setTimeout: fn => { const t = { fn }; timers.push(t); return t; }, clearTimeout: t => { timers = timers.filter(x => x !== t); } });
       s.mode = 'learn';
-      s.learnSettings = { ...DEFAULT_LEARN_SETTINGS, ...settings };
+      s.learnSettings = { ...DEFAULT_LEARN_SETTINGS, read: false, ...settings };
       s.start(parsePgnText(pgn));
       const at = () => [s.phase, s.currentPly, s.fen === s.currentLine!.fens[s.currentPly + (s.phase === 'LEARN_SHOW' ? 1 : 0)]];
       const play = () => { const m = s.currentLine!.moves[s.currentPly]; s.onMove({ orig: m.from as never, dest: m.to as never }); };

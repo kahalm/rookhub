@@ -46,6 +46,7 @@ function setup(pgn: string, color: 'w' | 'b', mode: TrainerMode = 'quiz') {
     retryAfterWrong: () => {},
   }, clock);
   s.mode = mode;
+  s.learnSettings.read = false;
   s.graph = buildRepertoireGraph(pgn);
   return { s, clock, lines: parsePgnText(pgn) };
 }

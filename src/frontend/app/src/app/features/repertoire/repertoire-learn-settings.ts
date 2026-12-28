@@ -12,12 +12,14 @@ export interface LearnSettings {
   whole: boolean;
   /** Erst dort beginnen, wo die Linie von schon gelernten abzweigt. */
   onlyNew: boolean;
+  /** Gelesen wird im eigenen Tempo: eine Portion steht als Text da, bis man sie spielt; aus = der Trainer führt sie Zug für Zug vor. */
+  read: boolean;
 }
 
 export const LEARN_SETTINGS_KEY = 'rookhub_rep_train_learn';
 export const LEARN_SIZE_MAX = 20;
 export const LEARN_PASSES_MAX = 10;
-export const DEFAULT_LEARN_SETTINGS: Readonly<LearnSettings> = { size: 1, even: true, passes: 3, whole: true, onlyNew: false };
+export const DEFAULT_LEARN_SETTINGS: Readonly<LearnSettings> = { size: 1, even: true, passes: 3, whole: true, onlyNew: false, read: true };
 
 function clampInt(v: unknown, max: number, fallback: number): number {
   return typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(1, Math.round(v))) : fallback;
@@ -32,6 +34,7 @@ export function readLearnSettings(): LearnSettings {
     passes: clampInt(s?.passes, LEARN_PASSES_MAX, d.passes),
     whole: typeof s?.whole === 'boolean' ? s.whole : d.whole,
     onlyNew: typeof s?.onlyNew === 'boolean' ? s.onlyNew : d.onlyNew,
+    read: typeof s?.read === 'boolean' ? s.read : d.read,
   };
 }
 

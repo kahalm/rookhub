@@ -69,7 +69,49 @@ export abstract class TrainerLearnMode extends TrainerSessionState {
     return true;
   }
 
-  private get portionStart(): number { return this.portion ? this.portionEnds[this.portion - 1] : this.learnStart; }
+  /** Halbzug, bei dem die laufende Portion beginnt. */
+  get portionStart(): number { return this.portion ? this.portionEnds[this.portion - 1] : this.learnStart; }
+
+  /** Die laufende Portion wird erst gelesen. */
+  protected get readsPortion(): boolean {
+    return this.mode === 'learn' && this.learnSettings.read && !!this.portionEnds.length && this.portionStage === 'show';
+  }
+
+  /** So viele eigene Züge hat die laufende Portion. */
+  get portionMoves(): number {
+    const line = this.currentLine;
+    return line ? ownPlies(line, this.color).filter(i => i >= this.portionStart && i < this.portionEnds[this.portion]).length : 0;
+  }
+
+  /** Lesen: es wartet, bis man selbst spielen will ({@link playPortion}). */
+  protected enterRead(): void {
+    this.clearTimers();
+    this.placeAt(this.portionStart);
+    this.oppMoving = false;
+    this.dests = new Map();
+    this.phase = 'READ';
+    this.hooks.changed();
+  }
+
+  /** Genug gelesen: die Portion aus dem Gedächtnis spielen. */
+  playPortion(): void {
+    if (this.phase !== 'READ') return;
+    this.portionStage = 'play';
+    this.advanceToUserMove();
+  }
+
+  /** Brett der Linie vor den Halbzug `ply` stellen. */
+  private placeAt(ply: number): void {
+    const line = this.queue[this.qIndex], m = ply > 0 ? line.moves[ply - 1] : undefined;
+    this.chess = new Chess(line.fens[ply]);
+    this.fen = this.startFen = this.chess.fen();
+    this.lastMove = m ? [m.from as Key, m.to as Key] : undefined;
+    this.currentPly = ply;
+  }
+
+  /** Lernen aus dem Gedächtnis: der gesuchte Zug lässt sich noch einmal zeigen. */
+  get canShowMove(): boolean { return this.fromMemory && this.phase === 'PLAYING' && !this.oppMoving; }
+  showMove(): void { if (this.canShowMove) this.enterLearnShow(true); }
 
   /** Die erreichte Stellung kurz stehen lassen, dann zum Halbzug `ply` zurück und von dort weiter. */
   private rewind(ply: number, then: () => void): void {
@@ -81,14 +123,9 @@ export abstract class TrainerLearnMode extends TrainerSessionState {
     this.learnTimer = this.clock.setTimeout(() => {
       this.learnTimer = null;
       const line = this.queue[this.qIndex];
-      const fen = line?.fens[ply];
-      if (!fen) { this.finishLine(); return; }
+      if (!line?.fens[ply]) { this.finishLine(); return; }
       then();
-      this.chess = new Chess(fen);
-      this.fen = this.chess.fen();
-      const m = ply > 0 ? line.moves[ply - 1] : undefined;
-      this.lastMove = m ? [m.from as Key, m.to as Key] : undefined;
-      this.currentPly = ply;
+      this.placeAt(ply);
       this.advanceToUserMove();
     }, LEARN_REWIND_MS);
   }
@@ -107,7 +144,7 @@ export abstract class TrainerLearnMode extends TrainerSessionState {
   /** Neue Lern-Einstellungen: die laufende Linie beginnt damit von vorn; eine schon gelernte bleibt gelernt. */
   useLearnSettings(s: LearnSettings): void {
     this.learnSettings = s;
-    const running = ['PLAYING', 'LEARN_SHOW', 'COMMENT'].includes(this.phase) || (this.phase === 'LINE_DONE' && this.pendingRepeat);
+    const running = ['PLAYING', 'LEARN_SHOW', 'COMMENT', 'READ'].includes(this.phase) || (this.phase === 'LINE_DONE' && this.pendingRepeat);
     if (this.mode !== 'learn' || !running) return;
     this.learnPass = 0;
     this.pendingRepeat = false;
@@ -148,17 +185,14 @@ export abstract class TrainerLearnMode extends TrainerSessionState {
 
   /** „Zug zurück“: zum vorigen Halt. Beim Ansehen bleibt der Zug dann stehen, bis man weitertippt. */
   stepBack(): void {
-    const stop = this.previousStop, line = this.queue[this.qIndex];
-    if (!stop || !line) return;
+    const stop = this.previousStop;
+    if (!stop) return;
     this.clearTimers();
     this.oppMoving = false;
     this.holdComment = '';
     if (stop.show) this.portionStage = 'show';
-    this.chess = new Chess(line.fens[stop.ply]);
-    this.fen = this.startFen = this.chess.fen();
-    const m = stop.ply > 0 ? line.moves[stop.ply - 1] : undefined;
-    this.lastMove = m ? [m.from as Key, m.to as Key] : undefined;
-    this.currentPly = stop.ply;
+    if (this.readsPortion) { this.enterRead(); return; }
+    this.placeAt(stop.ply);
     if (stop.comment) this.enterCommentHold(stop.comment);
     else if (this.fromMemory) this.enterLearnPlay();
     else this.enterLearnShow(true);
@@ -205,7 +239,7 @@ export abstract class TrainerLearnMode extends TrainerSessionState {
    *  stehen lassen, bis der User weitertippt. */
   protected enterLearnShow(hold = false): void {
     this.clearLearn();
-    this.learnHold = hold;
+    this.learnHold = hold || this.learnSettings.read;
     const line = this.queue[this.qIndex];
     const expected = line?.moves[this.currentPly];
     if (!expected) { this.finishLine(); return; }

@@ -63,8 +63,8 @@
     .steps { gap: 4px; }
     .reading-switch, .comments-toggle { flex: none; }
     .reading-switch[aria-pressed='true'], .comments-toggle[aria-pressed='true'] { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
-    /* Platz für vier Schalter wie in der Leseansicht: die Pfeile stehen in beiden gleich. */
-    @media (min-width: 600px) { .switches { min-width: 160px; } }
+    /* Platz für zwei Schalter wie in der Leseansicht: die Pfeile stehen in beiden gleich. */
+    .switches { min-width: 80px; }
     app-reading-view { --reading-board: var(--trainer-board); --reading-gap: 8px; }
     @media (max-width: 899.98px) {
       /* d4-rk-trainer-titel-handy-gekuerzt: unter 900 px nur der Name — „Repertoire-Trainer“ visuell versteckt. */
@@ -83,7 +83,6 @@
       .side-info { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
       .side-info > * { flex: none; }
       .side-info > .side-comments { flex: 1 1 0; min-height: 72px; overflow-y: auto; }
-      .side-info > app-line-branches { flex: 0 1 auto; max-height: 34%; }
       .line-moves { max-height: 84px; }
       .side-task { flex: none; max-height: 66%; overflow: hidden auto; padding: 8px 4px 4px 0; }
     }
@@ -106,14 +105,11 @@
     .side-task > .comment-hold, .side-task > .peek-actions { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; }
     .comment-hold button, .peek-end, .learn-continue { flex: 1 1 auto; max-width: 240px; }
     .side-task > .trainer-actions { flex: 0 1 auto; margin: 0 0 0 auto; gap: 4px; align-items: center; }
-    .counts > .learned { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-weight: 600; }
-    .counts > .learned mat-icon { color: var(--rh-success); }
-    .counts > .learn-status { margin: 0 0 0 auto; max-width: 100%; padding: 0 8px; }
     /* Handy: Kommentar, Züge und Alternativen direkt unter dem Brett, danach der Zähler. */
     @media (max-width: 599.98px) {
       .side-info > * { order: 1; }
       .side-info > mat-progress-bar { order: -2; }
-      .side-info > .move-panel, .side-info > .side-comments, .side-info > app-line-branches { order: -1; }
+      .side-info > .move-panel, .side-info > .side-comments { order: -1; }
       .trainer-actions .skip-btn, .trainer-actions .pause-btn { --mat-icon-button-state-layer-size: 44px; }
       .line-moves { max-height: 88px; }
       .comment-hold button, .peek-end, .learn-continue { max-width: none; }
@@ -136,9 +132,6 @@
     .line-moves .mv { min-height: 28px; padding: 0 5px; border-radius: 4px; }
     .line-moves .mv:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
     .line-moves .mv.past { opacity: .6; }
-    /* Lernen: was noch keine gelernte Linie enthält, steht kräftig da; am ersten solchen Zug beginnt das Neue. */
-    .line-moves .mv.fresh { opacity: 1; }
-    .line-moves .mv.branch { font-weight: 700; text-decoration: underline 2px var(--rh-info); text-underline-offset: 4px; }
     .line-moves .mv.current, .line-moves .mv.active { opacity: 1; background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
     /* Kommentar wie in der Leseansicht: der Zug halbfett darüber, sonst nur Text. */
     .ctx-comment { padding: 12px 16px; }
@@ -187,25 +180,6 @@
     .eval-depth { font-size: 12px; opacity: .7; }
     .best-line { margin: 4px 0 0; font-size: 13px; overflow-wrap: anywhere; }
     .review-comment { margin: 6px 0 0; font-size: 13px; white-space: pre-line; }
-
-/* Leseansicht im Trainer (#88) */
-.reading-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-.reading-about { flex: 1 1 12rem; min-width: 0; }
-.reading-head app-line-branches { flex: 0 1 auto; }
-.reading-title { display: flex; align-items: center; gap: 6px; margin: 0; }
-.reading-title mat-icon { flex: none; color: var(--rh-success); }
-.reading-title b { flex: none; }
-.reading-line { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.reading-head button { flex: none; }
-.reading-extras { display: flex; flex-wrap: wrap; gap: 4px; }
-@media (max-width: 2399.98px) { .trainer:has(app-reading-view.columns) { max-width: min(var(--page-max-width-columns), 96vw); } }
-@media (max-width: 599.98px) {
-  .trainer:has(app-reading-view) { padding: 0; }
-  .reading-head { flex: none; flex-wrap: wrap; margin: 0; padding: 4px 12px; }
-  .reading-about { flex-basis: 100%; }
-  .reading-head app-line-branches { flex: 1 1 100%; }
-  .reading-head .reading-toggle, .reading-next { flex: 1 1 0 !important; }
-}
 
 /* App-Vollbild (Host-Klasse auf app-root): Seitenkopf weg — das Brett bekommt den Platz. */
 :host-context(.app-fullscreen) .bar { display: none; }

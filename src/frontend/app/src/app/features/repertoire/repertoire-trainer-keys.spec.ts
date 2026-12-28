@@ -4,6 +4,7 @@ import { TrainerReading } from './repertoire-trainer-reading';
 import { LineComments } from './reading-comment.util';
 import { TrainerPeek } from './repertoire-trainer-peek';
 import { TrainerSteps } from './repertoire-trainer-steps';
+import { LineReadings } from './repertoire-trainer-text';
 import { TrainerSession } from './repertoire-trainer-session';
 
 describe('Tasten im Repertoire-Trainer', () => {
@@ -18,10 +19,11 @@ describe('Tasten im Repertoire-Trainer', () => {
     s = new TrainerSession({
       changed: () => page?.reading.sessionChanged(), colorOf: () => 'w', lineLearned: () => {}, lineReviewed: () => {}, wrongMove: () => {}, retryAfterWrong: () => {},
     }, { setTimeout: fn => { timers.push(fn); return fn; }, clearTimeout: t => { timers = timers.filter(x => x !== t); } });
+    s.learnSettings.read = false;   // zeitgesteuertes Vorführen
     const peek = new TrainerPeek(() => s);
     page = {
       canPause: true, pauseLine: () => calls.push('pause'), canToggleComments: true, toggleShowComments: () => calls.push('kommentare'),
-      reading: new TrainerReading(() => s, () => undefined), toggleReading: () => page.reading.toggle(),
+      reading: new TrainerReading(() => s, new LineReadings(() => undefined)), toggleReading: () => page.reading.toggle(),
       reviewEngineAvailable: true, toggleReviewEngine: () => calls.push('engine'), analysisLink: '/analysis',
       peek, endPeek: () => peek.close(), steps: new TrainerSteps(() => s, peek, () => peek.close(), at => peek.show(s.currentLine!, at, null)),
     };

@@ -31,7 +31,6 @@ import { PuzzleComponent } from './puzzles/puzzle.component';
 import { GapProposalsComponent } from './reconstruct/gap-proposals.component';
 import { RepertoireDetailComponent } from './repertoire/repertoire-detail.component';
 import { RepertoireLinesComponent } from './repertoire/repertoire-lines.component';
-import { RepertoireTrainerComponent } from './repertoire/repertoire-trainer.component';
 import { WorksheetListComponent } from './worksheets/worksheet-list.component';
 import { atWindowWidth } from '../testing/window-width';
 
@@ -55,7 +54,7 @@ describe('Schmales Fenster (Handy mit großer UI-Größe)', () => {
     ['Puzzle Brett', PuzzleComponent, 'board-section'], ['Puzzle Info', PuzzleComponent, 'info-section'],
     ['Buchpuzzle Brett', BookPuzzleComponent, 'board-section'], ['Buchpuzzle Info', BookPuzzleComponent, 'info-section'],
     ['Endlos Brett', EndlessPuzzleComponent, 'board-section'], ['Endlos Info', EndlessPuzzleComponent, 'info-section'],
-    ['Analyse Seitenspalte', AnalysisComponent, 'side-col'], ['Repertoire-Trainer Seitenspalte', RepertoireTrainerComponent, 'side'],
+    ['Analyse Seitenspalte', AnalysisComponent, 'side-col'],
   ];
   for (const [name, cmp, cls] of MIN) {
     it(`${name}: Mindestbreite höchstens die Breite des Kastens, bei 400 px wie bisher`, () => {

@@ -9,7 +9,7 @@ import { CommentSplitter, ucisTo } from './reading.util';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommentPartsComponent],
-  template: `<app-comment-parts [parts]="parts()" (pick)="cursor().show($event)" />`,
+  template: `<app-comment-parts [parts]="parts()" [active]="cursor().part()" (pick)="cursor().show($event, { parts: parts(), index: index() })" />`,
 })
 export class CommentTextComponent {
   readonly cursor = input.required<ReadingCursor>();

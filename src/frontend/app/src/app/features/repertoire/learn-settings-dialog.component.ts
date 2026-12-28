@@ -54,6 +54,9 @@ import {
         <mat-slide-toggle class="whole" [checked]="value().whole" (change)="set({ whole: $event.checked })">
           {{ 'repertoireTrainer.learnSettings.whole' | translate }}</mat-slide-toggle>
       }
+      <mat-slide-toggle class="read" [checked]="value().read" (change)="set({ read: $event.checked })">
+        {{ 'repertoireTrainer.learnSettings.read' | translate }}</mat-slide-toggle>
+      <p class="hint">{{ 'repertoireTrainer.learnSettings.readHint' | translate }}</p>
       <mat-slide-toggle class="only-new" [checked]="value().onlyNew" (change)="set({ onlyNew: $event.checked })">
         {{ 'repertoireTrainer.learnSettings.onlyNew' | translate }}</mat-slide-toggle>
       <p class="hint">{{ 'repertoireTrainer.learnSettings.onlyNewHint' | translate }}</p>

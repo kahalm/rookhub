@@ -7,6 +7,7 @@ import { moveKey, positionKey } from './repertoire-learned-moves';
 export interface BranchMove {
   /** „7… Nxd5" */
   label: string;
+  san: string;
   /** Linien mit diesem Zug, davon gelernt. */
   lines: number;
   learned: number;
@@ -40,21 +41,22 @@ export class LineBranches {
     }
   }
 
-  /** Letzte Verzweigung bis einschließlich Halbzug `last`; `null` = bis dahin gibt es nur einen Weg. `running` = die laufende Linie,
-   *  ihr Zug führt immer zu ihr zurück. */
-  before(line: ParsedGame, last: number, color: TrainColor, running: ParsedGame = line): LineBranch | null {
-    for (let ply = Math.min(last, line.moves.length - 1); ply >= 0; ply--) {
+  /** Alle Verzweigungen bis einschließlich Halbzug `last`, in der Reihenfolge der Züge; leer = bis dahin gibt es nur einen Weg.
+   *  `running` = die laufende Linie, ihr Zug führt immer zu ihr zurück. `ahead`: gibt es noch keine, dann die erste, die kommt. */
+  path(line: ParsedGame, last: number, color: TrainColor, running: ParsedGame = line, ahead = false): LineBranch[] {
+    const out: LineBranch[] = [];
+    for (let ply = 0; ply < line.moves.length && (ply <= last || (ahead && !out.length)); ply++) {
       const moves = this.positions.get(positionKey(line, ply, color));
       if (!moves || moves.size < 2) continue;
       const own = moveKey(line, ply);
-      return { ply, moves: [...moves].map(([key, e]) => this.view(line, ply, key === own, e, running)).sort((a, b) => b.lines - a.lines) };
+      out.push({ ply, moves: [...moves].map(([key, e]) => this.view(line, ply, key === own, e, running)).sort((a, b) => b.lines - a.lines) });
     }
-    return null;
+    return out;
   }
 
   private view(line: ParsedGame, ply: number, current: boolean, e: Entry, running: ParsedGame): BranchMove {
     const open = e.lines.filter(l => !this.isLearned(l.line));
     const target = current ? { line, ply } : e.lines.find(l => l.line === running) ?? open[0] ?? e.lines[0];
-    return { label: prettyMoveLabel(line.fens[0], e.san, ply), lines: e.lines.length, learned: e.lines.length - open.length, current, ...target };
+    return { label: prettyMoveLabel(line.fens[0], e.san, ply), san: e.san, lines: e.lines.length, learned: e.lines.length - open.length, current, ...target };
   }
 }

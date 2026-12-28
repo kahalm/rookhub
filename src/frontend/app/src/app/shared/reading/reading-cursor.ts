@@ -17,6 +17,9 @@ export class ReadingCursor {
   /** Angetippter Zug aus einem Kommentar: nur auf dem Brett, der Platz in der Linie bleibt. */
   readonly preview = signal<ReadingPosition | null>(null);
 
+  /** Der angetippte Zug im Kommentar, für die Hervorhebung. */
+  readonly part = signal<CommentPart | null>(null);
+
   readonly line = computed(() => this.lines()[this.lineId()] ?? EMPTY);
   readonly move = computed(() => this.line().moves[this.index()] ?? null);
   readonly atStart = computed(() => this.lineId() === 0 && this.index() < 0);
@@ -50,6 +53,7 @@ export class ReadingCursor {
     const line = this.lines()[lineId];
     if (!line) return;
     this.preview.set(null);
+    this.part.set(null);
     this.lineId.set(lineId);
     this.index.set(Math.min(Math.max(index, lineId === 0 ? -1 : 0), line.moves.length - 1));
   }
@@ -63,8 +67,11 @@ export class ReadingCursor {
     if (parent !== null) this.goTo(parent, at);
   }
 
-  show(part: CommentPart): void {
-    if (part.fen && part.from && part.to) this.preview.set({ fen: part.fen, lastMove: [part.from, part.to], arrows: part.arrows ?? [] });
+  /** Zug aus einem Kommentar zeigen; `at` = alle Teile des Kommentars und der Zug, hinter dem er steht. */
+  show(part: CommentPart, _at?: { parts: readonly CommentPart[]; index: number }): void {
+    if (!part.fen || !part.from || !part.to) return;
+    this.preview.set({ fen: part.fen, lastMove: [part.from, part.to], arrows: part.arrows ?? [] });
+    this.part.set(part);
   }
 
   next(): void { this.goTo(this.lineId(), this.index() + 1); }

@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, HostListener, Optional } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, HostListener, Optional, DoCheck } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -38,6 +38,8 @@ import { CommentPartsComponent } from '../../shared/reading/comment-parts.compon
 import type { CommentPart } from '../../shared/reading/reading.util';
 import { LearnedMoves, LineNovelty } from './repertoire-learned-moves';
 import { BranchMove, LineBranch, LineBranches } from './repertoire-line-branches';
+import { ReadingMovesComponent } from '../../shared/reading/reading-moves.component';
+import { LearnTextCursor, LineReadings } from './repertoire-trainer-text';
 import { LineBranchesComponent } from './line-branches.component';
 import { TrainerPeek } from './repertoire-trainer-peek';
 import { openTrainOrderDialog } from './train-order-dialog.component';
@@ -77,6 +79,9 @@ import { PHONE_QUERY, mediaSignal } from '../../shared/layout/wide-media';
 import { TrainerSteps } from './repertoire-trainer-steps';
 
 
+/** Hängt am `body`, solange das Lernen am Handy den festen Rahmen hat (Regeln in `styles.scss`). */
+const LEARN_FRAME = 'learn-frame-mode';
+const NO_BRANCHES: LineBranch[] = [];
 const NO_COMMENTS: PlayedComment[] = [];
 
 /** „Kommentare zeigen" (0.893.0) merkt sich ebenfalls das Gerät; Vorgabe aus. */
@@ -110,11 +115,11 @@ function saveShowComments(on: boolean): void {
   imports: [SpokenMovesDirective, IconLabelDirective,
     CommonModule, RouterLink, MatCardModule, MatButtonModule, MatButtonToggleModule,
     MatIconModule, MatProgressBarModule, MatTooltipModule, MatDialogModule, MatMenuModule, TranslatePipe, SanPipe, PuzzleBoardComponent,
-    LoadErrorComponent, RepertoireShareButtonComponent, MoveNavComponent, ReadingViewComponent, ReadingEngineDirective, LineBranchesComponent, CommentPartsComponent, EngineToggleComponent],
+    LoadErrorComponent, RepertoireShareButtonComponent, MoveNavComponent, ReadingViewComponent, ReadingEngineDirective, LineBranchesComponent, ReadingMovesComponent, CommentPartsComponent, EngineToggleComponent],
   templateUrl: './repertoire-trainer.component.html',
-  styleUrls: ['./repertoire-trainer.component.scss'],
+  styleUrls: ['./repertoire-trainer.component.scss', './repertoire-trainer-learn.scss'],
 })
-export class RepertoireTrainerComponent implements OnInit, OnDestroy {
+export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   repertoireId = 0;
   /** Effektive Trainingsfarbe je Kapitel (Auto-Erkennung + manuelle Overrides, siehe repertoire-color.util). */
   private chapterColors = new Map<string, TrainColor>();
@@ -142,7 +147,8 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   private readonly sr = new TrainerSrSync({
     repertoireId: () => this.repertoireId, training: () => this.training, queue: () => this.offlineQueue,
   });
-  readonly reading = new TrainerReading(() => this.session, line => this.rawByLine.get(line));
+  private readonly readings = new LineReadings(line => this.rawByLine.get(line));
+  readonly reading = new TrainerReading(() => this.session, this.readings);
   readonly splitComment = splitLineComment;
   /** Das Abspielen der Linien (Phasen, Timer, Zugurteil). */
   readonly session = new TrainerSession({
@@ -187,23 +193,42 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   readonly steps = new TrainerSteps(() => this.session, this.peek, () => this.endPeek(), position => this.goToMove(position - 1));
   readonly phone = mediaSignal(PHONE_QUERY);
   private branches: LineBranches | null = null;
-  private branchOf: { line: ParsedGame; ply: number; branch: LineBranch | null } | null = null;
+  private branchOf: { line: ParsedGame; ply: number; path: LineBranch[] } | null = null;
 
-  /** Beim Lernen: die letzte Stelle, an der das Repertoire mehrere Züge hat, bis zum gezeigten Zug. */
-  get branch(): LineBranch | null {
+  /** Beim Lernen: die Stellen bis zum gezeigten Zug, an denen das Repertoire mehrere Züge hat; beim Lesen sonst die erste, die kommt. */
+  get branchPath(): LineBranch[] {
     const line = this.shownLine;
-    if (this.mode !== 'learn' || !line) return null;
+    if (this.mode !== 'learn' || !line) return NO_BRANCHES;
     const ply = this.reading.isOpen ? this.reading.ply - 1 : this.peek.isOpen && !this.peek.inPlace ? this.peek.ply - 1
       : this.canReview ? this.reviewPly - 1 : this.movesInLine.length - 1;
     if (this.branchOf?.line !== line || this.branchOf.ply !== ply) {
       this.branches ??= new LineBranches(this.allLines, l => this.colorOf(l), l => !!this.sr.stateOf(lineKeyOf(l))?.inPool);
-      this.branchOf = { line, ply, branch: this.branches.before(line, ply, this.colorOf(line), this.s.currentLine) };
+      this.branchOf = { line, ply, path: this.branches.path(line, ply, this.colorOf(line), this.s.currentLine, this.reading.isOpen) };
     }
-    return this.branchOf.branch;
+    return this.branchOf.path;
   }
 
   /** Die Linie, um die es in Zugliste und Namen gerade geht. */
   private get shownLine(): ParsedGame | undefined { return this.peek.line ?? this.s.currentLine; }
+  get shownChapter(): string { return lineChapterTitle(this.shownLine); }
+
+  /** Eine Linie wird gelernt: Text neben dem Brett statt einzelner Felder. */
+  get learning(): boolean { return this.mode === 'learn' && !!this.s.currentLine && !['LOADING', 'EMPTY', 'DONE'].includes(this.phase); }
+  /** Der Text beim Spielen; beim Lesen hat {@link reading} seinen eigenen. */
+  readonly text = new LearnTextCursor(this.readings, ply => this.goToMove(ply), (ply, parts, part) => this.showCommentMove(ply, parts, part));
+
+  /** Am Handy füllt das Lernen genau das Fenster, wie die Leseansicht. */
+  private framed = false;
+
+  ngDoCheck(): void {
+    const line = this.shownLine, learning = this.learning, framed = learning && this.phone();
+    if (framed !== this.framed) document.body.classList.toggle(LEARN_FRAME, this.framed = framed);
+    if (!learning || !line || this.reading.isOpen) return;
+    const moves = this.shownMoves.length;
+    const at = this.peek.isOpen ? this.peek.ply : this.canReview ? this.reviewPly : moves;
+    this.text.sync({ line, moves, index: at - 1, part: this.peek.commentMove });
+  }
+
   get shownLabel(): string { return lineLabel(this.shownLine); }
   get shownMoves(): LineMoveToken[] { return this.peek.isOpen ? this.peek.moves : this.movesInLine; }
   get shownNovelty(): LineNovelty | null { return this.peek.isOpen ? this.peek.novelty : this.novelty; }
@@ -222,8 +247,10 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   commentParts(ply: number): readonly CommentPart[] { return this.comments.parts(this.shownLine, ply); }
 
   /** Zug in einem Kommentar angeklickt. */
-  pickCommentMove(ply: number, part: CommentPart): void {
-    this.peek.showCommentMove(this.shownLine!, ply, this.commentParts(ply), part, this.shownNovelty);
+  pickCommentMove(ply: number, part: CommentPart): void { this.showCommentMove(ply, this.commentParts(ply), part); }
+
+  private showCommentMove(ply: number, parts: readonly CommentPart[], part: CommentPart): void {
+    this.peek.showCommentMove(this.shownLine!, ply, parts, part, this.shownNovelty);
     this.syncReviewEngine();
   }
 
@@ -234,7 +261,7 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
       if (reading) this.reading.cursor.goTo(0, m.ply); else this.goToMove(m.ply);
       return;
     }
-    if (reading) this.reading.close();
+    if (reading) this.reading.suspend();
     if (m.line === this.s.currentLine && this.peek.isOpen) this.endPeek();
     else this.peek.show(m.line, m.ply + 1, this.learned().novelty(m.line, this.colorOf(m.line)), reading);
     this.syncReviewEngine();
@@ -336,14 +363,13 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   get outcome(): TrainerOutcome { return this.s.outcome; }
   get expectedDisplay(): string { return this.s.expectedDisplay; }
   get wrongRevealed(): boolean { return this.s.wrongRevealed; }
-  get learnComment(): string { return this.s.learnComment; }
   get learnWaits(): boolean { return this.s.learnWaits; }
   /** Hauptknopf der Leseansicht: weiter mit dem Lernen bzw. mit der nächsten Linie. */
   get readingNextKey(): string {
+    if (this.phase === 'READ') return 'repertoireTrainer.' + (this.s.portionEnds.length < 2 ? 'playSelf' : this.s.portionMoves === 1 ? 'playMove' : 'playMoves');
     return 'repertoireTrainer.' + (this.phase !== 'LINE_DONE' ? 'resumeLearning' : this.pendingRepeat ? 'repeatLine' : 'nextLine');
   }
   leaveReading(): void { if (this.phase === 'LINE_DONE') this.continueLine(); else this.toggleReading(); }
-  get holdComment(): string { return this.s.holdComment; }
   get pendingRepeat(): boolean { return this.s.pendingRepeat; }
   get nextRepeatAt(): string | null { return this.s.nextRepeatAt; }
   get oppMoving(): boolean { return this.s.oppMoving; }
@@ -458,7 +484,11 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
 
   /** Leseansicht auf/zu (Taste R). */
   toggleReading(): void {
-    if (this.peek.isOpen) this.endPeek();
+    if (this.peek.isOpen) {
+      const reading = this.peek.fromReading;
+      this.endPeek();
+      if (reading) return;   // von dort kam man
+    }
     this.reading.toggle();
     this.syncReviewEngine();
     this.cdr.markForCheck();
@@ -666,6 +696,7 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    document.body.classList.remove(LEARN_FRAME);
     this.destroyed = true;
     this.loadSub?.unsubscribe();
     this.s.clearTimers(); this.freq.dispose(); this.opponentSub?.unsubscribe(); this.positionFilter?.dispose();
