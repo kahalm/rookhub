@@ -73,7 +73,7 @@ export class LineBranchesComponent {
   /** Die gespielten Züge der früheren Verzweigungen. */
   readonly way = computed(() => this.path().slice(0, -1).flatMap(b => b.moves.find(m => m.current) ?? []));
   readonly crumbs = computed(() => this.way().slice(this.phone() ? -1 : -3));
-  /** Die häufigsten Züge und immer der eigene; ein einzelner übriger wird nicht versteckt. */
+  /** Die ersten Züge und immer der eigene; ein einzelner übriger wird nicht versteckt. */
   readonly shown = computed(() => {
     const { moves } = this.branch(), max = this.phone() ? 4 : 6;
     if (this.all() || moves.length <= max + 1) return moves;

@@ -181,7 +181,13 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
     expect([f.componentInstance.phase, text(), !!el.querySelector('.show-move')]).toEqual(['PLAYING', [], true]);
   });
 
-  it('viele Alternativen: die häufigsten und die eigene, der Rest auf Knopfdruck', async () => {
+  it('Alternativen stehen in der Reihenfolge des Repertoires, nicht nach Zahl der Linien', async () => {
+    const kopf = '[Event "Rep"]\n[White "x"]\n[Black "Chapter A"]\n\n';
+    const el = await render(['1. d4 d5', '1. e4 e5', '1. e4 c5', '1. e4 e6', '1. c4 e5'].map(m => `${kopf}${m} *\n`).join('\n'));
+    expect([...el.querySelectorAll('.branch-move')].map(b => b.getAttribute('aria-label')!.split(':')[0].replace(/^1\.\s*/, ''))).toEqual(['d4', 'e4', 'c4']);
+  });
+
+  it('viele Alternativen: die ersten und die eigene, der Rest auf Knopfdruck', async () => {
     const kopf = '[Event "Rep"]\n[White "x"]\n[Black "Chapter A"]\n\n';
     const firsts = ['e4', 'd4', 'c4', 'Nf3', 'g3', 'b3', 'f4', 'Nc3', 'e3', 'd3'];
     const el = await render(firsts.map(m => `${kopf}1. ${m} *\n`).join('\n')), f = lastFixture!;

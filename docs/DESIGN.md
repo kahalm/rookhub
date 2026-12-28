@@ -1875,7 +1875,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   markiert, eine Leiste darüber entfällt, weil sie den Text verschöbe. Linienname und „Linie x von y“ stehen klein über dem ersten Zug, der
   Kapitelname neben dem Namen des Repertoires. Am Handy füllt das Lernen genau das Fenster (`learn-frame-mode`), nur der Text rollt.
 - **Repertoire-Trainer, Verzweigungen in der Kopfzeile** (#88): `app-line-branches` zeigt die echten Züge, nicht Kapitelnamen: erst den Weg
-  („2…Sc6 ›“, blass; am PC die letzten drei, am Handy einer), dann die Züge der letzten Verzweigung. Der Kreis davor füllt sich mit dem gelernten
+  („2…Sc6 ›“, blass; am PC die letzten drei, am Handy einer), dann die Züge der letzten Verzweigung in der Reihenfolge des
+  Repertoires, in der sie auch gelernt werden. Der Kreis davor füllt sich mit dem gelernten
   Anteil, grün mit Haken = alles; Zahlen stehen nur im Tooltip („5 von 43 gelernt“). Mehr als sechs Züge (Handy vier) sind hinter „+5“
   eingeklappt, der eigene ist immer dabei. Ohne Verzweigung steht dort der Linienname.
 - **Repertoire-Trainer, kurz woanders hinsehen** (#88): Jeder Zug der Zugliste und jede Alternative ist anklickbar und zeigt ihre Stellung; das
@@ -2702,6 +2703,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-28 | offen | RookHub, Repertoire-Trainer (8.1): Alternativen in der Kopfzeile in der Reihenfolge des Repertoires statt nach Zahl der Linien | Nach Zahl sortiert sah es aus, als liefe das Lernen durcheinander | Wunsch User 28.12. |
 | 2026-12-28 | offen | RookHub, Repertoire-Trainer, Lernen (8.1): Kopfzeile mit Weg und Alternativen (Kreis statt Zahl), darunter Züge und Kommentare als ein Lesetext; jede Portion wird erst im eigenen Tempo gelesen, dann gespielt; am Handy fester Rahmen | Mehr Text auf derselben Fläche, die Alternativen gehören zu Kapitel und Linie, Kapitelnamen sagen oft nichts | Entwurf A, Wunsch User 28.12. |
 | 2026-12-27 | 1.226.0 | Turnierseite: geteilte Turniere bekommen eine Vorschaukarte mit Name, Termin, Ort und Bedenkzeit, „Nicht mehr ausgeschrieben“ als rote Marke (8.2) | Der Link zeigte ein leeres Brett, das nichts über das Turnier sagt | TODO G4, Claude |
 | 2026-12-27 | 1.225.0 · Woodpecker | Zyklus mit vertauschten Farben: Schalter am Start, ⋮-Eintrag für jeden zweiten Zyklus, Hinweis in Karte, Tabelle, Kachel und Löser; Kommentar nur zusammen mit der Originalstellung (5.12, 8.1) | Kommentare nennen Felder und Farben der Vorlage, neben dem gespiegelten Brett wären sie falsch | Issue 36 |

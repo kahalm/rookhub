@@ -49,7 +49,7 @@ export class LineBranches {
       const moves = this.positions.get(positionKey(line, ply, color));
       if (!moves || moves.size < 2) continue;
       const own = moveKey(line, ply);
-      out.push({ ply, moves: [...moves].map(([key, e]) => this.view(line, ply, key === own, e, running)).sort((a, b) => b.lines - a.lines) });
+      out.push({ ply, moves: [...moves].map(([key, e]) => this.view(line, ply, key === own, e, running)) });
     }
     return out;
   }
