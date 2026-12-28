@@ -47,7 +47,7 @@ import { RepertoireShareButtonComponent } from './share/repertoire-share-button.
 import { RepertoireShareTarget, lineShareTarget } from './share/repertoire-share.util';
 import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
 import { injectOptional } from '../../core/inject-optional';
-import { isBoardHotkey } from '../../shared/keyboard.util';
+import { handleTrainerKey } from './repertoire-trainer-keys';
 import { TRAINER_PASS_THROUGH, TRAINING_LINES_ALL, TrainingLines, trainingLinesUrl } from '../../shared/player-card/training-lines';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import type { DrawShape } from 'chessground/draw';
@@ -1015,27 +1015,6 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
     return this.s.reviewing || (this.reviewEngineOn && this.reviewEngineAvailable);
   }
 
-  /** Leertaste/Enter = „Weiter" (wie Klick/Tippen); „h" = Tipp, „s" = Linie überspringen, „p" = Linie pausieren,
-   *  „k" = Kommentare zeigen an/aus;
-   *  im „Linie fertig"-Kasten ←/→/Pos1/Ende = durch die Linie klicken. */
   @HostListener('window:keydown', ['$event'])
-  onKeyDown(e: KeyboardEvent): void {
-    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-    if (this.s.canReview && (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'Home' || key === 'End')) {
-      if (e.ctrlKey || e.metaKey || e.altKey || !isBoardHotkey(e)) return;
-      if (key === 'ArrowLeft') this.s.reviewStep(-1);
-      else if (key === 'ArrowRight') this.s.reviewStep(1);
-      else this.s.reviewTo(key === 'Home' ? 0 : this.s.currentPly);
-      e.preventDefault();
-      return;
-    }
-    if (key !== ' ' && key !== 'Spacebar' && key !== 'Enter' && key !== 'h' && key !== 's' && key !== 'p' && key !== 'k') return;
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (!isBoardHotkey(e)) return;
-    if (key === 'h') { if (this.s.canHint) { this.s.hint(); e.preventDefault(); } return; }
-    if (key === 's') { if (this.s.canSkip) { this.s.skipLine(); e.preventDefault(); } return; }
-    if (key === 'p') { if (this.canPause) { this.pauseLine(); e.preventDefault(); } return; }
-    if (key === 'k') { if (this.canToggleComments) { this.toggleShowComments(); e.preventDefault(); } return; }
-    if (this.s.tap()) e.preventDefault();
-  }
+  onKeyDown(e: KeyboardEvent): void { handleTrainerKey(e, this.s, this); }
 }
