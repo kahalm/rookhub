@@ -1888,7 +1888,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   dem Brett, beim Abfragen erst bei fertiger Linie (sonst stünde die Lösung da). Bekannte Züge sind wie in der Zugliste des Trainers blass (`known`).
   Der Trainer gibt Kopf, Fuß und Schalter hinein (`head`, `foot`, `switches`); „Im Analysebrett öffnen“ und „Teilen“ sind dort Symbole, am Handy unter Extras.
 - **Kapitel zum Lernen** (Repertoire-Trainer): beim Lernen links neben der Reihenfolge ein Rahmenknopf (`bookmark`) mit der geltenden Auswahl
-  („Alle Kapitel“, „31 von 40 Kapiteln“), unter 1100 px im ⋮; nur bei mehreren Kapiteln. Ist die Auswahl gelernt und anderswo etwas offen, führt der
+  („Alle Kapitel“, „31 von 40 Kapiteln“), unter 1120 px im ⋮; nur bei mehreren Kapiteln. Ist die Auswahl gelernt und anderswo etwas offen, führt der
   Leerzustand zur Kapitelwahl.
 - **Tastenkürzel im Repertoire-Trainer**: Jeder Knopf mit Taste nennt sie im Tooltip („Mausrutscher (Taste M)“) und in `aria-keyshortcuts`;
   beim Lernen ist → dasselbe wie „Weiter“ (Gegenstück zu ← „Zug zurück“), gezogen wird trotzdem selbst.
@@ -2706,7 +2706,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
-| 2026-12-28 | offen | RookHub, Repertoire-Trainer: beim Lernen Knopf „Kapitel zum Lernen“ neben der Reihenfolge, unter 1100 px im ⋮; Dialog mit Schnellwahl, Kästchen je Kapitel und Zahl offener Linien (8.1) | Kurzfassung und ausführliche Kapitel eines Kurses gehören nicht in denselben Lerntopf | Wunsch User 28.12. |
+| 2026-12-28 | offen | RookHub, Repertoire-Trainer: beim Lernen Knopf „Kapitel zum Lernen“ neben der Reihenfolge, unter 1120 px im ⋮; Dialog mit Schnellwahl, Kästchen je Kapitel und Zahl offener Linien (8.1) | Kurzfassung und ausführliche Kapitel eines Kurses gehören nicht in denselben Lerntopf | Wunsch User 28.12. |
 | 2026-12-28 | offen | RookHub, Repertoire-Trainer (5.6, 8.1): im Dialog „Reihenfolge im Training“ zusätzlich „Bei Gleichstand: Zufällig / Wie im Repertoire“ und „Beim Lernen: Wie beim Abfragen / Wie im Repertoire“; Vorgaben wie bisher | Beim Abfragen sprangen gleich weit trainierte Linien scheinbar wild | Wunsch User 28.12. |
 | 2026-12-28 | offen | RookHub, Repertoire-Trainer (8.1): Alternativen in der Kopfzeile in der Reihenfolge des Repertoires statt nach Zahl der Linien | Nach Zahl sortiert sah es aus, als liefe das Lernen durcheinander | Wunsch User 28.12. |
 | 2026-12-28 | offen | RookHub, Repertoire-Trainer, Lernen (8.1): Kopfzeile mit Weg und Alternativen (Kreis statt Zahl), darunter Züge und Kommentare als ein Lesetext; jede Portion wird erst im eigenen Tempo gelesen, dann gespielt; am Handy fester Rahmen | Mehr Text auf derselben Fläche, die Alternativen gehören zu Kapitel und Linie, Kapitelnamen sagen oft nichts | Entwurf A, Wunsch User 28.12. |

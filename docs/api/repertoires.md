@@ -178,7 +178,7 @@ chessable line".
 - **Alternativen** (`LineBranches`, `app-line-branches`): beim Lernen der Weg über die Verzweigungen bis zum gezeigten Zug (`path`) und die Züge der letzten, je mit Zahl der Linien und
   der gelernten. Ein Klick zeigt die Stellung (`TrainerPeek`): die Sitzung ruht und geht danach dort weiter. „Diese Linie lernen“
   (`TrainerSession.jumpTo`) zieht eine noch nicht gelernte Linie mit diesem Zug vor, die laufende kommt danach von vorn.
-- **Kapitel zum Lernen** (`LearnChaptersDialogComponent`, `learn-chapters.ts`): Knopf in der Kopfleiste beim Lernen, unter 1100 px im ⋮. Gespeichert sind die
+- **Kapitel zum Lernen** (`LearnChaptersDialogComponent`, `learn-chapters.ts`): Knopf in der Kopfleiste beim Lernen, unter 1120 px im ⋮. Gespeichert sind die
   AUSGELASSENEN Kapitel je Nutzer und Repertoire (`RepertoireTrainingPrefs.SkippedChaptersJson`, auch in der Offline-Kopie): ein neues Kapitel wird
   gelernt. Schnellwahl „Nur/Ohne Quickstarter“, wenn Kapitel so heißen. Gilt nur fürs Lernen; schon Gelerntes wird weiter abgefragt. `?chapter=`, `?line=`,
   `?position=` und ein Gegner gehen vor. Die Alternativen und ihr Lernstand zählen nur, was gerade gelernt wird (`learnScope`).
