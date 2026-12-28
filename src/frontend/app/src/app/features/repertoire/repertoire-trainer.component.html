@@ -60,7 +60,7 @@
           <button mat-menu-item class="order-item" (click)="openOrder()"><mat-icon>sort</mat-icon>{{ 'repertoire.trainOrder.title' | translate }}: {{ lineOrderLabelKey | translate }}</button>
         }
         @if (learnChaptersLabel; as l) {
-          <button mat-menu-item class="chapters-item" [class.order-item]="phase !== 'EMPTY'" (click)="openLearnChapters()"><mat-icon>bookmark</mat-icon>{{ 'repertoireTrainer.learnChapters.title' | translate }}: {{ l.key | translate: l }}</button>
+          <button mat-menu-item class="chapters-item" [class.chapters-wide]="phase !== 'EMPTY'" (click)="openLearnChapters()"><mat-icon>bookmark</mat-icon>{{ 'repertoireTrainer.learnChapters.title' | translate }}: {{ l.key | translate: l }}</button>
         }
         <button mat-menu-item class="learn-settings-item" (click)="openLearnSettings()"><mat-icon>school</mat-icon>{{ 'repertoireTrainer.learnSettings.title' | translate }}</button>
         <button mat-menu-item (click)="openConfig()"><mat-icon>tune</mat-icon>{{ 'srConfig.title' | translate }}</button>
