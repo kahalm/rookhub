@@ -9,7 +9,7 @@ import { renderAfterHttpInterceptor } from '../../core/render-after-http.interce
 import { SnackbarService } from '../../core/snackbar.service';
 import { REPERTOIRE_OFFLINE_PREFIX } from '../../core/offline.service';
 import { TrainOrderDialogData, openTrainOrderDialog } from './train-order-dialog.component';
-import { LINE_TIES_KEY, LineOrder, readLineTies } from './repertoire-line-order';
+import { LEARN_ORDER_KEY, LINE_TIES_KEY, LineOrder, readLearnOrder, readLineTies } from './repertoire-line-order';
 
 /**
  * Der geteilte Dialog „Reihenfolge im Training“ (0.996.0) — geöffnet aus einer OnPush-Ansicht wie im Trainer; gezeichnet
@@ -68,6 +68,7 @@ describe('TrainOrderDialogComponent', () => {
     document.querySelectorAll('.cdk-overlay-container').forEach(o => o.innerHTML = '');
     localStorage.removeItem('rookhub_rep_train_freq_order');
     localStorage.removeItem(LINE_TIES_KEY);
+    localStorage.removeItem(LEARN_ORDER_KEY);
     localStorage.removeItem(OFFLINE_KEY);
   });
 
@@ -258,26 +259,26 @@ describe('TrainOrderDialogComponent', () => {
 
   it('„Bei Gleichstand“: nur wo einer offen bleibt; gespeichert mit der Reihenfolge, Abbrechen lässt es', async () => {
     await open({ current: 'leastTrained' });
-    const ties = () => Array.from(panel()!.querySelectorAll<HTMLElement>('.ties mat-button-toggle'));
+    const ties = () => Array.from(panel()!.querySelectorAll<HTMLElement>('.open-ties mat-button-toggle'));
     const on = () => ties().map(t => t.classList.contains('mat-button-toggle-checked'));
     expect(on()).toEqual([true, false]);
-    expect(panel()!.querySelector('.scope')!.textContent).toContain('scopeQuiz');
     await choose('random'); expect(ties().length).toBe(0);
     await choose('frequency'); expect(ties().length).toBe(2);
     await choose('leastTrained');
     ties()[1].querySelector('button')!.click();
+    panel()!.querySelector<HTMLElement>('.learn-order mat-button-toggle[value=repertoire] button, .learn-order mat-button-toggle:last-child button')!.click();
     await fixture.whenStable();
     expect([on(), readLineTies()]).toEqual([[false, true], 'random']);
     saveButton()!.click();
     http.expectOne(ORDER_URL).flush(null);
     await fixture.whenStable();
-    expect(readLineTies()).toBe('repertoire');
+    expect([readLineTies(), readLearnOrder()]).toEqual(['repertoire', 'repertoire']);
   });
 
   it('gegen den gespeicherten Gegner entscheidet er den Gleichstand: keine Wahl', async () => {
     await open({ current: 'leastTrained', hasOpponent: true });
-    expect(panel()!.querySelector('.ties')).toBeNull();
-    expect(panel()!.querySelector('.scope')!.textContent).toMatch(/scope$/);
+    expect(panel()!.querySelector('.open-ties')).toBeNull();
+    expect(panel()!.querySelector('.learn-order')).not.toBeNull();
   });
 
   it('Abbrechen schließt ohne Ergebnis und ohne Schreiben', async () => {

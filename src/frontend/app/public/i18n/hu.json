@@ -1385,8 +1385,9 @@
     "trainOrder": {
       "title": "Sorrend a gyakorlásban",
       "change": "A változatok sorrendjének módosítása",
-      "scope": "Ennek a repertoárnak a kérdezésére és tanulására érvényes – neked, minden eszközödön.",
-      "scopeQuiz": "Ennek a repertoárnak a kérdezésére érvényes – neked, minden eszközödön. Tanuláskor a változatok a repertoár sorrendjében jönnek.",
+      "scope": "A sorrend erre a repertoárra érvényes, az alatta lévő választás mindegyikre – neked, minden eszközödön.",
+      "learn": "Tanuláskor",
+      "learnSame": "Mint kérdezéskor",
       "ties": "Egyenlő állásnál",
       "tiesRandom": "Véletlen",
       "tiesRepertoire": "A repertoár szerint",

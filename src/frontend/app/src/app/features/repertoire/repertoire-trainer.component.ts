@@ -27,7 +27,7 @@ import { parsePgnTextParallel } from '../../shared/pgn-viewer/pgn-parse-pool';
 import { isInfoLineGame } from './repertoire-info-line.util';
 import { isStateDue, isStateDueOrUntrained, isStateLearnable, earliestDueIso, hoursUntilReturnIfSolved, relDueLabel } from './repertoire-sr.util';
 import { OfflineTrainerSettings, getRepertoireOffline, refreshRepertoireOffline, updateRepertoireOfflineSettings } from './repertoire-offline.util';
-import { DEFAULT_LINE_ORDER, LineOrder, effectiveLineOrder, lineOrderLabelKey, readLegacyFrequencyOrder, readLineTies } from './repertoire-line-order';
+import { DEFAULT_LINE_ORDER, LineOrder, effectiveLineOrder, lineOrderLabelKey, readLearnOrder, readLegacyFrequencyOrder, readLineTies } from './repertoire-line-order';
 import { LearnSettingsDialogComponent } from './learn-settings-dialog.component';
 import { LearnSettings, readLearnSettings } from './repertoire-learn-settings';
 import { TrainerReading } from './repertoire-trainer-reading';
@@ -291,10 +291,11 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
 
   /** Reihenfolge der Linien (0.996.0) — je Nutzer und Repertoire am Server gewählt (`GET …/training/config`), offline aus
    *  der Kopie; Vorgabe „Wenig trainierte zuerst". Bis die Einstellung da ist bzw. solange nichts gewählt wurde, gilt der
-   *  frühere Geräte-Schalter „Häufigste zuerst" weiter ({@link effectiveLineOrder}). Gilt fürs Abfragen ({@link orderApplies}); die
+   *  frühere Geräte-Schalter „Häufigste zuerst" weiter ({@link effectiveLineOrder}). Gilt für Abfragen und Lernen ({@link orderApplies}); die
    *  Gegner-Sitzung und eine ausdrücklich gewählte Einzellinie berührt sie nicht. */
   lineOrder: LineOrder = effectiveLineOrder(null, readLegacyFrequencyOrder());
   private lineTies = readLineTies();
+  private learnOrder = readLearnOrder();
   private freqTried = false;
   /** Linien, Zustände und Einstellungen sind da (online oder aus der Offline-Kopie). Erst dann gibt es den Knopf
    *  „Reihenfolge": vorher stünde dort die Vorgabe statt der gespeicherten Wahl, und eine Wahl während des ersten Ladens
@@ -759,8 +760,8 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     if (!this.opponent || this.offlineSession) return null;
     if (this.opponentRankState === 'failed') return 'repertoireTrainer.opponentFailed';
     if (this.opponentRankState !== 'loaded') return null;
-    if (!this.opponentStored || this.lineOrder === 'opponent') return 'repertoireTrainer.opponentOrder';
-    const effective = this.lineOrder === 'frequency' && !this.freq.available ? DEFAULT_LINE_ORDER : this.lineOrder;
+    if (!this.opponentStored || (this.lineOrder === 'opponent' && this.orderApplies)) return 'repertoireTrainer.opponentOrder';
+    const effective = !this.orderApplies ? 'repertoire' : this.lineOrder === 'frequency' && !this.freq.available ? DEFAULT_LINE_ORDER : this.lineOrder;
     return effective === 'leastTrained' || effective === 'mostTrained' ? 'repertoireTrainer.opponentPrepTies' : 'repertoireTrainer.opponentPrep';
   }
 
@@ -793,7 +794,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     this.extendOpponentQueue();
     // „Häufigste zuerst" gegen den gespeicherten Gegner: die Häufigkeiten im Hintergrund holen, ohne die laufende Linie
     // anzuhalten — danach wird nur der Rest neu gereiht ({@link frequenciesDone}).
-    if (this.storedOpponentSession && this.lineOrder === 'frequency' && !this.freq.available) {
+    if (this.storedOpponentSession && this.orderApplies && this.lineOrder === 'frequency' && !this.freq.available) {
       this.freq.load(this.repertoireId, Object.fromEntries(this.chapterColors));
     }
   }
@@ -810,7 +811,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   /** Die Reihung des Gegners ist da (oder gescheitert) und noch läuft nichts: aufbauen — „Häufigste zuerst" holt gegen den
    *  gespeicherten Gegner erst noch die Häufigkeiten (Ladeansicht mit „Überspringen" wie sonst). */
   private buildWhenOrderReady(): void {
-    if (this.storedOpponentSession && this.lineOrder === 'frequency' && !this.freq.available) this.loadFrequencies();
+    if (this.storedOpponentSession && this.orderApplies && this.lineOrder === 'frequency' && !this.freq.available) this.loadFrequencies();
     else this.buildQueue();
   }
 
@@ -839,9 +840,8 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     });
   }
 
-  /** Beim Lernen kommen die Linien so, wie sie im Repertoire stehen; die Einstellung gilt fürs Abfragen und gegen den
-   *  gespeicherten Gegner. */
-  get orderApplies(): boolean { return this.mode === 'quiz' || this.storedOpponentSession; }
+  /** Die Einstellung gilt; sonst kommen die Linien beim Lernen so, wie sie im Repertoire stehen ({@link learnOrder}). */
+  get orderApplies(): boolean { return this.mode === 'quiz' || this.learnOrder === 'same'; }
 
   /** „Häufigste zuerst" gilt, und die Häufigkeiten sind noch nicht geholt. */
   private get wantsFrequencies(): boolean {
@@ -851,18 +851,18 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   /** Der Knopf „Reihenfolge" steht, sobald die Einstellung geladen ist — nicht im Leerzustand (nichts zu ordnen) und nicht
    *  in der AUSDRÜCKLICHEN Gegner-Sitzung (dort bestimmt der Gegner die Reihenfolge); gegen den gespeicherten Gegner gilt
    *  die Einstellung, also steht er. Offline blendet die Vorlage die ganze Gruppe aus. */
-  get showOrderButton(): boolean { return this.sessionLoaded && this.phase !== 'EMPTY' && !this.explicitOpponentSession && this.orderApplies; }
+  get showOrderButton(): boolean { return this.sessionLoaded && this.phase !== 'EMPTY' && !this.explicitOpponentSession; }
 
   /** Ohne Reihenfolge-Knopf (Leerzustand, ausdrückliche Gegner-Sitzung) rückt das ⋮ am Handy in die Titelzeile, statt allein
    *  in einer eigenen Zeile zu stehen (DESIGN 5.5). Während des ersten Ladens bleibt es, wo es danach steht — kein Sprung. */
-  get moreSolo(): boolean { return this.phase === 'EMPTY' || this.explicitOpponentSession || !this.orderApplies; }
+  get moreSolo(): boolean { return this.phase === 'EMPTY' || this.explicitOpponentSession; }
 
   /** Die gerade beendete bzw. laufende Sitzung gegen den gespeicherten Gegner war aufs Fällige beschränkt (Abfragen ohne
    *  ausdrückliche Wiederholung) — dann sagt der Abschluss das und bietet „Alle Linien üben" statt „Von vorn". */
   get opponentDueOnly(): boolean { return this.storedOpponentSession && this.mode === 'quiz' && !this.practiceAll; }
 
   /** i18n-Schlüssel der geltenden Reihenfolge — Beschriftung des Knopfs in der Kopfleiste. */
-  get lineOrderLabelKey(): string { return lineOrderLabelKey(this.lineOrder); }
+  get lineOrderLabelKey(): string { return lineOrderLabelKey(this.orderApplies ? this.lineOrder : 'repertoire'); }
 
   /** Knopf „Reihenfolge": der geteilte Dialog speichert die Wahl je Nutzer und Repertoire am Server (offline ausgeblendet,
    *  wie Intervalle und Zurücksetzen); danach wird die Sitzung in der neuen Reihenfolge aufgebaut. */
@@ -877,16 +877,17 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
 
   /** Reihenfolge wechseln — baut die Sitzung neu auf (wie ein Moduswechsel); „Häufigste zuerst" holt erst die Häufigkeiten. */
   private useLineOrder(order: LineOrder): void {
-    const ties = readLineTies();
-    if (this.destroyed || (order === this.lineOrder && ties === this.lineTies)) return;
+    const ties = readLineTies(), learn = readLearnOrder();
+    if (this.destroyed || (order === this.lineOrder && ties === this.lineTies && learn === this.learnOrder)) return;
     this.lineOrder = order;
     this.lineTies = ties;
+    this.learnOrder = learn;
     // Ein noch laufender Häufigkeits-Abruf baute sonst später ein zweites Mal neu auf — mitten in der Sitzung.
     if (order !== 'frequency') this.freq.cancel();
     // Gegen den gespeicherten Gegner wartet der Aufbau noch auf dessen Reihung: die Wahl nur merken — aufgebaut wird EINMAL,
     // wenn sie da ist ({@link buildWhenOrderReady}); sonst spränge die eben begonnene Linie beim Eintreffen der Reihung.
     if (this.opponentRankState === 'loading' && this.s.phase === 'LOADING') { this.cdr.markForCheck(); return; }
-    if (order === 'frequency' && !this.freq.available) this.loadFrequencies();
+    if (order === 'frequency' && this.orderApplies && !this.freq.available) this.loadFrequencies();
     else this.buildQueue();
     this.cdr.markForCheck();   // OnPush: die Antwort des Dialogs markiert diese Ansicht nicht
   }

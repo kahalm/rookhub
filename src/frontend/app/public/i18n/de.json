@@ -1793,8 +1793,9 @@
     "trainOrder": {
       "title": "Reihenfolge im Training",
       "change": "Reihenfolge der Linien ändern",
-      "scope": "Gilt für Abfragen und Lernen dieses Repertoires – für dich, auf allen deinen Geräten.",
-      "scopeQuiz": "Gilt fürs Abfragen dieses Repertoires – für dich, auf allen deinen Geräten. Beim Lernen kommen die Linien so, wie sie im Repertoire stehen.",
+      "scope": "Die Reihenfolge gilt für dieses Repertoire, die Wahl darunter für alle – für dich, auf allen deinen Geräten.",
+      "learn": "Beim Lernen",
+      "learnSame": "Wie beim Abfragen",
       "ties": "Bei Gleichstand",
       "tiesRandom": "Zufällig",
       "tiesRepertoire": "Wie im Repertoire",

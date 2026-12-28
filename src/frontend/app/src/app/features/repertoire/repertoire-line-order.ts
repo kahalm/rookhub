@@ -63,6 +63,13 @@ export const LINE_TIES_KEY = 'rookhub_rep_train_ties';
 export function readLineTies(): LineTies { return readRaw(localStore(), LINE_TIES_KEY) === 'repertoire' ? 'repertoire' : 'random'; }
 export function saveLineTies(ties: LineTies): void { writeRaw(localStore(), LINE_TIES_KEY, ties); }
 
+/** Reihenfolge beim Lernen: dieselbe Einstellung wie beim Abfragen (Vorgabe) oder immer wie im Repertoire. Gilt wie {@link LineTies}. */
+export type LearnOrder = 'same' | 'repertoire';
+export const LEARN_ORDER_KEY = 'rookhub_rep_train_learn_order';
+
+export function readLearnOrder(): LearnOrder { return readRaw(localStore(), LEARN_ORDER_KEY) === 'repertoire' ? 'repertoire' : 'same'; }
+export function saveLearnOrder(order: LearnOrder): void { writeRaw(localStore(), LEARN_ORDER_KEY, order); }
+
 /** Kann bei dieser Reihenfolge ein Gleichstand offen bleiben? Gegen den gespeicherten Gegner entscheidet meist seine Reihenfolge. */
 export function hasOpenTies(order: LineOrder, hasOpponent: boolean): boolean {
   return order === 'frequency' || ((order === 'leastTrained' || order === 'mostTrained') && !hasOpponent);

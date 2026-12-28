@@ -208,8 +208,9 @@ und nur für Repertoires mit gespeichertem Gegner — siehe „Trainer gegen den
 - **Gleichstand** (gleiche Wiederkehr bzw. Häufigkeit): beim Abfragen zufällig oder in Repertoire-Reihenfolge, „Bei Gleichstand“ im selben
   Dialog (`rookhub_rep_train_ties`, für alle Repertoires, wandert mit dem Konto; Vorgabe zufällig).
   Die Sortierung ist stabil. Eine reine Funktion: `orderLines(lines, rule)` in `repertoire-trainer-queue.util.ts`.
-- **Geltung**: nur Abfragen (fällige Pool-Linien). Lernen bringt die ungelernten Linien immer in Repertoire-Reihenfolge, ohne Knopf und
-  ohne Häufigkeiten zu holen (`orderApplies`); gegen den gespeicherten Gegner gilt die Einstellung in beiden Modi. **Unberührt**: die
+- **Geltung**: Abfragen (fällige Pool-Linien) und Lernen (ungelernte Linien: `leastTrained`/`mostTrained` ergeben dort die
+  Repertoire-Reihenfolge). „Beim Lernen: Wie im Repertoire“ im selben Dialog nimmt das Lernen aus (`orderApplies`,
+  `rookhub_rep_train_learn_order`, gespeichert wie der Gleichstand; Vorgabe „Wie beim Abfragen“). **Unberührt**: die
   AUSDRÜCKLICHE Gegner-Sitzung (`?opponent=`, Reihenfolge des Gegners ohne Fälligkeit) und eine ausdrücklich gewählte
   Einzellinie (`?line=`). Gegen den GESPEICHERTEN Gegner eines „Prep: …“ gilt die Einstellung seit 0.999.3 (Abschnitt unten).
 - **Jeder Neuaufbau** geht durch dieselbe Stelle (`buildQueue` → `ordered`): Start, Moduswechsel, „Erneut trainieren“,

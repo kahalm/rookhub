@@ -7,7 +7,7 @@ import { DEFAULT_SR_LEVELS } from './repertoire-sr.util';
 import { REPERTOIRE_OFFLINE_PREFIX } from '../../core/offline.service';
 import { DEFAULT_EXPLORER_SETTINGS, ExplorerAnalysisResult } from './repertoire-explorer.service';
 import { TrainOrderDialogComponent } from './train-order-dialog.component';
-import { LINE_TIES_KEY, saveLineTies } from './repertoire-line-order';
+import { LEARN_ORDER_KEY, LINE_TIES_KEY, saveLearnOrder, saveLineTies } from './repertoire-line-order';
 
 /**
  * Reihenfolge der Linien im Trainer (0.996.0): je Nutzer und Repertoire gewählt, Vorgabe „Wenig trainierte zuerst“.
@@ -113,6 +113,7 @@ function make(opts: {
 const names = (c: RepertoireTrainerComponent) => c.queue.map(l => l.headers['White']).join('');
 
 describe('RepertoireTrainerComponent — Reihenfolge der Linien (0.996.0)', () => {
+  afterEach(() => localStorage.removeItem(LEARN_ORDER_KEY));
   const OFFLINE_KEY = REPERTOIRE_OFFLINE_PREFIX + '1';
 
   afterEach(() => {
@@ -191,18 +192,26 @@ describe('RepertoireTrainerComponent — Reihenfolge der Linien (0.996.0)', () =
       expect(random).not.toHaveBeenCalled();
     });
 
-    it('die Einstellung gilt nur fürs Abfragen: auch bei „Zufällig“ und „Häufigste zuerst“ die Repertoire-Reihenfolge, ohne Abruf und ohne Knopf', () => {
+    it('Vorgabe: dieselbe Einstellung wie beim Abfragen — „Viel trainierte“ mangels Stand wie im Repertoire, „Zufällig“ mischt', () => {
       fixShuffle();
+      expect(names(make({ query: { mode: 'learn' }, states: [], config: config('mostTrained') }).c)).toBe('ABCD');
+      expect(names(make({ query: { mode: 'learn' }, states: [], config: config('random') }).c)).toBe('ADCB');
+    });
+
+    it('„Beim Lernen: Wie im Repertoire“: unabhängig von der Einstellung fürs Abfragen, ohne Abruf; der Knopf sagt es', () => {
+      fixShuffle();
+      saveLearnOrder('repertoire');
       const run = jasmine.createSpy('run').and.returnValue(new Subject<ExplorerAnalysisResult>());
       for (const order of ['mostTrained', 'random', 'frequency'] as const) {
         const { c } = make({ query: { mode: 'learn' }, states: [], config: config(order), explorer: { run, effectiveSettings: () => of(DEFAULT_EXPLORER_SETTINGS) } });
         expect(names(c)).withContext(order).toBe('ABCD');
-        expect(c.showOrderButton).withContext(order).toBeFalse();
+        expect([c.showOrderButton, c.lineOrderLabelKey]).withContext(order).toEqual([true, 'repertoire.trainOrder.option.repertoire']);
       }
       expect(run).not.toHaveBeenCalled();
     });
 
     it('„Häufigste zuerst“: erst beim Wechsel zum Abfragen werden die Häufigkeiten geholt', () => {
+      saveLearnOrder('repertoire');
       const run = jasmine.createSpy('run').and.returnValue(new Subject<ExplorerAnalysisResult>());
       const { c } = make({ query: { mode: 'learn' }, states: [due('A', 2)], config: config('frequency'), explorer: { run, effectiveSettings: () => of(DEFAULT_EXPLORER_SETTINGS) } });
       c.setMode('quiz');
@@ -373,7 +382,18 @@ describe('RepertoireTrainerComponent — Reihenfolge der Linien (0.996.0)', () =
       expect(c.freqRunning).toBeTrue();
     });
 
-    it('während die Häufigkeiten laden auf „Lernen“: das braucht sie nicht und fängt sofort an', () => {
+    it('während die Häufigkeiten laden auf „Lernen“ (Vorgabe): gemerkt, aufgebaut wird einmal, wenn sie da sind', () => {
+      const run = jasmine.createSpy('run').and.returnValue(new Subject<ExplorerAnalysisResult>());
+      const { c } = make({ states: [due('A', 2)], config: config('frequency'), explorer: { run, effectiveSettings: () => of(DEFAULT_EXPLORER_SETTINGS) } });
+      c.setMode('learn');
+      expect([c.mode, c.phase, c.freqRunning]).toEqual(['learn', 'LOADING', true]);
+      c.finishFrequencies();
+      expect(c.phase).not.toBe('LOADING');
+      expect(names(c).length).toBe(3);   // B, C, D sind noch nicht gelernt
+    });
+
+    it('während die Häufigkeiten laden auf „Lernen“: in Repertoire-Reihenfolge braucht es sie nicht und fängt sofort an', () => {
+      saveLearnOrder('repertoire');
       const answer = new Subject<ExplorerAnalysisResult>();
       const run = jasmine.createSpy('run').and.returnValue(answer);
       const { c } = make({ states: [due('A', 2)], config: config('frequency'), explorer: { run, effectiveSettings: () => of(DEFAULT_EXPLORER_SETTINGS) } });

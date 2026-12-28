@@ -10,8 +10,8 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { RepertoireTrainingService } from './repertoire-training.service';
 import {
-  DEFAULT_LINE_ORDER, LineOrder, LineTies, availableLineOrders, effectiveLineOrder, hasOpenTies, lineOrderHintKey, lineOrderLabelKey,
-  parseLineOrder, readLegacyFrequencyOrder, readLineTies, saveLineTies,
+  DEFAULT_LINE_ORDER, LearnOrder, LineOrder, LineTies, availableLineOrders, effectiveLineOrder, hasOpenTies, lineOrderHintKey, lineOrderLabelKey,
+  parseLineOrder, readLearnOrder, readLegacyFrequencyOrder, readLineTies, saveLearnOrder, saveLineTies,
 } from './repertoire-line-order';
 import { updateRepertoireOfflineSettings } from './repertoire-offline.util';
 
@@ -70,7 +70,7 @@ export function openTrainOrderDialog(dialog: MatDialog, data: TrainOrderDialogDa
           }
         </mat-radio-group>
         @if (openTies()) {
-          <div class="ties">
+          <div class="ties open-ties">
             <span id="tiesLabel">{{ 'repertoire.trainOrder.ties' | translate }}</span>
             <mat-button-toggle-group [value]="ties()" (change)="ties.set($event.value)" hideSingleSelectionIndicator="true" aria-labelledby="tiesLabel">
               <mat-button-toggle value="random">{{ 'repertoire.trainOrder.tiesRandom' | translate }}</mat-button-toggle>
@@ -78,7 +78,14 @@ export function openTrainOrderDialog(dialog: MatDialog, data: TrainOrderDialogDa
             </mat-button-toggle-group>
           </div>
         }
-        <p class="hint scope">{{ (hasOpponent() ? 'repertoire.trainOrder.scope' : 'repertoire.trainOrder.scopeQuiz') | translate }}</p>
+        <div class="ties learn-order">
+          <span id="learnOrderLabel">{{ 'repertoire.trainOrder.learn' | translate }}</span>
+          <mat-button-toggle-group [value]="learn()" (change)="learn.set($event.value)" hideSingleSelectionIndicator="true" aria-labelledby="learnOrderLabel">
+            <mat-button-toggle value="same">{{ 'repertoire.trainOrder.learnSame' | translate }}</mat-button-toggle>
+            <mat-button-toggle value="repertoire">{{ 'repertoire.trainOrder.tiesRepertoire' | translate }}</mat-button-toggle>
+          </mat-button-toggle-group>
+        </div>
+        <p class="hint scope">{{ 'repertoire.trainOrder.scope' | translate }}</p>
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
@@ -119,8 +126,8 @@ export class TrainOrderDialogComponent implements OnInit {
   readonly selected = signal<LineOrder>(DEFAULT_LINE_ORDER);
 
   readonly ties = signal<LineTies>(readLineTies());
-  readonly hasOpponent = computed(() => this.orders().includes('opponent'));
-  readonly openTies = computed(() => hasOpenTies(this.selected(), this.hasOpponent()));
+  readonly learn = signal<LearnOrder>(readLearnOrder());
+  readonly openTies = computed(() => hasOpenTies(this.selected(), this.orders().includes('opponent')));
 
   labelKey(o: LineOrder): string { return lineOrderLabelKey(o); }
   hintKey(o: LineOrder): string { return lineOrderHintKey(o); }
@@ -152,11 +159,12 @@ export class TrainOrderDialogComponent implements OnInit {
 
   save(): void {
     if (this.saving()) return;
-    const order = this.selected(), ties = this.ties();
+    const order = this.selected(), ties = this.ties(), learn = this.learn();
     this.saving.set(true);
     this.training.setLineOrder(this.data.repertoireId, order).subscribe({
       next: () => {
         if (ties !== readLineTies()) saveLineTies(ties);
+        if (learn !== readLearnOrder()) saveLearnOrder(learn);
         updateRepertoireOfflineSettings(this.data.repertoireId, { lineOrder: order });   // No-op ohne Offline-Kopie
         this.snackbar.success(this.translate.instant('repertoire.trainOrder.saved'));
         this.ref.close(order);

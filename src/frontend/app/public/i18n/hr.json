@@ -1793,8 +1793,9 @@
     "trainOrder": {
       "title": "Redoslijed u treningu",
       "change": "Promijeni redoslijed linija",
-      "scope": "Vrijedi za provjeru i učenje ovog repertoara – za tebe, na svim tvojim uređajima.",
-      "scopeQuiz": "Vrijedi za provjeru ovog repertoara – za tebe, na svim tvojim uređajima. Pri učenju linije dolaze redom kojim su u repertoaru.",
+      "scope": "Redoslijed vrijedi za ovaj repertoar, izbor ispod za sve – za tebe, na svim tvojim uređajima.",
+      "learn": "Pri učenju",
+      "learnSame": "Kao u provjeri",
       "ties": "Kod istog stanja",
       "tiesRandom": "Nasumično",
       "tiesRepertoire": "Kao u repertoaru",

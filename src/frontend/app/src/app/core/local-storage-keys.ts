@@ -138,6 +138,7 @@ export const STORAGE_KEYS: readonly StorageKeyEntry[] = [
   d('rookhub_rep_train_show_comments', 'Repertoire-Training: Kommentare während des Spiels zeigen'),
   d('rookhub_rep_train_learn', 'Repertoire-Training: Portionen und Wiederholungen beim Lernen'),
   d('rookhub_rep_train_ties', 'Repertoire-Training: gleich weit trainierte Linien mischen oder in Repertoire-Reihenfolge'),
+  d('rookhub_rep_train_learn_order', 'Repertoire-Training: Reihenfolge beim Lernen wie beim Abfragen oder wie im Repertoire'),
   d('rookhub_rep_train_review_engine', 'Repertoire-Training: Engine in der Nachbetrachtung an/aus'),
   d('rookhub_deviation_threshold', 'Abweichungs-Trainer: Schwelle „gut“ in Zentibauern'),
   d('rookhub_scoresheet_', 'Formular-Upload: Sprache und Seite', true),
