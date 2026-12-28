@@ -2,7 +2,12 @@
 @let p = c.position();
 <div class="inner" [class.above]="boardAbove()">
 <div class="board">
-  @if (!boardAbove()) { <app-chess-board [fen]="p.fen" [lastMove]="lastMove()" [arrows]="p.arrows" [flipped]="!white()" [taskKey]="fork().key" /> }
+  @if (!boardAbove()) {
+    <div class="view">
+      <app-chess-board [fen]="p.fen" [lastMove]="lastMove()" [arrows]="p.arrows" [flipped]="!white()" [taskKey]="fork().key" />
+      <app-board-tap (previous)="c.previous()" (next)="c.next()" />
+    </div>
+  }
   <div class="nav">
     <app-move-nav keys [atStart]="c.atStart()" [atEnd]="c.atEnd()" (first)="c.first()" (previous)="c.previous()" (next)="c.next()" (last)="c.last()" />
   </div>

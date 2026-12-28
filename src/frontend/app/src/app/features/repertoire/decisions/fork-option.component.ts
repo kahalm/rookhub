@@ -7,6 +7,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SanPipe } from '../../../shared/chess/san.pipe';
+import { BoardTapComponent } from '../../../shared/move-nav/board-tap.component';
 import { MoveNavComponent } from '../../../shared/move-nav/move-nav.component';
 import { ChessBoardComponent } from '../../../shared/pgn-viewer/chess-board.component';
 import type { ParsedGame } from '../../../shared/pgn-viewer/pgn-parser';
@@ -25,7 +26,7 @@ import type { DecisionScope, Fork, ForkOption } from './repertoire-decisions';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, MatSlideToggleModule, MatTooltipModule, TranslatePipe, SanPipe,
-    MoveNavComponent, ChessBoardComponent, CommentPartsComponent, ReadingMovesComponent],
+    BoardTapComponent, MoveNavComponent, ChessBoardComponent, CommentPartsComponent, ReadingMovesComponent],
   host: { role: 'group', '[attr.aria-label]': 'label()', '[class.chosen]': 'state() === "chosen"' },
   templateUrl: './fork-option.component.html',
   styleUrl: './fork-option.component.scss',
