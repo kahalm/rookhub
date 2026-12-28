@@ -60,7 +60,7 @@
         @else { {{ 'repertoire.decisions.lineKept' | translate: { move: (label() | san:'text') } }} }
       </p>
     }
-    <app-reading-moves flow [cursor]="c" [split]="split" />
+    <app-reading-moves [flow]="true" [cursor]="c" [split]="split" />
   </div>
   <div class="choice">
     @if (state() === 'chosen') { <p class="mine"><mat-icon aria-hidden="true">check</mat-icon>{{ 'repertoire.decisions.mine' | translate }}</p> }
