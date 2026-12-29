@@ -11,7 +11,7 @@ import { SanPipe } from '../chess/san.pipe';
 import { EngineToggleComponent } from '../engine-toggle/engine-toggle.component';
 import { HeightHandleComponent } from '../height-handle/height-handle.component';
 import { IconLabelDirective } from '../icon-label/icon-label.directive';
-import { isBoardHotkey } from '../keyboard.util';
+import { boardKey, isBoardHotkey } from '../keyboard.util';
 import { PHONE_QUERY, mediaSignal } from '../layout/wide-media';
 import { BoardTapComponent } from '../move-nav/board-tap.component';
 import { MoveNavComponent } from '../move-nav/move-nav.component';
@@ -347,7 +347,7 @@ export class ReadingViewComponent {
     const c = this.cursor(), engine = this.engine();
     if (event.key.toLowerCase() === 'e' && engine) { event.preventDefault(); this.toggleEngine(engine); return; }
     if (event.key === 'Escape' && this.inDialog) return;
-    if (readingKey(event.key, c, this.split())) event.preventDefault();
+    if (readingKey(boardKey(event), c, this.split())) event.preventDefault();
   }
 }
 

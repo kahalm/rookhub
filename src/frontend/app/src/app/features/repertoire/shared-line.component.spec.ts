@@ -103,6 +103,10 @@ describe('SharedLineComponent Kapitel', () => {
     expect(c.index).withContext('aus der letzten Variante springt nichts weg').toBe(0);
     press('Escape');
     expect([c.reading.lineId(), c.reading.index()]).toEqual([0, 1]);
+    press('ArrowDown');
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', shiftKey: true, cancelable: true }));
+    expect(c.index).withContext('Umschalt+↓ wechselt auch aus der Variante').toBe(1);
+    c.pickLine(0);
     c.reading.goTo(0, 0);
     press('ArrowDown');
     expect(c.index).toBe(1);

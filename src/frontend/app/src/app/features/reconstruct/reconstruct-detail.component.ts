@@ -17,7 +17,7 @@ import { PositionSetupComponent, START_FEN } from '../analysis/position-setup.co
 import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { GapResult, PartKind, PartInput, Reconstruction, ReconstructionPart, ReconstructService } from './reconstruct.service';
-import { isBoardHotkey } from '../../shared/keyboard.util';
+import { boardKey, isBoardHotkey } from '../../shared/keyboard.util';
 import { FlashcardBoardComponent } from '../courses/flashcards/flashcard-board.component';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
@@ -153,10 +153,11 @@ export class ReconstructDetailComponent implements OnInit {
   onKeyDown(e: KeyboardEvent): void {
     if (!isBoardHotkey(e)) return;
     if (this.editingId() === null) return;
-    if (e.key === 'ArrowLeft') { e.preventDefault(); this.goPly(-1); }
-    else if (e.key === 'ArrowRight') { e.preventDefault(); this.goPly(1); }
-    else if (e.key === 'Home') { e.preventDefault(); this.goPly('start'); }
-    else if (e.key === 'End') { e.preventDefault(); this.goPly('end'); }
+    const key = boardKey(e);
+    if (key === 'ArrowLeft') { e.preventDefault(); this.goPly(-1); }
+    else if (key === 'ArrowRight') { e.preventDefault(); this.goPly(1); }
+    else if (key === 'Home') { e.preventDefault(); this.goPly('start'); }
+    else if (key === 'End') { e.preventDefault(); this.goPly('end'); }
   }
 
   // ----- Wer ist am Zug -----

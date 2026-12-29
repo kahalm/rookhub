@@ -335,7 +335,7 @@ describe('CourseBrowseComponent', () => {
 
   it('Tasten: ↓/→/Esc gehen durch die Varianten im Kommentar, Bild↓ wechselt immer die Linie, ↓ nur ohne Variante', () => {
     const comp = build([line({ id: 1, moveComments: { '-1': 'Instead 1.d4 is also good, or 1.c4 e5.' } }), line({ id: 2 }), line({ id: 3 })]);
-    const press = (key: string) => comp.onKeyDown(new KeyboardEvent('keydown', { key, cancelable: true }));
+    const press = (key: string, shiftKey = false) => comp.onKeyDown(new KeyboardEvent('keydown', { key, shiftKey, cancelable: true }));
     press('ArrowDown');
     expect([comp.selected?.id, comp.variationPreview?.lastMove]).toEqual([1, ['d2', 'd4']] as never);
     press('ArrowDown');
@@ -352,6 +352,11 @@ describe('CourseBrowseComponent', () => {
     expect(comp.selected?.id).toBe(3);
     press('PageUp');
     expect(comp.selected?.id).toBe(2);
+    press('ArrowUp', true);
+    press('ArrowDown');
+    expect([comp.selected?.id, !!comp.variationPreview]).toEqual([1, true]);
+    press('ArrowDown', true);
+    expect([comp.selected?.id, comp.variationPreview]).withContext('Umschalt+↓ auch aus der Variante').toEqual([2, null]);
   });
 
   // Codereview 2026-09-29 (F3-015): Pfeil runter im offenen Menue „An Aufgabenblatt" waehlte das Ziel UND sprang zur

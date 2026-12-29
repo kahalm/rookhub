@@ -36,7 +36,7 @@ import { CourseLanguageService, CourseRef } from './course-language.service';
 import { labelOr } from './course-language.util';
 import { CourseLangPickerComponent, MachineNoteComponent } from './course-lang-picker.component';
 import { commentKey, showActiveMove } from '../../shared/reading/comment-keys';
-import { isBoardHotkey } from '../../shared/keyboard.util';
+import { boardKey, isBoardHotkey } from '../../shared/keyboard.util';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { singleColumnSignal } from '../../shared/fullscreen/single-column';
 import { publicOrigin } from '../../core/partner-site';
@@ -911,8 +911,8 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
     // Linie — Enter schickte dann deren Stellung aufs Blatt.
     if (!isBoardHotkey(e)) return;
     if (!this.selected) return;
-    // Varianten im Kommentar gehen vor; ↓/↑ wechseln die Linie nur, wo der Kommentar keine hat. Bild↓/Bild↑ immer.
-    const move = commentKey(e.key, this.commentBlocks, this.activeMove);
+    // Varianten im Kommentar gehen vor; ↓/↑ wechseln die Linie nur, wo der Kommentar keine hat. Umschalt+↓/↑ (und Bild↓/Bild↑) immer.
+    const key = boardKey(e), move = commentKey(key, this.commentBlocks, this.activeMove);
     if (move !== undefined) {
       e.preventDefault();
       if (move) { this.previewVariationMove(move); showActiveMove(document); } else this.exitVariationPreview();
@@ -922,8 +922,8 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
       ArrowLeft: () => this.prevPly(), ArrowRight: () => this.nextPly(), Home: () => this.first(), End: () => this.last(),
       ArrowUp: () => this.prevLine(), PageUp: () => this.prevLine(), ArrowDown: () => this.nextLine(), PageDown: () => this.nextLine(),
     };
-    if (!act[e.key]) return;
+    if (!act[key]) return;
     e.preventDefault();
-    act[e.key]();
+    act[key]();
   }
 }

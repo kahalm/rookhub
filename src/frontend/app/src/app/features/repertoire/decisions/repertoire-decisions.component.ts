@@ -9,7 +9,7 @@ import { SnackbarService } from '../../../core/snackbar.service';
 import { SanPipe } from '../../../shared/chess/san.pipe';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { IconLabelDirective } from '../../../shared/icon-label/icon-label.directive';
-import { isBoardHotkey } from '../../../shared/keyboard.util';
+import { boardKey, isBoardHotkey } from '../../../shared/keyboard.util';
 import { PHONE_QUERY, mediaSignal } from '../../../shared/layout/wide-media';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { LoadingSpinnerComponent } from '../../../shared/loading-spinner/loading-spinner.component';
@@ -230,7 +230,7 @@ export class RepertoireDecisionsComponent {
   onKey(e: KeyboardEvent): void {
     const cursor = this.cursors()[this.front()];
     if (!cursor || !isBoardHotkey(e, this.element.nativeElement) || (e.target as Element | null)?.closest?.('[role=tablist], mat-select')) return;
-    if (readingKey(e.key, cursor, splitLineComment)) e.preventDefault();
+    if (readingKey(boardKey(e), cursor, splitLineComment)) e.preventDefault();
   }
 
   tabKey(e: KeyboardEvent, i: number): void {

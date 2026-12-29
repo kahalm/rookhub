@@ -175,6 +175,7 @@ export class SharedLineComponent implements OnInit {
     if (!isBoardHotkey(event)) return;
     const by = { ArrowUp: -1, ArrowDown: 1 }[event.key];
     if (!by || this.games.length < 2) return;
+    if (event.shiftKey) { event.preventDefault(); this.pickLine(this.index + by); return; }
     // Varianten gehen vor wie überall; die Linie wechselt nur, wer in keiner steht.
     if (this.reading.away()) return;
     event.preventDefault();

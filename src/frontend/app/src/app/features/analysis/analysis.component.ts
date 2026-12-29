@@ -59,7 +59,7 @@ import { MaiaEngineService } from './maia/maia-engine.service';
 import { MaiaSparring } from './maia/maia-sparring';
 import { MaiaSparringCardComponent } from './maia/maia-sparring-card.component';
 import { TablebasePanelComponent, TablebaseVerdict } from './tablebase-panel.component';
-import { isBoardHotkey } from '../../shared/keyboard.util';
+import { boardKey, isBoardHotkey } from '../../shared/keyboard.util';
 import { fullscreenSupported } from '../../shared/fullscreen/fullscreen.util';
 import { NextMoveChoice } from './next-move-choice';
 import { analysisHotkey } from './analysis-hotkeys';
@@ -610,7 +610,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
 
   @HostListener('window:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {
-    const k = isBoardHotkey(e) ? analysisHotkey(e, this.nextChoice, this.currentNode, !this.study) : null;
+    const k = isBoardHotkey(e) ? analysisHotkey({ key: boardKey(e), ctrlKey: false, metaKey: false, altKey: false }, this.nextChoice, this.currentNode, !this.study) : null;
     if (!k) return;
     e.preventDefault();
     switch (k.kind) {

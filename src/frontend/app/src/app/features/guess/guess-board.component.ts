@@ -15,7 +15,7 @@ import { loadErrorKind } from '../../shared/load-error/load-error-cause';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { SnackbarService } from '../../core/snackbar.service';
 import { GuessAccept, GuessHistoryMove, GuessResult, GuessReviewMove, GuessService, GuessSession } from './guess.service';
-import { isBoardHotkey } from '../../shared/keyboard.util';
+import { boardKey, isBoardHotkey } from '../../shared/keyboard.util';
 import { GuessPlayback } from './guess-playback';
 import { GuessHistoryPanelComponent, GuessNote } from './guess-history-panel.component';
 import { GuessSettingsMenuComponent } from './guess-settings-menu.component';
@@ -305,10 +305,10 @@ export class GuessBoardComponent implements OnInit, OnDestroy {
    */
   @HostListener('window:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {
-    if (e.shiftKey || !isBoardHotkey(e)) return;
+    if (!isBoardHotkey(e)) return;
     if (!this.session?.history.length) return;
 
-    switch (e.key) {
+    switch (boardKey(e)) {
       case 'ArrowLeft': this.step(-1); break;
       case 'ArrowRight': this.step(1); break;
       case 'Home': this.browse(-1); break;

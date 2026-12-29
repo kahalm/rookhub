@@ -20,7 +20,7 @@ import { readChapterColorOverrides } from '../../../shared/repertoire/repertoire
 import { cardLang, cardSan } from '../../../shared/player-card/card-lang';
 import { spokenNotation } from '../../../shared/chess/san-notation';
 import { localStore, readRaw, writeRaw } from '../../../core/local-json-store';
-import { isBoardHotkey } from '../../../shared/keyboard.util';
+import { boardKey, isBoardHotkey } from '../../../shared/keyboard.util';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { loadErrorKind } from '../../../shared/load-error/load-error-cause';
 import { destsAt } from '../repertoire-trainer.util';
@@ -309,8 +309,9 @@ export class DeviationTrainerComponent implements OnInit, OnDestroy {
   @HostListener('window:keydown', ['$event'])
   onKeyDown(e: KeyboardEvent): void {
     if (e.ctrlKey || e.metaKey || e.altKey || !isBoardHotkey(e)) return;
-    if (this.s.phase === 'END' && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
-      this.reviewTo(e.key === 'ArrowLeft' ? this.reviewPly - 1 : e.key === 'ArrowRight' ? this.reviewPly + 1 : e.key === 'Home' ? 0 : this.s.played.length);
+    const key = boardKey(e);
+    if (this.s.phase === 'END' && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) {
+      this.reviewTo(key === 'ArrowLeft' ? this.reviewPly - 1 : key === 'ArrowRight' ? this.reviewPly + 1 : key === 'Home' ? 0 : this.s.played.length);
       e.preventDefault();
       return;
     }

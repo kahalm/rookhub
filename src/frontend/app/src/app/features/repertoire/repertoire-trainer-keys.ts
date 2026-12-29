@@ -1,4 +1,4 @@
-import { isBoardHotkey } from '../../shared/keyboard.util';
+import { boardKey, isBoardHotkey } from '../../shared/keyboard.util';
 import type { TrainerReading } from './repertoire-trainer-reading';
 import type { TrainerPeek } from './repertoire-trainer-peek';
 import type { TrainerSteps } from './repertoire-trainer-steps';
@@ -30,7 +30,8 @@ export interface TrainerKeyActions {
  *  ↓/↑ = Varianten im Kommentar ({@link TrainerVariants}); ←/→/Pos1/Ende wie die Leiste unter dem Brett ({@link TrainerSteps}). */
 export function handleTrainerKey(e: KeyboardEvent, s: TrainerSession, page: TrainerKeyActions): void {
   if (!isBoardHotkey(e)) return;
-  if (press(e.key.length === 1 ? e.key.toLowerCase() : e.key, s, page)) e.preventDefault();
+  const key = boardKey(e);
+  if (press(key.length === 1 ? key.toLowerCase() : key, s, page)) e.preventDefault();
 }
 
 /** `true`, wenn die Taste etwas bewirkt hat. */
