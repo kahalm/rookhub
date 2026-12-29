@@ -53,6 +53,9 @@ Sterne legt das Analysebrett danach über `merge` in die Analyse derselben Parti
 Kommentar wird angehängt (zusammen zu lang: der gespeicherte bleibt). Über 1.500 Züge lehnt der Server mit `line_study_too_large` ab.
 Scheitert das Ablegen, sagt die Meldung, dass die Partie gespeichert ist und die Analyse nicht.
 
+**PGN-Upload.** Der Upload legt Varianten, Symbole und Kommentare auf demselben Weg ab (`AnalysisTreePgn`); die
+Engine rechnet daran erst, wenn die Partie im Analysebrett geöffnet wird. Details in `gespeicherte-partien.md`.
+
 Kontolöschung räumt ab (`AnalysisDataEraser`). Tests: `LineStudyServiceTests`,
 Specs `line-study.util`, `line-study-session`, `analyze-choice`.
 

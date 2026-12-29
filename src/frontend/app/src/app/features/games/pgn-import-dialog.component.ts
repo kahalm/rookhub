@@ -43,6 +43,7 @@ export const MAX_PGN_CHARS = 5_000_000;
       @if (result(); as r) {
         <p class="summary">{{ 'games.pgnUpload.summary' | translate: { imported: r.imported, duplicates: r.duplicates, failed: r.failed.length } }}</p>
         @if (r.truncated) { <p class="error">{{ 'games.pgnUpload.truncated' | translate }}</p> }
+        @if (r.analysesNotSaved; as count) { <p class="error">{{ 'games.pgnUpload.analysesNotSaved' | translate: { count } }}</p> }
         @if (r.failed.length) {
           <strong>{{ 'games.pgnUpload.failedTitle' | translate }}</strong>
           <ul class="failed">
@@ -109,7 +110,7 @@ export class PgnImportDialogComponent {
     this.games.importPgn(pgn).subscribe({
       next: r => {
         this.busy.set(false);
-        if (r.failed.length || r.truncated) this.result.set(r);   // offen lassen: der Nutzer soll sehen, was fehlt
+        if (r.failed.length || r.truncated || r.analysesNotSaved) this.result.set(r);   // offen lassen: der Nutzer soll sehen, was fehlt
         else this.ref.close(r);
       },
       error: (err: HttpErrorResponse) => {

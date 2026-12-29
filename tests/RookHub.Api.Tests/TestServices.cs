@@ -131,5 +131,7 @@ internal static class TestServices
     /// <summary><paramref name="analyses"/> nur setzen, wenn der Test DIESELBE Instanz selbst haelt.</summary>
     public static SavedGameService SavedGames(AppDbContext db, GameAnalysisService? analyses = null,
         RepertoireAnalyzeService? repertoires = null)
-        => new(db, analyses ?? GameAnalyses(db), repertoires ?? Analyze(db));
+        => new(db, analyses ?? GameAnalyses(db), repertoires ?? Analyze(db), LineStudies(db));
+
+    public static LineStudyService LineStudies(AppDbContext db) => new(db, new AnalysisJobService(db));
 }

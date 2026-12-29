@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs;
 using RookHub.Api.Models;
+using RookHub.Api.Services.Engines;
 using RookHub.Api.Services.Repertoires;
 using RookHub.Api.Services.Scoresheet;
 using RookHub.Api.Services.Accounts;
@@ -41,7 +42,7 @@ public class SavedGameService
     private readonly PlayerTitles _titles;
 
     public SavedGameService(AppDbContext db, GameAnalysisService analyses, RepertoireAnalyzeService repertoires,
-        ILogger<SavedGameService>? logger = null, IMemoryCache? cache = null, ILichessGameHeaders? lichessHeaders = null)
+        LineStudyService studies, ILogger<SavedGameService>? logger = null, IMemoryCache? cache = null, ILichessGameHeaders? lichessHeaders = null)
     {
         _db = db;
         var log = logger ?? NullLogger<SavedGameService>.Instance;
@@ -49,7 +50,7 @@ public class SavedGameService
         _sharing = new SavedGameSharing(db, _titles);
         _link = new SavedGameAnalysisLink(db, analyses, repertoires);
         _correction = new SavedGameCorrection(db, this, analyses.InterruptJob);
-        _import = new SavedGameImport(db, this, _link, _correction, log, lichessHeaders);
+        _import = new SavedGameImport(db, this, _link, _correction, studies, log, lichessHeaders);
         _listing = new SavedGameListing(db, _titles);
     }
 

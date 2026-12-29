@@ -96,6 +96,8 @@ export interface PgnImportResult {
   /** Angelegte und schon vorhandene Partien, in Reihenfolge des Textes. */
   ids: number[];
   failed: PgnImportFailure[];
+  /** Partien, deren Varianten und Kommentare nicht als Analyse gespeichert wurden. */
+  analysesNotSaved?: number;
 }
 
 export interface PgnImportFailure {

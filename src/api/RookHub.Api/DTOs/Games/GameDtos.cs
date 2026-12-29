@@ -475,6 +475,8 @@ public class PgnImportResultDto
     /// <summary>Die Ids der angelegten (und der schon vorhandenen) Partien, in Reihenfolge des Textes.</summary>
     public List<int> Ids { get; set; } = new();
     public List<PgnImportFailureDto> Failed { get; set; } = new();
+    /// <summary>Partien, deren Varianten und Kommentare nicht als Analyse gespeichert wurden (zu viele Züge oder kein Platz im Konto).</summary>
+    public int AnalysesNotSaved { get; set; }
 }
 
 public class PgnImportFailureDto

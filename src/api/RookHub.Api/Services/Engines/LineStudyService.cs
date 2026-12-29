@@ -44,14 +44,23 @@ public partial class LineStudyService(AppDbContext db, AnalysisJobService jobs)
     public async Task<LineStudyDto?> GetAsync(int userId, string? gameKey, CancellationToken ct = default)
     {
         if (gameKey is null || !KeyPattern().IsMatch(gameKey)) return null;
-        var study = await db.LineStudies.AsNoTracking().FirstOrDefaultAsync(s => s.UserId == userId && s.GameKey == gameKey, ct);
-        return study is null ? null : await ToDtoAsync(study, ct);
+        var study = await db.LineStudies.Include(s => s.Positions).FirstOrDefaultAsync(s => s.UserId == userId && s.GameKey == gameKey, ct);
+        if (study is null) return null;
+        // Aus einem Upload: die Stellungen kommen erst jetzt in die Warteschlange, wo jemand die Partie öffnet.
+        if (CheckedTreeOf(study) is { } tree && SyncPositions(study, tree))
+        {
+            try { await db.SaveChangesAsync(ct); }
+            catch (DbUpdateException) { db.ChangeTracker.Clear(); }   // zweimal gleichzeitig geöffnet: der andere Aufruf hat sie angelegt
+        }
+        return await ToDtoAsync(study, ct);
     }
 
     /// <summary>Anlegen oder ersetzen. <see cref="ArgumentException"/> bei ungültiger Kennung, Stellung oder ungültigem Baum und
     /// bei einer anderen Ausgangsstellung als der des gespeicherten Baums;
     /// <c>null</c> nur mit <see cref="SaveLineStudyRequest.CreateOnly"/>, wenn der Baum schon existiert (nichts geändert, F2-002).</summary>
-    public async Task<LineStudyDto?> SaveAsync(int userId, SaveLineStudyRequest req, CancellationToken ct = default)
+    public Task<LineStudyDto?> SaveAsync(int userId, SaveLineStudyRequest req, CancellationToken ct = default) => SaveAsync(userId, req, true, ct);
+
+    private async Task<LineStudyDto?> SaveAsync(int userId, SaveLineStudyRequest req, bool analyze, CancellationToken ct)
     {
         if (req.GameKey is null || !KeyPattern().IsMatch(req.GameKey)) throw new ArgumentException("Invalid game key");
         var startFen = FenListParser.NormalizeFen(req.StartFen) ?? throw new ArgumentException("Invalid FEN");
@@ -80,13 +89,14 @@ public partial class LineStudyService(AppDbContext db, AnalysisJobService jobs)
         study.Current = tree.Current;
         study.UpdatedAt = now;
 
-        SyncPositions(study, tree);
+        if (analyze) SyncPositions(study, tree);
         await db.SaveChangesAsync(ct);
         return await ToDtoAsync(study, ct);
     }
 
     /// <summary>Jede Stellung des Baums einmal; was aus dem Baum verschwand und noch nicht gerechnet wird, fällt weg.</summary>
-    private static void SyncPositions(LineStudy study, AnalysisHistoryService.CheckedTree tree)
+    /// <returns>Wurde etwas geändert?</returns>
+    private static bool SyncPositions(LineStudy study, AnalysisHistoryService.CheckedTree tree)
     {
         var now = DateTime.UtcNow;
         var wanted = new Dictionary<string, string>();
@@ -107,6 +117,7 @@ public partial class LineStudyService(AppDbContext db, AnalysisJobService jobs)
                 CandidatesJson = terminal ? "[]" : null,
             });
         }
+        return gone.Count + missing.Count > 0;
     }
 
     private static AnalysisHistoryService.CheckedTree? CheckedTreeOf(LineStudy study)
@@ -117,7 +128,8 @@ public partial class LineStudyService(AppDbContext db, AnalysisJobService jobs)
 
     /// <summary>Einen Baum an seiner Partie ablegen; gibt es dort schon eine Analyse, kommen beide zusammen (<see cref="LineStudyMerge"/>).
     /// Die Partie ist die Hauptlinie. <c>null</c> = nichts Eigenes darin, nichts gespeichert.</summary>
-    public async Task<LineStudyDto?> MergeAsync(int userId, MergeLineStudyRequest req, CancellationToken ct = default)
+    /// <param name="analyze"><c>false</c>: die Engine rechnet die Stellungen erst, wenn jemand die Partie öffnet (Upload vieler Partien).</param>
+    public async Task<LineStudyDto?> MergeAsync(int userId, MergeLineStudyRequest req, CancellationToken ct = default, bool analyze = true)
     {
         var startFen = FenListParser.NormalizeFen(req.StartFen) ?? throw new ArgumentException("Invalid FEN");
         EnsureSize(req.Tree);
@@ -131,7 +143,7 @@ public partial class LineStudyService(AppDbContext db, AnalysisJobService jobs)
         return await SaveAsync(userId, new SaveLineStudyRequest
         {
             GameKey = key, StartFen = req.StartFen, Title = stored?.Title ?? req.Title, Tree = tree, Current = current,
-        }, ct);
+        }, analyze, ct);
     }
 
     /// <summary>Engine einschalten — ab jetzt gibt <see cref="EvalsAsync"/> die Zahlen heraus. <c>null</c> = fremd/unbekannt.</summary>

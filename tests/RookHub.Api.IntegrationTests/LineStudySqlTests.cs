@@ -87,4 +87,27 @@ public class LineStudySqlTests(LineStudyFixture fixture) : IAsyncLifetime, IClas
         Assert.False(await check.LineStudies.AnyAsync(s => s.GameKey == "g:0"));
         Assert.True(await check.LineStudies.AnyAsync(s => s.GameKey == "g:1"));
     }
+
+    [MySqlFact]
+    public async Task ImportedAnalysis_OpenedTwiceAtOnce_GetsEachPositionOnce()
+    {
+        var user = await UserAsync();
+        for (var round = 0; round < 5; round++)
+        {
+            var fen = $"4k3/8/8/8/8/8/{round + 1}P{6 - round}/4K3 w - - 0 1";
+            var move = $"{(char)('a' + round + 1)}2{(char)('a' + round + 1)}4";
+            await using (var db = Db())
+                await Service(db).MergeAsync(user, new() { StartFen = fen, Tree = Tree(move, "Plan") }, default, analyze: false);
+            await using (var db = Db()) Assert.Equal(round * 2, await db.LineStudyPositions.CountAsync());
+
+            var opened = await Task.WhenAll(Enumerable.Range(0, 4).Select(async _ =>
+            {
+                await using var db = Db();
+                return await Service(db).GetAsync(user, LineStudyKey.Of(fen, [move]));
+            }));
+
+            Assert.All(opened, o => Assert.Equal(2, o!.Total));
+            await using (var db = Db()) Assert.Equal((round + 1) * 2, await db.LineStudyPositions.CountAsync());
+        }
+    }
 }
