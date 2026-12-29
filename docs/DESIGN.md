@@ -2089,6 +2089,12 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Leiste unten (≥ 44 px, nur Text) auf drei festen Plätzen, ein fehlender bleibt leer; die Zusammenfassung scrollt im Inhaltsbereich.
   Auf beiden Seiten stehen Meldungen (5.7) über der Leiste; ihre Höhe wird gemessen, und die Leiste bleibt antippbar. Kopf und Entwurfsleiste brechen bei großer Schrift
   oder 320 px um. Ab 600 px gilt die breite Ansicht.
+- **Partien prüfen** (`/repertoires/check`): Kopf mit Zurück-Pfeil, darunter Datum, Bedenkzeiten als Chips (Mehrfachauswahl) und der
+  Primärknopf „Prüfen“ (gesperrt mit Grund darunter). Das Ergebnis steht in bis zu drei Abschnitten untereinander: „Du bist abgewichen“,
+  „Der Gegner ist abgewichen“, „Dein Repertoire endet hier“, je mit Zahl und einem Satz, was es heißt; nur der erste ist ein Fehler, keiner
+  in Fehlerfarbe. Je Stelle ein kleines Brett (200 px, am Handy 128 px) aus eigener Sicht mit rotem Pfeil für den gespielten und grünem für
+  den Zug des Repertoires; beide Züge stehen auch als Text daneben. Zehn je Abschnitt, dann „… weitere zeigen“. „Diese Stellen
+  wiederholen“ ist Rahmenknopf im Kopf des ersten Abschnitts. Einstieg: Rahmenknopf im Kopf der Repertoire-Liste, unter 600 px nur im ☰. Ausgeblendetes erscheint auf Wunsch gedämpft, seine Knöpfe nicht (5.4).
 - Partieformular-Werkbank (RookHub und LeagueHub): neben dem Brett endet die Zuglisten-Karte auf Höhe der Brettkarte
   (mindestens 320 px), die Liste rollt darin; einspaltig ohne eigenen Rollkasten. (d14)
 - Punktepartie: „Auch auf Lichess suchen“ erscheint auch im niedrigen Laptop-Fenster (Höhe bis 800 px) erst mit
@@ -2612,6 +2618,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
 | 2026-12-29 | 1.228.1 | RookHub, Katalog unter 600 px: Videolänge und Besitzer untereinander links, Knopf rechts daneben; unter 360 px Knopf in eigener Zeile (8.1) | Der Knopf sprang je nach Länge der Angaben in eine dritte Zeile | Bildprüfung nach 1.228.0, Claude |
+| 2026-12-29 | offen | RookHub, neue Seite „Partien prüfen“ `/repertoires/check` (8.1): Ergebnis nach Ursache getrennt, je Stelle kleines Brett mit zwei Pfeilen | Eigene Abweichung, fehlender Gegnerzug und Ende des Repertoires brauchen je eine andere Antwort | Issue #91 |
 | 2026-12-29 | 1.228.0 | RookHub, Katalog: Videolänge je Kurs als leise Angabe mit Symbol neben dem Namen; unter 600 px Name in eigener Zeile, Angaben und Knopf darunter (8.1) | Vor dem Anfordern sehen, wie viel Video dabei ist; mit einer vierten Angabe blieb am Handy kein Platz für den Namen | Nutzerwunsch 29.12. |
 | 2026-12-27 | 1.226.0 | Turnierseite: geteilte Turniere bekommen eine Vorschaukarte mit Name, Termin, Ort und Bedenkzeit, „Nicht mehr ausgeschrieben“ als rote Marke (8.2) | Der Link zeigte ein leeres Brett, das nichts über das Turnier sagt | TODO G4, Claude |
 | 2026-12-27 | 1.225.0 · Woodpecker | Zyklus mit vertauschten Farben: Schalter am Start, ⋮-Eintrag für jeden zweiten Zyklus, Hinweis in Karte, Tabelle, Kachel und Löser; Kommentar nur zusammen mit der Originalstellung (5.12, 8.1) | Kommentare nennen Felder und Farben der Vorlage, neben dem gespiegelten Brett wären sie falsch | Issue 36 |

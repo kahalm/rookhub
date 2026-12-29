@@ -360,7 +360,7 @@ describe('NavbarComponent entrümpelte Toolbar (UI-Welle Navbar)', () => {
     return () => { trigger.click(); fixture.detectChanges(); };
   };
 
-  it('Training: „Gesamtbaum“ steht gleich nach „Repertoires“ und hängt am selben Recht', () => {
+  it('Training: „Gesamtbaum“ und „Partien prüfen“ stehen gleich nach „Repertoires“ und hängen am selben Recht', () => {
     const entries = (keys: string[]) => {
       const fixture = render({ loggedIn: true, keys });
       const close = openMenu(fixture);
@@ -372,7 +372,7 @@ describe('NavbarComponent entrümpelte Toolbar (UI-Welle Navbar)', () => {
       close();
       return items;
     };
-    expect(entries(['puzzles', 'repertoires', 'guess'])).toEqual(['nav.puzzles', 'nav.repertoires', 'repertoire.mergedTree.title', 'nav.guess']);
+    expect(entries(['puzzles', 'repertoires', 'guess'])).toEqual(['nav.puzzles', 'nav.repertoires', 'repertoire.mergedTree.title', 'repertoire.gameCheck.title', 'nav.guess']);
     TestBed.resetTestingModule();
     expect(entries(['puzzles', 'guess'])).toEqual(['nav.puzzles', 'nav.guess']);
   });

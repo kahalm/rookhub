@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom, timeout } from 'rxjs';
 import { MergedTreeResult, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
@@ -15,6 +15,7 @@ import { LoadErrorComponent } from '../../../shared/load-error/load-error.compon
 import { LoadingSpinnerComponent } from '../../../shared/loading-spinner/loading-spinner.component';
 import { ChessBoardComponent, UserBoardMove } from '../../../shared/pgn-viewer/chess-board.component';
 import { START_FEN } from '../../../shared/pgn-viewer/pgn-parser';
+import { GameCheckService } from '../game-check/game-check.service';
 import { LIST_TIMEOUT_MS } from '../position-repertoires.component';
 import { MergedTrainMistake, MergedTrainSession } from './merged-train-session';
 import { MergedTreePrefsService } from './merged-tree-prefs.service';
@@ -25,6 +26,9 @@ import { TREE_NARROW, TreeFrameBarDirective, useTreeFrame } from './tree-frame';
  * „Stellungen üben“ `/repertoires/tree/train?moves=…&color=…` (C-005): ab der Stellung des Gesamtbaums quer durch alle
  * gewählten Repertoires. Farbe und Auswahl sind dieselben wie dort. Die Seite schreibt keinen Lernstand — sie fragt nur
  * den Baum ab; den Ablauf führt {@link MergedTrainSession}.
+ *
+ * Unter `/repertoires/check/train` fragt sie stattdessen die Stellungen ab, an denen die eigenen Partien abgewichen sind
+ * („Diese Stellen wiederholen“, {@link GameCheckService.reviewFens}).
  */
 @Component({
   selector: 'app-merged-train',
@@ -42,6 +46,8 @@ import { TREE_NARROW, TreeFrameBarDirective, useTreeFrame } from './tree-frame';
 export class MergedTrainComponent implements OnInit {
   private readonly api = inject(RepertoireService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly gameCheck = inject(GameCheckService);
   private readonly translate = inject(TranslateService);
   private readonly prefs = inject(MergedTreePrefsService);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -53,6 +59,8 @@ export class MergedTrainComponent implements OnInit {
   /** Letzter Ladefehler, für die Ursache in `app-load-error`. */
   failure: unknown = null;
   readonly session = new MergedTrainSession(fen => this.load(fen), () => this.cdr.markForCheck());
+  /** „Diese Stellen wiederholen“ aus „Partien prüfen“. */
+  readonly fromCheck = this.route.snapshot.data['positions'] === 'gameCheck';
   /** Zugpfad bis zur Startstellung, für den Weg zurück in den Baum. */
   private moves: string | null = null;
   private readonly advanceKey = new AdvanceKey();
@@ -63,6 +71,9 @@ export class MergedTrainComponent implements OnInit {
 
   ngOnInit(): void {
     this.destroyRef.onDestroy(() => this.session.dispose());
+    const positions = this.fromCheck ? this.gameCheck.reviewFens : null;
+    // Nach dem Neuladen gibt es kein Ergebnis mehr: zurück zur Prüfung.
+    if (positions && !positions.length) { void this.router.navigate(['/repertoires/check'], { replaceUrl: true }); return; }
     const query = this.route.snapshot.queryParamMap;
     const steps = replayMoves(query.get('moves'));
     this.moves = movesParam(steps.map(s => s.san)) || null;
@@ -71,13 +82,14 @@ export class MergedTrainComponent implements OnInit {
       const base = saved ?? DEFAULT_SCOPE;
       const scope = urlColor ? { ...base, color: urlColor } : base;
       this.scope.set(scope);
+      if (positions) { this.session.startWith(positions); return; }
       const last = steps.at(-1);
       this.session.start(last?.fen ?? START_FEN, scope.color, last && [last.from as 'a1', last.to as 'a1']);
     });
   }
 
   private load(fen: string): Promise<MergedTreeResult> {
-    return firstValueFrom(this.api.mergedTree(fen, this.scope()!).pipe(timeout(LIST_TIMEOUT_MS))).then(
+    return firstValueFrom(this.api.mergedTree(fen, { ...this.scope()!, color: this.session.color }).pipe(timeout(LIST_TIMEOUT_MS))).then(
       result => {
         const pending = result.repertoires.filter(r => r.selected && r.pending).length;
         if (pending > this.pending()) this.pending.set(pending);
@@ -87,8 +99,11 @@ export class MergedTrainComponent implements OnInit {
     );
   }
 
+  get backLink(): string { return this.fromCheck ? '/repertoires/check' : '/repertoires/tree'; }
+  get backLabel(): string { return this.fromCheck ? 'repertoire.gameCheck.back' : 'repertoire.mergedTree.train.back'; }
+
   get treeQuery(): { moves: string | null; color: string | null } {
-    return { moves: this.moves, color: this.scope()?.color ?? null };
+    return this.fromCheck ? { moves: null, color: null } : { moves: this.moves, color: this.scope()?.color ?? null };
   }
 
   san(moves: readonly string[]): string {
@@ -106,7 +121,7 @@ export class MergedTrainComponent implements OnInit {
   }
 
   analysisQuery(mistake: MergedTrainMistake): { fen: string; orientation: 'white' | 'black' } {
-    return { fen: mistake.fen, orientation: this.session.color === 'w' ? 'white' : 'black' };
+    return { fen: mistake.fen, orientation: mistake.fen.split(' ')[1] === 'w' ? 'white' : 'black' };
   }
 
   onBoardMove(move: UserBoardMove): void { this.session.onMove(move.from, move.to, move.promotion); }

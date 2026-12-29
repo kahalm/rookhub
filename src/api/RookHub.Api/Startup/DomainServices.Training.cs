@@ -104,6 +104,7 @@ public static partial class DomainServicesSetup
         services.AddSingleton<RepertoirePositionIndexQueue>();
         services.AddScoped<RepertoirePositionLookupService>();
         services.AddScoped<MergedTreeService>();
+        services.AddScoped<RepertoireGameCheckService>();
         services.AddScoped<RepertoireSimilarityService>();
         // Lochfinder: EINE Explorer-Leitung für den ganzen Prozess (Lichess will Anfragen nacheinander
         // und nach 429 eine Minute Ruhe), Antworten 90 Tage in LichessExplorerCacheEntries.

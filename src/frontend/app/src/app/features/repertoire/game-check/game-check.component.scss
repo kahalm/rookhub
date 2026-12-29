@@ -1,0 +1,44 @@
+:host { display: block; }
+.game-check { padding: 16px; max-width: min(var(--page-max-width), 96vw); margin: 0 auto; }
+.header { display: flex; align-items: center; gap: 4px; margin-bottom: 12px; }
+.header h1 { margin: 0; }
+.back-link { flex: none; margin-left: -8px; }
+.muted { color: color-mix(in srgb, var(--rh-ink) 70%, transparent); font-size: 0.85rem; }
+.settings { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 16px; }
+.from { flex: 0 1 200px; }
+.speeds { flex: 0 1 auto; min-width: 0; }
+.run { display: flex; flex-direction: column; gap: 4px; max-width: 280px; }
+.run button { min-height: 44px; align-self: flex-start; }
+.why { margin: 0; }
+.against { flex: 1 0 100%; margin: 0; }
+.summary p { margin: 0 0 4px; }
+.counts { font-weight: 600; }
+.spots { margin-top: 24px; }
+.section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.section-head h2 { margin: 0; font-size: 1.15rem; }
+.section-head .review { min-height: 44px; }
+.spots > .muted { margin: 4px 0 0; }
+.rows, .games { list-style: none; margin: 0; padding: 0; }
+.row { display: flex; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+.board { flex: 0 0 200px; }
+.info { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.info p { margin: 0 0 6px; }
+.played { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 1.05rem; }
+.from-rep { display: block; }
+.chip { font-size: 0.72rem; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, currentColor 10%, transparent); }
+.games li { padding: 2px 0; font-size: 0.9rem; }
+.games .muted { margin-left: 6px; }
+.against a, .games a { color: var(--mat-sys-primary); }
+.games summary { cursor: pointer; }
+.acts { display: flex; flex-wrap: wrap; gap: 0 8px; margin: 4px 0 0 -12px; }
+.acts a, .acts button, .more, .toggle-hidden { min-height: 44px; }
+.toggle-hidden { margin-top: 12px; }
+/* Ausgeblendetes gedämpft, die Knöpfe nicht (DESIGN 5.4 „Erledigt markieren“). */
+.is-hidden .board, .is-hidden .info > :not(.acts) { opacity: 0.55; }
+
+@media (max-width: 599.98px) {
+  .game-check { padding: 12px; }
+  .from { flex: 1 0 100%; }
+  .row { gap: 12px; }
+  .board { flex-basis: 128px; }
+}

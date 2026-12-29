@@ -1,0 +1,127 @@
+<div class="game-check">
+  <div class="header">
+    <a mat-icon-button class="back-link" [routerLink]="['/repertoires']" [appIconLabel]="'repertoire.detail.backToList' | translate">
+      <mat-icon>arrow_back</mat-icon>
+    </a>
+    <h1>{{ 'repertoire.gameCheck.title' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'repertoire.gameCheck.help' | translate" /></span></h1>
+  </div>
+
+  @if (settings(); as s) {
+    <section class="settings">
+      <app-iso-date-field class="from" [label]="'repertoire.gameCheck.from' | translate" subscriptSizing="dynamic"
+                          [value]="s.from" (valueChange)="setFrom($event)" />
+      <mat-chip-listbox class="speeds" [multiple]="true" [value]="s.speeds" (change)="setSpeeds($event.value)"
+                        [attr.aria-label]="'repertoire.holes.speeds' | translate">
+        @for (speed of speeds; track speed) {
+          <mat-chip-option [value]="speed">{{ 'repertoire.gameCheck.speed.' + speed | translate }}</mat-chip-option>
+        }
+      </mat-chip-listbox>
+      <div class="run">
+        <button mat-flat-button color="primary" type="button" class="check" [disabled]="!s.from || !s.speeds.length || loading()" (click)="check()">
+          <mat-icon>fact_check</mat-icon>{{ 'repertoire.gameCheck.check' | translate }}
+        </button>
+        @if (!s.from) { <p class="muted why">{{ 'repertoire.gameCheck.needDate' | translate }}</p> }
+        @else if (!s.speeds.length) { <p class="muted why">{{ 'repertoire.gameCheck.needSpeed' | translate }}</p> }
+      </div>
+      <p class="muted against">{{ 'repertoire.gameCheck.against' | translate }}
+        <a [routerLink]="['/repertoires/tree']">{{ 'repertoire.gameCheck.changeSelection' | translate }}</a></p>
+    </section>
+  }
+
+  @if (loading() || !settings()) {
+    <app-loading-spinner />
+  } @else if (failure()) {
+    <app-load-error [error]="failure()" messageKey="repertoire.gameCheck.failed" (retry)="check()" />
+  } @else if (result(); as r) {
+    <section class="summary" role="status">
+      <p class="counts">
+        @if (r.checked) {
+          {{ (r.checked === 1 ? 'repertoire.gameCheck.checkedOne' : 'repertoire.gameCheck.checked') | translate: { count: r.checked | count } }}
+          {{ (r.inRepertoire === 1 ? 'repertoire.gameCheck.insideOne' : 'repertoire.gameCheck.inside') | translate: { count: r.inRepertoire | count } }}
+        } @else {
+          {{ 'repertoire.gameCheck.none' | translate }}
+        }
+      </p>
+      @if (r.truncated) { <p class="muted">{{ 'repertoire.gameCheck.truncated' | translate }}</p> }
+      @if (r.pending) {
+        <p class="muted">{{ (r.pending === 1 ? 'repertoire.gameCheck.pendingOne' : 'repertoire.gameCheck.pending') | translate: { count: r.pending } }}</p>
+      }
+      @if (r.withoutRepertoire) {
+        <p class="muted">{{ (r.withoutRepertoire === 1 ? 'repertoire.gameCheck.withoutRepertoireOne' : 'repertoire.gameCheck.withoutRepertoire') | translate: { count: r.withoutRepertoire | count } }}</p>
+      }
+      @if (r.withoutDate) {
+        <p class="muted">{{ (r.withoutDate === 1 ? 'repertoire.gameCheck.withoutDateOne' : 'repertoire.gameCheck.withoutDate') | translate: { count: r.withoutDate | count } }}</p>
+      }
+      @if (r.unreadable) {
+        <p class="muted">{{ (r.unreadable === 1 ? 'repertoire.gameCheck.unreadableOne' : 'repertoire.gameCheck.unreadable') | translate: { count: r.unreadable | count } }}</p>
+      }
+    </section>
+
+    @for (section of sections(); track section.kind) {
+      <section class="spots" [class]="'kind-' + section.kind">
+        <div class="section-head">
+          <h2>{{ 'repertoire.gameCheck.section.' + section.kind | translate }} ({{ section.total | count }})</h2>
+          @if (section.kind === 'own' && reviewCount()) {
+            <a mat-stroked-button class="review" [routerLink]="['/repertoires/check/train']">
+              <mat-icon>replay</mat-icon>{{ 'repertoire.gameCheck.review' | translate }}
+            </a>
+          }
+        </div>
+        <p class="muted">{{ 'repertoire.gameCheck.explain.' + section.kind | translate }}</p>
+        <ul class="rows">
+          @for (spot of section.spots; track spot.color + spot.fen + spot.uci) {
+            <li class="row" [class.is-hidden]="spot.hidden">
+              <div class="board">
+                <app-chess-board [fen]="spot.fen" [flipped]="spot.color === 'b'" [arrows]="arrows(spot)" fullscreenMode="none" />
+              </div>
+              <div class="info">
+                <p class="played"><strong>{{ moveNumber(spot) }} {{ spot.san | san }}</strong>
+                  <span class="chip">{{ (spot.count === 1 ? 'repertoire.gameCheck.gamesOne' : 'repertoire.gameCheck.games') | translate: { count: spot.count | count } }}</span></p>
+                @if (spot.expected.length) {
+                  <p class="expected">{{ 'repertoire.gameCheck.inYourRepertoire' | translate }}
+                    <strong>@for (move of spot.expected; track move.uci; let last = $last) {{{ move.san | san }}{{ last ? '' : ', ' }}}</strong>
+                    <span class="muted from-rep">{{ repertoires(spot) }}</span></p>
+                }
+                @if (spot.path.length) { <p class="muted line">{{ line(spot) | san:'text' }}</p> }
+                <ul class="games">
+                  @for (game of spot.games.slice(0, 3); track $index) {
+                    <li><a [routerLink]="['/games', game.id]" [queryParams]="{ ply: game.ply }">{{ players(game) }}</a>
+                      <span class="muted">{{ gameResult(game) }} {{ game.playedAt | date:'mediumDate' }}</span></li>
+                  }
+                  @if (spot.games.length > 3) {
+                    <li><details><summary>{{ 'repertoire.gameCheck.moreGames' | translate }}</summary>
+                      <ul class="games">
+                        @for (game of spot.games.slice(3); track $index) {
+                          <li><a [routerLink]="['/games', game.id]" [queryParams]="{ ply: game.ply }">{{ players(game) }}</a>
+                            <span class="muted">{{ gameResult(game) }} {{ game.playedAt | date:'mediumDate' }}</span></li>
+                        }
+                      </ul></details></li>
+                  }
+                </ul>
+                <div class="acts">
+                  <a mat-button class="to-tree" [routerLink]="['/repertoires/tree']" [queryParams]="treeQuery(spot)">
+                    <mat-icon>account_tree</mat-icon>{{ 'repertoire.gameCheck.toTree' | translate }}
+                  </a>
+                  <button mat-button type="button" class="hide" [disabled]="busy() !== null" (click)="toggleHidden(spot)">
+                    <mat-icon>{{ spot.hidden ? 'visibility' : 'visibility_off' }}</mat-icon>{{ (spot.hidden ? 'repertoire.gameCheck.unhide' : 'repertoire.gameCheck.hide') | translate }}
+                  </button>
+                </div>
+              </div>
+            </li>
+          }
+        </ul>
+        @if (section.more > 0) {
+          <button mat-button type="button" class="more" (click)="more(section.kind)">
+            {{ (section.more === 1 ? 'repertoire.gameCheck.moreOne' : 'repertoire.gameCheck.more') | translate: { count: section.more } }}
+          </button>
+        }
+      </section>
+    }
+    @if (hiddenCount(); as n) {
+      <button mat-button type="button" class="toggle-hidden" [attr.aria-pressed]="showHidden()" (click)="showHidden.set(!showHidden())">
+        <mat-icon>{{ showHidden() ? 'visibility_off' : 'visibility' }}</mat-icon>
+        {{ (showHidden() ? 'repertoire.gameCheck.hiddenOff' : 'repertoire.gameCheck.hiddenOn') | translate: { count: n | count } }}
+      </button>
+    }
+  }
+</div>

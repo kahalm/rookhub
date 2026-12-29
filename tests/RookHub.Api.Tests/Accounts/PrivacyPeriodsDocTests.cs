@@ -39,6 +39,7 @@ public class PrivacyPeriodsDocTests
         ["ClubHub-Verknüpfungscode"] = "linkCodes",
         ["`RctTrainingDays`"] = "account",
         ["`EndgameProgresses`"] = "account",
+        ["`RepertoireGameCheckHides`"] = "account",
         ["`OnlineGameTimes`"] = "account",
         ["`ChessableActivities`"] = "account",
         ["`TrainingLessons`"] = "account",

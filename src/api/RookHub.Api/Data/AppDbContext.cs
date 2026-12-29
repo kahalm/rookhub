@@ -258,6 +258,7 @@ public partial class AppDbContext : DbContext
     public DbSet<RepertoireIndexPosition> RepertoireIndexPositions => Set<RepertoireIndexPosition>();
     public DbSet<RepertoireIndexLine> RepertoireIndexLines => Set<RepertoireIndexLine>();
     public DbSet<RepertoireIndexState> RepertoireIndexStates => Set<RepertoireIndexState>();
+    public DbSet<RepertoireGameCheckHide> RepertoireGameCheckHides => Set<RepertoireGameCheckHide>();
     public DbSet<UserPushSubscription> UserPushSubscriptions => Set<UserPushSubscription>();
     public DbSet<NotificationPushSetting> NotificationPushSettings => Set<NotificationPushSetting>();
     public DbSet<CalculationTree> CalculationTrees => Set<CalculationTree>();

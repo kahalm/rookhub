@@ -87,6 +87,10 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
                [attr.aria-label]="'repertoire.mergedTree.title' | translate" [attr.title]="'repertoire.mergedTree.title' | translate">
               <mat-icon>account_tree</mat-icon><span class="new-long">{{ 'repertoire.mergedTree.title' | translate }}</span>
             </a>
+            <a mat-stroked-button class="game-check-link" [routerLink]="['/repertoires/check']"
+               [attr.aria-label]="'repertoire.gameCheck.title' | translate" [attr.title]="'repertoire.gameCheck.title' | translate">
+              <mat-icon>fact_check</mat-icon><span class="new-long">{{ 'repertoire.gameCheck.title' | translate }}</span>
+            </a>
           }
           <!-- Offline-Liste: nur, was ohne Server geht (DESIGN 8.1). -->
           @if (!offlineList) {
@@ -307,7 +311,7 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
     .title-with-info { display: flex; align-items: center; gap: 4px; }
     .new-short { display: none; }
     @media (max-width: 599.98px) {
-      .new-long { display: none; }
+      .new-long, .game-check-link { display: none; }   /* „Partien prüfen“ steht am Handy im ☰ */
       .new-short { display: inline; }
       .header-actions .mdc-button { min-width: 48px; }
     }
