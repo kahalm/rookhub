@@ -41,7 +41,7 @@ export type VariationStep = 'first' | 'previous' | 'next' | 'last' | 'down' | 'o
   template: `
     @let v = view();
     @if (fen(); as shown) {
-      <div class="board" [class.on]="v.position"><app-chess-board fullscreenMode="none" [fen]="shown" [lastMove]="v.position?.lastMove" [flipped]="flipped()" [arrows]="arrows()" /></div>
+      <div class="board" [class.on]="v.position" [class.tall]="v.own && taker()"><app-chess-board fullscreenMode="none" [fen]="shown" [lastMove]="v.position?.lastMove" [flipped]="flipped()" [arrows]="arrows()" /></div>
     } @else { <div class="board none">{{ (v.move ? 'reading.second.none' : 'reading.second.noneAtStart') | translate: { move: (v.move | san:'text') } }}</div> }
     @if (v.position) {
       @if (!compact()) {
@@ -63,9 +63,11 @@ export type VariationStep = 'first' | 'previous' | 'next' | 'last' | 'down' | 'o
     :host { display: block; min-width: 0; }
     /* Neben dem Text (dort ist die Spalte ein Größen-Container) bleibt unter dem Brett Platz für Leiste und Zeile. */
     .board { width: min(100%, max(140px, 100cqh - 100px)); margin: 0 auto; opacity: 0.45; }
+    .board.tall { width: min(100%, max(140px, 100cqh - 154px)); }   /* eigene Züge und „Übernehmen“ sind höher als eine Zeile */
     .board.on { opacity: 1; outline: 3px dashed var(--rh-warn); outline-offset: 1px; }
     .none { display: grid; place-items: center; box-sizing: border-box; aspect-ratio: 1; padding: 12px; opacity: 1; border: 1px dashed var(--mat-sys-outline-variant);
       color: var(--mat-sys-on-surface-variant); font-size: 0.875rem; text-align: center; }
+    .board + .cap { margin-top: 8px; }
     .nav { display: flex; justify-content: center; margin-top: 4px; }
     .nav app-move-nav { --mat-icon-button-state-layer-size: 40px; }
     .cap { display: flex; align-items: center; min-height: 40px; font-size: 0.875rem; }

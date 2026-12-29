@@ -28,7 +28,7 @@ import { lostChoices, supplementLines } from './supplements';
   styles: [`
     :host { display: block; }
     button { width: 100%; min-height: 44px; justify-content: flex-start; }
-    .hints { margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; color: var(--mat-sys-on-tertiary-container); background: var(--mat-sys-tertiary-container); }
+    .hints { margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; color: var(--mat-sys-on-secondary-container); background: var(--mat-sys-secondary-container); }
   `],
 })
 export class RepertoireSupplementsComponent {
