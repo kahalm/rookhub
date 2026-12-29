@@ -467,7 +467,7 @@
     "insteadOf": "{{move}} helyett",
     "instead": "{{move}} helyett",
     "variation": "Változat: {{move}}",
-    "second": {"back": "vissza a vonalhoz", "next": "Következő változat", "of": "{{n}}. változat, összesen {{of}}", "one": "Változat megtekintése", "many": "{{n}} változat megtekintése", "none": "Nincs változat ehhez: {{move}}", "noneAtStart": "Itt nincs változat"},
+    "second": {"own": "Saját lépések", "back": "vissza a vonalhoz", "next": "Következő változat", "of": "{{n}}. változat, összesen {{of}}", "one": "Változat megtekintése", "many": "{{n}} változat megtekintése", "none": "Nincs változat ehhez: {{move}}", "noneAtStart": "Itt nincs változat"},
     "backToMain": "vissza a fővonalhoz",
     "backToVariation": "vissza a változathoz: {{move}}",
     "backToMove": "vissza a vonal lépéséhez",

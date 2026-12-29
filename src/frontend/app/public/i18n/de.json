@@ -900,7 +900,7 @@
     "insteadOf": "Statt {{move}}",
     "instead": "statt {{move}}",
     "variation": "Variante: {{move}}",
-    "second": {"back": "zurück zur Linie", "next": "Nächste Variante", "of": "Variante {{n}} von {{of}}", "one": "Variante ansehen", "many": "{{n}} Varianten ansehen", "none": "Keine Variante zu {{move}}", "noneAtStart": "Hier gibt es keine Variante"},
+    "second": {"own": "Eigene Züge", "back": "zurück zur Linie", "next": "Nächste Variante", "of": "Variante {{n}} von {{of}}", "one": "Variante ansehen", "many": "{{n}} Varianten ansehen", "none": "Keine Variante zu {{move}}", "noneAtStart": "Hier gibt es keine Variante"},
     "backToMain": "zurück zur Hauptlinie",
     "backToVariation": "zurück zur Variante {{move}}",
     "backToMove": "zurück zum Zug der Linie",

@@ -65,7 +65,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
           <app-chess-board [fen]="main.fen" [lastMove]="main.lastMove" [flipped]="flipped()" [arrows]="apart() ? mainArrows() : arrows()" [badge]="badge()" [fullscreenMode]="pair() ? 'none' : 'board'" />
           <app-board-tap [always]="phone()" (previous)="mainStep(-1)" (next)="mainStep(1)" />
         </div>
-        @if (pair()) { <app-variation-board compact [view]="variation()!" [flipped]="flipped()" [arrows]="arrows()" (step)="onVariation($event)" /> }
+        @if (pair()) { <app-variation-board compact [view]="variation()!" [flipped]="flipped()" [arrows]="arrows()" (step)="onVariation($event)" (pick)="c.pick($event)" /> }
       </div>
       <div class="nav">
         <div class="switches">
@@ -114,7 +114,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
           @if (lead(); as before) { <ng-container [ngTemplateOutlet]="before" /> }
           <app-reading-moves [notes]="notes()" [note]="note()" [cursor]="c" [known]="known()" [split]="split()" [flow]="flow()" [inText]="!phone() && inText()" [single]="phone() && !flow()" />
         </div>
-        @if (second() === 'beside') { <app-variation-board [view]="variation()!" [flipped]="flipped()" [arrows]="apart() ? arrows() : []" (step)="onVariation($event)" /> }
+        @if (second() === 'beside') { <app-variation-board [view]="variation()!" [flipped]="flipped()" [arrows]="apart() ? arrows() : []" (step)="onVariation($event)" (pick)="c.pick($event)" /> }
         </div>
       }
       @if (phone() && extras(); as more) {

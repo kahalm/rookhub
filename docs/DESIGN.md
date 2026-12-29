@@ -1901,6 +1901,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   laufen auf einem kleineren rechts im Textfeld (gestrichelter Rahmen in `--rh-warn`, „Variante 2 von 2“). Vorher steht dort blass, wo die erste beginnt; hat die Linie
   keine einzige, gehört der Platz dem Text. Unter 1100 px stehen beide Bretter nebeneinander, solange man in einer Variante ist. Einstellung in „Lernen einstellen“:
   aus oder ab einer Fensterbreite (Vorgabe 1100 px), weil sie am Konto hängt und jedes Gerät sie für sich auslegt.
+- **Eigene Züge** (`app-own-moves`, #88): Züge, die man aus der Engine-Linie antippt, laufen wie eine Variante auf dem zweiten Brett und stehen darunter als Folge
+  antippbarer Züge („Eigene Züge“), der gezeigte in Primär. ← geht Zug für Zug zurück und erst vor dem ersten in die Linie. Ohne zweites Brett stehen sie unter der Engine.
 - **Ruhezone im Lesetext** (`calm-scroll.ts`, #88): Zug und Kommentar sind ein Block. Der Text steht still, solange der Block ganz zu sehen ist; sonst rückt er einmal,
   bis er etwa in der Mitte steht (höher als das Feld: er beginnt oben). Nie bei jedem Schritt scrollen, nie einen Kommentar unten abschneiden.
 - **Tasten in Varianten** (Trainer und Leseansicht): ↓ in die erste und zur nächsten Variante, ↑ zur vorigen und hinaus, ←/→ bleiben in der Variante, Esc zurück.
@@ -2723,6 +2725,10 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
 | 2026-12-28 | offen | RookHub, Repertoire: Seite „Entscheidungen“ mit Vergleich mehrerer eigener Züge, Weg dorthin aus dem Kopf der Repertoire-Seite und aus dem Lernen über `alt_route`, „Nächste Entscheidung“ in der Fußzeile (8.1) | Welchen von mehreren Zügen man spielt, lässt sich nur im direkten Vergleich entscheiden | Entwurf, Wunsch User 28.12. |
+| 2026-12-29 | offen | RookHub, Leseansicht (8.1): aus der Engine-Linie angetippte Züge bleiben als „Eigene Züge“ stehen, ← geht Zug für Zug zurück | Die Züge waren nirgends zu sehen, und ← sprang in der Linie zurück | Wunsch User 29.12. |
+| 2026-12-29 | offen | RookHub, Lesetext (8.1): Ruhezone statt Scrollen bei jedem Zug, der Kommentar zum gewählten Zug ist immer ganz zu sehen | Kommentare waren unten abgeschnitten, ständiges Rücken stört beim Lesen | Entwurf A, Wunsch User 29.12. |
+| 2026-12-29 | offen | RookHub, Repertoire-Trainer, Lernen (8.1): zweites Brett für Varianten, einstellbar ab einer Fensterbreite; ↓/↑ und ←/→ führen durch Varianten im Kommentar | Die Stellung der Linie bleibt stehen, weniger Hin und Her | Entwurf B, Wunsch User 29.12. |
+| 2026-12-29 | offen | RookHub, Repertoire-Trainer (8.1): Knopf „Stellung im Baum anzeigen“ unter dem Brett, neuer Tab | Vom Lernen zur Umgebung der Stellung, ohne den Platz zu verlieren | Wunsch User 29.12. |
 | 2026-12-28 | offen | RookHub, Repertoire-Trainer: beim Lernen Knopf „Kapitel zum Lernen“ neben der Reihenfolge, unter 1120 px im ⋮; Dialog mit Schnellwahl, Kästchen je Kapitel und Zahl offener Linien (8.1) | Kurzfassung und ausführliche Kapitel eines Kurses gehören nicht in denselben Lerntopf | Wunsch User 28.12. |
 | 2026-12-28 | offen | RookHub, Repertoire-Trainer (5.6, 8.1): im Dialog „Reihenfolge im Training“ zusätzlich „Bei Gleichstand: Zufällig / Wie im Repertoire“ und „Beim Lernen: Wie beim Abfragen / Wie im Repertoire“; Vorgaben wie bisher | Beim Abfragen sprangen gleich weit trainierte Linien scheinbar wild | Wunsch User 28.12. |
 | 2026-12-28 | offen | RookHub, Repertoire-Trainer (8.1): Alternativen in der Kopfzeile in der Reihenfolge des Repertoires statt nach Zahl der Linien; nicht gelernte eigene Alternativen blasser dahinter | Nach Zahl sortiert sah es aus, als liefe das Lernen durcheinander | Wunsch User 28.12. |

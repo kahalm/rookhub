@@ -6,7 +6,9 @@ import { SanPipe } from '../chess/san.pipe';
 import { IconLabelDirective } from '../icon-label/icon-label.directive';
 import { MoveNavComponent } from '../move-nav/move-nav.component';
 import { BoardArrow, ChessBoardComponent } from '../pgn-viewer/chess-board.component';
+import { OwnMovesComponent } from './own-moves.component';
 import type { ReadingPosition } from './reading-cursor';
+import type { CommentPart } from './reading.util';
 
 /** Was das zweite Brett zeigt. */
 export interface VariationView {
@@ -20,6 +22,9 @@ export interface VariationView {
   /** Der Zug auf dem Brett, in der Linie der, zu dem die Varianten gehören. */
   move: string;
   atEnd: boolean;
+  /** Selbst ausprobierte Züge und der gezeigte davon. */
+  own?: readonly CommentPart[] | null;
+  part?: CommentPart | null;
 }
 export type VariationStep = 'first' | 'previous' | 'next' | 'last' | 'down' | 'out';
 
@@ -31,7 +36,7 @@ export type VariationStep = 'first' | 'previous' | 'next' | 'last' | 'down' | 'o
   selector: 'app-variation-board',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, TranslatePipe, SanPipe, IconLabelDirective, MoveNavComponent, ChessBoardComponent],
+  imports: [MatButtonModule, MatIconModule, TranslatePipe, SanPipe, IconLabelDirective, MoveNavComponent, ChessBoardComponent, OwnMovesComponent],
   host: { '(click)': '$event.stopPropagation()' },
   template: `
     @let v = view();
@@ -43,7 +48,8 @@ export type VariationStep = 'first' | 'previous' | 'next' | 'last' | 'down' | 'o
         <div class="nav"><app-move-nav keys [keepFocus]="true" [atEnd]="v.atEnd" (first)="step.emit('first')" (previous)="step.emit('previous')" (next)="step.emit('next')" (last)="step.emit('last')" /></div>
       }
       <div class="cap">
-        <span role="status">@if (v.n) { <b>{{ 'reading.second.of' | translate: { n: v.n, of: v.count } }}</b> } {{ v.move | san:'text' }}</span>
+        @if (v.own; as own) { <app-own-moves [moves]="own" [active]="v.part ?? null" (pick)="pick.emit($event)" /> }
+        @else { <span role="status">@if (v.n) { <b>{{ 'reading.second.of' | translate: { n: v.n, of: v.count } }}</b> } {{ v.move | san:'text' }}</span> }
         @if (v.n && v.n < v.count) {
           <button mat-icon-button type="button" class="down" aria-keyshortcuts="ArrowDown" (click)="step.emit('down')" [appIconLabel]="('reading.second.next' | translate) + ' (↓)'"><mat-icon>keyboard_arrow_down</mat-icon></button>
         }
@@ -63,7 +69,7 @@ export type VariationStep = 'first' | 'previous' | 'next' | 'last' | 'down' | 'o
     .nav { display: flex; justify-content: center; margin-top: 4px; }
     .nav app-move-nav { --mat-icon-button-state-layer-size: 40px; }
     .cap { display: flex; align-items: center; min-height: 40px; font-size: 0.875rem; }
-    .cap span { flex: 1; min-width: 0; line-height: 1.3; }
+    .cap span, .cap app-own-moves { flex: 1; min-width: 0; line-height: 1.3; }
     .cap b { display: block; font-weight: 600; }
     .cap button { flex: none; }
     .open { margin-top: 4px; }
@@ -77,5 +83,6 @@ export class VariationBoardComponent {
   readonly arrows = input<BoardArrow[]>([]);
   readonly compact = input(false, { transform: booleanAttribute });
   readonly step = output<VariationStep>();
+  readonly pick = output<CommentPart>();
   readonly fen = computed(() => this.view().position?.fen ?? this.view().idle);
 }

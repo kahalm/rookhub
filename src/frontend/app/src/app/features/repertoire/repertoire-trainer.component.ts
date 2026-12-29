@@ -37,6 +37,7 @@ import type { SecondBoard } from '../../shared/reading/reading-view.component';
 import { TrainerReading } from './repertoire-trainer-reading';
 import { ReadingViewComponent } from '../../shared/reading/reading-view.component';
 import { ReadingEngineDirective } from '../games/reading-engine.directive';
+import { BoardEngineSwitch } from '../games/board-engine.service';
 import { LineComments, splitLineComment } from './reading-comment.util';
 import { CommentPartsComponent } from '../../shared/reading/comment-parts.component';
 import type { CommentPart } from '../../shared/reading/reading.util';
@@ -278,13 +279,14 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   private readonly wideFor = new Map(SECOND_BOARD_WIDTHS.map(w => [w, mediaSignal(`(min-width: ${w}px)`)]));
   /** Fenster breit genug für die Einstellung; dann ist das große Brett etwas kleiner, bei jeder Linie gleich. */
   @HostBinding('class.two-boards') get twoBoards(): boolean { return this.learning && !!this.wideFor.get(this.s.learnSettings.secondBoard)?.(); }
+  private readonly engineSwitch = injectOptional(BoardEngineSwitch);
   private secondOf: { line: ParsedGame; any: boolean } | null = null;
-  /** Ohne eine einzige Variante in der Linie gehört der Platz dem Text. */
+  /** Ohne eine einzige Variante in der Linie gehört der Platz dem Text, außer die Engine schlägt welche vor. */
   get second(): SecondBoard {
     const line = this.shownLine;
     if (!line || !this.twoBoards) return null;
     if (this.secondOf?.line !== line) this.secondOf = { line, any: hasVariants(this.readings.of(line), splitLineComment) };
-    return !this.secondOf.any ? null : this.wideFor.get(SECOND_BOARD_BESIDE)!() ? 'beside' : 'pair';
+    return !this.secondOf.any && !(this.reading.isOpen && this.engineSwitch?.on()) ? null : this.wideFor.get(SECOND_BOARD_BESIDE)!() ? 'beside' : 'pair';
   }
   /** Die Variante läuft auf dem zweiten Brett: das große bleibt bei der Linie. */
   get apart(): boolean { return !!this.peek.commentMove && !!this.second; }

@@ -1,4 +1,5 @@
 import { computed, signal } from '@angular/core';
+import { Chess } from 'chess.js';
 import { CommentLine, commentLines, startOf } from './comment-lines';
 import { CommentPart, CommentSplitter, ReadingArrow, ReadingLine, moveLabel, ucisTo } from './reading.util';
 import type { VariationView } from './variation-board.component';
@@ -42,6 +43,10 @@ export class ReadingCursor {
   private readonly place = signal<Place | null>(null);
   /** Zugfolge im Kommentar, in der man steht. */
   private readonly inComment = computed(() => { const p = this.part(); return p ? commentLines(this.parts()).find(l => l.includes(p)) ?? null : null; });
+
+  /** Selbst ausprobierte Züge, siehe {@link explore}. */
+  private readonly ownParts = signal<readonly CommentPart[] | null>(null);
+  readonly own = computed(() => this.parts() === this.ownParts() ? this.inComment() : null);
 
   readonly line = computed(() => this.lines()[this.lineId()] ?? EMPTY);
   readonly move = computed(() => this.line().moves[this.index()] ?? null);
@@ -114,6 +119,28 @@ export class ReadingCursor {
     this.parts.set(at?.parts ?? []);
     this.place.set(at ? { line: at.line ?? this.lineId(), index: at.index } : null);
   }
+
+  /** Züge ab der gezeigten Stellung ausprobieren, z. B. aus der Engine-Linie; sie schließen an die Variante an, in der man steht. */
+  explore(sans: readonly string[]): void {
+    const line = this.inComment() ?? [], before = line.slice(0, line.indexOf(this.part()!) + 1), added: CommentPart[] = [];
+    try {
+      const chess = new Chess(this.position().fen);
+      for (const san of sans) {
+        const number = chess.moveNumber(), white = chess.turn() === 'w', m = chess.move(san), first = !before.length && !added.length;
+        added.push({ move: white ? `${number}.${m.san}` : first ? `${number}…${m.san}` : m.san, fen: chess.fen(), from: m.from, to: m.to });
+      }
+    } catch { return; }   // die Züge gehören noch zur vorigen Stellung
+    if (!added.length) return;
+    // Dieselben Züge noch einmal: was dahinter schon stand, bleibt.
+    const known = line.slice(before.length, before.length + added.length);
+    if (known.length === added.length && known.every((p, i) => p.fen === added[i].fen)) { this.pick(known.at(-1)!); return; }
+    const parts = [...before, ...added], place = (before.length ? this.place() : null) ?? { line: this.lineId(), index: this.index() };
+    this.ownParts.set(parts);
+    this.show(parts.at(-1)!, { parts, ...place });
+  }
+
+  /** Zu einem Zug derselben Zugfolge. */
+  pick(part: CommentPart): void { if (this.inComment()?.includes(part)) this.showPart(part); }
 
   next(): void {
     if (this.inComment()) this.stepComment(1);
@@ -192,6 +219,6 @@ export class ReadingCursor {
     const { place, all, at } = this.variant(by), away = !!this.preview() || !!this.lineId(), first = all[0], m = away ? this.move() : this.lines()[0].moves[place.index];
     const main = this.lines()[0], idle = away || !first ? null : 'id' in first ? this.lines()[first.id].startFen
       : startOf(first.moves, [main.startFen, ...main.moves.map(x => x.fen)]) ?? this.position().fen;
-    return { position: away ? this.position() : null, idle, count: all.length, n: at + 1, move: this.part()?.move ?? (this.preview() || !m ? '' : moveLabel(m)), atEnd: this.atEnd() };
+    return { position: away ? this.position() : null, idle, count: all.length, n: at + 1, move: this.part()?.move ?? (this.preview() || !m ? '' : moveLabel(m)), atEnd: this.atEnd(), own: this.own(), part: this.part() };
   }
 }
