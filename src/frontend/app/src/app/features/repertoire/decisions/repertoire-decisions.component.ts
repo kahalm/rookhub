@@ -102,10 +102,11 @@ export class RepertoireDecisionsComponent {
     const starts = [...lines].map(l => this.scope().startOf(l));
     return { rest: starts.filter(s => s === null).length, later: starts.filter(s => !!s).length };
   });
-  /** Die nächste Stellung ohne Entscheidung, in der Reihenfolge der Liste. */
+  /** Die nächste Stellung ohne Entscheidung, in der Reihenfolge der Liste; ist alles entschieden, die nächste entschiedene. */
   readonly next = computed(() => {
     const all = this.data()?.forks ?? [], open = this.undecided(), at = this.fork() ? all.indexOf(this.fork()!) : -1;
-    return open.find(f => all.indexOf(f) > at) ?? open.find(f => f !== this.fork()) ?? null;
+    const decided = this.groups().find(g => g.id === 'decided')?.rows.map(r => r.fork) ?? [];
+    return open.find(f => all.indexOf(f) > at) ?? open.find(f => f !== this.fork()) ?? decided.find(f => all.indexOf(f) > at) ?? null;
   });
   private readonly tabs = viewChildren<ElementRef<HTMLButtonElement>>('tab');
 

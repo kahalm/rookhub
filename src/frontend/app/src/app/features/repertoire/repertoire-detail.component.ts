@@ -122,6 +122,12 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
                 </a>
               }
             }
+            @if (mode === 'lines') {
+              <a mat-stroked-button class="decisions-btn" [routerLink]="['/repertoires', id, 'decisions']"
+                 [attr.aria-label]="'repertoire.decisions.title' | translate" [attr.title]="'repertoire.decisions.compare' | translate">
+                <mat-icon>alt_route</mat-icon><span class="train-label">{{ 'repertoire.decisions.title' | translate }}</span>
+              </a>
+            }
             @if (shareable) { <app-repertoire-share-button class="compact" [target]="shareTarget" /> }
             <!-- [aria-label] als Eingabe: nur so landet der Name am inneren Knopf, [attr.aria-label] bliebe am Host hängen. -->
             <mat-button-toggle-group [value]="mode" (change)="setMode($event.value)" appearance="standard">
@@ -416,8 +422,8 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
     .train-label { margin-left: 4px; }
     @media (max-width: 599.98px) {
       .train-label { display: none; }
-      .train-btn { min-width: 48px; padding: 0 12px; }
-      .train-btn mat-icon { margin: 0; }
+      .train-btn, .decisions-btn { min-width: 48px; padding: 0 12px; }
+      .train-btn mat-icon, .decisions-btn mat-icon { margin: 0; }
     }
   `]
 })

@@ -53,6 +53,14 @@ describe('RepertoireDetailComponent Rückwege', () => {
     expect(back.querySelector('mat-icon')?.textContent?.trim()).toBe('arrow_back');
   });
 
+  it('führt schon vor dem Lernen zu den Entscheidungen', async () => {
+    const { fixture, comp } = await make();
+    spyOn(comp as any, 'loadRepertoire');
+    Object.assign(comp, { repertoire: { id: 13, name: 'Französisch' }, loading: false });
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.header-actions .decisions-btn')?.getAttribute('href')).toBe(`/repertoires/${comp.id}/decisions`);
+  });
+
   it('gibt jedem Ansichts-Umschalter einen Namen am fokussierbaren Knopf', async () => {
     const { fixture, comp } = await make();
     spyOn(comp as any, 'loadRepertoire');

@@ -126,6 +126,32 @@ describe('Seite „Entscheidungen“', () => {
     expect(shown()).toEqual(['none', 'block']);
   });
 
+  it('Durchgehen: „Nächste Entscheidung“ auch auf dem Weg vom Lernen, am Ende weiter durch das Entschiedene', async () => {
+    const two = PGN + '\n' + [game('Sizilianisch', '1. e4 c5 2. Nf3 d6'), game('Alapin', '1. e4 c5 2. c3 d5')].join('\n');
+    const c = await open('', null, two), [a, b] = c.data()!.forks, next = () => el().querySelector<HTMLElement>('.footer button.next');
+    c.open(a);
+    await settle();
+    expect(next()!.textContent).toBe('repertoire.decisions.next');
+    await harness.navigateByUrl(`/repertoires/7/decisions?from=learn&at=${encodeURIComponent(a.key)}`);
+    await settle();
+    expect(el().querySelector('.footer a')!.textContent).toBe('repertoire.decisions.continueLearning');
+    next()!.click();
+    await settle();
+    expect([c.fork(), c.fromLearn()]).toEqual([b, true]);
+    for (const f of [b, a]) {
+      c.open(f);
+      await settle();
+      c.choose(f.options[0].move);
+      put().flush(null);
+      await settle();
+    }
+    expect(c.next()).withContext('alles entschieden').toBe(b);
+    expect(next()!.classList).toContain('mat-mdc-unelevated-button');
+    next()!.click();
+    await settle();
+    expect([c.fork(), next()]).toEqual([b, null]);
+  });
+
   it('nur ein Zug je Stellung: Leerzustand', async () => {
     await open('', null, game('a', '1. e4 e5 2. Nf3'));
     expect(el().querySelector('.empty-state')).not.toBeNull();
