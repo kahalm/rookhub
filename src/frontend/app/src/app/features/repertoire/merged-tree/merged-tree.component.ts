@@ -190,10 +190,17 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   /** Der Zug, der zur gezeigten Stellung führte, wie ihn die Antwort zur Stellung davor kennt. */
   private readonly lastMoveInTree = computed(() => {
     const scope = this.scope(), last = this.steps().at(-1);
-    if (!scope || !last || !this.writeTarget() || this.stale() || this.draft()) return null;
+    if (!scope || !last || this.stale() || this.draft()) return null;
     return this.removal.parentMove(requestKey(this.parentFen(), scope), last.san);
   });
   readonly canRemove = computed(() => this.lastMoveInTree()?.ownFile === true);
+  /** Repertoires, deren Kurszug man hier kommentieren kann. Mit mir geteilte und Vorbereitungen nehmen nichts auf; über eine andere Zugfolge erreicht, gibt es
+   *  keine Linie, an der die Notiz hinge. */
+  readonly noteHomes = computed(() => {
+    const move = this.canRemove() ? null : this.lastMoveInTree();
+    const ids = new Set(move?.repertoires.filter(r => !r.transposition).map(r => r.id));
+    return this.repertoires().filter(r => ids.has(r.id) && !r.shared && !r.prep);
+  });
   /** Im Schreibziel, aber hier nicht zu entfernen, und warum: keine Linie des Ziels geht diesen Weg, oder nur hochgeladene. */
   readonly notRemovable = computed((): 'otherOrderOnly' | 'uploadedOnly' | null => {
     const move = this.lastMoveInTree(), target = this.writeTarget()?.id;
@@ -729,6 +736,12 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     if (target && this.canRemove()) this.moveNotes.editSaved(target.id, color, moves, this.stillAt(moves), () => this.changed());
   }
 
+  /** Dasselbe an einem Zug des Kurses; die Notiz kommt in die Ergänzungen von `repertoireId`. */
+  editCourseNote(repertoireId: number): void {
+    const color = this.scope()?.color, moves = this.target;
+    if (color && moves.length === this.steps().length) this.moveNotes.editSaved(repertoireId, color, moves, this.stillAt(moves), () => this.changed(), true);
+  }
+
   /** Farben mit ungespeicherten Zügen auf dem Zugpfad. */
   private draftColors(): TrainColor[] {
     const sans = this.steps().map(s => s.san);
@@ -854,10 +867,10 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     this.refresh();
   }
 
-  /** Nur mit Schreibziel und hinter einem bekannten Zug: sonst gibt es nichts zu entfernen. */
+  /** Wem der letzte Zug gehört: danach richten sich „Entfernen“ und „Zeichen und Kommentar“. Meist schon gemerkt, über einen Link eine Anfrage. */
   private loadParent(): void {
     const scope = this.scope(), fen = this.parentFen();
-    if (!scope || this.steps().length === 0 || !this.writeTarget()) return;
+    if (!scope || this.steps().length === 0) return;
     const key = requestKey(fen, scope);
     this.removal.loadParent(key, this.cache.get(key), () => this.api.mergedTree(fen, scope).pipe(timeout(LIST_TIMEOUT_MS)));
   }

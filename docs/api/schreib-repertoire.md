@@ -37,7 +37,7 @@ Repertoires laufen weiter.
 - **Züge übernehmen** (`features/repertoire/take/`): Knopf unter den ausprobierten Zügen (Trainer, Leseansicht) und in der Zugkarte des Analysebretts
   (`?rep=` nennt das Repertoire, aus dem man kommt). Weicht zuerst ein eigener Zug ab und steht dort schon einer (`departure`), fragt das Fenster:
   als Alternative merken, beide lernen, künftig diesen spielen. Das ist eine Entscheidung (`choiceFor`), im PGN steht davon nichts.
-- **Kommentare** (`take/move-taker.ts`): an bekannten Zügen sofort per `PUT … /note`, an ausprobierten als Entwurf, der als `notes` mit dem Übernehmen mitgeht.
+- **Kommentare** (`take/move-taker.ts`, im Gesamtbaum `merged-tree/move-notes.service.ts`): an bekannten Zügen sofort per `PUT … /note`, an ausprobierten als Entwurf, der als `notes` mit dem Übernehmen mitgeht.
 - **Ergänzungen (n)** über der Linienliste der Repertoire-Seite (`features/repertoire/supplements/`): ansehen, einzeln entfernen, Original, Ergänzungen oder
   beides laden. Hinweise, wenn der Kurs eine eigene Linie inzwischen selbst enthält oder ein gewählter Zug nicht mehr im Repertoire steht.
 - **Teilen**: `ownLinesPrivate` hält die eigene Datei zurück (PGN, Baum, Suche, Training der Empfänger). Vorgabe: sie geht mit.

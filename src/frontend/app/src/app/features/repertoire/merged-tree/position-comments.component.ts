@@ -44,7 +44,7 @@ export const PLACES_SHOWN = 3;
           @for (c of shown(); track keyOf(c); let i = $index) {
             @let open = expanded().has(keyOf(c));
             <div class="comment">
-              <p class="text" [class.short]="!open" [attr.data-index]="i">@if (own(c)) {<mat-icon class="own" role="img" [attr.aria-label]="'reading.ownComment' | translate">edit_note</mat-icon>}@if (c.moveBefore; as m) {<span class="move">{{ m | san:'text' }}</span>{{ glued(c.text) ? '' : ' ' }}}{{ c.text }}@if (c.moveAfter; as m) {{{ ' ' }}<span class="move">{{ m | san:'text' }}</span>}</p>
+              <p class="text" [class.short]="!open" [class.rh-own-comment]="own(c)" [attr.data-index]="i">@if (own(c)) {<mat-icon class="own" role="img" [attr.aria-label]="'reading.ownComment' | translate">edit_note</mat-icon>}@if (c.moveBefore; as m) {<span class="move">{{ m | san:'text' }}</span>{{ glued(c.text) ? '' : ' ' }}}{{ c.text }}@if (c.moveAfter; as m) {{{ ' ' }}<span class="move">{{ m | san:'text' }}</span>}</p>
               @let from = origin(c);
               @if (from.only; as p) {
                 <button type="button" class="origin only" [disabled]="opening() === p" (click)="openLine(p)">

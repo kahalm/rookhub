@@ -442,8 +442,8 @@ describe('MergedTreeComponent', () => {
     expect(mergedTree).withContext('erst mit der Auswahl laden').not.toHaveBeenCalled();
     expect(url()).toBe('/repertoires/tree?moves=e4&color=b');
     saved.next({ color: 'w', include: [], exclude: [2] }); settle();
-    expect(mergedTree).toHaveBeenCalledTimes(1);
-    expect(lastCall()[1]).toEqual({ color: 'b', include: [], exclude: [2] });
+    expect(mergedTree).withContext('die Stellung und die davor').toHaveBeenCalledTimes(2);
+    for (const { args } of mergedTree.calls.all()) expect(args[1]).toEqual({ color: 'b', include: [], exclude: [2] });
   }));
 
   it('Zurück geht einen Zug zurück, auch zweimal schnell hintereinander und mit Pfeil links', fakeAsync(() => {
@@ -1048,12 +1048,31 @@ describe('MergedTreeComponent', () => {
       expect(crumbs()[1]).toBe('c5');
     }));
 
-    it('an fremden Zügen gibt es sie nicht', fakeAsync(() => {
-      setup(); mergedTree.and.callFake(target({ own: true, ownFile: false }));
+    it('an einem Kurszug: in die Ergänzungen des Repertoires; bei mehreren wählt man, geteilte und umgestellte nehmen nichts auf', fakeAsync(() => {
+      const from = (...ids: number[]) => ids.map(id => ({ id, lineCount: 1, transposition: id === 5 }));
+      const tree = (ids: number[]) => mergedTree.and.callFake((fen: string) => { const r = answer(fen);
+        return of({ ...r, moves: r.moves.map(m => ({ ...m, own: false, ownFile: false, repertoires: from(...ids) })),
+          repertoires: [rep(1), rep(2), rep(3, { shared: true }), rep(4, { prep: true }), rep(5)] }); });
+      setup(); tree([1, 3, 4, 5]);
+      ownLineNote.and.returnValue(of({}));
       open('?moves=e4');
       expect(el().querySelector('.note-own')).toBeNull();
       page.editNote(); settle();
       expect(ownLineNote).not.toHaveBeenCalled();
+      closeWith({ sign: null, evaluation: null, comment: 'Raum' });
+      el().querySelector<HTMLButtonElement>('.note-course')!.click(); settle();
+      expect(ownLineNote).toHaveBeenCalledWith(1, ['e4'], 'w', true);
+      expect(setOwnLineNote).toHaveBeenCalledOnceWith(1, { moves: ['e4'], color: 'w', note: { sign: null, evaluation: null, comment: 'Raum' }, supplement: true });
+
+      tree([1, 2]); page.reload(); page.back(); settle(); page.play('e4'); settle();
+      el().querySelector<HTMLButtonElement>('.note-course')!.click(); settle();
+      const items = [...document.querySelectorAll<HTMLElement>('.mat-mdc-menu-item')];
+      expect(items.length).toBe(2);
+      items[1].click(); settle();
+      expect(setOwnLineNote.calls.mostRecent().args[0]).toBe(2);
+
+      tree([3, 4, 5]); page.reload(); page.back(); settle(); page.play('e4'); settle();
+      expect(el().querySelector('.note-course')).toBeNull();
     }));
   });
 
@@ -1703,7 +1722,7 @@ describe('MergedTreeComponent', () => {
       page.play('e4'); settle();
       tab('lines');
       expect(el().querySelector('app-position-repertoires')).not.toBeNull();
-      expect([...el().querySelectorAll('.stack > *')].map(x => x.tagName.toLowerCase())).toEqual(['app-position-comments', 'h2', 'app-position-repertoires']);
+      expect([...el().querySelectorAll('.stack > *')].map(x => x.tagName.toLowerCase())).toEqual(['app-position-comments', 'button', 'h2', 'app-position-repertoires']);
       expect(el().querySelector('.tab-empty')).toBeNull();
     }));
 

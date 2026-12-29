@@ -57,7 +57,7 @@ type Part = 'course' | 'own' | null;
         } @empty { @if (!data.notes().length) { <li class="hint">{{ 'repertoire.supplements.empty' | translate }}</li> } }
         @for (n of data.notes(); track $index) {
           <li class="note">
-            <span class="line"><span class="moves">{{ text(n) | san:'text' }}</span><span class="own-text"><mat-icon aria-hidden="true">edit_note</mat-icon>{{ noteText(n.note) }}</span></span>
+            <span class="line"><span class="moves">{{ text(n) | san:'text' }}</span><span class="own-text rh-own-comment"><mat-icon aria-hidden="true">edit_note</mat-icon>{{ noteText(n.note) }}</span></span>
             @if (!data.locked) {
               <button mat-icon-button type="button" class="remove" [disabled]="busy()" (click)="removeNote(n)" [appIconLabel]="'common.remove' | translate"><mat-icon>delete</mat-icon></button>
             }
