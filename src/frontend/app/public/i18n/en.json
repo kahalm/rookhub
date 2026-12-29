@@ -4515,6 +4515,9 @@
       "clubLinked": "This game is a copy from the club database. If you correct moves and uploaded it (or are a manager), the correction also applies there and to all copies — otherwise your copy becomes a version of its own.",
       "sheetStateFailed": "The saved scoresheet state could not be loaded. Saving only changes the moves and details; the scoresheet reading stays unchanged."
     },
+    "pgnWithAnalysis": "Download PGN with analysis",
+    "ownAnalysis": "My analysis",
+    "ownAnalysisHint": "Your own variations, symbols or comments are saved with this game",
     "pgnCopy": "Copy PGN",
     "pgnCopied": "PGN copied",
     "pgnCopyFailed": "Could not copy the PGN",

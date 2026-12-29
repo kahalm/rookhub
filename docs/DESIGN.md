@@ -1689,6 +1689,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Zusammenfassungs-Symbol vor ▶ (fertig `article` als Icon-Link, angefordert/beim Schreiben `hourglass_top` ohne Knopf,
   sonst leerer 40-px-Platz — die Knöpfe springen nicht), Turnier als gedämpfte dritte Zeile unter den Namen, einzeilig mit
   „…“ und vollem Namen im Tooltip.
+  Hat die Partie eine eigene Analyse, steht „Eigene Analyse“ als erster Chip vor Klassifizierern und Tags; das ⋮ bietet dann
+  zusätzlich „PGN mit Analyse herunterladen“ (`account_tree`) direkt unter „PGN herunterladen“, auch auf der Partieseite.
 - Analyse-Aufträge `/analysis/jobs` (1.108.0): „Versteckte Aufträge einblenden (…)“ als `mat-checkbox` unter dem
   Einleitungssatz, ⓘ dahinter (U+00A0), Vorgabe aus, je Gerät gemerkt (`localStorage rookhub_analysis_jobs_show_hidden`).
   Eingeblendete Aufträge tragen ihre Art als umrandete Pille hinter dem Status (nicht farbig — der Status behält die
@@ -2612,6 +2614,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-30 | offen | RookHub, Partienliste: Chip „Eigene Analyse“ und im ⋮ „PGN mit Analyse herunterladen“, nur an Partien mit eigener Analyse (8.1) | Gespeicherte Analysen waren in der Liste nicht zu erkennen; „PGN herunterladen“ bleibt die gespielte Partie | Nutzerwunsch 29.12. |
 | 2026-12-30 | offen | RookHub, Analysebrett: Kommentare der Hauptlinie als eigene Zeile unter dem Zug, Kommentarfeld wächst mit dem Text (8.1) | Kommentare aus einem PGN sind oft lang; der Tooltip an der Sprechblase ist am Handy nicht erreichbar | Nutzerwunsch 29.12. |
 | 2026-12-29 | 1.228.1 | RookHub, Katalog unter 600 px: Videolänge und Besitzer untereinander links, Knopf rechts daneben; unter 360 px Knopf in eigener Zeile (8.1) | Der Knopf sprang je nach Länge der Angaben in eine dritte Zeile | Bildprüfung nach 1.228.0, Claude |
 | 2026-12-29 | 1.228.0 | RookHub, Katalog: Videolänge je Kurs als leise Angabe mit Symbol neben dem Namen; unter 600 px Name in eigener Zeile, Angaben und Knopf darunter (8.1) | Vor dem Anfordern sehen, wie viel Video dabei ist; mit einer vierten Angabe blieb am Handy kein Platz für den Namen | Nutzerwunsch 29.12. |

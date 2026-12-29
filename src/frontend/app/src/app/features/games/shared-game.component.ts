@@ -222,6 +222,8 @@ export class SharedGameComponent implements OnInit, DoCheck {
   }
   /** Formular-Einlesung der eigenen Partie (0.529.0) — `null` = kein Foto. */
   scanId: number | null = null;
+  /** Eigene Analyse vorhanden: das ⋮ bietet „PGN mit Analyse“ an. */
+  hasAnalysisTree = false;
   /** LeagueHub-Adresse für „Korrigieren" einer Vereinspartie (0.660.0); `null` außerhalb der Partner-Domains. */
   readonly leagueHub = leagueHubUrl();
   /** Pfeil für den besten Zug, geliefert vom Rückblick (Schalter dort); im Training leer. */
@@ -488,7 +490,7 @@ export class SharedGameComponent implements OnInit, DoCheck {
       this.analyzeUrl = this.games.analyzeUrl(id);
       this.games.mistakes(id).subscribe(p => this.dismissedPlies.set(p?.dismissedPlies ?? []));
       this.games.get(id).subscribe({
-        next: g => { this.shareToken = g.shareToken; this.scanId = g.scanId ?? null; this.show(g); this.loadSharedRoast(g.shareToken); },
+        next: g => { this.shareToken = g.shareToken; this.scanId = g.scanId ?? null; this.hasAnalysisTree = !!g.hasAnalysisTree; this.show(g); this.loadSharedRoast(g.shareToken); },
         error: e => this.loadFailed(e),
       });
       return;
@@ -635,6 +637,7 @@ export class SharedGameComponent implements OnInit, DoCheck {
 
   /** Das PGN als Datei „Weiß_Schwarz_Datum.pgn". */
   downloadPgn(): void { this.actions.downloadPgn(this.game); }
+  downloadAnalysisPgn(): void { if (this.gameId) this.actions.downloadAnalysisPgnOf(this.gameId); }
 
   /** Link „Fehler nachspielen" für eine Seite (0.740.0, Wunsch 2026-10-10): der Teilen-Link mit `?train=`. Wer ihn öffnet —
    *  angemeldet oder nicht —, landet direkt im Fehler-Training dieser Farbe. */

@@ -36,7 +36,7 @@ Partie-Analyse läuft im Hintergrund und bleibt dabei verdeckt; EIN Baum je Part
 
 | Methode | Route | Zweck |
 |---|---|---|
-| GET | `/api/line-studies?key=` | der Baum zur Partie (404 = keiner) |
+| GET | `/api/line-studies?key=&analyze=` | der Baum zur Partie (404 = keiner); `analyze=false` = nur lesen, legt keine Stellungen zum Rechnen an |
 | PUT | `/api/line-studies` | `{ gameKey, startFen, title, tree, current, createOnly? }` anlegen/ersetzen (Baum geprüft wie im Analyse-Verlauf, `CheckTree`; 400 bei ungültigem); `createOnly: true` = nur anlegen, 409 wenn es den Baum schon gibt (F2-002) |
 | POST | `/api/line-studies/merge` | `{ startFen, title, tree, current }` an der Partie (= Hauptlinie des Baums) ablegen, mit einer vorhandenen Analyse zusammenführen; 204, wenn nichts Eigenes darin steckt |
 | POST | `/api/line-studies/{id}/reveal` | Engine einschalten |
@@ -53,8 +53,9 @@ Sterne legt das Analysebrett danach über `merge` in die Analyse derselben Parti
 Kommentar wird angehängt (zusammen zu lang: der gespeicherte bleibt). Über 1.500 Züge lehnt der Server mit `line_study_too_large` ab.
 Scheitert das Ablegen, sagt die Meldung, dass die Partie gespeichert ist und die Analyse nicht.
 
-**PGN-Upload.** Der Upload legt Varianten, Symbole und Kommentare auf demselben Weg ab (`AnalysisTreePgn`); die
-Engine rechnet daran erst, wenn die Partie im Analysebrett geöffnet wird. Details in `gespeicherte-partien.md`.
+**PGN-Upload und PGN mit Analyse.** Der Upload legt Varianten, Symbole und Kommentare auf demselben Weg ab (`AnalysisTreePgn`); die
+Engine rechnet daran erst, wenn die Partie im Analysebrett geöffnet wird. „PGN mit Analyse herunterladen“ schreibt den Baum mit den
+Kopfzeilen der Partie zurück (`pgnWithTree`). Details in `gespeicherte-partien.md`.
 
 Kontolöschung räumt ab (`AnalysisDataEraser`). Tests: `LineStudyServiceTests`,
 Specs `line-study.util`, `line-study-session`, `analyze-choice`.

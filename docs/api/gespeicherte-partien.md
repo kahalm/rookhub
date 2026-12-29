@@ -109,6 +109,12 @@ PGN-Köpfe oder eine nachträgliche Liga-Zuordnung erscheinen ohne weiteres Zutu
   Partien): Am Brett 111 → 149 (+28 mit chess-results-Site, +10 lichess-Studien Graz Open 2024/Hallein Open 2024 B; eigene
   per Namensregel etwa 52 → 82); weiter nicht „Am Brett“: dreimal „iChessOne offline game“, das lichess-Bullet. Frontend: `docs/frontend/partienliste-laschen.md`.
 
+**Eigene Analyse** (`hasAnalysisTree` in Liste und Detail, `SavedGameAnalysisMarks`): zur Partie gibt es einen Analyse-Baum mit eigener
+Arbeit (`LineStudy.HasOwnWork`). Verbunden sind beide nur über die Kennung aus Ausgangsstellung und Zügen (`LineStudyKey`); nur Partien,
+deren Zugzahl zu einer Kennung passt, werden dafür nachgespielt, das Ergebnis bleibt zehn Minuten im Speicher. Die Liste zeigt dann den
+Chip „Eigene Analyse“, das ⋮ „PGN mit Analyse herunterladen“. Teilen-Links tragen weder das Zeichen noch die Analyse: ihr PGN ist
+weiter nur die gespielte Partie.
+
 **Elo im Kopf** (0.737.0, Wunsch 2026-10-10): Partieseite und Teilen-Link zeigen „Name (Elo n)", der og:title des Teilen-Links
 ebenso. Fehlt einer Kopie mit `LeagueClubGameId` die Wertung (PGN-Kopf), liefert `SavedGameSharing.WithLeagueEloAsync` sie beim
 LESEN aus `LeaguePlayers` (FIDE der Seite, bei „Schwaz" die interne; Liga der zugeordneten Paarung zuerst, sonst jüngste

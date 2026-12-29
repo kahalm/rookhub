@@ -119,6 +119,40 @@ public class SavedGameImportAnalysisTests : IDisposable
     }
 
     [Fact]
+    public async Task OwnAnalysis_IsMarkedForTheOwner_AndStaysOutOfTheSharedGame()
+    {
+        await _games.ImportPgnAsync(997301, Annotated);
+        await _games.ImportPgnAsync(997301, "[White \"C\"]\n\n1. d4 d5 2. c4 e6 3. Nc3 *");
+        // Nur geöffnet, nichts Eigenes: kein Zeichen.
+        await _studies.SaveAsync(997301, new()
+        {
+            GameKey = LineStudyKey.Of(Start, ["d2d4", "d7d5", "c2c4", "e7e6", "b1c3"]), StartFen = Start,
+            Tree = new() { N = [.. new[] { "d2d4", "d7d5", "c2c4", "e7e6", "b1c3" }.Select((u, i) => new DTOs.Engines.AnalysisTreeNodeDto { P = i - 1, U = u })] },
+        });
+
+        var list = await _games.ListAsync(997301);
+
+        Assert.Equal(["Anna"], list.Where(g => g.HasAnalysisTree).Select(g => g.White));
+        var annotated = list.Single(g => g.HasAnalysisTree);
+        Assert.True((await _games.GetAsync(997301, annotated.Id))!.HasAnalysisTree);
+        Assert.False((await _games.GetAsync(997301, list.Single(g => !g.HasAnalysisTree).Id))!.HasAnalysisTree);
+        var shared = (await _games.GetSharedAsync(annotated.ShareToken, 997301))!;
+        Assert.DoesNotContain("c5", shared.Pgn);
+        Assert.Null(typeof(DTOs.Games.SharedGameDto).GetProperty(nameof(DTOs.Games.SavedGameDto.HasAnalysisTree)));
+    }
+
+    /// <summary>Was „PGN mit Analyse“ schreibt (dieselbe Datei in <c>analysis-game-pgn.spec.ts</c>), liest der Upload wieder.</summary>
+    [Fact]
+    public void Read_ExportedAnalysis_GivesTheSameTree()
+    {
+        const string exported = "{Vorwort} 1. e4 $1 {gut} (1. d4 $5 {Plan} 1... d5) 1... e5 $14 2. Nf3 *";
+        var tree = AnalysisTreePgn.Read(Start, exported)!;
+        Assert.Equal("Vorwort", tree.C);
+        Assert.Equal(["-1 e2e4 !  gut", "0 e7e5  ⩲ ", "1 g1f3   ", "-1 d2d4 !?  Plan", "3 d7d5   "],
+            tree.N!.Select(n => $"{n.P} {n.U} {n.G} {n.V} {n.C}"));
+    }
+
+    [Fact]
     public void ParseAnnotated_DeepNesting_NeedsNoStack()
     {
         var (_, moves) = PgnMoveTree.ParseAnnotated("1. e4 " + string.Concat(Enumerable.Repeat("(1. d4 ", 100_000)));

@@ -88,6 +88,10 @@ public class SavedGameDto
     /// <summary>Bedenkzeit in PGN-Schreibweise (<c>180+2</c>); <c>null</c> = unbekannt.</summary>
     public string? TimeControl { get; set; }
 
+    /// <summary>Der Besitzer hat zu dieser Partie eine eigene Analyse mit Varianten, Symbolen oder Kommentaren
+    /// (<see cref="Services.Games.SavedGameAnalysisMarks"/>). Steht nie an einer geteilten Partie.</summary>
+    public bool HasAnalysisTree { get; set; }
+
     /// <summary>Die Formular-Einlesung, aus der die Partie stammt (0.529.0) — <c>null</c> = kein Foto. Das ⋮-Menü
     /// bietet damit „Foto anzeigen/herunterladen", die Korrekturseite die Formular-Einträge.</summary>
     public int? ScanId { get; set; }

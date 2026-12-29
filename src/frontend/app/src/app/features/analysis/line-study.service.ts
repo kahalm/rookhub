@@ -52,8 +52,10 @@ export function lineStudyKey(startFen: string, ucis: readonly string[]): string 
 export class LineStudyService {
   private readonly http = inject(HttpClient);
 
-  get(gameKey: string): Observable<LineStudy> {
-    return this.http.get<LineStudy>('/api/line-studies', { params: new HttpParams().set('key', gameKey) });
+  /** `analyze: false` = nur lesen, die Engine nicht damit beschäftigen (Export). */
+  get(gameKey: string, opts: { analyze?: boolean } = {}): Observable<LineStudy> {
+    const params = new HttpParams().set('key', gameKey);
+    return this.http.get<LineStudy>('/api/line-studies', { params: opts.analyze === false ? params.set('analyze', false) : params });
   }
 
   /** `createOnly` (F2-002): nur anlegen — gibt es den Baum schon, antwortet der Server 409 statt ihn zu ersetzen. */

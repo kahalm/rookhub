@@ -1,4 +1,5 @@
-import { AnalysisNode, AnalysisTreeDto, moveNumberOf, toDto } from './analysis-tree';
+import { AnalysisNode, AnalysisTreeDto, mainline, moveNumberOf, parsePgnTree, toDto } from './analysis-tree';
+import { gameClockTimes, mainlineClocks } from './analysis-clock-times';
 import { flatNodes } from './line-study.util';
 import { EVAL_NAG, GLYPH_NAG } from './pgn-nags';
 import { pgnFileName } from '../../shared/pgn-export.util';
@@ -187,6 +188,20 @@ export function treeToPgn(root: AnalysisNode, details: GameDetails,
   if (details.timeControl?.trim()) headers.push(tag('TimeControl', details.timeControl.trim()));
   if (!isStandardStart(root)) headers.push(tag('SetUp', '1'), tag('FEN', root.fen));
   return `${headers.join('\n')}\n\n${wrap([...moveText(root, !!opts.mainlineOnly, opts.clocks, opts.shapes), details.result])}\n`;
+}
+
+/** Kopfzeilen am Anfang eines PGN. */
+const HEADER_BLOCK = /^\uFEFF?\s*(?:\[\w+\s+"(?:[^"\\]|\\.)*"\]\s*)+/;
+
+/** Das PGN einer Partie mit den Zügen eines Baums statt der eigenen: alle Kopfzeilen und die Uhren bleiben. */
+export function pgnWithTree(pgn: string, root: AnalysisNode): string {
+  const parsed = parsePgnTree(pgn);
+  const headers = (HEADER_BLOCK.exec(pgn)?.[0] ?? '').trim();
+  // Ohne die Kopfzeilen: an maskierten Anführungszeichen darin scheitert der Leser der Uhren (chess.js).
+  const plain = parsed ? `[SetUp "1"]\n[FEN "${parsed.root.fen}"]\n\n${pgn.replace(HEADER_BLOCK, '')}` : '';
+  const clocks = parsed ? mainlineClocks(root, gameClockTimes(plain, parsed.root, mainline(parsed.root))) : undefined;
+  const words = [...moveText(root, false, clocks), parsed?.headers['Result'] || '*'];
+  return `${headers}\n\n${wrap(words)}\n`.trimStart();
 }
 
 /** Dateiname „Weiss_Schwarz_2026_11_09.pgn"; ohne Namen „analyse.pgn". */

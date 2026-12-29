@@ -9,6 +9,9 @@ import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.compo
 import { downloadBlob } from '../../shared/download.util';
 import { pgnFileName } from '../../shared/pgn-export.util';
 import { GameAnalysisService } from '../analysis/game-analysis.service';
+import { pgnWithTree } from '../analysis/analysis-game-pgn';
+import { fromDto, mainline, parsePgnTree } from '../analysis/analysis-tree';
+import { LineStudyService, lineStudyKey } from '../analysis/line-study.service';
 import { GamesService, SavedGameDetail } from './games.service';
 import { GameRoastData, GameRoastDialogComponent, GameRoastResult } from './game-roast-dialog.component';
 import { ScoresheetPhotoDialogComponent } from './scoresheet-photo-dialog.component';
@@ -38,6 +41,7 @@ export interface PgnFileSource {
 export class GameActionsService {
   private games = inject(GamesService);
   private gameAnalyses = inject(GameAnalysisService);
+  private lineStudies = inject(LineStudyService);
   private scoresheets = inject(ScoresheetService);
   private router = inject(Router);
   private dialog = inject(MatDialog);
@@ -71,6 +75,18 @@ export class GameActionsService {
   /** Listen-Variante von {@link downloadPgn}: PGN der Partie erst nachladen. */
   downloadPgnOf(gameId: number): void {
     this.withDetail(gameId, detail => this.savePgnFile(detail.pgn ?? '', detail));
+  }
+
+  /** Die Partie samt eigener Analyse (Varianten, Symbole, Kommentare) als Datei. Nur für die eigene Partie: Teilen-Links tragen sie nicht. */
+  downloadAnalysisPgnOf(gameId: number): void {
+    this.withDetail(gameId, detail => {
+      const game = parsePgnTree(detail.pgn);
+      if (!game) { this.snackbar.warn(this.translate.instant('games.loadError')); return; }
+      this.lineStudies.get(lineStudyKey(game.root.fen, mainline(game.root).map(n => n.uci)), { analyze: false }).subscribe({
+        next: study => this.savePgnFile(pgnWithTree(detail.pgn, fromDto(study.startFen, study.tree).root), detail),
+        error: () => this.snackbar.warn(this.translate.instant('games.loadError')),
+      });
+    });
   }
 
   /** Teilen-Link einer Partie in die Zwischenablage; scheitert das, steht der Link in der Meldung. */

@@ -5029,6 +5029,9 @@
       "clubLinked": "Ez a játszma másolat a klub adatbázisából. Ha lépéseket javítasz és te töltötted fel (vagy kezelő vagy), a javítás ott és minden másolatban is érvényes — különben a másolatod önálló változat lesz.",
       "sheetStateFailed": "A jegyzőkönyv mentett állapotát nem sikerült betölteni. A mentés csak a lépéseket és az adatokat módosítja, a jegyzőkönyv-olvasat változatlan marad."
     },
+    "pgnWithAnalysis": "PGN letöltése elemzéssel",
+    "ownAnalysis": "Saját elemzés",
+    "ownAnalysisHint": "Ehhez a játszmához saját változatok, jelek vagy megjegyzések vannak mentve",
     "pgnCopy": "PGN másolása",
     "pgnCopied": "PGN másolva",
     "pgnCopyFailed": "A PGN-t nem sikerült másolni",

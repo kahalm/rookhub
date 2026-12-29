@@ -40,6 +40,7 @@ public class SavedGameService
     private readonly SavedGameImport _import;
     private readonly SavedGameListing _listing;
     private readonly PlayerTitles _titles;
+    private readonly SavedGameAnalysisMarks _marks;
 
     public SavedGameService(AppDbContext db, GameAnalysisService analyses, RepertoireAnalyzeService repertoires,
         LineStudyService studies, ILogger<SavedGameService>? logger = null, IMemoryCache? cache = null, ILichessGameHeaders? lichessHeaders = null)
@@ -51,7 +52,8 @@ public class SavedGameService
         _link = new SavedGameAnalysisLink(db, analyses, repertoires);
         _correction = new SavedGameCorrection(db, this, analyses.InterruptJob);
         _import = new SavedGameImport(db, this, _link, _correction, studies, log, lichessHeaders);
-        _listing = new SavedGameListing(db, _titles);
+        _marks = new SavedGameAnalysisMarks(db, studies, cache);
+        _listing = new SavedGameListing(db, _titles, _marks);
     }
 
     // ── Deckel je Konto (A6-007) ─────
@@ -140,6 +142,7 @@ public class SavedGameService
         dto.OwnerSide = DetermineOwnerSide(g, profile);
         dto.ScanId = await _db.ScoresheetScans.Where(sc => sc.SavedGameId == g.Id).Select(sc => (int?)sc.Id).FirstOrDefaultAsync();
         dto.ClubGameId = g.LeagueClubGameId;
+        dto.HasAnalysisTree = (await _marks.OwnAsync(userId, [(g.Id, dto.MoveCount)])).Contains(g.Id);
         (dto.WhiteElo, dto.BlackElo) = await _sharing.WithLeagueEloAsync(g.LeagueClubGameId, dto.WhiteElo, dto.BlackElo);
         (dto.WhiteTitle, dto.BlackTitle) = await _sharing.TitlesAsync(g, dto.WhiteElo, dto.BlackElo);
         if (dto.ScanId == null && g.LeagueClubGameId is { } clubId)

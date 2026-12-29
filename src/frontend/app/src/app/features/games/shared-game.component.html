@@ -242,6 +242,11 @@
               <button mat-menu-item (click)="downloadPgn()">
                 <mat-icon>file_download</mat-icon><span>{{ 'common.downloadPgn' | translate }}</span>
               </button>
+              @if (own && gameId && hasAnalysisTree) {
+                <button mat-menu-item class="pgn-analysis" (click)="downloadAnalysisPgn()">
+                  <mat-icon>account_tree</mat-icon><span>{{ 'games.pgnWithAnalysis' | translate }}</span>
+                </button>
+              }
               @if (own && gameId) {
                 @if (scanId) {
                   <button mat-menu-item (click)="photo(false)">

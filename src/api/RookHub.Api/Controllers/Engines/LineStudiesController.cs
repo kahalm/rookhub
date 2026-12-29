@@ -13,10 +13,11 @@ namespace RookHub.Api.Controllers.Engines;
 [Authorize]
 public class LineStudiesController(LineStudyService studies) : BaseApiController
 {
-    /// <summary>Der Baum zu einer Partie (<c>?key=</c>) — 404, solange es keinen gibt.</summary>
+    /// <summary>Der Baum zu einer Partie (<c>?key=</c>) — 404, solange es keinen gibt. <c>analyze=false</c> = nur lesen, die Engine
+    /// rechnet dafür nichts (Export).</summary>
     [HttpGet]
-    public async Task<ActionResult<LineStudyDto>> Get([FromQuery] string? key, CancellationToken ct)
-        => await studies.GetAsync(GetUserId(), key, ct) is { } s ? Ok(s) : NotFound();
+    public async Task<ActionResult<LineStudyDto>> Get([FromQuery] string? key, CancellationToken ct, [FromQuery] bool analyze = true)
+        => await studies.GetAsync(GetUserId(), key, ct, analyze) is { } s ? Ok(s) : NotFound();
 
     /// <summary>Anlegen oder ersetzen (je Nutzer und <c>gameKey</c> einer); 400 bei ungültigem Baum, 409 mit <c>createOnly</c>,
     /// wenn es den Baum schon gibt (F2-002).</summary>

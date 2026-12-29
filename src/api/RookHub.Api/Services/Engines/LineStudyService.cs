@@ -41,13 +41,13 @@ public partial class LineStudyService(AppDbContext db, AnalysisJobService jobs)
         DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
     };
 
-    public async Task<LineStudyDto?> GetAsync(int userId, string? gameKey, CancellationToken ct = default)
+    public async Task<LineStudyDto?> GetAsync(int userId, string? gameKey, CancellationToken ct = default, bool analyze = true)
     {
         if (gameKey is null || !KeyPattern().IsMatch(gameKey)) return null;
         var study = await db.LineStudies.Include(s => s.Positions).FirstOrDefaultAsync(s => s.UserId == userId && s.GameKey == gameKey, ct);
         if (study is null) return null;
         // Aus einem Upload: die Stellungen kommen erst jetzt in die Warteschlange, wo jemand die Partie öffnet.
-        if (CheckedTreeOf(study) is { } tree && SyncPositions(study, tree))
+        if (analyze && CheckedTreeOf(study) is { } tree && SyncPositions(study, tree))
         {
             try { await db.SaveChangesAsync(ct); }
             catch (DbUpdateException) { db.ChangeTracker.Clear(); }   // zweimal gleichzeitig geöffnet: der andere Aufruf hat sie angelegt
