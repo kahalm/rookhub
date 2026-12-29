@@ -56,14 +56,14 @@ const ROWS = SHORTCUTS.map(s => ({ id: s.id, group: s.group, keys: s.keys.map(k 
   styles: [`
     h3 { margin: 0 0 4px; font-size: 1rem; font-weight: 600; color: var(--mat-sys-on-surface); }
     h3.all { margin-top: 24px; }
-    h4 { margin: 12px 0 4px; font-size: .875rem; font-weight: 600; color: var(--mat-sys-on-surface-variant); }
+    h4 { margin: 0; padding: 12px 0 4px; font-size: .875rem; font-weight: 600; color: var(--mat-sys-on-surface-variant); }
     .none { margin: 0; color: var(--mat-sys-on-surface-variant); }
     dl { margin: 0; }
     dl > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 36px; padding: 4px 0; box-sizing: border-box;
       border-top: 1px solid var(--mat-sys-outline-variant); }
     dl > div:first-child { border-top: 0; }
     dt { color: var(--mat-sys-on-surface); }
-    dd { margin: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 6px; }
+    dd { flex: none; margin: 0; display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
     .combo { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
     .or { font-size: .8rem; color: var(--mat-sys-on-surface-variant); }
     kbd { min-width: 28px; padding: 2px 6px; box-sizing: border-box; text-align: center; font: inherit; font-size: .85rem; color: var(--mat-sys-on-surface);
