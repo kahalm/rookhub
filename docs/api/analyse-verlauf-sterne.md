@@ -40,7 +40,9 @@ springen kann". `Services/Engines/AnalysisHistoryService.cs`, Tabelle `AnalysisH
   Kommentar am Hauptzug steht zusätzlich als versteckter Text für Vorleser.
   `treeVersion` zählt jede Änderung am Baum, die Tabelle baut nur dann neu auf (nicht, wenn nur der aktuelle Zug wandert).
   PGN laden liest seit 0.604.0 Varianten mit (`parsePgnTree`: RAV, nur die erste Partie, `[FEN]`, Wörter ohne Zug wie „e.p."
-  fallen weg, ein ungültiger Zug beendet nur seine Variante).
+  fallen weg, ein ungültiger Zug beendet nur seine Variante). Kommentare stehen am Zug davor, vor dem ersten Zug an der
+  Ausgangsstellung, am Anfang einer Variante an deren erstem Zug (höchstens 4.000 Zeichen je Zug, `[%clk]`, `[%eval]`, `[%emt]`
+  fallen weg); Zeichen und NAGs werden zu Symbol und Bewertung (`pgn-nags.ts`, dieselbe Tabelle schreibt das PGN).
 * **Gespeichert wird der Baum FLACH** (`AnalysisTreeDto`: `n[]` mit `p` = Index des Elternknotens davor, -1 = Wurzel, `u` UCI,
   `s` Stern, `e` Bewertung; `s` an der Wurzel = Ausgangsstellung markiert; `current` = Index des Knotens, an dem man stand).
   Verschachtelt bräuchte jeder Halbzug zwei JSON-Ebenen — System.Text.Json liest höchstens 64. `AnalysisHistoryService.CheckTree`

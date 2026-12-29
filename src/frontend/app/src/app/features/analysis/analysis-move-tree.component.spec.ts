@@ -233,13 +233,13 @@ describe('AnalysisMoveTreeComponent', () => {
     const { root } = screenshotTree();
     root.children[0].comment = '[%cal Ge2e4] Anna: Zentrum';
     const { fixture, el } = make(root, root);
-    expect(el.querySelector('.cmt-icon')).not.toBeNull();       // Vorgabe (Analysebrett): nur das Symbol
+    expect(el.querySelector('.cmt-icon')).not.toBeNull();       // Vorgabe: nur das Symbol
     fixture.componentRef.setInput('inlineComments', true);
     fixture.componentRef.setInput('version', 2);
     fixture.detectChanges();
     expect(el.querySelector('.cmt-icon')).toBeNull();
     const row = el.querySelector('.row-cmt')!;
-    expect(row.textContent).toContain('Anna: Zentrum');
+    expect(row.textContent).toMatch(/e4 Anna: Zentrum/);
     expect(row.textContent).not.toContain('%cal');
   });
 });

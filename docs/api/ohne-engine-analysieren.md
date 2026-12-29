@@ -67,10 +67,10 @@ Specs `line-study.util`, `line-study-session`, `analyze-choice`.
   („7/12 beste · ?! 2 · ? 1“), ein Tipp klappt die Liste auf (höchstens 220 px, scrollt).
 * **Eigene Bewertungen und Kommentare** („Bewertungsbuttons analog zum Kalk-Modus fehlen, auch Kommentare zu Stellungen“): unter
   der Zugliste die Karte des Kalkulations-Modus (`CalcAnnotateCardComponent`) für den aktuellen Zug — Zug-Symbol (!!, !, !?, ?!,
-  ?, ??), Stellungsbewertung (=, ⩲, ±, +−, ∞ …) und Kommentar (≤ 500 Zeichen). Sie hängen am Knoten (`glyph`, `evaluation`,
+  ?, ??), Stellungsbewertung (=, ⩲, ±, +−, ∞ …) und Kommentar (≤ 4.000 Zeichen). Sie hängen am Knoten (`glyph`, `evaluation`,
   `comment`; flach `g`/`v`/`c`), der Server behält bekannte Symbole und kürzt den Kommentar (`AnalysisHistoryService.CheckTree`,
   gilt damit auch für den Analyse-Verlauf). Die Zugliste zeigt Symbol und Bewertung am Zug, den Kommentar in Varianten kursiv,
-  in der Hauptlinie als Sprechblasen-Symbol mit Tooltip. An der Ausgangsstellung (K28) zeigt die Karte nur das
+  in der Hauptlinie als eigene Zeile unter dem Zug. Kommentare und Symbole eines geladenen PGN hängen genauso am Knoten. An der Ausgangsstellung (K28) zeigt die Karte nur das
   Kommentarfeld (`commentOnly`, ein Symbol gehört zu einem Zug); der Kommentar steht als eigene Zeile über der Zugliste und
   liegt im Feld `c` des Baums.
 

@@ -1,5 +1,6 @@
 import { AnalysisNode, AnalysisTreeDto, moveNumberOf, toDto } from './analysis-tree';
 import { flatNodes } from './line-study.util';
+import { EVAL_NAG, GLYPH_NAG } from './pgn-nags';
 import { pgnFileName } from '../../shared/pgn-export.util';
 
 /**
@@ -65,10 +66,6 @@ function tag(name: string, value: string): string {
   const clean = value.replace(/[\r\n]+/g, ' ').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
   return `[${name} "${clean}"]`;
 }
-
-const GLYPH_NAG: Record<string, number> = { '!': 1, '?': 2, '!!': 3, '??': 4, '!?': 5, '?!': 6 };
-/** Die in PGN festgelegten Stellungsbewertungen; was hier fehlt (→, ⇆ …), hat keinen NAG und fällt weg. */
-const EVAL_NAG: Record<string, number> = { '=': 10, '∞': 13, '⩲': 14, '⩱': 15, '±': 16, '∓': 17, '+−': 18, '−+': 19 };
 
 /** Sekunden → `h:mm:ss` wie der Server (`PgnClock.Format`). */
 export function clockText(seconds: number): string {

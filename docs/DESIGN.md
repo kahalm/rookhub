@@ -993,7 +993,8 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   Kommentarliste (Farbpunkt, Name fett, Zeit `short` + „bearbeitet“, Text darunter; Stift/Papierkorb nur für Autor,
   Leitung, Besitz), Eingabezeile + „Kommentieren“ (`mat-stroked-button`), Textknöpfe „Meine Pfeile hier löschen“ / „Alle
   Pfeile hier löschen“, ein Satz zum Zeichnen. Kommentare der Hauptlinie im Raum als eigene Zeile (0,85 rem, kursiv, Zug
-  aufrecht fett) unter der Zugzeile statt nur als Sprechblase.
+  aufrecht fett) unter der Zugzeile statt nur als Sprechblase; am Analysebrett ebenso. Das Kommentarfeld der Anmerkungskarte
+  ist eine Zeile, die mit dem Text wächst (höchstens 9em, dann rollt sie); Enter speichert.
   **Phase 3 (1.085.0):** Karte „Engine im Raum“ über der Engine-Karte (`app-room-engine-card`), nur wenn es etwas zu zeigen
   gibt: Leitung/Besitz wählt „Engine für die anderen“ als `mat-button-toggle-group` Frei / Nur Bewertung / Aus (+ ?-Hilfe
   mit dem Satz „Anzeigeregel, kein Schutz gegen Schummeln“); die Leitung hat darunter den Schalter „Meine Engine zeigen“
@@ -2611,6 +2612,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-30 | offen | RookHub, Analysebrett: Kommentare der Hauptlinie als eigene Zeile unter dem Zug, Kommentarfeld wächst mit dem Text (8.1) | Kommentare aus einem PGN sind oft lang; der Tooltip an der Sprechblase ist am Handy nicht erreichbar | Nutzerwunsch 29.12. |
 | 2026-12-29 | 1.228.1 | RookHub, Katalog unter 600 px: Videolänge und Besitzer untereinander links, Knopf rechts daneben; unter 360 px Knopf in eigener Zeile (8.1) | Der Knopf sprang je nach Länge der Angaben in eine dritte Zeile | Bildprüfung nach 1.228.0, Claude |
 | 2026-12-29 | 1.228.0 | RookHub, Katalog: Videolänge je Kurs als leise Angabe mit Symbol neben dem Namen; unter 600 px Name in eigener Zeile, Angaben und Knopf darunter (8.1) | Vor dem Anfordern sehen, wie viel Video dabei ist; mit einer vierten Angabe blieb am Handy kein Platz für den Namen | Nutzerwunsch 29.12. |
 | 2026-12-27 | 1.226.0 | Turnierseite: geteilte Turniere bekommen eine Vorschaukarte mit Name, Termin, Ort und Bedenkzeit, „Nicht mehr ausgeschrieben“ als rote Marke (8.2) | Der Link zeigte ein leeres Brett, das nichts über das Turnier sagt | TODO G4, Claude |

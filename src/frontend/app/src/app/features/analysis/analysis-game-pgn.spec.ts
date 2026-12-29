@@ -1,4 +1,5 @@
-import { createRoot, parsePgnTree, playSan, mainline } from './analysis-tree';
+import { AnalysisNode, createRoot, parsePgnTree, playSan, mainline, toDto } from './analysis-tree';
+import { CALC_EVALS, CALC_GLYPHS } from '../courses/calc/calc-tree.util';
 import { clockText, detailsFromHeaders, gameFileName, GameDetails, isStandardStart, PgnShape, shapeTags, treeToPgn } from './analysis-game-pgn';
 import { gameClockTimes, mainlineClocks } from './analysis-clock-times';
 import { parsePgnText } from '../../shared/pgn-viewer/pgn-parser';
@@ -53,6 +54,22 @@ describe('treeToPgn', () => {
     c5.evaluation = '±';
     c5.comment = 'gut {genug}';
     expect(treeToPgn(root, D())).toContain('1. e4 $1 c5 $16 {gut genug}');
+  });
+
+  it('Rundreise: Untervarianten, alle Symbole und Kommentare kommen unverändert zurück', () => {
+    const root = createRoot(START);
+    root.comment = 'Vorwort [%csl Gd4]';
+    const add = (from: AnalysisNode, san: string, marks: Partial<AnalysisNode>) => Object.assign(playSan(from, san)!, marks);
+    const e4 = add(root, 'e4', { glyph: '!', comment: 'ein recht langer Kommentar, der im PGN über mehrere Zeilen umbrochen wird [%cal Ge2e4,Rd2d4,Bg1f3,Yb1c3,Ge1g1,Rf1c4,Gd1h5,Ba2a4,Gh2h4]' });
+    CALC_EVALS.forEach((evaluation, i) => add(e4, ['e5', 'c5', 'e6', 'c6', 'd5', 'd6', 'g6', 'b6', 'a6', 'Nf6', 'Nc6', 'h6', 'f5'][i], { evaluation }));
+    const c5 = e4.children[1];
+    CALC_GLYPHS.forEach((glyph, i) => add(c5, ['Nf3', 'c3', 'd4', 'Nc3', 'f4', 'b4'][i], { glyph, comment: `Variante ${i}` }));
+    add(add(c5.children[0], 'd6', {}), 'd4', { comment: 'tief' });
+    expect(e4.children.length).toBe(CALC_EVALS.length);
+
+    const back = parsePgnTree(treeToPgn(root, D()))!;
+
+    expect(toDto(back.root)).toEqual(toDto(root));
   });
 
   it('maskiert Anführungszeichen, leere Felder werden „?"', () => {
