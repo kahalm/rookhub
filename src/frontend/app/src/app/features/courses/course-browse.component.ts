@@ -409,7 +409,7 @@ interface ChapterGroup {
       border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
       border-radius: 4px; padding: 0 4px; margin: 0 1px; white-space: nowrap;
     }
-    .cmt-move.active { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
+    .cmt-move.active { scroll-margin: 16px; background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
     .cmt-move:not(.active):hover { background: color-mix(in srgb, currentColor 22%, transparent); }
     .cmt-variation-bar {
       display: flex; align-items: center; gap: 8px; margin-top: 6px;
