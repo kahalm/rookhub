@@ -213,6 +213,55 @@ public class RepertoireSupplementTests : IDisposable
         Assert.Equal((1, 0), (await Hits(user), await Hits(friend)));
     }
 
+    [Fact]
+    public async Task NoteOnACourseMove_InTheTree_ForTheOwnerAndWithASharedSupplement()
+    {
+        var user = await UserAsync();
+        var rep = await RepertoireAsync(user);
+        var friend = await ShareAsync(rep, user);
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var indexer = new RepertoirePositionIndexer(_db);
+        const string start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+        const string afterE4 = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1";
+        async Task<string[]> Tree(int who, string color = "w") => (await new MergedTreeService(_db, indexer, cache) { InlineBudget = TimeSpan.FromMinutes(2) }
+                .GetAsync(who, new MergedTreeRequestDto { Fen = start, Color = color, Include = [rep] }, CancellationToken.None))
+            .Moves.SelectMany(m => m.Marks.Select(k => $"{m.San} {k.Sign}{k.Evaluation}")).ToArray();
+        async Task<(string Text, bool Own, int Game)[]> Comments(int who, string color = "w") => (await new PositionCommentService(_db,
+                    new RepertoirePositionLookupService(new RepertoireLineSource(_db, cache), _db, indexer), cache)
+                .GetAsync(who, new PositionCommentsRequestDto { Fen = afterE4, Color = color, Include = [rep] }, CancellationToken.None))
+            .Comments.Select(c => (c.Text, c.Places.Single().Own, c.Places.Single().GameIndex)).ToArray();
+        Task Note(string? sign, string? comment) => _own.NoteAsync(user, rep, new OwnLineDto { Moves = ["e4"], Color = "w", Supplement = true },
+            new OwnLineNoteDto { Sign = sign, Comment = comment });
+        Assert.Empty(await Tree(user));
+
+        await Note("!", "Mein Zug.");
+
+        Assert.Equal(["e4 !"], await Tree(user));
+        Assert.Equal([("Mein Zug.", true, 0)], await Comments(user));
+        Assert.Equal(["e4 !"], await Tree(friend));
+        Assert.Equal([("Mein Zug.", false, 0)], await Comments(friend));
+        Assert.Empty(await Tree(user, "b"));
+        Assert.Empty(await Comments(user, "b"));
+
+        await Note("?!", null);   // der Zwischenspeicher hält nichts Altes
+        Assert.Equal(["e4 ?!"], await Tree(user));
+        Assert.Empty(await Comments(user));
+
+        await Note("!", "Mein Zug.");
+        await _repertoires.UpdateAsync(rep, user, new UpdateRepertoireDto { OwnLinesPrivate = true });
+        Assert.Equal(["e4 !"], await Tree(user));
+        Assert.Empty(await Tree(friend));
+        Assert.Empty(await Comments(friend));
+
+        // Der Kurs verliert den Zug: die Notiz hängt an nichts mehr.
+        var course = await _db.RepertoireFiles.SingleAsync(f => !f.IsOwnLines);
+        course.PgnContent = course.PgnContent.Replace("1. e4", "1. c4");
+        (await _db.Repertoires.SingleAsync()).UpdatedAt = DateTime.UtcNow.AddSeconds(5);
+        await _db.SaveChangesAsync();
+        Assert.Empty(await Tree(user));
+        Assert.Empty(await Comments(user));
+    }
+
     [Theory]
     [InlineData(true, "White")]
     [InlineData(false, "None")]

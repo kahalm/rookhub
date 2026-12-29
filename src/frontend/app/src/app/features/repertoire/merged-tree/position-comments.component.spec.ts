@@ -52,6 +52,12 @@ describe('PositionCommentsComponent', () => {
     fixture.detectChanges();
   }
 
+  it('der eigene Kommentar trägt das Zeichen, der des Kurses nicht', () => {
+    create(true);
+    answer(result([comment('Kurs'), comment('Meins', { places: [place({ own: true })] })]));
+    expect([...el().querySelectorAll('.text')].map(t => !!t.querySelector('.own'))).toEqual([false, true]);
+  });
+
   it('fragt neben dem Brett erst, wenn die Stellung kurz steht; schon Gelesenes kommt sofort', fakeAsync(() => {
     create(false);
     tick(COMMENTS_DELAY_MS - 1);

@@ -86,8 +86,10 @@ Kommentar bis 2 000 Zeichen. Leer = entfernen. Anderes Zeichen → 400. Nur Züg
 - Sie gehören zum Zug nach dieser Zugfolge: alle eigenen Linien der Farbe, die ihn so erreichen, tragen dieselben. Eine neue, verlängerte
   oder verkürzte Linie übernimmt sie.
 - **Notiz an einem Kurszug** (`supplement: true`): eigene Partie am Ende der eigenen Datei, `[White "Info | …"]` mit `[RookHubNote "1"]`, Kapitel des Kurses, Züge bis
-  zu diesem Zug. Sie ist keine Linie: nicht im Training, nicht im Gesamtbaum (auch der Kommentar erscheint dort noch nicht), `gameIndex` der Linien bleibt. Ohne Notiz
-  fällt sie weg. Trainer und Leseansicht zeigen sie an jeder Linie mit derselben Zugfolge (`features/repertoire/take/own-notes.ts`).
+  zu diesem Zug. Sie ist keine Linie: nicht im Training, nicht im Stellungsindex, `gameIndex` der Linien bleibt. Ohne Notiz
+  fällt sie weg. Der Gesamtbaum liest sie aus der eigenen Datei, je Stand des Repertoires einmal (`CourseNotes`, zwischengespeichert), und zeigt Zeichen und
+  Kommentar, solange eine Linie des Repertoires den Zug hat; private Ergänzungen fehlen bei Empfängern. `places[].own` in `position-comments` = selbst
+  geschrieben, nur für den Besitzer. Trainer und Leseansicht zeigen sie an jeder Linie mit derselben Zugfolge (`features/repertoire/take/own-notes.ts`).
 - Ändert sich nur eine Notiz, bleibt der Stellungsindex gültig (`SourceUpdatedAt` zieht mit): das Repertoire wird nicht neu eingelesen,
   nur die Zeichen der eigenen Linien werden im Index ersetzt.
 - Angezeigt werden sie wie die der Kurse: Zeichen über `marks` von `merged-tree`, Kommentare über `position-comments`. Den Zugpfad einer

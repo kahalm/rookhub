@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs.Repertoires;
 
@@ -10,7 +11,7 @@ namespace RookHub.Api.Services.Repertoires;
 /// <para>Die Linien nennt der Stellungsindex (dieselbe Suche wie <c>position-lookup</c>), er kennt aber keine Kommentare. Gelesen
 /// wird deshalb das PGN der betroffenen Repertoires und darin nur die gefundenen Linien (<see cref="PositionCommentReader"/>).</para>
 /// </summary>
-public class PositionCommentService(AppDbContext db, RepertoirePositionLookupService lookup)
+public class PositionCommentService(AppDbContext db, RepertoirePositionLookupService lookup, IMemoryCache? cache = null)
 {
     /// <summary>So viele Linien liest eine Anfrage höchstens, danach <c>Truncated</c>. Die Grundstellung steht in jeder.</summary>
     public const int MaxLines = 300;
@@ -38,7 +39,7 @@ public class PositionCommentService(AppDbContext db, RepertoirePositionLookupSer
         var byId = found.Searched.ToDictionary(r => r.Id);
         var budget = new RepertoireLineSource.ScanBudget(Budget);
         var replay = new ReplayBudget(ReplayUnits, ct);
-        var read = new List<(int Rep, int Game, PositionCommentReader.Comment Comment, bool Info)>();
+        var read = new List<(int Rep, int Game, PositionCommentReader.Comment Comment, bool Info, bool Note)>();
         var left = MaxLines;
         // Die kleinen Repertoires zuerst, jedes höchstens mit seinem Anteil am Rest: ein großes nimmt den anderen nichts weg.
         var groups = hits.GroupBy(h => h.RepertoireId).OrderBy(g => g.Count()).ThenBy(g => g.Key).ToList();
@@ -59,15 +60,23 @@ public class PositionCommentService(AppDbContext db, RepertoirePositionLookupSer
                 share--;
                 left--;
                 var info = RepertoireChapterColors.IsInfo(section);
-                read.AddRange(PositionCommentReader.Read(section, key, replay).Select(c => (hit.RepertoireId, hit.GameIndex, c, info)));
+                read.AddRange(PositionCommentReader.Read(section, key, replay).Select(c => (hit.RepertoireId, hit.GameIndex, c, info, false)));
             }
+        }
+        // Eigene Kommentare an Kurszügen, an der ersten Linie, die dort durchkommt.
+        var hidden = await RepertoireAccess.OwnLinesHidden(db, userId).Where(id => found.Fresh.Contains(id)).ToListAsync(ct);
+        foreach (var note in await CourseNotes.LoadAsync(db, cache, groups.Where(g => !hidden.Contains(g.Key)).Select(g => (g.Key, byId[g.Key].UpdatedAt)), color, ct))
+        {
+            if (note.Note.Comment == null || note.Key != key) continue;
+            var line = groups.First(g => g.Key == note.RepertoireId).OrderBy(h => h.Ply != note.Ply).ThenBy(h => h.Ply < 0).ThenBy(h => h.GameIndex).First();
+            read.AddRange(PositionCommentReader.Read(note.Section, key, replay).Select(c => (line.RepertoireId, line.GameIndex, c, false, true)));
         }
         result.Truncated |= budget.Exhausted || replay.Exhausted;
 
         var names = await NamesAsync(read.Select(r => (r.Rep, r.Game)).ToHashSet(), ct);
         var texts = new Collected();
         foreach (var r in read.OrderBy(r => byId[r.Rep].Name, StringComparer.OrdinalIgnoreCase).ThenBy(r => r.Rep).ThenBy(r => r.Game))
-            texts.Add(r.Comment, byId[r.Rep], r.Game, names.GetValueOrDefault((r.Rep, r.Game), ("", "")),
+            texts.Add(r.Comment, byId[r.Rep], r.Game, names.GetValueOrDefault((r.Rep, r.Game), ("", "", false)), r.Note,
                 r.Comment.IsVariation ? PositionCommentKind.Variation : r.Info ? PositionCommentKind.Info : PositionCommentKind.Chapter);
         result.Comments = texts.ToDtos();
         return result;
@@ -87,16 +96,16 @@ public class PositionCommentService(AppDbContext db, RepertoirePositionLookupSer
             .Select(l => new RepertoirePositionLookupService.Hit(l.RepertoireId, l.GameIndex, 0)).ToList();
     }
 
-    private async Task<Dictionary<(int, int), (string Chapter, string Line)>> NamesAsync(HashSet<(int Rep, int Game)> lines, CancellationToken ct)
+    private async Task<Dictionary<(int, int), (string Chapter, string Line, bool Own)>> NamesAsync(HashSet<(int Rep, int Game)> lines, CancellationToken ct)
     {
         if (lines.Count == 0) return [];
         var reps = lines.Select(l => l.Rep).Distinct().ToList();
         var games = lines.Select(l => l.Game).Distinct().ToList();
         return (await db.RepertoireIndexLines.AsNoTracking()
                 .Where(l => reps.Contains(l.RepertoireId) && games.Contains(l.GameIndex))
-                .Select(l => new { l.RepertoireId, l.GameIndex, l.Chapter, l.LineName })
+                .Select(l => new { l.RepertoireId, l.GameIndex, l.Chapter, l.LineName, l.IsOwn })
                 .ToListAsync(ct))
-            .ToDictionary(l => (l.RepertoireId, l.GameIndex), l => (l.Chapter, l.LineName));
+            .ToDictionary(l => (l.RepertoireId, l.GameIndex), l => (l.Chapter, l.LineName, l.IsOwn));
     }
 
     /// <summary>Die gewünschten Abschnitte eines Repertoires, gezählt wie in <see cref="RepertoireLineSource.ParseRepertoire"/>.</summary>
@@ -124,7 +133,7 @@ public class PositionCommentService(AppDbContext db, RepertoirePositionLookupSer
         private static string Bare(string? move) => move?.Split(' ')[0].TrimStart("0123456789.".ToCharArray()).TrimEnd('!', '?', '+', '#') ?? "";
 
         public void Add(PositionCommentReader.Comment comment, RepertoirePositionLookupService.Searched rep, int game,
-            (string Chapter, string Line) name, PositionCommentKind kind)
+            (string Chapter, string Line, bool Own) name, bool note, PositionCommentKind kind)
         {
             var key = (Bare(comment.MoveBefore), comment.Text, Bare(comment.MoveAfter));
             if (!_byText.TryGetValue(key, out var entry))
@@ -137,6 +146,7 @@ public class PositionCommentService(AppDbContext db, RepertoirePositionLookupSer
                 }, []));
             place.Games.Add(game);
             var dto = place.Dto;
+            dto.Own |= rep.Owned && (note || name.Own);
             if (place.Games.Count > 1 && kind >= dto.Kind) return;
             (dto.Kind, dto.LineName, dto.GameIndex, dto.Ply) = (kind, name.Line, game, comment.Ply);
         }

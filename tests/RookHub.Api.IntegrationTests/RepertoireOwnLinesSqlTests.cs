@@ -226,6 +226,10 @@ public class RepertoireOwnLinesSqlTests(RepertoireOwnLinesSqlFixture fixture) : 
             new MergedTreeRequestDto { Fen = new Chess.ChessBoard().ToFen(), Color = "w", Include = [rep.Id] }, CancellationToken.None);
         Assert.Equal(["e4"], theirs.Moves.Select(m => m.San));
 
+        // Notiz an einem Kurszug: die Suche nach ihr in der eigenen Datei übersetzt.
+        await OwnLines(db).NoteAsync(user.Id, rep.Id, new OwnLineDto { Moves = ["e4"], Color = "w", Supplement = true }, new OwnLineNoteDto { Sign = "!" });
+        Assert.Equal("!", Assert.Single((await TreeAsync(user.Id, null)).Moves.Single(m => m.San == "e4").Marks).Sign);
+
         var training = new RepertoireTrainingService(db);
         Assert.True(await training.PatchDecisionsAsync(friend.Id, rep.Id, new() { ["w|a"] = "e2e4 d2d4" }));
         Assert.Equal("e2e4 d2d4", (await training.GetAllDecisionsAsync(friend.Id))[rep.Id].Choices["w|a"]);

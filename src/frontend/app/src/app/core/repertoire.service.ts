@@ -139,6 +139,8 @@ export interface PositionCommentPlace {
   repertoireId: number;
   repertoireName: string;
   shared: boolean;
+  /** Selbst geschrieben, steht in den Ergänzungen. */
+  own?: boolean;
   chapter: string;
   /** Die erste Linie des Kapitels mit diesem Text, `gameIndex`/`ply` wie bei `RepertoireLineMatch`. */
   lineName: string;

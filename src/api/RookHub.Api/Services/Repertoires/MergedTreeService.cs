@@ -1,5 +1,6 @@
 using Chess;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs.Repertoires;
 using RookHub.Api.Exceptions;
@@ -22,11 +23,13 @@ public class MergedTreeService
 {
     private readonly AppDbContext _db;
     private readonly RepertoireIndexReadiness _readiness;
+    private readonly IMemoryCache? _cache;
     /// <summary>Geteilte Repertoires, deren eigene Linien der Besitzer für sich behält; je Anfrage gesetzt.</summary>
     private List<int> _ownHidden = [];
 
-    public MergedTreeService(AppDbContext db, RepertoirePositionIndexer indexer)
+    public MergedTreeService(AppDbContext db, RepertoirePositionIndexer indexer, IMemoryCache? cache = null)
     {
+        _cache = cache;
         _db = db;
         _readiness = new RepertoireIndexReadiness(db, indexer);
     }
@@ -106,6 +109,10 @@ public class MergedTreeService
         var order = readable.Select((r, i) => (r.Row.Id, i)).ToDictionary(r => r.Id, r => r.i);
         var marks = (await MarksAsync(from, fresh.ToList(), filter.RepertoiresWithOwnColors, ct))
             .Where(m => filter.Matches(m.RepertoireId, m.Chapter, m.Color)).ToLookup(m => m.Uci);
+        // Die eigenen Zeichen an Kurszügen stehen nicht im Index.
+        var noted = (await CourseNotes.LoadAsync(_db, _cache, readable.Where(r => fresh.Contains(r.Row.Id) && !_ownHidden.Contains(r.Row.Id))
+                .Select(r => (r.Row.Id, r.Row.UpdatedAt)), color, ct))
+            .Where(n => n.From == from && (n.Note.Sign ?? n.Note.Evaluation) != null).ToLookup(n => n.Uci);
         foreach (var s in successors)
         {
             var rows = hits[s.Hash].ToList();
@@ -129,7 +136,12 @@ public class MergedTreeService
                 Transposition = sources.All(r => r.Transposition),
                 VariationOnly = rows.All(r => r.Mainline == 0),
                 Repertoires = sources,
-                Marks = marks[s.Uci].GroupBy(m => (m.Sign, m.Evaluation))
+                Marks = marks[s.Uci].Select(m => (m.RepertoireId, m.Sign, m.Evaluation))
+                    // Nur solange das Repertoire den Zug noch hat.
+                    .Concat(noted[s.Uci].Where(n => rows.Any(r => r.RepertoireId == n.RepertoireId)).Select(n => (n.RepertoireId,
+                        Sign: (byte)(n.Note.Sign == null ? 0 : MoveSignNags.Signs[n.Note.Sign]),
+                        Evaluation: (byte)(n.Note.Evaluation == null ? 0 : MoveSignNags.Evaluations[n.Note.Evaluation]))))
+                    .GroupBy(m => (m.Sign, m.Evaluation))
                     .Select(g => new MergedTreeMarkDto
                     {
                         Sign = MoveSignNags.ValueOf(MoveSignNags.Signs, g.Key.Sign),
