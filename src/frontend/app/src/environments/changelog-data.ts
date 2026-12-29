@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.228.1', date: '2026-12-29', changes: [
+      {
+        en: 'Catalog on phones: video length and owner sit below the name, with the button next to them instead of jumping to a third line.',
+        de: 'Katalog am Handy: Videolänge und Besitzer stehen unter dem Namen, der Knopf daneben statt in einer dritten Zeile.',
+      },
+    ],
+  },
+  {
     version: '1.228.0', date: '2026-12-29', changes: [
       {
         en: 'Catalog: each course and repertoire now shows how much video comes with it, for example “3 h 20 min”. On phones the name gets a line of its own.',

@@ -248,13 +248,20 @@ export function videoDuration(seconds: number | null | undefined): VideoDuration
       color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .item-video mat-icon { font-size: 18px; width: 18px; height: 18px; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-    /* Am Handy steht der Name in einer eigenen Zeile (umbrechend), Videolänge, Besitzer und Knopf darunter — sonst
-       bliebe neben vier Angaben kein Platz für den Namen. */
+    /* Am Handy steht der Name in einer eigenen Zeile (umbrechend); darunter links Videolänge und Besitzer untereinander,
+       rechts der Knopf — neben vier Angaben bliebe sonst kein Platz für den Namen, und der Knopf spränge je nach Länge
+       der Angaben in eine dritte Zeile. */
     @media (max-width: 599px) {
-      .item-row { flex-wrap: wrap; row-gap: 4px; }
-      .item-name { flex-basis: calc(100% - 36px); white-space: normal; overflow-wrap: anywhere; }
-      .item-name + .item-video, .item-name + .item-owner { margin-left: 36px; }
-      .item-row > a, .item-row > button, .item-row > mat-chip { margin-left: auto; }
+      .item-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px; }
+      .item-name { grid-column: 2 / 4; white-space: normal; overflow-wrap: anywhere; }
+      .item-video { grid-column: 2; grid-row: 2; }
+      .item-owner { grid-column: 2; grid-row: 3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .item-name + .item-owner { grid-row: 2 / 4; }
+      .item-row > a, .item-row > button, .item-row > mat-chip { grid-column: 3; grid-row: 2 / 4; justify-self: end; }
+    }
+    /* Sehr schmal: der Knopf bekommt seine eigene Zeile, sonst reicht der Platz nicht für die Videolänge. */
+    @media (max-width: 359px) {
+      .item-row > a, .item-row > button, .item-row > mat-chip { grid-column: 2 / 4; grid-row: 4; margin-top: 4px; }
     }
     mat-chip mat-icon { font-size: 16px; width: 16px; height: 16px; }
   `],
