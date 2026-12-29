@@ -40,7 +40,7 @@ import { IconLabelDirective } from '../icon-label/icon-label.directive';
   styles: [`
     :host { display: contents; }
     button { flex: none; --mat-icon-button-state-layer-size: 44px; }
-    @media (pointer: coarse) { button { --mat-icon-button-state-layer-size: 48px; } }
+    @media (pointer: coarse) and (min-width: 360px) { button { --mat-icon-button-state-layer-size: 48px; } }
   `],
 })
 export class MoveNavComponent {

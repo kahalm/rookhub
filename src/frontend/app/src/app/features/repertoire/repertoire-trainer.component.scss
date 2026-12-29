@@ -66,8 +66,12 @@
     .steps { gap: 4px; }
     .reading-switch, .comments-toggle { flex: none; }
     .reading-switch[aria-pressed='true'], .comments-toggle[aria-pressed='true'] { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
-    /* Platz für zwei Schalter wie in der Leseansicht: die Pfeile stehen in beiden gleich. */
-    .switches { min-width: 80px; }
+    /* Platz für drei Schalter wie in der Leseansicht: die Pfeile stehen in beiden gleich. */
+    .switches { min-width: 120px; }
+    @media (max-width: 359.98px) {
+      .steps { gap: 0; }
+      .board-nav { display: flex; flex-wrap: wrap; justify-content: center; }
+    }
     app-reading-view { --reading-board: var(--trainer-board); --reading-gap: 8px; }
     @media (max-width: 899.98px) {
       /* d4-rk-trainer-titel-handy-gekuerzt: unter 900 px nur der Name — „Repertoire-Trainer“ visuell versteckt. */
