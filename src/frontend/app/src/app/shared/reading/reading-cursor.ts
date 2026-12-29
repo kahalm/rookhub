@@ -48,6 +48,11 @@ export class ReadingCursor {
   private readonly ownParts = signal<readonly CommentPart[] | null>(null);
   readonly own = computed(() => this.parts() === this.ownParts() ? this.inComment() : null);
 
+  /** Weitere Kommentare vor dem ersten Zug, die außerhalb des Lesetextes stehen; ihre Varianten kommen dort zuerst. */
+  readonly lead = signal<readonly (readonly CommentPart[])[]>([]);
+  /** Man steht nicht in der Hauptlinie. */
+  readonly away = computed(() => !!this.preview() || this.lineId() !== 0);
+
   readonly line = computed(() => this.lines()[this.lineId()] ?? EMPTY);
   readonly move = computed(() => this.line().moves[this.index()] ?? null);
   readonly atStart = computed(() => this.lineId() === 0 && this.index() < 0);
@@ -88,7 +93,8 @@ export class ReadingCursor {
     return parts;
   }
 
-  load(lines: readonly ReadingLine[], index = -1): void {
+  load(lines: readonly ReadingLine[], index = -1, lead: readonly (readonly CommentPart[])[] = []): void {
+    this.lead.set(lead);
     this.lines.set(lines.length ? lines : [EMPTY]);
     this.goTo(0, index);
   }
@@ -179,8 +185,8 @@ export class ReadingCursor {
   }
 
   private variantsAt(by: CommentSplitter, { line, index }: Place): Variant[] {
-    const l = this.lines()[line], parts = this.partsAt(by, line, index);
-    return [...commentLines(parts).map(moves => ({ moves, parts })), ...(index < 0 ? l.loose : l.moves[index]?.alternatives ?? []).map(id => ({ id }))];
+    const l = this.lines()[line], texts = [...(line === 0 && index < 0 ? this.lead() : []), this.partsAt(by, line, index)];
+    return [...texts.flatMap(parts => commentLines(parts).map(moves => ({ moves, parts }))), ...(index < 0 ? l.loose : l.moves[index]?.alternatives ?? []).map(id => ({ id }))];
   }
 
   /** Die Variante, in der man steht, unter ihren Geschwistern; `at` -1 = in keiner. */
@@ -216,7 +222,7 @@ export class ReadingCursor {
 
   /** Für das zweite Brett. */
   variation(by: CommentSplitter): VariationView {
-    const { place, all, at } = this.variant(by), away = !!this.preview() || !!this.lineId(), first = all[0], m = away ? this.move() : this.lines()[0].moves[place.index];
+    const { place, all, at } = this.variant(by), away = this.away(), first = all[0], m = away ? this.move() : this.lines()[0].moves[place.index];
     const main = this.lines()[0], idle = away || !first ? null : 'id' in first ? this.lines()[first.id].startFen
       : startOf(first.moves, [main.startFen, ...main.moves.map(x => x.fen)]) ?? this.position().fen;
     return { position: away ? this.position() : null, idle, count: all.length, n: at + 1, move: this.part()?.move ?? (this.preview() || !m ? '' : moveLabel(m)), atEnd: this.atEnd(), own: this.own(), part: this.part() };

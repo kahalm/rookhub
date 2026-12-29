@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, input, linkedSignal, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -11,6 +11,7 @@ import { BoardTapComponent } from '../../../shared/move-nav/board-tap.component'
 import { MoveNavComponent } from '../../../shared/move-nav/move-nav.component';
 import { ChessBoardComponent } from '../../../shared/pgn-viewer/chess-board.component';
 import type { ParsedGame } from '../../../shared/pgn-viewer/pgn-parser';
+import { showCalmly } from '../../../shared/reading/calm-scroll';
 import { CommentPartsComponent } from '../../../shared/reading/comment-parts.component';
 import { ReadingCursor } from '../../../shared/reading/reading-cursor';
 import { ReadingMovesComponent } from '../../../shared/reading/reading-moves.component';
@@ -47,6 +48,8 @@ export class ForkOptionComponent {
   readonly choose = output<void>();
   readonly keepLine = output<{ line: ParsedGame; learn: boolean }>();
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
   readonly split = splitLineComment;
   readonly lineLabel = lineLabel;
 
@@ -78,7 +81,14 @@ export class ForkOptionComponent {
   constructor() {
     effect(() => {
       const { line, ply } = this.at();
-      this.cursor().load(readingFrom(line, this.rawOf()(line), ply + 1), this.toReply() ? 0 : -1);
+      this.cursor().load(readingFrom(line, this.rawOf()(line), ply + 1), this.toReply() ? 0 : -1, this.comments());
+    });
+    // Mit den Tasten in eine Variante des Kommentars: sie steht ganz und sichtbar da.
+    effect(() => {
+      const c = this.cursor();
+      if (!c.part() || !this.comments().includes(c.parts())) return;
+      this.unfolded.set(true);
+      afterNextRender(() => { const active = this.host.querySelector<HTMLElement>('.comments .cmt-move.active'); if (active) showCalmly(active); }, { injector: this.injector });
     });
   }
 

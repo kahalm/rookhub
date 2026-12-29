@@ -210,7 +210,9 @@ export class ReadingMovesComponent {
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const injector = inject(Injector), destroyRef = inject(DestroyRef);
-    const show = () => { const active = host.querySelector<HTMLElement>('.cmt-move.active') ?? host.querySelector<HTMLElement>('.m.active'); if (active) showCalmly(active, host); };
+    // Der gezeigte Zug steht in einem Kommentar außerhalb dieses Textes.
+    const elsewhere = () => this.cursor().lead().includes(this.cursor().parts()) && !!this.cursor().part();
+    const show = () => { const active = host.querySelector<HTMLElement>('.cmt-move.active') ?? (elsewhere() ? null : host.querySelector<HTMLElement>('.m.active')); if (active) showCalmly(active, host); };
     effect(() => {
       this.cursor().lineId();
       this.cursor().index();

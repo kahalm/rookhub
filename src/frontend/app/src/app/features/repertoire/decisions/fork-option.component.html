@@ -20,7 +20,7 @@
     </div>
     @if (comments().length) {
       <div class="comments" [class.short]="long() && !unfolded()">
-        @for (text of comments(); track $index) { <p><app-comment-parts [parts]="text" [active]="c.part()" (pick)="c.show($event)" /></p> }
+        @for (text of comments(); track $index) { <p><app-comment-parts [parts]="text" [active]="c.part()" (pick)="c.show($event, { parts: text, line: 0, index: -1 })" /></p> }
       </div>
       @if (long()) { <button mat-button class="unfold" [attr.aria-expanded]="unfolded()" (click)="unfolded.set(!unfolded())">{{ (unfolded() ? 'common.showLess' : 'repertoire.decisions.wholeComment') | translate }}</button> }
     } @else { <p class="quiet">{{ 'repertoire.decisions.noComment' | translate }}</p> }

@@ -8,6 +8,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { ParsedGame, parsePgnTextWithSource } from '../../shared/pgn-viewer/pgn-parser';
+import { readingKey } from '../../shared/reading/reading-keys';
 import { ReadingCursor } from '../../shared/reading/reading-cursor';
 import { readingOf } from '../../shared/reading/reading.util';
 import { ReadingViewComponent } from '../../shared/reading/reading-view.component';
@@ -172,8 +173,12 @@ export class SharedLineComponent implements OnInit {
   @HostListener('window:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {
     if (!isBoardHotkey(event)) return;
-    if (event.key === 'ArrowUp' && this.games.length > 1) { event.preventDefault(); this.pickLine(this.index - 1); }
-    else if (event.key === 'ArrowDown' && this.games.length > 1) { event.preventDefault(); this.pickLine(this.index + 1); }
+    const by = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+    if (!by || this.games.length < 2) return;
+    // Varianten gehen vor wie überall; die Linie wechselt nur, wer in keiner steht.
+    if (this.reading.away()) return;
+    event.preventDefault();
+    if (!readingKey(event.key, this.reading, splitLineComment)) this.pickLine(this.index + by);
   }
 
   /** Linie eines geteilten Kapitels wählen (außerhalb des Bereichs: nichts). */

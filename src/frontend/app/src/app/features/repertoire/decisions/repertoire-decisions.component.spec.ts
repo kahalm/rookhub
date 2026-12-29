@@ -108,6 +108,25 @@ describe('Seite „Entscheidungen“', () => {
     expect(c.cursors()[0].move()?.san).toBe('d6');
   });
 
+  it('Tasten für Varianten wie beim Lernen: ↓ in den Kommentar zum Zug, ←/→ bleiben darin, Esc zurück', async () => {
+    const pgn = [game('Haupt', '1. e4 e5 2. Nf3 {Besser als 2. Bc4 Nf6 3. d3 oder 2. d4 exd4.} Nc6 3. Bb5 {Oder 3. Bc4 Bc5.}'), game('Wien', '1. e4 e5 2. Nc3 Bc5 3. f4')].join('\n');
+    const c = await open('?at=' + encodeURIComponent(KEY), null, pgn), cursor = c.cursors()[0];
+    const key = (k: string) => { const e = new KeyboardEvent('keydown', { key: k, cancelable: true }); window.dispatchEvent(e); harness.detectChanges(); return e.defaultPrevented; };
+    const shown = () => all('.cmt-move.active').map(b => b.textContent!.trim());
+    expect([key('ArrowUp'), key('Escape')]).withContext('ohne Variante bleiben sie der Seite').toEqual([false, false]);
+    expect([key('ArrowDown'), shown().length, cursor.preview()?.lastMove]).toEqual([true, 1, ['f1', 'c4']]);
+    key('ArrowRight');
+    expect(cursor.preview()?.lastMove).toEqual(['g8', 'f6']);
+    key('ArrowDown');
+    expect(cursor.preview()?.lastMove).withContext('zweite Variante').toEqual(['d2', 'd4']);
+    expect([key('Escape'), cursor.preview(), cursor.index()]).toEqual([true, null, -1]);
+    key('ArrowRight'); key('ArrowRight');
+    expect(cursor.move()?.san).toBe('Bb5');
+    key('ArrowDown');
+    expect(cursor.preview()?.lastMove).withContext('im Lesetext darunter').toEqual(['f1', 'c4']);
+    expect(c.cursors()[1].preview()).withContext('nur die Karte, die dran ist').toBeNull();
+  });
+
   it('Handy: Bretter als Reiter, nur die gewählte Karte, und die füllt ihren Platz', async () => {
     spyOn(window, 'matchMedia').and.callFake((q: string) => ({ matches: q === PHONE_QUERY, media: q, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList);
     await open('?at=' + encodeURIComponent(KEY));

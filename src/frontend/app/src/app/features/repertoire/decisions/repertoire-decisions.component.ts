@@ -17,8 +17,10 @@ import { ChessBoardComponent } from '../../../shared/pgn-viewer/chess-board.comp
 import { ParsedGame, exceedsSyncLimits, parsePgnTextWithSource } from '../../../shared/pgn-viewer/pgn-parser';
 import { parsePgnTextParallel } from '../../../shared/pgn-viewer/pgn-parse-pool';
 import { ReadingCursor } from '../../../shared/reading/reading-cursor';
+import { readingKey } from '../../../shared/reading/reading-keys';
 import { TrainColor, chapterColorsOf, mergeChapterColorsFromServer, storeRepertoireColor } from '../../../shared/repertoire/repertoire-color.util';
 import { StockfishService } from '../../puzzles/stockfish.service';
+import { splitLineComment } from '../reading-comment.util';
 import { uniqueLines } from '../learn-chapters';
 import { isInfoLineGame } from '../repertoire-info-line.util';
 import { prettyMoveLabel } from '../repertoire-move-format.util';
@@ -228,10 +230,7 @@ export class RepertoireDecisionsComponent {
   onKey(e: KeyboardEvent): void {
     const cursor = this.cursors()[this.front()];
     if (!cursor || !isBoardHotkey(e, this.element.nativeElement) || (e.target as Element | null)?.closest?.('[role=tablist], mat-select')) return;
-    const act: Record<string, () => void> = { ArrowLeft: () => cursor.previous(), ArrowRight: () => cursor.next(), Home: () => cursor.first(), End: () => cursor.last() };
-    if (!act[e.key]) return;
-    e.preventDefault();
-    act[e.key]();
+    if (readingKey(e.key, cursor, splitLineComment)) e.preventDefault();
   }
 
   tabKey(e: KeyboardEvent, i: number): void {

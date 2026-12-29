@@ -20,6 +20,7 @@ import { BoardArrow, ChessBoardComponent } from '../pgn-viewer/chess-board.compo
 import type { MoveTaker } from './own-moves.component';
 import { ReadingCommentComponent } from './reading-comment.component';
 import { ReadingCursor } from './reading-cursor';
+import { readingKey } from './reading-keys';
 import { ReadingMovesComponent } from './reading-moves.component';
 import { CommentSplitter, moveLabel } from './reading.util';
 import { VariationBoardComponent, VariationStep } from './variation-board.component';
@@ -344,10 +345,8 @@ export class ReadingViewComponent {
     if (!isBoardHotkey(event, this.host)) return;
     const c = this.cursor(), engine = this.engine();
     if (event.key.toLowerCase() === 'e' && engine) { event.preventDefault(); this.toggleEngine(engine); return; }
-    const action = { ArrowLeft: () => c.previous(), ArrowRight: () => c.next(), Home: () => c.first(), End: () => c.last(),
-      ArrowDown: () => c.down(this.split()), ArrowUp: () => c.up(this.split()), Escape: () => !this.inDialog && c.out() }[event.key];
-    // Ohne Variante rollt ↓/↑ wie gewohnt.
-    if (action && action() !== false) event.preventDefault();
+    if (event.key === 'Escape' && this.inDialog) return;
+    if (readingKey(event.key, c, this.split())) event.preventDefault();
   }
 }
 
