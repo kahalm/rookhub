@@ -4949,8 +4949,8 @@
       "deleteFailed": "Der Eintrag konnte nicht gelöscht werden."
     },
     "star": {
-      "add": "Stellung mit Stern markieren (S)",
-      "remove": "Stern entfernen (S)",
+      "add": "Stellung mit Stern markieren (*)",
+      "remove": "Stern entfernen (*)",
       "start": "Start",
       "jumps": "Markierte Stellungen"
     },

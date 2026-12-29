@@ -3697,8 +3697,8 @@
       "deleteFailed": "A bejegyzést nem sikerült törölni."
     },
     "star": {
-      "add": "Állás megjelölése csillaggal (S)",
-      "remove": "Csillag eltávolítása (S)",
+      "add": "Állás megjelölése csillaggal (*)",
+      "remove": "Csillag eltávolítása (*)",
       "start": "Kezdet",
       "jumps": "Megjelölt állások"
     },

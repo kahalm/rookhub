@@ -4949,8 +4949,8 @@
       "deleteFailed": "The entry could not be deleted."
     },
     "star": {
-      "add": "Star this position (S)",
-      "remove": "Remove the star (S)",
+      "add": "Star this position (*)",
+      "remove": "Remove the star (*)",
       "start": "Start",
       "jumps": "Starred positions"
     },
