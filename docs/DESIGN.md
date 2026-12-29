@@ -1580,6 +1580,10 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 - Material 22 (M3, Azure), dunkel als Vorgabe, `ThemeService` (3.1). Navbar (`shell/navbar.component.ts`, Messung in `shared/navbar/nav-edge.ts`): ≤ 768 px
   Hamburger; abgemeldet ≤ 480 px nur „Anmelden“ und ☰ (0.740.0). Fußzeile (`shared/app-footer/`) bleibt auf
   kurzen Seiten unten; Links ≥ 44 px.
+- **Katalog** `/catalog` (1.228.0): eine Zeile je Kurs bzw. Repertoire: Symbol, Name, Videolänge (Symbol `smart_display` +
+  „45 min“ / „3 h 20 min“, leise, nur wenn es Videos gibt; Tooltip und Vorleser nennen die Zahl der Videos), Besitzer, Knopf.
+  Unter 600 px steht der Name in einer eigenen Zeile und bricht um; darunter links Videolänge und Besitzer untereinander, rechts
+  der Knopf. Unter 360 px bekommt der Knopf eine eigene Zeile (1.228.1).
 - **Jahresrückblick** `/year-review`, `/year/:token` (1.158.0, Doku `docs/frontend/jahresrueckblick.md`): **Ausnahme** von 3.1/3.2 nur für die
   Folien selbst — schwarzer Grund, feste Farben (Orange `#f58a1f`, Rot, Grün, Blau, Creme), Barlow Condensed, Noto Serif mit
   japanischen Überschriften als Zierde, in hell und dunkel gleich. Alles drumherum (Kopf, Knöpfe, Dialog, Link) ist normales RookHub.
@@ -2760,6 +2764,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-28 | offen | RookHub, Repertoire-Trainer (8.1): Alternativen in der Kopfzeile in der Reihenfolge des Repertoires statt nach Zahl der Linien; nicht gelernte eigene Alternativen blasser dahinter | Nach Zahl sortiert sah es aus, als liefe das Lernen durcheinander | Wunsch User 28.12. |
 | 2026-12-28 | offen | RookHub, Repertoire-Trainer, Lernen (8.1): Kopfzeile mit Weg und Alternativen (Kreis statt Zahl), darunter Züge und Kommentare als ein Lesetext; jede Portion wird erst im eigenen Tempo gelesen, dann gespielt; am Handy fester Rahmen | Mehr Text auf derselben Fläche, die Alternativen gehören zu Kapitel und Linie, Kapitelnamen sagen oft nichts | Entwurf A, Wunsch User 28.12. |
 | 2026-12-29 | offen | RookHub: Tasten in der Übersicht einstellbar, Rückfrage bei belegter Taste in der Zeile, Hinweise nennen die geltende Taste (5.6) | Eigene Tasten waren gewünscht; ein Hinweis mit alter Taste führt in die Irre | #89 |
+| 2026-12-29 | 1.228.1 | RookHub, Katalog unter 600 px: Videolänge und Besitzer untereinander links, Knopf rechts daneben; unter 360 px Knopf in eigener Zeile (8.1) | Der Knopf sprang je nach Länge der Angaben in eine dritte Zeile | Bildprüfung nach 1.228.0, Claude |
+| 2026-12-29 | 1.228.0 | RookHub, Katalog: Videolänge je Kurs als leise Angabe mit Symbol neben dem Namen; unter 600 px Name in eigener Zeile, Angaben und Knopf darunter (8.1) | Vor dem Anfordern sehen, wie viel Video dabei ist; mit einer vierten Angabe blieb am Handy kein Platz für den Namen | Nutzerwunsch 29.12. |
 | 2026-12-27 | 1.226.0 | Turnierseite: geteilte Turniere bekommen eine Vorschaukarte mit Name, Termin, Ort und Bedenkzeit, „Nicht mehr ausgeschrieben“ als rote Marke (8.2) | Der Link zeigte ein leeres Brett, das nichts über das Turnier sagt | TODO G4, Claude |
 | 2026-12-27 | 1.225.0 · Woodpecker | Zyklus mit vertauschten Farben: Schalter am Start, ⋮-Eintrag für jeden zweiten Zyklus, Hinweis in Karte, Tabelle, Kachel und Löser; Kommentar nur zusammen mit der Originalstellung (5.12, 8.1) | Kommentare nennen Felder und Farben der Vorlage, neben dem gespiegelten Brett wären sie falsch | Issue 36 |
 | 2026-12-28 | offen | RookHub, Repertoire-Trainer: Lernen und Leseansicht im selben Gerüst, eine Leiste unter dem Brett, Alternativen überall als Pillen (8.1) | Beim Umschalten sprangen Brett, Kommentar und Hauptknopf, und dieselben Dinge sahen verschieden aus | Issue #88 |

@@ -402,6 +402,11 @@
     "requestFailed": "Request failed.",
     "pending": "Requested",
     "open": "Open",
+    "videoMin": "{{m}} min",
+    "videoH": "{{h}} h",
+    "videoHm": "{{h}} h {{m}} min",
+    "videos": "{{count}} videos",
+    "videosOne": "1 video",
     "type": {
       "course": "Course",
       "repertoire": "Repertoire"

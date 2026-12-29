@@ -31,6 +31,11 @@ public class CatalogItemDto
     public string Name { get; set; } = string.Empty;
     /// <summary>"none" (noch nicht angefordert) / "pending" (angefordert) / "shared" (bereits freigegeben).</summary>
     public string Status { get; set; } = "none";
+    /// <summary>Zahl der Videos, die der Besitzer zu diesem Kurs bzw. Repertoire gesichert hat (0 = keine). Wer den Eintrag
+    /// freigegeben bekommt, sieht genau diese Videos.</summary>
+    public int VideoCount { get; set; }
+    /// <summary>Gesamtlänge dieser Videos in Sekunden (gerundet).</summary>
+    public int VideoSeconds { get; set; }
 }
 
 public class CatalogRequestInputDto
