@@ -13,6 +13,7 @@ export interface TrainerKeyActions {
   reviewEngineAvailable: boolean;
   toggleReviewEngine(): void;
   analysisLink: string | null;
+  treeLink: string | null;
   reading: TrainerReading;
   toggleReading(): void;
   peek: TrainerPeek;
@@ -22,7 +23,7 @@ export interface TrainerKeyActions {
 
 /** Leertaste/Enter = „Weiter" (wie Klick/Tippen); „h" = Tipp, „s" = Linie überspringen, „p" = Linie pausieren,
  *  „k" = Kommentare zeigen an/aus; nach einem Fehlzug „m" = Mausrutscher, „l" = Lösung zeigen (beim Lernen: Zug zeigen); bei fertiger Linie „e" = Engine,
- *  „a" = Analysebrett; „r" = Leseansicht (offen gehören ihr Pfeile und „e");
+ *  „a" = Analysebrett; „b" = Stellung im Baum; „r" = Leseansicht (offen gehören ihr Pfeile und „e");
  *  beim Ansehen einer anderen Stellung blättern die Pfeile, Leertaste/Enter/Esc = zurück;
  *  ←/→/Pos1/Ende wie die Leiste unter dem Brett ({@link TrainerSteps}). */
 export function handleTrainerKey(e: KeyboardEvent, s: TrainerSession, page: TrainerKeyActions): void {
@@ -32,9 +33,9 @@ export function handleTrainerKey(e: KeyboardEvent, s: TrainerSession, page: Trai
 
 /** `true`, wenn die Taste etwas bewirkt hat. */
 function press(key: string, s: TrainerSession, page: TrainerKeyActions): boolean {
-  if (page.peek.isOpen && !['s', 'p', 'k', 'r'].includes(key)) return pressPeek(key, page);
+  if (page.peek.isOpen && !['s', 'p', 'k', 'r', 'b'].includes(key)) return pressPeek(key, page);
   const reading = page.reading.isOpen;
-  if (reading && !['s', 'p', 'a', 'r', ' ', 'Spacebar', 'Enter'].includes(key)) return false;
+  if (reading && !['s', 'p', 'a', 'b', 'r', ' ', 'Spacebar', 'Enter'].includes(key)) return false;
   switch (key) {
     case 'r': return page.reading.available && (page.toggleReading(), true);
     case 'ArrowLeft': return page.steps.back();
@@ -53,6 +54,10 @@ function press(key: string, s: TrainerSession, page: TrainerKeyActions): boolean
     case 'a':
       if (!s.canReview || !page.analysisLink) return false;
       window.open(page.analysisLink, '_blank', 'noopener');
+      return true;
+    case 'b':
+      if (!page.treeLink) return false;
+      window.open(page.treeLink, '_blank', 'noopener');
       return true;
     case ' ': case 'Spacebar': case 'Enter':
       if (reading && s.phase !== 'LINE_DONE') { page.toggleReading(); return true; }

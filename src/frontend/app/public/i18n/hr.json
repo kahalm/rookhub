@@ -38,6 +38,7 @@
     "playMove": "Odigraj ovaj potez",
     "playSelf": "Sada odigraj",
     "showMove": "Prikaži potez",
+    "showInTree": "Prikaži poziciju u stablu",
     "branchLearned": "naučeno {{learned}} od {{lines}}",
     "branchOutside": "Trenutačno se ne uči · naučeno {{learned}} od {{lines}}",
     "noComment": "Nema komentara uz ovaj potez.",

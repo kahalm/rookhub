@@ -576,6 +576,10 @@
         <mat-icon>menu_book</mat-icon>
       </button>
     }
+    @if (treeLink; as link) {
+      <a mat-icon-button class="to-tree" [href]="link" target="_blank" rel="noopener" aria-keyshortcuts="B" [attr.aria-label]="'repertoireTrainer.showInTree' | translate"
+         [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.showInTree' | translate), key: 'B' }"><mat-icon>account_tree</mat-icon></a>
+    }
   </ng-template>
 
   <!-- Nach der Stellungs-Sitzung: nächstes Repertoire, nach dem letzten zurück zum Gesamtbaum. -->

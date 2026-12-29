@@ -43,6 +43,8 @@ import { LearnTextCursor, LineReadings } from './repertoire-trainer-text';
 import { LearnChapter, learnChapters, uniqueLines, withoutChapters } from './learn-chapters';
 import { openLearnChaptersDialog } from './learn-chapters-dialog.component';
 import { linesInChapter } from './repertoire-trainer.util';
+import { movesParam } from './merged-tree/merged-tree.util';
+import { pathInLine, pathInReading } from './shown-path';
 import { ForkNote, forkNotes } from './decisions/fork-notes';
 import { DecisionScope, Fork, NO_DECISIONS, RepertoireDecisions, forkKey, repertoireForks } from './decisions/repertoire-decisions';
 import { LineBranchesComponent } from './line-branches.component';
@@ -519,6 +521,20 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   }
 
   /** Die gespielte Linie im Analysebrett (neuer Tab): Ausgangsstellung + Züge als UCI, Brett aus Sicht der Trainingsfarbe. */
+  private treeOf: { line: ParsedGame; fen: string; link: string | null } | null = null;
+  /** Die gezeigte Stellung im Baum, nur dieses Repertoire. Wie die Leseansicht nicht mitten im Abfragen: der Baum zeigt die Lösung. */
+  get treeLink(): string | null {
+    const line = this.shownLine, reading = this.reading.isOpen;
+    if (!line || this.offlineSession || !(reading || this.reading.available)) return null;
+    const fen = reading ? this.reading.cursor.position().fen : this.fen;
+    if (this.treeOf?.line !== line || this.treeOf.fen !== fen) {
+      const sans = reading ? pathInReading(this.reading.cursor) : pathInLine(line, fen, this.s.currentPly, this.peek.commentMove, this.peek.commentParts);
+      const query = sans && new URLSearchParams({ moves: movesParam(sans), color: this.colorOf(line), only: `${this.repertoireId}` });
+      this.treeOf = { line, fen, link: query && `/repertoires/tree?${query}` };
+    }
+    return this.treeOf.link;
+  }
+
   get analysisLink(): string | null {
     const line = this.s.currentLine;
     if (!line) return null;

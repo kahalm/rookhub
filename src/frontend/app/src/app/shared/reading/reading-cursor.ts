@@ -19,6 +19,8 @@ export class ReadingCursor {
 
   /** Der angetippte Zug im Kommentar, für die Hervorhebung. */
   readonly part = signal<CommentPart | null>(null);
+  /** Alle Teile des Kommentars, aus dem {@link part} stammt. */
+  readonly parts = signal<readonly CommentPart[]>([]);
 
   readonly line = computed(() => this.lines()[this.lineId()] ?? EMPTY);
   readonly move = computed(() => this.line().moves[this.index()] ?? null);
@@ -68,10 +70,11 @@ export class ReadingCursor {
   }
 
   /** Zug aus einem Kommentar zeigen; `at` = alle Teile des Kommentars und der Zug, hinter dem er steht. */
-  show(part: CommentPart, _at?: { parts: readonly CommentPart[]; index: number }): void {
+  show(part: CommentPart, at?: { parts: readonly CommentPart[]; index: number }): void {
     if (!part.fen || !part.from || !part.to) return;
     this.preview.set({ fen: part.fen, lastMove: [part.from, part.to], arrows: part.arrows ?? [] });
     this.part.set(part);
+    this.parts.set(at?.parts ?? []);
   }
 
   next(): void { this.goTo(this.lineId(), this.index() + 1); }

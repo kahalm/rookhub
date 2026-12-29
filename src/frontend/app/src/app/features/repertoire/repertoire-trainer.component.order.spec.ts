@@ -657,6 +657,27 @@ describe('RepertoireTrainerComponent — Reihenfolge der Linien (0.996.0)', () =
       expect(white(c)).toBe('Nur Nc3,Haupt');
     });
 
+    it('Stellung im Baum: was auf dem Brett steht, auch in Varianten und Kommentarzügen; beim Abfragen erst am Ende', () => {
+      const pgn = line('Haupt', '1. e4 {Nach 1...c5 2.Nf3 d6 wird es sizilianisch.} e5 2. Nf3 (2. f4 exf4 3. Bc4) 2... Nc6 3. Bb5');
+      const link = (x: RepertoireTrainerComponent) => { const q = x.treeLink && new URL(x.treeLink, 'http://x').searchParams; return q && [q.get('moves'), q.get('color'), q.get('only')].join(' '); };
+      const { c } = start(null, { pgn });
+      c.reading.open();
+      const cursor = c.reading.cursor;
+      cursor.goTo(0, 2);
+      expect(link(c)).toBe('e4,e5,Nf3 w 1');
+      cursor.goTo(1, 2);
+      expect(link(c)).toBe('e4,e5,f4,exf4,Bc4 w 1');
+      cursor.goTo(0, 0);
+      const parts = c.commentParts(0), d6 = parts.find(p => p.move === 'd6')!;
+      cursor.show(d6, { parts, index: 0 });
+      expect(link(c)).toBe('e4,c5,Nf3,d6 w 1');
+      c.reading.close();
+      expect(link(c)).toBe('e4 w 1');
+      const quiz = make({ pgn, states: [{ ...due('A', 1), lineKey: lineKeyFromSans(['e4', 'e5', 'Nf3', 'Nc6', 'Bb5']) }], config: config('repertoire') }).c;
+      expect(white(quiz)).toBe('Haupt');
+      expect(quiz.treeLink).toBeNull();
+    });
+
     it('beim Abfragen gilt dasselbe, ein ausdrücklich gewähltes Kapitel geht vor', () => {
       const states = [['e4', 'e5', 'Nf3', 'Nc6', 'Bb5'], ['e4', 'e5', 'Nc3', 'Bc5', 'Nf3', 'd6', 'Bc4'], ['e4', 'e5', 'Nc3', 'Nc6', 'f4']].map(s => due('A', 1, { lineKey: lineKeyFromSans(s) }));
       const { c } = start(decided('g1f3'), { query: {}, states });

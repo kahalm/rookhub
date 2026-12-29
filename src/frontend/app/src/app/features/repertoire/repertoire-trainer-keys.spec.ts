@@ -24,7 +24,7 @@ describe('Tasten im Repertoire-Trainer', () => {
     page = {
       canPause: true, pauseLine: () => calls.push('pause'), canToggleComments: true, toggleShowComments: () => calls.push('kommentare'),
       reading: new TrainerReading(() => s, new LineReadings(() => undefined)), toggleReading: () => page.reading.toggle(),
-      reviewEngineAvailable: true, toggleReviewEngine: () => calls.push('engine'), analysisLink: '/analysis',
+      reviewEngineAvailable: true, toggleReviewEngine: () => calls.push('engine'), analysisLink: '/analysis', treeLink: null,
       peek, endPeek: () => peek.close(), steps: new TrainerSteps(() => s, peek, () => peek.close(), at => peek.show(s.currentLine!, at, null)),
     };
   });

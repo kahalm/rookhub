@@ -4191,6 +4191,7 @@
     "playMove": "Játszd le ezt a lépést",
     "playSelf": "Játszd le magad",
     "showMove": "Lépés mutatása",
+    "showInTree": "Állás megjelenítése a fában",
     "branchLearned": "{{lines}}-ből {{learned}} megtanulva",
     "branchOutside": "Most nem tanulod · {{lines}}-ből {{learned}} megtanulva",
     "noComment": "Ehhez a lépéshez nincs megjegyzés.",

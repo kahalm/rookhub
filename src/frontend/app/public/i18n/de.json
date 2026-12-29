@@ -38,6 +38,7 @@
     "playMove": "Diesen Zug spielen",
     "playSelf": "Jetzt selbst spielen",
     "showMove": "Zug zeigen",
+    "showInTree": "Stellung im Baum anzeigen",
     "branchLearned": "{{learned}} von {{lines}} gelernt",
     "branchOutside": "Lernst du gerade nicht · {{learned}} von {{lines}} gelernt",
     "noComment": "Kein Kommentar zu diesem Zug.",

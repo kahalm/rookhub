@@ -33,6 +33,7 @@ export class TrainerPeek {
   get fromReading(): boolean { return !!this.open?.fromReading; }
   /** Der angetippte Kommentarzug. */
   get commentMove(): CommentPart | null { const c = this.open?.comment; return c ? c.parts[c.at] : null; }
+  get commentParts(): readonly CommentPart[] { return this.open?.comment?.parts ?? []; }
   /** Nur das Brett zeigt etwas anderes: der Kommentar, in dem man tippt, bleibt an seinem Platz. */
   get inPlace(): boolean { return !!this.open?.inPlace; }
   /** In der laufenden Linie so weit vorn, wie es geht. */

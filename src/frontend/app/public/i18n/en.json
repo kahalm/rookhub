@@ -38,6 +38,7 @@
     "playMove": "Play this move",
     "playSelf": "Play it yourself",
     "showMove": "Show move",
+    "showInTree": "Show position in the tree",
     "branchLearned": "{{learned}} of {{lines}} learned",
     "branchOutside": "Not in your current learning · {{learned}} of {{lines}} learned",
     "noComment": "No comment on this move.",
