@@ -99,7 +99,10 @@ export interface OwnLineNote extends MoveNote { path?: OwnLineNoteAt[]; }
 export interface OwnLineNoteAt extends MoveNote { ply: number; }
 
 /** So stellt `POST …/own-lines/restore` die eigene Datei wieder her; geht unverändert an den Server zurück. */
-export interface OwnLinesUndo { pgn: string; updatedAt: string; }
+export interface OwnLinesUndo { pgn: string; updatedAt: string; supplement?: boolean; }
+
+/** `supplement`: in die Ergänzung genau dieses Repertoires, auch wenn es nicht das Schreibziel ist. */
+export interface OwnLine { moves: readonly string[]; color: 'w' | 'b'; supplement?: boolean; }
 
 export interface MergedTreeMove {
   /** SAN mit Schach- und Mattzeichen. */
@@ -113,7 +116,8 @@ export interface MergedTreeMove {
   own: boolean;
   /** Der Zug steht in der eigenen Datei des Schreibziels: nur dann lässt er sich entfernen. */
   ownFile: boolean;
-  repertoires: { id: number; lineCount: number; transposition: boolean }[];
+  /** `ownLineCount`: davon aus den Ergänzungen dieses Repertoires. */
+  repertoires: { id: number; lineCount: number; transposition: boolean; ownLineCount?: number }[];
   /** Zeichen an diesem Zug, je Urteil ein Eintrag; fehlt = keine. */
   marks?: MergedTreeMark[];
 }
@@ -471,10 +475,10 @@ export class RepertoireService {
   }
 
   /** Kombinierter PGN-Text (zum Anzeigen, nicht als Blob-Download). */
-  getPgnText(id: number, format: 'lines' | 'tree' = 'lines', scope: 'course' | 'chapter' = 'course'): Observable<string> {
+  getPgnText(id: number, format: 'lines' | 'tree' = 'lines', scope: 'course' | 'chapter' = 'course', part: 'course' | 'own' | null = null): Observable<string> {
     // format=tree (1.172.0): alle Linien als EIN Zugbaum je Startstellung, serverseitig zusammengeführt;
-    // scope=chapter (1.175.0): je Kapitel ein eigener Baum.
-    const query = format === 'tree' ? (scope === 'chapter' ? '?format=tree&scope=chapter' : '?format=tree') : '';
+    // scope=chapter (1.175.0): je Kapitel ein eigener Baum. part: nur das Original oder nur die Ergänzungen.
+    const query = format === 'tree' ? (scope === 'chapter' ? '?format=tree&scope=chapter' : '?format=tree') : part ? `?part=${part}` : '';
     return this.http.get(`${this.apiUrl}/${id}/pgn${query}`, { responseType: 'text' });
   }
 
@@ -506,15 +510,16 @@ export class RepertoireService {
     return this.http.put(`${this.apiUrl}/${id}/write-target`, { color });
   }
 
-  /** Speichert eine eigene Linie ab der Grundstellung im Schreibziel der Farbe. */
-  saveOwnLine(id: number, body: { moves: readonly string[]; color: 'w' | 'b'; chapter?: string; notes?: readonly OwnLineNoteAt[] }): Observable<OwnLineResult> {
+  /** Speichert eine eigene Linie ab der Grundstellung. */
+  saveOwnLine(id: number, body: OwnLine & { chapter?: string; notes?: readonly OwnLineNoteAt[] }): Observable<OwnLineResult> {
     return this.http.post<OwnLineResult>(`${this.apiUrl}/${id}/own-lines`, body);
   }
 
-  /** Entfernt den letzten Zug von `moves` und alles dahinter aus der eigenen Datei. `dryRun` zählt nur die Linien. */
-  removeOwnLine(id: number, body: { moves: readonly string[]; color: 'w' | 'b' }, dryRun = false): Observable<{ removedLines: number; undo: OwnLinesUndo }> {
+  /** Entfernt den letzten Zug von `moves` und alles dahinter aus der eigenen Datei. `dryRun` zählt nur die Linien,
+   *  `whole` nimmt genau die Linie mit diesen Zügen ganz heraus. */
+  removeOwnLine(id: number, body: OwnLine, { dryRun = false, whole = false } = {}): Observable<{ removedLines: number; undo: OwnLinesUndo }> {
     return this.http.delete<{ removedLines: number; undo: OwnLinesUndo }>(`${this.apiUrl}/${id}/own-lines`,
-      { body, ...(dryRun && { params: { dryRun: true } }) });
+      { body, ...((dryRun || whole) && { params: dryRun ? { dryRun } : { whole } }) });
   }
 
   /** Zeichen und Kommentar am letzten Zug von `moves`; nur an Zügen der eigenen Datei. */

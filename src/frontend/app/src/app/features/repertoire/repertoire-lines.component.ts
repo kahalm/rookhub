@@ -152,6 +152,7 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
                     </div>
                     <!-- Status neben der Zeile statt im Titel; „+" (noch nicht im Pool) nimmt die Linie mit einem Tipp auf —
                          mit voller Trefferfläche (am Handy war es ein 18-px-Etikett). -->
+                    @if (line.own) { <span class="sr-badge own" [matTooltip]="'repertoire.tree.ownTip' | translate">{{ 'repertoire.tree.own' | translate }}</span> }
                     @if (line.isInfo) {
                       <span class="sr-badge info" [matTooltip]="'repertoire.lines.infoTooltip' | translate">{{ 'repertoire.lines.info' | translate }}</span>
                     } @else if (repertoireId != null && status(line) === 'new') {
@@ -261,6 +262,7 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
     .sr-badge.scheduled { background: color-mix(in srgb, var(--rh-info) 15%, transparent); color: var(--rh-info); }
     .sr-badge.paused { background: color-mix(in srgb, var(--rh-warn) 18%, transparent); color: var(--rh-warn); }
     /* d3-rk-info-abzeichen-kontrast-dunkel: Token statt festem Grau (#616161 war im dunklen Design ≈ 2,5:1). */
+    .sr-badge.own { font-weight: 500; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); }
     .sr-badge.info { background: color-mix(in srgb, currentColor 12%, transparent); color: var(--mat-sys-on-surface-variant); }
     .empty-state { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); }
   `],

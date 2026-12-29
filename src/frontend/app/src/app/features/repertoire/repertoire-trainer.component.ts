@@ -37,6 +37,10 @@ import type { SecondBoard } from '../../shared/reading/reading-view.component';
 import { TrainerReading } from './repertoire-trainer-reading';
 import { ReadingViewComponent } from '../../shared/reading/reading-view.component';
 import { ReadingEngineDirective } from '../games/reading-engine.directive';
+import { TakeHome, TakeMovesDirective } from './take/take-moves.directive';
+import type { TakeMovesResult } from './take/take-moves-dialog.component';
+import { withTaken } from './take/taken-line';
+import { isOwnLine } from '../../shared/own-line-tag';
 import { BoardEngineSwitch } from '../games/board-engine.service';
 import { LineComments, splitLineComment } from './reading-comment.util';
 import { CommentPartsComponent } from '../../shared/reading/comment-parts.component';
@@ -127,7 +131,7 @@ function saveShowComments(on: boolean): void {
   imports: [SpokenMovesDirective, IconLabelDirective,
     CommonModule, RouterLink, MatCardModule, MatButtonModule, MatButtonToggleModule,
     MatIconModule, MatProgressBarModule, MatTooltipModule, MatDialogModule, MatMenuModule, TranslatePipe, SanPipe, PuzzleBoardComponent,
-    LoadErrorComponent, RepertoireShareButtonComponent, MoveNavComponent, ReadingViewComponent, VariationBoardComponent, ReadingEngineDirective, LineBranchesComponent, ReadingMovesComponent, CommentPartsComponent, EngineToggleComponent],
+    LoadErrorComponent, RepertoireShareButtonComponent, MoveNavComponent, ReadingViewComponent, VariationBoardComponent, ReadingEngineDirective, TakeMovesDirective, LineBranchesComponent, ReadingMovesComponent, CommentPartsComponent, EngineToggleComponent],
   templateUrl: './repertoire-trainer.component.html',
   styleUrls: ['./repertoire-trainer.component.scss', './repertoire-trainer-learn.scss'],
 })
@@ -243,6 +247,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     this.text.sync({ line, moves, index: at - 1, part: this.peek.commentMove });
   }
 
+  get shownOwn(): boolean { return isOwnLine(this.shownLine); }
   get shownLabel(): string { return lineLabel(this.shownLine); }
   get shownMoves(): LineMoveToken[] { return this.peek.isOpen ? this.peek.moves : this.movesInLine; }
   get shownNovelty(): LineNovelty | null { return this.peek.isOpen ? this.peek.novelty : this.novelty; }
@@ -574,7 +579,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     const line = this.s.currentLine;
     if (!line) return null;
     const moves = line.moves.slice(0, this.s.currentPly).map(m => m.from + m.to + (m.promotion ?? ''));
-    const q = new URLSearchParams({ fen: line.fens[0], moves: moves.join(' '), orientation: this.userColorName });
+    const q = new URLSearchParams({ fen: line.fens[0], moves: moves.join(' '), orientation: this.userColorName, rep: `${this.repertoireId}` });
     // Kopf des Analysebretts (2026-11-29): oben das Repertoire, darunter Kapitel · Linie
     const chapter = lineChapterTitle(line), name = lineLabel(line);
     const title = this.repertoireName?.trim() ? titleHintQuery(this.repertoireName, joinTitleParts(chapter, name))
@@ -992,6 +997,28 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     return this.notesOf.notes;
   }
 
+  private homeOf: { line: ParsedGame; home: TakeHome } | null = null;
+  /** Wohin „Bis … übernehmen“ an den ausprobierten Zügen gehört; offline geht es nicht. */
+  get takeHome(): TakeHome | null {
+    const line = this.shownLine;
+    if (!line || this.offlineSession) return null;
+    if (this.homeOf?.line !== line) this.homeOf = { line, home: { repertoireId: this.repertoireId, color: this.colorOf(line),
+      content: { lines: this.allLines, colorOf: l => this.colorOf(l), decisions: this.decisions } } };
+    return this.homeOf.home;
+  }
+
+  /** Der Text nennt die Alternative sofort; gelernt wird Neues ab dem nächsten Aufbau der Warteschlange. */
+  onMovesTaken(result: TakeMovesResult): void {
+    const line = this.shownLine;
+    if (!line || result.repertoireId !== this.repertoireId) return;
+    this.allLines = withTaken(this.allLines, line, result.moves);
+    if (result.choices) this.decisions = { ...this.decisions, choices: { ...this.decisions.choices, ...result.choices } };
+    updateRepertoireOfflineSettings(this.repertoireId, { decisions: this.decisions });
+    this.forksOf = this.notesOf = this.homeOf = null;
+    this.decidedScope = undefined;
+    this.cdr.markForCheck();
+  }
+
   /** Beim Lernen: die Stellung der letzten Verzweigung, wenn dort eigene Züge zur Wahl stehen. */
   get forkHere(): string | null {
     const line = this.shownLine, ply = this.branchPath[this.branchPath.length - 1]?.ply;
@@ -1133,7 +1160,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     this.chaptersOf = null;
     this.decidedScope = undefined;
     this.forksOf = null;
-    this.notesOf = null;
+    this.notesOf = this.homeOf = null;
     this.peek.reset();
     this.reading.reset();
     const now = Date.now();

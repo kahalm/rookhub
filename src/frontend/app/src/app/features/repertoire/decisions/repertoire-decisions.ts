@@ -8,16 +8,22 @@ import { quickstarterChapters } from '../learn-chapters';
 
 /** Was der Nutzer spielt, wo das Repertoire mehrere eigene Züge hat; gespeichert je Nutzer und Repertoire. */
 export interface RepertoireDecisions {
-  /** Stellung ({@link forkKey}) → gewählter Zug ({@link moveKey}); leer = ausdrücklich alle lernen. */
+  /** Stellung ({@link forkKey}) → gewählter Zug ({@link moveKey}), mehrere mit Leerzeichen getrennt; leer = ausdrücklich alle lernen. */
   choices: Record<string, string>;
   /** Linien (Schlüssel wie beim Lernstand) abweichend davon: `true` = trotzdem lernen, `false` = ruht. */
   lines: Record<string, boolean>;
 }
 export const NO_DECISIONS: RepertoireDecisions = { choices: {}, lines: {} };
 
+/** Mehr Züge nebeneinander nimmt der Server nicht an. */
+export const MAX_CHOSEN = 8;
+/** Die gewählten Züge einer Stellung; leer = keine Wahl, alle werden gelernt. */
+export const chosenMoves = (choice: string | undefined): readonly string[] => choice ? choice.split(' ') : [];
+
 /** Stellung ohne En-passant-Feld: chess.js schreibt es auch, wo niemand schlagen kann, und Zugumstellungen fielen auseinander. */
 const position = (fen: string) => fen.split(' ', 3).join(' ');
-export const forkKey = (line: ParsedGame, ply: number, color: TrainColor) => `${color}|${position(line.fens[ply])}`;
+export const positionKey = (fen: string, color: TrainColor) => `${color}|${position(fen)}`;
+export const forkKey = (line: ParsedGame, ply: number, color: TrainColor) => positionKey(line.fens[ply], color);
 
 export interface LineAt { line: ParsedGame; ply: number }
 export interface ForkOption {
@@ -105,10 +111,11 @@ export class DecisionScope {
     for (const ply of ownPlies(line, color)) {
       if (ply < start) continue;
       const fork = this.forks.get(forkKey(line, ply, color));
-      const chosen = fork && this.decisions.choices[fork.key];
-      const option = chosen && chosen !== moveKey(line, ply) && fork.options.find(o => o.move === chosen);
-      if (!option) continue;
-      const joined = this.joins(line, ply, fork.key, option);
+      const chosen = chosenMoves(fork && this.decisions.choices[fork.key]);
+      const options = chosen.includes(moveKey(line, ply)) ? [] : fork?.options.filter(o => chosen.includes(o.move)) ?? [];
+      if (!options.length) continue;
+      const joins = options.map(o => this.joins(line, ply, fork!.key, o)).filter(j => j !== null);
+      const joined = joins.length ? Math.min(...joins) : null;
       if (joined === null || !ownPlies(line, color).some(p => p >= joined)) return null;
       start = joined;
     }

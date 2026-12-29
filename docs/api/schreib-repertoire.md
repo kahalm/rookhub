@@ -1,29 +1,46 @@
 # Schreib-Repertoire (auth)
 
-Eigene Züge im Gesamtbaum in ein gewähltes Repertoire schreiben. Hochgeladene Dateien und Kursdateien bleiben dabei
+Eigene Züge in ein Repertoire schreiben: im Gesamtbaum ins gewählte Schreibziel, beim Lernen, Lesen und Analysieren als „Ergänzung“ zum offenen Repertoire. Hochgeladene Dateien und Kursdateien bleiben dabei
 unverändert; eigene Züge stehen in genau EINER Datei je Repertoire (`eigene-zuege.pgn`, `RepertoireFiles.IsOwnLines`).
 
 ## Endpunkte
 
 | Methode | Pfad | Body → Antwort |
 |---------|------|----------------|
-| PUT | `/api/repertoires/{id}` | `{ ownEditsLocked }` — „Eigene Änderungen sperren“ |
+| PUT | `/api/repertoires/{id}` | `{ ownEditsLocked, ownLinesAllowed, ownLinesPrivate }` — „Eigene Änderungen sperren“, „Ergänzungen erlauben“, beim Teilen zurückhalten |
 | PUT | `/api/repertoires/{id}/write-target` | `{ color: "none" \| "w" \| "b" \| "both" }` → 204 |
-| POST | `/api/repertoires/{id}/own-lines` | `{ moves, color: "w" \| "b", chapter?, notes?: [{ ply, sign, evaluation, comment }] }` → `{ result: "added" \| "extended" \| "unchanged", lineKey }` |
-| DELETE | `/api/repertoires/{id}/own-lines` | `{ moves, color }` → `{ removedLines, undo: { pgn, updatedAt } }` |
+| POST | `/api/repertoires/{id}/own-lines` | `{ moves, color: "w" \| "b", supplement?, chapter?, notes?: [{ ply, sign, evaluation, comment }] }` → `{ result: "added" \| "extended" \| "unchanged", lineKey }` |
+| DELETE | `/api/repertoires/{id}/own-lines` | `{ moves, color, supplement? }` → `{ removedLines, undo: { pgn, updatedAt, supplement } }`; mit `?whole=true` fällt genau die Linie mit diesen Zügen ganz weg, ohne Rest |
 | DELETE | `/api/repertoires/{id}/own-lines?dryRun=true` | `{ moves, color }` → `{ removedLines }` (`undo` null), schreibt nichts |
-| GET | `/api/repertoires/{id}/own-lines/note?moves=e4,e5&color=w` | → `{ sign, evaluation, comment }` am letzten Zug |
+| GET | `/api/repertoires/{id}/own-lines/note?moves=e4,e5&color=w[&supplement=true]` | → `{ sign, evaluation, comment }` am letzten Zug |
 | PUT | `/api/repertoires/{id}/own-lines/note` | `{ moves, color, note: { sign, evaluation, comment } }` → die gespeicherte Notiz |
 | POST | `/api/repertoires/{id}/own-lines/restore` | `undo` → 204 |
+| GET | `/api/repertoires/{id}/pgn?part=course\|own` | nur das Original oder nur die Ergänzung; ohne `part` beides, eigene Linien für den Besitzer mit `[RookHubOwn "1"]` |
+| PATCH | `/api/repertoires/{id}/training/decisions` | `{ choices: { Stellung: "UCI UCI" \| "" \| null } }`: nur diese Stellungen ändern, `null` nimmt die Entscheidung zurück |
+| GET | `/api/repertoires/training/decisions` | Entscheidungen aller Repertoires des Nutzers |
 
 Alles nur für den Besitzer (fremd oder nur geteilt: 404).
 
 ## Sperre
 
 Gesperrt antworten Hochladen und Dateilöschen von Hand, Schreibziel setzen, Speichern, Entfernen und Zurückholen mit
-409 `own_edits_locked`. Sperren nimmt dem Repertoire die Rolle als Schreibziel und ändert `updatedAt` nicht.
+409 `own_edits_locked`. Mit `ownLinesAllowed` schützt die Sperre nur das Original: Schreibziel setzen, Speichern, Entfernen und
+Zurückholen gehen weiter. Die Oberfläche schaltet es beim Sperren ein; vorher gesperrte Repertoires bleiben ganz gesperrt. Ganz Sperren nimmt dem Repertoire die Rolle als Schreibziel und ändert `updatedAt` nicht.
 Chessable-Import, Live-Append, Kursimport, Neuaufbereitung, Umbenennen, Teilen, Training und Löschen des ganzen
 Repertoires laufen weiter.
+
+## Ergänzung
+
+`supplement: true` schreibt in die eigene Datei genau dieses Repertoires, ohne dass es Schreibziel ist. Nicht für „Prep: …“ (400
+`write_target_prep`) und nicht für die andere Farbe eines festgelegten Repertoires (409 `repertoire_color`). Steht die Linie schon im Kurs → `unchanged`.
+
+- **Züge übernehmen** (`features/repertoire/take/`): Knopf unter den ausprobierten Zügen (Trainer, Leseansicht) und in der Zugkarte des Analysebretts
+  (`?rep=` nennt das Repertoire, aus dem man kommt). Weicht zuerst ein eigener Zug ab und steht dort schon einer (`departure`), fragt das Fenster:
+  als Alternative merken, beide lernen, künftig diesen spielen. Das ist eine Entscheidung (`choiceFor`), im PGN steht davon nichts.
+- **Ergänzungen (n)** über der Linienliste der Repertoire-Seite (`features/repertoire/supplements/`): ansehen, einzeln entfernen, Original, Ergänzungen oder
+  beides laden. Hinweise, wenn der Kurs eine eigene Linie inzwischen selbst enthält oder ein gewählter Zug nicht mehr im Repertoire steht.
+- **Teilen**: `ownLinesPrivate` hält die eigene Datei zurück (PGN, Baum, Suche, Training der Empfänger). Vorgabe: sie geht mit.
+- Die eigene Datei steht in PGN und Index immer zuletzt. `[RookHubOwn "1"]` steht nie in der Datenbank und wird beim Herunterladen entfernt (`own-line-tag.ts`).
 
 ## Schreibziel
 
@@ -118,5 +135,9 @@ Ohne Ziel (auch solange dessen Index noch `pending` ist) sind beide `false`. Das
 egal was `include`/`exclude` sagen; dieselbe Regel gilt bei `position-lookup` mit `color`. Es gilt derselbe Farbfilter und dieselbe Stellungsregel wie im übrigen Baum: auch ein nur
 über eine Zugumstellung erreichter Zug zählt für `own`, für `ownFile` nicht. Bleibt ein seltener Fall: erreicht die eigene Linie
 beide Stellungen über eine andere Zugfolge als das Brett, ist `ownFile` gesetzt, und das Entfernen antwortet mit 409 `not_own_line`.
+
+`repertoires[].ownLineCount` zählt die Linien aus der eigenen Datei, daran hängt das Zeichen „eigene“. „Spiele ich / Alternative“ (`TreeRolesService`) steht an
+jedem eigenen Zug, neben dem im selben Repertoire ein anderer steht, und schreibt die Entscheidung in alle diese Repertoires. Enthält das Schreibziel den Zug,
+geht sie dem Verdrängen vor, auch bei „Stellungen üben“.
 
 Die eigene Datei steht immer vollständig im Stellungsindex; der Deckel je Repertoire (3 Mio. Zeilen) trifft nur hochgeladene Linien.

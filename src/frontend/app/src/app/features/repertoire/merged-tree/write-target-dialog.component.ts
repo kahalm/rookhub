@@ -29,7 +29,7 @@ export function openWriteTargetDialog(dialog: MatDialog, data: WriteTargetDialog
 
 /**
  * Schreibziel einer Farbe wählen und beim Server setzen. Liefert das neue Ziel, `null` nach „nicht mehr schreiben“, und nichts,
- * wenn sich nichts geändert hat. `stillThere`: ist die Seite noch offen? Sonst geht kein Fenster mehr auf. Geteilte, Vorbereitungen und gesperrte Repertoires stehen nicht zur Wahl.
+ * wenn sich nichts geändert hat. `stillThere`: ist die Seite noch offen? Sonst geht kein Fenster mehr auf. Geteilte, Vorbereitungen und ganz gesperrte Repertoires stehen nicht zur Wahl.
  */
 export function chooseWriteTarget(
   api: RepertoireService, dialog: MatDialog, repertoires: readonly MergedTreeRepertoire[], color: TrainColor,
@@ -43,7 +43,7 @@ export function chooseWriteTarget(
     switchMap(list => {
       // Die Sperre nennt nur die Repertoire-Übersicht, nicht der Baum.
       // Auf die andere Farbe festgelegte ebenso.
-      const locked = new Set(list.filter(r => r.ownEditsLocked || (r.color && r.color !== color)).map(r => r.id));
+      const locked = new Set(list.filter(r => (r.ownEditsLocked && !r.ownLinesAllowed) || (r.color && r.color !== color)).map(r => r.id));
       const candidates = repertoires.filter(r => !r.shared && !r.prep && !locked.has(r.id)).map(r => ({ id: r.id, name: r.name }));
       return openWriteTargetDialog(dialog, { candidates, current: current?.id ?? null });
     }),

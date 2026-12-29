@@ -19,6 +19,7 @@ import { LIST_TIMEOUT_MS } from '../position-repertoires.component';
 import { MergedTrainMistake, MergedTrainSession } from './merged-train-session';
 import { MergedTreePrefsService } from './merged-tree-prefs.service';
 import { DEFAULT_SCOPE, movesParam, parseColor, replayMoves } from './merged-tree.util';
+import { TreeRolesService } from './tree-roles.service';
 import { TREE_NARROW, TreeFrameBarDirective, useTreeFrame } from './tree-frame';
 
 /**
@@ -34,7 +35,7 @@ import { TREE_NARROW, TreeFrameBarDirective, useTreeFrame } from './tree-frame';
     RouterLink, MatButtonModule, MatIconModule, TranslatePipe, IconLabelDirective, LoadErrorComponent, LoadingSpinnerComponent,
     ChessBoardComponent, NgTemplateOutlet, TreeFrameBarDirective,
   ],
-  providers: [MergedTreePrefsService],
+  providers: [MergedTreePrefsService, TreeRolesService],
   templateUrl: './merged-train.component.html',
   styleUrls: ['./merged-train.component.scss'],
   host: { '[class.frame]': 'mobile()' },
@@ -59,7 +60,12 @@ export class MergedTrainComponent implements OnInit {
   /** Unter 600 px: fester Rahmen wie im Gesamtbaum, die Aktionen stehen in der Leiste unten. */
   readonly mobile = inject(TREE_NARROW);
 
-  constructor() { useTreeFrame(this.mobile); }
+  constructor() {
+    useTreeFrame(this.mobile);
+    const roles = inject(TreeRolesService);
+    roles.load();
+    this.session.resting = (result, color, fen) => roles.resting({ result, color, fen });
+  }
 
   ngOnInit(): void {
     this.destroyRef.onDestroy(() => this.session.dispose());

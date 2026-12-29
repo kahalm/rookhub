@@ -17,6 +17,7 @@ import { BoardTapComponent } from '../move-nav/board-tap.component';
 import { MoveNavComponent } from '../move-nav/move-nav.component';
 import type { BoardBadge } from '../pgn-viewer/board-badge';
 import { BoardArrow, ChessBoardComponent } from '../pgn-viewer/chess-board.component';
+import type { MoveTaker } from './own-moves.component';
 import { ReadingCommentComponent } from './reading-comment.component';
 import { ReadingCursor } from './reading-cursor';
 import { ReadingMovesComponent } from './reading-moves.component';
@@ -65,7 +66,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
           <app-chess-board [fen]="main.fen" [lastMove]="main.lastMove" [flipped]="flipped()" [arrows]="apart() ? mainArrows() : arrows()" [badge]="badge()" [fullscreenMode]="pair() ? 'none' : 'board'" />
           <app-board-tap [always]="phone()" (previous)="mainStep(-1)" (next)="mainStep(1)" />
         </div>
-        @if (pair()) { <app-variation-board compact [view]="variation()!" [flipped]="flipped()" [arrows]="arrows()" (step)="onVariation($event)" (pick)="c.pick($event)" /> }
+        @if (pair()) { <app-variation-board compact [view]="variation()!" [taker]="taker()" [flipped]="flipped()" [arrows]="arrows()" (step)="onVariation($event)" (pick)="c.pick($event)" /> }
       </div>
       <div class="nav">
         <div class="switches">
@@ -114,7 +115,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
           @if (lead(); as before) { <ng-container [ngTemplateOutlet]="before" /> }
           <app-reading-moves [notes]="notes()" [note]="note()" [cursor]="c" [known]="known()" [split]="split()" [flow]="flow()" [inText]="!phone() && inText()" [single]="phone() && !flow()" />
         </div>
-        @if (second() === 'beside') { <app-variation-board [view]="variation()!" [flipped]="flipped()" [arrows]="apart() ? arrows() : []" (step)="onVariation($event)" (pick)="c.pick($event)" /> }
+        @if (second() === 'beside') { <app-variation-board [view]="variation()!" [taker]="taker()" [flipped]="flipped()" [arrows]="apart() ? arrows() : []" (step)="onVariation($event)" (pick)="c.pick($event)" /> }
         </div>
       }
       @if (phone() && extras(); as more) {
@@ -266,6 +267,8 @@ export class ReadingViewComponent {
   readonly mainAtEnd = computed(() => this.mainOnly() ? this.cursor().mainIndex() >= this.cursor().lines()[0].moves.length - 1 : this.cursor().atEnd());
 
   readonly engine = signal<ReadingEngine | null>(null);
+  /** Ausprobierte Züge übernehmen, kommt von `appTakeMoves` (features/repertoire). */
+  readonly taker = signal<MoveTaker | null>(null);
 
   readonly phone = mediaSignal(PHONE_QUERY);
   /** Ohne einen einzigen Kommentar entfallen Kasten und Schalter; am Handy bleibt der Reiter, solange er Varianten anbietet. */

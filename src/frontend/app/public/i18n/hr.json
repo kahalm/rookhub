@@ -900,7 +900,7 @@
     "insteadOf": "Umjesto {{move}}",
     "instead": "umjesto {{move}}",
     "variation": "Varijanta: {{move}}",
-    "second": {"own": "Tvoji potezi", "back": "natrag na liniju", "next": "Sljedeća varijanta", "of": "Varijanta {{n}} od {{of}}", "one": "Pogledaj varijantu", "many": "Pogledaj varijante ({{n}})", "none": "Nema varijante za {{move}}", "noneAtStart": "Ovdje nema varijante"},
+    "second": {"own": "Tvoji potezi", "back": "natrag na liniju", "next": "Sljedeća varijanta", "of": "Varijanta {{n}} od {{of}}", "one": "Pogledaj varijantu", "many": "Pogledaj varijante ({{n}})", "none": "Nema varijante za {{move}}", "noneAtStart": "Ovdje nema varijante", "take": "Preuzmi do {{move}}", "taken": "Spremljeno u „{{name}}“"},
     "backToMain": "natrag na glavnu liniju",
     "backToVariation": "natrag na varijantu {{move}}",
     "backToMove": "natrag na potez linije",
@@ -1569,7 +1569,9 @@
       "chessableHint": "Ažuriranja iz Chessablea i dalje stižu.",
       "dialogHint": "Nema prijenosa ni brisanja pojedinih datoteka, ne može se odabrati kao cilj zapisivanja.",
       "filesLocked": "Vlastite izmjene su zaključane: datoteke se ne mogu prenijeti ni izbrisati. Otključavanje u izborniku ⋮ na kartici u pregledu repertoara.",
-      "lostTarget": "„{{name}}“ je zaključan i zato više nije tvoj cilj zapisivanja."
+      "lostTarget": "„{{name}}“ je zaključan i zato više nije tvoj cilj zapisivanja.",
+      "allowOwnLines": "Dopusti dopune",
+      "dialogHintOwnLines": "Nema prijenosa ni brisanja pojedinih datoteka. Vlastiti potezi idu zasebno u dopune, izvornik ostaje nepromijenjen."
     },
     "positionFilter": {
       "hint": "Odigraj poteze na ploči za filtriranje linija po poziciji.",
@@ -1741,7 +1743,10 @@
       "transpositionTip": "Nijedna tvoja linija ovdje ne igra ovaj potez, ali se pozicija nakon njega pojavljuje drugim redoslijedom poteza.",
       "continuesIn": "nastavlja se u: {{name}}",
       "variationOnly": "samo varijanta",
-      "variationOnlyTip": "Potez se pojavljuje samo u varijantama, ni u jednoj glavnoj liniji."
+      "variationOnlyTip": "Potez se pojavljuje samo u varijantama, ni u jednoj glavnoj liniji.",
+      "own": "vlastita",
+      "ownTip": "Iz tvojih dopuna, ne iz izvornika",
+      "role": {"play": "Ovo igram", "alternative": "Alternativa", "mixed": "Različito određeno u tvojim repertoarima", "needOne": "Ovdje igraš barem jedan potez. Najprije odaberi drugi."}
     },
     "edit": {
       "uploadHint": "Povuci PGN datoteke ovdje ili klikni za prijenos",
@@ -1779,7 +1784,10 @@
       "nothingShared": "Nitko nije dodan (već podijeljeno ili niste prijatelji).",
       "unshared": "Pristup uklonjen za {{name}}.",
       "failed": "Dijeljenje nije uspjelo.",
-      "loadFailed": "Podaci o dijeljenju nisu učitani."
+      "loadFailed": "Podaci o dijeljenju nisu učitani.",
+      "ownLines": "Podijeli i moje dopune",
+      "ownLinesHint": "Tvoji vlastiti potezi uz ovaj repertoar. Vrijedi za sve s kojima je podijeljen.",
+      "optionFailed": "Postavka se nije mogla spremiti."
     },
     "shareLine": {
       "action": "Podijeli liniju",
@@ -2036,7 +2044,7 @@
         "transposition": "Točno. Potez vodi u poznatu poziciju.",
         "wrong": "Ovaj potez nije u tvom odabiru.",
         "variationOnly": "Ovaj potez postoji samo u varijanti. Odigraj drugi.",
-        "displaced": "Potez iz tečaja, ovdje igraš {{moves}}.",
+        "displaced": "Ovdje igraš {{moves}}.",
         "solution": "Točno je: {{moves}}",
         "retry": "Ponovno",
         "showSolution": "Prikaži rješenje",
@@ -2050,7 +2058,9 @@
         "view": "Pogledaj",
         "again": "Ponovi vježbu"
       }
-    }
+    },
+    "take": {"button": "Do {{move}} u repertoar", "title": "Preuzmi poteze", "target": "Spremi u", "targetHint": "Ide u tvoje dopune, izvornik ostaje nepromijenjen.", "beside": "{{move}} stoji uz tvoj {{others}}.", "alternative": "Zapamti kao alternativu", "alternativeHint": "I dalje učiš {{others}}.", "both": "Uči oba", "bothHint": "Pri ispitivanju vrijedi svaki od poteza.", "play": "Ubuduće igraj {{move}}", "playHint": "{{others}} miruje. Ništa se ne briše.", "wholeLine": "Vrijedi za cijeli niz od ovog poteza.", "extends": "Sve do {{move}} već postoji. Dodaju se potezi nakon toga.", "newLine": "Ovo je nova linija.", "known": "Ovi potezi ondje već postoje.", "none": "Nemaš repertoar koji može primiti ove poteze.", "homeShared": "„{{name}}“ je podijeljen s tobom, zato potezi idu u tvoj vlastiti repertoar.", "homeLocked": "„{{name}}“ je zaključan i za dopune.", "savedAlternative": "{{move}} spremljen kao alternativa u „{{name}}“.", "savedUndecided": "Spremljeno u „{{name}}“, ali tvoj odabir nije. Možeš ga napraviti pod „Odluke“."},
+    "supplements": {"row": "Dopune ({{count}})", "hintOne": "1 napomena", "hints": "Napomene: {{count}}", "title": "Dopune", "intro": "Tvoje vlastite linije uz „{{name}}“. Izvornik ostaje nepromijenjen, a ažuriranja ne diraju tvoje linije.", "inCourse": "Sada je i u izvorniku", "lost": "Tvoj odabrani potez {{move}} više nije u repertoaru.", "lostOpen": "Tvoj odabrani potez {{move}} više nije u repertoaru. Dok ponovno ne odlučiš, ondje učiš sve poteze.", "empty": "Još nema dopuna.", "original": "Izvornik", "supplement": "Dopune", "both": "Oboje"}
   },
   "tournaments": {
     "actions": {

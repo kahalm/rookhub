@@ -467,7 +467,7 @@
     "insteadOf": "{{move}} helyett",
     "instead": "{{move}} helyett",
     "variation": "Változat: {{move}}",
-    "second": {"own": "Saját lépések", "back": "vissza a vonalhoz", "next": "Következő változat", "of": "{{n}}. változat, összesen {{of}}", "one": "Változat megtekintése", "many": "{{n}} változat megtekintése", "none": "Nincs változat ehhez: {{move}}", "noneAtStart": "Itt nincs változat"},
+    "second": {"own": "Saját lépések", "back": "vissza a vonalhoz", "next": "Következő változat", "of": "{{n}}. változat, összesen {{of}}", "one": "Változat megtekintése", "many": "{{n}} változat megtekintése", "none": "Nincs változat ehhez: {{move}}", "noneAtStart": "Itt nincs változat", "take": "Átvétel eddig: {{move}}", "taken": "Mentve ide: „{{name}}”"},
     "backToMain": "vissza a fővonalhoz",
     "backToVariation": "vissza a változathoz: {{move}}",
     "backToMove": "vissza a vonal lépéséhez",
@@ -1136,7 +1136,9 @@
       "chessableHint": "A Chessable-frissítések továbbra is megérkeznek.",
       "dialogHint": "Egyes fájlok nem tölthetők fel és nem törölhetők, írási célnak nem választható.",
       "filesLocked": "A saját módosítások zárolva vannak: fájlokat nem lehet feltölteni vagy törölni. A feloldás a repertoáráttekintésben a kártya ⋮ menüjében van.",
-      "lostTarget": "A(z) „{{name}}” zárolva van, ezért már nem az írási célod."
+      "lostTarget": "A(z) „{{name}}” zárolva van, ezért már nem az írási célod.",
+      "allowOwnLines": "Kiegészítések engedélyezése",
+      "dialogHintOwnLines": "Egyes fájlok nem tölthetők fel és nem törölhetők. A saját lépések külön, a kiegészítésekbe kerülnek, az eredeti nem változik."
     },
     "list": {
       "title": "Repertoárjaim",
@@ -1301,7 +1303,10 @@
       "transpositionTip": "Egyik vonalad sem lépi itt ezt, de az utána következő állás más lépéssorrenddel előfordul.",
       "continuesIn": "folytatás itt: {{name}}",
       "variationOnly": "csak változat",
-      "variationOnlyTip": "Ez a lépés csak változatokban szerepel, egyik fővonalban sem."
+      "variationOnlyTip": "Ez a lépés csak változatokban szerepel, egyik fővonalban sem.",
+      "own": "saját",
+      "ownTip": "A kiegészítéseidből, nem az eredetiből",
+      "role": {"play": "Ezt játszom", "alternative": "Alternatíva", "mixed": "A repertoárjaidban eltérően van megadva", "needOne": "Itt legalább egy lépést játszol. Előbb válassz egy másikat."}
     },
     "edit": {
       "uploadHint": "Húzd ide a PGN fájlokat, vagy kattints a feltöltéshez",
@@ -1346,7 +1351,10 @@
       "nothingShared": "Senki sem került hozzáadásra (már meg van osztva, vagy nem ismerős).",
       "unshared": "{{name}} hozzáférése visszavonva.",
       "failed": "A megosztás nem sikerült.",
-      "loadFailed": "A megosztási információkat nem sikerült betölteni."
+      "loadFailed": "A megosztási információkat nem sikerült betölteni.",
+      "ownLines": "Kiegészítéseim megosztása",
+      "ownLinesHint": "Saját lépéseid ehhez a repertoárhoz. Mindenkire érvényes, akivel meg van osztva.",
+      "optionFailed": "A beállítást nem sikerült menteni."
     },
     "shareLine": {
       "action": "Változat megosztása",
@@ -1603,7 +1611,7 @@
         "transposition": "Helyes. A lépés ismert állásba vezet.",
         "wrong": "Ez a lépés nincs benne a kiválasztásodban.",
         "variationOnly": "Ez a lépés csak egy változatban szerepel. Lépj mást.",
-        "displaced": "Kurzuslépés, itt te ezt játszod: {{moves}}.",
+        "displaced": "Itt ezt játszod: {{moves}}.",
         "solution": "A helyes lépés: {{moves}}",
         "retry": "Újra",
         "showSolution": "Megoldás mutatása",
@@ -1617,7 +1625,9 @@
         "view": "Megnézem",
         "again": "Újragyakorlás"
       }
-    }
+    },
+    "take": {"button": "Eddig a repertoárba: {{move}}", "title": "Lépések átvétele", "target": "Mentés ide", "targetHint": "A kiegészítéseidhez kerül, az eredeti nem változik.", "beside": "{{move}} a te lépésed mellé kerül: {{others}}.", "alternative": "Megjegyzés alternatívaként", "alternativeHint": "Továbbra is ezt tanulod: {{others}}.", "both": "Mindkettőt tanulom", "bothHint": "Kikérdezéskor bármelyik lépés jó.", "play": "Mostantól ezt játszom: {{move}}", "playHint": "{{others}} pihen. Semmi sem törlődik.", "wholeLine": "Az egész folytatásra érvényes ettől a lépéstől.", "extends": "Eddig már minden megvan: {{move}}. Az utána következő lépések kerülnek hozzá.", "newLine": "Ez egy új változat.", "known": "Ezek a lépések már ott vannak.", "none": "Nincs olyan repertoárod, amely befogadhatná ezeket a lépéseket.", "homeShared": "A(z) „{{name}}” veled megosztott, ezért a lépések saját repertoárba kerülnek.", "homeLocked": "A(z) „{{name}}” a kiegészítések elől is zárolva van.", "savedAlternative": "{{move}} alternatívaként mentve ide: „{{name}}”.", "savedUndecided": "Mentve ide: „{{name}}”, de a választásod nem. A „Döntések” alatt megadhatod."},
+    "supplements": {"row": "Kiegészítések ({{count}})", "hintOne": "1 megjegyzés", "hints": "{{count}} megjegyzés", "title": "Kiegészítések", "intro": "Saját változataid ehhez: „{{name}}”. Az eredeti nem változik, a frissítések nem érintik a változataidat.", "inCourse": "Már az eredetiben is szerepel", "lost": "A választott lépésed ({{move}}) már nincs a repertoárban.", "lostOpen": "A választott lépésed ({{move}}) már nincs a repertoárban. Amíg nem döntesz újra, ott minden lépést tanulsz.", "empty": "Még nincs kiegészítés.", "original": "Eredeti", "supplement": "Kiegészítések", "both": "Mindkettő"}
   },
   "tournaments": {
     "actions": {

@@ -219,3 +219,5 @@
 
 /* „(neu)“ hinter dem Zähler: Linie noch nie trainiert (RookHub + Chessable). */
 .line-new { font-weight: 600; color: var(--rh-info, currentColor); }
+/* Linie aus den Ergänzungen. */
+.own-line { padding: 1px 8px; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: 999px; font-size: 0.75rem; }

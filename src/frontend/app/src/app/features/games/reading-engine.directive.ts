@@ -11,8 +11,8 @@ import { BoardEngineService } from './board-engine.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [BoardEnginePanelComponent, OwnMovesComponent],
   template: `<app-board-engine-panel [fen]="view.cursor().position().fen" [compact]="view.phone()" (movesPicked)="view.cursor().explore($event)" />
-    @if (!view.apart() && view.cursor().own(); as own) { <app-own-moves [moves]="own" [active]="view.cursor().part()" (pick)="view.cursor().pick($event)" /> }`,
-  styles: [':host { display: flex; flex-direction: column; min-height: 0; }', 'app-own-moves { flex: none; max-height: 84px; overflow-y: auto; padding: 4px 0; }'],
+    @if (!view.apart() && view.cursor().own(); as own) { <app-own-moves [moves]="own" [active]="view.cursor().part()" [taker]="view.taker()" (pick)="view.cursor().pick($event)" /> }`,
+  styles: [':host { display: flex; flex-direction: column; min-height: 0; }', 'app-own-moves { flex: none; max-height: 128px; overflow-y: auto; padding: 4px 0; }'],
 })
 export class ReadingEnginePanelComponent {
   readonly view = inject(ReadingViewComponent);

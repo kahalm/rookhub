@@ -180,6 +180,8 @@
             (statsSettings)="chooseStatistics()"
             [playAlsoBusy]="saveBusy() || loading()"
             (playAlso)="playAlso($event)"
+            [roleBusy]="roles.busy()"
+            (roleChange)="setMoveRole($event)"
             [emptyKey]="null"
             (nodeSelected)="play($event)">
             @if (gamesShown()) {

@@ -37,6 +37,8 @@ import { pgnFileName, repertoireDownloadPgn } from '../../shared/pgn-export.util
 import { isBoardHotkey } from '../../shared/keyboard.util';
 import { ReadingViewComponent } from '../../shared/reading/reading-view.component';
 import { ReadingEngineDirective } from '../games/reading-engine.directive';
+import { RepertoireSupplementsComponent } from './supplements/supplements.component';
+import { TakeHome, TakeMovesDirective } from './take/take-moves.directive';
 import { formatResult } from '../../shared/format/result';
 import { splitLineComment } from './reading-comment.util';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
@@ -59,7 +61,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
     CommonModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatButtonToggleModule,
     TranslatePipe, SanPipe, LoadingSpinnerComponent, LoadErrorComponent, ChessBoardComponent,
     RepertoireLinesComponent, RepertoireTreeComponent, RepertoireEditComponent, RepertoireHolesComponent,
-    RepertoireShareButtonComponent, UserVideosPanelComponent, ReadingEngineDirective, ReadingViewComponent,
+    RepertoireShareButtonComponent, UserVideosPanelComponent, ReadingEngineDirective, TakeMovesDirective, RepertoireSupplementsComponent, ReadingViewComponent,
   ],
   // Komponenten-bezogen (nicht providedIn:'root') — jede Instanz hat ihren eigenen
   // Viewer-/Tree-Zustand; per DI statt `new` für Testbarkeit.
@@ -169,9 +171,10 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
                 <mat-icon>arrow_back</mat-icon> {{ 'repertoire.lines.allLines' | translate }}
               </button>
               <span class="line-title">{{ (lineTitle | san:'text') || ('repertoire.lines.lineN' | translate:{ n: viewerService.selectedLineIndex + 1 }) }}</span>
+              @if (viewerService.lines[viewerService.selectedLineIndex].own) { <span class="own-line" [attr.title]="'repertoire.tree.ownTip' | translate">{{ 'repertoire.tree.own' | translate }}</span> }
               <span class="line-result">{{ formatResult(viewerService.lines[viewerService.selectedLineIndex].result) }}</span>
             </div>
-            <app-reading-view appReadingEngine [cursor]="viewerService.reading" [flipped]="boardFlipped" [split]="splitComment" />
+            <app-reading-view appReadingEngine [appTakeMoves]="takeHome" (movesTaken)="takenHere = $event.repertoireId === id || takenHere" [cursor]="viewerService.reading" [flipped]="boardFlipped" [split]="splitComment" />
           }
           <!-- Beim Lesen nur ausgeblendet: „Alle Linien“ kommt auf dieselben offenen Kapitel zurück. -->
           <div class="viewer-layout" [class.off]="reading" [class.holes-idle]="mode === 'holes' && !holeView" [class.viewer-layout--tree]="mode === 'tree'">
@@ -232,6 +235,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
                  a1-rk-holes-karte-leer-hoch: der Lochfinder vor der ersten Suche ebenfalls nur so hoch wie sein Inhalt. -->
             <div class="side-panel" [class.side-panel--fit]="sidePanelFits">
               @if (mode === 'lines') {
+                @if (repertoire.isOwner !== false) { <app-repertoire-supplements [repertoire]="repertoire" [games]="trainableGames" [colorOf]="lineColor" (changed)="refreshContent()" /> }
                 <app-repertoire-lines
                   [lines]="visibleLines"
                   [filtered]="filterStack.length > 0"
@@ -418,6 +422,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
       app-reading-view { --reading-board: clamp(400px, calc(100vh - var(--reading-around)), 1040px); }
       .side-panel { min-width: 480px; }
     }
+    .own-line { flex: none; padding: 1px 8px; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: 999px; font-size: 0.75rem; }
     /* Abfragen ist am Handy ein Symbolknopf; der Name steht im aria-label. */
     .train-label { margin-left: 4px; }
     @media (max-width: 599.98px) {
@@ -481,6 +486,7 @@ export class RepertoireDetailComponent implements OnInit {
 
   /** Trainingsfarbe je Kapitel (Auto-Erkennung + eigene Festlegungen) — dieselbe Rechnung wie Trainer und Lochfinder. */
   private chapterColors = new Map<string, TrainColor>();
+  lineColor: (game: ParsedGame) => TrainColor = () => 'w';
 
   /**
    * d3-rk-schwarz-repertoire-brett-nicht-gedreht: Schwarz unten, wenn die gewählte Linie zu einem Schwarz-Kapitel gehört —
@@ -496,7 +502,8 @@ export class RepertoireDetailComponent implements OnInit {
 
   /** Nach dem Laden und nach jeder Farb-Festlegung im Linien-Panel neu rechnen. */
   refreshChapterColors(): void {
-    this.chapterColors = chapterColorsOf(this.id, this.trainableGames);
+    const colors = this.chapterColors = chapterColorsOf(this.id, this.trainableGames);
+    this.lineColor = game => colors.get((game.headers['Black'] || '').trim()) ?? 'w';
     this.cdr.markForCheck();
   }
 
@@ -615,6 +622,7 @@ export class RepertoireDetailComponent implements OnInit {
   /** „Alle Linien“: zurück in die Linienliste. Ein Deep-Link `?line=…&ply=…` fliegt aus der Adresse, sonst öffnete ein
    *  Neuladen wieder die eben verlassene Linie; Filter und übrige Parameter (mode) bleiben. */
   showAllLines(): void {
+    if (this.takenHere) { this.takenHere = false; this.refreshContent(); }
     this.viewerService.deselectLine();
     const q = this.route.snapshot.queryParamMap;
     if (q?.has('line') || q?.has('ply')) {
@@ -820,6 +828,22 @@ export class RepertoireDetailComponent implements OnInit {
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
+  }
+
+  /** In der offenen Linie wurde etwas übernommen: „Alle Linien“ lädt nach. */
+  takenHere = false;
+  private homeOf: { game: ParsedGame; home: TakeHome } | null = null;
+  get takeHome(): TakeHome | null {
+    const game = this.viewerService.selectedGame;
+    if (!game) return null;
+    if (this.homeOf?.game !== game) this.homeOf = { game, home: { repertoireId: this.id, color: this.boardFlipped ? 'b' : 'w' } };
+    return this.homeOf.home;
+  }
+
+  /** Linien und Dateien neu holen, ohne die Seite abzubauen. */
+  refreshContent(): void {
+    this.repertoireService.getDetail<RepertoireDetail>(this.id).subscribe({ next: r => { this.repertoire = r; this.cdr.markForCheck(); }, error: () => { /* die Linien melden sich selbst */ } });
+    this.loadCombinedPgn();
   }
 
   onFileChanged(): void {

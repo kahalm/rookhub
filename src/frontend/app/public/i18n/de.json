@@ -900,7 +900,7 @@
     "insteadOf": "Statt {{move}}",
     "instead": "statt {{move}}",
     "variation": "Variante: {{move}}",
-    "second": {"own": "Eigene Züge", "back": "zurück zur Linie", "next": "Nächste Variante", "of": "Variante {{n}} von {{of}}", "one": "Variante ansehen", "many": "{{n}} Varianten ansehen", "none": "Keine Variante zu {{move}}", "noneAtStart": "Hier gibt es keine Variante"},
+    "second": {"own": "Eigene Züge", "back": "zurück zur Linie", "next": "Nächste Variante", "of": "Variante {{n}} von {{of}}", "one": "Variante ansehen", "many": "{{n}} Varianten ansehen", "none": "Keine Variante zu {{move}}", "noneAtStart": "Hier gibt es keine Variante", "take": "Bis {{move}} übernehmen", "taken": "In „{{name}}“ gespeichert"},
     "backToMain": "zurück zur Hauptlinie",
     "backToVariation": "zurück zur Variante {{move}}",
     "backToMove": "zurück zum Zug der Linie",
@@ -1569,7 +1569,9 @@
       "chessableHint": "Chessable-Aktualisierungen kommen weiter an.",
       "dialogHint": "Kein Hochladen oder Löschen einzelner Dateien, nicht als Schreibziel wählbar.",
       "filesLocked": "Eigene Änderungen sind gesperrt: Dateien lassen sich weder hochladen noch löschen. Aufheben im ⋮-Menü der Karte in der Repertoire-Übersicht.",
-      "lostTarget": "„{{name}}“ ist gesperrt und deshalb nicht mehr dein Schreibziel."
+      "lostTarget": "„{{name}}“ ist gesperrt und deshalb nicht mehr dein Schreibziel.",
+      "allowOwnLines": "Ergänzungen erlauben",
+      "dialogHintOwnLines": "Kein Hochladen oder Löschen einzelner Dateien. Eigene Züge kommen getrennt in die Ergänzungen, das Original bleibt unverändert."
     },
     "positionFilter": {
       "hint": "Züge auf dem Brett ausführen, um die Linien nach Stellung zu filtern.",
@@ -1741,7 +1743,10 @@
       "transpositionTip": "Keine deiner Linien spielt diesen Zug hier, aber die Stellung danach kommt über eine andere Zugfolge vor.",
       "continuesIn": "weiter in {{name}}",
       "variationOnly": "nur Variante",
-      "variationOnlyTip": "Der Zug steht nur in Varianten, in keiner Hauptlinie."
+      "variationOnlyTip": "Der Zug steht nur in Varianten, in keiner Hauptlinie.",
+      "own": "eigene",
+      "ownTip": "Aus deinen Ergänzungen, nicht aus dem Original",
+      "role": {"play": "Spiele ich", "alternative": "Alternative", "mixed": "In deinen Repertoires verschieden festgelegt", "needOne": "Mindestens einen Zug spielst du hier. Wähle zuerst einen anderen."}
     },
     "edit": {
       "uploadHint": "PGN-Dateien hierher ziehen oder zum Hochladen klicken",
@@ -1779,7 +1784,10 @@
       "nothingShared": "Niemand hinzugefügt (bereits geteilt oder nicht befreundet).",
       "unshared": "Zugriff für {{name}} entzogen.",
       "failed": "Teilen fehlgeschlagen.",
-      "loadFailed": "Freigabe-Informationen konnten nicht geladen werden."
+      "loadFailed": "Freigabe-Informationen konnten nicht geladen werden.",
+      "ownLines": "Ergänzungen mitgeben",
+      "ownLinesHint": "Deine eigenen Züge zu diesem Repertoire. Gilt für alle, mit denen es geteilt ist.",
+      "optionFailed": "Die Einstellung konnte nicht gespeichert werden."
     },
     "shareLine": {
       "action": "Linie teilen",
@@ -2036,7 +2044,7 @@
         "transposition": "Richtig. Der Zug führt in eine bekannte Stellung.",
         "wrong": "Dieser Zug steht nicht in deiner Auswahl.",
         "variationOnly": "Dieser Zug steht nur in einer Variante. Spiele einen anderen.",
-        "displaced": "Kurszug, du spielst hier {{moves}}.",
+        "displaced": "Du spielst hier {{moves}}.",
         "solution": "Richtig ist: {{moves}}",
         "retry": "Nochmal",
         "showSolution": "Lösung zeigen",
@@ -2050,7 +2058,9 @@
         "view": "Ansehen",
         "again": "Nochmal üben"
       }
-    }
+    },
+    "take": {"button": "Bis {{move}} ins Repertoire", "title": "Züge übernehmen", "target": "Speichern in", "targetHint": "Kommt zu deinen Ergänzungen, das Original bleibt unverändert.", "beside": "{{move}} steht neben deinem {{others}}.", "alternative": "Als Alternative merken", "alternativeHint": "Gelernt wird weiter {{others}}.", "both": "Beide lernen", "bothHint": "Beim Abfragen zählt jeder der Züge.", "play": "Künftig {{move}} spielen", "playHint": "{{others}} ruht. Nichts wird gelöscht.", "wholeLine": "Gilt für die ganze Folge ab diesem Zug.", "extends": "Bis {{move}} steht schon alles da. Die Züge dahinter kommen dazu.", "newLine": "Das ist eine neue Linie.", "known": "Diese Züge stehen dort schon.", "none": "Du hast kein Repertoire, das diese Züge aufnehmen kann.", "homeShared": "„{{name}}“ ist mit dir geteilt, deshalb gehen die Züge in ein eigenes Repertoire.", "homeLocked": "„{{name}}“ ist auch für Ergänzungen gesperrt.", "savedAlternative": "{{move}} als Alternative in „{{name}}“ gespeichert.", "savedUndecided": "In „{{name}}“ gespeichert, aber deine Wahl nicht. Du kannst sie unter „Entscheidungen“ treffen."},
+    "supplements": {"row": "Ergänzungen ({{count}})", "hintOne": "1 Hinweis", "hints": "{{count}} Hinweise", "title": "Ergänzungen", "intro": "Deine eigenen Linien zu „{{name}}“. Das Original bleibt unverändert, auch wenn es aktualisiert wird.", "inCourse": "Steht jetzt auch im Original", "lost": "Dein gewählter Zug {{move}} steht nicht mehr im Repertoire.", "lostOpen": "Dein gewählter Zug {{move}} steht nicht mehr im Repertoire. Bis du neu entscheidest, lernst du dort alle Züge.", "empty": "Noch keine Ergänzungen.", "original": "Original", "supplement": "Ergänzungen", "both": "Beides"}
   },
   "tournaments": {
     "actions": {

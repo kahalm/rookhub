@@ -260,7 +260,7 @@ describe('RepertoireService', () => {
 
   it('removeOwnLine DELETEs mit Rumpf (Probelauf mit dryRun), restoreOwnLines POSTet das Rückgängig', () => {
     const body = { moves: ['e4'], color: 'w' as const };
-    service.removeOwnLine(7, body, true).subscribe();
+    service.removeOwnLine(7, body, { dryRun: true }).subscribe();
     const dry = httpMock.expectOne('/api/repertoires/7/own-lines?dryRun=true');
     expect(dry.request.method).toBe('DELETE');
     expect(dry.request.body).toEqual(body);

@@ -58,13 +58,14 @@ import { WriteTargetRef, chooseWriteTarget } from './write-target-dialog.compone
 import {
   DEFAULT_SCOPE, TreeStep, isSelected, missingDatabaseMoves, movesParam, parseColor, pruneScope,
   replayMoves, requestKey, scopeForSelection, sortByPopularity, TrainMode, readTrainMode, writeTrainMode,
-  writesColor, displacedLast, displacedMoves, findMove, isPending, isStart,
+  writesColor, displacedLast, findMove, isPending, isStart,
 } from './merged-tree.util';
 import { PositionCommentsComponent } from './position-comments.component';
 import { TreeBottomBarComponent, TreeTab } from './tree-bottom-bar.component';
 import { moveMarks } from './move-mark.util';
 import { MoveNotesService, noteSigns } from './move-notes.service';
 import { PositionNotesService } from './position-notes.service';
+import { TreeRolesService } from './tree-roles.service';
 import { TreeDisplayService } from './tree-display.service';
 import { BoardEngineService } from '../../games/board-engine.service';
 import { TreeEvaluationService } from './tree-evaluation.service';
@@ -107,7 +108,7 @@ type View = 'loading' | 'error' | 'noRepertoires' | 'noneSelected' | 'noLines' |
     NgTemplateOutlet, TreeBottomBarComponent, TreeFrameBarDirective, TreeListBarComponent, TreeMoveRowComponent, TreeOptionsComponent, TreePlayerRowComponent,
     TreePlayerGamesComponent, TreeGameReplayComponent, BoardEnginePanelComponent, EngineToggleComponent, HeightHandleComponent, BoardLayoutMenuComponent,
   ],
-  providers: [TreePopularityService, MergedTreePrefsService, OwnLineRemovalService, TreePlayerGamesService, TreeEvaluationService, BoardEngineService, TreeDisplayService, StockfishService, PositionNotesService, MoveNotesService],
+  providers: [TreePopularityService, MergedTreePrefsService, OwnLineRemovalService, TreePlayerGamesService, TreeEvaluationService, BoardEngineService, TreeDisplayService, StockfishService, PositionNotesService, MoveNotesService, TreeRolesService],
   templateUrl: './merged-tree.component.html',
   styleUrls: ['./merged-tree.component.scss'],
   host: { '[class.frame]': 'mobile()' },
@@ -132,6 +133,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   readonly engine = inject(BoardEngineService);
   private readonly notes = inject(PositionNotesService);
   readonly moveNotes = inject(MoveNotesService);
+  readonly roles = inject(TreeRolesService);
   private readonly explorer = inject(RepertoireExplorerService);
   private readonly auth = inject(AuthService);
   private readonly sources = toSignal(this.explorer.sources(), { initialValue: null });
@@ -228,9 +230,12 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     const a = this.answer();
     if (!a || this.error() !== null) return [];
     const names = new Map(a.result.repertoires.map(r => [r.id, r.name]));
-    const displaced = new Set(displacedMoves(a.result.moves, a.color, a.fen));
+    const resting = new Set(this.roles.resting(a)), roleOf = (m: MergedTreeMove) => {
+      const role = this.roles.roleOf(m, a);
+      return role !== 'alternative' && resting.has(m) ? null : role;   // verdrängt: dafür gibt es „Auch spielen“
+    };
     return a.result.moves.map(m => ({
-      displaced: displaced.has(m),
+      displaced: resting.has(m), role: roleOf(m), own: m.repertoires.some(r => !!r.ownLineCount && !a.result.repertoires.find(x => x.id === r.id)?.shared),
       san: m.san, count: m.lineCount, transposition: m.transposition, variationOnly: m.variationOnly,
       sources: m.repertoires.map(s => ({ id: s.id, name: names.get(s.id) ?? '', count: s.lineCount, transposition: s.transposition })),
     }));
@@ -372,8 +377,8 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   private readonly treeMoveArrows = computed(() => {
     if (this.stale() || !(this.display.arrowsOn() || this.boardFullscreen())) return [];
     const { result, color, fen } = this.answer()!;
-    const displaced = new Set(displacedMoves(result.moves, color, fen));   // Pfeile zeigen nur, was man selbst spielt
-    const moves = result.moves.filter(m => !displaced.has(m))
+    const resting = new Set(this.roles.resting({ result, color, fen }));   // Pfeile zeigen nur, was man selbst spielt
+    const moves = result.moves.filter(m => !resting.has(m))
       .map(m => ({ san: m.san, from: m.uci.slice(0, 2), to: m.uci.slice(2, 4), count: m.lineCount }));
     return treeArrows(moves, this.shownPopularity(), whiteToMove(this.fen()) === (this.scope()!.color === 'w'));
   }, { equal: sameArrows });
@@ -526,6 +531,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
       this.destroyed = true;
       this.request.cancel(); this.lookupRequest.cancel(); this.removal.clear(); this.stopPolling();
     });
+    this.roles.load();
     this.ownLines.changed.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reload());
     const urlColor = parseColor(this.route.snapshot.queryParamMap.get('color'));
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(p => this.onParams(p));
@@ -657,6 +663,11 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
       return;
     }
     this.save(target, color, draft.moves, draft.knownUntil);
+  }
+
+  setMoveRole({ san, role }: { san: string; role: 'play' | 'alternative' }): void {
+    const answer = this.stale() ? null : this.answer(), move = answer && findMove(answer.result, san);
+    if (move) this.roles.set(move, role, answer);
   }
 
   /** „Auch spielen“: den Pfad samt dem verdrängten Zug ins Schreibziel übernehmen. */
@@ -835,6 +846,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     this.notes.clear();
     this.moveNotes.clearSaved();
     this.removal.clear();
+    this.roles.load();
     this.scope.update(s => s && { ...s });   // „Linien dieser Stellung“ sucht bei neuem Objekt neu
     this.refresh();
   }

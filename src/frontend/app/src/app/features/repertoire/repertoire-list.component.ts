@@ -508,8 +508,8 @@ export class RepertoireListComponent implements OnInit {
     this.dialog.open<ShareRepertoireDialogComponent, ShareRepertoireDialogData>(
       ShareRepertoireDialogComponent, {
         width: '440px', maxWidth: '95vw',
-        data: { repertoireId: rep.id, repertoireName: rep.name }
-      });
+        data: { repertoireId: rep.id, repertoireName: rep.name, ownLinesPrivate: rep.ownLinesPrivate }
+      }).componentInstance.ownLinesChanged = on => { rep.ownLinesPrivate = on; };
   }
 
   openEditDialog(rep: Repertoire): void {
@@ -524,7 +524,7 @@ export class RepertoireListComponent implements OnInit {
   }
 
   toggleLock(rep: Repertoire): void {
-    this.saveRepertoire(rep, { ownEditsLocked: !rep.ownEditsLocked });
+    this.saveRepertoire(rep, rep.ownEditsLocked ? { ownEditsLocked: false } : { ownEditsLocked: true, ownLinesAllowed: true });
   }
 
   private saveRepertoire(before: Repertoire, dto: unknown): void {

@@ -7,6 +7,7 @@ import { readingOf } from '../../shared/reading/reading.util';
 import { lineKeyFromSans } from './repertoire-line-key.util';
 import { parseChessableColor, sideOfLastMove, TrainColor } from '../../shared/repertoire/repertoire-color.util';
 import { isInfoLineGame } from './repertoire-info-line.util';
+import { isOwnLine } from '../../shared/own-line-tag';
 import { startNumbering } from './repertoire-move-format.util';
 
 export interface RepertoireLine {
@@ -23,6 +24,8 @@ export interface RepertoireLine {
   lineKey: string;
   /** Info-Linie (siehe {@link isInfoLineGame}): nur durchklicken, nicht trainieren. */
   isInfo?: boolean;
+  /** Aus den Ergänzungen des Besitzers. */
+  own?: boolean;
   /** Start-FEN der Linie (für die Trainingsfarb-Erkennung). */
   startFen: string;
   /** Seite des letzten Halbzugs — Signal für die automatische Trainingsfarbe je Kapitel. */
@@ -121,6 +124,7 @@ export class RepertoireViewerService {
       chapter: (game.headers['Black'] || '').trim(),
       lineKey: lineKeyFromSans(moves.map(m => m.san)),
       isInfo,
+      own: isOwnLine(game),
       startFen: game.fens[0],
       lastMoveSide: sideOfLastMove(game.fens[0], moves.length),
       headerColor: parseChessableColor(game.headers['ChessableColor']),

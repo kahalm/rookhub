@@ -180,7 +180,7 @@ chessable line".
   (`TrainerSession.jumpTo`) zieht eine noch nicht gelernte Linie mit diesem Zug vor, die laufende kommt danach von vorn.
 - **Entscheidungen** (`/repertoires/:id/decisions`, `decisions/`): Stellungen, in denen das Repertoire mehrere eigene Züge hat, zum Vergleichen und Festlegen.
   Gespeichert je Nutzer und Repertoire (`RepertoireTrainingPrefs.DecisionsJson`, auch in der Offline-Kopie): `PUT …/training/decisions`
-  `{ choices: { "w|Brett Zugrecht Rochade": UCI }, lines: { Schlüssel: bool } }`, gelesen mit `decisions` aus `GET …/training/config`. Leerer Zug = alle lernen,
+  `{ choices: { "w|Brett Zugrecht Rochade": "UCI" oder mehrere mit Leerzeichen (höchstens 8) }, lines: { Schlüssel: bool } }`, gelesen mit `decisions` aus `GET …/training/config`. Leer = alle lernen, mehrere = jeder davon gilt,
   `lines` = Ausnahmen für einzelne Linien. 404 ohne Lesezugriff, 400 ungültig (höchstens 1000 Stellungen, 5000 Linien).
   Ohne Entscheidung ändert sich nichts. Mit Entscheidung ruht beim Lernen UND Abfragen jede Linie mit einem abgewählten Zug, der Lernstand bleibt.
   Ausnahme (`DecisionScope`): Entsteht eine spätere Stellung der Linie auch nach dem gewählten Zug (das Repertoire zeigt es, oder die beiden Züge lassen sich

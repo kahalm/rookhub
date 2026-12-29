@@ -189,6 +189,16 @@ export class RepertoireTrainingService {
     return this.http.put<void>(`/api/repertoires/${repertoireId}/training/decisions`, decisions);
   }
 
+  /** Nur diese Stellungen ändern (`null` = wieder offen), die übrigen Entscheidungen bleiben. */
+  patchDecisions(repertoireId: number, choices: Record<string, string | null>): Observable<void> {
+    return this.http.patch<void>(`/api/repertoires/${repertoireId}/training/decisions`, { choices });
+  }
+
+  /** Alle eigenen Entscheidungen, je Repertoire-Id. */
+  getAllDecisions(): Observable<Record<number, RepertoireDecisions>> {
+    return this.http.get<Record<number, RepertoireDecisions>>('/api/repertoires/training/decisions');
+  }
+
   /** Pro-Repertoire-Override setzen (levels=null → Override löschen = globale Defaults). */
   setRepertoireConfig(repertoireId: number, levels: SrLevel[] | null): Observable<void> {
     return this.http.put<void>(`/api/repertoires/${repertoireId}/training/config`, { levels });

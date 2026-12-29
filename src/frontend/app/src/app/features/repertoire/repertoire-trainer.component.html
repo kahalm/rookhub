@@ -224,7 +224,7 @@
     @if (reading.isOpen) {
     <!-- Leseansicht (#88): nach einer gelernten Linie von selbst, beim Lernen jederzeit auf Zuruf. -->
     <section class="reading">
-      <app-reading-view appReadingEngine [second]="second" [notes]="forkNotes" [note]="forkNote" [flow]="true" [cursor]="reading.cursor" [flipped]="userColorName === 'black'" [split]="splitComment" [known]="novelty?.known ?? null"
+      <app-reading-view appReadingEngine [appTakeMoves]="takeHome" (movesTaken)="onMovesTaken($event)" [second]="second" [notes]="forkNotes" [note]="forkNote" [flow]="true" [cursor]="reading.cursor" [flipped]="userColorName === 'black'" [split]="splitComment" [known]="novelty?.known ?? null"
                         [head]="mode === 'learn' ? learnHead : lineHead" [lead]="mode === 'learn' ? learnLead : null" [foot]="readingFoot" [switches]="readingSwitch" />
       <ng-template #readingFoot>
         <ng-container [ngTemplateOutlet]="portions" />
@@ -502,6 +502,7 @@
     </div>
     @if (shownLabel || currentChessableUrl) {
       <p class="line-label" [matTooltip]="peek.other ? '' : currentLineChapter">{{ shownLabel | san:'text' }}
+        @if (shownOwn) { <span class="own-line" [matTooltip]="'repertoire.tree.ownTip' | translate">{{ 'repertoire.tree.own' | translate }}</span> }
         @if (currentChessableUrl && !peek.other) {
           <a class="chessable-link" [href]="currentChessableUrl" target="_blank" rel="noopener"
              [attr.aria-label]="'repertoireTrainer.openOnChessable' | translate" (click)="$event.stopPropagation()">Chessable</a>
@@ -531,6 +532,7 @@
   <ng-template #learnLead>
     <p class="lead">
       @if (shownLabel && branchPath.length) { <span>{{ shownLabel | san:'text' }}</span> }
+      @if (shownOwn) { <span class="own-line" [matTooltip]="'repertoire.tree.ownTip' | translate">{{ 'repertoire.tree.own' | translate }}</span> }
       @if (!peek.other) {
         <span>{{ 'repertoireTrainer.lineProgress' | translate: { done: qIndex + 1, total: queue.length } }}</span>
         @if (currentLineFrequency !== null) { <span [matTooltip]="'repertoireTrainer.freqLineTip' | translate">{{ formatFrequency(currentLineFrequency!) }}</span> }

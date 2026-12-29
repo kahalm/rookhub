@@ -1903,6 +1903,14 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   aus oder ab einer Fensterbreite (Vorgabe 1100 px), weil sie am Konto hängt und jedes Gerät sie für sich auslegt.
 - **Eigene Züge** (`app-own-moves`, #88): Züge, die man aus der Engine-Linie antippt, laufen wie eine Variante auf dem zweiten Brett und stehen darunter als Folge
   antippbarer Züge („Eigene Züge“), der gezeigte in Primär. ← geht Zug für Zug zurück und erst vor dem ersten in die Linie. Ohne zweites Brett stehen sie unter der Engine.
+- **Züge übernehmen** (#88): unter den eigenen Zügen Rahmenknopf „Bis 5…d5 übernehmen“ (`playlist_add`), am Analysebrett unter dem Zugbaum; danach steht dort
+  „✓ In „…“ gespeichert“. Das Fenster (480 px) nennt das Ziel. Steht der neue Zug neben einem eigenen, drei Möglichkeiten mit je einer
+  Unterzeile, was dann gelernt wird; „Als Alternative merken“ ist vorausgewählt. Sonst ein Satz statt einer Frage.
+- **Zeichen „eigene“** (#88): Rahmenetikett für Linien und Züge aus den Ergänzungen, in Linienliste, Lerntext und Gesamtbaum; im Baum mit `edit_note`. Nie bei
+  Empfängern einer Freigabe.
+- **Ergänzungen (n)** (#88): Textknopf in voller Breite über der Linienliste, nur wenn es welche gibt; Hinweise als getöntes Etikett. Alles Weitere im Fenster (560 px).
+- **Gesamtbaum: „Spiele ich / Alternative“** (#88): zweigeteilter Schalter rechts in der Herkunftszeile, nur an eigenen Zügen mit einer Wahl. Alternativen sind blass und
+  ohne Pfeil. Ein Zug bleibt immer „Spiele ich“.
 - **Ruhezone im Lesetext** (`calm-scroll.ts`, #88): Zug und Kommentar sind ein Block. Der Text steht still, solange der Block ganz zu sehen ist; sonst rückt er einmal,
   bis er etwa in der Mitte steht (höher als das Feld: er beginnt oben). Nie bei jedem Schritt scrollen, nie einen Kommentar unten abschneiden.
 - **Tasten in Varianten** (Trainer und Leseansicht): ↓ in die erste und zur nächsten Variante, ↑ zur vorigen und hinaus, ←/→ bleiben in der Variante, Esc zurück.
@@ -2726,6 +2734,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 |---|---|---|---|---|
 | 2026-12-28 | offen | RookHub, Repertoire: Seite „Entscheidungen“ mit Vergleich mehrerer eigener Züge, Weg dorthin aus dem Kopf der Repertoire-Seite und aus dem Lernen über `alt_route`, „Nächste Entscheidung“ in der Fußzeile (8.1) | Welchen von mehreren Zügen man spielt, lässt sich nur im direkten Vergleich entscheiden | Entwurf, Wunsch User 28.12. |
 | 2026-12-29 | offen | RookHub, Leseansicht (8.1): aus der Engine-Linie angetippte Züge bleiben als „Eigene Züge“ stehen, ← geht Zug für Zug zurück | Die Züge waren nirgends zu sehen, und ← sprang in der Linie zurück | Wunsch User 29.12. |
+| 2026-12-29 | offen | RookHub, Repertoire (8.1): Ergänzungen zu jedem Repertoire, Züge aus Lernen und Analyse übernehmen, „Spiele ich / Alternative“ im Gesamtbaum, Zeichen „eigene“ | Eigene Züge festhalten, ohne das Original anzufassen | Konzept, Wunsch User 29.12. |
 | 2026-12-29 | offen | RookHub, Lesetext (8.1): Ruhezone statt Scrollen bei jedem Zug, der Kommentar zum gewählten Zug ist immer ganz zu sehen | Kommentare waren unten abgeschnitten, ständiges Rücken stört beim Lesen | Entwurf A, Wunsch User 29.12. |
 | 2026-12-29 | offen | RookHub, Repertoire-Trainer, Lernen (8.1): zweites Brett für Varianten, einstellbar ab einer Fensterbreite; ↓/↑ und ←/→ führen durch Varianten im Kommentar | Die Stellung der Linie bleibt stehen, weniger Hin und Her | Entwurf B, Wunsch User 29.12. |
 | 2026-12-29 | offen | RookHub, Repertoire-Trainer (8.1): Knopf „Stellung im Baum anzeigen“ unter dem Brett, neuer Tab | Vom Lernen zur Umgebung der Stellung, ohne den Platz zu verlieren | Wunsch User 29.12. |

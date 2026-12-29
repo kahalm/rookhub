@@ -1328,7 +1328,7 @@ describe('MergedTreeComponent', () => {
     mergedTree.calls.reset();
     removeButton()!.click(); settle();
     const body = { moves: ['e4'], color: 'w' };
-    expect(removeOwnLine.calls.allArgs()).toEqual([[1, body, true], [1, body]]);
+    expect(removeOwnLine.calls.allArgs()).toEqual([[1, body, { dryRun: true }], [1, body]]);
     expect(ask.calls.mostRecent().args[0]).toBe('repertoire.mergedTree.removeAsk');
     expect(ask.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ count: 3 }));
     expect(url()).toBe('/repertoires/tree?color=w');

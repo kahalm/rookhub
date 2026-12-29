@@ -26,7 +26,7 @@ import { updateRepertoireOfflineSettings } from '../repertoire-offline.util';
 import { lineKeyOf } from '../repertoire-trainer-queue.util';
 import { LineStateDto, RepertoireTrainingService, SrConfigDto } from '../repertoire-training.service';
 import { ForkOptionComponent } from './fork-option.component';
-import { DecisionScope, Fork, ForkOption, NO_DECISIONS, RepertoireDecisions, forkSuperseded, repertoireForks } from './repertoire-decisions';
+import { DecisionScope, Fork, ForkOption, NO_DECISIONS, RepertoireDecisions, chosenMoves, forkSuperseded, repertoireForks } from './repertoire-decisions';
 
 interface Loaded {
   name: string | null;
@@ -94,11 +94,12 @@ export class RepertoireDecisionsComponent {
   readonly cursors = computed(() => this.fork()?.options.map(() => new ReadingCursor()) ?? []);
   readonly front = signal(0);
   readonly choice = computed(() => { const f = this.fork(); return f ? this.decisions().choices[f.key] : undefined; });
+  private readonly chosen = computed(() => chosenMoves(this.choice()));
   readonly path = computed(() => { const f = this.fork(); return f ? pathOf(f) : ''; });
   readonly evaluations = signal<readonly (string | null)[]>([]);
   /** Was die Wahl hier bewirkt: Linien der anderen Züge, die ruhen bzw. später beginnen. */
   readonly effect = computed(() => {
-    const lines = new Set(this.fork()?.options.filter(o => o.move !== this.choice()).flatMap(o => o.lines.map(l => l.line)));
+    const lines = new Set(this.fork()?.options.filter(o => !this.chosen().includes(o.move)).flatMap(o => o.lines.map(l => l.line)));
     const starts = [...lines].map(l => this.scope().startOf(l));
     return { rest: starts.filter(s => s === null).length, later: starts.filter(s => !!s).length };
   });
@@ -163,18 +164,18 @@ export class RepertoireDecisionsComponent {
   }
 
   private row(fork: Fork): Row {
-    const { line, ply } = fork.options[0].lines[0], choice = this.decisions().choices[fork.key];
+    const { line, ply } = fork.options[0].lines[0], chosen = chosenMoves(this.decisions().choices[fork.key]);
     return {
       fork, fen: line.fens[ply], flipped: fork.color === 'b', path: pathOf(fork, 8),
-      moves: fork.options.map(option => ({ option, label: labelOf(option), off: !!choice && choice !== option.move, best: fork.recommended?.move === option.move })),
+      moves: fork.options.map(option => ({ option, label: labelOf(option), off: chosen.length > 0 && !chosen.includes(option.move), best: fork.recommended?.move === option.move })),
     };
   }
 
   stateOf(option: ForkOption): 'chosen' | 'other' | 'open' {
-    return !this.choice() ? 'open' : this.choice() === option.move ? 'chosen' : 'other';
+    return !this.choice() ? 'open' : this.chosen().includes(option.move) ? 'chosen' : 'other';
   }
   labelOf(option: ForkOption): string { return labelOf(option); }
-  get chosenLabel(): string { const o = this.fork()?.options.find(x => x.move === this.choice()); return o ? labelOf(o) : ''; }
+  get chosenLabel(): string { return this.fork()?.options.filter(o => this.chosen().includes(o.move)).map(labelOf).join(', ') ?? ''; }
 
   open(fork: Fork | null): void {
     void this.router.navigate([], { relativeTo: this.route, queryParams: { at: fork?.key ?? null }, queryParamsHandling: 'merge' });

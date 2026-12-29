@@ -186,6 +186,7 @@
                  Rechtsklick bzw. langer Druck: Stern, hochstufen, zur Hauptvariante, ab hier löschen. -->
             <app-analysis-move-tree class="movetree" [root]="root" [current]="currentNode" [version]="treeVersion" [clockTimes]="gameClocks" [canStar]="!study" [hideEngine]="blind"
                                     (select)="goToNode($event)" (action)="onTreeAction($event)" />
+            @if (auth.isLoggedIn) { <app-analysis-take-button [node]="currentNode" [version]="treeVersion" [side]="orientation" [home]="repertoireId" /> }
           }
         </mat-card-content>
       </mat-card>

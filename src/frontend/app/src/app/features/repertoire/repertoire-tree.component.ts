@@ -29,6 +29,10 @@ export interface TreeMove {
   databaseOnly?: boolean;
   /** Gesamtbaum: ein eigener Zug steht daneben, dieser ist nur Alternative — leiser, mit „Auch spielen“. */
   displaced?: boolean;
+  /** Gesamtbaum: neben diesem Zug steht im selben Repertoire ein anderer eigener — spielt man ihn, ist er Alternative, oder je Repertoire verschieden? */
+  role?: 'play' | 'alternative' | 'mixed' | null;
+  /** Aus den eigenen Zügen („Ergänzungen“). */
+  own?: boolean;
   /** Herkunft, die meisten Linien zuerst. */
   sources?: TreeMoveSource[];
 }
@@ -167,6 +171,9 @@ export interface TreeCrumb {
                   <mat-icon>call_split</mat-icon>{{ 'repertoire.tree.variationOnly' | translate }}
                 </span>
               }
+              @if (child.own) {
+                <span class="mark own" [matTooltip]="'repertoire.tree.ownTip' | translate"><mat-icon>edit_note</mat-icon>{{ 'repertoire.tree.own' | translate }}</span>
+              }
               @if (sources.length === 1) {
                 <span class="origin-name">{{ child.transposition ? ('repertoire.tree.continuesIn' | translate: { name: sources[0].name }) : sources[0].name }}</span>
               } @else if (sources.length > 1) {
@@ -203,7 +210,14 @@ export interface TreeCrumb {
                   }
                 </ul>
               }
-              @if (child.displaced) {
+              @if (child.role; as role) {
+                <span class="roles" role="group" [attr.aria-label]="child.san | san:'text'" [matTooltip]="role === 'mixed' ? ('repertoire.tree.role.mixed' | translate) : ''">
+                  @for (r of roles; track r) {
+                    <button type="button" [attr.aria-pressed]="role === r" [disabled]="roleBusy()" (click)="roleChange.emit({ san: child.san, role: r })">{{ 'repertoire.tree.role.' + r | translate }}</button>
+                  }
+                </span>
+              }
+              @if (child.displaced && !child.role) {
                 <button mat-button type="button" class="play-also" [disabled]="playAlsoBusy()" (click)="playAlso.emit(child.san)"
                         [matTooltip]="'repertoire.mergedTree.playAlsoTip' | translate">
                   <mat-icon>add</mat-icon>{{ 'repertoire.mergedTree.playAlso' | translate }}
@@ -314,6 +328,12 @@ export interface TreeCrumb {
     .two-lines .database-only + .child-origin .child-count { font-style: italic; }
     .child-item.displaced .child-san { font-weight: 400; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .play-also { min-height: 44px; margin-left: auto; }
+    .roles { display: inline-flex; margin-left: auto; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: 16px; overflow: hidden; }
+    .roles button { min-height: 28px; padding: 0 10px; border: 0; background: none; color: inherit; font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; }
+    .roles button + button { border-left: 1px solid color-mix(in srgb, currentColor 40%, transparent); }
+    .roles button[aria-pressed=true] { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); font-weight: 500; }
+    .roles button:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }
+    @media (pointer: coarse) { .roles { border-radius: 22px; } .roles button { min-height: 44px; } }
     .child-origin { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 0 16px 8px; font-size: 13px;
       color: color-mix(in srgb, var(--rh-ink) 65%, transparent);
       border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
@@ -384,6 +404,10 @@ export class RepertoireTreeComponent implements OnChanges {
 
   /** Solange gespeichert wird, ist „Auch spielen“ gesperrt. */
   readonly playAlsoBusy = input(false);
+
+  readonly roles = ['play', 'alternative'] as const;
+  readonly roleBusy = input(false);
+  readonly roleChange = output<{ san: string; role: 'play' | 'alternative' }>();
 
   /** Zug, dessen Herkunft aufgeklappt ist. */
   openOrigin: string | null = null;

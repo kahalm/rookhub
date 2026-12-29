@@ -6,7 +6,7 @@ import { SanPipe } from '../chess/san.pipe';
 import { IconLabelDirective } from '../icon-label/icon-label.directive';
 import { MoveNavComponent } from '../move-nav/move-nav.component';
 import { BoardArrow, ChessBoardComponent } from '../pgn-viewer/chess-board.component';
-import { OwnMovesComponent } from './own-moves.component';
+import { MoveTaker, OwnMovesComponent } from './own-moves.component';
 import type { ReadingPosition } from './reading-cursor';
 import type { CommentPart } from './reading.util';
 
@@ -48,7 +48,7 @@ export type VariationStep = 'first' | 'previous' | 'next' | 'last' | 'down' | 'o
         <div class="nav"><app-move-nav keys [keepFocus]="true" [atEnd]="v.atEnd" (first)="step.emit('first')" (previous)="step.emit('previous')" (next)="step.emit('next')" (last)="step.emit('last')" /></div>
       }
       <div class="cap">
-        @if (v.own; as own) { <app-own-moves [moves]="own" [active]="v.part ?? null" (pick)="pick.emit($event)" /> }
+        @if (v.own; as own) { <app-own-moves [moves]="own" [active]="v.part ?? null" [taker]="taker()" (pick)="pick.emit($event)" /> }
         @else { <span role="status">@if (v.n) { <b>{{ 'reading.second.of' | translate: { n: v.n, of: v.count } }}</b> } {{ v.move | san:'text' }}</span> }
         @if (v.n && v.n < v.count) {
           <button mat-icon-button type="button" class="down" aria-keyshortcuts="ArrowDown" (click)="step.emit('down')" [appIconLabel]="('reading.second.next' | translate) + ' (↓)'"><mat-icon>keyboard_arrow_down</mat-icon></button>
@@ -82,6 +82,7 @@ export class VariationBoardComponent {
   readonly flipped = input(false);
   readonly arrows = input<BoardArrow[]>([]);
   readonly compact = input(false, { transform: booleanAttribute });
+  readonly taker = input<MoveTaker | null>(null);
   readonly step = output<VariationStep>();
   readonly pick = output<CommentPart>();
   readonly fen = computed(() => this.view().position?.fen ?? this.view().idle);
