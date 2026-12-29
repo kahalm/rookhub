@@ -9435,9 +9435,9 @@
     "resetAllAsk": "Vratiti sve tipke na zadano?",
     "doSwap": "Zamijeni",
     "doTake": "Preuzmi",
-    "swap": "{{key}} pripada radnji „{{action}}”. Zamjenom „{{action}}” dobiva {{gets}}.",
-    "extra": "{{key}} vrijedi i za „{{action}}”. Ondje tada ostaje {{gets}}.",
-    "blocked": "{{key}} pripada radnji „{{action}}”. Prvo toj radnji daj drugu tipku.",
+    "swap": "{{key}} pripada radnji „{{action}}“. Zamjenom „{{action}}“ dobiva {{gets}}.",
+    "extra": "{{key}} vrijedi i za „{{action}}“. Ondje tada ostaje {{gets}}.",
+    "blocked": "{{key}} pripada radnji „{{action}}“. Prvo toj radnji daj drugu tipku.",
     "unusable": "Ova se tipka ne može koristiti. Moguća su slova, brojke, znakovi, razmaknica, Enter, strelice, Home, End, Page Up i Page Down, bez Ctrl i Alt.",
     "noKey": "nema tipke"
   }

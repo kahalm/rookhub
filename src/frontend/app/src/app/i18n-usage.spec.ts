@@ -32,6 +32,9 @@ const PREFIX_TPL = /`([A-Za-z][\w.\-]*)\$\{/g;
 const SUFFIX_PLUS = /\+\s*(['"`])(\.[A-Za-z][\w.\-]*)\1/g;
 const SUFFIX_TPL = /\}(\.[A-Za-z][\w.\-]*)`/g;
 
+/** Die Pipe `keyHint` nimmt bei geänderten Tasten den Text mit angehängtem `Keys`. */
+const KEY_HINT = /'([\w.\-]+)'\s*\|\s*keyHint\b/g;
+
 /** Schlüssel, die in keinem der Quelltexte vorkommen — weder als Literal noch über einen Präfix/Suffix. */
 function unusedKeys(keys: readonly string[], sources: readonly string[]): string[] {
   const keySet = new Set(keys);
@@ -40,6 +43,7 @@ function unusedKeys(keys: readonly string[], sources: readonly string[]): string
   const suffixes = new Set<string>();
   for (const src of sources) {
     for (const m of src.matchAll(LITERAL)) literals.add(m[2]);
+    for (const m of src.matchAll(KEY_HINT)) literals.add(m[1] + 'Keys');
     for (const m of src.matchAll(PREFIX_PLUS)) prefixes.add(m[2]);
     for (const m of src.matchAll(PREFIX_TPL)) prefixes.add(m[1]);
     for (const m of src.matchAll(SUFFIX_PLUS)) suffixes.add(m[2]);

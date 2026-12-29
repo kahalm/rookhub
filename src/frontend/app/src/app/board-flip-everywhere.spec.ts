@@ -50,6 +50,12 @@ const EXCEPTIONS: Readonly<Record<string, readonly FlipException[]>> = {
     { match: 'boardFen()', why: 'Knopf im Kopf der Brettkarte', ownButton: '<mat-icon>swap_vert</mat-icon>' }],
 
   // ── bewusst ohne ──
+  'src/app/features/repertoire/repertoire-trainer.component.html': [
+    { match: '!pair', why: 'neben dem zweiten Brett ohne Brettzeile, sonst mit; beide Bretter stehen auf der gelernten Farbe' }],
+  'src/app/shared/reading/reading-view.component.ts': [
+    { match: 'main.fen', why: 'Brettzeile da, nur am Handy neben dem zweiten Brett nicht' }],
+  'src/app/shared/reading/variation-board.component.ts': [
+    { match: 'shown', why: 'zweites Brett: dreht mit dem ersten' }],
   'src/app/features/repertoire/decisions/repertoire-decisions.component.html': [
     { match: 'cursors()[i]', why: 'Reiter am Handy: die Bretter zum Vergleich stehen im Knopf' },
     { match: 'r.fen', why: 'Mini-Vorschau in der Liste' }],
