@@ -32,6 +32,7 @@ describe('Tasten im Repertoire-Trainer', () => {
         line: () => s.currentLine, ply: () => s.movesInLine.length - 1, parts: ply => comments.parts(s.currentLine, ply),
         show: (ply, parts, part) => peek.showCommentMove(s.currentLine!, ply, parts, part, null), endPeek: () => peek.close(),
       }),
+      learning: false, taker: { can: () => true, take: () => undefined, taken: () => null, draft: () => null, canNote: () => true, note: line => calls.push(`kommentar ${line}`) },
     };
   });
 
@@ -52,6 +53,25 @@ describe('Tasten im Repertoire-Trainer', () => {
     expect(offered('mouseslip', 'solution', 'advance')).toEqual(['advance']);
     page.peek.show(s.currentLine!, 0, null);
     if (page.peek.isOpen) expect(offered('out', 'advance', 'hint', 'engine')).toEqual(['out', 'advance']);
+  });
+
+  it('N = Kommentar, nur beim Lernen; auf dem zweiten Brett selbst gezogen gehört er dorthin', () => {
+    s.start(parsePgnText(PGN));
+    expect(press('n')).toBeFalse();
+    page.learning = true;
+    move('e2', 'e4');
+    timers.splice(0).forEach(t => t());
+    press('n');
+    const fen = page.variants.view.idle!;
+    page.variants.play('Nc3', fen.includes(' w ') ? fen : s.currentLine!.fens[2]);
+    page.variants.play('Nf6', page.variants.view.position!.fen);
+    expect(page.variants.view.own?.map(p => p.move)).toEqual(['2.Nc3', 'Nf6']);
+    press('n');
+    expect(calls).toEqual(['kommentar true', 'kommentar false']);
+    page.variants.step('previous');
+    expect(page.variants.view.move).toBe('2.Nc3');
+    page.variants.step('out');
+    expect(page.variants.view.own).toBeNull();
   });
 
   it('nach einem Fehlzug: M = Mausrutscher, L = Lösung zeigen, Leertaste danach = Weiter', () => {

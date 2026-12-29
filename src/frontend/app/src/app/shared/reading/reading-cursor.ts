@@ -1,7 +1,6 @@
 import { computed, signal } from '@angular/core';
-import { Chess } from 'chess.js';
-import { CommentLine, commentLines, startOf } from './comment-lines';
-import { CommentPart, CommentSplitter, ReadingArrow, ReadingLine, moveLabel, ucisTo } from './reading.util';
+import { CommentLine, already, commentLines, continued, startOf } from './comment-lines';
+import { CommentPart, CommentSplitter, ReadingArrow, ReadingLine, moveLabel, splitOwnComment, ucisTo } from './reading.util';
 import type { VariationView } from './variation-board.component';
 
 export interface ReadingPosition { fen: string; lastMove?: [string, string]; arrows: readonly ReadingArrow[] }
@@ -15,12 +14,7 @@ const EMPTY: ReadingLine = { parent: null, at: 0, startFen: 'rnbqkbnr/pppppppp/8
 
 function splitAt(lines: readonly ReadingLine[], by: CommentSplitter, line: number, index: number): CommentPart[] {
   const l = lines[line], text = (index < 0 ? l?.intro : l?.moves[index]?.comment) ?? '', ucis = text ? ucisTo(lines, line) : [];
-  return text ? by(text, lines[0].startFen, ucis, ucis.length - l.moves.length + index + 1) : [];
-}
-
-/** Hat die Partie oder Linie irgendwo eine Variante, als eigene Linie oder im Kommentar? */
-export function hasVariants(lines: readonly ReadingLine[], by: CommentSplitter): boolean {
-  return lines.length > 1 || [-1, ...(lines[0]?.moves.keys() ?? [])].some(i => splitAt(lines, by, 0, i).some(p => p.move));
+  return splitOwnComment(text, t => by(t, lines[0].startFen, ucis, ucis.length - l.moves.length + index + 1));
 }
 
 /**
@@ -126,21 +120,14 @@ export class ReadingCursor {
     this.place.set(at ? { line: at.line ?? this.lineId(), index: at.index } : null);
   }
 
-  /** Züge ab der gezeigten Stellung ausprobieren, z. B. aus der Engine-Linie; sie schließen an die Variante an, in der man steht. */
-  explore(sans: readonly string[]): void {
-    const line = this.inComment() ?? [], before = line.slice(0, line.indexOf(this.part()!) + 1), added: CommentPart[] = [];
-    try {
-      const chess = new Chess(this.position().fen);
-      for (const san of sans) {
-        const number = chess.moveNumber(), white = chess.turn() === 'w', m = chess.move(san), first = !before.length && !added.length;
-        added.push({ move: white ? `${number}.${m.san}` : first ? `${number}…${m.san}` : m.san, fen: chess.fen(), from: m.from, to: m.to });
-      }
-    } catch { return; }   // die Züge gehören noch zur vorigen Stellung
-    if (!added.length) return;
+  /** Züge ab der gezeigten Stellung (oder ab `fen`) ausprobieren, selbst gezogen oder aus der Engine-Linie; sie schließen an die Variante an, in der man steht. */
+  explore(sans: readonly string[], fen = this.position().fen): void {
+    const line = this.inComment() ?? [], before = line.slice(0, line.indexOf(this.part()!) + 1), parts = continued(before, fen, sans);
+    if (!parts) return;
     // Dieselben Züge noch einmal: was dahinter schon stand, bleibt.
-    const known = line.slice(before.length, before.length + added.length);
-    if (known.length === added.length && known.every((p, i) => p.fen === added[i].fen)) { this.pick(known.at(-1)!); return; }
-    const parts = [...before, ...added], place = (before.length ? this.place() : null) ?? { line: this.lineId(), index: this.index() };
+    const known = already(line, parts);
+    if (known) { this.pick(known); return; }
+    const place = (before.length ? this.place() : null) ?? { line: this.lineId(), index: this.index() };
     this.ownParts.set(parts);
     this.show(parts.at(-1)!, { parts, ...place });
   }
@@ -229,7 +216,7 @@ export class ReadingCursor {
   /** Für das zweite Brett. */
   variation(by: CommentSplitter): VariationView {
     const { place, all, at } = this.variant(by), away = this.away(), first = all[0], m = away ? this.move() : this.lines()[0].moves[place.index];
-    const main = this.lines()[0], idle = away || !first ? null : 'id' in first ? this.lines()[first.id].startFen
+    const main = this.lines()[0], idle = away ? null : !first ? this.mainPosition().fen : 'id' in first ? this.lines()[first.id].startFen
       : startOf(first.moves, [main.startFen, ...main.moves.map(x => x.fen)]) ?? this.position().fen;
     return { position: away ? this.position() : null, idle, count: all.length, n: at + 1, move: this.part()?.move ?? (this.preview() || !m ? '' : moveLabel(m)), atEnd: this.atEnd(), own: this.own(), part: this.part() };
   }

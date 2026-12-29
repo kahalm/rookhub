@@ -52,6 +52,9 @@ export class TrainerReading {
     this.line = line;
   }
 
+  /** Der Text hat neue Notizen, die Stellung bleibt. */
+  refresh(): void { if (this.isOpen) this.cursor.lines.set(upTo(this.readings.of(this.line!), this.end ?? Infinity)); }
+
   private get portionEnd(): number { return this.s.portionEnds[this.s.portion]; }
 
   /** Kurz weg, um eine andere Linie anzusehen; {@link open} führt zurück an dieselbe Stelle. */

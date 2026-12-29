@@ -4,12 +4,17 @@ import { CommentPart, ReadingLine, readingOf } from '../../shared/reading/readin
 
 /** Die Linien als Lesetext; jede wird nur einmal zerlegt. */
 export class LineReadings {
-  private readonly cache = new WeakMap<ParsedGame, readonly ReadingLine[]>();
-  constructor(private readonly rawOf: (line: ParsedGame) => string | undefined) {}
+  private cache = new WeakMap<ParsedGame, readonly ReadingLine[]>();
+  /** `annotate` = eigene Notizen dazu. */
+  constructor(private readonly rawOf: (line: ParsedGame) => string | undefined,
+              private readonly annotate: (reading: readonly ReadingLine[], line: ParsedGame) => readonly ReadingLine[] = r => r) {}
+
+  /** Die Notizen haben sich geändert. */
+  clear(): void { this.cache = new WeakMap(); }
 
   of(line: ParsedGame): readonly ReadingLine[] {
     let lines = this.cache.get(line);
-    if (!lines) this.cache.set(line, lines = readingOf(line, this.rawOf(line)));
+    if (!lines) this.cache.set(line, lines = this.annotate(readingOf(line, this.rawOf(line)), line));
     return lines;
   }
 }
@@ -33,6 +38,9 @@ export class LearnTextCursor extends ReadingCursor {
 
   constructor(private readonly readings: LineReadings, private readonly pickMove: (ply: number) => void,
               private readonly pickPart: (ply: number, parts: readonly CommentPart[], part: CommentPart) => void) { super(); }
+
+  /** Beim nächsten {@link sync} neu aufbauen. */
+  reset(): void { this.shown = null; }
 
   sync(s: LearnTextState): void {
     if (this.shown?.line !== s.line || this.shown.moves !== s.moves) {

@@ -13,7 +13,7 @@ unverändert; eigene Züge stehen in genau EINER Datei je Repertoire (`eigene-zu
 | DELETE | `/api/repertoires/{id}/own-lines` | `{ moves, color, supplement? }` → `{ removedLines, undo: { pgn, updatedAt, supplement } }`; mit `?whole=true` fällt genau die Linie mit diesen Zügen ganz weg, ohne Rest |
 | DELETE | `/api/repertoires/{id}/own-lines?dryRun=true` | `{ moves, color }` → `{ removedLines }` (`undo` null), schreibt nichts |
 | GET | `/api/repertoires/{id}/own-lines/note?moves=e4,e5&color=w[&supplement=true]` | → `{ sign, evaluation, comment }` am letzten Zug |
-| PUT | `/api/repertoires/{id}/own-lines/note` | `{ moves, color, note: { sign, evaluation, comment } }` → die gespeicherte Notiz |
+| PUT | `/api/repertoires/{id}/own-lines/note` | `{ moves, color, supplement?, note: { sign, evaluation, comment } }` → die gespeicherte Notiz |
 | POST | `/api/repertoires/{id}/own-lines/restore` | `undo` → 204 |
 | GET | `/api/repertoires/{id}/pgn?part=course\|own` | nur das Original oder nur die Ergänzung; ohne `part` beides, eigene Linien für den Besitzer mit `[RookHubOwn "1"]` |
 | PATCH | `/api/repertoires/{id}/training/decisions` | `{ choices: { Stellung: "UCI UCI" \| "" \| null } }`: nur diese Stellungen ändern, `null` nimmt die Entscheidung zurück |
@@ -37,6 +37,7 @@ Repertoires laufen weiter.
 - **Züge übernehmen** (`features/repertoire/take/`): Knopf unter den ausprobierten Zügen (Trainer, Leseansicht) und in der Zugkarte des Analysebretts
   (`?rep=` nennt das Repertoire, aus dem man kommt). Weicht zuerst ein eigener Zug ab und steht dort schon einer (`departure`), fragt das Fenster:
   als Alternative merken, beide lernen, künftig diesen spielen. Das ist eine Entscheidung (`choiceFor`), im PGN steht davon nichts.
+- **Kommentare** (`take/move-taker.ts`): an bekannten Zügen sofort per `PUT … /note`, an ausprobierten als Entwurf, der als `notes` mit dem Übernehmen mitgeht.
 - **Ergänzungen (n)** über der Linienliste der Repertoire-Seite (`features/repertoire/supplements/`): ansehen, einzeln entfernen, Original, Ergänzungen oder
   beides laden. Hinweise, wenn der Kurs eine eigene Linie inzwischen selbst enthält oder ein gewählter Zug nicht mehr im Repertoire steht.
 - **Teilen**: `ownLinesPrivate` hält die eigene Datei zurück (PGN, Baum, Suche, Training der Empfänger). Vorgabe: sie geht mit.
@@ -77,13 +78,16 @@ Farbe sein (409 `not_write_target`). Prüfreihenfolge: Besitz, Sperre, Schreibzi
 ## Zeichen und Kommentare
 
 Am letzten Zug von `moves` (bei `POST` je Zug über `ply`, ab 1): Zugzeichen `!! ! !? ?! ? ??`, Bewertung `+− ± ⩲ = ∞ ⩱ ∓ −+`, ein
-Kommentar bis 2 000 Zeichen. Leer = entfernen. Anderes Zeichen → 400. Nur Züge der eigenen Datei, sonst 409 `not_own_line`; Kurs- und
-hochgeladene Dateien bleiben unverändert. Prüfreihenfolge wie beim Speichern.
+Kommentar bis 2 000 Zeichen. Leer = entfernen. Anderes Zeichen → 400. Nur Züge der eigenen Datei, mit `supplement: true` auch Züge des Kurses, sonst 409
+`not_own_line`; Kurs- und hochgeladene Dateien bleiben unverändert. Prüfreihenfolge wie beim Speichern.
 
 - In der Datei stehen sie als NAG und Kommentar hinter dem Zug (`2. Nf3 $1 $16 {Text}`, `OwnLineNotes`). Umbrüche im Kommentar werden zu
   Leerzeichen, eckige und geschweifte Klammern zu runden. Der Linien-Schlüssel und damit der Lernstand hängen nur an den Zügen.
 - Sie gehören zum Zug nach dieser Zugfolge: alle eigenen Linien der Farbe, die ihn so erreichen, tragen dieselben. Eine neue, verlängerte
   oder verkürzte Linie übernimmt sie.
+- **Notiz an einem Kurszug** (`supplement: true`): eigene Partie am Ende der eigenen Datei, `[White "Info | …"]` mit `[RookHubNote "1"]`, Kapitel des Kurses, Züge bis
+  zu diesem Zug. Sie ist keine Linie: nicht im Training, nicht im Gesamtbaum (auch der Kommentar erscheint dort noch nicht), `gameIndex` der Linien bleibt. Ohne Notiz
+  fällt sie weg. Trainer und Leseansicht zeigen sie an jeder Linie mit derselben Zugfolge (`features/repertoire/take/own-notes.ts`).
 - Ändert sich nur eine Notiz, bleibt der Stellungsindex gültig (`SourceUpdatedAt` zieht mit): das Repertoire wird nicht neu eingelesen,
   nur die Zeichen der eigenen Linien werden im Index ersetzt.
 - Angezeigt werden sie wie die der Kurse: Zeichen über `marks` von `merged-tree`, Kommentare über `position-comments`. Den Zugpfad einer

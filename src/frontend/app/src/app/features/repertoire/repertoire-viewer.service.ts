@@ -6,7 +6,9 @@ import { ReadingCursor } from '../../shared/reading/reading-cursor';
 import { readingOf } from '../../shared/reading/reading.util';
 import { lineKeyFromSans } from './repertoire-line-key.util';
 import { parseChessableColor, sideOfLastMove, TrainColor } from '../../shared/repertoire/repertoire-color.util';
+import type { OwnLineNoteAt } from '../../core/repertoire.service';
 import { isInfoLineGame } from './repertoire-info-line.util';
+import { CourseNote, OwnNotes, annotate, splitNotes, withNotes } from './take/own-notes';
 import { isOwnLine } from '../../shared/own-line-tag';
 import { startNumbering } from './repertoire-move-format.util';
 
@@ -46,6 +48,9 @@ export class RepertoireViewerService {
   rawGames: string[] = [];
   lines: RepertoireLine[] = [];
   selectedLineIndex = -1;
+  /** Eigene Zeichen und Kommentare aus den Ergänzungen, und die davon an Zügen des Kurses. */
+  private ownNotes: OwnNotes = new Map();
+  courseNotes: readonly CourseNote[] = [];
   /** Platz in der gewählten Linie samt ihren Varianten. */
   readonly reading = new ReadingCursor();
 
@@ -75,8 +80,11 @@ export class RepertoireViewerService {
   }
 
   private loadParsed(parsed: ParsedGameWithSource[]): void {
-    this.games = parsed.map(p => p.game);
-    this.rawGames = parsed.map(p => p.raw);
+    const { lines, notes, course } = splitNotes(parsed);
+    this.ownNotes = notes;
+    this.courseNotes = course;
+    this.games = lines.map(p => p.game);
+    this.rawGames = lines.map(p => p.raw);
     this.lines = this.games.map((game, i) => this.buildLine(game, i, isInfoLineGame(this.rawGames[i])));
     this.deselectLine();
   }
@@ -86,7 +94,15 @@ export class RepertoireViewerService {
     const line = this.lines[index];
     if (!line) return;
     this.selectedLineIndex = index;
-    this.reading.load(readingOf(this.games[line.gameIndex], this.rawGames[line.gameIndex]));
+    this.reading.load(this.readingOf(line));
+  }
+  private readingOf({ gameIndex }: RepertoireLine) { return annotate(readingOf(this.games[gameIndex], this.rawGames[gameIndex]), this.games[gameIndex], this.ownNotes); }
+
+  /** Neue Notizen; man bleibt in der Linie stehen, wo man ist. */
+  noted(moves: readonly string[], notes: readonly OwnLineNoteAt[]): void {
+    this.ownNotes = withNotes(this.ownNotes, moves, notes);
+    const line = this.lines[this.selectedLineIndex];
+    if (line) this.reading.lines.set(this.readingOf(line));
   }
 
   deselectLine(): void {

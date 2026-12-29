@@ -311,6 +311,7 @@ public class RepertoireLineSource
     /// <c>gameIndex</c> mit dem Client-Parser übereinstimmt.</summary>
     private static List<ParsedGame> ParseGames(string text)
         => PgnMoveTree.EventHeaderSplit.Split(text)
+            .Where(raw => !OwnLineNotes.IsNoteLine(raw))   // stehen zuletzt, der gameIndex davor bleibt
             .SelectMany(raw =>
             {
                 var info = RepertoireChapterColors.IsInfo(raw);

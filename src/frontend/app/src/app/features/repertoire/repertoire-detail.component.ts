@@ -39,7 +39,8 @@ import { ShortcutId, available, shortcutOf } from '../../shared/shortcuts/shortc
 import { ReadingViewComponent } from '../../shared/reading/reading-view.component';
 import { ReadingEngineDirective } from '../games/reading-engine.directive';
 import { RepertoireSupplementsComponent } from './supplements/supplements.component';
-import { TakeHome, TakeMovesDirective } from './take/take-moves.directive';
+import { TakeHome, injectMoveTaker } from './take/move-taker';
+import { mainPath, pathInReading } from './shown-path';
 import { formatResult } from '../../shared/format/result';
 import { splitLineComment } from './reading-comment.util';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
@@ -62,7 +63,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
     CommonModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatButtonToggleModule,
     TranslatePipe, SanPipe, LoadingSpinnerComponent, LoadErrorComponent, ChessBoardComponent,
     RepertoireLinesComponent, RepertoireTreeComponent, RepertoireEditComponent, RepertoireHolesComponent,
-    RepertoireShareButtonComponent, UserVideosPanelComponent, ReadingEngineDirective, TakeMovesDirective, RepertoireSupplementsComponent, ReadingViewComponent,
+    RepertoireShareButtonComponent, UserVideosPanelComponent, ReadingEngineDirective, RepertoireSupplementsComponent, ReadingViewComponent,
   ],
   // Komponenten-bezogen (nicht providedIn:'root') — jede Instanz hat ihren eigenen
   // Viewer-/Tree-Zustand; per DI statt `new` für Testbarkeit.
@@ -175,7 +176,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
               @if (viewerService.lines[viewerService.selectedLineIndex].own) { <span class="own-line" [attr.title]="'repertoire.tree.ownTip' | translate">{{ 'repertoire.tree.own' | translate }}</span> }
               <span class="line-result">{{ formatResult(viewerService.lines[viewerService.selectedLineIndex].result) }}</span>
             </div>
-            <app-reading-view appReadingEngine [appTakeMoves]="takeHome" (movesTaken)="takenHere = $event.repertoireId === id || takenHere" [cursor]="viewerService.reading" [flipped]="boardFlipped" [split]="splitComment" />
+            <app-reading-view appReadingEngine [taker]="taker" [cursor]="viewerService.reading" [flipped]="boardFlipped" [split]="splitComment" />
           }
           <!-- Beim Lesen nur ausgeblendet: „Alle Linien“ kommt auf dieselben offenen Kapitel zurück. -->
           <div class="viewer-layout" [class.off]="reading" [class.holes-idle]="mode === 'holes' && !holeView" [class.viewer-layout--tree]="mode === 'tree'">
@@ -236,7 +237,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
                  a1-rk-holes-karte-leer-hoch: der Lochfinder vor der ersten Suche ebenfalls nur so hoch wie sein Inhalt. -->
             <div class="side-panel" [class.side-panel--fit]="sidePanelFits">
               @if (mode === 'lines') {
-                @if (repertoire.isOwner !== false) { <app-repertoire-supplements [repertoire]="repertoire" [games]="trainableGames" [colorOf]="lineColor" (changed)="refreshContent()" /> }
+                @if (repertoire.isOwner !== false) { <app-repertoire-supplements [repertoire]="repertoire" [games]="trainableGames" [notes]="viewerService.courseNotes" [colorOf]="lineColor" (changed)="refreshContent()" /> }
                 <app-repertoire-lines
                   [lines]="visibleLines"
                   [filtered]="filterStack.length > 0"
@@ -840,6 +841,14 @@ export class RepertoireDetailComponent implements OnInit {
     if (this.homeOf?.game !== game) this.homeOf = { game, home: { repertoireId: this.id, color: this.boardFlipped ? 'b' : 'w' } };
     return this.homeOf.home;
   }
+
+  readonly taker = injectMoveTaker({
+    home: () => this.takeHome,
+    shared: () => this.repertoire?.isOwner === false,
+    path: onLine => (onLine ? mainPath : pathInReading)(this.viewerService.reading),
+    taken: result => this.takenHere = result.repertoireId === this.id || this.takenHere,
+    noted: (moves, notes) => { this.takenHere = true; this.viewerService.noted(moves, notes); },
+  });
 
   /** Linien und Dateien neu holen, ohne die Seite abzubauen. */
   refreshContent(): void {

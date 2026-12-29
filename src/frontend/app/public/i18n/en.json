@@ -901,11 +901,14 @@
     "insteadOf": "Instead of {{move}}",
     "instead": "instead of {{move}}",
     "variation": "Variation: {{move}}",
-    "second": {"own": "Your moves", "back": "back to the line", "next": "Next variation", "of": "Variation {{n}} of {{of}}", "one": "View variation", "many": "View {{n}} variations", "none": "No variation for {{move}}", "noneAtStart": "No variation here", "take": "Take over up to {{move}}", "taken": "Saved in “{{name}}”"},
+    "second": {"own": "Your moves", "back": "back to the line", "next": "Next variation", "of": "Variation {{n}} of {{of}}", "one": "View variation", "many": "View {{n}} variations", "take": "Take over up to {{move}}", "taken": "Saved in “{{name}}”", "try": "Move a piece here to try something. The line stays where it is."},
     "backToMain": "back to the main line",
     "backToVariation": "back to the variation {{move}}",
     "backToMove": "back to the move of the line",
-    "hasComment": "with comment"
+    "hasComment": "with comment",
+    "ownComment": "Added comment:",
+    "comment": "Write a comment",
+    "writeComment": "Write a comment on {{move}}"
   },
   "pgnViewer": {
     "tabsLabel": "View below the board",
@@ -2058,8 +2061,8 @@
         "again": "Practise these again"
       }
     },
-    "take": {"button": "Up to {{move}} into the repertoire", "title": "Take over moves", "target": "Save in", "targetHint": "Goes into your additions, the original stays unchanged.", "beside": "{{move}} stands next to your {{others}}.", "alternative": "Remember as an alternative", "alternativeHint": "You keep learning {{others}}.", "both": "Learn both", "bothHint": "Each of the moves counts when you are quizzed.", "play": "Play {{move}} from now on", "playHint": "{{others}} rests. Nothing is deleted.", "wholeLine": "Applies to the whole line from this move on.", "extends": "Everything up to {{move}} is already there. The moves after it are added.", "newLine": "This is a new line.", "known": "These moves are already there.", "none": "You have no repertoire that can take these moves.", "homeShared": "“{{name}}” is shared with you, so the moves go into a repertoire of your own.", "homeLocked": "“{{name}}” is locked for additions too.", "savedAlternative": "Saved {{move}} as an alternative in “{{name}}”.", "savedUndecided": "Saved in “{{name}}”, but your choice was not. You can make it under “Decisions”."},
-    "supplements": {"row": "Additions ({{count}})", "hintOne": "1 note", "hints": "{{count}} notes", "title": "Additions", "intro": "Your own lines for “{{name}}”. The original stays unchanged, and updates to it keep your lines.", "inCourse": "Now also in the original", "lost": "Your chosen move {{move}} is no longer in the repertoire.", "lostOpen": "Your chosen move {{move}} is no longer in the repertoire. Until you decide again, you learn every move there.", "empty": "No additions yet.", "original": "Original", "supplement": "Additions", "both": "Both"}
+    "take": {"button": "Up to {{move}} into the repertoire", "title": "Take over moves", "target": "Save in", "targetHint": "Goes into your additions, the original stays unchanged.", "beside": "{{move}} stands next to your {{others}}.", "alternative": "Remember as an alternative", "alternativeHint": "You keep learning {{others}}.", "both": "Learn both", "bothHint": "Each of the moves counts when you are quizzed.", "play": "Play {{move}} from now on", "playHint": "{{others}} rests. Nothing is deleted.", "wholeLine": "Applies to the whole line from this move on.", "extends": "Everything up to {{move}} is already there. The moves after it are added.", "newLine": "This is a new line.", "known": "These moves are already there.", "none": "You have no repertoire that can take these moves.", "homeShared": "“{{name}}” is shared with you, so the moves go into a repertoire of your own.", "homeLocked": "“{{name}}” is locked for additions too.", "savedAlternative": "Saved {{move}} as an alternative in “{{name}}”.", "savedUndecided": "Saved in “{{name}}”, but your choice was not. You can make it under “Decisions”.", "withComments": "Your comments on these moves are saved with them."},
+    "supplements": {"row": "Additions ({{count}})", "hintOne": "1 note", "hints": "{{count}} notes", "title": "Additions", "intro": "Your own lines and comments for “{{name}}”. The original stays unchanged, and updates to it keep your lines.", "inCourse": "Now also in the original", "lost": "Your chosen move {{move}} is no longer in the repertoire.", "lostOpen": "Your chosen move {{move}} is no longer in the repertoire. Until you decide again, you learn every move there.", "empty": "No additions yet.", "original": "Original", "supplement": "Additions", "both": "Both", "commentRemoved": "Comment removed"}
   },
   "tournaments": {
     "actions": {
@@ -9411,7 +9414,8 @@
       "star": "Star on/off (analysis)",
       "privateTry": "Try privately (analysis room)",
       "photo": "Other photo (scoresheet)",
-      "help": "This overview"
+      "help": "This overview",
+      "note": "Write a comment"
     },
     "key": {
       "Shift": "Shift",

@@ -1,31 +1,45 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { ReadingCursor } from '../../../shared/reading/reading-cursor';
 import { ReadingViewComponent } from '../../../shared/reading/reading-view.component';
 import { parsePgnTextWithSource } from '../../../shared/pgn-viewer/pgn-parser';
 import { readingOf } from '../../../shared/reading/reading.util';
 import { AnalysisTakeButtonComponent } from '../../analysis/analysis-take-button.component';
 import { createRoot, playUci } from '../../analysis/analysis-tree';
-import { TakeHome, TakeMovesDirective } from './take-moves.directive';
+import { OwnLineNoteAt, RepertoireService } from '../../../core/repertoire.service';
+import { SnackbarService } from '../../../core/snackbar.service';
+import { mainPath, pathInReading } from '../shown-path';
+import { TakeHome, injectMoveTaker } from './move-taker';
 import type { TakeMovesResult } from './take-moves-dialog.component';
 import { TakeMovesService } from './take-moves.service';
 
-@Component({ standalone: true, imports: [ReadingViewComponent, TakeMovesDirective], template: `<app-reading-view [appTakeMoves]="home()" (movesTaken)="taken = $event" [cursor]="cursor" />` })
+@Component({ standalone: true, imports: [ReadingViewComponent], template: `<app-reading-view [taker]="taker" [cursor]="cursor" />` })
 class Host {
   readonly home = signal<TakeHome | null>({ repertoireId: 7, color: 'w' });
   readonly cursor = new ReadingCursor();
+  shared = false;
   taken: TakeMovesResult | null = null;
+  readonly notes: { moves: readonly string[]; notes: readonly OwnLineNoteAt[] }[] = [];
+  readonly taker = injectMoveTaker({
+    home: () => this.home(), shared: () => this.shared, path: line => (line ? mainPath : pathInReading)(this.cursor),
+    taken: r => this.taken = r, noted: (moves, notes) => this.notes.push({ moves, notes }),
+  });
 }
 
 describe('Züge übernehmen: Knöpfe', () => {
   const open = jasmine.createSpy('open');
+  const api = jasmine.createSpyObj('RepertoireService', ['ownLineNote', 'setOwnLineNote']), dialog = jasmine.createSpy('dialog');
   const result = (moves: string[]) => ({ repertoireId: 7, name: 'R', color: 'w', moves, choices: null }) as TakeMovesResult;
   beforeEach(() => {
     open.calls.reset();
-    TestBed.configureTestingModule({ imports: [Host, AnalysisTakeButtonComponent], providers: [provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }), { provide: TakeMovesService, useValue: { open } }] });
+    [api.ownLineNote, api.setOwnLineNote, dialog].forEach((s: jasmine.Spy) => s.calls.reset());
+    TestBed.configureTestingModule({ imports: [Host, AnalysisTakeButtonComponent], providers: [provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }), { provide: TakeMovesService, useValue: { open } },
+      { provide: RepertoireService, useValue: api }, { provide: MatDialog, useValue: { open: (_: unknown, c: { data: unknown }) => ({ afterClosed: () => of(dialog(c.data)) }) } },
+      { provide: SnackbarService, useValue: { quick: () => undefined, warn: () => undefined } }] });
   });
 
   it('Leseansicht: gibt den ganzen Weg ab der Grundstellung mit und merkt sich das Übernommene', () => {
@@ -33,7 +47,6 @@ describe('Züge übernehmen: Knöpfe', () => {
     cursor.load(readingOf(p.game, p.raw), 1);
     f.detectChanges();
     const view = f.debugElement.query(d => d.componentInstance instanceof ReadingViewComponent).componentInstance as ReadingViewComponent;
-    expect(view.taker()?.can()).withContext('ohne eigene Züge').toBeFalse();
     cursor.explore(['Nc3', 'Nf6']);
     f.detectChanges();
     expect(view.taker()?.can()).toBeTrue();
@@ -45,6 +58,32 @@ describe('Züge übernehmen: Knöpfe', () => {
     f.componentInstance.home.set(null);
     f.detectChanges();
     expect(view.taker()?.can()).toBeFalse();
+  });
+
+  it('Kommentar an einem Kurszug wird gleich gespeichert, an einem ausprobierten erst mit dem Übernehmen', () => {
+    const f = TestBed.createComponent(Host), host = f.componentInstance, [p] = parsePgnTextWithSource('[Event "T"]\n\n1. e4 e5 2. Nf3 *\n');
+    host.cursor.load(readingOf(p.game, p.raw), 1);
+    api.ownLineNote.and.returnValue(of({}));
+    api.setOwnLineNote.and.returnValue(of({}));
+    dialog.and.returnValue({ comment: 'Offen' });
+    host.taker.note(true);
+    expect(api.setOwnLineNote).toHaveBeenCalledOnceWith(7, { moves: ['e4', 'e5'], color: 'w', supplement: true, note: { comment: 'Offen' } });
+    expect(host.notes).toEqual([{ moves: ['e4', 'e5'], notes: [{ ply: 2, comment: 'Offen' }] }]);
+
+    host.cursor.explore(['Nc3']);
+    api.ownLineNote.and.returnValue(throwError(() => ({ status: 409, error: { code: 'not_own_line' } })));
+    dialog.and.returnValue({ sign: '!?', comment: 'Wiener' });
+    host.taker.note();
+    expect(host.taker.draft()).toBe('!? Wiener');
+    expect(api.setOwnLineNote).toHaveBeenCalledTimes(1);
+    const moves = ['e4', 'e5', 'Nc3'], notes = [{ ply: 3, sign: '!?', comment: 'Wiener' }];
+    open.and.returnValue(of(result(moves)));
+    host.taker.take();
+    expect(open.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ moves, notes }));
+    expect(host.notes[1]).toEqual({ moves, notes });
+    expect(host.taker.draft()).toBeNull();
+    host.shared = true;
+    expect([host.taker.canNote(true), host.taker.canNote()]).withContext('mit mir geteilt').toEqual([false, false]);
   });
 
   it('Analyse: nur ab der Grundstellung, Farbe fragt das Fenster', () => {

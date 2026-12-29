@@ -30,18 +30,17 @@ import { OfflineTrainerSettings, getRepertoireOffline, refreshRepertoireOffline,
 import { DEFAULT_LINE_ORDER, LineOrder, effectiveLineOrder, lineOrderLabelKey, readLearnOrder, readLegacyFrequencyOrder, readLineTies } from './repertoire-line-order';
 import { LearnSettingsDialogComponent } from './learn-settings-dialog.component';
 import { LearnSettings, SECOND_BOARD_BESIDE, SECOND_BOARD_WIDTHS, changesLearning, readLearnSettings } from './repertoire-learn-settings';
-import { hasVariants } from '../../shared/reading/reading-cursor';
 import { TrainerVariants } from './repertoire-trainer-variants';
 import { VariationBoardComponent } from '../../shared/reading/variation-board.component';
 import type { SecondBoard } from '../../shared/reading/reading-view.component';
 import { TrainerReading } from './repertoire-trainer-reading';
 import { ReadingViewComponent } from '../../shared/reading/reading-view.component';
 import { ReadingEngineDirective } from '../games/reading-engine.directive';
-import { TakeHome, TakeMovesDirective } from './take/take-moves.directive';
+import { TakeHome, injectMoveTaker } from './take/move-taker';
+import { OwnNotes, annotate, notesAlong, splitNotes, withNotes } from './take/own-notes';
 import type { TakeMovesResult } from './take/take-moves-dialog.component';
 import { withTaken } from './take/taken-line';
 import { isOwnLine } from '../../shared/own-line-tag';
-import { BoardEngineSwitch } from '../games/board-engine.service';
 import { LineComments, splitLineComment } from './reading-comment.util';
 import { CommentPartsComponent } from '../../shared/reading/comment-parts.component';
 import type { CommentPart } from '../../shared/reading/reading.util';
@@ -53,7 +52,7 @@ import { LearnChapter, learnChapters, uniqueLines, withoutChapters } from './lea
 import { openLearnChaptersDialog } from './learn-chapters-dialog.component';
 import { linesInChapter } from './repertoire-trainer.util';
 import { movesParam } from './merged-tree/merged-tree.util';
-import { pathInLine, pathInReading } from './shown-path';
+import { mainPath, movesTo, pathInLine, pathInReading } from './shown-path';
 import { ForkNote, forkNotes } from './decisions/fork-notes';
 import { DecisionScope, Fork, NO_DECISIONS, RepertoireDecisions, forkKey, repertoireForks } from './decisions/repertoire-decisions';
 import { LineBranchesComponent } from './line-branches.component';
@@ -132,7 +131,7 @@ function saveShowComments(on: boolean): void {
   imports: [SpokenMovesDirective, IconLabelDirective,
     CommonModule, RouterLink, MatCardModule, MatButtonModule, MatButtonToggleModule,
     MatIconModule, MatProgressBarModule, MatTooltipModule, MatDialogModule, MatMenuModule, TranslatePipe, ShortcutKeyPipe, KeyHintPipe, SanPipe, PuzzleBoardComponent,
-    LoadErrorComponent, RepertoireShareButtonComponent, MoveNavComponent, ReadingViewComponent, VariationBoardComponent, ReadingEngineDirective, TakeMovesDirective, LineBranchesComponent, ReadingMovesComponent, CommentPartsComponent, EngineToggleComponent],
+    LoadErrorComponent, RepertoireShareButtonComponent, MoveNavComponent, ReadingViewComponent, VariationBoardComponent, ReadingEngineDirective, LineBranchesComponent, ReadingMovesComponent, CommentPartsComponent, EngineToggleComponent],
   templateUrl: './repertoire-trainer.component.html',
   styleUrls: ['./repertoire-trainer.component.scss', './repertoire-trainer-learn.scss'],
 })
@@ -164,7 +163,9 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   private readonly sr = new TrainerSrSync({
     repertoireId: () => this.repertoireId, training: () => this.training, queue: () => this.offlineQueue,
   });
-  private readonly readings = new LineReadings(line => this.rawByLine.get(line));
+  private readonly readings = new LineReadings(line => this.rawByLine.get(line), (reading, line) => annotate(reading, line, this.ownNotes));
+  /** Eigene Zeichen und Kommentare aus den Ergänzungen. */
+  private ownNotes: OwnNotes = new Map();
   readonly reading = new TrainerReading(() => this.session, this.readings);
   readonly splitComment = splitLineComment;
   /** Das Abspielen der Linien (Phasen, Timer, Zugurteil). */
@@ -262,7 +263,8 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     else this.peek.show(this.s.currentLine!, ply + 1, this.novelty);
   }
 
-  private readonly comments = new LineComments();
+  private readonly newComments = () => new LineComments((line, ply) => notesAlong(line, this.ownNotes).get(ply));
+  private comments = this.newComments();
   /** Kommentar zum Halbzug der gezeigten Linie, in Text und Züge zerlegt. */
   commentParts(ply: number): readonly CommentPart[] { return this.comments.parts(this.shownLine, ply); }
 
@@ -276,6 +278,8 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
 
   // ===== Varianten im Kommentar und zweites Brett (#88) =====
 
+  playVariation({ san, fen }: { san: string; fen: string }): void { this.variants.play(san, fen); this.cdr.markForCheck(); }
+
   readonly variants = new TrainerVariants(this.peek, {
     line: () => this.shownLine,
     ply: () => this.activePly >= 0 || this.peek.isOpen || this.canReview ? this.activePly : this.learning ? this.movesInLine.length - 1 : -1,
@@ -285,14 +289,9 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   private readonly wideFor = new Map(SECOND_BOARD_WIDTHS.map(w => [w, mediaSignal(`(min-width: ${w}px)`)]));
   /** Fenster breit genug für die Einstellung; dann ist das große Brett etwas kleiner, bei jeder Linie gleich. */
   @HostBinding('class.two-boards') get twoBoards(): boolean { return this.learning && !!this.wideFor.get(this.s.learnSettings.secondBoard)?.(); }
-  private readonly engineSwitch = injectOptional(BoardEngineSwitch);
-  private secondOf: { line: ParsedGame; any: boolean } | null = null;
-  /** Ohne eine einzige Variante in der Linie gehört der Platz dem Text, außer die Engine schlägt welche vor. */
+  /** Auch ohne Variante in der Linie: man kann dort selbst ziehen. */
   get second(): SecondBoard {
-    const line = this.shownLine;
-    if (!line || !this.twoBoards) return null;
-    if (this.secondOf?.line !== line) this.secondOf = { line, any: hasVariants(this.readings.of(line), splitLineComment) };
-    return !this.secondOf.any && !(this.reading.isOpen && this.engineSwitch?.on()) ? null : this.wideFor.get(SECOND_BOARD_BESIDE)!() ? 'beside' : 'pair';
+    return !this.shownLine || !this.twoBoards ? null : this.wideFor.get(SECOND_BOARD_BESIDE)!() ? 'beside' : 'pair';
   }
   /** Die Variante läuft auf dem zweiten Brett: das große bleibt bei der Linie. */
   get apart(): boolean { return !!this.peek.commentMove && !!this.second; }
@@ -644,6 +643,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
       config: this.loadConfig(),
     }).subscribe({
       next: ({ pgn, states, meta, config }) => {
+        this.shared = meta?.isOwner === false;
         if (meta?.name && !this.repertoireName) this.repertoireName = meta.name;
         this.useStoredOpponent(meta?.opponent ?? null);
         // Eine vorhandene Offline-Kopie beim Online-Öffnen aktuell halten (No-op ohne Kopie) — samt den Einstellungen,
@@ -742,7 +742,9 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     // Das GANZE Repertoire, in Portionen (0.712.0) — vorher fragte der Trainer nur die ersten 2 MB/500 Partien ab.
     const parsed = exceedsSyncLimits(pgn) ? await parsePgnTextParallel(pgn) : parsePgnTextWithSource(pgn);
     if (this.destroyed) return;   // während des Zerlegens verlassen (F3-025)
-    this.allLines = parsed.filter(p => !isInfoLineGame(p.raw)).map(p => p.game);
+    const { lines, notes } = splitNotes(parsed);
+    this.ownNotes = notes;
+    this.allLines = lines.filter(p => !isInfoLineGame(p.raw)).map(p => p.game);
     this.rawByLine = new WeakMap(parsed.map(p => [p.game, p.raw] as [ParsedGame, string]));
     // Trainingsfarbe je Kapitel automatisch erkennen + manuelle Overrides drüberlegen. Dadurch
     // wird jede Linie aus der RICHTIGEN Seite abgefragt, auch wenn das Repertoire Kapitel beider
@@ -998,6 +1000,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     return this.notesOf.notes;
   }
 
+  private shared = false;
   private homeOf: { line: ParsedGame; home: TakeHome } | null = null;
   /** Wohin „Bis … übernehmen“ an den ausprobierten Zügen gehört; offline geht es nicht. */
   get takeHome(): TakeHome | null {
@@ -1007,6 +1010,27 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
       content: { lines: this.allLines, colorOf: l => this.colorOf(l), decisions: this.decisions } } };
     return this.homeOf.home;
   }
+
+  /** Züge übernehmen und Kommentare schreiben, in der Leseansicht wie beim Spielen. */
+  readonly taker = injectMoveTaker({
+    home: () => this.takeHome,
+    shared: () => this.shared,
+    path: onLine => {
+      if (this.reading.isOpen) return onLine ? mainPath(this.reading.cursor) : pathInReading(this.reading.cursor);
+      const line = this.shownLine, ply = this.variants.ply + 1, move = this.peek.commentMove;
+      if (!line) return null;
+      return onLine || !move ? movesTo({ startFen: line.fens[0], moves: line.moves }, ply) : pathInLine(line, move.fen!, ply, move, this.peek.commentParts);
+    },
+    taken: result => this.onMovesTaken(result),
+    noted: (moves, notes) => {
+      this.ownNotes = withNotes(this.ownNotes, moves, notes);
+      this.readings.clear();
+      this.comments = this.newComments();
+      this.reading.refresh();
+      this.text.reset();
+      this.cdr.markForCheck();
+    },
+  });
 
   /** Der Text nennt die Alternative sofort; gelernt wird Neues ab dem nächsten Aufbau der Warteschlange. */
   onMovesTaken(result: TakeMovesResult): void {

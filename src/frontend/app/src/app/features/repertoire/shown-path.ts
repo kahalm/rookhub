@@ -16,6 +16,13 @@ export function pathInLine(line: ParsedGame, fen: string, ply: number, part: Com
   return pathOf(walk, at < 0 ? ply : at, part, parts);
 }
 
+/** Die ersten `end` Züge einer Linie; `null` = nicht ab der Grundstellung. */
+export function movesTo(line: { startFen: string; moves: readonly { san: string }[] }, end: number): string[] | null {
+  return position(line.startFen) === START ? line.moves.slice(0, end).map(m => m.san) : null;
+}
+/** Zug der Hauptlinie, bei dem man steht, auch wenn man gerade eine Variante ansieht. */
+export const mainPath = (cursor: ReadingCursor): string[] | null => movesTo(cursor.lines()[0], cursor.mainIndex() + 1);
+
 /** Dasselbe für die Leseansicht, durch Varianten hindurch. */
 export function pathInReading(cursor: ReadingCursor): string[] | null {
   const lines = cursor.lines(), walk: Walk = { sans: [], fens: [] };

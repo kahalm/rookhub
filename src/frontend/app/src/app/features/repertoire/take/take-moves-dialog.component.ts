@@ -10,7 +10,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Subscription, catchError, concatMap, map, of } from 'rxjs';
 import { apiErrorText } from '../../../core/api-error';
 import type { Repertoire } from '../../../core/models';
-import { RepertoireService } from '../../../core/repertoire.service';
+import { OwnLineNoteAt, RepertoireService } from '../../../core/repertoire.service';
 import { SnackbarService } from '../../../core/snackbar.service';
 import { SanPipe } from '../../../shared/chess/san.pipe';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
@@ -33,6 +33,8 @@ export interface TakeMovesData {
   home?: number | null;
   /** Dessen Inhalt, wenn er schon zerlegt vorliegt. */
   content?: TakeContent;
+  /** Kommentare an diesen Zügen, die mitgehen. */
+  notes?: readonly OwnLineNoteAt[];
 }
 export interface TakeMovesResult {
   repertoireId: number;
@@ -54,6 +56,7 @@ export interface TakeMovesResult {
     <h2 mat-dialog-title>{{ 'repertoire.take.title' | translate }}</h2>
     <mat-dialog-content class="rh-scroll-hint">
       <p class="moves">{{ movesText() | san:'text' }}</p>
+      @if (data.notes) { <p class="hint">{{ 'repertoire.take.withComments' | translate }}</p> }
       @if (listError() !== null) { <app-load-error [error]="listError()" (retry)="loadList()" /> }
       @else if (!list()) { <app-loading-spinner /> }
       @else {
@@ -198,7 +201,7 @@ export class TakeMovesDialogComponent {
     const color = this.color(), { moves } = this.data, fork = leaves.fork, as = this.kind();
     const choices = fork && { [fork.key]: choiceFor(as, fork) };
     this.saving.set(true);
-    this.api.saveOwnLine(target.id, { moves, color, ...(!writesColor(target.writeTarget, color) && { supplement: true }) }).pipe(
+    this.api.saveOwnLine(target.id, { moves, color, ...(this.data.notes && { notes: this.data.notes }), ...(!writesColor(target.writeTarget, color) && { supplement: true }) }).pipe(
       concatMap(() => choices ? this.training.patchDecisions(target.id, choices).pipe(map(() => true), catchError(() => of(false))) : of(true)),
     ).subscribe({
       next: decided => {

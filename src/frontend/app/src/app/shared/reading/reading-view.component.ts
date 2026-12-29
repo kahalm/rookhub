@@ -12,6 +12,7 @@ import { EngineToggleComponent } from '../engine-toggle/engine-toggle.component'
 import { HeightHandleComponent } from '../height-handle/height-handle.component';
 import { IconLabelDirective } from '../icon-label/icon-label.directive';
 import { isBoardHotkey } from '../keyboard.util';
+import { ShortcutKeyPipe } from '../shortcuts/shortcut-key.pipe';
 import { ShortcutService } from '../shortcuts/shortcut.service';
 import { available, shortcutOf } from '../shortcuts/shortcuts';
 import { PHONE_QUERY, mediaSignal } from '../layout/wide-media';
@@ -57,7 +58,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     NgComponentOutlet, NgTemplateOutlet, EngineToggleComponent, MatButtonModule, MatIconModule, TranslatePipe, SanPipe, IconLabelDirective, ChessBoardComponent, BoardTapComponent, MoveNavComponent,
-    BottomTabsComponent, ReadingCommentComponent, ReadingMovesComponent, VariationBoardComponent, HeightHandleComponent, BoardLayoutMenuComponent,
+    BottomTabsComponent, ReadingCommentComponent, ReadingMovesComponent, VariationBoardComponent, HeightHandleComponent, BoardLayoutMenuComponent, ShortcutKeyPipe,
   ],
   host: { '[class.phone]': 'phone()', '[class.flow]': 'flow()', '[class.engine-on]': '!!engine()?.on()', '[class.below]': "layout() === 'below'", '[class.columns]': "layout() === 'columns'", '(window:keydown)': 'onKeyDown($event)' },
   template: `
@@ -66,10 +67,11 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
       @let main = apart() ? c.mainPosition() : c.position();
       <div class="boards" [class.pair]="pair()">
         <div class="board-wrap">
-          <app-chess-board [fen]="main.fen" [lastMove]="main.lastMove" [flipped]="flipped()" [arrows]="apart() ? mainArrows() : arrows()" [badge]="badge()" [fullscreenMode]="pair() ? 'none' : 'board'" />
+          <app-chess-board [fen]="main.fen" [lastMove]="main.lastMove" [flipped]="flipped()" [arrows]="apart() ? mainArrows() : arrows()" [badge]="badge()" [fullscreenMode]="pair() ? 'none' : 'board'"
+                           [playable]="second() === 'pair' && !apart()" [clickToMove]="false" (userMove)="c.explore([$event.san])" />
           <app-board-tap [always]="phone()" (previous)="mainStep(-1)" (next)="mainStep(1)" />
         </div>
-        @if (pair()) { <app-variation-board compact [view]="variation()!" [taker]="taker()" [flipped]="flipped()" [arrows]="arrows()" (step)="onVariation($event)" (pick)="c.pick($event)" /> }
+        @if (pair()) { <app-variation-board compact [view]="variation()!" (play)="c.explore([$event.san], $event.fen)" [taker]="taker()" [flipped]="flipped()" [arrows]="arrows()" (step)="onVariation($event)" (pick)="c.pick($event)" /> }
       </div>
       <div class="nav">
         <div class="switches">
@@ -77,6 +79,10 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
           @if (!phone() && !flow() && commented()) {
             <button mat-icon-button type="button" class="beside" [class.on]="!inText()" [attr.aria-pressed]="!inText()" (click)="toggleInText()"
                     [appIconLabel]="'reading.commentBeside' | translate"><mat-icon>chat_bubble_outline</mat-icon></button>
+          }
+          @if (taker(); as t) {
+            <button mat-icon-button type="button" class="write" [disabled]="!t.canNote(apart())" (click)="t.note(apart())" [attr.aria-keyshortcuts]="'note' | shortcutKey: true"
+                    [appIconLabel]="('reading.comment' | translate) + ' (' + ('note' | shortcutKey) + ')'"><mat-icon>add_comment</mat-icon></button>
           }
           @if (engine(); as e) { <app-engine-toggle shortcut="engine" [on]="e.on()" (toggled)="toggleEngine(e)" /> }
           @if (!phone() && !inDialog && !flow()) { <app-board-layout-menu /> }
@@ -118,7 +124,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
           @if (lead(); as before) { <ng-container [ngTemplateOutlet]="before" /> }
           <app-reading-moves [notes]="notes()" [note]="note()" [cursor]="c" [known]="known()" [split]="split()" [flow]="flow()" [inText]="!phone() && inText()" [single]="phone() && !flow()" />
         </div>
-        @if (second() === 'beside') { <app-variation-board [view]="variation()!" [taker]="taker()" [flipped]="flipped()" [arrows]="apart() ? arrows() : []" (step)="onVariation($event)" (pick)="c.pick($event)" /> }
+        @if (second() === 'beside') { <app-variation-board [view]="variation()!" (play)="c.explore([$event.san], $event.fen)" [taker]="taker()" [flipped]="flipped()" [arrows]="apart() ? arrows() : []" (step)="onVariation($event)" (pick)="c.pick($event)" /> }
         </div>
       }
       @if (phone() && extras(); as more) {
@@ -182,7 +188,8 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
     }
     .moves-box { flex: 1 1 0; min-height: 0; padding: 8px 12px; }
     .boards, .moves-row { display: contents; }
-    @media (max-width: 359.98px) { :host { --nav-finger: 44px; } }
+    @media (max-width: 375.98px) { :host { --nav-finger: 44px; } .steps { gap: 0; } }
+    @media (max-width: 359.98px) { :host { --nav-finger: 40px; } .switches { --mat-icon-button-state-layer-size: 36px; } }
     .boards.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
     :host .boards.pair .board-wrap { width: 100%; }
     .moves-row.two { order: 2; flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(200px, 44%, 360px); border-top: 1px solid var(--mat-sys-outline-variant); }
@@ -271,8 +278,8 @@ export class ReadingViewComponent {
   readonly mainAtEnd = computed(() => this.mainOnly() ? this.cursor().mainIndex() >= this.cursor().lines()[0].moves.length - 1 : this.cursor().atEnd());
 
   readonly engine = signal<ReadingEngine | null>(null);
-  /** Ausprobierte Züge übernehmen, kommt von `appTakeMoves` (features/repertoire). */
-  readonly taker = signal<MoveTaker | null>(null);
+  /** Ausprobierte Züge übernehmen und Kommentare schreiben (`injectMoveTaker` in features/repertoire); ohne = nicht möglich. */
+  readonly taker = input<MoveTaker | null>(null);
 
   readonly phone = mediaSignal(PHONE_QUERY);
   /** Ohne einen einzigen Kommentar entfallen Kasten und Schalter; am Handy bleibt der Reiter, solange er Varianten anbietet. */
@@ -296,7 +303,7 @@ export class ReadingViewComponent {
     effect(() => { body.classList.toggle(READING_FRAME, this.phone() && !this.host.closest('.cdk-overlay-container')); });
     const destroyRef = inject(DestroyRef);
     destroyRef.onDestroy(() => body.classList.remove(READING_FRAME));
-    inject(ShortcutService).offer(this.host, () => [...readingShortcuts(this.cursor(), this.split()), ...available([!!this.engine(), 'engine'])], destroyRef);
+    inject(ShortcutService).offer(this.host, () => [...readingShortcuts(this.cursor(), this.split()), ...available([!!this.engine(), 'engine'], [!!this.taker()?.canNote(this.noteLine()), 'note'])], destroyRef);
     // Ein neuer Kommentar beginnt oben, auch wenn der vorige gescrollt war.
     effect(() => {
       this.cursor().move();
@@ -346,10 +353,14 @@ export class ReadingViewComponent {
     try { localStorage.setItem(READING_IN_TEXT_KEY, this.inText() ? '1' : '0'); } catch { /* gesperrter Speicher: gilt bis zum Neuladen */ }
   }
 
+  /** Die Taste meint den eigenen Zug auf dem zweiten Brett, sonst den der Linie. */
+  private noteLine(): boolean { return this.apart() && !this.cursor().own(); }
+
   onKeyDown(event: KeyboardEvent): void {
     if (!isBoardHotkey(event, this.host)) return;
     const c = this.cursor(), engine = this.engine(), id = shortcutOf(event);
     if (id === 'engine' && engine) { event.preventDefault(); this.toggleEngine(engine); return; }
+    if (id === 'note' && this.taker()?.canNote(this.noteLine())) { event.preventDefault(); this.taker()!.note(this.noteLine()); return; }
     if (id === 'out' && this.inDialog) return;
     if (readingKey(id, c, this.split())) event.preventDefault();
   }

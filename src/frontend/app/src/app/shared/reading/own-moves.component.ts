@@ -11,9 +11,14 @@ export interface MoveTaker {
   taken(): string | null;
   can(): boolean;
   take(): void;
+  /** Kommentar am gezeigten Zug, der erst mit dem Übernehmen gespeichert wird. */
+  draft(): string | null;
+  /** Kommentar schreiben, am gezeigten Zug oder (`line`) am Zug der Linie auf dem großen Brett. */
+  canNote(line?: boolean): boolean;
+  note(line?: boolean): void;
 }
 
-/** Die Züge, die man selbst ausprobiert hat (Engine-Linie angetippt); jeder führt zu seiner Stellung zurück. */
+/** Die Züge, die man selbst ausprobiert hat (gezogen oder eine Engine-Linie angetippt); jeder führt zu seiner Stellung zurück. */
 @Component({
   selector: 'app-own-moves',
   standalone: true,
@@ -29,6 +34,7 @@ export interface MoveTaker {
       @else if (active() && t.can()) {
         <button mat-stroked-button type="button" class="take" (click)="t.take(); $event.stopPropagation()"><mat-icon>playlist_add</mat-icon>{{ 'reading.second.take' | translate: { move: (active()!.move | san:'text') } }}</button>
       }
+      @if (t.draft(); as text) { <p class="taken draft"><mat-icon aria-hidden="true">edit_note</mat-icon><span>{{ text }}</span></p> }
     }
   `,
   styles: [`
@@ -40,6 +46,8 @@ export interface MoveTaker {
     button:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 1px; }
     .take { display: flex; width: 100%; max-width: 280px; min-height: 36px; margin: 4px 0; }
     .taken { display: flex; align-items: center; gap: 4px; margin: 4px 0; }
+    .draft span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .draft mat-icon { flex: none; }
     @media (pointer: coarse) { button:not(.take) { min-height: 40px; padding: 0 8px; } .take { min-height: 44px; } }
   `],
 })

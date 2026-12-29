@@ -575,6 +575,66 @@ public class RepertoireOwnLinesServiceTests : IDisposable
         Assert.DoesNotContain("{", await OwnAsync(rep));
     }
 
+    /// <summary>Notiz an einem Kurszug: der Kurs bleibt, wie er ist, gelernt wird nichts zusätzlich, und der Index sieht sie nicht.</summary>
+    [Fact]
+    public async Task Note_OnACourseMove_LiesInTheSupplementAndIsNoLine()
+    {
+        var user = await UserAsync();
+        var rep = await RepertoireAsync(user, RepertoireWriteTarget.None);
+        await new RepertoirePositionIndexer(_db).IndexAsync(rep, CancellationToken.None);
+        var dto = new OwnLineDto { Moves = ["e4", "e5", "Nf3"], Color = "w", Supplement = true };
+        Assert.Null((await _service.NoteAsync(user, rep, dto, null)).Comment);
+
+        await _service.NoteAsync(user, rep, dto, new OwnLineNoteDto { Sign = "!", Comment = "Greift e5 an" });
+
+        var files = await FilesAsync(rep);
+        Assert.Equal((CoursePgn, 2), (files[0].PgnContent, files.Count));
+        Assert.Contains("1. e4 e5 2. Nf3 $1 {Greift e5 an} *", files[1].PgnContent);
+        Assert.Contains("[White \"Info | ", files[1].PgnContent);
+        Assert.Contains("[Black \"Spanisch\"]", files[1].PgnContent);
+        Assert.True(OwnLineNotes.IsOwnForm(files[1].PgnContent));
+        Assert.Equal("Greift e5 an", (await _service.NoteAsync(user, rep, dto, null)).Comment);
+        Assert.True(RepertoirePositionIndexer.IsFresh(await _db.RepertoireIndexStates.AsNoTracking().SingleAsync(), (await StoredAsync(rep)).UpdatedAt));
+        var index = RepertoirePositionIndexer.Build(rep, files.Select(f => f.PgnContent), 1);
+        Assert.False(Assert.Single(index.Lines).IsOwn);
+
+        // Eine eigene Linie danach übernimmt sie und steht vor ihr; die Nummern der Linien bleiben richtig.
+        await _service.SaveAsync(user, rep, new SaveOwnLineDto { Moves = ["e4", "e5", "Nf3", "d6"], Color = "w", Supplement = true });
+        var own = (await FilesAsync(rep))[1].PgnContent;
+        Assert.True(own.IndexOf("2. Nf3 $1 {Greift e5 an} d6", StringComparison.Ordinal) is > 0 and var line && line < own.IndexOf(OwnLineNotes.NoteTag, StringComparison.Ordinal));
+
+        await _service.NoteAsync(user, rep, dto, new OwnLineNoteDto());
+        own = (await FilesAsync(rep))[1].PgnContent;
+        Assert.DoesNotContain(OwnLineNotes.NoteTag, own);
+        Assert.DoesNotContain("{", own);
+    }
+
+    [Theory]
+    [InlineData("e4 e5 Nf3", false)]   // ohne „supplement“ wie bisher nur eigene Züge
+    [InlineData("e4 e5 Bc4", true)]    // steht weder im Kurs noch in der Ergänzung
+    public async Task Note_OnAMoveOutsideTheSupplement_IsRefused(string moves, bool supplement)
+    {
+        var user = await UserAsync();
+        var rep = await RepertoireAsync(user);
+        var dto = new OwnLineDto { Moves = [.. moves.Split(' ')], Color = "w", Supplement = supplement };
+
+        var error = await Assert.ThrowsAsync<ConflictException>(() => _service.NoteAsync(user, rep, dto, new OwnLineNoteDto { Comment = "x" }));
+
+        Assert.Equal("not_own_line", error.Code);
+    }
+
+    /// <summary>Die letzte Notiz weg: die Datei bleibt leer stehen, wie nach dem Entfernen der letzten Linie.</summary>
+    [Fact]
+    public async Task Note_OnACourseMove_Removed_LeavesAnEmptyFile()
+    {
+        var user = await UserAsync();
+        var rep = await RepertoireAsync(user);
+        var dto = new OwnLineDto { Moves = ["e4"], Color = "w", Supplement = true };
+        await _service.NoteAsync(user, rep, dto, new OwnLineNoteDto { Comment = "Raum" });
+        await _service.NoteAsync(user, rep, dto, new OwnLineNoteDto());
+        Assert.Equal("", (await FilesAsync(rep))[1].PgnContent);
+    }
+
     /// <summary>Der Baum zeigt ein geändertes Zeichen sofort; die Zeichen der Kursdatei bleiben unberührt.</summary>
     [Fact]
     public async Task Note_ReplacesTheSignsOfTheOwnLinesInTheIndex()

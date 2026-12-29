@@ -224,7 +224,7 @@
     @if (reading.isOpen) {
     <!-- Leseansicht (#88): nach einer gelernten Linie von selbst, beim Lernen jederzeit auf Zuruf. -->
     <section class="reading">
-      <app-reading-view appReadingEngine [appTakeMoves]="takeHome" (movesTaken)="onMovesTaken($event)" [second]="second" [notes]="forkNotes" [note]="forkNote" [flow]="true" [cursor]="reading.cursor" [flipped]="userColorName === 'black'" [split]="splitComment" [known]="novelty?.known ?? null"
+      <app-reading-view appReadingEngine [taker]="taker" [second]="second" [notes]="forkNotes" [note]="forkNote" [flow]="true" [cursor]="reading.cursor" [flipped]="userColorName === 'black'" [split]="splitComment" [known]="novelty?.known ?? null"
                         [head]="mode === 'learn' ? learnHead : lineHead" [lead]="mode === 'learn' ? learnLead : null" [foot]="readingFoot" [switches]="readingSwitch" />
       <ng-template #readingFoot>
         <ng-container [ngTemplateOutlet]="portions" />
@@ -256,7 +256,7 @@
         [premovable]="premovable" [reviewShapes]="boardShapes"
         (moveMade)="onMove($event)">
       </app-puzzle-board>
-      @if (pair) { <app-variation-board compact [view]="variants.view" [flipped]="userColorName === 'black'" (step)="variants.step($event)" /> }
+      @if (pair) { <app-variation-board compact [view]="variants.view" [taker]="taker" [flipped]="userColorName === 'black'" (step)="variants.step($event)" (play)="playVariation($event)" (pick)="variants.pick($event)" /> }
       </div>
         <!-- Dieselbe Leiste wie in der Leseansicht. -->
         <div class="board-nav" (click)="$event.stopPropagation()">
@@ -267,6 +267,10 @@
                       [matTooltip]="'repertoireTrainer.showCommentsTip' | translate: { key: ('comments' | shortcutKey) }" [attr.aria-label]="'repertoireTrainer.showComments' | translate">
                 <mat-icon>chat_bubble_outline</mat-icon>
               </button>
+            }
+            @if (learning) {
+              <button mat-icon-button type="button" class="write" [disabled]="!taker.canNote(true)" (click)="taker.note(true)" [attr.aria-keyshortcuts]="'note' | shortcutKey: true"
+                      [appIconLabel]="'repertoireTrainer.withKey' | translate: { label: ('reading.comment' | translate), key: ('note' | shortcutKey) }"><mat-icon>add_comment</mat-icon></button>
             }
             @if (canReview && reviewEngineAvailable) { <app-engine-toggle shortcut="engine" [on]="reviewEngineOn" (toggled)="toggleReviewEngine()" /> }
           </div>
@@ -286,7 +290,7 @@
             <ng-container [ngTemplateOutlet]="learnLead" />
             <app-reading-moves [notes]="forkNotes" [note]="forkNote" [flow]="true" [cursor]="text" [known]="shownNovelty?.known ?? null" [split]="splitComment" />
           </div>
-          @if (second === 'beside') { <app-variation-board [view]="variants.view" [flipped]="userColorName === 'black'" (step)="variants.step($event)" /> }
+          @if (second === 'beside') { <app-variation-board [view]="variants.view" [taker]="taker" [flipped]="userColorName === 'black'" (step)="variants.step($event)" (play)="playVariation($event)" (pick)="variants.pick($event)" /> }
           </div>
           <ng-container [ngTemplateOutlet]="portions" />
         </div>
@@ -458,7 +462,7 @@
                   </div>
                   @if (reviewBestLine) { <p class="best-line">{{ reviewBestLine | san:'text' }}</p> }
                 }
-                @if (reviewComment && mode !== 'learn') { <p class="review-comment"><app-comment-parts [parts]="commentParts(reviewPly - 1)" [active]="peek.commentMove" (pick)="pickCommentMove(reviewPly - 1, $event)" /></p> }
+                @if (mode !== 'learn' && commentParts(reviewPly - 1).length) { <p class="review-comment"><app-comment-parts [parts]="commentParts(reviewPly - 1)" [active]="peek.commentMove" (pick)="pickCommentMove(reviewPly - 1, $event)" /></p> }
                 <p class="tap-hint keys-hint">{{ 'repertoireTrainer.reviewKeys' | keyHint: 'previous' : 'next' : 'first' : 'last' : 'advance' }}</p>
               </div>
               <!-- Beim Analysieren (Engine an / weggeblättert) führt ein Tipp aufs Brett NICHT weiter — dann kein „Aufs Brett tippen". -->

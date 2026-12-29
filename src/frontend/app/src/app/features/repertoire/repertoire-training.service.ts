@@ -69,6 +69,7 @@ export interface RepertoireOpponent {
 export interface RepertoireMeta {
   name: string | null;
   opponent: RepertoireOpponent | null;
+  isOwner?: boolean;
 }
 
 const chapterColorsUrl = (repertoireId: number) => `/api/repertoires/${repertoireId}/training/chapter-colors`;
@@ -123,8 +124,8 @@ export class RepertoireTrainingService {
 
   /** Name + gespeicherter Gegner eines „Prep: …"-Repertoires (0.894.0) aus `GET /api/repertoires/{id}` — EIN Abruf für den Trainer. */
   getRepertoireMeta(repertoireId: number): Observable<RepertoireMeta> {
-    return this.http.get<{ name?: string | null; opponent?: RepertoireOpponent | null }>(`/api/repertoires/${repertoireId}`)
-      .pipe(map(r => ({ name: r?.name?.trim() || null, opponent: r?.opponent ?? null })));
+    return this.http.get<{ name?: string | null; opponent?: RepertoireOpponent | null; isOwner?: boolean }>(`/api/repertoires/${repertoireId}`)
+      .pipe(map(r => ({ name: r?.name?.trim() || null, opponent: r?.opponent ?? null, isOwner: r?.isOwner })));
   }
 
   /** SR-Zustände aller (schon gelernten/pausierten) Linien. */

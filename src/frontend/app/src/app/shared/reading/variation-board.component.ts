@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, booleanAttribute, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, afterNextRender, booleanAttribute, computed, inject, input, output, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -15,7 +15,7 @@ import type { CommentPart } from './reading.util';
 export interface VariationView {
   /** Stellung in der Variante; `null` = man ist in der Linie. */
   position: ReadingPosition | null;
-  /** Vorher: Stellung, in der die erste Variante beginnt. */
+  /** Vorher: Stellung, in der die erste Variante beginnt, sonst die der Linie. Von dort aus zieht man selbst. */
   idle: string | null;
   /** Varianten an dieser Stelle und die wievielte offen ist (ab 1; 0 = keine davon). */
   count: number;
@@ -41,16 +41,23 @@ export type VariationStep = 'first' | 'previous' | 'next' | 'last' | 'down' | 'o
   host: { '(click)': '$event.stopPropagation()' },
   template: `
     @let v = view();
+    @let t = taker();
     @if (fen(); as shown) {
-      <div class="board" [class.on]="v.position" [class.tall]="v.own && taker()"><app-chess-board fullscreenMode="none" [fen]="shown" [lastMove]="v.position?.lastMove" [flipped]="flipped()" [arrows]="arrows()" /></div>
-    } @else { <div class="board none">{{ (v.move ? 'reading.second.none' : 'reading.second.noneAtStart') | translate: { move: (v.move | san:'text') } }}</div> }
+      <div class="board" [class.on]="v.position" [class.tall]="v.own && t" [class.noted]="!!view().own && !!taker()?.draft()"><app-chess-board fullscreenMode="none" [fen]="shown" [lastMove]="v.position?.lastMove" [flipped]="flipped()" [arrows]="arrows()" [playable]="true" (userMove)="played($event.san)" /></div>
+    }
     @if (v.position) {
       @if (!compact()) {
         <div class="nav"><app-move-nav keys [keepFocus]="true" [atEnd]="v.atEnd" (first)="step.emit('first')" (previous)="step.emit('previous')" (next)="step.emit('next')" (last)="step.emit('last')" /></div>
       }
       <div class="cap">
-        @if (v.own; as own) { <app-own-moves [moves]="own" [active]="v.part ?? null" [taker]="taker()" (pick)="pick.emit($event)" /> }
+        @if (v.own; as own) { <app-own-moves [moves]="own" [active]="v.part ?? null" [taker]="t" (pick)="pick.emit($event)" /> }
         @else { <span role="status">@if (v.n) { <b>{{ 'reading.second.of' | translate: { n: v.n, of: v.count } }}</b> } {{ v.move | san:'text' }}</span> }
+        @if (!v.own && t?.can() && !t!.taken()) {
+          <button mat-icon-button type="button" class="take-variant" (click)="t!.take()" [appIconLabel]="'reading.second.take' | translate: { move: (v.move | san:'text') }"><mat-icon>playlist_add</mat-icon></button>
+        }
+        @if ((v.own || t?.taken()) && t?.canNote()) {
+          <button mat-icon-button type="button" class="note" (click)="t!.note()" [appIconLabel]="'reading.writeComment' | translate: { move: (v.move | san:'text') }"><mat-icon>add_comment</mat-icon></button>
+        }
         @if (v.n && v.n < v.count) {
           <button mat-icon-button type="button" class="down" [attr.aria-keyshortcuts]="'variantDown' | shortcutKey: true" (click)="step.emit('down')" [appIconLabel]="('reading.second.next' | translate) + ' (' + ('variantDown' | shortcutKey) + ')'"><mat-icon>keyboard_arrow_down</mat-icon></button>
         }
@@ -58,16 +65,17 @@ export type VariationStep = 'first' | 'previous' | 'next' | 'last' | 'down' | 'o
       </div>
     } @else if (v.count) {
       <button mat-button type="button" class="open" [attr.aria-keyshortcuts]="'variantDown' | shortcutKey: true" (click)="step.emit('down')">{{ (v.count === 1 ? 'reading.second.one' : 'reading.second.many') | translate: { n: v.count } }} <kbd>{{ 'variantDown' | shortcutKey }}</kbd></button>
-    }
+    } @else { <p class="try">{{ 'reading.second.try' | translate }}</p> }
   `,
   styles: [`
     :host { display: block; min-width: 0; }
     /* Neben dem Text (dort ist die Spalte ein Größen-Container) bleibt unter dem Brett Platz für Leiste und Zeile. */
-    .board { width: min(100%, max(140px, 100cqh - 100px)); margin: 0 auto; opacity: 0.45; }
+    .board { width: min(100%, max(140px, 100cqh - 100px)); margin: 0 auto; opacity: 0.6; }
+    .board:hover, .board:focus-within { opacity: 1; }
+    .try { margin: 8px 0 0; color: var(--mat-sys-on-surface-variant); font-size: 0.875rem; text-align: center; }
     .board.tall { width: min(100%, max(140px, 100cqh - 154px)); }   /* eigene Züge und „Übernehmen“ sind höher als eine Zeile */
+    .board.tall.noted { width: min(100%, max(140px, 100cqh - 184px)); }
     .board.on { opacity: 1; outline: 3px dashed var(--rh-warn); outline-offset: 1px; }
-    .none { display: grid; place-items: center; box-sizing: border-box; aspect-ratio: 1; padding: 12px; opacity: 1; border: 1px dashed var(--mat-sys-outline-variant);
-      color: var(--mat-sys-on-surface-variant); font-size: 0.875rem; text-align: center; }
     .board + .cap { margin-top: 8px; }
     .nav { display: flex; justify-content: center; margin-top: 4px; }
     .nav app-move-nav { --mat-icon-button-state-layer-size: 40px; }
@@ -88,5 +96,17 @@ export class VariationBoardComponent {
   readonly taker = input<MoveTaker | null>(null);
   readonly step = output<VariationStep>();
   readonly pick = output<CommentPart>();
+  /** Selbst gezogen, aus der gezeigten Stellung `fen`. */
+  readonly play = output<{ san: string; fen: string }>();
   readonly fen = computed(() => this.view().position?.fen ?? this.view().idle);
+  private readonly board = viewChild(ChessBoardComponent);
+  private readonly injector = inject(Injector);
+
+  played(san: string): void {
+    const fen = this.fen();
+    if (!fen) return;
+    this.play.emit({ san, fen });
+    // Nimmt die Seite den Zug gerade nicht an, geht die Figur zurück.
+    afterNextRender(() => { if (this.fen() === fen) this.board()?.resync(); }, { injector: this.injector });
+  }
 }

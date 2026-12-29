@@ -1905,16 +1905,20 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   „Nächste Entscheidung“, nach der Wahl gefüllt; aus dem Lernen zusätzlich „Weiter lernen“ (am Handy nur der Pfeil im Kopf).
 - **Zweites Brett für Varianten** (Lernen im Repertoire-Trainer, #88; `app-variation-board`): Das große Brett bleibt bei der Linie, Varianten aus dem Kommentar
   laufen auf einem kleineren rechts im Textfeld (gestrichelter Rahmen in `--rh-warn`, „Variante 2 von 2“). Vorher steht dort blass, wo die erste beginnt; hat die Linie
-  keine einzige, gehört der Platz dem Text. Unter 1100 px stehen beide Bretter nebeneinander, solange man in einer Variante ist. Einstellung in „Lernen einstellen“:
+  keine, die Stellung der Linie: Man kann dort jederzeit selbst ziehen, die Linie links bleibt stehen (Hinweissatz darunter). Unter 1100 px stehen beide Bretter nebeneinander, solange man in einer Variante ist; dort zieht man zuerst auf dem großen Brett. Einstellung in „Lernen einstellen“:
   aus oder ab einer Fensterbreite (Vorgabe 1100 px), weil sie am Konto hängt und jedes Gerät sie für sich auslegt.
 - **Eigene Züge** (`app-own-moves`, #88): Züge, die man aus der Engine-Linie antippt, laufen wie eine Variante auf dem zweiten Brett und stehen darunter als Folge
   antippbarer Züge („Eigene Züge“), der gezeigte in Primär. ← geht Zug für Zug zurück und erst vor dem ersten in die Linie. Ohne zweites Brett stehen sie unter der Engine.
+- **Kommentare schreiben** (#88): Symbolknopf `add_comment` (Taste N) in der Leiste unter dem Brett für den Zug der Linie und unter dem zweiten Brett für den dort
+  gezeigten. An einem Zug, der schon im Repertoire steht, wird sofort gespeichert; an einem ausprobierten steht der Kommentar als eine Zeile unter den eigenen Zügen
+  und geht mit „Bis … übernehmen“ mit. Im Text steht er nach dem Kommentar des Kurses in neuer Zeile mit `edit_note` davor, nie statt seiner. Bei einem mit einem
+  geteilten Repertoire ist der Knopf gesperrt. Unter 360 px sind die Schalter der Leiste 36 px und die Zugknöpfe 40 px breit, damit sie in eine Zeile passt.
 - **Züge übernehmen** (#88): unter den eigenen Zügen Rahmenknopf „Bis 5…d5 übernehmen“ (`playlist_add`), am Analysebrett unter dem Zugbaum; danach steht dort
   „✓ In „…“ gespeichert“. Das Fenster (480 px) nennt das Ziel. Steht der neue Zug neben einem eigenen, drei Möglichkeiten mit je einer
   Unterzeile, was dann gelernt wird; „Als Alternative merken“ ist vorausgewählt. Sonst ein Satz statt einer Frage.
 - **Zeichen „eigene“** (#88): Rahmenetikett für Linien und Züge aus den Ergänzungen, in Linienliste, Lerntext und Gesamtbaum; im Baum mit `edit_note`. Nie bei
   Empfängern einer Freigabe.
-- **Ergänzungen (n)** (#88): Textknopf in voller Breite über der Linienliste, nur wenn es welche gibt; Hinweise als getöntes Etikett. Alles Weitere im Fenster (560 px).
+- **Ergänzungen (n)** (#88): Textknopf in voller Breite über der Linienliste, nur wenn es welche gibt (eigene Linien und Kommentare an Zügen des Kurses); Hinweise als getöntes Etikett. Alles Weitere im Fenster (560 px).
 - **Gesamtbaum: „Spiele ich / Alternative“** (#88): zweigeteilter Schalter rechts in der Herkunftszeile, nur an eigenen Zügen mit einer Wahl. Alternativen sind blass und
   ohne Pfeil. Ein Zug bleibt immer „Spiele ich“.
 - **Ruhezone im Lesetext** (`calm-scroll.ts`, #88): Zug und Kommentar sind ein Block. Der Text steht still, solange der Block ganz zu sehen ist; sonst rückt er einmal,
@@ -2741,6 +2745,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-28 | offen | RookHub, Repertoire: Seite „Entscheidungen“ mit Vergleich mehrerer eigener Züge, Weg dorthin aus dem Kopf der Repertoire-Seite und aus dem Lernen über `alt_route`, „Nächste Entscheidung“ in der Fußzeile (8.1) | Welchen von mehreren Zügen man spielt, lässt sich nur im direkten Vergleich entscheiden | Entwurf, Wunsch User 28.12. |
 | 2026-12-29 | offen | RookHub, Leseansicht (8.1): aus der Engine-Linie angetippte Züge bleiben als „Eigene Züge“ stehen, ← geht Zug für Zug zurück | Die Züge waren nirgends zu sehen, und ← sprang in der Linie zurück | Wunsch User 29.12. |
 | 2026-12-29 | offen | RookHub: EINE Liste der Tasten (`shared/shortcuts/`), Übersicht mit `?`, Tastatur-Symbol in der Kopfleiste und Eintrag im Menü (5.6); Stern in der Analyse auf `*` statt S | Dieselbe Taste tat je Seite etwas anderes, nirgends stand, welche gelten | Wunsch, #89 |
+| 2026-12-29 | offen | RookHub, Lesetext (8.1): auf dem zweiten Brett selbst ziehen, Kommentare an Zügen des Kurses und an ausprobierten, gespeichert in den Ergänzungen; das zweite Brett ist auch ohne Variante da | Ausprobieren, ohne die Linie zu verlassen, und Eigenes zum Kurs festhalten | Wunsch User 29.12. |
 | 2026-12-29 | offen | RookHub, Repertoire (8.1): Ergänzungen zu jedem Repertoire, Züge aus Lernen und Analyse übernehmen, „Spiele ich / Alternative“ im Gesamtbaum, Zeichen „eigene“ | Eigene Züge festhalten, ohne das Original anzufassen | Konzept, Wunsch User 29.12. |
 | 2026-12-29 | offen | RookHub, Lesetexte (8.1): Tasten in Varianten überall gleich, jetzt auch im Vergleich unter „Entscheidungen“, in Kursansicht und Puzzle-Kommentaren und vor dem Linienwechsel auf geteilten Linien; Linie mit Umschalt+↓/↑, Anfang/Ende auch mit Umschalt+←/→ | Im Vergleich gingen nur ←/→, ein angetippter Zug im Kommentar ließ sich nicht weiterblättern | Wunsch, #88 |
 | 2026-12-29 | offen | RookHub, Lesetext (8.1): Ruhezone statt Scrollen bei jedem Zug, der Kommentar zum gewählten Zug ist immer ganz zu sehen | Kommentare waren unten abgeschnitten, ständiges Rücken stört beim Lesen | Entwurf A, Wunsch User 29.12. |

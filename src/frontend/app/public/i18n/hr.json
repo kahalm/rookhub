@@ -901,11 +901,14 @@
     "insteadOf": "Umjesto {{move}}",
     "instead": "umjesto {{move}}",
     "variation": "Varijanta: {{move}}",
-    "second": {"own": "Tvoji potezi", "back": "natrag na liniju", "next": "Sljedeća varijanta", "of": "Varijanta {{n}} od {{of}}", "one": "Pogledaj varijantu", "many": "Pogledaj varijante ({{n}})", "none": "Nema varijante za {{move}}", "noneAtStart": "Ovdje nema varijante", "take": "Preuzmi do {{move}}", "taken": "Spremljeno u „{{name}}“"},
+    "second": {"own": "Tvoji potezi", "back": "natrag na liniju", "next": "Sljedeća varijanta", "of": "Varijanta {{n}} od {{of}}", "one": "Pogledaj varijantu", "many": "Pogledaj varijante ({{n}})", "take": "Preuzmi do {{move}}", "taken": "Spremljeno u „{{name}}“", "try": "Povuci potez ovdje da nešto isprobaš. Linija ostaje gdje jest."},
     "backToMain": "natrag na glavnu liniju",
     "backToVariation": "natrag na varijantu {{move}}",
     "backToMove": "natrag na potez linije",
-    "hasComment": "s komentarom"
+    "hasComment": "s komentarom",
+    "ownComment": "Dodani komentar:",
+    "comment": "Napiši komentar",
+    "writeComment": "Napiši komentar uz {{move}}"
   },
   "pgnViewer": {
     "tabsLabel": "Prikaz ispod ploče",
@@ -2058,8 +2061,8 @@
         "again": "Ponovi vježbu"
       }
     },
-    "take": {"button": "Do {{move}} u repertoar", "title": "Preuzmi poteze", "target": "Spremi u", "targetHint": "Ide u tvoje dopune, izvornik ostaje nepromijenjen.", "beside": "{{move}} stoji uz tvoj {{others}}.", "alternative": "Zapamti kao alternativu", "alternativeHint": "I dalje učiš {{others}}.", "both": "Uči oba", "bothHint": "Pri ispitivanju vrijedi svaki od poteza.", "play": "Ubuduće igraj {{move}}", "playHint": "{{others}} miruje. Ništa se ne briše.", "wholeLine": "Vrijedi za cijeli niz od ovog poteza.", "extends": "Sve do {{move}} već postoji. Dodaju se potezi nakon toga.", "newLine": "Ovo je nova linija.", "known": "Ovi potezi ondje već postoje.", "none": "Nemaš repertoar koji može primiti ove poteze.", "homeShared": "„{{name}}“ je podijeljen s tobom, zato potezi idu u tvoj vlastiti repertoar.", "homeLocked": "„{{name}}“ je zaključan i za dopune.", "savedAlternative": "{{move}} spremljen kao alternativa u „{{name}}“.", "savedUndecided": "Spremljeno u „{{name}}“, ali tvoj odabir nije. Možeš ga napraviti pod „Odluke“."},
-    "supplements": {"row": "Dopune ({{count}})", "hintOne": "1 napomena", "hints": "Napomene: {{count}}", "title": "Dopune", "intro": "Tvoje vlastite linije uz „{{name}}“. Izvornik ostaje nepromijenjen, a ažuriranja ne diraju tvoje linije.", "inCourse": "Sada je i u izvorniku", "lost": "Tvoj odabrani potez {{move}} više nije u repertoaru.", "lostOpen": "Tvoj odabrani potez {{move}} više nije u repertoaru. Dok ponovno ne odlučiš, ondje učiš sve poteze.", "empty": "Još nema dopuna.", "original": "Izvornik", "supplement": "Dopune", "both": "Oboje"}
+    "take": {"button": "Do {{move}} u repertoar", "title": "Preuzmi poteze", "target": "Spremi u", "targetHint": "Ide u tvoje dopune, izvornik ostaje nepromijenjen.", "beside": "{{move}} stoji uz tvoj {{others}}.", "alternative": "Zapamti kao alternativu", "alternativeHint": "I dalje učiš {{others}}.", "both": "Uči oba", "bothHint": "Pri ispitivanju vrijedi svaki od poteza.", "play": "Ubuduće igraj {{move}}", "playHint": "{{others}} miruje. Ništa se ne briše.", "wholeLine": "Vrijedi za cijeli niz od ovog poteza.", "extends": "Sve do {{move}} već postoji. Dodaju se potezi nakon toga.", "newLine": "Ovo je nova linija.", "known": "Ovi potezi ondje već postoje.", "none": "Nemaš repertoar koji može primiti ove poteze.", "homeShared": "„{{name}}“ je podijeljen s tobom, zato potezi idu u tvoj vlastiti repertoar.", "homeLocked": "„{{name}}“ je zaključan i za dopune.", "savedAlternative": "{{move}} spremljen kao alternativa u „{{name}}“.", "savedUndecided": "Spremljeno u „{{name}}“, ali tvoj odabir nije. Možeš ga napraviti pod „Odluke“.", "withComments": "Tvoji komentari uz ove poteze spremaju se zajedno s njima."},
+    "supplements": {"row": "Dopune ({{count}})", "hintOne": "1 napomena", "hints": "Napomene: {{count}}", "title": "Dopune", "intro": "Tvoje vlastite linije i komentari uz „{{name}}“. Izvornik ostaje nepromijenjen, a ažuriranja ne diraju tvoje linije.", "inCourse": "Sada je i u izvorniku", "lost": "Tvoj odabrani potez {{move}} više nije u repertoaru.", "lostOpen": "Tvoj odabrani potez {{move}} više nije u repertoaru. Dok ponovno ne odlučiš, ondje učiš sve poteze.", "empty": "Još nema dopuna.", "original": "Izvornik", "supplement": "Dopune", "both": "Oboje", "commentRemoved": "Komentar uklonjen"}
   },
   "tournaments": {
     "actions": {
@@ -9411,7 +9414,8 @@
       "star": "Zvjezdica uklj./isklj. (analiza)",
       "privateTry": "Isprobaj za sebe (soba za analizu)",
       "photo": "Druga fotografija (zapisnik partije)",
-      "help": "Ovaj pregled"
+      "help": "Ovaj pregled",
+      "note": "Napiši komentar"
     },
     "key": {
       "Shift": "Shift",

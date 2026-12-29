@@ -1,5 +1,6 @@
 import type { ParsedGame } from '../../shared/pgn-viewer/pgn-parser';
-import { CommentPart, CommentSplitter } from '../../shared/reading/reading.util';
+import { CommentPart, CommentSplitter, splitOwnComment, withOwnComment } from '../../shared/reading/reading.util';
+import { isOwnLine } from '../../shared/own-line-tag';
 import { plyComment } from './repertoire-trainer-line-view.util';
 import { buildCommentSegments } from '../puzzles/comment-variation.util';
 
@@ -10,6 +11,9 @@ export const splitLineComment: CommentSplitter = (text, startFen, ucis, after) =
 export class LineComments {
   private readonly cache = new WeakMap<ParsedGame, Map<number, CommentPart[]>>();
 
+  /** `own` = eigener Kommentar zu einem Halbzug. */
+  constructor(private readonly own: (line: ParsedGame, ply: number) => string | undefined = () => undefined) {}
+
   /** Kommentar zum Halbzug `ply`; leer, wenn es keinen gibt. */
   parts(line: ParsedGame | undefined, ply: number): readonly CommentPart[] {
     if (!line || ply < 0) return [];
@@ -18,7 +22,8 @@ export class LineComments {
     let parts = byPly.get(ply);
     if (!parts) {
       const text = plyComment(line, ply).replace(/\[%[^\]]*\]/g, '').trim();
-      parts = text ? splitLineComment(text, line.fens[0], line.moves.map(m => m.from + m.to + (m.promotion ?? '')), ply + 1) : [];
+      const own = this.own(line, ply);
+      parts = splitOwnComment(own ? withOwnComment(isOwnLine(line) ? '' : text, own) : text, t => splitLineComment(t, line.fens[0], line.moves.map(m => m.from + m.to + (m.promotion ?? '')), ply + 1));
       byPly.set(ply, parts);
     }
     return parts;

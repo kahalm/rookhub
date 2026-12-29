@@ -8,6 +8,7 @@ import type { ParsedGame } from '../../../shared/pgn-viewer/pgn-parser';
 import type { TrainColor } from '../../../shared/repertoire/repertoire-color.util';
 import { NO_DECISIONS, RepertoireDecisions } from '../decisions/repertoire-decisions';
 import { RepertoireTrainingService } from '../repertoire-training.service';
+import type { CourseNote } from '../take/own-notes';
 import { SupplementsDialogComponent, SupplementsDialogData } from './supplements-dialog.component';
 import { lostChoices, supplementLines } from './supplements';
 
@@ -18,9 +19,9 @@ import { lostChoices, supplementLines } from './supplements';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatButtonModule, MatIconModule, TranslatePipe],
   template: `
-    @if (lines().length || lost().length) {
+    @if (count() || lost().length) {
       <button mat-button type="button" (click)="open()">
-        <mat-icon>edit_note</mat-icon>{{ 'repertoire.supplements.row' | translate: { count: lines().length } }}
+        <mat-icon>edit_note</mat-icon>{{ 'repertoire.supplements.row' | translate: { count: count() } }}
         @if (hints(); as n) { <span class="hints">{{ (n === 1 ? 'repertoire.supplements.hintOne' : 'repertoire.supplements.hints') | translate: { count: n } }}</span> }
       </button>
     }
@@ -38,6 +39,8 @@ export class RepertoireSupplementsComponent {
   readonly repertoire = input.required<RepertoireDetail>();
   /** Ohne Info-Linien. */
   readonly games = input.required<readonly ParsedGame[]>();
+  /** Eigene Kommentare an Zügen des Kurses. */
+  readonly notes = input<readonly CourseNote[]>([]);
   /** Neue Funktion, sobald sich eine Farbe ändert. */
   readonly colorOf = input.required<(line: ParsedGame) => TrainColor>();
   readonly changed = output<void>();
@@ -46,6 +49,7 @@ export class RepertoireSupplementsComponent {
   private readonly decisions = signal<RepertoireDecisions>(NO_DECISIONS);
   private readonly content = computed(() => ({ lines: this.games(), colorOf: this.colorOf(), decisions: this.decisions() }));
   readonly lines = computed(() => supplementLines(this.content()));
+  readonly count = computed(() => this.lines().length + this.notes().length);
   readonly lost = computed(() => lostChoices(this.content()));
   readonly hints = computed(() => this.lost().length + this.lines().filter(l => l.inCourse).length);
   private readonly id = computed(() => this.repertoire().id);
@@ -60,7 +64,7 @@ export class RepertoireSupplementsComponent {
   open(): void {
     const { id, name, ownEditsLocked, ownLinesAllowed } = this.repertoire();
     this.dialog.open<SupplementsDialogComponent, SupplementsDialogData>(SupplementsDialogComponent, {
-      data: { repertoireId: id, name, lines: this.lines, lost: this.lost, locked: !!ownEditsLocked && !ownLinesAllowed, changed: () => this.changed.emit() },
+      data: { repertoireId: id, name, lines: this.lines, notes: this.notes, lost: this.lost, locked: !!ownEditsLocked && !ownLinesAllowed, changed: () => this.changed.emit() },
       width: '560px', maxWidth: '96vw', autoFocus: 'dialog',
     });
   }

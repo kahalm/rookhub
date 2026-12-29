@@ -467,11 +467,14 @@
     "insteadOf": "{{move}} helyett",
     "instead": "{{move}} helyett",
     "variation": "Változat: {{move}}",
-    "second": {"own": "Saját lépések", "back": "vissza a vonalhoz", "next": "Következő változat", "of": "{{n}}. változat, összesen {{of}}", "one": "Változat megtekintése", "many": "{{n}} változat megtekintése", "none": "Nincs változat ehhez: {{move}}", "noneAtStart": "Itt nincs változat", "take": "Átvétel eddig: {{move}}", "taken": "Mentve ide: „{{name}}”"},
+    "second": {"own": "Saját lépések", "back": "vissza a vonalhoz", "next": "Következő változat", "of": "{{n}}. változat, összesen {{of}}", "one": "Változat megtekintése", "many": "{{n}} változat megtekintése", "take": "Átvétel eddig: {{move}}", "taken": "Mentve ide: „{{name}}”", "try": "Lépj itt, ha ki akarsz próbálni valamit. A változat a helyén marad."},
     "backToMain": "vissza a fővonalhoz",
     "backToVariation": "vissza a változathoz: {{move}}",
     "backToMove": "vissza a vonal lépéséhez",
-    "hasComment": "megjegyzéssel"
+    "hasComment": "megjegyzéssel",
+    "ownComment": "Hozzáadott megjegyzés:",
+    "comment": "Megjegyzés írása",
+    "writeComment": "Megjegyzés írása ehhez: {{move}}"
   },
   "pgnViewer": {
     "tabsLabel": "Nézet a tábla alatt",
@@ -1624,8 +1627,8 @@
         "again": "Újragyakorlás"
       }
     },
-    "take": {"button": "Eddig a repertoárba: {{move}}", "title": "Lépések átvétele", "target": "Mentés ide", "targetHint": "A kiegészítéseidhez kerül, az eredeti nem változik.", "beside": "{{move}} a te lépésed mellé kerül: {{others}}.", "alternative": "Megjegyzés alternatívaként", "alternativeHint": "Továbbra is ezt tanulod: {{others}}.", "both": "Mindkettőt tanulom", "bothHint": "Kikérdezéskor bármelyik lépés jó.", "play": "Mostantól ezt játszom: {{move}}", "playHint": "{{others}} pihen. Semmi sem törlődik.", "wholeLine": "Az egész folytatásra érvényes ettől a lépéstől.", "extends": "Eddig már minden megvan: {{move}}. Az utána következő lépések kerülnek hozzá.", "newLine": "Ez egy új változat.", "known": "Ezek a lépések már ott vannak.", "none": "Nincs olyan repertoárod, amely befogadhatná ezeket a lépéseket.", "homeShared": "A(z) „{{name}}” veled megosztott, ezért a lépések saját repertoárba kerülnek.", "homeLocked": "A(z) „{{name}}” a kiegészítések elől is zárolva van.", "savedAlternative": "{{move}} alternatívaként mentve ide: „{{name}}”.", "savedUndecided": "Mentve ide: „{{name}}”, de a választásod nem. A „Döntések” alatt megadhatod."},
-    "supplements": {"row": "Kiegészítések ({{count}})", "hintOne": "1 megjegyzés", "hints": "{{count}} megjegyzés", "title": "Kiegészítések", "intro": "Saját változataid ehhez: „{{name}}”. Az eredeti nem változik, a frissítések nem érintik a változataidat.", "inCourse": "Már az eredetiben is szerepel", "lost": "A választott lépésed ({{move}}) már nincs a repertoárban.", "lostOpen": "A választott lépésed ({{move}}) már nincs a repertoárban. Amíg nem döntesz újra, ott minden lépést tanulsz.", "empty": "Még nincs kiegészítés.", "original": "Eredeti", "supplement": "Kiegészítések", "both": "Mindkettő"}
+    "take": {"button": "Eddig a repertoárba: {{move}}", "title": "Lépések átvétele", "target": "Mentés ide", "targetHint": "A kiegészítéseidhez kerül, az eredeti nem változik.", "beside": "{{move}} a te lépésed mellé kerül: {{others}}.", "alternative": "Megjegyzés alternatívaként", "alternativeHint": "Továbbra is ezt tanulod: {{others}}.", "both": "Mindkettőt tanulom", "bothHint": "Kikérdezéskor bármelyik lépés jó.", "play": "Mostantól ezt játszom: {{move}}", "playHint": "{{others}} pihen. Semmi sem törlődik.", "wholeLine": "Az egész folytatásra érvényes ettől a lépéstől.", "extends": "Eddig már minden megvan: {{move}}. Az utána következő lépések kerülnek hozzá.", "newLine": "Ez egy új változat.", "known": "Ezek a lépések már ott vannak.", "none": "Nincs olyan repertoárod, amely befogadhatná ezeket a lépéseket.", "homeShared": "A(z) „{{name}}” veled megosztott, ezért a lépések saját repertoárba kerülnek.", "homeLocked": "A(z) „{{name}}” a kiegészítések elől is zárolva van.", "savedAlternative": "{{move}} alternatívaként mentve ide: „{{name}}”.", "savedUndecided": "Mentve ide: „{{name}}”, de a választásod nem. A „Döntések” alatt megadhatod.", "withComments": "Az ezekhez a lépésekhez írt megjegyzéseid is mentésre kerülnek."},
+    "supplements": {"row": "Kiegészítések ({{count}})", "hintOne": "1 megjegyzés", "hints": "{{count}} megjegyzés", "title": "Kiegészítések", "intro": "Saját változataid és megjegyzéseid ehhez: „{{name}}”. Az eredeti nem változik, a frissítések nem érintik a változataidat.", "inCourse": "Már az eredetiben is szerepel", "lost": "A választott lépésed ({{move}}) már nincs a repertoárban.", "lostOpen": "A választott lépésed ({{move}}) már nincs a repertoárban. Amíg nem döntesz újra, ott minden lépést tanulsz.", "empty": "Még nincs kiegészítés.", "original": "Eredeti", "supplement": "Kiegészítések", "both": "Mindkettő", "commentRemoved": "Megjegyzés eltávolítva"}
   },
   "tournaments": {
     "actions": {
@@ -9411,7 +9414,8 @@
       "star": "Csillag be/ki (elemzés)",
       "privateTry": "Próba magamnak (elemzőszoba)",
       "photo": "Másik fotó (játszmalap)",
-      "help": "Ez az áttekintés"
+      "help": "Ez az áttekintés",
+      "note": "Megjegyzés írása"
     },
     "key": {
       "Shift": "Shift",

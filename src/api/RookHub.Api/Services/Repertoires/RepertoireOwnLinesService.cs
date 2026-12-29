@@ -67,7 +67,7 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
     }
 
     /// <summary>Zeichen und Kommentar am letzten Zug lesen (<paramref name="input"/> <c>null</c>) oder setzen, in allen eigenen Linien, die ihn
-    /// enthalten. Züge und Reihenfolge der Linien bleiben, also bleibt auch der Stellungsindex gültig.</summary>
+    /// enthalten; mit <c>supplement</c> auch an Zügen des Kurses. Züge und Reihenfolge der Linien bleiben, also bleibt auch der Stellungsindex gültig.</summary>
     public async Task<OwnLineNoteResultDto> NoteAsync(int userId, int repertoireId, OwnLineDto dto, OwnLineNoteDto? input, CancellationToken ct = default)
     {
         var color = RepertoireColorFilter.Parse(dto.Color);
@@ -81,11 +81,11 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
             var own = files.FirstOrDefault(f => f.IsOwnLines);
             var (note, pgn, path) = OwnLinesMerger.Note(
                     new OwnLinesMerger.Request(rep.Name, color, moves, null, RepertoireColor: RepertoireChapterColors.Parse(rep.Color)),
-                    Courses(files), own?.PgnContent, chapterColors, wanted)
+                    Courses(files), own?.PgnContent, chapterColors, wanted, course: dto.Supplement)
                 ?? throw new ConflictException("This move is not part of your own lines.") { Code = ApiErrorCodes.NotOwnLine };
-            if (own != null && pgn != null)
+            if (pgn != null)
             {
-                await WriteNotesAsync(rep, own, pgn, ct);
+                await WriteNotesAsync(rep, own ?? NewOwnFile(rep.Id, files.Count), pgn, ct);
                 await db.SaveChangesAsync(ct);
                 written = true;
             }

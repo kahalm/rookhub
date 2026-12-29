@@ -901,11 +901,14 @@
     "insteadOf": "Statt {{move}}",
     "instead": "statt {{move}}",
     "variation": "Variante: {{move}}",
-    "second": {"own": "Eigene Züge", "back": "zurück zur Linie", "next": "Nächste Variante", "of": "Variante {{n}} von {{of}}", "one": "Variante ansehen", "many": "{{n}} Varianten ansehen", "none": "Keine Variante zu {{move}}", "noneAtStart": "Hier gibt es keine Variante", "take": "Bis {{move}} übernehmen", "taken": "In „{{name}}“ gespeichert"},
+    "second": {"own": "Eigene Züge", "back": "zurück zur Linie", "next": "Nächste Variante", "of": "Variante {{n}} von {{of}}", "one": "Variante ansehen", "many": "{{n}} Varianten ansehen", "take": "Bis {{move}} übernehmen", "taken": "In „{{name}}“ gespeichert", "try": "Zieh hier, um etwas auszuprobieren. Die Linie bleibt stehen."},
     "backToMain": "zurück zur Hauptlinie",
     "backToVariation": "zurück zur Variante {{move}}",
     "backToMove": "zurück zum Zug der Linie",
-    "hasComment": "mit Kommentar"
+    "hasComment": "mit Kommentar",
+    "ownComment": "Ergänzter Kommentar:",
+    "comment": "Kommentar schreiben",
+    "writeComment": "Kommentar zu {{move}} schreiben"
   },
   "pgnViewer": {
     "tabsLabel": "Ansicht unter dem Brett",
@@ -2058,8 +2061,8 @@
         "again": "Nochmal üben"
       }
     },
-    "take": {"button": "Bis {{move}} ins Repertoire", "title": "Züge übernehmen", "target": "Speichern in", "targetHint": "Kommt zu deinen Ergänzungen, das Original bleibt unverändert.", "beside": "{{move}} steht neben deinem {{others}}.", "alternative": "Als Alternative merken", "alternativeHint": "Gelernt wird weiter {{others}}.", "both": "Beide lernen", "bothHint": "Beim Abfragen zählt jeder der Züge.", "play": "Künftig {{move}} spielen", "playHint": "{{others}} ruht. Nichts wird gelöscht.", "wholeLine": "Gilt für die ganze Folge ab diesem Zug.", "extends": "Bis {{move}} steht schon alles da. Die Züge dahinter kommen dazu.", "newLine": "Das ist eine neue Linie.", "known": "Diese Züge stehen dort schon.", "none": "Du hast kein Repertoire, das diese Züge aufnehmen kann.", "homeShared": "„{{name}}“ ist mit dir geteilt, deshalb gehen die Züge in ein eigenes Repertoire.", "homeLocked": "„{{name}}“ ist auch für Ergänzungen gesperrt.", "savedAlternative": "{{move}} als Alternative in „{{name}}“ gespeichert.", "savedUndecided": "In „{{name}}“ gespeichert, aber deine Wahl nicht. Du kannst sie unter „Entscheidungen“ treffen."},
-    "supplements": {"row": "Ergänzungen ({{count}})", "hintOne": "1 Hinweis", "hints": "{{count}} Hinweise", "title": "Ergänzungen", "intro": "Deine eigenen Linien zu „{{name}}“. Das Original bleibt unverändert, auch wenn es aktualisiert wird.", "inCourse": "Steht jetzt auch im Original", "lost": "Dein gewählter Zug {{move}} steht nicht mehr im Repertoire.", "lostOpen": "Dein gewählter Zug {{move}} steht nicht mehr im Repertoire. Bis du neu entscheidest, lernst du dort alle Züge.", "empty": "Noch keine Ergänzungen.", "original": "Original", "supplement": "Ergänzungen", "both": "Beides"}
+    "take": {"button": "Bis {{move}} ins Repertoire", "title": "Züge übernehmen", "target": "Speichern in", "targetHint": "Kommt zu deinen Ergänzungen, das Original bleibt unverändert.", "beside": "{{move}} steht neben deinem {{others}}.", "alternative": "Als Alternative merken", "alternativeHint": "Gelernt wird weiter {{others}}.", "both": "Beide lernen", "bothHint": "Beim Abfragen zählt jeder der Züge.", "play": "Künftig {{move}} spielen", "playHint": "{{others}} ruht. Nichts wird gelöscht.", "wholeLine": "Gilt für die ganze Folge ab diesem Zug.", "extends": "Bis {{move}} steht schon alles da. Die Züge dahinter kommen dazu.", "newLine": "Das ist eine neue Linie.", "known": "Diese Züge stehen dort schon.", "none": "Du hast kein Repertoire, das diese Züge aufnehmen kann.", "homeShared": "„{{name}}“ ist mit dir geteilt, deshalb gehen die Züge in ein eigenes Repertoire.", "homeLocked": "„{{name}}“ ist auch für Ergänzungen gesperrt.", "savedAlternative": "{{move}} als Alternative in „{{name}}“ gespeichert.", "savedUndecided": "In „{{name}}“ gespeichert, aber deine Wahl nicht. Du kannst sie unter „Entscheidungen“ treffen.", "withComments": "Deine Kommentare zu diesen Zügen werden mitgespeichert."},
+    "supplements": {"row": "Ergänzungen ({{count}})", "hintOne": "1 Hinweis", "hints": "{{count}} Hinweise", "title": "Ergänzungen", "intro": "Deine eigenen Linien und Kommentare zu „{{name}}“. Das Original bleibt unverändert, auch wenn es aktualisiert wird.", "inCourse": "Steht jetzt auch im Original", "lost": "Dein gewählter Zug {{move}} steht nicht mehr im Repertoire.", "lostOpen": "Dein gewählter Zug {{move}} steht nicht mehr im Repertoire. Bis du neu entscheidest, lernst du dort alle Züge.", "empty": "Noch keine Ergänzungen.", "original": "Original", "supplement": "Ergänzungen", "both": "Beides", "commentRemoved": "Kommentar entfernt"}
   },
   "tournaments": {
     "actions": {
@@ -9411,7 +9414,8 @@
       "star": "Stern an/aus (Analyse)",
       "privateTry": "Für mich probieren (Analyseraum)",
       "photo": "Anderes Foto (Partieformular)",
-      "help": "Diese Übersicht"
+      "help": "Diese Übersicht",
+      "note": "Kommentar schreiben"
     },
     "key": {
       "Shift": "Umschalt",

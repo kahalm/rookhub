@@ -523,11 +523,12 @@ export class RepertoireService {
   }
 
   /** Zeichen und Kommentar am letzten Zug von `moves`; nur an Zügen der eigenen Datei. */
-  ownLineNote(id: number, moves: readonly string[], color: 'w' | 'b'): Observable<OwnLineNote> {
-    return this.http.get<OwnLineNote>(`${this.apiUrl}/${id}/own-lines/note`, { params: { moves: moves.join(','), color } });
+  ownLineNote(id: number, moves: readonly string[], color: 'w' | 'b', supplement = false): Observable<OwnLineNote> {
+    return this.http.get<OwnLineNote>(`${this.apiUrl}/${id}/own-lines/note`, { params: { moves: moves.join(','), color, ...(supplement && { supplement }) } });
   }
 
-  setOwnLineNote(id: number, body: { moves: readonly string[]; color: 'w' | 'b'; note: MoveNote }): Observable<MoveNote> {
+  /** Mit `supplement` auch an Zügen des Kurses. */
+  setOwnLineNote(id: number, body: OwnLine & { note: MoveNote }): Observable<MoveNote> {
     return this.http.put<MoveNote>(`${this.apiUrl}/${id}/own-lines/note`, body);
   }
 

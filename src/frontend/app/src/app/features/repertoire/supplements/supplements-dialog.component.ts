@@ -5,7 +5,7 @@ import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { apiErrorText } from '../../../core/api-error';
-import { OwnLinesUndo, RepertoireService } from '../../../core/repertoire.service';
+import { MoveNote, OwnLinesUndo, RepertoireService } from '../../../core/repertoire.service';
 import { SnackbarService } from '../../../core/snackbar.service';
 import { SanPipe } from '../../../shared/chess/san.pipe';
 import { downloadBlob } from '../../../shared/download.util';
@@ -13,12 +13,15 @@ import { IconLabelDirective } from '../../../shared/icon-label/icon-label.direct
 import { pgnFileName, repertoireDownloadPgn } from '../../../shared/pgn-export.util';
 import { START_FEN } from '../../../shared/pgn-viewer/pgn-parser';
 import { prettyMoveLabel } from '../repertoire-move-format.util';
+import { CourseNote, noteText } from '../take/own-notes';
 import type { LostChoice, SupplementLine } from './supplements';
 
 export interface SupplementsDialogData {
   repertoireId: number;
   name: string;
   lines: Signal<readonly SupplementLine[]>;
+  /** Eigene Kommentare an Zügen des Kurses. */
+  notes: Signal<readonly CourseNote[]>;
   lost: Signal<readonly LostChoice[]>;
   /** Ganz gesperrt: nur ansehen und laden. */
   locked: boolean;
@@ -51,7 +54,15 @@ type Part = 'course' | 'own' | null;
               <button mat-icon-button type="button" class="remove" [disabled]="busy()" (click)="remove(line)" [appIconLabel]="'common.remove' | translate"><mat-icon>delete</mat-icon></button>
             }
           </li>
-        } @empty { <li class="hint">{{ 'repertoire.supplements.empty' | translate }}</li> }
+        } @empty { @if (!data.notes().length) { <li class="hint">{{ 'repertoire.supplements.empty' | translate }}</li> } }
+        @for (n of data.notes(); track $index) {
+          <li class="note">
+            <span class="line"><span class="moves">{{ text(n) | san:'text' }}</span><span class="own-text"><mat-icon aria-hidden="true">edit_note</mat-icon>{{ noteText(n.note) }}</span></span>
+            @if (!data.locked) {
+              <button mat-icon-button type="button" class="remove" [disabled]="busy()" (click)="removeNote(n)" [appIconLabel]="'common.remove' | translate"><mat-icon>delete</mat-icon></button>
+            }
+          </li>
+        }
       </ul>
       <h3>{{ 'common.downloadPgn' | translate }}</h3>
       <div class="downloads">
@@ -71,6 +82,8 @@ type Part = 'course' | 'own' | null;
     li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
     .line { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
     .moves { overflow-wrap: anywhere; }
+    .own-text { font-size: 0.9rem; overflow-wrap: anywhere; }
+    .own-text mat-icon { width: 18px; height: 18px; margin-right: 4px; font-size: 18px; vertical-align: text-bottom; }
     .in-course { font-size: 0.85rem; font-weight: 500; }
     h3 { margin: 0 0 8px; font-size: 0.95rem; }
     .downloads { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -84,7 +97,8 @@ export class SupplementsDialogComponent {
   readonly busy = signal(false);
   readonly downloads: readonly { part: Part; label: string }[] = [{ part: 'course', label: 'original' }, { part: 'own', label: 'supplement' }, { part: null, label: 'both' }];
 
-  text({ moves }: SupplementLine): string {
+  readonly noteText = noteText;
+  text({ moves }: { moves: readonly string[] }): string {
     return moves.map((m, i) => i % 2 ? m : prettyMoveLabel(START_FEN, m, i)).join(' ');
   }
 
@@ -102,6 +116,19 @@ export class SupplementsDialogComponent {
         this.busy.set(false);
         this.snackbar.warn(apiErrorText(err, this.translate, 'repertoire.mergedTree.removeFailed'));
       },
+    });
+  }
+
+  removeNote(n: CourseNote): void {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.setNote(n, {}, () => this.snackbar.info(this.translate.instant('repertoire.supplements.commentRemoved'), { action: 'common.undo', duration: 8000 })
+      .onAction().subscribe(() => this.setNote(n, n.note, () => this.snackbar.quick(this.translate.instant('repertoire.mergedTree.restored')))));
+  }
+  private setNote({ moves, color }: CourseNote, note: MoveNote, done: () => void): void {
+    this.api.setOwnLineNote(this.data.repertoireId, { moves, color, note, supplement: true }).subscribe({
+      next: () => { this.busy.set(false); this.data.changed(); done(); },
+      error: err => { this.busy.set(false); this.snackbar.warn(apiErrorText(err, this.translate, 'repertoire.mergedTree.note.failed')); },
     });
   }
 

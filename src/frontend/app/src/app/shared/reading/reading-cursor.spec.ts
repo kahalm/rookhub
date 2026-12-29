@@ -38,6 +38,14 @@ describe('ReadingCursor, eigene Züge', () => {
     expect(own()).toEqual(['2.Nc3', 'Nc6']);
   });
 
+  it('selbst gezogen wird ab der Stellung auf dem zweiten Brett; ohne Variante ist das die der Linie', () => {
+    const split = (text: string) => [{ text }], idle = cursor.variation(split).idle!;
+    expect(idle).toBe(cursor.position().fen);
+    cursor.explore(['c5'], cursor.lines()[0].moves[0].fen);
+    expect(own()).toEqual(['1…c5']);
+    expect(cursor.index()).withContext('die Linie bleibt stehen').toBe(1);
+  });
+
   it('beginnt mit der Zugnummer, wenn Schwarz zieht', () => {
     cursor.goTo(0, 0);
     cursor.explore(['c5', 'Nf3']);

@@ -43,8 +43,8 @@ describe('Ergänzungen', () => {
 
   it('entfernt die ganze Linie und holt sie zurück; ganz gesperrt nur ansehen', async () => {
     const undone = new Subject<void>(), undo = { pgn: 'x', updatedAt: 'y', supplement: true }, changed = jasmine.createSpy('changed');
-    const api = jasmine.createSpyObj('RepertoireService', { removeOwnLine: of({ removedLines: 1, undo }), restoreOwnLines: of({}) });
-    const data = { repertoireId: 7, name: 'R', lines: signal(supplementLines(content({}, game('1. d4', true)))), lost: signal([]), locked: false, changed };
+    const api = jasmine.createSpyObj('RepertoireService', { removeOwnLine: of({ removedLines: 1, undo }), restoreOwnLines: of({}), setOwnLineNote: of({}) });
+    const data = { repertoireId: 7, name: 'R', lines: signal(supplementLines(content({}, game('1. d4', true)))), notes: signal([{ moves: ['e4', 'e5'], color: 'w' as const, note: { sign: '!', comment: 'Klassisch' } }]), lost: signal([]), locked: false, changed };
     const build = async () => {
       await TestBed.configureTestingModule({ imports: [SupplementsDialogComponent], providers: [
         provideNoopAnimations(), provideRouter([]), provideTranslateService({ fallbackLang: 'en' }), { provide: MAT_DIALOG_DATA, useValue: data }, { provide: RepertoireService, useValue: api },
@@ -54,11 +54,15 @@ describe('Ergänzungen', () => {
       f.detectChanges();
       return f.nativeElement as HTMLElement;
     };
-    (await build()).querySelector<HTMLButtonElement>('.remove')!.click();
+    const el = await build();
+    el.querySelector<HTMLButtonElement>('.remove')!.click();
     expect(api.removeOwnLine).toHaveBeenCalledOnceWith(7, { moves: ['d4'], color: 'w', supplement: true }, { whole: true });
     undone.next();
     expect(api.restoreOwnLines).toHaveBeenCalledOnceWith(7, undo);
     expect(changed).toHaveBeenCalledTimes(2);
+    expect(el.querySelector('.note .own-text')?.textContent).toContain('! Klassisch');
+    el.querySelector<HTMLButtonElement>('.note .remove')!.click();
+    expect(api.setOwnLineNote).toHaveBeenCalledWith(7, { moves: ['e4', 'e5'], color: 'w', note: {}, supplement: true });
     TestBed.resetTestingModule();
     data.locked = true;
     expect((await build()).querySelector('.remove')).toBeNull();
