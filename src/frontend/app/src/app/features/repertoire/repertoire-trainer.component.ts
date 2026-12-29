@@ -74,7 +74,7 @@ import { RepertoireShareButtonComponent } from './share/repertoire-share-button.
 import { RepertoireShareTarget, lineShareTarget } from './share/repertoire-share.util';
 import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
 import { injectOptional } from '../../core/inject-optional';
-import { handleTrainerKey } from './repertoire-trainer-keys';
+import { handleTrainerKey, trainerShortcuts } from './repertoire-trainer-keys';
 import { TRAINER_PASS_THROUGH, TRAINING_LINES_ALL, TrainingLines, trainingLinesUrl } from '../../shared/player-card/training-lines';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import type { DrawShape } from 'chessground/draw';
@@ -1379,4 +1379,5 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
 
   @HostListener('window:keydown', ['$event'])
   onKeyDown(e: KeyboardEvent): void { handleTrainerKey(e, this.s, this); }
+  shortcuts() { return trainerShortcuts(this.s, this); }
 }

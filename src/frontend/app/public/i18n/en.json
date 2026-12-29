@@ -9371,5 +9371,60 @@
       "none": "No comparison available for this position.",
       "info": "How high is the risk of error in the next three moves for White and for Black?\n\nThe engine follows its main line for six half-moves. For each position the risk of error is worked out as in the line above, then averaged for each side.\n\nWe checked this on 399 Lichess games. Within their next three moves, players made a serious mistake (at least 10% winning chances lost) in 13 of 100 cases rated low, 35 rated medium and 59 rated high.\n\nRead the two ratings separately. Which side really goes wrong more often is hard to predict: even when the ratings were far apart, the comparison was right in only about 6 of 10 games, because games soon leave the main line."
     }
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "here": "Active here",
+    "all": "All shortcuts",
+    "none": "No shortcut does anything here right now.",
+    "unknown": "The shortcuts of this page are not listed yet.",
+    "or": "or",
+    "group": {
+      "moves": "Moves and lines",
+      "variants": "Variations in the comment",
+      "training": "Training",
+      "board": "Board",
+      "other": "Other"
+    },
+    "action": {
+      "previous": "Move back",
+      "next": "Move forward",
+      "first": "To the start",
+      "last": "To the end",
+      "nextLine": "Next line",
+      "previousLine": "Previous line",
+      "variantDown": "Into the variations, next variation",
+      "variantUp": "Previous variation, back to the line",
+      "out": "Back to the line",
+      "advance": "Continue (flashcard: flip)",
+      "hint": "Hint",
+      "solution": "Show solution",
+      "mouseslip": "Mouseslip",
+      "skip": "Skip line",
+      "pause": "Pause line",
+      "comments": "Comments on/off",
+      "engine": "Engine on/off",
+      "analysis": "Open in the analysis board",
+      "tree": "Show position in the tree",
+      "reading": "Reading view on/off",
+      "star": "Star on/off (analysis)",
+      "privateTry": "Try privately (analysis room)",
+      "photo": "Other photo (scoresheet)",
+      "help": "This overview"
+    },
+    "key": {
+      "Shift": "Shift",
+      "Home": "Home",
+      "End": "End",
+      "PageUp": "Page Up",
+      "PageDown": "Page Down",
+      "Escape": "Esc",
+      "Enter": "Enter",
+      "Space": "Space",
+      "ArrowLeft": "Left arrow",
+      "ArrowRight": "Right arrow",
+      "ArrowUp": "Up arrow",
+      "ArrowDown": "Down arrow"
+    }
   }
 }

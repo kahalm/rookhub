@@ -9371,5 +9371,60 @@
       "none": "Für diese Stellung gibt es keinen Vergleich.",
       "info": "Wie groß ist die Fehlergefahr in den nächsten drei Zügen für Weiß und für Schwarz?\n\nDie Engine folgt sechs Halbzüge lang ihrer Hauptvariante. In jeder Stellung wird die Fehlergefahr wie in der Zeile darüber bestimmt und dann je Seite gemittelt.\n\nGeprüft an 399 Lichess-Partien: In den nächsten drei eigenen Zügen folgte ein grober Fehler (mindestens 10 % Gewinnchance verloren) bei „gering“ in 13 von 100 Fällen, bei „mittel“ in 35 und bei „hoch“ in 59.\n\nLies die beiden Werte einzeln. Welche Seite wirklich mehr falsch macht, lässt sich schlecht vorhersagen: Selbst bei deutlichem Unterschied stimmte der Vergleich nur in etwa 6 von 10 Partien, weil Partien die Hauptvariante bald verlassen."
     }
+  },
+  "shortcuts": {
+    "title": "Tastenkürzel",
+    "here": "Hier wirksam",
+    "all": "Alle Tasten",
+    "none": "Im Moment wirkt hier keine Taste.",
+    "unknown": "Für diese Seite sind hier noch keine Tasten eingetragen.",
+    "or": "oder",
+    "group": {
+      "moves": "Züge und Linien",
+      "variants": "Varianten im Kommentar",
+      "training": "Training",
+      "board": "Brett",
+      "other": "Sonstiges"
+    },
+    "action": {
+      "previous": "Zug zurück",
+      "next": "Zug vor",
+      "first": "An den Anfang",
+      "last": "Ans Ende",
+      "nextLine": "Nächste Linie",
+      "previousLine": "Vorige Linie",
+      "variantDown": "In die Varianten, nächste Variante",
+      "variantUp": "Vorige Variante, zurück in die Linie",
+      "out": "Zurück in die Linie",
+      "advance": "Weiter (Karteikarte: umdrehen)",
+      "hint": "Tipp",
+      "solution": "Lösung zeigen",
+      "mouseslip": "Mausrutscher",
+      "skip": "Linie überspringen",
+      "pause": "Linie pausieren",
+      "comments": "Kommentare an/aus",
+      "engine": "Engine an/aus",
+      "analysis": "Im Analysebrett öffnen",
+      "tree": "Stellung im Baum zeigen",
+      "reading": "Leseansicht an/aus",
+      "star": "Stern an/aus (Analyse)",
+      "privateTry": "Für mich probieren (Analyseraum)",
+      "photo": "Anderes Foto (Partieformular)",
+      "help": "Diese Übersicht"
+    },
+    "key": {
+      "Shift": "Umschalt",
+      "Home": "Pos1",
+      "End": "Ende",
+      "PageUp": "Bild↑",
+      "PageDown": "Bild↓",
+      "Escape": "Esc",
+      "Enter": "Enter",
+      "Space": "Leertaste",
+      "ArrowLeft": "Pfeil links",
+      "ArrowRight": "Pfeil rechts",
+      "ArrowUp": "Pfeil hoch",
+      "ArrowDown": "Pfeil runter"
+    }
   }
 }

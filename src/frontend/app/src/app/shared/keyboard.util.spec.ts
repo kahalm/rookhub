@@ -1,4 +1,4 @@
-import { boardKey, isBoardHotkey } from './keyboard.util';
+import { isBoardHotkey } from './keyboard.util';
 
 describe('isBoardHotkey', () => {
   const made: HTMLElement[] = [];
@@ -68,12 +68,6 @@ describe('isBoardHotkey', () => {
     const bare = el('div');
     bare.className = 'cdk-overlay-container';
     expect(isBoardHotkey(press(el('button', bare)))).toBeFalse();
-  });
-
-  it('Umschalt+Pfeil steht für Pos1/Ende und Bild↑/Bild↓, alles andere bleibt', () => {
-    const k = (key: string, shiftKey = true) => boardKey({ key, shiftKey });
-    expect([k('ArrowLeft'), k('ArrowRight'), k('ArrowUp'), k('ArrowDown'), k('*'), k('ArrowDown', false)])
-      .toEqual(['Home', 'End', 'PageUp', 'PageDown', '*', 'ArrowDown']);
   });
 
   it('eine Komponente IM Dialog (host) behaelt ihre Tasten, ein Menue darueber nicht', () => {

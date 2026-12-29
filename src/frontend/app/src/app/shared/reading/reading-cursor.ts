@@ -215,6 +215,12 @@ export class ReadingCursor {
     const { place, all, at } = this.variant(by);
     return this.enter(place, all[at + 1]);
   }
+  /** Führt ↓ von hier irgendwohin? */
+  canDown(by: CommentSplitter): boolean {
+    if (!this.inComment() && this.lineId() && this.variantsAt(by, { line: this.lineId(), index: this.index() }).length) return true;
+    const { all, at } = this.variant(by);
+    return !!all[at + 1];
+  }
   up(by: CommentSplitter): boolean {
     const { place, all, at } = this.variant(by);
     return at > 0 ? this.enter(place, all[at - 1]) : this.out();

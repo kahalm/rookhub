@@ -1,3 +1,4 @@
+import type { ShortcutId } from '../../../shared/shortcuts/shortcuts';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, HostListener, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
@@ -118,6 +119,8 @@ export class MergedTrainComponent implements OnInit {
   onBoardMove(move: UserBoardMove): void { this.session.onMove(move.from, move.to, move.promotion); }
 
   /** Leertaste/Enter = weiter bzw. nochmal, einmal je Tastendruck. Hat ein Knopf oder Link den Fokus, gilt dessen Aktion. */
+  shortcuts(): ShortcutId[] { return ['advance']; }
+
   @HostListener('window:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {
     if (event.ctrlKey || event.metaKey || event.altKey || (event.key !== ' ' && event.key !== 'Enter')) return;

@@ -9371,5 +9371,60 @@
       "none": "Za ovu poziciju nema usporedbe.",
       "info": "Koliki je rizik greške u sljedeća tri poteza za bijelog i za crnog?\n\nEngine šest polupoteza slijedi svoju glavnu varijantu. U svakoj poziciji rizik se određuje kao u retku iznad, a zatim se za svaku stranu računa prosjek.\n\nProvjereno na 399 partija s Lichessa: u sljedeća tri vlastita poteza ozbiljna greška (gubitak od barem 10 % izgleda za pobjedu) uslijedila je u 13 od 100 slučajeva s ocjenom nizak, 35 s ocjenom srednji i 59 s ocjenom visok.\n\nČitaj ocjene zasebno. Teško je predvidjeti koja će strana doista više griješiti: čak i kad je razlika bila velika, usporedba je bila točna samo u oko 6 od 10 partija, jer partije brzo napuste glavnu varijantu."
     }
+  },
+  "shortcuts": {
+    "title": "Tipkovnički prečaci",
+    "here": "Djeluje ovdje",
+    "all": "Svi prečaci",
+    "none": "Trenutačno ovdje ne djeluje nijedna tipka.",
+    "unknown": "Za ovu stranicu prečaci još nisu upisani.",
+    "or": "ili",
+    "group": {
+      "moves": "Potezi i linije",
+      "variants": "Varijante u komentaru",
+      "training": "Trening",
+      "board": "Ploča",
+      "other": "Ostalo"
+    },
+    "action": {
+      "previous": "Potez natrag",
+      "next": "Potez naprijed",
+      "first": "Na početak",
+      "last": "Na kraj",
+      "nextLine": "Sljedeća linija",
+      "previousLine": "Prethodna linija",
+      "variantDown": "U varijante, sljedeća varijanta",
+      "variantUp": "Prethodna varijanta, natrag u liniju",
+      "out": "Natrag u liniju",
+      "advance": "Dalje (kartica: okreni)",
+      "hint": "Savjet",
+      "solution": "Prikaži rješenje",
+      "mouseslip": "Klizanje miša",
+      "skip": "Preskoči liniju",
+      "pause": "Pauziraj liniju",
+      "comments": "Komentari uklj./isklj.",
+      "engine": "Engine uklj./isklj.",
+      "analysis": "Otvori na ploči za analizu",
+      "tree": "Prikaži poziciju u stablu",
+      "reading": "Prikaz za čitanje uklj./isklj.",
+      "star": "Zvjezdica uklj./isklj. (analiza)",
+      "privateTry": "Isprobaj za sebe (soba za analizu)",
+      "photo": "Druga fotografija (zapisnik partije)",
+      "help": "Ovaj pregled"
+    },
+    "key": {
+      "Shift": "Shift",
+      "Home": "Home",
+      "End": "End",
+      "PageUp": "Page Up",
+      "PageDown": "Page Down",
+      "Escape": "Esc",
+      "Enter": "Enter",
+      "Space": "Razmaknica",
+      "ArrowLeft": "Strelica lijevo",
+      "ArrowRight": "Strelica desno",
+      "ArrowUp": "Strelica gore",
+      "ArrowDown": "Strelica dolje"
+    }
   }
 }

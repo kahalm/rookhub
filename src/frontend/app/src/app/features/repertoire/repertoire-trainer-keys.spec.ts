@@ -1,5 +1,5 @@
 import { parsePgnText } from '../../shared/pgn-viewer/pgn-parser';
-import { TrainerKeyActions, handleTrainerKey } from './repertoire-trainer-keys';
+import { TrainerKeyActions, handleTrainerKey, trainerShortcuts } from './repertoire-trainer-keys';
 import { TrainerReading } from './repertoire-trainer-reading';
 import { LineComments } from './reading-comment.util';
 import { TrainerPeek } from './repertoire-trainer-peek';
@@ -41,6 +41,18 @@ describe('Tasten im Repertoire-Trainer', () => {
     return e.defaultPrevented;
   }
   const move = (orig: string, dest: string) => s.onMove({ orig: orig as never, dest: dest as never });
+
+  it('die Übersicht nennt genau, was gerade geht', () => {
+    const offered = (...ids: string[]) => ids.filter(id => (trainerShortcuts(s, page) as string[]).includes(id));
+    s.start(parsePgnText(PGN));
+    expect(offered('mouseslip', 'solution', 'hint', 'advance', 'engine', 'tree', 'skip')).toEqual(['hint', 'skip']);
+    move('d2', 'd4');
+    expect(offered('mouseslip', 'solution', 'advance')).withContext('Leertaste = nochmal').toEqual(['mouseslip', 'solution', 'advance']);
+    press('l');
+    expect(offered('mouseslip', 'solution', 'advance')).toEqual(['advance']);
+    page.peek.show(s.currentLine!, 0, null);
+    if (page.peek.isOpen) expect(offered('out', 'advance', 'hint', 'engine')).toEqual(['out', 'advance']);
+  });
 
   it('nach einem Fehlzug: M = Mausrutscher, L = Lösung zeigen, Leertaste danach = Weiter', () => {
     s.start(parsePgnText(PGN));

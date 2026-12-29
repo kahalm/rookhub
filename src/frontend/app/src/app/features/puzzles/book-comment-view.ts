@@ -6,8 +6,9 @@ import { CommentSegment } from './comment-variation.util';
 import { CommentBlockCache } from './line-step.util';
 import { CommentDialogComponent, commentLength, LONG_COMMENT_CHARS } from './comment-dialog.component';
 import { displayComment as computeDisplayComment, buildCommentLines, MoveComments } from './book-comment.util';
+import type { ShortcutId } from '../../shared/shortcuts/shortcuts';
 import { stripSolution } from '../../shared/course-text';
-import { commentKey } from '../../shared/reading/comment-keys';
+import { commentKey, commentShortcuts } from '../../shared/reading/comment-keys';
 
 /** Brett-Vorschau einer angeklickten Kommentar-Variante (überlagert boardFen/lastMove). */
 export interface VariationPreview {
@@ -154,12 +155,14 @@ export class BookCommentView {
   get activeMove(): CommentSegment | null { return this.h.variationPreview ? this.picked : null; }
 
   /** Variantentasten; `false` = die Taste bleibt der Seite. */
-  key(key: string): boolean {
-    const move = commentKey(key, this.blocks, this.activeMove);
+  key(id: ShortcutId | null): boolean {
+    const move = commentKey(id, this.blocks, this.activeMove);
     if (move === undefined) return false;
     if (move) this.previewMove(move); else this.exitPreview();
     return true;
   }
+
+  shortcuts(): ShortcutId[] { return commentShortcuts(this.blocks, this.activeMove); }
 
   /** Vorschau beenden → zurück zur Puzzle-/Review-Stellung. */
   exitPreview(): void { this.h.variationPreview = null; }

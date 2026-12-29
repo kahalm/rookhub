@@ -9,7 +9,8 @@ import { SnackbarService } from '../../../core/snackbar.service';
 import { SanPipe } from '../../../shared/chess/san.pipe';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { IconLabelDirective } from '../../../shared/icon-label/icon-label.directive';
-import { boardKey, isBoardHotkey } from '../../../shared/keyboard.util';
+import { isBoardHotkey } from '../../../shared/keyboard.util';
+import { ShortcutId, shortcutOf } from '../../../shared/shortcuts/shortcuts';
 import { PHONE_QUERY, mediaSignal } from '../../../shared/layout/wide-media';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { LoadingSpinnerComponent } from '../../../shared/loading-spinner/loading-spinner.component';
@@ -17,7 +18,7 @@ import { ChessBoardComponent } from '../../../shared/pgn-viewer/chess-board.comp
 import { ParsedGame, exceedsSyncLimits, parsePgnTextWithSource } from '../../../shared/pgn-viewer/pgn-parser';
 import { parsePgnTextParallel } from '../../../shared/pgn-viewer/pgn-parse-pool';
 import { ReadingCursor } from '../../../shared/reading/reading-cursor';
-import { readingKey } from '../../../shared/reading/reading-keys';
+import { readingKey, readingShortcuts } from '../../../shared/reading/reading-keys';
 import { TrainColor, chapterColorsOf, mergeChapterColorsFromServer, storeRepertoireColor } from '../../../shared/repertoire/repertoire-color.util';
 import { StockfishService } from '../../puzzles/stockfish.service';
 import { splitLineComment } from '../reading-comment.util';
@@ -227,10 +228,15 @@ export class RepertoireDecisionsComponent {
     });
   }
 
+  shortcuts(): ShortcutId[] {
+    const cursor = this.cursors()[this.front()];
+    return cursor ? readingShortcuts(cursor, splitLineComment) : [];
+  }
+
   onKey(e: KeyboardEvent): void {
     const cursor = this.cursors()[this.front()];
     if (!cursor || !isBoardHotkey(e, this.element.nativeElement) || (e.target as Element | null)?.closest?.('[role=tablist], mat-select')) return;
-    if (readingKey(boardKey(e), cursor, splitLineComment)) e.preventDefault();
+    if (readingKey(shortcutOf(e), cursor, splitLineComment)) e.preventDefault();
   }
 
   tabKey(e: KeyboardEvent, i: number): void {

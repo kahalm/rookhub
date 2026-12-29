@@ -31,8 +31,11 @@ export class TrainerVariants {
     return !!next && !!this.peek.commentMove;
   }
 
+  get canDown(): boolean { const lines = commentLines(this.page.parts(this.ply)); return !!lines[this.at(lines) + 1]; }
+  get canUp(): boolean { return !!this.peek.commentMove; }
+
   up(): boolean {
-    if (!this.peek.commentMove) return false;
+    if (!this.canUp) return false;
     const parts = this.page.parts(this.ply), lines = commentLines(parts), at = this.at(lines);
     if (at > 0) this.page.show(this.ply, parts, lines[at - 1][0]); else this.out();
     return true;

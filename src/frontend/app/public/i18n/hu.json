@@ -9371,5 +9371,60 @@
       "none": "Ehhez az álláshoz nincs összehasonlítás.",
       "info": "Mekkora a hibaveszély a következő három lépésben világosnak és sötétnek?\n\nAz engine hat féllépésen át követi a főváltozatát. A hibaveszély minden állásban úgy készül, mint a fenti sorban, majd felenként átlagoljuk.\n\n399 Lichess-játszmán ellenőriztük: a következő három saját lépésben súlyos hiba (legalább 10% nyerési esély elvesztése) az alacsonynak jelölt esetek közül 100-ból 13-ban, a közepeseknél 35-ben, a magasaknál 59-ben következett.\n\nA két értéket külön olvasd. Nehéz megjósolni, hogy valójában melyik fél hibázik többet: az összehasonlítás nagy különbségnél is csak 10 játszmából körülbelül 6-ban volt helyes, mert a játszmák hamar letérnek a főváltozatról."
     }
+  },
+  "shortcuts": {
+    "title": "Billentyűparancsok",
+    "here": "Itt működik",
+    "all": "Minden billentyű",
+    "none": "Itt most egyik billentyű sem működik.",
+    "unknown": "Ennek az oldalnak a billentyűi még nincsenek felsorolva.",
+    "or": "vagy",
+    "group": {
+      "moves": "Lépések és változatok",
+      "variants": "Változatok a megjegyzésben",
+      "training": "Edzés",
+      "board": "Tábla",
+      "other": "Egyéb"
+    },
+    "action": {
+      "previous": "Egy lépés vissza",
+      "next": "Egy lépés előre",
+      "first": "Az elejére",
+      "last": "A végére",
+      "nextLine": "Következő vonal",
+      "previousLine": "Előző vonal",
+      "variantDown": "A változatokba, következő változat",
+      "variantUp": "Előző változat, vissza a vonalba",
+      "out": "Vissza a vonalba",
+      "advance": "Tovább (kártya: megfordítás)",
+      "hint": "Tipp",
+      "solution": "Megoldás mutatása",
+      "mouseslip": "Elcsúszott egér",
+      "skip": "Vonal kihagyása",
+      "pause": "Vonal szüneteltetése",
+      "comments": "Megjegyzések be/ki",
+      "engine": "Motor be/ki",
+      "analysis": "Megnyitás az elemzőtáblán",
+      "tree": "Állás mutatása a fában",
+      "reading": "Olvasónézet be/ki",
+      "star": "Csillag be/ki (elemzés)",
+      "privateTry": "Próba magamnak (elemzőszoba)",
+      "photo": "Másik fotó (játszmalap)",
+      "help": "Ez az áttekintés"
+    },
+    "key": {
+      "Shift": "Shift",
+      "Home": "Home",
+      "End": "End",
+      "PageUp": "Page Up",
+      "PageDown": "Page Down",
+      "Escape": "Esc",
+      "Enter": "Enter",
+      "Space": "Szóköz",
+      "ArrowLeft": "Balra nyíl",
+      "ArrowRight": "Jobbra nyíl",
+      "ArrowUp": "Fel nyíl",
+      "ArrowDown": "Le nyíl"
+    }
   }
 }

@@ -1,4 +1,5 @@
-import { boardKey, isBoardHotkey } from '../../shared/keyboard.util';
+import { isBoardHotkey } from '../../shared/keyboard.util';
+import { ShortcutId, available, shortcutOf } from '../../shared/shortcuts/shortcuts';
 import type { TrainerReading } from './repertoire-trainer-reading';
 import type { TrainerPeek } from './repertoire-trainer-peek';
 import type { TrainerSteps } from './repertoire-trainer-steps';
@@ -30,40 +31,43 @@ export interface TrainerKeyActions {
  *  ↓/↑ = Varianten im Kommentar ({@link TrainerVariants}); ←/→/Pos1/Ende wie die Leiste unter dem Brett ({@link TrainerSteps}). */
 export function handleTrainerKey(e: KeyboardEvent, s: TrainerSession, page: TrainerKeyActions): void {
   if (!isBoardHotkey(e)) return;
-  const key = boardKey(e);
-  if (press(key.length === 1 ? key.toLowerCase() : key, s, page)) e.preventDefault();
+  const id = shortcutOf(e);
+  if (id && press(id, s, page)) e.preventDefault();
 }
 
+const BESIDE_PEEK: readonly ShortcutId[] = ['skip', 'pause', 'comments', 'reading', 'tree'];
+const BESIDE_READING: readonly ShortcutId[] = ['skip', 'pause', 'analysis', 'tree', 'reading', 'advance'];
+
 /** `true`, wenn die Taste etwas bewirkt hat. */
-function press(key: string, s: TrainerSession, page: TrainerKeyActions): boolean {
-  if (page.peek.isOpen && !['s', 'p', 'k', 'r', 'b'].includes(key)) return pressPeek(key, page);
+function press(id: ShortcutId, s: TrainerSession, page: TrainerKeyActions): boolean {
+  if (page.peek.isOpen && !BESIDE_PEEK.includes(id)) return pressPeek(id, page);
   const reading = page.reading.isOpen;
-  if (reading && !['s', 'p', 'a', 'b', 'r', ' ', 'Spacebar', 'Enter'].includes(key)) return false;
-  switch (key) {
-    case 'r': return page.reading.available && (page.toggleReading(), true);
-    case 'ArrowLeft': return page.steps.back();
-    case 'ArrowRight': return page.steps.forward();
-    case 'ArrowDown': return page.variants.down();
-    case 'Home': return page.steps.first();
-    case 'End': return page.steps.last();
-    case 'h': return s.canHint && (s.hint(), true);
-    case 's': return s.canSkip && (s.skipLine(), true);
-    case 'p': return page.canPause && (page.pauseLine(), true);
-    case 'k': return s.mode !== 'learn' && page.canToggleComments && (page.toggleShowComments(), true);
-    case 'm': return openMistake(s) && (s.mouseslip(), true);
-    case 'l':
+  if (reading && !BESIDE_READING.includes(id)) return false;
+  switch (id) {
+    case 'reading': return page.reading.available && (page.toggleReading(), true);
+    case 'previous': return page.steps.back();
+    case 'next': return page.steps.forward();
+    case 'variantDown': return page.variants.down();
+    case 'first': return page.steps.first();
+    case 'last': return page.steps.last();
+    case 'hint': return s.canHint && (s.hint(), true);
+    case 'skip': return s.canSkip && (s.skipLine(), true);
+    case 'pause': return page.canPause && (page.pauseLine(), true);
+    case 'comments': return s.mode !== 'learn' && page.canToggleComments && (page.toggleShowComments(), true);
+    case 'mouseslip': return openMistake(s) && (s.mouseslip(), true);
+    case 'solution':
       if (s.canShowMove) { s.showMove(); return true; }
       return openMistake(s) && (s.showSolution(), true);
-    case 'e': return s.canReview && page.reviewEngineAvailable && (page.toggleReviewEngine(), true);
-    case 'a':
+    case 'engine': return s.canReview && page.reviewEngineAvailable && (page.toggleReviewEngine(), true);
+    case 'analysis':
       if (!s.canReview || !page.analysisLink) return false;
       window.open(page.analysisLink, '_blank', 'noopener');
       return true;
-    case 'b':
+    case 'tree':
       if (!page.treeLink) return false;
       window.open(page.treeLink, '_blank', 'noopener');
       return true;
-    case ' ': case 'Spacebar': case 'Enter':
+    case 'advance':
       if (reading && s.phase !== 'LINE_DONE') { page.toggleReading(); return true; }
       if (s.phase === 'FEEDBACK' && s.outcome === 'wrong' && s.wrongRevealed) { s.continueAfterWrong(); return true; }
       return s.tap();
@@ -71,17 +75,32 @@ function press(key: string, s: TrainerSession, page: TrainerKeyActions): boolean
   }
 }
 
-function pressPeek(key: string, page: TrainerKeyActions): boolean {
-  switch (key) {
-    case 'ArrowDown': return page.variants.down();
-    case 'ArrowUp': return page.variants.up();
-    case 'ArrowLeft': return page.steps.back();
-    case 'ArrowRight': return page.steps.forward();
-    case 'Home': return page.steps.first();
-    case 'End': return page.steps.last();
-    case ' ': case 'Spacebar': case 'Enter': case 'Escape': page.endPeek(); return true;
+function pressPeek(id: ShortcutId, page: TrainerKeyActions): boolean {
+  switch (id) {
+    case 'variantDown': return page.variants.down();
+    case 'variantUp': return page.variants.up();
+    case 'previous': return page.steps.back();
+    case 'next': return page.steps.forward();
+    case 'first': return page.steps.first();
+    case 'last': return page.steps.last();
+    case 'advance': case 'out': page.endPeek(); return true;
     default: return false;
   }
+}
+
+/** Für die Übersicht: was gerade etwas tut. Dieselben Bedingungen wie {@link press}; die offene Leseansicht nennt ihre Tasten selbst. */
+export function trainerShortcuts(s: TrainerSession, page: TrainerKeyActions): ShortcutId[] {
+  const peek = page.peek.isOpen, reading = page.reading.isOpen, on = !peek && !reading, mistake = openMistake(s);
+  const goesOn = s.phase === 'LINE_DONE' || s.phase === 'COMMENT' || s.phase === 'READ' || s.learnWaits || (s.phase === 'FEEDBACK' && s.outcome === 'wrong' && (s.wrongRevealed || s.wrongShown));
+  return available(
+    [!reading && page.steps.canBack, 'previous', 'first'], [!reading && page.steps.canForward, 'next', 'last'],
+    [!reading && page.variants.canDown, 'variantDown'], [peek && page.variants.canUp, 'variantUp'], [peek, 'out'],
+    [peek || reading || goesOn, 'advance'],
+    [on && s.canHint, 'hint'], [on && (s.canShowMove || mistake), 'solution'], [on && mistake, 'mouseslip'],
+    [s.canSkip, 'skip'], [page.canPause, 'pause'], [!reading && s.mode !== 'learn' && page.canToggleComments, 'comments'],
+    [on && s.canReview && page.reviewEngineAvailable, 'engine'], [!peek && s.canReview && !!page.analysisLink, 'analysis'],
+    [!!page.treeLink, 'tree'], [page.reading.available, 'reading'],
+  );
 }
 
 /** Fehlzug, zu dem noch nichts entschieden ist. */

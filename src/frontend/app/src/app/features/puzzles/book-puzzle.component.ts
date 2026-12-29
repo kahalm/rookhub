@@ -47,7 +47,8 @@ import { openBookRef } from './book-share-ref';
 import { WeeklyService } from '../weekly/weekly.service';
 import { SolveMode, SolveModeService } from '../../core/solve-mode.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { AdvanceKey, boardKey, isBoardHotkey, isSpaceInEmptyMoveInput, isSpaceKey } from '../../shared/keyboard.util';
+import { AdvanceKey, isBoardHotkey, isSpaceInEmptyMoveInput, isSpaceKey } from '../../shared/keyboard.util';
+import { ShortcutId, shortcutOf } from '../../shared/shortcuts/shortcuts';
 import { BookEndState, BookModeHost, BookModeStrategy } from './book-mode-host';
 import { BookCourseMode } from './book-course-mode';
 import { BookContextCardComponent } from './book-context-card.component';
@@ -1012,6 +1013,12 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     this.setupPuzzle(this.puzzle, true);
   }
 
+  /** Vor der Lösung keine: sie verrieten sie. */
+  shortcuts(): ShortcutId[] {
+    if (this.state !== 'SOLVED' && this.state !== 'FAILED' && !this.reviewMode) return [];
+    return [...this.comments.shortcuts(), ...this.reviewShortcuts(), ...(this.standalone && !this.browseInBook ? [] : ['advance' as const])];
+  }
+
   @HostListener('window:keydown', ['$event'])
   onKeyDown(e: KeyboardEvent): void {
     const advance = isSpaceKey(e) || e.key === 'Enter';
@@ -1021,7 +1028,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
       if (this.quizCtl.answered && isSpaceKey(e) && isBoardHotkey(e)) this.advanceKey.press(e, () => this.advanceKeyAction());
       return;
     }
-    if (!advance && isBoardHotkey(e) && this.comments.key(boardKey(e))) { e.preventDefault(); return; }
+    if (!advance && isBoardHotkey(e) && this.comments.key(shortcutOf(e))) { e.preventDefault(); return; }
     // Rest nach dem „✔“ (gewertet): nur die Leertaste = „Nächstes Puzzle“; Enter bleibt Knöpfen und Zug-Eingabe.
     const rest = this.restPhase && this.restScored && isSpaceKey(e);
     if (!rest && this.state !== 'SOLVED' && this.state !== 'FAILED' && !this.reviewMode) return;

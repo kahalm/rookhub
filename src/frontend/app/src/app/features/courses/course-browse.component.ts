@@ -35,8 +35,9 @@ import { MarkSet } from '../../shared/lines/mark-set';
 import { CourseLanguageService, CourseRef } from './course-language.service';
 import { labelOr } from './course-language.util';
 import { CourseLangPickerComponent, MachineNoteComponent } from './course-lang-picker.component';
-import { commentKey, showActiveMove } from '../../shared/reading/comment-keys';
-import { boardKey, isBoardHotkey } from '../../shared/keyboard.util';
+import { commentKey, commentShortcuts, showActiveMove } from '../../shared/reading/comment-keys';
+import { isBoardHotkey } from '../../shared/keyboard.util';
+import { ShortcutId, available, shortcutOf } from '../../shared/shortcuts/shortcuts';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { singleColumnSignal } from '../../shared/fullscreen/single-column';
 import { publicOrigin } from '../../core/partner-site';
@@ -912,18 +913,25 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
     if (!isBoardHotkey(e)) return;
     if (!this.selected) return;
     // Varianten im Kommentar gehen vor; ↓/↑ wechseln die Linie nur, wo der Kommentar keine hat. Umschalt+↓/↑ (und Bild↓/Bild↑) immer.
-    const key = boardKey(e), move = commentKey(key, this.commentBlocks, this.activeMove);
+    const id = shortcutOf(e), move = commentKey(id, this.commentBlocks, this.activeMove);
     if (move !== undefined) {
       e.preventDefault();
       if (move) { this.previewVariationMove(move); showActiveMove(document); } else this.exitVariationPreview();
       return;
     }
-    const act: Record<string, () => void> = {
-      ArrowLeft: () => this.prevPly(), ArrowRight: () => this.nextPly(), Home: () => this.first(), End: () => this.last(),
-      ArrowUp: () => this.prevLine(), PageUp: () => this.prevLine(), ArrowDown: () => this.nextLine(), PageDown: () => this.nextLine(),
+    const act: Partial<Record<ShortcutId, () => void>> = {
+      previous: () => this.prevPly(), next: () => this.nextPly(), first: () => this.first(), last: () => this.last(),
+      variantUp: () => this.prevLine(), previousLine: () => this.prevLine(), variantDown: () => this.nextLine(), nextLine: () => this.nextLine(),
     };
-    if (!act[key]) return;
+    const run = id && act[id];
+    if (!run) return;
     e.preventDefault();
-    act[key]();
+    run();
+  }
+
+  shortcuts(): ShortcutId[] {
+    if (!this.selected) return [];
+    return [...commentShortcuts(this.commentBlocks, this.activeMove), ...available([this.selectedIndex < this.lines.length - 1, 'nextLine'], [this.selectedIndex > 0, 'previousLine'],
+      [this.plyIndex > 0, 'previous', 'first'], [this.plyIndex < this.totalPlies, 'next', 'last'])];
   }
 }

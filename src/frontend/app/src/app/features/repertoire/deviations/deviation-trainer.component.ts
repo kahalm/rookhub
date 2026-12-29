@@ -20,7 +20,8 @@ import { readChapterColorOverrides } from '../../../shared/repertoire/repertoire
 import { cardLang, cardSan } from '../../../shared/player-card/card-lang';
 import { spokenNotation } from '../../../shared/chess/san-notation';
 import { localStore, readRaw, writeRaw } from '../../../core/local-json-store';
-import { boardKey, isBoardHotkey } from '../../../shared/keyboard.util';
+import { isBoardHotkey } from '../../../shared/keyboard.util';
+import { ShortcutId, available, shortcutOf } from '../../../shared/shortcuts/shortcuts';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { loadErrorKind } from '../../../shared/load-error/load-error-cause';
 import { destsAt } from '../repertoire-trainer.util';
@@ -305,13 +306,17 @@ export class DeviationTrainerComponent implements OnInit, OnDestroy {
     this.reviewEngine.sync(want ? this.fen : null);
   }
 
+  shortcuts(): ShortcutId[] {
+    return available([this.s.phase === 'END', 'previous', 'next', 'first', 'last'], [true, 'advance']);
+  }
+
   /** Leertaste/Enter = weiter (guter Zug, Linienende); am Linienende ←/→/Pos1/Ende = durchklicken. */
   @HostListener('window:keydown', ['$event'])
   onKeyDown(e: KeyboardEvent): void {
     if (e.ctrlKey || e.metaKey || e.altKey || !isBoardHotkey(e)) return;
-    const key = boardKey(e);
-    if (this.s.phase === 'END' && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) {
-      this.reviewTo(key === 'ArrowLeft' ? this.reviewPly - 1 : key === 'ArrowRight' ? this.reviewPly + 1 : key === 'Home' ? 0 : this.s.played.length);
+    const id = shortcutOf(e);
+    if (this.s.phase === 'END' && (id === 'previous' || id === 'next' || id === 'first' || id === 'last')) {
+      this.reviewTo(id === 'previous' ? this.reviewPly - 1 : id === 'next' ? this.reviewPly + 1 : id === 'first' ? 0 : this.s.played.length);
       e.preventDefault();
       return;
     }

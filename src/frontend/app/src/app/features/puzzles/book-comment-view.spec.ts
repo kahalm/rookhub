@@ -55,10 +55,10 @@ describe('BookCommentView (Zerlegung Z18)', () => {
   it('Tasten gehen durch die Varianten; ohne Variante bleiben sie der Seite', () => {
     const h = host({ puzzle: { id: 9, fen: FEN, moves: 'e2e4 e7e5', bookFileName: 'b', comment: 'Instead 1.d4 d5 is also good.' } });
     const v = new BookCommentView(h);
-    expect([v.key('ArrowRight'), v.key('Escape')]).toEqual([false, false]);
-    expect([v.key('ArrowDown'), h.variationPreview?.lastMove, v.activeMove?.from]).toEqual([true, ['d2', 'd4'], 'd2'] as never);
-    expect([v.key('ArrowRight'), h.variationPreview?.lastMove]).toEqual([true, ['d7', 'd5']] as never);
-    expect([v.key('Escape'), h.variationPreview, v.activeMove]).toEqual([true, null, null]);
+    expect([v.key('next'), v.key('out')]).toEqual([false, false]);
+    expect([v.key('variantDown'), h.variationPreview?.lastMove, v.activeMove?.from]).toEqual([true, ['d2', 'd4'], 'd2'] as never);
+    expect([v.key('next'), h.variationPreview?.lastMove]).toEqual([true, ['d7', 'd5']] as never);
+    expect([v.key('out'), h.variationPreview, v.activeMove]).toEqual([true, null, null]);
   });
   // Woodpecker, Aufgabe 334 (Prod BookPuzzles 35193, gemeldet 2026-11-27): Spoilerschutz + Drohung als Nullzug.
   describe('Spoilerschutz und Drohung (Aufgabe 334)', () => {

@@ -28,14 +28,6 @@ export function isBoardHotkey(event: KeyboardEvent, host?: Element | null): bool
   return !!host && !!pane && pane.contains(host);
 }
 
-const SHIFTED: Record<string, string> = { ArrowLeft: 'Home', ArrowRight: 'End', ArrowUp: 'PageUp', ArrowDown: 'PageDown' };
-
-/**
- * Die Taste, wie das Brett sie versteht: Umschalt+←/→ ist Pos1/Ende, Umschalt+↑/↓ ist Bild↑/Bild↓ — vielen Tastaturen fehlen
- * diese vier (Wunsch 2026-12-29). Strg+Pfeil gehört auf dem Mac dem System.
- */
-export function boardKey(e: Pick<KeyboardEvent, 'key' | 'shiftKey'>): string { return (e.shiftKey && SHIFTED[e.key]) || e.key; }
-
 /** Leertaste im LEEREN Feld „Zug eingeben“ des Bretts: kein Text, den sie trennen könnte — sie darf weiterschalten. */
 export function isSpaceInEmptyMoveInput(e: KeyboardEvent): boolean {
   const t = e.target;

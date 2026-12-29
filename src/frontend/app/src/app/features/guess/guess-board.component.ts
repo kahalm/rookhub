@@ -15,7 +15,8 @@ import { loadErrorKind } from '../../shared/load-error/load-error-cause';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { SnackbarService } from '../../core/snackbar.service';
 import { GuessAccept, GuessHistoryMove, GuessResult, GuessReviewMove, GuessService, GuessSession } from './guess.service';
-import { boardKey, isBoardHotkey } from '../../shared/keyboard.util';
+import { isBoardHotkey } from '../../shared/keyboard.util';
+import { ShortcutId, shortcutOf } from '../../shared/shortcuts/shortcuts';
 import { GuessPlayback } from './guess-playback';
 import { GuessHistoryPanelComponent, GuessNote } from './guess-history-panel.component';
 import { GuessSettingsMenuComponent } from './guess-settings-menu.component';
@@ -303,16 +304,18 @@ export class GuessBoardComponent implements OnInit, OnDestroy {
    * Einstellungs-Menue ueber dem Brett beim Tastendruck gleichzeitig die Auswahl verschoben und
    * das Brett umgeblaettert.</p>
    */
+  shortcuts(): ShortcutId[] { return this.session?.history.length ? ['previous', 'next', 'first', 'last'] : []; }
+
   @HostListener('window:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {
     if (!isBoardHotkey(e)) return;
     if (!this.session?.history.length) return;
 
-    switch (boardKey(e)) {
-      case 'ArrowLeft': this.step(-1); break;
-      case 'ArrowRight': this.step(1); break;
-      case 'Home': this.browse(-1); break;
-      case 'End': this.browse(null); break;
+    switch (shortcutOf(e)) {
+      case 'previous': this.step(-1); break;
+      case 'next': this.step(1); break;
+      case 'first': this.browse(-1); break;
+      case 'last': this.browse(null); break;
       default: return;
     }
     e.preventDefault();

@@ -11,7 +11,9 @@ import { SanPipe } from '../chess/san.pipe';
 import { EngineToggleComponent } from '../engine-toggle/engine-toggle.component';
 import { HeightHandleComponent } from '../height-handle/height-handle.component';
 import { IconLabelDirective } from '../icon-label/icon-label.directive';
-import { boardKey, isBoardHotkey } from '../keyboard.util';
+import { isBoardHotkey } from '../keyboard.util';
+import { ShortcutService } from '../shortcuts/shortcut.service';
+import { available, shortcutOf } from '../shortcuts/shortcuts';
 import { PHONE_QUERY, mediaSignal } from '../layout/wide-media';
 import { BoardTapComponent } from '../move-nav/board-tap.component';
 import { MoveNavComponent } from '../move-nav/move-nav.component';
@@ -20,7 +22,7 @@ import { BoardArrow, ChessBoardComponent } from '../pgn-viewer/chess-board.compo
 import type { MoveTaker } from './own-moves.component';
 import { ReadingCommentComponent } from './reading-comment.component';
 import { ReadingCursor } from './reading-cursor';
-import { readingKey } from './reading-keys';
+import { readingKey, readingShortcuts } from './reading-keys';
 import { ReadingMovesComponent } from './reading-moves.component';
 import { CommentSplitter, moveLabel } from './reading.util';
 import { VariationBoardComponent, VariationStep } from './variation-board.component';
@@ -292,7 +294,9 @@ export class ReadingViewComponent {
   constructor() {
     const body = inject(DOCUMENT).body;
     effect(() => { body.classList.toggle(READING_FRAME, this.phone() && !this.host.closest('.cdk-overlay-container')); });
-    inject(DestroyRef).onDestroy(() => body.classList.remove(READING_FRAME));
+    const destroyRef = inject(DestroyRef);
+    destroyRef.onDestroy(() => body.classList.remove(READING_FRAME));
+    inject(ShortcutService).offer(this.host, () => [...readingShortcuts(this.cursor(), this.split()), ...available([!!this.engine(), 'engine'])], destroyRef);
     // Ein neuer Kommentar beginnt oben, auch wenn der vorige gescrollt war.
     effect(() => {
       this.cursor().move();
@@ -344,10 +348,10 @@ export class ReadingViewComponent {
 
   onKeyDown(event: KeyboardEvent): void {
     if (!isBoardHotkey(event, this.host)) return;
-    const c = this.cursor(), engine = this.engine();
-    if (event.key.toLowerCase() === 'e' && engine) { event.preventDefault(); this.toggleEngine(engine); return; }
-    if (event.key === 'Escape' && this.inDialog) return;
-    if (readingKey(boardKey(event), c, this.split())) event.preventDefault();
+    const c = this.cursor(), engine = this.engine(), id = shortcutOf(event);
+    if (id === 'engine' && engine) { event.preventDefault(); this.toggleEngine(engine); return; }
+    if (id === 'out' && this.inDialog) return;
+    if (readingKey(id, c, this.split())) event.preventDefault();
   }
 }
 
