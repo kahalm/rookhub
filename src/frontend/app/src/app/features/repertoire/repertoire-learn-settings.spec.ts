@@ -157,6 +157,15 @@ describe('Lernen in Portionen (#88)', () => {
       expect(text(reading).length).withContext('gelernt: die ganze Linie').toBe(6);
     });
 
+    it('nach der gelernten Linie steht der Text der nächsten sofort da', () => {
+      const { s, reading, play } = reader({ size: 7 }, '1. e4 e5 2. Nf3 *\n\n[Event "2"]\n\n1. d4 d5 2. c4 *');
+      s.tap(); play();
+      expect(reading.learned).toBeTrue();
+      s.tap();
+      expect([s.phase, s.qIndex, reading.portion]).toEqual(['READ', 1, true]);
+      expect(text(reading)).toEqual(['d4', 'd5', 'c4']);
+    });
+
     it('eine Alternative ansehen führt an dieselbe Stelle zurück, ohne das Spielen zu beginnen', () => {
       const { s, reading } = reader({});
       reading.cursor.next(); reading.cursor.next();

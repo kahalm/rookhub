@@ -32,9 +32,10 @@ export class TrainerReading {
   /** Nach jeder Änderung der Sitzung. */
   sessionChanged(): void {
     const learned = this.learned;
+    // Zuerst zu, dann auf: die nächste Linie beginnt oft gleich mit dem Lesen.
+    if (!learned && this.learnedBefore || !this.isOpen) this.line = null;
     if (this.s.phase === 'READ' && this.away?.line !== this.s.currentLine && (!this.isOpen || this.end !== this.portionEnd)) { this.away = null; this.open(); }
     if (learned && !this.learnedBefore) this.open();
-    else if (!learned && this.learnedBefore || !this.isOpen) this.line = null;
     this.learnedBefore = learned;
   }
 
