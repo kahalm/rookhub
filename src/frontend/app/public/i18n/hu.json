@@ -484,8 +484,6 @@
     "commentNone": "Ehhez a lépéshez nincs megjegyzés.",
     "gameLabel": "Játszma",
     "nav": {
-      "keyHome": "Home",
-      "keyEnd": "End",
       "first": "Első lépés",
       "previous": "Előző lépés",
       "next": "Következő lépés",
@@ -2287,7 +2285,8 @@
       "browseLines": "Változatok átnézése",
       "markedButton": "Megjelöltek",
       "markedTooltip": "Csak az általad tanulókártyaként megjelölt változatok",
-      "markedMenu": "Tanulókártyák (megjelölt változatok)"
+      "markedMenu": "Tanulókártyák (megjelölt változatok)",
+      "digitalHintKeys": "Megfordítás: kattints a kártyára (vagy {{advance}}); {{previous}} / {{next}}: lapozás a pakliban."
     },
     "calcPoints": "{{score}} pont",
     "calculate": "Számolás",
@@ -3697,8 +3696,8 @@
       "deleteFailed": "A bejegyzést nem sikerült törölni."
     },
     "star": {
-      "add": "Állás megjelölése csillaggal (*)",
-      "remove": "Csillag eltávolítása (*)",
+      "add": "Állás megjelölése csillaggal ({{key}})",
+      "remove": "Csillag eltávolítása ({{key}})",
       "start": "Kezdet",
       "jumps": "Megjelölt állások"
     },
@@ -4189,11 +4188,9 @@
     "moveComment": "Megjegyzés a lépéshez",
     "lineDone": "Változat kész",
     "withKey": "{{label}} (billentyű: {{key}})",
-    "keySpace": "szóköz",
-    "keySpaceRight": "szóköz vagy →",
     "lineLearned": "Változat megtanulva",
     "reading": "Olvasónézet",
-    "readingTip": "Olvasónézet (billentyű: R): a teljes változat megjegyzésekkel és mellékváltozatokkal. A tanulás addig vár.",
+    "readingTip": "Olvasónézet (billentyű: {{key}}): a teljes változat megjegyzésekkel és mellékváltozatokkal. A tanulás addig vár.",
     "resumeLearning": "Tanulás folytatása",
     "branches": "Lépések ebben az állásban",
     "branchBack": "Vissza ehhez az elágazáshoz",
@@ -4302,27 +4299,30 @@
     "hint": "Tipp",
     "hintArrow": "Nyíl mutatása",
     "hintPlay": "Lépés megmutatása",
-    "hintTip": "Tipp (H billentyű): előbb a bábu, aztán a nyíl, végül a lépés. A tipp nem hiba, de a változat nem lép szintet.",
+    "hintTip": "Tipp ({{key}} billentyű): előbb a bábu, aztán a nyíl, végül a lépés. A tipp nem hiba, de a változat nem lép szintet.",
     "hintsCount": "{{n}} tipp felhasználva",
     "hintsCountOne": "1 tipp felhasználva",
     "skipLine": "Változat kihagyása",
-    "skipLineTip": "Változat kihagyása (S billentyű): értékelés nélkül a következőre — a már elkövetett hiba így is számít.",
+    "skipLineTip": "Változat kihagyása ({{key}} billentyű): értékelés nélkül a következőre — a már elkövetett hiba így is számít.",
     "pauseLine": "Változat szüneteltetése",
-    "pauseLineTip": "Változat szüneteltetése (P billentyű): nem jön többé, amíg a változatlistában nem folytatod — értékelés nélkül, a már elkövetett hiba így is számít.",
+    "pauseLineTip": "Változat szüneteltetése ({{key}} billentyű): nem jön többé, amíg a változatlistában nem folytatod — értékelés nélkül, a már elkövetett hiba így is számít.",
     "showComments": "Megjegyzések mutatása",
-    "showCommentsTip": "Megjegyzések mutatása (K billentyű): az utolsó lépések megjegyzése játék közben a tábla mellett jelenik meg, megállás nélkül. A megjegyzések nyilai és mezői csak a változat végén látszanak.",
+    "showCommentsTip": "Megjegyzések mutatása ({{key}} billentyű): az utolsó lépések megjegyzése játék közben a tábla mellett jelenik meg, megállás nélkül. A megjegyzések nyilai és mezői csak a változat végén látszanak.",
     "linePaused": "Változat szüneteltetve — a változatlistában folytathatod",
     "pausedNote": "Ez a változat szünetel — csak azért jelenik meg, mert kiválasztottad.",
     "reviewNav": "Lépkedés a változatban",
     "reviewEngine": "Motor",
-    "reviewEngineTip": "Motor be/ki (mint az elemzőtáblán) — ez az eszköz megjegyzi (billentyű: E)",
+    "reviewEngineTip": "Motor be/ki (mint az elemzőtáblán) — ez az eszköz megjegyzi",
     "openInAnalysis": "Megnyitás az elemzőtáblán",
     "reviewKeys": "← → lépkedés a változatban, Home/End ugrás; szóköz/Enter = következő változat",
     "openOnChessable": "A változat megnyitása a Chessable-ön",
     "evalBetter": "A motor szerint a lépésed {{delta}} gyaloggal jobb a repertoár lépésénél.",
     "evalUnavailable": "Ehhez a lépéshez nincs motorértékelés.",
     "lineNew": "(új)",
-    "lineNewTip": "Ezt a változatot még sosem gyakoroltad — sem itt, sem a Chessable-ön."
+    "lineNewTip": "Ezt a változatot még sosem gyakoroltad — sem itt, sem a Chessable-ön.",
+    "tapToContinueKeys": "Tovább… (átugrás koppintással vagy ezzel: {{advance}})",
+    "pressToContinueKeys": "Folytatás: koppints a táblára, vagy nyomd meg: {{advance}}",
+    "reviewKeysKeys": "{{previous}} / {{next}}: lépkedés a változatban, {{first}} / {{last}}: ugrás; {{advance}} = következő változat"
   },
   "srConfig": {
     "title": "Gyakorlási ciklusok",
@@ -5075,7 +5075,7 @@
       "shown": "Jobb lett volna: {{san}}.",
       "cost": "{{san}} {{percent}} százalékpont nyerési esélybe került.",
       "retry": "Újra",
-      "retryKey": "Újra (szóköz billentyű)",
+      "retryKey": "Újra ({{key}})",
       "show": "Megoldás mutatása",
       "skip": "Kihagyás",
       "finish": "Befejezés",
@@ -7138,7 +7138,8 @@
     "arrowHint": "A ← → nyilakkal lépkedhetsz a lépések között. Ha a kurzor a lépésmezőben van, előbb kattints a táblára.",
     "generated": "generált",
     "generatedHint": "A hézagkereső javaslata — csak akkor lesz a parti része, ha megerősíted.",
-    "showGenerated": "Javaslatok mutatása ({{count}})"
+    "showGenerated": "Javaslatok mutatása ({{count}})",
+    "arrowHintKeys": "{{previous}} és {{next}}: lépkedés a lépések között. Ha a kurzor a lépésmezőben van, előbb kattints a táblára."
   },
   "scoresheet": {
     "title": "Játszmalap beolvasása",
@@ -8542,7 +8543,7 @@
     "page": "{{n}}. oldal",
     "photosLabel": "Az oldal fényképe",
     "photo": "{{n}}. fénykép",
-    "viewKey": "Az F billentyű vált a fényképek között",
+    "viewKey": "Az {{key}} billentyű vált a fényképek között",
     "viewMapped": "A hely a másik fényképről átvéve",
     "viewRough": "Hozzávetőleges terület — ezen a fényképen a lépés nincs megjelölve",
     "photoAlt": "A játszmalap fényképe",
@@ -9425,6 +9426,19 @@
       "ArrowRight": "Jobbra nyíl",
       "ArrowUp": "Fel nyíl",
       "ArrowDown": "Le nyíl"
-    }
+    },
+    "how": "Kattints egy billentyűre, és nyomj meg egy újat.",
+    "press": "Nyomj meg egy új billentyűt, az Esc megszakítja",
+    "change": "Billentyű módosítása",
+    "reset": "Vissza az alapértelmezettre: {{key}}",
+    "resetAll": "Összes visszaállítása",
+    "resetAllAsk": "Visszaállítod az összes billentyűt az alapértelmezettre?",
+    "doSwap": "Csere",
+    "doTake": "Átvétel",
+    "swap": "{{key}}: ehhez tartozik: „{{action}}”. Cserénél „{{action}}” ezt kapja: {{gets}}.",
+    "extra": "{{key}}: erre is érvényes: „{{action}}”. Ott ez marad: {{gets}}.",
+    "blocked": "{{key}}: ehhez tartozik: „{{action}}”. Előbb adj annak másik billentyűt.",
+    "unusable": "Ez a billentyű nem használható. Betűk, számok, írásjelek, szóköz, Enter, nyilak, Home, End, Page Up és Page Down lehetséges, Ctrl és Alt nélkül.",
+    "noKey": "nincs billentyű"
   }
 }

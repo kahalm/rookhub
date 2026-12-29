@@ -25,11 +25,9 @@
     "moveComment": "Komentar poteza",
     "lineDone": "Linija gotova",
     "withKey": "{{label}} (tipka {{key}})",
-    "keySpace": "razmaknica",
-    "keySpaceRight": "razmaknica ili →",
     "lineLearned": "Linija naučena",
     "reading": "Prikaz za čitanje",
-    "readingTip": "Prikaz za čitanje (tipka R): cijela linija s komentarima i varijantama. Učenje za to vrijeme čeka.",
+    "readingTip": "Prikaz za čitanje (tipka {{key}}): cijela linija s komentarima i varijantama. Učenje za to vrijeme čeka.",
     "resumeLearning": "Nastavi učiti",
     "branches": "Potezi u ovoj poziciji",
     "branchBack": "Natrag na ovo grananje",
@@ -138,27 +136,30 @@
     "hint": "Savjet",
     "hintArrow": "Pokaži strelicu",
     "hintPlay": "Odigraj potez",
-    "hintTip": "Savjet (tipka H): prvo figura, zatim strelica, zatim potez. Savjet nije greška, ali varijanta ne napreduje za razinu.",
+    "hintTip": "Savjet (tipka {{key}}): prvo figura, zatim strelica, zatim potez. Savjet nije greška, ali varijanta ne napreduje za razinu.",
     "hintsCount": "Iskorišteno savjeta: {{n}}",
     "hintsCountOne": "Iskorišten 1 savjet",
     "skipLine": "Preskoči varijantu",
-    "skipLineTip": "Preskoči varijantu (tipka S): na sljedeću bez ocjene — već učinjena greška se ipak računa.",
+    "skipLineTip": "Preskoči varijantu (tipka {{key}}): na sljedeću bez ocjene — već učinjena greška se ipak računa.",
     "pauseLine": "Pauziraj varijantu",
-    "pauseLineTip": "Pauziraj varijantu (tipka P): više se ne pojavljuje dok je ne nastaviš u popisu varijanti — bez ocjene, već učinjena greška se ipak računa.",
+    "pauseLineTip": "Pauziraj varijantu (tipka {{key}}): više se ne pojavljuje dok je ne nastaviš u popisu varijanti — bez ocjene, već učinjena greška se ipak računa.",
     "showComments": "Prikaži komentare",
-    "showCommentsTip": "Prikaži komentare (tipka K): komentar posljednjih poteza pojavljuje se uz ploču tijekom igre, bez zaustavljanja. Strelice i polja iz komentara prikazuju se tek na kraju varijante.",
+    "showCommentsTip": "Prikaži komentare (tipka {{key}}): komentar posljednjih poteza pojavljuje se uz ploču tijekom igre, bez zaustavljanja. Strelice i polja iz komentara prikazuju se tek na kraju varijante.",
     "linePaused": "Varijanta pauzirana — nastavi je u popisu varijanti",
     "pausedNote": "Ova varijanta je pauzirana — prikazuje se samo jer si je odabrao.",
     "reviewNav": "Prođi kroz varijantu",
     "reviewEngine": "Engine",
-    "reviewEngineTip": "Engine uklj./isklj. (kao na ploči za analizu) — pamti se na ovom uređaju (tipka E)",
+    "reviewEngineTip": "Engine uklj./isklj. (kao na ploči za analizu) — pamti se na ovom uređaju",
     "openInAnalysis": "Otvori na ploči za analizu",
     "reviewKeys": "← → kroz varijantu, Home/End skok; razmaknica/Enter = sljedeća varijanta",
     "openOnChessable": "Otvori ovu varijantu na Chessableu",
     "evalBetter": "Prema engineu tvoj je potez za {{delta}} pješaka bolji od poteza iz repertoara.",
     "evalUnavailable": "Za ovaj potez nema procjene enginea.",
     "lineNew": "(novo)",
-    "lineNewTip": "Ovu liniju još nikad nisi trenirao — ni ovdje ni na Chessableu."
+    "lineNewTip": "Ovu liniju još nikad nisi trenirao — ni ovdje ni na Chessableu.",
+    "tapToContinueKeys": "Nastavak… (dodirni ili {{advance}} za preskakanje)",
+    "pressToContinueKeys": "Dodirni ploču ili pritisni {{advance}} za nastavak",
+    "reviewKeysKeys": "{{previous}} / {{next}} kroz varijantu, {{first}} / {{last}} skok; {{advance}} = sljedeća varijanta"
   },
   "srConfig": {
     "title": "Ciklusi vježbanja",
@@ -917,8 +918,6 @@
     "commentNone": "Nema komentara za ovaj potez.",
     "gameLabel": "Partija",
     "nav": {
-      "keyHome": "Home",
-      "keyEnd": "End",
       "first": "Prvi potez",
       "previous": "Prethodni potez",
       "next": "Sljedeći potez",
@@ -2746,7 +2745,8 @@
       "browseLines": "Pregledaj linije",
       "markedButton": "Označene",
       "markedTooltip": "Samo linije koje si označio kao kartice",
-      "markedMenu": "Kartice (označene linije)"
+      "markedMenu": "Kartice (označene linije)",
+      "digitalHintKeys": "Klikni karticu (ili {{advance}}) za okretanje; {{previous}} / {{next}} listaju špil."
     },
     "calcPoints": "{{score}} bod.",
     "calculate": "Računaj",
@@ -4564,7 +4564,7 @@
       "shown": "Bolje je bilo {{san}}.",
       "cost": "{{san}} je stajao {{percent}} postotnih bodova izgleda za pobjedu.",
       "retry": "Pokušaj ponovno",
-      "retryKey": "Pokušaj ponovno (razmaknica)",
+      "retryKey": "Pokušaj ponovno ({{key}})",
       "show": "Prikaži rješenje",
       "skip": "Preskoči",
       "finish": "Završi",
@@ -4949,8 +4949,8 @@
       "deleteFailed": "Unos se nije mogao obrisati."
     },
     "star": {
-      "add": "Označi poziciju zvjezdicom (*)",
-      "remove": "Ukloni zvjezdicu (*)",
+      "add": "Označi poziciju zvjezdicom ({{key}})",
+      "remove": "Ukloni zvjezdicu ({{key}})",
       "start": "Početak",
       "jumps": "Označene pozicije"
     },
@@ -7138,7 +7138,8 @@
     "arrowHint": "Strelice ← → listaju kroz poteze. Ako je pokazivač u polju s potezima, prvo klikni na ploču.",
     "generated": "generirano",
     "generatedHint": "Prijedlog pretrage praznine — dio partije postaje tek kad ga potvrdiš.",
-    "showGenerated": "Prikaži prijedloge ({{count}})"
+    "showGenerated": "Prikaži prijedloge ({{count}})",
+    "arrowHintKeys": "{{previous}} i {{next}} listaju kroz poteze. Ako je pokazivač u polju s potezima, prvo klikni na ploču."
   },
   "scoresheet": {
     "title": "Učitaj zapisnik partije",
@@ -8542,7 +8543,7 @@
     "page": "Stranica {{n}}",
     "photosLabel": "Fotografija ove stranice",
     "photo": "Fotografija {{n}}",
-    "viewKey": "Tipka F mijenja fotografiju",
+    "viewKey": "Tipka {{key}} mijenja fotografiju",
     "viewMapped": "Mjesto preneseno s druge fotografije",
     "viewRough": "Približno područje — potez na ovoj fotografiji nije označen",
     "photoAlt": "Fotografija zapisnika",
@@ -9425,6 +9426,19 @@
       "ArrowRight": "Strelica desno",
       "ArrowUp": "Strelica gore",
       "ArrowDown": "Strelica dolje"
-    }
+    },
+    "how": "Klikni tipku i pritisni novu.",
+    "press": "Pritisni novu tipku, Esc prekida",
+    "change": "Promijeni tipku",
+    "reset": "Natrag na zadano: {{key}}",
+    "resetAll": "Vrati sve",
+    "resetAllAsk": "Vratiti sve tipke na zadano?",
+    "doSwap": "Zamijeni",
+    "doTake": "Preuzmi",
+    "swap": "{{key}} pripada radnji „{{action}}”. Zamjenom „{{action}}” dobiva {{gets}}.",
+    "extra": "{{key}} vrijedi i za „{{action}}”. Ondje tada ostaje {{gets}}.",
+    "blocked": "{{key}} pripada radnji „{{action}}”. Prvo toj radnji daj drugu tipku.",
+    "unusable": "Ova se tipka ne može koristiti. Moguća su slova, brojke, znakovi, razmaknica, Enter, strelice, Home, End, Page Up i Page Down, bez Ctrl i Alt.",
+    "noKey": "nema tipke"
   }
 }

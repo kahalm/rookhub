@@ -78,7 +78,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
             <button mat-icon-button type="button" class="beside" [class.on]="!inText()" [attr.aria-pressed]="!inText()" (click)="toggleInText()"
                     [appIconLabel]="'reading.commentBeside' | translate"><mat-icon>chat_bubble_outline</mat-icon></button>
           }
-          @if (engine(); as e) { <app-engine-toggle key="E" [on]="e.on()" (toggled)="toggleEngine(e)" /> }
+          @if (engine(); as e) { <app-engine-toggle shortcut="engine" [on]="e.on()" (toggled)="toggleEngine(e)" /> }
           @if (!phone() && !inDialog && !flow()) { <app-board-layout-menu /> }
         </div>
         <div class="steps">

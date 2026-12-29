@@ -111,7 +111,7 @@
                   @if (reviewBestLine) { <p class="small">{{ reviewBestLine | san:'text' }}</p> }
                 }
                 <button mat-flat-button color="primary" (click)="next()">{{ 'deviations.next' | translate }}</button>
-                <p class="tap-hint keys-hint">{{ 'repertoireTrainer.reviewKeys' | translate }}</p>
+                <p class="tap-hint keys-hint">{{ 'repertoireTrainer.reviewKeys' | keyHint: 'previous' : 'next' : 'first' : 'last' : 'advance' }}</p>
               </div>
             }
           }

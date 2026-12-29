@@ -13,6 +13,7 @@ import { EndgameGuide } from './endgame-guide';
 import { EndgameGuideDiagramComponent } from './endgame-guide-diagram.component';
 import { EndgameGuideExampleComponent } from './endgame-guide-example.component';
 import { EndgameGuideService, guideLang } from './endgame-guide.service';
+import { shortcutOf } from '../../shared/shortcuts/shortcuts';
 
 export interface EndgameGuideData {
   /** Einheit des Inhalts (`themeGuide`, `duelGuide`). */
@@ -140,7 +141,7 @@ export class EndgameGuideDialogComponent {
     if (!isBoardHotkey(e, this.host)) return;
     const area = this.host.querySelector('.guide')!.getBoundingClientRect();
     const example = this.examples().find(x => x.focused) ?? this.examples().find(x => x.inView(area));
-    if (example?.key(e.key)) e.preventDefault();
+    if (example?.key(shortcutOf(e))) e.preventDefault();
   }
 
   /**

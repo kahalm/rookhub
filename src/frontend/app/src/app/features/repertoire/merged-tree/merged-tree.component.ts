@@ -22,7 +22,7 @@ import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.co
 import { HelpHintComponent } from '../../../shared/help-hint/help-hint.component';
 import { IconLabelDirective } from '../../../shared/icon-label/icon-label.directive';
 import { isBoardHotkey } from '../../../shared/keyboard.util';
-import { ShortcutId, available } from '../../../shared/shortcuts/shortcuts';
+import { ShortcutId, available, shortcutOf } from '../../../shared/shortcuts/shortcuts';
 import { LatestRequest } from '../../../shared/latest-request.util';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { LoadingSpinnerComponent } from '../../../shared/loading-spinner/loading-spinner.component';
@@ -765,7 +765,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
 
   @HostListener('window:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {
-    if (event.key !== 'ArrowLeft' || this.openGame() || !isBoardHotkey(event) || this.target.length === 0) return;
+    if (shortcutOf(event) !== 'previous' || this.openGame() || !isBoardHotkey(event) || this.target.length === 0) return;
     event.preventDefault();
     this.back();
   }

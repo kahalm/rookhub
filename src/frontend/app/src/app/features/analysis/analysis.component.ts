@@ -78,6 +78,7 @@ import { parseCalCsl } from '../../shared/pgn-viewer/pgn-shapes';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
+import { ShortcutKeyPipe } from '../../shared/shortcuts/shortcut-key.pipe';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -87,7 +88,7 @@ const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
   standalone: true,
   imports: [
     SpokenMovesDirective, CommonModule, FormsModule, MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule,
-    MatTooltipModule, TranslatePipe, SanPipe, AnalysisBoardComponent, AnalysisEngineCardComponent, PositionSetupComponent,
+    MatTooltipModule, TranslatePipe, ShortcutKeyPipe, SanPipe, AnalysisBoardComponent, AnalysisEngineCardComponent, PositionSetupComponent,
     PositionLookupTabsComponent, OpeningExplorerComponent, PositionMenuComponent, MarkPositionButtonComponent, AnalysisMoveTreeComponent,
     IconLabelDirective, MaiaSparringCardComponent, TablebasePanelComponent, LineStudyCardComponent,
     CalcAnnotateCardComponent, AnalysisGameActionsComponent, AnalysisTakeButtonComponent, LoadErrorComponent, HelpHintComponent, EvalPeekComponent,

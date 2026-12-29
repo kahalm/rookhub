@@ -90,6 +90,7 @@ import { joinTitleParts, titleHintQuery } from '../analysis/analysis-title.util'
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
+import { KeyHintPipe, ShortcutKeyPipe } from '../../shared/shortcuts/shortcut-key.pipe';
 import { EngineToggleComponent } from '../../shared/engine-toggle/engine-toggle.component';
 import { PHONE_QUERY, mediaSignal } from '../../shared/layout/wide-media';
 import { TrainerSteps } from './repertoire-trainer-steps';
@@ -130,7 +131,7 @@ function saveShowComments(on: boolean): void {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [SpokenMovesDirective, IconLabelDirective,
     CommonModule, RouterLink, MatCardModule, MatButtonModule, MatButtonToggleModule,
-    MatIconModule, MatProgressBarModule, MatTooltipModule, MatDialogModule, MatMenuModule, TranslatePipe, SanPipe, PuzzleBoardComponent,
+    MatIconModule, MatProgressBarModule, MatTooltipModule, MatDialogModule, MatMenuModule, TranslatePipe, ShortcutKeyPipe, KeyHintPipe, SanPipe, PuzzleBoardComponent,
     LoadErrorComponent, RepertoireShareButtonComponent, MoveNavComponent, ReadingViewComponent, VariationBoardComponent, ReadingEngineDirective, TakeMovesDirective, LineBranchesComponent, ReadingMovesComponent, CommentPartsComponent, EngineToggleComponent],
   templateUrl: './repertoire-trainer.component.html',
   styleUrls: ['./repertoire-trainer.component.scss', './repertoire-trainer-learn.scss'],

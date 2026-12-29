@@ -4,6 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SanPipe } from '../chess/san.pipe';
 import { IconLabelDirective } from '../icon-label/icon-label.directive';
+import { ShortcutKeyPipe } from '../shortcuts/shortcut-key.pipe';
 import { MoveNavComponent } from '../move-nav/move-nav.component';
 import { BoardArrow, ChessBoardComponent } from '../pgn-viewer/chess-board.component';
 import { MoveTaker, OwnMovesComponent } from './own-moves.component';
@@ -36,7 +37,7 @@ export type VariationStep = 'first' | 'previous' | 'next' | 'last' | 'down' | 'o
   selector: 'app-variation-board',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, TranslatePipe, SanPipe, IconLabelDirective, MoveNavComponent, ChessBoardComponent, OwnMovesComponent],
+  imports: [MatButtonModule, MatIconModule, TranslatePipe, ShortcutKeyPipe, SanPipe, IconLabelDirective, MoveNavComponent, ChessBoardComponent, OwnMovesComponent],
   host: { '(click)': '$event.stopPropagation()' },
   template: `
     @let v = view();
@@ -51,12 +52,12 @@ export type VariationStep = 'first' | 'previous' | 'next' | 'last' | 'down' | 'o
         @if (v.own; as own) { <app-own-moves [moves]="own" [active]="v.part ?? null" [taker]="taker()" (pick)="pick.emit($event)" /> }
         @else { <span role="status">@if (v.n) { <b>{{ 'reading.second.of' | translate: { n: v.n, of: v.count } }}</b> } {{ v.move | san:'text' }}</span> }
         @if (v.n && v.n < v.count) {
-          <button mat-icon-button type="button" class="down" aria-keyshortcuts="ArrowDown" (click)="step.emit('down')" [appIconLabel]="('reading.second.next' | translate) + ' (↓)'"><mat-icon>keyboard_arrow_down</mat-icon></button>
+          <button mat-icon-button type="button" class="down" [attr.aria-keyshortcuts]="'variantDown' | shortcutKey: true" (click)="step.emit('down')" [appIconLabel]="('reading.second.next' | translate) + ' (' + ('variantDown' | shortcutKey) + ')'"><mat-icon>keyboard_arrow_down</mat-icon></button>
         }
-        <button mat-icon-button type="button" class="out" aria-keyshortcuts="Escape" (click)="step.emit('out')" [appIconLabel]="('reading.second.back' | translate) + ' (Esc)'"><mat-icon>close</mat-icon></button>
+        <button mat-icon-button type="button" class="out" [attr.aria-keyshortcuts]="'out' | shortcutKey: true" (click)="step.emit('out')" [appIconLabel]="('reading.second.back' | translate) + ' (' + ('out' | shortcutKey) + ')'"><mat-icon>close</mat-icon></button>
       </div>
     } @else if (v.count) {
-      <button mat-button type="button" class="open" aria-keyshortcuts="ArrowDown" (click)="step.emit('down')">{{ (v.count === 1 ? 'reading.second.one' : 'reading.second.many') | translate: { n: v.count } }} <kbd>↓</kbd></button>
+      <button mat-button type="button" class="open" [attr.aria-keyshortcuts]="'variantDown' | shortcutKey: true" (click)="step.emit('down')">{{ (v.count === 1 ? 'reading.second.one' : 'reading.second.many') | translate: { n: v.count } }} <kbd>{{ 'variantDown' | shortcutKey }}</kbd></button>
     }
   `,
   styles: [`

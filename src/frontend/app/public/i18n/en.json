@@ -25,11 +25,9 @@
     "moveComment": "Move comment",
     "lineDone": "Line complete",
     "withKey": "{{label}} (key {{key}})",
-    "keySpace": "Space",
-    "keySpaceRight": "Space or →",
     "lineLearned": "Line learned",
     "reading": "Reading view",
-    "readingTip": "Reading view (key R): the whole line with comments and variations. Learning waits meanwhile.",
+    "readingTip": "Reading view (key {{key}}): the whole line with comments and variations. Learning waits meanwhile.",
     "resumeLearning": "Continue learning",
     "branches": "Moves in this position",
     "branchBack": "Back to this branch",
@@ -138,27 +136,30 @@
     "hint": "Hint",
     "hintArrow": "Show arrow",
     "hintPlay": "Play the move",
-    "hintTip": "Hint (key H): first the piece, then the arrow, then the move. A hint is not a mistake, but the line does not move up a level.",
+    "hintTip": "Hint (key {{key}}): first the piece, then the arrow, then the move. A hint is not a mistake, but the line does not move up a level.",
     "hintsCount": "{{n}} hints used",
     "hintsCountOne": "1 hint used",
     "skipLine": "Skip line",
-    "skipLineTip": "Skip line (key S): go to the next line without a rating — a mistake already made still counts.",
+    "skipLineTip": "Skip line (key {{key}}): go to the next line without a rating — a mistake already made still counts.",
     "pauseLine": "Pause line",
-    "pauseLineTip": "Pause line (key P): it won’t come up any more until you resume it in the line list — no rating, a mistake already made still counts.",
+    "pauseLineTip": "Pause line (key {{key}}): it won’t come up any more until you resume it in the line list — no rating, a mistake already made still counts.",
     "showComments": "Show comments",
-    "showCommentsTip": "Show comments (key K): the comment of the last moves appears beside the board while you play, without stopping. Arrows and squares from the comments are only shown at the end of the line.",
+    "showCommentsTip": "Show comments (key {{key}}): the comment of the last moves appears beside the board while you play, without stopping. Arrows and squares from the comments are only shown at the end of the line.",
     "linePaused": "Line paused — resume it in the line list",
     "pausedNote": "This line is paused — it only shows up because you picked it.",
     "reviewNav": "Step through the line",
     "reviewEngine": "Engine",
-    "reviewEngineTip": "Engine on/off (as on the analysis board) — remembered on this device (key E)",
+    "reviewEngineTip": "Engine on/off (as on the analysis board) — remembered on this device",
     "openInAnalysis": "Open on analysis board",
     "reviewKeys": "← → step through the line, Home/End jump; Space/Enter = next line",
     "openOnChessable": "Open this line on Chessable",
     "evalBetter": "By the engine, your move is {{delta}} pawns better than the repertoire move.",
     "evalUnavailable": "No engine evaluation available for this move.",
     "lineNew": "(new)",
-    "lineNewTip": "You have never trained this line — neither here nor on Chessable."
+    "lineNewTip": "You have never trained this line — neither here nor on Chessable.",
+    "tapToContinueKeys": "Continuing… (tap or {{advance}} to skip)",
+    "pressToContinueKeys": "Tap the board or press {{advance}} to continue",
+    "reviewKeysKeys": "{{previous}} / {{next}} step through the line, {{first}} / {{last}} jump; {{advance}} = next line"
   },
   "srConfig": {
     "title": "Practice cycles",
@@ -917,8 +918,6 @@
     "commentNone": "No comment on this move.",
     "gameLabel": "Game",
     "nav": {
-      "keyHome": "Home",
-      "keyEnd": "End",
       "first": "First move",
       "previous": "Previous move",
       "next": "Next move",
@@ -2746,7 +2745,8 @@
       "browseLines": "Browse lines",
       "markedButton": "Marked",
       "markedTooltip": "Only the lines you marked as flashcards",
-      "markedMenu": "Flashcards (marked lines)"
+      "markedMenu": "Flashcards (marked lines)",
+      "digitalHintKeys": "Click the card (or {{advance}}) to flip it; {{previous}} / {{next}} move through the deck."
     },
     "calcPoints": "{{score}} pts",
     "calculate": "Calculate",
@@ -4564,7 +4564,7 @@
       "shown": "{{san}} was better.",
       "cost": "{{san}} lowered the winning chances by {{percent}} percentage points.",
       "retry": "Try again",
-      "retryKey": "Try again (Space bar)",
+      "retryKey": "Try again ({{key}})",
       "show": "Show solution",
       "skip": "Skip",
       "finish": "Finish",
@@ -4949,8 +4949,8 @@
       "deleteFailed": "The entry could not be deleted."
     },
     "star": {
-      "add": "Star this position (*)",
-      "remove": "Remove the star (*)",
+      "add": "Star this position ({{key}})",
+      "remove": "Remove the star ({{key}})",
       "start": "Start",
       "jumps": "Starred positions"
     },
@@ -7138,7 +7138,8 @@
     "arrowHint": "Arrow keys ← → step through the moves. If your cursor is in the move field, click the board first.",
     "generated": "generated",
     "generatedHint": "Proposed by the gap search — not part of the game until you confirm it.",
-    "showGenerated": "Show proposals ({{count}})"
+    "showGenerated": "Show proposals ({{count}})",
+    "arrowHintKeys": "{{previous}} and {{next}} step through the moves. If your cursor is in the move field, click the board first."
   },
   "scoresheet": {
     "title": "Read a scoresheet",
@@ -8542,7 +8543,7 @@
     "page": "Page {{n}}",
     "photosLabel": "Photo of this page",
     "photo": "Photo {{n}}",
-    "viewKey": "Key F switches the photo",
+    "viewKey": "Key {{key}} switches the photo",
     "viewMapped": "Position transferred from the other photo",
     "viewRough": "Approximate area — the move is not marked on this photo",
     "photoAlt": "Photo of the scoresheet",
@@ -9425,6 +9426,19 @@
       "ArrowRight": "Right arrow",
       "ArrowUp": "Up arrow",
       "ArrowDown": "Down arrow"
-    }
+    },
+    "how": "Click a key and press a new one.",
+    "press": "Press a new key, Esc cancels",
+    "change": "Change key",
+    "reset": "Back to the default: {{key}}",
+    "resetAll": "Reset all",
+    "resetAllAsk": "Reset all keys to their defaults?",
+    "doSwap": "Swap",
+    "doTake": "Use it",
+    "swap": "{{key}} belongs to “{{action}}”. If you swap, “{{action}}” gets {{gets}} instead.",
+    "extra": "{{key}} also works for “{{action}}”, which would keep {{gets}}.",
+    "blocked": "{{key}} belongs to “{{action}}”. Give that action another key first.",
+    "unusable": "This key cannot be used. Letters, digits, characters, Space, Enter, arrows, Home, End, Page Up and Page Down work, without Ctrl or Alt.",
+    "noKey": "no key"
   }
 }

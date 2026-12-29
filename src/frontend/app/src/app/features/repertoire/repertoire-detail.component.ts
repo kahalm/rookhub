@@ -35,7 +35,7 @@ import { RepertoireDetail } from '../../core/models';
 import { downloadBlob } from '../../shared/download.util';
 import { pgnFileName, repertoireDownloadPgn } from '../../shared/pgn-export.util';
 import { isBoardHotkey } from '../../shared/keyboard.util';
-import { ShortcutId, available } from '../../shared/shortcuts/shortcuts';
+import { ShortcutId, available, shortcutOf } from '../../shared/shortcuts/shortcuts';
 import { ReadingViewComponent } from '../../shared/reading/reading-view.component';
 import { ReadingEngineDirective } from '../games/reading-engine.directive';
 import { RepertoireSupplementsComponent } from './supplements/supplements.component';
@@ -856,7 +856,7 @@ export class RepertoireDetailComponent implements OnInit {
 
   @HostListener('window:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {
-    if (this.mode === 'tree' && event.key === 'ArrowLeft' && isBoardHotkey(event)) {
+    if (this.mode === 'tree' && shortcutOf(event) === 'previous' && isBoardHotkey(event)) {
       event.preventDefault();
       this.treeBack();
       return;

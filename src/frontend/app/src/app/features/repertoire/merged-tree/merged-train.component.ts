@@ -1,4 +1,4 @@
-import type { ShortcutId } from '../../../shared/shortcuts/shortcuts';
+import { ShortcutId, shortcutOf } from '../../../shared/shortcuts/shortcuts';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, HostListener, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
@@ -123,7 +123,7 @@ export class MergedTrainComponent implements OnInit {
 
   @HostListener('window:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {
-    if (event.ctrlKey || event.metaKey || event.altKey || (event.key !== ' ' && event.key !== 'Enter')) return;
+    if (shortcutOf(event) !== 'advance') return;
     if (this.advanceKey.isRepeat(event)) return;
     if (!isBoardHotkey(event) || (event.target as Partial<Element> | null)?.closest?.('button, a')) return;
     this.advanceKey.press(event, () => this.session.tap());

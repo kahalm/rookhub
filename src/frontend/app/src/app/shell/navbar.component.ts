@@ -36,6 +36,7 @@ import {
 import { trackNavEdge } from '../shared/navbar/nav-edge';
 import { LanguageMenu, languageMenu } from '../core/language-menu';
 import { PctPipe } from '../shared/format/pct';
+import { ShortcutKeyPipe } from '../shared/shortcuts/shortcut-key.pipe';
 
 /** Body-Klasse: die Seite hat eine eigene Werkzeugleiste, die Kopfleiste dockt oben rechts darauf an (0.785.x). */
 export const NAV_DOCKED_CLASS = 'nav-docked';
@@ -57,7 +58,7 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-navbar',
   standalone: true,
-  imports: [CommonModule, RouterModule, MatToolbarModule, MatButtonModule, MatIconModule, MatMenuModule, IconLabelDirective, MatBadgeModule, TranslatePipe, PctPipe],
+  imports: [CommonModule, RouterModule, MatToolbarModule, MatButtonModule, MatIconModule, MatMenuModule, IconLabelDirective, MatBadgeModule, TranslatePipe, ShortcutKeyPipe, PctPipe],
   template: `
     <mat-toolbar color="primary">
       <!-- Links, keine span/button mit routerLink (UX-059): nur ein Anker ist per Enter bedienbar, fuer Screenreader
@@ -69,8 +70,8 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
              Nachrichten + alles andere (auch das Konto) liegen im einen ☰-Menü;
              ungelesene Nachrichten färben das ☰ und tragen ein Badge. -->
         @if (keyboard) {
-          <button mat-icon-button class="shortcuts-icon" (click)="shortcutsClick.emit()" aria-keyshortcuts="?"
-                  [appIconLabel]="('shortcuts.title' | translate) + ' (?)'">
+          <button mat-icon-button class="shortcuts-icon" (click)="shortcutsClick.emit()" [attr.aria-keyshortcuts]="'help' | shortcutKey: true"
+                  [appIconLabel]="('shortcuts.title' | translate) + ' (' + ('help' | shortcutKey) + ')'">
             <mat-icon>keyboard</mat-icon>
           </button>
         }
@@ -260,8 +261,8 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
         <!-- Auf den Anmelde-/Passwortseiten kein Vollbild (nutzt dort nichts) und unten keine Kopie der Karten-Links
              „Anmelden"/„Konto anlegen" — auf /register standen sonst zwei gleiche Knoepfe (Codereview W5 UX-052). -->
         @if (keyboard && !onAuthPage) {
-          <button mat-icon-button class="shortcuts-icon" (click)="shortcutsClick.emit()" aria-keyshortcuts="?"
-                  [appIconLabel]="('shortcuts.title' | translate) + ' (?)'">
+          <button mat-icon-button class="shortcuts-icon" (click)="shortcutsClick.emit()" [attr.aria-keyshortcuts]="'help' | shortcutKey: true"
+                  [appIconLabel]="('shortcuts.title' | translate) + ' (' + ('help' | shortcutKey) + ')'">
             <mat-icon>keyboard</mat-icon>
           </button>
         }

@@ -230,14 +230,14 @@
         <ng-container [ngTemplateOutlet]="portions" />
         <div class="side-task">
           <div class="comment-hold">
-            <button mat-flat-button color="primary" class="reading-next" (click)="leaveReading()" aria-keyshortcuts="Space Enter"
-                    [matTooltip]="'repertoireTrainer.withKey' | translate: { label: (readingNextKey | translate: { n: session.portionMoves }), key: ('repertoireTrainer.keySpace' | translate) }">{{ readingNextKey | translate: { n: session.portionMoves } }}</button>
+            <button mat-flat-button color="primary" class="reading-next" (click)="leaveReading()" [attr.aria-keyshortcuts]="'advance' | shortcutKey: true"
+                    [matTooltip]="'repertoireTrainer.withKey' | translate: { label: (readingNextKey | translate: { n: session.portionMoves }), key: ('advance' | shortcutKey) }">{{ readingNextKey | translate: { n: session.portionMoves } }}</button>
           </div>
           <div class="trainer-actions">
             @if (reading.portion) { <ng-container [ngTemplateOutlet]="skipButtons" /> }
             @if (analysisLink; as link) {
-              <a mat-icon-button class="to-analysis" [href]="link" target="_blank" rel="noopener" aria-keyshortcuts="A" [attr.aria-label]="'repertoireTrainer.openInAnalysis' | translate"
-                 [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.openInAnalysis' | translate), key: 'A' }"><mat-icon>open_in_new</mat-icon></a>
+              <a mat-icon-button class="to-analysis" [href]="link" target="_blank" rel="noopener" [attr.aria-keyshortcuts]="'analysis' | shortcutKey: true" [attr.aria-label]="'repertoireTrainer.openInAnalysis' | translate"
+                 [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.openInAnalysis' | translate), key: ('analysis' | shortcutKey) }"><mat-icon>open_in_new</mat-icon></a>
             }
             <app-repertoire-share-button kind="icon" [target]="shareTarget" [offline]="offlineSession" />
           </div>
@@ -263,12 +263,12 @@
           <div class="switches">
             <ng-container [ngTemplateOutlet]="readingSwitch" />
             @if (canToggleComments && mode !== 'learn') {
-              <button mat-icon-button class="comments-toggle" aria-keyshortcuts="K" [attr.aria-pressed]="showComments" (click)="toggleShowComments()"
-                      [matTooltip]="'repertoireTrainer.showCommentsTip' | translate" [attr.aria-label]="'repertoireTrainer.showComments' | translate">
+              <button mat-icon-button class="comments-toggle" [attr.aria-keyshortcuts]="'comments' | shortcutKey: true" [attr.aria-pressed]="showComments" (click)="toggleShowComments()"
+                      [matTooltip]="'repertoireTrainer.showCommentsTip' | translate: { key: ('comments' | shortcutKey) }" [attr.aria-label]="'repertoireTrainer.showComments' | translate">
                 <mat-icon>chat_bubble_outline</mat-icon>
               </button>
             }
-            @if (canReview && reviewEngineAvailable) { <app-engine-toggle key="E" [on]="reviewEngineOn" (toggled)="toggleReviewEngine()" /> }
+            @if (canReview && reviewEngineAvailable) { <app-engine-toggle shortcut="engine" [on]="reviewEngineOn" (toggled)="toggleReviewEngine()" /> }
           </div>
           <div class="steps">
             <app-move-nav keys [keepFocus]="true" [atStart]="!steps.canBack" [atEnd]="!steps.canForward" (first)="steps.first()" (previous)="steps.back()" (next)="steps.forward()" (last)="steps.last()" />
@@ -331,7 +331,7 @@
         <div class="side-task">
           @if (peek.isOpen) {
             <div class="peek-actions">
-              <button mat-flat-button color="primary" class="peek-end" (click)="endPeek(); $event.stopPropagation()" [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ((mode === 'learn' ? 'repertoireTrainer.resumeLearning' : 'repertoireTrainer.continue') | translate), key: ('repertoireTrainer.keySpace' | translate) }" aria-keyshortcuts="Space Enter">
+              <button mat-flat-button color="primary" class="peek-end" (click)="endPeek(); $event.stopPropagation()" [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ((mode === 'learn' ? 'repertoireTrainer.resumeLearning' : 'repertoireTrainer.continue') | translate), key: ('advance' | shortcutKey) }" [attr.aria-keyshortcuts]="'advance' | shortcutKey: true">
                 {{ (mode === 'learn' ? 'repertoireTrainer.resumeLearning' : 'repertoireTrainer.continue') | translate }}
               </button>
               @if (peek.other) {
@@ -349,14 +349,14 @@
             <div class="feedback learn">
               <p>{{ 'repertoireTrainer.learnShow' | translate: { move: (expectedDisplay | san) } }}</p>
               @if (learnWaits) {
-                <button mat-flat-button color="primary" class="learn-continue" (click)="onPlayClick(); $event.stopPropagation()" [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.continue' | translate), key: ('repertoireTrainer.keySpaceRight' | translate) }" aria-keyshortcuts="Space Enter ArrowRight">{{ 'repertoireTrainer.continue' | translate }}</button>
+                <button mat-flat-button color="primary" class="learn-continue" (click)="onPlayClick(); $event.stopPropagation()" [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.continue' | translate), key: ('advance' | shortcutKey) + ' / ' + ('next' | shortcutKey) }" [attr.aria-keyshortcuts]="('advance' | shortcutKey: true) + ' ' + ('next' | shortcutKey: true)">{{ 'repertoireTrainer.continue' | translate }}</button>
               }
             </div>
           }
 
           @if (phase === 'COMMENT') {
             <div class="comment-hold">
-              <button mat-flat-button color="primary" (click)="continueFromComment(); $event.stopPropagation()" [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.continue' | translate), key: ('repertoireTrainer.keySpaceRight' | translate) }" aria-keyshortcuts="Space Enter ArrowRight">{{ 'repertoireTrainer.continue' | translate }}</button>
+              <button mat-flat-button color="primary" (click)="continueFromComment(); $event.stopPropagation()" [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.continue' | translate), key: ('advance' | shortcutKey) + ' / ' + ('next' | shortcutKey) }" [attr.aria-keyshortcuts]="('advance' | shortcutKey: true) + ' ' + ('next' | shortcutKey: true)">{{ 'repertoireTrainer.continue' | translate }}</button>
             </div>
           }
 
@@ -399,31 +399,31 @@
               </p>
               <div class="wrong-actions" *ngIf="!wrongRevealed">
                 @if (wrongShown) {
-                  <button mat-stroked-button class="retry-wrong" (click)="retryWrong(); $event.stopPropagation()" [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.tryAgain' | translate), key: ('repertoireTrainer.keySpace' | translate) }" aria-keyshortcuts="Space Enter">
+                  <button mat-stroked-button class="retry-wrong" (click)="retryWrong(); $event.stopPropagation()" [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.tryAgain' | translate), key: ('advance' | shortcutKey) }" [attr.aria-keyshortcuts]="'advance' | shortcutKey: true">
                     <mat-icon>undo</mat-icon> {{ 'repertoireTrainer.tryAgain' | translate }}
                   </button>
                 }
-                <button mat-stroked-button (click)="mouseslip(); $event.stopPropagation()" [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.mouseslip' | translate), key: 'M' }" aria-keyshortcuts="M">
+                <button mat-stroked-button (click)="mouseslip(); $event.stopPropagation()" [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.mouseslip' | translate), key: ('mouseslip' | shortcutKey) }" [attr.aria-keyshortcuts]="'mouseslip' | shortcutKey: true">
                   <mat-icon>back_hand</mat-icon> {{ 'repertoireTrainer.mouseslip' | translate }}
                 </button>
-                <button mat-flat-button color="primary" (click)="showSolution(); $event.stopPropagation()" [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.showSolution' | translate), key: 'L' }" aria-keyshortcuts="L">
+                <button mat-flat-button color="primary" (click)="showSolution(); $event.stopPropagation()" [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.showSolution' | translate), key: ('solution' | shortcutKey) }" [attr.aria-keyshortcuts]="'solution' | shortcutKey: true">
                   <mat-icon>visibility</mat-icon> {{ 'repertoireTrainer.showSolution' | translate }}
                 </button>
               </div>
-              <button *ngIf="wrongRevealed" mat-flat-button color="primary" (click)="continueAfterWrong(); $event.stopPropagation()" [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.continue' | translate), key: ('repertoireTrainer.keySpace' | translate) }" aria-keyshortcuts="Space Enter">{{ 'repertoireTrainer.continue' | translate }}</button>
+              <button *ngIf="wrongRevealed" mat-flat-button color="primary" (click)="continueAfterWrong(); $event.stopPropagation()" [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.continue' | translate), key: ('advance' | shortcutKey) }" [attr.aria-keyshortcuts]="'advance' | shortcutKey: true">{{ 'repertoireTrainer.continue' | translate }}</button>
             </ng-container>
-            <p *ngIf="outcome !== 'wrong'" class="tap-hint">{{ 'repertoireTrainer.tapToContinue' | translate }}</p>
+            <p *ngIf="outcome !== 'wrong'" class="tap-hint">{{ 'repertoireTrainer.tapToContinue' | keyHint: 'advance' }}</p>
           </div>
           }
           @if (canHint || canSkip) {
             <div class="trainer-actions">
               @if (session.canShowMove && !peek.isOpen) {
-                <button mat-stroked-button class="show-move" aria-keyshortcuts="L" (click)="session.showMove(); $event.stopPropagation()"
-                        [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.showMove' | translate), key: 'L' }">{{ 'repertoireTrainer.showMove' | translate }}</button>
+                <button mat-stroked-button class="show-move" [attr.aria-keyshortcuts]="'solution' | shortcutKey: true" (click)="session.showMove(); $event.stopPropagation()"
+                        [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.showMove' | translate), key: ('solution' | shortcutKey) }">{{ 'repertoireTrainer.showMove' | translate }}</button>
               }
               @if (canHint && !peek.isOpen) {
-                <button mat-stroked-button class="hint-btn" aria-keyshortcuts="H" (click)="hint(); $event.stopPropagation()"
-                        [matTooltip]="'repertoireTrainer.hintTip' | translate">
+                <button mat-stroked-button class="hint-btn" [attr.aria-keyshortcuts]="'hint' | shortcutKey: true" (click)="hint(); $event.stopPropagation()"
+                        [matTooltip]="'repertoireTrainer.hintTip' | translate: { key: ('hint' | shortcutKey) }">
                   <mat-icon>lightbulb</mat-icon>{{ (hintLevel === 0 ? 'repertoireTrainer.hint' : hintLevel === 1 ? 'repertoireTrainer.hintArrow' : 'repertoireTrainer.hintPlay') | translate }}
                 </button>
               }
@@ -439,14 +439,14 @@
                   {{ 'repertoireTrainer.repeatIn' | translate: { when: nextRepeatLabel } }}</p>
               }
               <button mat-flat-button color="primary" (click)="continueLine(); $event.stopPropagation()"
-                      [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ((pendingRepeat ? 'repertoireTrainer.repeatLine' : 'repertoireTrainer.nextLine') | translate), key: ('repertoireTrainer.keySpace' | translate) }" aria-keyshortcuts="Space Enter">
+                      [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ((pendingRepeat ? 'repertoireTrainer.repeatLine' : 'repertoireTrainer.nextLine') | translate), key: ('advance' | shortcutKey) }" [attr.aria-keyshortcuts]="'advance' | shortcutKey: true">
                 {{ (pendingRepeat ? 'repertoireTrainer.repeatLine' : 'repertoireTrainer.nextLine') | translate }}
               </button>
               <!-- Nachbetrachtung (0.890.0): durch die Linie klicken, Engine zuschalten — wie im Analysebrett -->
               <div class="review" (click)="$event.stopPropagation()">
                 <div class="review-nav">
                   @if (analysisLink; as link) {
-                    <a mat-button class="to-analysis" [href]="link" target="_blank" rel="noopener" [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.openInAnalysis' | translate), key: 'A' }" aria-keyshortcuts="A"><mat-icon>open_in_new</mat-icon>{{ 'repertoireTrainer.openInAnalysis' | translate }}</a>
+                    <a mat-button class="to-analysis" [href]="link" target="_blank" rel="noopener" [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.openInAnalysis' | translate), key: ('analysis' | shortcutKey) }" [attr.aria-keyshortcuts]="'analysis' | shortcutKey: true"><mat-icon>open_in_new</mat-icon>{{ 'repertoireTrainer.openInAnalysis' | translate }}</a>
                   }
                   <app-repertoire-share-button kind="text" [target]="shareTarget" [offline]="offlineSession" />
                 </div>
@@ -459,11 +459,11 @@
                   @if (reviewBestLine) { <p class="best-line">{{ reviewBestLine | san:'text' }}</p> }
                 }
                 @if (reviewComment && mode !== 'learn') { <p class="review-comment"><app-comment-parts [parts]="commentParts(reviewPly - 1)" [active]="peek.commentMove" (pick)="pickCommentMove(reviewPly - 1, $event)" /></p> }
-                <p class="tap-hint keys-hint">{{ 'repertoireTrainer.reviewKeys' | translate }}</p>
+                <p class="tap-hint keys-hint">{{ 'repertoireTrainer.reviewKeys' | keyHint: 'previous' : 'next' : 'first' : 'last' : 'advance' }}</p>
               </div>
               <!-- Beim Analysieren (Engine an / weggeblättert) führt ein Tipp aufs Brett NICHT weiter — dann kein „Aufs Brett tippen". -->
               @if (!analysingLineEnd) {
-                <p class="tap-hint">{{ 'repertoireTrainer.pressToContinue' | translate }}</p>
+                <p class="tap-hint">{{ 'repertoireTrainer.pressToContinue' | keyHint: 'advance' }}</p>
               }
             </div>
           }
@@ -556,14 +556,14 @@
   </ng-template>
   <ng-template #skipButtons>
               @if (canSkip) {
-                <button mat-icon-button class="skip-btn" aria-keyshortcuts="S" (click)="skipLine(); $event.stopPropagation()"
-                        [matTooltip]="'repertoireTrainer.skipLineTip' | translate" [attr.aria-label]="'repertoireTrainer.skipLine' | translate">
+                <button mat-icon-button class="skip-btn" [attr.aria-keyshortcuts]="'skip' | shortcutKey: true" (click)="skipLine(); $event.stopPropagation()"
+                        [matTooltip]="'repertoireTrainer.skipLineTip' | translate: { key: ('skip' | shortcutKey) }" [attr.aria-label]="'repertoireTrainer.skipLine' | translate">
                   <mat-icon>skip_next</mat-icon>
                 </button>
               }
               @if (canPause) {
-                <button mat-icon-button class="pause-btn" aria-keyshortcuts="P" (click)="pauseLine(); $event.stopPropagation()"
-                        [matTooltip]="'repertoireTrainer.pauseLineTip' | translate" [attr.aria-label]="'repertoireTrainer.pauseLine' | translate">
+                <button mat-icon-button class="pause-btn" [attr.aria-keyshortcuts]="'pause' | shortcutKey: true" (click)="pauseLine(); $event.stopPropagation()"
+                        [matTooltip]="'repertoireTrainer.pauseLineTip' | translate: { key: ('pause' | shortcutKey) }" [attr.aria-label]="'repertoireTrainer.pauseLine' | translate">
                   <mat-icon>pause_circle</mat-icon>
                 </button>
               }
@@ -580,14 +580,14 @@
   </ng-template>
   <ng-template #readingSwitch>
     @if (reading.available) {
-      <button mat-icon-button class="reading-switch" aria-keyshortcuts="R" [attr.aria-pressed]="reading.isOpen" (click)="toggleReading()"
-              [matTooltip]="'repertoireTrainer.readingTip' | translate" [attr.aria-label]="'repertoireTrainer.reading' | translate">
+      <button mat-icon-button class="reading-switch" [attr.aria-keyshortcuts]="'reading' | shortcutKey: true" [attr.aria-pressed]="reading.isOpen" (click)="toggleReading()"
+              [matTooltip]="'repertoireTrainer.readingTip' | translate: { key: ('reading' | shortcutKey) }" [attr.aria-label]="'repertoireTrainer.reading' | translate">
         <mat-icon>menu_book</mat-icon>
       </button>
     }
     @if (treeLink; as link) {
-      <a mat-icon-button class="to-tree" [href]="link" target="_blank" rel="noopener" aria-keyshortcuts="B" [attr.aria-label]="'repertoireTrainer.showInTree' | translate"
-         [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.showInTree' | translate), key: 'B' }"><mat-icon>account_tree</mat-icon></a>
+      <a mat-icon-button class="to-tree" [href]="link" target="_blank" rel="noopener" [attr.aria-keyshortcuts]="'tree' | shortcutKey: true" [attr.aria-label]="'repertoireTrainer.showInTree' | translate"
+         [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.showInTree' | translate), key: ('tree' | shortcutKey) }"><mat-icon>account_tree</mat-icon></a>
     }
   </ng-template>
 

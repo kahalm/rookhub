@@ -25,11 +25,9 @@
     "moveComment": "Kommentar zum Zug",
     "lineDone": "Linie fertig",
     "withKey": "{{label}} (Taste {{key}})",
-    "keySpace": "Leertaste",
-    "keySpaceRight": "Leertaste oder →",
     "lineLearned": "Linie gelernt",
     "reading": "Leseansicht",
-    "readingTip": "Leseansicht (Taste R): die ganze Linie mit Kommentaren und Varianten. Das Lernen wartet so lange.",
+    "readingTip": "Leseansicht (Taste {{key}}): die ganze Linie mit Kommentaren und Varianten. Das Lernen wartet so lange.",
     "resumeLearning": "Weiter lernen",
     "branches": "Züge an dieser Stelle",
     "branchBack": "Zurück zu dieser Verzweigung",
@@ -138,27 +136,30 @@
     "hint": "Tipp",
     "hintArrow": "Pfeil zeigen",
     "hintPlay": "Zug ausspielen",
-    "hintTip": "Tipp (Taste H): zuerst die Figur, dann der Pfeil, dann der Zug. Ein Tipp ist kein Fehler, aber die Linie steigt keine Stufe auf.",
+    "hintTip": "Tipp (Taste {{key}}): zuerst die Figur, dann der Pfeil, dann der Zug. Ein Tipp ist kein Fehler, aber die Linie steigt keine Stufe auf.",
     "hintsCount": "{{n}} Tipps benutzt",
     "hintsCountOne": "1 Tipp benutzt",
     "skipLine": "Linie überspringen",
-    "skipLineTip": "Linie überspringen (Taste S): ohne Bewertung zur nächsten Linie — ein schon gemachter Fehler zählt trotzdem.",
+    "skipLineTip": "Linie überspringen (Taste {{key}}): ohne Bewertung zur nächsten Linie — ein schon gemachter Fehler zählt trotzdem.",
     "pauseLine": "Linie pausieren",
-    "pauseLineTip": "Linie pausieren (Taste P): sie kommt nicht mehr, bis du sie in der Linienliste fortsetzt — ohne Bewertung, ein schon gemachter Fehler zählt trotzdem.",
+    "pauseLineTip": "Linie pausieren (Taste {{key}}): sie kommt nicht mehr, bis du sie in der Linienliste fortsetzt — ohne Bewertung, ein schon gemachter Fehler zählt trotzdem.",
     "showComments": "Kommentare zeigen",
-    "showCommentsTip": "Kommentare zeigen (Taste K): der Kommentar der letzten Züge erscheint während des Spiels neben dem Brett, ohne anzuhalten. Pfeile und Felder aus den Kommentaren kommen erst am Linienende.",
+    "showCommentsTip": "Kommentare zeigen (Taste {{key}}): der Kommentar der letzten Züge erscheint während des Spiels neben dem Brett, ohne anzuhalten. Pfeile und Felder aus den Kommentaren kommen erst am Linienende.",
     "linePaused": "Linie pausiert — in der Linienliste wieder fortsetzen",
     "pausedNote": "Diese Linie ist pausiert — sie erscheint nur, weil du sie ausgewählt hast.",
     "reviewNav": "Durch die Linie klicken",
     "reviewEngine": "Engine",
-    "reviewEngineTip": "Engine an/aus (wie im Analysebrett) — merkt sich dieses Gerät (Taste E)",
+    "reviewEngineTip": "Engine an/aus (wie im Analysebrett) — merkt sich dieses Gerät",
     "openInAnalysis": "Im Analysebrett öffnen",
     "reviewKeys": "← → durch die Linie, Pos1/Ende springen; Leertaste/Enter = nächste Linie",
     "openOnChessable": "Diese Linie auf Chessable öffnen",
     "evalBetter": "Laut Engine ist dein Zug um {{delta}} Bauern besser als der Repertoirezug.",
     "evalUnavailable": "Für diesen Zug liegt keine Engine-Bewertung vor.",
     "lineNew": "(neu)",
-    "lineNewTip": "Diese Linie hast du noch nie trainiert — weder hier noch auf Chessable."
+    "lineNewTip": "Diese Linie hast du noch nie trainiert — weder hier noch auf Chessable.",
+    "tapToContinueKeys": "Weiter… (tippen oder {{advance}} zum Überspringen)",
+    "pressToContinueKeys": "Aufs Brett tippen oder {{advance}} zum Fortfahren",
+    "reviewKeysKeys": "{{previous}} / {{next}} durch die Linie, {{first}} / {{last}} springen; {{advance}} = nächste Linie"
   },
   "srConfig": {
     "title": "Übungszyklen",
@@ -917,8 +918,6 @@
     "commentNone": "Kein Kommentar zu diesem Zug.",
     "gameLabel": "Partie",
     "nav": {
-      "keyHome": "Pos1",
-      "keyEnd": "Ende",
       "first": "Erster Zug",
       "previous": "Vorheriger Zug",
       "next": "Nächster Zug",
@@ -2746,7 +2745,8 @@
       "browseLines": "Linien durchsehen",
       "markedButton": "Markierte",
       "markedTooltip": "Nur die von dir als Flashcards markierten Linien",
-      "markedMenu": "Flashcards (markierte Linien)"
+      "markedMenu": "Flashcards (markierte Linien)",
+      "digitalHintKeys": "Karte anklicken (oder {{advance}}) zum Umdrehen; {{previous}} / {{next}} blättern durch den Stapel."
     },
     "calcPoints": "{{score}} Punkte",
     "calculate": "Kalkulieren",
@@ -4564,7 +4564,7 @@
       "shown": "Besser war {{san}}.",
       "cost": "{{san}} kostete {{percent}} Prozentpunkte Gewinnchance.",
       "retry": "Nochmal",
-      "retryKey": "Nochmal (Leertaste)",
+      "retryKey": "Nochmal ({{key}})",
       "show": "Lösung zeigen",
       "skip": "Überspringen",
       "finish": "Abschließen",
@@ -4949,8 +4949,8 @@
       "deleteFailed": "Der Eintrag konnte nicht gelöscht werden."
     },
     "star": {
-      "add": "Stellung mit Stern markieren (*)",
-      "remove": "Stern entfernen (*)",
+      "add": "Stellung mit Stern markieren ({{key}})",
+      "remove": "Stern entfernen ({{key}})",
       "start": "Start",
       "jumps": "Markierte Stellungen"
     },
@@ -7138,7 +7138,8 @@
     "arrowHint": "Pfeiltasten ← → blättern durch die Züge. Steht der Cursor im Zugfeld, klick vorher aufs Brett.",
     "generated": "generiert",
     "generatedHint": "Vorschlag der Lückensuche — gehört erst zur Partie, wenn du ihn bestätigst.",
-    "showGenerated": "Vorschläge anzeigen ({{count}})"
+    "showGenerated": "Vorschläge anzeigen ({{count}})",
+    "arrowHintKeys": "{{previous}} und {{next}} blättern durch die Züge. Steht der Cursor im Zugfeld, klick vorher aufs Brett."
   },
   "scoresheet": {
     "title": "Partieformular einlesen",
@@ -8542,7 +8543,7 @@
     "page": "Seite {{n}}",
     "photosLabel": "Foto dieser Seite",
     "photo": "Foto {{n}}",
-    "viewKey": "Taste F wechselt das Foto",
+    "viewKey": "Taste {{key}} wechselt das Foto",
     "viewMapped": "Stelle aus dem anderen Foto übertragen",
     "viewRough": "Ungefähre Gegend — auf diesem Foto ist der Zug nicht markiert",
     "photoAlt": "Foto des Partieformulars",
@@ -9425,6 +9426,19 @@
       "ArrowRight": "Pfeil rechts",
       "ArrowUp": "Pfeil hoch",
       "ArrowDown": "Pfeil runter"
-    }
+    },
+    "how": "Klick auf eine Taste und drück eine neue.",
+    "press": "Neue Taste drücken, Esc bricht ab",
+    "change": "Taste ändern",
+    "reset": "Zurück zur Vorgabe: {{key}}",
+    "resetAll": "Alle zurücksetzen",
+    "resetAllAsk": "Alle Tasten auf die Vorgabe zurücksetzen?",
+    "doSwap": "Tauschen",
+    "doTake": "Übernehmen",
+    "swap": "{{key}} gehört zu „{{action}}“. Beim Tauschen bekommt „{{action}}“ dafür {{gets}}.",
+    "extra": "{{key}} gilt auch für „{{action}}“. Dort bleibt dann {{gets}}.",
+    "blocked": "{{key}} gehört zu „{{action}}“. Gib dieser Aktion zuerst eine andere Taste.",
+    "unusable": "Diese Taste geht nicht. Möglich sind Buchstaben, Ziffern, Zeichen, Leertaste, Enter, Pfeile, Pos1, Ende, Bild↑ und Bild↓, ohne Strg und Alt.",
+    "noKey": "keine Taste"
   }
 }

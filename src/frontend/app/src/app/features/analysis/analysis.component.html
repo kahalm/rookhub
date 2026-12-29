@@ -144,7 +144,7 @@
             <!-- Ohne Engine kein Stern (0.859.0, Wunsch 2026-10-27: „braucht man in dem Modus nicht, gibt ja das +"). -->
             @if (!study) {
               <button mat-icon-button class="star-btn" [class.on]="!!currentNode.starred" (click)="toggleStar()"
-                      [appIconLabel]="(currentNode.starred ? 'analysis.star.remove' : 'analysis.star.add') | translate">
+                      [appIconLabel]="(currentNode.starred ? 'analysis.star.remove' : 'analysis.star.add') | translate: { key: 'star' | shortcutKey }">
                 <mat-icon>{{ currentNode.starred ? 'star' : 'star_border' }}</mat-icon>
               </button>
             }

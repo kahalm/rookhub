@@ -47,8 +47,8 @@ import { openBookRef } from './book-share-ref';
 import { WeeklyService } from '../weekly/weekly.service';
 import { SolveMode, SolveModeService } from '../../core/solve-mode.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { AdvanceKey, isBoardHotkey, isSpaceInEmptyMoveInput, isSpaceKey } from '../../shared/keyboard.util';
-import { ShortcutId, shortcutOf } from '../../shared/shortcuts/shortcuts';
+import { AdvanceKey, isBoardHotkey, isSpaceInEmptyMoveInput } from '../../shared/keyboard.util';
+import { ShortcutId, isFirstKey, shortcutOf } from '../../shared/shortcuts/shortcuts';
 import { BookEndState, BookModeHost, BookModeStrategy } from './book-mode-host';
 import { BookCourseMode } from './book-course-mode';
 import { BookContextCardComponent } from './book-context-card.component';
@@ -1021,16 +1021,16 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
 
   @HostListener('window:keydown', ['$event'])
   onKeyDown(e: KeyboardEvent): void {
-    const advance = isSpaceKey(e) || e.key === 'Enter';
+    const advance = shortcutOf(e) === 'advance', first = isFirstKey(e, 'advance');
     if (advance && this.advanceKey.isRepeat(e)) return;
     // Quiz: keine Pfeiltasten (zeigten die Lösung), Leertaste = weiter erst nach der Antwort; Enter bleibt den Knöpfen.
     if (this.state === 'QUIZ') {
-      if (this.quizCtl.answered && isSpaceKey(e) && isBoardHotkey(e)) this.advanceKey.press(e, () => this.advanceKeyAction());
+      if (this.quizCtl.answered && first && isBoardHotkey(e)) this.advanceKey.press(e, () => this.advanceKeyAction());
       return;
     }
     if (!advance && isBoardHotkey(e) && this.comments.key(shortcutOf(e))) { e.preventDefault(); return; }
     // Rest nach dem „✔“ (gewertet): nur die Leertaste = „Nächstes Puzzle“; Enter bleibt Knöpfen und Zug-Eingabe.
-    const rest = this.restPhase && this.restScored && isSpaceKey(e);
+    const rest = this.restPhase && this.restScored && first;
     if (!rest && this.state !== 'SOLVED' && this.state !== 'FAILED' && !this.reviewMode) return;
     // Auch nicht im offenen Einstellungsdialog/Menue: Enter auf einer Auswahl luede sonst das naechste Puzzle.
     if (!isBoardHotkey(e) && !isSpaceInEmptyMoveInput(e)) return;

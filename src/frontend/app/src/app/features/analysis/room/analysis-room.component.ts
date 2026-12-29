@@ -20,7 +20,7 @@ import { AuthService } from '../../../core/auth.service';
 import { SnackbarService } from '../../../core/snackbar.service';
 import { apiErrorText } from '../../../core/api-error';
 import { isBoardHotkey } from '../../../shared/keyboard.util';
-import { ShortcutId, available } from '../../../shared/shortcuts/shortcuts';
+import { ShortcutId, available, isShortcut, shortcutOf } from '../../../shared/shortcuts/shortcuts';
 import { fullscreenSupported } from '../../../shared/fullscreen/fullscreen.util';
 import { IconLabelDirective } from '../../../shared/icon-label/icon-label.directive';
 import { HelpHintComponent } from '../../../shared/help-hint/help-hint.component';
@@ -1003,9 +1003,10 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
   @HostListener('window:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {
     if (!isBoardHotkey(e) || !this.loaded) return;
-    if (e.key === 'ArrowLeft') { e.preventDefault(); this.prev(); }
-    else if (e.key === 'ArrowRight') { e.preventDefault(); this.next(); }
-    else if ((e.key === 'p' || e.key === 'P') && !e.shiftKey && (this.state.drives || this.state.privateTry)) {
+    const id = shortcutOf(e);
+    if (id === 'previous') { e.preventDefault(); this.prev(); }
+    else if (id === 'next') { e.preventDefault(); this.next(); }
+    else if (isShortcut(e, 'privateTry') && (this.state.drives || this.state.privateTry)) {
       e.preventDefault();
       this.setPrivate(!this.state.privateTry);
     }

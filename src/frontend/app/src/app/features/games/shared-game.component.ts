@@ -46,7 +46,7 @@ import { GameActionsService } from './game-actions.service';
 import { SimilarGamesComponent } from './similar-games.component';
 import { GameRecapComponent } from './game-recap.component';
 import { isBoardHotkey } from '../../shared/keyboard.util';
-import { ShortcutId, available } from '../../shared/shortcuts/shortcuts';
+import { ShortcutId, available, isFirstKey, shortcutOf } from '../../shared/shortcuts/shortcuts';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { SHARED_GAME_STYLES } from './shared-game.styles';
 import { gameSourceLabel } from './game-source';
@@ -744,10 +744,11 @@ export class SharedGameComponent implements OnInit, DoCheck {
 
   /** ← / → in einer eigenen Variante; `true`, wenn die Taste dort etwas getan hat (oder am Variantenende nichts tun darf). */
   private stepVariation(event: KeyboardEvent, session: LiveEngineSession, baseFen: string): boolean {
-    if (event.key === 'ArrowLeft' && session.variation().length) {
+    const id = shortcutOf(event);
+    if (id === 'previous' && session.variation().length) {
       event.preventDefault(); session.undo(baseFen); return true;
     }
-    if (event.key === 'ArrowRight' && (session.canRedo() || session.variation().length)) {
+    if (id === 'next' && (session.canRedo() || session.variation().length)) {
       event.preventDefault(); session.redo(baseFen); return true;
     }
     return false;
@@ -769,7 +770,7 @@ export class SharedGameComponent implements OnInit, DoCheck {
     if (t) {
       // Leertaste nach der Lösung (gefunden oder gezeigt) = nächste Aufgabe (seit 0.526.2). Der Fokus geht vorher
       // vom Knopf weg — sonst löste die Leertaste den zuletzt geklickten Knopf beim Loslassen ein zweites Mal aus.
-      if (event.key === ' ' && (t.phase() === 'right' || t.phase() === 'shown')) {
+      if (isFirstKey(event, 'advance') && (t.phase() === 'right' || t.phase() === 'shown')) {
         event.preventDefault();
         (document.activeElement as HTMLElement | null)?.blur?.();
         t.next();
@@ -780,10 +781,11 @@ export class SharedGameComponent implements OnInit, DoCheck {
       return;
     }
     // Esc: aus einer Variante (Engine-Linie oder eigene Züge) zurück an den Partiezug (1.107.0).
-    if (event.key === 'Escape' && this.inVariation()) { event.preventDefault(); this.backToGame(); return; }
+    const id = shortcutOf(event);
+    if (id === 'out' && this.inVariation()) { event.preventDefault(); this.backToGame(); return; }
     // In der eigenen Nebenvariante laufen ← und → durch sie (← zurück, → wieder vor); an ihrem Anfang blättert ←
     // wie gewohnt in der Partie.
-    if (event.key === 'ArrowLeft') { event.preventDefault(); this.navPrev(); }
-    else if (event.key === 'ArrowRight') { event.preventDefault(); this.navNext(); }
+    if (id === 'previous') { event.preventDefault(); this.navPrev(); }
+    else if (id === 'next') { event.preventDefault(); this.navNext(); }
   }
 }

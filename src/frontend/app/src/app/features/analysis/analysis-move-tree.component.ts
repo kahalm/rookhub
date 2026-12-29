@@ -13,6 +13,7 @@ import { SanPipe } from '../../shared/chess/san.pipe';
 import { AnalysisNode, MoveRow, MoveTableItem, VariationBlock, buildMoveTable, isMainline } from './analysis-tree';
 import { localizeSan, localizeSanText } from '../../shared/chess/keyboard-move.util';
 import { figurineNotation, spokenNotation } from '../../shared/chess/san-notation';
+import { ShortcutKeyPipe } from '../../shared/shortcuts/shortcut-key.pipe';
 
 export type MoveTreeAction = 'star' | 'promote' | 'mainline' | 'delete';
 
@@ -37,7 +38,7 @@ const LONG_PRESS_SLOP_PX = 10;
   selector: 'app-analysis-move-tree',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, MatMenuModule, MatIconModule, TranslatePipe, SanPipe],
+  imports: [NgTemplateOutlet, MatMenuModule, MatIconModule, TranslatePipe, ShortcutKeyPipe, SanPipe],
   template: `
     <!-- F2-012: Züge per Tab erreichbar (roving: der aktuelle Zug trägt tabindex 0), Enter/Leertaste wählt, Kontextmenü-Taste
          bzw. Umschalt+F10 öffnet die Varianten-Aktionen. -->
@@ -136,7 +137,7 @@ const LONG_PRESS_SLOP_PX = 10;
         @if (canStar()) {
           <button mat-menu-item type="button" (click)="act('star', n)">
             <mat-icon>{{ n.starred ? 'star' : 'star_border' }}</mat-icon>
-            {{ (n.starred ? 'analysis.star.remove' : 'analysis.star.add') | translate }}
+            {{ (n.starred ? 'analysis.star.remove' : 'analysis.star.add') | translate: { key: 'star' | shortcutKey } }}
           </button>
         }
         @if (!onMainline(n)) {
