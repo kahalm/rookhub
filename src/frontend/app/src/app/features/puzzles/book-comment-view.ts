@@ -7,6 +7,7 @@ import { CommentBlockCache } from './line-step.util';
 import { CommentDialogComponent, commentLength, LONG_COMMENT_CHARS } from './comment-dialog.component';
 import { displayComment as computeDisplayComment, buildCommentLines, MoveComments } from './book-comment.util';
 import { stripSolution } from '../../shared/course-text';
+import { commentKey } from '../../shared/reading/comment-keys';
 
 /** Brett-Vorschau einer angeklickten Kommentar-Variante (überlagert boardFen/lastMove). */
 export interface VariationPreview {
@@ -137,9 +138,22 @@ export class BookCommentView {
   /** Spielt die angeklickte Variante bis zu diesem Zug als Brett-Vorschau (view-only). */
   previewMove(seg: CommentSegment): void {
     if (!seg.fen || !seg.from || !seg.to) return;
+    this.picked = seg;
     this.h.variationPreview = {
       fen: seg.fen, lastMove: [seg.from as Key, seg.to as Key], ...(seg.threat ? { threat: true } : {}),
     };
+  }
+
+  private picked: CommentSegment | null = null;
+  /** Der Kommentarzug, dessen Stellung auf dem Brett steht. */
+  get activeMove(): CommentSegment | null { return this.h.variationPreview ? this.picked : null; }
+
+  /** Variantentasten; `false` = die Taste bleibt der Seite. */
+  key(key: string): boolean {
+    const move = commentKey(key, this.blocks, this.activeMove);
+    if (move === undefined) return false;
+    if (move) this.previewMove(move); else this.exitPreview();
+    return true;
   }
 
   /** Vorschau beenden → zurück zur Puzzle-/Review-Stellung. */

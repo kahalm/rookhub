@@ -1021,6 +1021,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
       if (this.quizCtl.answered && isSpaceKey(e) && isBoardHotkey(e)) this.advanceKey.press(e, () => this.advanceKeyAction());
       return;
     }
+    if (!advance && isBoardHotkey(e) && this.comments.key(e.key)) { e.preventDefault(); return; }
     // Rest nach dem „✔“ (gewertet): nur die Leertaste = „Nächstes Puzzle“; Enter bleibt Knöpfen und Zug-Eingabe.
     const rest = this.restPhase && this.restScored && isSpaceKey(e);
     if (!rest && this.state !== 'SOLVED' && this.state !== 'FAILED' && !this.reviewMode) return;

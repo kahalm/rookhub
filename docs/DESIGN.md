@@ -1913,7 +1913,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   ohne Pfeil. Ein Zug bleibt immer „Spiele ich“.
 - **Ruhezone im Lesetext** (`calm-scroll.ts`, #88): Zug und Kommentar sind ein Block. Der Text steht still, solange der Block ganz zu sehen ist; sonst rückt er einmal,
   bis er etwa in der Mitte steht (höher als das Feld: er beginnt oben). Nie bei jedem Schritt scrollen, nie einen Kommentar unten abschneiden.
-- **Tasten in Varianten** (überall, wo ein Lesetext steht: Trainer, Leseansicht, Vergleich unter „Entscheidungen“, geteilte Linien; `reading-keys.ts`): ↓ in die erste und zur nächsten Variante, ↑ zur vorigen und hinaus, ←/→ bleiben in der Variante, Esc zurück.
+- **Tasten in Varianten** (überall, wo ein Lesetext steht: Trainer, Leseansicht, Vergleich unter „Entscheidungen“, geteilte Linien; `reading-keys.ts`; ebenso Kursansicht und Puzzle-Kommentare, `comment-keys.ts`): ↓ in die erste und zur nächsten Variante, ↑ zur vorigen und hinaus, ←/→ bleiben in der Variante, Esc zurück.
 - **Repertoire-Trainer, Stellung im Baum** (#88): `account_tree` in der Leiste unter dem Brett (Taste B) öffnet die gezeigte Stellung in einem neuen Tab im
   Gesamtbaum, nur mit diesem Repertoire; das Lernen bleibt stehen. Beim Abfragen erst bei fertiger Linie.
 - **Tastenkürzel im Repertoire-Trainer**: Jeder Knopf mit Taste nennt sie im Tooltip („Mausrutscher (Taste M)“) und in `aria-keyshortcuts`;

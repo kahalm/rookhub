@@ -333,6 +333,27 @@ describe('CourseBrowseComponent', () => {
     });
   });
 
+  it('Tasten: ↓/→/Esc gehen durch die Varianten im Kommentar, Bild↓ wechselt immer die Linie, ↓ nur ohne Variante', () => {
+    const comp = build([line({ id: 1, moveComments: { '-1': 'Instead 1.d4 is also good, or 1.c4 e5.' } }), line({ id: 2 }), line({ id: 3 })]);
+    const press = (key: string) => comp.onKeyDown(new KeyboardEvent('keydown', { key, cancelable: true }));
+    press('ArrowDown');
+    expect([comp.selected?.id, comp.variationPreview?.lastMove]).toEqual([1, ['d2', 'd4']] as never);
+    press('ArrowDown');
+    expect(comp.variationPreview?.lastMove).toEqual(['c2', 'c4']);
+    press('ArrowRight');
+    expect(comp.variationPreview?.lastMove).toEqual(['e7', 'e5']);
+    press('Escape');
+    expect([comp.variationPreview, comp.plyIndex]).toEqual([null, 0]);
+    press('End');
+    expect(comp.plyIndex).toBe(2);
+    press('PageDown');
+    expect(comp.selected?.id).toBe(2);
+    press('ArrowDown');
+    expect(comp.selected?.id).toBe(3);
+    press('PageUp');
+    expect(comp.selected?.id).toBe(2);
+  });
+
   // Codereview 2026-09-29 (F3-015): Pfeil runter im offenen Menue „An Aufgabenblatt" waehlte das Ziel UND sprang zur
   // naechsten Linie — Enter schickte dann die Stellung einer ANDEREN Linie aufs Blatt.
   it('arrow keys inside an open menu move the menu selection, not the line', () => {

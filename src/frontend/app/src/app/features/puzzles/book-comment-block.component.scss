@@ -77,7 +77,8 @@
   border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
   border-radius: 4px; padding: 0 4px; margin: 0 1px; white-space: nowrap;
 }
-.ctx-comment .cmt-move:hover { background: color-mix(in srgb, currentColor 22%, transparent); }
+.ctx-comment .cmt-move.active { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
+.ctx-comment .cmt-move:not(.active):hover { background: color-mix(in srgb, currentColor 22%, transparent); }
 .cmt-variation-bar {
   display: flex; align-items: center; gap: 8px; margin-top: 6px;
   font-size: 0.85em; color: color-mix(in srgb, var(--rh-ink) 70%, transparent);
