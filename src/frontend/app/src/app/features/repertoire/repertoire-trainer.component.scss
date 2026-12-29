@@ -210,7 +210,7 @@
     .trainer { padding-top: 42px; }
     --trainer-board: min(100%, calc(100vh - 42px - 14rem - 52px));
     app-reading-view { --reading-board: clamp(300px, calc(100vh - 250px), 640px); }
-    .play { display: flex; align-items: center; gap: 0.75rem; }
+    .play { flex-direction: column; display: flex; align-items: center; gap: 0.75rem; }
     /* Links Verlauf und Kommentar, rechts Aufgabe und Knöpfe — untereinander läge die Aufgabe unter der Falz. */
     .side { contain: none; flex: none; width: 100%; max-height: none; overflow: visible;
       display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1rem; }
