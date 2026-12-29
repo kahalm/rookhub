@@ -32,6 +32,9 @@ dd { margin: 0; }
 @container (max-width: 560px) {
   .inner { display: flex; flex-direction: column; --size: min(100cqw - 20px, 42cqh); }
   .board { flex: none; width: var(--size); margin: 0 auto; padding: 10px 0 0; }
-  .above .board { width: 100%; padding: 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
   .text { flex: 1 1 0; }
 }
+/* Brett steht in den Reitern: nur Zugleiste und Text, in jeder Breite. */
+.inner.above { display: flex; flex-direction: column; }
+.above .board { flex: none; width: 100%; padding: 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+.above .text { flex: 1 1 0; }

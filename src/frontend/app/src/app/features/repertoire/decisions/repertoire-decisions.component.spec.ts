@@ -111,13 +111,15 @@ describe('Seite „Entscheidungen“', () => {
   it('Handy: Bretter als Reiter, nur die gewählte Karte, und die füllt ihren Platz', async () => {
     spyOn(window, 'matchMedia').and.callFake((q: string) => ({ matches: q === PHONE_QUERY, media: q, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList);
     await open('?at=' + encodeURIComponent(KEY));
-    el().style.width = '390px';
     const cards = all('app-fork-option'), room = el().querySelector<HTMLElement>('.compare')!;
     const shown = () => cards.map(c => getComputedStyle(c).display);
     expect(shown()).toEqual(['block', 'none']);
     // Ohne `display: block` war die Karte ein Inline-Element: halbe Spalte, Fußzeile über dem Text.
-    expect([cards[0].offsetWidth, cards[0].offsetHeight]).toEqual([room.clientWidth, room.clientHeight]);
-    expect(cards[0].querySelector<HTMLElement>('.text')!.offsetWidth).toBeGreaterThan(room.clientWidth - 10);
+    for (const width of [390, 700]) {
+      el().style.width = width + 'px';
+      expect([cards[0].offsetWidth, cards[0].offsetHeight]).withContext(`${width}`).toEqual([room.clientWidth, room.clientHeight]);
+      expect(cards[0].querySelector<HTMLElement>('.text')!.offsetWidth).withContext(`${width}`).toBeGreaterThan(room.clientWidth - 10);
+    }
     expect(getComputedStyle(el().querySelector('.tabs')!).display).toBe('grid');
     all('.tabs button')[1].click();
     harness.detectChanges();
