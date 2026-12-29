@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, HostListener, Optional, DoCheck } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, HostBinding, HostListener, Optional, DoCheck } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -277,7 +277,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   });
   private readonly wideFor = new Map(SECOND_BOARD_WIDTHS.map(w => [w, mediaSignal(`(min-width: ${w}px)`)]));
   /** Fenster breit genug für die Einstellung; dann ist das große Brett etwas kleiner, bei jeder Linie gleich. */
-  get twoBoards(): boolean { return this.learning && !!this.wideFor.get(this.s.learnSettings.secondBoard)?.(); }
+  @HostBinding('class.two-boards') get twoBoards(): boolean { return this.learning && !!this.wideFor.get(this.s.learnSettings.secondBoard)?.(); }
   private secondOf: { line: ParsedGame; any: boolean } | null = null;
   /** Ohne eine einzige Variante in der Linie gehört der Platz dem Text. */
   get second(): SecondBoard {

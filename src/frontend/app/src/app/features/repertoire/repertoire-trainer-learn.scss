@@ -6,6 +6,8 @@
 .learn-head app-line-branches, .only-line { flex: 1; min-width: 0; }
 .only-line { align-self: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .learn-status { flex: none; }
+/* App-Vollbild quer: oben rechts liegen die beiden Vollbild-Knöpfe. */
+@media (min-width: 900px) and (orientation: landscape) { :host-context(.app-fullscreen) .learn-head { padding-right: 68px; } }
 .text-box { box-sizing: border-box; flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 8px 12px; border-top: 1px solid var(--mat-sys-outline-variant); }
 .boards, .text-row { display: contents; }
 .boards.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 8px; }
@@ -13,8 +15,8 @@
 .text-row.two { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(200px, 44%, 360px); border-top: 1px solid var(--mat-sys-outline-variant); }
 .text-row.two .text-box { border: 0; }
 .text-row.two app-variation-board { container-type: size; padding: 8px 12px 0 4px; overflow: hidden auto; }
-/* Platz für Text und zweites Brett: das große gibt etwas ab. */
-@media (min-width: 1100px) { .two-boards { --trainer-board: max(300px, min(820px, calc(100vh - 250px), calc(100vw - 600px))); } }
+/* Mindestens so viel bleibt neben dem großen Brett, wenn dort Text UND zweites Brett stehen. */
+@media (min-width: 1100px) { :host(.two-boards) { --beside: 600px; } }
 .lead { display: flex; flex-wrap: wrap; gap: 0 12px; margin: 0 0 4px; font-size: 0.8125rem; color: var(--mat-sys-on-surface-variant); }
 .portions { flex: none; display: flex; gap: 3px; height: 4px; }
 .portions i { flex: 1; background: var(--mat-sys-outline-variant); }

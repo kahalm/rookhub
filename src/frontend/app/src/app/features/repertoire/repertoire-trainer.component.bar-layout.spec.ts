@@ -175,7 +175,7 @@ describe('RepertoireTrainerComponent App-Vollbild quer', () => {
   let frame: HTMLIFrameElement | undefined;
   afterEach(() => { frame?.remove(); frame = undefined; });
 
-  async function render(width: number, height: number): Promise<{ board: DOMRect; side: DOMRect; overflow: number }> {
+  async function render(width: number, height: number, host = ''): Promise<{ board: DOMRect; side: DOMRect; overflow: number }> {
     frame = document.createElement('iframe');
     frame.style.cssText = `width:${width}px;height:${height}px;border:0`;
     document.body.appendChild(frame);
@@ -187,7 +187,7 @@ describe('RepertoireTrainerComponent App-Vollbild quer', () => {
     doc.write(`<!doctype html><html><head><style>
         :root { --page-max-width: 1240px; } body { margin: 0; } app-puzzle-board { display: block; aspect-ratio: 1; }
         ${css}
-      </style></head><body class="app-fullscreen"><div _nghost-rt><div class="trainer"><div class="play">
+      </style></head><body class="app-fullscreen"><div _nghost-rt class="${host}"><div class="trainer"><div class="play">
         <div class="board-col"><app-puzzle-board></app-puzzle-board><div class="board-nav" style="height:44px"></div></div><div class="side">${'<p>Text der Seitenspalte, der umbrechen darf.</p>'.repeat(4)}</div>
       </div></div></div></body></html>`);
     doc.close();
@@ -207,6 +207,16 @@ describe('RepertoireTrainerComponent App-Vollbild quer', () => {
       expect(side.left).toBeGreaterThanOrEqual(board.right);
       expect(side.width).toBeGreaterThanOrEqual(300);
       expect(side.right).toBeLessThanOrEqual(w);
+      expect(overflow).toBeLessThanOrEqual(0);
+    });
+  }
+
+  // Mit zweitem Brett bleiben 600 px daneben; die Höhe nutzt das große Brett trotzdem aus.
+  for (const [w, h, size] of [[1288, 724, 656], [1920, 1080, 1012], [1280, 960, 680], [2560, 1440, 1372]]) {
+    it(`${w} × ${h} mit zweitem Brett: großes Brett ${size} px`, async () => {
+      const { board, side, overflow } = await render(w, h, 'two-boards');
+      expect(Math.round(board.width)).toBe(size);
+      expect(side.width).toBeGreaterThanOrEqual(560);
       expect(overflow).toBeLessThanOrEqual(0);
     });
   }

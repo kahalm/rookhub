@@ -1,4 +1,4 @@
-<div class="trainer" [class.learning]="learning" [class.two-boards]="twoBoards">
+<div class="trainer" [class.learning]="learning">
   <div class="bar" [class.reading-hide]="reading.isOpen && !learning">
     <!-- Offline führt „Zurück" zur Liste (die Detail-Seite braucht den Server). -->
     <a mat-button class="back" [routerLink]="offlineSession ? ['/repertoires'] : ['/repertoires', repertoireId]"><mat-icon>arrow_back</mat-icon> <span>{{ 'common.back' | translate }}</span></a>

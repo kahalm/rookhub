@@ -352,7 +352,7 @@ describe('RepertoireTrainerComponent Brettgröße (a1)', () => {
   // a1-rk-trainer-brett-hoehe, b1-rk-trainer-brett-1920
   it('neben der Spalte: Brett bis Fensterhöhe − 250 px und 820 px, Leseansicht genauso breit, beides mittig', () => {
     const w = block('@media(min-width:900px){');
-    expect(w).toMatch(/--trainer-board:max\(300px,min\(820px,(calc\()?100vh-250px\)?,(calc\()?100vw-420px\)?\)\)/);
+    expect(w).toMatch(/--trainer-board:max\(300px,min\(820px,(calc\()?100vh-250px\)?,calc\(100vw-var\(--beside,420px\)\)\)\)/);
     expect(css).toMatch(/app-reading-view(\[[^\]]*\])?\{--reading-board:var\(--trainer-board\)/);
     expect(css).toMatch(/\.play(\[[^\]]*\])?,app-reading-view(\[[^\]]*\])?:not\(\.columns\)(\[[^\]]*\])?\{max-width:calc\(var\(--trainer-board\)\+16px\+var\(--trainer-side\)\);margin:0auto/);
   });

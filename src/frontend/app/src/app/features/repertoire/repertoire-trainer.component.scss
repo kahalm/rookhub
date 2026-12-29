@@ -83,7 +83,7 @@
     /* Fester Lernbildschirm: neben dem Brett ist die Seitenspalte genau so hoch wie Brett und Leiste (`contain: size` — ihr Inhalt
      * bestimmt die Höhe nicht mit). Aufgabe und Knöpfe stehen unten fest, nur die Kommentare rollen. */
     @media (min-width: 900px) {
-      :host { --trainer-board: max(300px, min(820px, calc(100vh - 250px), calc(100vw - 420px))); }
+      :host { --trainer-board: max(300px, min(820px, calc(100vh - 250px), calc(100vw - var(--beside, 420px)))); }
       .play, app-reading-view:not(.columns) { max-width: calc(var(--trainer-board) + 16px + var(--trainer-side)); margin: 0 auto; }
       .play { display: grid; grid-template-columns: var(--trainer-board) minmax(0, 1fr); }
       .side { contain: size; contain-intrinsic-height: 420px; display: flex; flex-direction: column; overflow: hidden auto; }
@@ -197,7 +197,7 @@
 @media (min-width: 900px) {
   :host-context(.app-fullscreen) {
     /* 52 px für die Leiste darunter. */
-    --trainer-board: min(calc(100vh - 1rem - 52px), calc(100vw - 360px));
+    --trainer-board: min(calc(100vh - 1rem - 52px), calc(100vw - var(--beside, 360px)));
     .trainer { max-width: none; padding: 0.5rem; }
     .play, app-reading-view:not(.columns) { max-width: none; }
     .side { max-height: calc(100vh - 1rem); overflow-y: auto; max-width: none; }
