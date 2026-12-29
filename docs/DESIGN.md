@@ -654,7 +654,7 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
 
 - **Tasten** (RookHub, #89): Jede Taste hat EINE Bedeutung, sie steht in `shared/shortcuts/shortcuts.ts`; Seiten fragen `shortcutOf(event)` nach der Aktion und
   nennen in `shortcuts()`, was gerade geht. `?` öffnet die Übersicht (720 px): oben „Hier wirksam“, darunter alle nach Gruppen, Tasten als Schild mit 1-px-Rahmen.
-  Im Menü steht „Tastenkürzel“ nur an Geräten mit Maus oder Touchpad. Gleiche Tasten in allen Sprachen, übersetzt wird die Beschreibung.
+  „Tastenkürzel“ steht nur an Geräten mit Maus oder Touchpad: im Menü und über 768 px als Tastatur-Symbol links vom Vollbild-Knopf (nicht in der angedockten Leiste). Gleiche Tasten in allen Sprachen, übersetzt wird die Beschreibung.
 - **Rückfragen** nur über `ConfirmService.ask(…)` (`shared/confirm-dialog/confirm-dialog.component.ts`, 47 Dateien),
   Texteingabe über `PromptService` (`shared/prompt-dialog/`). **Nie `window.confirm`** (unsichtbar im Vollbild,
   abschaltbar, Browsersprache; festgehalten durch `NativeConfirmGuardTests`). Oberflächen ohne Sprachwahl geben
@@ -2737,7 +2737,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 |---|---|---|---|---|
 | 2026-12-28 | offen | RookHub, Repertoire: Seite „Entscheidungen“ mit Vergleich mehrerer eigener Züge, Weg dorthin aus dem Kopf der Repertoire-Seite und aus dem Lernen über `alt_route`, „Nächste Entscheidung“ in der Fußzeile (8.1) | Welchen von mehreren Zügen man spielt, lässt sich nur im direkten Vergleich entscheiden | Entwurf, Wunsch User 28.12. |
 | 2026-12-29 | offen | RookHub, Leseansicht (8.1): aus der Engine-Linie angetippte Züge bleiben als „Eigene Züge“ stehen, ← geht Zug für Zug zurück | Die Züge waren nirgends zu sehen, und ← sprang in der Linie zurück | Wunsch User 29.12. |
-| 2026-12-29 | offen | RookHub: EINE Liste der Tasten (`shared/shortcuts/`), Übersicht mit `?` und im Konto-Menü (5.6); Stern in der Analyse auf `*` statt S | Dieselbe Taste tat je Seite etwas anderes, nirgends stand, welche gelten | Wunsch, #89 |
+| 2026-12-29 | offen | RookHub: EINE Liste der Tasten (`shared/shortcuts/`), Übersicht mit `?`, Tastatur-Symbol in der Kopfleiste und Eintrag im Menü (5.6); Stern in der Analyse auf `*` statt S | Dieselbe Taste tat je Seite etwas anderes, nirgends stand, welche gelten | Wunsch, #89 |
 | 2026-12-29 | offen | RookHub, Repertoire (8.1): Ergänzungen zu jedem Repertoire, Züge aus Lernen und Analyse übernehmen, „Spiele ich / Alternative“ im Gesamtbaum, Zeichen „eigene“ | Eigene Züge festhalten, ohne das Original anzufassen | Konzept, Wunsch User 29.12. |
 | 2026-12-29 | offen | RookHub, Lesetexte (8.1): Tasten in Varianten überall gleich, jetzt auch im Vergleich unter „Entscheidungen“, in Kursansicht und Puzzle-Kommentaren und vor dem Linienwechsel auf geteilten Linien; Linie mit Umschalt+↓/↑, Anfang/Ende auch mit Umschalt+←/→ | Im Vergleich gingen nur ←/→, ein angetippter Zug im Kommentar ließ sich nicht weiterblättern | Wunsch, #88 |
 | 2026-12-29 | offen | RookHub, Lesetext (8.1): Ruhezone statt Scrollen bei jedem Zug, der Kommentar zum gewählten Zug ist immer ganz zu sehen | Kommentare waren unten abgeschnitten, ständiges Rücken stört beim Lesen | Entwurf A, Wunsch User 29.12. |

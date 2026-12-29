@@ -68,6 +68,12 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
         <!-- UI-Entrümpelung Navbar: 3 Icons — Vollbild (oft benutzt), Glocke, Menü.
              Nachrichten + alles andere (auch das Konto) liegen im einen ☰-Menü;
              ungelesene Nachrichten färben das ☰ und tragen ein Badge. -->
+        @if (keyboard) {
+          <button mat-icon-button class="shortcuts-icon" (click)="shortcutsClick.emit()" aria-keyshortcuts="?"
+                  [appIconLabel]="('shortcuts.title' | translate) + ' (?)'">
+            <mat-icon>keyboard</mat-icon>
+          </button>
+        }
         @if (fsSupported) {
           <button mat-icon-button class="fs-wide" (click)="toggleAppFullscreen()"
                   [appIconLabel]="fsLabel">
@@ -253,6 +259,12 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
         @if (can('analysis')) { <a mat-button class="nav-anon" routerLink="/analysis">{{ 'nav.analysis' | translate }}</a> }
         <!-- Auf den Anmelde-/Passwortseiten kein Vollbild (nutzt dort nichts) und unten keine Kopie der Karten-Links
              „Anmelden"/„Konto anlegen" — auf /register standen sonst zwei gleiche Knoepfe (Codereview W5 UX-052). -->
+        @if (keyboard && !onAuthPage) {
+          <button mat-icon-button class="shortcuts-icon" (click)="shortcutsClick.emit()" aria-keyshortcuts="?"
+                  [appIconLabel]="('shortcuts.title' | translate) + ' (?)'">
+            <mat-icon>keyboard</mat-icon>
+          </button>
+        }
         @if (fsSupported && !onAuthPage) {
           <button mat-icon-button class="anon-wide" (click)="toggleAppFullscreen()"
                   [appIconLabel]="fsLabel">
@@ -391,6 +403,8 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
       /* Ausgeloggte Text-Links (Puzzles/Analyse) wandern auf schmalen Schirmen ins ☰-Menü —
          sonst läuft die Toolbar über die Viewport-Breite und die ganze Seite scrollt horizontal. */
       .nav-anon { display: none; }
+      /* Tastenkürzel: im schmalen Fenster nur im ☰. */
+      .shortcuts-icon { display: none; }
     }
     /* Gast-Leiste am Handy: „Konto anlegen" und Vollbild wandern ins ☰ (dort .anon-narrow, breiter ausgeblendet),
        „Anmelden" wird der eine gefuellte Knopf — Tippziele 44px, 8px Abstand, Rand zum Bildschirm. */
@@ -457,6 +471,7 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
     }
     :host-context(body.nav-docked) .logo,
     :host-context(body.nav-docked) .spacer,
+    :host-context(body.nav-docked) .shortcuts-icon,
     :host-context(body.nav-docked) .nav-anon { display: none; }
     /* d9-rk-reader-titel-abgeschnitten: angedockt (E-Book-Leser) unter 1100 px steht für Gäste nur „Anmelden“ in der Leiste,
        „Konto anlegen“ im ☰ wie unter 480 px — die Kopfleiste nahm dem Buchtitel am Tablet sonst ≈ 110 px. */
