@@ -16,7 +16,7 @@
 .text-row.two .text-box { border: 0; }
 .text-row.two app-variation-board { container-type: size; padding: 8px 12px 0 4px; overflow: hidden auto; }
 /* Mindestens so viel bleibt neben dem großen Brett, wenn dort Text UND zweites Brett stehen. */
-@media (min-width: 1100px) { :host(.two-boards) { --beside: 600px; --trainer-page: calc(var(--trainer-board) + var(--trainer-side) + 32px); } }
+@media (min-width: 1100px) { :host(.two-boards) { --beside: 600px; --page-max-width: calc(var(--trainer-board) + var(--trainer-side) + 32px); } }
 /* App-Vollbild hochkant: Text unter dem Brett in eigener Höhe, darunter die Aufgabe. */
 @media (min-width: 900px) and (orientation: portrait) {
   :host-context(.app-fullscreen) .learning .play > .side { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
