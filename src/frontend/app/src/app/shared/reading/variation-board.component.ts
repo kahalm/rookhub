@@ -55,7 +55,8 @@ export type VariationStep = 'first' | 'previous' | 'next' | 'last' | 'down' | 'o
   `,
   styles: [`
     :host { display: block; min-width: 0; }
-    .board { opacity: 0.45; }
+    /* Neben dem Text (dort ist die Spalte ein Größen-Container) bleibt unter dem Brett Platz für Leiste und Zeile. */
+    .board { width: min(100%, max(140px, 100cqh - 100px)); margin: 0 auto; opacity: 0.45; }
     .board.on { opacity: 1; outline: 3px dashed var(--rh-warn); outline-offset: 1px; }
     .none { display: grid; place-items: center; box-sizing: border-box; aspect-ratio: 1; padding: 12px; opacity: 1; border: 1px dashed var(--mat-sys-outline-variant);
       color: var(--mat-sys-on-surface-variant); font-size: 0.875rem; text-align: center; }

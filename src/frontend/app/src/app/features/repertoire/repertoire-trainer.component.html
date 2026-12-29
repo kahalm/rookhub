@@ -247,15 +247,16 @@
     } @else {
     <div class="play" (click)="onPlayClick()">
       <div class="board-col">
-      <div class="boards" [class.pair]="apart && second === 'pair'">
-      <app-puzzle-board
+      @let pair = apart && second === 'pair';
+      <div class="boards" [class.pair]="pair">
+      <app-puzzle-board [allowFullscreen]="!pair"
         [taskKey]="currentLine" [fen]="boardFen" [orientation]="userColorName"
         [turnColor]="boardTurn"
         [dests]="dests" [lastMove]="boardLastMove" [viewOnly]="!isPlayable && !premovable"
         [premovable]="premovable" [reviewShapes]="boardShapes"
         (moveMade)="onMove($event)">
       </app-puzzle-board>
-      @if (apart && second === 'pair') { <app-variation-board compact [view]="variants.view" [flipped]="userColorName === 'black'" (step)="variants.step($event)" /> }
+      @if (pair) { <app-variation-board compact [view]="variants.view" [flipped]="userColorName === 'black'" (step)="variants.step($event)" /> }
       </div>
         <!-- Dieselbe Leiste wie in der Leseansicht. -->
         <div class="board-nav" (click)="$event.stopPropagation()">

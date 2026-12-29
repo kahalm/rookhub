@@ -182,7 +182,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
     :host .boards.pair .board-wrap { width: 100%; }
     .moves-row.two { order: 2; flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(200px, 44%, 360px); border-top: 1px solid var(--mat-sys-outline-variant); }
     :host(.flow) .side .moves-row.two .box { order: 0; border: 0; }
-    .moves-row.two app-variation-board { padding: 8px 12px 0 4px; overflow: hidden auto; }
+    .moves-row.two app-variation-board { container-type: size; padding: 8px 12px 0 4px; overflow: hidden auto; }
 
     /* Andere Aufteilungen (BoardLayoutService). Alles endet am unteren Fensterrand, im hohen Fenster mit dem Brett. */
     :host { --bottom: 138px; }
