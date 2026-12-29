@@ -32,6 +32,8 @@ export interface BookCommentHost {
   readonly displayBookName: string;
   readonly dialog: MatDialog;
   variationPreview: VariationPreview | null;
+  stopCountdown(): void;
+  clearSolutionPlay(): void;
 }
 
 /**
@@ -138,6 +140,9 @@ export class BookCommentView {
   /** Spielt die angeklickte Variante bis zu diesem Zug als Brett-Vorschau (view-only). */
   previewMove(seg: CommentSegment): void {
     if (!seg.fen || !seg.from || !seg.to) return;
+    // Wie beim Blättern: Auto-Weiter und Wiedergabe der Lösung nähmen die Variante sonst gleich wieder weg.
+    this.h.stopCountdown();
+    this.h.clearSolutionPlay();
     this.picked = seg;
     this.h.variationPreview = {
       fen: seg.fen, lastMove: [seg.from as Key, seg.to as Key], ...(seg.threat ? { threat: true } : {}),

@@ -10,7 +10,7 @@ describe('BookCommentView (Zerlegung Z18)', () => {
       state: 'AWAITING_USER_MOVE', reviewMode: false, reviewIndex: 0, moveComment: null, onSolutionPath: true,
       moveIndex: 0, startPly: 0, titleDisplay: 'T', chapterDisplay: 'K', displayBookName: 'B',
       dialog: { open: jasmine.createSpy('open').and.returnValue({ afterClosed: () => of({ fen: 'f', from: 'e2', to: 'e4' }) }) } as any,
-      variationPreview: null,
+      variationPreview: null, stopCountdown: jasmine.createSpy('stopCountdown'), clearSolutionPlay: jasmine.createSpy('clearSolutionPlay'),
       ...over,
     } as BookCommentHost;
   }
@@ -44,6 +44,8 @@ describe('BookCommentView (Zerlegung Z18)', () => {
     const v = new BookCommentView(h);
     v.previewMove({ text: '', move: 'e4', fen: 'x', from: 'e2', to: 'e4' } as any);
     expect(h.variationPreview).toEqual({ fen: 'x', lastMove: ['e2', 'e4'] });
+    expect(h.stopCountdown).withContext('Auto-Weiter hält an').toHaveBeenCalled();
+    expect(h.clearSolutionPlay).toHaveBeenCalled();
     v.exitPreview();
     expect(h.variationPreview).toBeNull();
     v.openDialog();
