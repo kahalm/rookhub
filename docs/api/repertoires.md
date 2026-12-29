@@ -189,7 +189,8 @@ chessable line".
 - **Kapitel zum Lernen** (`LearnChaptersDialogComponent`, `learn-chapters.ts`): Knopf in der Kopfleiste beim Lernen, unter 1120 px im ⋮. Gespeichert sind die
   AUSGELASSENEN Kapitel je Nutzer und Repertoire (`RepertoireTrainingPrefs.SkippedChaptersJson`, auch in der Offline-Kopie): ein neues Kapitel wird
   gelernt. Schnellwahl „Nur/Ohne Quickstarter“, wenn Kapitel so heißen. Gilt nur fürs Lernen; schon Gelerntes wird weiter abgefragt. `?chapter=`, `?line=`,
-  `?position=` und ein Gegner gehen vor. Die Alternativen und ihr Lernstand zählen nur, was gerade gelernt wird (`learnScope`).
+  `?position=` und ein Gegner gehen vor. Die Alternativen und ihr Lernstand zählen nur, was gerade gelernt wird (`learnScope`);
+  eigene Züge von außerhalb (Kapitel ausgelassen, Linie ruht) stehen als `outside` dahinter, Gegnerzüge nicht.
 - **Gleiche Linie in zwei Kapiteln** (Kurzfassung und ausführlich): ein Lernstand, je Sitzung einmal, beim Lernen und beim Abfragen (`uniqueLines`,
   Zugfolge und Farbe). Pausieren gilt deshalb für beide Stellen.
 - **Züge in Kommentaren** (`LineComments`, `app-comment-parts`): zerlegt wie in der Leseansicht (`splitLineComment`); ein Klick zeigt die Stellung über

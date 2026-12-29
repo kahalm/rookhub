@@ -39,6 +39,7 @@
     "playSelf": "Jetzt selbst spielen",
     "showMove": "Zug zeigen",
     "branchLearned": "{{learned}} von {{lines}} gelernt",
+    "branchOutside": "Lernst du gerade nicht · {{learned}} von {{lines}} gelernt",
     "noComment": "Kein Kommentar zu diesem Zug.",
     "learnThisLine": "Diese Linie lernen",
     "resetConfirm": "Trainingsfortschritt für dieses Repertoire zurücksetzen? Alle Spaced-Repetition-Daten werden gelöscht.",
@@ -1503,6 +1504,8 @@
       "saveFailed": "Entscheidung konnte nicht gespeichert werden.",
       "walk": "Durchgehen",
       "takeRecommended": "Empfehlungen übernehmen ({{n}})",
+      "alternative": "Alternative: {{moves}}",
+      "alsoLearning": "Auch im Lernen: {{moves}}",
       "clear": "Alle zurücknehmen",
       "clearConfirm": "Alle Entscheidungen zurücknehmen? Danach lernst du wieder alle Linien.",
       "group": {

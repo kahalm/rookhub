@@ -39,6 +39,7 @@
     "playSelf": "Play it yourself",
     "showMove": "Show move",
     "branchLearned": "{{learned}} of {{lines}} learned",
+    "branchOutside": "Not in your current learning · {{learned}} of {{lines}} learned",
     "noComment": "No comment on this move.",
     "learnThisLine": "Learn this line",
     "resetConfirm": "Reset training progress for this repertoire? All spaced-repetition data will be deleted.",
@@ -1503,6 +1504,8 @@
       "saveFailed": "Decision could not be saved.",
       "walk": "Go through",
       "takeRecommended": "Accept recommendations ({{n}})",
+      "alternative": "Alternative: {{moves}}",
+      "alsoLearning": "Also learning: {{moves}}",
       "clear": "Undo all",
       "clearConfirm": "Undo all decisions? You will learn all lines again.",
       "group": {

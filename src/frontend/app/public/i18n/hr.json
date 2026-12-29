@@ -39,6 +39,7 @@
     "playSelf": "Sada odigraj",
     "showMove": "Prikaži potez",
     "branchLearned": "naučeno {{learned}} od {{lines}}",
+    "branchOutside": "Trenutačno se ne uči · naučeno {{learned}} od {{lines}}",
     "noComment": "Nema komentara uz ovaj potez.",
     "learnThisLine": "Nauči ovu liniju",
     "resetConfirm": "Poništiti napredak treninga za ovaj repertoar? Svi podaci ponavljanog učenja bit će izbrisani.",
@@ -1503,6 +1504,8 @@
       "saveFailed": "Odluka se nije mogla spremiti.",
       "walk": "Prođi redom",
       "takeRecommended": "Prihvati preporuke ({{n}})",
+      "alternative": "Alternativa: {{moves}}",
+      "alsoLearning": "Također učiš: {{moves}}",
       "clear": "Poništi sve",
       "clearConfirm": "Poništiti sve odluke? Nakon toga opet učiš sve linije.",
       "group": {

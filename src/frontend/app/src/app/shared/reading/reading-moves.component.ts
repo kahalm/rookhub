@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, input, linkedSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, TemplateRef, afterNextRender, computed, effect, inject, input, linkedSignal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SanPipe } from '../chess/san.pipe';
@@ -60,7 +60,8 @@ type Piece = { kind: 'move'; index: number; number: boolean } | { kind: 'text'; 
 
     @if (flow()) {
       @for (b of paragraphs(); track $index) {
-        @if (b.moves.length) { <div class="line">@for (p of b.moves; track p.index) { <ng-container *ngTemplateOutlet="mv; context: { id: shownId(), i: p.index, number: p.number }" /> }</div> }
+        @if (b.moves.length) { <div class="line">@for (p of b.moves; track p.index) { <ng-container *ngTemplateOutlet="mv; context: { id: shownId(), i: p.index, number: p.number }" /> }
+          @if (note() && notes()?.has(b.last)) { <ng-container *ngTemplateOutlet="note()!; context: { $implicit: notes()!.get(b.last) }" /> }</div> }
         @if (b.text) { <p class="comment" [class.old]="b.index >= 0 && known()?.[b.index]"><app-comment-text [cursor]="cursor()" [split]="split()" [text]="b.text" [line]="shownId()" [index]="b.index" /></p> }
         @for (id of b.lines; track id) { <ng-container *ngTemplateOutlet="block; context: { id }" /> }
       }
@@ -125,6 +126,9 @@ export class ReadingMovesComponent {
   /** Kommentare stehen im Text. */
   readonly comments = computed(() => this.flow() || this.inText());
   readonly known = input<readonly boolean[] | null>(null);
+  /** Nur mit `flow`: Zusatz direkt hinter einem Zug der Hauptlinie (Index → Wert für die Vorlage). */
+  readonly notes = input<ReadonlyMap<number, unknown> | null>(null);
+  readonly note = input<TemplateRef<{ $implicit: unknown }> | null>(null);
   readonly firstNew = computed(() => this.known()?.indexOf(false) ?? -1);
 
   readonly label = moveLabel;
@@ -135,15 +139,16 @@ export class ReadingMovesComponent {
   readonly shown = computed(() => this.cursor().lines()[this.shownId()]);
   /** Fließtext: Züge am Stück, bis ein Kommentar oder eine Variante dazwischenkommt. */
   readonly paragraphs = computed(() => {
-    const out: { moves: { index: number; number: boolean }[]; text: string; index: number; lines: readonly number[] }[] = [];
-    const start = () => out[out.push({ moves: [], text: '', index: -1, lines: [] }) - 1];
+    const out: { moves: { index: number; number: boolean }[]; text: string; index: number; last: number; lines: readonly number[] }[] = [];
+    const start = () => out[out.push({ moves: [], text: '', index: -1, last: -1, lines: [] }) - 1];
     const { intro, loose, moves } = this.shown();
     if (intro || loose.length) Object.assign(start(), { text: intro, lines: loose });
     let open: (typeof out)[number] | null = null;
     moves.forEach((m, index) => {
       open ??= start();
       open.moves.push({ index, number: !open.moves.length });
-      if (!m.comment && !m.alternatives.length) return;
+      open.last = index;
+      if (!m.comment && !m.alternatives.length && !this.notes()?.has(index)) return;
       Object.assign(open, { text: m.comment, index, lines: m.alternatives });
       open = null;
     });
@@ -229,8 +234,8 @@ export class ReadingMovesComponent {
 function showWithComment(move: HTMLElement): void {
   const box = scrollParentOf(move);
   if (!box) return;
-  const b = box.getBoundingClientRect(), m = move.getBoundingClientRect(), next = move.closest('.line')?.nextElementSibling;
-  const last = move.closest('.line')?.lastElementChild === move && next?.classList.contains('comment') ? next.getBoundingClientRect().bottom : m.bottom;
+  const b = box.getBoundingClientRect(), m = move.getBoundingClientRect(), row = move.closest('.line'), next = row?.nextElementSibling;
+  const last = row && [...row.querySelectorAll('.m')].at(-1) === move && next?.classList.contains('comment') ? next.getBoundingClientRect().bottom : m.bottom;
   const up = m.top - b.top - 8, down = Math.min(last - b.bottom + 8, up);
   if (up < 0 || down > 0) box.scrollTo({ top: box.scrollTop + (up < 0 ? up : down), behavior: 'smooth' });
 }

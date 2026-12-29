@@ -41,3 +41,9 @@ app-reading-view { --reading-phone-board: calc(100dvh - 440px); }
   /* Der Zug steht markiert im Text darüber; vorgelesen wird der Satz weiter. */
   .learning .feedback.learn p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
+/* Weg zum Vergleich mitten im Text: gestrichelt, damit er nicht wie ein Zug der Linie aussieht. */
+.fork-note { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; margin-left: 6px; padding: 0 10px 0 6px; border: 1px dashed var(--mat-sys-outline); border-radius: 14px; color: var(--mat-sys-on-surface-variant); font-size: 0.875rem; text-decoration: none; vertical-align: middle; }
+.fork-note:hover { border-style: solid; color: var(--mat-sys-on-surface); }
+.fork-note:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 1px; }
+.fork-note mat-icon { flex: none; width: 18px; height: 18px; font-size: 18px; }
+@media (pointer: coarse) { .fork-note { min-height: 40px; border-radius: 20px; } }

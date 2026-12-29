@@ -640,6 +640,23 @@ describe('RepertoireTrainerComponent — Reihenfolge der Linien (0.996.0)', () =
       expect(c.fen.split(' ')[0]).toBe('rnbqk1nr/pppp1ppp/8/2b1p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R');
     });
 
+    it('eigene Alternativen bleiben sichtbar und verlinkt, auch wenn sie ruhen oder ihr Kapitel ausgelassen ist; Gegnerzüge nicht', () => {
+      const pgn = [PGN2, line('Anderer Gegnerzug', '1. e4 c5 2. Nf3 d6 3. d4', 'Anders')].join('\n');
+      const { c } = start(decided('g1f3'), { pgn, config: { ...config('repertoire'), decisions: decided('g1f3'), skippedChapters: ['Anders'] } });
+      expect(white(c)).toBe('Haupt');
+      c.reading.open();
+      const [branch, ...more] = c.branchPath;
+      expect(more).toEqual([]);
+      expect(branch.moves.map(m => [m.san, m.lines, m.outside])).toEqual([['Nf3', 1, false], ['Nc3', 2, true]]);
+      expect(c.forkHere).withContext('Weg zum Vergleich').toBe(KEY2);
+      expect([...c.forkNotes!]).withContext('Link im Text hinter 2.Nf3').toEqual([[2, { key: KEY2, moves: '2.Nc3', also: false }]]);
+      expect([...start(null).c.forkNotes!.values()][0].also).withContext('nichts entschieden').toBeTrue();
+      c.pickBranch(branch.moves[1]);
+      expect(c.peek.line?.headers['White']).toBe('Nur Nc3');
+      c.learnPeeked();
+      expect(white(c)).toBe('Nur Nc3,Haupt');
+    });
+
     it('beim Abfragen gilt dasselbe, ein ausdrücklich gewähltes Kapitel geht vor', () => {
       const states = [['e4', 'e5', 'Nf3', 'Nc6', 'Bb5'], ['e4', 'e5', 'Nc3', 'Bc5', 'Nf3', 'd6', 'Bc4'], ['e4', 'e5', 'Nc3', 'Nc6', 'f4']].map(s => due('A', 1, { lineKey: lineKeyFromSans(s) }));
       const { c } = start(decided('g1f3'), { query: {}, states });

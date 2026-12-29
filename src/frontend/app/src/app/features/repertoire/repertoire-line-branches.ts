@@ -13,6 +13,8 @@ export interface BranchMove {
   learned: number;
   /** Der Zug der gezeigten Linie. */
   current: boolean;
+  /** Gehört gerade nicht zum Lernen: Kapitel ausgelassen, Linie ruht oder ein anderes Kapitel gewählt. */
+  outside: boolean;
   /** Linie zum Ansehen oder Lernen: die gezeigte oder laufende selbst, sonst die erste noch nicht gelernte, sonst die erste. */
   line: ParsedGame;
   /** Halbzug in {@link line}; bei Zugumstellungen ein anderer als in der gezeigten Linie. */
@@ -21,20 +23,30 @@ export interface BranchMove {
 
 export interface LineBranch { ply: number; moves: BranchMove[] }
 
-interface Entry { san: string; lines: { line: ParsedGame; ply: number }[] }
+interface Entry { san: string; outside: boolean; lines: { line: ParsedGame; ply: number }[] }
 
-/** Alle Züge des Repertoires je Farbe und Stellung, auch über Zugumstellungen (#88). */
+/** Alle Züge des Repertoires je Farbe und Stellung, auch über Zugumstellungen (#88). `lines` = was gerade gelernt wird; aus `rest` kommen die
+ *  EIGENEN Alternativen dazu, sonst sähe man nach einer Entscheidung oder Kapitelwahl nicht mehr, dass es sie gibt. Antworten des Gegners
+ *  aus `rest` nur dort, wo ohnehin nichts gelernt wird. */
 export class LineBranches {
   private readonly positions = new Map<string, Map<string, Entry>>();
 
-  constructor(lines: readonly ParsedGame[], colorOf: (line: ParsedGame) => TrainColor, private readonly isLearned: (line: ParsedGame) => boolean) {
+  constructor(lines: readonly ParsedGame[], colorOf: (line: ParsedGame) => TrainColor, private readonly isLearned: (line: ParsedGame) => boolean, rest: readonly ParsedGame[] = []) {
+    this.add(lines, colorOf, () => true, false);
+    const learning = new Set(this.positions.keys()), known = new Set(lines);
+    this.add(rest.filter(l => !known.has(l)), colorOf, (at, own) => own || !learning.has(at), true);
+  }
+
+  private add(lines: readonly ParsedGame[], colorOf: (line: ParsedGame) => TrainColor, wanted: (at: string, own: boolean) => boolean, outside: boolean): void {
     for (const line of lines) {
       const color = colorOf(line);
       line.moves.forEach((m, ply) => {
         const at = positionKey(line, ply, color), key = moveKey(line, ply);
+        if (!wanted(at, line.fens[ply].split(' ')[1] === color)) return;
         const moves = this.positions.get(at) ?? new Map<string, Entry>();
         this.positions.set(at, moves);
-        const entry = moves.get(key) ?? { san: m.san, lines: [] };
+        const entry = moves.get(key) ?? { san: m.san, outside, lines: [] };
+        if (entry.outside !== outside) return;   // gezählt wird nur, was gelernt wird
         moves.set(key, entry);
         if (entry.lines.at(-1)?.line !== line) entry.lines.push({ line, ply });
       });
@@ -57,6 +69,6 @@ export class LineBranches {
   private view(line: ParsedGame, ply: number, current: boolean, e: Entry, running: ParsedGame): BranchMove {
     const open = e.lines.filter(l => !this.isLearned(l.line));
     const target = current ? { line, ply } : e.lines.find(l => l.line === running) ?? open[0] ?? e.lines[0];
-    return { label: prettyMoveLabel(line.fens[0], e.san, ply), san: e.san, lines: e.lines.length, learned: e.lines.length - open.length, current, ...target };
+    return { label: prettyMoveLabel(line.fens[0], e.san, ply), san: e.san, lines: e.lines.length, learned: e.lines.length - open.length, current, outside: e.outside, ...target };
   }
 }

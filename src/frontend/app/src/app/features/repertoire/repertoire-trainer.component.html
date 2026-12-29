@@ -224,7 +224,7 @@
     @if (reading.isOpen) {
     <!-- Leseansicht (#88): nach einer gelernten Linie von selbst, beim Lernen jederzeit auf Zuruf. -->
     <section class="reading">
-      <app-reading-view appReadingEngine [flow]="true" [cursor]="reading.cursor" [flipped]="userColorName === 'black'" [split]="splitComment" [known]="novelty?.known ?? null"
+      <app-reading-view appReadingEngine [notes]="forkNotes" [note]="forkNote" [flow]="true" [cursor]="reading.cursor" [flipped]="userColorName === 'black'" [split]="splitComment" [known]="novelty?.known ?? null"
                         [head]="mode === 'learn' ? learnHead : lineHead" [lead]="mode === 'learn' ? learnLead : null" [foot]="readingFoot" [switches]="readingSwitch" />
       <ng-template #readingFoot>
         <ng-container [ngTemplateOutlet]="portions" />
@@ -279,7 +279,7 @@
           <ng-container [ngTemplateOutlet]="learnHead" />
           <div class="text-box" (click)="$event.stopPropagation()">
             <ng-container [ngTemplateOutlet]="learnLead" />
-            <app-reading-moves [flow]="true" [cursor]="text" [known]="shownNovelty?.known ?? null" [split]="splitComment" />
+            <app-reading-moves [notes]="forkNotes" [note]="forkNote" [flow]="true" [cursor]="text" [known]="shownNovelty?.known ?? null" [split]="splitComment" />
           </div>
           <ng-container [ngTemplateOutlet]="portions" />
         </div>
@@ -503,6 +503,11 @@
     }
   </ng-template>
   <!-- Lernen: eine Zeile mit den Zügen, in denen sich die Linie von anderen unterscheidet. -->
+  <!-- Hinter dem eigenen Zug im Text, wo es andere gibt (#88). -->
+  <ng-template #forkNote let-n>
+    <a class="fork-note" [routerLink]="['/repertoires', repertoireId, 'decisions']" [queryParams]="{ at: n.key, from: 'learn' }" (click)="$event.stopPropagation()"
+       [matTooltip]="'repertoire.decisions.compare' | translate"><mat-icon aria-hidden="true">alt_route</mat-icon>{{ (n.also ? 'repertoire.decisions.alsoLearning' : 'repertoire.decisions.alternative') | translate: { moves: (n.moves | san:'text') } }}</a>
+  </ng-template>
   <ng-template #learnHead>
     <div class="learn-head">
       @if (branchPath.length) { <app-line-branches [path]="branchPath" (pick)="pickBranch($event)" /> }

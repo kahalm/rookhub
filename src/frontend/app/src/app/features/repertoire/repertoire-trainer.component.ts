@@ -43,7 +43,8 @@ import { LearnTextCursor, LineReadings } from './repertoire-trainer-text';
 import { LearnChapter, learnChapters, uniqueLines, withoutChapters } from './learn-chapters';
 import { openLearnChaptersDialog } from './learn-chapters-dialog.component';
 import { linesInChapter } from './repertoire-trainer.util';
-import { DecisionScope, NO_DECISIONS, RepertoireDecisions, forkKey, repertoireForks } from './decisions/repertoire-decisions';
+import { ForkNote, forkNotes } from './decisions/fork-notes';
+import { DecisionScope, Fork, NO_DECISIONS, RepertoireDecisions, forkKey, repertoireForks } from './decisions/repertoire-decisions';
 import { LineBranchesComponent } from './line-branches.component';
 import { TrainerPeek } from './repertoire-trainer-peek';
 import { openTrainOrderDialog } from './train-order-dialog.component';
@@ -207,7 +208,8 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     const ply = this.reading.isOpen ? this.reading.ply - 1 : this.peek.isOpen && !this.peek.inPlace ? this.peek.ply - 1
       : this.canReview ? this.reviewPly - 1 : this.movesInLine.length - 1;
     if (this.branchOf?.line !== line || this.branchOf.ply !== ply) {
-      this.branches ??= new LineBranches(uniqueLines(this.learnScope, l => this.colorOf(l)), l => this.colorOf(l), l => !!this.sr.stateOf(lineKeyOf(l))?.inPool);
+      this.branches ??= new LineBranches(uniqueLines(this.learnScope, l => this.colorOf(l)), l => this.colorOf(l), l => !!this.sr.stateOf(lineKeyOf(l))?.inPool,
+        uniqueLines(this.allLines, l => this.colorOf(l)));
       this.branchOf = { line, ply, path: this.branches.path(line, ply, this.colorOf(line), this.s.currentLine, this.reading.isOpen) };
     }
     return this.branchOf.path;
@@ -922,7 +924,21 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
    *  etwas anderes gewählt (Kapitel, Linie, Stellung, Gegner). */
   private get decided(): DecisionScope | null {
     if (!this.wholeRepertoire || !(Object.keys(this.decisions.choices).length + Object.keys(this.decisions.lines).length)) return null;
-    return this.decidedScope ??= new DecisionScope(repertoireForks(this.allLines, l => this.colorOf(l)), l => this.colorOf(l), this.decisions);
+    return this.decidedScope ??= new DecisionScope([...this.forks.values()], l => this.colorOf(l), this.decisions);
+  }
+
+  private forksOf: ReadonlyMap<string, Fork> | null = null;
+  private get forks(): ReadonlyMap<string, Fork> {
+    return this.forksOf ??= new Map(repertoireForks(this.allLines, l => this.colorOf(l)).map(f => [f.key, f]));
+  }
+
+  private notesOf: { line: ParsedGame; notes: ReadonlyMap<number, ForkNote> } | null = null;
+  /** Beim Lernen im Text hinter dem eigenen Zug: die anderen, die das Repertoire hier hat, mit dem Weg zum Vergleich. */
+  get forkNotes(): ReadonlyMap<number, ForkNote> | null {
+    const line = this.shownLine;
+    if (this.mode !== 'learn' || !line || this.offlineSession) return null;
+    if (this.notesOf?.line !== line) this.notesOf = { line, notes: forkNotes(line, this.colorOf(line), this.forks, this.decisions, new Set(this.learnScope)) };
+    return this.notesOf.notes;
   }
 
   /** Beim Lernen: die Stellung der letzten Verzweigung, wenn dort eigene Züge zur Wahl stehen. */
@@ -1065,6 +1081,8 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     this.branchOf = null;
     this.chaptersOf = null;
     this.decidedScope = undefined;
+    this.forksOf = null;
+    this.notesOf = null;
     this.peek.reset();
     this.reading.reset();
     const now = Date.now();

@@ -25,9 +25,9 @@ import type { BranchMove, LineBranch } from './repertoire-line-branches';
     }
     <span class="nr">{{ number() }}</span>
     @for (m of shown(); track m.label) {
-      <button type="button" class="branch-move" [class.done]="m.learned === m.lines" [class.open]="!m.learned" [attr.aria-current]="m.current ? 'true' : null"
-              [attr.aria-label]="(m.label | san:'text') + ': ' + ('repertoireTrainer.branchLearned' | translate: { learned: m.learned, lines: m.lines })"
-              [matTooltip]="'repertoireTrainer.branchLearned' | translate: { learned: m.learned, lines: m.lines }" (click)="choose(m, $event)">
+      <button type="button" class="branch-move" [class.done]="m.learned === m.lines" [class.open]="!m.learned" [class.outside]="m.outside" [attr.aria-current]="m.current ? 'true' : null"
+              [attr.aria-label]="(m.label | san:'text') + ': ' + (tip(m) | translate: { learned: m.learned, lines: m.lines })"
+              [matTooltip]="tip(m) | translate: { learned: m.learned, lines: m.lines }" (click)="choose(m, $event)">
         <span class="part" [style.--part.%]="100 * m.learned / m.lines" aria-hidden="true">@if (m.learned === m.lines) { <mat-icon>check</mat-icon> }</span>
         <span class="san">{{ m.san | san }}</span>
       </button>
@@ -56,6 +56,8 @@ import type { BranchMove, LineBranch } from './repertoire-line-branches';
     .open .part { border-color: color-mix(in srgb, currentColor 60%, transparent); }
     .done .part { border: 0; background: var(--rh-success); color: var(--mat-sys-surface); }
     .part mat-icon { width: 13px; height: 13px; font-size: 13px; font-weight: 700; }
+    .outside:not([aria-current]) { color: var(--mat-sys-on-surface-variant); font-weight: 400; }
+    .outside .part { border-style: dashed; }
     .more { padding: 0 10px; color: var(--mat-sys-primary); font-weight: 500; }
     @media (pointer: coarse) { button { height: 40px; border-radius: 20px; } }
   `],
@@ -82,5 +84,6 @@ export class LineBranchesComponent {
   });
   readonly hidden = computed(() => this.branch().moves.length - this.shown().length);
 
+  tip(m: BranchMove): string { return 'repertoireTrainer.' + (m.outside ? 'branchOutside' : 'branchLearned'); }
   choose(m: BranchMove, event: Event): void { event.stopPropagation(); this.pick.emit(m); }
 }

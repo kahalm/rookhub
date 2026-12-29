@@ -1877,7 +1877,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 - **Repertoire-Trainer, Verzweigungen in der Kopfzeile** (#88): `app-line-branches` zeigt die echten Züge, nicht Kapitelnamen: erst den Weg
   („2…Sc6 ›“, blass; am PC die letzten drei, am Handy einer), dann die Züge der letzten Verzweigung in der Reihenfolge des
   Repertoires, in der sie auch gelernt werden. Der Kreis davor füllt sich mit dem gelernten
-  Anteil, grün mit Haken = alles; Zahlen stehen nur im Tooltip („5 von 43 gelernt“). Mehr als sechs Züge (Handy vier) sind hinter „+5“
+  Anteil, grün mit Haken = alles; Zahlen stehen nur im Tooltip („5 von 43 gelernt“).
+  Eigene Alternativen, die gerade nicht gelernt werden (Kapitel ausgelassen, Linie ruht), stehen blasser mit gestricheltem Kreis dahinter. Mehr als sechs Züge (Handy vier) sind hinter „+5“
   eingeklappt, der eigene ist immer dabei. Ohne Verzweigung steht dort der Linienname.
 - **Repertoire-Trainer, kurz woanders hinsehen** (#88): Jeder Zug der Zugliste und jede Alternative ist anklickbar und zeigt ihre Stellung; das
   Lernen ruht so lange. Hauptknopf „Weiter lernen“ (Leertaste, Tipp aufs Brett), bei einer Alternative daneben „Diese Linie lernen“. In der
@@ -1893,7 +1894,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 - **Entscheidungen** (Repertoire, `decisions/`): Liste der Stellungen mit mehreren eigenen Zügen (Mini-Brett, Züge mit Zahl der Linien, abgewählte durchgestrichen),
   gruppiert in offen, entschieden, erledigt. „Durchgehen“ ist der Hauptknopf, daneben „Empfehlungen übernehmen (n)“. Der Vergleich füllt das Fenster: je Zug eine Karte mit
   Brett, Kommentar, Zahlen und Linien, unten fest „Das spiele ich“; der empfohlene Zug hat vor der Wahl den gefüllten Knopf. Am Handy stehen alle Bretter als Reiter
-  nebeneinander, darunter der Text des gewählten. Nichts ruht ohne Klick. Beim Lernen führt `alt_route` in der Kopfzeile von der Verzweigung hierher und zurück.
+  nebeneinander, darunter der Text des gewählten. Nichts ruht ohne Klick. Beim Lernen führt ein gestrichelter Link im Text direkt hinter dem Zug hierher („Alternative: 13.Dd3“, ohne Wahl „Auch im Lernen: …“), dazu `alt_route` in der Kopfzeile.
   Einstieg vor dem Training: Rahmenknopf „Entscheidungen“ im Kopf der Repertoire-Seite (Ansicht Linien, am Handy nur das Symbol). In der Fußzeile steht immer
   „Nächste Entscheidung“, nach der Wahl gefüllt; aus dem Lernen zusätzlich „Weiter lernen“ (am Handy nur der Pfeil im Kopf).
 - **Tastenkürzel im Repertoire-Trainer**: Jeder Knopf mit Taste nennt sie im Tooltip („Mausrutscher (Taste M)“) und in `aria-keyshortcuts`;
@@ -2715,7 +2716,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-28 | offen | RookHub, Repertoire: Seite „Entscheidungen“ mit Vergleich mehrerer eigener Züge, Weg dorthin aus dem Kopf der Repertoire-Seite und aus dem Lernen über `alt_route`, „Nächste Entscheidung“ in der Fußzeile (8.1) | Welchen von mehreren Zügen man spielt, lässt sich nur im direkten Vergleich entscheiden | Entwurf, Wunsch User 28.12. |
 | 2026-12-28 | offen | RookHub, Repertoire-Trainer: beim Lernen Knopf „Kapitel zum Lernen“ neben der Reihenfolge, unter 1120 px im ⋮; Dialog mit Schnellwahl, Kästchen je Kapitel und Zahl offener Linien (8.1) | Kurzfassung und ausführliche Kapitel eines Kurses gehören nicht in denselben Lerntopf | Wunsch User 28.12. |
 | 2026-12-28 | offen | RookHub, Repertoire-Trainer (5.6, 8.1): im Dialog „Reihenfolge im Training“ zusätzlich „Bei Gleichstand: Zufällig / Wie im Repertoire“ und „Beim Lernen: Wie beim Abfragen / Wie im Repertoire“; Vorgaben wie bisher | Beim Abfragen sprangen gleich weit trainierte Linien scheinbar wild | Wunsch User 28.12. |
-| 2026-12-28 | offen | RookHub, Repertoire-Trainer (8.1): Alternativen in der Kopfzeile in der Reihenfolge des Repertoires statt nach Zahl der Linien | Nach Zahl sortiert sah es aus, als liefe das Lernen durcheinander | Wunsch User 28.12. |
+| 2026-12-28 | offen | RookHub, Repertoire-Trainer (8.1): Alternativen in der Kopfzeile in der Reihenfolge des Repertoires statt nach Zahl der Linien; nicht gelernte eigene Alternativen blasser dahinter | Nach Zahl sortiert sah es aus, als liefe das Lernen durcheinander | Wunsch User 28.12. |
 | 2026-12-28 | offen | RookHub, Repertoire-Trainer, Lernen (8.1): Kopfzeile mit Weg und Alternativen (Kreis statt Zahl), darunter Züge und Kommentare als ein Lesetext; jede Portion wird erst im eigenen Tempo gelesen, dann gespielt; am Handy fester Rahmen | Mehr Text auf derselben Fläche, die Alternativen gehören zu Kapitel und Linie, Kapitelnamen sagen oft nichts | Entwurf A, Wunsch User 28.12. |
 | 2026-12-27 | 1.226.0 | Turnierseite: geteilte Turniere bekommen eine Vorschaukarte mit Name, Termin, Ort und Bedenkzeit, „Nicht mehr ausgeschrieben“ als rote Marke (8.2) | Der Link zeigte ein leeres Brett, das nichts über das Turnier sagt | TODO G4, Claude |
 | 2026-12-27 | 1.225.0 · Woodpecker | Zyklus mit vertauschten Farben: Schalter am Start, ⋮-Eintrag für jeden zweiten Zyklus, Hinweis in Karte, Tabelle, Kachel und Löser; Kommentar nur zusammen mit der Originalstellung (5.12, 8.1) | Kommentare nennen Felder und Farben der Vorlage, neben dem gespiegelten Brett wären sie falsch | Issue 36 |

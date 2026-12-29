@@ -105,7 +105,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
       @if (!phone() || shownTab() === 'moves') {
         <div class="box moves-box">
           @if (lead(); as before) { <ng-container [ngTemplateOutlet]="before" /> }
-          <app-reading-moves [cursor]="c" [known]="known()" [split]="split()" [flow]="flow()" [inText]="!phone() && inText()" [single]="phone() && !flow()" />
+          <app-reading-moves [notes]="notes()" [note]="note()" [cursor]="c" [known]="known()" [split]="split()" [flow]="flow()" [inText]="!phone() && inText()" [single]="phone() && !flow()" />
         </div>
       }
       @if (phone() && extras(); as more) {
@@ -235,6 +235,9 @@ export class ReadingViewComponent {
 
   /** Je Halbzug der Hauptlinie: schon aus anderen Linien bekannt. Diese stehen blass da, am ersten neuen beginnt die Marke. */
   readonly known = input<readonly boolean[] | null>(null);
+  /** Zusatz hinter Zügen, siehe `ReadingMovesComponent`. */
+  readonly notes = input<ReadonlyMap<number, unknown> | null>(null);
+  readonly note = input<TemplateRef<{ $implicit: unknown }> | null>(null);
 
   readonly engine = signal<ReadingEngine | null>(null);
 

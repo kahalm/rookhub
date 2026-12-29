@@ -1080,6 +1080,8 @@
       "saveFailed": "A döntést nem sikerült menteni.",
       "walk": "Végigmegyek",
       "takeRecommended": "Ajánlások elfogadása ({{n}})",
+      "alternative": "Alternatíva: {{moves}}",
+      "alsoLearning": "Ezt is tanulod: {{moves}}",
       "clear": "Összes visszavonása",
       "clearConfirm": "Visszavonod az összes döntést? Utána újra minden változatot tanulsz.",
       "group": {
@@ -4190,6 +4192,7 @@
     "playSelf": "Játszd le magad",
     "showMove": "Lépés mutatása",
     "branchLearned": "{{lines}}-ből {{learned}} megtanulva",
+    "branchOutside": "Most nem tanulod · {{lines}}-ből {{learned}} megtanulva",
     "noComment": "Ehhez a lépéshez nincs megjegyzés.",
     "learnThisLine": "Ennek a változatnak a tanulása",
     "resetConfirm": "Törlöd a repertoár gyakorlási előrehaladását? Minden ismétlési adat elvész.",
