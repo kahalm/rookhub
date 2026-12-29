@@ -152,6 +152,17 @@ describe('Seite „Entscheidungen“', () => {
     expect([c.fork(), next()]).toEqual([b, null]);
   });
 
+  it('Handy, vom Lernen her: „Nächste Entscheidung“ statt „Weiter lernen“, sonst rutscht sie aus dem Bild', async () => {
+    spyOn(window, 'matchMedia').and.callFake((q: string) => ({ matches: q === PHONE_QUERY, media: q, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList);
+    const c = await open(`?from=learn&at=${encodeURIComponent(KEY)}`);
+    const shown = () => all('.footer .next, .footer a').map(b => b.textContent);
+    expect(shown()).withContext('nichts mehr danach').toEqual(['repertoire.decisions.continueLearning']);
+    spyOn(c, 'next').and.returnValue(c.fork());
+    c.decisions.set({ choices: { [KEY]: 'g1f3' }, lines: {} });
+    harness.detectChanges();
+    expect(shown()).toEqual(['repertoire.decisions.next']);
+  });
+
   it('nur ein Zug je Stellung: Leerzustand', async () => {
     await open('', null, game('a', '1. e4 e5 2. Nf3'));
     expect(el().querySelector('.empty-state')).not.toBeNull();

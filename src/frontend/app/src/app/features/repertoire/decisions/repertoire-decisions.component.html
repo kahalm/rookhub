@@ -31,7 +31,7 @@
     </p>
     @if (choice() !== undefined) { <button mat-button class="undo" [disabled]="saving()" (click)="choose(null)">{{ 'repertoire.decisions.reopen' | translate }}</button> }
     @if (choice() !== '') { <button mat-stroked-button class="all" [disabled]="saving()" (click)="choose('')">{{ 'repertoire.decisions.learnAll' | translate }}</button> }
-    @if (fromLearn()) { <a mat-stroked-button [routerLink]="['/repertoires', repertoireId, 'train']" [queryParams]="{ mode: 'learn' }">{{ 'repertoire.decisions.continueLearning' | translate }}</a> }
+    @if (fromLearn() && !(phone() && next())) { <a mat-stroked-button [routerLink]="['/repertoires', repertoireId, 'train']" [queryParams]="{ mode: 'learn' }">{{ 'repertoire.decisions.continueLearning' | translate }}</a> }
     @if (next(); as n) {
       @if (choice() !== undefined) { <button mat-flat-button color="primary" class="next" (click)="open(n)">{{ 'repertoire.decisions.next' | translate }}</button> }
       @else { <button mat-stroked-button class="next" (click)="open(n)">{{ 'repertoire.decisions.next' | translate }}</button> }

@@ -43,5 +43,8 @@ h2 { margin: 0; font-size: 0.9375rem; font-weight: 500; color: var(--mat-sys-on-
   .row { grid-template-columns: 60px minmax(0, 1fr) auto; gap: 12px; padding: 8px; }
   /* Zu niedrig für die Reiter: Karten untereinander. */
   :host(:not(.phone)) .compare { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 420px; height: auto; }
+  :host(.phone) .compare { height: max(360px, calc(100dvh - 478px)); }
   .footer button, .footer a { flex: 1 1 auto; }
+  .footer .next { order: 1; flex-basis: 100%; }
+  .footer .undo, .footer .all { order: 2; }
 }
