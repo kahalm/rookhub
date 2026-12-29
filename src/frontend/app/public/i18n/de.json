@@ -117,6 +117,7 @@
     }
   },
   "apiErrors": {
+    "line_study_limit": "Du hast schon 5.000 Partien mit eigener Analyse. Diese Analyse wurde nicht gespeichert, gelöscht wurde nichts.",
     "write_target_prep": "Vorbereitungen auf Gegner können kein Schreibziel sein.",
     "repertoire_color": "Dieses Repertoire ist auf die andere Farbe festgelegt und kann hier nicht Schreibziel sein.",
     "not_write_target": "Dieses Repertoire ist nicht (mehr) das Schreibziel für diese Farbe. Bitte das Ziel neu wählen.",

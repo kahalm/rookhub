@@ -117,6 +117,7 @@
     }
   },
   "apiErrors": {
+    "line_study_limit": "Već imaš 5.000 partija s vlastitom analizom. Ova analiza nije spremljena, a ništa nije izbrisano.",
     "write_target_prep": "Pripreme za protivnike ne mogu biti cilj upisa.",
     "repertoire_color": "Ovaj repertoar postavljen je na drugu boju i ovdje ne može biti odredište.",
     "not_write_target": "Ovaj repertoar (više) nije cilj upisa za ovu boju. Ponovno odaberi cilj.",

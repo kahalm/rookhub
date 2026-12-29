@@ -41,7 +41,12 @@ Partie-Analyse läuft im Hintergrund und bleibt dabei verdeckt; EIN Baum je Part
 | POST | `/api/line-studies/{id}/reveal` | Engine einschalten |
 | GET | `/api/line-studies/{id}/evals` | `{ revealed, analyzed, total, nodes[{ index, cp, mate, bestUci, depth }] }` — `nodes` erst nach dem Einschalten |
 
-Höchstens 300 Bäume je Nutzer (älteste fliegen). Kontolöschung räumt ab (`AnalysisDataEraser`). Tests: `LineStudyServiceTests`,
+**Nichts Eigenes wird still gelöscht.** `LineStudy.HasOwnWork` sagt, ob der Baum mehr enthält als die gespielte Partie (Variante,
+angehängte Züge, Stern, Symbol, Kommentar; `LineStudyKey.HasOwnWork`). Von den unberührten Bäumen bleiben je Nutzer die 300 zuletzt
+benutzten. Mit eigener Arbeit sind es höchstens 5.000; darüber lehnt der Server den neuen mit 400 `line_study_limit` ab, statt einen
+alten zu löschen. Bäume von vor der Spalte (`null`) ordnet der Server beim nächsten Anlegen ein (`ResolveOwnWorkAsync`).
+
+Kontolöschung räumt ab (`AnalysisDataEraser`). Tests: `LineStudyServiceTests`,
 Specs `line-study.util`, `line-study-session`, `analyze-choice`.
 
 ## Nachträge 0.856.0 (Rückmeldungen 2026-10-27 nach dem ersten Einsatz)

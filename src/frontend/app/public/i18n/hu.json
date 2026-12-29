@@ -1,5 +1,6 @@
 {
   "apiErrors": {
+    "line_study_limit": "Már 5000 saját elemzéssel rendelkező játszmád van. Ez az elemzés nem lett elmentve, de semmi sem törlődött.",
     "write_target_prep": "Ellenfélre való felkészülés nem lehet írási cél.",
     "repertoire_color": "Ez a repertoár a másik színre van beállítva, ezért itt nem lehet cél.",
     "not_write_target": "Ez a repertoár (már) nem írási cél ennél a színnél. Válaszd ki újra a célt.",

@@ -117,6 +117,7 @@
     }
   },
   "apiErrors": {
+    "line_study_limit": "You already have 5,000 games with your own analysis. This analysis was not saved; nothing was deleted.",
     "write_target_prep": "Opponent preparations cannot be a write target.",
     "repertoire_color": "This repertoire is set to the other color and cannot be the target here.",
     "not_write_target": "This repertoire is not (or no longer) the write target for this colour. Please choose the target again.",

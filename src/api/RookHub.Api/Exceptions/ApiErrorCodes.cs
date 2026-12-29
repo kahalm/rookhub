@@ -104,4 +104,7 @@ public static class ApiErrorCodes
     public const string NotOwnLine = "not_own_line";
     /// <summary>Rückgängig, obwohl das Repertoire seither geändert wurde.</summary>
     public const string ChangedSince = "changed_since";
+
+    /// <summary>Kein Platz für eine weitere Partie mit eigener Analyse (<c>LineStudyService.MaxOwnWorkPerUser</c>).</summary>
+    public const string LineStudyLimit = "line_study_limit";
 }

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Controllers.Engines;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs.Engines;
+using RookHub.Api.Exceptions;
 using RookHub.Api.Models;
 using RookHub.Api.Services.Engines;
 
@@ -106,6 +107,95 @@ public class LineStudyServiceTests : IDisposable
         create.CreateOnly = true;
         Assert.IsType<OkObjectResult>((await controller.Save(create, default)).Result);
         Assert.IsType<ConflictObjectResult>((await controller.Save(create, default)).Result);
+    }
+
+    // ─── Nichts Eigenes still löschen ───────────────────────────────────
+
+    private static SaveLineStudyRequest Untouched(params string[] ucis) => new()
+    {
+        GameKey = LineStudyKey.Of(Start, ucis), StartFen = Start,
+        Tree = new AnalysisTreeDto { N = ucis.Select((u, i) => new AnalysisTreeNodeDto { P = i - 1, U = u, E = "+0.20" }).ToList() },
+    };
+
+    public static TheoryData<string, Action<AnalysisTreeDto>> OwnMarks => new()
+    {
+        { "Variante", t => t.N!.Add(new() { P = 0, U = "c7c5" }) },
+        { "angehängter Zug", t => t.N!.Add(new() { P = 1, U = "g1f3" }) },
+        { "Stern", t => t.N![0].S = true },
+        { "Symbol", t => t.N![0].G = "!" },
+        { "Stellungsbewertung", t => t.N![0].V = "=" },
+        { "Kommentar", t => t.N![1].C = "Plan" },
+        { "Kommentar zur Ausgangsstellung", t => t.C = "Plan" },
+    };
+
+    [Theory]
+    [MemberData(nameof(OwnMarks))]
+    public async Task Save_RecognisesOwnWork(string what, Action<AnalysisTreeDto> mark)
+    {
+        await UserAsync(997220);
+        await _svc.SaveAsync(997220, Untouched("e2e4", "e7e5"));
+        Assert.False((await _db.LineStudies.SingleAsync()).HasOwnWork ?? true, "unberührt");
+
+        var marked = Untouched("e2e4", "e7e5");
+        mark(marked.Tree!);
+        await _svc.SaveAsync(997220, marked);
+
+        Assert.True((await _db.LineStudies.SingleAsync()).HasOwnWork ?? false, what);
+    }
+
+    [Fact]
+    public async Task Save_ManyGames_DropsOnlyTheOldestUntouchedOne()
+    {
+        await UserAsync(997221);
+        var old = DateTime.UtcNow.AddYears(-1);
+        LineStudy Row(int i, bool own) => new() { UserId = 997221, GameKey = $"game:{i}-{own}", StartFen = Start, HasOwnWork = own, UpdatedAt = old.AddMinutes(i) };
+        _db.LineStudies.Add(Row(0, own: true));
+        _db.LineStudies.AddRange(Enumerable.Range(1, LineStudyService.MaxUntouchedPerUser).Select(i => Row(i, own: false)));
+        await _db.SaveChangesAsync();
+
+        await _svc.SaveAsync(997221, Req());                       // eigene Arbeit verdrängt niemanden
+        Assert.Equal(LineStudyService.MaxUntouchedPerUser + 2, await _db.LineStudies.CountAsync());
+
+        await _svc.SaveAsync(997221, Untouched("d2d4"));
+        var keys = await _db.LineStudies.Select(s => s.GameKey).ToListAsync();
+        Assert.Equal(LineStudyService.MaxUntouchedPerUser + 2, keys.Count);
+        Assert.Contains("game:0-True", keys);
+        Assert.DoesNotContain("game:1-False", keys);
+        Assert.Contains("game:2-False", keys);
+    }
+
+    [Fact]
+    public async Task ResolveOwnWork_SortsStudiesFromBeforeTheColumn()
+    {
+        await UserAsync(997223);
+        await _svc.SaveAsync(997223, Untouched("e2e4", "e7e5"));
+        await _svc.SaveAsync(997223, Req());
+        foreach (var s in _db.LineStudies) s.HasOwnWork = null;
+        await _db.SaveChangesAsync();
+
+        await _svc.ResolveOwnWorkAsync(997223);
+
+        Assert.Equal([false, true], await _db.LineStudies.OrderBy(s => s.Id).Select(s => s.HasOwnWork).ToListAsync());
+    }
+
+    [Fact]
+    public async Task Save_OwnWorkLimit_RejectsTheNewOne_AndDeletesNothing()
+    {
+        await UserAsync(997222);
+        var svc = new LineStudyService(_db, new AnalysisJobService(_db)) { OwnWorkLimit = 1 };
+        await svc.SaveAsync(997222, Req());
+        await svc.SaveAsync(997222, Untouched("d2d4"));            // nur ansehen geht weiter
+        var second = Untouched("d2d4");
+        second.Tree!.N![0].C = "Plan";
+
+        var ex = await Assert.ThrowsAsync<DomainValidationException>(() => svc.SaveAsync(997222, second));
+
+        Assert.Equal("line_study_limit", ex.Code);
+        _db.ChangeTracker.Clear();
+        Assert.Equal(2, await _db.LineStudies.CountAsync());
+        var known = Req();
+        known.Tree!.N![0].C = "weiter bearbeitet";
+        Assert.NotNull(await svc.SaveAsync(997222, known));        // vorhandene bleiben änderbar
     }
 
     [Fact]
