@@ -4163,6 +4163,11 @@
     "requestFailed": "A kérés nem sikerült.",
     "pending": "Kérve",
     "open": "Megnyitás",
+    "videoMin": "{{m}} perc",
+    "videoH": "{{h}} ó",
+    "videoHm": "{{h}} ó {{m}} perc",
+    "videos": "{{count}} videó",
+    "videosOne": "1 videó",
     "type": {
       "course": "Tanfolyam",
       "repertoire": "Repertoár"

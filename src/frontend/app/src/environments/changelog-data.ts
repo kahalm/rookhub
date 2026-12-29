@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.228.0', date: '2026-12-29', changes: [
+      {
+        en: 'Catalog: each course and repertoire now shows how much video comes with it, for example “3 h 20 min”. On phones the name gets a line of its own.',
+        de: 'Katalog: Bei jedem Kurs und Repertoire steht jetzt, wie viel Video dabei ist, zum Beispiel „3 h 20 min“. Am Handy steht der Name in einer eigenen Zeile.',
+      },
+    ],
+  },
+  {
     version: '1.227.1', date: '2026-12-27', changes: [
       {
         en: 'Internal: tool for comparing two versions of the move detection in book comments.',

@@ -344,6 +344,11 @@
     "requestFailed": "Zahtjev nije uspio.",
     "pending": "Zatraženo",
     "open": "Otvori",
+    "videoMin": "{{m}} min",
+    "videoH": "{{h}} h",
+    "videoHm": "{{h}} h {{m}} min",
+    "videos": "Videozapisa: {{count}}",
+    "videosOne": "1 videozapis",
     "type": {
       "course": "Tečaj",
       "repertoire": "Repertoar"

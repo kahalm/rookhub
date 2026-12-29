@@ -132,6 +132,14 @@ Init + erstes Mediensegment hashen; der Server rechnet jede Länge bis 16 MiB na
 | GET | `{id}/transcript?t=` | (1.182.0, nur eigene) Transkript als Anhang `….txt` (CRLF), `[AllowAnonymous]` mit Ausweis wie Video |
 | DELETE | `{id}` | eigene Verknüpfung; Datei + `.head` + VTT erst mit der letzten |
 
+## Katalog: wie viel Video ein Kurs mitbringt (1.228.0)
+
+`GET /api/catalog` trägt je Eintrag `videoCount` und `videoSeconds`: Zahl und Gesamtlänge der Videos, die der BESITZER des
+Kurses bzw. Repertoires dazu gesichert hat (`UserVideoCourseTotals`, Zuordnung wie oben über den Dateinamen: Kurs = sein Buch,
+Repertoire = seine Dateien, jeder Kurs einmal). Es sind genau die Videos, die man nach der Freigabe sieht. Hinaus gehen nur diese
+beiden Zahlen — keine Kennung, kein Titel, keine Datei —, und nur an Konten mit Katalog-Freigabe dieses Besitzers. Die Seite
+`/catalog` zeigt daraus „45 min“ bzw. „3 h 20 min“ (auf Minuten gerundet, `videoDuration`), Einträge ohne Video zeigen nichts.
+
 ## Oberfläche (1.180.0, `features/user-videos/`)
 
 - `/my-videos` „Meine Videos“ (`authGuard`, `?v=<id>` öffnet ein Video, `/my-videos/:id` leitet dorthin um): Liste nach

@@ -344,6 +344,11 @@
     "requestFailed": "Anfrage fehlgeschlagen.",
     "pending": "Angefragt",
     "open": "Öffnen",
+    "videoMin": "{{m}} min",
+    "videoH": "{{h}} h",
+    "videoHm": "{{h}} h {{m}} min",
+    "videos": "{{count}} Videos",
+    "videosOne": "1 Video",
     "type": {
       "course": "Kurs",
       "repertoire": "Repertoire"
