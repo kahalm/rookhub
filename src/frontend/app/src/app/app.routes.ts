@@ -43,6 +43,9 @@ export const routes: Routes = [
   // Abweichungs-Trainer (0.892.0): gehört zu keinem einzelnen Repertoire — VOR 'repertoires/:id'; Rechte prüft die API
   // (prep.view bzw. league.view je Gegner-Quelle), daher nur Anmeldung + Menüpunkt wie die Repertoires.
   { path: 'repertoires/deviations', loadComponent: () => import('./features/repertoire/deviations/deviation-trainer.component').then(m => m.DeviationTrainerComponent), canActivate: [authGuard, menuGuard('repertoires')] },
+  // Lernplan über mehrere Repertoires: VOR 'repertoires/:id'
+  { path: 'repertoires/plan', loadComponent: () => import('./features/repertoire/learning-plan/learning-plan.component').then(m => m.LearningPlanComponent), canActivate: [authGuard, menuGuard('repertoires')] },
+  { path: 'repertoires/plan/goal', loadComponent: () => import('./features/repertoire/learning-plan/learning-goal.component').then(m => m.LearningGoalComponent), canActivate: [authGuard, menuGuard('repertoires')] },
   // Gesamtbaum über alle Repertoires: VOR 'repertoires/:id'
   { path: 'repertoires/tree', loadComponent: () => import('./features/repertoire/merged-tree/merged-tree.component').then(m => m.MergedTreeComponent), canActivate: [authGuard, menuGuard('repertoires')], canDeactivate: [unsavedChangesGuard] },
   // „Stellungen üben“ im Gesamtbaum: VOR 'repertoires/:id/train', sonst wäre „tree“ eine Id.

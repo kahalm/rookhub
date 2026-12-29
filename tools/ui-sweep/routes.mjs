@@ -119,6 +119,8 @@ export const ROUTES = [
   r('rookhub', '/friends/{friendId}/revenge', 'user', { main: ['.rev-item', '.rev-container .empty-state'] }),
   r('rookhub', '/repertoires', 'user', { main: ['.repertoire-grid .rep-card', '.repertoire-container .empty-state'] }),
   r('rookhub', '/repertoires/tree', 'user', { label: 'repertoires-merged-tree', main: ['.merged-tree .viewer app-chess-board', '.merged-tree .empty-state'] }),
+  r('rookhub', '/repertoires/plan', 'user', { label: 'repertoires-plan', main: ['app-plan-chart', '.empty-state'] }),
+  r('rookhub', '/repertoires/plan/goal', 'user', { label: 'repertoires-plan-goal', main: ['.form', '.empty-state'] }),
   r('rookhub', '/repertoires/tree/train', 'user', { main: ['.merged-train .play app-chess-board', '.merged-train .summary'] }),
   r('rookhub', '/repertoires/check', 'user', { main: ['.game-check .settings'] }),
   // „Diese Stellen wiederholen“: ohne Prüfergebnis im Speicher führt die Seite zurück zur Prüfung.

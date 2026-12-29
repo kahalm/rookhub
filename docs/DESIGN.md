@@ -2140,6 +2140,11 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 - **Repertoire-Trainer, Leseansicht** (#88): Nach einer gelernten Linie geht `app-reading-view` von selbst auf, beim Lernen jederzeit über den Schalter unter
   dem Brett, beim Abfragen erst bei fertiger Linie (sonst stünde die Lösung da). Bekannte Züge sind wie in der Zugliste des Trainers blass (`known`).
   Der Trainer gibt Kopf, Fuß und Schalter hinein (`head`, `foot`, `switches`); „Im Analysebrett öffnen“ und „Teilen“ sind dort Symbole, am Handy unter Extras.
+- **Lernplan** `/repertoires/plan`: Karten „Heute“, „Diese Woche“, „Auf Kurs?“, darunter der Verlauf und die Ziele; „Weiterlernen“ ist der
+  Hauptknopf. Der Verlauf hat eine Achse und eine Farbe: Stand durchgezogen, Plan grau gestrichelt, Vorhersage gepunktet, dazu Legende, Werte
+  unter dem Zeiger und „Als Tabelle“. Verspätung in `--rh-warn`, voraus oder im Plan in `--rh-success`, immer mit Symbol und Text.
+  „Neues Ziel“ ist eine Seite, kein Dialog: rechts rechnet „Dein Pensum“ bei jeder Eingabe mit, unter 1024 px steht es darunter. Ein
+  Repertoire gehört zu höchstens einem Ziel, vergebene sind gesperrt und sagen warum.
 - **Kapitel zum Lernen** (Repertoire-Trainer): beim Lernen links neben der Reihenfolge ein Rahmenknopf (`bookmark`) mit der geltenden Auswahl
   („Alle Kapitel“, „31 von 40 Kapiteln“), unter 1120 px im ⋮; nur bei mehreren Kapiteln. Ist die Auswahl gelernt und anderswo etwas offen, führt der
   Leerzustand zur Kapitelwahl.
@@ -3181,6 +3186,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-31 | 1.241.0 | RookHub: goldene Linien-Symbole auf den Startseiten-Kacheln und in sieben Leerzuständen (3.5) | Eigener Stil an großen Stellen; klein bleiben Material Icons lesbarer | Iconpack des Users, Wunsch 31.12. |
 | 2026-12-30 | 1.234.0 | RookHub, Gesamtbaum: Bewertungsfeld auch im ausgeglichenen Bereich gefüllt (grau, wie Remis im Balken); dritte Reihenfolge „Bewertung“ (8.1) | Nur mit Rahmen hatte das Feld die Grundfarbe des Designs und hob sich kaum von hell oder dunkel ab; den besten Zug ohne Suchen finden | Nutzerwunsch 30.12. |
 | 2026-12-28 | 1.238.0 | RookHub, Repertoire: Seite „Entscheidungen“ mit Vergleich mehrerer eigener Züge, Weg dorthin aus dem Kopf der Repertoire-Seite und aus dem Lernen über `alt_route`, „Nächste Entscheidung“ in der Fußzeile; der Kopf bricht am Handy um, wenn die Symbolknöpfe nicht in eine Zeile passen (8.1) | Welchen von mehreren Zügen man spielt, lässt sich nur im direkten Vergleich entscheiden | Entwurf, Wunsch User 28.12. |
+| 2026-12-29 | offen | RookHub, neue Seiten „Lernplan“ `/repertoires/plan` und „Neues Ziel“; Verlauf mit einer Farbe: Stand durchgezogen, Plan grau gestrichelt, Vorhersage gepunktet (8.1) | Ein großes Repertoire bis zu einem Tag lernen und sehen, ob das Tempo reicht | #88, Entwurf „Lernen“ |
 | 2026-12-29 | 1.238.0 | RookHub, Leseansicht (8.1): aus der Engine-Linie angetippte Züge bleiben als „Eigene Züge“ stehen, ← geht Zug für Zug zurück | Die Züge waren nirgends zu sehen, und ← sprang in der Linie zurück | Wunsch User 29.12. |
 | 2026-12-29 | 1.238.0 | RookHub, Lesetext (8.1): auf dem zweiten Brett selbst ziehen, Kommentare an Zügen des Kurses und an ausprobierten, gespeichert in den Ergänzungen; das zweite Brett ist auch ohne Variante da; eigene Kommentare auch im Gesamtbaum, dort zu schreiben und überall in einem getönten Feld | Ausprobieren, ohne die Linie zu verlassen, und Eigenes zum Kurs festhalten | Wunsch User 29.12. |
 | 2026-12-29 | 1.238.0 | RookHub, Repertoire (8.1): Ergänzungen zu jedem Repertoire, Züge aus Lernen und Analyse übernehmen, „Spiele ich / Alternative“ im Gesamtbaum, Zeichen „eigene“ | Eigene Züge festhalten, ohne das Original anzufassen | Konzept, Wunsch User 29.12. |

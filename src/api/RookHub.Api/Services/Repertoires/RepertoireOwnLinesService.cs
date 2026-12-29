@@ -334,6 +334,7 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
                 db.RepertoireCardStates.Add(rest = new RepertoireCardState { UserId = user.Key, RepertoireId = repertoireId, CardKey = restKey });
             (rest.ExpectedMove, rest.Level, rest.InPool, rest.Paused) = (best.ExpectedMove, best.Level, best.InPool, best.Paused);
             (rest.Reps, rest.Lapses, rest.IntervalDays, rest.Ease) = (best.Reps, best.Lapses, best.IntervalDays, best.Ease);
+            (rest.StartedAt, rest.LearnedAt, rest.CreatedAt) = (best.StartedAt, best.LearnedAt, best.CreatedAt);
             var due = RepertoireTrainingService.DueFromLastReview(best,
                 RepertoireTrainingService.EffectiveHours(rep.SrIntervalsJson, intervals.GetValueOrDefault(user.Key)));
             (rest.DueAt, rest.LastReviewedAt) = (due > best.DueAt ? due.Value : best.DueAt, best.LastReviewedAt);

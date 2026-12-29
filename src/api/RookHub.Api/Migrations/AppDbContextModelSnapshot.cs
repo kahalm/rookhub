@@ -6708,6 +6708,68 @@ namespace RookHub.Api.Migrations
                     b.ToTable("LeagueViews");
                 });
 
+            modelBuilder.Entity("RookHub.Api.Models.LearningGoal", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateOnly?>("DueDay")
+                        .HasColumnType("date");
+
+                    b.Property<int?>("LinesPerDay")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("StartDay")
+                        .HasColumnType("date");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Weekdays")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("LearningGoals");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.LearningGoalRepertoire", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("GoalId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RepertoireId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GoalId");
+
+                    b.HasIndex("RepertoireId");
+
+                    b.HasIndex("UserId", "RepertoireId")
+                        .IsUnique();
+
+                    b.ToTable("LearningGoalRepertoires");
+                });
+
             modelBuilder.Entity("RookHub.Api.Models.LibraryGame", b =>
                 {
                     b.Property<int>("Id")
@@ -8526,6 +8588,9 @@ namespace RookHub.Api.Migrations
                     b.Property<DateTime?>("LastReviewedAt")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<DateTime?>("LearnedAt")
+                        .HasColumnType("datetime(6)");
+
                     b.Property<int>("Level")
                         .HasColumnType("int");
 
@@ -8537,6 +8602,9 @@ namespace RookHub.Api.Migrations
 
                     b.Property<int>("Reps")
                         .HasColumnType("int");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("datetime(6)");
 
                     b.Property<int>("UserId")
                         .HasColumnType("int");
@@ -13722,6 +13790,36 @@ namespace RookHub.Api.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("RookHub.Api.Models.LearningGoal", b =>
+                {
+                    b.HasOne("RookHub.Api.Models.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.LearningGoalRepertoire", b =>
+                {
+                    b.HasOne("RookHub.Api.Models.LearningGoal", "Goal")
+                        .WithMany("Repertoires")
+                        .HasForeignKey("GoalId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RookHub.Api.Models.Repertoire", "Repertoire")
+                        .WithMany()
+                        .HasForeignKey("RepertoireId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Goal");
+
+                    b.Navigation("Repertoire");
+                });
+
             modelBuilder.Entity("RookHub.Api.Models.LibraryGame", b =>
                 {
                     b.HasOne("RookHub.Api.Models.LibraryGame", null)
@@ -15099,6 +15197,11 @@ namespace RookHub.Api.Migrations
             modelBuilder.Entity("RookHub.Api.Models.LeagueBatchUpload", b =>
                 {
                     b.Navigation("Files");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.LearningGoal", b =>
+                {
+                    b.Navigation("Repertoires");
                 });
 
             modelBuilder.Entity("RookHub.Api.Models.LineStudy", b =>

@@ -61,6 +61,8 @@ describe('app.routes', () => {
     expect(await matchedPath('/repertoires/tree?moves=e4,c5&color=b')).toBe('repertoires/tree');
     expect(await matchedPath('/repertoires/check')).toBe('repertoires/check');
     expect(await matchedPath('/repertoires/check/train')).toBe('repertoires/check/train');
+    expect(await matchedPath('/repertoires/plan')).toBe('repertoires/plan');
+    expect(await matchedPath('/repertoires/plan/goal?id=3')).toBe('repertoires/plan/goal');
   });
 
   it('„Stellungen üben“ im Gesamtbaum fällt nicht in repertoires/:id/train', async () => {

@@ -103,6 +103,22 @@ internal sealed class RepertoirePlanRuleConfiguration : IEntityTypeConfiguration
     }
 }
 
+internal sealed class LearningGoalConfiguration : IEntityTypeConfiguration<LearningGoal>
+{
+    public void Configure(EntityTypeBuilder<LearningGoal> e)
+        => e.HasOne(g => g.User).WithMany().HasForeignKey(g => g.UserId).OnDelete(DeleteBehavior.Cascade);
+}
+
+internal sealed class LearningGoalRepertoireConfiguration : IEntityTypeConfiguration<LearningGoalRepertoire>
+{
+    public void Configure(EntityTypeBuilder<LearningGoalRepertoire> e)
+    {
+        e.HasOne(r => r.Goal).WithMany(g => g.Repertoires).HasForeignKey(r => r.GoalId).OnDelete(DeleteBehavior.Cascade);
+        e.HasOne(r => r.Repertoire).WithMany().HasForeignKey(r => r.RepertoireId).OnDelete(DeleteBehavior.Cascade);
+        e.HasIndex(r => new { r.UserId, r.RepertoireId }).IsUnique();
+    }
+}
+
 internal sealed class RepertoireShareConfiguration : IEntityTypeConfiguration<RepertoireShare>
 {
     public void Configure(EntityTypeBuilder<RepertoireShare> e)

@@ -1,0 +1,37 @@
+:host { display: block; max-width: min(var(--page-max-width), 96vw); margin: 0 auto; padding: 1rem 0 2rem; }
+.header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 1rem; }
+.title { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.header h1 { margin: 0; }
+.header-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px; }
+.card { padding: 16px 20px; margin-bottom: 16px; min-width: 0; }
+.cards .card { margin-bottom: 0; }
+.cards { margin-bottom: 16px; }
+.card h2 { margin: 0 0 8px; font-size: 1.1rem; font-weight: 600; }
+.card p { margin: 0 0 8px; }
+.big { font-size: 1.05rem; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
+.big b { font-size: 2rem; font-weight: 600; line-height: 1.2; color: var(--mat-sys-on-surface); }
+.soft { color: color-mix(in srgb, var(--rh-ink) 70%, transparent); font-size: .9rem; }
+.card mat-progress-bar + .soft { margin-top: 12px; }
+.status { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; margin-bottom: 8px; }
+.status.late { color: var(--rh-warn); }
+.status.good { color: var(--rh-success); }
+.shift { align-self: flex-start; }
+.pick { display: block; margin: 8px 0 16px; }
+.goal { display: grid; grid-template-columns: minmax(0, 1fr) 200px 190px 48px; align-items: center; gap: 4px 20px; padding: 10px 0;
+  border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+.goals h2 + .goal { border-top: 0; }
+.goal .status { margin: 0; }
+.what { display: grid; gap: 2px; overflow-wrap: anywhere; }
+.progress { display: grid; gap: 4px; }
+.more { grid-column: -2; }
+.delete mat-icon { color: var(--rh-error); }
+.empty-state { text-align: center; padding: 2rem 1rem; }
+@media (max-width: 767px) {
+  :host { padding: .5rem 0 1.5rem; }
+  .header-actions { flex-basis: 100%; }
+  .card { padding: 14px 16px; }
+  .goal { grid-template-columns: minmax(0, 1fr) 48px; }
+  .goal > * { grid-column: 1; }
+  .goal .more { grid-column: 2; grid-row: 1; }
+}

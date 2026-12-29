@@ -832,7 +832,7 @@ describe('RepertoireListComponent Design-Check d14', () => {
   afterEach(() => { localStorage.clear(); TestBed.resetTestingModule(); });
 
   for (const ext of [false, true]) {
-    it(`Handy 390 px: Titel ${ext ? 'ohne' : 'mit'} ⓘ und beide Knöpfe in einer Zeile`, async () => {
+    it(`Handy 390 px: Titel ${ext ? 'ohne' : 'mit'} ⓘ und beide Knöpfe in einer Zeile, der Lernplan neben der Suche`, async () => {
       list = () => of([rep({ useForExtension: ext })]);
       const { el } = await render();
       expect(!!el.querySelector('.title-row .info-toggle')).toBe(!ext);
@@ -846,6 +846,10 @@ describe('RepertoireListComponent Design-Check d14', () => {
         const buttons = Array.from(root.querySelectorAll('.header-actions .mat-mdc-button-base'))
           .filter(b => b.getClientRects().length);   // „Partien prüfen“ steht am Handy nur im ☰
         expect(buttons.length).toBe(2);
+        const search = root.querySelector('.list-search')!.getBoundingClientRect(), plan = root.querySelector('.beside-search')!.getBoundingClientRect();
+        expect(plan.top).toBeLessThan(search.bottom);
+        expect(plan.left).toBeGreaterThanOrEqual(search.right);
+        expect(plan.right).toBeLessThanOrEqual(390);
         for (const b of buttons) expect(b.getBoundingClientRect().width).toBeGreaterThanOrEqual(48);
       });
       const create = el.querySelector('.new-btn')!;

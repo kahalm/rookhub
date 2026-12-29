@@ -90,6 +90,7 @@ public static partial class DomainServicesSetup
         // Teil-Uploads von course-import (1.177.0): Teile bis zum letzten im Speicher, über Anfragen hinweg.
         services.AddSingleton<ExternalCourseUploadStore>();
         services.AddScoped<RepertoireTrainingService>();
+        services.AddScoped<LearningGoalService>();
         services.AddScoped<RepertoireAnalyzeService>();
         // Eigener Cache der Positions-Sets MIT Größengrenze (Size = Stellungen; Codereview N8-005) — der allgemeine
         // IMemoryCache hat keine, und eine dort verlangte Size müsste jeder andere Eintrag im Prozess mitbringen.
