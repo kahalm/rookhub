@@ -2090,7 +2090,9 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Auf beiden Seiten stehen Meldungen (5.7) über der Leiste; ihre Höhe wird gemessen, und die Leiste bleibt antippbar. Kopf und Entwurfsleiste brechen bei großer Schrift
   oder 320 px um. Ab 600 px gilt die breite Ansicht.
 - **Partien prüfen** (`/repertoires/check`): Kopf mit Zurück-Pfeil, darunter Datum, Bedenkzeiten als Chips (Mehrfachauswahl) und der
-  Primärknopf „Prüfen“ (gesperrt mit Grund darunter). Das Ergebnis steht in bis zu drei Abschnitten untereinander: „Du bist abgewichen“,
+  Primärknopf „Prüfen“ (gesperrt mit Grund darunter). Der Schalter „Auch Partien von Lichess und chess.com“ (Vorgabe aus) steht davor; was dabei
+  herauskam, steht je Plattform als graue Zeile unter der Zusammenfassung, ohne Namen im Profil ein Hinweis mit Link dorthin. Partien auf einer
+  Plattform öffnen in neuem Tab mit `open_in_new`. Das Ergebnis steht in bis zu drei Abschnitten untereinander: „Du bist abgewichen“,
   „Der Gegner ist abgewichen“, „Dein Repertoire endet hier“, je mit Zahl und einem Satz, was es heißt; nur der erste ist ein Fehler, keiner
   in Fehlerfarbe. Je Stelle ein kleines Brett (200 px, am Handy 128 px) aus eigener Sicht mit rotem Pfeil für den gespielten und grünem für
   den Zug des Repertoires; beide Züge stehen auch als Text daneben. Zehn je Abschnitt, dann „… weitere zeigen“. „Diese Stellen

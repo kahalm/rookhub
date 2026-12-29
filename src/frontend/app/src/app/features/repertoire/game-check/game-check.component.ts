@@ -1,9 +1,10 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
@@ -31,14 +32,14 @@ const KINDS: readonly SpotKind[] = ['own', 'opponent', 'end'];
 /**
  * „Partien prüfen“ `/repertoires/check` (Issue #91): wo verlassen die eigenen Partien das Repertoire? Geprüft wird auf Knopfdruck
  * gegen die Auswahl des Gesamtbaums. Eigene Abweichungen, Züge des Gegners außerhalb des Repertoires und das Ende des Repertoires
- * stehen getrennt; nur die eigenen lassen sich wiederholen.
+ * stehen getrennt; nur die eigenen lassen sich wiederholen. Auf Wunsch kommen Partien von Lichess und chess.com dazu, ohne sie zu speichern.
  */
 @Component({
   selector: 'app-game-check',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    DatePipe, RouterLink, MatButtonModule, MatChipsModule, MatIconModule, TranslatePipe, SanPipe, CountPipe, IsoDateFieldComponent,
+    DatePipe, NgTemplateOutlet, RouterLink, MatButtonModule, MatChipsModule, MatIconModule, MatSlideToggleModule, TranslatePipe, SanPipe, CountPipe, IsoDateFieldComponent,
     HelpHintComponent, IconLabelDirective, LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent,
   ],
   providers: [MergedTreePrefsService],
@@ -66,6 +67,8 @@ export class GameCheckComponent implements OnInit {
   private readable = false;
 
   readonly hiddenCount = computed(() => this.result()?.spots.filter(s => s.hidden).length ?? 0);
+  /** Partien verlangt, aber für keine der beiden Plattformen steht ein Name im Profil. */
+  readonly noNames = computed(() => { const o = this.result()?.online ?? []; return o.length > 0 && o.every(x => x.status === 'noName'); });
   readonly reviewCount = computed(() => reviewFens(this.result()).length);
   readonly sections = computed(() => KINDS.map(kind => {
     const all = (this.result()?.spots ?? []).filter(s => s.kind === kind && (this.showHidden() || !s.hidden));
@@ -82,6 +85,8 @@ export class GameCheckComponent implements OnInit {
 
   setFrom(from: string): void { this.settings.update(s => s && { ...s, from }); }
   setSpeeds(speeds: string[]): void { this.settings.update(s => s && { ...s, speeds: CHECK_SPEEDS.filter(x => speeds.includes(x)) }); }
+
+  setOnline(online: boolean): void { this.settings.update(s => s && { ...s, online }); }
 
   check(): void {
     const settings = this.settings();

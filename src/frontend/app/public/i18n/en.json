@@ -1792,6 +1792,16 @@
       "needSpeed": "Choose at least one time control.",
       "against": "Your games are compared with the repertoires you have selected in the merged tree.",
       "changeSelection": "Change selection",
+      "online": "Include games from Lichess and chess.com",
+      "noNames": "Your profile has no username for Lichess or chess.com.",
+      "toProfile": "Go to profile",
+      "platform": {
+        "ok": "{{platform}}: {{count}} games fetched.",
+        "okTruncated": "{{platform}}: only the latest {{count}} games fetched.",
+        "notFound": "{{platform}}: the account from your profile does not exist there.",
+        "limited": "{{platform}} is not accepting requests right now. Try again in a minute.",
+        "failed": "{{platform}}: the games could not be fetched."
+      },
       "failed": "The games could not be checked.",
       "checked": "{{count}} games checked.",
       "checkedOne": "1 game checked.",

@@ -18,7 +18,7 @@ namespace RookHub.Api.Services.Repertoires;
 /// <para>Gleiche Stellen (Farbe, Stellung, gespielter Zug) aus mehreren Partien stehen einmal da. Es wird nichts gewertet und
 /// kein Lernstand geschrieben.</para>
 /// </summary>
-public class RepertoireGameCheckService(AppDbContext db, RepertoirePositionIndexer indexer)
+public class RepertoireGameCheckService(AppDbContext db, RepertoirePositionIndexer indexer, OnlineGameFetcher online)
 {
     /// <summary>Höchstens so viele Partien je Prüfung, die jüngsten zuerst.</summary>
     public const int MaxGames = 500;
@@ -44,13 +44,14 @@ public class RepertoireGameCheckService(AppDbContext db, RepertoirePositionIndex
     /// <summary>Eine zu prüfende Partie. <paramref name="Id"/> fehlt bei nicht gespeicherten.</summary>
     /// <param name="Color">Eigene Farbe, <c>w</c> oder <c>b</c>.</param>
     internal sealed record Game(int? Id, string Source, string? ExternalId, string? White, string? Black, string? Result,
-        DateTime PlayedAt, char Color, string Pgn);
+        DateTime PlayedAt, char Color, string Pgn, string? Url = null);
 
     public async Task<GameCheckResultDto> CheckAsync(int userId, GameCheckRequestDto request, CancellationToken ct)
     {
         var speeds = ParseSpeeds(request.Speeds);
         var result = new GameCheckResultDto();
         var games = await SavedGamesAsync(userId, request.From, speeds, result, ct);
+        if (request.Online) games = await WithOnlineAsync(games, userId, request.From, speeds, result, ct);
         if (games.Count > MaxGames)
         {
             result.Truncated = true;
@@ -108,7 +109,7 @@ public class RepertoireGameCheckService(AppDbContext db, RepertoirePositionIndex
                     Hidden = hiddenKeys.Contains((color.ToString(), key, spot.Key)),
                     Games = newest.Take(MaxGamesPerSpot).Select(g => new GameCheckGameDto
                     {
-                        Id = g.Game.Game.Id, Ply = g.Ply + 1, White = g.Game.Game.White, Black = g.Game.Game.Black,
+                        Id = g.Game.Game.Id, Url = g.Game.Game.Url, Ply = g.Ply + 1, White = g.Game.Game.White, Black = g.Game.Game.Black,
                         Result = g.Game.Game.Result, PlayedAt = g.Game.Game.PlayedAt, Source = g.Game.Game.Source,
                     }).ToList(),
                 });
@@ -188,6 +189,36 @@ public class RepertoireGameCheckService(AppDbContext db, RepertoirePositionIndex
             list.Add(new Game(g.Id, g.Source, g.ExternalId, g.White, g.Black, g.Result, playedAt, side == "white" ? 'w' : 'b', ""));
         }
         return list.OrderByDescending(g => g.PlayedAt).ThenByDescending(g => g.Id).ToList();
+    }
+
+    /// <summary>Dazu die Partien der Plattformen. Schon gespeicherte bleiben die gespeicherten: dorthin führt der Link.</summary>
+    private async Task<List<Game>> WithOnlineAsync(List<Game> saved, int userId, DateOnly from, HashSet<string> speeds, GameCheckResultDto result,
+        CancellationToken ct)
+    {
+        var names = await db.UserProfiles.AsNoTracking().Where(p => p.UserId == userId)
+            .Select(p => new { p.LichessUsername, p.ChessComUsername }).FirstOrDefaultAsync(ct);
+        var fetched = await Task.WhenAll(
+            FetchAsync(OnlineGameFetcher.Lichess, names?.LichessUsername), FetchAsync(OnlineGameFetcher.ChessCom, names?.ChessComUsername));
+        var known = saved.Where(g => g.ExternalId != null).Select(g => $"{g.Source}#{g.ExternalId}").ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var games = new List<Game>(saved);
+        foreach (var (platform, part) in fetched)
+        {
+            result.Online.Add(new GameCheckOnlineDto
+            {
+                Platform = platform, Count = part?.Games.Count ?? 0, Truncated = part?.Truncated == true,
+                Status = part?.Status switch
+                {
+                    null => "noName", OnlineGameFetcher.Status.Ok => "ok", OnlineGameFetcher.Status.NotFound => "notFound",
+                    OnlineGameFetcher.Status.Limited => "limited", _ => "failed",
+                },
+            });
+            games.AddRange((part?.Games ?? []).Where(g => !known.Contains($"{platform}#{g.Id}"))
+                .Select(g => new Game(null, platform, g.Id, g.White, g.Black, g.Result, g.PlayedAt, g.Color, g.Pgn, g.Url)));
+        }
+        return games.OrderByDescending(g => g.PlayedAt).ThenByDescending(g => g.Id).ToList();
+
+        async Task<(string Platform, OnlineGameFetcher.Fetched? Part)> FetchAsync(string platform, string? name) =>
+            (platform, string.IsNullOrWhiteSpace(name) ? null : await online.FetchAsync(platform, name, from, speeds, ct));
     }
 
     private async Task LoadPgnAsync(List<Game> games, CancellationToken ct)

@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging.Abstractions;
 using RookHub.Api.DTOs.Repertoires;
 using RookHub.Api.Models;
 using RookHub.Api.Services.Repertoires;
@@ -43,7 +45,8 @@ public class RepertoireGameCheckSqlTests(RepertoireGameCheckSqlFixture fixture) 
             });
         await db.SaveChangesAsync();
 
-        var svc = new RepertoireGameCheckService(db, new RepertoirePositionIndexer(db)) { InlineBudget = TimeSpan.FromMinutes(2), HashChunk = 50 };
+        var svc = new RepertoireGameCheckService(db, new RepertoirePositionIndexer(db), new OnlineGameFetcher(new HttpClient(), new MemoryCache(new MemoryCacheOptions()),
+            NullLogger<OnlineGameFetcher>.Instance)) { InlineBudget = TimeSpan.FromMinutes(2), HashChunk = 50 };
         var request = new GameCheckRequestDto { From = new DateOnly(2026, 12, 1) };
         var r = await svc.CheckAsync(user.Id, request, CancellationToken.None);
 

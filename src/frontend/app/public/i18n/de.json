@@ -1792,6 +1792,16 @@
       "needSpeed": "Wähle mindestens eine Bedenkzeit.",
       "against": "Verglichen wird mit den Repertoires, die du im Gesamtbaum gewählt hast.",
       "changeSelection": "Auswahl ändern",
+      "online": "Auch Partien von Lichess und chess.com",
+      "noNames": "Für Lichess und chess.com steht kein Benutzername in deinem Profil.",
+      "toProfile": "Zum Profil",
+      "platform": {
+        "ok": "{{platform}}: {{count}} Partien geholt.",
+        "okTruncated": "{{platform}}: nur die jüngsten {{count}} Partien geholt.",
+        "notFound": "{{platform}}: Das Konto aus deinem Profil gibt es dort nicht.",
+        "limited": "{{platform}} nimmt gerade keine Anfragen an. Versuch es in einer Minute noch einmal.",
+        "failed": "{{platform}}: Die Partien konnten nicht geholt werden."
+      },
       "failed": "Die Partien konnten nicht geprüft werden.",
       "checked": "{{count}} Partien geprüft.",
       "checkedOne": "1 Partie geprüft.",

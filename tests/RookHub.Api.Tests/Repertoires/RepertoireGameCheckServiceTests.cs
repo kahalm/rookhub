@@ -1,5 +1,6 @@
 using Chess;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs.Repertoires;
 using RookHub.Api.Exceptions;
@@ -14,12 +15,14 @@ public class RepertoireGameCheckServiceTests : IDisposable
     private static readonly DateTime Day = new(2026, 12, 20, 18, 0, 0, DateTimeKind.Utc);
     private readonly AppDbContext _db;
     private readonly RepertoireGameCheckService _svc;
+    private readonly RoutingHttpMessageHandler _platforms = new();
     private int _minute;
 
     public RepertoireGameCheckServiceTests()
     {
         _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
-        _svc = new RepertoireGameCheckService(_db, new RepertoirePositionIndexer(_db)) { InlineBudget = TimeSpan.FromMinutes(2) };
+        _svc = new RepertoireGameCheckService(_db, new RepertoirePositionIndexer(_db), new OnlineGameFetcher(new HttpClient(_platforms),
+            new MemoryCache(new MemoryCacheOptions()), new TestLogger<OnlineGameFetcher>())) { InlineBudget = TimeSpan.FromMinutes(2) };
     }
 
     public void Dispose() => _db.Dispose();
@@ -338,6 +341,55 @@ public class RepertoireGameCheckServiceTests : IDisposable
         var r = await CheckAsync(user);
 
         Assert.Equal((0, 2), (r.Checked, r.Unreadable));
+    }
+
+    // ─── Partien von Lichess und chess.com ──────────────────────────────
+
+    private Task<GameCheckResultDto> CheckOnlineAsync(int user) =>
+        _svc.CheckAsync(user, new GameCheckRequestDto { From = new DateOnly(2026, 12, 1), Online = true }, CancellationToken.None);
+
+    private static string LichessGame(string id, string moves) =>
+        $$$$"""{"id":"{{{{id}}}}","variant":"standard","createdAt":{{{{new DateTimeOffset(Day).ToUnixTimeMilliseconds()}}}},"players":{"white":{"user":{"name":"ich_u"}},"black":{"user":{"name":"Gast"}}},"winner":"black","moves":"{{{{moves}}}}"}""" + "\n";
+
+    [Fact]
+    public async Task Online_NewGamesCount_SavedOnesStayTheSavedOnes_NothingIsStored()
+    {
+        var user = await CreateUserAsync();
+        await RepertoireAsync(user, "W", Line("1. e4 e5 2. Nf3"));
+        var saved = await GameAsync(user, "1. d4 d5", with: g => { g.Source = "lichess"; g.ExternalId = "aaaaaaaa"; });
+        _platforms.Map("/api/games/user/", LichessGame("aaaaaaaa", "d4 d5") + LichessGame("bbbbbbbb", "e4 e5 Nc3 Nf6"));
+
+        var r = await CheckOnlineAsync(user);
+
+        Assert.Equal(2, r.Checked);
+        Assert.Equal((saved, (string?)null), (r.Spots.Single(s => s.San == "d4").Games.Single().Id, r.Spots.Single(s => s.San == "d4").Games.Single().Url));
+        var online = r.Spots.Single(s => s.San == "Nc3").Games.Single();
+        Assert.Equal(((int?)null, "https://lichess.org/bbbbbbbb", 3, "0-1"), (online.Id, online.Url, online.Ply, online.Result));
+        Assert.Equal(new[] { ("lichess", "ok", 2), ("chess.com", "noName", 0) }, r.Online.Select(o => (o.Platform, o.Status, o.Count)));
+        Assert.Equal(1, await _db.SavedGames.CountAsync());
+    }
+
+    [Fact]
+    public async Task Online_PlatformFails_SavedGamesAreStillChecked()
+    {
+        var user = await CreateUserAsync();
+        await RepertoireAsync(user, "W", Line("1. e4 e5"));
+        await GameAsync(user, "1. d4 d5");
+        _platforms.Map("/api/games/user/", "", System.Net.HttpStatusCode.TooManyRequests);
+
+        var r = await CheckOnlineAsync(user);
+
+        Assert.Equal((1, "limited"), (r.Checked, r.Online[0].Status));
+    }
+
+    [Fact]
+    public async Task Online_IsAskedOnlyOnRequest()
+    {
+        var user = await CreateUserAsync();
+        await RepertoireAsync(user, "W", Line("1. e4 e5"));
+
+        Assert.Empty((await CheckAsync(user)).Online);
+        Assert.Equal(0, _platforms.Total);
     }
 
     // ─── Ausblenden ─────────────────────────────────────────────────────

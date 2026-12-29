@@ -28,7 +28,9 @@
 .chip { font-size: 0.72rem; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, currentColor 10%, transparent); }
 .games li { padding: 2px 0; font-size: 0.9rem; }
 .games .muted { margin-left: 6px; }
-.against a, .games a { color: var(--mat-sys-primary); }
+.online { flex: 0 1 auto; }
+.ext { width: 1em; height: 1em; font-size: 1em; margin-left: 3px; vertical-align: -0.15em; }
+.against a, .no-names a, .games a { color: var(--mat-sys-primary); }
 .games summary { cursor: pointer; }
 .acts { display: flex; flex-wrap: wrap; gap: 0 8px; margin: 4px 0 0 -12px; }
 .acts a, .acts button, .more, .toggle-hidden { min-height: 44px; }

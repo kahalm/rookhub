@@ -13,6 +13,9 @@ public class GameCheckRequestDto
     [MaxLength(10)]
     public List<string>? Speeds { get; set; }
 
+    /// <summary>Auch Partien der im Profil hinterlegten Konten von Lichess und chess.com holen; gespeichert wird nichts.</summary>
+    public bool Online { get; set; }
+
     /// <summary>Auswahl des Gesamtbaums, siehe <see cref="MergedTreeRequestDto.Include"/>.</summary>
     [MaxLength(MergedTreeRequestDto.MaxRepertoireIds)]
     public List<int>? Include { get; set; }
@@ -38,8 +41,23 @@ public class GameCheckResultDto
     public int WithoutRepertoire { get; set; }
     /// <summary>Gewählte Repertoires, deren Stellungsindex erst aufgebaut wird: das Ergebnis ist unvollständig.</summary>
     public int Pending { get; set; }
+    /// <summary>Abruf je Plattform; leer, wenn nicht verlangt.</summary>
+    public List<GameCheckOnlineDto> Online { get; set; } = new();
     /// <summary>Die häufigste Stelle zuerst, bei Gleichstand die jüngste.</summary>
     public List<GameCheckSpotDto> Spots { get; set; } = new();
+}
+
+public class GameCheckOnlineDto
+{
+    /// <summary><c>lichess</c> oder <c>chess.com</c>.</summary>
+    public string Platform { get; set; } = string.Empty;
+    /// <summary><c>ok</c>, <c>noName</c> (im Profil fehlt der Name), <c>notFound</c>, <c>limited</c> (zu viele Anfragen) oder
+    /// <c>failed</c>.</summary>
+    public string Status { get; set; } = string.Empty;
+    /// <summary>Geholte Partien, auch schon gespeicherte.</summary>
+    public int Count { get; set; }
+    /// <summary>Es gibt ältere Partien im Zeitraum.</summary>
+    public bool Truncated { get; set; }
 }
 
 /// <summary>Eine Stelle, an der Partien das Repertoire verlassen: Stellung und gespielter Zug.</summary>
@@ -84,8 +102,10 @@ public class GameCheckRepertoireDto
 
 public class GameCheckGameDto
 {
-    /// <summary>Gespeicherte Partie.</summary>
+    /// <summary>Gespeicherte Partie; <c>null</c> = nur geholt, dann mit <see cref="Url"/>.</summary>
     public int? Id { get; set; }
+    /// <summary>Adresse der Partie auf ihrer Plattform.</summary>
+    public string? Url { get; set; }
     /// <summary>Halbzug der Abweichung in DIESER Partie (1 = erster Zug); bei Zugumstellungen je Partie verschieden.</summary>
     public int Ply { get; set; }
     public string? White { get; set; }

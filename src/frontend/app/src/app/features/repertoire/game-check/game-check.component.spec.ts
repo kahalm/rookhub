@@ -69,20 +69,22 @@ describe('GameCheckComponent (Partien prüfen)', () => {
   }
 
   it('Vorgabe: 30 Tage zurück, alle Bedenkzeiten außer Bullet', () => {
-    expect(defaultSettings(new Date(2026, 11, 29))).toEqual({ from: '2026-11-29', speeds: ['blitz', 'rapid', 'classical', 'daily', 'unknown'] });
+    expect(defaultSettings(new Date(2026, 11, 29))).toEqual({ from: '2026-11-29', speeds: ['blitz', 'rapid', 'classical', 'daily', 'unknown'], online: false });
     expect(parseSettings({ from: 'gestern', speeds: ['schnell'] }, new Date(2026, 11, 29)).from).toBe('2026-11-29');
-    expect(parseSettings({ from: '2026-12-24', speeds: ['bullet'] })).toEqual({ from: '2026-12-24', speeds: ['bullet'] });
+    expect(parseSettings({ from: '2026-12-24', speeds: ['bullet'] })).toEqual({ from: '2026-12-24', speeds: ['bullet'], online: false });
+    expect(parseSettings({ online: true }).online).toBeTrue();
+    expect(parseSettings({ online: 'ja' }).online).toBeFalse();
   });
 
   it('prüft erst auf Knopfdruck, mit gemerktem Datum und der Auswahl des Gesamtbaums, und merkt sich die Einstellung', () => {
     open({ from: '2026-12-01', speeds: ['rapid'] });
     click('.check');
     const saved = http.expectOne(r => r.url === settingsUrl && r.method === 'PUT');
-    expect(saved.request.body).toEqual({ from: '2026-12-01', speeds: ['rapid'] });
+    expect(saved.request.body).toEqual({ from: '2026-12-01', speeds: ['rapid'], online: false });
     saved.flush(null);
     http.expectOne(treeUrl).flush({ color: 'b', include: [7], exclude: [8] });
     const r = http.expectOne('/api/repertoires/game-check');
-    expect(r.request.body).toEqual({ from: '2026-12-01', speeds: ['rapid'], include: [7], exclude: [8] });
+    expect(r.request.body).toEqual({ from: '2026-12-01', speeds: ['rapid'], online: false, include: [7], exclude: [8] });
     r.flush(result([]));
   });
 
@@ -112,6 +114,27 @@ describe('GameCheckComponent (Partien prüfen)', () => {
     expect(own.querySelector('.games a')!.getAttribute('href')).toBe('/games/9?ply=3');
     expect(own.querySelector('.to-tree')!.getAttribute('href')).toBe('/repertoires/tree?moves=c4,e5&color=w');
     expect(q('.kind-end .expected')).toBeNull();
+  });
+
+  it('Online-Partien nur auf Wunsch; sie führen zur Plattform, gespeicherte in die App', () => {
+    open();
+    fixture.componentInstance.setOnline(true);
+    const game = spot().games[0];
+    const body = check(result([spot({ count: 2, games: [game, { ...game, id: null, url: 'https://lichess.org/abcd1234' }] })],
+      { online: [{ platform: 'lichess', status: 'ok', count: 12, truncated: false }, { platform: 'chess.com', status: 'noName', count: 0, truncated: false }] }));
+    expect((body as { online: boolean }).online).toBeTrue();
+    expect([...el().querySelectorAll('.games a')].map(a => a.getAttribute('href'))).toEqual(['/games/9?ply=3', 'https://lichess.org/abcd1234']);
+    expect(el().querySelectorAll('.online-state').length).toBe(1);
+    expect(q('.no-names')).toBeNull();
+  });
+
+  it('ohne Namen im Profil führt ein Hinweis dorthin; eine Sperre steht da', () => {
+    open();
+    check(result([], { online: [{ platform: 'lichess', status: 'noName', count: 0, truncated: false }, { platform: 'chess.com', status: 'noName', count: 0, truncated: false }] }));
+    expect(q('.no-names a')!.getAttribute('href')).toBe('/profile');
+    check(result([], { online: [{ platform: 'lichess', status: 'limited', count: 0, truncated: false }, { platform: 'chess.com', status: 'noName', count: 0, truncated: false }] }));
+    expect(q('.online-state')!.textContent).toContain('limited');
+    expect(q('.no-names')).toBeNull();
   });
 
   it('zeigt je Abschnitt eine Portion und lädt die nächste nach', () => {

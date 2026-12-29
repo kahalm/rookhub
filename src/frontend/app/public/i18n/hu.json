@@ -1411,6 +1411,16 @@
       "needSpeed": "Válassz legalább egy időbeosztást.",
       "against": "Az összevetés a közös fában kiválasztott repertoárokkal történik.",
       "changeSelection": "Kiválasztás módosítása",
+      "online": "Lichess- és chess.com-játszmák is",
+      "noNames": "A profilodban nincs felhasználónév a Lichesshez és a chess.com-hoz.",
+      "toProfile": "Ugrás a profilhoz",
+      "platform": {
+        "ok": "{{platform}}: {{count}} játszma lekérve.",
+        "okTruncated": "{{platform}}: csak a legújabb {{count}} játszma lekérve.",
+        "notFound": "{{platform}}: a profilodban megadott fiók ott nem létezik.",
+        "limited": "A(z) {{platform}} most nem fogad kéréseket. Próbáld újra egy perc múlva.",
+        "failed": "{{platform}}: a játszmákat nem sikerült lekérni."
+      },
       "failed": "A játszmákat nem sikerült ellenőrizni.",
       "checked": "{{count}} játszma ellenőrizve.",
       "checkedOne": "1 játszma ellenőrizve.",

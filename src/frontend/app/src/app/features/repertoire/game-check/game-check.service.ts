@@ -12,8 +12,9 @@ export type CheckSpeed = (typeof CHECK_SPEEDS)[number];
 export type SpotKind = 'own' | 'opponent' | 'end';
 
 export interface CheckGame {
-  /** Gespeicherte Partie. */
+  /** Gespeicherte Partie; `null` = nur geholt, dann mit `url`. */
   id: number | null;
+  url?: string | null;
   /** Halbzug der Abweichung in dieser Partie. */
   ply: number;
   white: string | null; black: string | null; result: string | null;
@@ -35,17 +36,21 @@ export interface CheckSpot {
   games: CheckGame[];
 }
 
+/** Abruf je Plattform; `noName` = im Profil fehlt der Name. */
+export interface CheckOnline { platform: 'lichess' | 'chess.com'; status: 'ok' | 'noName' | 'notFound' | 'limited' | 'failed'; count: number; truncated: boolean; }
+
 export interface CheckResult {
   checked: number; inRepertoire: number;
   truncated: boolean;
   withoutDate: number; unreadable: number; withoutRepertoire: number; pending: number;
+  online?: CheckOnline[];
   spots: CheckSpot[];
 }
 
-export interface CheckRequest { from: string; speeds: CheckSpeed[]; include: readonly number[]; exclude: readonly number[]; }
+export interface CheckRequest { from: string; speeds: CheckSpeed[]; online: boolean; include: readonly number[]; exclude: readonly number[]; }
 
-/** Datum und Bedenkzeiten, je Nutzer gemerkt (`/api/view-state/repertoire.gameCheck`). */
-export interface CheckSettings { from: string; speeds: CheckSpeed[]; }
+/** Datum, Bedenkzeiten und „Auch von Lichess und chess.com“, je Nutzer gemerkt (`/api/view-state/repertoire.gameCheck`). */
+export interface CheckSettings { from: string; speeds: CheckSpeed[]; online: boolean; }
 export const CHECK_VIEW_KEY = 'repertoire.gameCheck';
 /** Beim ersten Mal so viele Tage zurück. */
 export const FIRST_DAYS = 30;
@@ -54,7 +59,7 @@ export const FIRST_DAYS = 30;
 export function defaultSettings(today = new Date()): CheckSettings {
   const from = new Date(today.getFullYear(), today.getMonth(), today.getDate() - FIRST_DAYS);
   const two = (n: number) => String(n).padStart(2, '0');
-  return { from: `${from.getFullYear()}-${two(from.getMonth() + 1)}-${two(from.getDate())}`, speeds: CHECK_SPEEDS.filter(s => s !== 'bullet') };
+  return { from: `${from.getFullYear()}-${two(from.getMonth() + 1)}-${two(from.getDate())}`, speeds: CHECK_SPEEDS.filter(s => s !== 'bullet'), online: false };
 }
 
 /** Gespeicherter Stand vom Server; Unbrauchbares fällt je Feld auf die Vorgabe zurück. */
@@ -65,6 +70,7 @@ export function parseSettings(v: unknown, today = new Date()): CheckSettings {
   return {
     from: typeof s['from'] === 'string' && parseYmd(s['from']) ? s['from'] : fallback.from,
     speeds: saved.length ? saved : fallback.speeds,
+    online: s['online'] === true,
   };
 }
 

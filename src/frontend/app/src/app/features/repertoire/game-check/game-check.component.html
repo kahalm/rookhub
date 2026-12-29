@@ -16,6 +16,7 @@
           <mat-chip-option [value]="speed">{{ 'repertoire.gameCheck.speed.' + speed | translate }}</mat-chip-option>
         }
       </mat-chip-listbox>
+      <mat-slide-toggle class="online" [checked]="s.online" (change)="setOnline($event.checked)">{{ 'repertoire.gameCheck.online' | translate }}</mat-slide-toggle>
       <div class="run">
         <button mat-flat-button color="primary" type="button" class="check" [disabled]="!s.from || !s.speeds.length || loading()" (click)="check()">
           <mat-icon>fact_check</mat-icon>{{ 'repertoire.gameCheck.check' | translate }}
@@ -42,6 +43,15 @@
           {{ 'repertoire.gameCheck.none' | translate }}
         }
       </p>
+      @if (noNames()) {
+        <p class="muted no-names">{{ 'repertoire.gameCheck.noNames' | translate }}
+          <a [routerLink]="['/profile']">{{ 'repertoire.gameCheck.toProfile' | translate }}</a></p>
+      }
+      @for (o of r.online ?? []; track o.platform) {
+        @if (o.status !== 'noName') {
+          <p class="muted online-state">{{ 'repertoire.gameCheck.platform.' + (o.status === 'ok' && o.truncated ? 'okTruncated' : o.status) | translate: { platform: o.platform === 'lichess' ? 'Lichess' : 'chess.com', count: o.count | count } }}</p>
+        }
+      }
       @if (r.truncated) { <p class="muted">{{ 'repertoire.gameCheck.truncated' | translate }}</p> }
       @if (r.pending) {
         <p class="muted">{{ (r.pending === 1 ? 'repertoire.gameCheck.pendingOne' : 'repertoire.gameCheck.pending') | translate: { count: r.pending } }}</p>
@@ -85,15 +95,13 @@
                 @if (spot.path.length) { <p class="muted line">{{ line(spot) | san:'text' }}</p> }
                 <ul class="games">
                   @for (game of spot.games.slice(0, 3); track $index) {
-                    <li><a [routerLink]="['/games', game.id]" [queryParams]="{ ply: game.ply }">{{ players(game) }}</a>
-                      <span class="muted">{{ gameResult(game) }} {{ game.playedAt | date:'mediumDate' }}</span></li>
+                    <ng-container [ngTemplateOutlet]="gameRow" [ngTemplateOutletContext]="{ $implicit: game }" />
                   }
                   @if (spot.games.length > 3) {
                     <li><details><summary>{{ 'repertoire.gameCheck.moreGames' | translate }}</summary>
                       <ul class="games">
                         @for (game of spot.games.slice(3); track $index) {
-                          <li><a [routerLink]="['/games', game.id]" [queryParams]="{ ply: game.ply }">{{ players(game) }}</a>
-                            <span class="muted">{{ gameResult(game) }} {{ game.playedAt | date:'mediumDate' }}</span></li>
+                          <ng-container [ngTemplateOutlet]="gameRow" [ngTemplateOutletContext]="{ $implicit: game }" />
                         }
                       </ul></details></li>
                   }
@@ -125,3 +133,14 @@
     }
   }
 </div>
+
+<ng-template #gameRow let-game>
+  <li>
+    @if (game.id) {
+      <a [routerLink]="['/games', game.id]" [queryParams]="{ ply: game.ply }">{{ players(game) }}</a>
+    } @else {
+      <a [href]="game.url" target="_blank" rel="noopener noreferrer">{{ players(game) }}<mat-icon class="ext" aria-hidden="true">open_in_new</mat-icon></a>
+    }
+    <span class="muted">{{ gameResult(game) }} {{ game.playedAt | date:'mediumDate' }}</span>
+  </li>
+</ng-template>

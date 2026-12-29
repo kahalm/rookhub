@@ -1792,6 +1792,16 @@
       "needSpeed": "Odaberi barem jedan tempo.",
       "against": "Uspoređuje se s repertoarima odabranima u zajedničkom stablu.",
       "changeSelection": "Promijeni odabir",
+      "online": "Uključi partije s Lichessa i chess.com-a",
+      "noNames": "U tvom profilu nema korisničkog imena za Lichess ni chess.com.",
+      "toProfile": "Otvori profil",
+      "platform": {
+        "ok": "{{platform}}: dohvaćeno partija: {{count}}.",
+        "okTruncated": "{{platform}}: dohvaćene su samo najnovije partije ({{count}}).",
+        "notFound": "{{platform}}: račun iz tvog profila ondje ne postoji.",
+        "limited": "{{platform}} trenutačno ne prima zahtjeve. Pokušaj ponovno za minutu.",
+        "failed": "{{platform}}: partije nije bilo moguće dohvatiti."
+      },
       "failed": "Partije nije bilo moguće provjeriti.",
       "checked": "Provjereno partija: {{count}}.",
       "checkedOne": "Provjerena je 1 partija.",
