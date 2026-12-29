@@ -52,7 +52,7 @@ const EVAL_DEPTH = 16;
   imports: [RouterLink, MatButtonModule, MatIconModule, TranslatePipe, SanPipe, IconLabelDirective, LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, ForkOptionComponent],
   templateUrl: './repertoire-decisions.component.html',
   styleUrl: './repertoire-decisions.component.scss',
-  host: { '[class.comparing]': '!!fork()', '(window:keydown)': 'onKey($event)' },
+  host: { '[class.comparing]': '!!fork()', '[class.phone]': 'phone()', '(window:keydown)': 'onKey($event)' },
 })
 export class RepertoireDecisionsComponent {
   private readonly route = inject(ActivatedRoute);

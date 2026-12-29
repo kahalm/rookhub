@@ -67,7 +67,7 @@
           <span class="what">
             <span class="moves">
               @for (m of r.moves; track m.option.move) {
-                <span [class.off]="m.off"><b>{{ m.label | san:'text' }}</b> <em>{{ 'repertoire.decisions.replyLines' | translate: { n: m.option.lines.length } }}</em>@if (m.best) { <span class="mark">{{ 'repertoire.decisions.recommended' | translate }}</span> }</span>
+                <span [class.off]="m.off"><b>{{ m.label | san:'text' }}</b>&ngsp;<em>{{ 'repertoire.decisions.replyLines' | translate: { n: m.option.lines.length } }}</em>@if (m.best) { <span class="mark">{{ 'repertoire.decisions.recommended' | translate }}</span> }</span>
               }
             </span>
             <span class="path">{{ r.path | san:'text' }}</span>

@@ -26,19 +26,22 @@ h2 { margin: 0; font-size: 0.9375rem; font-weight: 500; color: var(--mat-sys-on-
 :host-context(.app-fullscreen) .compare { height: max(420px, calc(100dvh - 132px)); }
 .footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; }
 .footer p { flex: 1 1 260px; margin: 0; font-size: 0.9375rem; }
+/* Handy: gilt mit `phone()`, nicht mit einer eigenen Breite, sonst stehen die Reiter dazwischen ohne Stil da. */
+.tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 200px); justify-content: center; gap: 8px; margin-bottom: 8px; }
+.tabs button { min-width: 0; padding: 4px; border: 2px solid transparent; border-radius: 8px; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.tabs [aria-selected=true] { border-color: var(--mat-sys-primary); background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent); }
+.tabs span { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 28px; }
+.tabs mat-icon { width: 18px; height: 18px; font-size: 18px; color: var(--mat-sys-primary); }
+:host(.phone) .compare { display: block; height: max(360px, calc(100dvh - 430px)); }
+:host(.phone) app-fork-option { height: 100%; }
+:host(.phone) .back { display: none; }
 @media (min-width: 600px) and (max-width: 899.98px) { .compare { height: max(620px, calc(100dvh - 212px)); } }
 @media (max-width: 599.98px) {
   h1 { font-size: 1.125rem; }
   .header-actions { flex-basis: 100%; }
   .header-actions button { flex: 1; }
   .row { grid-template-columns: 60px minmax(0, 1fr) auto; gap: 12px; padding: 8px; }
-  .tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 200px); justify-content: center; gap: 8px; margin-bottom: 8px; }
-  .tabs button { min-width: 0; padding: 4px; border: 2px solid transparent; border-radius: 8px; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
-  .tabs [aria-selected=true] { border-color: var(--mat-sys-primary); background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent); }
-  .tabs span { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 28px; }
-  .tabs mat-icon { width: 18px; height: 18px; font-size: 18px; color: var(--mat-sys-primary); }
-  .compare { display: block; height: max(360px, calc(100dvh - 430px)); }
-  .compare app-fork-option { height: 100%; }
-  .compare .back { display: none; }
+  /* Zu niedrig für die Reiter: Karten untereinander. */
+  :host(:not(.phone)) .compare { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 420px; height: auto; }
   .footer button, .footer a { flex: 1 1 auto; }
 }
