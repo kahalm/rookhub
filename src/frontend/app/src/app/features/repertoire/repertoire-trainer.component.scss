@@ -1,4 +1,4 @@
-    .trainer { max-width: min(var(--page-max-width), 96vw); margin: 0 auto; padding: 8px; }
+    .trainer { max-width: min(var(--trainer-page, var(--page-max-width)), 96vw); margin: 0 auto; padding: 8px; }
     .bar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
     .bar .title { font-weight: 600; flex: 1; display: flex; align-items: center; gap: 8px; }
     /* Am Handy der Umschalter Abfragen/Lernen in eigener Zeile unter dem Titel (je 50 %), die Icon-Knöpfe danach —
