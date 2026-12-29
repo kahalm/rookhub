@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, booleanAttribute, computed, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -40,7 +40,7 @@ export type VariationStep = 'first' | 'previous' | 'next' | 'last' | 'down' | 'o
     } @else { <div class="board none">{{ (v.move ? 'reading.second.none' : 'reading.second.noneAtStart') | translate: { move: (v.move | san:'text') } }}</div> }
     @if (v.position) {
       @if (!compact()) {
-        <div class="nav"><app-move-nav keys keepFocus [atEnd]="v.atEnd" (first)="step.emit('first')" (previous)="step.emit('previous')" (next)="step.emit('next')" (last)="step.emit('last')" /></div>
+        <div class="nav"><app-move-nav keys [keepFocus]="true" [atEnd]="v.atEnd" (first)="step.emit('first')" (previous)="step.emit('previous')" (next)="step.emit('next')" (last)="step.emit('last')" /></div>
       }
       <div class="cap">
         <span role="status">@if (v.n) { <b>{{ 'reading.second.of' | translate: { n: v.n, of: v.count } }}</b> } {{ v.move | san:'text' }}</span>
@@ -74,7 +74,7 @@ export class VariationBoardComponent {
   readonly view = input.required<VariationView>();
   readonly flipped = input(false);
   readonly arrows = input<BoardArrow[]>([]);
-  readonly compact = input(false);
+  readonly compact = input(false, { transform: booleanAttribute });
   readonly step = output<VariationStep>();
   readonly fen = computed(() => this.view().position?.fen ?? this.view().idle);
 }
