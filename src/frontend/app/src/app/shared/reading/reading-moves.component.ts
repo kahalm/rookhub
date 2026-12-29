@@ -3,7 +3,8 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, T
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SanPipe } from '../chess/san.pipe';
-import { scrollIntoContainer, scrollParentOf } from '../pgn-viewer/move-list.component';
+import { scrollIntoContainer } from '../pgn-viewer/move-list.component';
+import { showCalmly } from './calm-scroll';
 import { CommentTextComponent } from './comment-text.component';
 import { ReadingCursor } from './reading-cursor';
 import { CommentSplitter, ReadingLine, firstComment, lineStart, moveLabel } from './reading.util';
@@ -209,33 +210,25 @@ export class ReadingMovesComponent {
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const injector = inject(Injector), destroyRef = inject(DestroyRef);
+    const show = () => { const active = host.querySelector<HTMLElement>('.cmt-move.active') ?? host.querySelector<HTMLElement>('.m.active'); if (active) showCalmly(active, host); };
     effect(() => {
       this.cursor().lineId();
       this.cursor().index();
       this.inText();
       this.cursor().lines();
+      const part = this.cursor().part();
       afterNextRender(() => {
-        const active = host.querySelector<HTMLElement>('.m.active');
-        if (active && this.flow()) showWithComment(active);
-        else if (active) scrollIntoContainer(active);
+        if (this.flow()) { show(); return; }
+        const active = part ? null : host.querySelector<HTMLElement>('.m.active');
+        if (active) scrollIntoContainer(active);
       }, { injector });
     });
     // Wächst der Fuß darunter erst danach, deckte er den Zug sonst zu.
     afterNextRender(() => {
       if (!this.flow() || !host.parentElement) return;
-      const resized = new ResizeObserver(() => { const active = host.querySelector<HTMLElement>('.m.active'); if (active) showWithComment(active); });
+      const resized = new ResizeObserver(show);
       resized.observe(host.parentElement);
       destroyRef.onDestroy(() => resized.disconnect());
     });
   }
-}
-
-/** Der Zug samt dem Absatz darunter soll zu sehen sein; passt beides nicht, zählt der Zug. */
-function showWithComment(move: HTMLElement): void {
-  const box = scrollParentOf(move);
-  if (!box) return;
-  const b = box.getBoundingClientRect(), m = move.getBoundingClientRect(), row = move.closest('.line'), next = row?.nextElementSibling;
-  const last = row && [...row.querySelectorAll('.m')].at(-1) === move && next?.classList.contains('comment') ? next.getBoundingClientRect().bottom : m.bottom;
-  const up = m.top - b.top - 8, down = Math.min(last - b.bottom + 8, up);
-  if (up < 0 || down > 0) box.scrollTo({ top: box.scrollTop + (up < 0 ? up : down), behavior: 'smooth' });
 }

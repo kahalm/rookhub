@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRend
 import { CommentPartsComponent } from './comment-parts.component';
 import { ReadingCursor } from './reading-cursor';
 import { CommentSplitter } from './reading.util';
-import { scrollIntoContainer } from '../pgn-viewer/move-list.component';
+import { showCalmly } from './calm-scroll';
 
 /** Ein Kommentar; Züge darin zeigen auf Antippen ihre Stellung ({@link ReadingCursor.show}). */
 @Component({
@@ -23,10 +23,11 @@ export class CommentTextComponent {
   readonly parts = computed(() => this.text() ? this.cursor().partsAt(this.split(), this.line(), this.index()) : []);
 
   constructor() {
+    // Im Lesetext rückt `app-reading-moves` selbst nach.
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement, injector = inject(Injector);
     effect(() => {
       const part = this.cursor().part();
-      if (part && this.parts().includes(part)) afterNextRender(() => { const active = host.querySelector<HTMLElement>('.active'); if (active) scrollIntoContainer(active); }, { injector });
+      if (part && this.parts().includes(part)) afterNextRender(() => { const active = host.querySelector<HTMLElement>('.active'); if (active && !host.closest('app-reading-moves.flow')) showCalmly(active); }, { injector });
     });
   }
 }

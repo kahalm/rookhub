@@ -1901,6 +1901,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   laufen auf einem kleineren rechts im Textfeld (gestrichelter Rahmen in `--rh-warn`, „Variante 2 von 2“). Vorher steht dort blass, wo die erste beginnt; hat die Linie
   keine einzige, gehört der Platz dem Text. Unter 1100 px stehen beide Bretter nebeneinander, solange man in einer Variante ist. Einstellung in „Lernen einstellen“:
   aus oder ab einer Fensterbreite (Vorgabe 1100 px), weil sie am Konto hängt und jedes Gerät sie für sich auslegt.
+- **Ruhezone im Lesetext** (`calm-scroll.ts`, #88): Zug und Kommentar sind ein Block. Der Text steht still, solange der Block ganz zu sehen ist; sonst rückt er einmal,
+  bis er etwa in der Mitte steht (höher als das Feld: er beginnt oben). Nie bei jedem Schritt scrollen, nie einen Kommentar unten abschneiden.
 - **Tasten in Varianten** (Trainer und Leseansicht): ↓ in die erste und zur nächsten Variante, ↑ zur vorigen und hinaus, ←/→ bleiben in der Variante, Esc zurück.
 - **Repertoire-Trainer, Stellung im Baum** (#88): `account_tree` in der Leiste unter dem Brett (Taste B) öffnet die gezeigte Stellung in einem neuen Tab im
   Gesamtbaum, nur mit diesem Repertoire; das Lernen bleibt stehen. Beim Abfragen erst bei fertiger Linie.
