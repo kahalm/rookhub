@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.228.2', date: '2026-12-29', changes: [
+      {
+        en: 'Internal: the nightly browser tests know the shared move bar on shared lines and shared reconstructions.',
+        de: 'Intern: Die nächtlichen Browser-Tests kennen die gemeinsame Zugleiste auf geteilten Linien und geteilten Rekonstruktionen.',
+      },
+    ],
+  },
+  {
     version: '1.228.1', date: '2026-12-29', changes: [
       {
         en: 'Catalog on phones: video length and owner sit below the name, with the button next to them instead of jumping to a third line.',
