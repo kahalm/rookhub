@@ -29,7 +29,11 @@ import { isStateDue, isStateDueOrUntrained, isStateLearnable, earliestDueIso, ho
 import { OfflineTrainerSettings, getRepertoireOffline, refreshRepertoireOffline, updateRepertoireOfflineSettings } from './repertoire-offline.util';
 import { DEFAULT_LINE_ORDER, LineOrder, effectiveLineOrder, lineOrderLabelKey, readLearnOrder, readLegacyFrequencyOrder, readLineTies } from './repertoire-line-order';
 import { LearnSettingsDialogComponent } from './learn-settings-dialog.component';
-import { LearnSettings, readLearnSettings } from './repertoire-learn-settings';
+import { LearnSettings, SECOND_BOARD_BESIDE, SECOND_BOARD_WIDTHS, changesLearning, readLearnSettings } from './repertoire-learn-settings';
+import { hasVariants } from '../../shared/reading/reading-cursor';
+import { TrainerVariants } from './repertoire-trainer-variants';
+import { VariationBoardComponent } from '../../shared/reading/variation-board.component';
+import type { SecondBoard } from '../../shared/reading/reading-view.component';
 import { TrainerReading } from './repertoire-trainer-reading';
 import { ReadingViewComponent } from '../../shared/reading/reading-view.component';
 import { ReadingEngineDirective } from '../games/reading-engine.directive';
@@ -122,7 +126,7 @@ function saveShowComments(on: boolean): void {
   imports: [SpokenMovesDirective, IconLabelDirective,
     CommonModule, RouterLink, MatCardModule, MatButtonModule, MatButtonToggleModule,
     MatIconModule, MatProgressBarModule, MatTooltipModule, MatDialogModule, MatMenuModule, TranslatePipe, SanPipe, PuzzleBoardComponent,
-    LoadErrorComponent, RepertoireShareButtonComponent, MoveNavComponent, ReadingViewComponent, ReadingEngineDirective, LineBranchesComponent, ReadingMovesComponent, CommentPartsComponent, EngineToggleComponent],
+    LoadErrorComponent, RepertoireShareButtonComponent, MoveNavComponent, ReadingViewComponent, VariationBoardComponent, ReadingEngineDirective, LineBranchesComponent, ReadingMovesComponent, CommentPartsComponent, EngineToggleComponent],
   templateUrl: './repertoire-trainer.component.html',
   styleUrls: ['./repertoire-trainer.component.scss', './repertoire-trainer-learn.scss'],
 })
@@ -261,6 +265,35 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   private showCommentMove(ply: number, parts: readonly CommentPart[], part: CommentPart): void {
     this.peek.showCommentMove(this.shownLine!, ply, parts, part, this.shownNovelty);
     this.syncReviewEngine();
+  }
+
+  // ===== Varianten im Kommentar und zweites Brett (#88) =====
+
+  readonly variants = new TrainerVariants(this.peek, {
+    line: () => this.shownLine,
+    ply: () => this.activePly >= 0 || this.peek.isOpen || this.canReview ? this.activePly : this.learning ? this.movesInLine.length - 1 : -1,
+    parts: ply => this.learning ? this.text.partsAt(splitLineComment, 0, ply) : this.commentParts(ply),
+    show: (ply, parts, part) => this.showCommentMove(ply, parts, part), endPeek: () => this.endPeek(),
+  });
+  private readonly wideFor = new Map(SECOND_BOARD_WIDTHS.map(w => [w, mediaSignal(`(min-width: ${w}px)`)]));
+  /** Fenster breit genug für die Einstellung; dann ist das große Brett etwas kleiner, bei jeder Linie gleich. */
+  get twoBoards(): boolean { return this.learning && !!this.wideFor.get(this.s.learnSettings.secondBoard)?.(); }
+  private secondOf: { line: ParsedGame; any: boolean } | null = null;
+  /** Ohne eine einzige Variante in der Linie gehört der Platz dem Text. */
+  get second(): SecondBoard {
+    const line = this.shownLine;
+    if (!line || !this.twoBoards) return null;
+    if (this.secondOf?.line !== line) this.secondOf = { line, any: hasVariants(this.readings.of(line), splitLineComment) };
+    return !this.secondOf.any ? null : this.wideFor.get(SECOND_BOARD_BESIDE)!() ? 'beside' : 'pair';
+  }
+  /** Die Variante läuft auf dem zweiten Brett: das große bleibt bei der Linie. */
+  get apart(): boolean { return !!this.peek.commentMove && !!this.second; }
+  get boardFen(): string { return this.apart ? this.peek.lineFen ?? this.s.viewFen : this.fen; }
+  get boardLastMove(): [Key, Key] | undefined {
+    if (!this.apart) return this.lastMove;
+    if (this.peek.inPlace) return this.s.viewLastMove;
+    const m = this.peek.line?.moves[this.peek.ply - 1];
+    return m ? [m.from as Key, m.to as Key] : undefined;
   }
 
   /** Zug aus der Liste der Alternativen. */
@@ -1206,8 +1239,8 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     this.dialog.open<LearnSettingsDialogComponent, void, LearnSettings>(LearnSettingsDialogComponent,
       { width: '420px', maxWidth: '94vw', autoFocus: 'dialog' }).afterClosed().subscribe(s => {
       if (!s || this.destroyed) return;
-      this.reading.close();
-      this.s.useLearnSettings(s);
+      if (changesLearning(this.s.learnSettings, s)) { this.reading.close(); this.s.useLearnSettings(s); }
+      else this.s.learnSettings = s;
       this.cdr.markForCheck();
     });
   }

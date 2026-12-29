@@ -2,6 +2,7 @@ import { isBoardHotkey } from '../../shared/keyboard.util';
 import type { TrainerReading } from './repertoire-trainer-reading';
 import type { TrainerPeek } from './repertoire-trainer-peek';
 import type { TrainerSteps } from './repertoire-trainer-steps';
+import type { TrainerVariants } from './repertoire-trainer-variants';
 import type { TrainerSession } from './repertoire-trainer-session';
 
 /** Was die Seite selbst zu den Tasten beiträgt; alles andere macht die Sitzung. */
@@ -19,13 +20,14 @@ export interface TrainerKeyActions {
   peek: TrainerPeek;
   endPeek(): void;
   steps: TrainerSteps;
+  variants: TrainerVariants;
 }
 
 /** Leertaste/Enter = „Weiter" (wie Klick/Tippen); „h" = Tipp, „s" = Linie überspringen, „p" = Linie pausieren,
  *  „k" = Kommentare zeigen an/aus; nach einem Fehlzug „m" = Mausrutscher, „l" = Lösung zeigen (beim Lernen: Zug zeigen); bei fertiger Linie „e" = Engine,
  *  „a" = Analysebrett; „b" = Stellung im Baum; „r" = Leseansicht (offen gehören ihr Pfeile und „e");
  *  beim Ansehen einer anderen Stellung blättern die Pfeile, Leertaste/Enter/Esc = zurück;
- *  ←/→/Pos1/Ende wie die Leiste unter dem Brett ({@link TrainerSteps}). */
+ *  ↓/↑ = Varianten im Kommentar ({@link TrainerVariants}); ←/→/Pos1/Ende wie die Leiste unter dem Brett ({@link TrainerSteps}). */
 export function handleTrainerKey(e: KeyboardEvent, s: TrainerSession, page: TrainerKeyActions): void {
   if (!isBoardHotkey(e)) return;
   if (press(e.key.length === 1 ? e.key.toLowerCase() : e.key, s, page)) e.preventDefault();
@@ -40,6 +42,7 @@ function press(key: string, s: TrainerSession, page: TrainerKeyActions): boolean
     case 'r': return page.reading.available && (page.toggleReading(), true);
     case 'ArrowLeft': return page.steps.back();
     case 'ArrowRight': return page.steps.forward();
+    case 'ArrowDown': return page.variants.down();
     case 'Home': return page.steps.first();
     case 'End': return page.steps.last();
     case 'h': return s.canHint && (s.hint(), true);
@@ -69,6 +72,8 @@ function press(key: string, s: TrainerSession, page: TrainerKeyActions): boolean
 
 function pressPeek(key: string, page: TrainerKeyActions): boolean {
   switch (key) {
+    case 'ArrowDown': return page.variants.down();
+    case 'ArrowUp': return page.variants.up();
     case 'ArrowLeft': return page.steps.back();
     case 'ArrowRight': return page.steps.forward();
     case 'Home': return page.steps.first();

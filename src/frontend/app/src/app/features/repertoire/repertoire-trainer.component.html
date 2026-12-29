@@ -1,4 +1,4 @@
-<div class="trainer" [class.learning]="learning">
+<div class="trainer" [class.learning]="learning" [class.two-boards]="twoBoards">
   <div class="bar" [class.reading-hide]="reading.isOpen && !learning">
     <!-- Offline führt „Zurück" zur Liste (die Detail-Seite braucht den Server). -->
     <a mat-button class="back" [routerLink]="offlineSession ? ['/repertoires'] : ['/repertoires', repertoireId]"><mat-icon>arrow_back</mat-icon> <span>{{ 'common.back' | translate }}</span></a>
@@ -224,7 +224,7 @@
     @if (reading.isOpen) {
     <!-- Leseansicht (#88): nach einer gelernten Linie von selbst, beim Lernen jederzeit auf Zuruf. -->
     <section class="reading">
-      <app-reading-view appReadingEngine [notes]="forkNotes" [note]="forkNote" [flow]="true" [cursor]="reading.cursor" [flipped]="userColorName === 'black'" [split]="splitComment" [known]="novelty?.known ?? null"
+      <app-reading-view appReadingEngine [second]="second" [notes]="forkNotes" [note]="forkNote" [flow]="true" [cursor]="reading.cursor" [flipped]="userColorName === 'black'" [split]="splitComment" [known]="novelty?.known ?? null"
                         [head]="mode === 'learn' ? learnHead : lineHead" [lead]="mode === 'learn' ? learnLead : null" [foot]="readingFoot" [switches]="readingSwitch" />
       <ng-template #readingFoot>
         <ng-container [ngTemplateOutlet]="portions" />
@@ -247,13 +247,16 @@
     } @else {
     <div class="play" (click)="onPlayClick()">
       <div class="board-col">
+      <div class="boards" [class.pair]="apart && second === 'pair'">
       <app-puzzle-board
-        [taskKey]="currentLine" [fen]="fen" [orientation]="userColorName"
+        [taskKey]="currentLine" [fen]="boardFen" [orientation]="userColorName"
         [turnColor]="boardTurn"
-        [dests]="dests" [lastMove]="lastMove" [viewOnly]="!isPlayable && !premovable"
+        [dests]="dests" [lastMove]="boardLastMove" [viewOnly]="!isPlayable && !premovable"
         [premovable]="premovable" [reviewShapes]="boardShapes"
         (moveMade)="onMove($event)">
       </app-puzzle-board>
+      @if (apart && second === 'pair') { <app-variation-board compact [view]="variants.view" [flipped]="userColorName === 'black'" (step)="variants.step($event)" /> }
+      </div>
         <!-- Dieselbe Leiste wie in der Leseansicht. -->
         <div class="board-nav" (click)="$event.stopPropagation()">
           <div class="switches">
@@ -277,9 +280,12 @@
         @if (learning) {
         <div class="learn-text">
           <ng-container [ngTemplateOutlet]="learnHead" />
+          <div class="text-row" [class.two]="second === 'beside'">
           <div class="text-box" (click)="$event.stopPropagation()">
             <ng-container [ngTemplateOutlet]="learnLead" />
             <app-reading-moves [notes]="forkNotes" [note]="forkNote" [flow]="true" [cursor]="text" [known]="shownNovelty?.known ?? null" [split]="splitComment" />
+          </div>
+          @if (second === 'beside') { <app-variation-board [view]="variants.view" [flipped]="userColorName === 'black'" (step)="variants.step($event)" /> }
           </div>
           <ng-container [ngTemplateOutlet]="portions" />
         </div>

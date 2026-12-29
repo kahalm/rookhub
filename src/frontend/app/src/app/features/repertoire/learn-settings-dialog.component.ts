@@ -2,11 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslatePipe } from '@ngx-translate/core';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import {
-  LEARN_PASSES_MAX, LEARN_SIZE_MAX, LearnSettings, learnPortions, readLearnSettings, saveLearnSettings,
+  LEARN_PASSES_MAX, LEARN_SIZE_MAX, LearnSettings, SECOND_BOARD_WIDTHS, learnPortions, readLearnSettings, saveLearnSettings,
 } from './repertoire-learn-settings';
 
 /** „Lernen einstellen": Portionsgröße, Aufteilung und Wiederholungen (#88). Schließt mit den gespeicherten Werten. */
@@ -14,7 +16,7 @@ import {
   selector: 'app-learn-settings-dialog',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatSlideToggleModule, TranslatePipe, IconLabelDirective],
+  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatSlideToggleModule, MatFormFieldModule, MatSelectModule, TranslatePipe, IconLabelDirective],
   template: `
     <h2 mat-dialog-title>{{ 'repertoireTrainer.learnSettings.title' | translate }}</h2>
     <mat-dialog-content class="rh-scroll-hint">
@@ -60,6 +62,14 @@ import {
       <mat-slide-toggle class="only-new" [checked]="value().onlyNew" (change)="set({ onlyNew: $event.checked })">
         {{ 'repertoireTrainer.learnSettings.onlyNew' | translate }}</mat-slide-toggle>
       <p class="hint">{{ 'repertoireTrainer.learnSettings.onlyNewHint' | translate }}</p>
+      <mat-form-field appearance="outline" class="second" subscriptSizing="dynamic">
+        <mat-label>{{ 'repertoireTrainer.learnSettings.second' | translate }}</mat-label>
+        <mat-select [value]="value().secondBoard" (selectionChange)="set({ secondBoard: $event.value })">
+          <mat-option [value]="0">{{ 'repertoireTrainer.learnSettings.second0' | translate }}</mat-option>
+          @for (w of widths; track w) { <mat-option [value]="w">{{ 'repertoireTrainer.learnSettings.second' + w | translate }}</mat-option> }
+        </mat-select>
+        <mat-hint>{{ (value().secondBoard && width >= value().secondBoard ? 'repertoireTrainer.learnSettings.secondOn' : 'repertoireTrainer.learnSettings.secondOff') | translate: { width } }}</mat-hint>
+      </mat-form-field>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close>{{ 'common.cancel' | translate }}</button>
@@ -74,6 +84,7 @@ import {
     output { min-width: 28px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
     mat-slide-toggle { display: block; padding: 8px 0; }
     .hint { margin: 0 0 4px; color: var(--mat-sys-on-surface-variant); font-size: .85rem; line-height: 1.35; }
+    .second { width: 100%; margin: 8px 0 4px; }
     .example span { display: block; }
   `],
 })
@@ -81,6 +92,8 @@ export class LearnSettingsDialogComponent {
   private readonly ref = inject<MatDialogRef<LearnSettingsDialogComponent, LearnSettings>>(MatDialogRef);
   readonly sizeMax = LEARN_SIZE_MAX;
   readonly passesMax = LEARN_PASSES_MAX;
+  readonly widths = SECOND_BOARD_WIDTHS;
+  readonly width = window.innerWidth;
   readonly value = signal<LearnSettings>(readLearnSettings());
 
   /** Knapp über einer und über zwei vollen Portionen — dort sieht man, was die Aufteilung ausmacht. */

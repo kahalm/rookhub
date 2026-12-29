@@ -1,9 +1,26 @@
 import { computed, signal } from '@angular/core';
-import type { CommentPart, ReadingArrow, ReadingLine } from './reading.util';
+import { CommentLine, commentLines, startOf } from './comment-lines';
+import { CommentPart, CommentSplitter, ReadingArrow, ReadingLine, moveLabel, ucisTo } from './reading.util';
+import type { VariationView } from './variation-board.component';
 
 export interface ReadingPosition { fen: string; lastMove?: [string, string]; arrows: readonly ReadingArrow[] }
 
+/** Ein Zug, dessen Kommentar oder Varianten gemeint sind; `index` -1 = vor dem ersten. */
+interface Place { line: number; index: number }
+/** Eine Variante an einer Stelle: aus dem Kommentar oder eine eigene Linie. */
+type Variant = { moves: CommentLine; parts: readonly CommentPart[] } | { id: number };
+
 const EMPTY: ReadingLine = { parent: null, at: 0, startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', intro: '', introArrows: [], moves: [], loose: [] };
+
+function splitAt(lines: readonly ReadingLine[], by: CommentSplitter, line: number, index: number): CommentPart[] {
+  const l = lines[line], text = (index < 0 ? l?.intro : l?.moves[index]?.comment) ?? '', ucis = text ? ucisTo(lines, line) : [];
+  return text ? by(text, lines[0].startFen, ucis, ucis.length - l.moves.length + index + 1) : [];
+}
+
+/** Hat die Partie oder Linie irgendwo eine Variante, als eigene Linie oder im Kommentar? */
+export function hasVariants(lines: readonly ReadingLine[], by: CommentSplitter): boolean {
+  return lines.length > 1 || [-1, ...(lines[0]?.moves.keys() ?? [])].some(i => splitAt(lines, by, 0, i).some(p => p.move));
+}
 
 /**
  * Wo man in einer Partie mit Varianten steht. Blättern bleibt in der Linie; nur vom ersten Zug einer Variante führt „zurück“
@@ -21,11 +38,15 @@ export class ReadingCursor {
   readonly part = signal<CommentPart | null>(null);
   /** Alle Teile des Kommentars, aus dem {@link part} stammt. */
   readonly parts = signal<readonly CommentPart[]>([]);
+  /** Wo dieser Kommentar steht. */
+  private readonly place = signal<Place | null>(null);
+  /** Zugfolge im Kommentar, in der man steht. */
+  private readonly inComment = computed(() => { const p = this.part(); return p ? commentLines(this.parts()).find(l => l.includes(p)) ?? null : null; });
 
   readonly line = computed(() => this.lines()[this.lineId()] ?? EMPTY);
   readonly move = computed(() => this.line().moves[this.index()] ?? null);
   readonly atStart = computed(() => this.lineId() === 0 && this.index() < 0);
-  readonly atEnd = computed(() => this.index() >= this.line().moves.length - 1);
+  readonly atEnd = computed(() => this.inComment() ? this.inComment()!.at(-1) === this.part() : this.index() >= this.line().moves.length - 1);
   /** Der Weg von der Hauptlinie bis zur aktuellen Variante, ohne die Hauptlinie. */
   readonly trail = computed(() => {
     const ids: number[] = [];
@@ -45,6 +66,22 @@ export class ReadingCursor {
     if (!m) return { fen: this.line().startFen, arrows: this.line().introArrows };
     return { fen: m.fen, lastMove: m.from ? [m.from, m.to] : undefined, arrows: m.arrows };
   });
+
+  /** Stellung der Hauptlinie, egal wo man in einer Variante steht. */
+  readonly mainPosition = computed<ReadingPosition>(() => {
+    const main = this.lines()[0], m = main.moves[this.mainIndex()];
+    return m ? { fen: m.fen, lastMove: m.from ? [m.from, m.to] : undefined, arrows: m.arrows } : { fen: main.startFen, arrows: main.introArrows };
+  });
+
+  private split: { lines: readonly ReadingLine[]; by: CommentSplitter; parts: Map<string, readonly CommentPart[]> } | null = null;
+  /** Der Kommentar hinter einem Zug, zerlegt; dieselbe Stelle liefert dieselben Stücke. */
+  partsAt(by: CommentSplitter, line: number, index: number): readonly CommentPart[] {
+    const lines = this.lines(), key = `${line}:${index}`;
+    if (this.split?.lines !== lines || this.split.by !== by) this.split = { lines, by, parts: new Map() };
+    let parts = this.split.parts.get(key);
+    if (!parts) this.split.parts.set(key, parts = splitAt(lines, by, line, index));
+    return parts;
+  }
 
   load(lines: readonly ReadingLine[], index = -1): void {
     this.lines.set(lines.length ? lines : [EMPTY]);
@@ -70,22 +107,91 @@ export class ReadingCursor {
   }
 
   /** Zug aus einem Kommentar zeigen; `at` = alle Teile des Kommentars und der Zug, hinter dem er steht. */
-  show(part: CommentPart, at?: { parts: readonly CommentPart[]; index: number }): void {
+  show(part: CommentPart, at?: { parts: readonly CommentPart[]; index: number; line?: number }): void {
     if (!part.fen || !part.from || !part.to) return;
     this.preview.set({ fen: part.fen, lastMove: [part.from, part.to], arrows: part.arrows ?? [] });
     this.part.set(part);
     this.parts.set(at?.parts ?? []);
+    this.place.set(at ? { line: at.line ?? this.lineId(), index: at.index } : null);
   }
 
-  next(): void { this.goTo(this.lineId(), this.index() + 1); }
+  next(): void {
+    if (this.inComment()) this.stepComment(1);
+    else this.goTo(this.lineId(), this.index() + 1);
+  }
   previous(): void {
-    if (this.lineId() !== 0 && this.index() <= 0) this.leave();
+    if (this.inComment()) this.stepComment(-1);
+    else if (this.lineId() !== 0 && this.index() <= 0) this.leave();
     else this.goTo(this.lineId(), this.index() - 1);
   }
   /** Anfang der Linie; steht man dort schon, der Anfang der Partie. */
   first(): void {
-    if (this.lineId() !== 0 && this.index() > 0) this.goTo(this.lineId(), 0);
+    const comment = this.inComment();
+    if (comment && comment[0] !== this.part()) this.showPart(comment[0]);
+    else if (this.lineId() !== 0 && this.index() > 0) this.goTo(this.lineId(), 0);
     else this.goTo(0, -1);
   }
-  last(): void { this.goTo(this.lineId(), this.line().moves.length - 1); }
+  last(): void {
+    const comment = this.inComment();
+    if (comment) this.showPart(comment.at(-1)!); else this.goTo(this.lineId(), this.line().moves.length - 1);
+  }
+
+  /** Durch die Züge im Kommentar; vor dem ersten geht es zurück in die Linie, am Ende bleibt man stehen. */
+  private stepComment(by: number): void {
+    const line = this.inComment()!, at = line.indexOf(this.part()!) + by;
+    if (at < 0) this.out(); else if (line[at]) this.showPart(line[at]);
+  }
+  private showPart(part: CommentPart): void { this.show(part, { parts: this.parts(), ...this.place()! }); }
+
+  /** Aus dem Kommentar bzw. der Variante zurück. */
+  out(): boolean {
+    if (this.preview()) this.goTo(this.lineId(), this.index());
+    else if (this.lineId()) this.leave();
+    else return false;
+    return true;
+  }
+
+  private variantsAt(by: CommentSplitter, { line, index }: Place): Variant[] {
+    const l = this.lines()[line], parts = this.partsAt(by, line, index);
+    return [...commentLines(parts).map(moves => ({ moves, parts })), ...(index < 0 ? l.loose : l.moves[index]?.alternatives ?? []).map(id => ({ id }))];
+  }
+
+  /** Die Variante, in der man steht, unter ihren Geschwistern; `at` -1 = in keiner. */
+  private variant(by: CommentSplitter): { place: Place; all: Variant[]; at: number } {
+    const comment = this.inComment(), at = this.place(), { parent, at: replaced } = this.line();
+    if (comment && at) { const all = this.variantsAt(by, at); return { place: at, all, at: all.findIndex(v => 'moves' in v && v.moves === comment) }; }
+    if (parent === null) { const place = { line: 0, index: this.index() }; return { place, all: this.variantsAt(by, place), at: -1 }; }
+    const place = { line: parent, index: this.lines()[parent].loose.includes(this.lineId()) ? -1 : replaced }, all = this.variantsAt(by, place);
+    return { place, all, at: all.findIndex(v => 'id' in v && v.id === this.lineId()) };
+  }
+
+  private enter(place: Place, v: Variant | undefined): boolean {
+    if (!v) return false;
+    if ('id' in v) { this.open(v.id); return true; }
+    if (this.lineId() !== place.line && this.line().parent === place.line) this.goTo(place.line, place.index);
+    this.show(v.moves[0], { parts: v.parts, ...place });
+    return true;
+  }
+
+  /** ↓: in die erste Variante des Zugs, sonst zur nächsten; ↑: zur vorigen, vor der ersten zurück in die Linie. */
+  down(by: CommentSplitter): boolean {
+    if (!this.inComment() && this.lineId()) {
+      const place = { line: this.lineId(), index: this.index() };
+      if (this.enter(place, this.variantsAt(by, place)[0])) return true;
+    }
+    const { place, all, at } = this.variant(by);
+    return this.enter(place, all[at + 1]);
+  }
+  up(by: CommentSplitter): boolean {
+    const { place, all, at } = this.variant(by);
+    return at > 0 ? this.enter(place, all[at - 1]) : this.out();
+  }
+
+  /** Für das zweite Brett. */
+  variation(by: CommentSplitter): VariationView {
+    const { place, all, at } = this.variant(by), away = !!this.preview() || !!this.lineId(), first = all[0], m = away ? this.move() : this.lines()[0].moves[place.index];
+    const main = this.lines()[0], idle = away || !first ? null : 'id' in first ? this.lines()[first.id].startFen
+      : startOf(first.moves, [main.startFen, ...main.moves.map(x => x.fen)]) ?? this.position().fen;
+    return { position: away ? this.position() : null, idle, count: all.length, n: at + 1, move: this.part()?.move ?? (this.preview() || !m ? '' : moveLabel(m)), atEnd: this.atEnd() };
+  }
 }

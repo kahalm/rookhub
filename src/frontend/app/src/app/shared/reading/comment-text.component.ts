@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input } from '@angular/core';
 import { CommentPartsComponent } from './comment-parts.component';
 import { ReadingCursor } from './reading-cursor';
-import { CommentSplitter, ucisTo } from './reading.util';
+import { CommentSplitter } from './reading.util';
+import { scrollIntoContainer } from '../pgn-viewer/move-list.component';
 
 /** Ein Kommentar; Züge darin zeigen auf Antippen ihre Stellung ({@link ReadingCursor.show}). */
 @Component({
@@ -9,7 +10,7 @@ import { CommentSplitter, ucisTo } from './reading.util';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommentPartsComponent],
-  template: `<app-comment-parts [parts]="parts()" [active]="cursor().part()" (pick)="cursor().show($event, { parts: parts(), index: index() })" />`,
+  template: `<app-comment-parts [parts]="parts()" [active]="cursor().part()" (pick)="cursor().show($event, { parts: parts(), index: index(), line: line() })" />`,
 })
 export class CommentTextComponent {
   readonly cursor = input.required<ReadingCursor>();
@@ -19,9 +20,13 @@ export class CommentTextComponent {
   readonly line = input.required<number>();
   readonly index = input.required<number>();
 
-  readonly parts = computed(() => {
-    const lines = this.cursor().lines();
-    const ucis = ucisTo(lines, this.line());
-    return this.split()(this.text(), lines[0].startFen, ucis, ucis.length - lines[this.line()].moves.length + this.index() + 1);
-  });
+  readonly parts = computed(() => this.text() ? this.cursor().partsAt(this.split(), this.line(), this.index()) : []);
+
+  constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement, injector = inject(Injector);
+    effect(() => {
+      const part = this.cursor().part();
+      if (part && this.parts().includes(part)) afterNextRender(() => { const active = host.querySelector<HTMLElement>('.active'); if (active) scrollIntoContainer(active); }, { injector });
+    });
+  }
 }

@@ -21,6 +21,7 @@ import { ReadingCommentComponent } from './reading-comment.component';
 import { ReadingCursor } from './reading-cursor';
 import { ReadingMovesComponent } from './reading-moves.component';
 import { CommentSplitter, moveLabel } from './reading.util';
+import { VariationBoardComponent, VariationStep } from './variation-board.component';
 
 /** `1` = Kommentare stehen im Text der Notation, sonst neben dem Brett. */
 export const READING_IN_TEXT_KEY = 'rh.reading.commentsInText';
@@ -34,6 +35,7 @@ export interface ReadingEngine {
   panel: Type<unknown>; injector: Injector;
 }
 
+export type SecondBoard = 'beside' | 'pair' | null;
 export type ReadingTab = 'comment' | 'moves' | 'more';
 const TABS: readonly BottomTab<ReadingTab>[] = [
   { id: 'comment', icon: 'chat', label: 'pgnViewer.tabs.comment' },
@@ -51,15 +53,19 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     NgComponentOutlet, NgTemplateOutlet, EngineToggleComponent, MatButtonModule, MatIconModule, TranslatePipe, SanPipe, IconLabelDirective, ChessBoardComponent, BoardTapComponent, MoveNavComponent,
-    BottomTabsComponent, ReadingCommentComponent, ReadingMovesComponent, HeightHandleComponent, BoardLayoutMenuComponent,
+    BottomTabsComponent, ReadingCommentComponent, ReadingMovesComponent, VariationBoardComponent, HeightHandleComponent, BoardLayoutMenuComponent,
   ],
   host: { '[class.phone]': 'phone()', '[class.flow]': 'flow()', '[class.engine-on]': '!!engine()?.on()', '[class.below]': "layout() === 'below'", '[class.columns]': "layout() === 'columns'", '(window:keydown)': 'onKeyDown($event)' },
   template: `
     @let c = cursor();
     <div class="board-col">
-      <div class="board-wrap">
-        <app-chess-board [fen]="c.position().fen" [lastMove]="c.position().lastMove" [flipped]="flipped()" [arrows]="arrows()" [badge]="badge()" />
-        <app-board-tap [always]="phone()" (previous)="c.previous()" (next)="c.next()" />
+      @let main = apart() ? c.mainPosition() : c.position();
+      <div class="boards" [class.pair]="pair()">
+        <div class="board-wrap">
+          <app-chess-board [fen]="main.fen" [lastMove]="main.lastMove" [flipped]="flipped()" [arrows]="apart() ? mainArrows() : arrows()" [badge]="badge()" [fullscreenMode]="pair() ? 'none' : 'board'" />
+          <app-board-tap [always]="phone()" (previous)="mainStep(-1)" (next)="mainStep(1)" />
+        </div>
+        @if (pair()) { <app-variation-board compact [view]="variation()!" [flipped]="flipped()" [arrows]="arrows()" (step)="onVariation($event)" /> }
       </div>
       <div class="nav">
         <div class="switches">
@@ -72,7 +78,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
           @if (!phone() && !inDialog && !flow()) { <app-board-layout-menu /> }
         </div>
         <div class="steps">
-          <app-move-nav keys [atStart]="c.atStart()" [atEnd]="c.atEnd()" (first)="c.first()" (previous)="c.previous()" (next)="c.next()" (last)="c.last()" />
+          <app-move-nav keys [atStart]="mainAtStart()" [atEnd]="mainAtEnd()" (first)="mainStep(-1 / 0)" (previous)="mainStep(-1)" (next)="mainStep(1)" (last)="mainStep(1 / 0)" />
         </div>
       </div>
       @if (layout() === 'below') { <ng-container [ngTemplateOutlet]="commentBox" /> }
@@ -103,9 +109,12 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
       </div>
       @if (!phone() && !flow() && layout() === 'beside' && ((commented() && !inText()) || engine()?.on())) { <app-height-handle [box]="info" [withEngine]="!!engine()?.on()" /> }
       @if (!phone() || shownTab() === 'moves') {
+        <div class="moves-row" [class.two]="second() === 'beside'">
         <div class="box moves-box">
           @if (lead(); as before) { <ng-container [ngTemplateOutlet]="before" /> }
           <app-reading-moves [notes]="notes()" [note]="note()" [cursor]="c" [known]="known()" [split]="split()" [flow]="flow()" [inText]="!phone() && inText()" [single]="phone() && !flow()" />
+        </div>
+        @if (second() === 'beside') { <app-variation-board [view]="variation()!" [flipped]="flipped()" [arrows]="apart() ? arrows() : []" (step)="onVariation($event)" /> }
         </div>
       }
       @if (phone() && extras(); as more) {
@@ -168,6 +177,12 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
       :host(:not(.phone)) .side:has(.info.sized) .moves-box { min-height: 120px; }
     }
     .moves-box { flex: 1 1 0; min-height: 0; padding: 8px 12px; }
+    .boards, .moves-row { display: contents; }
+    .boards.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+    :host .boards.pair .board-wrap { width: 100%; }
+    .moves-row.two { order: 2; flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) var(--second-board, 220px); border-top: 1px solid var(--mat-sys-outline-variant); }
+    :host(.flow) .side .moves-row.two .box { border: 0; }
+    .moves-row.two app-variation-board { padding: 8px 12px 0 4px; overflow: hidden auto; }
 
     /* Andere Aufteilungen (BoardLayoutService). Alles endet am unteren Fensterrand, im hohen Fenster mit dem Brett. */
     :host { --bottom: 138px; }
@@ -239,6 +254,17 @@ export class ReadingViewComponent {
   readonly notes = input<ReadonlyMap<number, unknown> | null>(null);
   readonly note = input<TemplateRef<{ $implicit: unknown }> | null>(null);
 
+  /** Zweites Brett für Varianten, nur mit `flow`: neben dem Text oder, solange man in einer Variante ist, neben dem großen Brett. */
+  readonly second = input<SecondBoard>(null);
+  readonly variation = computed(() => this.second() ? this.cursor().variation(this.split()) : null);
+  /** Die Variante läuft auf dem zweiten Brett, das große bleibt bei der Linie. */
+  readonly apart = computed(() => !!this.variation()?.position);
+  readonly pair = computed(() => this.second() === 'pair' && this.apart());
+  /** Die Leiste unter dem großen Brett gehört dann der Linie. */
+  private readonly mainOnly = computed(() => this.second() === 'beside' && this.apart());
+  readonly mainAtStart = computed(() => this.mainOnly() ? this.cursor().mainIndex() < 0 : this.cursor().atStart());
+  readonly mainAtEnd = computed(() => this.mainOnly() ? this.cursor().mainIndex() >= this.cursor().lines()[0].moves.length - 1 : this.cursor().atEnd());
+
   readonly engine = signal<ReadingEngine | null>(null);
 
   readonly phone = mediaSignal(PHONE_QUERY);
@@ -268,6 +294,21 @@ export class ReadingViewComponent {
       const box = this.commentBox()?.nativeElement;
       if (box) box.scrollTop = 0;
     });
+  }
+
+  mainArrows(): BoardArrow[] { return this.cursor().mainPosition().arrows as BoardArrow[]; }
+
+  /** Schritt der Leiste unter dem großen Brett; ±∞ = Anfang und Ende. */
+  mainStep(by: number): void {
+    const c = this.cursor();
+    if (this.mainOnly()) c.goTo(0, c.mainIndex() + by);
+    else if (Number.isFinite(by)) { if (by < 0) c.previous(); else c.next(); }
+    else if (by < 0) c.first(); else c.last();
+  }
+
+  onVariation(step: VariationStep): void {
+    const c = this.cursor();
+    if (step === 'down') c.down(this.split()); else c[step]();
   }
 
   arrows(): BoardArrow[] {
@@ -300,10 +341,10 @@ export class ReadingViewComponent {
     if (!isBoardHotkey(event, this.host)) return;
     const c = this.cursor(), engine = this.engine();
     if (event.key.toLowerCase() === 'e' && engine) { event.preventDefault(); this.toggleEngine(engine); return; }
-    const action = { ArrowLeft: () => c.previous(), ArrowRight: () => c.next(), Home: () => c.first(), End: () => c.last() }[event.key];
-    if (!action) return;
-    event.preventDefault();
-    action();
+    const action = { ArrowLeft: () => c.previous(), ArrowRight: () => c.next(), Home: () => c.first(), End: () => c.last(),
+      ArrowDown: () => c.down(this.split()), ArrowUp: () => c.up(this.split()), Escape: () => !this.inDialog && c.out() }[event.key];
+    // Ohne Variante rollt ↓/↑ wie gewohnt.
+    if (action && action() !== false) event.preventDefault();
   }
 }
 

@@ -657,6 +657,18 @@ describe('RepertoireTrainerComponent — Reihenfolge der Linien (0.996.0)', () =
       expect(white(c)).toBe('Nur Nc3,Haupt');
     });
 
+    it('zweites Brett: das große bleibt bei der Linie; aus = wie bisher auf dem großen', () => {
+      const { c } = start(null, { pgn: line('Haupt', '1. e4 {Nach 1...c5 2.Nf3 wird es sizilianisch.} e5 2. Nf3 Nc6') });
+      c.reading.close();
+      const second = spyOnProperty(c, 'second').and.returnValue('beside'), before = c.boardFen;
+      c.ngDoCheck();
+      expect(c.variants.down()).toBeTrue();
+      expect([c.apart, c.boardFen, c.fen]).toEqual([true, before, c.peek.commentMove!.fen!]);
+      expect(c.variants.view.position?.fen).toBe(c.fen);
+      second.and.returnValue(null);
+      expect([c.apart, c.boardFen]).toEqual([false, c.fen]);
+    });
+
     it('Stellung im Baum: was auf dem Brett steht, auch in Varianten und Kommentarzügen; beim Abfragen erst am Ende', () => {
       const pgn = line('Haupt', '1. e4 {Nach 1...c5 2.Nf3 d6 wird es sizilianisch.} e5 2. Nf3 (2. f4 exf4 3. Bc4) 2... Nc6 3. Bb5');
       const link = (x: RepertoireTrainerComponent) => { const q = x.treeLink && new URL(x.treeLink, 'http://x').searchParams; return q && [q.get('moves'), q.get('color'), q.get('only')].join(' '); };

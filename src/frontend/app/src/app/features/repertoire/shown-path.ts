@@ -1,5 +1,5 @@
-import { Chess } from 'chess.js';
 import type { ParsedGame } from '../../shared/pgn-viewer/pgn-parser';
+import { sanFrom } from '../../shared/reading/comment-lines';
 import type { ReadingCursor } from '../../shared/reading/reading-cursor';
 import type { CommentPart } from '../../shared/reading/reading.util';
 
@@ -45,18 +45,6 @@ function pathToPart(part: CommentPart, parts: readonly CommentPart[], walk: Walk
   for (let i = walk.fens.length - 1; i >= 0; i--) {
     const san = sanFrom(walk.fens[i], part);
     if (san) return [...walk.sans.slice(0, i), san];
-  }
-  return null;
-}
-
-function sanFrom(fen: string, { from, to, fen: after }: CommentPart): string | null {
-  if (!from || !to || !after) return null;
-  for (const promotion of ['q', 'n', 'r', 'b']) {
-    try {
-      const chess = new Chess(fen), move = chess.move({ from, to, promotion });
-      if (position(chess.fen()) === position(after)) return move.san;
-      if (!move.promotion) return null;
-    } catch { return null; }
   }
   return null;
 }

@@ -1,6 +1,6 @@
 import { ParsedGame, parsePgnText } from '../../shared/pgn-viewer/pgn-parser';
 import {
-  DEFAULT_LEARN_SETTINGS, LEARN_SETTINGS_KEY, LearnSettings, learnPortions, readLearnSettings, saveLearnSettings,
+  DEFAULT_LEARN_SETTINGS, LEARN_SETTINGS_KEY, LearnSettings, changesLearning, learnPortions, readLearnSettings, saveLearnSettings,
 } from './repertoire-learn-settings';
 import { LearnedMoves } from './repertoire-learned-moves';
 import { TrainerReading } from './repertoire-trainer-reading';
@@ -22,11 +22,11 @@ describe('Lernen in Portionen (#88)', () => {
   });
 
   it('Vorgabe wie bisher; Unsinn im Speicher fällt auf die Vorgabe bzw. in die Grenzen', () => {
-    expect(readLearnSettings()).toEqual({ size: 1, even: true, passes: 3, whole: true, onlyNew: false, read: true });
+    expect(readLearnSettings()).toEqual({ size: 1, even: true, passes: 3, whole: true, onlyNew: false, read: true, secondBoard: 1100 });
     localStorage.setItem(LEARN_SETTINGS_KEY, '{"size":99,"passes":0,"even":"ja"}');
-    expect(readLearnSettings()).toEqual({ size: 20, even: true, passes: 1, whole: true, onlyNew: false, read: true });
-    saveLearnSettings({ size: 7, even: false, passes: 2, whole: false, onlyNew: false, read: false });
-    expect(readLearnSettings()).toEqual({ size: 7, even: false, passes: 2, whole: false, onlyNew: false, read: false });
+    expect(readLearnSettings()).toEqual({ size: 20, even: true, passes: 1, whole: true, onlyNew: false, read: true, secondBoard: 1100 });
+    saveLearnSettings({ size: 7, even: false, passes: 2, whole: false, onlyNew: false, read: false, secondBoard: 1100 });
+    expect(readLearnSettings()).toEqual({ size: 7, even: false, passes: 2, whole: false, onlyNew: false, read: false, secondBoard: 1100 });
   });
 
   /** Spielt eine Linie durch: Zeit läuft in kleinen Schritten, jeder verlangte Zug wird richtig gespielt. */
@@ -93,7 +93,7 @@ describe('Lernen in Portionen (#88)', () => {
       changed: () => {}, colorOf: () => 'w', lineLearned: () => {}, lineReviewed: () => {}, wrongMove: () => {}, retryAfterWrong: () => {},
     }, { setTimeout: fn => { timers.push(fn); return fn; }, clearTimeout: t => { timers = timers.filter(x => x !== t); } });
     s.mode = 'learn';
-    s.learnSettings = { size: 7, even: true, passes: 1, whole: true, onlyNew: false, read: false };
+    s.learnSettings = { size: 7, even: true, passes: 1, whole: true, onlyNew: false, read: false, secondBoard: 1100 };
     s.start(parsePgnText(PGN));
     while (s.phase !== 'PLAYING' || !s.dests.size) { if (!s.tap()) timers.shift()!(); }
     expect([s.currentPly, s.portionStage]).toEqual([0, 'play']);
@@ -103,12 +103,19 @@ describe('Lernen in Portionen (#88)', () => {
     expect([s.phase, s.currentPly, s.portionStage]).toEqual(['PLAYING', 0, 'play']);
   });
 
+  it('zweites Brett: ab einer Fensterbreite, 0 = aus, Unbekanntes = Vorgabe; es ändert am Lernen nichts', () => {
+    const read = (secondBoard: unknown) => { localStorage.setItem(LEARN_SETTINGS_KEY, JSON.stringify({ secondBoard })); return readLearnSettings().secondBoard; };
+    expect([0, 1, 600, 1100, 1600, 777, 'an'].map(read)).toEqual([0, 1, 600, 1100, 1600, 1100, 1100]);
+    expect(changesLearning(DEFAULT_LEARN_SETTINGS, { ...DEFAULT_LEARN_SETTINGS, secondBoard: 0 })).toBeFalse();
+    expect(changesLearning(DEFAULT_LEARN_SETTINGS, { ...DEFAULT_LEARN_SETTINGS, passes: 1 })).toBeTrue();
+  });
+
   it('neue Einstellung: laufende Linie beginnt von vorn, eine gelernte bleibt gelernt', () => {
     const done = learn(PGN, { size: 7, passes: 1 });
-    done.s.useLearnSettings({ size: 2, even: true, passes: 1, whole: true, onlyNew: false, read: false });
+    done.s.useLearnSettings({ size: 2, even: true, passes: 1, whole: true, onlyNew: false, read: false, secondBoard: 1100 });
     expect(done.s.phase).toBe('LINE_DONE');
     const open = learn(PGN, {});            // steht nach dem ersten Durchgang
-    open.s.useLearnSettings({ size: 2, even: true, passes: 1, whole: true, onlyNew: false, read: false });
+    open.s.useLearnSettings({ size: 2, even: true, passes: 1, whole: true, onlyNew: false, read: false, secondBoard: 1100 });
     expect([open.s.phase, open.s.currentPly, open.s.learnPass, open.s.portionEnds]).toEqual(['LEARN_SHOW', 0, 0, [3, 6]]);
   });
 

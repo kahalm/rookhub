@@ -5,6 +5,7 @@ import { LineComments } from './reading-comment.util';
 import { TrainerPeek } from './repertoire-trainer-peek';
 import { TrainerSteps } from './repertoire-trainer-steps';
 import { LineReadings } from './repertoire-trainer-text';
+import { TrainerVariants } from './repertoire-trainer-variants';
 import { TrainerSession } from './repertoire-trainer-session';
 
 describe('Tasten im Repertoire-Trainer', () => {
@@ -21,11 +22,16 @@ describe('Tasten im Repertoire-Trainer', () => {
     }, { setTimeout: fn => { timers.push(fn); return fn; }, clearTimeout: t => { timers = timers.filter(x => x !== t); } });
     s.learnSettings.read = false;   // zeitgesteuertes Vorführen
     const peek = new TrainerPeek(() => s);
+    const comments = new LineComments();
     page = {
       canPause: true, pauseLine: () => calls.push('pause'), canToggleComments: true, toggleShowComments: () => calls.push('kommentare'),
       reading: new TrainerReading(() => s, new LineReadings(() => undefined)), toggleReading: () => page.reading.toggle(),
       reviewEngineAvailable: true, toggleReviewEngine: () => calls.push('engine'), analysisLink: '/analysis', treeLink: null,
       peek, endPeek: () => peek.close(), steps: new TrainerSteps(() => s, peek, () => peek.close(), at => peek.show(s.currentLine!, at, null)),
+      variants: new TrainerVariants(peek, {
+        line: () => s.currentLine, ply: () => s.movesInLine.length - 1, parts: ply => comments.parts(s.currentLine, ply),
+        show: (ply, parts, part) => peek.showCommentMove(s.currentLine!, ply, parts, part, null), endPeek: () => peek.close(),
+      }),
     };
   });
 
@@ -156,6 +162,27 @@ describe('Tasten im Repertoire-Trainer', () => {
     press('ArrowLeft'); press('ArrowLeft');
     expect(page.peek.commentMove).toBe(moves[0]);
     press('ArrowLeft');
+    expect([page.peek.isOpen, s.phase, s.learnWaits]).toEqual([false, 'LEARN_SHOW', true]);
+  });
+
+  it('↓ geht in die Varianten des Kommentars, ←/→ bleiben in einer, ↑ und die Leiste führen zurück', () => {
+    s.mode = 'learn';
+    s.start(parsePgnText(PGN.replace('1. e4 e5', '1. e4 {Nach 1...c5 2.Nf3 d6 sizilianisch, nach 1...e6 2.d4 französisch.} e5')));
+    const at = () => page.peek.commentMove?.move;
+    expect(press('ArrowUp')).withContext('in keiner Variante').toBeFalse();
+    expect([page.variants.view.count, page.variants.view.position, page.variants.view.idle]).toEqual([2, null, s.currentLine!.fens[1]]);
+    expect([press('ArrowDown'), at()]).toEqual([true, '1...c5']);
+    press('ArrowRight'); press('ArrowRight'); press('ArrowRight');
+    expect([at(), page.variants.view.atEnd, page.variants.view.n]).withContext('Ende der ersten').toEqual(['d6', true, 1]);
+    press('ArrowDown');
+    expect([at(), page.variants.view.n]).toEqual(['1...e6', 2]);
+    expect(page.variants.view).withContext('dieselbe Lage, dasselbe Objekt').toBe(page.variants.view);
+    expect([press('ArrowDown'), at()]).withContext('keine weitere').toEqual([false, '1...e6']);
+    page.variants.step('last');
+    expect(at()).toBe('2.d4');
+    press('ArrowUp');
+    expect(at()).toBe('1...c5');
+    press('ArrowUp');
     expect([page.peek.isOpen, s.phase, s.learnWaits]).toEqual([false, 'LEARN_SHOW', true]);
   });
 

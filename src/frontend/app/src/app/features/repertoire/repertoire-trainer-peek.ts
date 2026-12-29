@@ -1,5 +1,6 @@
 import type { Key } from 'chessground/types';
 import type { ParsedGame } from '../../shared/pgn-viewer/pgn-parser';
+import { CommentLine, commentLines } from '../../shared/reading/comment-lines';
 import type { CommentPart } from '../../shared/reading/reading.util';
 import type { LineNovelty } from './repertoire-learned-moves';
 import { LineMoveToken, lineMoveTokens, plyPrettyLabel } from './repertoire-trainer-line-view.util';
@@ -42,9 +43,15 @@ export class TrainerPeek {
   get canStepOn(): boolean {
     const p = this.open;
     if (!p) return false;
-    if (p.comment) { const { parts, at } = p.comment; return parts.some((c, i) => i > at && !!c.move); }
+    if (p.comment) return this.commentLine!.at(-1) !== this.commentMove;
     return p.ply < (this.other ? p.line.moves.length : p.reach);
   }
+  /** Die Zugfolge im Kommentar, in der man steht. */
+  private get commentLine(): CommentLine | undefined { const m = this.commentMove; return m ? commentLines(this.commentParts).find(l => l.includes(m)) : undefined; }
+  /** Vor dem gezeigten Kommentarzug steht noch einer derselben Variante. */
+  get canStepBack(): boolean { return this.commentLine?.[0] !== this.commentMove; }
+  /** Stellung auf dem großen Brett, wenn die Variante auf dem zweiten läuft. */
+  get lineFen(): string | null { return this.inPlace ? null : this.open!.line.fens[this.ply]; }
   get fen(): string { return this.commentMove?.fen ?? this.open!.line.fens[this.ply]; }
   get lastMove(): [Key, Key] | undefined {
     const c = this.commentMove;
@@ -86,10 +93,15 @@ export class TrainerPeek {
   step(delta: number): void {
     const p = this.open, c = p?.comment;
     if (!p || !c) { this.to(this.ply + delta); return; }
-    let at = c.at + delta;
-    while (c.parts[at] && !c.parts[at].move) at += delta;
-    if (c.parts[at]) c.at = at;
+    const line = this.commentLine!, move = line[line.indexOf(this.commentMove!) + delta];
+    if (move) c.at = c.parts.indexOf(move);
     else if (delta < 0) { if (p.inPlace) this.close(); else p.comment = null; }
+  }
+
+  /** An den Anfang oder ans Ende der Variante im Kommentar. */
+  commentEnd(last: boolean): void {
+    const c = this.open?.comment, line = this.commentLine;
+    if (c && line) c.at = c.parts.indexOf(line.at(last ? -1 : 0)!);
   }
 
   to(ply: number): void {
