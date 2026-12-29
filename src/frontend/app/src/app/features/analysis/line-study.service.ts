@@ -61,6 +61,11 @@ export class LineStudyService {
     return this.http.put<LineStudy>('/api/line-studies', req);
   }
 
+  /** Baum an seiner Partie (= seiner Hauptlinie) ablegen; eine vorhandene Analyse bleibt und bekommt das Neue dazu. `null` = nichts Eigenes. */
+  merge(req: { startFen: string; title: string | null; tree: AnalysisTreeDto; current: number }): Observable<LineStudy | null> {
+    return this.http.post<LineStudy | null>('/api/line-studies/merge', req);
+  }
+
   reveal(id: number): Observable<LineStudy> {
     return this.http.post<LineStudy>(`/api/line-studies/${id}/reveal`, {});
   }

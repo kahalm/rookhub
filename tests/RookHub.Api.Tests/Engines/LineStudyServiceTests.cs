@@ -198,6 +198,85 @@ public class LineStudyServiceTests : IDisposable
         Assert.NotNull(await svc.SaveAsync(997222, known));        // vorhandene bleiben änderbar
     }
 
+    // ─── Zusammenführen ─────────────────────────────────────────────────
+
+    private static MergeLineStudyRequest MergeOf(AnalysisTreeDto tree) => new() { StartFen = Start, Title = "A – B", Tree = tree };
+
+    [Fact]
+    public async Task Merge_KeepsTheStoredAnalysis_AndAddsWhatIsNew()
+    {
+        await UserAsync(997230);
+        var stored = Untouched("e2e4", "e7e5");
+        stored.Tree!.C = "Anfang";
+        stored.Tree.N![1].G = "?";
+        stored.Tree.N[1].C = "passiv";
+        stored.Tree.N.Add(new() { P = 0, U = "c7c5", C = "Sizilianisch" });
+        stored.Current = 2;
+        await _svc.SaveAsync(997230, stored);
+
+        var merged = await _svc.MergeAsync(997230, MergeOf(new AnalysisTreeDto { N =
+        [
+            new() { P = -1, U = "e2e4", G = "!" },
+            new() { P = 0, U = "e7e5", G = "!!", V = "=", C = "solide" },
+            new() { P = 0, U = "e7e6", C = "Französisch" },
+            new() { P = 0, U = "c7c5" },
+            new() { P = 3, U = "g1f3", S = true },
+        ] }));
+
+        Assert.Equal(1, await _db.LineStudies.CountAsync());
+        Assert.Equal("Anfang", merged!.Tree.C);
+        Assert.Equal(["-1 e2e4 ! ", "0 e7e5 ? = passiv solide", "0 c7c5 Sizilianisch", "2 g1f3 *", "0 e7e6 Französisch"],
+            merged.Tree.N!.Select(n => string.Join(' ', new[] { n.P.ToString(), n.U, n.G, n.V, n.S == true ? "*" : null, n.C }.Where(x => x is not null)) + (n.U == "e2e4" ? " " : "")));
+        Assert.Equal(2, merged.Current);                            // steht weiter bei 1…c5
+
+        var again = await _svc.MergeAsync(997230, MergeOf(merged.Tree));
+        Assert.Equal(merged.Tree.N!.Select(n => n.C), again!.Tree.N!.Select(n => n.C));   // ein zweites Mal ändert nichts
+        Assert.Equal(5, again.Tree.N!.Count);
+    }
+
+    [Fact]
+    public async Task Merge_NewGame_IsFoundUnderTheGamesKey_ButABareGameIsNotStored()
+    {
+        await UserAsync(997231);
+        Assert.Null(await _svc.MergeAsync(997231, MergeOf(Untouched("e2e4").Tree!)));
+        Assert.Equal(0, await _db.LineStudies.CountAsync());
+
+        await _svc.MergeAsync(997231, MergeOf(new AnalysisTreeDto { N = [new() { U = "e2e4" }, new() { U = "d2d4" }] }));
+
+        Assert.Equal(2, (await _svc.GetAsync(997231, LineStudyKey.Of(Start, ["e2e4"])))!.Tree.N!.Count);
+    }
+
+    [Fact]
+    public async Task Merge_TooManyMoves_LeavesTheStoredOneAlone()
+    {
+        await UserAsync(997232);
+        var tree = new AnalysisTreeDto { N = Enumerable.Repeat(0, AnalysisHistoryService.MaxNodes + 1).Select(_ => new AnalysisTreeNodeDto { U = "e2e4" }).ToList() };
+
+        var ex = await Assert.ThrowsAsync<DomainValidationException>(() => _svc.MergeAsync(997232, MergeOf(tree)));
+
+        Assert.Equal("line_study_too_large", ex.Code);
+    }
+
+    [Fact]
+    public void Merge_StarsOverTheLimit_AreDropped_StoredOnesStay()
+    {
+        AnalysisTreeDto Line(int from) => new() { N = Enumerable.Range(0, AnalysisHistoryService.MaxStars).Select(i => new AnalysisTreeNodeDto { P = -1, U = $"m{from + i}", S = true }).ToList() };
+
+        var (tree, _) = LineStudyMerge.Merge(Line(0), Line(30), -1);
+
+        Assert.Equal(90, tree.N!.Count);
+        Assert.Equal(Enumerable.Range(0, 60).Select(i => $"m{i}"), tree.N.Where(n => n.S == true).Select(n => n.U));
+    }
+
+    [Theory]
+    [InlineData(null, "neu", "neu")]
+    [InlineData("alt", null, "alt")]
+    [InlineData("alt und neu", "neu", "alt und neu")]
+    [InlineData("alt", "alt und neu", "alt und neu")]
+    [InlineData("alt", "neu", "alt neu")]
+    public void MergeComments_LosesNeither(string? stored, string? added, string expected) =>
+        Assert.Equal(expected, LineStudyMerge.Join(stored, added));
+
     [Fact]
     public async Task Save_IllegalMoveOrKey_IsRejected()
     {

@@ -118,6 +118,7 @@
   },
   "apiErrors": {
     "line_study_limit": "You already have 5,000 games with your own analysis. This analysis was not saved; nothing was deleted.",
+    "line_study_too_large": "The analysis would have more than 1,500 moves and was not saved. One you saved earlier stays as it is.",
     "write_target_prep": "Opponent preparations cannot be a write target.",
     "repertoire_color": "This repertoire is set to the other color and cannot be the target here.",
     "not_write_target": "This repertoire is not (or no longer) the write target for this colour. Please choose the target again.",
@@ -4690,6 +4691,9 @@
       "needMoves": "Play at least one move first.",
       "needClub": "Choose a club first.",
       "needNames": "Enter White and Black first.",
+      "analysisHint": "Variations, symbols and comments are saved as your analysis of this game.",
+      "analysisLost": "The game was saved, but your analysis was not.",
+      "analysisFailed": "Please try again.",
       "mainlineHint": "Only the main line is kept here, variations are left out.",
       "white": "White",
       "black": "Black",

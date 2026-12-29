@@ -115,6 +115,25 @@ public partial class LineStudyService(AppDbContext db, AnalysisJobService jobs)
         catch (ArgumentException) { return null; }
     }
 
+    /// <summary>Einen Baum an seiner Partie ablegen; gibt es dort schon eine Analyse, kommen beide zusammen (<see cref="LineStudyMerge"/>).
+    /// Die Partie ist die Hauptlinie. <c>null</c> = nichts Eigenes darin, nichts gespeichert.</summary>
+    public async Task<LineStudyDto?> MergeAsync(int userId, MergeLineStudyRequest req, CancellationToken ct = default)
+    {
+        var startFen = FenListParser.NormalizeFen(req.StartFen) ?? throw new ArgumentException("Invalid FEN");
+        EnsureSize(req.Tree);
+        var added = AnalysisHistoryService.CheckTree(startFen, req.Tree, req.Current);
+        var key = LineStudyKey.Of(req.StartFen!, added.Mainline);
+        if (!LineStudyKey.HasOwnWork(key, req.StartFen!, added.Tree)) return null;
+        var (tree, current) = (added.Tree, added.Current);
+        var stored = await db.LineStudies.AsNoTracking().FirstOrDefaultAsync(s => s.UserId == userId && s.GameKey == key, ct);
+        if (stored is not null) (tree, current) = LineStudyMerge.Merge(ParseTree(stored.TreeJson), added.Tree, stored.Current);
+        EnsureSize(tree);
+        return await SaveAsync(userId, new SaveLineStudyRequest
+        {
+            GameKey = key, StartFen = req.StartFen, Title = stored?.Title ?? req.Title, Tree = tree, Current = current,
+        }, ct);
+    }
+
     /// <summary>Engine einschalten — ab jetzt gibt <see cref="EvalsAsync"/> die Zahlen heraus. <c>null</c> = fremd/unbekannt.</summary>
     public async Task<LineStudyDto?> RevealAsync(int userId, int id, CancellationToken ct = default)
     {
@@ -237,6 +256,12 @@ public partial class LineStudyService(AppDbContext db, AnalysisJobService jobs)
     {
         try { return JsonSerializer.Deserialize<AnalysisTreeDto>(json, TreeJson) ?? new(); }
         catch (JsonException) { return new(); }
+    }
+
+    private static void EnsureSize(AnalysisTreeDto? tree)
+    {
+        if (tree?.N?.Count > AnalysisHistoryService.MaxNodes)
+            throw new DomainValidationException($"The analysis would have more than {AnalysisHistoryService.MaxNodes} moves.") { Code = ApiErrorCodes.LineStudyTooLarge };
     }
 
     /// <summary>Bestand von vor der Spalte <see cref="LineStudy.HasOwnWork"/> einordnen (höchstens die 300 Bäume, die ein Konto damals hielt).</summary>

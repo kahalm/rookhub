@@ -38,6 +38,7 @@ Partie-Analyse läuft im Hintergrund und bleibt dabei verdeckt; EIN Baum je Part
 |---|---|---|
 | GET | `/api/line-studies?key=` | der Baum zur Partie (404 = keiner) |
 | PUT | `/api/line-studies` | `{ gameKey, startFen, title, tree, current, createOnly? }` anlegen/ersetzen (Baum geprüft wie im Analyse-Verlauf, `CheckTree`; 400 bei ungültigem); `createOnly: true` = nur anlegen, 409 wenn es den Baum schon gibt (F2-002) |
+| POST | `/api/line-studies/merge` | `{ startFen, title, tree, current }` an der Partie (= Hauptlinie des Baums) ablegen, mit einer vorhandenen Analyse zusammenführen; 204, wenn nichts Eigenes darin steckt |
 | POST | `/api/line-studies/{id}/reveal` | Engine einschalten |
 | GET | `/api/line-studies/{id}/evals` | `{ revealed, analyzed, total, nodes[{ index, cp, mate, bestUci, depth }] }` — `nodes` erst nach dem Einschalten |
 
@@ -45,6 +46,12 @@ Partie-Analyse läuft im Hintergrund und bleibt dabei verdeckt; EIN Baum je Part
 angehängte Züge, Stern, Symbol, Kommentar; `LineStudyKey.HasOwnWork`). Von den unberührten Bäumen bleiben je Nutzer die 300 zuletzt
 benutzten. Mit eigener Arbeit sind es höchstens 5.000; darüber lehnt der Server den neuen mit 400 `line_study_limit` ab, statt einen
 alten zu löschen. Bäume von vor der Spalte (`null`) ordnet der Server beim nächsten Anlegen ein (`ResolveOwnWorkAsync`).
+
+**„In Meine Partien“ nimmt den Baum mit.** Die gespeicherte Partie behält nur ihre Hauptlinie; Varianten, Symbole, Kommentare und
+Sterne legt das Analysebrett danach über `merge` in die Analyse derselben Partie, auch wenn die Partie schon gespeichert war
+(`LineStudyMerge`): Gespeichertes bleibt mit seiner Reihenfolge, neue Züge kommen dahinter, Symbole füllen nur Lücken, ein anderer
+Kommentar wird angehängt (zusammen zu lang: der gespeicherte bleibt). Über 1.500 Züge lehnt der Server mit `line_study_too_large` ab.
+Scheitert das Ablegen, sagt die Meldung, dass die Partie gespeichert ist und die Analyse nicht.
 
 Kontolöschung räumt ab (`AnalysisDataEraser`). Tests: `LineStudyServiceTests`,
 Specs `line-study.util`, `line-study-session`, `analyze-choice`.

@@ -118,6 +118,7 @@
   },
   "apiErrors": {
     "line_study_limit": "Du hast schon 5.000 Partien mit eigener Analyse. Diese Analyse wurde nicht gespeichert, gelöscht wurde nichts.",
+    "line_study_too_large": "Die Analyse hätte mehr als 1.500 Züge und wurde nicht gespeichert. Eine schon gespeicherte bleibt, wie sie ist.",
     "write_target_prep": "Vorbereitungen auf Gegner können kein Schreibziel sein.",
     "repertoire_color": "Dieses Repertoire ist auf die andere Farbe festgelegt und kann hier nicht Schreibziel sein.",
     "not_write_target": "Dieses Repertoire ist nicht (mehr) das Schreibziel für diese Farbe. Bitte das Ziel neu wählen.",
@@ -4690,6 +4691,9 @@
       "needMoves": "Erst mindestens einen Zug spielen.",
       "needClub": "Erst einen Verein wählen.",
       "needNames": "Erst Weiß und Schwarz eintragen.",
+      "analysisHint": "Varianten, Symbole und Kommentare werden als deine Analyse zu dieser Partie gespeichert.",
+      "analysisLost": "Die Partie ist gespeichert, deine Analyse dazu nicht.",
+      "analysisFailed": "Bitte versuche es noch einmal.",
       "mainlineHint": "Übernommen wird nur die Hauptlinie, Varianten fallen weg.",
       "white": "Weiß",
       "black": "Schwarz",

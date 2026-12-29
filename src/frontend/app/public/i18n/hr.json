@@ -118,6 +118,7 @@
   },
   "apiErrors": {
     "line_study_limit": "Već imaš 5.000 partija s vlastitom analizom. Ova analiza nije spremljena, a ništa nije izbrisano.",
+    "line_study_too_large": "Analiza bi imala više od 1.500 poteza i nije spremljena. Ranije spremljena ostaje kakva jest.",
     "write_target_prep": "Pripreme za protivnike ne mogu biti cilj upisa.",
     "repertoire_color": "Ovaj repertoar postavljen je na drugu boju i ovdje ne može biti odredište.",
     "not_write_target": "Ovaj repertoar (više) nije cilj upisa za ovu boju. Ponovno odaberi cilj.",
@@ -4690,6 +4691,9 @@
       "needMoves": "Najprije odigraj barem jedan potez.",
       "needClub": "Najprije odaberi klub.",
       "needNames": "Najprije upiši bijelog i crnog.",
+      "analysisHint": "Varijante, simboli i komentari spremaju se kao tvoja analiza ove partije.",
+      "analysisLost": "Partija je spremljena, ali tvoja analiza nije.",
+      "analysisFailed": "Pokušaj ponovno.",
       "mainlineHint": "Prenosi se samo glavna linija, varijante otpadaju.",
       "white": "Bijeli",
       "black": "Crni",

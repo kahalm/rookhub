@@ -1,6 +1,7 @@
 {
   "apiErrors": {
     "line_study_limit": "Már 5000 saját elemzéssel rendelkező játszmád van. Ez az elemzés nem lett elmentve, de semmi sem törlődött.",
+    "line_study_too_large": "Az elemzés több mint 1500 lépésből állna, ezért nem lett elmentve. A korábban mentett elemzés változatlan marad.",
     "write_target_prep": "Ellenfélre való felkészülés nem lehet írási cél.",
     "repertoire_color": "Ez a repertoár a másik színre van beállítva, ezért itt nem lehet cél.",
     "not_write_target": "Ez a repertoár (már) nem írási cél ennél a színnél. Válaszd ki újra a célt.",
@@ -3490,6 +3491,9 @@
       "needMoves": "Előbb lépj legalább egyet.",
       "needClub": "Előbb válassz klubot.",
       "needNames": "Előbb add meg a világost és a sötétet.",
+      "analysisHint": "A változatok, jelek és megjegyzések a játszmához tartozó elemzésedként mentődnek.",
+      "analysisLost": "A játszma mentve, de az elemzésed nem.",
+      "analysisFailed": "Próbáld újra.",
       "mainlineHint": "Csak a főváltozat kerül át, a mellékváltozatok kimaradnak.",
       "white": "Világos",
       "black": "Sötét",

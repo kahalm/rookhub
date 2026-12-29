@@ -1,4 +1,5 @@
-import { AnalysisNode, moveNumberOf } from './analysis-tree';
+import { AnalysisNode, AnalysisTreeDto, moveNumberOf, toDto } from './analysis-tree';
+import { flatNodes } from './line-study.util';
 import { pgnFileName } from '../../shared/pgn-export.util';
 
 /**
@@ -89,6 +90,15 @@ export function shapeTags(shapes: readonly PgnShape[] | undefined): string {
   const circles = (shapes ?? []).filter(x => !x.d).map(x => `${x.color}${x.o}`);
   const arrows = (shapes ?? []).filter(x => !!x.d).map(x => `${x.color}${x.o}${x.d}`);
   return (circles.length ? `[%csl ${circles.join(',')}]` : '') + (arrows.length ? `[%cal ${arrows.join(',')}]` : '');
+}
+
+/** `toDto`, Pfeile und Kreise der Knoten als `[%cal]`/`[%csl]` in ihren Kommentaren. */
+export function treeWithShapes(root: AnalysisNode, shapes: NodeShapes | null | undefined): AnalysisTreeDto {
+  const { tree } = toDto(root);
+  const note = (node: AnalysisNode) => [shapeTags(shapes?.get(node)), node.comment].filter(Boolean).join(' ');
+  if (note(root)) tree.c = note(root);
+  flatNodes(root).forEach((node, i) => { if (note(node)) tree.n![i].c = note(node); });
+  return tree;
 }
 
 /** Kommentartext ohne Klammern und Zeilenumbrüche (PGN-Kommentar). */

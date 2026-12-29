@@ -32,6 +32,15 @@ public class LineStudiesController(LineStudyService studies) : BaseApiController
         catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
     }
 
+    /// <summary>Baum an seiner Partie ablegen und mit einer vorhandenen Analyse zusammenführen; 204, wenn nichts Eigenes darin
+    /// steckt.</summary>
+    [HttpPost("merge")]
+    public async Task<ActionResult<LineStudyDto>> Merge([FromBody] MergeLineStudyRequest req, CancellationToken ct)
+    {
+        try { return await studies.MergeAsync(GetUserId(), req, ct) is { } s ? Ok(s) : NoContent(); }
+        catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
+    }
+
     /// <summary>Engine einschalten.</summary>
     [HttpPost("{id:int}/reveal")]
     public async Task<ActionResult<LineStudyDto>> Reveal(int id, CancellationToken ct)

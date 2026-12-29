@@ -107,4 +107,7 @@ public static class ApiErrorCodes
 
     /// <summary>Kein Platz für eine weitere Partie mit eigener Analyse (<c>LineStudyService.MaxOwnWorkPerUser</c>).</summary>
     public const string LineStudyLimit = "line_study_limit";
+
+    /// <summary>Die Analyse hätte (auch zusammengeführt) mehr Züge, als ein Baum trägt.</summary>
+    public const string LineStudyTooLarge = "line_study_too_large";
 }
