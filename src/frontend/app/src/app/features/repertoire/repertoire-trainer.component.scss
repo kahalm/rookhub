@@ -69,6 +69,7 @@
     /* Platz für drei Schalter wie in der Leseansicht: die Pfeile stehen in beiden gleich. */
     .switches { min-width: 120px; }
     @media (max-width: 359.98px) {
+      :host { --nav-finger: 44px; }
       .steps { gap: 0; }
       .board-nav { display: flex; flex-wrap: wrap; justify-content: center; }
     }

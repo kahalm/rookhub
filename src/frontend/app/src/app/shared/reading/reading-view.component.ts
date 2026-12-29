@@ -180,6 +180,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
     }
     .moves-box { flex: 1 1 0; min-height: 0; padding: 8px 12px; }
     .boards, .moves-row { display: contents; }
+    @media (max-width: 359.98px) { :host { --nav-finger: 44px; } }
     .boards.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
     :host .boards.pair .board-wrap { width: 100%; }
     .moves-row.two { order: 2; flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(200px, 44%, 360px); border-top: 1px solid var(--mat-sys-outline-variant); }

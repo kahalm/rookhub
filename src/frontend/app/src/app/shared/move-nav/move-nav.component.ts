@@ -40,7 +40,8 @@ import { IconLabelDirective } from '../icon-label/icon-label.directive';
   styles: [`
     :host { display: contents; }
     button { flex: none; --mat-icon-button-state-layer-size: 44px; }
-    @media (pointer: coarse) and (min-width: 360px) { button { --mat-icon-button-state-layer-size: 48px; } }
+    /* --nav-finger: Leisten mit weiteren Schaltern machen die Knöpfe auf sehr schmalen Fenstern kleiner. */
+    @media (pointer: coarse) { button { --mat-icon-button-state-layer-size: var(--nav-finger, 48px); } }
   `],
 })
 export class MoveNavComponent {
