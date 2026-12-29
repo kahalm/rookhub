@@ -3569,8 +3569,8 @@
       "deleteFailed": "A bejegyzést nem sikerült törölni."
     },
     "star": {
-      "add": "Állás megjelölése csillaggal (S)",
-      "remove": "Csillag eltávolítása (S)",
+      "add": "Állás megjelölése csillaggal (*)",
+      "remove": "Csillag eltávolítása (*)",
       "start": "Kezdet",
       "jumps": "Megjelölt állások"
     },
@@ -9173,5 +9173,54 @@
     "thanksText": "A visszajelzésed megérkezett. A RepChecket bármikor újra telepítheted.",
     "anonymous": "A válaszodat, a verziót, a böngészőt, a nyelvet és a RepCheck telepítési azonosítóját tároljuk, legfeljebb 400 napig. Ha a RepCheck össze volt kapcsolva a RookHubbal, a válasz a fiókodhoz rendelhető; a telepítési azonosítót az eltávolítás időpontjával ekkor addig őrizzük, amíg nem törlöd a fiókot, utána pedig fiókhoz kötés nélkül még legfeljebb 400 napig. A szervernapló 90 napig őrzi a lekérés IP-címét.",
     "home": "Tovább a RookHubra"
+  },
+  "shortcuts": {
+    "title": "Billentyűparancsok",
+    "here": "Itt működik",
+    "all": "Minden billentyű",
+    "none": "Itt most egyik billentyű sem működik.",
+    "unknown": "Ehhez az oldalhoz nincsenek felsorolt billentyűk.",
+    "or": "vagy",
+    "group": {
+      "moves": "Lépések és változatok",
+      "variants": "Változatok a megjegyzésben",
+      "training": "Edzés",
+      "board": "Tábla",
+      "other": "Egyéb"
+    },
+    "action": {
+      "previous": "Egy lépés vissza",
+      "next": "Egy lépés előre",
+      "first": "Az elejére",
+      "last": "A végére",
+      "nextLine": "Következő vonal",
+      "previousLine": "Előző vonal",
+      "variantDown": "A változatokba, következő változat",
+      "variantUp": "Előző változat, vissza a vonalba",
+      "out": "Vissza a vonalba",
+      "advance": "Tovább (kártya: megfordítás)",
+      "hint": "Tipp",
+      "skip": "Vonal kihagyása",
+      "pause": "Vonal szüneteltetése",
+      "comments": "Megjegyzések be/ki",
+      "star": "Csillag be/ki (elemzés)",
+      "privateTry": "Próba magamnak (elemzőszoba)",
+      "photo": "Másik fotó (játszmalap)",
+      "help": "Ez az áttekintés"
+    },
+    "key": {
+      "Shift": "Shift",
+      "Home": "Home",
+      "End": "End",
+      "PageUp": "Page Up",
+      "PageDown": "Page Down",
+      "Escape": "Esc",
+      "Enter": "Enter",
+      "Space": "Szóköz",
+      "ArrowLeft": "Balra nyíl",
+      "ArrowRight": "Jobbra nyíl",
+      "ArrowUp": "Fel nyíl",
+      "ArrowDown": "Le nyíl"
+    }
   }
 }

@@ -60,6 +60,7 @@ import { joinTitleParts, titleHintQuery } from '../analysis/analysis-title.util'
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
+import { ShortcutId, available, shortcutOf } from '../../shared/shortcuts/shortcuts';
 
 const NO_COMMENTS: PlayedComment[] = [];
 
@@ -981,25 +982,36 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
 
   /** Leertaste/Enter = „Weiter" (wie Klick/Tippen); „h" = Tipp, „s" = Linie überspringen, „p" = Linie pausieren,
    *  „k" = Kommentare zeigen an/aus;
-   *  im „Linie fertig"-Kasten ←/→/Pos1/Ende = durch die Linie klicken. */
+   *  im „Linie fertig"-Kasten ←/→, Umschalt+←/→ (Pos1/Ende) = durch die Linie klicken. */
   @HostListener('window:keydown', ['$event'])
   onKeyDown(e: KeyboardEvent): void {
-    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-    if (this.s.canReview && (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'Home' || key === 'End')) {
-      if (e.ctrlKey || e.metaKey || e.altKey || !isBoardHotkey(e)) return;
-      if (key === 'ArrowLeft') this.s.reviewStep(-1);
-      else if (key === 'ArrowRight') this.s.reviewStep(1);
-      else this.s.reviewTo(key === 'Home' ? 0 : this.s.currentPly);
-      e.preventDefault();
-      return;
-    }
-    if (key !== ' ' && key !== 'Spacebar' && key !== 'Enter' && key !== 'h' && key !== 's' && key !== 'p' && key !== 'k') return;
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (!isBoardHotkey(e)) return;
-    if (key === 'h') { if (this.s.canHint) { this.s.hint(); e.preventDefault(); } return; }
-    if (key === 's') { if (this.s.canSkip) { this.s.skipLine(); e.preventDefault(); } return; }
-    if (key === 'p') { if (this.canPause) { this.pauseLine(); e.preventDefault(); } return; }
-    if (key === 'k') { if (this.canToggleComments) { this.toggleShowComments(); e.preventDefault(); } return; }
-    if (this.s.tap()) e.preventDefault();
+    const id = shortcutOf(e);
+    if (id && this.pressed(id)) e.preventDefault();
+  }
+
+  /** `true`, wenn die Taste etwas bewirkt hat. */
+  private pressed(id: ShortcutId): boolean {
+    const s = this.s;
+    switch (id) {
+      case 'previous': return s.canReview && (s.reviewStep(-1), true);
+      case 'next': return s.canReview && (s.reviewStep(1), true);
+      case 'first': return s.canReview && (s.reviewTo(0), true);
+      case 'last': return s.canReview && (s.reviewTo(s.currentPly), true);
+      case 'hint': return s.canHint && (s.hint(), true);
+      case 'skip': return s.canSkip && (s.skipLine(), true);
+      case 'pause': return this.canPause && (this.pauseLine(), true);
+      case 'comments': return this.canToggleComments && (this.toggleShowComments(), true);
+      case 'advance': return s.tap();
+      default: return false;
+    }
+  }
+
+  /** Für die Übersicht der Tasten: was gerade etwas tut. */
+  shortcuts(): ShortcutId[] {
+    const s = this.s, goesOn = s.phase === 'LINE_DONE' || s.phase === 'COMMENT' || (s.phase === 'LEARN_SHOW' && !!s.learnComment)
+      || (s.phase === 'FEEDBACK' && s.outcome === 'wrong' && s.wrongShown);
+    return available([s.canReview, 'previous', 'next', 'first', 'last'], [goesOn, 'advance'], [s.canHint, 'hint'], [s.canSkip, 'skip'],
+      [this.canPause, 'pause'], [this.canToggleComments, 'comments']);
   }
 }

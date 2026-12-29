@@ -1370,6 +1370,19 @@ describe('RepertoireTrainerComponent: Nachbetrachtung nach dem Linienende (0.890
     expect(c.canReview).toBeFalse();
   });
 
+  it('Umschalt+Pfeil geht an Anfang und Ende, die Übersicht nennt nur, was gerade geht', fakeAsync(() => {
+    const { c } = setup();
+    expect(c.shortcuts()).toEqual(['hint', 'skip', 'pause', 'comments']);
+    finishLine(c);
+    const shift = (k: string) => new KeyboardEvent('keydown', { key: k, shiftKey: true, cancelable: true });
+    c.onKeyDown(shift('ArrowLeft'));
+    expect(c.reviewPly).toBe(0);
+    c.onKeyDown(shift('ArrowRight'));
+    expect(c.reviewPly).toBe(4);
+    expect(c.shortcuts().slice(0, 5)).toEqual(['previous', 'next', 'first', 'last', 'advance']);
+    expect(c.shortcuts()).not.toContain('hint');
+  }));
+
   it('Engine-Schalter: Vorgabe aus; an → rechnet die angezeigte Stellung, folgt beim Durchklicken; Weiter stoppt; gemerkt', fakeAsync(() => {
     const { c, engine } = setup();
     expect(c.reviewEngineOn).toBeFalse();
