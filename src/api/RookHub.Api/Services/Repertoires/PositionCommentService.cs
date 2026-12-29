@@ -79,7 +79,8 @@ public class PositionCommentService(AppDbContext db, RepertoirePositionLookupSer
         var filter = await RepertoireColorFilter.LoadAsync(db, userId, color, ct);
         var ids = repertoires.ToList();
         var withChapter = filter.RepertoiresWithOwnColors;
-        var lines = await db.RepertoireIndexLines.AsNoTracking().Where(l => ids.Contains(l.RepertoireId))
+        var hidden = await RepertoireAccess.OwnLinesHidden(db, userId).Where(id => ids.Contains(id)).ToListAsync(ct);
+        var lines = await db.RepertoireIndexLines.AsNoTracking().Where(l => ids.Contains(l.RepertoireId) && !(l.IsOwn && hidden.Contains(l.RepertoireId)))
             .Select(l => new { l.RepertoireId, l.GameIndex, l.Color, Chapter = withChapter.Contains(l.RepertoireId) ? l.Chapter : "" })
             .ToListAsync(ct);
         return lines.Where(l => filter.Matches(l.RepertoireId, l.Chapter, l.Color))
@@ -102,7 +103,7 @@ public class PositionCommentService(AppDbContext db, RepertoirePositionLookupSer
     private async Task<Dictionary<int, string>> SectionsAsync(int repertoireId, HashSet<int> wanted, CancellationToken ct)
     {
         var pgns = await db.RepertoireFiles.AsNoTracking().Where(f => f.RepertoireId == repertoireId)
-            .OrderBy(f => f.Id).Select(f => f.PgnContent).ToListAsync(ct);
+            .OrderBy(f => f.IsOwnLines).ThenBy(f => f.Id).Select(f => f.PgnContent).ToListAsync(ct);
         return pgns.SelectMany(pgn => PgnMoveTree.EventHeaderSplit.Split(RepertoirePgnCleanup.WithoutHidden(pgn)))
             .Where(s => !string.IsNullOrWhiteSpace(s))
             .Select((section, index) => (index, section))

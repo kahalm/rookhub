@@ -315,6 +315,20 @@ public class RepertoireController : BaseApiController
         return res is null ? RepertoireNotFound() : res.Value ? NoContent() : BadRequest(new { message = "Invalid decisions." });
     }
 
+    /// <summary>Entscheidungen einzelner Stellungen ändern <c>{ choices: { Stellung: "UCI UCI" | "" | null } }</c>, die übrigen bleiben.
+    /// Fehler wie beim Ersetzen.</summary>
+    [HttpPatch("{id:int}/training/decisions")]
+    public async Task<IActionResult> PatchDecisions(int id, [FromBody] PatchDecisionsRequest req, CancellationToken ct)
+    {
+        var res = await _training.PatchDecisionsAsync(GetUserId(), id, req.Choices, ct);
+        return res is null ? RepertoireNotFound() : res.Value ? NoContent() : BadRequest(new { message = "Invalid decisions." });
+    }
+
+    /// <summary>Alle eigenen Entscheidungen, je Repertoire-Id.</summary>
+    [HttpGet("training/decisions")]
+    public async Task<ActionResult<Dictionary<int, RepertoireDecisionsDto>>> AllDecisions(CancellationToken ct)
+        => Ok(await _training.GetAllDecisionsAsync(GetUserId(), ct));
+
     /// <summary>Pausiert/aktiviert Linien (Kapitel = alle seine Linien-Schlüssel) — pausierte Linien
     /// fallen NICHT in den Übungspool. 404 nicht eigenes Repertoire.</summary>
     [HttpPost("{id:int}/training/pause")]
@@ -451,15 +465,18 @@ public class RepertoireController : BaseApiController
     /// <summary>Kombiniertes PGN aller Dateien. <c>format=tree</c> (1.172.0, „Als Baum herunterladen“): ohne interne Marker
     /// (<see cref="PgnParser.ForDownload"/>) zu einem Zugbaum je Startstellung zusammengeführt (<see cref="PgnTreeMerger"/>);
     /// ohne <c>format</c> bzw. <c>lines</c> unverändert (Viewer/Trainer brauchen die Marker). <c>scope=chapter</c> (1.175.0):
-    /// je Kapitel (<c>[Black]</c>) ein eigener Baum statt eines für das ganze Repertoire.</summary>
+    /// je Kapitel (<c>[Black]</c>) ein eigener Baum statt eines für das ganze Repertoire. <c>part=course|own</c>: nur das Original oder nur
+    /// die Ergänzung (eigene Datei); ohne <c>part</c> beides, eigene Linien mit <see cref="RepertoireService.OwnLineTag"/>.</summary>
     [HttpGet("{id}/pgn")]
     public async Task<IActionResult> GetCombinedPgn(int id, [FromQuery] string? format = null, [FromQuery] string? scope = null,
-        CancellationToken ct = default)
+        [FromQuery] string? part = null, CancellationToken ct = default)
     {
         var fmt = string.IsNullOrWhiteSpace(format) ? "lines" : format.Trim().ToLowerInvariant();
         if (fmt is not ("lines" or "tree")) return BadRequest(new { message = "Invalid format. Allowed: lines, tree." });
         if (!PgnTreeMerger.TryParseScope(scope, out var perChapter)) return BadRequest(new { message = PgnTreeMerger.InvalidScopeMessage });
-        var pgn = await _repertoireService.GetCombinedPgnAsync(id, GetUserId());
+        if (part is not (null or "course" or "own")) return BadRequest(new { message = "Invalid part. Allowed: course, own." });
+        var pgn = await _repertoireService.GetCombinedPgnAsync(id, GetUserId(), withoutOwnLines: part == "course",
+            onlyOwnLines: part == "own", tagOwn: fmt == "lines" && part == null);
         if (fmt == "tree")
             return Content(await PgnConversionGate.Shared.RunAsync(
                 () => PgnTreeMerger.ToTree(PgnParser.ForDownload(pgn), null, perChapter), ct), "text/plain");

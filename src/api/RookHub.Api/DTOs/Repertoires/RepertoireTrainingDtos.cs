@@ -147,13 +147,20 @@ public class SetSkippedChaptersRequest
 /// <summary>Was der Nutzer spielt, wo das Repertoire mehrere eigene Züge hat (ersetzt die gespeicherten Entscheidungen).</summary>
 public class RepertoireDecisionsDto
 {
-    /// <summary>Stellung (Farbe, Brett, Zugrecht, Rochade) → gewählter Zug in UCI; leer = ausdrücklich alle lernen.</summary>
+    /// <summary>Stellung (Farbe, Brett, Zugrecht, Rochade) → gewählte Züge in UCI, mit Leerzeichen getrennt; leer = ausdrücklich alle lernen.</summary>
     [Required]
     public Dictionary<string, string> Choices { get; set; } = new();
 
     /// <summary>Einzelne Linien (Schlüssel wie beim Lernstand) abweichend davon: <c>true</c> = trotzdem lernen, <c>false</c> = ruht.</summary>
     [Required]
     public Dictionary<string, bool> Lines { get; set; } = new();
+}
+
+/// <summary>Einzelne Entscheidungen ändern; <c>null</c> = aufheben. Alles übrige bleibt.</summary>
+public class PatchDecisionsRequest
+{
+    [Required]
+    public Dictionary<string, string?> Choices { get; set; } = new();
 }
 
 /// <summary>Setzt die Reihenfolge der Linien im Trainer für den anfragenden Nutzer und dieses Repertoire.</summary>

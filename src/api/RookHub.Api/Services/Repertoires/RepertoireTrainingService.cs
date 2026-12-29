@@ -198,11 +198,48 @@ public class RepertoireTrainingService
     {
         if (!await CanTrainAsync(userId, repertoireId, ct)) return null;
         if (decisions.Choices.Count > MaxDecisions || decisions.Lines.Count > MaxDecisionLines
-            || decisions.Choices.Any(c => c.Key.Length is 0 or > MaxDecisionKeyLength || c.Value is not ("" or { Length: 4 or 5 }))
+            || decisions.Choices.Any(c => !ValidChoice(c.Key, c.Value))
             || decisions.Lines.Keys.Any(k => k.Length is 0 or > MaxDecisionKeyLength)) return false;
         var json = decisions.Choices.Count + decisions.Lines.Count == 0 ? null : JsonSerializer.Serialize(decisions);
         await SavePrefAsync(userId, repertoireId, p => p.DecisionsJson = json, ct);
         return true;
+    }
+
+    /// <summary>Höchstens so viele Züge spielt man nebeneinander aus einer Stellung.</summary>
+    private const int MaxChosenMoves = 8;
+
+    /// <summary>Leer (alle lernen) oder ein bis <see cref="MaxChosenMoves"/> UCI-Züge, mit Leerzeichen getrennt.</summary>
+    private static bool ValidChoice(string key, string? value) =>
+        key.Length is > 0 and <= MaxDecisionKeyLength && value != null
+        && (value.Length == 0 || value.Split(' ') is { Length: <= MaxChosenMoves } moves && moves.All(m => m.Length is 4 or 5));
+
+    /// <summary>Alle Entscheidungen des Nutzers je lesbarem Repertoire (für den Gesamtbaum).</summary>
+    public async Task<Dictionary<int, RepertoireDecisionsDto>> GetAllDecisionsAsync(int userId, CancellationToken ct = default)
+    {
+        var readable = RepertoireAccess.ReadableBy(_db, userId).Select(r => r.Id);
+        return (await _db.RepertoireTrainingPrefs.AsNoTracking()
+                .Where(p => p.UserId == userId && p.DecisionsJson != null && readable.Contains(p.RepertoireId))
+                .Select(p => new { p.RepertoireId, p.DecisionsJson }).ToListAsync(ct))
+            .Select(p => (p.RepertoireId, Decisions: ReadDecisions(p.DecisionsJson)))
+            .Where(p => p.Decisions != null).ToDictionary(p => p.RepertoireId, p => p.Decisions!);
+    }
+
+    /// <summary>Entscheidungen einzelner Stellungen setzen oder (<c>null</c>) aufheben, die übrigen bleiben. Rückgabe wie
+    /// <see cref="SetDecisionsAsync"/>.</summary>
+    public async Task<bool?> PatchDecisionsAsync(int userId, int repertoireId, Dictionary<string, string?> choices, CancellationToken ct = default)
+    {
+        if (!await CanTrainAsync(userId, repertoireId, ct)) return null;
+        if (choices.Count is 0 or > MaxDecisions || choices.Any(c => !ValidChoice(c.Key, c.Value ?? ""))) return false;
+        var full = false;
+        await SavePrefAsync(userId, repertoireId, p =>
+        {
+            var decisions = ReadDecisions(p.DecisionsJson) ?? new RepertoireDecisionsDto();
+            foreach (var (key, value) in choices)
+                if (value == null) decisions.Choices.Remove(key); else decisions.Choices[key] = value;
+            full = decisions.Choices.Count > MaxDecisions;
+            if (!full) p.DecisionsJson = decisions.Choices.Count + decisions.Lines.Count == 0 ? null : JsonSerializer.Serialize(decisions);
+        }, ct);
+        return !full;
     }
 
     private static RepertoireDecisionsDto? ReadDecisions(string? json)

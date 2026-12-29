@@ -72,6 +72,8 @@ public class MergedTreeMoveSourceDto
 {
     public int Id { get; set; }
     public int LineCount { get; set; }
+    /// <summary>Davon aus der eigenen Datei dieses Repertoires („Ergänzungen“).</summary>
+    public int OwnLineCount { get; set; }
     /// <summary>Wie <see cref="MergedTreeMoveDto.Transposition"/>, nur in diesem Repertoire.</summary>
     public bool Transposition { get; set; }
 }

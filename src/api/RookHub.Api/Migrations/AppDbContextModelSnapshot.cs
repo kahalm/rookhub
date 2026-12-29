@@ -8459,6 +8459,12 @@ namespace RookHub.Api.Migrations
                     b.Property<bool>("OwnEditsLocked")
                         .HasColumnType("tinyint(1)");
 
+                    b.Property<bool>("OwnLinesAllowed")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("OwnLinesPrivate")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("SrIntervalsJson")
                         .HasColumnType("longtext");
 

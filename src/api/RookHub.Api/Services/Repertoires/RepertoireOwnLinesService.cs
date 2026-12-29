@@ -5,6 +5,7 @@ using RookHub.Api.DTOs.Repertoires;
 using RookHub.Api.Exceptions;
 using RookHub.Api.Models;
 using RookHub.Api.Services.Chessable;
+using RookHub.Api.Services.Prep;
 
 namespace RookHub.Api.Services.Repertoires;
 
@@ -37,18 +38,18 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
     /// bekommt eine Kopie davon.
     /// </summary>
     public async Task<OwnLineRemovalDto> RemoveAsync(int userId, int repertoireId, OwnLineDto dto, bool dryRun,
-        CancellationToken ct = default)
+        CancellationToken ct = default, bool whole = false)
     {
         var color = RepertoireColorFilter.Parse(dto.Color);
         var result = await UnderLockAsync(userId, repertoireId, async found =>
         {
-            var rep = Writable(found, RepertoireSelection.TargetOf(color));
+            var rep = Writable(found, RepertoireSelection.TargetOf(color), dto.Supplement);
             var moves = Canonical(dto.Moves);
             var (files, chapterColors) = await ContentAsync(rep, ct);
             var own = files.FirstOrDefault(f => f.IsOwnLines);
-            var removal = OwnLinesMerger.Remove(new OwnLinesMerger.Request(rep.Name, color, moves, null, await IsCourseAsync(rep.Id, ct),
+            var removal = OwnLinesMerger.Remove(new OwnLinesMerger.Request(rep.Name, color, moves, null, !dto.Supplement && await IsCourseAsync(rep.Id, ct),
                 RepertoireChapterColors.Parse(rep.Color)),
-                Courses(files), own?.PgnContent, chapterColors);
+                Courses(files), own?.PgnContent, chapterColors, whole);
             if (own == null || removal.RemovedLines == 0)
                 throw new ConflictException("This move is not part of your own lines.") { Code = ApiErrorCodes.NotOwnLine };
             if (dryRun) return new OwnLineRemovalDto(removal.RemovedLines, null);
@@ -58,7 +59,7 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
             Write(rep, own, removal.OwnPgn);
             if (removal.RestKey is { } restKey) await CopyLineStateAsync(rep, removal.RemovedKeys, restKey, ct);
             await db.SaveChangesAsync(ct);
-            return new OwnLineRemovalDto(removal.RemovedLines, new OwnLinesUndoDto(before, rep.UpdatedAt));
+            return new OwnLineRemovalDto(removal.RemovedLines, new OwnLinesUndoDto(before, rep.UpdatedAt, dto.Supplement));
         }, ct);
 
         if (!dryRun) await repertoires.InvalidateContentCachesAsync(userId, repertoireId);
@@ -74,7 +75,7 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
         var written = false;
         var result = await UnderLockAsync(userId, repertoireId, async found =>
         {
-            var rep = Writable(found, RepertoireSelection.TargetOf(color));
+            var rep = Writable(found, RepertoireSelection.TargetOf(color), dto.Supplement);
             var moves = Canonical(dto.Moves);
             var (files, chapterColors) = await ContentAsync(rep, ct);
             var own = files.FirstOrDefault(f => f.IsOwnLines);
@@ -131,7 +132,7 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
     {
         await UnderLockAsync(userId, repertoireId, async found =>
         {
-            var rep = Writable(found, RepertoireWriteTarget.Both);
+            var rep = Writable(found, RepertoireWriteTarget.Both, undo.Supplement);
             if (Microseconds(undo.UpdatedAt) != Microseconds(rep.UpdatedAt))
                 throw new ConflictException("The repertoire has changed since.") { Code = ApiErrorCodes.ChangedSince };
             var pgn = undo.Pgn ?? string.Empty;
@@ -174,12 +175,21 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
     }
 
     /// <summary>Besitz (404), Sperre, Schreibziel — in dieser Reihenfolge. <paramref name="wanted"/> = eine dieser Farben
-    /// muss Schreibziel sein.</summary>
-    private static Repertoire Writable(Repertoire? rep, RepertoireWriteTarget wanted)
+    /// muss Schreibziel sein; mit <paramref name="supplement"/> („Ergänzung zu diesem Repertoire“) nicht, dann darf es nur keine
+    /// Vorbereitung und nicht auf die andere Farbe festgelegt sein.</summary>
+    private static Repertoire Writable(Repertoire? rep, RepertoireWriteTarget wanted, bool supplement)
     {
         if (rep == null) throw new NotFoundException("Repertoire not found.");
-        if (rep.OwnEditsLocked)
+        if (rep.OwnLinesLocked)
             throw new ConflictException("Your own changes are locked for this repertoire.") { Code = ApiErrorCodes.OwnEditsLocked };
+        if (supplement)
+        {
+            if (PrepHistoryService.IsPreparation(rep.Name, rep.OpponentJson))
+                throw new DomainValidationException("A preparation repertoire cannot be a write target.") { Code = ApiErrorCodes.WriteTargetPrep };
+            if (RepertoireChapterColors.Parse(rep.Color) is { } only && (wanted & RepertoireSelection.TargetOf(only)) == 0)
+                throw new ConflictException("The repertoire is set to the other color.") { Code = ApiErrorCodes.RepertoireColor };
+            return rep;
+        }
         if ((rep.WriteTarget & wanted) == 0)
             throw new ConflictException("This repertoire is not the write target for this colour.") { Code = ApiErrorCodes.NotWriteTarget };
         return rep;
@@ -241,7 +251,7 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
 
     private async Task<OwnLineResultDto> ApplyAsync(Repertoire? found, char color, SaveOwnLineDto dto, CancellationToken ct)
     {
-        var rep = Writable(found, RepertoireSelection.TargetOf(color));
+        var rep = Writable(found, RepertoireSelection.TargetOf(color), dto.Supplement);
         var moves = Canonical(dto.Moves);
 
         if (dto.Notes?.Any(n => n.Ply < 1 || n.Ply > moves.Count) == true)
@@ -250,7 +260,7 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
 
         var (files, chapterColors) = await ContentAsync(rep, ct);
         var own = files.FirstOrDefault(f => f.IsOwnLines);
-        var merged = OwnLinesMerger.Merge(new OwnLinesMerger.Request(rep.Name, color, moves, dto.Chapter, await IsCourseAsync(rep.Id, ct),
+        var merged = OwnLinesMerger.Merge(new OwnLinesMerger.Request(rep.Name, color, moves, dto.Chapter, !dto.Supplement && await IsCourseAsync(rep.Id, ct),
                 RepertoireChapterColors.Parse(rep.Color), notes),
             Courses(files), own?.PgnContent, chapterColors);
         if (merged.OwnPgn is not { } pgn) return new OwnLineResultDto(merged.Outcome, merged.LineKey);

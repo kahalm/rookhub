@@ -121,10 +121,10 @@ public static class OwnLinesMerger
     /// Entfernt den letzten Zug von <see cref="Request.Moves"/> und alles dahinter aus allen eigenen Linien der Farbe, die
     /// so beginnen. Ihr gemeinsamer Rest (die Züge davor) bleibt als EINE Linie im Kapitel der ersten (zuerst: in einem der Farbe) — außer er ist leer
     /// oder Anfang einer anderen Linie des Repertoires, bei einem Kurs: einer anderen eigenen.
-    /// Alle übrigen Partien bleiben wörtlich.
+    /// Alle übrigen Partien bleiben wörtlich. Mit <paramref name="whole"/> fällt genau die Linie mit diesen Zügen ganz weg, ohne Rest.
     /// </summary>
     public static Removal Remove(Request request, IEnumerable<string> coursePgns, string? ownPgn,
-        IReadOnlyDictionary<string, char> chapterColors)
+        IReadOnlyDictionary<string, char> chapterColors, bool whole = false)
     {
         var moves = request.Moves;
         var color = request.Color;
@@ -134,12 +134,13 @@ public static class OwnLinesMerger
         bool OfColor(Line l) => colors.TryGetValue(l.Chapter, out var c) && c == color;
 
         // Wegnehmen auch nach dem Kopf der Linie: der Nutzer kann ihr Kapitel umgefärbt haben.
-        var hit = lines.Where(l => IsOurs(l, color, OfColor) && l.Sans.Count >= moves.Count && common(l.Sans) == moves.Count).ToList();
+        var hit = lines.Where(l => IsOurs(l, color, OfColor) && l.Sans.Count >= moves.Count && common(l.Sans) == moves.Count
+            && (!whole || l.Sans.Count == moves.Count)).ToList();
         if (hit.Count == 0) return new Removal(0, ownPgn ?? string.Empty, null, []);
 
         var rest = moves.Count - 1;
         // Decken kann nur, was im Gesamtbaum denselben Status gibt: Linien der Kapitelfarbe, bei einem Kurs nur eigene.
-        var covered = rest == 0
+        var covered = whole || rest == 0
             || lines.Any(l => (l.Own || !request.Course) && !l.Info && l.FromStart && OfColor(l)
                               && !hit.Contains(l, ReferenceEqualityComparer.Instance) && common(l.Sans) >= rest);
         // Der Rest gehört in ein Kapitel der Farbe, wenn eine der Linien in einem steht.

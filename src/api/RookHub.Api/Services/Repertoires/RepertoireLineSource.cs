@@ -100,7 +100,7 @@ public class RepertoireLineSource
     };
 
     /// <summary>Lädt + parst alle lesbaren Repertoires des Users (gecacht). Reihenfolge (Repertoire.Id,
-    /// dann File.Id) muss mit GetCombinedPgnAsync + parsePgnText übereinstimmen, damit gameIndex zwischen
+    /// dann File.Id, die eigene Datei zuletzt) muss mit GetCombinedPgnAsync + parsePgnText übereinstimmen, damit gameIndex zwischen
     /// Server und Client dieselbe Linie meint (gameIndex ist pro Repertoire).</summary>
     public async Task<List<RepGame>> GetGamesAsync(int userId, CancellationToken ct)
     {
@@ -117,7 +117,8 @@ public class RepertoireLineSource
                 r.Name,
                 r.Kind,
                 Owned = r.UserId == userId,
-                Pgns = r.Files.OrderBy(f => f.Id).Select(f => f.PgnContent).ToList(),
+                Pgns = r.Files.Where(f => !f.IsOwnLines || r.UserId == userId || !r.OwnLinesPrivate)
+                    .OrderBy(f => f.IsOwnLines).ThenBy(f => f.Id).Select(f => f.PgnContent).ToList(),
             })
             .ToListAsync(ct);
 
@@ -138,7 +139,7 @@ public class RepertoireLineSource
     }
 
     /// <summary>
-    /// Die Linien EINES Repertoires aus seinen Datei-Texten (Reihenfolge File.Id). Die EINE Stelle für die
+    /// Die Linien EINES Repertoires aus seinen Datei-Texten (Reihenfolge File.Id, die eigene zuletzt). Die EINE Stelle für die
     /// gameIndex-Zählung — der dauerhafte Stellungsindex (<see cref="RepertoirePositionIndexer"/>) und der
     /// User-Cache oben müssen dieselbe Linie unter demselben gameIndex sehen wie der Client-Parser.
     /// Höchstens <paramref name="maxGames"/> Linien.

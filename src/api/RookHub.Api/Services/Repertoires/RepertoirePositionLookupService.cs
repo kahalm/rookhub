@@ -202,6 +202,13 @@ public class RepertoirePositionLookupService
             .Where(p => p.KeyHash == hash && freshIds.Contains(p.RepertoireId))
             .Select(p => new Hit(p.RepertoireId, p.GameIndex, p.Ply))
             .ToListAsync(ct);
+        var hidden = await RepertoireAccess.OwnLinesHidden(_db, userId).Where(id => freshIds.Contains(id)).ToListAsync(ct);
+        if (hidden.Count > 0 && hits.Any(h => hidden.Contains(h.RepertoireId)))
+        {
+            var secret = (await _db.RepertoireIndexLines.AsNoTracking().Where(l => l.IsOwn && hidden.Contains(l.RepertoireId))
+                .Select(l => new { l.RepertoireId, l.GameIndex }).ToListAsync(ct)).Select(l => (l.RepertoireId, l.GameIndex)).ToHashSet();
+            hits = hits.Where(h => !secret.Contains((h.RepertoireId, h.GameIndex))).ToList();
+        }
         if (color is { } wanted && hits.Count > 0)
         {
             var ofColor = await LinesOfColorAsync(userId, wanted, hash, freshIds, ct);

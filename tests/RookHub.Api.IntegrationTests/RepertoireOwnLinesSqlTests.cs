@@ -195,6 +195,42 @@ public class RepertoireOwnLinesSqlTests(RepertoireOwnLinesSqlFixture fixture) : 
         }
     }
 
+    /// <summary>„Ergänzung“ ohne Schreibziel, privat beim Teilen: die Abfragen für Empfänger und die Entscheidungen übersetzen.</summary>
+    [MySqlFact]
+    public async Task Supplement_PrivateForRecipients_OnMariaDb()
+    {
+        await using var db = fixture.Schema.NewContext();
+        var user = new AppUser { Username = "sup", PasswordHash = "x" };
+        var friend = new AppUser { Username = "supfriend", PasswordHash = "x" };
+        const string pgn = "[Event \"R\"]\n[Black \"K\"]\n[ChessableColor \"white\"]\n\n1. e4 e5 *\n";
+        var rep = new Repertoire { User = user, Name = "Italienisch", OwnLinesPrivate = true };
+        rep.Files.Add(new RepertoireFile { FileName = "a.pgn", PgnContent = pgn, FileSize = pgn.Length });
+        db.AddRange(user, friend, rep);
+        await db.SaveChangesAsync();
+        db.RepertoireShares.Add(new RepertoireShare { RepertoireId = rep.Id, OwnerId = user.Id, RecipientId = friend.Id });
+        await db.SaveChangesAsync();
+        await OwnLines(db).SaveAsync(user.Id, rep.Id, new SaveOwnLineDto { Moves = ["d4", "d5"], Color = "w", Supplement = true });
+
+        var cache = new MemoryCache(new MemoryCacheOptions());
+        var notifications = new NotificationService(db);
+        var service = new RepertoireService(db, new RepertoireAnalyzeService(db, cache), new FriendService(db, notifications), notifications);
+        Assert.Contains("d4", await service.GetCombinedPgnAsync(rep.Id, user.Id, tagOwn: true));
+        Assert.DoesNotContain("d4", await service.GetCombinedPgnAsync(rep.Id, friend.Id));
+        Assert.Equal(1, Assert.Single(await service.GetAllAsync(friend.Id)).FileCount);
+        Assert.Single((await service.GetByIdAsync(rep.Id, friend.Id)).Files);
+
+        await new RepertoirePositionIndexer(db).IndexAsync(rep.Id, CancellationToken.None);
+        var mine = await TreeAsync(user.Id, null);
+        Assert.Equal(1, mine.Moves.Single(m => m.San == "d4").Repertoires.Single().OwnLineCount);
+        var theirs = await new MergedTreeService(db, new RepertoirePositionIndexer(db)).GetAsync(friend.Id,
+            new MergedTreeRequestDto { Fen = new Chess.ChessBoard().ToFen(), Color = "w", Include = [rep.Id] }, CancellationToken.None);
+        Assert.Equal(["e4"], theirs.Moves.Select(m => m.San));
+
+        var training = new RepertoireTrainingService(db);
+        Assert.True(await training.PatchDecisionsAsync(friend.Id, rep.Id, new() { ["w|a"] = "e2e4 d2d4" }));
+        Assert.Equal("e2e4 d2d4", (await training.GetAllDecisionsAsync(friend.Id))[rep.Id].Choices["w|a"]);
+    }
+
     private async Task<MergedTreeResultDto> TreeAsync(int userId, List<int>? exclude, params string[] moves)
     {
         await using var db = fixture.Schema.NewContext();

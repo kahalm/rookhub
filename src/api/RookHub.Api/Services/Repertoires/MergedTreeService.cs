@@ -22,6 +22,8 @@ public class MergedTreeService
 {
     private readonly AppDbContext _db;
     private readonly RepertoireIndexReadiness _readiness;
+    /// <summary>Geteilte Repertoires, deren eigene Linien der Besitzer für sich behält; je Anfrage gesetzt.</summary>
+    private List<int> _ownHidden = [];
 
     public MergedTreeService(AppDbContext db, RepertoirePositionIndexer indexer)
     {
@@ -81,6 +83,7 @@ public class MergedTreeService
             }).ToList(),
         };
         if (fresh.Count == 0) return result;
+        _ownHidden = await RepertoireAccess.OwnLinesHidden(_db, userId).Where(id => fresh.Contains(id)).ToListAsync(ct);
 
         var filter = await RepertoireColorFilter.LoadAsync(_db, userId, color, ct);
         var from = RepertoirePositionIndexer.HashKey(key);
@@ -112,6 +115,7 @@ public class MergedTreeService
                 {
                     Id = g.Key,
                     LineCount = g.Sum(r => r.Lines),
+                    OwnLineCount = g.Sum(r => r.OwnJoint),
                     Transposition = !isStart && g.All(r => r.Joint == 0),
                 })
                 .OrderByDescending(r => r.LineCount).ThenBy(r => r.Id).ToList();
@@ -203,15 +207,16 @@ public class MergedTreeService
     /// <param name="withChapter">Nur diese Repertoires nach Kapitel aufteilen.</param>
     private IQueryable<LineInfo> Lines(List<int> withChapter)
     {
+        var visible = _db.RepertoireIndexLines.AsNoTracking().Where(l => !(l.IsOwn && _ownHidden.Contains(l.RepertoireId)));
         // Eigene Kapitelfarben unterscheiden Groß/klein und Akzente, die Vorgabe-Kollation der Spalte nicht: ohne die binäre
         // fasste GROUP BY „Caro" und „caro" zusammen. InMemory kennt keine Kollationen und vergleicht ohnehin genau.
         return _db.Database.IsRelational()
-            ? _db.RepertoireIndexLines.AsNoTracking().Select(l => new LineInfo
+            ? visible.Select(l => new LineInfo
             {
                 RepertoireId = l.RepertoireId, GameIndex = l.GameIndex, Color = l.Color, IsOwn = l.IsOwn,
                 Chapter = withChapter.Contains(l.RepertoireId) ? EF.Functions.Collate(l.Chapter, "utf8mb4_bin") : "",
             })
-            : _db.RepertoireIndexLines.AsNoTracking().Select(l => new LineInfo
+            : visible.Select(l => new LineInfo
             {
                 RepertoireId = l.RepertoireId, GameIndex = l.GameIndex, Color = l.Color, IsOwn = l.IsOwn,
                 Chapter = withChapter.Contains(l.RepertoireId) ? l.Chapter : "",
