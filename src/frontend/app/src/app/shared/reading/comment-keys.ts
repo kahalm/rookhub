@@ -21,7 +21,7 @@ export function commentKey<T extends CommentPart>(key: string, blocks: readonly 
   }
 }
 
-/** Den gezeigten Zug ins Bild holen, falls der Kommentar rollt oder gekürzt ist. */
+/** Den gezeigten Zug ins Bild holen — erst nach dem Bild: Angular markiert ihn nach einem Tastendruck selbst erst darin. */
 export function showActiveMove(host: ParentNode): void {
-  requestAnimationFrame(() => host.querySelector('.cmt-move.active')?.scrollIntoView({ block: 'nearest' }));
+  requestAnimationFrame(() => setTimeout(() => host.querySelector('.cmt-move.active')?.scrollIntoView({ block: 'nearest' })));
 }
