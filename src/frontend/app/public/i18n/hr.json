@@ -5097,8 +5097,6 @@
       "deleteFailed": "Unos se nije mogao obrisati."
     },
     "star": {
-      "add": "Označi poziciju zvjezdicom (*)",
-      "remove": "Ukloni zvjezdicu (*)",
       "add": "Označi poziciju zvjezdicom ({{key}})",
       "remove": "Ukloni zvjezdicu ({{key}})",
       "start": "Početak",

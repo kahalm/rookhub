@@ -109,7 +109,7 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
     move('e7', 'e5');
     settle(ADVANCE_MS.correct);
     expect(page.session.phase).toBe('DONE');
-    expect(urls.every(u => !u.includes('training'))).toBeTrue();
+    expect(urls.filter(u => u.includes('training/') && u !== '/api/repertoires/training/decisions')).toEqual([]);   // Entscheidungen werden nur gelesen
   }));
 
   it('ohne Ergebnis (neu geladen) geht es zurück zur Prüfung', fakeAsync(() => {
