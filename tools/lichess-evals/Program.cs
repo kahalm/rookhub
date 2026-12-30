@@ -36,6 +36,22 @@ try
         return 0;
     }
 
+    using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(100) };
+
+    if (options.AllTo is { } allTo)
+    {
+        var clock = Stopwatch.StartNew();
+        var next = 10_000_000L;
+        using var all = Open(0);
+        var written = EvalFile.Write(all, allTo, options.MinDepth, options.Threads, n =>
+        {
+            var at = Interlocked.Read(ref next);
+            if (n >= at && Interlocked.CompareExchange(ref next, at + 10_000_000, at) == at) Console.WriteLine($"{clock.Elapsed:h\\:mm\\:ss}, {N(n)} Zeilen, {all.Position / 1e6:F0} von {all.Length / 1e6:F0} MB");
+        }, stop.Token);
+        Console.WriteLine($"{clock.Elapsed:h\\:mm\\:ss}, {N(written.Lines)} Zeilen, davon {N(written.Unreadable)} nicht verwertbar und {N(written.Shallow)} unter Tiefe {options.MinDepth}; {N(written.Positions)} Stellungen in {allTo}, {new FileInfo(allTo).Length / 1e6:F0} MB");
+        return 0;
+    }
+
     var fromTable = EvalTable.IsTable(options.Input);
     var wanted = options.Games is null && options.Repertoire is null
         ? WantedPositions.Of(EvalTable.Read(options.Input).Select(e => e.Key))
@@ -66,6 +82,15 @@ try
     Console.WriteLine($"\n{N(EvalTable.IsTable(options.Output!) ? EvalTable.Write(output, hits) : SqlScript.Write(output, hits))} Bewertungen in {options.Output}");
     return 0;
 
+    Stream Open(long at)
+    {
+        if (options.Input.StartsWith("http://", StringComparison.Ordinal) || options.Input.StartsWith("https://", StringComparison.Ordinal))
+            return new ResumingDownload(http, options.Input, stop.Token, at);
+        var file = File.OpenRead(options.Input);
+        file.Position = at;
+        return file;
+    }
+
     void ReadTable()
     {
         foreach (var (key, e) in EvalTable.Read(options.Input))
@@ -74,15 +99,6 @@ try
 
     void ReadDownload()
     {
-        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(100) };
-        var isUrl = options.Input.StartsWith("http://", StringComparison.Ordinal) || options.Input.StartsWith("https://", StringComparison.Ordinal);
-        Stream Open(long at)
-        {
-            if (isUrl) return new ResumingDownload(http, options.Input, stop.Token, at);
-            var file = File.OpenRead(options.Input);
-            file.Position = at;
-            return file;
-        }
         var start = 0L;
         if (options.SkipBytes > 0)
         {
@@ -101,7 +117,7 @@ try
 }
 catch (OperationCanceledException)
 {
-    Console.Error.WriteLine("Abgebrochen, der Bestand ist nicht gezählt.");
+    Console.Error.WriteLine("Abgebrochen, nichts geschrieben.");
     return 1;
 }
 catch (Exception e) when (e is IOException or InvalidDataException or ZstdException or UnauthorizedAccessException)

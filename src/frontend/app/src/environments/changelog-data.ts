@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.233.0', date: '2026-12-30', changes: [
+      {
+        en: 'Combined tree: evaluations can now come from the complete Lichess database. Positions it knows show their value right away instead of being calculated in your browser.',
+        de: 'Gesamtbaum: Bewertungen können jetzt aus der gesamten Lichess-Datenbank kommen. Stellungen, die sie kennt, zeigen ihren Wert sofort, statt dass dein Browser rechnet.',
+      },
+    ],
+  },
+  {
     version: '1.232.0', date: '2026-12-30', changes: [
       {
         en: 'Combined tree: an engine can now run alongside the tree. It uses the engine and depth from the analysis board, and clicking a move in a line takes you there in the tree.',

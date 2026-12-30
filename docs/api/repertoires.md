@@ -335,7 +335,9 @@ Startseiten-Kachel „Repertoires“, Eintrag im ☰-Menü unter Training (Menü
   (`last`; der Explorer liefert keins).
 - **Bewertung** je Zug (`TreeEvaluationService`, Schalter je Gerät in `rh.repertoire.treeEvaluation`, Vorgabe aus). Reihenfolge: fertige
   Partie-Analysen aller Konten (Stockfish, ab Tiefe 20, nie Lc0 oder Knotenziel; es geht nur die Zahl heraus, nicht die Partie), dann
-  Werte aus dem Lichess-Download (`PositionEvaluations` ohne Konto, von Hand eingespielt mit `tools/lichess-evals`; ohne sie fehlt nichts),
+  Werte aus dem Lichess-Download (Datei `LichessEvals__File` mit allen Stellungen ab Tiefe 20, `LichessEvaluationFile`; oder eine Auswahl in
+  `PositionEvaluations` ohne Konto; beides schreibt `tools/lichess-evals`, ohne sie fehlt nichts; hängt die Ablage der Datei, kommt nach 2 s
+  „kein Wert“ und eine Minute Pause),
   dann der Wert, den dieses Konto früher gerechnet hat (`PositionEvaluations`, höchstens 20 000, älteste fallen weg), sonst Stockfish 18 lite im
   Browser. Was aus einer Analyse oder von Lichess kommt, rechnet er nicht nach. Den Rest rechnet er
   auf Tiefe 20, dann 24, dann 28, je Zug und Durchgang höchstens 60 s, und nur solange die Seite sichtbar ist. Kein Abruf bei Lichess: das wären je Stellung bis zu zehn Anfragen, und Lichess verweist für viele Stellungen auf den Download.

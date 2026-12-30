@@ -64,7 +64,7 @@ je DELETE), ohne große Spalten zu laden.
 | Fertige Analysen von Meister-, Vereins- und Liga-Partien (`Origin` Library/Club/League) | bleiben, auch wenn das Konto der Haus-Engine gelöscht wird (gehören keinem Konto); unfertige gehen und werden vom Stapel neu angelegt | — | — |
 | Übernommene Gastprofile (`AppUsers.GuestMergedIntoUserId`) samt der Kopien, die bei der Übernahme am Gast bleiben | bis zur Löschung des übernehmenden Kontos: sie werden mit ihm gelöscht, auch über mehrere Stufen | — | — |
 | Im Browser gerechnete Bewertungen im Gesamtbaum (`PositionEvaluations`: Konto, Hash der Stellung, Wert, Tiefe, Engine) | bis zur Kontolöschung (`AnalysisDataEraser`); höchstens 20 000 je Konto, die am längsten nicht aktualisierten zuerst | beim Speichern | fest (`PositionEvaluationService.MaxPerUser`) |
-| Bewertungen aus dem Lichess-Download (`PositionEvaluations` ohne Konto, `Source` = 1; CC0, ohne Kontobezug) | unbegrenzt | von Hand mit `tools/lichess-evals`, ein neuer Lauf ersetzt nur flachere Werte | — |
+| Bewertungen aus dem Lichess-Download (Datei `LichessEvals__File` bzw. `PositionEvaluations` ohne Konto, `Source` = 1; CC0, ohne Kontobezug) | unbegrenzt | von Hand mit `tools/lichess-evals`, ein neuer Lauf ersetzt nur flachere Werte | — |
 | Konto selbst | bis zur Löschung durch den Nutzer (Kontolöschung räumt alles Zugehörige, in EINER Transaktion: ganz oder gar nicht) | — | — |
 
 ## Außerhalb der Datenbank

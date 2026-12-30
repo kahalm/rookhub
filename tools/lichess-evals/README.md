@@ -42,6 +42,22 @@ mariadb rookhub < bewertungen.sql
 
 Alle Angaben: Aufruf ohne Argumente.
 
+## Alles in einer Datei (so läuft es auf dem Server)
+
+Statt einer Auswahl in der Datenbank alle Stellungen des Downloads ab Tiefe 20 in einer sortierten Datei: 12 Byte je Stellung, rund 5 GB
+für 400 Mio. RookHub liest sie nur (`LichessEvaluationFile`), im Speicher liegen rund 10 MB. Sie darf auf einer langsamen Platte liegen und
+darf fehlen: dann rechnet der Browser wie sonst.
+
+```bash
+curl -L -C - -O https://database.lichess.org/lichess_db_eval.jsonl.zst
+dotnet run -c Release --project tools/lichess-evals -- --alles-nach lichess-bewertungen.bin --quelle lichess_db_eval.jsonl.zst
+```
+
+Ohne `--quelle` kommt der Download als Strom. Neben dem Ziel entstehen Zwischendateien in der Größe des Ergebnisses. Danach den Ordner nur
+lesend in den API-Container einhängen und `LichessEvals__File` auf die Datei setzen. Eine neue Fassung ersetzt die alte unter demselben
+Namen und gilt nach einer Minute, ohne Neustart. Der Pfad muss ein eingehängter **Ordner** sein: eine einzeln eingehängte Datei
+bliebe nach dem Ersetzen die alte.
+
 ## Fertige Bewertungen weitergeben
 
 Endet der Name hinter `--schreiben` auf `.tsv` oder `.tsv.gz`, entsteht statt SQL eine reine Datentabelle. Der Empfänger macht daraus selbst
