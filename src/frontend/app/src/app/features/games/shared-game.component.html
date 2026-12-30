@@ -416,7 +416,7 @@
               <app-trainer-comments class="tc-slot" [gameId]="gameId" [fenIndex]="service.currentMoveIndex + 1" [fens]="g.fens"
                                     [sans]="gameSans(g.moves)" (goTo)="service.goToMove($event)" />
             }
-            <app-position-repertoires class="pr-slot" appearance="row" [fen]="service.currentFen" />
+            <app-position-repertoires class="pr-slot" appearance="row" [fen]="service.currentFen" [flipped]="flipped !== turned" />
             <!-- „Ähnliche Meisterpartien" (0.544.0): eingeklappt, lädt erst beim Aufklappen. -->
             <app-similar-games class="similar-slot" [url]="similarUrl" />
           }

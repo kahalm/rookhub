@@ -421,6 +421,8 @@ Startseiten-Kachel „Repertoires“, Eintrag im ☰-Menü unter Training (Menü
   „Zurück zum Gesamtbaum“ wieder an derselben Stelle aufgeht. Angeboten werden die gewählten Repertoires mit `mainlineCount` > 0:
   bei einem startet der Trainer direkt, bei mehreren fragt ein Fenster, mit welchem, die übrigen stehen in `next`. Die Zahl dort
   heißt „bis zu N Linien“ (Obergrenze, siehe `mainlineCount`). 
+- **„Alle durchgehen“** (`PositionLinesDialogComponent`) zeigt die Treffer von `position-lookup` nacheinander in der Leseansicht und lädt fehlende
+  Linien je Repertoire mit `skip`/`take` nach.
 - **„Linien dieser Stellung“** ist das Panel „In welchen Repertoires?“ mit `color`, `include` und `exclude`; an der Grundstellung
   fehlt es, weil der Index sie für normale Linien nicht kennt.
 

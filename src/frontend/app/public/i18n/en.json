@@ -769,6 +769,7 @@
     "moreLines": "Show more lines ({{shown}} of {{total}})",
     "unnamedLine": "(unnamed line)",
     "train": "Train this line",
+    "walk": "Go through all",
     "view": "View this line",
     "sharedBadge": "shared",
     "sharedHint": "Shared with you by another user",

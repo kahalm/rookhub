@@ -4,6 +4,7 @@ import { fakeAsync, tick } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
+import { MatDialog } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
 import { AUTO_OPEN_MAX, LIST_TIMEOUT_MS, MORE_LINES_PAGE, PENDING_POLL_MS, PositionRepertoiresComponent } from './position-repertoires.component';
 import { RepertoireService } from '../../core/repertoire.service';
@@ -72,6 +73,16 @@ describe('PositionRepertoiresComponent', () => {
       },
     ],
   };
+
+  it('„Alle durchgehen“ reicht Treffer, Stellung und Ausrichtung weiter; die gewählte Linie öffnet im Trainer', async () => {
+    const { c, router } = make();
+    const open = spyOn(TestBed.inject(MatDialog), 'open').and.returnValue(
+      { afterClosed: () => of({ target: 'train', rep: result.repertoires[0], line: result.repertoires[0].lines[1] }) } as never);
+    c.toggle();
+    await c.walkLines();
+    expect(open.calls.mostRecent().args[1]!.data).toEqual(jasmine.objectContaining({ fen: c.fen, repertoires: result.repertoires, flipped: false }));
+    expect(router.navigate).toHaveBeenCalledOnceWith(['/repertoires', 7, 'train'], jasmine.objectContaining({ queryParams: jasmine.objectContaining({ chapter: 'Najdorf' }) }));
+  });
 
   function make() {
     const repSvc: any = {

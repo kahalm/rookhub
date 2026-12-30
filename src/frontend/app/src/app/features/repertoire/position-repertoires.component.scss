@@ -23,6 +23,8 @@
 .pr-note { font-size: .8rem; margin-bottom: 6px; }
 .pr-count { font-size: .82rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin-bottom: 6px; }
 .pr-count.pr-all { font-weight: 600; color: inherit; }
+/* „Alle durchgehen“: Textknopf unter der Zählzeile. */
+.pr-walk { margin: 0 0 6px -8px; }
 /* „Weitere Linien zeigen (20 von 1 678)“: Textknopf unter den Kapiteln, eingerückt wie sie. */
 .pr-more { margin: 0 0 6px 22px; }
 .pr-more mat-spinner { display: inline-block; margin-right: 6px; vertical-align: middle; }
