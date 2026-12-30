@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.235.0', date: '2026-12-30', changes: [
+      {
+        en: 'New page “Check games” (menu and repertoire list): it shows where your own games leave your repertoire, sorted by your own deviations, unknown opponent moves and the end of the repertoire. Optionally with games from Lichess and chess.com. Your deviations can be practised right away, and intended ones can be hidden.',
+        de: 'Neue Seite „Partien prüfen“ (im Menü und in der Repertoire-Liste): Sie zeigt, wo deine Partien das Repertoire verlassen, getrennt nach eigenen Abweichungen, unbekannten Gegnerzügen und dem Ende des Repertoires. Auf Wunsch auch mit Partien von Lichess und chess.com. Eigene Abweichungen lassen sich gleich üben, gewollte ausblenden.',
+      },
+    ],
+  },
+  {
     version: '1.234.0', date: '2026-12-30', changes: [
       {
         en: 'Combined tree: moves can now also be sorted by evaluation, best move for the side to move first; a move that mates is always on top. Evaluations up to 0.70 now have a grey field, so they stand out in light and dark mode.',
