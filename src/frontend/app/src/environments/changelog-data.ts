@@ -11,6 +11,18 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.231.0', date: '2026-12-30', changes: [
+      {
+        en: 'Plans: if a chapter was renamed or removed, its saved rules no longer disappear. “Rules” now shows them and lets you move them to another chapter or delete them.',
+        de: 'Pläne: Wird ein Kapitel umbenannt oder entfernt, verschwinden seine Merkregeln nicht mehr. Die Ansicht „Merkregeln“ zeigt sie an, und du kannst sie in ein anderes Kapitel übernehmen oder löschen.',
+      },
+      {
+        en: 'Plans: text you have started under “Reword” is still there after switching views or chapters.',
+        de: 'Pläne: Ein angefangener Text unter „Umformulieren“ steht nach dem Wechsel von Ansicht oder Kapitel wieder da.',
+      },
+    ],
+  },
+  {
     version: '1.230.2', date: '2026-12-30', changes: [
       {
         en: 'Internal: an unreliable automated test for offline repertoires now waits for the right state.',

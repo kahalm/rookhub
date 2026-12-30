@@ -9574,6 +9574,14 @@
       "loadFailed": "Tvoja pravila nije bilo moguće učitati.",
       "saveFailed": "Pravilo nije bilo moguće spremiti."
     },
+    "orphans": {
+      "one": "Jedno pravilo pripada poglavlju „{{chapter}}“, koje više ne postoji.",
+      "many": "Broj pravila iz poglavlja „{{chapter}}“, koje više ne postoji: {{count}}",
+      "move": "Premjesti u ovo poglavlje",
+      "moveConfirm": "Premjestiti pravila iz „{{from}}“ u poglavlje „{{to}}“? Broj pravila: {{count}}",
+      "deleteConfirm": "Trajno izbrisati pravila iz „{{chapter}}“, zajedno s tvojim tekstom i bilješkama? Broj pravila: {{count}}",
+      "failed": "Pravila nije bilo moguće promijeniti."
+    },
     "variations": "Broji i sporedne varijante",
     "variationCount": "od toga sporednih varijanti: {{count}}",
     "variationOf": "Sporedna varijanta: {{name}}",

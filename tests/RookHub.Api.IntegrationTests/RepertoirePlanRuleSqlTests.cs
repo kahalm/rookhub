@@ -75,6 +75,24 @@ public class RepertoirePlanRuleSqlTests(RepertoirePlanRuleSqlFixture fixture) : 
         Assert.Equal(0, await db.RepertoirePlanRules.CountAsync());
     }
 
+    /// <summary>Umziehen aus einem verschwundenen Kapitel, während ein zweites Gerät dieselbe Regel im Ziel anlegt: eine Zeile, nichts verloren.</summary>
+    [MySqlFact]
+    public async Task Move_LosesTheRaceForTheTarget_MergesInstead()
+    {
+        var (user, rep) = await SeedAsync("move");
+        var db = Fresh();
+        db.RepertoirePlanRules.Add(new RepertoirePlanRule { UserId = user, RepertoireId = rep, Chapter = "PLAN", RuleKey = Key, Note = "alt" });
+        await db.SaveChangesAsync();
+        var rival = new RunBeforeFirstSave(async () =>
+            await Service(Fresh()).SaveAsync(user, rep, new SavePlanRuleRequest("plan", Key, Note: "neu"), default));
+
+        Assert.Empty(await Service(Fresh(rival)).MoveAsync(user, rep, new MovePlanRulesRequest("PLAN", "plan"), default));
+
+        Assert.True(rival.Ran);
+        var row = Assert.Single(await Fresh().RepertoirePlanRules.AsNoTracking().ToListAsync());
+        Assert.Equal(("plan", "neu\nalt"), (row.Chapter, row.Note));
+    }
+
     /// <summary>Abgebrochener Start: die Tabelle steht, der Eintrag in der Migrationsliste fehlt. Der nächste Start läuft trotzdem durch.</summary>
     [MySqlFact]
     public async Task Migration_RunsAgain_WhenTheTableIsAlreadyThere()

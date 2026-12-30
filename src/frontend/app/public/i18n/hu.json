@@ -9574,6 +9574,14 @@
       "loadFailed": "A szabályaidat nem sikerült betölteni.",
       "saveFailed": "A szabályt nem sikerült menteni."
     },
+    "orphans": {
+      "one": "Egy szabály a(z) „{{chapter}}” fejezethez tartozik, amely már nem létezik.",
+      "many": "{{count}} szabály a(z) „{{chapter}}” fejezethez tartozik, amely már nem létezik.",
+      "move": "Áthelyezés ebbe a fejezetbe",
+      "moveConfirm": "Áthelyezed a szabályokat innen: „{{from}}” ebbe a fejezetbe: „{{to}}”? Szabályok száma: {{count}}",
+      "deleteConfirm": "Véglegesen törlöd a(z) „{{chapter}}” szabályait a saját szövegeiddel és jegyzeteiddel együtt? Szabályok száma: {{count}}",
+      "failed": "A szabályokat nem sikerült módosítani."
+    },
     "variations": "Mellékváltozatok is",
     "variationCount": "ebből mellékváltozat: {{count}}",
     "variationOf": "Mellékváltozat: {{name}}",

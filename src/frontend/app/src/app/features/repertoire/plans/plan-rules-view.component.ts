@@ -63,7 +63,7 @@ const isObvious = (g: RuleGroup): boolean => g.rules.every(r => !!r.obvious);
     @let r = current(g);
     <app-plan-rule [rule]="r" [color]="chapter().color" [lineCount]="chapter().lines.length">
       <app-plan-rule-spots [chapter]="chapter()" [rule]="r">
-        <app-plan-rule-actions [ruleKey]="r.key" />
+        <app-plan-rule-actions [ruleKey]="r.key" [chapter]="chapter().chapter" />
         <app-plan-rule-reasons [rules]="g.rules" [color]="chapter().color" />
       </app-plan-rule-spots>
     </app-plan-rule>
