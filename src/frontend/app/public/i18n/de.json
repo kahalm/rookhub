@@ -1183,7 +1183,7 @@
     "privacy": {
       "title": "Datenschutzerklärung",
       "link": "Datenschutzerklärung",
-      "updated": "Stand: 25. Dezember 2026",
+      "updated": "Stand: 30. Dezember 2026",
       "tocTitle": "Inhalt",
       "intro": "RookHub ist eine Schach-Trainingsplattform (Puzzles, Endlosmodus, Kurse, Repertoires). Diese Erklärung informiert über die Verarbeitung personenbezogener Daten gemäß DSGVO.",
       "introLeagueHub": "LeagueHub (Teil von RookHub) erstellt Aufstellungs-Prognosen für Mannschaftskämpfe und führt die Partiedatenbank teilnehmender Vereine. Das Konto ist dasselbe wie bei RookHub. Diese Erklärung informiert über die Verarbeitung personenbezogener Daten gemäß DSGVO.",
@@ -1384,6 +1384,10 @@
         "analysisRooms": {
           "data": "Analyseräume eines Kontos",
           "period": "bis der Besitzer den Raum oder sein Konto löscht"
+        },
+        "positionEvaluations": {
+          "data": "Im Browser gerechnete Bewertungen von Stellungen (Gesamtbaum)",
+          "period": "bis du das Konto löschst; höchstens 20.000 Stellungen, danach fallen die ältesten weg"
         },
         "marksAnon": {
           "data": "Markierte Stellungen samt Notizen",
@@ -2028,6 +2032,26 @@
       "sortLines": "Linien",
       "sortPopularity": "Beliebtheit",
       "tabsLabel": "Bereiche des Gesamtbaums",
+      "tabs": {
+        "moves": "Züge",
+        "lines": "Linien",
+        "train": "Trainieren",
+        "options": "Optionen"
+      },
+      "comments": {
+        "title": "Kommentare",
+        "loading": "Kommentare werden gelesen …",
+        "failed": "Die Kommentare konnten nicht geladen werden.",
+        "none": "Zu dieser Stellung gibt es keine Kommentare.",
+        "variation": "Nebenvariante",
+        "otherLines": "und {{count}} weitere",
+        "more": "mehr",
+        "less": "weniger",
+        "all": "Alle {{count}} Kommentare anzeigen",
+        "truncated": "Nicht alle Linien gelesen, es sind sehr viele.",
+        "pending": "{{count}} Repertoires werden noch eingelesen, ihre Kommentare fehlen noch.",
+        "pendingOne": "{{count}} Repertoire wird noch eingelesen, seine Kommentare fehlen noch."
+      },
       "tabs": {"moves": "Züge", "lines": "Linien", "train": "Trainieren", "options": "Optionen"},
       "comments": {
         "ask": "Kommentare zur Grundstellung anzeigen","title": "Kommentare", "loading": "Kommentare werden gelesen …", "failed": "Die Kommentare konnten nicht geladen werden.", "none": "Zu dieser Stellung gibt es keine Kommentare.", "variation": "Nebenvariante", "otherLines": "und {{count}} weitere", "lines": "{{count}} Linien", "repertoires": "{{count}} Repertoires", "more": "mehr", "less": "weniger", "all": "Alle {{count}} Kommentare anzeigen", "truncated": "Nicht alle Linien gelesen, es sind sehr viele.", "pending": "{{count}} Repertoires werden noch eingelesen, ihre Kommentare fehlen noch.", "pendingOne": "{{count}} Repertoire wird noch eingelesen, seine Kommentare fehlen noch."},
@@ -2035,7 +2059,44 @@
       "repertoiresRow": "Repertoires",
       "writeRow": "Schreiben in",
       "writeNothing": "noch nichts",
-      "player": {"row": "Statistik von", "everyone": "allen", "button": "Statistik von: {{name}}", "title": "Statistik von einem Spieler", "hint": "Prozent, Balken und Datenbankzüge kommen dann aus den Partien dieses Spielers, mit der anderen Farbe als deiner. Als Vorbild hat er deine Farbe.", "hintModel": "Prozent, Balken und Datenbankzüge kommen gerade aus seinen Partien mit deiner Farbe. Ein anderer Spieler beginnt wieder als Gegner, mit der anderen Farbe.", "useEveryone": "Statistik von allen", "lastYears": "Letzte {{years}} Jahre", "allYears": "Alle Jahre", "by": "Züge von {{name}} · {{count}} Partien ansehen", "byOne": "Züge von {{name}} · {{count}} Partie ansehen", "against": "Züge gegen {{name}} · {{count}} Partien ansehen", "againstOne": "Züge gegen {{name}} · {{count}} Partie ansehen", "none": "Keine Partie von {{name}} erreicht diese Stellung.", "tooDeep": "Partien einzelner Spieler werden nur bis Zug 15 ausgewertet.", "limited": "Nur die jüngsten {{loaded}} von {{total}} Partien im Bestand sind gezählt (seit {{since}}), ältere fehlen.", "gone": "Diesen Spieler gibt es im Partiebestand nicht mehr.", "roleRow": "Spieler als", "opponent": "Gegner", "model": "Vorbild", "periodRow": "Zeitraum", "asOpponent": "als Gegner", "asModel": "als Vorbild", "statusLastYears": "letzte {{years}} Jahre", "statusAllYears": "alle Jahre", "games": {"toMoves": "Züge", "count": "{{count}} Partien, neueste zuerst", "more": "{{count}} weitere", "online": "Online-Partie", "partial": "nur die ersten Züge", "none": "Keine Partie erreicht diese Stellung.", "failed": "Die Partien konnten nicht geladen werden.", "limited": "Partien im Bestand vor {{since}} sind nicht geladen und fehlen hier.", "moreFailed": "Weitere Partien konnten nicht geladen werden."}},
+      "player": {
+        "row": "Statistik von",
+        "everyone": "allen",
+        "button": "Statistik von: {{name}}",
+        "title": "Statistik von einem Spieler",
+        "hint": "Prozent, Balken und Datenbankzüge kommen dann aus den Partien dieses Spielers, mit der anderen Farbe als deiner. Als Vorbild hat er deine Farbe.",
+        "hintModel": "Prozent, Balken und Datenbankzüge kommen gerade aus seinen Partien mit deiner Farbe. Ein anderer Spieler beginnt wieder als Gegner, mit der anderen Farbe.",
+        "useEveryone": "Statistik von allen",
+        "lastYears": "Letzte {{years}} Jahre",
+        "allYears": "Alle Jahre",
+        "by": "Züge von {{name}} · {{count}} Partien ansehen",
+        "byOne": "Züge von {{name}} · {{count}} Partie ansehen",
+        "against": "Züge gegen {{name}} · {{count}} Partien ansehen",
+        "againstOne": "Züge gegen {{name}} · {{count}} Partie ansehen",
+        "none": "Keine Partie von {{name}} erreicht diese Stellung.",
+        "tooDeep": "Partien einzelner Spieler werden nur bis Zug 15 ausgewertet.",
+        "limited": "Nur die jüngsten {{loaded}} von {{total}} Partien im Bestand sind gezählt (seit {{since}}), ältere fehlen.",
+        "gone": "Diesen Spieler gibt es im Partiebestand nicht mehr.",
+        "roleRow": "Spieler als",
+        "opponent": "Gegner",
+        "model": "Vorbild",
+        "periodRow": "Zeitraum",
+        "asOpponent": "als Gegner",
+        "asModel": "als Vorbild",
+        "statusLastYears": "letzte {{years}} Jahre",
+        "statusAllYears": "alle Jahre",
+        "games": {
+          "toMoves": "Züge",
+          "count": "{{count}} Partien, neueste zuerst",
+          "more": "{{count}} weitere",
+          "online": "Online-Partie",
+          "partial": "nur die ersten Züge",
+          "none": "Keine Partie erreicht diese Stellung.",
+          "failed": "Die Partien konnten nicht geladen werden.",
+          "limited": "Partien im Bestand vor {{since}} sind nicht geladen und fehlen hier.",
+          "moreFailed": "Weitere Partien konnten nicht geladen werden."
+        }
+      },
       "statsRow": "Elo und Bedenkzeit",
       "noLinesHere": "Linien siehst du nach dem ersten Zug und mit mindestens einem gewählten Repertoire.",
       "noTraining": "An dieser Stellung gibt es nichts zu trainieren.",
@@ -9459,5 +9520,238 @@
     "blocked": "{{key}} gehört zu „{{action}}“. Gib dieser Aktion zuerst eine andere Taste.",
     "unusable": "Diese Taste geht nicht. Möglich sind Buchstaben, Ziffern, Zeichen, Leertaste, Enter, Pfeile, Pos1, Ende, Bild↑ und Bild↓, ohne Strg und Alt.",
     "noKey": "keine Taste"
+  },
+  "plans": {
+    "title": "Pläne",
+    "back": "Zurück zum Repertoire",
+    "help": "Wähle ein Kapitel und sieh, wohin jede deiner Figuren zieht und wann.\n\nDie Merkregeln sind Vorschläge, ausgezählt aus deinen eigenen Linien: jede zeigt, wie oft sie stimmt und wo nicht.\n\nÜbernommene Merkregeln bleiben in deinem Konto, nur für dich, und werden bei jedem Öffnen neu ausgezählt.",
+    "empty": "Dieses Repertoire hat keine Kapitel mit Linien.",
+    "chapter": "Kapitel des Repertoires",
+    "noChapter": "(ohne Kapitel)",
+    "lines": "{{count}} Linien",
+    "linesOne": "1 Linie",
+    "positions": "{{count}} Stellungen",
+    "positionsOne": "1 Stellung",
+    "sideWhite": "du spielst Weiß",
+    "sideBlack": "du spielst Schwarz",
+    "allAfter": "alle nach {{moves}}",
+    "skipped": "{{count}} Linien ausgelassen (eigene Ausgangsstellung oder kein lesbarer Zug)",
+    "skippedOne": "1 Linie ausgelassen (eigene Ausgangsstellung oder kein lesbarer Zug)",
+    "truncated": "nur die ersten {{count}} Linien gezählt",
+    "emptyChapter": "Dieses Kapitel hat keine Linien, die in der Grundstellung beginnen.",
+    "noLineName": "(unbenannte Linie)",
+    "pieces": {
+      "choose": "Figur wählen",
+      "hint": "Klicke eine deiner Figuren an. Blaue Pfeile: wohin sie zuerst zieht, mit der Zahl der Stellungen. Gelb: ihre späteren Züge.",
+      "firstIn": "erster Zug in {{count}} Stellungen",
+      "firstInOne": "erster Zug in 1 Stellung",
+      "never": "zieht in diesem Kapitel nie",
+      "stays": "bleibt in {{count}} von {{total}} Linien stehen",
+      "move": "Zug {{no}}",
+      "moveRange": "Zug {{from}}–{{to}}",
+      "only": "Immer [a].",
+      "onlyWhy": "Die Figur hat in diesem Kapitel kein anderes erstes Feld, also gibt es nichts zu unterscheiden.",
+      "usual": "Der Normalfall. Die Merkregeln stehen bei den anderen Feldern.",
+      "capture": "Ein Schlagzug: Er hängt davon ab, was dort steht, deshalb keine Merkregel.",
+      "single": "Nur eine Stellung: zu wenig für eine Merkregel.",
+      "none": "Keine klare Merkregel gefunden. Vergleiche die Stellungen.",
+      "showSome": "{{count}} von {{total}} zeigen",
+      "showAll": "Alle {{count}} zeigen",
+      "later": "Spätere Züge dieser Figur"
+    },
+    "piece": {
+      "K": "König",
+      "Q": "Dame",
+      "R": "Turm {{square}}",
+      "B": "Läufer {{square}}",
+      "N": "Springer {{square}}",
+      "P": "{{file}}-Bauer"
+    },
+    "rule": {
+      "where": "[a], [c].",
+      "and": "und",
+      "order": "[a] erst nach [b].",
+      "reply": "Auf [b] folgt [a].",
+      "pair": "Spielt der Gegner [b], gehört [a] dazu."
+    },
+    "stat": {
+      "where": "stimmt in {{hits}} von {{total}} Stellungen",
+      "whereMissed": "der Zug kommt {{count}}-mal auch ohne das vor",
+      "orderAll": "in allen {{total}} Linien mit {{move}}",
+      "linesWith": "in {{hits}} von {{total}} Linien mit {{move}}",
+      "inLines": "{{move}} steht in {{count}} von {{total}} Linien",
+      "reply": "in {{hits}} von {{total}} Stellungen",
+      "pairAlways": "den Zug spielst du ohnehin in fast jeder Linie",
+      "otherwise": "sonst {{moves}}",
+      "obvious": "Selbstverständlich: Sonst ginge {{move}} nicht oder kostete eine Figur."
+    },
+    "feature": {
+      "white": {
+        "short": "wenn Weiß kurz rochiert hat",
+        "shortNot": "solange Weiß nicht kurz rochiert hat",
+        "long": "wenn Weiß lang rochiert hat",
+        "longNot": "solange Weiß nicht lang rochiert hat",
+        "kingHome": "solange der weiße König noch auf {{square}} steht",
+        "kingHomeNot": "wenn der weiße König nicht mehr auf {{square}} steht",
+        "P": "wenn ein weißer Bauer auf {{square}} steht",
+        "PNot": "wenn kein weißer Bauer auf {{square}} steht",
+        "N": "wenn ein weißer Springer auf {{square}} steht",
+        "NNot": "wenn kein weißer Springer auf {{square}} steht",
+        "B": "wenn ein weißer Läufer auf {{square}} steht",
+        "BNot": "wenn kein weißer Läufer auf {{square}} steht",
+        "R": "wenn ein weißer Turm auf {{square}} steht",
+        "RNot": "wenn kein weißer Turm auf {{square}} steht",
+        "Q": "wenn die weiße Dame auf {{square}} steht",
+        "QNot": "wenn die weiße Dame nicht auf {{square}} steht",
+        "K": "wenn der weiße König auf {{square}} steht",
+        "KNot": "wenn der weiße König nicht auf {{square}} steht"
+      },
+      "black": {
+        "short": "wenn Schwarz kurz rochiert hat",
+        "shortNot": "solange Schwarz nicht kurz rochiert hat",
+        "long": "wenn Schwarz lang rochiert hat",
+        "longNot": "solange Schwarz nicht lang rochiert hat",
+        "kingHome": "solange der schwarze König noch auf {{square}} steht",
+        "kingHomeNot": "wenn der schwarze König nicht mehr auf {{square}} steht",
+        "P": "wenn ein schwarzer Bauer auf {{square}} steht",
+        "PNot": "wenn kein schwarzer Bauer auf {{square}} steht",
+        "N": "wenn ein schwarzer Springer auf {{square}} steht",
+        "NNot": "wenn kein schwarzer Springer auf {{square}} steht",
+        "B": "wenn ein schwarzer Läufer auf {{square}} steht",
+        "BNot": "wenn kein schwarzer Läufer auf {{square}} steht",
+        "R": "wenn ein schwarzer Turm auf {{square}} steht",
+        "RNot": "wenn kein schwarzer Turm auf {{square}} steht",
+        "Q": "wenn die schwarze Dame auf {{square}} steht",
+        "QNot": "wenn die schwarze Dame nicht auf {{square}} steht",
+        "K": "wenn der schwarze König auf {{square}} steht",
+        "KNot": "wenn der schwarze König nicht auf {{square}} steht"
+      },
+      "me": {
+        "short": "wenn du kurz rochiert hast",
+        "shortNot": "solange du nicht kurz rochiert hast",
+        "long": "wenn du lang rochiert hast",
+        "longNot": "solange du nicht lang rochiert hast",
+        "kingHome": "solange dein König noch auf {{square}} steht",
+        "kingHomeNot": "wenn dein König nicht mehr auf {{square}} steht",
+        "P": "wenn dein Bauer auf {{square}} steht",
+        "PNot": "wenn du keinen Bauern auf {{square}} hast",
+        "N": "wenn dein Springer auf {{square}} steht",
+        "NNot": "wenn du keinen Springer auf {{square}} hast",
+        "B": "wenn dein Läufer auf {{square}} steht",
+        "BNot": "wenn du keinen Läufer auf {{square}} hast",
+        "R": "wenn dein Turm auf {{square}} steht",
+        "RNot": "wenn du keinen Turm auf {{square}} hast",
+        "Q": "wenn deine Dame auf {{square}} steht",
+        "QNot": "wenn deine Dame nicht auf {{square}} steht",
+        "K": "wenn dein König auf {{square}} steht",
+        "KNot": "wenn dein König nicht auf {{square}} steht"
+      },
+      "justPlayed": "direkt nach {{move}}"
+    },
+    "view": {
+      "label": "Ansicht",
+      "pieces": "Figur anklicken",
+      "rules": "Merkregeln",
+      "setups": "Aufbau",
+      "compare": "Züge vergleichen"
+    },
+    "level": {
+      "label": "Vorschläge",
+      "fewer": "weniger",
+      "more": "mehr",
+      "value": {
+        "0": "nur die sichersten",
+        "1": "wenige",
+        "2": "üblich",
+        "3": "mehr",
+        "4": "alle, auch unsichere"
+      }
+    },
+    "rules": {
+      "where": {
+        "title": "Wohin zieht die Figur?",
+        "desc": "Eine Figur hat mehrere erste Felder, und etwas am Brett entscheidet."
+      },
+      "order": {
+        "title": "Reihenfolge",
+        "desc": "Ein Zug kommt erst, wenn ein anderer schon gespielt ist. Gezählt nach Linien."
+      },
+      "reply": {
+        "title": "Antworten",
+        "desc": "Auf denselben Zug des Gegners antwortest du in verschiedenen Stellungen gleich."
+      },
+      "pair": {
+        "title": "Zugpaare",
+        "desc": "Ein Zug des Gegners und ein eigener kommen in denselben Linien nah beieinander vor."
+      },
+      "empty": "Bei dieser Einstellung gibt es hier keine Merkregel.",
+      "emptyAll": "Keine Merkregeln bei dieser Einstellung. Schieb den Regler nach rechts.",
+      "evidence": "Belege ({{count}})",
+      "exceptions": "Ausnahmen ({{count}})",
+      "counter": "Andere Fälle ({{count}})",
+      "reasons": "Begründungen ({{count}})",
+      "shownOf": "Gezeigt: {{shown}} von {{total}}",
+      "reasonsHint": "Kreuz an, was für dich der Grund ist. Mehrere gelten zusammen.",
+      "reasonsFailed": "Die Begründungen ließen sich nicht zusammen auswerten.",
+      "emptyTaken": "Keine weiteren Vorschläge bei dieser Einstellung: Du hast alle übernommen oder verworfen.",
+      "obvious": "Selbstverständlich ({{count}})",
+      "obviousDesc": "Sonst ginge der Zug nicht oder kostete eine Figur. Das muss man sich nicht extra merken."
+    },
+    "pins": {
+      "title": "Nebeneinander",
+      "diffHint": "Eingekreist: Felder, die anders stehen als im ersten Brett.",
+      "clear": "Alle lösen",
+      "pin": "Brett anpinnen",
+      "unpin": "Lösen",
+      "full": "Es sind schon drei Bretter angepinnt",
+      "remove": "Dieses Brett entfernen",
+      "back": "Einen Zug zurück",
+      "forward": "Einen Zug vor"
+    },
+    "saved": {
+      "title": "Meine Merkregeln",
+      "keep": "Übernehmen",
+      "reword": "Umformulieren",
+      "isKept": "Übernommen",
+      "dismiss": "Verwerfen",
+      "edit": "Umformulieren oder Notiz",
+      "release": "Wieder lösen",
+      "restore": "Zurückholen",
+      "text": "Eigener Wortlaut",
+      "textHint": "Leer: der vorgeschlagene Satz.",
+      "note": "Notiz",
+      "dismissedCount": "Verworfen ({{count}})",
+      "gone": "Kommt in diesem Kapitel nicht mehr vor.",
+      "loadFailed": "Deine Merkregeln konnten nicht geladen werden.",
+      "saveFailed": "Die Merkregel konnte nicht gespeichert werden."
+    },
+    "variations": "Nebenvarianten mitzählen",
+    "variationCount": "davon Nebenvarianten: {{count}}",
+    "variationOf": "Nebenvariante zu {{name}}",
+    "setups": {
+      "desc": "Je Spielweise des Gegners eine Karte mit einer typischen Stellung. Eingekreist: deine Figuren, die nur hier so stehen.",
+      "all": "Alle Linien",
+      "always": "Fast immer:",
+      "sometimes": "Manchmal:"
+    },
+    "compare": {
+      "choose": "Züge zum Vergleichen (2 bis 4)",
+      "tooFew": "Wähle mindestens zwei Züge.",
+      "differences": "Stellungen, in denen das gilt",
+      "itself": "Das stellt der Zug selbst her.",
+      "noDifference": "Kein deutlicher Unterschied gefunden. Vergleiche die Stellungen.",
+      "moreRows": "Auch schwächere Unterschiede zeigen",
+      "fewerRows": "Nur deutliche Unterschiede"
+    },
+    "own": {
+      "add": "Eigene Merkregel",
+      "text": "Deine Merkregel",
+      "attach": "Angepinnte Bretter anhängen ({{count}})",
+      "attachHint": "Pinne auf dieser Seite Bretter an, um sie als Belege anzuhängen.",
+      "detach": "Abhängen",
+      "boardGone": "Diese Stellung kommt in den gezeigten Linien nicht mehr vor.",
+      "boardsLeft": "{{hits}} von {{total}} angehängten Brettern kommen in den gezeigten Linien noch vor",
+      "deleteConfirm": "Diese Merkregel mit deinem Text und den angehängten Brettern löschen?"
+    }
   }
 }

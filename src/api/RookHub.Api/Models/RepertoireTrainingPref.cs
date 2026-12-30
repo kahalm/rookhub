@@ -35,5 +35,8 @@ public class RepertoireTrainingPref
     /// keine. Linien, die nur über einen abgewählten Zug entstehen, ruhen im Trainer; ihr Lernstand bleibt.</summary>
     public string? DecisionsJson { get; set; }
 
+    /// <summary>Stand der letzten Übernahme auf Stellungen (<c>RepertoirePositionTakeover</c>); <c>null</c> = steht aus.</summary>
+    public DateTime? PositionsTakenOverAt { get; set; }
+
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }

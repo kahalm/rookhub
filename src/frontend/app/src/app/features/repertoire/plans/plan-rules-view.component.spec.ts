@@ -1,0 +1,200 @@
+import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { provideTranslateService } from '@ngx-translate/core';
+import { signal } from '@angular/core';
+import { of } from 'rxjs';
+import { PlanOwnDrafts } from './plan-own-drafts.store';
+import { PlanReasonsStore } from './plan-reasons.store';
+import { RepertoirePlansService } from './plans.service';
+import { PlanRuleSpotsComponent } from './plan-rule-spots.component';
+import { PlanRulesViewComponent } from './plan-rules-view.component';
+import { PlanSavedStore } from './plan-saved.store';
+import { SavedPlanRule } from './plans.models';
+import { testChapter, testRule } from './plans.util.spec';
+
+/** Speicher ohne Server: nur die Liste, wie sie die Ansichten lesen. */
+export function fakeSavedStore(items: SavedPlanRule[] = []) {
+  const list = signal<readonly SavedPlanRule[]>(items);
+  const get = (key: string) => list().find(i => i.key === key) ?? null;
+  const store = {
+    items: list, busy: signal<ReadonlySet<string>>(new Set()), ready: signal(true), loadError: signal<unknown>(null),
+    locked: (key: string): boolean => !store.ready() || store.busy().has(key),
+    kept: () => list().filter(i => !i.dismissed), dismissed: () => list().filter(i => i.dismissed),
+    get, keptFor: (group: string) => list().find(i => !i.dismissed && i.key.startsWith(group)) ?? null, isKept: (key: string) => get(key)?.dismissed === false, isDismissed: (key: string) => get(key)?.dismissed === true,
+    keep: jasmine.createSpy('keep'), dismiss: jasmine.createSpy('dismiss'), save: jasmine.createSpy('save'),
+    release: jasmine.createSpy('release'), load: jasmine.createSpy('load'),
+  };
+  return store;
+}
+export const savedRule = (part: Partial<SavedPlanRule>): SavedPlanRule =>
+  ({ id: 1, key: 'w|f8|Be7|o:Nc3|+', dismissed: false, updatedAt: '2026-01-01T00:00:00Z', rule: testChapter().rules[0], ...part });
+
+describe('PlanRulesViewComponent', () => {
+  const api = { rule: jasmine.createSpy('rule') };
+
+  function create(level = 0, change?: (c: ReturnType<typeof testChapter>) => void, store?: ReturnType<typeof fakeSavedStore>) {
+    TestBed.configureTestingModule({
+      providers: [provideTranslateService(), PlanReasonsStore, PlanOwnDrafts, { provide: RepertoirePlansService, useValue: api }, ...(store ? [{ provide: PlanSavedStore, useValue: store }] : [])],
+    });
+    const fixture = TestBed.createComponent(PlanRulesViewComponent);
+    const chapter = testChapter();
+    change?.(chapter);
+    fixture.componentRef.setInput('chapter', chapter);
+    fixture.componentRef.setInput('level', level);
+    fixture.detectChanges();
+    return fixture;
+  }
+  const count = (el: HTMLElement, sel: string) => el.querySelectorAll(sel).length;
+
+  it('zeigt vier Abschnitte und nur die Regeln bis zur Reglerstellung', () => {
+    const fixture = create(0);
+    const el: HTMLElement = fixture.nativeElement;
+    expect(count(el, 'section.kind')).toBe(4);
+    expect(count(el, 'app-plan-rule')).toBe(1);
+    expect(count(el, '.none')).toBe(3);
+    fixture.componentRef.setInput('level', 2);
+    fixture.detectChanges();
+    expect(count(el, 'app-plan-rule')).toBe(3);
+    expect(fixture.componentInstance.sections().map(s => s.groups.length)).toEqual([2, 0, 1, 0]);
+  });
+
+  it('sagt es, wenn bei der Einstellung gar keine Regel bleibt', () => {
+    const fixture = create(-2, c => c.rules.forEach(r => r.level = 0));
+    expect(fixture.nativeElement.querySelector('.empty-state')?.textContent).toContain('plans.rules.emptyAll');
+    expect(fixture.componentInstance.total()).toBe(0);
+  });
+
+  it('nennt die ganze Zahl der Belege und sagt, wenn nur ein Teil gezeigt wird', () => {
+    const fixture = create(0, c => { c.rules[0].evidenceCount = 57; });
+    const el: HTMLElement = fixture.nativeElement;
+    const spots = fixture.debugElement.query(By.directive(PlanRuleSpotsComponent)).componentInstance as PlanRuleSpotsComponent;
+    expect([spots.total('evidence'), spots.total('counter')]).toEqual([57, 1]);
+    spots.toggle('evidence');
+    fixture.detectChanges();
+    expect(el.querySelector('.some')!.textContent).toContain('plans.rules.shownOf');
+    expect(count(el, 'app-plan-spot-card')).toBe(2);
+    spots.toggle('counter');
+    fixture.detectChanges();
+    expect(el.querySelector('.some')).toBeNull();
+  });
+
+  it('legt Selbstverständliches eingeklappt ans Ende des Abschnitts und zählt es nicht mit', () => {
+    const fixture = create(0, c => c.rules.filter(r => r.level <= 0).forEach(r => r.obvious = true));
+    const el: HTMLElement = fixture.nativeElement;
+    expect(count(el, 'app-plan-rule')).toBe(0);
+    expect(fixture.componentInstance.total()).toBe(0);
+    const toggle = el.querySelector<HTMLButtonElement>('button.obvious')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(count(el, 'app-plan-rule')).toBe(1);
+    expect(el.querySelector('app-plan-rule')!.textContent).toContain('plans.stat.obvious');
+  });
+
+  it('klappt Belege und andere Fälle als Stellungen auf, immer nur eine Liste je Regel', () => {
+    const fixture = create(0);
+    const el: HTMLElement = fixture.nativeElement;
+    const buttons = [...el.querySelectorAll<HTMLButtonElement>('app-plan-rule-spots .tools > button')];
+    expect(buttons.length).toBe(2);   // Belege und andere Fälle; Ausnahmen hat die Regel keine
+    buttons[0].click();
+    fixture.detectChanges();
+    expect(count(el, 'app-plan-spot-card')).toBe(2);
+    expect(buttons[0].getAttribute('aria-expanded')).toBe('true');
+    buttons[1].click();
+    fixture.detectChanges();
+    expect(count(el, 'app-plan-spot-card')).toBe(1);
+    buttons[1].click();
+    fixture.detectChanges();
+    expect(count(el, 'app-plan-spot-card')).toBe(0);
+  });
+
+  it('„Begründungen“ zum Ankreuzen: mehrere gelten zusammen, der Server zählt neu, eine bleibt stehen', () => {
+    const fixture = create(0, c => c.rules.push(testRule({ key: 'w|f8|Be7|o:Nf3|-', group: 'w|f8|Be7', feature: 'o:Nf3', negated: true })));
+    const c = fixture.componentInstance;
+    const el: HTMLElement = fixture.nativeElement;
+    const group = c.sections()[0].groups[0];
+    expect(group.rules.length).toBe(2);
+    expect(c.current(group).key).toBe('w|f8|Be7|o:Nc3|+');
+    el.querySelector<HTMLButtonElement>('app-plan-rule-spots .tools > button')!.click();
+    fixture.detectChanges();
+    expect(count(el, 'app-plan-spot-card')).toBe(2);
+    const toggle = el.querySelector<HTMLButtonElement>('button.reasons')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    fixture.detectChanges();
+    const boxes = () => [...el.querySelectorAll<HTMLInputElement>('mat-checkbox input')];
+    expect(boxes().map(o => [o.checked, o.disabled])).toEqual([[true, true], [false, false]]);
+    const both = testRule({ key: 'w|f8|Be7|o:Nc3|+|o:Nf3|-', group: 'w|f8|Be7', feature: 'o:Nc3', and: [{ feature: 'o:Nf3', negated: true }], hits: 1, total: 1 });
+    api.rule.and.returnValue(of(both));
+    boxes()[1].click();
+    fixture.detectChanges();
+    expect(api.rule.calls.mostRecent().args[2]).toBe('w|f8|Be7|o:Nc3|+|o:Nf3|-');
+    expect(c.current(group)).toBe(both);
+    expect(count(el, 'app-plan-spot-card')).toBe(0);
+    boxes()[0].click();
+    fixture.detectChanges();
+    expect(c.current(group).key).toBe('w|f8|Be7|o:Nf3|-');
+    expect(boxes().map(o => [o.checked, o.disabled])).toEqual([[false, false], [true, true]]);
+    // Fällt die gewählte weg, steht wieder die beste.
+    expect(c.current({ ...group, rules: group.rules.slice(0, 1) }).key).toBe('w|f8|Be7|o:Nc3|+');
+  });
+
+  it('bei nur einer Begründung gibt es nichts zu wählen', () => {
+    expect(count(create(0).nativeElement, 'button.reasons')).toBe(0);
+  });
+
+  it('ohne Speicher gibt es weder „Übernehmen“ noch „Meine Merkregeln“', () => {
+    const el: HTMLElement = create(0).nativeElement;
+    expect(count(el, 'app-plan-saved-list')).toBe(0);
+    expect(count(el, 'button.keep')).toBe(0);
+  });
+
+  it('„Übernehmen“ und „Verwerfen“ gehen mit der Kennung der Regel an den Speicher', () => {
+    const store = fakeSavedStore();
+    const el: HTMLElement = create(0, undefined, store).nativeElement;
+    el.querySelector<HTMLButtonElement>('button.keep')!.click();
+    el.querySelector<HTMLButtonElement>('button.dismiss')!.click();
+    expect(store.keep).toHaveBeenCalledOnceWith('w|f8|Be7|o:Nc3|+');
+    expect(store.dismiss).toHaveBeenCalledOnceWith('w|f8|Be7|o:Nc3|+');
+  });
+
+  it('„Umformulieren“ öffnet den Satz als Feld und übernimmt ihn in eigenen Worten, unverändert ohne eigenen Wortlaut', async () => {
+    const store = fakeSavedStore();
+    const fixture = create(0, undefined, store);
+    const el: HTMLElement = fixture.nativeElement;
+    const open = async () => {
+      el.querySelector<HTMLButtonElement>('button.reword')!.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      return el.querySelector<HTMLTextAreaElement>('form.edit textarea')!;
+    };
+    const submit = () => el.querySelector<HTMLButtonElement>('form.edit button[type=submit]')!.click();
+    let area = await open();
+    expect(area.value).toBe(el.querySelector('.sentence')!.textContent!.trim());
+    submit();
+    expect(store.save.calls.mostRecent().args.slice(0, 2)).toEqual(['w|f8|Be7|o:Nc3|+', { dismissed: false, text: null }]);
+    area.value = ' Mit Springer c3 nach e7 ';
+    area.dispatchEvent(new Event('input'));
+    submit();
+    expect(store.save.calls.mostRecent().args[1]).toEqual({ dismissed: false, text: 'Mit Springer c3 nach e7' });
+    store.save.calls.mostRecent().args[2]();
+    fixture.detectChanges();
+    expect(count(el, 'form.edit')).toBe(0);
+  });
+
+  it('eine übernommene Regel nimmt ihre ganze Entscheidung aus den Vorschlägen, eine verworfene nur sich', () => {
+    const other = testRule({ key: 'w|f8|Be7|o:Nf3|-', group: 'w|f8|Be7', feature: 'o:Nf3', negated: true });
+    const store = fakeSavedStore([savedRule({ dismissed: true })]);
+    const fixture = create(0, c => c.rules.push(other), store);
+    const c = fixture.componentInstance;
+    expect(c.sections()[0].groups.map(g => g.rules.map(r => r.key))).toEqual([['w|f8|Be7|o:Nf3|-']]);
+
+    store.items.set([savedRule({ dismissed: false })]);
+    fixture.detectChanges();
+    expect(c.total()).toBe(0);
+    expect(c.taken()).toBeTrue();
+    expect(fixture.nativeElement.querySelector('.empty-state')?.textContent).toContain('plans.rules.emptyTaken');
+    expect(count(fixture.nativeElement, 'app-plan-saved-list app-plan-rule')).toBe(1);
+  });
+});

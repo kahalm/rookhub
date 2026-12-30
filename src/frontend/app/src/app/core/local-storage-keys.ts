@@ -160,6 +160,7 @@ export const STORAGE_KEYS: readonly StorageKeyEntry[] = [
   d('rh.board.layout', 'Aufteilung von Brett, Kommentar, Engine und Zügen'),
   d('rh.board.infoHeight.comment', 'Neben dem Brett: gezogene Höhe des Kommentars'),
   d('rh.board.infoHeight.engine', 'Neben dem Brett: gezogene Höhe von Kommentar und Engine'),
+  d('rh.repertoire.plansLevel', 'Pläne: Regler „mehr / weniger Vorschläge“'),
   d('rh.repertoire.treeTrainMode', 'Gesamtbaum: zuletzt benutzte Trainingsart'),
   d('rh.adminEngines.machines', 'Admin „Engines“: auf-/zugeklappte Maschinen je Betrachter'),
   d('rh-kids-stars-free', 'KidHub: Figur und Zahl im freien Spiel'),

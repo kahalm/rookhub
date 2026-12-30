@@ -101,11 +101,15 @@ public static partial class DomainServicesSetup
         services.AddScoped<RepertoireLineSource>();
         // Dauerhafter Stellungsindex der Suche „In welchen Repertoires?" (1.106.0); Worker in BackgroundServicesSetup.
         services.AddScoped<RepertoirePositionIndexer>();
+        services.AddScoped<RepertoirePositionTakeover>();
         services.AddSingleton<RepertoirePositionIndexQueue>();
         services.AddScoped<RepertoirePositionLookupService>();
         services.AddScoped<PositionCommentService>();
         services.AddScoped<MergedTreeService>();
         services.AddScoped<RepertoireSimilarityService>();
+        // Seite „Pläne“: Merkregeln eines Kapitels, bei Bedarf aus der PGN gerechnet.
+        services.AddScoped<RepertoirePlanService>();
+        services.AddScoped<RepertoirePlanRuleService>();
         // Lochfinder: EINE Explorer-Leitung für den ganzen Prozess (Lichess will Anfragen nacheinander
         // und nach 429 eine Minute Ruhe), Antworten 90 Tage in LichessExplorerCacheEntries.
         // Kontingent der Explorer-Leitung, einstellbar ohne neues Image (LichessExplorer__Burst,
