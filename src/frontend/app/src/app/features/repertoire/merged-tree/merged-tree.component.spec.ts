@@ -1097,7 +1097,7 @@ describe('MergedTreeComponent', () => {
     it('beim Verlassen endet sie, und die Bewertung der Züge fragt weiter nur den Server', fakeAsync(() => {
       localStorage.setItem('rh.repertoire.treeEngine', '1');
       localStorage.setItem('rh.repertoire.treeEvaluation', '1');
-      setup(); open();
+      setup(); open(); tick(1000); settle();
       expect(page.evaluations()!.get('e4')!.cp).toBe(20);
       harness.navigateByUrl('/other'); settle();
       expect(liveEngine.destroy).toHaveBeenCalled();
