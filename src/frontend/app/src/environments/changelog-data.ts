@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.231.1', date: '2026-12-30', changes: [
+      {
+        en: 'Tournaments: if chess-results.com briefly answers with a server error, the tournament is fetched again automatically after a few minutes.',
+        de: 'Turniere: Antwortet chess-results.com kurz mit einem Serverfehler, wird das Turnier nach ein paar Minuten von selbst noch einmal geholt.',
+      },
+    ],
+  },
+  {
     version: '1.231.0', date: '2026-12-30', changes: [
       {
         en: 'Plans: if a chapter was renamed or removed, its saved rules no longer disappear. “Rules” now shows them and lets you move them to another chapter or delete them.',
