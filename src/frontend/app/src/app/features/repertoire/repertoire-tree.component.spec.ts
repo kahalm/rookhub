@@ -176,6 +176,29 @@ describe('RepertoireTreeComponent', () => {
     } finally { setSanNotation('language'); }
   });
 
+  it('mit Figurensymbolen nennt das aria-label auch das Zugzeichen', async () => {
+    setSanNotation('figurine');
+    try {
+      const fixture = await render(null);
+      const before = itemFor(fixture, 'e4').getAttribute('aria-label')!;
+      fixture.componentRef.setInput('marks', new Map([['e4', { sign: '!?', evaluation: null, split: [] }]]));
+      fixture.detectChanges();
+      expect(itemFor(fixture, 'e4!?').getAttribute('aria-label')).toBe(before.replace('e4', 'e4!?'));
+      expect(itemFor(fixture, 'b4').getAttribute('aria-label')).not.toContain('!?');
+    } finally { setSanNotation('language'); }
+  });
+
+  it('zwei Zeilen: das Bewertungszeichen liegt über dem Zugfeld, sonst käme sein Hinweis nie', async () => {
+    const fixture = await render(START_STATS);
+    fixture.componentRef.setInput('twoLines', true);
+    fixture.componentRef.setInput('marks', new Map([['e4', { sign: null, evaluation: '±', split: [] }]]));
+    fixture.detectChanges();
+    const judgement = rowFor(fixture, 'e4').querySelector('.child-judgement')!;
+    judgement.scrollIntoView();
+    const box = judgement.getBoundingClientRect();
+    expect(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)).toBe(judgement);
+  });
+
   it('a position without games says so', async () => {
     const fixture = await render({ ...START_STATS, total: 0, moves: [] });
     expect(fixture.nativeElement.querySelector('.child-pop')).toBeNull();

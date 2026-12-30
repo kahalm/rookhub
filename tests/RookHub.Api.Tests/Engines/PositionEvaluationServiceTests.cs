@@ -1,7 +1,14 @@
+using System.Reflection;
+using System.Security.Claims;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using RookHub.Api.Controllers.Engines;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs.Engines;
 using RookHub.Api.Models;
+using RookHub.Api.Services;
 using RookHub.Api.Services.Engines;
 
 namespace RookHub.Api.Tests.Engines;
@@ -36,6 +43,26 @@ public class PositionEvaluationServiceTests : IDisposable
     }
 
     private Task<List<PositionEvaluationDto>> FindAsync(params string[] fens) => _svc.FindAsync(1, fens, default);
+
+    [Fact]
+    public void Lookup_HasItsOwnLimitPerAccount()
+    {
+        Assert.Equal(RateLimitPartitions.PositionEvaluationLookupPolicy, typeof(PositionEvaluationController)
+            .GetMethod(nameof(PositionEvaluationController.Lookup))!.GetCustomAttribute<EnableRateLimitingAttribute>()?.PolicyName);
+        Assert.Contains($@"AddPolicy(""{RateLimitPartitions.PositionEvaluationLookupPolicy}""", StartupSource.All());
+
+        using var limiter = PartitionedRateLimiter.Create<HttpContext, string>(c => RateLimitPartitions.PositionEvaluationLookup(c, 1));
+        int Acquired(int user) => Enumerable.Range(0, RateLimitPartitions.PositionEvaluationLookupPermitPerMinute + 5).Count(_ =>
+        {
+            using var lease = limiter.AttemptAcquire(new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, user.ToString())], "Test")),
+            });
+            return lease.IsAcquired;
+        });
+        Assert.Equal(RateLimitPartitions.PositionEvaluationLookupPermitPerMinute, Acquired(1));
+        Assert.Equal(RateLimitPartitions.PositionEvaluationLookupPermitPerMinute, Acquired(2));
+    }
 
     [Fact]
     public async Task Find_AnalysisComesFirst_FromWhitesPointOfView()

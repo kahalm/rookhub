@@ -169,6 +169,33 @@ describe('ChessBoardComponent Pfeile des Aufrufers (bester Zug)', () => {
   });
 });
 
+describe('ChessBoardComponent Pfeiltext, Kreis und Feldwahl', () => {
+  it('schreibt den Text an den Pfeil, zeichnet bei gleichem Feld einen Kreis und meldet ein angetipptes Feld', () => {
+    const host = document.createElement('div');
+    host.style.width = '320px';
+    document.body.appendChild(host);
+    const inner = document.createElement('div');
+    host.appendChild(inner);
+
+    const c: any = newChessBoard();
+    c.boardEl = { nativeElement: inner };
+    c.arrows = [{ from: 'f8', to: 'e7', brush: 'blue', lineWidth: 9, label: '6' }, { from: 'f8', to: 'f8', brush: 'blue' }];
+    const picked: string[] = [];
+    c.squareSelect.subscribe((key: string) => picked.push(key));
+    c.ngAfterViewInit();
+    expect(c.ground.state.drawable.autoShapes).toEqual([
+      { orig: 'f8', dest: 'e7', brush: 'blue', modifiers: { lineWidth: 9 }, label: { text: '6' } },
+      { orig: 'f8', brush: 'blue' },
+    ]);
+
+    c.ground.state.events.select('f8');   // chessground ruft das bei jedem Klick auf ein Feld (zeitversetzt)
+    expect(picked).toEqual(['f8']);
+
+    c.ngOnDestroy();
+    document.body.removeChild(host);
+  });
+});
+
 describe('ChessBoardComponent Symbol am Feld (Zug-Klasse)', () => {
   it('zeichnet das Symbol als customSvg neben den Pfeilen und nimmt es beim Leeren wieder weg', () => {
     const host = document.createElement('div');

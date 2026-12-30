@@ -253,8 +253,10 @@ public partial class AppDbContext : DbContext
     public DbSet<GameReconstructionPart> GameReconstructionParts => Set<GameReconstructionPart>();
 
     public DbSet<RepertoireCardState> RepertoireCardStates => Set<RepertoireCardState>();
+    public DbSet<RepertoirePositionState> RepertoirePositionStates => Set<RepertoirePositionState>();
     public DbSet<RepertoireSrSettings> RepertoireSrSettings => Set<RepertoireSrSettings>();
     public DbSet<RepertoireTrainingPref> RepertoireTrainingPrefs => Set<RepertoireTrainingPref>();
+    public DbSet<RepertoirePlanRule> RepertoirePlanRules => Set<RepertoirePlanRule>();
     public DbSet<RepertoireShare> RepertoireShares => Set<RepertoireShare>();
     public DbSet<RepertoireIndexPosition> RepertoireIndexPositions => Set<RepertoireIndexPosition>();
     public DbSet<RepertoireIndexLine> RepertoireIndexLines => Set<RepertoireIndexLine>();

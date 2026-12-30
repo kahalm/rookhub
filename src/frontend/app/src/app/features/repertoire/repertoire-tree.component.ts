@@ -124,7 +124,7 @@ const EVAL_SOURCE: Record<PositionEvaluation['source'], string> = {
           <div class="child-item" role="button" tabindex="0" [class.variation-only]="child.variationOnly" [class.database-only]="child.databaseOnly"
                [class.displaced]="child.displaced"
                [class.has-origin]="child.sources?.length" (click)="nodeSelected.emit(child.san)"
-               [attr.aria-label]="figurine() ? (child.san | san:'spoken') + ' ' + (resultsOf(child) ? ('repertoire.tree.resultsLabel' | translate: resultsOf(child)!) + ', ' : '') + (shareOf(child) ?? '') + ' ' + ((child.databaseOnly ? 'repertoire.tree.databaseOnly' : child.count === 1 ? 'repertoire.tree.lineCount' : 'repertoire.tree.lineCountPlural') | translate: { count: child.count }) : null"
+               [attr.aria-label]="figurine() ? (child.san | san:'spoken') + (mark?.sign ?? '') + ' ' + (resultsOf(child) ? ('repertoire.tree.resultsLabel' | translate: resultsOf(child)!) + ', ' : '') + (shareOf(child) ?? '') + ' ' + ((child.databaseOnly ? 'repertoire.tree.databaseOnly' : child.count === 1 ? 'repertoire.tree.lineCount' : 'repertoire.tree.lineCountPlural') | translate: { count: child.count }) : null"
                (keydown.enter)="nodeSelected.emit(child.san)" (keydown.space)="$event.preventDefault(); nodeSelected.emit(child.san)">
             <span class="child-san">{{ child.san | san }}{{ mark?.sign }}</span>
             @if (evaluation; as e) {
@@ -280,7 +280,7 @@ const EVAL_SOURCE: Record<PositionEvaluation['source'], string> = {
     .two-lines .child-count { white-space: nowrap; }
     .two-lines .origin-name { flex: 1 1 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .two-lines .origin-list .origin-name { white-space: normal; }
-    .two-lines .child-origin button, .two-lines .mark, .two-lines .origin-list { position: relative; z-index: 1; }
+    .two-lines .child-origin button, .two-lines .mark, .two-lines .child-judgement, .two-lines .origin-list { position: relative; z-index: 1; }
     .two-lines .play-also { flex: none; }
     /* Bewertung aus Sicht von Weiß: hell = Weiß steht deutlich besser, dunkel = Schwarz. */
     .two-lines.with-eval .child-item { grid-template-columns: minmax(64px, auto) 48px minmax(0, 1fr) minmax(52px, auto); }

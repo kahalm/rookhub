@@ -875,14 +875,14 @@ describe('MergedTreeComponent', () => {
     localStorage.removeItem('rh.repertoire.treeEvaluation');
     setup(); open();
     expect(lookup).not.toHaveBeenCalled();
-    el().querySelector<HTMLButtonElement>('.evaluation-toggle')!.click(); settle();
+    el().querySelector<HTMLButtonElement>('.evaluation-toggle')!.click(); settle(); tick(1000); settle();
     expect(localStorage.getItem('rh.repertoire.treeEvaluation')).toBe('1');
     expect(lookup).toHaveBeenCalledTimes(1);
     expect(lookup.calls.mostRecent().args[0].length).toBe(2);
     expect(el().querySelectorAll('.child-eval').length).toBe(2);
-    page.toggleArrows(); page.setSort('popularity'); settle();
+    page.toggleArrows(); page.setSort('popularity'); settle(); tick(1000);
     expect(lookup).toHaveBeenCalledTimes(1);
-    page.onBoardMove({ from: 'e2', to: 'e4', san: 'e4' } as UserBoardMove); settle();
+    page.onBoardMove({ from: 'e2', to: 'e4', san: 'e4' } as UserBoardMove); settle(); tick(1000); settle();
     expect(lookup).toHaveBeenCalledTimes(2);
     expect(page.evaluations()!.get('c5')!.cp).toBe(20);
     page.toggleEvaluation(); settle();

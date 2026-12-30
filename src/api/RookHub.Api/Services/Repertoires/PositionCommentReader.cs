@@ -71,11 +71,12 @@ internal static partial class PositionCommentReader
     /// <param name="section">Ein PGN-Abschnitt mit seinen Köpfen.</param>
     /// <param name="key">Gesuchte Stellung (<see cref="RepertoireReach.Key"/>).</param>
     /// <param name="replay">Arbeitsdeckel über alle Linien der Anfrage; ist er erreicht, bleibt es bei den bisherigen Funden.</param>
-    public static List<Comment> Read(string section, string key, ReplayBudget? replay = null)
+    /// <param name="time">Zeitbudget der Anfrage, mit derselben Folge; geprüft vor jedem Zug.</param>
+    public static List<Comment> Read(string section, string key, ReplayBudget? replay = null, RepertoireLineSource.ScanBudget? time = null)
     {
         var found = new List<Comment>();
         var moveText = PgnMoveTree.ExtractMovetext(section);
-        if (moveText.Contains('{')) Walk(section, PgnTreeMerger.Tokens(moveText).ToList(), key, found, null, replay);
+        if (moveText.Contains('{')) Walk(section, PgnTreeMerger.Tokens(moveText).ToList(), key, found, null, replay, time);
         return found;
     }
 
@@ -89,13 +90,13 @@ internal static partial class PositionCommentReader
         if (moveText.AsSpan().IndexOfAny("$!?=∞⩲⩱±∓+") < 0) return marks;
         var tokens = PgnTreeMerger.Tokens(moveText).ToList();
         var end = tokens.FindLastIndex(t => t.Kind == 'n' || (t.Kind == 'm' && (t.Value[^1] is '!' or '?' || WrittenEvaluations.ContainsKey(t.Value))));
-        if (end >= 0) Walk(section, tokens, null, null, marks, replay, end);
+        if (end >= 0) Walk(section, tokens, null, null, marks, replay, last: end);
         return marks;
     }
 
     /// <param name="last">Hinter diesem Token gibt es nichts mehr zu finden.</param>
     private static void Walk(string section, List<(char Kind, string Value)> tokens, string? key, List<Comment>? found, List<Mark>? marks,
-        ReplayBudget? replay, int last = int.MaxValue)
+        ReplayBudget? replay, RepertoireLineSource.ScanBudget? time = null, int last = int.MaxValue)
     {
         var startFen = PgnMoveTree.StartFenOf(section);
         var board = RepertoireLineSource.BoardFor(startFen);
@@ -107,6 +108,8 @@ internal static partial class PositionCommentReader
         var (ply, _) = PgnTreeMerger.StartPly(startFen);   // Halbzug des nächsten Zugs
         var open = -1;       // Fund, der in den nächsten Zug hineinläuft
         bool? here = null;   // steht die gesuchte Stellung auf dem Brett? null = seit dem letzten Zug nicht gefragt
+
+        bool Spent() => replay?.Take(ply) == false || time?.Spent() == true;
 
         void Take(string comment)
         {
@@ -152,7 +155,7 @@ internal static partial class PositionCommentReader
                     now = stack.Pop();
                     if (!now.Dead && now.Last != null)
                     {
-                        if (replay?.Take(ply) == false) return;
+                        if (Spent()) return;
                         board.Move(now.Last);
                         ply++;
                     }
@@ -162,7 +165,7 @@ internal static partial class PositionCommentReader
                     var san = value.TrimEnd('!', '?', '+', '#');
                     var isNull = san is "--" or "Z0" or "null";
                     if (isNull ? now.Last == null && stack.Count == 0 : !PgnMoveTree.IsMoveToken(san)) break;
-                    if (!isNull && replay?.Take(ply) == false) return;
+                    if (!isNull && Spent()) return;
                     var signs = isNull ? default : SignsOf(value, tokens, t);
                     // Die Stellung vor dem Zug nur bestimmen, wenn er ein Zeichen trägt.
                     var from = marks != null && (signs.Sign ?? signs.Evaluation) != null ? RepertoirePositionIndexer.HashFen(board.ToFen()) : (long?)null;
