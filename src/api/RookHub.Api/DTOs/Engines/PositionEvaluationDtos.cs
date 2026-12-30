@@ -23,7 +23,7 @@ public class PositionEvaluationDto
     public int? Cp { get; set; }
     public int? Mate { get; set; }
     public int Depth { get; set; }
-    /// <summary><c>analysis</c> = fertige Partie-Analyse, <c>browser</c> = im Browser dieses Kontos gerechnet.</summary>
+    /// <summary><c>analysis</c> = fertige Partie-Analyse, <c>lichess</c> = Lichess-Download, <c>browser</c> = im Browser dieses Kontos gerechnet.</summary>
     public string Source { get; set; } = string.Empty;
     /// <summary>Name der Engine; bei Partie-Analysen ist er nicht gespeichert.</summary>
     public string? Engine { get; set; }

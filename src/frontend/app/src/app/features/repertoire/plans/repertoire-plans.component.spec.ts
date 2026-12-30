@@ -3,7 +3,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
+import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { PLANS_LEVEL_KEY, RepertoirePlansComponent } from './repertoire-plans.component';
 import { PlanChapters } from './plans.models';
 import { testChapter } from './plans.util.spec';
@@ -56,6 +57,33 @@ describe('RepertoirePlansComponent', () => {
     fixture.detectChanges();
     expect(fixture.componentInstance.view()).toBe('pieces');
     expect(el.querySelector('app-plan-piece-view')).not.toBeNull();
+  });
+
+  it('Merkregeln eines verschwundenen Kapitels: Hinweis, übernehmen und löschen mit Rückfrage, danach neu geladen', () => {
+    const fixture = create({ view: 'rules' });
+    http.expectOne('/api/repertoires/7/plans/chapters').flush({ ...CHAPTERS, orphans: [{ chapter: 'Alt', rules: 2 }, { chapter: '?', rules: 1 }] });
+    chapterRequest('Erfundenes Kapitel').flush(testChapter());
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    const ask = spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(false));
+    expect(el.querySelectorAll('.orphan').length).toBe(2);
+    el.querySelector<HTMLButtonElement>('.orphan .move')!.click();
+    http.expectNone('/api/repertoires/7/plans/rules/move');
+    ask.and.returnValue(of(true));
+    el.querySelector<HTMLButtonElement>('.orphan .move')!.click();
+    expect(ask.calls.mostRecent().args[1]).toEqual({ count: 2, from: 'Alt', to: 'Erfundenes Kapitel' });
+    const move = http.expectOne('/api/repertoires/7/plans/rules/move');
+    expect(move.request.body).toEqual({ from: 'Alt', to: 'Erfundenes Kapitel' });
+    move.flush([{ chapter: '?', rules: 1 }]);
+    http.expectOne(r => r.method === 'GET' && r.url === '/api/repertoires/7/plans/rules').flush([]);
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.orphan').length).toBe(1);
+
+    el.querySelector<HTMLButtonElement>('.orphan .delete')!.click();
+    http.expectOne(r => r.method === 'DELETE' && r.params.get('chapter') === '?').flush([]);
+    http.expectOne(r => r.method === 'GET' && r.url === '/api/repertoires/7/plans/rules').flush([]);
+    fixture.detectChanges();
+    expect(el.querySelector('.orphan')).toBeNull();
   });
 
   it('Regler: die Stellung bleibt am Gerät und gilt für beide Ansichten', () => {

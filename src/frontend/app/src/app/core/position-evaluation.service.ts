@@ -7,9 +7,9 @@ export interface PositionEvaluation {
   cp?: number | null;
   mate?: number | null;
   depth: number;
-  /** Fertige Partie-Analyse oder im Browser dieses Kontos gerechnet. */
-  source: 'analysis' | 'browser';
-  /** Nur bei `browser`. */
+  /** Fertige Partie-Analyse, Lichess-Download oder im Browser dieses Kontos gerechnet. */
+  source: 'analysis' | 'lichess' | 'browser';
+  /** Nicht bei `analysis`. */
   engine?: string | null;
 }
 

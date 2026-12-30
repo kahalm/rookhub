@@ -24,7 +24,19 @@ public class RepertoirePlanService(AppDbContext db)
         var result = new PlanChaptersDto { RepertoireName = name };
         foreach (var chapter in games.Where(Usable).GroupBy(g => g.Chapter.Trim()))
             result.Chapters.Add(new PlanChapterInfoDto(chapter.Key, chapter.Count(), ColorOf(colors, chapter.Key).ToString()));
+        result.Orphans = await OrphansAsync(userId, repertoireId, result.Chapters, ct);
         return result;
+    }
+
+    /// <summary>Kapitelnamen mit festgehaltenen Merkregeln, die nicht in der Kapitelwahl stehen: umbenannt oder entfernt. Die PGN sagt nicht,
+    /// wie ein Kapitel früher hieß, das Zuordnen bleibt deshalb beim Nutzer.</summary>
+    internal async Task<List<PlanOrphanDto>> OrphansAsync(int userId, int repertoireId, IEnumerable<PlanChapterInfoDto> chapters, CancellationToken ct)
+    {
+        var names = chapters.Select(c => c.Name).ToHashSet(StringComparer.Ordinal);
+        var saved = await db.RepertoirePlanRules.AsNoTracking().Where(r => r.UserId == userId && r.RepertoireId == repertoireId)
+            .Select(r => r.Chapter).ToListAsync(ct);
+        return saved.Where(c => !names.Contains(c)).GroupBy(c => c, StringComparer.Ordinal)
+            .OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => new PlanOrphanDto(g.Key, g.Count())).ToList();
     }
 
     /// <summary>Auswertung eines Kapitels. Unbekanntes Kapitel → 404.</summary>

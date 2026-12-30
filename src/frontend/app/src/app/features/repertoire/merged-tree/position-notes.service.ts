@@ -1,9 +1,11 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, defer, finalize, of, share, tap, timeout } from 'rxjs';
+import { Observable, defer, finalize, of, share, switchMap, tap, timeout, timer } from 'rxjs';
 import { PositionCommentsResult, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
 import { LIST_TIMEOUT_MS } from '../position-repertoires.component';
 import { requestKey } from './merged-tree.util';
 
+/** So lange muss eine Stellung stehen, bevor nach ihren Kommentaren gefragt wird: beim Durchklicken liest der Server nichts umsonst. */
+export const COMMENTS_DELAY_MS = 400;
 /** So viele Antworten merkt sich die Seite. */
 const CACHE_MAX = 100;
 
@@ -31,6 +33,11 @@ export class PositionNotesService {
       }
       return run;
     });
+  }
+
+  /** Wie `get`, fragt aber erst, wenn die Stellung kurz steht. Schon Gelesenes kommt sofort. */
+  getSoon(fen: string, scope: RepertoireScope): Observable<PositionCommentsResult> {
+    return defer(() => (this.cache.has(requestKey(fen, scope)) ? of(0) : timer(COMMENTS_DELAY_MS)).pipe(switchMap(() => this.get(fen, scope))));
   }
 
   /** Die Repertoires haben sich geändert. */

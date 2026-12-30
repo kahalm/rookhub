@@ -121,7 +121,7 @@
     "repertoire_color": "Dieses Repertoire ist auf die andere Farbe festgelegt und kann hier nicht Schreibziel sein.",
     "not_write_target": "Dieses Repertoire ist nicht (mehr) das Schreibziel für diese Farbe. Bitte das Ziel neu wählen.",
     "invalid_moves": "Diese Zugfolge lässt sich nicht speichern (ungültig oder länger als 200 Halbzüge).",
-    "not_own_line": "Dieser Zug lässt sich nicht entfernen: In deiner eigenen Datei beginnt keine Linie mit dieser Zugfolge. Er stammt aus einer hochgeladenen Datei oder wurde über eine andere Zugfolge gespeichert.",
+    "not_own_line": "Dieser Zug lässt sich nicht ändern: In deiner eigenen Datei beginnt keine Linie mit dieser Zugfolge. Er stammt aus einer hochgeladenen Datei oder wurde über eine andere Zugfolge gespeichert.",
     "changed_since": "Das Repertoire wurde inzwischen geändert. Rückgängig ist nicht mehr möglich.",
     "own_edits_locked": "Eigene Änderungen an diesem Repertoire sind gesperrt.",
     "rate_limited": "Zu viele Anfragen. Bitte kurz warten und erneut versuchen.",
@@ -1611,6 +1611,7 @@
       "judgedDifferently": "Verschieden beurteilt",
       "judgementTip": "Urteil aus deinen Repertoires",
       "evalAnalysis": "{{value}} aus Sicht von Weiß · Partie-Analyse, Tiefe {{depth}}",
+      "evalLichess": "{{value}} aus Sicht von Weiß · Lichess-Datenbank, Tiefe {{depth}}",
       "evalBrowser": "{{value}} aus Sicht von Weiß · {{engine}} im Browser, Tiefe {{depth}}",
       "popToken": "Für lichess.org fehlt ein Lichess-Token (Profil) – oder im Lochfinder die Quelle „RookHub-Server“ wählen.",
       "popRateLimited": "Lichess bremst gerade – beim nächsten Klick geht es weiter.",
@@ -1796,6 +1797,7 @@
       "linkTooLarge": "Zu groß für einen Nur-Ansehen-Link. Dieser Link öffnet das Analysebrett mit der Stellung."
     },
     "mergedTree": {
+      "ownMove": "Dein Zug",
       "writeIn": "Schreiben in: {{name}}",
       "writeNone": "Schreiben in: noch nichts",
       "writeTitle": "Wohin neue Züge speichern?",
@@ -1855,6 +1857,32 @@
       "results": "Siege und Remis",
       "trend": "Trend",
       "evaluation": "Bewertung",
+      "engine": "Engine",
+      "note": {
+        "button": "Zeichen und Kommentar",
+        "title": "Zeichen und Kommentar zu {{san}}",
+        "sign": "Zugzeichen",
+        "comment": "Kommentar",
+        "done": "Übernehmen",
+        "saved": "Gespeichert.",
+        "failed": "Zeichen und Kommentar konnten nicht gespeichert werden.",
+        "names": {
+          "brilliant": "Sehr guter Zug",
+          "good": "Guter Zug",
+          "interesting": "Interessanter Zug",
+          "dubious": "Zweifelhafter Zug",
+          "mistake": "Fehler",
+          "blunder": "Grober Fehler",
+          "whiteWins": "Weiß steht auf Gewinn",
+          "whiteBetter": "Weiß steht besser",
+          "whiteSlightly": "Weiß steht etwas besser",
+          "equal": "Ausgeglichen",
+          "unclear": "Unklar",
+          "blackSlightly": "Schwarz steht etwas besser",
+          "blackBetter": "Schwarz steht besser",
+          "blackWins": "Schwarz steht auf Gewinn"
+        }
+      },
       "sortBy": "Sortieren nach",
       "sortLines": "Linien",
       "sortPopularity": "Beliebtheit",
@@ -1866,6 +1894,7 @@
         "options": "Optionen"
       },
       "comments": {
+        "ask": "Kommentare zur Grundstellung anzeigen",
         "title": "Kommentare",
         "loading": "Kommentare werden gelesen …",
         "failed": "Die Kommentare konnten nicht geladen werden.",
@@ -9252,6 +9281,24 @@
     "anonymous": "Gespeichert werden deine Angabe, Version, Browser, Sprache und die Installations-Kennung von RepCheck, höchstens 400 Tage. War RepCheck mit RookHub verbunden, lässt sich die Angabe deinem Konto zuordnen; die Installations-Kennung mit dem Zeitpunkt der Deinstallation bleibt dann gespeichert, bis du das Konto löschst, und danach ohne Kontobezug noch höchstens 400 Tage. Im Server-Protokoll steht 90 Tage lang die IP-Adresse des Aufrufs.",
     "home": "Zu RookHub"
   },
+  "positionDifficulty": {
+    "white": "Fehlergefahr für Weiß:",
+    "black": "Fehlergefahr für Schwarz:",
+    "easy": "gering",
+    "medium": "mittel",
+    "hard": "hoch",
+    "loss": "kostet im Schnitt {{percent}} % Gewinnchance",
+    "info": "Wie leicht macht man in dieser Stellung einen Fehler? Der Wert gilt für die Seite am Zug.\n\nSo entsteht er: Maia, ein neuronales Netz, schätzt, welche Züge jemand mit etwa 1600 Lichess-Wertung spielen würde. Die Engine sagt, wie viel Gewinnchance jeder dieser Züge kostet. Zusammen ergibt das den Verlust im Schnitt.\n\nGering: unter 1 %. Mittel: 1 bis 4 %. Hoch: ab 4 %.\n\nGeprüft an 1.500 Stellungen aus Lichess-Partien: Ein grober Fehler (mindestens 10 % Gewinnchance verloren) folgte bei „gering“ in 2 von 100 Stellungen, bei „mittel“ in 5 und bei „hoch“ in 31.\n\nHoch heißt nicht schlecht: Eine Stellung kann gut sein, und trotzdem verdirbt man sie leicht. Der Wert sagt auch nicht, wie schwer ein guter Plan zu finden ist: In einer ruhigen Stellung, in der viele Züge gleich gut sind, ist die Fehlergefahr gering. Der Wert ist eine Schätzung. Wie groß die Fehlergefahr für die andere Seite ist, zeigt „Beide Seiten vergleichen“.",
+    "sides": {
+      "button": "Beide Seiten vergleichen",
+      "running": "Rechnet: Stellung {{done}} von {{total}}",
+      "next": "Nächste drei Züge:",
+      "white": "Weiß",
+      "black": "Schwarz",
+      "none": "Für diese Stellung gibt es keinen Vergleich.",
+      "info": "Wie groß ist die Fehlergefahr in den nächsten drei Zügen für Weiß und für Schwarz?\n\nDie Engine folgt sechs Halbzüge lang ihrer Hauptvariante. In jeder Stellung wird die Fehlergefahr wie in der Zeile darüber bestimmt und dann je Seite gemittelt.\n\nGeprüft an 399 Lichess-Partien: In den nächsten drei eigenen Zügen folgte ein grober Fehler (mindestens 10 % Gewinnchance verloren) bei „gering“ in 13 von 100 Fällen, bei „mittel“ in 35 und bei „hoch“ in 59.\n\nLies die beiden Werte einzeln. Welche Seite wirklich mehr falsch macht, lässt sich schlecht vorhersagen: Selbst bei deutlichem Unterschied stimmte der Vergleich nur in etwa 6 von 10 Partien, weil Partien die Hauptvariante bald verlassen."
+    }
+  },
   "shortcuts": {
     "title": "Tastenkürzel",
     "here": "Hier wirksam",
@@ -9505,6 +9552,14 @@
       "gone": "Kommt in diesem Kapitel nicht mehr vor.",
       "loadFailed": "Deine Merkregeln konnten nicht geladen werden.",
       "saveFailed": "Die Merkregel konnte nicht gespeichert werden."
+    },
+    "orphans": {
+      "one": "Eine Merkregel gehört zum Kapitel „{{chapter}}“, das es nicht mehr gibt.",
+      "many": "{{count}} Merkregeln gehören zum Kapitel „{{chapter}}“, das es nicht mehr gibt.",
+      "move": "In dieses Kapitel übernehmen",
+      "moveConfirm": "Merkregeln aus „{{from}}“ in das Kapitel „{{to}}“ übernehmen? Anzahl: {{count}}",
+      "deleteConfirm": "Merkregeln aus „{{chapter}}“ endgültig löschen, samt deinem Wortlaut und deinen Notizen? Anzahl: {{count}}",
+      "failed": "Die Merkregeln konnten nicht geändert werden."
     },
     "variations": "Nebenvarianten mitzählen",
     "variationCount": "davon Nebenvarianten: {{count}}",

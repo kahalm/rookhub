@@ -67,14 +67,35 @@ describe('PlanSavedListComponent', () => {
     c.startEdit(store.items()[0]);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('form.edit')).not.toBeNull();
-    expect(c.text).toBe('alt');
-    c.text = '   ';
-    c.note = ' neu ';
+    const drafts = TestBed.inject(PlanOwnDrafts);
+    expect(drafts.get(testChapter().chapter, store.items()[0])!.text).toBe('alt');
+    c.patch(store.items()[0], { text: '   ', note: ' neu ' });
     c.saveEdit(store.items()[0]);
     const [key, change, done] = store.save.calls.mostRecent().args;
     expect([key, change]).toEqual(['w|f8|Be7|o:Nc3|+', { text: null, note: 'neu' }]);
     done();
-    expect(c.editing()).toBeNull();
+    expect(drafts.get(testChapter().chapter, store.items()[0])).toBeNull();
+  });
+
+  it('angefangenes Umformulieren übersteht, dass die Ansicht verschwindet, und bleibt in seinem Kapitel', async () => {
+    const store = fakeSavedStore([savedRule({ text: 'alt' })]);
+    const fixture = create(store);
+    fixture.componentInstance.startEdit(store.items()[0]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const field = fixture.nativeElement.querySelector('input[name=text]') as HTMLInputElement;
+    field.value = 'angefangen';
+    field.dispatchEvent(new Event('input'));
+    fixture.destroy();
+
+    const again = TestBed.createComponent(PlanSavedListComponent);
+    again.componentRef.setInput('chapter', { ...testChapter(), chapter: 'Anderes' });
+    again.detectChanges();
+    expect(again.nativeElement.querySelector('form.edit')).toBeNull();
+    again.componentRef.setInput('chapter', testChapter());
+    again.detectChanges();
+    await again.whenStable();
+    expect((again.nativeElement.querySelector('input[name=text]') as HTMLInputElement).value).toBe('angefangen');
   });
 
   it('„Wieder lösen“ und „Zurückholen“ geben die Regel an den Speicher', () => {

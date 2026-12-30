@@ -1,7 +1,7 @@
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { PositionCommentsResult, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
-import { PositionNotesService } from './position-notes.service';
+import { COMMENTS_DELAY_MS, PositionNotesService } from './position-notes.service';
 
 const SCOPE: RepertoireScope = { color: 'w', include: [], exclude: [] };
 const result = (over: Partial<PositionCommentsResult> = {}): PositionCommentsResult =>
@@ -17,6 +17,20 @@ describe('PositionNotesService', () => {
     TestBed.configureTestingModule({ providers: [PositionNotesService, { provide: RepertoireService, useValue: { positionComments: ask } }] });
     notes = TestBed.inject(PositionNotesService);
   });
+
+  it('fragt erst, wenn die Stellung steht; schon Gelesenes kommt sofort', fakeAsync(() => {
+    let seen = 0;
+    const left = notes.getSoon('A', SCOPE).subscribe();
+    tick(COMMENTS_DELAY_MS - 1);
+    left.unsubscribe();
+    notes.getSoon('B', SCOPE).subscribe(() => seen++);
+    tick(COMMENTS_DELAY_MS);
+    expect(ask).toHaveBeenCalledOnceWith('B', SCOPE);
+    answer();
+    notes.getSoon('B', SCOPE).subscribe(() => seen++);
+    expect(seen).toBe(2);
+    expect(ask).toHaveBeenCalledTimes(1);
+  }));
 
   it('dieselbe Stellung wird einmal gelesen, auch gleichzeitig', () => {
     let seen = 0;

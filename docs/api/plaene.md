@@ -9,13 +9,15 @@ keinen Index und nichts neu einzulesen.
 
 | Methode | Pfad | Antwort |
 |---------|------|---------|
-| GET | `/api/repertoires/{id}/plans/chapters` | `{ repertoireName, chapters: [{ name, lines, color }] }` in der Reihenfolge der PGN |
+| GET | `/api/repertoires/{id}/plans/chapters` | `{ repertoireName, chapters: [{ name, lines, color }], orphans: [{ chapter, rules }] }` in der Reihenfolge der PGN; `orphans` siehe „Umbenannte Kapitel“ |
 | GET | `/api/repertoires/{id}/plans?chapter=<Name>` | Auswertung des Kapitels, siehe unten |
 | GET | `/api/repertoires/{id}/plans/compare?chapter=<Name>&moves=<SAN>&moves=<SAN>` | zwei bis vier eigene Züge gegenübergestellt, siehe „Züge vergleichen“; sonst 400 |
 | GET | `/api/repertoires/{id}/plans/rule?chapter=<Name>&key=<Kennung>` | eine Regel mit den Zahlen von heute, auch mit mehreren Bedingungen; unlesbare Kennung 400 |
 | GET | `/api/repertoires/{id}/plans/rules?chapter=<Name>` | festgehaltene Merkregeln des Kapitels, siehe „Merkregeln festhalten“ |
 | PUT | `/api/repertoires/{id}/plans/rules` | Rumpf `{ chapter, key, dismissed, text, note, positions, variations }`: legt an oder ändert, Antwort die Regel |
 | DELETE | `/api/repertoires/{id}/plans/rules/{ruleId}` | löst eine festgehaltene Regel (204) |
+| POST | `/api/repertoires/{id}/plans/rules/move` | Rumpf `{ from, to }`: Regeln eines verschwundenen Kapitels übernehmen, Antwort `orphans` |
+| DELETE | `/api/repertoires/{id}/plans/rules?chapter=<Name>` | alle Regeln eines verschwundenen Kapitels löschen, Antwort `orphans` |
 
 Die GET-Aufrufe lesen jedes Mal die ganze PGN und teilen sich je Konto eine Bremse (`RateLimitPartitions.RepertoirePlansPolicy`): 120 je
 Minute, zwei zugleich, sechs warten. PUT und DELETE bremst nur der globale Deckel, damit kein Speichern verloren geht.
@@ -144,7 +146,12 @@ Tabelle `RepertoirePlanRules`, eine Zeile je Konto, Repertoire, Kapitel und Kenn
 - Die Zeilen gehen mit dem Repertoire und mit dem Konto (Fremdschlüssel mit Cascade, dazu `RepertoireDataEraser` für die
   Regeln zu geteilten fremden Repertoires).
 - Legen zwei Geräte dieselbe Regel zugleich an, ändert das zweite die Zeile des ersten.
-- In der Oberfläche: Bis die Regeln des Kapitels geladen sind, sind die Knöpfe gesperrt (`PlanSavedStore.ready`); ein offenes Formular
-  „Eigene Merkregel“ gehört zu seinem Kapitel und übersteht den Wechsel der Ansicht (`PlanOwnDrafts`).
+- In der Oberfläche: Bis die Regeln des Kapitels geladen sind, sind die Knöpfe gesperrt (`PlanSavedStore.ready`); offene Formulare
+  („Eigene Merkregel“, „Umformulieren“) gehören zu ihrem Kapitel und überstehen den Wechsel der Ansicht (`PlanOwnDrafts`), nicht das Verlassen der Seite.
+- **Umbenannte Kapitel:** Regeln hängen am Kapitelnamen, und umbenannt wird nur in der PGN; der Server erfährt den neuen Namen nicht.
+  `orphans` nennt deshalb Kapitelnamen mit Regeln, die nicht mehr in der Kapitelwahl stehen, und die Ansicht „Merkregeln“ bietet an, sie ins
+  gezeigte Kapitel zu übernehmen oder zu löschen (`app-plan-orphans`). Gibt es das Kapitel noch: 400. Steht dieselbe Regel schon im Ziel,
+  werden beide eine: übernommen schlägt verworfen, der Wortlaut des Ziels gilt, der andere und beide Notizen kommen in die Notiz.
+  Passt das nicht in 2 000 Zeichen, bleibt die alte Zeile stehen.
 - In der Oberfläche: eine übernommene Regel nimmt ihre ganze Entscheidung (`group`) aus den Vorschlägen, eine verworfene
   nur sich selbst; die anderen Formulierungen derselben Entscheidung bleiben.

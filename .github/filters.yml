@@ -17,7 +17,7 @@
 # `test-scripts`), gehoeren zu diesem Filter. Ohne diese Zeile startet eine Aenderung, die NUR ein
 # Skript beruehrt, gar nichts — und ausgerechnet ihr Test bliebe stehen. `init-db.sh` liegt im
 # Repo-Root, sein Test (`scripts/tests/test_init_db.sh`) aber hier.
-# Die .NET-Werkzeuge unter `tools/` (LibraryImport, ScoresheetBench, DiagramCli) baut `test-rookhub` mit — eine Aenderung NUR
+# Die .NET-Werkzeuge unter `tools/` (LibraryImport, ScoresheetBench, DiagramCli, lichess-evals) baut `test-rookhub` mit — eine Aenderung NUR
 # dort muss diesen Bau ausloesen (CiWorkflowTests.EveryDotnetTool_IsBuiltInTheTestGate).
 api:
   - '.github/workflows/**'
@@ -34,6 +34,7 @@ api:
   - 'tools/LibraryImport/**'
   - 'tools/ScoresheetBench/**'
   - 'tools/DiagramCli/**'
+  - 'tools/lichess-evals/**'
   # Container-Worker (Python): sein Test laeuft in `test-scripts` (scripts/tests/test_diagram_worker.py)
   - 'tools/DiagramWorker/**'
   # Gemeinsame Testfälle Server/Leser (EbookEngineLineEndTests.SharedCases_MatchTheBrowserRule)
