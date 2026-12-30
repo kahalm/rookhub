@@ -111,7 +111,8 @@ public class LichessEvaluationFileTests : IDisposable
         if (!OperatingSystem.IsLinux()) return;
         using (var mkfifo = System.Diagnostics.Process.Start("mkfifo", [Target])) await mkfifo.WaitForExitAsync();
         var file = Reader();
-        file.Timeout = TimeSpan.FromMilliseconds(300);
+        // Erst nur Abbrüche: mit kurzer Frist gewinnt auf einem ausgelasteten Rechner manchmal sie, dann käme eine leere Antwort statt des Abbruchs.
+        file.Timeout = TimeSpan.FromMinutes(5);
         try
         {
             for (var i = 0; i < 6; i++)
@@ -119,6 +120,7 @@ public class LichessEvaluationFileTests : IDisposable
                 using var gone = new CancellationTokenSource(20);
                 await Assert.ThrowsAnyAsync<OperationCanceledException>(() => file.FindAsync([1], gone.Token));
             }
+            file.Timeout = TimeSpan.FromMilliseconds(300);
             Assert.Empty(await Find(file, E4).WaitAsync(TimeSpan.FromSeconds(20)));
         }
         finally

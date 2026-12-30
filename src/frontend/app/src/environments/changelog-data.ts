@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.233.4', date: '2026-12-30', changes: [
+      {
+        en: 'Internal: an automated test for the Lichess evaluations no longer depends on how busy the computer is.',
+        de: 'Intern: Ein automatischer Test zu den Lichess-Bewertungen hängt nicht mehr davon ab, wie ausgelastet der Rechner ist.',
+      },
+    ],
+  },
+  {
     version: '1.233.3', date: '2026-12-30', changes: [
       {
         en: 'Combined tree: if a position has both a finished game analysis and a value from the Lichess database, the deeper one is now shown.',
