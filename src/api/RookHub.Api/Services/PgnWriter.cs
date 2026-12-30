@@ -56,19 +56,22 @@ public static class PgnWriter
     /// <see cref="CleanComment"/> geschickt: er ist kein Prosa-Kommentar, sondern eine Auszeichnung.
     /// Ein Schwarz-Zug direkt dahinter bekommt seine Zugnummer mit „…" — ohne sie kann ein strenger
     /// PGN-Leser ihn nicht einordnen (gleiche Regel wie in piratechess).</param>
+    /// <param name="after">Roher Text HINTER dem Halbzug und seinem Kommentar: seine Varianten samt Klammern. Auch danach
+    /// bekommt ein Schwarz-Zug seine Nummer mit „…“.</param>
     public static string MoveText(
         IReadOnlyList<string> sans,
         string? startFen = null,
         IReadOnlyDictionary<int, string>? comments = null,
         string? result = "*",
-        IReadOnlyDictionary<int, string>? before = null)
+        IReadOnlyDictionary<int, string>? before = null,
+        IReadOnlyDictionary<int, string>? after = null)
     {
         var parts = (startFen ?? string.Empty).Split(' ');
         bool white = FenFields.WhiteToMove(startFen ?? string.Empty);
         int no = parts.Length >= 6 && int.TryParse(parts[5], out var fm) && fm > 0 ? fm : 1;
 
         var sb = new StringBuilder();
-        bool first = true;
+        bool number = true;
 
         if (comments != null && comments.TryGetValue(-1, out var intro) && !string.IsNullOrWhiteSpace(intro))
             sb.Append($"{{{CleanComment(intro)}}} ");
@@ -79,13 +82,14 @@ public static class PgnWriter
             if (markerHere) sb.Append(before![i]).Append(' ');
 
             if (white) sb.Append($"{no}. {sans[i]} ");
-            else { sb.Append(first || markerHere ? $"{no}... {sans[i]} " : $"{sans[i]} "); no++; }
+            else { sb.Append(number || markerHere ? $"{no}... {sans[i]} " : $"{sans[i]} "); no++; }
 
             if (comments != null && comments.TryGetValue(i, out var cm) && !string.IsNullOrWhiteSpace(cm))
                 sb.Append($"{{{CleanComment(cm)}}} ");
 
             white = !white;
-            first = false;
+            number = after != null && after.TryGetValue(i, out var tail) && !string.IsNullOrEmpty(tail);
+            if (number) sb.Append(after![i]).Append(' ');
         }
 
         return result is null ? sb.ToString().TrimEnd() : sb.Append(result).ToString();

@@ -678,7 +678,7 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
 - **Titel kurz**; lange Namen (Buchtitel) als kleine Zeile darunter (`subtitle`, r2-rp-mode-title).
 - Gleiche Frage = gleicher Dialog (Wochenpost nutzt `SolveModeService.openDialog`, r2-rk-weekly-mode-dialog).
 - Im Vollbild hängt `FullscreenOverlayService` die Overlays ins Vollbild-Element (`usePopover: false`).
-- PGN-Viewer-Dialog: ohne Polster, ≤ 768 px randlos (`.pgn-viewer-dialog`, `styles.scss`); am Handy fester Rahmen mit Reitern (8.1 „Partiefenster am Handy“).
+- PGN-Viewer-Dialog: ohne Polster, ≤ 768 px randlos (`.pgn-viewer-dialog`, `styles.scss`); am Handy fester Rahmen mit Reitern (8.1 „Partiefenster“).
 - **Erstes Feld unter dem Titel:** 8 px Luft für die schwebende Beschriftung — global in `styles.scss`
   (`.mat-mdc-dialog-title + .mat-mdc-dialog-content:has(.mat-mdc-form-field) { padding-top: 8px }`); Material setzt dort
   0 und der Inhalt scrollt, das Label des ersten Outline-Felds wurde halb abgeschnitten. Reine Text-Dialoge bleiben
@@ -913,6 +913,11 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   jede Karte beginnt in ihrer eigenen Ausrichtung, die Druckblätter zeigen immer diese. Steht eine Bewertungsleiste
   daneben, dreht sie mit; ein neu gebautes Brett derselben Aufgabe bleibt gedreht. Das Analysebrett dreht ebenfalls hier und behält „FEN kopieren“ im ⋮-Menü; im App-Vollbild steht sein
   Drehknopf bei den Blätter-Pfeilen.
+- **Engine an einem Brett**: Schalter `app-engine-toggle` (`memory`, gefüllt = an) und Fenster `app-board-engine-panel` (Linien, Fehlergefahr)
+  sind EIN Baustein, der Schalter gilt überall gemeinsam; am Handy steht nur die beste Linie
+  und bei der Fehlergefahr nur die Stufe. Gesamtbaum und Leseansicht nutzen ihn; neue Bretter bauen keine eigene Fassung.
+- **Ergebnisbalken** `app-result-bar` (Weiß/Remis/Schwarz; Gesamtbaum, Eröffnungs-Explorer): jeder Teil zeigt seine Zahl, sobald sie
+  hineinpasst (ab 16 px), mit Prozentzeichen ab 32 px. Es zählt die gezeichnete Breite, nicht der Anteil.
 - **Brett & Figuren an jedem Brett** (1.090.0): Brett-Design und Figurensatz sind EINE Nutzer-Einstellung
   (`PreferencesService.boardLook`, Gerät + Konto) für alle Bretter aller Oberflächen. Jedes Brett mit Knopfzeile über dem
   Brett trägt links neben dem Vollbild-Knopf den Knopf „Brett & Figuren“ (`palette`, gleiche Größe/Blässe, Abstand 4 px,
@@ -2133,7 +2138,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 - **Gesamtbaum: Partien des Spielers**: die Zeile „Züge von … · 240 Partien ansehen“ ist ein Knopf (≥ 44 px, Pfeil rechts), sobald es Partien gibt. Die
   Liste ersetzt die Zugliste, Brett, Zugzeile und Spielerzeile bleiben: oben „← Züge“ und „240 Partien, neueste zuerst“, je Zeile Gegner mit Elo,
   darunter leise „Jahr · Turnier“, rechts Ergebnis und Pfeil, am Ende „20 weitere“. Eine Teilpartie hat keinen Pfeil und sagt „nur die ersten Züge“.
-  Eine Partie ersetzt die ganze Seite und beginnt an der Stellung; „← Zurück“ und die Zurück-Geste führen zu derselben Zeile der Liste.
+  Eine Partie ersetzt die ganze Seite, steht in der Leseansicht und beginnt an der Stellung; „← Zurück“ und die Zurück-Geste führen zu derselben Zeile der Liste.
 - **Gesamtbaum: Zeichen und Kommentar an eigenen Zügen**: `rate_review`, „Zeichen und Kommentar“, am Entwurf als Textknopf in der Entwurfszeile (am
   Handy eine Zeile wie „Schreiben in“), an einem gespeicherten eigenen Zug als Rahmenknopf vor „Entfernen“, davor leise „Dein Zug“. Das Fenster
   (440 px) hat die sechs Zugzeichen in einer Reihe (unter 380 px in zwei), darunter acht Bewertungen in zwei, je ≥ 44 px mit `aria-pressed` und Namen im Tooltip; ein
@@ -2149,22 +2154,41 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 - **Gesamtbaum: Engine-Ansicht**: Symbolknopf `memory` am Ende der Zugzeile, am Handy der Schalter „Engine“ in den Optionen, Vorgabe
   aus. Eingeschaltet steht die Leiste der Partieseite über der Zugliste (am Handy im Reiter „Züge“, das Brett bleibt stehen), der beste Zug
   als blauer Pfeil. ✕ schaltet sie aus. Ein Zug der Linie führt im Baum bis dorthin, eine eigene Nebenvariante gibt es hier nicht.
+- **Gesamtbaum und Leseansicht breit**: Brett samt Leiste darunter passt immer ganz ins
+  Fenster und bleibt stehen, wenn die Spalte daneben länger ist. Kommentar und Engine stehen über die ganze Breite untereinander.
+  Der Griff darunter (`app-height-handle`, wie der Trenner im E-Book-Leser: ziehen, ↑/↓, Doppelklick = Vorgabe) verteilt die Höhe zwischen
+  ihnen und den Zügen; gemerkt je Gerät und für beide Ansichten gemeinsam, mit und ohne Engine getrennt. Unter 900 px gibt es ihn nicht.
+  Knopf „Aufteilung“ (`app-board-layout-menu`, `view_quilt`) neben den Schaltern für Kommentar und Engine: alles neben dem Brett (Vorgabe),
+  Kommentar unter dem Brett (ab 900 px) oder drei Spalten Brett | Kommentar und Engine | Züge (ab 1 180 px, die Seite wird dafür bis 1 720 px breit,
+  `--page-max-width-columns`); je Gerät gemerkt. Passt die Wahl
+  nicht ins Fenster, gilt die Vorgabe. Den Griff gibt es nur in der Vorgabe, im Dialog keine Auswahl.
 - **Gesamtbaum: Kommentare zur Stellung**: breit ein leicht getönter Kasten zwischen Zugzeile und Zugliste, fest 32 % der Brettbreite hoch (mindestens
-  168 px), damit die Liste beim Durchklicken nicht springt; der Text scrollt darin, ohne Kommentar sagt er das. Schalter `chat_bubble_outline`, Vorgabe
+  168 px, mit Engine 24 % und 124 px), damit die Liste beim Durchklicken nicht springt; der Text scrollt darin, ohne Kommentar sagt er das. Schalter `chat_bubble_outline`, Vorgabe
   an, je Gerät gemerkt. Unten steht fest, was den letzten Zug betrifft: Entwurf oder „Dein Zug“ mit seinen Knöpfen; sind die Kommentare
   ausgeblendet, bleibt nur diese Zeile. Unter 440 px Kastenbreite zeigen „Zeichen und Kommentar“ und „Entfernen“ nur ihr Symbol. In der Grundstellung kommen sie erst auf Knopfdruck. Am Handy
-  oben im Reiter „Linien“, dort immer offen. Je Kommentar der Text (nach vier Zeilen gekürzt, „mehr“/„weniger“), darunter je Fundstelle
-  eine Zeile zum Antippen (≥ 44 px): der Name der Linie unterstrichen, dahinter „und N weitere“ aus demselben Kapitel, darunter leise
+  oben im Reiter „Linien“, dort immer offen. Je Kommentar der Text (nach vier Zeilen gekürzt, „mehr“/„weniger“), darunter die einzige
+  Linie oder, bei mehreren, was allen gemeinsam ist (Repertoire, Kapitel) mit der Zahl der Linien; aufgeklappt (gilt für alle Kommentare, je Gerät
+  gemerkt) je Fundstelle eine Zeile zum Antippen (≥ 44 px): der Name der Linie unterstrichen, dahinter „und N weitere“ aus demselben Kapitel, darunter leise
   „Repertoire · Kapitel“, Nebenvarianten mit kleinem Rahmen-Etikett. Sie öffnet die Linie im Repertoire an dieser Stelle. Drei Kommentare stehen da, „Alle N Kommentare
   anzeigen“ bringt den Rest. Reihenfolge: Kapitel, Einleitung, Nebenvariante. Beginnt oder endet ein Text mitten im Satz, steht der Zug
   davor bzw. danach halbfett mit dabei („**4.Sc3**, und das zählt, wenn Schwarz **4...d5**“).
-- **Partiefenster am Handy** (Nachspiel-Dialog der Meisterpartien und „Ähnliche Partien“, bis 768 px Breite und ab 560 px Höhe): fester
-  Rahmen, von oben Kopf, Brett (so breit wie möglich, nie unter 200 px), Zugleiste, EIN Inhaltsbereich (nie unter 96 px, scrollt allein) und
-  die gemeinsame Reiterleiste `app-bottom-tabs`: **Kommentar** (`chat`, Vorgabe: Zug und Kommentar der Stellung auf dem Brett, aufrecht in
-  normaler Größe; ohne Kommentar ein Satz), **Züge** (`format_list_numbered`, die Notation zum Springen, öffnet beim aktuellen Zug) und
-  **Extras** (`more_horiz`, Bewertungskurve und „In welchen Repertoires?“). Quer und breit bleibt die Zugliste neben dem Brett, ohne Reiter. Das Brett lässt dort Platz
-  für Zugleiste und Repertoire-Knopf (mindestens 300 px; in sehr niedrigen Fenstern scrollt die Brettspalte).
-  Gedreht wird überall mit `cached` in der Brettzeile. Tippzonen zum Blättern liegen nur über dem Brett, nie über der Knopfzeile.
+- **Leseansicht** (`app-reading-view`, `shared/reading/`; Repertoire-Linie, geteilte Linie und Partiefenster): eine Partie oder Linie mit
+  Kommentaren und Varianten lesen. Breit steht rechts neben dem Brett oben der **Kommentar zum Zug auf
+  dem Brett** an festem Platz (40 % der Höhe, mit Engine 28 %) und darunter die Notation; die Spalte ist so hoch wie Brett und Zugleiste, beide Kästen
+  scrollen innen. In der Notation zeigt ein Punkt „hat Kommentar“, Varianten sind zugeklappt (erste Züge, Kommentaranfang) und öffnen
+  unter ihrem Zug. Der Symbolschalter `chat_bubble_outline` links unter dem Brett („Kommentar neben dem Brett“, je Gerät gemerkt) holt die Kommentare in
+  den Text der Notation, der Kasten entfällt. Handy (bis 768 px Breite, ab 560 px Höhe): fester Rahmen, Reiter Kommentar / Züge, immer
+  nur EINE Linie; unter dem Kommentar „Statt 3.Lc4“ mit einer Zeile je Variante, antippen öffnet sie. In einer Variante führt die farbige
+  Leiste (`secondary-container`) eine Ebene zurück, Pfeile und Pfeiltasten bleiben in der Variante. Ein Zug im Kommentar zeigt nur seine
+  Stellung, dieselbe Leiste führt zurück. Daneben schaltet `app-engine-toggle` die Engine zu (5.12): breit über der Notation, am Handy
+  im Reiter Züge; ein Zug ihrer Linie zeigt ebenfalls nur seine Stellung. Hat eine Partie keinen einzigen Kommentar, entfallen Kasten
+  und Schalter, am Handy ohne Varianten auch die Reiter. Über einer offenen Linie steht nur „Alle Linien“, nicht der Seitenkopf (`reading-hide`); das Brett
+  füllt das Fenster. Die farbige Leiste steht breit direkt über der Notation, damit Kommentar und Engine nicht springen.
+- **Partiefenster** (Nachspiel-Dialog der Meisterpartien und „Ähnliche Partien“): Kopf mit Spielern und Schließen, darunter die
+  Leseansicht. „In welchen Repertoires?“ und die Bewertungskurve stehen breit unter dem Brett, am Handy im dritten Reiter **Extras**
+  (`more_horiz`); dort ist der Dialog der feste Rahmen, das Brett nie unter 200 px, der Inhalt darunter nie unter 90 px. In einer Variante
+  bleibt die Kurve bei dem Zug, den sie ersetzt. Meisterpartien bringen ihre Varianten mit; ist der Kommentar übersetzt, stehen die
+  Varianten, die er schon als Text enthält, nur dort.
 - **Gesamtbaum am Handy** (unter 600 px): fester Rahmen (4.6), Fußzeile aus. Von oben: Kopf (Zurück, Titel, Weiß/Schwarz),
   Brett (so breit wie möglich, höchstens `100dvh − 375px`, nie unter 240 px), Zugzeile („Einen Zug zurück“, Start und Züge
   einzeilig, waagrecht wischbar, das Ende sichtbar, Entwurfszüge kursiv), Inhaltsbereich (nie unter 96 px, scrollt allein),
@@ -2738,6 +2762,10 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-26 | 1.215.0 | RookHub, Endspieltrainer: Aufbau von Übersicht und Übung, ein Primärknopf je Ausgang (8.1) | Nach einem Patt ist „noch einmal versuchen“ die Hauptsache, nach dem Matt die nächste Stellung | Issue #30, Claude |
 | 2026-12-26 | 1.212.5 | ClubHub: Rahmen von Eingabefeldern in eigener Farbe `--field-line` mit mindestens 3:1, Trennlinien bleiben in `--line` (7, 8.5); Bestenlisten ohne Gastprofile | Feldrahmen mit 1,3–1,4:1 kaum zu sehen; „gast-…“ sagt anderen nichts und belegte einen Platz | vom User entschieden; d14-c-feldrahmen-kontrast, d14-rk-bestenlisten-gastprofil-kennung |
 | 2026-12-26 | 1.212.0 | Design-Durchsicht d14: 165 Funde umgesetzt; neue oder genauere Regeln in 3.5, 4.6, 5.1, 5.3, 5.4, 5.6, 5.8, 5.10, 5.12–5.14, 6 und 8.1–8.6, jeweils mit „(d14)“ markiert | Volle Durchsicht aller 1 228 geänderten Aufnahmen; gleiche Dinge sollen überall gleich aussehen und heißen | /ui-design-check d14 |
+| 2026-12-26 | offen | RookHub, Gesamtbaum und Leseansicht breit: Brett immer ganz im Fenster, Höhe von Kommentar und Engine mit einem Griff verstellbar, drei Aufteilungen zur Wahl, Herkunft der Kommentare in einer Zeile (8.1) | Mit Engine blieb für die Züge kaum Platz, beim Scrollen war das Brett abgeschnitten | Test des Gesamtbaums, #56 |
+| 2026-12-26 | offen | Engine als gemeinsamer Baustein, neu in der Leseansicht; Partien eines Spielers im Gesamtbaum ebenfalls in der Leseansicht; Ergebnisbalken als gemeinsamer Baustein, Zahl nach Platz statt ab 22 % (5.12, 8.1) | Aus dem Gesamtbaum in eine Linie gesprungen fehlte die Engine; unter 22 % blieb der schwarze Teil auch breit leer | #53 |
+| 2026-12-26 | offen | RookHub, Partiefenster in der Leseansicht, dritter Reiter „Extras“ (8.1) | Varianten der Meisterpartien waren nur Text oder fehlten; dieselbe Ansicht wie bei Repertoire-Linien | #54 |
+| 2026-12-26 | offen | RookHub, Leseansicht `app-reading-view` für Repertoire-Linie und geteilte Linie: Kommentar zum Zug neben dem Brett, Varianten zum Aufklappen und Durchspielen; am Handy Reiter und immer nur eine Linie (8.1) | Der Kommentar stand weit unter dem Brett, verschachtelte Varianten wurden am Handy immer schmaler | #54 |
 | 2026-12-26 | offen | `app-move-nav` auch in Analysebrett, Analyseraum, Kurs-Durchblättern, Partie rekonstruieren und geteilter Rekonstruktion (dort „Brett drehen“ in der Brettzeile), Repertoire- und Abweichungs-Trainer (5.12) | Schritt 2: überall dieselben Symbole und Namen | #53 |
 | 2026-12-27 | 1.229.0 | Tippzonen `app-board-tap` auch in geteilter Rekonstruktion, Kurs-Durchblättern, Endspiel-Anleitung und Nachspielbrett der Spielerkarte; ein Test verlangt sie auf jedem Ansichtsbrett mit Zugleiste (5.12) | Blättern per Tipp ging nur auf einzelnen Seiten | Issue #53, Schritt 3 |
 | 2026-12-26 | offen | Eine gemeinsame Zugleiste `app-move-nav` und Tippzonen `app-board-tap`, zuerst im Partiefenster und in der geteilten Linie; dort steht „Brett drehen“ in der Brettzeile (5.12) | Rund 19 einzeln gebaute Leisten mit zwei Symbolsätzen; Verbesserungen kamen nicht überall an | #53 |

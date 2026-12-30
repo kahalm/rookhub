@@ -65,7 +65,7 @@ describe('RepertoireTreeComponent', () => {
     expect(fixture.nativeElement.querySelector('.pop-source.note').textContent).toContain('repertoire.tree.popToken');
   });
 
-  it('Balken Weiß/Remis/Schwarz nur mit Eingang und Zahlen, Prozent ab 22', async () => {
+  it('Balken Weiß/Remis/Schwarz nur mit Eingang und Zahlen', async () => {
     const [e4] = START_STATS.moves;
     const fixture = await render({ ...START_STATS, moves: [{ ...e4, white: 50, draws: 33, black: 17 }] });
     expect(fixture.nativeElement.querySelector('.child-results')).toBeNull();
@@ -73,7 +73,7 @@ describe('RepertoireTreeComponent', () => {
     fixture.componentRef.setInput('resultBars', true);
     fixture.detectChanges();
     const bar = itemFor(fixture, 'e4').querySelector('.child-results')!;
-    expect((Array.from(bar.querySelectorAll('span')) as HTMLElement[]).map(s => [s.style.width, s.textContent])).toEqual([['50%', '50'], ['33%', '33'], ['17%', '']]);
+    expect((Array.from(bar.querySelectorAll('.part')) as HTMLElement[]).map(s => [s.style.width, s.querySelector('.short')!.textContent])).toEqual([['50%', '50'], ['33%', '33'], ['17%', '17']]);
     expect(bar.getAttribute('role')).toBe('img');
     expect(bar.getAttribute('aria-label')).toBe('repertoire.tree.resultsLabel');
     expect(itemFor(fixture, 'b4').querySelector('.child-results')).withContext('ohne Zahlen').toBeNull();

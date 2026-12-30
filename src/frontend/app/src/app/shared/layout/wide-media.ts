@@ -3,6 +3,9 @@ import { DestroyRef, Signal, inject, signal } from '@angular/core';
 /** Breitbild-Stufe (UI-Sweep u1, 0.762.0): dieselbe Grenze wie `@media (min-width: 2400px)` in den Stilen. */
 export const WIDE_MEDIA_QUERY = '(min-width: 2400px)';
 
+/** Handy im Hochformat: hoch genug für den festen Rahmen aus Brett, Zugleiste, Inhalt und Reitern (Partiefenster, Leseansicht). */
+export const PHONE_QUERY = '(max-width: 768px) and (min-height: 560px)';
+
 /**
  * Signal, das anzeigt, ob die Media-Query gerade zutrifft, und bei Größenänderung mitläuft. Im Injektionskontext
  * aufrufen (Feld-Initialisierer); der Listener wird mit der Komponente abgemeldet. Ohne `matchMedia` (SSR, alte

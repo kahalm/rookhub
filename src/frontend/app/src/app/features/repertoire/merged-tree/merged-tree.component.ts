@@ -43,8 +43,11 @@ import { canonSan, sameArrows, treeArrows } from '../repertoire-tree-arrows.util
 import { RepertoireTreeComponent, TreeMove } from '../repertoire-tree.component';
 import { moveTrends } from '../move-trend.util';
 import { TreePopularityService } from '../tree-popularity.service';
-import { PositionDifficultyComponent } from '../../analysis/position-difficulty.component';
-import { LiveEnginePanelComponent } from '../../games/live-engine-panel.component';
+import { BoardEnginePanelComponent } from '../../games/board-engine-panel.component';
+import { BoardLayoutMenuComponent } from '../../../shared/board-layout/board-layout-menu.component';
+import { BoardLayoutService } from '../../../shared/board-layout/board-layout.service';
+import { EngineToggleComponent } from '../../../shared/engine-toggle/engine-toggle.component';
+import { HeightHandleComponent } from '../../../shared/height-handle/height-handle.component';
 import { draftKey, draftOf, knownLength } from './draft.util';
 import { StockfishService } from '../../puzzles/stockfish.service';
 import { MergedTreePrefsService } from './merged-tree-prefs.service';
@@ -63,7 +66,7 @@ import { moveMarks } from './move-mark.util';
 import { MoveNotesService, noteSigns } from './move-notes.service';
 import { PositionNotesService } from './position-notes.service';
 import { TreeDisplayService } from './tree-display.service';
-import { TreeEngineService } from './tree-engine.service';
+import { BoardEngineService } from '../../games/board-engine.service';
 import { TreeEvaluationService } from './tree-evaluation.service';
 import { TREE_NARROW, TreeFrameBarDirective, useTreeFrame } from './tree-frame';
 import { TreeListBarComponent } from './tree-list-bar.component';
@@ -103,9 +106,9 @@ type View = 'loading' | 'error' | 'noRepertoires' | 'noneSelected' | 'noLines' |
     RouterLink, MatButtonModule, MatButtonToggleModule, MatIconModule, MatMenuModule, MatTooltipModule, TranslatePipe, HelpHintComponent, IconLabelDirective,
     LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, RepertoireTreeComponent, PositionRepertoiresComponent, PositionCommentsComponent,
     NgTemplateOutlet, TreeBottomBarComponent, TreeFrameBarDirective, TreeListBarComponent, TreeMoveRowComponent, TreeOptionsComponent, TreePlayerRowComponent,
-    TreePlayerGamesComponent, TreeGameReplayComponent, PositionDifficultyComponent, LiveEnginePanelComponent,
+    TreePlayerGamesComponent, TreeGameReplayComponent, BoardEnginePanelComponent, EngineToggleComponent, HeightHandleComponent, BoardLayoutMenuComponent,
   ],
-  providers: [TreePopularityService, MergedTreePrefsService, OwnLineRemovalService, TreePlayerGamesService, TreeEvaluationService, TreeEngineService, TreeDisplayService, StockfishService, PositionNotesService, MoveNotesService],
+  providers: [TreePopularityService, MergedTreePrefsService, OwnLineRemovalService, TreePlayerGamesService, TreeEvaluationService, BoardEngineService, TreeDisplayService, StockfishService, PositionNotesService, MoveNotesService],
   templateUrl: './merged-tree.component.html',
   styleUrls: ['./merged-tree.component.scss'],
   host: { '[class.frame]': 'mobile()' },
@@ -127,7 +130,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   readonly popularity = inject(TreePopularityService);
   readonly playerGames = inject(TreePlayerGamesService);
   private readonly evaluation = inject(TreeEvaluationService);
-  readonly engine = inject(TreeEngineService);
+  readonly engine = inject(BoardEngineService);
   private readonly notes = inject(PositionNotesService);
   readonly moveNotes = inject(MoveNotesService);
   private readonly explorer = inject(RepertoireExplorerService);
@@ -430,6 +433,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
 
   /** Unter 600 px: fester Rahmen mit Reitern. */
   readonly mobile = inject(TREE_NARROW);
+  readonly layouts = inject(BoardLayoutService);
   readonly tab = signal<TreeTab>('moves');
   /** Breit gibt es keine Reiter, und ein Entwurf zeigt immer die Züge. */
   readonly shownTab = computed((): TreeTab => !this.mobile() || this.draft() ? 'moves' : this.tab());
@@ -479,7 +483,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
       if (this.gamesShown() && this.playerGames.gameMissing()) untracked(() => this.playerGames.findGame());
     });
     effect(() => {
-      const on = this.display.engineOn(), fen = this.fen();
+      const on = this.engine.on(), fen = this.fen();
       const visible = (this.shownTab() === 'moves' || this.boardFullscreen()) && !this.openGame();
       untracked(() => {
         // Es rechnet immer nur eine Engine: erst die eine anhalten, dann die andere starten.

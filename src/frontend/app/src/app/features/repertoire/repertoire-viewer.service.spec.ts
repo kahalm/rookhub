@@ -89,7 +89,7 @@ describe('RepertoireViewerService', () => {
     it('should reset state on reload', () => {
       service.loadPgn(SAMPLE_PGN);
       service.selectLine(0);
-      service.goToEnd();
+      service.reading.last();
       service.loadPgn(SAMPLE_PGN);
       expect(service.selectedLineIndex).toBe(-1);
       expect(service.currentMoveIndex).toBe(-1);
@@ -114,7 +114,7 @@ describe('RepertoireViewerService', () => {
 
     it('should reset move index on line select', () => {
       service.selectLine(0);
-      service.goToEnd();
+      service.reading.last();
       service.selectLine(1);
       expect(service.currentMoveIndex).toBe(-1);
     });
@@ -143,38 +143,38 @@ describe('RepertoireViewerService', () => {
     });
 
     it('should navigate forward', () => {
-      service.goForward();
+      service.reading.next();
       expect(service.currentMoveIndex).toBe(0);
       expect(service.currentFen).not.toContain('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP');
     });
 
     it('should not go past last move', () => {
-      service.goToEnd();
+      service.reading.last();
       const idx = service.currentMoveIndex;
-      service.goForward();
+      service.reading.next();
       expect(service.currentMoveIndex).toBe(idx);
     });
 
     it('should navigate back', () => {
-      service.goForward();
-      service.goForward();
-      service.goBack();
+      service.reading.next();
+      service.reading.next();
+      service.reading.previous();
       expect(service.currentMoveIndex).toBe(0);
     });
 
     it('should not go before start', () => {
-      service.goBack();
+      service.reading.previous();
       expect(service.currentMoveIndex).toBe(-1);
     });
 
     it('should go to end', () => {
-      service.goToEnd();
+      service.reading.last();
       expect(service.currentMoveIndex).toBe(7);
     });
 
     it('should go to start', () => {
-      service.goToEnd();
-      service.goToStart();
+      service.reading.last();
+      service.reading.first();
       expect(service.currentMoveIndex).toBe(-1);
     });
 
@@ -184,14 +184,14 @@ describe('RepertoireViewerService', () => {
     });
 
     it('should return lastMove after navigating', () => {
-      expect(service.lastMove).toBeUndefined();
-      service.goForward(); // e4
-      expect(service.lastMove).toEqual(['e2', 'e4']);
+      expect(service.reading.position().lastMove).toBeUndefined();
+      service.reading.next(); // e4
+      expect(service.reading.position().lastMove).toEqual(['e2', 'e4']);
     });
 
     it('should return currentMoves for selected line', () => {
-      expect(service.currentMoves.length).toBe(8);
-      expect(service.currentMoves[0].san).toBe('e4');
+      expect(service.reading.line().moves.length).toBe(8);
+      expect(service.reading.line().moves[0].san).toBe('e4');
     });
   });
 
@@ -203,12 +203,12 @@ describe('RepertoireViewerService', () => {
 
     it('should return undefined lastMove when no line selected', () => {
       service.loadPgn(SAMPLE_PGN);
-      expect(service.lastMove).toBeUndefined();
+      expect(service.reading.position().lastMove).toBeUndefined();
     });
 
     it('should return empty moves when no line selected', () => {
       service.loadPgn(SAMPLE_PGN);
-      expect(service.currentMoves.length).toBe(0);
+      expect(service.reading.line().moves.length).toBe(0);
     });
   });
 });

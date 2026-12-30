@@ -88,9 +88,10 @@ import { SanPipe } from '../../shared/chess/san.pipe';
     </section>
   `,
   styles: [`
-    :host { display: block; width: 100%; }
+    /* Bekommt das Fenster weniger Höhe als der Inhalt braucht, scrollt es innen und der Rahmen bleibt ganz. */
+    :host { display: flex; flex-direction: column; min-height: 0; width: 100%; }
     .live {
-      display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border-radius: 6px;
+      display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow: hidden auto; padding: 6px 8px; border-radius: 6px;
       border: 1px solid color-mix(in srgb, #42a5f5 45%, transparent);
     }
     .head { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; }
@@ -129,8 +130,10 @@ export class LiveEnginePanelComponent {
   readonly external = input(false);
   /** Mit {@link external}: die Züge (SAN) ab der Stellung auf dem Brett bis zum angeklickten. */
   readonly movesPicked = output<string[]>();
+  /** Nur die beste Linie: am Handy bleiben sonst kaum Züge zu sehen. */
+  readonly compact = input(false);
   /** Feste Zeilenzahl der Linienliste (siehe Template) — so viele, wie die Sitzung rechnet (Vorgabe LIVE_LINES). */
-  readonly slots = computed(() => Array.from({ length: this.session().lineSlots() }, (_, i) => i));
+  readonly slots = computed(() => Array.from({ length: this.compact() ? 1 : this.session().lineSlots() }, (_, i) => i));
 
   /** Zug einer Linie angeklickt: die Linie ab der Stellung auf dem Brett anhängen. */
   pickLine(e: EngineLinePick): void {

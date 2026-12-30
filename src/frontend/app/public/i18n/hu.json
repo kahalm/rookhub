@@ -460,6 +460,18 @@
       "open": "LeagueHub megnyitása"
     }
   },
+  "reading": {
+    "layout": {"title": "Elrendezés", "beside": "Minden a tábla mellett", "below": "Megjegyzés a tábla alatt", "columns": "Három oszlop"},
+    "resize": "Húzással módosítható a magasság (dupla kattintás: alapmagasság)",
+    "commentBeside": "Megjegyzés a tábla mellett",
+    "insteadOf": "{{move}} helyett",
+    "instead": "{{move}} helyett",
+    "variation": "Változat: {{move}}",
+    "backToMain": "vissza a fővonalhoz",
+    "backToVariation": "vissza a változathoz: {{move}}",
+    "backToMove": "vissza a vonal lépéséhez",
+    "hasComment": "megjegyzéssel"
+  },
   "pgnViewer": {
     "tabsLabel": "Nézet a tábla alatt",
     "tabs": {
@@ -1595,6 +1607,9 @@
         "pending": "{{count}} repertoár beolvasása még tart, a megjegyzéseik egyelőre hiányoznak.",
         "pendingOne": "{{count}} repertoár beolvasása még tart, a megjegyzései egyelőre hiányoznak."
       },
+      "tabs": {"moves": "Lépések", "lines": "Vonalak", "train": "Edzés", "options": "Beállítások"},
+      "comments": {
+        "ask": "Megjegyzések az alapálláshoz","title": "Megjegyzések", "loading": "Megjegyzések olvasása …", "failed": "A megjegyzéseket nem sikerült betölteni.", "none": "Ehhez az álláshoz nincs megjegyzés.", "variation": "Mellékváltozat", "otherLines": "és még {{count}}", "lines": "{{count}} vonal", "repertoires": "{{count}} repertoár", "more": "több", "less": "kevesebb", "all": "Mind a(z) {{count}} megjegyzés megjelenítése", "truncated": "Nem minden változatot olvastunk be, mert nagyon sok van.", "pending": "{{count}} repertoár beolvasása még tart, a megjegyzéseik egyelőre hiányoznak.", "pendingOne": "{{count}} repertoár beolvasása még tart, a megjegyzései egyelőre hiányoznak."},
       "boardRow": "Tábla",
       "repertoiresRow": "Repertoárok",
       "writeRow": "Írás ide",

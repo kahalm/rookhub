@@ -29,6 +29,20 @@ describe('SharedGameComponent Layout (UI-Sweep a1)', () => {
   const css = cssOf(SharedGameComponent);
   const base = baseOf(css);
 
+  it('die Live-Leiste schrumpft in der scrollenden Spalte nicht unter ihren Inhalt', () => {
+    const style = document.createElement('style');
+    style.textContent = base;
+    const host = document.createElement('div');
+    host.innerHTML = `<div class="side-section" style="max-height:200px;overflow-y:auto">
+      <div class="live-slot" style="min-height:0"><div style="height:150px"></div></div>
+      <div class="review-slot"><div style="height:300px"></div></div></div>`;
+    document.body.append(style, host);
+    const box = (c: string) => host.querySelector('.' + c)!.getBoundingClientRect();
+    expect(box('live-slot').height).toBe(150);
+    expect(box('review-slot').top).toBeGreaterThanOrEqual(box('live-slot').bottom);
+    host.remove(); style.remove();
+  });
+
   it('a1-rk-shared-kopf-grund: Knopf + Grund in einer schmalen Hülle, der Grund ist keine 100-%-Zeile mehr', () => {
     expect(base).toMatch(/\.analyze-wrap \{ ?display: flex; flex-direction: column; align-items: flex-end;[^}]*max-width: 280px/);
     expect(base).not.toMatch(/\.analyze-no-engine \{[^}]*flex: 1 1 100%/);

@@ -1,8 +1,8 @@
 import { Injectable, signal } from '@angular/core';
 import { readTreeArrowsOn, writeTreeArrowsOn } from '../repertoire-tree-arrows.util';
 import {
-  TreeSort, readCommentsOn, readDatabaseMovesOn, readEngineOn, readEvaluationOn, readResultsOn, readTreeSort, readTrendOn,
-  writeCommentsOn, writeDatabaseMovesOn, writeEngineOn, writeEvaluationOn, writeResultsOn, writeTreeSort, writeTrendOn,
+  TreeSort, readCommentsOn, readDatabaseMovesOn, readEvaluationOn, readResultsOn, readTreeSort, readTrendOn,
+  writeCommentsOn, writeDatabaseMovesOn, writeEvaluationOn, writeResultsOn, writeTreeSort, writeTrendOn,
 } from './merged-tree.util';
 
 /** Was der Gesamtbaum zeigt: Reihenfolge und Schalter, gemerkt wie in `merged-tree.util`. Breit und am Handy dieselben. */
@@ -14,7 +14,6 @@ export class TreeDisplayService {
   readonly resultsOn = signal(readResultsOn());
   readonly trendOn = signal(readTrendOn());
   readonly evaluationOn = signal(readEvaluationOn());
-  readonly engineOn = signal(readEngineOn());
   /** Kasten „Kommentare“ neben dem Brett (nur breit). */
   readonly commentsOn = signal(readCommentsOn());
   readonly sort = signal<TreeSort>(readTreeSort());
@@ -28,7 +27,6 @@ export class TreeDisplayService {
     this.evaluationOn.update(on => !on); writeEvaluationOn(this.evaluationOn());
     if (!this.evaluationOn() && this.sort() === 'evaluation') this.setSort('lines');
   }
-  toggleEngine(): void { this.engineOn.update(on => !on); writeEngineOn(this.engineOn()); }
   toggleComments(): void { this.commentsOn.update(on => !on); writeCommentsOn(this.commentsOn()); }
   /** „Bewertung“ schaltet die Bewertungen mit ein. */
   setSort(sort: TreeSort): void {

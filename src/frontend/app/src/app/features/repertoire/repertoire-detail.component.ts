@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, DoCheck, HostListener, OnDestroy, OnInit, ChangeDetectionStrategy, inject, viewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, ChangeDetectionStrategy, inject, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { RepertoireService } from '../../core/repertoire.service';
@@ -23,7 +23,7 @@ import { TreePopularityService } from './tree-popularity.service';
 import { Subscription, map, switchMap, timer } from 'rxjs';
 import { ParsedGame } from '../../shared/pgn-viewer/pgn-parser';
 import { TrainColor, chapterColorsOf, readChapterColorOverrides, readRepertoireColor, setChapterColorOverride, storeRepertoireColor } from '../../shared/repertoire/repertoire-color.util';
-import { RepertoireViewerService, RepertoireLine } from './repertoire-viewer.service';
+import { RepertoireLine, RepertoireViewerService, linePlayers } from './repertoire-viewer.service';
 import { parsedGameToPgn } from './repertoire-line-pgn.util';
 import { ShareLineDialogComponent } from './share-line-dialog.component';
 import { CreateSubsetDialogComponent, CreateSubsetDialogData, CreateSubsetDialogResult } from './create-subset-dialog.component';
@@ -38,6 +38,10 @@ import { loadErrorKind } from '../../shared/load-error/load-error-cause';
 import { downloadBlob } from '../../shared/download.util';
 import { pgnFileName, repertoireDownloadPgn } from '../../shared/pgn-export.util';
 import { isBoardHotkey } from '../../shared/keyboard.util';
+import { ReadingViewComponent } from '../../shared/reading/reading-view.component';
+import { ReadingEngineDirective } from '../games/reading-engine.directive';
+import { formatResult } from '../../shared/format/result';
+import { splitLineComment } from './reading-comment.util';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { turnColorOf } from '../../shared/pgn-viewer/board-moves.util';
 import { RepertoireShareButtonComponent } from './share/repertoire-share-button.component';
@@ -59,7 +63,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
     CommonModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatButtonToggleModule,
     TranslatePipe, SanPipe, LoadingSpinnerComponent, LoadErrorComponent, ChessBoardComponent,
     RepertoireLinesComponent, RepertoireTreeComponent, RepertoireEditComponent, RepertoireHolesComponent,
-    RepertoireShareButtonComponent, UserVideosPanelComponent,
+    RepertoireShareButtonComponent, UserVideosPanelComponent, ReadingEngineDirective, ReadingViewComponent,
   ],
   // Komponenten-bezogen (nicht providedIn:'root') — jede Instanz hat ihren eigenen
   // Viewer-/Tree-Zustand; per DI statt `new` für Testbarkeit.
@@ -100,7 +104,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
             </button>
           </div>
         }
-        <div class="detail-header">
+        <div class="detail-header" [class.reading-hide]="reading">
           <div class="title-wrap">
             <!-- Zurück zur Repertoire-Liste (Nutzerwunsch 29.11.: Linie → „Alle Linien“ → Liste aller Repertoires).
                  Feste Route statt history.back — trägt auch nach Direktaufruf/Deep-Link (?line=…). -->
@@ -190,8 +194,19 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
         } @else {
           <!-- a1-rk-holes-handy-brett-vor-werkzeug: im Lochfinder ohne gewähltes Loch zeigt das Brett nur die
                Grundstellung — am Handy steht dann das Werkzeug zuerst (.holes-idle, CSS unter 900 px). -->
-          <div class="viewer-layout" [class.holes-idle]="mode === 'holes' && !holeView" [class.viewer-layout--tree]="mode === 'tree'">
-            <div class="board-section">
+          @if (reading) {
+            <div class="line-head">
+              <button mat-button type="button" class="all-lines" (click)="showAllLines()">
+                <mat-icon>arrow_back</mat-icon> {{ 'repertoire.lines.allLines' | translate }}
+              </button>
+              <span class="line-title">{{ (lineTitle | san:'text') || ('repertoire.lines.lineN' | translate:{ n: viewerService.selectedLineIndex + 1 }) }}</span>
+              <span class="line-result">{{ formatResult(viewerService.lines[viewerService.selectedLineIndex].result) }}</span>
+            </div>
+            <app-reading-view appReadingEngine [cursor]="viewerService.reading" [flipped]="boardFlipped" [split]="splitComment" />
+          }
+          <!-- Beim Lesen nur ausgeblendet: „Alle Linien“ kommt auf dieselben offenen Kapitel zurück. -->
+          <div class="viewer-layout" [class.off]="reading" [class.holes-idle]="mode === 'holes' && !holeView" [class.viewer-layout--tree]="mode === 'tree'">
+            @if (!reading) {<div class="board-section">
               <app-chess-board
                 [fen]="boardFen"
                 [lastMove]="boardLastMove"
@@ -242,37 +257,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
                   <div class="filter-count">{{ (visibleLines.length === 1 ? 'repertoire.positionFilter.matchesOne' : 'repertoire.positionFilter.matches') | translate:{ count: visibleLines.length } }}</div>
                 }
               }
-              @if (mode === 'lines' && viewerService.selectedLineIndex >= 0) {
-                <div class="nav-buttons">
-                  <button mat-icon-button (click)="viewerService.goToStart()" [disabled]="viewerService.currentMoveIndex < 0"
-                          [appIconLabel]="'pgnViewer.nav.first' | translate">
-                    <mat-icon>skip_previous</mat-icon>
-                  </button>
-                  <button mat-icon-button (click)="viewerService.goBack()" [disabled]="viewerService.currentMoveIndex < 0"
-                          [appIconLabel]="'pgnViewer.nav.previous' | translate">
-                    <mat-icon>navigate_before</mat-icon>
-                  </button>
-                  <button mat-icon-button (click)="viewerService.goForward()"
-                          [disabled]="!viewerService.selectedGame || viewerService.currentMoveIndex >= viewerService.selectedGame.moves.length - 1"
-                          [appIconLabel]="'pgnViewer.nav.next' | translate">
-                    <mat-icon>navigate_next</mat-icon>
-                  </button>
-                  <button mat-icon-button (click)="viewerService.goToEnd()"
-                          [disabled]="!viewerService.selectedGame || viewerService.currentMoveIndex >= viewerService.selectedGame.moves.length - 1"
-                          [appIconLabel]="'pgnViewer.nav.last' | translate">
-                    <mat-icon>skip_next</mat-icon>
-                  </button>
-                </div>
-                @if (commentPreview) {
-                  <div class="cmt-variation-bar">
-                    <span>{{ 'book.variation.previewing' | translate }}</span>
-                    <button mat-stroked-button type="button" (click)="exitCommentPreview()">
-                      <mat-icon>undo</mat-icon> {{ 'common.back' | translate }}
-                    </button>
-                  </div>
-                }
-              }
-            </div>
+            </div>}
             <!-- UI-Sweep z1 (z1-rk-rep-brett-gross): die Linienliste ist nur so hoch wie ihr Inhalt (scrollt erst ab
                  Fensterhöhe); Zugansicht, Baum und Lochfinder behalten die feste Höhe (sie scrollen innen).
                  a1-rk-holes-karte-leer-hoch: der Lochfinder vor der ersten Suche ebenfalls nur so hoch wie sein Inhalt. -->
@@ -281,22 +266,13 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
                 <app-repertoire-lines
                   [lines]="visibleLines"
                   [filtered]="filterStack.length > 0"
-                  [selectedIndex]="viewerService.selectedLineIndex"
-                  [moves]="viewerService.currentMoves"
-                  [currentMoveIndex]="viewerService.currentMoveIndex"
-                  [comments]="viewerService.currentComments"
-                  [variations]="viewerService.currentVariations"
-                  [variationPreviewActive]="!!commentPreview"
                   [repertoireId]="id"
                   [offline]="offline"
                   (lineSelected)="onLineSelected($event)"
-                  (lineDeselected)="showAllLines()"
-                  (moveClicked)="viewerService.goToMove($event)"
                   (shareLine)="onShareLine($event)"
                   (shareChapter)="onShareChapter($event)"
                   (downloadLine)="onDownloadLine($event)"
                   (createSubset)="onCreateSubset($event)"
-                  (commentMovePreview)="onCommentMovePreview($event)"
                   (chapterColorChanged)="refreshChapterColors()" />
               } @else if (mode === 'holes') {
                 <app-repertoire-holes
@@ -320,7 +296,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
             </div>
           </div>
         }
-        @if (!offline) { <app-user-videos-panel kind="repertoire" [refId]="id" /> }
+        @if (!offline) { <app-user-videos-panel [class.reading-hide]="reading" kind="repertoire" [refId]="id" /> }
       </div>
     }
   `,
@@ -356,6 +332,17 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
       gap: 1rem;
       align-items: flex-start;
     }
+    .viewer-layout.off { display: none; }
+    /* Beim Lesen einer Linie gehört das Fenster Brett und Text; „Alle Linien“ bringt den Kopf zurück. */
+    .detail-header.reading-hide { display: none; }
+    @media (max-width: 2399.98px) { .detail-container:has(app-reading-view.columns) { max-width: min(var(--page-max-width-columns), 96vw); } }
+    :host { --reading-around: 300px; }
+    :host-context(.app-fullscreen) { --reading-around: 210px; }
+    app-reading-view { --reading-board: clamp(400px, calc(100vh - var(--reading-around)), 640px); }
+    .line-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .all-lines { flex: none; }
+    .line-title { flex: 1; min-width: 0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .line-result { color: var(--rh-accent); font-weight: 600; }
     .board-section {
       width: var(--board-size);
       flex-shrink: 0;
@@ -367,11 +354,6 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
     .board-section app-chess-board {
       display: block;
       width: var(--board-size);
-    }
-    .nav-buttons { display: flex; gap: 4px; }
-    .cmt-variation-bar {
-      display: flex; align-items: center; gap: 8px; margin-top: 6px;
-      font-size: 0.85em; color: color-mix(in srgb, var(--rh-ink) 70%, transparent);
     }
     /* Im Brett-Vollbild links oben im schwarzen Balken, Gegenstück zum Vollbild-Knopf rechts oben (fixed löst gegen das
        Vollbild-Element auf); 44-px-Tippziel. */
@@ -416,6 +398,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
 
     @media (max-width: 899.98px) {
       .detail-header { flex-wrap: wrap; }
+      app-reading-view { --reading-board: min(640px, max(300px, calc(100vh - 400px))); }
       /* Moduswahl (und in Baum/Lochfinder der Abfragen-Knopf) rechtsbündig in EINER Zeile — in allen Modi an derselben
          Stelle und gleich hoch (v1-rk-repertoire-abfragen-knopf-wandert, Nachrunde). */
       .header-actions { flex-wrap: nowrap; margin-left: auto; }
@@ -448,6 +431,11 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
       .viewer-layout--tree .board-section { width: min(56%, calc(100vh - 300px)); max-width: none; flex-shrink: 0; }
       .viewer-layout--tree .side-panel { flex: 1 1 0; width: auto; min-width: 0; height: max(400px, calc(100vh - 300px)); }
     }
+    /* Leseansicht am Handy randlos wie die geteilte Linie (PHONE_QUERY). */
+    @media (max-width: 768px) and (min-height: 560px) {
+      .detail-container:has(> app-reading-view) { padding: 0; }
+      .line-head { margin: 0; padding: 0 12px 0 0; }
+    }
     /* Niedrige Fenster (DESIGN 4.6, d4-rk-repertoire-brett-winzig): Brett ≈ Fensterhöhe − 300 px (Boox 480 × 640 →
        340 px), der Baum beginnt darunter; nie unter 300 px. */
     @media (max-width: 768px) and (max-height: 720px) {
@@ -467,6 +455,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
     @media (min-width: 2400px) {
       .detail-container { max-width: min(var(--page-max-width-wide, 1880px), 96vw); }
       .viewer-layout { --board-size: clamp(400px, calc(100vh - 300px), 1040px); }
+      app-reading-view { --reading-board: clamp(400px, calc(100vh - var(--reading-around)), 1040px); }
       .side-panel { min-width: 480px; }
     }
     /* Abfragen ist am Handy ein Symbolknopf; der Name steht im aria-label. */
@@ -482,7 +471,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
     @media (max-width: 379.98px) { .header-actions { gap: 4px; } }
   `]
 })
-export class RepertoireDetailComponent implements OnInit, DoCheck, OnDestroy {
+export class RepertoireDetailComponent implements OnInit, OnDestroy {
   repertoire: RepertoireDetail | null = null;
   loading = true;
   /** Fehler beim Laden des Repertoires (F1-005): `app-load-error` statt leerer Seite. */
@@ -531,32 +520,13 @@ export class RepertoireDetailComponent implements OnInit, DoCheck, OnDestroy {
     return this.mode === 'lines' && this.viewerService.selectedLineIndex < 0 && this.filterRootFen != null;
   }
 
-  /** Brett-Vorschau eines angeklickten Kommentar-Zugs; gilt nur für die Linie + Stellung, in der geklickt wurde. */
-  commentPreview: {
-    fen: string; lastMove: [string, string]; line: number; move: number; arrows: BoardArrow[];
-  } | null = null;
-
-  onCommentMovePreview(seg: { fen?: string; from?: string; to?: string; arrows?: BoardArrow[] }): void {
-    if (!seg.fen || !seg.from || !seg.to) return;
-    this.commentPreview = {
-      fen: seg.fen, lastMove: [seg.from, seg.to], arrows: seg.arrows ?? [],
-      line: this.viewerService.selectedLineIndex, move: this.viewerService.currentMoveIndex,
-    };
-  }
-
-  exitCommentPreview(): void { this.commentPreview = null; }
-
-  /** Jeder Stellungs- oder Linienwechsel beendet die Vorschau (auch über Pfeiltasten/Zugliste). */
-  ngDoCheck(): void {
-    const p = this.commentPreview;
-    if (p && (this.mode !== 'lines' || p.line !== this.viewerService.selectedLineIndex
-      || p.move !== this.viewerService.currentMoveIndex)) {
-      this.commentPreview = null;
-    }
-  }
+  /** Eine Linie ist offen: die Leseansicht ersetzt Brett und Liste. */
+  get reading(): boolean { return this.mode === 'lines' && this.viewerService.selectedLineIndex >= 0; }
+  readonly splitComment = splitLineComment;
+  protected readonly formatResult = formatResult;
+  get lineTitle(): string { return linePlayers(this.viewerService.lines[this.viewerService.selectedLineIndex]); }
 
   get boardFen(): string {
-    if (this.commentPreview) return this.commentPreview.fen;
     if (this.mode === 'holes') return this.holeView?.fen ?? START_FEN;
     if (this.mode !== 'lines') return this.treeService.currentFen;
     if (this.viewerService.selectedLineIndex >= 0) return this.viewerService.currentFen;
@@ -565,10 +535,8 @@ export class RepertoireDetailComponent implements OnInit, DoCheck, OnDestroy {
   }
 
   get boardLastMove(): [string, string] | undefined {
-    if (this.commentPreview) return this.commentPreview.lastMove;
     if (this.mode === 'holes') return this.holeView?.lastMove;
     if (this.mode !== 'lines') return this.treeService.lastMove;
-    if (this.viewerService.selectedLineIndex >= 0) return this.viewerService.lastMove;
     return this.filterStack.length ? this.filterStack[this.filterStack.length - 1].lastMove : undefined;
   }
 
@@ -600,7 +568,7 @@ export class RepertoireDetailComponent implements OnInit, DoCheck, OnDestroy {
 
   /** Panel so hoch wie sein Inhalt: Linienliste ohne gewählte Linie, Lochfinder vor der ersten Suche. */
   get sidePanelFits(): boolean {
-    return (this.mode === 'lines' && this.viewerService.selectedLineIndex < 0)
+    return this.mode === 'lines'
       || (this.mode === 'holes' && !this.holesSearchActive);
   }
 
@@ -635,14 +603,10 @@ export class RepertoireDetailComponent implements OnInit, DoCheck, OnDestroy {
 
   /** Pfeile fürs Brett — dieselbe Liste, solange sich nichts ändert (das Brett zeichnet sonst bei jedem Prüflauf neu). */
   get boardArrows(): BoardArrow[] {
-    // Linienansicht (1.051.1): die `[%cal]`-Pfeile der Stellung — der angeklickten Variante bzw. des Hauptzugs.
     const want = this.mode === 'tree' && (this.treeArrowsOn || this.boardFullscreen)
       ? treeArrows(this.treeService.children.map(c => ({ san: c.san, from: c.node.from, to: c.node.to, count: c.count })),
           this.offline ? null : this.treePopularity(), turnColorOf(this.treeService.currentFen) === (this.boardFlipped ? 'black' : 'white'))
-      : this.mode === 'lines'
-        ? (this.commentPreview ? this.commentPreview.arrows
-          : this.viewerService.selectedLineIndex >= 0 ? this.viewerService.currentShapes : [])
-        : [];
+      : [];
     if (!sameArrows(want, this.arrowsCache)) this.arrowsCache = want;
     return this.arrowsCache;
   }
@@ -930,16 +894,11 @@ export class RepertoireDetailComponent implements OnInit, DoCheck, OnDestroy {
     if (!isBoardHotkey(event)) return;
     const id = shortcutOf(event);
     if (!id || !this.shortcuts().includes(id)) return;
-    event.preventDefault();
-    if (this.mode === 'tree') this.treeBack();
-    else if (id === 'previous') this.viewerService.goBack();
-    else if (id === 'next') this.viewerService.goForward();
-    else if (id === 'first') this.viewerService.goToStart();
-    else this.viewerService.goToEnd();
+    if (this.mode === 'tree') { event.preventDefault(); this.treeBack(); }   // in der Linienansicht blättert die Leseansicht selbst
   }
 
   shortcuts(): ShortcutId[] {
-    return available([this.mode === 'tree', 'previous'], [this.mode === 'lines' && this.viewerService.selectedLineIndex >= 0, 'previous', 'next', 'first', 'last']);
+    return available([this.mode === 'tree', 'previous'], [!!this.reading, 'previous', 'next', 'first', 'last']);
   }
 
   ngOnDestroy(): void { this.cancelLoad(); }
