@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.237.0', date: '2026-12-30', changes: [
+      {
+        en: '“Tree” on a repertoire page now opens the repertoire tree with only this repertoire selected. That adds statistics with a result bar, comments on the position, evaluation, engine and “Train from here”. Further repertoires can be added there, and your usual selection stays untouched.',
+        de: '„Baum“ auf der Repertoire-Seite öffnet jetzt den Gesamtbaum, in dem nur dieses Repertoire gewählt ist. Damit gibt es dort auch Statistik mit Ergebnisbalken, Kommentare zur Stellung, Bewertung, Engine und „Ab hier trainieren“. Weitere Repertoires lassen sich dazunehmen, die gewohnte Auswahl bleibt unberührt.',
+      },
+    ],
+  },
+  {
     version: '1.236.0', date: '2026-12-30', changes: [
       {
         en: 'New reading view for repertoire lines, shared lines and master games: the comment on the current move stays next to the board, and variations open up and can be played through like a small game of their own. The engine is available there too.',
