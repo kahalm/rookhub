@@ -41,6 +41,7 @@
 | `/courses` | CourseListComponent | `authGuard` + `menuGuard('courses')` (`course-access.guard.ts` gibt es nicht mehr, Codereview F1-017; was lesbar ist, entscheidet die API) |
 | `/courses/:bookId` | CourseDetailComponent (Detailseite: Metadaten + Kapitel-Verwaltung, Stellungen per Memo einfügen) | `authGuard` + `menuGuard('courses')` |
 | `/courses/:bookId/flashcards` | FlashcardsComponent (Lern-/Druckansicht: AUSGANGSSTELLUNG vorn [Aufgabe], Lösung+Abschlusstext hinten; `?lines=<ids>`/`?chapter=`; MUSS vor der `:mode`-Route stehen) | `authGuard` + `menuGuard('courses')` |
+| `/repertoires/:id/plans` | RepertoirePlansComponent („Pläne“: Kapitel wählen, Züge je Figur, Merkregeln; `?chapter=<Name>&view=pieces`; siehe `docs/api/plaene.md`) | `authGuard` + `menuGuard('repertoires')` |
 | `/repertoires/:id/flashcards` | FlashcardsComponent (UMGEKEHRT: Endstellung+[%cal]-Pfeile vorn, Linie+Abschlusstext hinten; `?lines=<lineKeys>`) | `authGuard` |
 | `/courses/:bookId/calc` | CalculationComponent (Kalkulations-Modus; MUSS vor der `:mode`-Route stehen) | `coursePlayGuard` |
 | `/courses/:bookId/:mode` | BookPuzzleComponent (Kursmodus) | `coursePlayGuard` |

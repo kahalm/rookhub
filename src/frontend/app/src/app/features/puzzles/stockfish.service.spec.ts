@@ -58,6 +58,18 @@ describe('StockfishService crash recovery', () => {
     expect((await sf.getBestMove(black, 8)).score).toEqual({ mate: -2 });
   });
 
+  it('evaluate: Weiß-Sicht mit erreichter Tiefe, Schranken zählen nicht, die Rechenzeit geht an den Kern', async () => {
+    const sf = new TestSf();
+    const black = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
+    const search = sf.evaluate(black, 20, 60_000);
+    await tick();
+    expect(sf.last.posted.at(-1)).toBe('go depth 20 movetime 60000');
+    sf.last.emit('info depth 17 seldepth 20 multipv 1 score cp -34 nodes 1 pv e7e5');
+    sf.last.emit('info depth 18 seldepth 20 multipv 1 score cp 900 lowerbound nodes 1 pv e7e5');
+    sf.last.emit('bestmove e7e5');
+    expect(await search).toEqual({ cp: 34, depth: 17 });
+  });
+
   it('re-initializes with a fresh worker after a crash', async () => {
     const sf = new TestSf();
     await sf.init();

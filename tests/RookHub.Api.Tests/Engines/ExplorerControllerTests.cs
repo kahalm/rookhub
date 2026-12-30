@@ -119,6 +119,23 @@ public class ExplorerControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task Position_Recent_HasItsOwnCap_AndNeverAnswers429()
+    {
+        var quota = new ExplorerOnlineQuota(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Explorer:OnlinePerAccountPerMinute"] = "1", ["Explorer:TrendPerAccountPerMinute"] = "1",
+        }).Build());
+        var c = Controller(quota);
+        async Task<string> Trend() => Assert.IsType<ExplorerPositionResultDto>(Assert.IsType<OkObjectResult>(
+            (await c.Position(Start, null, "lichess", "1800", "blitz", CancellationToken.None, recent: true)).Result).Value).Status;
+
+        Assert.Equal("tokenMissing", await Trend());   // kam bis zum Dienst
+        Assert.Equal("rateLimited", await Trend());
+        Assert.Equal(200, c.HttpContext.Response.StatusCode);
+        Assert.IsType<OkObjectResult>((await c.Position(Start, null, "lichess", "1800", "blitz", CancellationToken.None)).Result);   // unberührt
+    }
+
+    [Fact]
     public void Quota_LocalSourceIsNeverCapped_AndAccountsAreSeparate()
     {
         var quota = Quota(1);

@@ -77,6 +77,17 @@ public class RepertoireController : BaseApiController
         return Ok(await tree.GetAsync(GetUserId(), dto, ct));
     }
 
+    /// <summary>Gesamtbaum: die Kommentare der gewählten Repertoires einer Farbe zu dieser Stellung, mit Herkunft. Liest das PGN der
+    /// gefundenen Linien (Zeitbudget im Dienst) — daher Rate-Limit je Konto. Literale Route MUSS vor `{id}` stehen.</summary>
+    [HttpPost("position-comments")]
+    [EnableRateLimiting(RateLimitPartitions.RepertoireScanPolicy)]
+    public async Task<ActionResult<PositionCommentsResultDto>> PositionComments([FromBody] PositionCommentsRequestDto dto,
+        [FromServices] PositionCommentService comments, CancellationToken ct)
+    {
+        if (dto == null || string.IsNullOrWhiteSpace(dto.Fen)) return FenRequired();
+        return Ok(await comments.GetAsync(GetUserId(), dto, ct));
+    }
+
     /// <summary>Baummodus derselben Suche: wie geht das Repertoire ab dieser Stellung weiter?
     /// Liefert je Repertoire einen über alle Linien UND Varianten zusammengeführten Zugbaum.
     /// Rechnet je Anfrage über alle Linien (Zeitbudget im Dienst) — daher Rate-Limit je Konto.

@@ -56,6 +56,34 @@ public class RepertoireScanLimitTests : IDisposable
             method.GetCustomAttribute<EnableRateLimitingAttribute>()?.PolicyName);
     }
 
+    /// <summary>Jeder lesende Endpunkt der Seite „Pläne“ liest die ganze PGN; Speichern und Lösen bleiben draußen, damit eine
+    /// volle Schlange nie eine Änderung verwirft.</summary>
+    [Fact]
+    public void PlansEndpoints_ReadersUseTheirOwnPolicy_WritersDoNot()
+    {
+        var actions = typeof(RepertoirePlansController).GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
+        Assert.Equal(["Chapter", "Chapters", "Compare", "Rule", "Rules"], actions
+            .Where(m => m.GetCustomAttribute<EnableRateLimitingAttribute>()?.PolicyName == RateLimitPartitions.RepertoirePlansPolicy)
+            .Select(m => m.Name).Order());
+        Assert.Contains($@"AddPolicy(""{RateLimitPartitions.RepertoirePlansPolicy}"", ctx => RookHub.Api.Services.RateLimitPartitions.RepertoirePlans(ctx, permitScale))", StartupSource.All());
+    }
+
+    /// <summary>Kapitel wechseln, bevor das vorige fertig ist: je Kapitel zwei bis drei Anfragen, keine davon darf scheitern.</summary>
+    [Fact]
+    public async Task RepertoirePlans_QuickChapterChanges_StayBelowTheLimit()
+    {
+        using var limiter = PartitionedRateLimiter.Create<HttpContext, string>(c => RateLimitPartitions.RepertoirePlans(c, 1));
+        var waiting = Enumerable.Range(0, 8).Select(_ => limiter.AcquireAsync(Context(42)).AsTask()).ToList();
+        Assert.Equal(2, waiting.Count(t => t.IsCompleted));   // höchstens zwei rechnen zugleich
+        while (waiting.Count > 0)
+        {
+            var done = await Task.WhenAny(waiting).WaitAsync(TimeSpan.FromSeconds(5));
+            waiting.Remove(done);
+            using var lease = await done;
+            Assert.True(lease.IsAcquired);
+        }
+    }
+
     /// <summary>Bewusst ohne eigene Policy: sie liest den gecachten Index, und das Panel lädt bei jedem Schritt durch
     /// eine Partie neu — ein enges Fenster zeigte beim Durchklicken Fehler.</summary>
     [Fact]
