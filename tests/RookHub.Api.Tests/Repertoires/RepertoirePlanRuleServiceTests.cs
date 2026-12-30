@@ -231,4 +231,77 @@ public class RepertoirePlanRuleServiceTests : IDisposable
         await Bad(new SavePlanRuleRequest("Läufer", "x|1", Text: "Satz", Positions: ["8/8/8/8/8/8/8/8"]));
         Assert.Empty(_db.RepertoirePlanRules);
     }
+
+    /// <summary>„Läufer“ heißt in der PGN jetzt „Läufer neu“.</summary>
+    private async Task RenameAsync(Repertoire rep)
+    {
+        var file = rep.Files.First();
+        file.PgnContent = file.PgnContent.Replace("[Black \"Läufer\"]", "[Black \"Läufer neu\"]");
+        await _db.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task RenamedChapter_ItsRulesAreListedAsOrphans_AndMoveKeepsEverything()
+    {
+        var (user, rep) = await SetupAsync();
+        var kept = await _service.SaveAsync(user, rep.Id, new SavePlanRuleRequest("Läufer", Key, Text: "mein Satz", Note: "n"), default);
+        await _service.SaveAsync(user, rep.Id, new SavePlanRuleRequest("Läufer", "x|1", Text: "eigene"), default);
+        var plans = new RepertoirePlanService(_db);
+        Assert.Empty((await plans.ChaptersAsync(user, rep.Id, default)).Orphans);
+        await RenameAsync(rep);
+        Assert.Equal([new PlanOrphanDto("Läufer", 2)], (await plans.ChaptersAsync(user, rep.Id, default)).Orphans);
+
+        Assert.Empty(await _service.MoveAsync(user, rep.Id, new MovePlanRulesRequest("Läufer", "Läufer neu"), default));
+
+        var rules = await _service.ListAsync(user, rep.Id, "Läufer neu", default);
+        Assert.Equal(["mein Satz", "eigene"], rules.Select(r => r.Text));
+        Assert.Equal((kept.Id, "n", 3), (rules[0].Id, rules[0].Note, rules[0].Rule!.Hits));
+    }
+
+    [Fact]
+    public async Task MoveAsync_SameRuleInBothChapters_BecomesOne_WithoutLosingOwnWords()
+    {
+        var (user, rep) = await SetupAsync();
+        await _service.SaveAsync(user, rep.Id, new SavePlanRuleRequest("Läufer", Key, Text: "alter Satz", Note: "alte Notiz"), default);
+        await RenameAsync(rep);
+        var there = await _service.SaveAsync(user, rep.Id, new SavePlanRuleRequest("Läufer neu", Key, Dismissed: true, Text: "neuer Satz", Note: "neue Notiz"), default);
+
+        await _service.MoveAsync(user, rep.Id, new MovePlanRulesRequest("Läufer", "Läufer neu"), default);
+
+        var row = Assert.Single(await _db.RepertoirePlanRules.ToListAsync());
+        Assert.Equal((there.Id, false, "neuer Satz", "neue Notiz\nalter Satz\nalte Notiz"), (row.Id, row.Dismissed, row.Text, row.Note));
+    }
+
+    [Fact]
+    public async Task MoveAsync_NoteWouldBecomeTooLong_LeavesBothAsTheyAre()
+    {
+        var (user, rep) = await SetupAsync();
+        await _service.SaveAsync(user, rep.Id, new SavePlanRuleRequest("Läufer", Key, Note: new string('a', RepertoirePlanRule.MaxNote)), default);
+        await RenameAsync(rep);
+        await _service.SaveAsync(user, rep.Id, new SavePlanRuleRequest("Läufer neu", Key, Note: "b"), default);
+
+        var left = await _service.MoveAsync(user, rep.Id, new MovePlanRulesRequest("Läufer", "Läufer neu"), default);
+
+        Assert.Equal([new PlanOrphanDto("Läufer", 1)], left);
+        Assert.Equal(["Läufer", "Läufer neu"], (await _db.RepertoirePlanRules.ToListAsync()).Select(r => r.Chapter).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task MoveAndDeleteOrphans_OnlyFromAChapterThatIsGone_AndOnlyTheOwnRows()
+    {
+        var (user, rep) = await SetupAsync();
+        var other = await CreateUserAsync("b");
+        await _service.SaveAsync(user, rep.Id, new SavePlanRuleRequest("Läufer", Key), default);
+        _db.RepertoirePlanRules.Add(new RepertoirePlanRule { UserId = other, RepertoireId = rep.Id, Chapter = "Läufer", RuleKey = Key });
+        await _db.SaveChangesAsync();
+        await Assert.ThrowsAsync<DomainValidationException>(() => _service.MoveAsync(user, rep.Id, new MovePlanRulesRequest("Läufer", "Paar"), default));
+        await Assert.ThrowsAsync<DomainValidationException>(() => _service.DeleteOrphansAsync(user, rep.Id, "Läufer", default));
+        await RenameAsync(rep);
+        await Assert.ThrowsAsync<NotFoundException>(() => _service.MoveAsync(user, rep.Id, new MovePlanRulesRequest("Läufer", "gibt es nicht"), default));
+        await Assert.ThrowsAsync<NotFoundException>(() => _service.DeleteOrphansAsync(other, rep.Id, "Läufer", default));
+
+        Assert.Empty(await _service.DeleteOrphansAsync(user, rep.Id, "Läufer", default));
+
+        Assert.Equal(other, Assert.Single(await _db.RepertoirePlanRules.ToListAsync()).UserId);
+    }
 }

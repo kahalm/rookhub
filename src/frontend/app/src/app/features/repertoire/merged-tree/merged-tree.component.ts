@@ -519,7 +519,8 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     effect(() => {
       const target = this.writeTarget(), color = this.scope()?.color;
       if (!target || !color || this.stale() || !this.lastMoveInTree()?.ownFile) return;
-      const sans = this.steps().map(s => s.san);
+      const scope = this.scope()!, steps = this.steps(), sans = steps.map(s => s.san);
+      if (steps.every((_, i) => this.cache.has(requestKey(steps[i - 1]?.fen ?? START_FEN, scope)))) return;   // die Listen kennen die Zeichen schon
       untracked(() => this.moveNotes.loadSaved(target.id, color, sans));
     });
     let wasOpen = false;

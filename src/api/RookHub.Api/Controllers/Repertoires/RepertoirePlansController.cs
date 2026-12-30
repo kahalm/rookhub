@@ -59,4 +59,14 @@ public class RepertoirePlansController(RepertoirePlanService plans, RepertoirePl
         await rules.DeleteAsync(GetUserId(), id, ruleId, ct);
         return NoContent();
     }
+
+    /// <summary>Merkregeln eines Kapitels, das es nicht mehr gibt, in ein vorhandenes übernehmen. Antwort: was noch ohne Kapitel ist.</summary>
+    [HttpPost("rules/move")]
+    public async Task<ActionResult<List<PlanOrphanDto>>> Move(int id, [FromBody] MovePlanRulesRequest request, CancellationToken ct)
+        => Ok(await rules.MoveAsync(GetUserId(), id, request, ct));
+
+    /// <summary>Alle Merkregeln eines Kapitels löschen, das es nicht mehr gibt (sonst 400). Antwort: was noch ohne Kapitel ist.</summary>
+    [HttpDelete("rules")]
+    public async Task<ActionResult<List<PlanOrphanDto>>> DeleteOrphans(int id, [FromQuery] string? chapter, CancellationToken ct)
+        => Ok(await rules.DeleteOrphansAsync(GetUserId(), id, chapter, ct));
 }

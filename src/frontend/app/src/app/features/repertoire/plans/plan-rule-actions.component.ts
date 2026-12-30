@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { TranslatePipe } from '@ngx-translate/core';
+import { PlanOwnDrafts, suggestionDraft } from './plan-own-drafts.store';
 import { PlanRuleComponent } from './plan-rule.component';
 import { PlanSavedStore } from './plan-saved.store';
 import { PLAN_TEXT_MAX } from './plans.models';
@@ -26,21 +27,21 @@ import { PLAN_TEXT_MAX } from './plans.models';
         <button mat-button type="button" class="keep" [disabled]="saved.locked(ruleKey())" (click)="saved.keep(ruleKey())">
           <mat-icon>bookmark_add</mat-icon>{{ 'plans.saved.keep' | translate }}
         </button>
-        <button mat-button type="button" class="reword" [attr.aria-expanded]="editing()" (click)="edit()">
+        <button mat-button type="button" class="reword" [attr.aria-expanded]="draft() !== null" (click)="edit()">
           <mat-icon>edit</mat-icon>{{ 'plans.saved.reword' | translate }}
         </button>
         <button mat-button type="button" class="dismiss" [disabled]="saved.locked(ruleKey())" (click)="saved.dismiss(ruleKey())">
           <mat-icon>close</mat-icon>{{ 'plans.saved.dismiss' | translate }}
         </button>
-        @if (editing()) {
+        @if (draft(); as d) {
           <form class="edit" (ngSubmit)="save()">
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
               <mat-label>{{ 'plans.saved.text' | translate }}</mat-label>
-              <textarea matInput name="text" rows="2" [(ngModel)]="text" [maxlength]="textMax"></textarea>
+              <textarea matInput name="text" rows="2" [ngModel]="d.text" (ngModelChange)="type($event)" [maxlength]="textMax"></textarea>
             </mat-form-field>
             <div>
               <button mat-flat-button color="primary" type="submit" [disabled]="saved.locked(ruleKey())">{{ 'plans.saved.keep' | translate }}</button>
-              <button mat-button type="button" (click)="editing.set(false)">{{ 'common.cancel' | translate }}</button>
+              <button mat-button type="button" (click)="close()">{{ 'common.cancel' | translate }}</button>
             </div>
           </form>
         }
@@ -59,22 +60,30 @@ import { PLAN_TEXT_MAX } from './plans.models';
 export class PlanRuleActionsComponent {
   /** Kennung der Regel. */
   readonly ruleKey = input.required<string>();
+  /** Kapitel, zu dem die Regel gehört. */
+  readonly chapter = input.required<string>();
   protected readonly saved = inject(PlanSavedStore, { optional: true });
   private readonly rule = inject(PlanRuleComponent, { optional: true });
+  private readonly drafts = inject(PlanOwnDrafts, { optional: true });
 
   readonly textMax = PLAN_TEXT_MAX;
-  readonly editing = signal(false);
-  text = '';
+  private readonly group = computed(() => this.rule?.rule().group ?? this.ruleKey());
+  /** Der angefangene Satz; er übersteht den Wechsel der Ansicht. */
+  readonly draft = computed(() => this.drafts?.get(this.chapter(), suggestionDraft(this.group())) ?? null);
 
-  /** Öffnet das Feld mit dem Satz, wie er gerade dasteht. */
+  /** Öffnet das Feld mit dem Satz, wie er gerade dasteht, oder schließt es. */
   edit(): void {
-    this.text = this.rule?.sentence() ?? '';
-    this.editing.set(!this.editing());
+    if (this.draft()) this.close();
+    else this.drafts?.open(this.chapter(), suggestionDraft(this.group(), this.rule?.sentence()));
   }
+  type(text: string): void { this.drafts?.patch(this.chapter(), suggestionDraft(this.group()), { text }); }
+  close(): void { this.drafts?.close(this.chapter(), suggestionDraft(this.group())); }
 
   /** Unverändert oder leer = kein eigener Wortlaut. */
   save(): void {
-    const text = this.text.trim();
-    this.saved?.save(this.ruleKey(), { dismissed: false, text: text && text !== this.rule?.sentence() ? text : null }, () => this.editing.set(false));
+    const text = this.draft()?.text.trim();
+    const chapter = this.chapter();
+    const target = suggestionDraft(this.group());
+    this.saved?.save(this.ruleKey(), { dismissed: false, text: text && text !== this.rule?.sentence() ? text : null }, () => this.drafts?.close(chapter, target));
   }
 }

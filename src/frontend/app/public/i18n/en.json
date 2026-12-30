@@ -1623,6 +1623,7 @@
       "judgedDifferently": "Judged differently",
       "judgementTip": "Judgement from your repertoires",
       "evalAnalysis": "{{value}} from White’s point of view · game analysis, depth {{depth}}",
+      "evalLichess": "{{value}} from White’s point of view · Lichess database, depth {{depth}}",
       "evalBrowser": "{{value}} from White’s point of view · {{engine}} in the browser, depth {{depth}}",
       "popToken": "lichess.org needs a Lichess token (profile) – or choose the source “RookHub server” in the hole finder.",
       "popRateLimited": "Lichess is slowing us down – the next click carries on.",
@@ -1906,6 +1907,7 @@
         "options": "Options"
       },
       "comments": {
+        "ask": "Show comments on the starting position",
         "title": "Comments",
         "loading": "Reading comments …",
         "failed": "The comments could not be loaded.",
@@ -9566,6 +9568,14 @@
       "gone": "No longer occurs in this chapter.",
       "loadFailed": "Your saved rules could not be loaded.",
       "saveFailed": "The rule could not be saved."
+    },
+    "orphans": {
+      "one": "One rule belongs to the chapter “{{chapter}}”, which no longer exists.",
+      "many": "{{count}} rules belong to the chapter “{{chapter}}”, which no longer exists.",
+      "move": "Move to this chapter",
+      "moveConfirm": "Move the rules from “{{from}}” to the chapter “{{to}}”? Number of rules: {{count}}",
+      "deleteConfirm": "Permanently delete the rules from “{{chapter}}”, including your own wording and notes? Number of rules: {{count}}",
+      "failed": "The rules could not be changed."
     },
     "variations": "Count side lines",
     "variationCount": "side lines among them: {{count}}",

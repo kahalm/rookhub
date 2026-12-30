@@ -1235,6 +1235,7 @@
       "judgedDifferently": "Eltérően értékelve",
       "judgementTip": "Értékelés a repertoárjaidból",
       "evalAnalysis": "{{value}} világos szemszögéből · játszmaelemzés, mélység: {{depth}}",
+      "evalLichess": "{{value}} világos szemszögéből · Lichess-adatbázis, mélység: {{depth}}",
       "evalBrowser": "{{value}} világos szemszögéből · {{engine}} a böngészőben, mélység: {{depth}}",
       "popToken": "A lichess.org-hoz Lichess-token kell (profil) – vagy válaszd a lyukkeresőben a „RookHub-szerver” forrást.",
       "popRateLimited": "A Lichess éppen lassít – a következő kattintással folytatódik.",
@@ -1525,6 +1526,7 @@
         "options": "Beállítások"
       },
       "comments": {
+        "ask": "Megjegyzések az alapálláshoz",
         "title": "Megjegyzések",
         "loading": "Megjegyzések olvasása …",
         "failed": "A megjegyzéseket nem sikerült betölteni.",
@@ -9566,6 +9568,14 @@
       "gone": "Ebben a fejezetben már nem fordul elő.",
       "loadFailed": "A szabályaidat nem sikerült betölteni.",
       "saveFailed": "A szabályt nem sikerült menteni."
+    },
+    "orphans": {
+      "one": "Egy szabály a(z) „{{chapter}}” fejezethez tartozik, amely már nem létezik.",
+      "many": "{{count}} szabály a(z) „{{chapter}}” fejezethez tartozik, amely már nem létezik.",
+      "move": "Áthelyezés ebbe a fejezetbe",
+      "moveConfirm": "Áthelyezed a szabályokat innen: „{{from}}” ebbe a fejezetbe: „{{to}}”? Szabályok száma: {{count}}",
+      "deleteConfirm": "Véglegesen törlöd a(z) „{{chapter}}” szabályait a saját szövegeiddel és jegyzeteiddel együtt? Szabályok száma: {{count}}",
+      "failed": "A szabályokat nem sikerült módosítani."
     },
     "variations": "Mellékváltozatok is",
     "variationCount": "ebből mellékváltozat: {{count}}",
