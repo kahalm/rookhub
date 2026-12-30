@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.230.2', date: '2026-12-30', changes: [
+      {
+        en: 'Internal: an unreliable automated test for offline repertoires now waits for the right state.',
+        de: 'Intern: Ein unzuverlässiger automatischer Test für Offline-Repertoires wartet jetzt auf den richtigen Stand.',
+      },
+    ],
+  },
+  {
     version: '1.230.1', date: '2026-12-30', changes: [
       {
         en: 'Plans: letting go of a rule now asks first if your own wording or note would be lost. On phones, the page no longer shifts sideways.',
