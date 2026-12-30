@@ -7,7 +7,15 @@ public sealed class PlanChaptersDto
 {
     public string RepertoireName { get; set; } = "";
     public List<PlanChapterInfoDto> Chapters { get; set; } = new();
+    /// <summary>Festgehaltene Merkregeln des Kontos, deren Kapitel nicht (mehr) unter <see cref="Chapters"/> steht.</summary>
+    public List<PlanOrphanDto> Orphans { get; set; } = new();
 }
+
+/// <summary>Ein Kapitelname, den es nicht mehr gibt, und wie viele festgehaltene Merkregeln noch an ihm hängen.</summary>
+public sealed record PlanOrphanDto(string Chapter, int Rules);
+
+/// <summary>Merkregeln aus einem verschwundenen Kapitel (<c>From</c>) in ein vorhandenes (<c>To</c>) übernehmen.</summary>
+public sealed record MovePlanRulesRequest(string? From, string? To);
 
 /// <summary>Ein Halbzug einer Linie: SAN (englisch, ohne Zeichen), Felder und die Figurenstellung DANACH (erstes FEN-Feld).</summary>
 public sealed record PlanMoveDto(string San, string From, string To, string Fen);

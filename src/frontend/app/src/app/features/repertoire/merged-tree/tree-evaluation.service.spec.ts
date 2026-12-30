@@ -52,6 +52,14 @@ describe('TreeEvaluationService', () => {
     expect(save.calls.mostRecent().args[1]).toEqual({ cp: 6, depth: D3, source: 'browser', engine: 'Stockfish 18' });
   });
 
+  it('was aus dem Lichess-Download kommt, rechnet der Browser nicht nach', async () => {
+    lookup.and.callFake(fens => of([{ fen: fens[0], cp: 31, depth: D1, source: 'lichess', engine: 'Stockfish' }]));
+    svc.show(START_FEN, ['e4']);
+    await asked();
+    expect(at('e4')!.source).toBe('lichess');
+    expect(searches.length).toBe(0);
+  });
+
   it('eine neue Stellung bricht ab, die alte kommt aus dem Speicher; nur umsortiert läuft es weiter', async () => {
     svc.show(START_FEN, ['e4', 'd4']);
     await asked();

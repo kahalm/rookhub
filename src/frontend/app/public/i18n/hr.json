@@ -1623,6 +1623,7 @@
       "judgedDifferently": "Različito ocijenjeno",
       "judgementTip": "Ocjena iz tvojih repertoara",
       "evalAnalysis": "{{value}} iz perspektive bijeloga · analiza partije, dubina {{depth}}",
+      "evalLichess": "{{value}} iz perspektive bijeloga · baza Lichess, dubina {{depth}}",
       "evalBrowser": "{{value}} iz perspektive bijeloga · {{engine}} u pregledniku, dubina {{depth}}",
       "popToken": "Za lichess.org potreban je Lichess token (profil) – ili u traženju rupa odaberi izvor „RookHub poslužitelj“.",
       "popRateLimited": "Lichess nas trenutačno usporava – sljedeći klik nastavlja.",
@@ -1905,6 +1906,7 @@
         "options": "Opcije"
       },
       "comments": {
+        "ask": "Prikaži komentare uz početnu poziciju",
         "title": "Komentari",
         "loading": "Čitanje komentara …",
         "failed": "Komentare nije moguće učitati.",
@@ -9565,6 +9567,14 @@
       "gone": "Više se ne javlja u ovom poglavlju.",
       "loadFailed": "Tvoja pravila nije bilo moguće učitati.",
       "saveFailed": "Pravilo nije bilo moguće spremiti."
+    },
+    "orphans": {
+      "one": "Jedno pravilo pripada poglavlju „{{chapter}}“, koje više ne postoji.",
+      "many": "Broj pravila iz poglavlja „{{chapter}}“, koje više ne postoji: {{count}}",
+      "move": "Premjesti u ovo poglavlje",
+      "moveConfirm": "Premjestiti pravila iz „{{from}}“ u poglavlje „{{to}}“? Broj pravila: {{count}}",
+      "deleteConfirm": "Trajno izbrisati pravila iz „{{chapter}}“, zajedno s tvojim tekstom i bilješkama? Broj pravila: {{count}}",
+      "failed": "Pravila nije bilo moguće promijeniti."
     },
     "variations": "Broji i sporedne varijante",
     "variationCount": "od toga sporednih varijanti: {{count}}",

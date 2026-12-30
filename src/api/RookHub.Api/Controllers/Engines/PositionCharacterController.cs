@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using RookHub.Api.DTOs.Engines;
+using RookHub.Api.Services;
 using RookHub.Api.Services.Engines;
 
 namespace RookHub.Api.Controllers.Engines;
@@ -10,6 +12,7 @@ namespace RookHub.Api.Controllers.Engines;
 [ApiController]
 [Route("api/position-character")]
 [Authorize]
+[EnableRateLimiting(RateLimitPartitions.PositionCharacterPolicy)]
 public class PositionCharacterController(MaiaService maia) : BaseApiController
 {
     [HttpPost]

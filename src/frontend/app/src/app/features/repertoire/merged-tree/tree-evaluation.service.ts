@@ -19,7 +19,7 @@ const ENGINE = 'Stockfish 18';
 interface Child { san: string; fen: string; key: string; }
 
 /**
- * Bewertungen der Züge im Gesamtbaum. Zuerst zählt, was der Server kennt (fertige Partie-Analysen, früher Gerechnetes), den Rest
+ * Bewertungen der Züge im Gesamtbaum. Zuerst zählt, was der Server kennt (fertige Partie-Analysen, Lichess-Download, früher Gerechnetes), den Rest
  * rechnet Stockfish hier im Browser, Zug für Zug, und nur solange die Seite sichtbar ist. Ergebnisse gehen an den Server.
  *
  * Je Komponente eine Instanz, ebenso `StockfishService`: verlässt man die Seite, endet die Rechnung.
@@ -102,8 +102,8 @@ export class TreeEvaluationService implements OnDestroy {
     for (const depth of EVALUATION_DEPTHS) {
       for (const c of children) {
         const before = this.known.get(c.key);
-        // Die Partie-Analyse rechnete mit dem großen Netz, der kleine Kern hier verbessert sie nicht.
-        if (before?.source === 'analysis' || (before?.depth ?? 0) >= depth || (this.tried.get(c.key) ?? 0) >= depth) continue;
+        // Partie-Analyse und Lichess rechneten mit dem großen Netz, der kleine Kern hier verbessert sie nicht.
+        if ((before && before.source !== 'browser') || (before?.depth ?? 0) >= depth || (this.tried.get(c.key) ?? 0) >= depth) continue;
         let result: Awaited<ReturnType<StockfishService['evaluate']>>;
         try {
           result = await this.engine.evaluate(c.fen, depth, EVALUATION_TIME_MS, signal);
