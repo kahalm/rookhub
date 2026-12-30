@@ -162,7 +162,8 @@ describe('Repertoires offline', () => {
       http.expectOne('/api/repertoires/5').flush({ ...meta(5), name: 'Umbenannt', files: [], isOwner: true });
       http.expectOne('/api/repertoires/5/pgn').flush(FRESH);
       fixture.detectChanges();
-      while (!getRepertoireOffline(5)!.pgnKey) await new Promise(r => setTimeout(r));
+      // Auf die frische Fassung warten, nicht auf irgendeinen `pgnKey`: Den setzt auch ein Umzug alter Kopien, der aus einem früheren Test nachläuft.
+      while (getRepertoireOffline(5)!.pgnChars !== FRESH.length) await new Promise(r => setTimeout(r));
       const copy = getRepertoireOffline(5)!;
       expect([await firstValueFrom(readRepertoireOfflinePgn(5)), copy.meta.name, copy.states.length]).toEqual([FRESH, 'Umbenannt', 1]);
       asked();
