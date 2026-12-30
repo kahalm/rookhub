@@ -55,7 +55,7 @@ describe('TreeEvaluationService', () => {
   it('was aus dem Lichess-Download kommt, rechnet der Browser nicht nach', async () => {
     lookup.and.callFake(fens => of([{ fen: fens[0], cp: 31, depth: D1, source: 'lichess', engine: 'Stockfish' }]));
     svc.show(START_FEN, ['e4']);
-    await tick();
+    await asked();
     expect(at('e4')!.source).toBe('lichess');
     expect(searches.length).toBe(0);
   });
