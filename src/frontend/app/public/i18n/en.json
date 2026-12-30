@@ -1437,6 +1437,15 @@
     }
   },
   "repertoire": {
+    "offline": {
+      "mode": "Offline mode",
+      "listMode": "Saved repertoires only, without waiting for the server. Results are sent as soon as the connection allows.",
+      "listFallback": "The server can't be reached. You see your saved repertoires. Results are sent once you're back online.",
+      "openCopy": "Open in offline mode",
+      "leave": "Leave offline mode",
+      "copyFrom": "Saved copy from {{date}}.",
+      "noServer": "The server can't be reached."
+    },
     "lock": {
       "toggle": "Lock own changes",
       "badge": "Own changes locked",
@@ -1486,8 +1495,7 @@
       "extensionBadge": "Used by the RepCheck extension and by player preparation",
       "sectionSharedWithMe": "Shared with me",
       "sectionSharedWithMeHint": "Repertoires other members have shared with you.",
-      "offlineListHint": "You're offline — showing your downloaded repertoires; only training is available. Results sync once you're back online.",
-      "offlineSaveTooltip": "Save repertoire offline (train without internet)",
+      "offlineSaveTooltip": "Save repertoire offline (view and train without internet)",
       "offlineRemoveTooltip": "Remove offline copy",
       "offlineSaved": "“{{name}}” saved offline",
       "offlineRemoved": "“{{name}}” removed from offline",

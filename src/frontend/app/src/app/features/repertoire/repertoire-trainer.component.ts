@@ -27,7 +27,8 @@ import { ParsedGame, exceedsSyncLimits, parsePgnTextWithSource } from '../../sha
 import { parsePgnTextParallel } from '../../shared/pgn-viewer/pgn-parse-pool';
 import { isInfoLineGame } from './repertoire-info-line.util';
 import { isStateDue, isStateDueOrUntrained, isStateLearnable, earliestDueIso, hoursUntilReturnIfSolved, relDueLabel } from './repertoire-sr.util';
-import { OfflineTrainerSettings, getRepertoireOffline, refreshRepertoireOffline, updateRepertoireOfflineSettings } from './repertoire-offline.util';
+import { OfflineTrainerSettings, getRepertoireOffline, readRepertoireOfflinePgn, refreshRepertoireOffline, updateRepertoireOfflineSettings } from './repertoire-offline.util';
+import { isOfflineMode } from '../../core/offline-mode';
 import { DEFAULT_LINE_ORDER, LineOrder, effectiveLineOrder, lineOrderLabelKey, readLegacyFrequencyOrder } from './repertoire-line-order';
 import { openTrainOrderDialog } from './train-order-dialog.component';
 import { OfflineQueueService } from '../../core/offline-queue.service';
@@ -399,6 +400,10 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
 
   private loadRepertoire(): void {
     this.loadSub?.unsubscribe();
+    if (isOfflineMode()) this.startFromCopy(() => this.loadFromServer()); else this.loadFromServer();
+  }
+
+  private loadFromServer(): void {
     this.loadSub = forkJoin({
       pgn: this.training.getPgn(this.repertoireId),
       states: this.training.getLineStates(this.repertoireId),
@@ -410,28 +415,37 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
         this.useStoredOpponent(meta?.opponent ?? null);
         // Eine vorhandene Offline-Kopie beim Online-Öffnen aktuell halten (No-op ohne Kopie) — samt den Einstellungen,
         // damit offline dieselbe Reihenfolge und dieselben Intervalle gelten.
-        refreshRepertoireOffline(this.repertoireId, pgn, states, this.useConfig(config));
+        void refreshRepertoireOffline(this.repertoireId, pgn, states, this.useConfig(config));
         void this.initSession(pgn, states);
         this.loadChessableMisses(pgn);
       },
       error: err => {
         // Server unerreichbar → heruntergeladene Kopie verwenden (Offline-Training); ohne Kopie
         // zeigt der Leerzustand den Ladefehler (nie „keine Linien“).
-        const cached = getRepertoireOffline(this.repertoireId);
-        if (cached) {
-          this.offlineSession = true;
-          this.repertoireName ??= cached.meta?.name || null;
-          this.sr.setSrLevels(cached.config);
-          // Offline gibt es keine Gegner-Sitzung (die Reihung käme vom Server): ein gewähltes „Nach dem Gegner" fällt auf die Vorgabe.
-          this.lineOrder = effectiveLineOrder(cached.lineOrder, readLegacyFrequencyOrder());
-          void this.initSession(cached.pgn, cached.states);
-        } else {
+        this.startFromCopy(() => {
           this.loadError = err ?? true;
           this.s.phase = 'EMPTY';
           this.cdr.markForCheck();
-        }
+        });
       },
     });
+  }
+
+  /** Sitzung aus der heruntergeladenen Kopie beginnen; `none`, wenn es keine (lesbare) gibt. */
+  private startFromCopy(none: () => void): void {
+    if (!getRepertoireOffline(this.repertoireId)) { none(); return; }
+    this.loadSub = readRepertoireOfflinePgn(this.repertoireId).subscribe(pgn => { if (pgn === null) none(); else this.startCopy(pgn); });
+  }
+
+  private startCopy(pgn: string): void {
+    const cached = getRepertoireOffline(this.repertoireId);
+    if (!cached) return;
+    this.offlineSession = true;
+    this.repertoireName ??= cached.meta?.name || null;
+    this.sr.setSrLevels(cached.config);
+    // Offline gibt es keine Gegner-Sitzung (die Reihung käme vom Server): ein gewähltes „Nach dem Gegner" fällt auf die Vorgabe.
+    this.lineOrder = effectiveLineOrder(cached.lineOrder, readLegacyFrequencyOrder());
+    void this.initSession(pgn, cached.states);
   }
 
   /** Name + gespeicherter Gegner (`GET /api/repertoires/{id}`). Ein Ausfall ändert nichts (Titel bleibt „Repertoire-Trainer“, kein

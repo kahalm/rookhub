@@ -1284,7 +1284,6 @@
       "extensionBadge": "Utilisé par l'extension RepCheck et par la préparation de joueur",
       "sectionSharedWithMe": "Partagés avec moi",
       "sectionSharedWithMeHint": "Répertoires que d'autres membres ont partagés avec vous.",
-      "offlineListHint": "Vous êtes hors ligne — affichage de vos répertoires téléchargés ; seul l'entraînement est disponible. Les résultats se synchronisent dès que vous êtes de nouveau en ligne.",
       "offlineSaveTooltip": "Enregistrer le répertoire hors ligne (s'entraîner sans Internet)",
       "offlineRemoveTooltip": "Supprimer la copie hors ligne",
       "offlineSaved": "« {{name}} » enregistré hors ligne",

@@ -1284,7 +1284,6 @@
       "extensionBadge": "Gebruikt door de RepCheck-extensie en de spelersvoorbereiding",
       "sectionSharedWithMe": "Met mij gedeeld",
       "sectionSharedWithMeHint": "Repertoires die andere leden met je hebben gedeeld.",
-      "offlineListHint": "Je bent offline — je gedownloade repertoires worden getoond; alleen trainen is beschikbaar. Resultaten worden gesynchroniseerd zodra je weer online bent.",
       "offlineSaveTooltip": "Repertoire offline opslaan (trainen zonder internet)",
       "offlineRemoveTooltip": "Offline kopie verwijderen",
       "offlineSaved": "\"{{name}}\" offline opgeslagen",

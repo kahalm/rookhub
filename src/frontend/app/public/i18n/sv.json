@@ -1284,7 +1284,6 @@
       "extensionBadge": "Används av RepCheck-utökningen och av spelarförberedelsen",
       "sectionSharedWithMe": "Delade med mig",
       "sectionSharedWithMeHint": "Repertoarer som andra medlemmar har delat med dig.",
-      "offlineListHint": "Du är offline — dina nedladdade repertoarer visas; bara träning är tillgänglig. Resultaten synkas när du är online igen.",
       "offlineSaveTooltip": "Spara repertoaren offline (träna utan internet)",
       "offlineRemoveTooltip": "Ta bort offlinekopian",
       "offlineSaved": "”{{name}}” sparad offline",

@@ -486,7 +486,7 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
     `src/app/testing/tile-hit.ts` (`elementFromPoint` an Ecken, Raster und Textstellen; jedes Nebenelement trifft sich
     selbst); Wache für die Verwendung in `testing/tile-hit.spec.ts`.
   - **Verwendet:** RookHub — Dashboard-Kacheln, Kurs-Zeilen der angepinnten Kurse und Woodpecker-Kachel (8.1),
-    Repertoire-Karten („Öffnen“; offline „Trainieren“), Kurskarten (Titel-Link → Detailseite; der aufgeklappte
+    Repertoire-Karten („Öffnen“), Kurskarten (Titel-Link → Detailseite; der aufgeklappte
     Kapitelblock liegt über der Fläche), E-Book-Regal (Titel; nicht bei Mehrfachauswahl), Trainerstunden (Karte und
     Trefferzeile → „Ansehen“), Wochenpost („Spielen“; nicht im Bearbeiten-Formular, die aufgeklappte Bestenliste liegt
     darüber), Punktepartie-Durchläufe, Partie-Analysen und Rekonstruktionen (Titel-Link), Favoriten („Nochmal lösen“),
@@ -2106,8 +2106,12 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 - Kopfknöpfe am Handy bekommen ihr Maß aus `.overview-head` (12 px Polster, Kurztext `.overview-short` mit 4 px
   Abstand). Steht ein zweiter Knopf mit langem Titel daneben (Repertoires), zeigt der Hauptknopf bis 420 px nur „+“
   (Name in aria-label und title). (d14)
-- Offline-Liste (Server nicht erreichbar): nur Aktionen, die ohne Server gehen; Anlegen, Hochladen und das
+- Offline-Liste (Server nicht erreichbar oder Offline-Modus): nur Aktionen, die ohne Server gehen; Anlegen, Hochladen und das
   Aktualisieren-Banner fehlen. (d14)
+- **Offline-Modus der Repertoires** (#76, `docs/frontend/repertoire-offline.md`): `mat-slide-toggle` als eigene Zeile unter dem
+  Kopf der Liste, erst wenn es eine Kopie gibt, und auch während des Ladens bedienbar. Im Repertoire mit Netz ein Symbolknopf
+  (`cloud_off`) im Kopf, in der Kopie ein Banner mit Datum und einem Knopf („Offline-Modus beenden“ bzw. „Wiederholen“). Was den
+  Server braucht, fehlt ganz, statt gesperrt dazustehen. Lädt eine Seite mit Kopie über 3 s, bietet sie die Kopie an.
 - Woodpecker im Zustand „bereit“: Zyklusnummer und Zieldauer gehören zu dem Zyklus, den der Startknopf beginnt, nicht
   zum beendeten. (d14)
 
@@ -2626,6 +2630,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-26 | 1.220.0 | RookHub, Endspieltrainer: „Trickreicher Bot“ und „Menschlicher Gegner (Maia)“ als Schalter in der Karte (8.1) | Seltene Zusatzwahl, soll die Startstellungen nicht verdrängen | Issue #35, Claude |
 | 2026-12-26 | 1.218.0 | RookHub, Endspieltrainer: Fehler hält die Übung an, Wiederholen ist der Hauptknopf (8.1) | Gelernt wird an der Stelle, an der das Ergebnis kippt | Issue #33, Claude |
 | 2026-12-26 | 1.217.0 | RookHub, Endspieltrainer: Etappen als Umschalter über der Karte (8.1) | Drei Etappen gehören zu einem Endspiel, nicht zu drei Kacheln | Issue #32, Claude |
+| 2026-12-27 | offen | RookHub, Repertoires: Schalter „Offline-Modus“ in der Liste, Symbolknopf und Banner im Repertoire (8.1); offline führt die Karte zu „Öffnen“ statt „Trainieren“ (5.2) | Bei schlechtem Netz gilt das Gerät als online, die Kopie war nicht erreichbar | Issue #76 |
 | 2026-12-26 | 1.216.0 | RookHub, Endspieltrainer: gesperrte Felder als kleine Kreuze (8.1) | 25 und mehr Kreise verdecken das Brett, Farbflächen verschwinden auf E-Ink | Issue #31, Claude |
 | 2026-12-26 | 1.215.0 | RookHub, Endspieltrainer: Aufbau von Übersicht und Übung, ein Primärknopf je Ausgang (8.1) | Nach einem Patt ist „noch einmal versuchen“ die Hauptsache, nach dem Matt die nächste Stellung | Issue #30, Claude |
 | 2026-12-26 | 1.212.5 | ClubHub: Rahmen von Eingabefeldern in eigener Farbe `--field-line` mit mindestens 3:1, Trennlinien bleiben in `--line` (7, 8.5); Bestenlisten ohne Gastprofile | Feldrahmen mit 1,3–1,4:1 kaum zu sehen; „gast-…“ sagt anderen nichts und belegte einen Platz | vom User entschieden; d14-c-feldrahmen-kontrast, d14-rk-bestenlisten-gastprofil-kennung |
