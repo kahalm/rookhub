@@ -92,6 +92,16 @@ public class PositionTreeResultDto
     /// waren — das zuletzt gelieferte Repertoire ist dann womöglich nur zum Teil durchsucht, die übrigen fehlen.
     /// Das <c>truncated</c> je Repertoire meint davon unabhängig nur die Knoten-Obergrenze.</summary>
     public bool Truncated { get; set; }
+    /// <summary>Wege in den Gesamtbaum: je Farbe, in der die Stellung vorkommt, die kürzeste Zugfolge aus der Grundstellung
+    /// (Weiß zuerst). Leer, wenn sie nur in Linien mit eigener Ausgangsstellung steht.</summary>
+    public List<PositionTreePathDto> Paths { get; set; } = new();
+}
+
+public class PositionTreePathDto
+{
+    /// <summary>Farbe des Gesamtbaums, <c>w</c> oder <c>b</c>.</summary>
+    public string Color { get; set; } = string.Empty;
+    public List<string> Moves { get; set; } = new();
 }
 
 public class RepertoirePositionTreeDto

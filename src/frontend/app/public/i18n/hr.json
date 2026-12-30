@@ -779,6 +779,9 @@
       "similar": "Slične pozicije"
     },
     "tree": {
+      "overview": "Otvori u zajedničkom stablu",
+      "overviewWhite": "Otvori u zajedničkom stablu kao bijeli",
+      "overviewBlack": "Otvori u zajedničkom stablu kao crni",
       "occurrencesCount": "{{count}} pojavljivanja",
       "occurrencesCountOne": "{{count}} pojavljivanje",
       "noContinuation": "Ovdje repertoar završava — nastavak nije spremljen.",

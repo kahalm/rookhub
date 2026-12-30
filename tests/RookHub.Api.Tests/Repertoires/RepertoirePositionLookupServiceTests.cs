@@ -279,6 +279,47 @@ public class RepertoirePositionLookupServiceTests : IDisposable
 
     // ===== Baummodus =====
 
+    /// <summary>Der Weg in den Gesamtbaum: kürzeste Zugfolge je Farbe, auch über eine Umstellung oder aus einer Variante.</summary>
+    [Fact]
+    public async Task Tree_Paths_ShortestRoutePerColor_FromVariationsToo()
+    {
+        var user = await AddUserAsync("route");
+        await AddRepertoireAsync(user, "Weiß", "[Event \"R\"]\n[White \"A\"]\n[Black \"W\"]\n[ChessableColor \"white\"]\n\n1. e4 e5 2. Nf3 (2. Bc4 Nc6 3. Nf3 Bc5) 2... Nc6 3. Bb5 *\n");
+        await AddRepertoireAsync(user, "Schwarz", "[Event \"R\"]\n[White \"B\"]\n[Black \"S\"]\n[ChessableColor \"black\"]\n\n1. Nf3 Nc6 2. e4 e5 3. Bc4 Bc5 *\n");
+
+        var both = await _svc.TreeAsync(user, FenAfter("e4", "e5", "Nf3", "Nc6", "Bc4"), 0, CancellationToken.None);
+        Assert.Equal(new[] { "w: e4 e5 Bc4 Nc6 Nf3", "b: Nf3 Nc6 e4 e5 Bc4" }, both.Paths.Select(p => $"{p.Color}: {string.Join(' ', p.Moves)}"));
+
+        var white = await _svc.TreeAsync(user, FenAfter("e4", "e5", "Nf3", "Nc6", "Bb5"), 0, CancellationToken.None);
+        Assert.Equal(new[] { "w: e4 e5 Nf3 Nc6 Bb5" }, white.Paths.Select(p => $"{p.Color}: {string.Join(' ', p.Moves)}"));
+        Assert.Empty((await _svc.TreeAsync(user, FenAfter("h4"), 0, CancellationToken.None)).Paths);
+    }
+
+    [Fact]
+    public async Task Tree_Paths_OwnStartPosition_HasNone()
+    {
+        var user = await AddUserAsync("route-fen");
+        await AddRepertoireAsync(user, "Endspiel-Rep", FenHeaderPgn);
+
+        var res = await _svc.TreeAsync(user, "8/8/8/8/8/5k2/4p3/4K2R w K - 0 1", 0, CancellationToken.None);
+
+        Assert.Single(res.Repertoires);
+        Assert.Empty(res.Paths);
+    }
+
+    [Fact]
+    public async Task Tree_Paths_ChosenChapterColor_Wins()
+    {
+        var user = await AddUserAsync("route-own");
+        var rep = await AddRepertoireAsync(user, "Weiß", "[Event \"R\"]\n[White \"A\"]\n[Black \"Kapitel\"]\n[ChessableColor \"white\"]\n\n1. e4 e5 2. Nf3 *\n");
+        _db.RepertoireTrainingPrefs.Add(new RepertoireTrainingPref { UserId = user, RepertoireId = rep, ChapterColorsJson = "{\"Kapitel\":\"b\"}" });
+        await _db.SaveChangesAsync();
+
+        var res = await _svc.TreeAsync(user, FenAfter("e4"), 0, CancellationToken.None);
+
+        Assert.Equal("b", Assert.Single(res.Paths).Color);
+    }
+
     [Fact]
     public async Task Tree_FromMainlinePosition_ReturnsFollowingMoves()
     {

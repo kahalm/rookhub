@@ -84,6 +84,38 @@ describe('PositionRepertoiresComponent', () => {
     expect(router.navigate).toHaveBeenCalledOnceWith(['/repertoires', 7, 'train'], jasmine.objectContaining({ queryParams: jasmine.objectContaining({ chapter: 'Najdorf' }) }));
   });
 
+  it('Baum: „Im Gesamtbaum öffnen“ führt mit Zugfolge und Farbe dorthin, bei beiden Farben je ein Knopf', () => {
+    const { c, repSvc, router } = make();
+    c.toggle();
+    c.setMode('tree');
+    expect(c.treePaths).withContext('älterer Server').toEqual([]);
+    repSvc.lookupPositionTree.and.returnValue(of({ ...treeResult, paths: [{ color: 'w', moves: ['e4', 'c5', 'Nf3'] }, { color: 'b', moves: ['Nf3', 'c5', 'e4'] }] }));
+    c.setMode('list'); c.setMode('tree');
+    let closed = 0;
+    c.navigated.subscribe(() => closed++);
+    c.openOverview(c.treePaths[1]);
+    expect(router.navigate).toHaveBeenCalledOnceWith(['/repertoires/tree'], { queryParams: { moves: 'Nf3,c5,e4', color: 'b' } });
+    expect(closed).withContext('der Dialog der Partieliste schließt').toBe(1);
+  });
+
+  it('Baum: die Knöpfe stehen im Panel, ohne Weg fehlen sie', () => {
+    for (const [paths, keys] of [[[], []], [[{ color: 'w', moves: ['e4'] }], ['overview']],
+      [[{ color: 'w', moves: ['e4'] }, { color: 'b', moves: ['e4'] }], ['overviewWhite', 'overviewBlack']]] as const) {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({ imports: [OnPushHost], providers: [provideNoopAnimations(), provideTranslateService(), provideRouter([]),
+        { provide: AuthService, useValue: { isLoggedIn: true } },
+        { provide: RepertoireService, useValue: { lookupPosition: () => of(result), lookupPositionTree: () => of({ ...treeResult, paths }) } }] });
+      localStorage.setItem('rookhub_position_reps_mode', 'tree');
+      const f = TestBed.createComponent(OnPushHost);
+      f.detectChanges();
+      f.nativeElement.querySelector('.pr-toggle').click();
+      f.detectChanges();
+      const texts = [...f.nativeElement.querySelectorAll('.pr-overview')].map((e: any) => e.textContent);
+      expect(texts.length).toBe(keys.length);
+      keys.forEach((k, i) => expect(texts[i]).toContain('positionInReps.tree.' + k));
+    }
+  });
+
   function make() {
     const repSvc: any = {
       lookupPosition: jasmine.createSpy('lookupPosition').and.returnValue(of(result)),

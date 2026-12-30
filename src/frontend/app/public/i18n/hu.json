@@ -4484,6 +4484,9 @@
       "similar": "Hasonló állások"
     },
     "tree": {
+      "overview": "Megnyitás a közös fában",
+      "overviewWhite": "Megnyitás a közös fában világossal",
+      "overviewBlack": "Megnyitás a közös fában sötéttel",
       "occurrencesCount": "{{count}} előfordulás",
       "occurrencesCountOne": "{{count}} előfordulás",
       "noContinuation": "Itt véget ér a repertoár — nincs rögzített folytatás.",

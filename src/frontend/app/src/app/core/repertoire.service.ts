@@ -202,6 +202,8 @@ export interface PositionTreeResult {
    * Repertoire ist womöglich nur zum Teil durchsucht, die übrigen fehlen (unabhängig vom
    * `truncated` je Repertoire = Knoten-Obergrenze). Fehlt bei älteren Servern. */
   truncated?: boolean;
+  /** Wege in den Gesamtbaum: je Farbe die kürzeste Zugfolge aus der Grundstellung. */
+  paths?: { color: 'w' | 'b'; moves: string[] }[];
 }
 
 /**

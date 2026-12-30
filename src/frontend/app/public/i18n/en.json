@@ -779,6 +779,9 @@
       "similar": "Similar positions"
     },
     "tree": {
+      "overview": "Open in merged tree",
+      "overviewWhite": "Open in merged tree as White",
+      "overviewBlack": "Open in merged tree as Black",
       "occurrencesCount": "{{count}} occurrences",
       "occurrencesCountOne": "{{count}} occurrence",
       "noContinuation": "The repertoire ends here — no continuation stored.",

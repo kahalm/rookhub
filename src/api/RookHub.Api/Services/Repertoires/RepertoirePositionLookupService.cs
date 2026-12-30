@@ -251,6 +251,7 @@ public class RepertoirePositionLookupService
         var result = new PositionTreeResultDto();
         var budget = new ScanBudget(TreeBudget);
         int nodesLeft = MaxTreeNodesTotal;
+        var routes = new TreeRoutes();
 
         foreach (var repGroup in games
                      .GroupBy(g => g.RepertoireId)
@@ -264,13 +265,15 @@ public class RepertoirePositionLookupService
                 if (budget.Spent()) break;
                 var board = BoardFor(game.StartFen);
                 if (board == null) continue;   // unbrauchbare [FEN] → Linie überspringen
+                var route = routes.For(game, board);
                 // Die Startstellung DIESER Linie kann der Treffer sein (Repertoire-/Varianten-Anfang).
                 if (NormalizeKey(board.ToFen()) == target)
                 {
                     occurrences++;
+                    route?.Found();
                     builder.Collect(game.Moves, 0, builder.Root, maxDepth, game);
                 }
-                try { occurrences += WalkForTree(board, game.Moves, target, builder, game, maxDepth, budget); }
+                try { occurrences += WalkForTree(board, game.Moves, target, builder, game, maxDepth, budget, route); }
                 catch { /* eine kaputte Linie darf den Baum nicht kippen */ }
                 if (budget.Exhausted) break;
             }
@@ -298,6 +301,7 @@ public class RepertoirePositionLookupService
             if (budget.Exhausted) break;       // die übrigen Repertoires bleiben ungeprüft
         }
         result.Truncated = budget.Exhausted;
+        result.Paths = await routes.ByColorAsync(_db, userId, games, ct);
         return result;
     }
 
@@ -305,7 +309,7 @@ public class RepertoirePositionLookupService
     /// hängt die jeweilige Fortsetzung an den Baum. Rückgabe: Anzahl gefundener Vorkommen. Ist das
     /// <paramref name="budget"/> aufgebraucht, hört er auf (auch mitten in einer riesigen Linie).</summary>
     private static int WalkForTree(ChessBoard board, List<PgnMove> moves, string target,
-        TreeBuilder builder, RepGame game, int maxDepth, ScanBudget budget)
+        TreeBuilder builder, RepGame game, int maxDepth, ScanBudget budget, TreeRoutes.Walk? route)
     {
         int hits = 0;
         int movesMade = 0;
@@ -315,7 +319,7 @@ public class RepertoirePositionLookupService
             var move = moves[i];
             // Varianten zweigen VOR diesem Zug ab — dort kann die Stellung ebenfalls vorkommen.
             foreach (var variation in move.Variations)
-                hits += WalkForTree(board, variation, target, builder, game, maxDepth, budget);
+                hits += WalkForTree(board, variation, target, builder, game, maxDepth, budget, route);
             if (budget.Exhausted) break;
 
             bool ok;
@@ -323,14 +327,16 @@ public class RepertoirePositionLookupService
             catch { ok = false; }
             if (!ok) break;
             movesMade++;
+            route?.Push(move.San);
 
             if (NormalizeKey(board.ToFen()) == target)
             {
                 hits++;
+                route?.Found();
                 builder.Collect(moves, i + 1, builder.Root, maxDepth, game);
             }
         }
-        for (int i = 0; i < movesMade; i++) board.Cancel();
+        for (int i = 0; i < movesMade; i++) { board.Cancel(); route?.Pop(); }
         return hits;
     }
 

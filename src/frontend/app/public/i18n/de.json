@@ -779,6 +779,9 @@
       "similar": "Ähnliche Stellungen"
     },
     "tree": {
+      "overview": "Im Gesamtbaum öffnen",
+      "overviewWhite": "Im Gesamtbaum als Weiß öffnen",
+      "overviewBlack": "Im Gesamtbaum als Schwarz öffnen",
       "occurrencesCount": "{{count}} Vorkommen",
       "occurrencesCountOne": "{{count}} Vorkommen",
       "noContinuation": "Hier endet das Repertoire — keine Fortsetzung hinterlegt.",
