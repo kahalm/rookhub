@@ -140,6 +140,24 @@ public static class RateLimitPartitions
     /// Panel hat dessen Antwort ohnehin schon verworfen (Durchklicken), die jüngste Stellung kommt aber durch.</summary>
     public const int RepertoireScanQueuePerAccount = 1;
 
+    /// <summary>Policy-Name der lesenden Endpunkte der Seite „Pläne“ (<c>/api/repertoires/{id}/plans…</c>).</summary>
+    public const string RepertoirePlansPolicy = "repertoire-plans";
+    /// <summary>Wartende Anfragen der Seite je Konto; Fenster und Gleichzeitigkeit wie <see cref="RepertoireScanPolicy"/> (jede liest
+    /// und spielt die PGN neu), aber eigener Topf und längere Schlange: ein Kapitel braucht zwei bis drei Antworten zugleich
+    /// (Auswertung, festgehaltene Regeln, Zugvergleich) — mit einem Wartenden bekäme schon ein schneller Kapitelwechsel 429.
+    /// Voll wird die Schlange nur von überholten Kapiteln, und dann fliegt die älteste Anfrage heraus.</summary>
+    public const int RepertoirePlansQueuePerAccount = 6;
+
+    /// <summary>Policy-Name des Nachschlagens gespeicherter Bewertungen im Gesamtbaum (<c>POST /api/position-evaluations/lookup</c>).</summary>
+    public const string PositionEvaluationLookupPolicy = "position-evaluation-lookup";
+    /// <summary>Anfragen je Konto und Minute. Jede sucht bis zu 100 Stellungen einzeln in den Partie-Analysen; der globale Deckel je Adresse
+    /// ließe 30 000 Suchen je Minute zu. Der Browser fragt je Stellung einmal und erst, wenn sie kurz steht; nach einer Absage
+    /// rechnet er selbst.</summary>
+    public const int PositionEvaluationLookupPermitPerMinute = 30;
+
+    public static RateLimitPartition<string> PositionEvaluationLookup(HttpContext ctx, int scale) =>
+        FixedWindow(UserOrIp(ctx), PositionEvaluationLookupPermitPerMinute * scale);
+
     /// <summary>Policy-Name der sozialen Glocken-Auslöser: Freundschaftsanfrage und Challenge
     /// (<c>POST /api/friends/request/{userId}</c>, <c>POST /api/challenges</c>).</summary>
     public const string UserSocialPolicy = "user-social";
@@ -247,6 +265,12 @@ public static class RateLimitPartitions
         RateLimitPartition.Get(UserOrIp(ctx), _ => new WindowAndConcurrencyLimiter(
             RepertoireScanPermitPerMinute * scale, TimeSpan.FromMinutes(1),
             RepertoireScanConcurrentPerAccount * scale, RepertoireScanQueuePerAccount));
+
+    /// <summary>Fenster UND Gleichzeitigkeit je Konto, siehe <see cref="RepertoirePlansQueuePerAccount"/>.</summary>
+    public static RateLimitPartition<string> RepertoirePlans(HttpContext ctx, int scale) =>
+        RateLimitPartition.Get(UserOrIp(ctx), _ => new WindowAndConcurrencyLimiter(
+            RepertoireScanPermitPerMinute * scale, TimeSpan.FromMinutes(1),
+            RepertoireScanConcurrentPerAccount * scale, RepertoirePlansQueuePerAccount));
 
     /// <summary>Eine Partie aus dem Explorer (<c>GET /api/explorer-games/{source}/{id}</c>): je Konto bzw. Adresse. Ohne Konto sind die
     /// Abrufe bei Lichess enger gefasst — sie laufen für alle nacheinander über einen Anschluss.</summary>

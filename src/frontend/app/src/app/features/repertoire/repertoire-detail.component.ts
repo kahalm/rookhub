@@ -144,6 +144,13 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
                 </a>
               }
             }
+            <!-- „Pläne“ (#72): eigene Seite je Repertoire; am Handy wie „Abfragen“ nur das Symbol. Rechnet der Server, offline also weg. -->
+            @if (!offline) {
+              <a mat-stroked-button class="plans-btn" [routerLink]="['/repertoires', id, 'plans']"
+                 [attr.aria-label]="'plans.title' | translate" [attr.title]="'plans.title' | translate">
+                <mat-icon>lightbulb</mat-icon><span class="plans-label">{{ 'plans.title' | translate }}</span>
+              </a>
+            }
             @if (!offline && hasCopy) {
               <button mat-icon-button type="button" class="go-offline" (click)="switchOfflineMode(true)"
                       [appIconLabel]="'repertoire.offline.openCopy' | translate">
@@ -413,6 +420,9 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
       .viewer-layout.holes-idle .side-panel { order: -1; }
     }
     /* Unter 320 px (Handy mit UI-Größe 125–200 %, DESIGN 3.7) bricht die Leiste um, statt aus dem Fenster zu ragen. */
+    /* Mit „Pläne“ stehen in Baum und Lochfinder drei Dinge in der Zeile: bis 360 px passen sie nebeneinander (Knopf 44 px,
+       Abstand 4 px), darunter bricht die Zeile um statt die Seite zu verbreitern (4.4). */
+    @media (max-width: 359.98px) { .header-actions { flex-wrap: wrap; } }
     @media (max-width: 319.98px) { .header-actions { flex-wrap: wrap; } }
     /* Falz-Runde 16.10. (Baum am Tablet 73 %: 640-px-Brett über dem Baum): im Baum-Modus stehen Brett und Baum ab
        600 px nebeneinander — der Baum ist schmal (Zug, Prozent, Linienzahl) und braucht keine volle Breite (4.6 Regel 4). */
@@ -454,7 +464,11 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
       .train-label { display: none; }
       .train-btn { min-width: 48px; padding: 0 12px; }
       .train-btn mat-icon { margin: 0; }
+      .plans-label { display: none; }
+      .plans-btn { min-width: 44px; padding: 0 10px; }
+      .plans-btn mat-icon { margin: 0; }
     }
+    @media (max-width: 379.98px) { .header-actions { gap: 4px; } }
   `]
 })
 export class RepertoireDetailComponent implements OnInit, OnDestroy {

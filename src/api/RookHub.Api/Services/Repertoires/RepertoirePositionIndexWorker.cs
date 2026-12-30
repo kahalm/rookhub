@@ -43,6 +43,13 @@ public sealed class RepertoirePositionIndexQueue
     }
 
     public bool IsPostponed(int repertoireId) => _postponed.TryGetValue(repertoireId, out var until) && DateTime.UtcNow < until;
+
+    private readonly ConcurrentDictionary<int, DateTime> _marksPostponed = new();
+
+    /// <summary>Nur die Zeichen ließen sich nicht schreiben: ihr Nachtrag ruht <see cref="RetryAfter"/>, ein Neuaufbau des Repertoires nicht.</summary>
+    public void PostponeMarks(int repertoireId) => _marksPostponed[repertoireId] = DateTime.UtcNow + RetryAfter;
+
+    public bool AreMarksPostponed(int repertoireId) => _marksPostponed.TryGetValue(repertoireId, out var until) && DateTime.UtcNow < until;
 }
 
 /// <summary>
@@ -88,12 +95,13 @@ public sealed class RepertoirePositionIndexWorker : PeriodicWorker
         var clock = Stopwatch.StartNew();
         var (stale, orphans, withoutMarks) = await indexer.PendingWorkAsync(queue.Snapshot(), ct);
         int done = 0, positions = 0, failed = 0;
-        void Failed(int id, Exception ex)
+        void Failed(int id, Exception ex, bool onlyMarks = false)
         {
             failed++;
-            queue.Postpone(id);
-            logger.LogError(ex, "Stellungsindex: Repertoire {RepertoireId} fehlgeschlagen — nächster Versuch in {Minutes} min",
-                id, RepertoirePositionIndexQueue.RetryAfter.TotalMinutes);
+            if (onlyMarks) queue.PostponeMarks(id);
+            else queue.Postpone(id);
+            logger.LogError(ex, "Stellungsindex: {What} {RepertoireId} fehlgeschlagen — nächster Versuch in {Minutes} min",
+                onlyMarks ? "Zeichen von Repertoire" : "Repertoire", id, RepertoirePositionIndexQueue.RetryAfter.TotalMinutes);
         }
         foreach (var id in orphans.Where(id => !queue.IsPostponed(id)))
         {
@@ -119,11 +127,11 @@ public sealed class RepertoirePositionIndexWorker : PeriodicWorker
         }
         // Zuletzt: diese Repertoires sind schon durchsuchbar, es fehlen nur die Zeichen an ihren Zügen.
         var marked = 0;
-        foreach (var id in withoutMarks.Where(id => !queue.IsPostponed(id)))
+        foreach (var id in withoutMarks.Where(id => !queue.AreMarksPostponed(id)))
         {
             if (clock.Elapsed >= budget || failed >= MaxFailuresPerStep) break;
             try { if (await indexer.IndexMarksAsync(id, ct) == RepertoirePositionIndexer.IndexOutcome.Indexed) marked++; }
-            catch (Exception ex) when (!ct.IsCancellationRequested) { Failed(id, ex); }
+            catch (Exception ex) when (!ct.IsCancellationRequested) { Failed(id, ex, onlyMarks: true); }
         }
         if (marked > 0)
             logger.LogInformation("Stellungsindex: Zeichen von {Count} Repertoires nachgetragen, {Remaining} offen", marked, withoutMarks.Count - marked);

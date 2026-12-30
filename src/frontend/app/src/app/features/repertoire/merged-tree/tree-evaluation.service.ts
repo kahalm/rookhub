@@ -1,5 +1,6 @@
 import { Injectable, OnDestroy, inject, signal } from '@angular/core';
 import { Chess } from 'chess.js';
+import { switchMap, timer } from 'rxjs';
 import { PositionEvaluation, PositionEvaluationService } from '../../../core/position-evaluation.service';
 import { LatestRequest } from '../../../shared/latest-request.util';
 import { StockfishService } from '../../puzzles/stockfish.service';
@@ -10,6 +11,8 @@ import { canonSan } from '../repertoire-tree-arrows.util';
 export const EVALUATION_DEPTHS = [20, 24, 28];
 /** Höchstens so lange je Zug und Durchgang, auch wenn die Tiefe nicht erreicht ist. */
 export const EVALUATION_TIME_MS = 60_000;
+/** So lange muss eine Stellung stehen, bevor beim Server nachgeschlagen wird: beim Blättern fragt sonst jede (dort höchstens 30 je Minute). */
+export const EVALUATION_DELAY_MS = 400;
 /** Der Kern aus `StockfishService`. */
 const ENGINE = 'Stockfish 18';
 
@@ -55,12 +58,12 @@ export class TreeEvaluationService implements OnDestroy {
     const missing = this.children.filter(c => !this.known.has(c.key));
     if (missing.length === 0) { this.asked = true; this.calculate(); return; }
     const start = () => { this.asked = true; this.calculate(); };
-    this.request.run(this.api.lookup(missing.map(c => c.fen)), {
+    this.request.run(timer(EVALUATION_DELAY_MS).pipe(switchMap(() => this.api.lookup(missing.map(c => c.fen)))), {
       next: found => {
         for (const { fen: at, ...value } of found) this.known.set(normalizeFen(at), value);
         start();
       },
-      error: start,
+      error: start,   // auch 429: dann rechnet der Browser selbst
     });
   }
 

@@ -792,6 +792,27 @@ public class RepertoireExplorerServiceTests : IDisposable
                 (await _db.LichessExplorerCacheEntries.Select(e => e.CacheKey).ToListAsync()).OrderBy(k => k.Length));
     }
 
+    /// <summary>Den Deckel des Aufrufers belastet nur, was geholt würde: Gespeichertes kommt auch bei vollem Topf.</summary>
+    [Theory]
+    [InlineData("online")]
+    [InlineData("local")]
+    public async Task Position_MayFetch_IsAskedOnlyForWhatIsNotStored(string source)
+    {
+        var userId = await UserAsync();
+        var handler = source == "local" ? _localHandler : _handler;
+        handler.Respond(StartKey, StartJson);
+        int left = 1, asked = 0;
+        async Task<string> StatusAsync(string fen) => (await Service().PositionAsync(userId, fen, source, Blitz, CancellationToken.None, recent: true,
+            () => { asked++; return left-- > 0; })).Status;
+
+        for (var i = 0; i < 3; i++) Assert.Equal("ok", await StatusAsync(StartFen));
+        Assert.Equal(1, asked);
+        Assert.Equal("rateLimited", await StatusAsync("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"));
+        Assert.Equal("ok", await StatusAsync(StartFen));
+        Assert.Equal(2, asked);
+        Assert.Single(handler.Urls);
+    }
+
     [Fact]
     public async Task Position_Recent_AfterAMonth_IsFetchedAgainIntoTheSameRow()
     {

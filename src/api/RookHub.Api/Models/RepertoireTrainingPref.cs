@@ -27,5 +27,8 @@ public class RepertoireTrainingPref
     /// localStorage (<c>rookhub_rep_train_chaptercolor_&lt;id&gt;</c>), beim Abmelden geräumt.</summary>
     public string? ChapterColorsJson { get; set; }
 
+    /// <summary>Stand der letzten Übernahme auf Stellungen (<c>RepertoirePositionTakeover</c>); <c>null</c> = steht aus.</summary>
+    public DateTime? PositionsTakenOverAt { get; set; }
+
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }

@@ -495,6 +495,18 @@ describe('RepertoireDetailComponent Kopf', () => {
     });
   }
 
+  // „Pläne“ (#72): in jedem Modus derselbe Rahmenknopf in der rechten Kopfgruppe, führt auf die eigene Seite.
+  for (const mode of ['lines', 'tree', 'holes'] as const) {
+    it(`${mode}: „Pläne“ steht in der rechten Kopfgruppe und führt auf die Seite „Pläne“ des Repertoires`, async () => {
+      const el = await render(mode);
+      const link = el.querySelector('.header-actions a.plans-btn') as HTMLAnchorElement;
+      // Die Kennung kommt aus der Adresse; hier gibt es keine, also 0.
+      expect(link.getAttribute('href')).toBe('/repertoires/0/plans');
+      expect(link.getAttribute('aria-label')).toBe('plans.title');
+      expect(link.querySelector('.plans-label')!.textContent).toBe('plans.title');
+    });
+  }
+
   it('Baum-Modus markiert das Layout (.viewer-layout--tree), der ganze Name steht im title des Titels', async () => {
     const el = await render('tree');
     expect(el.querySelector('.viewer-layout.viewer-layout--tree')).not.toBeNull();
@@ -540,6 +552,9 @@ describe('RepertoireDetailComponent Kopf', () => {
     expect(actions.some(r => r.style.flexWrap === 'nowrap' && r.style.marginLeft === 'auto')).toBeTrue();
     const label = narrowRules('599.98px', '.train-label');
     expect(label.some(r => r.style.display === 'none')).toBeTrue();
+    // „Pläne“ ist dort ebenfalls nur das Symbol; unter 360 px bricht die Zeile um, statt die Seite zu verbreitern.
+    expect(narrowRules('599.98px', '.plans-label').some(r => r.style.display === 'none')).toBeTrue();
+    expect(narrowRules('359.98px', '.header-actions').some(r => r.style.flexWrap === 'wrap')).toBeTrue();
   });
 
   it('Abfragen und Moduswahl stehen in derselben Zeile, der Kopf ist in Liste und Baum gleich hoch', async () => {
