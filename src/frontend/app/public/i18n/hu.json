@@ -9716,6 +9716,7 @@
       "dismiss": "Elvetés",
       "edit": "Átfogalmazás vagy jegyzet",
       "release": "Elengedés",
+      "releaseConfirm": "A szabályhoz írt saját szöveged és jegyzeted elvész. Folytatod?",
       "restore": "Visszahozás",
       "text": "Saját megfogalmazás",
       "textHint": "Üresen: a javasolt mondat.",

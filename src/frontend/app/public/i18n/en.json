@@ -9716,6 +9716,7 @@
       "dismiss": "Dismiss",
       "edit": "Reword or add a note",
       "release": "Let go",
+      "releaseConfirm": "Your own wording and your note for this rule will be lost. Continue?",
       "restore": "Bring back",
       "text": "Your own wording",
       "textHint": "Empty: the suggested sentence.",
