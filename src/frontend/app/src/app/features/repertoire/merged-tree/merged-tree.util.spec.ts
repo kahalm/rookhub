@@ -1,6 +1,6 @@
 import type { ExplorerPosition } from '../repertoire-explorer.service';
 import {
-  DEFAULT_SCOPE, MAX_STEPS, isSelected, movesParam, parseScope, pruneScope, replayMoves, requestKey, scopeForSelection, sortByPopularity,
+  DEFAULT_SCOPE, MAX_STEPS, isSelected, movesParam, parseScope, pruneScope, replayMoves, requestKey, scopeForSelection, sortByEvaluation, sortByPopularity,
   missingDatabaseMoves, addWriteColor, removeWriteColor, writesColor, displacedMoves,
 } from './merged-tree.util';
 
@@ -64,6 +64,14 @@ describe('merged-tree.util', () => {
     const pop = { moves: [{ san: 'e4', games: 5 }, { san: 'Bb5', games: 9 }] } as unknown as ExplorerPosition;
     expect(sortByPopularity(moves, pop).map(m => m.san)).toEqual(['Bb5+', 'e4', 'a3', 'h3']);
     expect(sortByPopularity(moves, null)).toBe(moves);
+  });
+
+  it('sortByEvaluation: das Beste für die Seite am Zug zuerst, schnelleres Matt vor langsamerem, ohne Wert am Ende', () => {
+    const moves = ['a3', 'b3', 'Bb5+', 'h3', 'g4', 'e4', 'd4'].map(san => ({ san }));
+    const values = new Map([['Bb5', { cp: 135 }], ['g4', { mate: -2 }], ['e4', { mate: 5 }], ['d4', { mate: 2 }], ['h3', { cp: -40 }], ['b3', null]]);
+    expect(sortByEvaluation(moves, values, true).map(m => m.san)).toEqual(['d4', 'e4', 'Bb5+', 'h3', 'g4', 'a3', 'b3']);
+    expect(sortByEvaluation(moves, values, false).map(m => m.san)).toEqual(['g4', 'h3', 'Bb5+', 'e4', 'd4', 'a3', 'b3']);
+    expect(sortByEvaluation(moves, null, true)).toBe(moves);
   });
 
   it('missingDatabaseMoves: ab dem Grenzwert, ohne bekannte Züge, häufigste zuerst', () => {
