@@ -760,7 +760,7 @@ public class MoveComparisonBestMoveTriesTests : IDisposable
     }
 
     [Fact]
-    public async Task Vergleichsseite_zeigtDieZusatzlinienNicht_zaehltSieAberMit()
+    public async Task Vergleichsseite_offeneZusatzlinien_zaehltSieMit_zeigtSieNicht()
     {
         SeedGame(new DateOnly(2026, 11, 8));
         var svc = Service(Fable());
@@ -774,6 +774,26 @@ public class MoveComparisonBestMoveTriesTests : IDisposable
         Assert.All(dto.Candidates, k => Assert.DoesNotContain(k.Tests, t => t.ReplyUci is "e1e4" or "g5f4" or ""));
         Assert.Equal(2, dto.Pending);   // der Fortschritt der Seite zählt sie mit
         Assert.Equal(8, dto.Total);     // 2 Kandidaten, 3 Antworten, flache Sicht, 2 verlockende Antworten
+        Assert.All(dto.Candidates, k => Assert.Empty(k.WhatIfs));
+    }
+
+    [Fact]
+    public void Vergleichsseite_WhatIfs_verlockendeAntwortenAufDenBestenZug_ohneDieAntwortTests()
+    {
+        var c = Explained2615();
+        // 21.Lc1 ist als Antwort-Test schon in der Tabelle — auch wenn die flache Sicht es verlockend fände.
+        c.Lines.Single(l => l.Kind == MoveComparisonLineKind.BestMoveGlance).ResultJson =
+            GlanceJson.Replace("\"c4f1\"", "\"g5c1\"").Replace("-249", "-200");
+        c.Lines.Add(new MoveComparisonLine { Kind = MoveComparisonLineKind.Reply, CandidateUci = Weak, ReplyUci = "g5c1", Ordinal = 1,
+            Fen = After(Best, "g5c1"), State = MoveComparisonLineState.Done, ResultJson = Bc1Json, ReachedDepth = 30 });
+        Assert.Contains(MoveComparisonBestMoveTries.Of(c, c.Lines.Single(l => l.Kind == MoveComparisonLineKind.Candidate && l.CandidateUci == Weak), Defaults), t => t.San == "Bc1");
+
+        var dto = MoveComparisonView.Build(c, new Dictionary<int, (string? Json, int Depth)>(), true, whatIfs: true);
+
+        var lines = dto.Candidates.Single(k => k.Uci == Weak).WhatIfs;
+        Assert.All(lines, l => { Assert.Equal("bestMoveTry", l.Kind); Assert.Empty(l.Path); });
+        Assert.Equal([("Bf4", "+3.97"), ("Rxe4", "+5.28")], lines.Select(l => (l.San, l.EvalText!)));
+        Assert.Equal(["dxc3", "bxc3", "Qxa3"], lines.Single(l => l.San == "Rxe4").Line.Take(3));
     }
 
     /// <summary>1.003.0: Neu erklären plant auch die natürlichen Züge laut Maia nach (hier 21.Lb3 — in der flachen Sicht nur

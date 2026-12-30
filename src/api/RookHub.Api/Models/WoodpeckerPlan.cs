@@ -39,6 +39,10 @@ public class WoodpeckerPlan
     /// <summary>Aus einer angenommenen Einladung: die Aufgaben sind auch ohne Kurszugang spielbar (<c>WoodpeckerLineAccess</c>).</summary>
     public bool IsShared { get; set; }
 
+    /// <summary>Jeden zweiten Zyklus (2, 4, 6) mit vertauschten Farben vorschlagen — nur die Vorbelegung des Schalters beim
+    /// Start, gespeichert wird die Wahl am Zyklus (<see cref="WoodpeckerCycle.ColorsSwapped"/>). Ab Werk aus.</summary>
+    public bool SwapEverySecond { get; set; }
+
     public List<WoodpeckerPlanBook> Books { get; set; } = new();
     public List<WoodpeckerCycle> Cycles { get; set; } = new();
     public List<WoodpeckerSetItem> SetItems { get; set; } = new();
@@ -71,6 +75,9 @@ public class WoodpeckerCycle
     /// <summary>Im Archiv verbrachte Zeit (nur Zyklus 1 eines festen Satzes): zählt nicht zur Dauer, aus der sich die
     /// späteren Zyklen ableiten.</summary>
     public int PausedSeconds { get; set; }
+    /// <summary>Aufgaben mit vertauschten Farben zeigen (Issue 36): beim Start gewählt, danach unveränderlich; Zyklus 1 nie.
+    /// Gespiegelt wird im Löser, der Server liefert und wertet dieselbe Aufgabe wie sonst.</summary>
+    public bool ColorsSwapped { get; set; }
 }
 
 /// <summary>Eine Aufgabe des Satzes — entsteht in Zyklus 1 mit dem ersten Versuch an ihr; beim festen Satz schon beim Anlegen

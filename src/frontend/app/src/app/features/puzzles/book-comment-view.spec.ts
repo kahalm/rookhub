@@ -10,7 +10,7 @@ describe('BookCommentView (Zerlegung Z18)', () => {
       state: 'AWAITING_USER_MOVE', reviewMode: false, reviewIndex: 0, moveComment: null, onSolutionPath: true,
       moveIndex: 0, startPly: 0, titleDisplay: 'T', chapterDisplay: 'K', displayBookName: 'B',
       dialog: { open: jasmine.createSpy('open').and.returnValue({ afterClosed: () => of({ fen: 'f', from: 'e2', to: 'e4' }) }) } as any,
-      variationPreview: null,
+      variationPreview: null, stopCountdown: jasmine.createSpy('stopCountdown'), clearSolutionPlay: jasmine.createSpy('clearSolutionPlay'),
       ...over,
     } as BookCommentHost;
   }
@@ -44,11 +44,21 @@ describe('BookCommentView (Zerlegung Z18)', () => {
     const v = new BookCommentView(h);
     v.previewMove({ text: '', move: 'e4', fen: 'x', from: 'e2', to: 'e4' } as any);
     expect(h.variationPreview).toEqual({ fen: 'x', lastMove: ['e2', 'e4'] });
+    expect(h.stopCountdown).withContext('Auto-Weiter hält an').toHaveBeenCalled();
+    expect(h.clearSolutionPlay).toHaveBeenCalled();
     v.exitPreview();
     expect(h.variationPreview).toBeNull();
     v.openDialog();
     expect((h.dialog.open as jasmine.Spy).calls.mostRecent().args[1].data.subtitle).toBe('K · B');
     expect(h.variationPreview!.fen).toBe('f');
+  });
+  it('Tasten gehen durch die Varianten; ohne Variante bleiben sie der Seite', () => {
+    const h = host({ puzzle: { id: 9, fen: FEN, moves: 'e2e4 e7e5', bookFileName: 'b', comment: 'Instead 1.d4 d5 is also good.' } });
+    const v = new BookCommentView(h);
+    expect([v.key('next'), v.key('out')]).toEqual([false, false]);
+    expect([v.key('variantDown'), h.variationPreview?.lastMove, v.activeMove?.from]).toEqual([true, ['d2', 'd4'], 'd2'] as never);
+    expect([v.key('next'), h.variationPreview?.lastMove]).toEqual([true, ['d7', 'd5']] as never);
+    expect([v.key('out'), h.variationPreview, v.activeMove]).toEqual([true, null, null]);
   });
   // Woodpecker, Aufgabe 334 (Prod BookPuzzles 35193, gemeldet 2026-11-27): Spoilerschutz + Drohung als Nullzug.
   describe('Spoilerschutz und Drohung (Aufgabe 334)', () => {

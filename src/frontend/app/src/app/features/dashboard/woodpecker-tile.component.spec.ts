@@ -222,6 +222,13 @@ describe('WoodpeckerTileComponent (Dashboard-Kachel)', () => {
     expect(actions[0].getAttribute('href')).toBe('/woodpecker');
   });
 
+  it('ready: nennt vertauschte Farben, wenn sie für den nächsten Zyklus vorbelegt sind (Issue 36)', () => {
+    const cycles = [cycle(1, { finishedAt: iso(-2 * DAY) })];
+    expect(render(plan('ready', cycles)).el.querySelector('.wp-swap')).toBeNull();
+    TestBed.resetTestingModule();
+    expect(render(plan('ready', cycles, { nextSwapColors: true })).el.querySelector('.wp-swap')).not.toBeNull();
+  });
+
   it('ready: Bereit-Satz mit halbierter Frist, Hauptknopf „Zyklus 2 starten“ (kein Link mehr zur Übersicht)', () => {
     const { el, actions, text } = render(plan('ready', [cycle(1, { finishedAt: iso(-2 * DAY) })]));
     expect(text).toContain('Cycle 2 is ready: 12 puzzles in 14 days.');

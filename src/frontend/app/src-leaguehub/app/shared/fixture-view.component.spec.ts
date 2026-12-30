@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
 import { AuthService } from '@rh/core/auth.service';
 import { provideTranslateService } from '@ngx-translate/core';
 import { provideRouter } from '@angular/router';
@@ -7,6 +8,7 @@ import { LeagueApiService } from '../core/league-api.service';
 import { LineupsApiService } from '../core/lineups';
 import { Fixture } from '../core/league.models';
 import { ShareRevokeFailures } from '../core/share-revoke-failures';
+import { TEST_CLUB, provideTestClub } from '../core/club-context.testing';
 import { FixtureViewComponent } from './fixture-view.component';
 
 const OPEN: Fixture = {
@@ -42,7 +44,7 @@ describe('FixtureViewComponent', () => {
   }
 
   beforeEach(() => {
-    api = jasmine.createSpyObj<LeagueApiService>('LeagueApiService', ['createShare', 'deleteShare', 'card', 'pgn', 'forecastStats', 'fixtureGames']);
+    api = jasmine.createSpyObj<LeagueApiService>('LeagueApiService', ['createShare', 'deleteShare', 'shareTarget', 'card', 'pgn', 'forecastStats', 'fixtureGames']);
     api.fixtureGames.and.resolveTo([]);
     lineupsApi = jasmine.createSpyObj<LineupsApiService>('LineupsApiService', ['lineups', 'saveMoves', 'clubGameMarks', 'clubGameMarkCounts', 'clubGameReviews']);
     lineupsApi.clubGameMarks.and.resolveTo([]);
@@ -65,7 +67,8 @@ describe('FixtureViewComponent', () => {
     });
     TestBed.configureTestingModule({
       imports: [FixtureViewComponent],
-      providers: [{ provide: LeagueApiService, useValue: api }, { provide: LineupsApiService, useValue: lineupsApi }, { provide: AuthService, useValue: { has: () => false } },
+      providers: [{ provide: LeagueApiService, useValue: api }, { provide: LineupsApiService, useValue: lineupsApi }, { provide: AuthService, useValue: { has: () => false, currentUser$: of({ userId: 7 }) } },
+        provideTestClub(TEST_CLUB),
         { provide: HandoffService, useValue: jasmine.createSpyObj('HandoffService', ['jumpToRookHub', 'jumpToLeagueHub']) },
         provideTranslateService({ fallbackLang: 'de' }), provideRouter([])],
     });
@@ -523,9 +526,9 @@ describe('FixtureViewComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect((el.querySelector('.linkrow input') as HTMLInputElement).value).toBe(`${location.origin}/s/TOKEN123`);
     expect(el.textContent).toContain('läuft am 10.10.2026 ab');
-    await fixture.componentInstance.revoke('TOKEN123');
+    await fixture.componentInstance.revoke();
     fixture.detectChanges();
-    expect(api.deleteShare).toHaveBeenCalledWith('TOKEN123');
+    expect(api.deleteShare).toHaveBeenCalledWith('TOKEN123', 1);
     expect(el.textContent).toContain('Link widerrufen');
     expect(el.querySelector('.linkrow')).toBeNull();
   });
@@ -597,7 +600,7 @@ describe('FixtureViewComponent', () => {
       render(OPEN, { tnr: 42 });
       const c = fixture.componentInstance;
       await c.shareLink();
-      return { c, revoked: c.revoke('ALT'), done, fail, failures: TestBed.inject(ShareRevokeFailures) };
+      return { c, revoked: c.revoke(), done, fail, failures: TestBed.inject(ShareRevokeFailures) };
     }
     async function otherFixtureWithLink(c: FixtureViewComponent) {
       fixture.componentRef.setInput('team', 'Absam');
@@ -612,7 +615,32 @@ describe('FixtureViewComponent', () => {
       const el = fixture.nativeElement as HTMLElement;
       expect(el.querySelector('.share-out .err')?.textContent).toContain('Der Link gilt weiter');
       expect(c.shareOut()?.token).toBe('ALT');
-      expect(failures.list()).toEqual([]);
+      expect(failures.shown()).withContext('steht schon im Kasten').toEqual([]);
+      const button = Array.from(el.querySelectorAll<HTMLButtonElement>('.share-out button')).find(b => b.textContent?.trim() === 'Link widerrufen')!;
+      expect(button.disabled).toBeFalse();
+      fixture.componentRef.setInput('team', 'Absam'); fixture.detectChanges();
+      expect(failures.shown().map(f => f.token)).withContext('Kasten weg, Hinweis in der Hülle').toEqual(['ALT']);
+    });
+
+    it('während der Anfrage gesperrt, ein Doppelklick fragt nur einmal', async () => {
+      const { c, revoked, done } = await revoking();
+      fixture.detectChanges();
+      const button = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.share-out button')).find(b => b.textContent?.trim() === 'Link widerrufen')!;
+      expect([button.disabled, button.getAttribute('aria-busy')]).toEqual([true, 'true']);
+      await c.revoke();
+      expect(api.deleteShare).toHaveBeenCalledTimes(1);
+      done(); await revoked;
+      expect(c.shareOut()?.kind).toBe('info');
+    });
+
+    it('schon widerrufen (404, und es gibt ihn nicht mehr): gilt als erledigt', async () => {
+      api.createShare.and.resolveTo({ token: 'ALT', expires: '2026-10-10' });
+      api.deleteShare.and.rejectWith({ status: 404 });
+      api.shareTarget.and.rejectWith({ status: 404 });
+      render(OPEN, { tnr: 42 });
+      const c = fixture.componentInstance;
+      await c.shareLink(); await c.revoke();
+      expect(c.shareOut()?.text).toContain('Link widerrufen');
     });
 
     it('Erfolg nach einem Wechsel lässt den Kasten der neuen Begegnung in Ruhe', async () => {
@@ -620,7 +648,7 @@ describe('FixtureViewComponent', () => {
       await otherFixtureWithLink(c);
       done(); await revoked;
       expect([c.shareOut()?.kind, c.shareOut()?.token]).toEqual(['link', 'NEU']);
-      expect(failures.list()).toEqual([]);
+      expect(failures.shown()).toEqual([]);
     });
 
     it('scheitert er nach einem Wechsel, nennt die Meldung die alte Begegnung, der neue Kasten bleibt', async () => {
@@ -628,14 +656,14 @@ describe('FixtureViewComponent', () => {
       await otherFixtureWithLink(c);
       fail(); await revoked;
       expect(c.shareOut()?.token).toBe('NEU');
-      expect(failures.list().map(f => [f.token, f.name])).toEqual([['ALT', 'Schwaz – Kufstein/Wörgl (Landesliga, Runde 1)']]);
+      expect(failures.shown().map(f => [f.token, f.name])).toEqual([['ALT', 'Schwaz – Kufstein/Wörgl (Landesliga, Runde 1)']]);
     });
 
     it('auch wenn die Seite schon verlassen ist', async () => {
       const { revoked, fail, failures } = await revoking();
       fixture.destroy();
       fail(); await revoked;
-      expect(failures.list().length).toBe(1);
+      expect(failures.shown().length).toBe(1);
     });
   });
 

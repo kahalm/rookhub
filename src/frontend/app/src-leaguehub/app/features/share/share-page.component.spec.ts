@@ -1,3 +1,4 @@
+import { of } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
@@ -22,7 +23,7 @@ describe('SharePageComponent', () => {
         provideRouter([]), provideTranslateService({ fallbackLang: 'de' }),
         { provide: LeagueApiService, useValue: api },
         { provide: LineupsApiService, useValue: lineups },
-        { provide: AuthService, useValue: auth },
+        { provide: AuthService, useValue: { ...auth, currentUser$: of(null) } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ token: 'TOKEN123' }), queryParamMap: convertToParamMap(query) } } },
       ],
     });

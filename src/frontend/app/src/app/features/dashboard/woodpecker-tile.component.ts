@@ -78,6 +78,7 @@ import { woodpeckerCycleStats, woodpeckerDailyGoal, woodpeckerSchedule } from '.
           }
           @case ('ready') {
             <p class="wp-line">{{ (nextDays() === 1 ? 'woodpecker.readyOne' : 'woodpecker.ready') | translate: { n: c.number + 1, days: nextDays(), size: p.setSize } }}</p>
+            @if (p.nextSwapColors) { <p class="wp-deadline wp-swap">{{ 'woodpecker.swap.next' | translate }}</p> }
           }
         }
       </mat-card-content>

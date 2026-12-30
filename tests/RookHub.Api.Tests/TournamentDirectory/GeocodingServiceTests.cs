@@ -46,6 +46,25 @@ public class GeocodingServiceTests : IDisposable
     private static GeoPlace Region(string country, string name, double lat, double lon) =>
         new() { Country = country, Name = name, Lat = lat, Lon = lon, Kind = GeoPlaceKind.Region };
 
+    // ----- Lange Ortsnamen ---------------------------------------------------
+
+    /// <summary>
+    /// Ein Name mit mehr als drei Woertern: vorher gewann der kuerzere, falsche Treffer (Dev, 2026-12-27).
+    /// </summary>
+    [Theory]
+    [InlineData("São Martinho do Porto", "POR", "PT", "São Martinho do Porto", "São Martinho")]
+    [InlineData("La Pobla de Lillet (Barcelona - Spain)", "ESP", "ES", "La Pobla De Lillet", "Barcelona")]
+    [InlineData("San Cristóbal de La Laguna", "ESP", "ES", "San Cristobal De La Laguna", "San Cristobal")]
+    public async Task ResolveAsync_LangerOrtsname_schlaegtDenKuerzeren(
+        string text, string federation, string iso2, string expected, string shorter)
+    {
+        Seed(City(iso2, shorter, 40, 2, 1_600_000), Postal(iso2, "1", expected, 42.2449, 1.9741));
+
+        var result = await _service.ResolveAsync(text, null, federation);
+
+        Assert.Equal(expected, result!.PlaceName);
+    }
+
     // ----- Zweite Schreibweise (Umschrift) ----------------------------------
 
     /// <summary>

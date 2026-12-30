@@ -237,9 +237,30 @@ Ruhephase danach. Einzelheiten: `docs/api/live-bretter.md`.
 `AnalysisJobWorker` hängt deshalb zuerst wartende Aufträge (Queued/Paused, fällig) auf freie Engines um: Geber ist ein
 Auftrag, dessen Engine gerade rechnet, aus ist oder für diese Art Arbeit Sperrzeit hat; Nehmer eine Engine derselben
 Hintergrund-Liste des Besitzers, die frei ist, nichts Eigenes wartend hat und die Arbeit jetzt nehmen darf
-(`EngineAvailability.UsableAsync`). Reihenfolge wie `PickNextForEngineAsync`. Nie angefasst: Engines außerhalb der
-Liste (von Hand gewählt) und Nur-auf-Anforderung-Engines (Lc0). Anlass 09.11.2026: vier neue Server-Engines saßen leer,
+(`EngineAvailability.UsableAsync`). Reihenfolge wie `PickNextForEngineAsync`. Nie angefasst: von Hand gewählte Aufträge auf
+Engines außerhalb der Liste (`EngineChosen`, unten) und Nur-auf-Anforderung-Engines (Lc0). Anlass 09.11.2026: vier neue Server-Engines saßen leer,
 während 67 Aufträge auf drei Gross-Engines warteten.
+
+**Engine fällt aus der Hintergrund-Liste (1.226.0)**: Ihre wartenden Aufträge blieben bisher liegen, bei einer gelöschten Engine
+scheiterten sie. Jetzt gehen sie im nächsten Takt (5 s) auf die übrigen Engines der Liste, je auf die kürzeste Schlange, bevorzugt auf
+Engines, die diese Arbeit gerade nehmen (`AnalysisJobRebalancer.RehomeAsync`).
+- **Welche**: nur AUTOMATISCH zugeteilte. `AnalysisJob.EngineChosen` = die Engine wurde ausdrücklich genannt (Auswahl im Dialog, Engine einer
+  Partie-Analyse, Lc0, „RookHub Gross“, Wechsel auf der Auftragsseite); solche Aufträge bleiben auf ihr. Hängt RookHub einen Auftrag um
+  (Umverteilen, Reihum-Wechsel), gilt er danach als automatisch zugeteilt.
+- **Nicht**: laufende (sie rechnen zu Ende; pausieren sie, ziehen sie danach um), zurückgestellte vor ihrer Frist (`NextAttemptAt`) und
+  Aufträge auf Nur-auf-Anforderung-Engines; diese nehmen auch keine auf. Tiefe, Knotenziel, Rang und bisheriges Ergebnis bleiben, die neue
+  Engine setzt dort an.
+- **Jeder Weg aus der Liste** zählt, weil der Takt den Zustand prüft und nicht das Ereignis: Admin-Schalter, Profil, Engine gelöscht oder
+  aufgeräumt, Lichess-Token entfernt.
+- **Keine übrige Engine**: die Aufträge bleiben liegen und ziehen um, sobald wieder eine in der Liste steht. Eine noch angemeldete Engine
+  rechnet sie weiter; ist die Engine gelöscht, scheitern sie wie bisher mit „Engine nicht (mehr) registriert“.
+- **Gleichzeitig mit dem Worker**: Übernehmen, Umhängen und das Einstellen vor dem Start (Lichess antwortet nicht, Live hat Vorrang, Engine
+  weg; `SettleWaitingAsync`) sind je ein bedingtes UPDATE (`AnalysisJobClaim`: wartet noch UND steht noch auf der
+  erwarteten Engine). Genau eines gewinnt: zieht ein Auftrag um, während das Auflösen
+  der alten Engine am Netz hängt, lässt der alte Lauf ihn danach in Ruhe. Vorher konnte ein eben umgehängter Auftrag auf zwei Engines zugleich laufen.
+- Migration `AnalysisJobEngineChosen` stuft offene Aufträge vorsichtig ein: normale Aufträge, Knotenziele und Partien mit genannter Engine
+  gelten als gewählt, nur die übrige Hintergrundarbeit als automatisch.
+- Tests: `AnalysisJobRebalancerTests`, `AnalysisJobServiceTests.EngineChosen_*`, gegen MariaDB `AnalysisJobEngineListSqlTests`.
 
 **Abfragelast je Tick (R1-012/R4-008, 09.11.2026)**: `PickNextForEngineAsync` holt nur die Spitze der Rangfolge
 (Id + Sortierschlüssel), prüft den zuletzt gelaufenen gezielt per Id und lädt dann genau einen Auftrag; der Rebalancer

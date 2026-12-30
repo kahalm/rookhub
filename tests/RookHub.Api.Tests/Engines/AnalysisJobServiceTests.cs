@@ -63,6 +63,25 @@ public class AnalysisJobServiceTests : IDisposable
         return id;
     }
 
+    /// <summary>Nur eine ausdrücklich genannte Engine gilt als gewählt — solche Aufträge bleiben, wenn sie aus der Liste fällt.</summary>
+    [Fact]
+    public async Task EngineChosen_OnlyWhenTheEngineWasNamed()
+    {
+        var u = await UserWithBackgroundEngineAsync();
+        async Task<bool> Chosen(int id) => (await _db.AnalysisJobs.SingleAsync(j => j.Id == id)).EngineChosen;
+        var automatic = await _svc.CreateAsync(u, new CreateAnalysisJobRequest { Fen = START, TargetDepth = 20, MultiPv = 1 });
+        var named = await _svc.CreateAsync(u, new CreateAnalysisJobRequest { Fen = START, TargetDepth = 20, MultiPv = 1, EngineId = "eei_bg" });
+        var many = await _svc.CreateManyAsync(u, new CreateAnalysisJobsBatchRequest { Fens = ["8/8/8/8/8/k7/8/K6R w - - 0 1"], TargetDepth = 20, MultiPv = 1 });
+        Assert.False(await Chosen(automatic.Id));
+        Assert.True(await Chosen(named.Id));
+        Assert.False(await Chosen(many.Created.Single().Id));
+
+        await _svc.UpdateAsync(u, automatic.Id, new UpdateAnalysisJobRequest { TargetDepth = 25, EngineId = "eei_bg" });
+        Assert.False(await Chosen(automatic.Id));      // die Auftragsseite schickt die Engine immer mit
+        await _svc.UpdateAsync(u, automatic.Id, new UpdateAnalysisJobRequest { EngineId = "eei_stark" });
+        Assert.True(await Chosen(automatic.Id));
+    }
+
     // ── Vorrang (2026-09-28): ein normaler Auftrag verdraengt Hintergrundarbeit auf seiner Engine ─────────────
 
     [Fact]

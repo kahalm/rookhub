@@ -198,7 +198,7 @@ describe('BookPuzzleComponent letztes Puzzle (analysieren/teilen)', () => {
     (c as any).lastSolved.moves = 'e2e4 e7e5';
     (c as any).lastSolved.orientation = 'white';
 
-    c.reviewLastPuzzle();
+    c.jump.last();
 
     const [path, extras] = c.router.navigate.calls.mostRecent().args;
     expect(path).toEqual(['/analysis']);
@@ -212,12 +212,12 @@ describe('BookPuzzleComponent letztes Puzzle (analysieren/teilen)', () => {
     const c = makeComponent();
     c.puzzle = { id: 4, lineId: 'l', bookFileName: 'mein_buch.pgn', bookTitle: 'Mein Buch', round: '1', fen: FEN, moves: 'e2e4 e7e5',
       chapter: 'Kapitel 2', title: 'Aufgabe 17' } as never;
-    c.analyze();
+    c.jump.current();
     let q = c.router.navigate.calls.mostRecent().args[1].queryParams;
     expect(q.title).toBe('Mein Buch');
     expect(q.sub).toBe('Kapitel 2 · Aufgabe 17');
     (c as any).daily.date = '20261129';
-    c.analyze();
+    c.jump.current();
     q = c.router.navigate.calls.mostRecent().args[1].queryParams;
     expect(q.title).toBe('book.dailyChip 2026-11-29');
     expect(q.sub).toBe('Mein Buch · Kapitel 2 · Aufgabe 17');
@@ -226,7 +226,7 @@ describe('BookPuzzleComponent letztes Puzzle (analysieren/teilen)', () => {
   it('reviewLastPuzzle ohne gelöstes Puzzle navigiert nicht', () => {
     const c = makeComponent();
     spyOn(c as any, 'stopCountdown');
-    c.reviewLastPuzzle();
+    c.jump.last();
     expect(c.router.navigate).not.toHaveBeenCalled();
   });
 

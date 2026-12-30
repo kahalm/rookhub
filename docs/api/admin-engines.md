@@ -78,10 +78,10 @@ liegt in `EngineSettingsService.SetBackgroundMembershipAsync` und teilt Bereinig
 - **`PrunedBackgroundNames`**: der Name der Engine (wenn auf dieses Konto registriert) fällt in beiden Richtungen aus der
   Merkliste — eine von Hand entfernte Engine trägt die Wartung bei Neuanmeldung nicht wieder ein, eine von Hand aufgenommene
   nicht ein zweites Mal.
-- **Wartende Aufträge** bleiben, wo sie sind — genau wie beim Bearbeiten der Liste im Profil: der Worker rechnet Aufträge
-  über die Registrierung (`AnalysisJobEngineResolver`), nicht über die Liste, eine noch registrierte Engine arbeitet ihre
-  Schlange also weiter ab. Der Rebalancer und der Reihum-Wechsel nach 503 fassen Aufträge auf einer Engine, die nicht in der
-  Liste steht, nicht an (weder als Geber noch als Nehmer); automatisch verteilte neue Aufträge landen dort nicht mehr.
+- **Wartende Aufträge** der entfernten Engine gehen seit 1.226.0 binnen eines Worker-Takts auf die übrigen Engines der Liste, sofern RookHub
+  sie zugeteilt hat; für diese Engine ausdrücklich gewählte bleiben, ebenso alle, wenn keine Engine übrig ist. Die noch registrierte Engine
+  rechnet ihre verbliebene Schlange weiter ab (`AnalysisJobEngineResolver` geht über die Registrierung, nicht über die Liste). Gilt genauso
+  beim Bearbeiten im Profil und beim Löschen: `hintergrund-analyseauftraege.md`, „Engine fällt aus der Hintergrund-Liste“.
 - Danach `EngineOverviewService.Invalidate()` (Cache-Schlüssel `admin-engine-overview`), Log
   `AdminEngines: Hintergrund {Action} engine={EngineId} konto={UserId} von admin={AdminId} ({AdminName})` mit `an`/`aus`.
 

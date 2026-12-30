@@ -1,0 +1,146 @@
+name: Zufällig ausfallende Tests
+
+# Sucht auf master nach Tests, die mal gruen und mal rot sind (#50). Sonst fallen sie erst in irgendeinem Pull Request auf,
+# der nichts mit ihnen zu tun hat. Die Ursachen waren bisher: Reste eines anderen Tests bei zufaelliger Reihenfolge, gemessen
+# vor dem Laden der Schrift, echte Zeit auf einem ausgelasteten Rechner.
+#
+# Blockiert nichts: kein Push, kein Pull Request und kein Image wartet auf diesen Lauf. Ein roter Test beendet die Jobs
+# nicht, sondern steht am Ende in EINER Liste (Job `bericht`): Test, wie oft rot, mit welchem Startwert.
+on:
+  workflow_dispatch:
+  schedule:
+    # Sonntags 01:30 UTC — neben dem naechtlichen E2E (03:30) und dem Montags-Audit.
+    - cron: '30 1 * * 0'
+
+# Gemeinsame Form aller Workflows (Codereview I1-018, siehe docker.yml): Rechte nur je Job, Actions per Commit-SHA.
+permissions: {}
+
+jobs:
+  oberflaeche:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Projekt:Laeufe:Verzoegerung in ms. `app` auf zwei Runnern, ein Lauf dauert dort mehrere Minuten.
+          - name: app-1
+            plan: 'app:3:0'
+          - name: app-2
+            plan: 'app:3:0'
+          # Stylesheet und Schriften verzoegert: so liess sich der Ausfall aus #48 nachstellen.
+          - name: hubs
+            plan: 'turnier:3:0 kidhub:3:0 leaguehub:3:0 clubhub:3:0 leaguehub:2:300 clubhub:2:300'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: src/frontend/app/package-lock.json
+      - run: npm ci
+        working-directory: src/frontend/app
+      - name: Chrome fuer Karma ermitteln
+        run: echo "CHROME_BIN=$(command -v google-chrome || command -v chromium-browser || command -v chromium || true)" >> "$GITHUB_ENV"
+      - name: Tests mehrmals in zufaelliger Reihenfolge
+        env:
+          PLAN: ${{ matrix.plan }}
+        run: |
+          for step in $PLAN; do
+            IFS=: read -r project runs delay <<< "$step"
+            bash scripts/flaky-frontend.sh "$project" "$runs" ergebnis "$delay"
+          done
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: wackeltests-${{ matrix.name }}
+          path: ergebnis
+          if-no-files-found: error
+          retention-days: 30
+
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: server
+            project: tests/RookHub.Api.Tests
+          - name: datenbank
+            project: tests/RookHub.Api.IntegrationTests
+    # Wie `test-rookhub-integration` in test.yml; der Lauf `server` laesst die Datenbank ungenutzt.
+    services:
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: test
+        ports:
+          - 3306:3306
+        options: >-
+          --tmpfs /var/lib/mysql:rw
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+          --health-start-period=5s
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: ./.github/actions/dotnet-sdk
+        with:
+          channel: '10.0'
+      - run: dotnet build ${{ matrix.project }} --verbosity minimal
+      # xUnit kennt keinen Startwert; die Klassen laufen parallel und treffen jedes Mal anders aufeinander. Rot ist hier
+      # das Ergebnis, nicht das Ende — ein Lauf ohne .trx steht im Bericht als abgebrochen.
+      - name: Tests mehrmals
+        env:
+          ROOKHUB_TEST_MYSQL: "server=127.0.0.1;port=3306;user=root;password=test"
+          NAME: ${{ matrix.name }}
+          PROJECT: ${{ matrix.project }}
+        run: |
+          mkdir -p ergebnis
+          for i in 1 2 3; do
+            echo "::group::$NAME, Lauf $i von 3"
+            dotnet test "$PROJECT" --no-build --logger "trx;LogFileName=$NAME-$i.trx" --results-directory "$PWD/ergebnis" || true
+            echo "::endgroup::"
+            [ -s "ergebnis/$NAME-$i.trx" ] || : > "ergebnis/$NAME-$i.trx"
+          done
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: wackeltests-${{ matrix.name }}
+          path: ergebnis/*.trx
+          if-no-files-found: error
+          retention-days: 30
+
+  bericht:
+    needs: [oberflaeche, server]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: wackeltests-*
+          path: ergebnis
+      # Rot, sobald ein Test ausfiel oder ein Lauf abbrach — nur so hat die Liste einen Empfaenger.
+      - name: Liste schreiben
+        run: python3 scripts/flaky_report.py ergebnis --summary "$GITHUB_STEP_SUMMARY"
+      - name: Jobs ohne Ergebnis
+        if: always() && (needs.oberflaeche.result != 'success' || needs.server.result != 'success')
+        run: |
+          echo "::error::Ein Testjob ist nicht durchgelaufen, die Liste ist unvollständig."
+          exit 1
+      - name: Fund des geplanten Laufs melden
+        if: (failure() || cancelled()) && github.event_name == 'schedule'
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_CI_WEBHOOK }}
+        run: |
+          bash .github/scripts/ci_alert.sh "RookHub: zufällig ausfallende Tests gefunden, Liste im Lauf."

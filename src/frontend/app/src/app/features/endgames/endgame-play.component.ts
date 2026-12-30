@@ -17,6 +17,9 @@ import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-sp
 import { PuzzleBoardComponent } from '../puzzles/puzzle-board.component';
 import { tipMove } from './endgame-bot';
 import { keepFocus } from './endgame-focus';
+import { themeGuide } from './endgame-guide';
+import { EndgameGuideButtonComponent } from './endgame-guide-button.component';
+import { EndgameGuideData } from './endgame-guide-dialog.component';
 import { EndgameEnd, EndgameGame, LostMate, LostTime } from './endgame-game';
 import { EndgameProgress, NO_PROGRESS } from './endgame-progress';
 import { EndgameProgressComponent } from './endgame-progress.component';
@@ -62,7 +65,7 @@ interface View {
   selector: 'app-endgame-play',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, MatButtonModule, MatButtonToggleModule, MatCardModule, MatIconModule, MatSlideToggleModule, TranslatePipe, SanPipe, HelpHintComponent,
-    IconLabelDirective, LoadErrorComponent, LoadingSpinnerComponent, PuzzleBoardComponent, EndgameProgressComponent],
+    IconLabelDirective, LoadErrorComponent, LoadingSpinnerComponent, PuzzleBoardComponent, EndgameGuideButtonComponent, EndgameProgressComponent],
   templateUrl: './endgame-play.component.html',
   styleUrl: './endgame-play.component.scss',
 })
@@ -84,6 +87,14 @@ export class EndgamePlayComponent {
     this.sync.revision();
     const theme = this.theme();
     return theme ? this.store().of(progressKey(theme, this.stage())) : NO_PROGRESS;
+  });
+  /** Anleitung zu dem, was gerade geübt wird. */
+  protected readonly guide = computed<EndgameGuideData | null>(() => {
+    const theme = this.theme(), stage = this.stage();
+    return theme && {
+      unit: themeGuide(theme, stage), kind: null, mirrored: !!stage,
+      names: [`endgames.themes.${theme.id}.title`, ...(stage ? [`endgames.stages.${stage}.title`] : [])],
+    };
   });
   readonly tip = signal(this.store().tip);
   readonly covered = signal(this.store().covered);

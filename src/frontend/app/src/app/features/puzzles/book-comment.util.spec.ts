@@ -1,5 +1,5 @@
 import {
-  commentForPlyPlayed, latestCommentUpTo, displayComment, buildCommentLines, hasTrailingSolutionComment,
+  commentForPlyPlayed, latestCommentUpTo, displayComment, buildCommentLines, hasTrailingSolutionComment, hasInstructiveMoveComment, MoveComments,
   CommentLinesState,
 } from './book-comment.util';
 
@@ -117,6 +117,23 @@ describe('book-comment.util', () => {
     });
     it('false bei reiner Ergebnis-/Zitat-Floskel', () => {
       expect(hasTrailingSolutionComment('e2e4', { '0': 'White wins.' })).toBeFalse();
+    });
+  });
+
+  describe('hasInstructiveMoveComment', () => {
+    const p = { moves: 'e2e4 e7e5 g1f3', startPly: -1 };
+    it('true bei lehrreichem Kommentar an irgendeinem Lösungszug', () => {
+      for (const ply of ['0', '1', '2']) expect(hasInstructiveMoveComment({ ...p, moveComments: { [ply]: 'Lenkt den Turm ab.' } })).toBeTrue();
+    });
+    it('false bei Floskel, Partieangabe, Einleitung oder ohne Kommentar', () => {
+      const without: MoveComments[] = [{ '0': '✔' }, { '1': 'White wins.' }, { '0': 'Bayer - Kuenitz, Wiesbaden, 2015.' }, { '-1': 'Lenkt den Turm ab.' }, null];
+      for (const moveComments of without)
+        expect(hasInstructiveMoveComment({ ...p, comment: 'Lenkt den Turm ab.', moveComments })).toBeFalse();
+    });
+    it('vorgespielte Züge: erst ab dem Trainingsstart, und die dort wiederholte Einleitung zählt nicht', () => {
+      const line = { ...p, startPly: 1, comment: 'Wie gewinnt Weiß?' };
+      expect(hasInstructiveMoveComment({ ...line, moveComments: { '0': 'Früher.', '1': 'Wie gewinnt Weiß? ' } })).toBeFalse();
+      expect(hasInstructiveMoveComment({ ...line, moveComments: { '1': 'Der Bauer hängt.' } })).toBeTrue();
     });
   });
 });

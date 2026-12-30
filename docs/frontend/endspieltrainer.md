@@ -4,7 +4,7 @@ Wunsch: Issue #37 (Übersicht), Stufe 1 = #30 „Grundmatts“ (1.215.0), Stufe 
 Stufe 3 = #32 Läufer + Springer (1.217.0),
 Stufe 4 = #33 Dame gegen Turm und Turm + Läufer gegen Turm, je von beiden Seiten (1.218.0),
 Stufe 5 = #34 Remis-Endspiele halten oder trotzdem gewinnen (1.219.0),
-Stufe 6 = #35 kritische Stellungen, trickreicher und menschlicher Bot (1.220.0). Zwei Teile: Grundmatts (der Nutzer hat die Figuren und
+Stufe 6 = #35 kritische Stellungen, trickreicher und menschlicher Bot (1.220.0). Anleitungen „So geht’s“ in jeder Übung (1.223.0). Zwei Teile: Grundmatts (der Nutzer hat die Figuren und
 beginnt, ein Bot spielt den blanken König) und Endspiele mit Figuren auf beiden Seiten. Ohne Konto nutzbar. Grundmatts und Dame gegen
 Turm rechnet der Browser selbst; Endspiele mit fünf Steinen fragen `GET /api/tablebase`. Am Server liegen sonst der Menü-Schlüssel
 `endgames` (Vorgabe „alle“), der reservierte Kurs-Alias und seit 1.221.0 Fortschritt und Einstellungen des Kontos (`docs/api/endspieltrainer.md`).
@@ -21,6 +21,8 @@ Turm rechnet der Browser selbst; Endspiele mit fünf Steinen fragen `GET /api/ta
 | `endgame-game.ts` | eine Partie: Züge, Spielende, Zurücknehmen (ohne Angular) |
 | `endgame-progress.ts` | Fortschritt und Einstellungen im `localStorage`; was ans Konto geht und wie dessen Antwort eingearbeitet wird |
 | `endgame-sync.service.ts` | Abgleich mit dem Konto (`EndgameSync`) |
+| `endgame-guide.ts`, `endgame-guide.service.ts`, `endgame-guide-*.component.ts` | Anleitungen: Typen und Zuordnung, Laden, Knopf, Dialog, Diagramm, Beispiel |
+| `public-app/assets/endgames/guide.{de,en}.json` | Inhalt der Anleitungen |
 | `endgames.component.ts`, `endgame-play.component.*` | Übersicht und Übung |
 
 ## Tabelle: im Browser gerechnet statt mitgeliefert
@@ -94,6 +96,27 @@ allen Geräten. Ohne Konto bleibt alles im Browser und geht auch später in kein
   die laufende Übung noch fürs alte (`played`); jede neue Stellung, „Dieselbe Stellung noch einmal“ und jeder Schalter gehen ans neue (`account()`).
 * **„Als Nutzer ansehen“**: nur `GET`, der Stand lebt im Speicher der Seite. Gelöste Übungen zählen nicht, die Seite sagt „nicht gespeichert“.
 
+## Anleitungen „So geht’s“ (1.223.0)
+
+Knopf im Kopf jeder Übung, auch während die Tabelle noch rechnet. Der Dialog zeigt Ziel, Schritte mit Diagramm, ein Beispiel zum Durchspielen und
+typische Fehler.
+
+* **Zuordnung** (`themeGuide`, `duelGuide`): Grundmatt = eine Einheit, bei Etappen je Etappe; Duelle = eine Einheit je Seite, „Trotzdem gewinnen“ hat eine eigene
+  (`…-anyway`), weil dort das Ziel ein anderes ist. `kinds` = Zusatz der gewählten Startstellung (Philidor, Kritisch …), steht vor den Grundlagen;
+  „Zufällig“ und „Schwer“ haben keinen.
+* **Inhalt** je Sprache in einer Datei außerhalb der i18n-Dateien, geladen beim ersten Öffnen. Deutsch bekommt Deutsch, alle anderen Sprachen Englisch. Der
+  Service Worker holt sie wie die Sprachdateien (`lazy`, nach einem Update von selbst neu): offline da, sobald sie auf dem Gerät einmal geöffnet war.
+* **Diagramme** zeigen immer die mitgelieferte Stellung aus der Sicht des Lernenden, nie die gespiegelte der Übung, denn die Texte nennen Felder. Bei Etappen und Duellen
+  sagt ein Satz, dass die eigene Stellung gespiegelt oder gedreht sein kann.
+* **Laufende Übung**: bleibt unverändert, Lesen zählt nichts. Der Dialog legt einen Verlaufseintrag an, damit die Zurück-Taste nur ihn schließt und nicht die
+  Übung verlässt. Pfeiltasten blättern im Beispiel mit dem Fokus, sonst im ersten sichtbaren; Pos1/Ende nur mit Fokus darin, sonst rollen sie den Text.
+* **Bretter** sind reine Anzeige (`pointer-events: none`), sonst hielte chessground jedes Wischen fest, das auf einer Figur beginnt. Kein Vollbild am Beispiel, dort
+  fehlten Blätterknöpfe und Kommentar. Rahmen des Dialogs: `.endgame-guide-panel` in `styles.scss`, der Inhalt ist im Vollbild ein Größen-Container (`cqh`).
+* **Inhalt ändern**: Züge in SAN mit englischen Buchstaben, `mistake` = der Zug kippt das Ergebnis, `circles` = gemeinte Felder, `circlesBad` = Felder, auf denen
+  es schiefgeht (rotes Kreuz), beide Sprachen zusammen. Aussagen über Gewinn, Remis und Zugzahlen
+  gegen die Tabellen oder die Endspiel-Datenbank prüfen. `endgame-guide.spec.ts` prüft nur die Form: Jede wählbare Übung hat ihre Einheit, Stellungen sind gültig, Züge spielbar,
+  das Ende stimmt, beide Sprachen sind gleich vollständig. Eine neue Übung oder Startstellung ohne Anleitung macht ihn rot.
+
 ## Prüfen
 
 `npx ng test app --watch=false --include='src/app/features/endgames/**/*.spec.ts'`; Ansicht: `tools/ui-sweep`, Bereich `endspiele`.
@@ -107,22 +130,31 @@ stärkere Seite; wer die Verteidigung wählt, spielt Schwarz und sieht das Brett
   Browser selbst (`endgame-queen-rook.ts`, im selben Worker; höchstens Matt in 35, Philidor Matt in 10, im Zugzwang 7; 6000 Stichproben gegen die
   Züge von chess.js ohne Abweichung). Gemessen: 1,6–2,1 s in Node, 2,4 s bis zum Brett im Chromium. Fünf Steine kommen von `GET /api/tablebase` (`docs/api/endspiel-datenbank.md`): zwei Anfragen je
   Zugpaar, gefragt mit Zugzähler 0, damit der Zwischenspeicher trifft. „cursed“/„blessed“ zählt als remis. Weil der Zähler fehlt, kann ein
-  solches Remis einen Zug später als Gewinn erscheinen; ändert sich das Urteil, ohne dass jemand einen Fehler machte, gilt das alte weiter (`pin`).
+  solches Remis einen Zug später als Gewinn erscheinen; ändert sich das Urteil, ohne dass jemand einen Fehler machte, gilt das alte weiter (`pin`,
+  1.222.2). Ein Zug, der sofort schlägt oder mattsetzt, wird dabei nie umgewertet, und ein verlierender bleibt verlierend, wenn der Weg zum Schlagen (`dtz`)
+  samt Zähler unter 100 Halbzügen bleibt. Mindestens ein Zug hält immer. Das alte Urteil gilt nur auf dem Weg, auf dem es entstand, sonst wird neu gefragt.
 * **50-Züge-Regel**: Das Urteil kennt ihren Zähler nicht. Dauert das Matt bei bestem Spiel länger, als sie noch zulässt, sagt die Seite das dazu und
   spricht beim Fehler nur vom „theoretischen“ Remis oder Gewinn (`DuelMove.beforeLate`/`afterLate`, `DuelGame.late`). Eine Näherung, ein Schlagzug
   setzt den Zähler zurück. Bei „Trotzdem gewinnen“ bleibt der Hinweis aus, sonst verriete er die Chance.
 * **Ausfall oder Drosselung**: Hinweis in der Karte, die Partie bleibt stehen. Die Seite fragt von selbst noch fünfmal (alle 15 s, gebremst
   alle 60 s; auch HTTP 429 der eigenen API zählt als gebremst), danach nur auf Knopfdruck, und der Text sagt das (`given-up`). Jede eigene Aktion
-  zählt die Versuche neu. `DuelGame.advance()` setzt an derselben Stelle fort. Nur `OracleUnavailable` gilt als Ausfall.
+  zählt die Versuche neu. Hinweis und „Wiederholen“ bleiben während der Nachfrage stehen, erst die Antwort ändert sie; bei `given-up` entfällt „Stellung wird
+  geprüft“ (1.223.2). Der Knopf räumt den Hinweis sofort weg; läuft gerade eine Nachfrage, fragt er nicht noch einmal (`retry`). `DuelGame.advance()` setzt an derselben Stelle fort. Nur `OracleUnavailable` gilt als Ausfall.
 * **Zurücknehmen, während der Bot rechnet**: Er bekommt eine eigene Kopie des Bretts samt Zugfolge; Antwort und Fehler einer überholten `generation`
   verfallen.
 * **Fehler** = ein Zug verschlechtert den theoretischen Ausgang. Der Bot wartet dann, „Noch einmal versuchen“ ist der Hauptknopf,
   „Weiterspielen“ der zweite. Am Ende stehen alle Fehler mit den richtigen Zügen da und „Ab dem Fehler noch einmal“.
+  Ein Zug, der sofort remis macht (dritte Wiederholung, 50 Züge, Patt), zählt als Remis (1.222.2): Er ist kein Fehler und keine Chance, außer er
+  verschenkt einen Gewinn, den ein anderer Zug hielt.
 * **Ziel** (`goal`, für die Wertung) folgt aus der Startstellung: gewinnen, Remis halten oder (verloren) durchhalten. Der Satz „Du bist am Zug …“
   kommt aus dem aktuellen Urteil (`task`), nach „Weiterspielen“ also mit dem neuen Ziel.
-* **Aufbau am Handy**: Brett, dann die Karte mit Meldung und Knöpfen, erst darunter die Umschalter (nur per `order`, die Reihenfolge im Dokument bleibt).
-* **Fokus**: Verschwindet der gedrückte Knopf, geht der Fokus auf die Lage (`endgame-focus.ts`), nicht auf die Zug-Eingabe, sonst öffnete sich am
-  Handy die Tastatur.
+* **Aufbau** (1.223.2, beide Seiten teilen `endgame-play.component.scss`): Im Dokument stehen Brett, Karte mit Meldung und Knöpfen, Umschalter, Züge, und so
+  geht auch die Tab-Taste. Nur ab 900 × 600 px rücken die Umschalter per `order` über die Karte. Nebeneinander ab 900 px, quer schon ab 560 px; unter
+  600 px Höhe richtet sich das Brett nur nach der Höhe, damit es ganz im Bild steht. Einspaltig bleiben 400 px der Fensterhöhe für Kopf und Karte frei,
+  unter 360 px Breite 440 px (das Brett dort mindestens 200 px, 1.224.1). Die Lagezeile hält den Platz für den Text des eigenen Zugs frei (`data-reserve`,
+  `nextTask`), sonst sprängen die Knöpfe bei jedem Zug des Bots.
+* **Fokus**: Hatte ein Knopf den Fokus und verschwindet er, geht der Fokus auf die Lage (`endgame-focus.ts`, vor der Änderung aufrufen), nicht auf die
+  Zug-Eingabe, sonst öffnete sich am Handy die Tastatur. Lag er auf der Seite, bleibt er dort (1.223.2).
 * **Ende**: Matt, Remis oder das erste Schlagen, denn danach steht das Ergebnis fest. Gezählt wird bis zum Matt: gespielte
   Züge der Gewinnerseite plus die, die laut Tabelle noch fehlen. Beim Durchhalten steht das neben der besten Verteidigung; der Bestwert ist
   der kleinste Rückstand darauf.
@@ -163,7 +195,7 @@ stärkere Seite; wer die Verteidigung wählt, spielt Schwarz und sieht das Brett
     vier Anfragen je Zugpaar, meist drei, weil das Ergebnis des gewählten danach im Zwischenspeicher liegt; das Limit je Besucher ist 60 in der Minute). Bremst die Datenbank, zieht er ohne Tricks.
   * In verlorener Stellung nur Züge, die mindestens halb so lange halten wie der beste und nichts einstellen.
   * Schalter „Trickreicher Bot“, Vorgabe aus: überall, wo der Bot nicht gewonnen steht. Partien, in denen wirklich ein trickreicher Zug
-    fiel (`DuelGame.tricked`), zählen als gelöst, aber nicht für den Bestwert, denn der vergleicht mit dem längsten Widerstand. Der Schalter allein ändert nichts.
+    fiel (`DuelGame.tricked`; seit 1.222.2 nur, wenn er vom längsten Widerstand bzw. vom meisten Druck abweicht), zählen als gelöst, aber nicht für den Bestwert, denn der vergleicht mit dem längsten Widerstand. Der Schalter allein ändert nichts.
   * Nach einem Fehler steht dabei, wie viele Züge richtig waren, wenn es weniger als die Hälfte waren.
 * **Menschlicher Gegner (Maia)**: Schalter bei „Trotzdem gewinnen“. Der Verteidiger zieht dann mit dem Netz des Maia-Sparrings
   (`docs/api/maia-sparring-im-analysebrett.md`), Leicht / Mittel / Stark = 1000 / 1600 / 2200 Punkte auf Lichess, solange die Stellung remis ist; danach wehrt er sich
