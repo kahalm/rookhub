@@ -49,6 +49,7 @@ public static class EvalFile
 
             var done = Path.Combine(folder.FullName, "fertig");
             var positions = Merge(parts, done, ct);
+            if (positions == 0) throw new InvalidDataException("Keine einzige Stellung gefunden.");   // eine leere Quelle ersetzt keine gute Datei
             File.Move(done, path, overwrite: true);
             return new Result(lines, unreadable, shallow, positions);
         }
@@ -79,7 +80,7 @@ public static class EvalFile
             Array.Sort(keys, values);
             for (int i = 0, end; i < keys.Length; i = end)
             {
-                // Dieselbe Stellung mehrfach (etwa mit und ohne Schlagen im Vorbeigehen): die tiefste zählt.
+                // Dieselbe Stellung mehrfach (etwa mit einem En-passant-Feld, auf dem niemand schlagen kann): die tiefste zählt.
                 var best = values[i];
                 for (end = i + 1; end < keys.Length && keys[end] == keys[i]; end++)
                     if (Depth(values[end]) > Depth(best) || (Depth(values[end]) == Depth(best) && values[end] > best)) best = values[end];

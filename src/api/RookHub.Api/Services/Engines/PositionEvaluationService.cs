@@ -4,7 +4,6 @@ using RookHub.Api.Data;
 using RookHub.Api.DTOs.Engines;
 using RookHub.Api.Models;
 using RookHub.Api.Services.Games;
-using RookHub.Api.Services.Repertoires;
 
 namespace RookHub.Api.Services.Engines;
 
@@ -37,7 +36,7 @@ public partial class PositionEvaluationService(AppDbContext db, LichessEvaluatio
         if (fens is not { Count: > 0 }) return [];
         if (fens.Count > MaxFens || !fens.All(IsFen)) throw new ArgumentException("Invalid positions.");
 
-        var hashes = fens.Select(RepertoirePositionIndexer.HashFen).Distinct().ToList();
+        var hashes = fens.Select(EvaluationKey.Hash).Distinct().ToList();
         // Ohne Konto schützt der eindeutige Index nicht vor doppelten Zeilen (NULL ist nie gleich NULL): je Stellung zählt die tiefste.
         var stored = (await db.PositionEvaluations.AsNoTracking()
                 .Where(e => (e.UserId == userId || e.UserId == null) && hashes.Contains(e.KeyHash)).ToListAsync(ct))
@@ -53,9 +52,9 @@ public partial class PositionEvaluationService(AppDbContext db, LichessEvaluatio
                 if (!FenFields.WhiteToMove(fen)) eval = eval.Negated;
                 result.Add(new PositionEvaluationDto { Fen = fen, Cp = eval.Cp, Mate = eval.MateIn, Depth = depth, Source = "analysis" });
             }
-            else if (fromLichess?.TryGetValue(RepertoirePositionIndexer.HashFen(fen), out var l) == true)
+            else if (fromLichess?.TryGetValue(EvaluationKey.Hash(fen), out var l) == true)
                 result.Add(new PositionEvaluationDto { Fen = fen, Cp = l.Cp, Mate = l.Mate, Depth = l.Depth, Engine = "Stockfish", Source = "lichess" });
-            else if (stored.TryGetValue(RepertoirePositionIndexer.HashFen(fen), out var e))
+            else if (stored.TryGetValue(EvaluationKey.Hash(fen), out var e))
                 result.Add(new PositionEvaluationDto
                 {
                     Fen = fen, Cp = e.Cp, Mate = e.Mate, Depth = e.Depth, Engine = e.Engine,
@@ -73,7 +72,7 @@ public partial class PositionEvaluationService(AppDbContext db, LichessEvaluatio
             || (request.Cp is null) == (request.Mate is null) || request.Cp is < -20_000 or > 20_000 || request.Mate is 0 or < -500 or > 500)
             throw new ArgumentException("Invalid evaluation.");
 
-        var hash = RepertoirePositionIndexer.HashFen(request.Fen!);
+        var hash = EvaluationKey.Hash(request.Fen!);
         var row = await db.PositionEvaluations.FirstOrDefaultAsync(e => e.UserId == userId && e.KeyHash == hash, ct);
         if (row is not null && row.Depth >= request.Depth) return;
         if (row is null)

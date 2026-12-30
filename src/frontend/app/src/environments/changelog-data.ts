@@ -11,6 +11,18 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.233.2', date: '2026-12-30', changes: [
+      {
+        en: 'Combined tree: if a pawn can be captured en passant, the position now shows its own evaluation. Before, it could show the one for the same position without that capture.',
+        de: 'Gesamtbaum: Kann ein Bauer en passant geschlagen werden, zeigt die Stellung jetzt ihre eigene Bewertung. Vorher konnte dort die der gleichen Stellung ohne diesen Zug stehen.',
+      },
+      {
+        en: 'Combined tree: the blunder risk next to the engine no longer stays empty now and then.',
+        de: 'Gesamtbaum: Die Fehlergefahr neben der Engine bleibt nicht mehr hin und wieder leer.',
+      },
+    ],
+  },
+  {
     version: '1.233.1', date: '2026-12-30', changes: [
       {
         en: 'Internal: the automated screen check now also photographs the plans and the combined tree of a repertoire, the endgame trainer, “My videos”, the year in review and about 140 further views and dialogs. It also notices untranslated labels for screen readers.',

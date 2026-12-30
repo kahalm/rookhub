@@ -65,6 +65,20 @@ public class PositionEvaluationServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Find_EnPassant_AnalysisAndOwnValueStayApart()
+    {
+        // So schreibt sie die Partie-Analyse: mit der Schachbibliothek der API nachgespielt.
+        var board = new Chess.ChessBoard();
+        foreach (var san in new[] { "Nf3", "d5", "c4", "dxc4", "d4" }) board.Move(san);
+        const string with = "rnbqkbnr/ppp1pppp/8/8/2pP4/5N2/PP2PPPP/RNBQKB1R b KQkq d3 0 3";
+        var without = with.Replace(" d3 ", " - ");
+        await AnalysisAsync(board.ToFen(), """[{"uci":"c4d3","cp":66}]""", 22);
+        await _svc.SaveAsync(1, Req(without, 20, 24), default);
+
+        Assert.Equal([(-66, "analysis"), (20, "browser")], (await FindAsync(with, without)).Select(e => (e.Cp!.Value, e.Source)));
+    }
+
+    [Fact]
     public async Task Find_AnalysisComesFirst_FromWhitesPointOfView()
     {
         await _svc.SaveAsync(1, Req(E4, 11, 40), default);

@@ -71,8 +71,8 @@ Zum Weitergeben ohne `--repertoire` rechnen: sonst stehen auch Stellungen darin,
 
 ## Regeln
 
-- **Schlüssel** wie `GuessPositionKey` und `RepertoirePositionIndexer.HashFen`: Brett, Zugrecht, Rochade. `LichessEvalsTests` hält
-  beide Seiten mit literalen Werten fest. Zeilen mit Chess960-Rochade werden übergangen.
+- **Schlüssel** wie `EvaluationKey` in der API: Brett, Zugrecht, Rochade, dazu das En-passant-Feld, wenn ein Bauer dort schlagen kann (dann ist
+  es eine andere Stellung mit eigenem Wert; `--bestand` kennt solche Stellungen nicht). `LichessEvalsTests` hält beide Seiten mit literalen Werten fest. Zeilen mit Chess960-Rochade werden übergangen.
 - **Wert**: erste Variante der tiefsten Bewertung, bei gleicher Tiefe die mit mehr Knoten, aus Sicht von Weiß. Lichess nennt die
   Sicht nicht; geprüft an 41 075 Bewertungen mit mehreren Varianten: bei 41 064 steht die für die Seite am Zug beste vorn, wenn
   man die Zahlen aus Sicht von Weiß liest.

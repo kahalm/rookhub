@@ -69,7 +69,7 @@ internal static class GameAnalysisPositionCache
 
     /// <summary>
     /// Bewertung einer Stellung aus einer fertigen Partie-Analyse, Sicht der Seite am Zug; die tiefste der ersten Treffer. Anders als
-    /// oben zählt das En-passant-Feld nicht (<see cref="RepertoireReach.Key"/>): der Browser setzt es anders als der Server. Gleich
+    /// oben zählt das En-passant-Feld nur, wenn ein Bauer schlagen kann (<see cref="Engines.EvaluationKey"/>): der Browser setzt es anders als der Server. Gleich
     /// sind die Regeln für Lc0, Knotenziel und Quellen mit zu wenigen Linien. <paramref name="fen"/> muss vom Aufrufer geprüft sein.
     /// </summary>
     internal static async Task<(GuessScoring.Eval Eval, int Depth)?> FindEvaluationAsync(AppDbContext db, string fen, int depth, CancellationToken ct)
@@ -81,8 +81,9 @@ internal static class GameAnalysisPositionCache
             .Select(p => new { p.Fen, p.CandidatesJson, p.Depth, p.Refined, p.GameAnalysis!.MultiPv, p.GameAnalysis.RefineMultiPv })
             .Take(MaxRows)
             .ToListAsync(ct);
+        var exact = Engines.EvaluationKey.Of(fen);
         int? legal = null;
-        foreach (var r in rows.Where(r => RepertoireReach.Key(r.Fen) == key).OrderByDescending(r => r.Depth))
+        foreach (var r in rows.Where(r => Engines.EvaluationKey.Of(r.Fen) == exact).OrderByDescending(r => r.Depth))
         {
             var candidates = BrokerCandidates.FromJson(r.CandidatesJson);
             if (candidates.Count == 0 || candidates.Count < Math.Min(GameAnalysisRepair.ExpectedLines(r.MultiPv, r.RefineMultiPv, r.Refined),

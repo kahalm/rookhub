@@ -117,14 +117,20 @@ try
 }
 catch (OperationCanceledException)
 {
-    Console.Error.WriteLine("Abgebrochen, nichts geschrieben.");
+    Console.Error.WriteLine($"Abgebrochen, {Left()}.");
     return 1;
 }
-catch (Exception e) when (e is IOException or InvalidDataException or ZstdException or UnauthorizedAccessException)
+catch (Exception e) when (Cause(e) is IOException or InvalidDataException or ZstdException or UnauthorizedAccessException)
 {
-    Console.Error.WriteLine($"Abgebrochen, nichts geschrieben: {e.Message}");
+    Console.Error.WriteLine($"Abgebrochen, {Left()}: {Cause(e).Message}");
     return 1;
 }
+
+// Der Zähllauf schreibt gleich in sein Ziel, alles andere erst am Ende.
+string Left() => options.CountTo is { } target ? $"{target} ist unvollständig" : "nichts geschrieben";
+
+// Parallel.ForEach verpackt, was in den Fäden oder beim Lesen schiefging.
+static Exception Cause(Exception e) => e is AggregateException all && all.Flatten().InnerExceptions is [var first, ..] ? first : e;
 
 static string Line(Scan.Result r, long total) => string.Create(CultureInfo.InvariantCulture,
     $"{r.Elapsed:h\\:mm\\:ss}, {r.Bytes / 1e6:F0}{(total > 0 ? $" von {total / 1e6:F0}" : "")} MB, {N(r.Lines)} Zeilen, {r.Lines / Math.Max(1, r.Elapsed.TotalSeconds) / 1000:F0}k/s, Speicher {Process.GetCurrentProcess().PeakWorkingSet64 / 1e6:F0} MB");

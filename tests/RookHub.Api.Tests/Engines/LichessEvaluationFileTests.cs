@@ -103,6 +103,56 @@ public class LichessEvaluationFileTests : IDisposable
         Assert.Single(await Find(file, E4));
     }
 
+    /// <summary>Hängt schon das Öffnen (eine FIFO ohne Schreiber), kommt trotzdem nach der Frist eine Antwort, auch wenn Anfragen davor abgebrochen wurden.</summary>
+    [Fact]
+    public async Task HangingOpen_StillAnswersInTime()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        using (var mkfifo = System.Diagnostics.Process.Start("mkfifo", [Target])) await mkfifo.WaitForExitAsync();
+        var file = Reader();
+        file.Timeout = TimeSpan.FromMilliseconds(300);
+        try
+        {
+            for (var i = 0; i < 6; i++)
+            {
+                using var gone = new CancellationTokenSource(20);
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(() => file.FindAsync([1], gone.Token));
+            }
+            Assert.Empty(await Find(file, E4).WaitAsync(TimeSpan.FromSeconds(20)));
+        }
+        finally
+        {
+            // Lässt die wartenden Fäden los: der eine bekommt ein leeres Ende, die übrigen finden keine Datei mehr.
+            await Task.Run(() =>
+            {
+                using var writer = File.OpenHandle(Target, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
+                File.Delete(Target);
+            }).WaitAsync(TimeSpan.FromSeconds(20));
+        }
+    }
+
+    [Fact]
+    public async Task EnPassant_IsAPositionOfItsOwn_WithItsOwnValue()
+    {
+        const string with = "rnbqkbnr/ppp1pppp/8/8/2pP4/5N2/PP2PPPP/RNBQKB1R b KQkq d3", without = "rnbqkbnr/ppp1pppp/8/8/2pP4/5N2/PP2PPPP/RNBQKB1R b KQkq -";
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        Write([Line(with, "\"cp\":-66", 32), Line(without, "\"cp\":20", 55)]);
+
+        var found = await new PositionEvaluationService(db, Reader()).FindAsync(1, [with + " 0 3", without + " 0 3"], default);
+
+        Assert.Equal([(-66, 32), (20, 55)], found.Select(e => (e.Cp!.Value, e.Depth)));
+    }
+
+    [Fact]
+    public void NothingFound_KeepsTheOldFile()
+    {
+        Write([Line(E4, "\"cp\":1", 20)]);
+        var before = File.ReadAllBytes(Target);
+        Assert.Throws<InvalidDataException>(() => Write([Line(E4, "\"cp\":1", 19)]));
+        Assert.Equal(before, File.ReadAllBytes(Target));
+        Assert.Equal([Target], Directory.EnumerateFileSystemEntries(_dir));
+    }
+
     [Fact]
     public async Task Service_TakesTheFileBeforeTheOwnValue()
     {

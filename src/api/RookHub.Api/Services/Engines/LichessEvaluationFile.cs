@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Diagnostics;
 using Microsoft.Win32.SafeHandles;
 
 namespace RookHub.Api.Services.Engines;
@@ -15,6 +16,8 @@ public sealed class LichessEvaluationFile(string? path, ILogger<LichessEvaluatio
 {
     private const int HeaderSize = 64, RecordSize = 12;
     private static readonly TimeSpan CheckEvery = TimeSpan.FromMinutes(1);
+    /// <summary>Höchstens so viele Fäden lesen zugleich: hängt die Ablage, stehen nur diese, auch wenn die Anfragen abgebrochen werden.</summary>
+    private const int MaxReaders = 4;
 
     /// <param name="Cp">Hundertstelbauern aus Sicht von Weiß; genau eines von beiden ist gesetzt.</param>
     public readonly record struct Value(int? Cp, int? Mate, int Depth);
@@ -24,8 +27,10 @@ public sealed class LichessEvaluationFile(string? path, ILogger<LichessEvaluatio
     private readonly TimeProvider _time = time ?? TimeProvider.System;
     private readonly Lock _gate = new();
     private Opened? _file;
-    private DateTimeOffset _checkAt = DateTimeOffset.MinValue, _pausedUntil = DateTimeOffset.MinValue;
-    private Task _hanging = Task.CompletedTask;
+    private readonly SemaphoreSlim _readers = new(MaxReaders);
+    private DateTimeOffset _checkAt = DateTimeOffset.MinValue;
+    private long _pausedUntil;
+    private volatile bool _reopen;
 
     /// <summary>Setzbar für Tests.</summary>
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(2);
@@ -33,22 +38,26 @@ public sealed class LichessEvaluationFile(string? path, ILogger<LichessEvaluatio
     public async Task<IReadOnlyDictionary<long, Value>> FindAsync(IReadOnlyCollection<long> keys, CancellationToken ct)
     {
         var none = new Dictionary<long, Value>();
-        if (string.IsNullOrWhiteSpace(path) || keys.Count == 0 || _time.GetUtcNow() < _pausedUntil || !_hanging.IsCompleted) return none;
-        // In einem eigenen Faden: schon das Öffnen kann auf einer hängenden Ablage stehen bleiben.
-        var work = Task.Run(() => Find(keys), CancellationToken.None);
+        if (string.IsNullOrWhiteSpace(path) || keys.Count == 0 || _time.GetUtcNow().UtcTicks < Volatile.Read(ref _pausedUntil)) return none;
         try
         {
-            return await work.WaitAsync(Timeout, ct);
+            var started = Stopwatch.GetTimestamp();
+            if (!await _readers.WaitAsync(Timeout, ct)) throw new TimeoutException();
+            // In einem eigenen Faden: schon das Öffnen kann auf einer hängenden Ablage stehen bleiben. Der Platz wird erst frei, wenn er fertig ist.
+            var work = Task.Run(() =>
+            {
+                try { return Find(keys); }
+                finally { _readers.Release(); }
+            }, CancellationToken.None);
+            _ = work.ContinueWith(t => t.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+            var left = Timeout - Stopwatch.GetElapsedTime(started);
+            return await work.WaitAsync(left > TimeSpan.Zero ? left : TimeSpan.Zero, ct);
         }
         catch (Exception e) when (e is IOException or TimeoutException or UnauthorizedAccessException or InvalidDataException)
         {
-            if (e is TimeoutException)
-            {
-                _hanging = work;
-                _ = work.ContinueWith(t => t.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
-            }
-            _pausedUntil = _time.GetUtcNow() + CheckEvery;
-            lock (_gate) (_file, _checkAt) = (null, DateTimeOffset.MinValue);
+            Volatile.Write(ref _pausedUntil, (_time.GetUtcNow() + CheckEvery).UtcTicks);
+            // Hier nie auf _gate warten: den hält womöglich gerade der hängende Faden.
+            if (e is not TimeoutException) _reopen = true;
             logger.LogWarning(e, "Lichess-Bewertungen nicht lesbar, eine Minute Pause: {Path}", path);
             return none;
         }
@@ -98,6 +107,7 @@ public sealed class LichessEvaluationFile(string? path, ILogger<LichessEvaluatio
     {
         lock (_gate)
         {
+            if (_reopen) (_reopen, _file, _checkAt) = (false, null, DateTimeOffset.MinValue);
             if (_time.GetUtcNow() < _checkAt) return _file;
             var info = new FileInfo(path!);
             var next = !info.Exists ? null : _file is { } f && f.Stamp == (info.Length, info.LastWriteTimeUtc) ? _file : Open(info);

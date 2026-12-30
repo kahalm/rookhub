@@ -59,6 +59,18 @@ describe('PositionDifficultyComponent', () => {
     expect(evaluate).not.toHaveBeenCalled();
   }));
 
+  it('steht ein Zug doppelt in den Linien, wartet es auf den nächsten Stand', fakeAsync(() => {
+    const { f, http, lines } = setup();
+    const line = (move: string, score: number) => ({ scoreType: 'cp', score, pvUci: [move] });
+    const session = f.componentInstance.session() as unknown as { depth: { set(n: number): void }; rated: { set(v: unknown): void } };
+    session.rated.set({ fen: W, lines: [line('e2e3', 37), line('b1c3', 27), line('b1c3', 24)] });
+    session.depth.set(15);
+    f.detectChanges();
+    http.expectNone(URL);
+    lines(W, 15);
+    http.expectOne(URL);
+  }));
+
   it('rechnet naheliegende Züge ohne Linie nach und zeigt erst dann den Wert', fakeAsync(() => {
     const { http, lines, text, settle } = setup();
     lines(W, 14);
