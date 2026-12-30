@@ -96,8 +96,8 @@ public class RepertoirePositionLookupService
     /// <summary>Die Anfrage des Endpunkts, samt Auswahl und Farbe („Linien dieser Stellung" im Gesamtbaum).</summary>
     public Task<PositionLookupResultDto> LookupAsync(int userId, PositionLookupRequestDto request, CancellationToken ct)
         => LookupAsync(userId, request.Fen, request.RepertoireId, request.Skip, request.Take,
-            request.Include == null && request.Exclude == null
-                ? null : new RepertoireSelection(request.Include, request.Exclude, ColorOf(request)),
+            request.Include == null && request.Exclude == null && request.Only == null
+                ? null : new RepertoireSelection(request.Include, request.Exclude, ColorOf(request), request.Only),
             ColorOf(request), ct);
 
     private static char? ColorOf(PositionLookupRequestDto request) =>

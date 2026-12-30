@@ -123,9 +123,9 @@ export function pageChecks(arg) {
       const m = keyRe.exec(t);
       if (m && ns.has(m[1]) && n.parentElement && visible(n.parentElement) && (!shellOnly || inShell(n.parentElement))) keys.add(t);
     }
-    for (const el of document.querySelectorAll('[placeholder],[aria-label],[title]')) {
+    for (const el of document.querySelectorAll('[placeholder],[title],[aria-label],[alt]')) {
       if (shellOnly && !inShell(el)) continue;
-      for (const attr of ['placeholder', 'title']) {
+      for (const attr of ['placeholder', 'title', 'aria-label', 'alt']) {
         const t = (el.getAttribute(attr) || '').trim(); const m = keyRe.exec(t);
         if (m && ns.has(m[1])) keys.add(`${t} (${attr})`);
       }
@@ -156,7 +156,10 @@ export function pageChecks(arg) {
   }
   for (const el of off.slice(0, 5)) {
     const r = el.getBoundingClientRect();
-    findings.push({ kind: 'offscreen', detail: `${describe(el)} reicht bis ${Math.round(r.right)}px (Fenster ${vw}px)` });
+    // Die Kante nennen, die übersteht (links, rechts oder beide) — „reicht bis 128px (Fenster 390px)“ hieß sonst links.
+    const edges = [r.left < -1 ? `beginnt bei ${Math.round(r.left)}px (links ${Math.round(-r.left)}px außerhalb)` : null,
+      r.right > vw + 1 ? `reicht bis ${Math.round(r.right)}px (Fenster ${vw}px)` : null].filter(Boolean);
+    findings.push({ kind: 'offscreen', detail: `${describe(el)} ${edges.join(', ')}` });
   }
 
   // 3. Abgeschnittener Text: Element schneidet ab (overflow hidden/clip) und sein Inhalt ist breiter — ohne Auslassungspunkte.

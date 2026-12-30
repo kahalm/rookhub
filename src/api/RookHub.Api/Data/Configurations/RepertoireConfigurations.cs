@@ -350,3 +350,14 @@ internal sealed class RepertoireIndexStateConfiguration : IEntityTypeConfigurati
         e.Property(s => s.RepertoireId).ValueGeneratedNever();
     }
 }
+
+internal sealed class RepertoireGameCheckHideConfiguration : IEntityTypeConfiguration<RepertoireGameCheckHide>
+{
+    public void Configure(EntityTypeBuilder<RepertoireGameCheckHide> e)
+    {
+        e.Property(h => h.Color).HasMaxLength(1);
+        e.Property(h => h.Uci).HasMaxLength(5);
+        e.HasIndex(h => new { h.UserId, h.KeyHash, h.Uci, h.Color }).IsUnique();
+        e.HasOne(h => h.User).WithMany().HasForeignKey(h => h.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

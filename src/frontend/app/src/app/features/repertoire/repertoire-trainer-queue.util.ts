@@ -255,8 +255,8 @@ export async function reopenTrainer(router: TrainerRouter, id: number, queryPara
 }
 
 /**
- * Zustand von „Linien wiederholen" (`?position=&color=&next=&moves=`): Linien durch die Stellung, „nur fällige" und das
- * nächste Repertoire. `moves` reicht der Trainer nur durch, damit der Gesamtbaum wieder an derselben Stelle aufgeht.
+ * Zustand von „Linien wiederholen" (`?position=&color=&next=&moves=&only=`): Linien durch die Stellung, „nur fällige" und das
+ * nächste Repertoire. `moves` und `only` reicht der Trainer nur durch, damit der Baum wieder an derselben Stelle und mit derselben Auswahl aufgeht.
  */
 export class TrainerPositionFilter {
   dueOnly = false;
@@ -267,7 +267,7 @@ export class TrainerPositionFilter {
   private lookup: Subscription | null = null;
 
   private constructor(readonly fen: string, readonly color: TrainColor | null,
-    private readonly nextIds: number[], private readonly moves: string | null) {}
+    private readonly nextIds: number[], private readonly moves: string | null, private readonly only: string | null) {}
 
   /** `null` = ohne `?position=` — der Trainer bleibt, wie er ist. */
   static from(params: { get(name: string): string | null }): TrainerPositionFilter | null {
@@ -275,7 +275,7 @@ export class TrainerPositionFilter {
     if (!fen) return null;
     const color = params.get('color');
     return new TrainerPositionFilter(fen, color === 'w' || color === 'b' ? color : null,
-      parseNextIds(params.get('next')), params.get('moves'));
+      parseNextIds(params.get('next')), params.get('moves'), params.get('only'));
   }
 
   /** Die Warteschlange ({@link linesThroughPosition}); ohne fällige Linien fällt „nur fällige" weg. */
@@ -306,12 +306,12 @@ export class TrainerPositionFilter {
   openNext(router: TrainerRouter): void {
     const next = this.next;
     if (next) void reopenTrainer(router, next.id,
-      { position: this.fen, color: this.color, next: next.rest.join(',') || null, moves: this.moves });
+      { position: this.fen, color: this.color, next: next.rest.join(',') || null, moves: this.moves, ...(this.only && { only: this.only }) });
   }
 
   /** Query des Links zurück zum Gesamtbaum. */
   get treeQuery(): Record<string, string> {
-    return { ...(this.moves && { moves: this.moves }), ...(this.color && { color: this.color }) };
+    return { ...(this.moves && { moves: this.moves }), ...(this.color && { color: this.color }), ...(this.only && { only: this.only }) };
   }
 
   dispose(): void { this.lookup?.unsubscribe(); }

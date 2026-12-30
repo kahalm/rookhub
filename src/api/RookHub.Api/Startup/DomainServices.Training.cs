@@ -106,6 +106,7 @@ public static partial class DomainServicesSetup
         services.AddScoped<RepertoirePositionLookupService>();
         services.AddScoped<PositionCommentService>();
         services.AddScoped<MergedTreeService>();
+        services.AddScoped<RepertoireGameCheckService>();
         services.AddScoped<RepertoireSimilarityService>();
         // Seite „Pläne“: Merkregeln eines Kapitels, bei Bedarf aus der PGN gerechnet.
         services.AddScoped<RepertoirePlanService>();

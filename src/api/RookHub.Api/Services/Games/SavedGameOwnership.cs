@@ -56,6 +56,21 @@ internal static class SavedGameOwnership
         return IsMyName(g.White, me) || IsMyName(g.Black, me);
     }
 
+    /// <summary>Welche Seite hatte der Kontoinhaber? Dieselben Regeln wie <see cref="IsOwn"/>; <c>null</c>, wenn keine oder beide
+    /// Seiten passen.</summary>
+    internal static string? SideOf(Row g, Me me)
+    {
+        if (g.OwnerSide is "white" or "black") return g.OwnerSide;
+        if (me.FideId is { } fide)
+        {
+            var white = g.WhiteFide?.Trim() == fide || g.WhiteRealFide?.Trim() == fide;
+            var black = g.BlackFide?.Trim() == fide || g.BlackRealFide?.Trim() == fide;
+            if (white != black) return white ? "white" : "black";
+        }
+        var (w, b) = (IsMyName(g.White, me), IsMyName(g.Black, me));
+        return w == b ? null : w ? "white" : "black";
+    }
+
     /// <summary>Spielername ↔ Online-Konto oder Vor- + Nachname des Profils.</summary>
     internal static bool IsMyName(string? name, Me me)
     {

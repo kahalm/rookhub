@@ -64,6 +64,8 @@ export interface RepertoireScope {
   include: readonly number[];
   /** Abgewählte eigene Repertoires. */
   exclude: readonly number[];
+  /** Genau diese Repertoires, unabhängig von den beiden Listen: der Baum eines einzelnen Repertoires, das als erstes steht. */
+  only?: readonly number[];
 }
 
 /** Ein Repertoire der Auswahlliste — alle lesbaren, auch die abgewählten. */

@@ -972,6 +972,27 @@ describe('MergedTreeComponent', () => {
     localStorage.removeItem('rh.repertoire.treeSort');
   }));
 
+  it('Sortierung nach Bewertung: schaltet sie ein, bester Zug für die Seite am Zug oben, ohne Bewertungen wieder nach Linien', fakeAsync(() => {
+    localStorage.removeItem('rh.repertoire.treeEvaluation');
+    setup();
+    // Nach 1.d4 steht Weiß besser als nach 1.e4; die Werte gelten aus Sicht von Weiß
+    lookup.and.callFake((fens: string[]) => of(fens.map((fen, i) => ({ fen, cp: 10 + 50 * i, depth: 30, source: 'analysis' }))));
+    open();
+    const before = page.shownMoves().map(m => m.san);
+    el().querySelectorAll<HTMLButtonElement>('.sort mat-button-toggle button')[2].click(); settle(); tick(1000); settle();
+    expect(page.display.evaluationOn()).toBeTrue();
+    expect(localStorage.getItem('rh.repertoire.treeSort')).toBe('evaluation');
+    expect(items().map(i => i.querySelector('.child-san')!.textContent!.trim())).toEqual([...before].reverse());
+    expect(lookup).withContext('Umsortieren fragt nicht neu').toHaveBeenCalledTimes(1);
+    page.onBoardMove({ from: 'e2', to: 'e4', san: 'e4' } as UserBoardMove); settle(); tick(1000); settle();
+    const values = page.shownMoves().map(m => page.evaluations()!.get(m.san)!.cp!);
+    expect(values).withContext('Schwarz am Zug: kleinster Wert zuerst').toEqual([...values].sort((a, b) => a - b));
+    page.display.toggleEvaluation(); settle();
+    expect(page.display.sort()).toBe('lines');
+    localStorage.removeItem('rh.repertoire.treeEvaluation');
+    localStorage.removeItem('rh.repertoire.treeSort');
+  }));
+
   describe('Zeichen und Kommentar', () => {
     const closeWith = (note: unknown) => dialogOpen.and.returnValue({ afterClosed: () => of(note) });
     const target = (over: Partial<MergedTreeMove>) => (fen: string) => {

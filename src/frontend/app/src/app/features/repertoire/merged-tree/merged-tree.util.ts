@@ -14,6 +14,8 @@ export interface TreeStep { san: string; from: string; to: string; fen: string; 
 
 /** Mehr Halbzüge nimmt die Adresse nicht an. Sie ist fremde Eingabe, und jeder Zug wird nachgespielt. */
 export const MAX_STEPS = 300;
+/** So viele Repertoires nimmt `?only=` an, wie der Server je Liste. */
+const MAX_ONLY = 2000;
 
 /** Zugpfad aus der Adresse (`?moves=e4,c5`) ab der Grundstellung nachspielen. Beim ersten ungültigen Zug ist Schluss, die
  *  gültigen davor bleiben. */
@@ -37,6 +39,12 @@ export function movesParam(sans: readonly string[]): string { return sans.map(ca
 
 export const DEFAULT_SCOPE: RepertoireScope = { color: 'w', include: [], exclude: [] };
 
+/** Vorauswahl aus der Adresse (`?only=12,34`): zuerst das Repertoire, dessen Baum es ist, dahinter die dazugenommenen. */
+export function parseOnly(raw: string | null): readonly number[] | undefined {
+  const ids = (raw ?? '').split(',', MAX_ONLY).map(Number).filter(n => Number.isInteger(n) && n > 0);
+  return ids.length > 0 ? [...new Set(ids)] : undefined;
+}
+
 export function parseColor(v: unknown): TrainColor | null { return v === 'w' || v === 'b' ? v : null; }
 
 /** Gespeicherter Stand vom Server. Unbrauchbares fällt je Feld auf die Vorgabe zurück. */
@@ -52,6 +60,7 @@ type Selectable = Pick<MergedTreeRepertoire, 'id' | 'shared' | 'prep'>;
 function selectedByDefault(r: Selectable): boolean { return !r.shared && !r.prep; }
 
 export function isSelected(r: Selectable, scope: RepertoireScope): boolean {
+  if (scope.only) return scope.only.includes(r.id);
   return selectedByDefault(r) ? !scope.exclude.includes(r.id) : scope.include.includes(r.id);
 }
 
@@ -70,12 +79,15 @@ export function pruneScope(scope: RepertoireScope, all: readonly Selectable[]): 
   return { ...scope, include: scope.include.filter(id => known.has(id)), exclude: scope.exclude.filter(id => known.has(id)) };
 }
 
-/** Reihenfolge der Zugliste: Linien der Auswahl oder gespielte Partien. */
-export type TreeSort = 'lines' | 'popularity';
+/** Reihenfolge der Zugliste: Linien der Auswahl, gespielte Partien oder Engine-Bewertung. */
+export type TreeSort = 'lines' | 'popularity' | 'evaluation';
 
 /** Gerät merkt sich die Reihenfolge, wie „Pfeile im Baum“. */
 const TREE_SORT_KEY = 'rh.repertoire.treeSort';
-export function readTreeSort(): TreeSort { return readRaw(localStore(), TREE_SORT_KEY) === 'popularity' ? 'popularity' : 'lines'; }
+export function readTreeSort(): TreeSort {
+  const saved = readRaw(localStore(), TREE_SORT_KEY);
+  return saved === 'popularity' || saved === 'evaluation' ? saved : 'lines';
+}
 export function writeTreeSort(sort: TreeSort): void { writeRaw(localStore(), TREE_SORT_KEY, sort); }
 
 /** Häufig gespielte Züge zuerst. Der Server liefert nach Linien sortiert: das gilt bei Gleichstand, für Züge ohne Partien
@@ -85,6 +97,22 @@ export function sortByPopularity<T extends { san: string }>(moves: readonly T[],
   const games = new Map(popularity.moves.map(m => [canonSan(m.san), m.games]));
   const of = (m: T) => games.get(canonSan(m.san)) ?? 0;
   return [...moves].sort((a, b) => of(b) - of(a));
+}
+
+/** Der beste Zug für die Seite am Zug zuerst; die Werte gelten aus Sicht von Weiß. Züge ohne Wert stehen am Ende, in alter Reihenfolge. */
+export function sortByEvaluation<T extends { san: string }>(
+  moves: readonly T[], evaluations: ReadonlyMap<string, { cp?: number | null; mate?: number | null } | null> | null, white: boolean,
+): readonly T[] {
+  if (!evaluations) return moves;
+  const of = (m: T) => {
+    if (m.san.endsWith('#')) return Infinity;   // setzt matt: dafür wird nichts gerechnet, besser geht es nicht
+    const e = evaluations.get(canonSan(m.san));
+    if (!e || (e.mate == null && e.cp == null)) return -Infinity;
+    const value = e.mate != null ? Math.sign(e.mate) * (1e6 - Math.abs(e.mate)) : e.cp!;   // Matt vor jedem Vorteil, das schnellere zuerst
+    return white ? value : -value;
+  };
+  const values = new Map(moves.map(m => [m, of(m)]));
+  return [...moves].sort((a, b) => { const x = values.get(a)!, y = values.get(b)!; return x === y ? 0 : y > x ? 1 : -1; });
 }
 
 /** Gerät merkt sich „Datenbankzüge“ (an/aus). */
@@ -138,7 +166,7 @@ export function missingDatabaseMoves(known: readonly { san: string }[], populari
 /** Schlüssel einer Anfrage: Stellung (mit e.p.-Feld, daraus entstehen Züge) plus Farbe und Auswahl. */
 export function requestKey(fen: string, scope: RepertoireScope): string {
   const ids = (list: readonly number[]) => [...list].sort((a, b) => a - b).join(',');
-  return `${fen.split(' ').slice(0, 4).join(' ')}|${scope.color}|${ids(scope.include)}|${ids(scope.exclude)}`;
+  return `${fen.split(' ').slice(0, 4).join(' ')}|${scope.color}|${ids(scope.include)}|${ids(scope.exclude)}|${scope.only ? ids(scope.only) : '-'}`;
 }
 
 /** Ist das Repertoire mit diesem Wert Schreibziel der Farbe? */

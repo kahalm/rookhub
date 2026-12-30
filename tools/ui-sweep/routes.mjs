@@ -31,13 +31,17 @@ export const APPS = {
 //                Zustände (states.mjs) erben die Liste ihrer Route. Gilt auch für abgebrochene Anfragen (Zeile
 //                `METHODE /pfad — net::ERR_ABORTED`): bricht die Seite nach einer erwarteten Fehlantwort eine zweite,
 //                parallele Anfrage ab (forkJoin), steht das abgebrochene Gegenstück ebenfalls hier — eng gefasst.
+//   expectedConsole — Konsolenfehler, die eine fremde Bibliothek auf dieser Seite immer auslöst und die für Nutzer folgenlos
+//                sind. Liste von RegExps auf den ganzen Text (^…$); nur je Route, nie global — derselbe Text bleibt anderswo
+//                ein Befund. Ursache im Kommentar nennen. Zustände erben die Liste.
 //   roles      — nur diese Rollen (z. B. ['admin'] für die Admin-Reiter, die ein normales Konto nie sieht); ohne Angabe
 //                alle, die `auth` zulässt. Zustände erben die Einschränkung.
 //   ready      — Selektor, auf den nach der Netzruhe noch höchstens 15 s gewartet wird (Seiten, deren Inhalt über einen
-//                offenen Strom kommt — Server-Sent Events zählen nicht als laufende Anfrage). Zustände erben ihn.
+//                offenen Strom kommt — Server-Sent Events zählen nicht als laufende Anfrage — oder im Browser gerechnet
+//                wird, ganz ohne Anfrage). Zustände erben ihn.
 const r = (app, url, auth = 'any', o = {}) => {
-  const { label, main = null, foldExempt = false, expectedFailures = [], roles = null, ready = null } = typeof o === 'string' ? { label: o } : o;
-  return { app, url, auth, label, main, foldExempt, expectedFailures, roles, ready };
+  const { label, main = null, foldExempt = false, expectedFailures = [], expectedConsole = [], roles = null, ready = null } = typeof o === 'string' ? { label: o } : o;
+  return { app, url, auth, label, main, foldExempt, expectedFailures, expectedConsole, roles, ready };
 };
 
 /** Angemeldete: „gehört der Teilen-Link mir?“ (core/share-redirect.guard.ts) — 404 heißt nein, die Seite öffnet den Link wie für Gäste. */
@@ -47,6 +51,9 @@ const SHARE_TARGET = /^GET \/api\/share-links\/target\?kind=\w+&token=[\w-]+(&id
 export function isExpectedFailure(route, line) {
   return (!!route && SHARE_TARGET.test(line)) || (route?.expectedFailures ?? []).some(re => re.test(line));
 }
+
+/** Ist dieser Konsolenfehler für die Route erwartet (`expectedConsole`)? */
+export const isExpectedConsole = (route, text) => (route?.expectedConsole ?? []).some(re => re.test(text));
 
 // Wiederkehrende Hauptsachen.
 const PUZZLE_BOARD = ['.board-section app-puzzle-board', '.puzzle-page app-puzzle-board', '.revenge-done-card'];
@@ -58,6 +65,8 @@ const GAME_BOARD = ['.shared-page .board-wrap app-chess-board', '.shared-page ma
 // epub.js fragt beim Öffnen eines EPUB als Ordner immer die Apple-Anzeigeoptionen ab; fast kein Buch hat die Datei (404 =
 // „gibt es nicht“, epub.js fängt das ab). Gilt für Original und Übersetzung.
 const EPUB_PROBE_404 = /^GET \/api\/ebooks\/\d+\/(translations\/[a-z]+\/)?epub\/…\/META-INF\/com\.apple\.ibooks\.display-options\.xml → 404$/;
+// epub.js 0.3.93 meldet zum Aufräumen einen `unload`-Zuhörer an (managers/default und continuous), Chromium sperrt das Ereignis.
+const EPUB_UNLOAD = /^Permissions policy violation: unload is not allowed in this document\.$/;
 const AUTH_FORM = ['form.auth-form', '.auth-container p.auth-info', '.auth-container'];
 // Reine Textseiten: Hauptsache = erster Inhaltsblock der Karte (Stand-Zeile, Überschrift „Kontakt" bzw. erster Absatz).
 const LEGAL = ['.legal-container mat-card-content > :first-child', '.legal-container h1', '.legal-container mat-card'];
@@ -111,12 +120,13 @@ export const ROUTES = [
   r('rookhub', '/repertoires', 'user', { main: ['.repertoire-grid .rep-card', '.repertoire-container .empty-state'] }),
   r('rookhub', '/repertoires/tree', 'user', { label: 'repertoires-merged-tree', main: ['.merged-tree .viewer app-chess-board', '.merged-tree .empty-state'] }),
   r('rookhub', '/repertoires/tree/train', 'user', { main: ['.merged-train .play app-chess-board', '.merged-train .summary'] }),
+  r('rookhub', '/repertoires/check', 'user', { main: ['.game-check .settings'] }),
   r('rookhub', '/repertoires/{repertoireId}', 'user', { main: ['.viewer-layout app-chess-board', '.edit-panel app-repertoire-edit', '.detail-header .train-btn'] }),
   r('rookhub', '/repertoires/{repertoireId}/train', 'user', { main: ['.play app-puzzle-board', 'mat-card.msg'] }),
   r('rookhub', '/repertoires/{repertoireId}/plans', 'user', { main: ['.plans app-plan-piece-view app-chess-board', '.plans .empty-state'] }),
   r('rookhub', '/repertoires/{repertoireId}/flashcards', 'user', { main: ['.fc-study-card', '.fc-sheet .fc-card', '.fc-center'] }),
   // Repertoire in allen Ansichten: Baum, Lochfinder, Bearbeiten, Lernmodus — dazu je ein Schwarz- und ein Endspiel-Repertoire.
-  r('rookhub', '/repertoires/{repertoireId}?mode=tree', 'user', { label: 'repertoires-tree', main: ['.viewer-layout', '.viewer-layout app-repertoire-tree', '.viewer-layout app-chess-board'] }),
+  r('rookhub', '/repertoires/tree?only={repertoireId}', 'user', { label: 'repertoires-tree', main: ['.merged-tree .viewer app-chess-board', '.merged-tree .empty-state'] }),
   r('rookhub', '/repertoires/{repertoireId}?mode=holes', 'user', { label: 'repertoires-holes', main: ['.viewer-layout app-repertoire-holes', '.viewer-layout app-chess-board'] }),
   r('rookhub', '/repertoires/{repertoireId}?mode=edit', 'user', { label: 'repertoires-edit', main: ['.edit-panel app-repertoire-edit', '.detail-header .train-btn'] }),
   r('rookhub', '/repertoires/{repertoireId}/train?mode=learn', 'user', { label: 'repertoires-train-learn', main: ['.play app-puzzle-board', 'mat-card.msg'] }),
@@ -124,6 +134,19 @@ export const ROUTES = [
   r('rookhub', '/repertoires/{repertoireBlackId}/train', 'user', { label: 'repertoires-black-train', main: ['.play app-puzzle-board', 'mat-card.msg'] }),
   r('rookhub', '/repertoires/{repertoireEndgameId}', 'user', { label: 'repertoires-endgame', main: ['.viewer-layout app-chess-board', '.detail-header .train-btn'] }),
   r('rookhub', '/repertoires/{repertoireEndgameId}/train', 'user', { label: 'repertoires-endgame-train', main: ['.play app-puzzle-board', 'mat-card.msg'] }),
+  // Pläne: die drei übrigen Ansichten (die nackte Route zeigt „Figur anklicken“) und ein Schwarz-Repertoire (Bretter gedreht).
+  r('rookhub', '/repertoires/{repertoireId}/plans?view=rules', 'user', { label: 'repertoires-plans-regeln', main: ['.plans app-plan-rules-view', '.plans .empty-state'] }),
+  r('rookhub', '/repertoires/{repertoireId}/plans?view=setups', 'user', { label: 'repertoires-plans-aufbau', main: ['.plans app-plan-setups-view', '.plans .empty-state'] }),
+  r('rookhub', '/repertoires/{repertoireId}/plans?view=compare', 'user', { label: 'repertoires-plans-vergleich', main: ['.plans app-plan-compare-view', '.plans .empty-state'] }),
+  r('rookhub', '/repertoires/{repertoireBlackId}/plans', 'user', { label: 'repertoires-black-plans', main: ['.plans app-plan-piece-view app-chess-board', '.plans .empty-state'] }),
+  // Gesamtbaum in einer Stellung statt am Anfang: Zugpfad, Kommentare, „Linien dieser Stellung“, „Ab hier trainieren“.
+  r('rookhub', '/repertoires/tree?color=w&moves=e4,e5', 'user', { label: 'repertoires-merged-tree-stellung', main: ['.merged-tree .viewer app-chess-board', '.merged-tree .empty-state'] }),
+  r('rookhub', '/repertoires/tree?color=b&moves=e4,c6', 'user', { label: 'repertoires-merged-tree-schwarz', main: ['.merged-tree .viewer app-chess-board', '.merged-tree .empty-state'] }),
+  // „Stellungen üben“ ab einer Stellung; „Linien wiederholen“ ab derselben Stellung (Filterzeile im Trainer).
+  r('rookhub', '/repertoires/tree/train?color=w&moves=e4,e5', 'user', { label: 'repertoires-tree-train-stellung', main: ['.merged-train .play app-chess-board', '.merged-train .summary'] }),
+  r('rookhub', '/repertoires/{repertoireId}/train?position=rnbqkbnr%2Fpppp1ppp%2F8%2F4p3%2F4P3%2F8%2FPPPP1PPP%2FRNBQKBNR%20w%20KQkq%20-%200%202&color=w&moves=e4,e5', 'user', { label: 'repertoires-train-stellung', main: ['.play app-puzzle-board', 'mat-card.msg'] }),
+  // Nur markierte Karteikarten: ohne Markierung der Leerzustand mit dem Weg zur Linienliste.
+  r('rookhub', '/repertoires/{repertoireId}/flashcards?marked=1', 'user', { label: 'repertoires-flashcards-marked', main: ['.fc-page .empty-state', '.fc-study-card'] }),
   r('rookhub', '/l/{lineToken}', 'any', { main: ['.viewer app-chess-board', '.shared-page .empty-state'] }),
   r('rookhub', '/year-review', 'user', { main: ['app-slide-deck svg', 'app-slide-show .empty'] }),
   r('rookhub', '/year-review/2026', 'user', { label: 'year-review-jahr', main: ['app-slide-deck svg', 'app-slide-show .empty'] }),
@@ -154,9 +177,17 @@ export const ROUTES = [
   // Leser mit erkannten Diagrammen: Buch links, Brett rechts (0.766.0 ff.) — ein Buch, das das Konto sehen darf.
   r('rookhub', '/ebooks/{ebookDiagramId}', 'any', { label: 'ebooks-diagramme', main: ['.rd-panel app-chess-board', '.rd-viewer', '.rd-page app-load-error'], foldExempt: true }),
   // Leser mit fertiger Übersetzung (0.876.0): Knopf „Original / Englisch“ in der Werkzeugleiste (seed.mjs ebookTranslatedId).
-  r('rookhub', '/ebooks/{ebookTranslatedId}', 'any', { label: 'ebooks-uebersetzt', main: ['.rd-viewer', '.rd-page app-load-error'], foldExempt: true, expectedFailures: [EPUB_PROBE_404] }),
+  r('rookhub', '/ebooks/{ebookTranslatedId}', 'any', { label: 'ebooks-uebersetzt', main: ['.rd-viewer', '.rd-page app-load-error'], foldExempt: true, expectedFailures: [EPUB_PROBE_404], expectedConsole: [EPUB_UNLOAD] }),
   // Partiensammlung: Brett-Modus „Partie“ als Startmodus (0.831.0) und kompakte Zugtabellen im EPUB (0.875.0) — wie Prod #2250.
-  r('rookhub', '/ebooks/{ebookGamesId}', 'any', { label: 'ebooks-partien', main: ['.rd-panel app-chess-board', '.rd-viewer', '.rd-page app-load-error'], foldExempt: true, expectedFailures: [EPUB_PROBE_404] }),
+  r('rookhub', '/ebooks/{ebookGamesId}', 'any', { label: 'ebooks-partien', main: ['.rd-panel app-chess-board', '.rd-viewer', '.rd-page app-load-error'], foldExempt: true, expectedFailures: [EPUB_PROBE_404], expectedConsole: [EPUB_UNLOAD] }),
+  // Buch gelöscht oder nicht freigegeben: Klartext und Weg zurück statt „Laden fehlgeschlagen“.
+  r('rookhub', '/ebooks/999999999', 'any', { label: 'ebooks-gibt-es-nicht', main: ['.rd-page .rd-missing'], expectedFailures: [/^GET \/api\/ebooks\/999999999 → 404$/] }),
+  // Bibliothek mit Suche ohne Treffer: Leerzustand mit „Filter zurücksetzen“.
+  r('rookhub', '/ebooks?q=zzz-ui-sweep-kein-treffer', 'any', { label: 'ebooks-ohne-treffer', main: ['.eb-empty .eb-reset', '.eb-empty'] }),
+  // RCT-Anmeldung ohne gültige Parameter: Hinweis statt Bestätigung.
+  r('rookhub', '/connect/rct', 'user', { label: 'connect-rct-ungueltig', main: ['.connect-page .notice'] }),
+  // Besucherkarte mit gesetzten Admin-Filtern (Handy: Chips neben „Filter“, ab 600 px offene Filterleiste).
+  r('rookhub', '/visitors?days=30&surface=leaguehub', 'user', { label: 'visitors-gefiltert', roles: ['admin'], main: ['.vo-page .vo-map svg', '.vo-page .vo-empty', '.vo-page app-load-error'] }),
   r('rookhub', '/weekly', 'user', { main: ['.wp-list .wp-card', '.weekly-container .empty-state', '.upload-card'] }),
   r('rookhub', '/weekly/{weeklyId}', 'user', { main: PUZZLE_BOARD }),
   r('rookhub', '/master-games', 'any', { main: ['.mg-page .game', '.mg-page .empty-state', '.mg-page app-load-error'] }),
@@ -164,7 +195,13 @@ export const ROUTES = [
   r('rookhub', '/guess', 'any', { main: ['.game-row', '.lists .start-card', '.gl-container .start-card'] }),
   r('rookhub', '/endgames', 'any', { main: ['app-endgames .theme'] }),
   r('rookhub', '/endgames/queen', 'any', { main: ['app-endgame-play .board-section app-puzzle-board'] }),
-  r('rookhub', '/endgames/duel/queen-rook', 'any', { main: ['app-endgame-duel .board-section app-puzzle-board'] }),
+  // Die Tabelle entsteht im Web Worker, keine Netzanfrage (endgame-tables.service.ts) — ohne `ready` stand oft noch der Ladekreis im Bild.
+  r('rookhub', '/endgames/duel/queen-rook', 'any', { main: ['app-endgame-duel .board-section app-puzzle-board'],
+    ready: ':is(app-endgame-duel .board-section app-puzzle-board, app-endgame-duel app-load-error)' }),
+  // Läufer + Springer: als einziges Thema Etappen (Ecke / W-Manöver / frei) und „Tipp" statt „Schwer"; längere Rechenzeit beim Öffnen.
+  r('rookhub', '/endgames/bishop-knight', 'any', { main: ['app-endgame-play .board-section app-puzzle-board'], ready: ':is(app-endgame-play .board-section app-puzzle-board, app-endgame-play app-load-error)' }),
+  // Turm + Springer gegen Turm: Endspiel-Datenbank statt Browser-Tabelle, dazu „Trotzdem gewinnen" mit Stärkewahl und Maia-Schalter.
+  r('rookhub', '/endgames/duel/rook-knight', 'any', { main: ['app-endgame-duel .board-section app-puzzle-board'] }),
   r('rookhub', '/guess/{guessId}', 'any', { main: ['.board-col app-chess-board', '.gb-container mat-card'] }),
   r('rookhub', '/analysis', 'any', { main: ['.board-wrap app-analysis-board', '.board-col app-position-setup.editor-full'] }),
   // „Analysieren“ an einem Live-Brett der Turnierseite (1.026.0): PGN der Live-Partie samt Zügen, Kopf und Uhren.
@@ -175,6 +212,13 @@ export const ROUTES = [
   r('rookhub', '/analysis?blind=1&moves=e2e4,e7e5,g1f3,b8c6,f1b5', 'any', { label: 'analysis-ohne-engine', main: ['.board-wrap app-analysis-board', '.board-col app-position-setup.editor-full'] }),
   // „Gemeinsam analysieren“ (1.079.0): Raum über den Link (auch ohne Konto); ungültig → „gibt es nicht (mehr)“-Karte.
   r('rookhub', '/analysis/room/{analysisRoomToken}', 'any', { label: 'analysis-room', main: ['.board-wrap app-analysis-board', '.gone-card'] }),
+  // Endspiel-Datenbank unter der Engine (höchstens 7 Steine): Urteil und Zugliste; Antwort kommt über den Server von Lichess.
+  r('rookhub', '/analysis?fen=8/8/8/4k3/8/8/4P3/4K3%20w%20-%20-%200%201', 'any', { label: 'analysis-endspiel', main: ['.board-wrap app-analysis-board'] }),
+  // Ganze Partie über die Adresse geladen: Kopfzeile mit Spielern, Zugliste mit Nebenvariante; angemeldet als Linien-Baum.
+  r('rookhub', '/analysis?pgn=%5BWhite%20%22Testdorf%22%5D%0A%5BBlack%20%22Musterstadt%22%5D%0A%0A1.%20e4%20(1.%20d4%20d5)%20e5%202.%20Nf3%20Nc6%20*', 'any', { label: 'analysis-partie', main: ['.board-wrap app-analysis-board'],
+    // angemeldet: noch kein eigener Zugbaum zu dieser Partie = 404 (wie analysis-live)
+    // 409: zwei gleichzeitige Aufnahmen desselben Kontos legen denselben Zugbaum an, die zweite verliert (gewollt)
+    expectedFailures: [/^GET \/api\/line-studies\?key=[^ ]+ → 404$/, /^PUT \/api\/line-studies → 409$/] }),
   // „Meine Analyseräume“ (1.103.0): eigene und beigetretene Räume; Raum eröffnen mit Namensfeld.
   r('rookhub', '/analysis/rooms', 'user', { main: ['ul.room-list > li', '.rooms-page .empty'] }),
   r('rookhub', '/analysis/room/new', 'any', { label: 'analysis-room-new', main: ['mat-card.name-card'] }),
@@ -184,8 +228,9 @@ export const ROUTES = [
   r('rookhub', '/analysis/games/{analysisId}', 'user', { main: ['.board-col app-chess-board', '.gad-container mat-card'] }),
   r('rookhub', '/analysis/jobs', 'user', { main: ['mat-card.job', '.jobs-container .empty-state'] }),
   r('rookhub', '/analysis/compare/{comparisonId}', 'user', { main: ['.board-col app-chess-board', '.cmp-page mat-card'] }),
-  r('rookhub', '/prep', 'user', { main: ['ul.hits > li', '.history-list > li', '.prep-search .hint', '.prep-search .q'] }),
-  r('rookhub', '/prep/{prepId}', 'user', { main: ['.prep-card-scope lh-player-card', '.prep-card-scope'] }),
+  // Recht prep.view (permissionGuard in app.routes.ts), sonst Umleitung aufs Dashboard — nur das Admin-Konto hat es.
+  r('rookhub', '/prep', 'user', { roles: ['admin'], main: ['ul.hits > li', '.history-list > li', '.prep-search .hint', '.prep-search .q'] }),
+  r('rookhub', '/prep/{prepId}', 'user', { roles: ['admin'], main: ['.prep-card-scope lh-player-card', '.prep-card-scope'] }),
   // Abweichungs-Trainer (0.892.0): ohne Abweichungen bzw. Prep-Recht zeigt er den Leerzustand (mat-card.msg)
   r('rookhub', '/repertoires/deviations?deviations=prep:{prepId}', 'user', { label: 'repertoires-deviations', main: ['.play app-puzzle-board', 'mat-card.msg'],
     // d12: fremde Vorbereitung bzw. Konto ohne prep.view → 403, die Seite zeigt dafür die Sperrkarte (gewollter Zustand).
@@ -199,13 +244,17 @@ export const ROUTES = [
   r('rookhub', '/games/{gameId}', 'user', { main: GAME_BOARD, expectedFailures: [/^GET \/api\/games\/\d+\/mistakes → 404$/] }),
   r('rookhub', '/games/{gameId}/edit', 'user', { main: ['.edit-page .scan-board app-chess-board', '.edit-page mat-card.empty-state', '.edit-page .center'] }),
   r('rookhub', '/games/{analyzedGameId}', 'user', { label: 'games-analyzed', main: GAME_BOARD, expectedFailures: [/^GET \/api\/games\/\d+\/mistakes → 404$/] }),
-  r('rookhub', '/club-games/{clubGameId}', 'user', { main: GAME_BOARD, expectedFailures: [/^GET \/api\/league\/club\/games\/\d+ → 403$/] }),
+  // Ohne Vereinszugang: Sperrkarte. Die Zugvergleiche lädt die Seite parallel, ihr Fehler ist still (shared-game.component.ts, loadComparisons).
+  r('rookhub', '/club-games/{clubGameId}', 'user', { main: GAME_BOARD, expectedFailures: [/^GET \/api\/league\/club\/games\/\d+(\/comparisons)? → 403$/] }),
   // Zusammenfassung einer Vereinspartie (0.913.0): Text mit Diagrammen, ohne Anforderung der Leersatz
   r('rookhub', '/games/{gameId}/summary', 'user', { main: SUMMARY, expectedFailures: [/^GET \/api\/games\/\d+(\/summary)? → (403|404)$/] }),
   // Zusammenfassung MIT Text + gespeicherter Analyse (1.055.0 Bewertung an jedem Brett): seed-user.mjs liefert für die
   // analysierte Partie des normalen Kontos einen kleinen Text mit Diagramm ab — nur dieses Konto hat ihn.
   r('rookhub', '/games/{analyzedGameId}/summary', 'user', { label: 'games-analyzed-summary', roles: ['user'], main: SUMMARY }),
-  r('rookhub', '/club-games/{clubGameId}/summary', 'user', { main: SUMMARY, expectedFailures: [/^GET \/api\/league\/club\/games\/\d+(\/summary)? → (403|404)$/] }),
+  // Ohne Vereinszugang 403 = Sperrkarte. Partie und Text kommen per forkJoin (club-game-summary.component.ts, load):
+  // scheitert eins, bricht RxJS das andere ab.
+  r('rookhub', '/club-games/{clubGameId}/summary', 'user', { main: SUMMARY, expectedFailures: [
+    /^GET \/api\/league\/club\/games\/\d+(\/summary(\?lang=[\w-]+)?)? → (403|404)$/, /^GET \/api\/league\/club\/games\/\d+(\/summary(\?lang=[\w-]+)?)? — net::ERR_ABORTED$/] }),
   // Vereinspartie über den LeagueHub-Teilen-Link (0.838.3, „Analyse“ ohne Konto)
   r('rookhub', '/s/{leagueShareGameToken}/club-games/{shareClubGameId}', 'any', { main: GAME_BOARD }),
   r('rookhub', '/g/{gameShareToken}', 'any', { main: GAME_BOARD, expectedFailures: [/^GET \/api\/games\/\d+\/mistakes → 404$/] }),
@@ -277,7 +326,8 @@ export const ROUTES = [
   r('rookhub', '/tl/ungueltig', 'any', { label: 'tl-invalid', main: ['app-share-unavailable'], expectedFailures: [
     /^GET \/api\/share-links\/target\?kind=(r|tl)&token=ungueltig → 404$/,
     /^GET \/api\/training-videos\/shared\/ungueltig → 404$/, /^GET \/api\/training-videos\/shared\/ungueltig — net::ERR_ABORTED$/] }),
-  r('rookhub', '/woodpecker/{woodpeckerPlanId}/solve', 'user', { main: [...PUZZLE_BOARD, '.puzzle-page .empty-state', 'mat-card.done', 'app-load-error'], expectedFailures: [/^GET \/api\/woodpecker\/\d+\/next → 404$/] }),
+  // Fremder Plan = 404: „Dieses Training gibt es nicht (mehr).“ (book-woodpecker-mode.ts, missing).
+  r('rookhub', '/woodpecker/{woodpeckerPlanId}/solve', 'user', { main: [...PUZZLE_BOARD, '.puzzle-page .empty-state', 'mat-card.done', 'app-load-error'], expectedFailures: [/^GET \/api\/woodpecker\/\d+\/next(\?\S*)? → 404$/] }),
   // Recap (1.127.0): ein Konto mit fertigem Training gibt es im Sweep nicht — die unbekannte Runde zeigt den Fehlerzustand des Lösers.
   r('rookhub', '/woodpecker/{woodpeckerPlanId}/recap/0', 'user', { label: 'woodpecker-recap-unbekannt', main: [...PUZZLE_BOARD, '.puzzle-page .empty-state', 'mat-card.done', 'app-load-error'],
     expectedFailures: [/^GET \/api\/woodpecker\/\d+\/recaps\/0\/next(\?\S*)? → 404$/] }),
@@ -370,6 +420,10 @@ export const ROUTES = [
   r('kidhub', '/stars/free', 'any', { main: KID_STARS }),
   // Freischaltlink aus der Kindergruppe (0.758.0): schaltet Stufe 2 frei und leitet auf /stars/2 weiter.
   r('kidhub', '/stars/2/unlock', 'any', { label: 'stars-unlock', main: KID_STARS }),
+  // Gesperrte Stufe direkt aufgerufen: Schloss-Hinweis und Link zur Leiter statt Brett (Seed des normalen Kontos endet in Stufe 7).
+  r('kidhub', '/levels/9', 'any', { label: 'levels-gesperrt', main: ['p.info'] }),
+  // Dasselbe für „Sterne sammeln“ (20 Stufen, ohne Freischalt-Link gesperrt).
+  r('kidhub', '/stars/9', 'any', { label: 'stars-gesperrt', main: ['p.info'] }),
   r('kidhub', '/courses', 'any', { main: ['.list a.course', 'section.empty', 'p.info', 'kid-error'] }),
   r('kidhub', '/courses/{kidsBookId}', 'any', { main: KID_PUZZLE }),
   r('kidhub', '/login', 'anon', { main: AUTH_FORM }),
@@ -388,6 +442,8 @@ export const ROUTES = [
   r('leaguehub', '/?liga={playedLiga}&runde={playedRunde}&verein={playedVerein}&aufstellungen=1', 'user',
     { label: 'start-aufstellungen', main: ['lh-round-lineups article.lu-match', 'lh-round-lineups', ...LH_FIXTURE] }),
   r('leaguehub', '/verein', 'user', { main: ['table.club-table tr.game', 'section.empty', 'section.gate', 'form.club-search'] }),
+  // Vereinspartien mit aufgeklappter Bearbeiten-Zeile (Namen, Ergebnis). Nur mit Recht an der Partie; ohne steht dort eine Fehlermeldung.
+  r('leaguehub', '/verein?bearbeiten={clubGameId}', 'user', { label: 'verein-bearbeiten', main: ['tr.edit-row .side-edit', 'section.gate', 'table.club-table tr.game'] }),
   r('leaguehub', '/verein/uebersicht', 'user', { main: ['article.lu-match', 'section.ov-league', 'details.ov-league', 'section.gate', 'p.muted'] }),
   r('leaguehub', '/bericht', 'user', { main: ['section.panel', 'section.gate', 'p.muted', 'p.err'] }),   // Saisonbericht (1.048.0)
   r('leaguehub', '/bericht?fassung=oeffentlich', 'user', { label: 'bericht-oeffentlich', main: ['section.panel', 'section.gate', 'p.muted', 'p.err'] }),
@@ -400,7 +456,7 @@ export const ROUTES = [
   r('leaguehub', '/verein/partie/{clubGameId}/korrigieren', 'user', { main: LH_SCAN,
     expectedFailures: [/^GET \/api\/league\/club\/games\/\d+\/sheet(\?club=\d+)? → 404$/] }),
   r('leaguehub', '/konten', 'user', { main: ['article.sugg-group lh-account-suggestions li', 'article.sugg-group', 'section.sugg-page', 'section.gate'] }),
-  r('leaguehub', '/uebertragungen', 'user', { main: ['table.bc-list tbody tr', 'form.bc-add', 'section.gate'] }),
+  r('leaguehub', '/uebertragungen', 'user', { main: ['table.bc-list tbody tr', '.bc-tools', 'section.gate'] }),
   r('leaguehub', '/vereine', 'user', { main: ['table.clubs-tbl tbody tr', 'section.clubs-page', 'section.gate'] }),
   // Unbekannte Adresse (UX-026): Hinweisseite statt Umleitung.
   r('leaguehub', '/diese-seite-gibt-es-nicht', 'any', { label: 'not-found', main: ['section.not-found .nf-actions a', 'section.not-found'] }),
@@ -412,9 +468,10 @@ export const ROUTES = [
   // Alle Aufstellungen der Runde aufgeklappt (`?aufstellungen=1`, share-page.component.ts) und ein ungültiger Link.
   // Hauptsache bleibt die Begegnung — die Aufstellungen stehen auf der Teilen-Seite darunter (am Handy ~2 Bildschirme tiefer).
   r('leaguehub', '/s/{leagueShareToken}?aufstellungen=1', 'any', { label: 's-aufstellungen', main: LH_FIXTURE }),
-  // Angemeldet fragt die Seite zusätzlich, wohin der Link zeigt (shareTarget, 0.846.4) — 404 = nie vergeben.
+  // Angemeldet fragt die Seite zusätzlich, wohin der Link zeigt (shareTarget, 0.846.4) — 404 = nie vergeben,
+  // 403 = Konto ohne league.view; beides fängt share-page.component.ts (redirectToTarget) ab.
   r('leaguehub', '/s/ungueltig', 'any', { label: 's-invalid', main: ['section.gate', ...LH_FIXTURE], expectedFailures: [
-    /^GET \/api\/league\/s\/ungueltig(\/[\w-]+)?(\?[^ ]*)? → 404$/, /^GET \/api\/league\/share\/ungueltig(\?club=\d+)? → 404$/] }),
+    /^GET \/api\/league\/s\/ungueltig(\/[\w-]+)?(\?[^ ]*)? → 404$/, /^GET \/api\/league\/share\/ungueltig(\?club=\d+)? → (403|404)$/] }),
   r('leaguehub', '/s/{leagueShareToken}/hochladen', 'anon', { main: LH_UPLOAD }),
   r('leaguehub', '/s/{leagueShareToken}/formular/{shareScanKey}', 'anon', { main: LH_SCAN }),
   r('leaguehub', '/s/{leagueShareToken}/formular/ungueltig', 'anon', { label: 's-formular-invalid', main: ['section.gate', ...LH_SCAN], expectedFailures: [/^GET \/api\/league\/s\/[\w-]+\/club\/scans\/ungueltig(\/[\w-]+)?(\?[^ ]*)? → 404$/] }),
@@ -441,6 +498,8 @@ export const ROUTES = [
   r('clubhub', '/privacy', 'any', { main: LEGAL }),
   r('clubhub', '/impressum', 'any', { main: LEGAL }),
   r('clubhub', '/account-deletion', 'any', { main: LEGAL }),
+  // ClubHub: Hinweisseite für unbekannte Adressen (bei den anderen drei schon im Katalog).
+  r('clubhub', '/diese-seite-gibt-es-nicht', 'any', { label: 'not-found', main: ['section.not-found .nf-actions a', 'section.not-found'] }),
 ];
 
 // Bereiche: `./sweep.sh --area kurse,repertoire` prüft nur diese. Die ERSTE passende Regel gewinnt; eine Route
@@ -452,7 +511,7 @@ export const AREAS = [
   ['repertoire', r => r.app === 'rookhub' && /^\/(repertoires|remembered|l\/)/.test(r.url)],
   ['puzzles', r => r.app === 'rookhub' && /^\/(puzzles|favorites|stats|year|leaderboards|visitors)/.test(r.url)],
   ['wochenpost', r => r.app === 'rookhub' && /^\/weekly/.test(r.url)],
-  ['partien', r => r.app === 'rookhub' && /^\/(games|g\/|ga\/|club-games|cg\/|s\/|explorer\/)/.test(r.url)],
+  ['partien', r => r.app === 'rookhub' && /^\/(games|g\/|ga\/|club-games|cg\/|s\/|explorer\/|share-image)/.test(r.url)],
   ['analyse', r => r.app === 'rookhub' && /^\/analysis/.test(r.url)],
   ['endspiele', r => r.app === 'rookhub' && /^\/endgames/.test(r.url)],
   ['punktepartie', r => r.app === 'rookhub' && /^\/(guess|master-games)/.test(r.url)],

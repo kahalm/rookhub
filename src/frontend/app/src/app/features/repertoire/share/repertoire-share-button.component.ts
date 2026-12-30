@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
@@ -22,35 +22,36 @@ import { RepertoireShareTarget } from './repertoire-share.util';
   template: `
     @switch (kind()) {
       @case ('icon') {
-        <button mat-icon-button type="button" class="rep-share-btn" [matMenuTriggerFor]="shareMenu" [disabled]="disabled()"
+        <button mat-icon-button type="button" class="rep-share-btn" [matMenuTriggerFor]="shareMenu" (menuOpened)="opened.emit()" [disabled]="disabled()"
                 [appIconLabel]="'repertoire.shareMenu.button' | translate"><mat-icon>share</mat-icon></button>
       }
       @case ('text') {
-        <button mat-button type="button" class="rep-share-btn" [matMenuTriggerFor]="shareMenu" [disabled]="disabled()">
+        <button mat-button type="button" class="rep-share-btn" [matMenuTriggerFor]="shareMenu" (menuOpened)="opened.emit()" [disabled]="disabled()">
           <mat-icon>share</mat-icon>{{ 'repertoire.shareMenu.button' | translate }}
         </button>
       }
       @default {
-        <button mat-stroked-button type="button" class="rep-share-btn" [matMenuTriggerFor]="shareMenu" [disabled]="disabled()"
+        <button mat-stroked-button type="button" class="rep-share-btn" [matMenuTriggerFor]="shareMenu" (menuOpened)="opened.emit()" [disabled]="disabled()"
                 [attr.aria-label]="'repertoire.shareMenu.button' | translate" [attr.title]="'repertoire.shareMenu.button' | translate">
           <mat-icon>share</mat-icon><span class="rep-share-label">{{ 'repertoire.shareMenu.button' | translate }}</span>
         </button>
       }
     }
     <mat-menu #shareMenu="matMenu" class="rep-share-menu">
-      <button mat-menu-item type="button" class="share-room" (click)="room()" [disabled]="offline()">
+      @if (loading()) { <p class="share-loading why" role="status">{{ 'common.loading' | translate }}</p> }
+      <button mat-menu-item type="button" class="share-room" (click)="room()" [disabled]="offline() || loading()">
         <mat-icon>groups</mat-icon>
         <span class="item-text">{{ 'analysisRoom.start' | translate }}
           @if (offline()) { <span class="why">{{ 'repertoire.shareMenu.offline' | translate }}</span> }
         </span>
       </button>
-      <button mat-menu-item type="button" class="share-link" (click)="link()">
+      <button mat-menu-item type="button" class="share-link" (click)="link()" [disabled]="loading()">
         <mat-icon>link</mat-icon>
         <span class="item-text">{{ 'repertoire.shareMenu.link' | translate }}
           <span class="why">{{ 'repertoire.shareMenu.linkHint' | translate }}</span>
         </span>
       </button>
-      <button mat-menu-item type="button" class="share-pgn" (click)="pgn()">
+      <button mat-menu-item type="button" class="share-pgn" (click)="pgn()" [disabled]="loading()">
         <mat-icon>content_copy</mat-icon>{{ 'repertoire.shareMenu.pgn' | translate }}
       </button>
     </mat-menu>
@@ -60,6 +61,7 @@ import { RepertoireShareTarget } from './repertoire-share.util';
     .rep-share-label { margin-left: 4px; }
     /* Menüeintrag mit leiser zweiter Zeile (DESIGN 5.4 „Aktion mit Arten“, .why). */
     .item-text { display: flex; flex-direction: column; line-height: 1.3; padding: 6px 0; }
+    .share-loading { margin: 0; padding: 4px 16px; }
     .why { font-size: .8rem; color: var(--mat-sys-on-surface-variant); }
     /* Wie „Abfragen“ im Repertoire-Kopf (DESIGN 5.4): am Handy nur das Symbol, Name im aria-label/title. */
     @media (max-width: 599.98px) {
@@ -79,6 +81,10 @@ export class RepertoireShareButtonComponent {
   readonly disabled = input(false);
   /** Ohne Server (Offline-Training): kein Raum, Link = Analysebrett. */
   readonly offline = input(false);
+  /** Was geteilt wird, kommt noch: die Einträge sind so lange gesperrt. */
+  readonly loading = input(false);
+  /** Das Menü geht auf. */
+  readonly opened = output<void>();
 
   private current(): RepertoireShareTarget | null {
     const t = this.target()();
