@@ -11,6 +11,18 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.236.0', date: '2026-12-30', changes: [
+      {
+        en: 'New reading view for repertoire lines, shared lines and master games: the comment on the current move stays next to the board, and variations open up and can be played through like a small game of their own. The engine is available there too.',
+        de: 'Neue Leseansicht für Repertoire-Linien, geteilte Linien und Meisterpartien: Der Kommentar zum Zug steht fest neben dem Brett, Varianten klappen auf und lassen sich wie eine eigene kleine Partie durchspielen. Auch die Engine gibt es dort.',
+      },
+      {
+        en: 'Repertoire tree and reading view: the layout can be chosen (everything next to the board, comment below the board or three columns), and a handle divides the space between comment, engine and moves. The board always stays fully visible.',
+        de: 'Gesamtbaum und Leseansicht: Die Aufteilung ist wählbar (alles neben dem Brett, Kommentar unter dem Brett oder drei Spalten), und ein Griff verteilt den Platz zwischen Kommentar, Engine und Zügen. Das Brett bleibt immer ganz sichtbar.',
+      },
+    ],
+  },
+  {
     version: '1.235.0', date: '2026-12-30', changes: [
       {
         en: 'New page “Check games” (menu and repertoire list): it shows where your own games leave your repertoire, sorted by your own deviations, unknown opponent moves and the end of the repertoire. Optionally with games from Lichess and chess.com. Your deviations can be practised right away, and intended ones can be hidden.',
