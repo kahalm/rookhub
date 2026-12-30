@@ -1,3 +1,4 @@
+import { of } from 'rxjs';
 import { ComponentFixture, TestBed, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
@@ -77,7 +78,7 @@ describe('LeaguePageComponent', () => {
         { provide: LineupsApiService, useValue: lineupsApi },
         { provide: Router, useValue: router },
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } },
-        { provide: AuthService, useValue: { has: (p: string) => perms.has(p), currentUser: { username: 'patrik' } } },
+        { provide: AuthService, useValue: { has: (p: string) => perms.has(p), currentUser: { username: 'patrik' }, currentUser$: of({ username: 'patrik' }) } },
         provideTestClub(TEST_CLUB),
       ],
     });

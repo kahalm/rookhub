@@ -194,7 +194,8 @@ internal sealed class EngineSettingsService
     /// Konto registriert) fällt in BEIDEN Richtungen aus der Merkliste — die Wartung trägt eine von Hand entfernte Engine
     /// bei Neuanmeldung nicht wieder ein, und eine von Hand aufgenommene nicht ein zweites Mal.</item>
     /// </list>
-    /// Wartende Aufträge bleiben, wo sie sind (wie beim Bearbeiten im Profil).
+    /// Wartende Aufträge hängt danach der Worker um (nächster Takt, gilt ebenso für das Bearbeiten im Profil): die automatisch
+    /// zugeteilten der entfernten Engine gehen auf die übrigen der Liste, von Hand gewählte bleiben (<c>AnalysisJobRebalancer</c>).
     /// </summary>
     internal async Task<(BackgroundMembershipResult? Result, EngineSettingsRejection? Rejection)> SetBackgroundMembershipAsync(
         int userId, string? engineId, bool enabled, CancellationToken ct)

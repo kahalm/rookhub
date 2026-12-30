@@ -344,6 +344,11 @@
     "requestFailed": "Zahtjev nije uspio.",
     "pending": "Zatraženo",
     "open": "Otvori",
+    "videoMin": "{{m}} min",
+    "videoH": "{{h}} h",
+    "videoHm": "{{h}} h {{m}} min",
+    "videos": "Videozapisa: {{count}}",
+    "videosOne": "1 videozapis",
     "type": {
       "course": "Tečaj",
       "repertoire": "Repertoar"
@@ -1444,6 +1449,15 @@
     }
   },
   "repertoire": {
+    "offline": {
+      "mode": "Offline način",
+      "listMode": "Samo spremljeni repertoari, bez čekanja na poslužitelj. Rezultati se šalju čim veza to dopusti.",
+      "listFallback": "Poslužitelj nije dostupan. Prikazani su tvoji spremljeni repertoari. Rezultati se šalju čim ponovno budeš na mreži.",
+      "openCopy": "Otvori u offline načinu",
+      "leave": "Isključi offline način",
+      "copyFrom": "Spremljena kopija od {{date}}.",
+      "noServer": "Poslužitelj nije dostupan."
+    },
     "lock": {
       "toggle": "Zaključaj vlastite izmjene",
       "badge": "Vlastite izmjene su zaključane",
@@ -1493,8 +1507,7 @@
       "extensionBadge": "Koriste ga RepCheck proširenje i priprema za igrača",
       "sectionSharedWithMe": "Podijeljeno sa mnom",
       "sectionSharedWithMeHint": "Repertoari koje su drugi članovi podijelili s tobom.",
-      "offlineListHint": "Offline si — prikazani su tvoji preuzeti repertoari; dostupan je samo trening. Rezultati se sinkroniziraju kad ponovno budeš na mreži.",
-      "offlineSaveTooltip": "Spremi repertoar offline (trening bez interneta)",
+      "offlineSaveTooltip": "Spremi repertoar offline (pregled i trening bez interneta)",
       "offlineRemoveTooltip": "Ukloni offline kopiju",
       "offlineSaved": "„{{name}}“ spremljeno offline",
       "offlineRemoved": "„{{name}}“ uklonjeno iz offline pohrane",
@@ -3805,7 +3818,7 @@
     },
     "engines": {
       "title": "Enginei",
-      "help": "Svi registrirani enginei svih računa: tko ih koristi u pozadini, što čeka, što svaki engine upravo računa i koliko je obavljeno. Na svakoj kartici engine možeš dodati na pozadinski popis njegova vlasnika ili ga ukloniti s popisa; poslovi koji već čekaju ostaju na engineu. Osvježava se svakih 15 sekundi dok je kartica vidljiva. Lichess enginei prikazuju se samo oznakom.",
+      "help": "Svi registrirani enginei svih računa: tko ih koristi u pozadini, što čeka, što svaki engine upravo računa i koliko je obavljeno. Na svakoj kartici engine možeš dodati na pozadinski popis njegova vlasnika ili ga ukloniti s popisa; kad ispadne s popisa, njegovi poslovi na čekanju prelaze na preostale enginee, osim onih za koje je taj engine izričito odabran. Osvježava se svakih 15 sekundi dok je kartica vidljiva. Lichess enginei prikazuju se samo oznakom.",
       "state": {
         "working": "Računa",
         "live": "Analiza uživo",
@@ -4815,8 +4828,8 @@
       "deleteFailed": "Unos se nije mogao obrisati."
     },
     "star": {
-      "add": "Označi poziciju zvjezdicom (S)",
-      "remove": "Ukloni zvjezdicu (S)",
+      "add": "Označi poziciju zvjezdicom (*)",
+      "remove": "Ukloni zvjezdicu (*)",
       "start": "Početak",
       "jumps": "Označene pozicije"
     },
@@ -5999,6 +6012,15 @@
     }
   },
   "endgames": {
+    "guide": {
+      "open": "Kako se igra",
+      "goal": "Cilj",
+      "mirrored": "Tvoja pozicija može biti zrcaljena ili okrenuta. Postupak ostaje isti.",
+      "steps": "Korak po korak",
+      "basics": "Osnove",
+      "example": "Primjer",
+      "mistakes": "Tipične pogreške"
+    },
     "title": "Trener završnica",
     "intro": "Odigraj osnovne završnice protiv bota koji se brani što dulje može.",
     "help": "Osnovni matovi: ti imaš figure i vučeš prvi, a bot igra samim kraljem. Mat pobjeđuje; pat, 50 poteza bez uzimanja, tri puta ista pozicija ili gubitak zadnje figure je remi.\n\nFigure na obje strane: ti biraš svoju stranu, a bot igra drugu s topom ili damom. Pogorša li neki tvoj potez rezultat, stranica to odmah kaže i možeš pokušati ponovno.\n\nPoteze možeš vratiti, ali takva partija se ne računa za tvoj najbolji rezultat. S računom tvoj napredak vrijedi na svim tvojim uređajima, bez računa samo na ovom.",
@@ -6211,7 +6233,7 @@
     "onlyMoves": "Pronađeni jedini potezi: {{found}} od {{all}}",
     "chance": "Nakon {{move}} pozicija je bila dobivena za tebe.",
     "tricky": "Lukavi bot",
-    "trickyHint": "Bot traži poteze nakon kojih je većina tvojih odgovora pogrešna. Takve se partije ne broje za tvoj najbolji rezultat.",
+    "trickyHint": "Bot traži poteze nakon kojih je većina tvojih odgovora pogrešna. Ako se zbog toga brani kraće nego što bi mogao, partija se ne broji za tvoj najbolji rezultat.",
     "trap": "Ispravni potezi: {{right}} od {{legal}}.",
     "human": "Ljudski protivnik (Maia)",
     "humanReady": "Maia igra kao čovjek s oko {{elo}} bodova na Lichessu.",
@@ -7129,6 +7151,11 @@
       "against": "… i protiv {{move}}",
       "notPossible": "nije moguće",
       "yourReply": "tvoj odgovor",
+      "whatIf": "Što ako …?",
+      "whatIfKind": {
+        "defence": "Drugi potezi nakon {{move}}",
+        "bestMoveTry": "Drugi odgovori na {{move}}"
+      },
       "explaining": "Piše se objašnjenje …",
       "noExplanation": "Nema objašnjenja — jezični model nije dao ništa upotrebljivo.",
       "history": "Ranije usporedbe",
@@ -8055,6 +8082,14 @@
     }
   },
   "woodpecker": {
+    "swap": {
+      "badge": "Zamijenjene boje",
+      "next": "Sa zamijenjenim bojama",
+      "everySecond": "Zamijeni boje u svakom drugom ciklusu",
+      "showComment": "Komentar uz izvornu poziciju",
+      "original": "Ovo je izvorna pozicija iz tečaja.",
+      "back": "Natrag na zamijenjene boje"
+    },
     "solvePoint": {
       "label": "Riješeno nakon:",
       "wholeLine": "cijela varijanta",
@@ -8073,7 +8108,7 @@
     "title": "Woodpecker",
     "new": "Novi trening",
     "intro": "Isti zadaci uvijek iznova, svaki put u pola vremena – po metodi Smitha i Tikkanena.",
-    "rules": "Ciklus 1 ima dvije vrste: „Skupljanje 4 tjedna“ – riješi što više zadataka, oni postaju tvoj set. Ili „Fiksni set“ – biraš tečajeve i poglavlja i rješavaš bez roka dok ih ne prođeš; možeš završiti ranije i nastaviti s obrađenim.\n\nZatim barem jedan dan pauze. Svaki sljedeći ciklus: isti set nasumičnim redoslijedom, u pola vremena (nakon četiri tjedna 14, 7, 4, 2, 1, 1 dan; kod fiksnog seta pola trajanja ciklusa 1).\n\nU svakom ciklusu računa se samo prvi pokušaj po zadatku. Gotovo kad ciklus traje najviše jedan dan, inače nakon ciklusa 7.",
+    "rules": "Ciklus 1 ima dvije vrste: „Skupljanje 4 tjedna“ – riješi što više zadataka, oni postaju tvoj set. Ili „Fiksni set“ – biraš tečajeve i poglavlja i rješavaš bez roka dok ih ne prođeš; možeš završiti ranije i nastaviti s obrađenim.\n\nZatim barem jedan dan pauze. Svaki sljedeći ciklus: isti set nasumičnim redoslijedom, u pola vremena (nakon četiri tjedna 14, 7, 4, 2, 1, 1 dan; kod fiksnog seta pola trajanja ciklusa 1).\n\nU svakom ciklusu računa se samo prvi pokušaj po zadatku. Gotovo kad ciklus traje najviše jedan dan, inače nakon ciklusa 7.\n\nOd 2. ciklusa možeš zamijeniti boje: isti zadaci, samo s druge strane. To biraš pri pokretanju ciklusa ili u izborniku za svaki drugi ciklus.",
     "empty": "Još nema Woodpecker treninga. Odaberi jedan ili više tečajeva za početak.",
     "archive": "Arhiviraj",
     "archiveConfirm": "Arhivirati trening „{{name}}“? Ostaje čitljiv u arhivi, a možeš započeti novi trening.",
@@ -9214,6 +9249,55 @@
       "black": "Crni",
       "none": "Za ovu poziciju nema usporedbe.",
       "info": "Koliki je rizik greške u sljedeća tri poteza za bijelog i za crnog?\n\nEngine šest polupoteza slijedi svoju glavnu varijantu. U svakoj poziciji rizik se određuje kao u retku iznad, a zatim se za svaku stranu računa prosjek.\n\nProvjereno na 399 partija s Lichessa: u sljedeća tri vlastita poteza ozbiljna greška (gubitak od barem 10 % izgleda za pobjedu) uslijedila je u 13 od 100 slučajeva s ocjenom nizak, 35 s ocjenom srednji i 59 s ocjenom visok.\n\nČitaj ocjene zasebno. Teško je predvidjeti koja će strana doista više griješiti: čak i kad je razlika bila velika, usporedba je bila točna samo u oko 6 od 10 partija, jer partije brzo napuste glavnu varijantu."
+    }
+  },
+  "shortcuts": {
+    "title": "Tipkovnički prečaci",
+    "here": "Djeluje ovdje",
+    "all": "Svi prečaci",
+    "none": "Trenutačno ovdje ne djeluje nijedna tipka.",
+    "unknown": "Za ovu stranicu nema upisanih prečaca.",
+    "or": "ili",
+    "group": {
+      "moves": "Potezi i linije",
+      "variants": "Varijante u komentaru",
+      "training": "Trening",
+      "board": "Ploča",
+      "other": "Ostalo"
+    },
+    "action": {
+      "previous": "Potez natrag",
+      "next": "Potez naprijed",
+      "first": "Na početak",
+      "last": "Na kraj",
+      "nextLine": "Sljedeća linija",
+      "previousLine": "Prethodna linija",
+      "variantDown": "U varijante, sljedeća varijanta",
+      "variantUp": "Prethodna varijanta, natrag u liniju",
+      "out": "Natrag u liniju",
+      "advance": "Dalje (kartica: okreni)",
+      "hint": "Savjet",
+      "skip": "Preskoči liniju",
+      "pause": "Pauziraj liniju",
+      "comments": "Komentari uklj./isklj.",
+      "star": "Zvjezdica uklj./isklj. (analiza)",
+      "privateTry": "Isprobaj za sebe (soba za analizu)",
+      "photo": "Druga fotografija (zapisnik partije)",
+      "help": "Ovaj pregled"
+    },
+    "key": {
+      "Shift": "Shift",
+      "Home": "Home",
+      "End": "End",
+      "PageUp": "Page Up",
+      "PageDown": "Page Down",
+      "Escape": "Esc",
+      "Enter": "Enter",
+      "Space": "Razmaknica",
+      "ArrowLeft": "Strelica lijevo",
+      "ArrowRight": "Strelica desno",
+      "ArrowUp": "Strelica gore",
+      "ArrowDown": "Strelica dolje"
     }
   }
 }

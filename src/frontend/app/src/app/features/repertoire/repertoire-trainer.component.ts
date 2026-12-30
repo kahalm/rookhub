@@ -19,14 +19,16 @@ import { StockfishService } from '../puzzles/stockfish.service';
 import { PreferencesService } from '../../core/preferences.service';
 import { RepertoireTrainingService, LineStateDto, RepertoireMeta, RepertoireOpponent, SrConfigDto } from './repertoire-training.service';
 import { TrainerSrSync } from './repertoire-trainer-sr-sync';
-import { buildRepertoireGraph } from './repertoire-tree.util';
+import { buildToleranceGraph } from './repertoire-tree.util';
+import { loadToleranceGraph } from './repertoire-tolerance-loader';
 import { chapterColorsOf, mergeChapterColorsFromServer, storeRepertoireColor, TrainColor } from '../../shared/repertoire/repertoire-color.util';
 import { SrConfigDialogComponent } from './sr-config-dialog.component';
 import { ParsedGame, exceedsSyncLimits, parsePgnTextWithSource } from '../../shared/pgn-viewer/pgn-parser';
 import { parsePgnTextParallel } from '../../shared/pgn-viewer/pgn-parse-pool';
 import { isInfoLineGame } from './repertoire-info-line.util';
 import { isStateDue, isStateDueOrUntrained, isStateLearnable, earliestDueIso, hoursUntilReturnIfSolved, relDueLabel } from './repertoire-sr.util';
-import { OfflineTrainerSettings, getRepertoireOffline, refreshRepertoireOffline, updateRepertoireOfflineSettings } from './repertoire-offline.util';
+import { OfflineTrainerSettings, getRepertoireOffline, readRepertoireOfflinePgn, refreshRepertoireOffline, updateRepertoireOfflineSettings } from './repertoire-offline.util';
+import { isOfflineMode } from '../../core/offline-mode';
 import { DEFAULT_LINE_ORDER, LineOrder, effectiveLineOrder, lineOrderLabelKey, readLegacyFrequencyOrder } from './repertoire-line-order';
 import { openTrainOrderDialog } from './train-order-dialog.component';
 import { OfflineQueueService } from '../../core/offline-queue.service';
@@ -60,6 +62,7 @@ import { joinTitleParts, titleHintQuery } from '../analysis/analysis-title.util'
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
+import { ShortcutId, available, shortcutOf } from '../../shared/shortcuts/shortcuts';
 
 const NO_COMMENTS: PlayedComment[] = [];
 
@@ -398,6 +401,10 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
 
   private loadRepertoire(): void {
     this.loadSub?.unsubscribe();
+    if (isOfflineMode()) this.startFromCopy(() => this.loadFromServer()); else this.loadFromServer();
+  }
+
+  private loadFromServer(): void {
     this.loadSub = forkJoin({
       pgn: this.training.getPgn(this.repertoireId),
       states: this.training.getLineStates(this.repertoireId),
@@ -409,28 +416,37 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
         this.useStoredOpponent(meta?.opponent ?? null);
         // Eine vorhandene Offline-Kopie beim Online-Öffnen aktuell halten (No-op ohne Kopie) — samt den Einstellungen,
         // damit offline dieselbe Reihenfolge und dieselben Intervalle gelten.
-        refreshRepertoireOffline(this.repertoireId, pgn, states, this.useConfig(config));
+        void refreshRepertoireOffline(this.repertoireId, pgn, states, this.useConfig(config));
         void this.initSession(pgn, states);
         this.loadChessableMisses(pgn);
       },
       error: err => {
         // Server unerreichbar → heruntergeladene Kopie verwenden (Offline-Training); ohne Kopie
         // zeigt der Leerzustand den Ladefehler (nie „keine Linien“).
-        const cached = getRepertoireOffline(this.repertoireId);
-        if (cached) {
-          this.offlineSession = true;
-          this.repertoireName ??= cached.meta?.name || null;
-          this.sr.setSrLevels(cached.config);
-          // Offline gibt es keine Gegner-Sitzung (die Reihung käme vom Server): ein gewähltes „Nach dem Gegner" fällt auf die Vorgabe.
-          this.lineOrder = effectiveLineOrder(cached.lineOrder, readLegacyFrequencyOrder());
-          void this.initSession(cached.pgn, cached.states);
-        } else {
+        this.startFromCopy(() => {
           this.loadError = err ?? true;
           this.s.phase = 'EMPTY';
           this.cdr.markForCheck();
-        }
+        });
       },
     });
+  }
+
+  /** Sitzung aus der heruntergeladenen Kopie beginnen; `none`, wenn es keine (lesbare) gibt. */
+  private startFromCopy(none: () => void): void {
+    if (!getRepertoireOffline(this.repertoireId)) { none(); return; }
+    this.loadSub = readRepertoireOfflinePgn(this.repertoireId).subscribe(pgn => { if (pgn === null) none(); else this.startCopy(pgn); });
+  }
+
+  private startCopy(pgn: string): void {
+    const cached = getRepertoireOffline(this.repertoireId);
+    if (!cached) return;
+    this.offlineSession = true;
+    this.repertoireName ??= cached.meta?.name || null;
+    this.sr.setSrLevels(cached.config);
+    // Offline gibt es keine Gegner-Sitzung (die Reihung käme vom Server): ein gewähltes „Nach dem Gegner" fällt auf die Vorgabe.
+    this.lineOrder = effectiveLineOrder(cached.lineOrder, readLegacyFrequencyOrder());
+    void this.initSession(pgn, cached.states);
   }
 
   /** Name + gespeicherter Gegner (`GET /api/repertoires/{id}`). Ein Ausfall ändert nichts (Titel bleibt „Repertoire-Trainer“, kein
@@ -489,12 +505,15 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
 
   /** Session aus PGN + SR-Zuständen aufbauen (frisch vom Server oder aus der Offline-Kopie). */
   private async initSession(pgn: string, states: LineStateDto[]): Promise<void> {
-    this.s.graph = buildRepertoireGraph(pgn);
     // Info-Linien (Erklärungen, siehe isInfoLineGame) werden nicht abgefragt — weder im Quiz noch im
     // Lern-Modus, und „Alle in den Pool" nimmt sie nicht auf. Ansehen kann man sie in der Linienliste.
     // Das GANZE Repertoire, in Portionen (0.712.0) — vorher fragte der Trainer nur die ersten 2 MB/500 Partien ab.
-    const parsed = exceedsSyncLimits(pgn) ? await parsePgnTextParallel(pgn) : parsePgnTextWithSource(pgn);
+    // Große Repertoires lesen Worker, die geduldeten Züge daneben in einem eigenen.
+    const [graph, parsed] = exceedsSyncLimits(pgn)
+      ? await Promise.all([loadToleranceGraph(pgn), parsePgnTextParallel(pgn)])
+      : [buildToleranceGraph(pgn), parsePgnTextWithSource(pgn)];
     if (this.destroyed) return;   // während des Zerlegens verlassen (F3-025)
+    this.s.graph = graph;
     this.allLines = parsed.filter(p => !isInfoLineGame(p.raw)).map(p => p.game);
     this.rawByLine = new WeakMap(parsed.map(p => [p.game, p.raw] as [ParsedGame, string]));
     // Trainingsfarbe je Kapitel automatisch erkennen + manuelle Overrides drüberlegen. Dadurch
@@ -981,25 +1000,36 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
 
   /** Leertaste/Enter = „Weiter" (wie Klick/Tippen); „h" = Tipp, „s" = Linie überspringen, „p" = Linie pausieren,
    *  „k" = Kommentare zeigen an/aus;
-   *  im „Linie fertig"-Kasten ←/→/Pos1/Ende = durch die Linie klicken. */
+   *  im „Linie fertig"-Kasten ←/→, Umschalt+←/→ (Pos1/Ende) = durch die Linie klicken. */
   @HostListener('window:keydown', ['$event'])
   onKeyDown(e: KeyboardEvent): void {
-    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-    if (this.s.canReview && (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'Home' || key === 'End')) {
-      if (e.ctrlKey || e.metaKey || e.altKey || !isBoardHotkey(e)) return;
-      if (key === 'ArrowLeft') this.s.reviewStep(-1);
-      else if (key === 'ArrowRight') this.s.reviewStep(1);
-      else this.s.reviewTo(key === 'Home' ? 0 : this.s.currentPly);
-      e.preventDefault();
-      return;
-    }
-    if (key !== ' ' && key !== 'Spacebar' && key !== 'Enter' && key !== 'h' && key !== 's' && key !== 'p' && key !== 'k') return;
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (!isBoardHotkey(e)) return;
-    if (key === 'h') { if (this.s.canHint) { this.s.hint(); e.preventDefault(); } return; }
-    if (key === 's') { if (this.s.canSkip) { this.s.skipLine(); e.preventDefault(); } return; }
-    if (key === 'p') { if (this.canPause) { this.pauseLine(); e.preventDefault(); } return; }
-    if (key === 'k') { if (this.canToggleComments) { this.toggleShowComments(); e.preventDefault(); } return; }
-    if (this.s.tap()) e.preventDefault();
+    const id = shortcutOf(e);
+    if (id && this.pressed(id)) e.preventDefault();
+  }
+
+  /** `true`, wenn die Taste etwas bewirkt hat. */
+  private pressed(id: ShortcutId): boolean {
+    const s = this.s;
+    switch (id) {
+      case 'previous': return s.canReview && (s.reviewStep(-1), true);
+      case 'next': return s.canReview && (s.reviewStep(1), true);
+      case 'first': return s.canReview && (s.reviewTo(0), true);
+      case 'last': return s.canReview && (s.reviewTo(s.currentPly), true);
+      case 'hint': return s.canHint && (s.hint(), true);
+      case 'skip': return s.canSkip && (s.skipLine(), true);
+      case 'pause': return this.canPause && (this.pauseLine(), true);
+      case 'comments': return this.canToggleComments && (this.toggleShowComments(), true);
+      case 'advance': return s.tap();
+      default: return false;
+    }
+  }
+
+  /** Für die Übersicht der Tasten: was gerade etwas tut. */
+  shortcuts(): ShortcutId[] {
+    const s = this.s, goesOn = s.phase === 'LINE_DONE' || s.phase === 'COMMENT' || (s.phase === 'LEARN_SHOW' && !!s.learnComment)
+      || (s.phase === 'FEEDBACK' && s.outcome === 'wrong' && s.wrongShown);
+    return available([s.canReview, 'previous', 'next', 'first', 'last'], [goesOn, 'advance'], [s.canHint, 'hint'], [s.canSkip, 'skip'],
+      [this.canPause, 'pause'], [this.canToggleComments, 'comments']);
   }
 }

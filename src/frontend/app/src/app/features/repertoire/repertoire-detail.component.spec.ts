@@ -873,6 +873,7 @@ describe('RepertoireDetailComponent Baum: Pfeile + Ziehen', () => {
     expect(back.closest('.cb-fs-host')).withContext('liegt im Vollbild-Teilbaum des Bretts').not.toBeNull();
     back.click();
     expect(c.treeService.breadcrumbs.map(b => b.san)).toEqual(['e4']);
+    expect(c.shortcuts()).toEqual(['previous']);
     c.onKeyDown(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
     expect(c.treeService.breadcrumbs.length).toBe(0);
     fixture.componentRef.changeDetectorRef.markForCheck();

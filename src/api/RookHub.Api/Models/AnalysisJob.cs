@@ -57,6 +57,13 @@ public class AnalysisJob
     [Required, MaxLength(64)]
     public string EngineId { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Wurde <see cref="EngineId"/> ausdrücklich genannt (von Hand gewählt, Lc0, „RookHub Gross")? Dann bleibt der Auftrag dort, auch
+    /// wenn die Engine nicht (mehr) in der Hintergrund-Liste steht. <c>false</c> = RookHub hat die Engine aus der Liste zugeteilt oder
+    /// den Auftrag umgehängt: fällt sie aus der Liste, geht er auf eine der übrigen (<c>AnalysisJobRebalancer</c>).
+    /// </summary>
+    public bool EngineChosen { get; set; }
+
     public int TargetDepth { get; set; }
 
     /// <summary>Knotenziel statt Tiefenziel (<c>null</c> = Tiefe gilt). Für Engines, deren „Tiefe" nichts über den

@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js';
 import { sideToMove } from '../../shared/chess/fen-side';
+import { splitPgnGames } from '../../shared/pgn-viewer/pgn-parser';
 
 /**
  * Repertoire-PGN (inkl. Varianten + [%alt]-Annotationen) → Stellungs-Graph für den Trainer.
@@ -73,16 +74,10 @@ export function normSan(san: string): string {
  * Einen PGN-Token über das BRETT auf die chess.js-Schreibweise bringen: `Nf3e5` → `Nxe5`,
  * `e2e4` → `e4`. Ohne Stellung (oder bei illegalem Zug) bleibt nur die textuelle Normalisierung.
  */
-function canonicalSan(board: Chess, beforeFen: string | null, token: string): string {
+function canonicalSan(board: Chess, beforeFen: string | null, token: string, played: PlayedMoves): string {
   const raw = normSan(token);
   if (!raw || !beforeFen) return raw;
-  try {
-    board.load(beforeFen);
-    const mv = board.move(raw);
-    return mv ? normSan(mv.san) : raw;
-  } catch {
-    return raw;
-  }
+  return playMove(board, beforeFen, raw, played)?.san ?? raw;
 }
 
 /**
@@ -96,26 +91,57 @@ export function buildRepertoireGraph(pgn: string): RepertoireGraph {
 
   // PGN in Spiele zerlegen: ein neues Spiel beginnt bei einem [Event …]-Header nach Movetext.
   const games = splitGames(pgn);
+  const played: PlayedMoves = new Map();
 
   for (const game of games) {
     const startFen = game.fen || STARTFEN;
     if (!rootSet) { rootFen = normFen(startFen); rootSet = true; }
     const tokens = tokenize(game.movetext);
-    parseSeq(tokens, { i: 0 }, startFen, moves);
+    parseSeq(tokens, { i: 0 }, startFen, moves, played);
   }
 
   return { moves, rootFen, guessedColor: guessColor(moves, rootFen) };
 }
 
+/**
+ * Nur der Teil des Graphs, den der Trainer zum Abfragen braucht: die geduldeten Züge je Stellung. Sie stehen ausschließlich
+ * in [%alt]-Marken, also genügen die Partien, die eine tragen — die anderen Züge kommen aus den Linien selbst. Ohne Marke
+ * `null`. Den vollen Graph zu bauen hielt den Trainer bei 1 000 Linien rund 8 s an, meist für nichts.
+ */
+export function buildToleranceGraph(pgn: string): RepertoireGraph | null {
+  if (!pgn.includes('[%alt')) return null;
+  return buildRepertoireGraph(splitPgnGames(pgn).filter(g => g.includes('[%alt')).join('\n\n'));
+}
+
+/** Schon gespielte Züge: volle FEN → PGN-Token → Ergebnis. Linien eines Kurses teilen ihre Anfänge; jeder Zug wird nur
+ *  einmal regelgerecht gespielt (chess.js ist hier fast die ganze Laufzeit). `null` = illegal. */
+type PlayedMoves = Map<string, Map<string, { san: string; after: string } | null>>;
+
+function playMove(chess: Chess, fen: string, token: string, played: PlayedMoves): { san: string; after: string } | null {
+  let known = played.get(fen);
+  if (!known) { known = new Map(); played.set(fen, known); }
+  let result = known.get(token);
+  if (result === undefined) {
+    try {
+      chess.load(fen);
+      const mv = chess.move(token);
+      result = mv ? { san: normSan(mv.san), after: chess.fen() } : null;
+    } catch {
+      result = null;
+    }
+    known.set(token, result);
+  }
+  return result;
+}
+
 /** Rekursiver Movetext-Parser. Schreibt Züge in `moves`; Varianten verzweigen ab der Stellung
  *  VOR dem vorangehenden Zug. */
-function parseSeq(tokens: string[], cur: { i: number }, fen: string, moves: Map<string, RepMove[]>): void {
+function parseSeq(tokens: string[], cur: { i: number }, fen: string, moves: Map<string, RepMove[]>, played: PlayedMoves): void {
   let posFen = fen;                 // volle FEN vor dem nächsten Zug
   let prevBeforeFen: string | null = null;   // volle FEN vor dem zuletzt geparsten Zug (für Varianten)
   let lastRef: RepMove | null = null;        // zuletzt eingetragener Zug (für [%alt]-Kommentar)
 
-  const chess = new Chess();
-  const altBoard = new Chess();     // eigenes Brett für die [%alt]-Kanonisierung (nie `chess` anfassen!)
+  const chess = new Chess();   // Arbeitsbrett: playMove lädt vor jedem Zug die Stellung
 
   while (cur.i < tokens.length) {
     const t = tokens[cur.i];
@@ -124,7 +150,7 @@ function parseSeq(tokens: string[], cur: { i: number }, fen: string, moves: Map<
 
     if (t === '(') {
       cur.i++;
-      if (prevBeforeFen) parseSeq(tokens, cur, prevBeforeFen, moves);
+      if (prevBeforeFen) parseSeq(tokens, cur, prevBeforeFen, moves, played);
       else skipVariation(tokens, cur);
       continue;
     }
@@ -135,7 +161,7 @@ function parseSeq(tokens: string[], cur: { i: number }, fen: string, moves: Map<
         for (const a of alts) {
           // Wie beim Hauptzug über das BRETT kanonisieren (siehe unten): [%alt] steht für die
           // Stellung VOR dem annotierten Zug (`prevBeforeFen`).
-          const na = canonicalSan(altBoard, prevBeforeFen, a);
+          const na = canonicalSan(chess, prevBeforeFen, a, played);
           if (na && !lastRef.alts.includes(na)) lastRef.alts.push(na);
         }
       }
@@ -150,19 +176,10 @@ function parseSeq(tokens: string[], cur: { i: number }, fen: string, moves: Map<
     if (!san) continue;
 
     // Zug anwenden, um die Folge-FEN zu erhalten.
-    let afterFen: string;
-    let canonical: string;
-    try {
-      chess.load(posFen);
-      const mv = chess.move(san);
-      if (!mv) { skipToVariationEnd(tokens, cur); continue; }
-      canonical = normSan(mv.san);
-      afterFen = chess.fen();
-    } catch {
-      // Illegaler Zug (kaputte Variante) → Rest dieser Ebene überspringen.
-      skipToVariationEnd(tokens, cur);
-      continue;
-    }
+    const result = playMove(chess, posFen, san, played);
+    // Illegaler Zug (kaputte Variante) → Rest dieser Ebene überspringen.
+    if (!result) { skipToVariationEnd(tokens, cur); continue; }
+    const canonical = result.san;
 
     // WICHTIG: den von chess.js erzeugten SAN speichern, nicht den rohen PGN-Token. Chessable
     // notiert Züge teils lang/überbestimmt (`Nf3e5`, `e2e4`); der Trainer vergleicht dagegen den
@@ -177,7 +194,7 @@ function parseSeq(tokens: string[], cur: { i: number }, fen: string, moves: Map<
     lastRef = ref;
 
     prevBeforeFen = posFen;
-    posFen = afterFen;
+    posFen = result.after;
   }
 }
 

@@ -21,6 +21,7 @@ import { loadErrorKind } from '../../shared/load-error/load-error-cause';
 import { AuthService } from '../../core/auth.service';
 import { localizeSan } from '../../shared/chess/keyboard-move.util';
 import { spokenNotation } from '../../shared/chess/san-notation';
+import { ShortcutId, available, shortcutOf } from '../../shared/shortcuts/shortcuts';
 
 /** Öffentliche Nur-Ansehen-Seite einer geteilten Repertoire-Linie (Route <c>/l/:token</c>, kein Login nötig), in der Leseansicht. */
 @Component({
@@ -172,8 +173,15 @@ export class SharedLineComponent implements OnInit {
   @HostListener('window:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {
     if (!isBoardHotkey(event)) return;
-    if (event.key === 'ArrowUp' && this.games.length > 1) { event.preventDefault(); this.pickLine(this.index - 1); }
-    else if (event.key === 'ArrowDown' && this.games.length > 1) { event.preventDefault(); this.pickLine(this.index + 1); }
+    const id = shortcutOf(event), by = id === 'variantUp' || id === 'previousLine' ? -1 : id === 'variantDown' || id === 'nextLine' ? 1 : 0;
+    if (!by || this.games.length < 2) return;   // Züge blättert die Leseansicht
+    event.preventDefault();
+    this.pickLine(this.index + by);
+  }
+
+  shortcuts(): ShortcutId[] {
+    const at = this.index, count = this.games.length;
+    return available([!!this.line, 'previous', 'next', 'first', 'last'], [at < count - 1, 'nextLine'], [count > 1 && at > 0, 'previousLine']);
   }
 
   /** Linie eines geteilten Kapitels wählen (außerhalb des Bereichs: nichts). */

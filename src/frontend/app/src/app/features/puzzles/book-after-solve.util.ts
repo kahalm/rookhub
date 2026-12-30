@@ -7,7 +7,7 @@ export interface AfterSolve {
   /** Direkt geteiltes Einzel-Puzzle. */
   single: boolean;
   daily: boolean;
-  /** Nach dem letzten Lösungszug steht noch ein Kommentar. */
+  /** Nach dem letzten Lösungszug steht noch ein Kommentar (bei vertauschten Farben: an irgendeinem Lösungszug). */
   trailingComment: boolean;
   /** Rest nach dem „✔“ nicht gespielt, oder er bestand nur aus einem Gegnerzug. */
   restOpen: boolean;

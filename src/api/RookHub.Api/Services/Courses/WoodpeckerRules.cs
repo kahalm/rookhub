@@ -28,6 +28,9 @@ public static class WoodpeckerRules
     /// <summary>„An einem Tag geschafft" = Zyklus innerhalb von 24 Stunden erledigt.</summary>
     public static readonly TimeSpan OneDay = TimeSpan.FromDays(1);
 
+    /// <summary>Vorbelegung „vertauschte Farben“ (Issue 36): mit der Einstellung „jeden zweiten Zyklus“ die geraden (2, 4, 6).</summary>
+    public static bool SwapPreset(bool everySecond, int number) => everySecond && number % 2 == 0;
+
     /// <summary>Zieldauer des Zyklus <paramref name="number"/> (1-basiert) in Tagen: halbiert, aufgerundet.</summary>
     public static int TargetDays(int number)
     {

@@ -292,9 +292,11 @@ public partial class OgMetaService
                 case "tournament":
                 {
                     if (!TournamentIdValidator.IsValid(id)) return null;
-                    var name = await TryTournamentNameAsync(id, ct);
-                    var title = name ?? "Schachturnier";
-                    return new OgPage(title, "Turnierdaten live auf RookHub", img, canonical);
+                    var card = await TournamentCardAsync(id, ct);
+                    var facts = string.Join(" · ", card.Facts.Select(f => Shorten(f.Value, 60)));
+                    if (card.Badge is not null) facts = facts.Length == 0 ? card.Badge : $"{card.Badge} · {facts}";
+                    return new OgPage(card.Title!, facts.Length == 0 ? "Paarungen, Tabelle und Ergebnisse auf der Turnierseite" : facts,
+                        TournamentImageUrl(baseUrl, kind, id, card), canonical);
                 }
                 case LiveKind:
                     return await ResolveLivePageAsync(id, path, baseUrl, canonical, ct);
@@ -305,10 +307,12 @@ public partial class OgMetaService
                     // Ein geteilter Kalender-Link soll im Vorschaufenster die ECKDATEN zeigen (Termin, Ort, Bedenkzeit,
                     // Runden …) — vorher bekam er nur die allgemeine Seitenvorschau der Turnierseite.
                     if (!CalendarId.IsMatch(id)) return null;
-                    var entry = await _db.TournamentDirectoryEntries.AsNoTracking()
-                        .FirstOrDefaultAsync(e => e.PublicId == id, ct);
+                    var entry = await CalendarEntryAsync(id, ct);
                     if (entry is null) return null;
-                    return new OgPage(entry.Name, CalendarDescription(entry), img, canonical, "article");
+                    var (current, withdrawn) = await CurrentEntryAsync(entry, ct);
+                    return new OgPage(current.Name, CalendarDescription(current, withdrawn),
+                        TournamentImageUrl(baseUrl, kind, id, TournamentCard(current, withdrawn)),
+                        canonical, "article");
                 }
             }
         }
@@ -385,10 +389,8 @@ public partial class OgMetaService
                 case "position":
                     return await ResolvePuzzleBoardAsync(kind, id, ct);
                 case "tournament":
-                    // Turniere haben keine einzelne Stellung → generisches Schach-Motiv (Grundstellung).
-                    return TournamentIdValidator.IsValid(id) ? new OgBoard(StartFen, Flip: false) : null;
                 case "calendar":
-                    return CalendarId.IsMatch(id) ? new OgBoard(StartFen, Flip: false) : null;
+                    return await TournamentBoardAsync(kind, id, ct);
             }
         }
         catch (Exception ex)
@@ -502,24 +504,17 @@ public partial class OgMetaService
 
     /// <summary>
     /// Die Eckdaten eines Kalendereintrags als EINE Zeile fürs Vorschaufenster — nur was bekannt ist, in fester
-    /// Reihenfolge: Termin · Ort · Tempo (Bedenkzeit) · Runden · Teilnehmer · Mannschaft · Veranstalter. Ein aus dem
-    /// Kalender genommenes Turnier sagt das vorn.
+    /// Reihenfolge: Termin · Ort · Tempo (Bedenkzeit) · Runden · Teilnehmer · Mannschaft · Veranstalter. Ein nicht
+    /// mehr ausgeschriebenes Turnier (<see cref="CurrentEntryAsync"/>) sagt das vorn.
     /// </summary>
-    internal static string CalendarDescription(TournamentDirectoryEntry e)
+    internal static string CalendarDescription(TournamentDirectoryEntry e, bool withdrawn = false)
     {
         var parts = new List<string>();
         if (DateRange(e.StartDate, e.EndDate) is { } dates) parts.Add(dates);
 
-        var place = !string.IsNullOrWhiteSpace(e.GeoPlaceName) ? e.GeoPlaceName : e.LocationText;
-        if (!string.IsNullOrWhiteSpace(place)) parts.Add(Shorten(place.Trim(), 60));
+        if (PlaceOf(e) is { } place) parts.Add(Shorten(place, 60));
 
-        var speed = e.Speed switch
-        {
-            TournamentSpeed.Standard => "Turnierschach",
-            TournamentSpeed.Rapid => "Schnellschach",
-            TournamentSpeed.Blitz => "Blitz",
-            _ => null,
-        };
+        var speed = SpeedName(e.Speed);
         var tc = string.IsNullOrWhiteSpace(e.TimeControlText) ? null : Shorten(e.TimeControlText.Trim(), 40);
         if (speed is not null || tc is not null)
             parts.Add(speed is not null && tc is not null ? $"{speed} ({tc})" : speed ?? tc!);
@@ -530,7 +525,7 @@ public partial class OgMetaService
         if (!string.IsNullOrWhiteSpace(e.Organizer)) parts.Add($"Veranstalter: {Shorten(e.Organizer.Trim(), 50)}");
 
         var line = parts.Count == 0 ? "Turnier im Kalender der Turnierseite" : string.Join(" · ", parts);
-        return e.RemovedAt is null ? line : $"Nicht mehr ausgeschrieben · {line}";
+        return withdrawn ? $"{WithdrawnBadge} · {line}" : line;
     }
 
     /// <summary>„27.09.2026", „27.–29.09.2026", „30.09.–02.10.2026", „30.12.2026–02.01.2027".</summary>
@@ -547,26 +542,4 @@ public partial class OgMetaService
     }
 
     private static string Shorten(string s, int max) => s.Length <= max ? s : s[..(max - 1)].TrimEnd() + "…";
-
-    private async Task<string?> TryTournamentNameAsync(string id, CancellationToken ct)
-    {
-        try
-        {
-            var json = await _crawler.GetAsync($"/api/tournaments/{id}", ct);
-            foreach (var key in new[] { "name", "tournamentName", "title", "eventName" })
-            {
-                if (json.ValueKind == JsonValueKind.Object &&
-                    json.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String)
-                {
-                    var s = v.GetString();
-                    if (!string.IsNullOrWhiteSpace(s)) return s;
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.LogDebug(ex, "OG: Turniername für {Id} nicht auflösbar.", id);
-        }
-        return null;
-    }
 }

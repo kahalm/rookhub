@@ -12,6 +12,7 @@ import { EngineToggleComponent } from '../engine-toggle/engine-toggle.component'
 import { HeightHandleComponent } from '../height-handle/height-handle.component';
 import { IconLabelDirective } from '../icon-label/icon-label.directive';
 import { isBoardHotkey } from '../keyboard.util';
+import { ShortcutId, shortcutOf } from '../shortcuts/shortcuts';
 import { PHONE_QUERY, mediaSignal } from '../layout/wide-media';
 import { BoardTapComponent } from '../move-nav/board-tap.component';
 import { MoveNavComponent } from '../move-nav/move-nav.component';
@@ -269,10 +270,11 @@ export class ReadingViewComponent {
   onKeyDown(event: KeyboardEvent): void {
     if (!isBoardHotkey(event, this.host)) return;
     const c = this.cursor();
-    const action = { ArrowLeft: () => c.previous(), ArrowRight: () => c.next(), Home: () => c.first(), End: () => c.last() }[event.key];
-    if (!action) return;
+    const act: Partial<Record<ShortcutId, () => void>> = { previous: () => c.previous(), next: () => c.next(), first: () => c.first(), last: () => c.last() };
+    const id = shortcutOf(event), run = id && act[id];
+    if (!run) return;
     event.preventDefault();
-    action();
+    run();
   }
 }
 

@@ -78,6 +78,7 @@ import { TreePlayerGamesComponent } from './tree-player-games.component';
 import { TreePlayerGamesService } from './tree-player-games.service';
 import { TreePlayerRowComponent } from './tree-player-row.component';
 import { PlayerRole, TreePlayer } from './tree-player.util';
+import { ShortcutId, available } from '../../../shared/shortcuts/shortcuts';
 
 /** So viele Antworten merkt sich die Seite (je Stellung, Farbe und Auswahl). */
 const CACHE_MAX = 300;
@@ -748,6 +749,8 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     this.tab.set('moves');
     if (depth < this.target.length) this.navigate(this.target.slice(0, depth));
   }
+
+  shortcuts(): ShortcutId[] { return available([!this.openGame() && this.target.length > 0, 'previous']); }
 
   @HostListener('window:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {

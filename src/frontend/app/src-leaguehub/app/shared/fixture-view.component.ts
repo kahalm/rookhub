@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
 import { LeagueApiService } from '../core/league-api.service';
-import { ShareRevokeFailures } from '../core/share-revoke-failures';
+import { ShareRef, ShareRevokeFailures } from '../core/share-revoke-failures';
 import { PHASE_TEXT, pct, shareText, shortTeam, tn } from '../core/league-format';
 import { Board, Candidate, Fixture, FixturePairing, ForecastSide, ForecastStats, ForecastTally, GameSources } from '../core/league.models';
 import { GameSourcesComponent } from './game-sources.component';
@@ -27,7 +27,7 @@ import { copyText } from '@rh/shared/clipboard.util';
  * Liga-Seite und der geteilten Ansicht (<see cref="shareToken"/> gesetzt = ohne Anmeldung). Angemeldet schaltet „Gegner | Eigene
  * Aufstellung" die Prognose auf `ownFixture` um; der Umschalter fehlt auf Teilen-Links, in spielfreien und gesperrten Runden.
  */
-interface ShareOut { kind: 'text' | 'link' | 'info' | 'error'; text: string; copied?: boolean; url: string; token: string; until: string }
+interface ShareOut { kind: 'text' | 'link' | 'info' | 'error'; text: string; copied?: boolean; url: string; token: string; until: string; ref?: ShareRef; busy?: boolean }
 
 @Component({
   selector: 'lh-fixture',
@@ -293,7 +293,7 @@ interface ShareOut { kind: 'text' | 'link' | 'info' | 'error'; text: string; cop
                     </div>
                     <p class="actions">
                       <a [href]="waLink(linkMessage(o.url))" target="_blank" rel="noopener">In WhatsApp öffnen</a>
-                      <button type="button" class="btn-sec" (click)="revoke(o.token)">Link widerrufen</button>
+                      <button type="button" class="btn-sec" [disabled]="o.busy" [attr.aria-busy]="o.busy || null" (click)="revoke()">Link widerrufen</button>
                     </p>
                     @if (o.text) { <p class="err" role="alert">{{ o.text }}</p> }
                   } @else {
@@ -500,6 +500,13 @@ export class FixtureViewComponent {
   }
 
   constructor() {
+    // Solange der Kasten seinen Link zeigt, steht ein gescheiterter Widerruf dort; ohne Kasten zeigt ihn die Hülle.
+    effect(onCleanup => {
+      const token = this.shareOut()?.token;
+      if (!token) return;
+      this.revokeFailures.boxed.set(token);
+      onCleanup(() => this.revokeFailures.boxed.update(b => b === token ? null : b));
+    });
     effect(() => {
       const f = this.fixture(), round = this.round(), team = this.team(), token = this.shareToken(), tnr = this.leagueTnr();
       const key = `${token ?? tnr}|${round}|${team}|${f?.status}`;
@@ -657,7 +664,7 @@ export class FixtureViewComponent {
   async shareLink(): Promise<void> {
     if (this.sharing()) return;
     // Wechselt die Begegnung während der Anfrage, gehört die Antwort zur alten und wird verworfen (K40).
-    const key = this.shareKey();
+    const key = this.shareKey(), name = `${shortTeam(this.home())} – ${shortTeam(this.away())} (${this.leagueName()}, Runde ${this.round()})`;
     this.sharing.set(true);
     this.shareOut.set({ kind: 'info', text: 'Link wird erstellt …', url: '', token: '', until: '' });
     try {
@@ -665,7 +672,7 @@ export class FixtureViewComponent {
       if (this.shareKey() !== key) return;
       const url = `${location.origin}/s/${r.token}`;
       this.copied.set(false);
-      this.shareOut.set({ kind: 'link', text: '', url, token: r.token, until: r.expires.split('-').reverse().join('.') });
+      this.shareOut.set({ kind: 'link', text: '', url, token: r.token, until: r.expires.split('-').reverse().join('.'), ref: this.revokeFailures.ref(r.token, name) });
     } catch (err) {
       if (this.shareKey() !== key) return;
       const msg = (err as { error?: { message?: string } })?.error?.message ?? 'Link nicht erstellt.';
@@ -679,18 +686,14 @@ export class FixtureViewComponent {
     void copyText(url).then(ok => { if (ok) this.copied.set(true); });   // sonst: Feld ist markierbar
   }
 
-  async revoke(token: string): Promise<void> {
-    // Der Kasten kann inzwischen weg sein oder den Link einer anderen Begegnung zeigen (K40).
-    const shown = () => !this.destroyRef.destroyed && this.shareOut()?.token === token;
-    const name = `${shortTeam(this.home())} – ${shortTeam(this.away())} (${this.leagueName()}, Runde ${this.round()})`;
-    try {
-      await this.api.deleteShare(token);
-      if (!shown()) return;
-      this.shareOut.set({ kind: 'info', text: 'Link widerrufen. Wer ihn öffnet, sieht nur noch „Link ungültig“.', url: '', token: '', until: '' });
-    } catch {
-      // Der Link gilt weiter: stehen lassen, damit man es noch einmal versuchen kann, bzw. überall melden.
-      if (shown()) this.shareOut.update(o => o && { ...o, text: 'Widerrufen hat nicht geklappt. Der Link gilt weiter.' });
-      else this.revokeFailures.add(token, name, () => this.api.deleteShare(token));
-    }
+  async revoke(): Promise<void> {
+    const out = this.shareOut(), ref = out?.ref;
+    if (!ref || out.busy) return;
+    // Der Kasten kann danach weg sein oder den Link einer anderen Begegnung zeigen (K40); dann meldet sich ein Fehlschlag in der Hülle.
+    const box = (next: (o: ShareOut) => ShareOut) => { if (!this.destroyRef.destroyed) this.shareOut.update(o => o?.token === ref.token ? next(o) : o); };
+    box(o => ({ ...o, busy: true }));
+    const gone = await this.revokeFailures.revoke(ref);
+    box(o => gone ? { kind: 'info', text: 'Link widerrufen. Wer ihn öffnet, sieht nur noch „Link ungültig“.', url: '', token: '', until: '' }
+      : { ...o, busy: false, text: 'Widerrufen hat nicht geklappt. Der Link gilt weiter.' });
   }
 }

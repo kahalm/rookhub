@@ -7,6 +7,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { apiErrorText } from '../../core/api-error';
 import { SnackbarService } from '../../core/snackbar.service';
@@ -43,7 +44,7 @@ import { daysLeft, isArchivedWoodpeckerPlan, isOpenEndedCycle, isOverdue, nextCy
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-woodpecker-list',
   standalone: true,
-  imports: [DatePipe, NgTemplateOutlet, RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatMenuModule, MatProgressBarModule,
+  imports: [DatePipe, NgTemplateOutlet, RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatMenuModule, MatProgressBarModule, MatSlideToggleModule,
     TranslatePipe, PctPipe, HelpHintComponent, IconLabelDirective, LoadErrorComponent, LoadingSpinnerComponent, WoodpeckerTogetherComponent],
   template: `
     <div class="page">
@@ -94,6 +95,7 @@ import { daysLeft, isArchivedWoodpeckerPlan, isOpenEndedCycle, isOverdue, nextCy
                     } @else {
                       <span class="sep">{{ 'woodpecker.fixed.fixedName' | translate }}</span>
                     }
+                    @if (p.status === 'solving' && c.colorsSwapped) { <span class="sep swapped">{{ 'woodpecker.swap.badge' | translate }}</span> }
                   </div>
                 </div>
                 <button mat-icon-button [matMenuTriggerFor]="menu" [appIconLabel]="'common.moreActions' | translate"><mat-icon>more_vert</mat-icon></button>
@@ -106,6 +108,10 @@ import { daysLeft, isArchivedWoodpeckerPlan, isOpenEndedCycle, isOverdue, nextCy
                   }
                   @if (p.mode !== 'fixed' && (c.number > 1 || c.finishedAt)) {
                     <button mat-menu-item class="save-collection" (click)="saveCollection(p)"><mat-icon>bookmark_add</mat-icon>{{ 'woodpecker.share.saveAs' | translate }}</button>
+                  }
+                  @if (p.status !== 'completed') {
+                    <button mat-menu-item class="swap-setting" role="menuitemcheckbox" [attr.aria-checked]="!!p.swapEverySecond" [disabled]="busy() === p.id"
+                      (click)="toggleSwapSetting(p)"><mat-icon>{{ p.swapEverySecond ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>{{ 'woodpecker.swap.everySecond' | translate }}</button>
                   }
                   <button mat-menu-item (click)="archive(p)"><mat-icon>archive</mat-icon>{{ 'woodpecker.archive' | translate }}</button>
                   <button mat-menu-item class="delete-item" (click)="remove(p)"><mat-icon>delete</mat-icon>{{ 'common.delete' | translate }}</button>
@@ -147,6 +153,7 @@ import { daysLeft, isArchivedWoodpeckerPlan, isOpenEndedCycle, isOverdue, nextCy
                   }
                   @case ('ready') {
                     <p>{{ (nextDays(p) === 1 ? 'woodpecker.readyOne' : 'woodpecker.ready') | translate: { n: c.number + 1, days: nextDays(p), size: p.setSize } }}</p>
+                    <mat-slide-toggle class="swap-next" [checked]="swapNext(p)" [disabled]="busy() === p.id" (change)="chooseSwap(p, $event.checked)">{{ 'woodpecker.swap.next' | translate }}</mat-slide-toggle>
                   }
                   @case ('completed') {
                     <p>{{ 'woodpecker.completedAt' | translate: { at: (p.completedAt | date: 'mediumDate') } }}</p>
@@ -252,7 +259,7 @@ import { daysLeft, isArchivedWoodpeckerPlan, isOpenEndedCycle, isOverdue, nextCy
           <tbody>
             @for (cy of asPlan(p).cycles; track cy.number) {
               <tr>
-                <td>{{ cy.number }}</td>
+                <td>{{ cy.number }}@if (cy.colorsSwapped) { <span class="swap-mark" role="img" [title]="'woodpecker.swap.badge' | translate" [attr.aria-label]="'woodpecker.swap.badge' | translate"><mat-icon aria-hidden="true">swap_vert</mat-icon></span> }</td>
                 <td class="num">{{ cy.attempted }}</td>
                 <td class="num">{{ cy.attempted ? (100 * cy.solved / cy.attempted | pct) : '–' }}</td>
                 <td class="num">{{ clock(cy.timeSeconds) }}</td>
@@ -299,6 +306,9 @@ import { daysLeft, isArchivedWoodpeckerPlan, isOpenEndedCycle, isOverdue, nextCy
     .cycles { width: 100%; border-collapse: collapse; font-size: .85rem; }
     .cycles th, .cycles td { padding: 4px 6px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--mat-sys-outline-variant); }
     .cycles th { font-weight: 500; color: var(--mat-sys-on-surface-variant); }
+    .swap-mark { display: inline-flex; vertical-align: middle; margin-left: 2px; }
+    .swap-mark mat-icon { font-size: 16px; width: 16px; height: 16px; }
+    .swap-next { display: block; margin: 4px 0; }
     .cycles .num { text-align: right; font-variant-numeric: tabular-nums; }
     .actions { margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .stats-row { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -515,7 +525,15 @@ export class WoodpeckerListComponent implements OnInit {
     this.deadlinePrompt.open(p).subscribe(plan => { if (plan) this.replace(plan); });
   }
 
-  startNext(p: WoodpeckerPlan): void { this.run(p, this.service.startNextCycle(p.id)); }
+  /** Schalter „Mit vertauschten Farben“ je Plan, solange der Zyklus noch nicht begonnen hat; ohne Eintrag gilt die Vorbelegung. */
+  private readonly swapChoice = signal<Record<number, boolean>>({});
+  swapNext(p: WoodpeckerPlan): boolean { return this.swapChoice()[p.id] ?? !!p.nextSwapColors; }
+  chooseSwap(p: WoodpeckerPlan, on: boolean): void { this.swapChoice.update(m => ({ ...m, [p.id]: on })); }
+
+  startNext(p: WoodpeckerPlan): void { this.run(p, this.service.startNextCycle(p.id, this.swapNext(p))); }
+
+  /** Jeden zweiten Zyklus mit vertauschten Farben vorbelegen — wirkt nur auf Zyklen, die noch kommen. */
+  toggleSwapSetting(p: WoodpeckerPlan): void { this.run(p, this.service.updateSwap(p.id, !p.swapEverySecond)); }
 
   remove(p: WoodpeckerPlan): void {
     this.confirm.ask('woodpecker.deleteConfirm', { name: p.name }).subscribe(ok => {
@@ -536,6 +554,7 @@ export class WoodpeckerListComponent implements OnInit {
   }
 
   private replace(plan: WoodpeckerPlan): void {
+    this.swapChoice.update(({ [plan.id]: _, ...rest }) => rest);   // neuer Stand: wieder die Vorbelegung
     this.plans.update(list => list.map(x => x.id === plan.id ? plan : x));
   }
 }

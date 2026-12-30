@@ -1,5 +1,5 @@
 import { Chess, Move, Square } from 'chess.js';
-import { chooseDuelMove } from './endgame-duel-bot';
+import { chooseDuelMove, drawsAtOnce } from './endgame-duel-bot';
 import { EndgameOracle, JudgedMove, Outcome, Verdict } from './endgame-oracle';
 
 /** `goal` nur, wenn das Ziel nicht aus der Stellung folgt („trotzdem gewinnen“ in einer Remisstellung). */
@@ -37,13 +37,29 @@ function tooLong(fen: string, v: { outcome: Outcome; mate: number | null }): boo
   return v.outcome !== 0 && v.mate !== null && v.mate * 2 - (v.outcome > 0 ? 1 : 0) > 100 - Number(fen.split(' ')[4]);
 }
 
+const DECIDES = /[x#]/;
+/** Halbzüge, die nach diesem Zug bis zum Schlagen oder Matt fehlen; ohne `dtz` höchstens die bis zum Matt. */
+const plies = (m: JudgedMove): number => m.dtz != null ? Math.abs(m.dtz) : m.mate !== null ? m.mate * 2 : Infinity;
+/**
+ * Schafft der Gegner nach diesem Zug den Gewinn vor der 50-Züge-Regel? `clock` = Zähler nach dem Zug. `dtz` kann um einen Halbzug
+ * zu klein sein, darum gilt erst eine Summe unter 100 als sicher; was sofort fällt, fällt immer.
+ */
+const inTime = (m: JudgedMove, clock: number): boolean => plies(m) <= 1 || plies(m) + clock < 100;
+
 /**
  * Dasselbe Urteil mit dem Ausgang `expected`. Gefragt wird ohne den Zähler der 50-Züge-Regel, darum kann ein Gewinn, der eben noch
- * zu lang war („cursed“, gilt als remis), einen Zug später als Gewinn erscheinen, ohne dass jemand einen Fehler machte.
+ * zu lang war („cursed“, gilt als remis), einen Zug später als Gewinn erscheinen, ohne dass jemand einen Fehler machte. Echte Fehler
+ * bleiben welche: Schlagen und Matt werden nie umgewertet, und ein Zug, nach dem der Gegner es doch rechtzeitig schafft, verliert.
  */
-function pin(v: Verdict, expected: Outcome): Verdict {
+function pin(v: Verdict, expected: Outcome, clock: number): Verdict {
+  const worse = v.outcome < expected;
+  const real = (m: JudgedMove) => expected === 0 && (DECIDES.test(m.san) || (m.outcome < 0 && inTime(m, clock + 1)));
+  // Ein Zug muss das Ergebnis halten, sonst wäre jeder ein Fehler: notfalls der, der am längsten hält, möglichst ohne Schlagen.
+  const quiet = v.moves.filter(m => !DECIDES.test(m.san)), pool = quiet.length ? quiet : v.moves;
+  const longest = worse && v.moves.every(real) ? Math.max(...pool.map(plies)) : null;
   const moves = v.moves.map(m => {
-    const outcome = v.outcome < expected ? (m.outcome === v.outcome ? expected : m.outcome) : Math.min(m.outcome, expected) as Outcome;
+    if (real(m) && !(pool.includes(m) && plies(m) === longest)) return m;
+    const outcome = worse ? (m.outcome === v.outcome ? expected : m.outcome) : Math.min(m.outcome, expected) as Outcome;
     return outcome === m.outcome ? m : { ...m, outcome, mate: null };
   });
   return { outcome: expected, mate: null, moves };
@@ -89,8 +105,16 @@ export class DuelGame {
    * Chance bei „trotzdem gewinnen“ verrät es nicht.
    */
   get task(): DuelGoal | null {
-    if (!this.ready) return null;
-    const outcome = this.verdict!.outcome;
+    return this.ready ? this.taskAt(this.verdict!.outcome) : null;
+  }
+
+  /** {@link task} schon, während der Bot zieht: was der letzte eigene Zug übrig ließ. Greift der Bot daneben, kommt es anders. */
+  get nextTask(): DuelGoal | null {
+    const last = this.played.at(-1);
+    return this.task ?? (last ? this.taskAt(last.after) : this.goal ?? this.start.goal ?? null);
+  }
+
+  private taskAt(outcome: Outcome): DuelGoal {
     if (outcome < 0) return 'resist';
     if (this.goal === 'try') return 'try';
     return outcome > 0 ? 'win' : 'hold';
@@ -152,9 +176,13 @@ export class DuelGame {
   play(from: string, to: string): boolean {
     const v = this.verdict, move = v?.moves.find(m => m.from === from && m.to === to);
     if (!this.ready || !v || !move) return false;
+    // Was ein Zug wirklich ergibt: Beendet er die Partie sofort remis, zählt das und nicht das Urteil der Quelle.
+    const result = new Map(v.moves.map(m => [m, drawsAtOnce(this.chess, m) ? 0 : m.outcome] as const));
+    // Hält kein Zug den Gewinn mehr (der 100. Halbzug ohne Matt), hat ihn auch dieser nicht vergeben.
+    const before = Math.min(v.outcome, Math.max(...result.values())) as Outcome;
     const record: DuelMove = {
-      ply: this.chess.history().length, no: moveNumber(this.chess.fen()), san: move.san, before: v.outcome, after: move.outcome,
-      right: v.moves.filter(m => m.outcome === v.outcome).map(m => m.san), legal: v.moves.length,
+      ply: this.chess.history().length, no: moveNumber(this.chess.fen()), san: move.san, before, after: result.get(move)!,
+      right: v.moves.filter(m => result.get(m) === before).map(m => m.san), legal: v.moves.length,
       beforeLate: tooLong(this.fen, v), afterLate: false,
     };
     this.apply(move);
@@ -194,7 +222,7 @@ export class DuelGame {
     const reply = await this.bot(this.copy(), this.verdict!, random);
     if (generation !== this.generation) return false;
     if (reply) {
-      if (before === 0 && reply.outcome < 0) this.chances.push({ ply: this.chess.history().length, no: moveNumber(this.chess.fen()), san: reply.san });
+      if (before === 0 && reply.outcome < 0 && !drawsAtOnce(this.chess, reply)) this.chances.push({ ply: this.chess.history().length, no: moveNumber(this.chess.fen()), san: reply.san });
       if (reply.tricky) this.tricks.push(this.chess.history().length);
       this.apply(reply);
     }
@@ -211,13 +239,16 @@ export class DuelGame {
   }
 
   private async ask(generation: number): Promise<Verdict | null> {
-    const fen = this.fen, known = this.pinned.get(fen);
-    if (known) return known;
+    const fen = this.fen, expected = this.last && 0 - this.last.outcome as Outcome, known = this.pinned.get(fen);
+    // Auf einem anderen Weg hierher kann ein anderes Ergebnis gelten.
+    if (known && (expected === null || known.outcome === expected)) return known;
     const verdict = await this.oracle.judge(fen);
     if (generation !== this.generation) return this.verdict;
-    const expected = this.last && 0 - this.last.outcome as Outcome;
-    if (expected === null || verdict.outcome === expected) return verdict;
-    const pinned = pin(verdict, expected);
+    if (expected === null || verdict.outcome === expected) {
+      this.pinned.delete(fen);
+      return verdict;
+    }
+    const pinned = pin(verdict, expected, Number(fen.split(' ')[4]));
     this.pinned.set(fen, pinned);
     return pinned;
   }

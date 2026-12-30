@@ -7,7 +7,8 @@
   als fertig bei Ziel (`AnalysisJobStream.NodeGoalMet`, 5 % Spielraum wenn die Engine selbst endet). `TargetDepth` zählt dann nicht;
   `UpdateAsync`/`RestartAsync` fassen fertige Knotenaufträge nicht an.
 - Config `AnalysisJobs:ExplicitOnlyEngineIds` (Liste von Engine-Ids; leer = wie bisher, NICHT in Prod gesetzt): solche Engines fallen
-  aus der automatischen Wahl (`PickBackgroundEngineAsync`), aus dem Failover (`NextEngineAfter`, weder hinein noch heraus) und aus der
+  aus der automatischen Wahl (`PickBackgroundEngineAsync`), aus dem Failover (`NextEngineAfter`, weder hinein noch heraus), aus dem Umhängen, wenn
+  eine Engine aus der Hintergrund-Liste fällt (weder Geber noch Nehmer, 1.226.0), und aus der
   Platzzahl der Meisterpartien-Analyse; mit ausdrücklicher `EngineId` rechnen sie. Helfer `Services/Engines/ExplicitOnlyEngines.cs`.
 - Offen: `EngineOwnerResolver` zählt sie noch als Hintergrund-Engine (nur Lc0 eingetragen → Besitzer gilt als „hat Engine", automatische Wahl wirft).
 - **Konvergenz-Stufen einer Knotenanalyse** (2026-10-05, UNGETAGGT): bei Aufträgen mit `TargetNodes` hält der Worker aus denselben Stream-Zeilen

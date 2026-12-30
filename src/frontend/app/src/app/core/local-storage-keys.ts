@@ -57,7 +57,8 @@ export const STORAGE_KEYS: readonly StorageKeyEntry[] = [
   u('rookhub_book_lang_', 'Sprache der Kurskopien', true),
   u('rookhub_book_complete_', 'Vollständig-Marker der Kurskopien', true),
   u('rookhub_daily_offline', 'Tagespuzzle-Cache'),
-  u('rookhub_repertoire_offline_', 'heruntergeladene Repertoires', true),
+  u('rookhub_repertoire_offline_', 'heruntergeladene Repertoires; ihre PGN in IndexedDB räumt OfflineService mit', true),
+  u('rookhub_offline_mode', 'Schalter „Offline-Modus“ der Repertoires — ohne die Kopien des Kontos wäre die Liste leer'),
   u('rookhub_courses_cache', 'letzte Kursliste'),
 
   // --- Nutzer-Spuren (früher OfflineService.LocalTracePrefixes) ---------------------------------------------------
@@ -172,6 +173,7 @@ export const STORAGE_KEYS: readonly StorageKeyEntry[] = [
   { key: 'rookhub_last_solved_', prefix: true, cls: 'session', why: 'zuletzt gelöstes Puzzle je Modus' },
   { key: 'rookhub_weekly_mode_', prefix: true, cls: 'session', why: 'Wochenpost: Modus je Post' },
   { key: 'leaguehub-round', cls: 'session', why: 'LeagueHub: gewählte Runde' },
+  { key: 'lh-share-revokes', cls: 'session', why: 'LeagueHub: Teilen-Links des Kontos, deren Widerruf noch offen ist (samt Schlüssel) — beim Abmelden geräumt (OfflineService.SessionTraceKeys)' },
   { key: 'rookhub_practice_puzzles', cls: 'session', why: 'Endless „Fehler nachspielen“: die Puzzles der Übungsrunde (offline spielbar)' },
   { key: 'rookhub_live_turned', cls: 'session', why: 'Live-Bretter: von Hand gedrehte Bretter (nur diese Sitzung, nicht im Link)' },
   { key: 'rookhub_stale_route_reload', cls: 'session', why: 'Adressen, die nach „nicht gefunden“ schon einmal neu geladen wurden (Schleifensperre)' },

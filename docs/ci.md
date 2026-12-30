@@ -112,6 +112,12 @@
   `requirements*.txt` im Repo (pip-audit): die aiohttp-Fassung des Engine-Providers steht in
   `engine-provider/requirements.txt` (Image, CI und Audit lesen sie dort, nicht mehr im Dockerfile), die der
   Wartungs-Skripte in `scripts/requirements.txt` (Codereview I1-011).
+  **Zufällig ausfallende Tests** (#50, `flaky-tests.yml`, sonntags + von Hand): Oberflächen- und Server-Tests laufen auf master
+  mehrmals, die Oberfläche jedes Mal in anderer zufälliger Reihenfolge, LeagueHub und ClubHub zusätzlich mit verzögertem
+  Stylesheet und verzögerten Schriften. Blockiert nichts. Der Job `bericht` schreibt eine Liste in die Zusammenfassung des Laufs (Test, wie oft
+  rot, Startwert; `scripts/flaky_report.py`) und meldet einen Fund des geplanten Laufs über `ci_alert.sh`. Einen Lauf
+  wiederholen: `KARMA_SEED=<Startwert> npx ng test <Projekt> --watch=false`, mit `KARMA_DELAY_MS=300` verzögert (beide in
+  `karma.conf.js`). In jedem Lauf rot heißt kaputt, nicht zufällig.
   **Laufende API-Fassung** (Codereview I1-017): das API-Image trägt `BUILD_GIT_SHA`/`BUILD_GIT_REF` (Build-Args aus
   `prebuild-api`); `GithubActionsService` meldet für rookhub `ApiSha`/`ApiRef` getrennt vom Frontend (`RunningSha`).
   **Frontend-Linter** (Codereview F8-004): `npm run lint` in `src/frontend/app` (`eslint.config.mjs`; Regeln mit
