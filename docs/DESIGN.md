@@ -589,6 +589,7 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
 - Knopf = Symbol + kurze Beschriftung; ganz schmal (≤ 380 px) darf die Beschriftung wegfallen (r2-rg-rep-toolbar).
   Steht ein Hauptknopf neben einer Moduswahl im Seitenkopf, wird er unter 600 px zum Symbolknopf (Name im `aria-label`
   + `title`), damit beide in **einer** Zeile bleiben und der Kopf in allen Modi gleich hoch ist (Repertoire, 0.759.2).
+  Kommen so viele Symbolknöpfe dazu, dass sie am Handy nicht in die Zeile passen (dort mit Offline-Kopie), bricht sie um.
   Symbole **in** Knöpfen behalten die Material-Größe (r2-rg-trainer-icons).
 - **Gesperrter Knopf → Grund sichtbar darunter** (leise Zeile), nicht nur im Tooltip (r2-rg-analyze-disabled) —
   am Handy gibt es keinen Hover. In einer Knopfzeile stehen Knopf und Grund in einer eigenen schmalen Spalte
@@ -2801,7 +2802,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
-| 2026-12-28 | offen | RookHub, Repertoire: Seite „Entscheidungen“ mit Vergleich mehrerer eigener Züge, Weg dorthin aus dem Kopf der Repertoire-Seite und aus dem Lernen über `alt_route`, „Nächste Entscheidung“ in der Fußzeile (8.1) | Welchen von mehreren Zügen man spielt, lässt sich nur im direkten Vergleich entscheiden | Entwurf, Wunsch User 28.12. |
+| 2026-12-28 | offen | RookHub, Repertoire: Seite „Entscheidungen“ mit Vergleich mehrerer eigener Züge, Weg dorthin aus dem Kopf der Repertoire-Seite und aus dem Lernen über `alt_route`, „Nächste Entscheidung“ in der Fußzeile; der Kopf bricht am Handy um, wenn die Symbolknöpfe nicht in eine Zeile passen (8.1) | Welchen von mehreren Zügen man spielt, lässt sich nur im direkten Vergleich entscheiden | Entwurf, Wunsch User 28.12. |
 | 2026-12-29 | offen | RookHub, Leseansicht (8.1): aus der Engine-Linie angetippte Züge bleiben als „Eigene Züge“ stehen, ← geht Zug für Zug zurück | Die Züge waren nirgends zu sehen, und ← sprang in der Linie zurück | Wunsch User 29.12. |
 | 2026-12-29 | offen | RookHub, Lesetext (8.1): auf dem zweiten Brett selbst ziehen, Kommentare an Zügen des Kurses und an ausprobierten, gespeichert in den Ergänzungen; das zweite Brett ist auch ohne Variante da; eigene Kommentare auch im Gesamtbaum, dort zu schreiben und überall in einem getönten Feld | Ausprobieren, ohne die Linie zu verlassen, und Eigenes zum Kurs festhalten | Wunsch User 29.12. |
 | 2026-12-29 | offen | RookHub, Repertoire (8.1): Ergänzungen zu jedem Repertoire, Züge aus Lernen und Analyse übernehmen, „Spiele ich / Alternative“ im Gesamtbaum, Zeichen „eigene“ | Eigene Züge festhalten, ohne das Original anzufassen | Konzept, Wunsch User 29.12. |

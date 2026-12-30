@@ -430,11 +430,10 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
       /* a1-rk-holes-handy-brett-vor-werkzeug: Lochfinder ohne gewähltes Loch — Werkzeug vor dem leeren Brett. */
       .viewer-layout.holes-idle .side-panel { order: -1; }
     }
-    /* Unter 320 px (Handy mit UI-Größe 125–200 %, DESIGN 3.7) bricht die Leiste um, statt aus dem Fenster zu ragen. */
-    /* Mit „Pläne“ stehen in Baum und Lochfinder drei Dinge in der Zeile: bis 360 px passen sie nebeneinander (Knopf 44 px,
-       Abstand 4 px), darunter bricht die Zeile um statt die Seite zu verbreitern (4.4). */
-    @media (max-width: 359.98px) { .header-actions { flex-wrap: wrap; } }
-    @media (max-width: 319.98px) { .header-actions { flex-wrap: wrap; } }
+    /* Am Handy stehen „Entscheidungen“ (bzw. „Abfragen“), „Pläne“ und die Moduswahl ab 360 px in einer Zeile (Abstand 4 px).
+       Kommt mit einer Offline-Kopie deren Knopf dazu, reicht der Platz auch bei 390 px nicht: dann bricht die Zeile um,
+       statt die Seite zu verbreitern (4.4). */
+    @media (max-width: 599.98px) { .header-actions { flex-wrap: wrap; } }
     /* Falz-Runde 16.10. (Baum am Tablet 73 %: 640-px-Brett über dem Baum): im Baum-Modus stehen Brett und Baum ab
        600 px nebeneinander — der Baum ist schmal (Zug, Prozent, Linienzahl) und braucht keine volle Breite (4.6 Regel 4). */
     @media (min-width: 600px) and (max-width: 899.98px) {
