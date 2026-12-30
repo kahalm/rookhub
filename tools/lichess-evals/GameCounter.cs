@@ -30,7 +30,7 @@ public static class GameCounter
 
             long total = 0, broken = 0, positions = 0;
             var options = new ParallelOptions { MaxDegreeOfParallelism = threads, CancellationToken = ct };
-            Parallel.ForEach(Partitioner.Create(Blocks(games), EnumerablePartitionerOptions.NoBuffering), options, () => new Worker(parts), (block, _, worker) =>
+            Parallel.ForEach(Partitioner.Create(LineBlocks.Read(games), EnumerablePartitionerOptions.NoBuffering), options, () => new Worker(parts), (block, _, worker) =>
             {
                 worker.Count(block);
                 var sum = Interlocked.Add(ref total, worker.TakeGames());
@@ -64,28 +64,6 @@ public static class GameCounter
         {
             foreach (var part in parts) part?.Dispose();
             folder.Delete(true);
-        }
-    }
-
-    /// <summary>Rund 1 MB große Stücke, die an Zeilenenden getrennt sind.</summary>
-    private static IEnumerable<byte[]> Blocks(Stream input)
-    {
-        var buffer = new byte[1 << 20];
-        var used = 0;
-        while (true)
-        {
-            var read = input.Read(buffer, used, buffer.Length - used);
-            used += read;
-            var end = read == 0 ? used : buffer.AsSpan(0, used).LastIndexOf((byte)'\n') + 1;
-            if (read != 0 && used < buffer.Length) continue;
-            if (end > 0)
-            {
-                yield return buffer[..end];
-                buffer.AsSpan(end, used - end).CopyTo(buffer);
-                used -= end;
-            }
-            else if (read != 0) Array.Resize(ref buffer, buffer.Length * 2);
-            if (read == 0) yield break;
         }
     }
 

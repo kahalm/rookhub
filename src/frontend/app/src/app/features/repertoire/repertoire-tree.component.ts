@@ -132,7 +132,7 @@ const EVAL_SOURCE: Record<PositionEvaluation['source'], string> = {
                (keydown.enter)="nodeSelected.emit(child.san)" (keydown.space)="$event.preventDefault(); nodeSelected.emit(child.san)">
             <span class="child-san">{{ child.san | san }}{{ mark?.sign }}</span>
             @if (evaluation; as e) {
-              <span class="child-eval" [class.white]="e.side > 0" [class.black]="e.side < 0" aria-hidden="true">{{ e.text }}</span>
+              <span class="child-eval" [class.white]="e.side > 0" [class.even]="e.side === 0" [class.black]="e.side < 0" aria-hidden="true">{{ e.text }}</span>
             } @else if (evaluation === null) {
               <span class="child-eval running" role="img" [attr.aria-label]="'repertoire.tree.evalRunning' | translate">…</span>
             }
@@ -289,6 +289,7 @@ const EVAL_SOURCE: Record<PositionEvaluation['source'], string> = {
     .child-eval { grid-column: 2; box-sizing: border-box; height: 20px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 4px;
       font-size: 12px; font-weight: 500; line-height: 18px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .child-eval.white { background: var(--rh-result-white); color: var(--rh-on-result-white); }
+    .child-eval.even { background: var(--rh-result-draw); color: var(--rh-on-result-draw); }
     .child-eval.black { background: var(--rh-result-black); color: var(--rh-on-result-black); }
     .child-eval.running { border-style: dashed; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .eval-open { position: absolute; z-index: 1; top: 0; left: 84px; width: 56px; height: 44px; padding: 0; border: 0; border-radius: 4px; background: none; cursor: pointer; }

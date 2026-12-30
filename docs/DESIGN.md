@@ -1941,7 +1941,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Partien. Er kommt nach, ohne dass sich Zeilen verschieben; klappt die Abfrage nicht, fehlt er ohne Hinweis. Schalter „Trend“,
   Vorgabe an. Die ganze Zeile führt den Zug aus, Knöpfe darin ausgenommen.
   **Bewertung** (Vorgabe aus): hinter dem Zug ein Feld (48 × 20 px, 12 px), immer aus Sicht von Weiß,
-  „+0,34“ bzw. „#3“; ab +0,70 hell, ab −0,70 dunkel (Farben des Ergebnisbalkens), „…“ mit gestricheltem Rand, solange gerechnet wird.
+  „+0,34“ bzw. „#3“; ab +0,70 hell, dazwischen grau, ab −0,70 dunkel (die drei Farben des Ergebnisbalkens), „…“ mit gestricheltem Rand, solange gerechnet wird.
   Antippen (44 px hoch) zeigt darunter Herkunft und Tiefe, ohne den Zug zu spielen. Züge ohne Wert haben kein Feld, die Spalte bleibt.
   **Zeichen aus den Repertoires**: das Zugzeichen direkt am Zug („Dc2!“), die Bewertung („±“) halbfett vorn in der zweiten Zeile.
   Schreiben die Repertoires Verschiedenes, steht keins davon; „Verschieden beurteilt“ (Knopf in der zweiten Zeile) klappt auf, wer was
@@ -1950,7 +1950,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   an = `secondary-container`). *Seitenkopf*: was für die ganze Seite gilt (Farbe, Repertoires, Schreiben in, Statistik von). *Unter dem
   Brett*: Pfeile (`north_east`) und rechts „Ab hier trainieren“. *Zugzeile* rechts oben (dieselbe wie am Handy, einzeilig wischbar, Zurück als
   Pfeil am Anfang), an ihrem Ende: Kommentare (`chat_bubble_outline`) und Engine (`memory`). *Leiste über der Zugliste*: Umschalter
-  Linien/Beliebtheit, Datenbankzüge (`storage`), Siege und Remis (`stacked_bar_chart`), Trend (`trending_up`), Bewertung (`exposure`), ⚙. Das
+  Linien/Beliebtheit/Bewertung (bester Zug für die Seite am Zug oben; schaltet die Bewertungen mit ein), Datenbankzüge (`storage`), Siege und Remis (`stacked_bar_chart`), Trend (`trending_up`), Bewertung (`exposure`), ⚙. Das
   Zahnrad öffnet ein Menü mit einem Eintrag, der Quelle, Datenbank, Zahl der Partien, Elo und Tempo nennt; eine eigene Quellenzeile gibt es
   breit nicht. Rechts reicht die Spalte so weit wie Brett und Leiste darunter; die Zugliste nimmt den Rest (mindestens 220 px) und scrollt.
   Am Handy stehen die Schalter mit Text im Reiter „Optionen“.
@@ -2206,6 +2206,14 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Leiste unten (≥ 44 px, nur Text) auf drei festen Plätzen, ein fehlender bleibt leer; die Zusammenfassung scrollt im Inhaltsbereich.
   Auf beiden Seiten stehen Meldungen (5.7) über der Leiste; ihre Höhe wird gemessen, und die Leiste bleibt antippbar. Kopf und Entwurfsleiste brechen bei großer Schrift
   oder 320 px um. Ab 600 px gilt die breite Ansicht.
+- **Partien prüfen** (`/repertoires/check`): Kopf mit Zurück-Pfeil, darunter Datum, Bedenkzeiten als Chips (Mehrfachauswahl) und der
+  Primärknopf „Prüfen“ (gesperrt mit Grund darunter). Der Schalter „Auch Partien von Lichess und chess.com“ (Vorgabe aus) steht davor; was dabei
+  herauskam, steht je Plattform als graue Zeile unter der Zusammenfassung, ohne Namen im Profil ein Hinweis mit Link dorthin. Partien auf einer
+  Plattform öffnen in neuem Tab mit `open_in_new`. Das Ergebnis steht in bis zu drei Abschnitten untereinander: „Du bist abgewichen“,
+  „Der Gegner ist abgewichen“, „Dein Repertoire endet hier“, je mit Zahl und einem Satz, was es heißt; nur der erste ist ein Fehler, keiner
+  in Fehlerfarbe. Je Stelle ein kleines Brett (200 px, am Handy 128 px) aus eigener Sicht mit rotem Pfeil für den gespielten und grünem für
+  den Zug des Repertoires; beide Züge stehen auch als Text daneben. Zehn je Abschnitt, dann „… weitere zeigen“. „Diese Stellen
+  wiederholen“ ist Rahmenknopf im Kopf des ersten Abschnitts. Einstieg: Rahmenknopf im Kopf der Repertoire-Liste, unter 600 px nur im ☰. Ausgeblendetes erscheint auf Wunsch gedämpft, seine Knöpfe nicht (5.4).
 - Partieformular-Werkbank (RookHub und LeagueHub): neben dem Brett endet die Zuglisten-Karte auf Höhe der Brettkarte
   (mindestens 320 px), die Liste rollt darin; einspaltig ohne eigenen Rollkasten. (d14)
 - Punktepartie: „Auch auf Lichess suchen“ erscheint auch im niedrigen Laptop-Fenster (Höhe bis 800 px) erst mit
@@ -2732,7 +2740,9 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-30 | 1.234.0 | RookHub, Gesamtbaum: Bewertungsfeld auch im ausgeglichenen Bereich gefüllt (grau, wie Remis im Balken); dritte Reihenfolge „Bewertung“ (8.1) | Nur mit Rahmen hatte das Feld die Grundfarbe des Designs und hob sich kaum von hell oder dunkel ab; den besten Zug ohne Suchen finden | Nutzerwunsch 30.12. |
 | 2026-12-29 | 1.228.1 | RookHub, Katalog unter 600 px: Videolänge und Besitzer untereinander links, Knopf rechts daneben; unter 360 px Knopf in eigener Zeile (8.1) | Der Knopf sprang je nach Länge der Angaben in eine dritte Zeile | Bildprüfung nach 1.228.0, Claude |
+| 2026-12-29 | 1.235.0 | RookHub, neue Seite „Partien prüfen“ `/repertoires/check` (8.1): Ergebnis nach Ursache getrennt, je Stelle kleines Brett mit zwei Pfeilen | Eigene Abweichung, fehlender Gegnerzug und Ende des Repertoires brauchen je eine andere Antwort | Issue #91 |
 | 2026-12-29 | 1.228.0 | RookHub, Katalog: Videolänge je Kurs als leise Angabe mit Symbol neben dem Namen; unter 600 px Name in eigener Zeile, Angaben und Knopf darunter (8.1) | Vor dem Anfordern sehen, wie viel Video dabei ist; mit einer vierten Angabe blieb am Handy kein Platz für den Namen | Nutzerwunsch 29.12. |
 | 2026-12-29 | 1.229.0 | RookHub: EINE Liste der Tasten (`shared/shortcuts/`), Übersicht mit `?`, Tastatur-Symbol in der Kopfleiste und Eintrag im Menü; Varianten in Kommentaren mit ↓/↑, Linie mit Umschalt+↓/↑ (5.6); Stern in der Analyse auf `*` statt S | Dieselbe Taste tat je Seite etwas anderes, nirgends stand, welche gelten | Wunsch, #89 |
 | 2026-12-27 | 1.226.0 | Turnierseite: geteilte Turniere bekommen eine Vorschaukarte mit Name, Termin, Ort und Bedenkzeit, „Nicht mehr ausgeschrieben“ als rote Marke (8.2) | Der Link zeigte ein leeres Brett, das nichts über das Turnier sagt | TODO G4, Claude |

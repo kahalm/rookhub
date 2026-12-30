@@ -52,6 +52,17 @@ describe('TreeEvaluationService', () => {
     expect(save.calls.mostRecent().args[1]).toEqual({ cp: 6, depth: D3, source: 'browser', engine: 'Stockfish 18' });
   });
 
+  it('mit und ohne En passant sind es zwei Stellungen', async () => {
+    const between = (pawns: string) => `rnbqkbnr/ppp1pppp/8/8/2p5/${pawns}/RNBQKB1R w KQkq - 0 3`;
+    lookup.and.callFake(fens => of([{ fen: fens[0], cp: fens[0].includes(' d3 ') ? -66 : 20, depth: 32, source: 'lichess' }]));
+    svc.show(between('5N2/PP1PPPPP'), ['d4']);
+    await asked();
+    expect(at('d4')!.cp).toBe(-66);
+    svc.show(between('3P1N2/PP2PPPP'), ['d4']);
+    await asked();
+    expect(at('d4')!.cp).toBe(20);
+  });
+
   it('was aus dem Lichess-Download kommt, rechnet der Browser nicht nach', async () => {
     lookup.and.callFake(fens => of([{ fen: fens[0], cp: 31, depth: D1, source: 'lichess', engine: 'Stockfish' }]));
     svc.show(START_FEN, ['e4']);
