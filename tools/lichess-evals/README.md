@@ -78,8 +78,8 @@ Zum Weitergeben ohne `--repertoire` rechnen: sonst stehen auch Stellungen darin,
   man die Zahlen aus Sicht von Weiß liest.
 - **Tiefe**: geschrieben wird ab 20 (`--tiefe`), so tief rechnet auch der Browser im ersten Durchgang.
 - **Einspielen** ist wiederholbar: ein vorhandener Wert wird nur durch einen tieferen ersetzt, Werte der Konten bleiben unberührt.
-  Die Zeilen haben kein `UserId` und `Source` = 1 (`PositionEvaluationSource.Lichess`). Der Gesamtbaum zeigt sie
-  nach den Partie-Analysen und vor dem, was der Browser rechnet.
+  Die Zeilen haben kein `UserId` und `Source` = 1 (`PositionEvaluationSource.Lichess`). Der Gesamtbaum zeigt von
+  Partie-Analyse und Lichess den tieferen Wert, beide vor dem, was der Browser rechnet.
 - Bricht der Download ab, setzt er an derselben Stelle fort. Ändert Lichess die Datei unterwegs, endet der Lauf mit einer Meldung.
 
 ## Wahl der Schwelle

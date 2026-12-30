@@ -10,8 +10,9 @@ namespace RookHub.Api.Services.Engines;
 /// <summary>
 /// Bewertungen für die Züge des Gesamtbaums, immer aus Sicht von Weiß.
 ///
-/// <para>Zuerst zählt eine fertige Partie-Analyse, dann der Wert aus dem Lichess-Download (<see cref="LichessEvaluationFile"/>, sonst
-/// für alle Konten in die Tabelle eingespielt, siehe <c>tools/lichess-evals</c>), dann der Wert, den der Browser dieses Kontos früher gerechnet hat. Was fehlt, rechnet der Browser und
+/// <para>Von einer fertigen Partie-Analyse und dem Wert aus dem Lichess-Download (<see cref="LichessEvaluationFile"/>, sonst für alle
+/// Konten in die Tabelle eingespielt, siehe <c>tools/lichess-evals</c>) zählt der tiefere, bei gleicher Tiefe die Partie-Analyse. Erst
+/// danach kommt, was der Browser dieses Kontos früher gerechnet hat, auch wenn es tiefer ist: sein Netz ist kleiner. Was fehlt, rechnet der Browser und
 /// meldet es hierher. Kein Abruf bei fremden Diensten.</para>
 /// </summary>
 public partial class PositionEvaluationService(AppDbContext db, LichessEvaluationFile? lichess = null)
@@ -47,14 +48,19 @@ public partial class PositionEvaluationService(AppDbContext db, LichessEvaluatio
         var result = new List<PositionEvaluationDto>();
         foreach (var fen in fens.Distinct())
         {
-            if (await GameAnalysisPositionCache.FindEvaluationAsync(db, fen, MinDepth, ct) is var (eval, depth))
+            var hash = EvaluationKey.Hash(fen);
+            var row = stored.GetValueOrDefault(hash);
+            LichessEvaluationFile.Value? inFile = fromLichess?.TryGetValue(hash, out var hit) == true ? hit : null;
+            var lichessDepth = inFile?.Depth ?? (row?.Source == PositionEvaluationSource.Lichess ? row.Depth : 0);
+
+            if (await GameAnalysisPositionCache.FindEvaluationAsync(db, fen, MinDepth, ct) is var (eval, depth) && depth >= lichessDepth)
             {
                 if (!FenFields.WhiteToMove(fen)) eval = eval.Negated;
                 result.Add(new PositionEvaluationDto { Fen = fen, Cp = eval.Cp, Mate = eval.MateIn, Depth = depth, Source = "analysis" });
             }
-            else if (fromLichess?.TryGetValue(EvaluationKey.Hash(fen), out var l) == true)
+            else if (inFile is { } l)
                 result.Add(new PositionEvaluationDto { Fen = fen, Cp = l.Cp, Mate = l.Mate, Depth = l.Depth, Engine = "Stockfish", Source = "lichess" });
-            else if (stored.TryGetValue(EvaluationKey.Hash(fen), out var e))
+            else if (row is { } e)
                 result.Add(new PositionEvaluationDto
                 {
                     Fen = fen, Cp = e.Cp, Mate = e.Mate, Depth = e.Depth, Engine = e.Engine,

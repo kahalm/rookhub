@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs.Engines;
+using RookHub.Api.Models;
 using RookHub.Api.Services.Engines;
 using RookHub.Api.Services.Repertoires;
 using RookHub.Tools.LichessEvals;
@@ -165,6 +166,24 @@ public class LichessEvaluationFileTests : IDisposable
         var found = await service.FindAsync(1, [E4 + " 0 1", E5 + " 0 2", Start + " 0 1"], default);
 
         Assert.Equal([(41, 44, "lichess", "Stockfish"), (12, 20, "browser", "Stockfish 18")], found.Select(e => (e.Cp!.Value, e.Depth, e.Source, e.Engine!)));
+    }
+
+    [Theory]
+    [InlineData(43, 41, "lichess")]
+    [InlineData(44, 30, "analysis")]
+    public async Task Service_FileAgainstAnalysis_TheDeeperWins(int analysisDepth, int cp, string source)
+    {
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        Write([Line(E4, "\"cp\":41", 44)]);
+        db.GameAnalysisPositions.Add(new GameAnalysisPosition
+        {
+            GameAnalysis = new GameAnalysis { UserId = 2, MultiPv = 1 }, Fen = E4 + " 0 1", CandidatesJson = """[{"uci":"e7e5","cp":-30}]""", Depth = analysisDepth,
+        });
+        await db.SaveChangesAsync();
+
+        var found = Assert.Single(await new PositionEvaluationService(db, Reader()).FindAsync(1, [E4 + " 0 1"], default));
+
+        Assert.Equal((cp, source), (found.Cp!.Value, found.Source));
     }
 
     [Theory]

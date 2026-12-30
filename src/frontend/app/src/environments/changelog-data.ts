@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.233.3', date: '2026-12-30', changes: [
+      {
+        en: 'Combined tree: if a position has both a finished game analysis and a value from the Lichess database, the deeper one is now shown.',
+        de: 'Gesamtbaum: Gibt es zu einer Stellung eine fertige Partie-Analyse und einen Wert aus der Lichess-Datenbank, zählt jetzt der tiefere.',
+      },
+    ],
+  },
+  {
     version: '1.233.2', date: '2026-12-30', changes: [
       {
         en: 'Combined tree: if a pawn can be captured en passant, the position now shows its own evaluation. Before, it could show the one for the same position without that capture.',
