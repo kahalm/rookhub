@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
+import { of } from 'rxjs';
+import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { PlanSavedListComponent } from './plan-saved-list.component';
 import { PlanSavedStore } from './plan-saved.store';
 import { PlanOwnDrafts } from './plan-own-drafts.store';
@@ -90,5 +92,20 @@ describe('PlanSavedListComponent', () => {
     fixture.detectChanges();
     el.querySelector<HTMLButtonElement>('.dismissed .back button')!.click();
     expect(store.release).toHaveBeenCalledWith(gone);
+  });
+
+  it('„Wieder lösen“ fragt nach, wenn eigener Wortlaut oder Notiz verloren gingen', () => {
+    for (const own of [{ text: 'mein Satz', note: null }, { text: null, note: 'aus der Stunde' }]) {
+      TestBed.resetTestingModule();
+      const store = fakeSavedStore([savedRule(own)]);
+      const c = create(store).componentInstance;
+      const ask = spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(false));
+      c.release(store.items()[0]);
+      expect(ask).toHaveBeenCalledOnceWith('plans.saved.releaseConfirm');
+      expect(store.release).not.toHaveBeenCalled();
+      ask.and.returnValue(of(true));
+      c.release(store.items()[0]);
+      expect(store.release).toHaveBeenCalledOnceWith(store.items()[0]);
+    }
   });
 });

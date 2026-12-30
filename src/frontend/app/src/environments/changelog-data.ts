@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.230.1', date: '2026-12-30', changes: [
+      {
+        en: 'Plans: letting go of a rule now asks first if your own wording or note would be lost. On phones, the page no longer shifts sideways.',
+        de: 'Pläne: „Wieder lösen“ fragt jetzt nach, wenn dabei dein eigener Wortlaut oder deine Notiz verloren ginge. Am Handy verschiebt sich die Seite nicht mehr seitlich.',
+      },
+    ],
+  },
+  {
     version: '1.230.0', date: '2026-12-30', changes: [
       {
         en: 'Repertoires: the new “Plans” page shows, chapter by chapter, where your pieces usually go, in which order and in reply to what. You can keep these rules of thumb, reword them, add notes and write your own.',
