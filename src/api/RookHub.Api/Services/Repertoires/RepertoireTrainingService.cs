@@ -370,6 +370,7 @@ public class RepertoireTrainingService
     public async Task<int?> ResetAsync(int userId, int repertoireId, CancellationToken ct = default)
     {
         if (!await CanTrainAsync(userId, repertoireId, ct)) return null;
+        await RepertoirePositionTakeover.ForgetAsync(_db, userId, repertoireId, null, ct);
         var cards = await _db.RepertoireCardStates
             .Where(c => c.UserId == userId && c.RepertoireId == repertoireId)
             .ToListAsync(ct);
@@ -387,6 +388,7 @@ public class RepertoireTrainingService
         if (!await CanTrainAsync(userId, repertoireId, ct)) return null;
         var keys = lineKeys.Where(k => !string.IsNullOrWhiteSpace(k)).Distinct().ToList();
         if (keys.Count == 0) return 0;
+        await RepertoirePositionTakeover.ForgetAsync(_db, userId, repertoireId, keys, ct);
         var cards = await _db.RepertoireCardStates
             .Where(c => c.UserId == userId && c.RepertoireId == repertoireId && keys.Contains(c.CardKey))
             .ToListAsync(ct);

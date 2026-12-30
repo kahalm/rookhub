@@ -113,6 +113,7 @@ export const ROUTES = [
   r('rookhub', '/repertoires/tree/train', 'user', { main: ['.merged-train .play app-chess-board', '.merged-train .summary'] }),
   r('rookhub', '/repertoires/{repertoireId}', 'user', { main: ['.viewer-layout app-chess-board', '.edit-panel app-repertoire-edit', '.detail-header .train-btn'] }),
   r('rookhub', '/repertoires/{repertoireId}/train', 'user', { main: ['.play app-puzzle-board', 'mat-card.msg'] }),
+  r('rookhub', '/repertoires/{repertoireId}/plans', 'user', { main: ['.plans app-plan-piece-view app-chess-board', '.plans .empty-state'] }),
   r('rookhub', '/repertoires/{repertoireId}/flashcards', 'user', { main: ['.fc-study-card', '.fc-sheet .fc-card', '.fc-center'] }),
   // Repertoire in allen Ansichten: Baum, Lochfinder, Bearbeiten, Lernmodus — dazu je ein Schwarz- und ein Endspiel-Repertoire.
   r('rookhub', '/repertoires/{repertoireId}?mode=tree', 'user', { label: 'repertoires-tree', main: ['.viewer-layout', '.viewer-layout app-repertoire-tree', '.viewer-layout app-chess-board'] }),

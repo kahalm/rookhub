@@ -1,5 +1,7 @@
 using Chess;
+using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Caching.Memory;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs.Repertoires;
@@ -78,6 +80,49 @@ public class RepertoirePositionIndexSqlTests(RepertoirePositionIndexSqlFixture f
             Assert.Equal(0, await db.RepertoireIndexPositions.CountAsync());
             Assert.Equal(0, await db.RepertoireIndexLines.CountAsync());
             Assert.Equal(0, await db.RepertoireIndexStates.CountAsync());
+        }
+    }
+
+    /// <summary>Bricht das Schreiben der Zeichen nach der ersten Portion ab, gelten die halben nicht, und der Nachtrag ersetzt sie.</summary>
+    [MySqlFact]
+    public async Task IndexAsync_MarksHalfWritten_DoNotCount_AndAreReplaced_OnMariaDb()
+    {
+        const int lines = 500, perLine = 5;   // mehr als eine Portion
+        var pgn = string.Concat(Enumerable.Range(0, lines).Select(i => $"[Event \"R\"]\n[White \"L{i}\"]\n[Black \"K\"]\n\n1. e4! c5! 2. Nf3! d6! 3. d4! *\n\n"));
+        var rep = new Repertoire { User = new AppUser { Username = "marks", PasswordHash = "x" }, Name = "Sic", Kind = RepertoireKind.Opening };
+        rep.Files.Add(new RepertoireFile { FileName = "a.pgn", PgnContent = pgn, FileSize = pgn.Length });
+        await using (var seed = fixture.Schema.NewContext())
+        {
+            seed.Repertoires.Add(rep);
+            await seed.SaveChangesAsync();
+        }
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseMySql(fixture.Schema.ConnectionString, DbServerVersion.Current).AddInterceptors(new FailSecondMarksInsert()).Options);
+        var indexer = new RepertoirePositionIndexer(db);
+        Task<RepertoireIndexState> StateAsync() => db.RepertoireIndexStates.AsNoTracking().SingleAsync();
+
+        Assert.Equal(RepertoirePositionIndexer.IndexOutcome.Indexed, (await indexer.IndexAsync(rep.Id, CancellationToken.None)).Outcome);
+
+        Assert.InRange(await db.RepertoireIndexMarks.CountAsync(), 1, lines * perLine - 1);
+        var state = await StateAsync();
+        Assert.Equal((true, 0), (state.Complete, state.MarksVersion));
+        Assert.Equal([rep.Id], (await indexer.PendingWorkAsync([], CancellationToken.None)).WithoutMarks);
+
+        Assert.Equal(RepertoirePositionIndexer.IndexOutcome.Indexed, await indexer.IndexMarksAsync(rep.Id, CancellationToken.None));
+        Assert.Equal(lines * perLine, await db.RepertoireIndexMarks.CountAsync());
+        Assert.Equal(1, (await StateAsync()).MarksVersion);
+    }
+
+    private sealed class FailSecondMarksInsert : DbCommandInterceptor
+    {
+        private int _inserts;
+
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command, CommandEventData eventData,
+            InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (command.CommandText.StartsWith("INSERT IGNORE INTO `RepertoireIndexMarks`", StringComparison.Ordinal) && ++_inserts == 2)
+                throw new InvalidOperationException("Verbindung weg");
+            return ValueTask.FromResult(result);
         }
     }
 

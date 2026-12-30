@@ -3,7 +3,7 @@ import { Observable, Subject, of, throwError } from 'rxjs';
 import { PositionEvaluationService } from '../../../core/position-evaluation.service';
 import { START_FEN } from '../../../shared/pgn-viewer/pgn-parser';
 import { StockfishService } from '../../puzzles/stockfish.service';
-import { EVALUATION_DEPTHS, TreeEvaluationService } from './tree-evaluation.service';
+import { EVALUATION_DELAY_MS, EVALUATION_DEPTHS, TreeEvaluationService } from './tree-evaluation.service';
 
 const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
 const [D1, D2, D3] = EVALUATION_DEPTHS;
@@ -14,6 +14,8 @@ describe('TreeEvaluationService', () => {
   let searches: { fen: string; depth: number; signal: AbortSignal; resolve: (v: unknown) => void; reject: (e: unknown) => void }[];
   let destroy: jasmine.Spy, svc: TreeEvaluationService, hidden: boolean;
   const tick = () => new Promise(r => setTimeout(r));
+  /** Bis nachgeschlagen ist. */
+  const asked = () => new Promise(r => setTimeout(r, EVALUATION_DELAY_MS + 50));
   const reply = async (cp: number, depth = searches.at(-1)!.depth) => { searches.at(-1)!.resolve({ cp, depth }); await tick(); };
   const at = (san: string) => svc.evaluations().get(san);
 
@@ -37,6 +39,7 @@ describe('TreeEvaluationService', () => {
     lookup.and.callFake(fens => of([
       { fen: fens[0], cp: 31, depth: 22, source: 'analysis' }, { fen: fens[1], cp: 12, depth: D2, source: 'browser', engine: 'Stockfish 18' }]));
     svc.show(START_FEN, ['e4', 'd4', 'c4', 'Nf3']);
+    await asked();
     expect(lookup.calls.mostRecent().args[0].length).toBe(4);
     expect(at('e4')!.cp).toBe(31);
     expect(at('c4')).toBeNull();
@@ -51,7 +54,7 @@ describe('TreeEvaluationService', () => {
 
   it('eine neue Stellung bricht ab, die alte kommt aus dem Speicher; nur umsortiert läuft es weiter', async () => {
     svc.show(START_FEN, ['e4', 'd4']);
-    await tick();
+    await asked();
     await reply(20);
     svc.show(START_FEN, ['d4', 'e4']);
     expect(searches.length).toBe(2);
@@ -69,19 +72,36 @@ describe('TreeEvaluationService', () => {
     const slow = new Subject<unknown>();
     lookup.and.returnValue(slow);
     svc.show(START_FEN, ['e4']);
-    await tick();
+    await asked();
+    expect(lookup).toHaveBeenCalledTimes(1);
     expect(searches.length).toBe(0);
     lookup.and.returnValue(of([]));
     svc.show(AFTER_E4, ['e5']);
     slow.next([]);
     await tick();
+    expect(searches.length).toBe(0);
+    await asked();
+    expect(searches.length).toBe(1);
+  });
+
+  it('beim schnellen Blättern fragt nur die Stellung, bei der man stehen bleibt', async () => {
+    svc.show(START_FEN, ['e4']);
+    await tick();
+    svc.show(AFTER_E4, ['e5']);
+    await tick();
+    expect(at('e5')).withContext('kommt noch').toBeNull();
+    svc.show(START_FEN, ['d4', 'c4']);
+    expect(lookup).not.toHaveBeenCalled();
+    await asked();
+    expect(lookup).toHaveBeenCalledTimes(1);
+    expect(lookup.calls.mostRecent().args[0].length).toBe(2);
     expect(searches.length).toBe(1);
   });
 
   it('rechnet nur, solange die Seite sichtbar ist', async () => {
     hidden = true;
     svc.show(START_FEN, ['e4']);
-    await tick();
+    await asked();
     expect(searches.length).toBe(0);
     hidden = false;
     document.dispatchEvent(new Event('visibilitychange'));
@@ -95,10 +115,10 @@ describe('TreeEvaluationService', () => {
   });
 
   it('ohne Server rechnet der Browser trotzdem; läuft der Kern nicht, bleibt das Feld leer', async () => {
-    lookup.and.returnValue(throwError(() => ({ status: 500 })));
+    lookup.and.returnValue(throwError(() => ({ status: 429 })));
     save.and.returnValue(throwError(() => ({ status: 500 })));
     svc.show(START_FEN, ['e4', 'd4']);
-    await tick();
+    await asked();
     await reply(20);
     searches.at(-1)!.reject('crashed');
     await tick();
@@ -109,7 +129,7 @@ describe('TreeEvaluationService', () => {
 
   it('reicht die Zeit nicht, gilt die erreichte Tiefe und dieser Durchgang kommt nicht wieder', async () => {
     svc.show(START_FEN, ['e4']);
-    await tick();
+    await asked();
     await reply(20, D1 - 3);
     expect(at('e4')!.depth).toBe(D1 - 3);
     expect(searches.at(-1)!.depth).toBe(D2);
@@ -137,7 +157,7 @@ describe('TreeEvaluationService', () => {
     expect(lookup).not.toHaveBeenCalled();
     expect(svc.evaluations().size).toBe(0);
     svc.show(START_FEN, ['e4']);
-    await tick();
+    await asked();
     svc.release();
     expect(searches[0].signal.aborted).toBeTrue();
     expect(destroy).toHaveBeenCalled();

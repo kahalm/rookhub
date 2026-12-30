@@ -1109,7 +1109,7 @@
     "privacy": {
       "title": "Pravila o privatnosti",
       "link": "Pravila o privatnosti",
-      "updated": "Zadnja izmjena: 25. prosinca 2026.",
+      "updated": "Zadnja izmjena: 30. prosinca 2026.",
       "tocTitle": "Sadržaj",
       "intro": "RookHub je platforma za šahovsku obuku (zagonetke, beskonačni način, tečajevi, repertoari). Ova pravila objašnjavaju kako se osobni podaci obrađuju prema GDPR-u.",
       "introLeagueHub": "LeagueHub (dio RookHuba) izrađuje prognoze postava za ekipne mečeve i vodi bazu partija klubova sudionika. Račun je isti kao na RookHubu. Ova izjava objašnjava obradu osobnih podataka prema GDPR-u.",
@@ -1310,6 +1310,10 @@
         "analysisRooms": {
           "data": "Sobe za analizu nekog računa",
           "period": "dok vlasnik ne izbriše sobu ili svoj račun"
+        },
+        "positionEvaluations": {
+          "data": "Procjene pozicija izračunate u pregledniku (zajedničko stablo)",
+          "period": "dok ne izbrišeš račun; najviše 20.000 pozicija, zatim se brišu najstarije"
         },
         "marksAnon": {
           "data": "Označene pozicije s bilješkama",
@@ -1882,6 +1886,26 @@
       "sortLines": "Linije",
       "sortPopularity": "Popularnost",
       "tabsLabel": "Odjeljci zajedničkog stabla",
+      "tabs": {
+        "moves": "Potezi",
+        "lines": "Linije",
+        "train": "Trening",
+        "options": "Opcije"
+      },
+      "comments": {
+        "title": "Komentari",
+        "loading": "Čitanje komentara …",
+        "failed": "Komentare nije moguće učitati.",
+        "none": "Za ovu poziciju nema komentara.",
+        "variation": "Sporedna varijanta",
+        "otherLines": "i još {{count}}",
+        "more": "više",
+        "less": "manje",
+        "all": "Prikaži sve komentare ({{count}})",
+        "truncated": "Nisu pročitane sve linije, ima ih jako puno.",
+        "pending": "Još se učitavaju repertoari ({{count}}), njihovi komentari zasad nedostaju.",
+        "pendingOne": "Još se učitava {{count}} repertoar, njegovi komentari zasad nedostaju."
+      },
       "tabs": {"moves": "Potezi", "lines": "Linije", "train": "Trening", "options": "Opcije"},
       "comments": {
         "ask": "Prikaži komentare uz početnu poziciju","title": "Komentari", "loading": "Čitanje komentara …", "failed": "Komentare nije moguće učitati.", "none": "Za ovu poziciju nema komentara.", "variation": "Sporedna varijanta", "otherLines": "i još {{count}}", "more": "više", "less": "manje", "all": "Prikaži sve komentare ({{count}})", "truncated": "Nisu pročitane sve linije, ima ih jako puno.", "pending": "Još se učitavaju repertoari ({{count}}), njihovi komentari zasad nedostaju.", "pendingOne": "Još se učitava {{count}} repertoar, njegovi komentari zasad nedostaju."},
@@ -1889,7 +1913,44 @@
       "repertoiresRow": "Repertoari",
       "writeRow": "Upisuj u",
       "writeNothing": "još ništa",
-      "player": {"row": "Statistika", "everyone": "svi", "button": "Statistika: {{name}}", "title": "Statistika jednog igrača", "hint": "Postoci, trake i potezi iz baze tada dolaze iz partija tog igrača, s bojom suprotnom tvojoj. Kao uzor igra tvojom bojom.", "hintModel": "Postoci, trake i potezi iz baze trenutačno dolaze iz partija tog igrača s tvojom bojom. Drugi igrač ponovno počinje kao protivnik, sa suprotnom bojom.", "useEveryone": "Statistika svih", "lastYears": "Zadnjih {{years}} godina", "allYears": "Sve godine", "by": "Potezi: {{name}} · pogledaj partije ({{count}})", "byOne": "Potezi: {{name}} · pogledaj partiju ({{count}})", "against": "Potezi protiv: {{name}} · pogledaj partije ({{count}})", "againstOne": "Potezi protiv: {{name}} · pogledaj partiju ({{count}})", "none": "Nijedna partija ne doseže ovu poziciju: {{name}}.", "tooDeep": "Partije pojedinog igrača obrađuju se samo do 15. poteza.", "limited": "Uračunato je samo najnovijih {{loaded}} od {{total}} partija u bazi (od {{since}}), starije nedostaju.", "gone": "Ovog igrača više nema u zbirci partija.", "roleRow": "Igrač kao", "opponent": "Protivnik", "model": "Uzor", "periodRow": "Razdoblje", "asOpponent": "kao protivnik", "asModel": "kao uzor", "statusLastYears": "zadnjih {{years}} godina", "statusAllYears": "sve godine", "games": {"toMoves": "Potezi", "count": "Partije: {{count}}, najnovije prve", "more": "Još {{count}}", "online": "Online partija", "partial": "samo prvi potezi", "none": "Nijedna partija ne doseže ovu poziciju.", "failed": "Partije se nisu mogle učitati.", "limited": "Partije u bazi prije {{since}} nisu učitane i ovdje nedostaju.", "moreFailed": "Daljnje partije nisu se mogle učitati."}},
+      "player": {
+        "row": "Statistika",
+        "everyone": "svi",
+        "button": "Statistika: {{name}}",
+        "title": "Statistika jednog igrača",
+        "hint": "Postoci, trake i potezi iz baze tada dolaze iz partija tog igrača, s bojom suprotnom tvojoj. Kao uzor igra tvojom bojom.",
+        "hintModel": "Postoci, trake i potezi iz baze trenutačno dolaze iz partija tog igrača s tvojom bojom. Drugi igrač ponovno počinje kao protivnik, sa suprotnom bojom.",
+        "useEveryone": "Statistika svih",
+        "lastYears": "Zadnjih {{years}} godina",
+        "allYears": "Sve godine",
+        "by": "Potezi: {{name}} · pogledaj partije ({{count}})",
+        "byOne": "Potezi: {{name}} · pogledaj partiju ({{count}})",
+        "against": "Potezi protiv: {{name}} · pogledaj partije ({{count}})",
+        "againstOne": "Potezi protiv: {{name}} · pogledaj partiju ({{count}})",
+        "none": "Nijedna partija ne doseže ovu poziciju: {{name}}.",
+        "tooDeep": "Partije pojedinog igrača obrađuju se samo do 15. poteza.",
+        "limited": "Uračunato je samo najnovijih {{loaded}} od {{total}} partija u bazi (od {{since}}), starije nedostaju.",
+        "gone": "Ovog igrača više nema u zbirci partija.",
+        "roleRow": "Igrač kao",
+        "opponent": "Protivnik",
+        "model": "Uzor",
+        "periodRow": "Razdoblje",
+        "asOpponent": "kao protivnik",
+        "asModel": "kao uzor",
+        "statusLastYears": "zadnjih {{years}} godina",
+        "statusAllYears": "sve godine",
+        "games": {
+          "toMoves": "Potezi",
+          "count": "Partije: {{count}}, najnovije prve",
+          "more": "Još {{count}}",
+          "online": "Online partija",
+          "partial": "samo prvi potezi",
+          "none": "Nijedna partija ne doseže ovu poziciju.",
+          "failed": "Partije se nisu mogle učitati.",
+          "limited": "Partije u bazi prije {{since}} nisu učitane i ovdje nedostaju.",
+          "moreFailed": "Daljnje partije nisu se mogle učitati."
+        }
+      },
       "statsRow": "Elo i tempo",
       "noLinesHere": "Linije se prikazuju nakon prvog poteza i uz barem jedan odabrani repertoar.",
       "noTraining": "U ovoj poziciji nema se što trenirati.",
@@ -9286,6 +9347,239 @@
       "ArrowRight": "Strelica desno",
       "ArrowUp": "Strelica gore",
       "ArrowDown": "Strelica dolje"
+    }
+  },
+  "plans": {
+    "title": "Planovi",
+    "back": "Natrag na repertoar",
+    "help": "Odaberi poglavlje i pogledaj kamo ide svaka tvoja figura i kada.\n\nPravila su prijedlozi izbrojeni iz tvojih linija: svako pokazuje koliko često vrijedi i gdje ne vrijedi.\n\nPreuzeta pravila ostaju u tvom računu, samo za tebe, i broje se iznova pri svakom otvaranju.",
+    "empty": "Ovaj repertoar nema poglavlja s linijama.",
+    "chapter": "Poglavlje repertoara",
+    "noChapter": "(bez poglavlja)",
+    "lines": "linija: {{count}}",
+    "linesOne": "1 linija",
+    "positions": "pozicija: {{count}}",
+    "positionsOne": "1 pozicija",
+    "sideWhite": "igraš bijelima",
+    "sideBlack": "igraš crnima",
+    "allAfter": "sve nakon {{moves}}",
+    "skipped": "izostavljeno linija (vlastita početna pozicija ili nema čitljivog poteza): {{count}}",
+    "skippedOne": "izostavljena 1 linija (vlastita početna pozicija ili nema čitljivog poteza)",
+    "truncated": "brojeno samo prvih linija: {{count}}",
+    "emptyChapter": "Ovo poglavlje nema linija koje počinju iz početne pozicije.",
+    "noLineName": "(linija bez naziva)",
+    "pieces": {
+      "choose": "Odaberi figuru",
+      "hint": "Klikni jednu svoju figuru. Plave strelice: kamo ide prvi put, s brojem pozicija. Žuto: njezini kasniji potezi.",
+      "firstIn": "prvi potez, pozicija: {{count}}",
+      "firstInOne": "prvi potez u 1 poziciji",
+      "never": "u ovom poglavlju se ne miče",
+      "stays": "ne miče se u {{count}} od {{total}} linija",
+      "move": "potez {{no}}",
+      "moveRange": "potezi {{from}}–{{to}}",
+      "only": "Uvijek [a].",
+      "onlyWhy": "Figura u ovom poglavlju nema drugo prvo polje, pa nema što razlikovati.",
+      "usual": "Uobičajeno polje. Pravila su kod ostalih polja.",
+      "capture": "Uzimanje: ovisi o tome što ondje stoji, zato bez pravila.",
+      "single": "Samo jedna pozicija: premalo za pravilo.",
+      "none": "Nije nađeno jasno pravilo. Usporedi pozicije.",
+      "showSome": "Prikaži {{count}} od {{total}}",
+      "showAll": "Prikaži sve ({{count}})",
+      "later": "Kasniji potezi ove figure"
+    },
+    "piece": {
+      "K": "Kralj",
+      "Q": "Dama",
+      "R": "Top {{square}}",
+      "B": "Lovac {{square}}",
+      "N": "Skakač {{square}}",
+      "P": "{{file}}-pješak"
+    },
+    "rule": {
+      "where": "[a], [c].",
+      "and": "i",
+      "order": "[a] tek nakon [b].",
+      "reply": "Na [b] slijedi [a].",
+      "pair": "Kad protivnik odigra [b], uz to ide [a]."
+    },
+    "stat": {
+      "where": "vrijedi u {{hits}} od {{total}} pozicija",
+      "whereMissed": "potez se javlja i bez toga, puta: {{count}}",
+      "orderAll": "u svim linijama s {{move}} ({{total}})",
+      "linesWith": "u {{hits}} od {{total}} linija s {{move}}",
+      "inLines": "{{move}} je u {{count}} od {{total}} linija",
+      "reply": "u {{hits}} od {{total}} pozicija",
+      "pairAlways": "taj potez ionako igraš u gotovo svakoj liniji",
+      "otherwise": "inače {{moves}}",
+      "obvious": "Samo po sebi jasno: inače {{move}} ne bi bilo moguće ili bi stajalo figuru."
+    },
+    "feature": {
+      "white": {
+        "short": "kad je bijeli napravio malu rokadu",
+        "shortNot": "dok bijeli nije napravio malu rokadu",
+        "long": "kad je bijeli napravio veliku rokadu",
+        "longNot": "dok bijeli nije napravio veliku rokadu",
+        "kingHome": "dok je bijeli kralj još na {{square}}",
+        "kingHomeNot": "kad bijeli kralj više nije na {{square}}",
+        "P": "kad je bijeli pješak na {{square}}",
+        "PNot": "kad na {{square}} nema bijelog pješaka",
+        "N": "kad je bijeli skakač na {{square}}",
+        "NNot": "kad na {{square}} nema bijelog skakača",
+        "B": "kad je bijeli lovac na {{square}}",
+        "BNot": "kad na {{square}} nema bijelog lovca",
+        "R": "kad je bijeli top na {{square}}",
+        "RNot": "kad na {{square}} nema bijelog topa",
+        "Q": "kad je bijela dama na {{square}}",
+        "QNot": "kad bijela dama nije na {{square}}",
+        "K": "kad je bijeli kralj na {{square}}",
+        "KNot": "kad bijeli kralj nije na {{square}}"
+      },
+      "black": {
+        "short": "kad je crni napravio malu rokadu",
+        "shortNot": "dok crni nije napravio malu rokadu",
+        "long": "kad je crni napravio veliku rokadu",
+        "longNot": "dok crni nije napravio veliku rokadu",
+        "kingHome": "dok je crni kralj još na {{square}}",
+        "kingHomeNot": "kad crni kralj više nije na {{square}}",
+        "P": "kad je crni pješak na {{square}}",
+        "PNot": "kad na {{square}} nema crnog pješaka",
+        "N": "kad je crni skakač na {{square}}",
+        "NNot": "kad na {{square}} nema crnog skakača",
+        "B": "kad je crni lovac na {{square}}",
+        "BNot": "kad na {{square}} nema crnog lovca",
+        "R": "kad je crni top na {{square}}",
+        "RNot": "kad na {{square}} nema crnog topa",
+        "Q": "kad je crna dama na {{square}}",
+        "QNot": "kad crna dama nije na {{square}}",
+        "K": "kad je crni kralj na {{square}}",
+        "KNot": "kad crni kralj nije na {{square}}"
+      },
+      "me": {
+        "short": "nakon tvoje male rokade",
+        "shortNot": "bez tvoje male rokade",
+        "long": "nakon tvoje velike rokade",
+        "longNot": "bez tvoje velike rokade",
+        "kingHome": "dok je tvoj kralj još na {{square}}",
+        "kingHomeNot": "kad tvoj kralj više nije na {{square}}",
+        "P": "kad je tvoj pješak na {{square}}",
+        "PNot": "kad nemaš pješaka na {{square}}",
+        "N": "kad je tvoj skakač na {{square}}",
+        "NNot": "kad nemaš skakača na {{square}}",
+        "B": "kad je tvoj lovac na {{square}}",
+        "BNot": "kad nemaš lovca na {{square}}",
+        "R": "kad je tvoj top na {{square}}",
+        "RNot": "kad nemaš topa na {{square}}",
+        "Q": "kad je tvoja dama na {{square}}",
+        "QNot": "kad tvoja dama nije na {{square}}",
+        "K": "kad je tvoj kralj na {{square}}",
+        "KNot": "kad tvoj kralj nije na {{square}}"
+      },
+      "justPlayed": "odmah nakon {{move}}"
+    },
+    "view": {
+      "label": "Prikaz",
+      "pieces": "Klikni figuru",
+      "rules": "Pravila",
+      "setups": "Postava",
+      "compare": "Usporedi poteze"
+    },
+    "level": {
+      "label": "Prijedlozi",
+      "fewer": "manje",
+      "more": "više",
+      "value": {
+        "0": "samo najsigurniji",
+        "1": "malo",
+        "2": "uobičajeno",
+        "3": "više prijedloga",
+        "4": "svi, i nesigurni"
+      }
+    },
+    "rules": {
+      "where": {
+        "title": "Kamo ide figura?",
+        "desc": "Figura ima više prvih polja, a nešto na ploči odlučuje."
+      },
+      "order": {
+        "title": "Redoslijed",
+        "desc": "Potez dolazi tek kad je drugi već odigran. Brojeno po linijama."
+      },
+      "reply": {
+        "title": "Odgovori",
+        "desc": "Na isti protivnikov potez odgovaraš jednako u različitim pozicijama."
+      },
+      "pair": {
+        "title": "Parovi poteza",
+        "desc": "Protivnikov potez i tvoj javljaju se blizu jedan drugome u istim linijama."
+      },
+      "empty": "Uz ovu postavku ovdje nema pravila.",
+      "emptyAll": "Uz ovu postavku nema pravila. Pomakni klizač udesno.",
+      "evidence": "Primjeri ({{count}})",
+      "exceptions": "Iznimke ({{count}})",
+      "counter": "Ostali slučajevi ({{count}})",
+      "reasons": "Obrazloženja ({{count}})",
+      "shownOf": "Prikazano: {{shown}} od {{total}}",
+      "reasonsHint": "Označi što je za tebe razlog. Više njih vrijedi zajedno.",
+      "reasonsFailed": "Obrazloženja se nisu mogla zajedno procijeniti.",
+      "emptyTaken": "Uz ovu postavku nema daljnjih prijedloga: sve je preuzeto ili odbačeno.",
+      "obvious": "Samo po sebi jasno ({{count}})",
+      "obviousDesc": "Inače potez ne bi bio moguć ili bi stajao figuru. To ne treba posebno pamtiti."
+    },
+    "pins": {
+      "title": "Jedno uz drugo",
+      "diffHint": "Zaokruženo: polja koja se razlikuju od prve ploče.",
+      "clear": "Otkvači sve",
+      "pin": "Prikvači ploču",
+      "unpin": "Otkvači",
+      "full": "Već su prikvačene tri ploče",
+      "remove": "Ukloni ovu ploču",
+      "back": "Potez natrag",
+      "forward": "Potez naprijed"
+    },
+    "saved": {
+      "title": "Moja pravila",
+      "keep": "Preuzmi",
+      "reword": "Preformuliraj",
+      "isKept": "Preuzeto",
+      "dismiss": "Odbaci",
+      "edit": "Preformuliraj ili dodaj bilješku",
+      "release": "Otpusti",
+      "restore": "Vrati",
+      "text": "Vlastita formulacija",
+      "textHint": "Prazno: predložena rečenica.",
+      "note": "Bilješka",
+      "dismissedCount": "Odbačeno ({{count}})",
+      "gone": "Više se ne javlja u ovom poglavlju.",
+      "loadFailed": "Tvoja pravila nije bilo moguće učitati.",
+      "saveFailed": "Pravilo nije bilo moguće spremiti."
+    },
+    "variations": "Broji i sporedne varijante",
+    "variationCount": "od toga sporednih varijanti: {{count}}",
+    "variationOf": "Sporedna varijanta: {{name}}",
+    "setups": {
+      "desc": "Za svaki način igre protivnika jedna kartica s tipičnom pozicijom. Zaokruženo: tvoje figure koje samo ovdje tako stoje.",
+      "all": "Sve linije",
+      "always": "Gotovo uvijek:",
+      "sometimes": "Ponekad:"
+    },
+    "compare": {
+      "choose": "Potezi za usporedbu (2 do 4)",
+      "tooFew": "Odaberi barem dva poteza.",
+      "differences": "Pozicije u kojima to vrijedi",
+      "itself": "To stvara sam potez.",
+      "noDifference": "Nije nađena jasna razlika. Usporedi pozicije.",
+      "moreRows": "Prikaži i slabije razlike",
+      "fewerRows": "Samo jasne razlike"
+    },
+    "own": {
+      "add": "Vlastito pravilo",
+      "text": "Tvoje pravilo",
+      "attach": "Priloži prikvačene ploče ({{count}})",
+      "attachHint": "Prikvači ploče na ovoj stranici da ih priložiš kao primjere.",
+      "detach": "Ukloni prilog",
+      "boardGone": "Ove pozicije više nema u prikazanim linijama.",
+      "boardsLeft": "u prikazanim linijama još ima priloženih ploča: {{hits}} od {{total}}",
+      "deleteConfirm": "Izbrisati ovo pravilo zajedno s tvojim tekstom i priloženim pločama?"
     }
   }
 }

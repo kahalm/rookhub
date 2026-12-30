@@ -1,0 +1,29 @@
+.plans { max-width: min(var(--page-max-width), 96vw); margin: 0 auto; padding: 16px 0 32px; }
+.header { display: flex; align-items: center; gap: 12px; }
+.header h1 { margin: 0; font-size: 1.5rem; }
+.title { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.sub {
+  font-size: 14px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 16px; }
+.chapter { flex: 1 1 280px; max-width: 520px; min-width: 0; }
+.opt-n { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
+.facts { margin: 10px 0 16px; font-size: 13px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
+.empty-state { text-align: center; padding: 2rem 1rem; }
+mat-progress-bar { margin-top: 8px; }
+.views { flex: none; }
+.level { display: grid; grid-template-columns: auto auto minmax(96px, 140px) auto; align-items: center; column-gap: 8px; min-width: 0; font-size: 13px; }
+.level-name { font-weight: 500; }
+.level-end { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
+.level mat-slider { width: auto; min-width: 0; }
+.level-now { grid-column: 1 / -1; margin-top: -10px; text-align: center; }
+@media (max-width: 599.98px) {
+  /* Vier Ansichten in einer Zeile: kleinere Schrift, kein Häkchen, notfalls zweizeilig. */
+  .views { flex: 1 1 100%; --mat-button-toggle-label-text-size: 13px; }
+  .views mat-button-toggle { flex: 1 1 auto; }
+  .views ::ng-deep .mat-button-toggle-label-content { padding: 0 6px; line-height: 1.2; min-height: 44px; display: grid; place-items: center; white-space: normal; }
+  .views ::ng-deep .mat-button-toggle-checkbox-wrapper { display: none; }
+  .views ::ng-deep .mat-button-toggle-checked .mat-button-toggle-button:has(.mat-button-toggle-checkbox-wrapper) { padding-left: 0; }
+  .level { flex: 1 1 100%; grid-template-columns: auto auto minmax(0, 1fr) auto; }
+}

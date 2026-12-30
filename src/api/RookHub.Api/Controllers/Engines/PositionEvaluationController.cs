@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using RookHub.Api.DTOs.Engines;
+using RookHub.Api.Services;
 using RookHub.Api.Services.Engines;
 
 namespace RookHub.Api.Controllers.Engines;
@@ -13,6 +15,7 @@ public class PositionEvaluationController(PositionEvaluationService evaluations)
 {
     /// <summary>Bekannte Bewertungen; Stellungen ohne Wert fehlen in der Antwort. POST, weil FENs zu lang für die Adresse sind.</summary>
     [HttpPost("lookup")]
+    [EnableRateLimiting(RateLimitPartitions.PositionEvaluationLookupPolicy)]
     public async Task<ActionResult<List<PositionEvaluationDto>>> Lookup([FromBody] PositionEvaluationLookupRequest request, CancellationToken ct)
     {
         try { return Ok(await evaluations.FindAsync(GetUserId(), request.Fens, ct)); }

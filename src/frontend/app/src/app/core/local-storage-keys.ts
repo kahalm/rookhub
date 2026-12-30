@@ -151,6 +151,7 @@ export const STORAGE_KEYS: readonly StorageKeyEntry[] = [
   d('rh.repertoire.treeEvaluation', 'Gesamtbaum: Engine-Bewertung an den Zügen zeigen'),
   d('rh.repertoire.treeEngine', 'Gesamtbaum: Engine-Ansicht zeigen'),
   d('rh.repertoire.treeComments', 'Gesamtbaum: Kommentare neben dem Brett zeigen'),
+  d('rh.repertoire.plansLevel', 'Pläne: Regler „mehr / weniger Vorschläge“'),
   d('rh.repertoire.treeTrainMode', 'Gesamtbaum: zuletzt benutzte Trainingsart'),
   d('rh.adminEngines.machines', 'Admin „Engines“: auf-/zugeklappte Maschinen je Betrachter'),
   d('rh-kids-stars-free', 'KidHub: Figur und Zahl im freien Spiel'),
