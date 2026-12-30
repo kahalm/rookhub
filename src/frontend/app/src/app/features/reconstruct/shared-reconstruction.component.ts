@@ -13,6 +13,7 @@ import { PreferencesService } from '../../core/preferences.service';
 import { withSideToMove } from './reconstruct-moves.util';
 import { PartKind, ReconstructService, SharedReconstruction, SharedReconstructionPart } from './reconstruct.service';
 import { isBoardHotkey } from '../../shared/keyboard.util';
+import { ShortcutId, available } from '../../shared/shortcuts/shortcuts';
 import { localizeSan } from '../puzzles/keyboard-move.util';
 import { ShareUnavailableComponent } from '../../shared/share-unavailable/share-unavailable.component';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
@@ -342,6 +343,8 @@ export class SharedReconstructionComponent implements OnInit {
     if (delta === 'end') { this.stepIndex = this.steps.length - 1; return; }
     this.stepIndex = Math.max(0, Math.min(this.stepIndex + delta, this.steps.length - 1));
   }
+
+  shortcuts(): ShortcutId[] { return available([this.stepIndex > 0, 'previous'], [this.stepIndex < this.steps.length - 1, 'next']); }
 
   @HostListener('window:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {

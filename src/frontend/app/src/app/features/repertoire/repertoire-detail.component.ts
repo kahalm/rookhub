@@ -47,6 +47,7 @@ import { publicOrigin } from '../../core/partner-site';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { localizeSan } from '../../shared/chess/keyboard-move.util';
 import { spokenNotation } from '../../shared/chess/san-notation';
+import { ShortcutId, available, shortcutOf } from '../../shared/shortcuts/shortcuts';
 
 type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
 
@@ -912,31 +913,19 @@ export class RepertoireDetailComponent implements OnInit, DoCheck, OnDestroy {
 
   @HostListener('window:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {
-    if (this.mode === 'tree' && event.key === 'ArrowLeft' && isBoardHotkey(event)) {
-      event.preventDefault();
-      this.treeBack();
-      return;
-    }
-    if (this.mode !== 'lines' || this.viewerService.selectedLineIndex < 0) return;
     if (!isBoardHotkey(event)) return;
-    switch (event.key) {
-      case 'ArrowLeft':
-        event.preventDefault();
-        this.viewerService.goBack();
-        break;
-      case 'ArrowRight':
-        event.preventDefault();
-        this.viewerService.goForward();
-        break;
-      case 'Home':
-        event.preventDefault();
-        this.viewerService.goToStart();
-        break;
-      case 'End':
-        event.preventDefault();
-        this.viewerService.goToEnd();
-        break;
-    }
+    const id = shortcutOf(event);
+    if (!id || !this.shortcuts().includes(id)) return;
+    event.preventDefault();
+    if (this.mode === 'tree') this.treeBack();
+    else if (id === 'previous') this.viewerService.goBack();
+    else if (id === 'next') this.viewerService.goForward();
+    else if (id === 'first') this.viewerService.goToStart();
+    else this.viewerService.goToEnd();
+  }
+
+  shortcuts(): ShortcutId[] {
+    return available([this.mode === 'tree', 'previous'], [this.mode === 'lines' && this.viewerService.selectedLineIndex >= 0, 'previous', 'next', 'first', 'last']);
   }
 
   ngOnDestroy(): void { this.cancelLoad(); }

@@ -4777,8 +4777,8 @@
       "deleteFailed": "Unos se nije mogao obrisati."
     },
     "star": {
-      "add": "Označi poziciju zvjezdicom (S)",
-      "remove": "Ukloni zvjezdicu (S)",
+      "add": "Označi poziciju zvjezdicom (*)",
+      "remove": "Ukloni zvjezdicu (*)",
       "start": "Početak",
       "jumps": "Označene pozicije"
     },
@@ -9181,5 +9181,54 @@
     "thanksText": "Tvoja povratna informacija je stigla. RepCheck možeš ponovno instalirati u bilo kojem trenutku.",
     "anonymous": "Spremamo tvoj odgovor, verziju, preglednik, jezik i oznaku instalacije RepChecka, najviše 400 dana. Ako je RepCheck bio povezan s RookHubom, odgovor se može povezati s tvojim računom; oznaka instalacije s vremenom deinstalacije tada ostaje spremljena dok ne izbrišeš račun, a nakon toga bez veze s računom još najviše 400 dana. Zapisnik poslužitelja čuva IP adresu poziva 90 dana.",
     "home": "Na RookHub"
+  },
+  "shortcuts": {
+    "title": "Tipkovnički prečaci",
+    "here": "Djeluje ovdje",
+    "all": "Svi prečaci",
+    "none": "Trenutačno ovdje ne djeluje nijedna tipka.",
+    "unknown": "Za ovu stranicu nema upisanih prečaca.",
+    "or": "ili",
+    "group": {
+      "moves": "Potezi i linije",
+      "variants": "Varijante u komentaru",
+      "training": "Trening",
+      "board": "Ploča",
+      "other": "Ostalo"
+    },
+    "action": {
+      "previous": "Potez natrag",
+      "next": "Potez naprijed",
+      "first": "Na početak",
+      "last": "Na kraj",
+      "nextLine": "Sljedeća linija",
+      "previousLine": "Prethodna linija",
+      "variantDown": "U varijante, sljedeća varijanta",
+      "variantUp": "Prethodna varijanta, natrag u liniju",
+      "out": "Natrag u liniju",
+      "advance": "Dalje (kartica: okreni)",
+      "hint": "Savjet",
+      "skip": "Preskoči liniju",
+      "pause": "Pauziraj liniju",
+      "comments": "Komentari uklj./isklj.",
+      "star": "Zvjezdica uklj./isklj. (analiza)",
+      "privateTry": "Isprobaj za sebe (soba za analizu)",
+      "photo": "Druga fotografija (zapisnik partije)",
+      "help": "Ovaj pregled"
+    },
+    "key": {
+      "Shift": "Shift",
+      "Home": "Home",
+      "End": "End",
+      "PageUp": "Page Up",
+      "PageDown": "Page Down",
+      "Escape": "Esc",
+      "Enter": "Enter",
+      "Space": "Razmaknica",
+      "ArrowLeft": "Strelica lijevo",
+      "ArrowRight": "Strelica desno",
+      "ArrowUp": "Strelica gore",
+      "ArrowDown": "Strelica dolje"
+    }
   }
 }
