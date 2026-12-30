@@ -1936,7 +1936,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Partien. Er kommt nach, ohne dass sich Zeilen verschieben; klappt die Abfrage nicht, fehlt er ohne Hinweis. Schalter „Trend“,
   Vorgabe an. Die ganze Zeile führt den Zug aus, Knöpfe darin ausgenommen.
   **Bewertung** (Vorgabe aus): hinter dem Zug ein Feld (48 × 20 px, 12 px), immer aus Sicht von Weiß,
-  „+0,34“ bzw. „#3“; ab +0,70 hell, ab −0,70 dunkel (Farben des Ergebnisbalkens), „…“ mit gestricheltem Rand, solange gerechnet wird.
+  „+0,34“ bzw. „#3“; ab +0,70 hell, dazwischen grau, ab −0,70 dunkel (die drei Farben des Ergebnisbalkens), „…“ mit gestricheltem Rand, solange gerechnet wird.
   Antippen (44 px hoch) zeigt darunter Herkunft und Tiefe, ohne den Zug zu spielen. Züge ohne Wert haben kein Feld, die Spalte bleibt.
   **Zeichen aus den Repertoires**: das Zugzeichen direkt am Zug („Dc2!“), die Bewertung („±“) halbfett vorn in der zweiten Zeile.
   Schreiben die Repertoires Verschiedenes, steht keins davon; „Verschieden beurteilt“ (Knopf in der zweiten Zeile) klappt auf, wer was
@@ -1945,7 +1945,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   an = `secondary-container`). *Seitenkopf*: was für die ganze Seite gilt (Farbe, Repertoires, Schreiben in, Statistik von). *Unter dem
   Brett*: Pfeile (`north_east`) und rechts „Ab hier trainieren“. *Zugzeile* rechts oben (dieselbe wie am Handy, einzeilig wischbar, Zurück als
   Pfeil am Anfang), an ihrem Ende: Kommentare (`chat_bubble_outline`) und Engine (`memory`). *Leiste über der Zugliste*: Umschalter
-  Linien/Beliebtheit, Datenbankzüge (`storage`), Siege und Remis (`stacked_bar_chart`), Trend (`trending_up`), Bewertung (`exposure`), ⚙. Das
+  Linien/Beliebtheit/Bewertung (bester Zug für die Seite am Zug oben; schaltet die Bewertungen mit ein), Datenbankzüge (`storage`), Siege und Remis (`stacked_bar_chart`), Trend (`trending_up`), Bewertung (`exposure`), ⚙. Das
   Zahnrad öffnet ein Menü mit einem Eintrag, der Quelle, Datenbank, Zahl der Partien, Elo und Tempo nennt; eine eigene Quellenzeile gibt es
   breit nicht. Rechts reicht die Spalte so weit wie Brett und Leiste darunter; die Zugliste nimmt den Rest (mindestens 220 px) und scrollt.
   Am Handy stehen die Schalter mit Text im Reiter „Optionen“.
@@ -2708,6 +2708,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-30 | offen | RookHub, Gesamtbaum: Bewertungsfeld auch im ausgeglichenen Bereich gefüllt (grau, wie Remis im Balken); dritte Reihenfolge „Bewertung“ (8.1) | Nur mit Rahmen hatte das Feld die Grundfarbe des Designs und hob sich kaum von hell oder dunkel ab; den besten Zug ohne Suchen finden | Nutzerwunsch 30.12. |
 | 2026-12-29 | 1.228.1 | RookHub, Katalog unter 600 px: Videolänge und Besitzer untereinander links, Knopf rechts daneben; unter 360 px Knopf in eigener Zeile (8.1) | Der Knopf sprang je nach Länge der Angaben in eine dritte Zeile | Bildprüfung nach 1.228.0, Claude |
 | 2026-12-29 | 1.228.0 | RookHub, Katalog: Videolänge je Kurs als leise Angabe mit Symbol neben dem Namen; unter 600 px Name in eigener Zeile, Angaben und Knopf darunter (8.1) | Vor dem Anfordern sehen, wie viel Video dabei ist; mit einer vierten Angabe blieb am Handy kein Platz für den Namen | Nutzerwunsch 29.12. |
 | 2026-12-29 | 1.229.0 | RookHub: EINE Liste der Tasten (`shared/shortcuts/`), Übersicht mit `?`, Tastatur-Symbol in der Kopfleiste und Eintrag im Menü; Varianten in Kommentaren mit ↓/↑, Linie mit Umschalt+↓/↑ (5.6); Stern in der Analyse auf `*` statt S | Dieselbe Taste tat je Seite etwas anderes, nirgends stand, welche gelten | Wunsch, #89 |

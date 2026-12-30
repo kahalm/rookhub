@@ -23,8 +23,16 @@ export class TreeDisplayService {
   toggleDatabaseMoves(): void { this.databaseMovesOn.update(on => !on); writeDatabaseMovesOn(this.databaseMovesOn()); }
   toggleResults(): void { this.resultsOn.update(on => !on); writeResultsOn(this.resultsOn()); }
   toggleTrend(): void { this.trendOn.update(on => !on); writeTrendOn(this.trendOn()); }
-  toggleEvaluation(): void { this.evaluationOn.update(on => !on); writeEvaluationOn(this.evaluationOn()); }
+  /** Ohne Bewertungen gibt es keine Reihenfolge danach: dann gilt wieder „Linien“. */
+  toggleEvaluation(): void {
+    this.evaluationOn.update(on => !on); writeEvaluationOn(this.evaluationOn());
+    if (!this.evaluationOn() && this.sort() === 'evaluation') this.setSort('lines');
+  }
   toggleEngine(): void { this.engineOn.update(on => !on); writeEngineOn(this.engineOn()); }
   toggleComments(): void { this.commentsOn.update(on => !on); writeCommentsOn(this.commentsOn()); }
-  setSort(sort: TreeSort): void { this.sort.set(sort); writeTreeSort(sort); }
+  /** „Bewertung“ schaltet die Bewertungen mit ein. */
+  setSort(sort: TreeSort): void {
+    this.sort.set(sort); writeTreeSort(sort);
+    if (sort === 'evaluation' && !this.evaluationOn()) this.toggleEvaluation();
+  }
 }

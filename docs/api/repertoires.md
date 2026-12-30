@@ -322,8 +322,9 @@ Startseiten-Kachel „Repertoires“, Eintrag im ☰-Menü unter Training (Menü
 - **Farbe und Auswahl** je Nutzer unter `repertoire.mergedTree` (`{ color, include, exclude }`, siehe
   `anzeige-zustand-einer-seite-je-nutzer.md`). `?color=` geht beim Öffnen vor. Ließ sich der Stand nicht lesen, wird in dieser
   Sitzung nichts gespeichert und die Seite sagt es. Ids gelöschter Repertoires fallen beim nächsten Speichern heraus.
-- **Sortierung** der Züge: „Linien“ (Reihenfolge des Servers, Vorgabe) oder „Beliebtheit“ (Partien aus der Zugstatistik; Züge ohne
-  Partien am Ende, ohne Statistik nach Linien). Umsortiert wird im Browser, die Wahl liegt je Gerät in `rh.repertoire.treeSort`.
+- **Sortierung** der Züge: „Linien“ (Reihenfolge des Servers, Vorgabe), „Beliebtheit“ (Partien aus der Zugstatistik; Züge ohne
+  Partien am Ende, ohne Statistik nach Linien) oder „Bewertung“ (bester Zug für die Seite am Zug zuerst, Züge ohne Wert am Ende; schaltet die
+  Bewertungen ein, ohne sie gilt wieder „Linien“). Umsortiert wird im Browser, die Wahl liegt je Gerät in `rh.repertoire.treeSort`.
 - **Statistik von einem Spieler** (nur mit Recht `prep.view`): Prozent, Balken und Datenbankzüge kommen aus den Partien eines Spielers des
   Partiebestands (`GET /api/prep/player/{id}/tree`): als Gegner (Vorgabe) mit der Farbe, die der eigenen gegenübersteht, als Vorbild mit der
   eigenen. „Züge von/gegen“ folgt daraus, „Ab hier trainieren“ hängt nicht davon ab. Brett- und Online-Partien zusammen,
