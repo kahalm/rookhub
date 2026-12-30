@@ -3938,8 +3938,8 @@
       "deleteFailed": "Intrarea nu a putut fi ștearsă."
     },
     "star": {
-      "add": "Marchează poziția cu stea (S)",
-      "remove": "Elimină steaua (S)",
+      "add": "Marchează poziția cu stea (*)",
+      "remove": "Elimină steaua (*)",
       "start": "Început",
       "jumps": "Poziții marcate cu stea"
     },

@@ -3938,8 +3938,8 @@
       "deleteFailed": "Không thể xóa mục này."
     },
     "star": {
-      "add": "Gắn sao thế cờ này (S)",
-      "remove": "Bỏ sao (S)",
+      "add": "Gắn sao thế cờ này (*)",
+      "remove": "Bỏ sao (*)",
       "start": "Đầu",
       "jumps": "Thế cờ đã gắn sao"
     },

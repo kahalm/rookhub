@@ -3938,8 +3938,8 @@
       "deleteFailed": "Entri tidak dapat dihapus."
     },
     "star": {
-      "add": "Beri bintang pada posisi ini (S)",
-      "remove": "Hapus bintang (S)",
+      "add": "Beri bintang pada posisi ini (*)",
+      "remove": "Hapus bintang (*)",
       "start": "Awal",
       "jumps": "Posisi berbintang"
     },

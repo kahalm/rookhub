@@ -3938,8 +3938,8 @@
       "deleteFailed": "Záznam se nepodařilo smazat."
     },
     "star": {
-      "add": "Označit tuto pozici hvězdičkou (S)",
-      "remove": "Odebrat hvězdičku (S)",
+      "add": "Označit tuto pozici hvězdičkou (*)",
+      "remove": "Odebrat hvězdičku (*)",
       "start": "Začátek",
       "jumps": "Pozice s hvězdičkou"
     },

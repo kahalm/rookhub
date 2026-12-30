@@ -3938,8 +3938,8 @@
       "deleteFailed": "L'entrée n'a pas pu être supprimée."
     },
     "star": {
-      "add": "Marquer cette position d'une étoile (S)",
-      "remove": "Retirer l'étoile (S)",
+      "add": "Marquer cette position d'une étoile (*)",
+      "remove": "Retirer l'étoile (*)",
       "start": "Début",
       "jumps": "Positions étoilées"
     },

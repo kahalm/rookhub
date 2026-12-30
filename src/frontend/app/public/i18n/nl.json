@@ -3938,8 +3938,8 @@
       "deleteFailed": "Het item kon niet worden verwijderd."
     },
     "star": {
-      "add": "Deze stelling een ster geven (S)",
-      "remove": "Ster verwijderen (S)",
+      "add": "Deze stelling een ster geven (*)",
+      "remove": "Ster verwijderen (*)",
       "start": "Begin",
       "jumps": "Stellingen met ster"
     },

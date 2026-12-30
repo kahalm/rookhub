@@ -3938,8 +3938,8 @@
       "deleteFailed": "Não foi possível eliminar a entrada."
     },
     "star": {
-      "add": "Marcar esta posição com estrela (S)",
-      "remove": "Remover a estrela (S)",
+      "add": "Marcar esta posição com estrela (*)",
+      "remove": "Remover a estrela (*)",
       "start": "Início",
       "jumps": "Posições com estrela"
     },

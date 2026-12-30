@@ -3938,8 +3938,8 @@
       "deleteFailed": "Impossibile eliminare la voce."
     },
     "star": {
-      "add": "Metti la stella a questa posizione (S)",
-      "remove": "Togli la stella (S)",
+      "add": "Metti la stella a questa posizione (*)",
+      "remove": "Togli la stella (*)",
       "start": "Inizio",
       "jumps": "Posizioni con stella"
     },

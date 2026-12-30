@@ -3938,8 +3938,8 @@
       "deleteFailed": "Nie udało się usunąć wpisu."
     },
     "star": {
-      "add": "Oznacz tę pozycję gwiazdką (S)",
-      "remove": "Usuń gwiazdkę (S)",
+      "add": "Oznacz tę pozycję gwiazdką (*)",
+      "remove": "Usuń gwiazdkę (*)",
       "start": "Start",
       "jumps": "Pozycje z gwiazdką"
     },

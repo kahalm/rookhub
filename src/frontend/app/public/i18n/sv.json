@@ -3938,8 +3938,8 @@
       "deleteFailed": "Posten kunde inte tas bort."
     },
     "star": {
-      "add": "Stjärnmärk den här ställningen (S)",
-      "remove": "Ta bort stjärnan (S)",
+      "add": "Stjärnmärk den här ställningen (*)",
+      "remove": "Ta bort stjärnan (*)",
       "start": "Start",
       "jumps": "Stjärnmärkta ställningar"
     },

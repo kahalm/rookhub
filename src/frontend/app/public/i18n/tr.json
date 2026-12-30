@@ -3938,8 +3938,8 @@
       "deleteFailed": "Kayıt silinemedi."
     },
     "star": {
-      "add": "Bu pozisyonu yıldızla (S)",
-      "remove": "Yıldızı kaldır (S)",
+      "add": "Bu pozisyonu yıldızla (*)",
+      "remove": "Yıldızı kaldır (*)",
       "start": "Başlangıç",
       "jumps": "Yıldızlı pozisyonlar"
     },
