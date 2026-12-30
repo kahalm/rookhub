@@ -64,6 +64,19 @@ internal sealed class RepertoireSrSettingsConfiguration : IEntityTypeConfigurati
     }
 }
 
+internal sealed class RepertoirePositionStateConfiguration : IEntityTypeConfiguration<RepertoirePositionState>
+{
+    public void Configure(EntityTypeBuilder<RepertoirePositionState> e)
+    {
+        e.HasKey(s => new { s.UserId, s.KeyHash, s.Move });
+        e.Property(s => s.Move).HasMaxLength(5);
+        e.Property(s => s.FromCardKey).HasMaxLength(120);
+        e.HasOne(s => s.User).WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
+        // Zurücksetzen eines Repertoires.
+        e.HasIndex(s => new { s.UserId, s.FromRepertoireId });
+    }
+}
+
 internal sealed class RepertoireTrainingPrefConfiguration : IEntityTypeConfiguration<RepertoireTrainingPref>
 {
     public void Configure(EntityTypeBuilder<RepertoireTrainingPref> e)
@@ -72,6 +85,21 @@ internal sealed class RepertoireTrainingPrefConfiguration : IEntityTypeConfigura
         e.HasOne(p => p.User).WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
         e.HasOne(p => p.Repertoire).WithMany().HasForeignKey(p => p.RepertoireId).OnDelete(DeleteBehavior.Cascade);
         e.HasIndex(p => new { p.UserId, p.RepertoireId }).IsUnique();
+    }
+}
+
+internal sealed class RepertoirePlanRuleConfiguration : IEntityTypeConfiguration<RepertoirePlanRule>
+{
+    public void Configure(EntityTypeBuilder<RepertoirePlanRule> e)
+    {
+        // Wie RepertoireTrainingPref: stirbt mit dem Repertoire UND mit dem Nutzer.
+        e.HasOne(p => p.User).WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
+        e.HasOne(p => p.Repertoire).WithMany().HasForeignKey(p => p.RepertoireId).OnDelete(DeleteBehavior.Cascade);
+        // Kapitel und Kennung unterscheiden Groß- und Kleinschreibung (Kapitel „a“ und „A“, Züge „b4“ und „B4“ gibt es
+        // nebeneinander) — die übliche Sortierung der Datenbank hielte sie für gleich.
+        e.Property(p => p.Chapter).UseCollation("utf8mb4_bin");
+        e.Property(p => p.RuleKey).UseCollation("utf8mb4_bin");
+        e.HasIndex(p => new { p.UserId, p.RepertoireId, p.Chapter, p.RuleKey }).IsUnique();
     }
 }
 
@@ -300,6 +328,17 @@ internal sealed class RepertoireIndexLineConfiguration : IEntityTypeConfiguratio
         e.Property(l => l.Chapter).HasMaxLength(300);
         e.Property(l => l.LineName).HasMaxLength(300);
         e.Property(l => l.Color).HasMaxLength(1);
+    }
+}
+
+internal sealed class RepertoireIndexMarkConfiguration : IEntityTypeConfiguration<RepertoireIndexMark>
+{
+    public void Configure(EntityTypeBuilder<RepertoireIndexMark> e)
+    {
+        // Eine Linie kann denselben Zug zweimal und verschieden beurteilen (Zugumstellung in einer Variante).
+        e.HasKey(m => new { m.KeyHash, m.RepertoireId, m.GameIndex, m.Uci, m.Sign, m.Evaluation });
+        e.HasIndex(m => m.RepertoireId);
+        e.Property(m => m.Uci).HasMaxLength(5);
     }
 }
 

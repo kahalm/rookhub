@@ -105,13 +105,52 @@ export interface MergedTreeMove {
   /** Der Zug steht in der eigenen Datei des Schreibziels: nur dann lässt er sich entfernen. */
   ownFile: boolean;
   repertoires: { id: number; lineCount: number; transposition: boolean }[];
+  /** Zeichen an diesem Zug, je Urteil ein Eintrag; fehlt = keine. */
+  marks?: MergedTreeMark[];
 }
+
+/** Ein Urteil über einen Zug („!“, „±“) und die Repertoires, die es so schreiben. */
+export interface MergedTreeMark { sign?: string | null; evaluation?: string | null; repertoireIds: number[]; }
 
 export interface MergedTreeResult {
   /** Kommt die Stellung selbst in der Auswahl vor? Für die Grundstellung immer `true`. */
   known: boolean;
   moves: MergedTreeMove[];
   repertoires: MergedTreeRepertoire[];
+}
+
+/** Reihenfolge der Anzeige: Kapitel, Einleitung, Nebenvariante. */
+export type PositionCommentKind = 'chapter' | 'info' | 'variation';
+
+export interface PositionCommentPlace {
+  repertoireId: number;
+  repertoireName: string;
+  shared: boolean;
+  chapter: string;
+  /** Die erste Linie des Kapitels mit diesem Text, `gameIndex`/`ply` wie bei `RepertoireLineMatch`. */
+  lineName: string;
+  gameIndex: number;
+  ply: number;
+  /** So viele Linien des Kapitels tragen ihn. */
+  lineCount: number;
+  kind: PositionCommentKind;
+}
+
+export interface PositionComment {
+  /** Text aus dem PGN, nie als HTML einsetzen. */
+  text: string;
+  /** Züge, um die der Satz herum geschrieben ist, englisch mit Nummer; nur bei einem Text, der mitten im Satz beginnt oder endet. */
+  moveBefore?: string | null;
+  moveAfter?: string | null;
+  kind: PositionCommentKind;
+  places: PositionCommentPlace[];
+}
+
+export interface PositionCommentsResult {
+  pendingRepertoires: number;
+  /** Nicht alle Linien gelesen. */
+  truncated: boolean;
+  comments: PositionComment[];
 }
 
 /** Ein Zug im Baummodus; `children` sind die im Repertoire folgenden Antworten. */
@@ -446,6 +485,11 @@ export class RepertoireService {
   /** Kapitel je erkannter Farbe, für den Hinweis beim Festlegen der Farbe des Repertoires. */
   detectedColors(id: number): Observable<DetectedColors> {
     return this.http.get<DetectedColors>(`${this.apiUrl}/${id}/detected-colors`);
+  }
+
+  /** Gesamtbaum: was die gewählten Repertoires einer Farbe zu dieser Stellung schreiben, samt Zeichen an ihren Zügen. */
+  positionComments(fen: string, scope: RepertoireScope): Observable<PositionCommentsResult> {
+    return this.http.post<PositionCommentsResult>(`${this.apiUrl}/position-comments`, { fen, ...scope });
   }
 
   /** Schreibziel im Gesamtbaum: die Farbe(n), für die neue Züge hierhin gehen. */
