@@ -44,6 +44,25 @@ internal static class RepertoireMarkIndex
         });
     }
 
+    /// <summary>Neue Zeichen der eigenen Datei nach einer Änderung, die Züge und Reihenfolge der Linien lässt. <c>false</c> = die Linien
+    /// im Index passen nicht zur Datei, nichts geschrieben.</summary>
+    public static async Task<bool> ReplaceOwnAsync(AppDbContext db, int repertoireId, string ownPgn, CancellationToken ct)
+    {
+        var games = await db.RepertoireIndexLines.AsNoTracking().Where(l => l.RepertoireId == repertoireId && l.IsOwn)
+            .OrderBy(l => l.GameIndex).Select(l => l.GameIndex).ToListAsync(ct);
+        var sections = Sections(ownPgn).ToList();
+        if (games.Count != sections.Count) return false;
+        if (games.Count == 0) return true;
+        // Die Linien einer Datei stehen hintereinander.
+        int first = games[0], last = games[^1];
+        var old = db.RepertoireIndexMarks.Where(m => m.RepertoireId == repertoireId && m.GameIndex >= first && m.GameIndex <= last);
+        if (db.Database.IsRelational()) await old.ExecuteDeleteAsync(ct);
+        else { db.RepertoireIndexMarks.RemoveRange(old); await db.SaveChangesAsync(ct); }
+        var budget = new ReplayBudget(ReplayBudget.Default, ct);
+        await InsertAsync(db, sections.SelectMany((s, i) => Of(repertoireId, games[i], s, budget)).ToList(), ct);
+        return true;
+    }
+
     public static async Task DeleteAsync(AppDbContext db, int repertoireId, CancellationToken ct)
     {
         if (db.Database.IsRelational())
@@ -56,6 +75,7 @@ internal static class RepertoireMarkIndex
         await db.SaveChangesAsync(ct);
     }
 
+    /// <summary>Lässt den Änderungsverfolger in Ruhe: beim Speichern einer Notiz hängen dort noch andere Änderungen.</summary>
     public static async Task InsertAsync(AppDbContext db, List<RepertoireIndexMark> marks, CancellationToken ct)
     {
         if (!db.Database.IsRelational())

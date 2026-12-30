@@ -21,7 +21,7 @@ export const PLACES_SHOWN = 3;
  * Kommentare der gewählten Repertoires zur Stellung des Gesamtbaums, mit Herkunft. Eine Fundstelle öffnet ihre Linie im Repertoire
  * an dieser Stelle.
  *
- * Der Server liest dafür PGN, deshalb wird erst beim Aufklappen gefragt; `embedded` (Reiter „Linien“ am Handy) ist immer offen.
+ * Der Server liest dafür PGN: beim Durchklicken wird erst gefragt, wenn die Stellung kurz steht, und mit `lazy` erst auf Knopfdruck.
  */
 @Component({
   selector: 'app-position-comments',
@@ -29,17 +29,12 @@ export const PLACES_SHOWN = 3;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatButtonModule, MatIconModule, MatProgressSpinnerModule, TranslatePipe, SanPipe, LoadErrorComponent],
   template: `
-    @if (embedded()) {
-      <h2 class="title">{{ 'repertoire.mergedTree.comments.title' | translate }}</h2>
-    } @else {
-      <button type="button" class="toggle" [attr.aria-expanded]="isOpen()" (click)="isOpen.set(!isOpen())">
-        <mat-icon>chat_bubble_outline</mat-icon>
-        <span>{{ 'repertoire.mergedTree.comments.title' | translate }}</span>
-        <mat-icon>{{ isOpen() ? 'expand_less' : 'expand_more' }}</mat-icon>
-      </button>
+    @if (embedded()) { <h2 class="title">{{ 'repertoire.mergedTree.comments.title' | translate }}</h2> }
+    @if (!active()) {
+      <button mat-button type="button" class="ask" (click)="asked.set(fen())">{{ 'repertoire.mergedTree.comments.ask' | translate }}</button>
     }
     @if (active()) {
-      <div class="panel" [class.scroll]="!embedded()" [attr.aria-busy]="loading()">
+      <div class="panel" [attr.aria-busy]="loading()">
         @if (loading()) {
           <p class="note"><mat-spinner diameter="16" /> {{ 'repertoire.mergedTree.comments.loading' | translate }}</p>
         } @else if (error(); as err) {
@@ -87,15 +82,7 @@ export const PLACES_SHOWN = 3;
   styles: [`
     :host { display: block; }
     .title { margin: 0; padding: 12px 0 4px; font-size: 0.92rem; font-weight: 500; line-height: 1.4; }
-    /* Wie die Zeile „Linien dieser Stellung“ darunter. */
-    .toggle { box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 10px 12px; border: 0;
-      border-radius: inherit; background: none; color: inherit; font: inherit; font-size: 0.92rem; font-weight: 500; text-align: left; cursor: pointer; }
-    .toggle:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
-    .toggle:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }
-    .toggle span { flex: 1; }
-    .toggle mat-icon { font-size: 18px; width: 18px; height: 18px; opacity: 0.7; }
-    .toggle mat-icon:last-child { font-size: 20px; width: 20px; height: 20px; }
-    .panel.scroll { max-height: 46vh; overflow: auto; padding: 0 12px 8px; border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
+    .ask { min-height: 44px; margin-left: -12px; }
     .comment { padding: 10px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
     .comment:last-child { border-bottom: 0; }
     .text { margin: 0; line-height: 1.45; overflow-wrap: anywhere; }
@@ -129,12 +116,15 @@ export class PositionCommentsComponent {
 
   readonly fen = input.required<string>();
   readonly scope = input.required<RepertoireScope | null>();
-  /** Ohne eigene Zeile zum Aufklappen, gleich offen. */
+  /** Mit Überschrift (Reiter „Linien“ am Handy); fragt gleich, denn der Reiter wurde dafür geöffnet. */
   readonly embedded = input(false);
+  /** Erst auf Knopfdruck fragen: in der Grundstellung läse der Server jede Linie. */
+  readonly lazy = input(false);
 
   readonly placesShown = PLACES_SHOWN;
-  readonly isOpen = signal(false);
-  readonly active = computed(() => this.embedded() || this.isOpen());
+  /** Stellung, für die der Knopf gedrückt wurde. */
+  readonly asked = signal<string | null>(null);
+  readonly active = computed(() => !this.lazy() || this.asked() === this.fen());
   readonly comments = signal<readonly PositionComment[]>([]);
   readonly truncated = signal(false);
   readonly pending = signal(0);
@@ -183,7 +173,7 @@ export class PositionCommentsComponent {
       this.pending.set(0);
     }
     this.error.set(null);
-    this.request.run(this.notes.get(this.fen(), scope), {
+    this.request.run(this.embedded() || this.lazy() ? this.notes.get(this.fen(), scope) : this.notes.getSoon(this.fen(), scope), {
       next: r => {
         this.loading.set(false);
         this.comments.set(r.comments);

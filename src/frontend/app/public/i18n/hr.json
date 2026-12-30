@@ -121,7 +121,7 @@
     "repertoire_color": "Ovaj repertoar postavljen je na drugu boju i ovdje ne može biti odredište.",
     "not_write_target": "Ovaj repertoar (više) nije cilj upisa za ovu boju. Ponovno odaberi cilj.",
     "invalid_moves": "Ovaj niz poteza nije moguće spremiti (neispravan ili dulji od 200 polupoteza).",
-    "not_own_line": "Ovaj potez nije moguće ukloniti: nijedna linija u tvojoj vlastitoj datoteci ne počinje tim slijedom poteza. Dolazi iz učitane datoteke ili je spremljen drugim redoslijedom.",
+    "not_own_line": "Ovaj potez nije moguće promijeniti: nijedna linija u tvojoj vlastitoj datoteci ne počinje tim slijedom poteza. Dolazi iz učitane datoteke ili je spremljen drugim redoslijedom.",
     "changed_since": "Repertoar je u međuvremenu promijenjen. Poništavanje više nije moguće.",
     "own_edits_locked": "Vlastite izmjene ovog repertoara su zaključane.",
     "rate_limited": "Previše zahtjeva. Pričekaj trenutak i pokušaj ponovno.",
@@ -1611,6 +1611,7 @@
       "judgedDifferently": "Različito ocijenjeno",
       "judgementTip": "Ocjena iz tvojih repertoara",
       "evalAnalysis": "{{value}} iz perspektive bijeloga · analiza partije, dubina {{depth}}",
+      "evalLichess": "{{value}} iz perspektive bijeloga · baza Lichess, dubina {{depth}}",
       "evalBrowser": "{{value}} iz perspektive bijeloga · {{engine}} u pregledniku, dubina {{depth}}",
       "popToken": "Za lichess.org potreban je Lichess token (profil) – ili u traženju rupa odaberi izvor „RookHub poslužitelj“.",
       "popRateLimited": "Lichess nas trenutačno usporava – sljedeći klik nastavlja.",
@@ -1864,6 +1865,7 @@
       "back": "Natrag na „Provjeri partije“"
     },
     "mergedTree": {
+      "ownMove": "Tvoj potez",
       "writeIn": "Upisuj u: {{name}}",
       "writeNone": "Upisuj u: još ništa",
       "writeTitle": "Kamo spremati nove poteze?",
@@ -1923,6 +1925,32 @@
       "results": "Pobjede i remiji",
       "trend": "Trend",
       "evaluation": "Procjena",
+      "engine": "Engine",
+      "note": {
+        "button": "Oznaka i komentar",
+        "title": "Oznaka i komentar za {{san}}",
+        "sign": "Oznaka poteza",
+        "comment": "Komentar",
+        "done": "Primijeni",
+        "saved": "Spremljeno.",
+        "failed": "Oznaka i komentar nisu spremljeni.",
+        "names": {
+          "brilliant": "Odličan potez",
+          "good": "Dobar potez",
+          "interesting": "Zanimljiv potez",
+          "dubious": "Sumnjiv potez",
+          "mistake": "Greška",
+          "blunder": "Gruba greška",
+          "whiteWins": "Bijeli dobiva",
+          "whiteBetter": "Bijeli stoji bolje",
+          "whiteSlightly": "Bijeli stoji nešto bolje",
+          "equal": "Izjednačeno",
+          "unclear": "Nejasno",
+          "blackSlightly": "Crni stoji nešto bolje",
+          "blackBetter": "Crni stoji bolje",
+          "blackWins": "Crni dobiva"
+        }
+      },
       "sortBy": "Poredaj po",
       "sortLines": "Linije",
       "sortPopularity": "Popularnost",
@@ -1934,6 +1962,7 @@
         "options": "Opcije"
       },
       "comments": {
+        "ask": "Prikaži komentare uz početnu poziciju",
         "title": "Komentari",
         "loading": "Čitanje komentara …",
         "failed": "Komentare nije moguće učitati.",
@@ -9319,6 +9348,24 @@
     "thanksText": "Tvoja povratna informacija je stigla. RepCheck možeš ponovno instalirati u bilo kojem trenutku.",
     "anonymous": "Spremamo tvoj odgovor, verziju, preglednik, jezik i oznaku instalacije RepChecka, najviše 400 dana. Ako je RepCheck bio povezan s RookHubom, odgovor se može povezati s tvojim računom; oznaka instalacije s vremenom deinstalacije tada ostaje spremljena dok ne izbrišeš račun, a nakon toga bez veze s računom još najviše 400 dana. Zapisnik poslužitelja čuva IP adresu poziva 90 dana.",
     "home": "Na RookHub"
+  },
+  "positionDifficulty": {
+    "white": "Rizik greške za bijelog:",
+    "black": "Rizik greške za crnog:",
+    "easy": "nizak",
+    "medium": "srednji",
+    "hard": "visok",
+    "loss": "u prosjeku stoji {{percent}} % izgleda za pobjedu",
+    "info": "Koliko je lako pogriješiti u ovoj poziciji? Ocjena vrijedi za stranu koja je na potezu.\n\nKako nastaje: Maia, neuronska mreža, procjenjuje koje bi poteze odigrao igrač s oko 1600 bodova na Lichessu. Engine kaže koliko izgleda za pobjedu stoji svaki od tih poteza. Zajedno daju prosječni gubitak.\n\nNizak: manje od 1 %. Srednji: 1 do 4 %. Visok: od 4 %.\n\nProvjereno na 1500 pozicija iz partija s Lichessa: ozbiljna greška (gubitak od barem 10 % izgleda za pobjedu) uslijedila je u 2 od 100 pozicija s niskim rizikom, 5 od 100 sa srednjim i 31 od 100 s visokim.\n\nVisok rizik ne znači lošu poziciju: pozicija može biti dobra, a ipak je u njoj lako pogriješiti. Ocjena ne govori ni koliko je teško pronaći dobar plan: u mirnoj poziciji u kojoj je mnogo poteza jednako dobro rizik je nizak. Ocjena je procjena. Koliki je rizik za drugu stranu, pokazuje „Usporedi obje strane“.",
+    "sides": {
+      "button": "Usporedi obje strane",
+      "running": "Računa: pozicija {{done}} od {{total}}",
+      "next": "Sljedeća tri poteza:",
+      "white": "Bijeli",
+      "black": "Crni",
+      "none": "Za ovu poziciju nema usporedbe.",
+      "info": "Koliki je rizik greške u sljedeća tri poteza za bijelog i za crnog?\n\nEngine šest polupoteza slijedi svoju glavnu varijantu. U svakoj poziciji rizik se određuje kao u retku iznad, a zatim se za svaku stranu računa prosjek.\n\nProvjereno na 399 partija s Lichessa: u sljedeća tri vlastita poteza ozbiljna greška (gubitak od barem 10 % izgleda za pobjedu) uslijedila je u 13 od 100 slučajeva s ocjenom nizak, 35 s ocjenom srednji i 59 s ocjenom visok.\n\nČitaj ocjene zasebno. Teško je predvidjeti koja će strana doista više griješiti: čak i kad je razlika bila velika, usporedba je bila točna samo u oko 6 od 10 partija, jer partije brzo napuste glavnu varijantu."
+    }
   },
   "shortcuts": {
     "title": "Tipkovnički prečaci",

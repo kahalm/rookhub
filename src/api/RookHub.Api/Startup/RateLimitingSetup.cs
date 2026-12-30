@@ -188,6 +188,8 @@ public static class RateLimitingSetup
         // Gespeicherte Bewertungen im Gesamtbaum nachschlagen: je KONTO, eine Anfrage sucht bis zu 100 Stellungen einzeln.
         options.AddPolicy("position-evaluation-lookup", ctx =>
             RookHub.Api.Services.RateLimitPartitions.PositionEvaluationLookup(ctx, permitScale));
+        // Fehlergefahr einer Stellung: je KONTO, jede Anfrage belegt Maia, die alle Konten teilen.
+        options.AddPolicy("position-character", ctx => RookHub.Api.Services.RateLimitPartitions.PositionCharacter(ctx, permitScale));
         options.AddPolicy("user-social", ctx => RookHub.Api.Services.RateLimitPartitions.UserSocial(ctx, permitScale));
     }
 }

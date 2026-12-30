@@ -25,7 +25,7 @@ public static class UiPrefKeys
         "rookhub_rep_train_review_engine", "rookhub_deviation_threshold", "rookhub_game_arrow", "rookhub_game_badges",
         "rookhub_game_engine_view", "rookhub_game_lines", "rookhub_analysis_compare", "rookhub_analysis_depth", "rookhub_analysis_nodes",
         "rookhub_analysis_lines", "rookhub_analysis_maia_elo", "rookhub_analysis_maia_evalbar",
-        "rookhub_analysis_maia_warn", "rh.ebooks.solveStyle", "rh.ebooks.autoNext", "rh.repertoire.treeArrows",
+        "rookhub_analysis_maia_warn", "rh.ebooks.solveStyle", "rh.ebooks.autoNext", "rh.repertoire.treeArrows", "rh.repertoire.treeEngine",
         // Turnierseite
         "rookhub_live_eval", "rh.turnier.historyView",
         // LeagueHub / Spielerkarte

@@ -1,8 +1,9 @@
 import { computed, signal } from '@angular/core';
 import { ExternalEngineInfo, ExternalEngineService } from '../analysis/external-engine.service';
-import { ANALYSIS_DEPTH_KEY, ANALYSIS_PROVIDER_KEY } from '../analysis/analysis-settings';
+import { ANALYSIS_PROVIDER_KEY } from '../analysis/analysis-settings';
 import { LiveEngineSession, LiveMove } from './live-engine-session';
 import { MistakesSession } from './mistakes-session';
+import { storedEngineDepth, useStoredEngine } from './stored-engine';
 
 /** Was die Engine-Steuerung von der Partieseite braucht. */
 export interface GameEngineHost {
@@ -219,33 +220,12 @@ export class GameEngineController {
   /** Beim Verlassen der Seite: beide Sitzungen beenden. */
   destroy(): void { this.stopLive(); this.stopTrainingAnalysis(); }
 
-  /** Dieselbe Tiefe wie am Analysebrett (dort gewählt und gemerkt), sonst 22. */
-  storedDepth(): number {
-    try {
-      const d = parseInt(localStorage.getItem(ANALYSIS_DEPTH_KEY) || '', 10);
-      return d >= 6 && d <= 50 ? d : 22;
-    } catch { return 22; }
-  }
+  storedDepth(): number { return storedEngineDepth(); }
 
-  /**
-   * Hat man am Analysebrett eine externe Engine gewählt (Lichess-Anbindung, z. B. die eigene Cloud-Engine), rechnet
-   * auch hier sie — sonst Stockfish im Browser. Hintergrund-Engines bleiben außen vor (sie gehören den Aufträgen).
-   */
+  /** Die am Analysebrett gewählte externe Engine, solange die Session noch läuft: die Live-Engine ODER die „Analysieren"-Leiste
+   *  des Fehler-Trainings (dort ist live() immer null, trainMistakes beendet sie — F4-008). */
   private useStoredRemoteEngine(session: LiveEngineSession): void {
     if (!this.host.loggedIn()) return;
-    let stored: string | null = null;
-    try { stored = localStorage.getItem(ANALYSIS_PROVIDER_KEY); } catch { /* kein Speicher → Browser */ }
-    if (!stored || stored === 'wasm') return;
-    this.externalEngines.listEngines().subscribe({
-      next: r => {
-        const background = r.backgroundEngineIds ?? [];
-        const info = r.engines.find(e => e.id === stored && !background.includes(e.id));
-        // Nur, solange die Session noch läuft: die Live-Engine ODER die „Analysieren"-Leiste des Fehler-Trainings
-        // (dort ist live() immer null, trainMistakes beendet sie — F4-008).
-        const active = this.live() === session || this.trainingAnalysis()?.session === session;
-        if (info && active) session.useRemote(info, (id, work) => this.externalEngines.analyse(id, work));
-      },
-      error: () => { /* bleibt beim Browser */ },
-    });
+    useStoredEngine(session, this.externalEngines, () => this.live() === session || this.trainingAnalysis()?.session === session);
   }
 }

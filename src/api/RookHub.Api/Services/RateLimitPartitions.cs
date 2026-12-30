@@ -158,6 +158,16 @@ public static class RateLimitPartitions
     public static RateLimitPartition<string> PositionEvaluationLookup(HttpContext ctx, int scale) =>
         FixedWindow(UserOrIp(ctx), PositionEvaluationLookupPermitPerMinute * scale);
 
+    /// <summary>Policy-Name der Fehlergefahr einer Stellung (<c>POST /api/position-character</c> und <c>…/line</c>).</summary>
+    public const string PositionCharacterPolicy = "position-character";
+    /// <summary>Anfragen je Konto und Minute (beide Endpunkte teilen EIN Fenster). Jede wartet auf Maia (65–90 ms, beim Vergleich bis zu
+    /// zehnmal), und Maia rechnet für alle Konten nacheinander, auch für die Fehler-Erklärungen. Der Gesamtbaum fragt je Stellung
+    /// höchstens zweimal und erst ab Tiefe 14.</summary>
+    public const int PositionCharacterPermitPerMinute = 40;
+
+    public static RateLimitPartition<string> PositionCharacter(HttpContext ctx, int scale) =>
+        FixedWindow(UserOrIp(ctx), PositionCharacterPermitPerMinute * scale);
+
     /// <summary>Policy-Name der sozialen Glocken-Auslöser: Freundschaftsanfrage und Challenge
     /// (<c>POST /api/friends/request/{userId}</c>, <c>POST /api/challenges</c>).</summary>
     public const string UserSocialPolicy = "user-social";

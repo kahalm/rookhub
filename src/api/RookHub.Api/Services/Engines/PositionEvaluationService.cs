@@ -11,8 +11,9 @@ namespace RookHub.Api.Services.Engines;
 /// <summary>
 /// Bewertungen für die Züge des Gesamtbaums, immer aus Sicht von Weiß.
 ///
-/// <para>Zuerst zählt eine fertige Partie-Analyse, dann der Wert, den der Browser dieses Kontos früher gerechnet hat. Was fehlt,
-/// rechnet der Browser und meldet es hierher. Kein Abruf bei fremden Diensten.</para>
+/// <para>Zuerst zählt eine fertige Partie-Analyse, dann der Wert aus dem Lichess-Download (für alle Konten eingespielt, siehe
+/// <c>tools/lichess-evals</c>), dann der Wert, den der Browser dieses Kontos früher gerechnet hat. Was fehlt, rechnet der Browser und
+/// meldet es hierher. Kein Abruf bei fremden Diensten.</para>
 /// </summary>
 public partial class PositionEvaluationService(AppDbContext db)
 {
@@ -37,8 +38,10 @@ public partial class PositionEvaluationService(AppDbContext db)
         if (fens.Count > MaxFens || !fens.All(IsFen)) throw new ArgumentException("Invalid positions.");
 
         var hashes = fens.Select(RepertoirePositionIndexer.HashFen).Distinct().ToList();
-        var own = await db.PositionEvaluations.AsNoTracking()
-            .Where(e => e.UserId == userId && hashes.Contains(e.KeyHash)).ToDictionaryAsync(e => e.KeyHash, ct);
+        // Ohne Konto schützt der eindeutige Index nicht vor doppelten Zeilen (NULL ist nie gleich NULL): je Stellung zählt die tiefste.
+        var stored = (await db.PositionEvaluations.AsNoTracking()
+                .Where(e => (e.UserId == userId || e.UserId == null) && hashes.Contains(e.KeyHash)).ToListAsync(ct))
+            .GroupBy(e => e.KeyHash).ToDictionary(g => g.Key, g => g.OrderBy(e => e.UserId is not null).ThenByDescending(e => e.Depth).First());
 
         var result = new List<PositionEvaluationDto>();
         foreach (var fen in fens.Distinct())
@@ -48,8 +51,12 @@ public partial class PositionEvaluationService(AppDbContext db)
                 if (!FenFields.WhiteToMove(fen)) eval = eval.Negated;
                 result.Add(new PositionEvaluationDto { Fen = fen, Cp = eval.Cp, Mate = eval.MateIn, Depth = depth, Source = "analysis" });
             }
-            else if (own.TryGetValue(RepertoirePositionIndexer.HashFen(fen), out var e))
-                result.Add(new PositionEvaluationDto { Fen = fen, Cp = e.Cp, Mate = e.Mate, Depth = e.Depth, Source = "browser", Engine = e.Engine });
+            else if (stored.TryGetValue(RepertoirePositionIndexer.HashFen(fen), out var e))
+                result.Add(new PositionEvaluationDto
+                {
+                    Fen = fen, Cp = e.Cp, Mate = e.Mate, Depth = e.Depth, Engine = e.Engine,
+                    Source = e.Source == PositionEvaluationSource.Lichess ? "lichess" : "browser",
+                });
         }
         return result;
     }

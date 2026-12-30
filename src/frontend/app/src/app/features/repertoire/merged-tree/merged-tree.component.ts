@@ -39,10 +39,12 @@ import {
   LIST_TIMEOUT_MS, PENDING_POLL_MAX, PENDING_POLL_MS, PositionRepertoiresComponent,
 } from '../position-repertoires.component';
 import { normalizeFen } from '../position-filter.util';
-import { canonSan, readTreeArrowsOn, sameArrows, treeArrows, writeTreeArrowsOn } from '../repertoire-tree-arrows.util';
+import { canonSan, sameArrows, treeArrows } from '../repertoire-tree-arrows.util';
 import { RepertoireTreeComponent, TreeMove } from '../repertoire-tree.component';
 import { moveTrends } from '../move-trend.util';
 import { TreePopularityService } from '../tree-popularity.service';
+import { PositionDifficultyComponent } from '../../analysis/position-difficulty.component';
+import { LiveEnginePanelComponent } from '../../games/live-engine-panel.component';
 import { draftKey, draftOf, knownLength } from './draft.util';
 import { StockfishService } from '../../puzzles/stockfish.service';
 import { MergedTreePrefsService } from './merged-tree-prefs.service';
@@ -51,16 +53,20 @@ import { openMergedTreeSelectDialog } from './merged-tree-select-dialog.componen
 import { openTrainLinesDialog } from './train-lines-dialog.component';
 import { WriteTargetRef, chooseWriteTarget } from './write-target-dialog.component';
 import {
-  DEFAULT_SCOPE, TreeSort, TreeStep, isSelected, missingDatabaseMoves, movesParam, parseColor, pruneScope, readDatabaseMovesOn, readResultsOn, readTreeSort, readTrendOn,
-  replayMoves, requestKey, scopeForSelection, sortByPopularity, writeDatabaseMovesOn, writeResultsOn, writeTreeSort, writeTrendOn, TrainMode, readTrainMode, writeTrainMode,
-  writesColor, displacedMoves, readEvaluationOn, writeEvaluationOn,
+  DEFAULT_SCOPE, TreeStep, isSelected, missingDatabaseMoves, movesParam, parseColor, pruneScope,
+  replayMoves, requestKey, scopeForSelection, sortByPopularity, TrainMode, readTrainMode, writeTrainMode,
+  writesColor, displacedLast, displacedMoves, findMove, isPending, isStart,
 } from './merged-tree.util';
 import { PositionCommentsComponent } from './position-comments.component';
 import { TreeBottomBarComponent, TreeTab } from './tree-bottom-bar.component';
 import { moveMarks } from './move-mark.util';
+import { MoveNotesService, noteSigns } from './move-notes.service';
 import { PositionNotesService } from './position-notes.service';
+import { TreeDisplayService } from './tree-display.service';
+import { TreeEngineService } from './tree-engine.service';
 import { TreeEvaluationService } from './tree-evaluation.service';
 import { TREE_NARROW, TreeFrameBarDirective, useTreeFrame } from './tree-frame';
+import { TreeListBarComponent } from './tree-list-bar.component';
 import { TreeMoveRowComponent } from './tree-move-row.component';
 import { TreeOptionsComponent } from './tree-options.component';
 import { TreeGameReplayComponent } from './tree-game-replay.component';
@@ -96,10 +102,10 @@ type View = 'loading' | 'error' | 'noRepertoires' | 'noneSelected' | 'noLines' |
   imports: [
     RouterLink, MatButtonModule, MatButtonToggleModule, MatIconModule, MatMenuModule, MatTooltipModule, TranslatePipe, HelpHintComponent, IconLabelDirective,
     LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, RepertoireTreeComponent, PositionRepertoiresComponent, PositionCommentsComponent,
-    NgTemplateOutlet, TreeBottomBarComponent, TreeFrameBarDirective, TreeMoveRowComponent, TreeOptionsComponent, TreePlayerRowComponent,
-    TreePlayerGamesComponent, TreeGameReplayComponent,
+    NgTemplateOutlet, TreeBottomBarComponent, TreeFrameBarDirective, TreeListBarComponent, TreeMoveRowComponent, TreeOptionsComponent, TreePlayerRowComponent,
+    TreePlayerGamesComponent, TreeGameReplayComponent, PositionDifficultyComponent, LiveEnginePanelComponent,
   ],
-  providers: [TreePopularityService, MergedTreePrefsService, OwnLineRemovalService, TreePlayerGamesService, TreeEvaluationService, StockfishService, PositionNotesService],
+  providers: [TreePopularityService, MergedTreePrefsService, OwnLineRemovalService, TreePlayerGamesService, TreeEvaluationService, TreeEngineService, TreeDisplayService, StockfishService, PositionNotesService, MoveNotesService],
   templateUrl: './merged-tree.component.html',
   styleUrls: ['./merged-tree.component.scss'],
   host: { '[class.frame]': 'mobile()' },
@@ -121,7 +127,9 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   readonly popularity = inject(TreePopularityService);
   readonly playerGames = inject(TreePlayerGamesService);
   private readonly evaluation = inject(TreeEvaluationService);
+  readonly engine = inject(TreeEngineService);
   private readonly notes = inject(PositionNotesService);
+  readonly moveNotes = inject(MoveNotesService);
   private readonly explorer = inject(RepertoireExplorerService);
   private readonly auth = inject(AuthService);
   private readonly sources = toSignal(this.explorer.sources(), { initialValue: null });
@@ -139,13 +147,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   readonly repertoires = signal<readonly MergedTreeRepertoire[]>([]);
   readonly loading = signal(false);
   readonly error = signal<unknown>(null);
-  readonly arrowsOn = signal(readTreeArrowsOn());
-  /** Auch Züge aus der Zugstatistik zeigen, die in keinem gewählten Repertoire stehen. */
-  readonly databaseMovesOn = signal(readDatabaseMovesOn());
-  readonly resultsOn = signal(readResultsOn());
-  readonly trendOn = signal(readTrendOn());
-  readonly evaluationOn = signal(readEvaluationOn());
-  readonly sort = signal<TreeSort>(readTreeSort());
+  readonly display = inject(TreeDisplayService);
   readonly boardFullscreen = signal(false);
 
   // ─── Entwurf und Schreibziel ───
@@ -172,6 +174,11 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   readonly savedWaiting = computed(() => {
     const sans = this.steps().map(s => s.san);
     return !this.draft() && this.awaitingIndex().some(s => sans.length > s.known && this.covers(s, sans));
+  });
+  /** Notiz am letzten Zug des Entwurfs, für die Anzeige. */
+  readonly draftNote = computed((): string | null => {
+    const draft = this.draft(), note = draft && this.moveNotes.draftNote(this.scope()!.color, draft.moves);
+    return note ? [note.sign, note.evaluation, note.comment].filter(Boolean).join(' ') : null;
   });
   private choosingTarget = false;
 
@@ -202,8 +209,18 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   });
   readonly crumbs = computed(() => {
     const known = this.draft()?.knownUntil ?? Infinity;
-    return this.steps().map((s, i) => ({ san: s.san, depth: i + 1, draft: i >= known }));
+    const scope = this.scope(), steps = this.steps(), sans = steps.map(s => s.san);
+    this.answer();   // mit ihr füllt sich `cache`, der selbst nicht beobachtbar ist
+    return sans.map((san, i) => ({ san, depth: i + 1, draft: i >= known, sign: scope ? this.signsAt(scope, steps, i, i >= known) : '' }));
   });
+
+  /** Zeichen am Zug `i` des Zugpfads: dieselben wie in der Liste davor, auch keine, wenn die Repertoires verschieden urteilen. */
+  private signsAt(scope: RepertoireScope, steps: readonly TreeStep[], i: number, draft: boolean): string {
+    const path = steps.slice(0, i + 1).map(s => s.san);
+    if (draft) return noteSigns(this.moveNotes.draftNote(scope.color, path));
+    const listed = moveMarks(this.cache.get(requestKey(steps[i - 1]?.fen ?? START_FEN, scope))).get(canonSan(steps[i].san));
+    return noteSigns(listed ?? this.moveNotes.savedNote(scope.color, path));
+  }
 
   readonly moves = computed((): TreeMove[] => {
     const a = this.answer();
@@ -228,7 +245,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
 
   /** Trend je Zug, nur zur gezeigten Statistik. */
   readonly trends = computed(() => {
-    const recent = this.trendOn() ? this.popularity.recent() : null, shown = this.shownPopularity();
+    const recent = this.display.trendOn() ? this.popularity.recent() : null, shown = this.shownPopularity();
     return moveTrends(shown, recent && recent.of === shown ? recent.position : null);
   });
 
@@ -237,11 +254,11 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   readonly shownMoves = computed((): readonly TreeMove[] => {
     const popularity = this.shownPopularity();
     const all = [...displacedLast(this.moves()), ...this.databaseMoves()];
-    return this.sort() === 'popularity' ? displacedLast(sortByPopularity(all, popularity)) : all;
+    return this.display.sort() === 'popularity' ? displacedLast(sortByPopularity(all, popularity)) : all;
   });
 
   /** Bewertung je Zug der Liste; `null` = ausgeschaltet. */
-  readonly evaluations = computed(() => (this.evaluationOn() ? this.evaluation.evaluations() : null));
+  readonly evaluations = computed(() => (this.display.evaluationOn() ? this.evaluation.evaluations() : null));
 
   /** Zeichen aus den Repertoires je Zug der Liste („Qc2!“). */
   readonly marks = computed(() => moveMarks(this.answer()?.result));
@@ -249,7 +266,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   private readonly databaseMoves = computed((): TreeMove[] => {
     const settings = this.popularity.settings();
     // Ohne Auswahl fehlte jeder Zug — dann sagt der Leersatz, was zu tun ist.
-    if (!this.databaseMovesOn() || !settings || this.error() !== null || this.selectedIds().size === 0) return [];
+    if (!this.display.databaseMovesOn() || !settings || this.error() !== null || this.selectedIds().size === 0) return [];
     return missingDatabaseMoves(this.moves(), this.shownPopularity(), settings.thresholdPercent)
       .map(san => ({ san, count: 0, databaseOnly: true }));
   });
@@ -347,8 +364,11 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
       .map(part => part.map(i => String(this.translate.instant(i.key, i.params)).replace(/ /g, '\u00a0')).join(', ')).join(' · ');
   });
 
-  readonly arrows = computed(() => {
-    if (this.stale() || !(this.arrowsOn() || this.boardFullscreen())) return [];
+  /** Züge des Baums und darüber der beste Zug der Engine-Ansicht. */
+  readonly arrows = computed(() => [...this.treeMoveArrows(), ...(this.engine.session()?.arrows() ?? [])], { equal: sameArrows });
+
+  private readonly treeMoveArrows = computed(() => {
+    if (this.stale() || !(this.display.arrowsOn() || this.boardFullscreen())) return [];
     const { result, color, fen } = this.answer()!;
     const displaced = new Set(displacedMoves(result.moves, color, fen));   // Pfeile zeigen nur, was man selbst spielt
     const moves = result.moves.filter(m => !displaced.has(m))
@@ -394,10 +414,13 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     return isStart(a.fen) ? 'noLines' : r.known ? 'end' : 'unknown';
   });
 
-  /** Die Grundstellung steht für normale Linien nicht im Index — dort gäbe die Liste eine falsche Auskunft. */
+  readonly atStart = computed(() => isStart(this.fen()));
   /** Auch in der Grundstellung: dort steht, was vor dem ersten Zug geschrieben ist. */
   readonly canShowComments = computed(() => this.scope() !== null && !this.draft() && (!this.savedWaiting() || this.pollEnded()) && this.selectedIds().size > 0);
-  readonly canShowLines = computed(() => this.canShowComments() && !isStart(this.fen()));
+  /** Die Grundstellung steht für normale Linien nicht im Index: dort gäbe die Liste eine falsche Auskunft. */
+  readonly canShowLines = computed(() => this.canShowComments() && !this.atStart());
+  /** Breit: die Fußzeile des Kommentarkastens steht auch, wenn die Kommentare ausgeblendet sind. */
+  readonly moveActions = computed(() => this.draft() !== null || this.savedWaiting() || this.canRemove());
 
   // ─── Handy ───
 
@@ -421,7 +444,8 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   }
 
   constructor() {
-    this.popularity.setTrend(this.trendOn());
+    effect(() => { const on = this.display.trendOn(); untracked(() => this.popularity.setTrend(on)); });
+    effect(() => { if (!this.display.evaluationOn()) untracked(() => this.evaluation.release()); });
     useTreeFrame(this.mobile);
     // Anderer Reiter oder andere Stellung: der Inhaltsbereich beginnt wieder oben.
     afterRenderEffect(() => {
@@ -451,9 +475,27 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
       if (this.gamesShown() && this.playerGames.gameMissing()) untracked(() => this.playerGames.findGame());
     });
     effect(() => {
-      const show = this.evaluationOn() && !this.stale() && !this.gamesShown();
+      const on = this.display.engineOn(), fen = this.fen();
+      const visible = (this.shownTab() === 'moves' || this.boardFullscreen()) && !this.openGame();
+      untracked(() => {
+        // Es rechnet immer nur eine Engine: erst die eine anhalten, dann die andere starten.
+        if (on) this.evaluation.setPaused(true);
+        if (on) this.engine.show(fen, visible); else this.engine.release();
+        if (!on) this.evaluation.setPaused(false);
+      });
+    });
+    effect(() => {
+      const show = this.display.evaluationOn() && !this.stale() && !this.gamesShown();
       const fen = show ? this.answer()!.fen : '', sans = show ? this.shownMoves().map(m => m.san) : [];
       untracked(() => this.evaluation.show(fen, sans));
+    });
+    // Zeichen an eigenen Zügen des Zugpfads: über einen Link geöffnet, sind die Listen davor noch nicht geladen.
+    effect(() => {
+      const target = this.writeTarget(), color = this.scope()?.color;
+      if (!target || !color || this.stale() || !this.lastMoveInTree()?.ownFile) return;
+      const scope = this.scope()!, steps = this.steps(), sans = steps.map(s => s.san);
+      if (steps.every((_, i) => this.cache.has(requestKey(steps[i - 1]?.fen ?? START_FEN, scope)))) return;   // die Listen kennen die Zeichen schon
+      untracked(() => this.moveNotes.loadSaved(target.id, color, sans));
     });
     let wasOpen = false;
     afterRenderEffect(() => {
@@ -534,15 +576,37 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     this.navigate(path);
   }
 
+  /** Züge einer Engine-Linie: der Baum geht bis zum angeklickten. Was er davon nicht kennt, wird Entwurf (`settle` sieht nach). */
+  playLine(sans: readonly string[]): void {
+    if (this.stale() || sans.length === 0 || this.target.length !== this.steps().length) return;
+    if (sans.length === 1) { this.playOrRefuse(sans[0]); return; }
+    const color = this.scope()!.color, known = findMove(this.answer()!.result, sans[0]) !== undefined;
+    if (!known && !this.canDraft()) { this.refuse(sans[0]); return; }
+    this.tab.set('moves');
+    const path = [...this.target, ...sans];
+    for (let n = this.target.length + (known ? 2 : 1); n <= path.length; n++) {
+      const part = path.slice(0, n);
+      if (!this.awaitingIndex().some(s => this.covers(s, part))) this.mark(draftKey(color, part));
+    }
+    this.navigate(path);
+  }
+
   onBoardMove(move: UserBoardMove): void {
     if (this.stale()) { this.board()?.resync(); return; }
     const uci = move.from + move.to + (move.promotion ?? '');
     const known = this.answer()!.result.moves.find(m => m.uci === uci);
-    const san = known?.san ?? this.databaseMoves().find(m => canonSan(m.san) === canonSan(move.san))?.san;
-    if (san || this.canDraft()) { this.play(san ?? move.san); return; }
-    // Unbekannte Stellung allein aus der Adresse: wo sie den Baum verlassen hat, ist offen — kein Entwurf.
+    this.playOrRefuse(known?.san ?? move.san);
+  }
+
+  private playOrRefuse(move: string): void {
+    const known = findMove(this.answer()!.result, move) ?? this.databaseMoves().find(m => canonSan(m.san) === canonSan(move));
+    if (known || this.canDraft()) this.play(known?.san ?? move); else this.refuse(move);
+  }
+
+  /** Unbekannte Stellung allein aus der Adresse: wo sie den Baum verlassen hat, ist offen — kein Entwurf. */
+  private refuse(san: string): void {
     this.board()?.resync();
-    this.snackbar.quick(this.translate.instant('repertoire.mergedTree.notHere', { san: localizeSan(move.san, this.translate.currentLang(), spokenNotation()) }));
+    this.snackbar.quick(this.translate.instant('repertoire.mergedTree.notHere', { san: localizeSan(san, this.translate.currentLang(), spokenNotation()) }));
   }
 
   /** Neue Züge zählen ab einer bekannten Stellung oder als Fortsetzung eigener neuer Züge. Solange Repertoires fehlen, ist
@@ -562,6 +626,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     if (!draft || !scope || this.saving()) return;
     const first = draftKey(scope.color, draft.moves.slice(0, draft.knownUntil + 1));
     this.unknown.update(set => new Set([...set].filter(k => k !== first && !k.startsWith(first + ','))));
+    this.moveNotes.forget([first], true);
     this.navigate(draft.moves.slice(0, draft.knownUntil));
   }
 
@@ -604,14 +669,17 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   private save(target: WriteTargetRef, color: TrainColor, moves: readonly string[], known: number): void {
     const line: SavedLine = { id: target.id, name: target.name, color, sans: moves, known };
     this.saving.set(line);
-    this.api.saveOwnLine(target.id, { moves, color })
+    const notes = this.moveNotes.forSave(color, moves);
+    this.api.saveOwnLine(target.id, { moves, color, ...(notes && { notes }) })
       .pipe(finalize(() => this.saving.set(null)))
       .subscribe({
         next: ({ result }) => {
           const key = result === 'unchanged' ? 'repertoire.mergedTree.alreadyThere' : 'repertoire.mergedTree.saved';
           this.snackbar.quick(this.translate.instant(key, { name: target.name }));
           this.awaitingIndex.update(list => [...list, line]);
-          this.forget(moves.map((_, i) => draftKey(color, moves.slice(0, i + 1))));
+          const keys = moves.map((_, i) => draftKey(color, moves.slice(0, i + 1)));
+          this.forget(keys);
+          this.moveNotes.forget(keys);
           this.changed();
         },
         error: err => {
@@ -625,14 +693,26 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   removeLastMove(): void {
     const target = this.writeTarget(), color = this.scope()?.color, moves = this.target;
     if (!target || !color || !this.canRemove() || moves.length !== this.steps().length) return;
-    const path = movesParam(moves);
-    const stillThere = () => !this.destroyed && this.scope()?.color === color && this.writeTarget()?.id === target.id
-      && movesParam(this.target) === path;
+    const stillThere = this.stillAt(moves);
     this.removal.remove({ targetId: target.id, name: target.name, color, moves }, stillThere, what => {
       const back = what === 'removed' && stillThere();
       this.changed();
       if (back) this.navigate(moves.slice(0, -1));
     });
+  }
+
+  /** Steht die Seite noch an dieser Stellung, mit derselben Farbe und demselben Schreibziel? */
+  private stillAt(moves: readonly string[]): () => boolean {
+    const path = movesParam(moves), color = this.scope()?.color, target = this.writeTarget()?.id;
+    return () => !this.destroyed && this.scope()?.color === color && this.writeTarget()?.id === target && movesParam(this.target) === path;
+  }
+
+  /** „Zeichen und Kommentar“ am letzten Zug: am Entwurf für später, an einem eigenen gespeicherten Zug sofort. */
+  editNote(): void {
+    const draft = this.draft(), color = this.scope()?.color, target = this.writeTarget(), moves = this.target;
+    if (!color || moves.length !== this.steps().length) return;
+    if (draft) { if (!this.saving()) this.moveNotes.editDraft(color, draft.moves); return; }
+    if (target && this.canRemove()) this.moveNotes.editSaved(target.id, color, moves, this.stillAt(moves), () => this.changed());
   }
 
   /** Farben mit ungespeicherten Zügen auf dem Zugpfad. */
@@ -676,33 +756,6 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     this.back();
   }
 
-  toggleArrows(): void {
-    this.arrowsOn.update(on => !on);
-    writeTreeArrowsOn(this.arrowsOn());
-  }
-
-  toggleDatabaseMoves(): void {
-    this.databaseMovesOn.update(on => !on);
-    writeDatabaseMovesOn(this.databaseMovesOn());
-  }
-
-  toggleResults(): void {
-    this.resultsOn.update(on => !on);
-    writeResultsOn(this.resultsOn());
-  }
-
-  toggleTrend(): void {
-    this.trendOn.update(on => !on);
-    writeTrendOn(this.trendOn());
-    this.popularity.setTrend(this.trendOn());
-  }
-
-  toggleEvaluation(): void {
-    this.evaluationOn.update(on => !on);
-    writeEvaluationOn(this.evaluationOn());
-    if (!this.evaluationOn()) this.evaluation.release();
-  }
-
   /** ⚙: dieselbe Auswahl wie Lochfinder, Trainer und Analysebrett (je Gerät). */
   chooseStatistics(): void {
     this.explorer.effectiveSettings().pipe(
@@ -713,11 +766,6 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
       saveExplorerSettings(next);
       this.loadPopularity();
     });
-  }
-
-  setSort(sort: TreeSort): void {
-    this.sort.set(sort);
-    writeTreeSort(sort);
   }
 
   setColor(color: TrainColor): void {
@@ -785,6 +833,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   reload(): void {
     this.cache.clear();
     this.notes.clear();
+    this.moveNotes.clearSaved();
     this.removal.clear();
     this.scope.update(s => s && { ...s });   // „Linien dieser Stellung“ sucht bei neuem Objekt neu
     this.refresh();
@@ -926,25 +975,13 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
 
   private focusList(): void {
     this.refocusList = false;
-    afterNextRender(() => {
+    // Erst nach dem Zeichnen: focus() stößt über den FocusMonitor selbst ein Zeichnen an (sonst NG0101).
+    afterNextRender(() => queueMicrotask(() => {
       if (document.activeElement !== document.body) return;   // steht noch auf einem Zug, oder jemand hat weitergeklickt
       const host = this.host.nativeElement;
       // Nacheinander: in EINER Abfrage gewänne „Zurück“, es steht im Dokument vor der Liste.
-      (host.querySelector<HTMLElement>('.child-item') ?? host.querySelector<HTMLElement>('.tree-actions .back-btn, .row-back'))
+      (host.querySelector<HTMLElement>('.child-item') ?? host.querySelector<HTMLElement>('.row-back'))
         ?.focus({ preventScroll: true });
-    }, { injector: this.injector });
+    }), { injector: this.injector });
   }
 }
-
-function findMove(result: MergedTreeResult, san: string): MergedTreeMove | undefined {
-  return result.moves.find(m => canonSan(m.san) === canonSan(san));
-}
-
-function isPending(result: MergedTreeResult, id: number): boolean { return result.repertoires.some(r => r.id === id && r.pending); }
-
-/** Verdrängte Züge ans Ende, die Reihenfolge innerhalb beider Gruppen bleibt. */
-function displacedLast(moves: readonly TreeMove[]): readonly TreeMove[] {
-  return [...moves.filter(m => !m.displaced), ...moves.filter(m => m.displaced)];
-}
-
-function isStart(fen: string): boolean { return normalizeFen(fen) === normalizeFen(START_FEN); }

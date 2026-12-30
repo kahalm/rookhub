@@ -52,6 +52,14 @@ describe('TreeEvaluationService', () => {
     expect(save.calls.mostRecent().args[1]).toEqual({ cp: 6, depth: D3, source: 'browser', engine: 'Stockfish 18' });
   });
 
+  it('was aus dem Lichess-Download kommt, rechnet der Browser nicht nach', async () => {
+    lookup.and.callFake(fens => of([{ fen: fens[0], cp: 31, depth: D1, source: 'lichess', engine: 'Stockfish' }]));
+    svc.show(START_FEN, ['e4']);
+    await asked();
+    expect(at('e4')!.source).toBe('lichess');
+    expect(searches.length).toBe(0);
+  });
+
   it('eine neue Stellung bricht ab, die alte kommt aus dem Speicher; nur umsortiert läuft es weiter', async () => {
     svc.show(START_FEN, ['e4', 'd4']);
     await asked();
@@ -135,6 +143,21 @@ describe('TreeEvaluationService', () => {
     expect(searches.at(-1)!.depth).toBe(D2);
     await reply(99, D1 - 4);
     expect(at('e4')!.cp).toBe(20);
+  });
+
+  it('angehalten zählt nur, was schon bekannt ist; danach geht es weiter', async () => {
+    lookup.and.callFake(fens => of([{ fen: fens[0], cp: 31, depth: 70, source: 'lichess' }]));
+    svc.show(START_FEN, ['e4', 'd4']);
+    await asked();
+    svc.setPaused(true);
+    expect(searches[0].signal.aborted).toBeTrue();
+    expect(destroy).toHaveBeenCalled();
+    expect(at('e4')!.cp).toBe(31);
+    expect(svc.evaluations().has('d4')).toBeFalse();
+    svc.setPaused(false);
+    await tick();
+    expect(searches.length).toBe(2);
+    expect(at('d4')).toBeNull();
   });
 
   it('Matt braucht keine Bewertung, Ausschalten gibt den Kern frei', async () => {

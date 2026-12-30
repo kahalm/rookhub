@@ -19,7 +19,7 @@ const ENGINE = 'Stockfish 18';
 interface Child { san: string; fen: string; key: string; }
 
 /**
- * Bewertungen der Züge im Gesamtbaum. Zuerst zählt, was der Server kennt (fertige Partie-Analysen, früher Gerechnetes), den Rest
+ * Bewertungen der Züge im Gesamtbaum. Zuerst zählt, was der Server kennt (fertige Partie-Analysen, Lichess-Download, früher Gerechnetes), den Rest
  * rechnet Stockfish hier im Browser, Zug für Zug, und nur solange die Seite sichtbar ist. Ergebnisse gehen an den Server.
  *
  * Je Komponente eine Instanz, ebenso `StockfishService`: verlässt man die Seite, endet die Rechnung.
@@ -36,6 +36,7 @@ export class TreeEvaluationService implements OnDestroy {
   private shown = '';
   private asked = false;
   private run: AbortController | null = null;
+  private paused = false;
   private readonly onVisibility = () => { if (document.hidden) this.run?.abort(); else this.calculate(); };
 
   /** Je Zug (`canonSan`) die Bewertung, `null` = kommt noch. Fehlt ein Zug, gibt es keine. */
@@ -66,6 +67,14 @@ export class TreeEvaluationService implements OnDestroy {
     });
   }
 
+  /** Die Engine-Ansicht läuft: hier rechnet nichts, es gilt nur, was der Server oder diese Seite schon kennt. */
+  setPaused(on: boolean): void {
+    if (on === this.paused) return;
+    this.paused = on;
+    this.calculate();
+    if (on) this.engine.destroy();
+  }
+
   /** Ausgeschaltet: der Kern gibt seinen Speicher frei. */
   release(): void {
     this.show('', []);
@@ -76,7 +85,7 @@ export class TreeEvaluationService implements OnDestroy {
     const map = new Map<string, PositionEvaluation | null>();
     for (const c of this.children) {
       const value = this.known.get(c.key);
-      if (value || (pending && !this.tried.has(c.key))) map.set(canonSan(c.san), value ?? null);
+      if (value || (pending && !(this.paused && this.asked) && !this.tried.has(c.key))) map.set(canonSan(c.san), value ?? null);
     }
     this.evaluations.set(map);
   }
@@ -84,7 +93,7 @@ export class TreeEvaluationService implements OnDestroy {
   private calculate(): void {
     this.run?.abort();
     this.publish(true);
-    if (!this.asked || document.hidden || this.children.length === 0) return;
+    if (!this.asked || this.paused || document.hidden || this.children.length === 0) return;
     const run = this.run = new AbortController();
     void this.calculateAll(this.children, run.signal);
   }
@@ -93,8 +102,8 @@ export class TreeEvaluationService implements OnDestroy {
     for (const depth of EVALUATION_DEPTHS) {
       for (const c of children) {
         const before = this.known.get(c.key);
-        // Die Partie-Analyse rechnete mit dem großen Netz, der kleine Kern hier verbessert sie nicht.
-        if (before?.source === 'analysis' || (before?.depth ?? 0) >= depth || (this.tried.get(c.key) ?? 0) >= depth) continue;
+        // Partie-Analyse und Lichess rechneten mit dem großen Netz, der kleine Kern hier verbessert sie nicht.
+        if ((before && before.source !== 'browser') || (before?.depth ?? 0) >= depth || (this.tried.get(c.key) ?? 0) >= depth) continue;
         let result: Awaited<ReturnType<StockfishService['evaluate']>>;
         try {
           result = await this.engine.evaluate(c.fen, depth, EVALUATION_TIME_MS, signal);
