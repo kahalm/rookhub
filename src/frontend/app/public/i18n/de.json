@@ -5100,8 +5100,6 @@
       "deleteFailed": "Der Eintrag konnte nicht gelöscht werden."
     },
     "star": {
-      "add": "Stellung mit Stern markieren (*)",
-      "remove": "Stern entfernen (*)",
       "add": "Stellung mit Stern markieren ({{key}})",
       "remove": "Stern entfernen ({{key}})",
       "start": "Start",

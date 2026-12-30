@@ -5100,8 +5100,6 @@
       "deleteFailed": "The entry could not be deleted."
     },
     "star": {
-      "add": "Star this position (*)",
-      "remove": "Remove the star (*)",
       "add": "Star this position ({{key}})",
       "remove": "Remove the star ({{key}})",
       "start": "Start",
