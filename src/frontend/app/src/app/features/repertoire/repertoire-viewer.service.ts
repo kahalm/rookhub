@@ -74,9 +74,14 @@ export class RepertoireViewerService {
     this.loadParsed(parsePgnTextWithSource(pgnText));
   }
 
-  /** Das GANZE Repertoire lesen (0.712.0) — seit 0.810.0 parallel in Web Workern (Rückfall: Portionen im Hauptthread). */
-  async loadPgnAsync(pgnText: string, onProgress?: (done: number, total: number) => void): Promise<void> {
-    this.loadParsed(await parsePgnTextParallel(pgnText, undefined, onProgress));
+  /** Das GANZE Repertoire lesen (0.712.0) — seit 0.810.0 parallel in Web Workern (Rückfall: Portionen im Hauptthread).
+   *  `stillWanted`: am Ende gefragt; bei `false` (inzwischen lädt etwas anderes) bleibt der Stand, Ergebnis `false`. */
+  async loadPgnAsync(pgnText: string, onProgress?: (done: number, total: number) => void,
+    stillWanted: () => boolean = () => true): Promise<boolean> {
+    const parsed = await parsePgnTextParallel(pgnText, undefined, onProgress);
+    if (!stillWanted()) return false;
+    this.loadParsed(parsed);
+    return true;
   }
 
   private loadParsed(parsed: ParsedGameWithSource[]): void {

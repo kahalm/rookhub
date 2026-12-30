@@ -1570,6 +1570,15 @@
       "compare": "Usporedi poteze i odluči",
       "startsLater": "Počinje ovdje: ta pozicija nastaje i iz poteza koji igraš."
     },
+    "offline": {
+      "mode": "Offline način",
+      "listMode": "Samo spremljeni repertoari, bez čekanja na poslužitelj. Rezultati se šalju čim veza to dopusti.",
+      "listFallback": "Poslužitelj nije dostupan. Prikazani su tvoji spremljeni repertoari. Rezultati se šalju čim ponovno budeš na mreži.",
+      "openCopy": "Otvori u offline načinu",
+      "leave": "Isključi offline način",
+      "copyFrom": "Spremljena kopija od {{date}}.",
+      "noServer": "Poslužitelj nije dostupan."
+    },
     "lock": {
       "toggle": "Zaključaj vlastite izmjene",
       "badge": "Vlastite izmjene su zaključane",
@@ -1621,8 +1630,7 @@
       "extensionBadge": "Koriste ga RepCheck proširenje i priprema za igrača",
       "sectionSharedWithMe": "Podijeljeno sa mnom",
       "sectionSharedWithMeHint": "Repertoari koje su drugi članovi podijelili s tobom.",
-      "offlineListHint": "Offline si — prikazani su tvoji preuzeti repertoari; dostupan je samo trening. Rezultati se sinkroniziraju kad ponovno budeš na mreži.",
-      "offlineSaveTooltip": "Spremi repertoar offline (trening bez interneta)",
+      "offlineSaveTooltip": "Spremi repertoar offline (pregled i trening bez interneta)",
       "offlineRemoveTooltip": "Ukloni offline kopiju",
       "offlineSaved": "„{{name}}“ spremljeno offline",
       "offlineRemoved": "„{{name}}“ uklonjeno iz offline pohrane",
@@ -4957,6 +4965,8 @@
       "deleteFailed": "Unos se nije mogao obrisati."
     },
     "star": {
+      "add": "Označi poziciju zvjezdicom (*)",
+      "remove": "Ukloni zvjezdicu (*)",
       "add": "Označi poziciju zvjezdicom ({{key}})",
       "remove": "Ukloni zvjezdicu ({{key}})",
       "start": "Početak",

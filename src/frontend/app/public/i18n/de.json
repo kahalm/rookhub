@@ -1570,6 +1570,15 @@
       "compare": "Züge vergleichen und entscheiden",
       "startsLater": "Beginnt hier: Diese Stellung entsteht auch mit dem Zug, für den du dich entschieden hast."
     },
+    "offline": {
+      "mode": "Offline-Modus",
+      "listMode": "Nur gespeicherte Repertoires, ohne auf den Server zu warten. Ergebnisse werden übertragen, sobald das Netz es zulässt.",
+      "listFallback": "Der Server ist nicht erreichbar. Du siehst deine gespeicherten Repertoires. Ergebnisse werden übertragen, sobald du wieder online bist.",
+      "openCopy": "Im Offline-Modus öffnen",
+      "leave": "Offline-Modus beenden",
+      "copyFrom": "Gespeicherte Kopie vom {{date}}.",
+      "noServer": "Der Server ist nicht erreichbar."
+    },
     "lock": {
       "toggle": "Eigene Änderungen sperren",
       "badge": "Eigene Änderungen gesperrt",
@@ -1621,8 +1630,7 @@
       "extensionBadge": "Wird von der RepCheck-Erweiterung und der Spielervorbereitung genutzt",
       "sectionSharedWithMe": "Mit mir geteilt",
       "sectionSharedWithMeHint": "Repertoires, die andere Mitglieder mit dir geteilt haben.",
-      "offlineListHint": "Du bist offline — angezeigt werden deine heruntergeladenen Repertoires; nur das Training ist verfügbar. Ergebnisse werden synchronisiert, sobald du wieder online bist.",
-      "offlineSaveTooltip": "Repertoire offline speichern (ohne Internet trainieren)",
+      "offlineSaveTooltip": "Repertoire offline speichern (ohne Internet ansehen und trainieren)",
       "offlineRemoveTooltip": "Offline-Kopie entfernen",
       "offlineSaved": "„{{name}}“ offline gespeichert",
       "offlineRemoved": "„{{name}}“ aus dem Offline-Cache entfernt",
@@ -4957,6 +4965,8 @@
       "deleteFailed": "Der Eintrag konnte nicht gelöscht werden."
     },
     "star": {
+      "add": "Stellung mit Stern markieren (*)",
+      "remove": "Stern entfernen (*)",
       "add": "Stellung mit Stern markieren ({{key}})",
       "remove": "Stern entfernen ({{key}})",
       "start": "Start",

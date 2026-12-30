@@ -1280,7 +1280,6 @@
       "extensionBadge": "Används av RepCheck-utökningen och av spelarförberedelsen",
       "sectionSharedWithMe": "Delade med mig",
       "sectionSharedWithMeHint": "Repertoarer som andra medlemmar har delat med dig.",
-      "offlineListHint": "Du är offline — dina nedladdade repertoarer visas; bara träning är tillgänglig. Resultaten synkas när du är online igen.",
       "offlineSaveTooltip": "Spara repertoaren offline (träna utan internet)",
       "offlineRemoveTooltip": "Ta bort offlinekopian",
       "offlineSaved": "”{{name}}” sparad offline",
@@ -3935,6 +3934,8 @@
       "deleteFailed": "Posten kunde inte tas bort."
     },
     "star": {
+      "add": "Stjärnmärk den här ställningen (*)",
+      "remove": "Ta bort stjärnan (*)",
       "add": "Stjärnmärk den här ställningen ({{key}})",
       "remove": "Ta bort stjärnan ({{key}})",
       "start": "Start",

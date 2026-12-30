@@ -31,6 +31,26 @@ export function hasOwnNav(source: string): boolean {
   return START_ICON.test(source.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, ''));
 }
 
+/** Bretter mit Zugleiste ohne Tippzonen (`app-board-tap`), mit dem Grund. */
+const NO_TAP: Readonly<Record<string, string>> = {
+  'src/app/features/ebooks/ebook-board.component.html': 'auf dem Brett wird gezogen',
+  'src/app/features/games/shared-game.component.html': 'das Brett meldet den Tipp selbst (board-tapnav), ein Zug darauf startet die eigene Variante',
+  'src/app/features/games/sheet-workbench/sheet-workbench.component.html': 'auf dem Brett wird gezogen',
+  'src/app/features/games/summary/summary-game-board.component.ts': 'auf dem Brett wird gezogen',
+  'src/app/features/guess/position-filter-dialog.component.ts': 'auf dem Brett wird gezogen',
+  'src/app/features/reconstruct/part-editor.component.ts': 'auf dem Brett wird gezogen',
+  'src/app/features/repertoire/deviations/deviation-trainer.component.html': 'auf dem Brett wird gezogen',
+  'src/app/features/repertoire/repertoire-detail.component.ts': 'noch nicht umgestellt',
+  'src/app/features/repertoire/repertoire-trainer.component.html': 'auf dem Brett wird gezogen',
+  'src/app/features/training-videos/training-lesson.component.ts': 'keine Zugleiste: das Symbol gehört zum Video',
+};
+
+/** Ein Brett mit Zugleiste, aber ohne Tippzonen? */
+export function lacksTap(source: string): boolean {
+  const code = source.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
+  return /<app-(chess|puzzle)-board\b/.test(code) && (/<app-move-nav\b/.test(code) || hasOwnNav(code)) && !/<app-board-tap\b/.test(code);
+}
+
 describe('Unter jedem Brett dieselbe Zugleiste (oder begründet eine eigene)', () => {
   it('erkennt eine eigene Leiste, Kommentare zählen nicht', () => {
     expect(hasOwnNav('<button><mat-icon>first_page</mat-icon></button>')).toBeTrue();
@@ -41,18 +61,29 @@ describe('Unter jedem Brett dieselbe Zugleiste (oder begründet eine eigene)', (
     expect(hasOwnNav('/** ⏮: an den Anfang */ <!-- ⏮ --><app-move-nav />')).toBeFalse();
   });
 
+  it('erkennt ein Brett mit Zugleiste ohne Tippzonen', () => {
+    expect(lacksTap('<app-chess-board /><app-move-nav />')).toBeTrue();
+    expect(lacksTap('<app-puzzle-board /><mat-icon>first_page</mat-icon><!-- <app-board-tap /> -->')).toBeTrue();
+    expect(lacksTap('<app-chess-board /><app-board-tap /><app-move-nav />')).toBeFalse();
+    expect(lacksTap('<app-chess-board />')).toBeFalse();
+  });
+
   it('keine eigene Leiste ohne Eintrag, kein überholter Eintrag', async () => {
     const files = (globalThis as Served).__karma__?.files ?? {};
     const urls = Object.keys(files).filter(u => /^\/base\/src[\w-]*\/.+\.(ts|html)$/.test(u) && !u.endsWith('.spec.ts')
       && !u.includes('/environments/changelog'));
     expect(urls.length).withContext('Quelltexte nicht ausgeliefert — files in karma.conf.js?').toBeGreaterThan(500);
-    const own: string[] = [];
+    const own: string[] = [], noTap: string[] = [];
     await Promise.all(urls.map(async url => {
       const res = await fetch(url);
       if (!res.ok) throw new Error(url + ': HTTP ' + res.status);
-      if (hasOwnNav(await res.text())) own.push(url.slice('/base/'.length));
+      const source = await res.text(), file = url.slice('/base/'.length);
+      if (hasOwnNav(source)) own.push(file);
+      if (lacksTap(source)) noTap.push(file);
     }));
     expect(own.filter(f => !OWN[f])).withContext('app-move-nav benutzen oder mit Begründung in OWN eintragen').toEqual([]);
     expect(Object.keys(OWN).filter(f => !own.includes(f))).withContext('hat keine eigene Leiste mehr').toEqual([]);
+    expect(noTap.filter(f => !NO_TAP[f])).withContext('app-board-tap über das Brett legen oder mit Begründung in NO_TAP eintragen').toEqual([]);
+    expect(Object.keys(NO_TAP).filter(f => !noTap.includes(f))).withContext('hat Tippzonen oder keine Zugleiste mehr').toEqual([]);
   }, 60_000);
 });

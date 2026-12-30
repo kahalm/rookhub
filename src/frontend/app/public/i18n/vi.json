@@ -1280,7 +1280,6 @@
       "extensionBadge": "Được tiện ích RepCheck và phần chuẩn bị kỳ thủ sử dụng",
       "sectionSharedWithMe": "Được chia sẻ với tôi",
       "sectionSharedWithMeHint": "Repertoire mà các thành viên khác đã chia sẻ với bạn.",
-      "offlineListHint": "Bạn đang ngoại tuyến — đang hiện các repertoire đã tải; chỉ có thể luyện tập. Kết quả sẽ đồng bộ khi bạn trực tuyến trở lại.",
       "offlineSaveTooltip": "Lưu repertoire ngoại tuyến (luyện không cần internet)",
       "offlineRemoveTooltip": "Xóa bản ngoại tuyến",
       "offlineSaved": "Đã lưu “{{name}}” ngoại tuyến",
@@ -3935,6 +3934,8 @@
       "deleteFailed": "Không thể xóa mục này."
     },
     "star": {
+      "add": "Gắn sao thế cờ này (*)",
+      "remove": "Bỏ sao (*)",
       "add": "Gắn sao thế cờ này ({{key}})",
       "remove": "Bỏ sao ({{key}})",
       "start": "Đầu",

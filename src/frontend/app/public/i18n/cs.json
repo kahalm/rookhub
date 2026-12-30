@@ -1280,7 +1280,6 @@
       "extensionBadge": "Používá rozšíření RepCheck a příprava na soupeře",
       "sectionSharedWithMe": "Sdílené se mnou",
       "sectionSharedWithMeHint": "Repertoáry, které s vámi sdíleli jiní členové.",
-      "offlineListHint": "Jste offline — zobrazeny stažené repertoáry; k dispozici je jen trénink. Výsledky se synchronizují po opětovném připojení.",
       "offlineSaveTooltip": "Uložit repertoár offline (trénink bez internetu)",
       "offlineRemoveTooltip": "Odebrat offline kopii",
       "offlineSaved": "„{{name}}“ uložen offline",
@@ -3935,6 +3934,8 @@
       "deleteFailed": "Záznam se nepodařilo smazat."
     },
     "star": {
+      "add": "Označit tuto pozici hvězdičkou (*)",
+      "remove": "Odebrat hvězdičku (*)",
       "add": "Označit tuto pozici hvězdičkou ({{key}})",
       "remove": "Odebrat hvězdičku ({{key}})",
       "start": "Začátek",

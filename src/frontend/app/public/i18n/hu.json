@@ -1131,6 +1131,15 @@
       "compare": "Lépések összehasonlítása és döntés",
       "startsLater": "Itt kezdődik: ez az állás abból a lépésből is létrejön, amelyik mellett döntöttél."
     },
+    "offline": {
+      "mode": "Offline mód",
+      "listMode": "Csak a mentett repertoárok, a szerverre várás nélkül. Az eredményeket elküldjük, amint a kapcsolat engedi.",
+      "listFallback": "A szerver nem érhető el. A mentett repertoárjaidat látod. Az eredményeket elküldjük, amint újra online vagy.",
+      "openCopy": "Megnyitás offline módban",
+      "leave": "Offline mód kikapcsolása",
+      "copyFrom": "Mentett másolat, {{date}}.",
+      "noServer": "A szerver nem érhető el."
+    },
     "lock": {
       "toggle": "Saját módosítások zárolása",
       "badge": "A saját módosítások zárolva",
@@ -1175,8 +1184,7 @@
       "extensionBadge": "A RepCheck bővítmény és a játékos-felkészülés használja",
       "sectionSharedWithMe": "Velem megosztva",
       "sectionSharedWithMeHint": "Repertoárok, amelyeket más tagok megosztottak veled.",
-      "offlineListHint": "Offline vagy — a letöltött repertoárjaid látszanak; csak az edzés érhető el. Az eredmények szinkronizálódnak, amint újra online vagy.",
-      "offlineSaveTooltip": "Repertoár mentése offline (edzés internet nélkül)",
+      "offlineSaveTooltip": "Repertoár mentése offline (megtekintés és edzés internet nélkül)",
       "offlineRemoveTooltip": "Offline másolat eltávolítása",
       "offlineSaved": "A „{{name}}” offline mentve",
       "offlineRemoved": "A „{{name}}” eltávolítva az offline tárból",
@@ -3699,6 +3707,8 @@
       "deleteFailed": "A bejegyzést nem sikerült törölni."
     },
     "star": {
+      "add": "Állás megjelölése csillaggal (*)",
+      "remove": "Csillag eltávolítása (*)",
       "add": "Állás megjelölése csillaggal ({{key}})",
       "remove": "Csillag eltávolítása ({{key}})",
       "start": "Kezdet",

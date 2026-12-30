@@ -486,7 +486,7 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
     `src/app/testing/tile-hit.ts` (`elementFromPoint` an Ecken, Raster und Textstellen; jedes Nebenelement trifft sich
     selbst); Wache für die Verwendung in `testing/tile-hit.spec.ts`.
   - **Verwendet:** RookHub — Dashboard-Kacheln, Kurs-Zeilen der angepinnten Kurse und Woodpecker-Kachel (8.1),
-    Repertoire-Karten („Öffnen“; offline „Trainieren“), Kurskarten (Titel-Link → Detailseite; der aufgeklappte
+    Repertoire-Karten („Öffnen“), Kurskarten (Titel-Link → Detailseite; der aufgeklappte
     Kapitelblock liegt über der Fläche), E-Book-Regal (Titel; nicht bei Mehrfachauswahl), Trainerstunden (Karte und
     Trefferzeile → „Ansehen“), Wochenpost („Spielen“; nicht im Bearbeiten-Formular, die aufgeklappte Bestenliste liegt
     darüber), Punktepartie-Durchläufe, Partie-Analysen und Rekonstruktionen (Titel-Link), Favoriten („Nochmal lösen“),
@@ -961,6 +961,7 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   Ende die letzten zwei. Was nur diese Seite braucht, steht in derselben Zeile dahinter; „Brett drehen“ gehört in die Brettzeile, nicht
   hierher. Eine Seite weicht nur mit fachlichem Grund ab, der in `move-nav-everywhere.spec.ts` steht.
 - Tippzonen **auf** einem Brett zum Ansehen: `app-board-tap` (bis 768 px, linke und rechte 40 %, nur über dem Brett, nie über der Brettzeile).
+  Sie gehören auf jedes Brett mit Zugleiste, auf dem man nicht zieht; Ausnahmen stehen mit Grund in `move-nav-everywhere.spec.ts`.
 - Tippzonen neben dem Brett: `.board-tap` (kein Markieren, kein Doppeltipp-Zoom); kein Tipp-Aufblinken.
 - Hinweiszeile unter dem Löser: bei `(pointer: coarse)` ≥ 44×44 px.
 - **Formular-Korrektur = EIN Bauteil** (0.816.0): `features/games/sheet-workbench/` (`app-sheet-workbench`) für RookHub
@@ -2244,8 +2245,12 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 - Kopfknöpfe am Handy bekommen ihr Maß aus `.overview-head` (12 px Polster, Kurztext `.overview-short` mit 4 px
   Abstand). Steht ein zweiter Knopf mit langem Titel daneben (Repertoires), zeigt der Hauptknopf bis 420 px nur „+“
   (Name in aria-label und title). (d14)
-- Offline-Liste (Server nicht erreichbar): nur Aktionen, die ohne Server gehen; Anlegen, Hochladen und das
+- Offline-Liste (Server nicht erreichbar oder Offline-Modus): nur Aktionen, die ohne Server gehen; Anlegen, Hochladen und das
   Aktualisieren-Banner fehlen. (d14)
+- **Offline-Modus der Repertoires** (#76, `docs/frontend/repertoire-offline.md`): `mat-slide-toggle` als eigene Zeile unter dem
+  Kopf der Liste, erst wenn es eine Kopie gibt, und auch während des Ladens bedienbar. Im Repertoire mit Netz ein Symbolknopf
+  (`cloud_off`) im Kopf, in der Kopie ein Banner mit Datum und einem Knopf („Offline-Modus beenden“ bzw. „Wiederholen“). Was den
+  Server braucht, fehlt ganz, statt gesperrt dazustehen. Lädt eine Seite mit Kopie über 3 s, bietet sie die Kopie an.
 - Woodpecker im Zustand „bereit“: Zyklusnummer und Zieldauer gehören zu dem Zyklus, den der Startknopf beginnt, nicht
   zum beendeten. (d14)
 
@@ -2752,7 +2757,6 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 |---|---|---|---|---|
 | 2026-12-28 | offen | RookHub, Repertoire: Seite „Entscheidungen“ mit Vergleich mehrerer eigener Züge, Weg dorthin aus dem Kopf der Repertoire-Seite und aus dem Lernen über `alt_route`, „Nächste Entscheidung“ in der Fußzeile (8.1) | Welchen von mehreren Zügen man spielt, lässt sich nur im direkten Vergleich entscheiden | Entwurf, Wunsch User 28.12. |
 | 2026-12-29 | offen | RookHub, Leseansicht (8.1): aus der Engine-Linie angetippte Züge bleiben als „Eigene Züge“ stehen, ← geht Zug für Zug zurück | Die Züge waren nirgends zu sehen, und ← sprang in der Linie zurück | Wunsch User 29.12. |
-| 2026-12-29 | offen | RookHub: EINE Liste der Tasten (`shared/shortcuts/`), Übersicht mit `?`, Tastatur-Symbol in der Kopfleiste und Eintrag im Menü (5.6); Stern in der Analyse auf `*` statt S | Dieselbe Taste tat je Seite etwas anderes, nirgends stand, welche gelten | Wunsch, #89 |
 | 2026-12-29 | offen | RookHub, Lesetext (8.1): auf dem zweiten Brett selbst ziehen, Kommentare an Zügen des Kurses und an ausprobierten, gespeichert in den Ergänzungen; das zweite Brett ist auch ohne Variante da; eigene Kommentare auch im Gesamtbaum, dort zu schreiben und überall in einem getönten Feld | Ausprobieren, ohne die Linie zu verlassen, und Eigenes zum Kurs festhalten | Wunsch User 29.12. |
 | 2026-12-29 | offen | RookHub, Repertoire (8.1): Ergänzungen zu jedem Repertoire, Züge aus Lernen und Analyse übernehmen, „Spiele ich / Alternative“ im Gesamtbaum, Zeichen „eigene“ | Eigene Züge festhalten, ohne das Original anzufassen | Konzept, Wunsch User 29.12. |
 | 2026-12-29 | offen | RookHub, Lesetexte (8.1): Tasten in Varianten überall gleich, jetzt auch im Vergleich unter „Entscheidungen“, in Kursansicht und Puzzle-Kommentaren und vor dem Linienwechsel auf geteilten Linien; Linie mit Umschalt+↓/↑, Anfang/Ende auch mit Umschalt+←/→ | Im Vergleich gingen nur ←/→, ein angetippter Zug im Kommentar ließ sich nicht weiterblättern | Wunsch, #88 |
@@ -2766,6 +2770,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-29 | offen | RookHub: Tasten in der Übersicht einstellbar, Rückfrage bei belegter Taste in der Zeile, Hinweise nennen die geltende Taste (5.6) | Eigene Tasten waren gewünscht; ein Hinweis mit alter Taste führt in die Irre | #89 |
 | 2026-12-29 | 1.228.1 | RookHub, Katalog unter 600 px: Videolänge und Besitzer untereinander links, Knopf rechts daneben; unter 360 px Knopf in eigener Zeile (8.1) | Der Knopf sprang je nach Länge der Angaben in eine dritte Zeile | Bildprüfung nach 1.228.0, Claude |
 | 2026-12-29 | 1.228.0 | RookHub, Katalog: Videolänge je Kurs als leise Angabe mit Symbol neben dem Namen; unter 600 px Name in eigener Zeile, Angaben und Knopf darunter (8.1) | Vor dem Anfordern sehen, wie viel Video dabei ist; mit einer vierten Angabe blieb am Handy kein Platz für den Namen | Nutzerwunsch 29.12. |
+| 2026-12-29 | 1.229.0 | RookHub: EINE Liste der Tasten (`shared/shortcuts/`), Übersicht mit `?`, Tastatur-Symbol in der Kopfleiste und Eintrag im Menü; Varianten in Kommentaren mit ↓/↑, Linie mit Umschalt+↓/↑ (5.6); Stern in der Analyse auf `*` statt S | Dieselbe Taste tat je Seite etwas anderes, nirgends stand, welche gelten | Wunsch, #89 |
 | 2026-12-27 | 1.226.0 | Turnierseite: geteilte Turniere bekommen eine Vorschaukarte mit Name, Termin, Ort und Bedenkzeit, „Nicht mehr ausgeschrieben“ als rote Marke (8.2) | Der Link zeigte ein leeres Brett, das nichts über das Turnier sagt | TODO G4, Claude |
 | 2026-12-27 | 1.225.0 · Woodpecker | Zyklus mit vertauschten Farben: Schalter am Start, ⋮-Eintrag für jeden zweiten Zyklus, Hinweis in Karte, Tabelle, Kachel und Löser; Kommentar nur zusammen mit der Originalstellung (5.12, 8.1) | Kommentare nennen Felder und Farben der Vorlage, neben dem gespiegelten Brett wären sie falsch | Issue 36 |
 | 2026-12-28 | offen | RookHub, Repertoire-Trainer: Lernen und Leseansicht im selben Gerüst, eine Leiste unter dem Brett, Alternativen überall als Pillen (8.1) | Beim Umschalten sprangen Brett, Kommentar und Hauptknopf, und dieselben Dinge sahen verschieden aus | Issue #88 |
@@ -2784,6 +2789,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-26 | 1.220.0 | RookHub, Endspieltrainer: „Trickreicher Bot“ und „Menschlicher Gegner (Maia)“ als Schalter in der Karte (8.1) | Seltene Zusatzwahl, soll die Startstellungen nicht verdrängen | Issue #35, Claude |
 | 2026-12-26 | 1.218.0 | RookHub, Endspieltrainer: Fehler hält die Übung an, Wiederholen ist der Hauptknopf (8.1) | Gelernt wird an der Stelle, an der das Ergebnis kippt | Issue #33, Claude |
 | 2026-12-26 | 1.217.0 | RookHub, Endspieltrainer: Etappen als Umschalter über der Karte (8.1) | Drei Etappen gehören zu einem Endspiel, nicht zu drei Kacheln | Issue #32, Claude |
+| 2026-12-27 | 1.229.0 | RookHub, Repertoires: Schalter „Offline-Modus“ in der Liste, Symbolknopf und Banner im Repertoire (8.1); offline führt die Karte zu „Öffnen“ statt „Trainieren“ (5.2) | Bei schlechtem Netz gilt das Gerät als online, die Kopie war nicht erreichbar | Issue #76 |
 | 2026-12-26 | 1.216.0 | RookHub, Endspieltrainer: gesperrte Felder als kleine Kreuze (8.1) | 25 und mehr Kreise verdecken das Brett, Farbflächen verschwinden auf E-Ink | Issue #31, Claude |
 | 2026-12-26 | 1.215.0 | RookHub, Endspieltrainer: Aufbau von Übersicht und Übung, ein Primärknopf je Ausgang (8.1) | Nach einem Patt ist „noch einmal versuchen“ die Hauptsache, nach dem Matt die nächste Stellung | Issue #30, Claude |
 | 2026-12-26 | 1.212.5 | ClubHub: Rahmen von Eingabefeldern in eigener Farbe `--field-line` mit mindestens 3:1, Trennlinien bleiben in `--line` (7, 8.5); Bestenlisten ohne Gastprofile | Feldrahmen mit 1,3–1,4:1 kaum zu sehen; „gast-…“ sagt anderen nichts und belegte einen Platz | vom User entschieden; d14-c-feldrahmen-kontrast, d14-rk-bestenlisten-gastprofil-kennung |
@@ -2793,6 +2799,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-26 | offen | RookHub, Partiefenster in der Leseansicht, dritter Reiter „Extras“ (8.1) | Varianten der Meisterpartien waren nur Text oder fehlten; dieselbe Ansicht wie bei Repertoire-Linien | #54 |
 | 2026-12-26 | offen | RookHub, Leseansicht `app-reading-view` für Repertoire-Linie und geteilte Linie: Kommentar zum Zug neben dem Brett, Varianten zum Aufklappen und Durchspielen; am Handy Reiter und immer nur eine Linie (8.1) | Der Kommentar stand weit unter dem Brett, verschachtelte Varianten wurden am Handy immer schmaler | #54 |
 | 2026-12-26 | offen | `app-move-nav` auch in Analysebrett, Analyseraum, Kurs-Durchblättern, Partie rekonstruieren und geteilter Rekonstruktion (dort „Brett drehen“ in der Brettzeile), Repertoire- und Abweichungs-Trainer (5.12) | Schritt 2: überall dieselben Symbole und Namen | #53 |
+| 2026-12-27 | 1.229.0 | Tippzonen `app-board-tap` auch in geteilter Rekonstruktion, Kurs-Durchblättern, Endspiel-Anleitung und Nachspielbrett der Spielerkarte; ein Test verlangt sie auf jedem Ansichtsbrett mit Zugleiste (5.12) | Blättern per Tipp ging nur auf einzelnen Seiten | Issue #53, Schritt 3 |
 | 2026-12-26 | offen | Eine gemeinsame Zugleiste `app-move-nav` und Tippzonen `app-board-tap`, zuerst im Partiefenster und in der geteilten Linie; dort steht „Brett drehen“ in der Brettzeile (5.12) | Rund 19 einzeln gebaute Leisten mit zwei Symbolsätzen; Verbesserungen kamen nicht überall an | #53 |
 | 2026-12-26 | 1.214.0 | RookHub, Partiefenster am Handy: Brett und Zugleiste stehen fest, darunter Reiter Kommentar / Züge / Extras; „Brett drehen“ in der Brettzeile statt ⇅ in der Zugleiste; Reiterleiste als gemeinsamer Baustein `app-bottom-tabs` (8.1) | Beim Lesen langer Kommentare verschwand das Brett, der Kommentar zum aktuellen Zug war in der Liste zu suchen | Issue #52 |
 | 2026-12-25 | offen | RookHub, Analyseraum: beim privaten Ausprobieren (und gelöst vom Leiter) wirken Löschen, Hochstufen, Hauptlinie nur auf eigene Züge, auf gemeinsamen kommt ein Hinweis (5.12) | „Privat“ gilt für alles, was man im Zugbaum tut | Betreiber |

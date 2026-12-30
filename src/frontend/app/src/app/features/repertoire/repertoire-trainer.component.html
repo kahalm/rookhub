@@ -1,7 +1,6 @@
 <div class="trainer" [class.learning]="learning">
   <div class="bar" [class.reading-hide]="reading.isOpen && !learning">
-    <!-- Offline führt „Zurück" zur Liste (die Detail-Seite braucht den Server). -->
-    <a mat-button class="back" [routerLink]="offlineSession ? ['/repertoires'] : ['/repertoires', repertoireId]"><mat-icon>arrow_back</mat-icon> <span>{{ 'common.back' | translate }}</span></a>
+    <a mat-button class="back" [routerLink]="['/repertoires', repertoireId]"><mat-icon>arrow_back</mat-icon> <span>{{ 'common.back' | translate }}</span></a>
     <!-- d3-rk-trainer-leer-zwei-aktionen: Name des Repertoires als Titel (Weiß/Schwarz/Endspiel sahen gleich aus),
          „Repertoire-Trainer“ leise dahinter; ohne Namen der bisherige Titel. -->
     <span class="title">

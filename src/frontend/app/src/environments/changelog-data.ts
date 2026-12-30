@@ -11,6 +11,34 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.229.0', date: '2026-12-30', changes: [
+      {
+        en: 'Repertoires: downloaded repertoires can now be viewed offline too, not just trained. The new “Offline mode” switch in the list shows only the saved ones without waiting for the server, and several large courses fit on the device.',
+        de: 'Repertoires: Heruntergeladene Repertoires kannst du offline jetzt auch ansehen, nicht nur trainieren. Der neue Schalter „Offline-Modus“ in der Liste zeigt nur die gespeicherten, ohne auf den Server zu warten, und mehrere große Kurse passen aufs Gerät.',
+      },
+      {
+        en: 'Keyboard shortcuts: press “?” or the new keyboard icon to see which keys work on the page. Shift+arrow keys go to the start, the end and the next or previous line; Page Up/Page Down also change the line in the course view.',
+        de: 'Tastenkürzel: „?“ oder das neue Tastatur-Symbol zeigt, welche Tasten auf der Seite wirken. Umschalt+Pfeil geht an Anfang und Ende und zur nächsten oder vorigen Linie; auch Bild↑/Bild↓ wechseln in der Kursansicht die Linie.',
+      },
+      {
+        en: 'Course view and book puzzles: use the arrow keys to step through variations in the comment; the move shown is highlighted.',
+        de: 'Kursansicht und Buch-Aufgaben: Mit den Pfeiltasten gehst du durch die Varianten im Kommentar, der gezeigte Zug ist markiert.',
+      },
+      {
+        en: 'Analysis: the key for starring a position is now “*” instead of S.',
+        de: 'Analyse: Die Taste für den Stern an einer Stellung ist jetzt „*“ statt S.',
+      },
+      {
+        en: 'On phones, tapping the left or right side of the board now also steps through the moves in the course view, shared reconstructions, the endgame guide and the replay board of the player card.',
+        de: 'Am Handy blättert ein Tipp auf die linke oder rechte Brettseite jetzt auch in der Kursansicht, in geteilten Rekonstruktionen, in der Endspiel-Anleitung und am Nachspielbrett der Spielerkarte.',
+      },
+      {
+        en: 'The repertoire trainer starts much faster with large repertoires.',
+        de: 'Der Repertoire-Trainer startet bei großen Repertoires deutlich schneller.',
+      },
+    ],
+  },
+  {
     version: '1.228.2', date: '2026-12-29', changes: [
       {
         en: 'Internal: the nightly browser tests know the shared move bar on shared lines and shared reconstructions.',

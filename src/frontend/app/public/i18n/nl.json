@@ -1280,7 +1280,6 @@
       "extensionBadge": "Gebruikt door de RepCheck-extensie en de spelersvoorbereiding",
       "sectionSharedWithMe": "Met mij gedeeld",
       "sectionSharedWithMeHint": "Repertoires die andere leden met je hebben gedeeld.",
-      "offlineListHint": "Je bent offline — je gedownloade repertoires worden getoond; alleen trainen is beschikbaar. Resultaten worden gesynchroniseerd zodra je weer online bent.",
       "offlineSaveTooltip": "Repertoire offline opslaan (trainen zonder internet)",
       "offlineRemoveTooltip": "Offline kopie verwijderen",
       "offlineSaved": "\"{{name}}\" offline opgeslagen",
@@ -3935,6 +3934,8 @@
       "deleteFailed": "Het item kon niet worden verwijderd."
     },
     "star": {
+      "add": "Deze stelling een ster geven (*)",
+      "remove": "Ster verwijderen (*)",
       "add": "Deze stelling een ster geven ({{key}})",
       "remove": "Ster verwijderen ({{key}})",
       "start": "Begin",

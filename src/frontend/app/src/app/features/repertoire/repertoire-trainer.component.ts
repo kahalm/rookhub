@@ -19,14 +19,15 @@ import { StockfishService } from '../puzzles/stockfish.service';
 import { PreferencesService } from '../../core/preferences.service';
 import { RepertoireTrainingService, LineStateDto, RepertoireMeta, RepertoireOpponent, SrConfigDto } from './repertoire-training.service';
 import { TrainerSrSync } from './repertoire-trainer-sr-sync';
-import { buildRepertoireGraph } from './repertoire-tree.util';
+import { buildToleranceGraph } from './repertoire-tree.util';
+import { loadToleranceGraph } from './repertoire-tolerance-loader';
 import { chapterColorsOf, mergeChapterColorsFromServer, storeRepertoireColor, TrainColor } from '../../shared/repertoire/repertoire-color.util';
 import { SrConfigDialogComponent } from './sr-config-dialog.component';
 import { ParsedGame, exceedsSyncLimits, parsePgnTextWithSource } from '../../shared/pgn-viewer/pgn-parser';
 import { parsePgnTextParallel } from '../../shared/pgn-viewer/pgn-parse-pool';
 import { isInfoLineGame } from './repertoire-info-line.util';
 import { isStateDue, isStateDueOrUntrained, isStateLearnable, earliestDueIso, hoursUntilReturnIfSolved, relDueLabel } from './repertoire-sr.util';
-import { OfflineTrainerSettings, getRepertoireOffline, refreshRepertoireOffline, updateRepertoireOfflineSettings } from './repertoire-offline.util';
+import { OfflineTrainerSettings, getRepertoireOffline, readRepertoireOfflinePgn, refreshRepertoireOffline, updateRepertoireOfflineSettings } from './repertoire-offline.util';
 import { DEFAULT_LINE_ORDER, LineOrder, effectiveLineOrder, lineOrderLabelKey, readLearnOrder, readLegacyFrequencyOrder, readLineTies } from './repertoire-line-order';
 import { LearnSettingsDialogComponent } from './learn-settings-dialog.component';
 import { LearnSettings, SECOND_BOARD_BESIDE, SECOND_BOARD_WIDTHS, changesLearning, readLearnSettings } from './repertoire-learn-settings';
@@ -57,6 +58,7 @@ import { ForkNote, forkNotes } from './decisions/fork-notes';
 import { DecisionScope, Fork, NO_DECISIONS, RepertoireDecisions, forkKey, repertoireForks } from './decisions/repertoire-decisions';
 import { LineBranchesComponent } from './line-branches.component';
 import { TrainerPeek } from './repertoire-trainer-peek';
+import { isOfflineMode } from '../../core/offline-mode';
 import { openTrainOrderDialog } from './train-order-dialog.component';
 import { OfflineQueueService } from '../../core/offline-queue.service';
 import { SnackbarService } from '../../core/snackbar.service';
@@ -636,6 +638,10 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
 
   private loadRepertoire(): void {
     this.loadSub?.unsubscribe();
+    if (isOfflineMode()) this.startFromCopy(() => this.loadFromServer()); else this.loadFromServer();
+  }
+
+  private loadFromServer(): void {
     this.loadSub = forkJoin({
       pgn: this.training.getPgn(this.repertoireId),
       states: this.training.getLineStates(this.repertoireId),
@@ -648,30 +654,39 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
         this.useStoredOpponent(meta?.opponent ?? null);
         // Eine vorhandene Offline-Kopie beim Online-Öffnen aktuell halten (No-op ohne Kopie) — samt den Einstellungen,
         // damit offline dieselbe Reihenfolge und dieselben Intervalle gelten.
-        refreshRepertoireOffline(this.repertoireId, pgn, states, this.useConfig(config));
+        void refreshRepertoireOffline(this.repertoireId, pgn, states, this.useConfig(config));
         void this.initSession(pgn, states);
         this.loadChessableMisses(pgn);
       },
       error: err => {
         // Server unerreichbar → heruntergeladene Kopie verwenden (Offline-Training); ohne Kopie
         // zeigt der Leerzustand den Ladefehler (nie „keine Linien“).
-        const cached = getRepertoireOffline(this.repertoireId);
-        if (cached) {
-          this.offlineSession = true;
-          this.repertoireName ??= cached.meta?.name || null;
-          this.sr.setSrLevels(cached.config);
-          // Offline gibt es keine Gegner-Sitzung (die Reihung käme vom Server): ein gewähltes „Nach dem Gegner" fällt auf die Vorgabe.
-          this.lineOrder = effectiveLineOrder(cached.lineOrder, readLegacyFrequencyOrder());
-          this.skippedChapters = new Set(cached.skippedChapters);
-          this.decisions = cached.decisions ?? NO_DECISIONS;
-          void this.initSession(cached.pgn, cached.states);
-        } else {
+        this.startFromCopy(() => {
           this.loadError = err ?? true;
           this.s.phase = 'EMPTY';
           this.cdr.markForCheck();
-        }
+        });
       },
     });
+  }
+
+  /** Sitzung aus der heruntergeladenen Kopie beginnen; `none`, wenn es keine (lesbare) gibt. */
+  private startFromCopy(none: () => void): void {
+    if (!getRepertoireOffline(this.repertoireId)) { none(); return; }
+    this.loadSub = readRepertoireOfflinePgn(this.repertoireId).subscribe(pgn => { if (pgn === null) none(); else this.startCopy(pgn); });
+  }
+
+  private startCopy(pgn: string): void {
+    const cached = getRepertoireOffline(this.repertoireId);
+    if (!cached) return;
+    this.offlineSession = true;
+    this.repertoireName ??= cached.meta?.name || null;
+    this.sr.setSrLevels(cached.config);
+    // Offline gibt es keine Gegner-Sitzung (die Reihung käme vom Server): ein gewähltes „Nach dem Gegner" fällt auf die Vorgabe.
+    this.lineOrder = effectiveLineOrder(cached.lineOrder, readLegacyFrequencyOrder());
+    this.skippedChapters = new Set(cached.skippedChapters);
+    this.decisions = cached.decisions ?? NO_DECISIONS;
+    void this.initSession(pgn, cached.states);
   }
 
   /** Name + gespeicherter Gegner (`GET /api/repertoires/{id}`). Ein Ausfall ändert nichts (Titel bleibt „Repertoire-Trainer“, kein
@@ -736,12 +751,15 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
 
   /** Session aus PGN + SR-Zuständen aufbauen (frisch vom Server oder aus der Offline-Kopie). */
   private async initSession(pgn: string, states: LineStateDto[]): Promise<void> {
-    this.s.graph = buildRepertoireGraph(pgn);
     // Info-Linien (Erklärungen, siehe isInfoLineGame) werden nicht abgefragt — weder im Quiz noch im
     // Lern-Modus, und „Alle in den Pool" nimmt sie nicht auf. Ansehen kann man sie in der Linienliste.
     // Das GANZE Repertoire, in Portionen (0.712.0) — vorher fragte der Trainer nur die ersten 2 MB/500 Partien ab.
-    const parsed = exceedsSyncLimits(pgn) ? await parsePgnTextParallel(pgn) : parsePgnTextWithSource(pgn);
+    // Große Repertoires lesen Worker, die geduldeten Züge daneben in einem eigenen.
+    const [graph, parsed] = exceedsSyncLimits(pgn)
+      ? await Promise.all([loadToleranceGraph(pgn), parsePgnTextParallel(pgn)])
+      : [buildToleranceGraph(pgn), parsePgnTextWithSource(pgn)];
     if (this.destroyed) return;   // während des Zerlegens verlassen (F3-025)
+    this.s.graph = graph;
     const { lines, notes } = splitNotes(parsed);
     this.ownNotes = notes;
     this.allLines = lines.filter(p => !isInfoLineGame(p.raw)).map(p => p.game);

@@ -70,6 +70,12 @@ describe('ReadingViewComponent', () => {
     }
   });
 
+  it('blättert mit den gemeinsamen Tasten, auch Umschalt+← und Umschalt+→', () => {
+    const { cursor } = make();
+    const at = (key: string, shiftKey = false) => { window.dispatchEvent(new KeyboardEvent('keydown', { key, shiftKey })); return cursor.index(); };
+    expect([at('ArrowRight'), at('ArrowRight', true), at('ArrowLeft'), at('ArrowLeft', true), at('End'), at('Home')]).toEqual([0, 5, 4, -1, 5, -1]);
+  });
+
   it('der Schalter holt die Kommentare in den Text und merkt es sich', () => {
     const { el, click } = make();
     expect(el.querySelector('.beside')!.getAttribute('aria-pressed')).toBe('true');

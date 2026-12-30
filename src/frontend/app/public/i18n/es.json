@@ -1280,7 +1280,6 @@
       "extensionBadge": "Lo usan la extensión RepCheck y la preparación de rivales",
       "sectionSharedWithMe": "Compartidos conmigo",
       "sectionSharedWithMeHint": "Repertorios que otros miembros han compartido contigo.",
-      "offlineListHint": "Estás sin conexión: se muestran tus repertorios descargados; solo está disponible el entrenamiento. Los resultados se sincronizan cuando vuelvas a tener conexión.",
       "offlineSaveTooltip": "Guardar repertorio sin conexión (entrenar sin internet)",
       "offlineRemoveTooltip": "Eliminar copia sin conexión",
       "offlineSaved": "“{{name}}” guardado sin conexión",
@@ -3935,6 +3934,8 @@
       "deleteFailed": "No se pudo eliminar la entrada."
     },
     "star": {
+      "add": "Destacar esta posición (*)",
+      "remove": "Quitar la estrella (*)",
       "add": "Destacar esta posición ({{key}})",
       "remove": "Quitar la estrella ({{key}})",
       "start": "Inicio",

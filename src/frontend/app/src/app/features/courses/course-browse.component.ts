@@ -42,6 +42,7 @@ import { SanPipe } from '../../shared/chess/san.pipe';
 import { singleColumnSignal } from '../../shared/fullscreen/single-column';
 import { publicOrigin } from '../../core/partner-site';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
+import { BoardTapComponent } from '../../shared/move-nav/board-tap.component';
 import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
 
 /** Eine Gruppe von Linien unter einem Kapitel (name=null → „ohne Kapitel"). Die Gruppierung selbst
@@ -73,7 +74,7 @@ interface ChapterGroup {
     SpokenMovesDirective, CommonModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule, MatMenuModule, IconLabelDirective,
     MatDialogModule, TranslatePipe, PuzzleBoardComponent, LoadingSpinnerComponent,
     SendToWorksheetComponent, CourseLangPickerComponent, MachineNoteComponent, SanPipe, LoadErrorComponent,
-    LineWhyComponent, MoveNavComponent],
+    LineWhyComponent, BoardTapComponent, MoveNavComponent],
   template: `
     <div class="browse-container">
       <div class="browse-head">
@@ -220,6 +221,7 @@ interface ChapterGroup {
                   [check]="variationPreview ? false : isCheck"
                   [reviewShapes]="variationPreview ? [] : reviewShapes"
                 />
+                <app-board-tap (previous)="prevPly()" (next)="nextPly()" />
               </div>
 
               <!-- Alles zum Brett in EINER Hülle: sie hat normal keinen eigenen Kasten (display: contents), im
@@ -379,7 +381,7 @@ interface ChapterGroup {
        (bis 820 px), Zugleiste und Linienknöpfe bleiben über der Falz. a1-rk-browse-laptop-linienknoepfe-falz: die
        Untergrenze 560 px schob „Vorige/Nächste Linie“ am Laptop (1366 × 768) unter die Falz — jetzt 400 px, sodass
        das Brett dort der Höhe folgt (≈ 468 px). */
-    .board-wrap { width: 100%; max-width: min(60vw, max(400px, calc(100vh - 300px)), 820px); }
+    .board-wrap { position: relative; width: 100%; max-width: min(60vw, max(400px, calc(100vh - 300px)), 820px); }
     .board-side { display: contents; }
     .ply-count { min-width: 56px; text-align: center; font-variant-numeric: tabular-nums; }
     /* Mit app-move-nav misst die Leiste 348 px (Maus) bzw. 364 px (Finger), ab 100 Halbzügen rund 13 px mehr. Schmale

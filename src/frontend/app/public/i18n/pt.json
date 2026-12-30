@@ -1280,7 +1280,6 @@
       "extensionBadge": "Usado pela extensão RepCheck e pela preparação de jogadores",
       "sectionSharedWithMe": "Partilhados comigo",
       "sectionSharedWithMeHint": "Repertórios que outros membros partilharam consigo.",
-      "offlineListHint": "Está offline — a mostrar os repertórios descarregados; só o treino está disponível. Os resultados são sincronizados quando voltar a estar online.",
       "offlineSaveTooltip": "Guardar repertório offline (treinar sem internet)",
       "offlineRemoveTooltip": "Remover cópia offline",
       "offlineSaved": "“{{name}}” guardado offline",
@@ -3935,6 +3934,8 @@
       "deleteFailed": "Não foi possível eliminar a entrada."
     },
     "star": {
+      "add": "Marcar esta posição com estrela (*)",
+      "remove": "Remover a estrela (*)",
       "add": "Marcar esta posição com estrela ({{key}})",
       "remove": "Remover a estrela ({{key}})",
       "start": "Início",
