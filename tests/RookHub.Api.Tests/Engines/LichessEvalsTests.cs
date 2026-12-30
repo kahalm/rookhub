@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using Chess;
 using RookHub.Api.Models;
+using RookHub.Api.Services.Engines;
 using RookHub.Api.Services.Library;
 using RookHub.Api.Services.Repertoires;
 using RookHub.Tools.LichessEvals;
@@ -43,6 +44,23 @@ public class LichessEvalsTests : IDisposable
         Assert.Equal(expected, Hash(fen));
         Assert.Equal(expected, GuessPositionKey.Hash(fen));
         Assert.Equal(expected, RepertoirePositionIndexer.HashFen(fen));
+    }
+
+    // Der zweite Wert ist der Schlüssel im Klartext: davon die ersten 8 Byte SHA-256.
+    [Theory]
+    [InlineData("rnbqkbnr/ppp1pppp/8/8/2pP4/5N2/PP2PPPP/RNBQKB1R b KQkq d3 0 3", " d3")]
+    [InlineData("rnbqkbnr/ppp1p1pp/8/3pPp2/8/8/PPPP1PPP/RNBQKBNR w KQkq f6 0 3", " f6")]
+    [InlineData("rnbqkbnr/1ppppppp/8/pP6/8/8/P1PPPPPP/RNBQKBNR w KQkq a6 0 3", " a6")]
+    [InlineData("rnbqkbnr/ppppppp1/8/8/6pP/8/PPPPPPP1/RNBQKBNR b KQkq h3 0 3", " h3")]
+    [InlineData("rnbqkbnr/1ppppppp/8/p6P/8/8/PPPPPPP1/RNBQKBNR w KQkq a6 0 3", "")]   // der Bauer steht am anderen Rand
+    [InlineData("rnbqkbnr/ppp1pppp/8/8/2pP4/5N2/PP2PPPP/RNBQKB1R b KQkq d6 0 3", "")]     // falsche Reihe
+    [InlineData("rnbqkbnr/ppp1pppp/8/8/2p5/3P1N2/PP2PPPP/RNBQKB1R b KQkq d3 0 3", "")]    // kein Doppelschritt
+    [InlineData("rnbqkbnr/ppp1pppp/8/8/2pP4/5N2/PP2PPPP/RNBQKB1R b KQkq", "")]
+    public void Key_EnPassantCountsOnlyWithACapturingPawn_SameOnBothSides(string fen, string suffix)
+    {
+        var expected = RepertoirePositionIndexer.HashKey(string.Join(' ', fen.Split(' ')[..3]) + suffix);
+        Assert.Equal(expected, EvaluationKey.Hash(fen));
+        Assert.Equal(expected, Hash(fen));
     }
 
     [Theory]

@@ -640,7 +640,7 @@ public static partial class PgnParser
         => fen.Split(' ', 2)[0] == "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR";
 
     /// <summary>Ist das Token ein SAN-Zug (kein Zugnummern-, NAG- oder Ergebnis-Token)?</summary>
-    private static bool IsSanMove(string token)
+    internal static bool IsSanMove(string token)
     {
         var t = MoveNumberRegex().Replace(token.Trim(), ""); // führende "12." / "12..." entfernen
         if (t.Length == 0 || t.StartsWith('$') || IsDotsOnly(t)) return false; // leer, NAG oder Zugnummern-Rest

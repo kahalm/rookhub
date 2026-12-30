@@ -42,7 +42,7 @@ public class LibraryGameService
     /// „Anschauen" einer Meisterpartie (0.567.0, gewuenscht 2026-09-27: die ähnlichen Meisterpartien nicht nur
     /// nachspielen, sondern auch so ansehen) — ohne Rechnen, ohne Warten. Geliefert wird ein PGN aus der HAUPTVARIANTE
     /// und den Kommentaren in der gewuenschten Sprache: dieselben Saetze wie beim Nachspielen (Figurenzeichen aufgeloest,
-    /// Nebenvarianten im Kommentar ihres Zugs), fehlende Stellen aus der Quelle. Nicht das rohe Quell-PGN: das traegt
+    /// Nebenvarianten als Varianten, bei einer Übersetzung im Kommentar ihres Zugs: <see cref="MasterVariations"/>), fehlende Stellen aus der Quelle. Nicht das rohe Quell-PGN: das traegt
     /// beide Sprachen hintereinander und die ChessBase-Figurenschrift, die ohne die Schrift unsichtbar ist.
     /// <c>null</c> = unbekannt, aussortiert oder nicht nachspielbar.
     /// </summary>
@@ -53,7 +53,7 @@ public class LibraryGameService
             .Select(g => new
             {
                 g.Id, g.White, g.Black, g.WhiteElo, g.BlackElo, g.Result, g.Event, g.Site, g.Round, g.PlayedOn,
-                g.Eco, g.Annotator, g.Pgn,
+                g.Eco, g.Annotator, g.Pgn, g.Languages,
             })
             .FirstOrDefaultAsync(ct);
         if (game is null) return null;
@@ -62,8 +62,9 @@ public class LibraryGameService
         var (header, plies) = parsed.Value;
 
         var comments = await _comments.ForLibraryAsync(libraryGameId, language, ct);
-        var texts = comments.ByPly.Where(c => c.Key >= -1 && c.Key < plies.Count)
-            .ToDictionary(c => c.Key, c => c.Value.Text);
+        // Nur bis zum letzten gelesenen Zug: MoveText fragt je Halbzug, spätere Schlüssel bleiben ungenutzt.
+        var (texts, variations) = MasterVariations.Unfold(PgnParser.SplitGames(game.Pgn).First().MoveText, comments.ByPly, comments.Language,
+            CommentSetService.SourceLanguages(game.Languages, game.Pgn));
 
         var result = (string.IsNullOrWhiteSpace(game.Result) ? header.Result : game.Result)?.Trim() is { Length: > 0 } r ? r : "*";
         var sb = new StringBuilder();
@@ -84,7 +85,7 @@ public class LibraryGameService
             sb.Append(PgnWriter.Tag("FEN", header.StartFen));
         }
         sb.Append('\n');
-        sb.Append(PgnWriter.MoveText(plies.Select(p => p.San).ToList(), header.StartFen, texts, result));
+        sb.Append(PgnWriter.MoveText(plies.Select(p => p.San).ToList(), header.StartFen, texts, result, after: variations));
         sb.Append('\n');
 
         return new LibraryGameViewDto

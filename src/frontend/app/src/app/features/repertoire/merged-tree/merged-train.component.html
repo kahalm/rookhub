@@ -1,10 +1,10 @@
 <div class="merged-train" [class.mobile]="mobile()">
   <div class="header">
-    <a mat-icon-button class="back-link" [routerLink]="['/repertoires/tree']" [queryParams]="treeQuery"
-       [appIconLabel]="'repertoire.mergedTree.train.back' | translate">
+    <a mat-icon-button class="back-link" [routerLink]="[backLink]" [queryParams]="treeQuery"
+       [appIconLabel]="backLabel | translate">
       <mat-icon>arrow_back</mat-icon>
     </a>
-    <h1>{{ 'repertoire.mergedTree.practise' | translate }}</h1>
+    <h1>{{ (fromCheck ? 'repertoire.gameCheck.reviewTitle' : 'repertoire.mergedTree.practise') | translate }}</h1>
   </div>
   @if (!mobile()) { <ng-container [ngTemplateOutlet]="notes" /> }
 
@@ -36,8 +36,8 @@
             <mat-icon>replay</mat-icon>{{ 'repertoire.mergedTree.train.again' | translate }}
           </button>
         }
-        <a mat-stroked-button [routerLink]="['/repertoires/tree']" [queryParams]="treeQuery">
-          {{ 'repertoire.mergedTree.train.back' | translate }}
+        <a mat-stroked-button [routerLink]="[backLink]" [queryParams]="treeQuery">
+          {{ backLabel | translate }}
         </a>
       </div>
       @if (mobile()) { <ng-container [ngTemplateOutlet]="notes" /> }

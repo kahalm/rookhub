@@ -1,15 +1,15 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { START_FEN } from '../../../shared/pgn-viewer/pgn-parser';
-import { ANALYSIS_PROVIDER_KEY } from '../../analysis/analysis-settings';
-import { ExternalEngineService } from '../../analysis/external-engine.service';
-import { LiveEngineSession } from '../../games/live-engine-session';
-import { TREE_ENGINE_SESSION, TreeEngineService } from './tree-engine.service';
+import { START_FEN } from '../../shared/pgn-viewer/pgn-parser';
+import { ANALYSIS_PROVIDER_KEY } from '../analysis/analysis-settings';
+import { ExternalEngineService } from '../analysis/external-engine.service';
+import { LiveEngineSession } from './live-engine-session';
+import { BOARD_ENGINE_SESSION, BoardEngineService } from './board-engine.service';
 
 const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
 
-describe('TreeEngineService', () => {
-  let engine: jasmine.SpyObj<any>, created: number, hidden: boolean, svc: TreeEngineService;
+describe('BoardEngineService', () => {
+  let engine: jasmine.SpyObj<any>, created: number, hidden: boolean, svc: BoardEngineService;
   const analyzed = () => engine.analyze.calls.allArgs().map((a: unknown[]) => a[0]);
 
   beforeEach(() => {
@@ -18,10 +18,10 @@ describe('TreeEngineService', () => {
     spyOnProperty(document, 'hidden').and.callFake(() => hidden);
     engine = jasmine.createSpyObj('engine', ['setMultiPv', 'setDepth', 'analyze', 'stop', 'destroy', 'setRemoteEngine']);
     engine.analysis$ = of();
-    TestBed.configureTestingModule({ providers: [TreeEngineService,
-      { provide: TREE_ENGINE_SESSION, useValue: () => { created++; return new LiveEngineSession(() => engine); } },
+    TestBed.configureTestingModule({ providers: [BoardEngineService,
+      { provide: BOARD_ENGINE_SESSION, useValue: () => { created++; return new LiveEngineSession(() => engine); } },
       { provide: ExternalEngineService, useValue: { listEngines: () => of({ engines: [{ id: 'x', name: 'Eigene' }], backgroundEngineIds: [] }), analyse: () => null } }] });
-    svc = TestBed.inject(TreeEngineService);
+    svc = TestBed.inject(BoardEngineService);
   });
   afterEach(() => localStorage.removeItem(ANALYSIS_PROVIDER_KEY));
 

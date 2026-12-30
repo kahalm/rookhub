@@ -322,8 +322,9 @@ Startseiten-Kachel „Repertoires“, Eintrag im ☰-Menü unter Training (Menü
 - **Farbe und Auswahl** je Nutzer unter `repertoire.mergedTree` (`{ color, include, exclude }`, siehe
   `anzeige-zustand-einer-seite-je-nutzer.md`). `?color=` geht beim Öffnen vor. Ließ sich der Stand nicht lesen, wird in dieser
   Sitzung nichts gespeichert und die Seite sagt es. Ids gelöschter Repertoires fallen beim nächsten Speichern heraus.
-- **Sortierung** der Züge: „Linien“ (Reihenfolge des Servers, Vorgabe) oder „Beliebtheit“ (Partien aus der Zugstatistik; Züge ohne
-  Partien am Ende, ohne Statistik nach Linien). Umsortiert wird im Browser, die Wahl liegt je Gerät in `rh.repertoire.treeSort`.
+- **Sortierung** der Züge: „Linien“ (Reihenfolge des Servers, Vorgabe), „Beliebtheit“ (Partien aus der Zugstatistik; Züge ohne
+  Partien am Ende, ohne Statistik nach Linien) oder „Bewertung“ (bester Zug für die Seite am Zug zuerst, Züge ohne Wert am Ende; schaltet die
+  Bewertungen ein, ohne sie gilt wieder „Linien“). Umsortiert wird im Browser, die Wahl liegt je Gerät in `rh.repertoire.treeSort`.
 - **Statistik von einem Spieler** (nur mit Recht `prep.view`): Prozent, Balken und Datenbankzüge kommen aus den Partien eines Spielers des
   Partiebestands (`GET /api/prep/player/{id}/tree`): als Gegner (Vorgabe) mit der Farbe, die der eigenen gegenübersteht, als Vorbild mit der
   eigenen. „Züge von/gegen“ folgt daraus, „Ab hier trainieren“ hängt nicht davon ab. Brett- und Online-Partien zusammen,
@@ -333,10 +334,12 @@ Startseiten-Kachel „Repertoires“, Eintrag im ☰-Menü unter Training (Menü
   der Adresse. Ein neu gewählter Spieler beginnt als Gegner.
 - **Zahl der Partien** steht unter dem Anteil jedes Zugs, bei einem gewählten Spieler dahinter das Jahr seiner letzten Partie mit dem Zug
   (`last`; der Explorer liefert keins).
-- **Bewertung** je Zug (`TreeEvaluationService`, Schalter je Gerät in `rh.repertoire.treeEvaluation`, Vorgabe aus). Reihenfolge: fertige
-  Partie-Analysen aller Konten (Stockfish, ab Tiefe 20, nie Lc0 oder Knotenziel; es geht nur die Zahl heraus, nicht die Partie), dann
-  Werte aus dem Lichess-Download (`PositionEvaluations` ohne Konto, von Hand eingespielt mit `tools/lichess-evals`; ohne sie fehlt nichts),
-  dann der Wert, den dieses Konto früher gerechnet hat (`PositionEvaluations`, höchstens 20 000, älteste fallen weg), sonst Stockfish 18 lite im
+- **Bewertung** je Zug (`TreeEvaluationService`, Schalter je Gerät in `rh.repertoire.treeEvaluation`, Vorgabe aus). Zuerst zählt der tiefere von zwei Werten, bei
+  gleicher Tiefe die Partie-Analyse: fertige Partie-Analysen aller Konten (Stockfish, ab Tiefe 20, nie Lc0 oder Knotenziel; es geht nur die Zahl heraus, nicht die Partie) und
+  Werte aus dem Lichess-Download (Datei `LichessEvals__File` mit allen Stellungen ab Tiefe 20, `LichessEvaluationFile`; oder eine Auswahl in
+  `PositionEvaluations` ohne Konto; beides schreibt `tools/lichess-evals`, ohne sie fehlt nichts; hängt die Ablage der Datei, kommt nach 2 s
+  „kein Wert“ und eine Minute Pause),
+  danach der Wert, den dieses Konto früher gerechnet hat, auch wenn er tiefer ist (kleineres Netz; `PositionEvaluations`, höchstens 20 000, älteste fallen weg), sonst Stockfish 18 lite im
   Browser. Was aus einer Analyse oder von Lichess kommt, rechnet er nicht nach. Den Rest rechnet er
   auf Tiefe 20, dann 24, dann 28, je Zug und Durchgang höchstens 60 s, und nur solange die Seite sichtbar ist. Kein Abruf bei Lichess: das wären je Stellung bis zu zehn Anfragen, und Lichess verweist für viele Stellungen auf den Download.
   Nachgeschlagen wird erst, wenn die Stellung 400 ms steht (`POST /api/position-evaluations/lookup`, Rate-Limit `position-evaluation-lookup`,
@@ -374,6 +377,40 @@ Startseiten-Kachel „Repertoires“, Eintrag im ☰-Menü unter Training (Menü
   heißt „bis zu N Linien“ (Obergrenze, siehe `mainlineCount`). 
 - **„Linien dieser Stellung“** ist das Panel „In welchen Repertoires?“ mit `color`, `include` und `exclude`; an der Grundstellung
   fehlt es, weil der Index sie für normale Linien nicht kennt.
+
+## Partien prüfen (Issue #91)
+
+Seite `/repertoires/check` (`features/repertoire/game-check/`): wo verlassen die eigenen Partien das Repertoire? Geprüft wird auf
+Knopfdruck. `RepertoireGameCheckController`, Dienst `RepertoireGameCheckService`:
+
+| Methode | Route | Beschreibung |
+|---|---|---|
+| POST | `/api/repertoires/game-check` | `{ from, speeds?, online?, include?, exclude? }` → `{ checked, inRepertoire, truncated, withoutDate, unreadable, withoutRepertoire, pending, online[], spots[] }`; Policy `RepertoireScanPolicy` |
+| PUT | `/api/repertoires/game-check/hidden` | `{ color, fen, uci, hidden }` → 204, darf mehrfach kommen |
+
+- **Partien**: eigene gespeicherte ab `from` (Tag einschließlich, UTC), die jüngsten 500 (`truncated`), je 80 Halbzüge. Eigene Seite
+  wie in der Partienliste (`SavedGameOwnership`). Bedenkzeit `bullet|blitz|rapid|classical|daily|unknown` aus `TimeControl`, bei
+  Online-Partien sonst aus dem Klassifizierer. Partien ohne Datum, aus einer eigenen Startstellung oder ohne erkennbare Seite
+  werden gezählt, nicht geprüft; eine doppelt gespeicherte zählt einmal.
+- **Von Lichess und chess.com** (`online: true`, Schalter auf der Seite, Vorgabe aus): `OnlineGameFetcher` holt die Partien der beiden
+  Konten aus dem Profil, je Plattform höchstens die 200 jüngsten, bei chess.com höchstens 12 Monatsarchive; keine Varianten. Gespeichert
+  wird nichts, das Ergebnis bleibt 10 Minuten im Speicher des Servers. Nach einem 429 fragt eine Minute lang niemand die Plattform,
+  bei Lichess läuft nur ein Abruf zugleich. Je Plattform steht unter `online` der `status` (`ok`, `noName`, `notFound`, `limited`,
+  `failed`) mit `count` und `truncated`; scheitert eine, wird der Rest trotzdem geprüft. Eine schon gespeicherte Partie (gleiche Quelle und
+  `ExternalId`) bleibt die gespeicherte, eine nur geholte hat `url` statt `id`.
+- **Repertoires**: Auswahl des Gesamtbaums, je Partie die gespielte Farbe (`RepertoireSelection`, `RepertoireColorFilter`). Ohne
+  Linien dieser Farbe → `withoutRepertoire`.
+- **Es zählt die Stellung**: die Abweichung ist der erste Zug nach der LETZTEN Stellung, die im Repertoire steht. Eine Zugumstellung
+  ist deshalb keine. Eine Stellung nur aus einer Variante gilt als bekannt, ihr Zug steht aber nie unter `expected`; am eigenen Zug
+  geht das Schreibziel vor wie in „Stellungen üben“.
+- **`kind`**: `own` = selbst abgewichen, `opponent` = der Gegner zog etwas, das fehlt, `end` = das Repertoire hört auf. Gleiche
+  Stellen (Farbe, Stellung, Zug) stehen einmal da, die häufigste zuerst, mit den jüngsten 10 Partien samt Halbzug (`ply`).
+- **Ausblenden** gilt für Farbe, Stellung und Zug (`RepertoireGameCheckHides`, höchstens 2000 je Konto, die älteste fällt weg). Die
+  Antwort enthält Ausgeblendete mit `hidden: true`.
+- **„Diese Stellen wiederholen“** ist „Stellungen üben“ unter `/repertoires/check/train`: nur die Stellungen der sichtbaren eigenen
+  Abweichungen, beide Farben, ohne Fortsetzung und ohne Lernstand. Das Ergebnis liegt nur im Speicher der App: nach dem Neuladen
+  geht es zurück zur Prüfung.
+- Datum, Bedenkzeiten und den Schalter merkt sich die Anzeige je Nutzer (`repertoire.gameCheck`), beim ersten Mal 30 Tage zurück und alles außer Bullet.
 
 ## Stellungssuche: nur die Stellung zählt (1.050.0)
 

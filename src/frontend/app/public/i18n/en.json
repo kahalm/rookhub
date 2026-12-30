@@ -841,6 +841,18 @@
     "gameOpensBook": "Page unknown: opens the book",
     "pending": "{{count}} book games are still being indexed, so the list may be incomplete."
   },
+  "reading": {
+    "layout": {"title": "Layout", "beside": "Everything next to the board", "below": "Comment below the board", "columns": "Three columns"},
+    "resize": "Drag to change the height (double-click: default height)",
+    "commentBeside": "Comment next to the board",
+    "insteadOf": "Instead of {{move}}",
+    "instead": "instead of {{move}}",
+    "variation": "Variation: {{move}}",
+    "backToMain": "back to the main line",
+    "backToVariation": "back to the variation {{move}}",
+    "backToMove": "back to the move of the line",
+    "hasComment": "with comment"
+  },
   "pgnViewer": {
     "tabsLabel": "View below the board",
     "tabs": {
@@ -1796,6 +1808,74 @@
       "missingInRoom": "Lines that no longer fit in the room: {{n}}",
       "linkTooLarge": "Too large for a view-only link. This link opens the analysis board with the position."
     },
+    "gameCheck": {
+      "title": "Check games",
+      "help": "Compares your saved games with your repertoire. The position counts, not the move order: a transposition is not a deviation. Reported is the first move after the last position that is in your repertoire.",
+      "from": "Games since",
+      "speed": {
+        "bullet": "Bullet",
+        "blitz": "Blitz",
+        "rapid": "Rapid",
+        "classical": "Classical",
+        "daily": "Correspondence",
+        "unknown": "Not specified"
+      },
+      "check": "Check",
+      "needDate": "Choose a date.",
+      "needSpeed": "Choose at least one time control.",
+      "against": "Your games are compared with the repertoires you have selected in the merged tree.",
+      "changeSelection": "Change selection",
+      "online": "Include games from Lichess and chess.com",
+      "noNames": "Your profile has no username for Lichess or chess.com.",
+      "toProfile": "Go to profile",
+      "platform": {
+        "ok": "{{platform}}: {{count}} games fetched.",
+        "okTruncated": "{{platform}}: only the latest {{count}} games fetched.",
+        "notFound": "{{platform}}: the account from your profile does not exist there.",
+        "limited": "{{platform}} is not accepting requests right now. Try again in a minute.",
+        "failed": "{{platform}}: the games could not be fetched."
+      },
+      "failed": "The games could not be checked.",
+      "checked": "{{count}} games checked.",
+      "checkedOne": "1 game checked.",
+      "inside": "{{count}} stayed in the repertoire throughout.",
+      "insideOne": "1 stayed in the repertoire throughout.",
+      "none": "There are no games to check in this period.",
+      "truncated": "Only the most recent games were checked. Choose a later date or fewer time controls.",
+      "pending": "{{count}} repertoires are still being read. Check again afterwards.",
+      "pendingOne": "1 repertoire is still being read. Check again afterwards.",
+      "withoutRepertoire": "{{count}} games not checked: no repertoire is selected for that colour.",
+      "withoutRepertoireOne": "1 game not checked: no repertoire is selected for that colour.",
+      "withoutDate": "{{count}} games without a date not checked.",
+      "withoutDateOne": "1 game without a date not checked.",
+      "unreadable": "{{count}} games not checked: moves not readable, custom starting position or your colour unknown.",
+      "unreadableOne": "1 game not checked: moves not readable, custom starting position or your colour unknown.",
+      "section": {
+        "own": "You deviated",
+        "opponent": "Your opponent deviated",
+        "end": "Your repertoire ends here"
+      },
+      "explain": {
+        "own": "Your repertoire has a different move here.",
+        "opponent": "These opponent moves are missing from your repertoire. This is not your mistake.",
+        "end": "You stayed in your repertoire up to here; it has nothing after this."
+      },
+      "games": "{{count}} games",
+      "gamesOne": "1 game",
+      "inYourRepertoire": "In your repertoire:",
+      "moreGames": "More games",
+      "toTree": "In the merged tree",
+      "hide": "Hide",
+      "unhide": "Show again",
+      "hideFailed": "This could not be saved.",
+      "hiddenOn": "Show hidden ({{count}})",
+      "hiddenOff": "Hide hidden ones ({{count}})",
+      "more": "Show {{count}} more",
+      "moreOne": "Show 1 more",
+      "review": "Review these positions",
+      "reviewTitle": "Review positions",
+      "back": "Back to “Check games”"
+    },
     "mergedTree": {
       "ownMove": "Your move",
       "writeIn": "Write to: {{name}}",
@@ -1908,6 +1988,9 @@
         "pending": "{{count}} repertoires are still being read in, their comments are missing for now.",
         "pendingOne": "{{count}} repertoire is still being read in, its comments are missing for now."
       },
+      "tabs": {"moves": "Moves", "lines": "Lines", "train": "Train", "options": "Options"},
+      "comments": {
+        "ask": "Show comments on the starting position","title": "Comments", "loading": "Reading comments …", "failed": "The comments could not be loaded.", "none": "There are no comments on this position.", "variation": "Side variation", "otherLines": "and {{count}} more", "lines": "{{count}} lines", "repertoires": "{{count}} repertoires", "more": "more", "less": "less", "all": "Show all {{count}} comments", "truncated": "Not all lines were read, there are very many.", "pending": "{{count}} repertoires are still being read in, their comments are missing for now.", "pendingOne": "{{count}} repertoire is still being read in, its comments are missing for now."},
       "boardRow": "Board",
       "repertoiresRow": "Repertoires",
       "writeRow": "Write to",

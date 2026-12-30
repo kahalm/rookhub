@@ -819,7 +819,8 @@ describe('RepertoireListComponent Design-Check d14', () => {
         const actions = root.querySelector('.header-actions')!.getBoundingClientRect();
         expect(actions.top).toBeLessThan(title.bottom);
         expect(actions.right).toBeLessThanOrEqual(390);
-        const buttons = Array.from(root.querySelectorAll('.header-actions .mat-mdc-button-base'));
+        const buttons = Array.from(root.querySelectorAll('.header-actions .mat-mdc-button-base'))
+          .filter(b => b.getClientRects().length);   // „Partien prüfen“ steht am Handy nur im ☰
         expect(buttons.length).toBe(2);
         for (const b of buttons) expect(b.getBoundingClientRect().width).toBeGreaterThanOrEqual(48);
       });

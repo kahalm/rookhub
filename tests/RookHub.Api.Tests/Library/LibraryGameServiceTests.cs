@@ -128,6 +128,60 @@ public class LibraryGameServiceTests : IDisposable
         Assert.Contains("{Eine berühmte Partie.} 1. e4 {Der beste Zug.} e5 2. f4 {The King's Gambit.}", view.Pgn);
     }
 
+    private const string WithVariations = """
+[Event "Varianten"]
+[White "A"]
+[Black "B"]
+[Result "1-0"]
+
+1. e4 (1. d4 $1 {The other move (also good).} d5 (1... Nf6 {[%csl Gf6] The Indian.})) 1... e5 {The classical answer.} (1... c5 {Sharper.} 2. Nf3) 2. Nf3 1-0
+""";
+
+    [Fact]
+    public async Task ViewAsync_liefertVariantenZumDurchspielen_undNichtNochEinmalImKommentar()
+    {
+        var game = await AddGameAsync("A", "B");
+        game.Pgn = WithVariations;
+        await _db.SaveChangesAsync();
+
+        var view = await _svc.ViewAsync(game.Id, "en");
+
+        Assert.Contains("1. e4 (1. d4 {The other move (also good).} d5 (1... Nf6 {The Indian.})) 1... e5 {The classical answer.} "
+            + "(1... c5 {Sharper.} 2. Nf3) 2. Nf3 1-0", view!.Pgn);
+    }
+
+    /// <summary>Die Übersetzung enthält die Variante als Text; daneben als Variante stünde sie doppelt da. Die Variante ohne Kommentar davor
+    /// steht in keinem Text und kommt deshalb immer.</summary>
+    [Fact]
+    public async Task ViewAsync_uebersetzterKommentar_behaeltSeineVarianteImText()
+    {
+        var game = await AddGameAsync("A", "B");
+        game.Pgn = WithVariations;
+        await _db.SaveChangesAsync();
+        await _svc.ViewAsync(game.Id, "en");
+        _db.CommentSets.Add(new CommentSet
+        {
+            LibraryGameId = game.Id, Language = "de", Origin = CommentOrigin.Machine, TranslatedFrom = "en", Status = CommentSetStatus.Ready,
+            Texts = { new CommentText { Ply = 1, Text = "Die klassische Antwort. 1... c5 Schärfer. 2. Nf3" } },
+        });
+        await _db.SaveChangesAsync();
+
+        var view = await _svc.ViewAsync(game.Id, "de");
+
+        Assert.Contains("1. e4 (1. d4 {The other move", view!.Pgn);
+        Assert.Contains("1... e5 {Die klassische Antwort. 1... c5 Schärfer. 2. Nf3} 2. Nf3 1-0", view.Pgn);
+    }
+
+    [Fact]
+    public async Task ViewAsync_offeneKlammer_liefertDieHauptvariante()
+    {
+        var game = await AddGameAsync("A", "B");
+        game.Pgn = "[Event \"x\"]\n\n1. e4 e5 {Good.} 2. Nf3 Nc6 (2... d6 {open";
+        await _db.SaveChangesAsync();
+
+        Assert.Contains("1. e4 e5 {Good.} 2. Nf3 Nc6", (await _svc.ViewAsync(game.Id, "en"))!.Pgn);
+    }
+
     [Fact]
     public async Task ViewAsync_aussortiertOderUnbekannt_null()
     {

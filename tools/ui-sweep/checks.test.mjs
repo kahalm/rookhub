@@ -1,7 +1,20 @@
 // node --test tools/ui-sweep  — Warten vor dem Foto (waitShellReady): bereit, Ablauf mit „noch geladen“, echte Schlüssel.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { networkChanged, waitShellReady } from './checks.mjs';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { networkChanged, pageChecks, waitShellReady } from './checks.mjs';
+
+function chrome() {
+  if (process.env.CHROME_BIN) return process.env.CHROME_BIN;
+  const root = path.join(os.homedir(), '.cache/ms-playwright');
+  for (const d of fs.existsSync(root) ? fs.readdirSync(root).filter(x => /^chromium-\d+$/.test(x)).sort().reverse() : [])
+    for (const sub of ['chrome-linux64', 'chrome-linux']) { const f = path.join(root, d, sub, 'chrome'); if (fs.existsSync(f)) return f; }
+  return null;
+}
+const pw = await import('playwright-core').catch(() => null);
+const skip = !pw || !chrome() ? 'kein playwright-core/Chromium' : false;
 
 /** Gestellte Uhr + Probe: liefert der Reihe nach die Zustände aus `seq` (der letzte bleibt stehen). */
 function fake(seq) {
@@ -57,4 +70,30 @@ test('networkChanged: nur der Netzwechsel des Rechners löst eine neue Aufnahme 
   assert.equal(networkChanged([{ console: ['Failed to load resource: net::ERR_NETWORK_CHANGED'] }]), true);
   assert.equal(networkChanged([{ error: 'page.goto: net::ERR_NETWORK_CHANGED at https://example.test/' }]), true);
   assert.equal(networkChanged([{ console: ['500 (Internal Server Error)'], failedRequests: ['GET /api/x → 500', 'GET /api/y — net::ERR_ABORTED'] }]), false);
+});
+
+test('pageChecks im Browser: Schlüssel in Attributen, überstehende Kante im Text', { skip }, async () => {
+  const browser = await pw.chromium.launch({ executablePath: chrome(), args: ['--no-sandbox'] });
+  try {
+    const p = await browser.newPage({ viewport: { width: 390, height: 600 } });
+    const run = async (body, arg = ['notifications']) => {
+      await p.setContent(`<!DOCTYPE html><style>body{margin:0}.b{position:absolute;top:0;height:20px}</style>${body}`);
+      return p.evaluate(pageChecks, arg);
+    };
+    const of = (list, kind) => list.filter(f => f.kind === kind).map(f => f.detail);
+
+    for (const attr of ['aria-label', 'alt', 'title', 'placeholder'])
+      assert.deepEqual(of(await run(`<main><input ${attr}="notifications.filter.label"></main>`), 'i18n-key'), [`notifications.filter.label (${attr})`]);
+    assert.deepEqual(of(await run('<main><button aria-label="Filter">x</button><img alt="bild.png"></main>'), 'i18n-key'), [], 'Text und fremder Namensraum');
+    // Hüllen-Modus (waitShellReady): nur die Hülle zählt.
+    const shell = await run('<nav aria-label="notifications.title"></nav><main><p aria-label="notifications.filter.label"></p></main>', { ns: ['notifications'], shell: true });
+    assert.deepEqual(shell.keys, ['notifications.title (aria-label)']);
+
+    const box = (left, right) => `<div class="b" style="left:${left}px;width:${right - left}px"></div>`;
+    const detail = async (left, right) => of(await run(box(left, right)), 'offscreen');
+    assert.deepEqual(await detail(-4, 128), ['div.b beginnt bei -4px (links 4px außerhalb)']);
+    assert.deepEqual(await detail(10, 420), ['div.b reicht bis 420px (Fenster 390px)']);
+    assert.deepEqual(await detail(-4, 420), ['div.b beginnt bei -4px (links 4px außerhalb), reicht bis 420px (Fenster 390px)']);
+    assert.deepEqual(await detail(-1, 391), [], 'Schwelle unverändert');
+  } finally { await browser.close(); }
 });

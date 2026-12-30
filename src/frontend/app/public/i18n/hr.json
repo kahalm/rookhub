@@ -841,6 +841,18 @@
     "gameOpensBook": "Stranica nepoznata: otvara knjigu",
     "pending": "{{count}} partija iz knjiga još se indeksira, popis možda nije potpun."
   },
+  "reading": {
+    "layout": {"title": "Raspored", "beside": "Sve pokraj ploče", "below": "Komentar ispod ploče", "columns": "Tri stupca"},
+    "resize": "Povuci za promjenu visine (dvoklik: zadana visina)",
+    "commentBeside": "Komentar pokraj ploče",
+    "insteadOf": "Umjesto {{move}}",
+    "instead": "umjesto {{move}}",
+    "variation": "Varijanta: {{move}}",
+    "backToMain": "natrag na glavnu liniju",
+    "backToVariation": "natrag na varijantu {{move}}",
+    "backToMove": "natrag na potez linije",
+    "hasComment": "s komentarom"
+  },
   "pgnViewer": {
     "tabsLabel": "Prikaz ispod ploče",
     "tabs": {
@@ -1796,6 +1808,74 @@
       "missingInRoom": "Linije koje više ne stanu u sobu: {{n}}",
       "linkTooLarge": "Preveliko za poveznicu samo za gledanje. Ova poveznica otvara ploču za analizu s pozicijom."
     },
+    "gameCheck": {
+      "title": "Provjeri partije",
+      "help": "Uspoređuje tvoje spremljene partije s tvojim repertoarom. Broji se pozicija, a ne redoslijed poteza: transpozicija nije odstupanje. Prikazuje se prvi potez nakon posljednje pozicije iz tvog repertoara.",
+      "from": "Partije od",
+      "speed": {
+        "bullet": "Bullet",
+        "blitz": "Brzopotezni",
+        "rapid": "Ubrzani",
+        "classical": "Klasični",
+        "daily": "Dopisni",
+        "unknown": "Bez podatka"
+      },
+      "check": "Provjeri",
+      "needDate": "Odaberi datum.",
+      "needSpeed": "Odaberi barem jedan tempo.",
+      "against": "Uspoređuje se s repertoarima odabranima u zajedničkom stablu.",
+      "changeSelection": "Promijeni odabir",
+      "online": "Uključi partije s Lichessa i chess.com-a",
+      "noNames": "U tvom profilu nema korisničkog imena za Lichess ni chess.com.",
+      "toProfile": "Otvori profil",
+      "platform": {
+        "ok": "{{platform}}: dohvaćeno partija: {{count}}.",
+        "okTruncated": "{{platform}}: dohvaćene su samo najnovije partije ({{count}}).",
+        "notFound": "{{platform}}: račun iz tvog profila ondje ne postoji.",
+        "limited": "{{platform}} trenutačno ne prima zahtjeve. Pokušaj ponovno za minutu.",
+        "failed": "{{platform}}: partije nije bilo moguće dohvatiti."
+      },
+      "failed": "Partije nije bilo moguće provjeriti.",
+      "checked": "Provjereno partija: {{count}}.",
+      "checkedOne": "Provjerena je 1 partija.",
+      "inside": "U cijelosti u repertoaru: {{count}}.",
+      "insideOne": "1 je u cijelosti u repertoaru.",
+      "none": "U ovom razdoblju nema partija za provjeru.",
+      "truncated": "Provjerene su samo najnovije partije. Odaberi kasniji datum ili manje tempa.",
+      "pending": "Repertoari koji se još učitavaju: {{count}}. Nakon toga provjeri ponovno.",
+      "pendingOne": "1 repertoar se još učitava. Nakon toga provjeri ponovno.",
+      "withoutRepertoire": "Neprovjerene partije: {{count}}. Za tu boju nije odabran repertoar.",
+      "withoutRepertoireOne": "1 partija nije provjerena: za tu boju nije odabran repertoar.",
+      "withoutDate": "Neprovjerene partije bez datuma: {{count}}.",
+      "withoutDateOne": "1 partija bez datuma nije provjerena.",
+      "unreadable": "Neprovjerene partije: {{count}}. Potezi nisu čitljivi, početna pozicija je posebna ili je tvoja boja nepoznata.",
+      "unreadableOne": "1 partija nije provjerena: potezi nisu čitljivi, početna pozicija je posebna ili je tvoja boja nepoznata.",
+      "section": {
+        "own": "Tvoja odstupanja",
+        "opponent": "Protivnikova odstupanja",
+        "end": "Ovdje završava tvoj repertoar"
+      },
+      "explain": {
+        "own": "Tvoj repertoar ovdje ima drugi potez.",
+        "opponent": "Ovi protivnikovi potezi nedostaju u tvom repertoaru. To nije tvoja pogreška.",
+        "end": "Do ovdje si u repertoaru, nakon toga u njemu nema ničega."
+      },
+      "games": "Partije: {{count}}",
+      "gamesOne": "1 partija",
+      "inYourRepertoire": "U repertoaru:",
+      "moreGames": "Ostale partije",
+      "toTree": "U zajedničkom stablu",
+      "hide": "Sakrij",
+      "unhide": "Ponovno prikaži",
+      "hideFailed": "Spremanje nije uspjelo.",
+      "hiddenOn": "Prikaži skrivene ({{count}})",
+      "hiddenOff": "Sakrij skrivene ({{count}})",
+      "more": "Prikaži još {{count}}",
+      "moreOne": "Prikaži još 1",
+      "review": "Ponovi ove pozicije",
+      "reviewTitle": "Ponavljanje pozicija",
+      "back": "Natrag na „Provjeri partije“"
+    },
     "mergedTree": {
       "ownMove": "Tvoj potez",
       "writeIn": "Upisuj u: {{name}}",
@@ -1908,6 +1988,9 @@
         "pending": "Još se učitavaju repertoari ({{count}}), njihovi komentari zasad nedostaju.",
         "pendingOne": "Još se učitava {{count}} repertoar, njegovi komentari zasad nedostaju."
       },
+      "tabs": {"moves": "Potezi", "lines": "Linije", "train": "Trening", "options": "Opcije"},
+      "comments": {
+        "ask": "Prikaži komentare uz početnu poziciju","title": "Komentari", "loading": "Čitanje komentara …", "failed": "Komentare nije moguće učitati.", "none": "Za ovu poziciju nema komentara.", "variation": "Sporedna varijanta", "otherLines": "i još {{count}}", "lines": "Linija: {{count}}", "repertoires": "Repertoara: {{count}}", "more": "više", "less": "manje", "all": "Prikaži sve komentare ({{count}})", "truncated": "Nisu pročitane sve linije, ima ih jako puno.", "pending": "Još se učitavaju repertoari ({{count}}), njihovi komentari zasad nedostaju.", "pendingOne": "Još se učitava {{count}} repertoar, njegovi komentari zasad nedostaju."},
       "boardRow": "Ploča",
       "repertoiresRow": "Repertoari",
       "writeRow": "Upisuj u",

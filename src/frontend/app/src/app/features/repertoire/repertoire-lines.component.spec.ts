@@ -1,3 +1,5 @@
+import { ucisTo } from '../../shared/reading/reading.util';
+import { splitLineComment } from './reading-comment.util';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -7,7 +9,7 @@ import { inFrame } from '../../testing/phone-frame';
 import { useRealTranslations } from '../../testing/real-translations';
 import { RepertoireTrainingService } from './repertoire-training.service';
 import { RepertoireLinesComponent } from './repertoire-lines.component';
-import { RepertoireLine, RepertoireViewerService } from './repertoire-viewer.service';
+import { RepertoireLine, RepertoireViewerService, linePlayers } from './repertoire-viewer.service';
 import { setChapterColorSink } from '../../shared/repertoire/repertoire-color.util';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -104,7 +106,7 @@ describe('RepertoireLinesComponent chapterGroups reactivity', () => {
     expect(c.lineTitle({ ...line('?', 0), white: 'Italienisch', black: '?' })).toBe('Italienisch');
     expect(c.chapterLabel('?')).toBe('');
     expect(c.chapterLabel('Kap')).toBe('Kap');
-    expect(c.playersOf({ ...line('?', 0), white: '?', black: '?' })).toBe('');
+    expect(linePlayers({ ...line('?', 0), white: '?', black: '?' })).toBe('');
   });
 
   it('lädt persistente Flashcard-Marks und toggelt optimistisch über den Service', () => {
@@ -239,40 +241,19 @@ const REAL_LINE = '[Event "Lifetime Repertoires: Martinovićs Französisch"]\n[R
   + 'Zugfolge }) {2.d3 d5 3.Nf3 analysiert.} c5 4. b4 {[%cal Bb4c5][%csl Rc5]} ({Dieses Gambit nach 2.Sf3.} 4.c3 '
   + '{ist besser:} 4...Nc6 5.d4 {würde überleiten.}) cxb4 {[%alt b6]Es gibt auch gute Alternativen.} 5. a3 *\n';
 
-describe('RepertoireLinesComponent klickbare Kommentar-Züge', () => {
-  it('echte Chessable-Linie: Einleitung anklickbar, Varianten als Baum statt Kommentartext (1.051.1)', () => {
+describe('Repertoire-Linie in der Leseansicht', () => {
+  it('echte Chessable-Linie: Einleitung mit antippbarem Zug, Varianten als eigene Linien, Kommentare vollständig', () => {
     const viewer = new RepertoireViewerService();
     viewer.loadPgn(REAL_LINE);
     viewer.selectLine(0);
-    const c = makeComponent();
-    c.lines = viewer.lines;
-    c.selectedIndex = 0;
-    c.moves = viewer.currentMoves;
-    c.comments = viewer.currentComments;
-    c.ngOnChanges({ moves: {} as any });
-
-    const chips = (i: number) => (c.commentSegments[i] ?? []).filter(s => s.move).map(s => s.move);
-    expect(chips(-1)).toEqual(['2.d4']);
-    // Im Kommentar zu 3.e5 steht nur noch der Text der Hauptlinie — die Varianten kommen als Baum.
-    expect(viewer.currentComments[4]).toBe('2.d3 d5 3.Nf3 analysiert.');
-    expect(chips(6)).toEqual([]);
-    const v = viewer.currentVariations;
-    expect(v[4].map(line => line.filter(i => i.kind === 'move').map(i => (i as { label: string }).label))).toEqual([
-      ['3.Nc3', 'Nf6', '4.e5', 'Nfd7', '5.d4'], ['3.exd5', 'exd5', '4.d4'], ['3.d3']]);
-    expect(v[6][0].filter(i => i.kind === 'move').map(i => (i as { label: string }).label)).toEqual(['4.c3', '4...Nc6', '5.d4']);
-    expect(viewer.currentVariations).toBe(v);   // je Linie nur einmal gelesen
+    const lines = viewer.reading.lines();
+    expect(lines.slice(1).map(l => [l.at, l.moves.map(m => m.san).join(' ')])).toEqual([
+      [4, 'Nc3 Nf6 e5 Nfd7 d4'], [4, 'exd5 exd5 d4'], [4, 'd3'], [6, 'c3 Nc6 d4']]);
+    expect(lines[0].moves[4].comment).toBe('2.d3 d5 3.Nf3 analysiert.');
     // „2.d4" aus der Einleitung zeigt die Stellung nach 1.e4 e6 2.d4 (wie auf Chessable)
-    const d4 = c.commentSegments[-1].find(s => s.move === '2.d4')!;
-    expect(d4.fen!.split(' ').slice(0, 2).join(' ')).toBe('rnbqkbnr/pppp1ppp/4p3/8/3PP3/8/PPP2PPP/RNBQKBNR b');
-  });
-
-  it('ohne gewählte Linie gibt es keine Stücke', () => {
-    const c = makeComponent();
-    c.lines = [];
-    c.selectedIndex = -1;
-    c.comments = { 0: '2.d4' };
-    c.ngOnChanges({ comments: {} as any });
-    expect(c.commentSegments).toEqual({});
+    const chips = splitLineComment(lines[0].intro, lines[0].startFen, ucisTo(lines, 0), 0).filter(p => p.move);
+    expect(chips.map(p => p.move)).toEqual(['2.d4']);
+    expect(chips[0].fen!.split(' ').slice(0, 2).join(' ')).toBe('rnbqkbnr/pppp1ppp/4p3/8/3PP3/8/PPP2PPP/RNBQKBNR b');
   });
 });
 

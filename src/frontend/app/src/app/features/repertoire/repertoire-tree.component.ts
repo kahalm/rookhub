@@ -12,6 +12,7 @@ import { ExplorerPosition, ExplorerPositionMove, formatPercent } from './reperto
 import { compactCount, popularityDatabaseKey, popularitySourceKey } from './popularity-source.util';
 import { canonSan } from './repertoire-tree-arrows.util';
 import { SanPipe } from '../../shared/chess/san.pipe';
+import { ResultBarComponent } from '../../shared/result-bar/result-bar.component';
 import { figurineNotation } from '../../shared/chess/san-notation';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 
@@ -54,7 +55,7 @@ const EVAL_SOURCE: Record<PositionEvaluation['source'], string> = {
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-repertoire-tree',
   standalone: true,
-  imports: [CommonModule, MatIconModule, MatButtonModule, MatTooltipModule, MatProgressBarModule, TranslatePipe, SanPipe, IconLabelDirective],
+  imports: [CommonModule, MatIconModule, MatButtonModule, MatTooltipModule, MatProgressBarModule, TranslatePipe, SanPipe, IconLabelDirective, ResultBarComponent],
   template: `
     <div class="tree-container">
       @if (navigation()) {
@@ -131,16 +132,12 @@ const EVAL_SOURCE: Record<PositionEvaluation['source'], string> = {
                (keydown.enter)="nodeSelected.emit(child.san)" (keydown.space)="$event.preventDefault(); nodeSelected.emit(child.san)">
             <span class="child-san">{{ child.san | san }}{{ mark?.sign }}</span>
             @if (evaluation; as e) {
-              <span class="child-eval" [class.white]="e.side > 0" [class.black]="e.side < 0" aria-hidden="true">{{ e.text }}</span>
+              <span class="child-eval" [class.white]="e.side > 0" [class.even]="e.side === 0" [class.black]="e.side < 0" aria-hidden="true">{{ e.text }}</span>
             } @else if (evaluation === null) {
               <span class="child-eval running" role="img" [attr.aria-label]="'repertoire.tree.evalRunning' | translate">…</span>
             }
             @if (resultsOf(child); as r) {
-              <span class="child-results" role="img" [attr.aria-label]="'repertoire.tree.resultsLabel' | translate: r">
-                <span class="w" [style.width.%]="r.w">{{ r.w >= 22 ? r.white : '' }}</span>
-                <span class="d" [style.width.%]="r.d">{{ r.d >= 22 ? r.draws : '' }}</span>
-                <span class="b" [style.width.%]="r.b">{{ r.b >= 22 ? r.black : '' }}</span>
-              </span>
+              <app-result-bar class="child-results" [white]="r.w" [draws]="r.d" [black]="r.b" [label]="'repertoire.tree.resultsLabel' | translate: r" />
             }
             @if (shareOf(child); as share) {
               <span class="child-pop" [matTooltip]="'repertoire.tree.popTip' | translate">{{ share }}</span>
@@ -292,6 +289,7 @@ const EVAL_SOURCE: Record<PositionEvaluation['source'], string> = {
     .child-eval { grid-column: 2; box-sizing: border-box; height: 20px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 4px;
       font-size: 12px; font-weight: 500; line-height: 18px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .child-eval.white { background: var(--rh-result-white); color: var(--rh-on-result-white); }
+    .child-eval.even { background: var(--rh-result-draw); color: var(--rh-on-result-draw); }
     .child-eval.black { background: var(--rh-result-black); color: var(--rh-on-result-black); }
     .child-eval.running { border-style: dashed; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .eval-open { position: absolute; z-index: 1; top: 0; left: 84px; width: 56px; height: 44px; padding: 0; border: 0; border-radius: 4px; background: none; cursor: pointer; }
@@ -299,14 +297,7 @@ const EVAL_SOURCE: Record<PositionEvaluation['source'], string> = {
     .eval-detail { margin: 0; padding: 4px 16px; font-size: 13px; }
     .child-games, .child-trend { margin-left: auto; white-space: nowrap; font-size: 12px; font-variant-numeric: tabular-nums; }
     .child-trend { font-weight: 500; color: var(--rh-ink); }
-    /* Farben wie der Balken im Eröffnungs-Explorer. */
-    .child-results { flex: 1 1 60px; min-width: 60px; max-width: 220px; height: 16px; margin: 0 12px; display: flex; overflow: hidden;
-      box-sizing: border-box; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 3px;
-      font-size: 10px; line-height: 14px; text-align: center; font-variant-numeric: tabular-nums; }
-    .child-results span { overflow: hidden; white-space: nowrap; }
-    .child-results .w { background: var(--rh-result-white); color: var(--rh-on-result-white); }
-    .child-results .d { background: var(--rh-result-draw); color: var(--rh-on-result-draw); }
-    .child-results .b { background: var(--rh-result-black); color: var(--rh-on-result-black); }
+    .child-results { flex: 1 1 60px; min-width: 60px; max-width: 220px; margin: 0 12px; }
     .pop-bar { height: 3px; }
     .pop-source { padding: 4px 12px; font-size: 11px; color: color-mix(in srgb, var(--rh-ink) 55%, transparent);
       border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent); }

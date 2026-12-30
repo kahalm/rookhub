@@ -4,18 +4,18 @@ using RookHub.Api.Data;
 using RookHub.Api.DTOs.Engines;
 using RookHub.Api.Models;
 using RookHub.Api.Services.Games;
-using RookHub.Api.Services.Repertoires;
 
 namespace RookHub.Api.Services.Engines;
 
 /// <summary>
 /// Bewertungen für die Züge des Gesamtbaums, immer aus Sicht von Weiß.
 ///
-/// <para>Zuerst zählt eine fertige Partie-Analyse, dann der Wert aus dem Lichess-Download (für alle Konten eingespielt, siehe
-/// <c>tools/lichess-evals</c>), dann der Wert, den der Browser dieses Kontos früher gerechnet hat. Was fehlt, rechnet der Browser und
+/// <para>Von einer fertigen Partie-Analyse und dem Wert aus dem Lichess-Download (<see cref="LichessEvaluationFile"/>, sonst für alle
+/// Konten in die Tabelle eingespielt, siehe <c>tools/lichess-evals</c>) zählt der tiefere, bei gleicher Tiefe die Partie-Analyse. Erst
+/// danach kommt, was der Browser dieses Kontos früher gerechnet hat, auch wenn es tiefer ist: sein Netz ist kleiner. Was fehlt, rechnet der Browser und
 /// meldet es hierher. Kein Abruf bei fremden Diensten.</para>
 /// </summary>
-public partial class PositionEvaluationService(AppDbContext db)
+public partial class PositionEvaluationService(AppDbContext db, LichessEvaluationFile? lichess = null)
 {
     /// <summary>Ab dieser Tiefe zählt eine Partie-Analyse; dieselbe erreicht der Browser im ersten Durchgang.</summary>
     public const int MinDepth = 20;
@@ -37,21 +37,30 @@ public partial class PositionEvaluationService(AppDbContext db)
         if (fens is not { Count: > 0 }) return [];
         if (fens.Count > MaxFens || !fens.All(IsFen)) throw new ArgumentException("Invalid positions.");
 
-        var hashes = fens.Select(RepertoirePositionIndexer.HashFen).Distinct().ToList();
+        var hashes = fens.Select(EvaluationKey.Hash).Distinct().ToList();
         // Ohne Konto schützt der eindeutige Index nicht vor doppelten Zeilen (NULL ist nie gleich NULL): je Stellung zählt die tiefste.
         var stored = (await db.PositionEvaluations.AsNoTracking()
                 .Where(e => (e.UserId == userId || e.UserId == null) && hashes.Contains(e.KeyHash)).ToListAsync(ct))
             .GroupBy(e => e.KeyHash).ToDictionary(g => g.Key, g => g.OrderBy(e => e.UserId is not null).ThenByDescending(e => e.Depth).First());
 
+        var fromLichess = lichess is null ? null : await lichess.FindAsync(hashes, ct);
+
         var result = new List<PositionEvaluationDto>();
         foreach (var fen in fens.Distinct())
         {
-            if (await GameAnalysisPositionCache.FindEvaluationAsync(db, fen, MinDepth, ct) is var (eval, depth))
+            var hash = EvaluationKey.Hash(fen);
+            var row = stored.GetValueOrDefault(hash);
+            LichessEvaluationFile.Value? inFile = fromLichess?.TryGetValue(hash, out var hit) == true ? hit : null;
+            var lichessDepth = inFile?.Depth ?? (row?.Source == PositionEvaluationSource.Lichess ? row.Depth : 0);
+
+            if (await GameAnalysisPositionCache.FindEvaluationAsync(db, fen, MinDepth, ct) is var (eval, depth) && depth >= lichessDepth)
             {
                 if (!FenFields.WhiteToMove(fen)) eval = eval.Negated;
                 result.Add(new PositionEvaluationDto { Fen = fen, Cp = eval.Cp, Mate = eval.MateIn, Depth = depth, Source = "analysis" });
             }
-            else if (stored.TryGetValue(RepertoirePositionIndexer.HashFen(fen), out var e))
+            else if (inFile is { } l)
+                result.Add(new PositionEvaluationDto { Fen = fen, Cp = l.Cp, Mate = l.Mate, Depth = l.Depth, Engine = "Stockfish", Source = "lichess" });
+            else if (row is { } e)
                 result.Add(new PositionEvaluationDto
                 {
                     Fen = fen, Cp = e.Cp, Mate = e.Mate, Depth = e.Depth, Engine = e.Engine,
@@ -69,7 +78,7 @@ public partial class PositionEvaluationService(AppDbContext db)
             || (request.Cp is null) == (request.Mate is null) || request.Cp is < -20_000 or > 20_000 || request.Mate is 0 or < -500 or > 500)
             throw new ArgumentException("Invalid evaluation.");
 
-        var hash = RepertoirePositionIndexer.HashFen(request.Fen!);
+        var hash = EvaluationKey.Hash(request.Fen!);
         var row = await db.PositionEvaluations.FirstOrDefaultAsync(e => e.UserId == userId && e.KeyHash == hash, ct);
         if (row is not null && row.Depth >= request.Depth) return;
         if (row is null)

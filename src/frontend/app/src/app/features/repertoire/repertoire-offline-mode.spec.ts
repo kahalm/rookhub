@@ -64,9 +64,10 @@ describe('Repertoires offline', () => {
       expect(asked()).toEqual([]);
       expect(c.viewerService.lines.map(l => l.chapter)).toEqual(['Kapitel A']);
       c.viewerService.selectLine(0);
+      c.viewerService.goToMove(0);
       fixture.detectChanges();
       expect(el.textContent).toContain('Der Königsbauer.');
-      expect(Object.keys(c.viewerService.currentVariations ?? {}).length).toBe(1);
+      expect(c.viewerService.reading.lines().length).withContext('Hauptlinie und Variante').toBe(2);
       expect(el.querySelector('.offline-banner')!.textContent).toContain('repertoire.offline.copyFrom');
       expect(el.querySelector('.offline-banner button')!.textContent).toContain('repertoire.offline.leave');
       expect([has('app-user-videos-panel'), has('app-repertoire-share-button'), has('.plans-btn')]).toEqual([false, false, false]);

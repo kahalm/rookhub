@@ -11,6 +11,78 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.236.0', date: '2026-12-30', changes: [
+      {
+        en: 'New reading view for repertoire lines, shared lines and master games: the comment on the current move stays next to the board, and variations open up and can be played through like a small game of their own. The engine is available there too.',
+        de: 'Neue Leseansicht für Repertoire-Linien, geteilte Linien und Meisterpartien: Der Kommentar zum Zug steht fest neben dem Brett, Varianten klappen auf und lassen sich wie eine eigene kleine Partie durchspielen. Auch die Engine gibt es dort.',
+      },
+      {
+        en: 'Repertoire tree and reading view: the layout can be chosen (everything next to the board, comment below the board or three columns), and a handle divides the space between comment, engine and moves. The board always stays fully visible.',
+        de: 'Gesamtbaum und Leseansicht: Die Aufteilung ist wählbar (alles neben dem Brett, Kommentar unter dem Brett oder drei Spalten), und ein Griff verteilt den Platz zwischen Kommentar, Engine und Zügen. Das Brett bleibt immer ganz sichtbar.',
+      },
+    ],
+  },
+  {
+    version: '1.235.0', date: '2026-12-30', changes: [
+      {
+        en: 'New page “Check games” (menu and repertoire list): it shows where your own games leave your repertoire, sorted by your own deviations, unknown opponent moves and the end of the repertoire. Optionally with games from Lichess and chess.com. Your deviations can be practised right away, and intended ones can be hidden.',
+        de: 'Neue Seite „Partien prüfen“ (im Menü und in der Repertoire-Liste): Sie zeigt, wo deine Partien das Repertoire verlassen, getrennt nach eigenen Abweichungen, unbekannten Gegnerzügen und dem Ende des Repertoires. Auf Wunsch auch mit Partien von Lichess und chess.com. Eigene Abweichungen lassen sich gleich üben, gewollte ausblenden.',
+      },
+    ],
+  },
+  {
+    version: '1.234.0', date: '2026-12-30', changes: [
+      {
+        en: 'Combined tree: moves can now also be sorted by evaluation, best move for the side to move first; a move that mates is always on top. Evaluations up to 0.70 now have a grey field, so they stand out in light and dark mode.',
+        de: 'Gesamtbaum: Die Züge lassen sich jetzt auch nach Bewertung sortieren, der beste Zug für die Seite am Zug steht oben; ein Zug, der matt setzt, immer zuerst. Bewertungen bis 0,70 haben jetzt ein graues Feld und heben sich im hellen und dunklen Design ab.',
+      },
+    ],
+  },
+  {
+    version: '1.233.4', date: '2026-12-30', changes: [
+      {
+        en: 'Internal: an automated test for the Lichess evaluations no longer depends on how busy the computer is.',
+        de: 'Intern: Ein automatischer Test zu den Lichess-Bewertungen hängt nicht mehr davon ab, wie ausgelastet der Rechner ist.',
+      },
+    ],
+  },
+  {
+    version: '1.233.3', date: '2026-12-30', changes: [
+      {
+        en: 'Combined tree: if a position has both a finished game analysis and a value from the Lichess database, the deeper one is now shown.',
+        de: 'Gesamtbaum: Gibt es zu einer Stellung eine fertige Partie-Analyse und einen Wert aus der Lichess-Datenbank, zählt jetzt der tiefere.',
+      },
+    ],
+  },
+  {
+    version: '1.233.2', date: '2026-12-30', changes: [
+      {
+        en: 'Combined tree: if a pawn can be captured en passant, the position now shows its own evaluation. Before, it could show the one for the same position without that capture.',
+        de: 'Gesamtbaum: Kann ein Bauer en passant geschlagen werden, zeigt die Stellung jetzt ihre eigene Bewertung. Vorher konnte dort die der gleichen Stellung ohne diesen Zug stehen.',
+      },
+      {
+        en: 'Combined tree: the blunder risk next to the engine no longer stays empty now and then.',
+        de: 'Gesamtbaum: Die Fehlergefahr neben der Engine bleibt nicht mehr hin und wieder leer.',
+      },
+    ],
+  },
+  {
+    version: '1.233.1', date: '2026-12-30', changes: [
+      {
+        en: 'Internal: the automated screen check now also photographs the plans and the combined tree of a repertoire, the endgame trainer, “My videos”, the year in review and about 140 further views and dialogs. It also notices untranslated labels for screen readers.',
+        de: 'Intern: Die automatische Bildschirmprüfung fotografiert jetzt auch die Pläne und den Gesamtbaum eines Repertoires, den Endspieltrainer, „Meine Videos“, den Jahresrückblick und rund 140 weitere Ansichten und Dialoge. Außerdem bemerkt sie unübersetzte Beschriftungen für Vorleseprogramme.',
+      },
+    ],
+  },
+  {
+    version: '1.233.0', date: '2026-12-30', changes: [
+      {
+        en: 'Combined tree: evaluations can now come from the complete Lichess database. Positions it knows show their value right away instead of being calculated in your browser.',
+        de: 'Gesamtbaum: Bewertungen können jetzt aus der gesamten Lichess-Datenbank kommen. Stellungen, die sie kennt, zeigen ihren Wert sofort, statt dass dein Browser rechnet.',
+      },
+    ],
+  },
+  {
     version: '1.232.0', date: '2026-12-30', changes: [
       {
         en: 'Combined tree: an engine can now run alongside the tree. It uses the engine and depth from the analysis board, and clicking a move in a line takes you there in the tree.',
