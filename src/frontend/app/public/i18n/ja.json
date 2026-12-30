@@ -1284,7 +1284,6 @@
       "extensionBadge": "RepCheck拡張機能と対戦相手の準備で使用",
       "sectionSharedWithMe": "共有されたもの",
       "sectionSharedWithMeHint": "他のメンバーがあなたと共有したレパートリー。",
-      "offlineListHint": "オフラインです — ダウンロード済みのレパートリーを表示しています。トレーニングのみ利用できます。結果はオンラインに戻ると同期されます。",
       "offlineSaveTooltip": "レパートリーをオフライン保存（インターネットなしでトレーニング）",
       "offlineRemoveTooltip": "オフラインコピーを削除",
       "offlineSaved": "「{{name}}」をオフライン保存しました",
@@ -3939,8 +3938,8 @@
       "deleteFailed": "項目を削除できませんでした。"
     },
     "star": {
-      "add": "この局面にスターを付ける（S）",
-      "remove": "スターを外す（S）",
+      "add": "この局面にスターを付ける（*）",
+      "remove": "スターを外す（*）",
       "start": "開始",
       "jumps": "スター付きの局面"
     },

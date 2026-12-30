@@ -20,6 +20,7 @@ import { AuthService } from '../../../core/auth.service';
 import { SnackbarService } from '../../../core/snackbar.service';
 import { apiErrorText } from '../../../core/api-error';
 import { isBoardHotkey } from '../../../shared/keyboard.util';
+import { ShortcutId, available } from '../../../shared/shortcuts/shortcuts';
 import { fullscreenSupported } from '../../../shared/fullscreen/fullscreen.util';
 import { IconLabelDirective } from '../../../shared/icon-label/icon-label.directive';
 import { HelpHintComponent } from '../../../shared/help-hint/help-hint.component';
@@ -996,6 +997,8 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
     if (this.engineActive && !this.terminal) this.startEngine();
     this.cdr.markForCheck();
   }
+
+  shortcuts(): ShortcutId[] { return available([this.loaded, 'previous', 'next'], [this.loaded && (this.state.drives || this.state.privateTry), 'privateTry']); }
 
   @HostListener('window:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {

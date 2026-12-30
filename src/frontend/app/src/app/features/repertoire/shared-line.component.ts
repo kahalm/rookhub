@@ -21,6 +21,7 @@ import { loadErrorKind } from '../../shared/load-error/load-error-cause';
 import { AuthService } from '../../core/auth.service';
 import { localizeSan } from '../../shared/chess/keyboard-move.util';
 import { spokenNotation } from '../../shared/chess/san-notation';
+import { ShortcutId, available, shortcutOf } from '../../shared/shortcuts/shortcuts';
 
 /**
  * Öffentliche Nur-Ansehen-Seite einer geteilten Repertoire-Linie (Route <c>/l/:token</c>, kein
@@ -197,10 +198,20 @@ export class SharedLineComponent implements OnInit {
   @HostListener('window:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {
     if (!isBoardHotkey(event)) return;
-    if (event.key === 'ArrowLeft') { event.preventDefault(); this.service.goBack(); }
-    else if (event.key === 'ArrowRight') { event.preventDefault(); this.service.goForward(); }
-    else if (event.key === 'ArrowUp' && this.service.games.length > 1) { event.preventDefault(); this.pickLine(this.service.currentGameIndex - 1); }
-    else if (event.key === 'ArrowDown' && this.service.games.length > 1) { event.preventDefault(); this.pickLine(this.service.currentGameIndex + 1); }
+    const several = this.service.games.length > 1, line = (by: number) => () => this.pickLine(this.service.currentGameIndex + by);
+    const act: Partial<Record<ShortcutId, () => void>> = {
+      previous: () => this.service.goBack(), next: () => this.service.goForward(), first: () => this.service.goToStart(), last: () => this.service.goToEnd(),
+      ...(several ? { variantUp: line(-1), previousLine: line(-1), variantDown: line(1), nextLine: line(1) } : {}),
+    };
+    const id = shortcutOf(event), run = id && act[id];
+    if (!run) return;
+    event.preventDefault();
+    run();
+  }
+
+  shortcuts(): ShortcutId[] {
+    const at = this.service.currentGameIndex, count = this.service.games.length;
+    return available([!!this.line, 'previous', 'next', 'first', 'last'], [at < count - 1, 'nextLine'], [count > 1 && at > 0, 'previousLine']);
   }
 
   /** Linie eines geteilten Kapitels wählen (außerhalb des Bereichs: nichts). */

@@ -80,6 +80,13 @@ describe('Browser-Speicher: jeder Schlüssel eingeordnet (F1-010)', () => {
     beforeEach(() => { localStorage.clear(); TestBed.configureTestingModule({}); });
     afterEach(() => localStorage.clear());
 
+    it('räumt im sessionStorage die Discord-Vormerkung und die offenen Widerrufe von Teilen-Links', () => {
+      for (const k of ['rookhub_discord_link', 'lh-share-revokes', 'leaguehub-round']) sessionStorage.setItem(k, '1');
+      TestBed.inject(OfflineService).clearOnLogout();
+      expect(['rookhub_discord_link', 'lh-share-revokes', 'leaguehub-round'].map(k => sessionStorage.getItem(k))).toEqual([null, null, '1']);
+      sessionStorage.removeItem('leaguehub-round');
+    });
+
     it('räumt jeden Schlüssel der Klasse user und lässt alle anderen stehen', () => {
       const concrete = (k: string, prefix?: boolean) => (prefix ? `${k}probe` : k);
       for (const e of STORAGE_KEYS) localStorage.setItem(concrete(e.key, e.prefix), '1');

@@ -1,3 +1,4 @@
+import { shortcutOf } from '../../shared/shortcuts/shortcuts';
 import { AnalysisNode } from './analysis-tree';
 import { NextMoveChoice, nextMoveKey, openNextMoveChoice, siblingLine } from './next-move-choice';
 
@@ -16,27 +17,28 @@ export type AnalysisHotkey =
  * bei mehreren Fortsetzungen erst nach (Wunsch 2026-10-27) statt still der Linie zu folgen, ↑/↓ wechseln die Nachbarlinie
  * (0.858.0; ohne Verzweigung scrollt die Taste).
  */
-export function analysisHotkey(e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey'>, choice: NextMoveChoice | null,
+export function analysisHotkey(e: Pick<KeyboardEvent, 'key' | 'shiftKey' | 'ctrlKey' | 'metaKey' | 'altKey' | 'code'>, choice: NextMoveChoice | null,
                                node: AnalysisNode, canStar: boolean): AnalysisHotkey | null {
-  if (choice) {
+  const id = shortcutOf(e);
+  if (choice && id !== 'first' && id !== 'last') {
     const r = nextMoveKey(choice, e.key);
     if (r.kind === 'select') return { kind: 'choice', choice: r.choice };
     if (r.kind === 'pick') return r;
     if (r.kind === 'close') return { kind: 'choice', choice: null };
   }
-  switch (e.key) {
-    case 'ArrowLeft': return { kind: 'prev' };
-    case 'ArrowRight': {
+  switch (id) {
+    case 'previous': return { kind: 'prev' };
+    case 'next': {
       const next = openNextMoveChoice(node);
       return next ? { kind: 'choice', choice: next } : { kind: 'next' };
     }
-    case 'ArrowUp': case 'ArrowDown': {
-      const target = siblingLine(node, e.key === 'ArrowUp' ? -1 : 1);
+    case 'variantUp': case 'variantDown': {
+      const target = siblingLine(node, id === 'variantUp' ? -1 : 1);
       return target ? { kind: 'node', node: target } : null;
     }
-    case 'Home': return { kind: 'first' };
-    case 'End': return { kind: 'last' };
-    case 's': case 'S': return canStar && !e.ctrlKey && !e.metaKey && !e.altKey ? { kind: 'star' } : null;
+    case 'first': return { kind: 'first' };
+    case 'last': return { kind: 'last' };
+    case 'star': return canStar ? { kind: 'star' } : null;
     default: return null;
   }
 }

@@ -94,6 +94,11 @@ describe('BookContextCardComponent (Zerlegung Z18)', () => {
     expect(back).toBe(1);
   });
 
+  it('Woodpecker mit vertauschten Farben: Hinweis in der Zyklus-Zeile (Issue 36)', () => {
+    const { el } = make({ hasPuzzle: true, state: 'AWAITING_USER_MOVE', inWoodpecker: true, woodpeckerPlan: wpPlan(), woodpeckerSwapped: true });
+    expect(el.querySelector('.wp-meta > .wp-swapped')?.textContent).toContain('woodpecker.swap.badge');
+  });
+
   it('d12-rk-frist-ueberschritten-noch-0-tage: Frist vorbei → „Frist überschritten“ in Warnfarbe statt „noch 0 Tage“', () => {
     const { el } = make({ hasPuzzle: true, state: 'AWAITING_USER_MOVE', inWoodpecker: true,
       woodpeckerPlan: wpPlan(), woodpeckerAttempted: 4, woodpeckerPercent: 40, woodpeckerDaysLeft: 0, woodpeckerOverdue: true });

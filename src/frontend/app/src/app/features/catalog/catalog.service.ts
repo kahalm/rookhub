@@ -9,6 +9,10 @@ export interface CatalogItem {
   itemId: number;
   name: string;
   status: 'none' | 'pending' | 'shared';
+  /** Zahl der Videos, die der Besitzer zum Kurs bzw. Repertoire gesichert hat (ältere Server: fehlt). */
+  videoCount?: number;
+  /** Gesamtlänge dieser Videos in Sekunden. */
+  videoSeconds?: number;
 }
 
 export interface CatalogGrantUser {

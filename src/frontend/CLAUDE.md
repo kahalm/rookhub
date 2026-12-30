@@ -14,12 +14,14 @@ stehen je Bereich in `rookhub/docs/frontend/` (Index unten); neue Feature-Doku d
 - Vollbild-Brett (`shared/fullscreen/`) + Knopf „Brett & Figuren“ (`shared/board-look/`, 1.090.0) → `docs/frontend/vollbild-brett.md`
 - Externe Engines: zwei Quellen, eine Liste (0.537.0) → `docs/frontend/externe-engines.md`
 - Admin-Reiter „Engines“: Übersicht, Warteschlange, Durchsatz (0.946.0) → `docs/frontend/admin-engines.md`
+- Tastenkürzel: eine Liste, Übersicht mit `?` (`shared/shortcuts/`) → `docs/frontend/tastenkuerzel.md`
 - Linienzahl der Engine (0.738.0) → `docs/frontend/linienzahl-der-engine.md`
 - Maia-Sparring (`features/analysis/maia/`, 0.632.0) → `docs/frontend/maia-sparring.md`
 - Formular-Korrektur als geteilte Sitzung (0.573.0) → `docs/frontend/formular-korrektur-als-geteilte-sitzung.md`
 - Spielerkarte geteilt + Spielervorbereitung (`shared/player-card/`, `features/prep/`, 0.636.0–0.639.0) → `docs/frontend/spielerkarte-geteilt-spielervorbereitung.md`
 - Kurs-Kommentare mehrsprachig (Stufe C, 0.549.0) → `docs/frontend/kurs-kommentare-mehrsprachig.md`
 - Routing → `docs/frontend/routing.md`
+- Repertoires offline ansehen, Schalter „Offline-Modus“ (`core/offline-mode.ts`, #76) → `docs/frontend/repertoire-offline.md`
 - Öffentliche Startseite `/` (en) + `/de`, Detailseiten `/features/<slug>` + `/de/features/<slug>`, Sprachhinweis, vorgerendert für Suchmaschinen; robots.txt/sitemap.xml (`features/landing/`, `scripts/prerender-landing.mjs`, 1.095.0/1.097.0) → `docs/frontend/oeffentliche-startseite.md`
 - Neue Fassung erkennen + „Seite nicht gefunden“ lädt einmal neu, sonst Versionshinweis (`StaleRouteReloadService` + `AppUpdateService`, U1) → `docs/frontend/app-update-und-nicht-gefunden.md`
 - Alter Tab nach Deploy: fehlender Lazy-Chunk → nginx 404 statt index.html, `provideChunkReload()` (alle fünf `app.config.ts`) lädt einmal neu → selbe Datei

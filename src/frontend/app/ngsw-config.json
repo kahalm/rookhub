@@ -92,6 +92,16 @@
       }
     },
     {
+      "name": "endgame-guide",
+      "installMode": "lazy",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": [
+          "/assets/endgames/*.json"
+        ]
+      }
+    },
+    {
       "name": "maia",
       "installMode": "lazy",
       "updateMode": "lazy",

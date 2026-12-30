@@ -24,29 +24,18 @@ Klar, aber eigene Runde mit Messung, Tests oder mehreren Repos.
 
 _Nutzen mittel_
 
-- [ ] **G1 · Klickbare Züge in Buch-Kommentaren: eine gemeinsame Parser-Runde**
-      `features/puzzles/comment-variation.util.ts`. Zuerst zehn bekannte Fälle mit dem heutigen Parser nachrechnen,
-      dann die Regeln für die übrigen Fehlerklassen bauen. Jede Regel nur nach einem Bestandsvergleich über rund
-      125 000 Aufgaben; das Vergleichsskript fehlt und ist neu zu bauen. Verworfene Fassungen vorher lesen.
-      [Einzelheiten](docs/todo-archiv.md#g1) · [Archiv](docs/todo-archiv.md#a15)
-- [ ] **G2 · Vergleichsseite: Zusatzlinien als „Was, wenn …?“ zeigen**
-      `MoveComparisonView.cs` liefert nur `Candidate` und `Reply`. DTO um `Defence` und `BestMoveTry` erweitern, unter
-      der Widerlegung einklappbar anzeigen, Texte in allen Sprachen.
 - [ ] **G3 · LeagueHub: neue Saison automatisch finden (vor Herbst 2027)**
       `LeagueRefresh.RunAsync` holt nur Ligen der jüngsten Saison. Die Turniersuche des Crawlers
       (`TournamentSearchController`) auf Tiroler Mannschaftsturniere anwenden (TMM, AUT, Tirol), Namensregeln aus
       `league_of()` in `~/claude/league-analyzer/parse.py` übernehmen, Funde erst als Vorschlag zeigen. Bis dahin je
       Liga `POST /api/league/admin/chessresults/import`.
-- [ ] **G4 · Link-Vorschau: Turnier und Kalendereintrag als Karte mit Text**
-      `/t/{id}` und `/tournaments/calendar/{id}` zeigen eine textfreie Grundstellung (`OgMetaService.cs` Z. 292,
-      303). Karte mit Name, Ort, Datum und Bedenkzeit über `OgCard`.
 
 _Nutzen gering_
 
-- [ ] **G5 · Aufträge umhängen, wenn eine Engine aus der Hintergrund-Liste fällt**
-      `EngineSettingsService.SetBackgroundMembershipAsync` ändert nur die Liste, `AnalysisJobRebalancer` fasst Engines
-      außerhalb der Liste nie an. Beim Entfernen nur die automatisch zugeteilten Aufträge umhängen, von Hand gewählte
-      lassen. Behelf: Partie neu anstoßen. Der faire Anteil je Partie ist verworfen (`docs/api/punktepartie.md`).
+- [ ] **G1 · Klickbare Züge in Buch-Kommentaren: Restfälle**
+      Die große Runde ist gebaut (1.227.0, [Archiv](docs/todo-archiv.md#g1)). Offen: Plan der anderen Seite
+      ohne Nummer (94486), „Reinforcing d4“, Antwort nach einer Alternative, die dort auch legal ist. Nur mit
+      Bestandsvergleich (`tools/comment-compare`); lohnt erst, wenn ein Fall gemeldet wird.
 - [ ] **G6 · Frühere Vorbereitungen: Ligaspieler außerhalb des Partiebestands**
       `league:<FIDE>` ohne Treffer führt nirgends hin. Nötig wären ein Tiefenlink auf die Spielerkarte in LeagueHub
       (gibt es nicht, nur als Dialog), Sprung mit Anmelde-Übergabe, Rechteprüfung `league.view` und Texte. Geparkt,
@@ -169,7 +158,8 @@ _Nutzen gering_
       falls doch, zuerst livechesscloud (Turniere mit DGT-Brettern).
 - [ ] **E27 · Ganzen Bestand neu verorten (`geocode-missing?force=true`)**
       Soll das laufen, obwohl bestehende Pins verschwinden können? Nur rund 60 künftige Turniere würden genauer.
-      **Empfehlung:** nein; allenfalls nach Stufe 1 der mehrdeutigen Orte zuerst auf Dev.
+      Auf Dev verschwanden dabei am 27.12. 2 121 Pins, großteils richtige (zurückgespielt).
+      **Empfehlung:** nein, erst nach M1.
 - [ ] **E28 · Kurs-Übersetzung: Rang eines wartenden Automatik-Auftrags**
       Soll er beim Anfordern dem Nutzer zugerechnet und vorgezogen werden
       (`CourseTranslationJobService.RequestAsync`)? Er zählt dann gegen das Limit von einem offenen Auftrag.
@@ -254,21 +244,12 @@ _Nutzen gering_
 
 Prod, Stacks, Konten und Rechtstexte. Claude macht davon nur, was ausdrücklich beauftragt ist.
 
-_Nutzen hoch_
-
-- [ ] **B1 · DataProtection-Schlüssel dauerhaft speichern**
-      Auf Dev erledigt und getestet, auf Prod im Stack eingetragen. Wirkt dort mit dem nächsten neuen Container; bis
-      dahin verfallen Passwort-Links, geteilte LeagueHub-Partien, Engine-Freigaben sowie E-Book- und Video-Ausweise bei
-      jedem Neuanlegen. Nach dem nächsten Tag prüfen, dass `/keys` eingehängt ist, dann streichen.
-
 _Nutzen mittel_
 
-- [ ] **B3 · Satelliten taggen**
-      Ungetaggt sind schach-bot v2.84.5 (e08f842), piratechess (3 Commits nach v1.0.54) und der Crawler (2 nach
-      v1.161.0). Mit dem Crawler-Tag kommt der niederländische Kalender zurück (33a7810, auf Prod seit 06.11. ohne
-      Treffer): im nächsten Nachtlauf prüfen, ob Kind 19 frisch ist und
-      Orte trägt. Explorer-Image neu bauen (läuft 14341b2, im Repo
-      b38c572).
+- [ ] **B3 · Getaggte Satelliten auf Prod ausrollen**
+      Getaggt am 27.12.: Crawler v1.209.1, piratechess v1.0.57, schach-bot v2.84.8, log-watcher v0.27.1. Auf Prod laufen
+      noch die alten Container. Danach im nächsten Nachtlauf prüfen, ob der niederländische Kalender (Kind 19) frisch ist
+      und Orte trägt.
 - [ ] **B4 · Web-Push: VAPID-Schlüssel eintragen**
       Schlüsselpaar erzeugen, `WEBPUSH_SUBJECT`, `WEBPUSH_PUBLIC_KEY`, `WEBPUSH_PRIVATE_KEY` in die `.env`, die drei
       `WebPush__`-Zeilen aus `compose.vpn.example` in den Stack, API neu anlegen. Der Code ist seit 0.264.0 fertig,
@@ -351,7 +332,8 @@ Erst die genannte Messung oder der genannte Anlass, dann entscheiden.
 _Nutzen mittel_
 
 - [ ] **M1 · Mehrdeutige Orte, Stufe 2: dominanter Haufen**
-      Nach M13 auf Dev messen, welcher Anteil des größten Haufens trennt und ob er je der falsche Ort ist (Lima 13
+      Betrifft auch große Städte: Białystok, Helsinki, São Paulo, Cajamarca bekommen als neue Einträge keinen Pin
+      (27.12. auf Dev gesehen). Messen, welcher Anteil des größten Haufens trennt und ob er je der falsche Ort ist (Lima 13
       von 16, Kraków 1108 von 1109, Białystok, Kielce; Gegenbeispiel Münster). Für Peru und ähnliche Länder zusätzlich
       „Stadtzeile vor PLZ-Zeile“ prüfen (Barranco); daran hängen nur rund 20 künftige Turniere.
       [Archiv](docs/todo-archiv.md#a35)
@@ -364,13 +346,18 @@ _Nutzen mittel_
       `GuessScoring` gibt bis zu 2 Punkte, in ruhigen Stellungen auch für Patzer. Zuerst per Abfrage gegen
       `CandidatesJson` zählen, wie oft das vorkam; danach wohl höchstens „schlechter“ (0 Punkte).
 
-- [ ] **M13 · Mehrdeutige Orte, Stufe 1: messen und nachlaufen**
-      Neue und neu verortete Turniere bekommen den Pin seit 1.201.0 von selbst, der Bestand nicht. Auf Dev
-      `geocode-missing` ohne `force` laufen lassen und Pins vorher und nachher vergleichen, danach auf Prod (Schritt des
-      Betreibers). [Einzelheiten](docs/todo-archiv.md#k3)
+- [ ] **M13 · Turnierorte: Nachlauf auf Prod**
+      Dev ist nachgelaufen (27.12.: 431 neue Pins, kein vorhandener verändert, 3 falsch). Auf Prod
+      `geocode-missing` OHNE `force` laufen lassen (Schritt des Betreibers): Mit `force` verlor Dev 2 121 Pins,
+      darunter Białystok, Helsinki und São Paulo; wurde zurückgespielt. `force` erst nach M1. [Einzelheiten](docs/todo-archiv.md#k3)
 - [ ] **M14 · Crawler: VPN-Wechsel nachzählen**
-      Der Fix (1 s Leerlaufzeit, eine Wiederholung) liegt im Crawler. Nach dem Crawler-Tag eine Woche „VPN rotation
+      Der Fix (1 s Leerlaufzeit, eine Wiederholung) liegt im Crawler. Sobald v1.209.1 auf Prod läuft, eine Woche „VPN rotation
       failed“ zählen; vorher scheiterten rund 5 % der Wechsel.
+
+- [ ] **M16 · Turnierkalender: „Abgesagt“ bei zusammengeführten Einträgen**
+      Die Detailseite schreibt „Abgesagt“ (Feld `Cancelled`), die Link-Vorschau seit 1.226.0 „Nicht mehr ausgeschrieben“.
+      Bekannt ist nur, dass keine Quelle das Turnier mehr führt; Text angleichen, bei zusammengeführten Einträgen auf den
+      geltenden verweisen.
 
 _Nutzen gering_
 
@@ -428,17 +415,17 @@ _Nutzen mittel_
   Zuletzt **2026-12-23** (109 Textfehler, behoben in 1.200.3; davor 2026-11-10, 2026-08-26). Nur die seither
   geänderten Texte lesen; Vollständigkeit und Platzhalter hält `i18n-parity.spec.ts` fest.
 - **R4 · Code-Review**
-  Zuletzt **2026-11-09** (Delta, `CODE_REVIEW_2026-11-09.md`; davor Vollreview 2026-09-29, 2026-08-25, 2026-08-10,
-  2026-08-07). Seither rund 550 Commits, ein Delta-Review ist fällig, sobald du es willst. Fixes immer unabhängig
+  Zuletzt **2026-12-24** (Delta, `CODE_REVIEW_2026-12.md`, 26.12. umgesetzt; davor 2026-11-09, Vollreview 2026-09-29,
+  2026-08-25). Fixes immer unabhängig
   gegenlesen lassen.
 - **R5 · Security-Review**
-  Zuletzt **2026-11-09** (im Delta-Review; davor 2026-09-29, 2026-08-10, 2026-07-18). Am 2026-12-23 für jetzt nicht
-  gewählt.
+  Zuletzt **2026-12-24** (mit dem Code-Review; davor 2026-11-09, 2026-09-29, 2026-08-10).
 - **R6 · Frameworks und Abhängigkeiten aktualisieren**
-  Zuletzt **2026-12-26** (nur dieses Repo: Angular 22.3, zone.js 0.16, Anthropic 13, SkiaSharp 4, MailKit 5, OnnxRuntime
+  Zuletzt **2026-12-26** (dieses Repo: Angular 22.3, zone.js 0.16, Anthropic 13, SkiaSharp 4, MailKit 5, OnnxRuntime
   1.32, Playwright 1.66, Frontend-Lock). Checkliste: `AngleSharp`, `Anthropic`, .NET-Pakete in drei Repos, Playwright,
   Frontend-Lock. SkiaSharp nur mit Bildvergleich (Vorschaubilder, Diagrammerkennung). Beim .NET-Sprung den SDK-Kanal in
-  `test.yml` und `audit.yml` mitziehen. Zurückgestellte Sprünge: M2, M6. Crawler und piratechess stehen noch aus.
+  `test.yml` und `audit.yml` mitziehen. Zurückgestellte Sprünge: M2, M6. Crawler und piratechess sind am 27.12.
+  gehoben.
 
 _Nutzen gering_
 

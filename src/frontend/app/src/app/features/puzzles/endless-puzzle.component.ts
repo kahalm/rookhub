@@ -49,6 +49,7 @@ import { EndlessLastSolved, endlessAnalysisQuery } from './endless-last-solved';
 import { configOverridesFromQuery } from './endless-profile';
 import { endlessShareUrl, isEndlessShareLink, shareEndlessLink } from './endless-share-link';
 import { isBoardHotkey } from '../../shared/keyboard.util';
+import { ShortcutId } from '../../shared/shortcuts/shortcuts';
 import { puzzleAnalysisTitle } from './puzzle-analysis-title';
 import { publicOrigin } from '../../core/partner-site';
 import { SanPipe } from '../../shared/chess/san.pipe';
@@ -836,6 +837,8 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
     // Gemeinsamer Review-Aufbau der Basisklasse (mit FEN-Guard) statt eigener Kopie.
     this.reviewGoToCore(this.puzzle.fen, this.puzzle.moves.split(' ').filter(m => m), index);
   }
+
+  shortcuts(): ShortcutId[] { return this.state === 'SOLVED' || this.state === 'FAILED' ? this.reviewShortcuts() : []; }
 
   @HostListener('window:keydown', ['$event'])
   onKeyDown(e: KeyboardEvent): void {

@@ -166,6 +166,10 @@ export const STATES = [
       { canvasTap: 'app-tournament-map canvas', until: '.leaflet-popup' }, { click: '.leaflet-popup .tm-group-row' },
       { waitFor: '.leaflet-popup .rh-tile' }, { click: '.leaflet-popup .tm-group-back' }], expect: '.leaflet-popup .tm-group-row' },
 
+  // ---------------------------------------------------------------- Endspieltrainer: Anleitung
+  { of: 'rookhub__endgames-queen', name: 'anleitung', steps: [{ click: 'app-endgame-guide-button button' }], expect: 'app-endgame-guide-dialog app-endgame-guide-example' },
+  { of: 'rookhub__endgames-duel-queen-rook', name: 'anleitung', steps: [{ click: 'app-endgame-guide-button button' }], expect: 'app-endgame-guide-dialog app-endgame-guide-example' },
+
   // ---------------------------------------------------------------- RookHub: Kopfleiste
   { of: 'rookhub__dashboard', name: 'menue', steps: [{ click: 'mat-toolbar button.msg-mail' }], expect: MENU },
   { of: 'rookhub__dashboard', name: 'menue-konto', auth: LOGGED_IN,

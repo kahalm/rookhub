@@ -305,6 +305,75 @@ public class WoodpeckerServiceTests : IDisposable
         Assert.Equal(7, dto.Cycles[2].TargetDays);
     }
 
+    // ===== Vertauschte Farben (Issue 36) =====
+
+    private async Task<WoodpeckerPlanDto> NextCycleAsync(int planId, int puzzleId, bool? swap)
+    {
+        _clock.Now = _clock.Now.AddDays(2);
+        var dto = await _service.StartNextCycleAsync(UserId, planId, swapColors: swap);
+        _clock.Now = _clock.Now.AddDays(2);   // länger als ein Tag, sonst wäre die Methode fertig
+        await SolveAsync(planId, puzzleId);
+        return dto;
+    }
+
+    [Fact]
+    public async Task Swap_OffByDefault_ChosenPerCycle_AndKept()
+    {
+        var (bookId, ids) = await SeedBookAsync("WP", 1);
+        var plan = await CreateAsync(bookId);
+        Assert.False(plan.SwapEverySecond);
+        Assert.False(plan.NextSwapColors);
+        Assert.False(plan.Cycles[0].ColorsSwapped);
+        await SolveAsync(plan.Id, ids[0]);
+
+        Assert.False((await NextCycleAsync(plan.Id, ids[0], null)).Cycles[1].ColorsSwapped);
+        Assert.True((await NextCycleAsync(plan.Id, ids[0], true)).Cycles[2].ColorsSwapped);   // auch in einem ungeraden Zyklus
+        Assert.False((await NextCycleAsync(plan.Id, ids[0], false)).Cycles[3].ColorsSwapped);
+        Assert.Equal(new[] { false, false, true, false },
+            (await _service.GetAsync(UserId, plan.Id)).Cycles.Select(c => c.ColorsSwapped));
+    }
+
+    [Fact]
+    public async Task Swap_EverySecond_IsPresetForEvenCycles_AndNeverTouchesRunningOne()
+    {
+        var (bookId, ids) = await SeedBookAsync("WP", 1);
+        var plan = await CreateAsync(bookId);
+        var dto = await _service.UpdateSwapAsync(UserId, plan.Id, true);
+        Assert.True(dto.SwapEverySecond);
+        Assert.True(dto.NextSwapColors);
+        Assert.False(dto.Cycles[0].ColorsSwapped);   // Zyklus 1 bleibt normal
+        await SolveAsync(plan.Id, ids[0]);
+
+        dto = await NextCycleAsync(plan.Id, ids[0], null);
+        Assert.True(dto.Cycles[1].ColorsSwapped);
+        Assert.False(dto.NextSwapColors);            // Zyklus 3
+        dto = await _service.UpdateSwapAsync(UserId, plan.Id, false);
+        Assert.True(dto.Cycles[1].ColorsSwapped);    // schon begonnen: unverändert
+        await _service.UpdateSwapAsync(UserId, plan.Id, true);
+
+        Assert.False((await NextCycleAsync(plan.Id, ids[0], null)).Cycles[2].ColorsSwapped);
+        Assert.False((await NextCycleAsync(plan.Id, ids[0], false)).Cycles[3].ColorsSwapped);   // Schalter schlägt Vorbelegung
+        await Assert.ThrowsAsync<NotFoundException>(() => _service.UpdateSwapAsync(OtherUserId, plan.Id, true));
+    }
+
+    [Fact]
+    public async Task Swap_SamePuzzleAndSameCounting()
+    {
+        var (bookId, ids) = await SeedBookAsync("WP", 1);
+        var plan = await CreateAsync(bookId);
+        var original = (await _service.GetNextAsync(UserId, plan.Id)).Puzzle!;
+        await SolveAsync(plan.Id, ids[0]);
+        _clock.Now = _clock.Now.AddDays(2);
+        await _service.StartNextCycleAsync(UserId, plan.Id, swapColors: true);
+
+        var next = await _service.GetNextAsync(UserId, plan.Id);
+        Assert.True(next.Plan.Cycles[1].ColorsSwapped);
+        Assert.Equal((original.Id, original.Fen, original.Moves), (next.Puzzle!.Id, next.Puzzle.Fen, next.Puzzle.Moves));   // gespiegelt wird im Löser
+        await SolveAsync(plan.Id, ids[0]);
+        var same = (await _service.GetStatsAsync(UserId, plan.Id)).Cycles[0].SameAsNow;
+        Assert.Equal(1, same!.Count);
+    }
+
     /// <summary>Zyklus 2 mit drei Aufgaben im Satz; nur eine davon bearbeitet. Uhr steht kurz nach Beginn von Zyklus 2.</summary>
     private async Task<(int PlanId, List<int> Ids, DateTime Start2)> SecondCycleWithOneOfThreeAsync()
     {
@@ -626,6 +695,7 @@ public class WoodpeckerServiceTests : IDisposable
         await AssertArchived(() => _service.StartNextCycleAsync(UserId, plan.Id));
         await AssertArchived(() => _service.FinishSetAsync(UserId, plan.Id));
         await AssertArchived(() => _service.UpdateStartAsync(UserId, plan.Id, _clock.Now.AddDays(-1)));
+        await AssertArchived(() => _service.UpdateSwapAsync(UserId, plan.Id, true));
 
         Assert.Equal("archived", (await _service.GetAsync(UserId, plan.Id)).Status);   // lesen geht
         await _service.DeleteAsync(UserId, plan.Id);                                   // löschen auch

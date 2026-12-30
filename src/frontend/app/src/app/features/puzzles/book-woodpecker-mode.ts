@@ -4,6 +4,7 @@ import { isTransientHttpStatus } from '../../core/offline-queue.service';
 import { WoodpeckerDeadlinePrompt } from '../woodpecker/woodpecker-deadline-dialog.component';
 import { daysLeft, isOverdue, WoodpeckerCycle, WoodpeckerNext, WoodpeckerPlan, WoodpeckerRecap, WoodpeckerService } from '../woodpecker/woodpecker.service';
 import { BookModeHost, BookModeStrategy } from './book-mode-host';
+import type { BookSwapView } from './book-swap-view';
 import { BoundedMapStore } from '../../core/local-json-store';
 import { FailedAttempt, regradeAttempt, SolveSplits } from './solve-point.util';
 
@@ -13,6 +14,8 @@ export interface BookWoodpeckerHost extends BookModeHost {
   readonly woodpeckerService: WoodpeckerService;
   /** „Frist um – verlängern oder abschließen?“ (1.007.0); fehlt in schlanken Test-Hosts. */
   readonly woodpeckerDeadline?: WoodpeckerDeadlinePrompt;
+  /** Vertauschte Farben: gespiegelte Kopie der Aufgabe. */
+  readonly swap: BookSwapView;
   /** Stand in der Linie beim Melden (für „Ab hier gelöst“): richtig gespielte Halbzüge, Zeit/Tipps je Halbzug-Stand. */
   readonly solveProgress?: { completed: number; splits: SolveSplits };
 }
@@ -154,9 +157,11 @@ export class BookWoodpeckerMode implements BookModeStrategy {
     h.gaveUp = false;
     this.solvePoint = r.solvePoint ?? null;
     if (this.failed?.puzzleId !== r.puzzle.id) this.failed = null;
-    h.puzzle = r.puzzle;
+    // Zyklus mit vertauschten Farben (Issue 36): gelöst wird eine gespiegelte Kopie, gemeldet dieselbe Aufgabe. Recaps bleiben normal.
+    const shown = h.swap.begin(r.puzzle, this.recapId == null && !!this.cycle?.colorsSwapped);
+    h.puzzle = shown;
     h.afterLineLoaded(r.puzzle, lang);
-    h.setupPuzzle(r.puzzle);
+    h.setupPuzzle(shown);
     // Versuch liegt noch in der Warteschlange: der zählt — Wiederholen ändert nichts mehr.
     if (this.queuedIds.has(r.puzzle.id)) this.repeatHint = true;
   }

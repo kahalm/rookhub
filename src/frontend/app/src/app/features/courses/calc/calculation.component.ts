@@ -55,6 +55,7 @@ import { AuthService } from '../../../core/auth.service';
 import { CourseLanguageService, CourseRef } from '../course-language.service';
 import { CourseLangPickerComponent, MachineNoteComponent } from '../course-lang-picker.component';
 import { isBoardHotkey } from '../../../shared/keyboard.util';
+import { ShortcutId } from '../../../shared/shortcuts/shortcuts';
 import {
   CalcPositionGroup,
 } from './calc-chapters.util';
@@ -846,6 +847,8 @@ export class CalculationComponent implements OnInit, OnDestroy {
     this.flushSave();
     this.sendReviews();
   }
+
+  shortcuts(): ShortcutId[] { return ['previous', 'next', 'variantDown', 'variantUp']; }
 
   @HostListener('document:keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {

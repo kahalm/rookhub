@@ -226,6 +226,32 @@ describe('NavbarComponent entrümpelte Toolbar (UI-Welle Navbar)', () => {
     });
   }
 
+  /** Maus oder Touchpad vortäuschen: der CI-Rechner hat keine, dort fehlt das Tastatur-Symbol. */
+  function fakeMouse(): { present: boolean } {
+    const real = window.matchMedia.bind(window), mouse = { present: true };
+    spyOn(window, 'matchMedia').and.callFake((q: string) =>
+      q.includes('any-hover') ? { matches: mouse.present, addEventListener: () => {}, removeEventListener: () => {} } as unknown as MediaQueryList : real(q));
+    return mouse;
+  }
+
+  for (const loggedIn of [true, false]) {
+    it(`Tastenkürzel, ${loggedIn ? 'angemeldet' : 'Gast'}: Symbol in der Leiste öffnet die Übersicht, bis 768 px und ohne Maus fehlt es`, () => {
+      const mouse = fakeMouse();
+      const fixture = render({ loggedIn }), open = jasmine.createSpy('open');
+      fixture.componentInstance.shortcutsClick.subscribe(open);
+      const icon = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('mat-toolbar .shortcuts-icon')!;
+      expect(icon.getAttribute('aria-label')).toBe('shortcuts.title (?)');
+      icon.click();
+      expect(open).toHaveBeenCalledTimes(1);
+      atWindowWidth(1024, () => expect(getComputedStyle(icon).display).not.toBe('none'));
+      atWindowWidth(768, () => expect(getComputedStyle(icon).display).toBe('none'));
+      mouse.present = false;
+      const touch = TestBed.createComponent(NavbarComponent);
+      touch.detectChanges();
+      expect((touch.nativeElement as HTMLElement).querySelector('.shortcuts-icon')).toBeNull();
+    });
+  }
+
   /** Öffnet ☰ und darin „Community“ und liefert den LeagueHub-Eintrag bzw. den zu `selector` (oder null). */
   function leagueHubItem(fixture: ReturnType<typeof render>, selector = '.nav-leaguehub'): HTMLElement | null {
     (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('mat-toolbar .msg-mail')!.click();
@@ -279,12 +305,13 @@ describe('NavbarComponent entrümpelte Toolbar (UI-Welle Navbar)', () => {
     expect(leagueHubItem(fixture)).toBeNull();
   });
 
-  it('eingeloggt zeigt die Leiste genau 3 Icon-Buttons (Vollbild, Glocke, Menü)', () => {
+  it('eingeloggt zeigt die Leiste genau 4 Icon-Buttons (Tastenkürzel, Vollbild, Glocke, Menü)', () => {
+    fakeMouse();
     const fixture = render({ loggedIn: true, keys: ['dashboard', 'puzzles', 'analysis'] });
     const icons = (fixture.nativeElement as HTMLElement)
       .querySelectorAll('mat-toolbar button[mat-icon-button], mat-toolbar a[mat-icon-button]');
     // Headless-Chrome unterstützt Element-Vollbild → Vollbild-Icon zählt mit.
-    expect(icons.length).toBe(3);   // Nachrichten + Konto liegen im EINEN ☰-Menü
+    expect(icons.length).toBe(4);   // Tastenkürzel, Vollbild, Glocke, ☰ — Nachrichten + Konto liegen im EINEN ☰-Menü
     expect((fixture.nativeElement as HTMLElement).querySelector('mat-toolbar .msg-mail mat-icon')?.textContent)
       .toContain('menu');           // Mail-Badge hängt jetzt am ☰-Knopf
   });
@@ -318,10 +345,11 @@ describe('NavbarComponent entrümpelte Toolbar (UI-Welle Navbar)', () => {
   });
 
   it('ausgeloggt: nur Puzzles/Analyse + ☰ + Login/Registrieren in der Leiste', () => {
+    fakeMouse();
     const fixture = render({ loggedIn: false, keys: ['puzzles', 'analysis', 'help'] });
     const el: HTMLElement = fixture.nativeElement;
     const iconBtns = el.querySelectorAll('mat-toolbar button[mat-icon-button], mat-toolbar a[mat-icon-button]');
-    expect(iconBtns.length).toBe(2);      // Vollbild + ☰ — keine Icon-Reihe mehr
+    expect(iconBtns.length).toBe(3);      // Tastenkürzel + Vollbild + ☰ — keine Icon-Reihe mehr
   });
 
   // Das Logo führt auf die Startadresse, nicht hart aufs Dashboard: „/“ entscheidet selbst — Gäste in einen

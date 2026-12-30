@@ -99,12 +99,12 @@ const MID_PAGES = /^\/(?:verein(?:\/neu|\/uebersicht)?|vereine|konten|uebertragu
     <!-- nicht beim Einstieg als ein Nutzer: die Schlüssel dieses Browsers gehören dem Admin, nicht dem Nutzer -->
     <lh-claim-prompt class="wrap" [class.wide]="wide()" [class.mid]="mid()" [userId]="user()?.impersonating ? null : user()?.userId ?? null" />
     <!-- Ein Teilen-Link, dessen Widerruf scheiterte, gilt weiter: melden, auch wenn seine Begegnung nicht mehr zu sehen ist. -->
-    @for (f of revokeFailures.list(); track f.token) {
+    @for (f of revokeFailures.shown(); track f.token) {
       <div class="wrap revoke-failed" role="alert" [class.wide]="wide()" [class.mid]="mid()">
         <p class="err">Der Teilen-Link zu {{ f.name }} ließ sich nicht widerrufen und gilt weiter.</p>
         <p class="actions">
           <button type="button" class="btn-sec" [disabled]="f.busy" [attr.aria-busy]="f.busy || null" (click)="revokeFailures.retry(f)">Noch einmal widerrufen</button>
-          <button type="button" class="btn-sec" (click)="revokeFailures.dismiss(f.token)">Hinweis schließen</button>
+          <button type="button" class="btn-sec" [disabled]="f.busy" (click)="revokeFailures.dismiss(f.token)">Hinweis schließen</button>
         </p>
       </div>
     }

@@ -20,6 +20,8 @@ import { SendToWorksheetComponent } from '../worksheets/send-to-worksheet.compon
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
+import { BoardTapComponent } from '../../shared/move-nav/board-tap.component';
+import { PuzzleBoardComponent } from '../puzzles/puzzle-board.component';
 import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
 import { inFrame } from '../../testing/phone-frame';
 
@@ -333,6 +335,32 @@ describe('CourseBrowseComponent', () => {
     });
   });
 
+  it('Tasten: ↓/→/Esc gehen durch die Varianten im Kommentar, Bild↓ wechselt immer die Linie, ↓ nur ohne Variante', () => {
+    const comp = build([line({ id: 1, moveComments: { '-1': 'Instead 1.d4 is also good, or 1.c4 e5.' } }), line({ id: 2 }), line({ id: 3 })]);
+    const press = (key: string, shiftKey = false) => comp.onKeyDown(new KeyboardEvent('keydown', { key, shiftKey, cancelable: true }));
+    press('ArrowDown');
+    expect([comp.selected?.id, comp.variationPreview?.lastMove]).toEqual([1, ['d2', 'd4']] as never);
+    press('ArrowDown');
+    expect(comp.variationPreview?.lastMove).toEqual(['c2', 'c4']);
+    press('ArrowRight');
+    expect(comp.variationPreview?.lastMove).toEqual(['e7', 'e5']);
+    press('Escape');
+    expect([comp.variationPreview, comp.plyIndex]).toEqual([null, 0]);
+    press('End');
+    expect(comp.plyIndex).toBe(2);
+    press('PageDown');
+    expect(comp.selected?.id).toBe(2);
+    press('ArrowDown');
+    expect(comp.selected?.id).toBe(3);
+    press('PageUp');
+    expect(comp.selected?.id).toBe(2);
+    press('ArrowUp', true);
+    press('ArrowDown');
+    expect([comp.selected?.id, !!comp.variationPreview]).toEqual([1, true]);
+    press('ArrowDown', true);
+    expect([comp.selected?.id, comp.variationPreview]).withContext('Umschalt+↓ auch aus der Variante').toEqual([2, null]);
+  });
+
   // Codereview 2026-09-29 (F3-015): Pfeil runter im offenen Menue „An Aufgabenblatt" waehlte das Ziel UND sprang zur
   // naechsten Linie — Enter schickte dann die Stellung einer ANDEREN Linie aufs Blatt.
   it('arrow keys inside an open menu move the menu selection, not the line', () => {
@@ -576,7 +604,7 @@ describe('CourseBrowseComponent Layout', () => {
         ],
       });
       TestBed.overrideComponent(CourseBrowseComponent, { set: { schemas: [NO_ERRORS_SCHEMA], imports: [CommonModule, TranslatePipe,
-        MatMenuModule, MatButtonModule, MatIconModule, IconLabelDirective, SanPipe, MoveNavComponent, SendToWorksheetComponent] } });
+        MatMenuModule, MatButtonModule, MatIconModule, IconLabelDirective, SanPipe, MoveNavComponent, BoardTapComponent, PuzzleBoardComponent, SendToWorksheetComponent] } });
       const fixture = TestBed.createComponent(CourseBrowseComponent);
       fixture.detectChanges();
       return fixture.nativeElement as HTMLElement;
@@ -592,6 +620,16 @@ describe('CourseBrowseComponent Layout', () => {
     }
 
     afterEach(() => TestBed.resetTestingModule());
+
+    it('Tippzonen am Handy genau über dem Brett, nicht über dem, was darunter steht', () => {
+      const m = inFrame(render(), 390, root => {
+        // Das Brett ist quadratisch und so breit wie seine Hülle; seine eigene Höhe trägt es in der Kopie noch von der breiten Seite.
+        const size = root.querySelector('.board-wrap')!.getBoundingClientRect().width, bottom = root.querySelector('.cg-wrap')!.getBoundingClientRect().bottom;
+        return [...root.querySelectorAll('.board-tap')].map(z => z.getBoundingClientRect())
+          .map(z => [z.width > 0, Math.abs(z.height - size) < 2, Math.abs(z.bottom - bottom) < 2]);
+      }, 844, true);
+      expect(m).toEqual([[true, true, true], [true, true, true]]);
+    });
 
     for (const finger of [true, false]) {
       const pointer = finger ? 'Finger' : 'Maus';

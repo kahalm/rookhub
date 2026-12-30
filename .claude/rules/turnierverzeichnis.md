@@ -36,6 +36,13 @@ paths:
   Oblast-Mitte sonst jeden Haufen auf. Gebaut am 2026-12-24 (Stufe 1, `GeocodingService.IsOneCluster`, `TownGapKm` = 8):
   EIN Haufen = eine Stadt = Pin, vor der Turnierdichte. MEHRERE Haufen bleiben mehrdeutig, auch mit einem dominanten
   („Lima", „Muenster") — welcher Anteil dafuer reicht, ist nicht gemessen. Altbestand: `geocode-missing` ohne `force`.
+- **Ein Ortsname darf bis zu sechs Woerter haben** (seit 1.223.3, `GeocodingService.MaxPlaceNameWords`) – mit drei war
+  „São Martinho do Porto" unauffindbar und der kuerzere Treffer „São Martinho" gewann (1 036 km daneben). Gemessen auf
+  Dev: 187 Ortstexte nennen einen Namen ab vier Woertern. **Den Altbestand NICHT mit `geocode-missing?force=true`
+  nachziehen:** der Lauf auf Dev (2026-12-27) nahm 2 121 Pins weg, darunter richtige (Białystok, Helsinki, São Paulo),
+  weil diese Staedte nach den heutigen Regeln mehrdeutig sind; er wurde aus einer Aufnahme zurueckgespielt. Erst
+  TODO M1 (dominanter Haufen), dann `force`. Bekannter Rest: eine Abkuerzung VOR dem Namen („P. Alegre" fuer Porto Alegre) wird als „Alegre"
+  gelesen (3 Eintraege).
 - **Ein Ortsname steht im Lexikon in ZWEI Schreibweisen** (seit 0.456.0) – `GeoPlace.NameNormalized` faltet
   Umlaute auf den Grundvokal (`München` -> `munchen`), `GeoPlace.NameTranscribed` haelt die ASCII-UMSCHRIFT
   (`muenchen`) und schreibt nichtlateinische Schriften um (`Київ` -> `kyiv`, `Αθήνα` -> `athina`). Gesucht wird in

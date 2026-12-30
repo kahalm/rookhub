@@ -23,17 +23,17 @@ import { IconLabelDirective } from '../icon-label/icon-label.directive';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatButtonModule, MatIconModule, TranslatePipe, IconLabelDirective],
   template: `
-    <button mat-icon-button type="button" class="nav-start" [disabled]="atStart()" (click)="first.emit()" [appIconLabel]="'pgnViewer.nav.first' | translate">
+    <button mat-icon-button type="button" class="nav-start" [disabledInteractive]="keepFocus()" [disabled]="atStart()" (click)="first.emit()" [appIconLabel]="'pgnViewer.nav.first' | translate">
       <mat-icon>first_page</mat-icon>
     </button>
-    <button mat-icon-button type="button" class="nav-prev" [disabled]="atStart()" (click)="previous.emit()" [appIconLabel]="'pgnViewer.nav.previous' | translate">
+    <button mat-icon-button type="button" class="nav-prev" [disabledInteractive]="keepFocus()" [disabled]="atStart()" (click)="previous.emit()" [appIconLabel]="'pgnViewer.nav.previous' | translate">
       <mat-icon>chevron_left</mat-icon>
     </button>
     <ng-content />
-    <button mat-icon-button type="button" class="nav-next" [disabled]="atEnd()" (click)="next.emit()" [appIconLabel]="'pgnViewer.nav.next' | translate">
+    <button mat-icon-button type="button" class="nav-next" [disabledInteractive]="keepFocus()" [disabled]="atEnd()" (click)="next.emit()" [appIconLabel]="'pgnViewer.nav.next' | translate">
       <mat-icon>chevron_right</mat-icon>
     </button>
-    <button mat-icon-button type="button" class="nav-end" [disabled]="atEnd()" (click)="last.emit()" [appIconLabel]="'pgnViewer.nav.last' | translate">
+    <button mat-icon-button type="button" class="nav-end" [disabledInteractive]="keepFocus()" [disabled]="atEnd()" (click)="last.emit()" [appIconLabel]="'pgnViewer.nav.last' | translate">
       <mat-icon>last_page</mat-icon>
     </button>
   `,
@@ -48,6 +48,8 @@ export class MoveNavComponent {
   readonly atStart = input(false);
   /** Es gibt keinen späteren Zug: „vor“ und „Ende“ sind gesperrt. */
   readonly atEnd = input(false);
+  /** Gesperrte Knöpfe behalten den Fokus: im Dialog fiele er sonst am Anfang und Ende heraus. */
+  readonly keepFocus = input(false);
   readonly first = output<void>();
   readonly previous = output<void>();
   readonly next = output<void>();

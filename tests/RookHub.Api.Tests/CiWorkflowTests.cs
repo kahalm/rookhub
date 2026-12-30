@@ -732,6 +732,7 @@ public class CiWorkflowTests
 
     private const string E2e = ".github/workflows/e2e.yml";
     private const string Audit = ".github/workflows/audit.yml";
+    private const string Flaky = ".github/workflows/flaky-tests.yml";
 
     /// <summary>Ein Job-Block aus einem beliebigen Workflow, von seiner Zeile bis zum naechsten Job.</summary>
     private static string WorkflowJob(string workflow, string name)
@@ -772,6 +773,35 @@ public class CiWorkflowTests
 
         Assert.True(File.Exists(Path.Combine(RepoRoot(), ".github", "scripts", "ci_alert.sh")),
             ".github/scripts/ci_alert.sh fehlt");
+    }
+
+    /// <summary>
+    /// Die Suche nach zufaellig ausfallenden Tests (#50) blockiert nichts und hat einen Empfaenger: sie startet nur geplant
+    /// oder von Hand, kein anderer Workflow ruft sie auf, und ein Fund des geplanten Laufs geht nach Discord. Sie deckt jedes
+    /// Angular-Projekt ab — ein neues, das hier fehlt, bliebe still ungeprueft.
+    /// </summary>
+    [Fact]
+    public void FlakyTestSearch_BlocksNothing_CoversEveryProject_AndReports()
+    {
+        var text = ReadRepoFile(Flaky);
+        var on = Regex.Match(text, @"(?ms)^on:\s*$(.*?)(?=^\S)").Groups[1].Value;
+        Assert.Equal(["workflow_dispatch", "schedule"],
+            Regex.Matches(on, @"(?m)^  ([a-z_]+):").Select(m => m.Groups[1].Value));
+        foreach (var file in Directory.GetFiles(Path.Combine(RepoRoot(), ".github", "workflows"), "*.yml")
+                     .Where(f => Path.GetFileName(f) != "flaky-tests.yml"))
+            Assert.DoesNotContain("flaky-tests.yml", File.ReadAllText(file));
+
+        using var angular = System.Text.Json.JsonDocument.Parse(ReadRepoFile("src/frontend/app/angular.json"));
+        foreach (var project in angular.RootElement.GetProperty("projects").EnumerateObject())
+            Assert.Matches($@"(?m)^\s+plan: '(?:[^'\n]* )?{project.Name}:\d+:0", text);
+
+        var report = WorkflowJob(Flaky, "bericht");
+        Assert.Contains("needs: [oberflaeche, server]", report);
+        Assert.Contains("if: always()", report);
+        Assert.Contains("python3 scripts/flaky_report.py ergebnis", report);
+        var alert = Step(report, "name: Fund des geplanten Laufs melden");
+        Assert.Contains("if: (failure() || cancelled()) && github.event_name == 'schedule'", alert);
+        Assert.Contains("bash .github/scripts/ci_alert.sh", alert);
     }
 
     /// <summary>

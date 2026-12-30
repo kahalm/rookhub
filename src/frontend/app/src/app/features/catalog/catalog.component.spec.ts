@@ -5,7 +5,7 @@ import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
-import { CatalogComponent } from './catalog.component';
+import { CatalogComponent, videoDuration } from './catalog.component';
 import { CatalogService } from './catalog.service';
 import { AuthService } from '../../core/auth.service';
 import { AdminService } from '../../core/admin.service';
@@ -204,6 +204,47 @@ describe('CatalogComponent', () => {
     expect(el.querySelector('app-load-error')).toBeNull();
     expect(el.textContent).toContain('catalog.empty');
   });
+  describe('Videolänge', () => {
+    it('videoDuration: Minuten unter einer Stunde, sonst Stunden und Minuten, gerundet', () => {
+      expect(videoDuration(0)).toBeNull();
+      expect(videoDuration(undefined)).toBeNull();
+      expect(videoDuration(20)).toEqual({ key: 'catalog.videoMin', h: 0, m: 1 });      // nie „0 min“
+      expect(videoDuration(2700)).toEqual({ key: 'catalog.videoMin', h: 0, m: 45 });
+      expect(videoDuration(3599)).toEqual({ key: 'catalog.videoH', h: 1, m: 0 });      // nicht „0 h 60 min“
+      expect(videoDuration(7200)).toEqual({ key: 'catalog.videoH', h: 2, m: 0 });
+      expect(videoDuration(12000)).toEqual({ key: 'catalog.videoHm', h: 3, m: 20 });
+    });
+
+    it('Zeile mit Videos zeigt die Länge, Zeile ohne Videos nichts', () => {
+      TestBed.configureTestingModule({
+        imports: [CatalogComponent],
+        providers: [
+          provideNoopAnimations(), provideRouter([]), provideTranslateService({ fallbackLang: 'en' }),
+          { provide: CatalogService, useValue: { list: () => of([
+            { ownerUserId: 5, ownerName: 'coach', itemType: 'course', itemId: 1, name: 'Mit Video', status: 'none', videoCount: 12, videoSeconds: 12000 },
+            { ownerUserId: 5, ownerName: 'coach', itemType: 'course', itemId: 2, name: 'Ein Video', status: 'none', videoCount: 1, videoSeconds: 600 },
+            { ownerUserId: 5, ownerName: 'coach', itemType: 'course', itemId: 3, name: 'Ohne Video', status: 'none', videoCount: 0, videoSeconds: 0 },
+            { ownerUserId: 5, ownerName: 'coach', itemType: 'repertoire', itemId: 4, name: 'Alter Server', status: 'none' },
+          ]) } },
+          { provide: AuthService, useValue: { isAdmin: false, has: () => false } },
+          { provide: AdminService, useValue: {} },
+          { provide: SnackbarService, useValue: { info: () => {} } },
+        ],
+      });
+      const fixture = TestBed.createComponent(CatalogComponent);
+      fixture.detectChanges();
+      const rows = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.item-row'));
+      expect(rows.length).toBe(4);
+      const video = rows.map(r => r.querySelector('.item-video'));
+      expect(video[0]?.textContent).toContain('catalog.videoHm');
+      expect(video[0]?.getAttribute('title')).toBe('catalog.videos');
+      expect(video[1]?.textContent).toContain('catalog.videoMin');
+      expect(video[1]?.getAttribute('title')).toBe('catalog.videosOne');
+      expect(video[2]).toBeNull();
+      expect(video[3]).toBeNull();
+    });
+  });
+
   // UI-Sweep z1 (z1-rk-catalog-leer): Leerzustand erklärt, wer freigibt, und bietet einen Weg weiter.
   it('leere Liste → Erklärung + Knopf „Zu meinen Kursen“', () => {
     TestBed.configureTestingModule({

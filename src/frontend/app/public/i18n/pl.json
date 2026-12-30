@@ -1284,7 +1284,6 @@
       "extensionBadge": "Używany przez rozszerzenie RepCheck i przygotowanie do przeciwnika",
       "sectionSharedWithMe": "Udostępnione mi",
       "sectionSharedWithMeHint": "Repertuary udostępnione ci przez innych członków.",
-      "offlineListHint": "Jesteś offline — pokazano pobrane repertuary; dostępny jest tylko trening. Wyniki zsynchronizują się, gdy znów będziesz online.",
       "offlineSaveTooltip": "Zapisz repertuar offline (trening bez internetu)",
       "offlineRemoveTooltip": "Usuń kopię offline",
       "offlineSaved": "„{{name}}” zapisany offline",
@@ -3939,8 +3938,8 @@
       "deleteFailed": "Nie udało się usunąć wpisu."
     },
     "star": {
-      "add": "Oznacz tę pozycję gwiazdką (S)",
-      "remove": "Usuń gwiazdkę (S)",
+      "add": "Oznacz tę pozycję gwiazdką (*)",
+      "remove": "Usuń gwiazdkę (*)",
       "start": "Start",
       "jumps": "Pozycje z gwiazdką"
     },

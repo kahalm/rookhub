@@ -25,6 +25,8 @@ export interface Stored {
   pending?: unknown;
   /** Nummer der letzten Änderung einer Einstellung an diesem Gerät. */
   seq?: unknown;
+  /** Höchste vom Konto bestätigte Nummer. */
+  done?: unknown;
   /** Das Konto nimmt keine weiteren Geräte auf: die Zähler dieses Geräts stehen nur hier. */
   full?: unknown;
   /** Je Einstellung: so oft hat das Konto sie hier geändert ({@link EndgameProgress.takeArrived}). */
@@ -180,15 +182,23 @@ export function uploadOf(s: Stored): AccountUpload | null {
   return out;
 }
 
-/** Antwort des Kontos einarbeiten. Was hier seit dem Absenden geändert wurde, bleibt und geht mit dem nächsten Abgleich hinaus. */
-export function mergeAccount(s: Stored, state: AccountState): Stored {
+/** Höchste Nummer, die das Konto diesem Gerät bestätigt hat. */
+export const confirmedOf = (s: Stored): number => count(s.done) ?? 0;
+
+/**
+ * Antwort des Kontos einarbeiten. Was hier seit dem Absenden geändert wurde, bleibt und geht mit dem nächsten Abgleich hinaus.
+ * @param before {@link confirmedOf} beim Absenden. Ist seither mehr bestätigt worden (zweiter Tab), als diese Antwort kennt, ist sie überholt: dann
+ *   gelten nur ihre Zähler. Ohne den Vergleich bliebe ein Gerät stehen, dessen Nummer das Konto vergessen hat.
+ */
+export function mergeAccount(s: Stored, state: AccountState, before = confirmedOf(s)): Stored {
   const local = settingsOf(s), themes: Counts = { ...s.themes }, arrived = { ...s.arrived };
   const done = count(state.seq) ?? 0, pending = pendingOf(s, done);
   for (const key of Object.keys(state.own)) {
     const mine = progress(themes, key), known = progress(state.own, key);
     themes[key] = { solved: Math.max(mine.solved, known.solved), best: lower(mine.best, known.best) };
   }
-  let out: Stored = { ...s, themes, others: state.others, pending, seq: Math.max(count(s.seq) ?? 0, done), full: state.full === true };
+  if (confirmedOf(s) > before && done < confirmedOf(s)) return { ...s, themes };
+  let out: Stored = { ...s, themes, others: state.others, pending, done, seq: Math.max(count(s.seq) ?? 0, done), full: state.full === true };
   for (const [key, value] of Object.entries(state.settings)) {
     if (pending[key] || local[key] === value) continue;
     out = withSetting(out, key, value);

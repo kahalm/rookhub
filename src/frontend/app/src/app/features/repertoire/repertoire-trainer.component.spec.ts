@@ -628,6 +628,7 @@ describe('RepertoireTrainerComponent offline', () => {
     reviewSpy: jasmine.Spy = jasmine.createSpy('reviewLine'),
     enqueue: jasmine.Spy = jasmine.createSpy('enqueue'),
     withCache = true,
+    getPgn: () => any = () => throwError(() => new Error('offline')),
   ): RepertoireTrainerComponent {
     localStorage.setItem('rookhub_rep_train_chaptercolor_1', JSON.stringify({ 'Chapter A': 'w', 'Chapter B': 'w' }));
     if (withCache) {
@@ -637,7 +638,7 @@ describe('RepertoireTrainerComponent offline', () => {
     }
     const route: any = { snapshot: { paramMap: { get: () => '1' }, queryParamMap: { get: () => null } } };
     const training: any = {
-      getPgn: () => throwError(() => new Error('offline')),
+      getPgn,
       getLineStates: () => throwError(() => new Error('offline')),
       reviewLine: reviewSpy,
       promote: () => of({ affected: 1 }),
@@ -665,6 +666,21 @@ describe('RepertoireTrainerComponent offline', () => {
     expect(c.offlineSession).toBeTrue();
     expect(c.queue.length).toBe(2);
     expect(c.phase).toBe('PLAYING');
+  });
+
+  it('Offline-Modus: beginnt aus der Kopie, ohne den Server zu fragen; ohne Kopie wird gefragt', () => {
+    localStorage.setItem('rookhub_offline_mode', '1');
+    try {
+      const getPgn = jasmine.createSpy('getPgn').and.returnValue(throwError(() => new Error('offline')));
+      const c = makeOffline([state(KEY_A, PAST())], undefined, undefined, true, getPgn);
+      expect([c.offlineSession, c.phase]).toEqual([true, 'PLAYING']);
+      expect(getPgn).not.toHaveBeenCalled();
+      localStorage.removeItem(OFFLINE_KEY);
+      makeOffline([], undefined, undefined, false, getPgn);
+      expect(getPgn).toHaveBeenCalledTimes(1);
+    } finally {
+      localStorage.removeItem('rookhub_offline_mode');
+    }
   });
 
   it('stays EMPTY without a downloaded copy', () => {
@@ -1369,6 +1385,19 @@ describe('RepertoireTrainerComponent: Nachbetrachtung nach dem Linienende (0.890
     expect(ev.defaultPrevented).toBeFalse();
     expect(c.canReview).toBeFalse();
   });
+
+  it('Umschalt+Pfeil geht an Anfang und Ende, die Übersicht nennt nur, was gerade geht', fakeAsync(() => {
+    const { c } = setup();
+    expect(c.shortcuts()).toEqual(['hint', 'skip', 'pause', 'comments']);
+    finishLine(c);
+    const shift = (k: string) => new KeyboardEvent('keydown', { key: k, shiftKey: true, cancelable: true });
+    c.onKeyDown(shift('ArrowLeft'));
+    expect(c.reviewPly).toBe(0);
+    c.onKeyDown(shift('ArrowRight'));
+    expect(c.reviewPly).toBe(4);
+    expect(c.shortcuts().slice(0, 5)).toEqual(['previous', 'next', 'first', 'last', 'advance']);
+    expect(c.shortcuts()).not.toContain('hint');
+  }));
 
   it('Engine-Schalter: Vorgabe aus; an → rechnet die angezeigte Stellung, folgt beim Durchklicken; Weiter stoppt; gemerkt', fakeAsync(() => {
     const { c, engine } = setup();

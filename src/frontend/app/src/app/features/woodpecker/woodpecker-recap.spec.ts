@@ -78,12 +78,14 @@ describe('Woodpecker-Recaps', () => {
 
   it('Löser: offline gehört der Versuch in die Adresse seiner Runde; Fortschritt aus der Runde', () => {
     const enqueue = jasmine.createSpy().and.returnValue(true);
-    const svc = { recapNext: () => of({ puzzle: { id: 9 }, plan: plan([recap()]) }) };
-    const h = { woodpeckerService: svc, inWoodpecker: true, loadEpoch: 0, puzzle: null, solveSeconds: 4, hintsUsed: 0, offlineQueue: { enqueue, has: () => false, sendBefore: (_u: string, load: () => void) => load() },
+    const svc = { recapNext: () => of({ puzzle: { id: 9 }, plan: plan([recap()], { cycles: [{ number: 2, colorsSwapped: true }] as any }) }) };
+    const begin = jasmine.createSpy().and.callFake((p: unknown) => p);
+    const h = { swap: { begin }, woodpeckerService: svc, inWoodpecker: true, loadEpoch: 0, puzzle: null, solveSeconds: 4, hintsUsed: 0, offlineQueue: { enqueue, has: () => false, sendBefore: (_u: string, load: () => void) => load() },
       afterLineLoaded: () => {}, setupPuzzle: () => {}, requestLang: null, translate: { instant: (k: string) => k } };
     const mode = new BookWoodpeckerMode(h as any);
     mode.start(5, 31);
     expect([mode.attempted, mode.percent]).toEqual([2, 20]);
+    expect(begin).toHaveBeenCalledOnceWith({ id: 9 } as any, false);   // Recaps bleiben normal, auch nach einem getauschten Zyklus
     spyOnProperty(navigator, 'onLine').and.returnValue(false);
     mode.recordAttempt(true);
     expect(enqueue).toHaveBeenCalledOnceWith('POST', '/api/woodpecker/5/recaps/31/attempts', { bookPuzzleId: 9, solved: true, timeSeconds: 4, hintsUsed: 0 });

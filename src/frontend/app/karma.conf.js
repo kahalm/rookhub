@@ -8,7 +8,7 @@
 //
 // Wenn weder CHROME_BIN noch eine Cache-Shell vorhanden ist, fällt karma auf
 // das normale Chrome-Lookup zurück (lokale Entwickler mit installiertem Chrome).
-const { existsSync, readdirSync } = require('fs');
+const { existsSync, readdirSync, writeFileSync } = require('fs');
 const { join } = require('path');
 
 function findPuppeteerHeadlessShell() {
@@ -46,6 +46,32 @@ function SizedChromeHeadless(baseBrowserDecorator, args) {
 SizedChromeHeadless.prototype = StockChromeHeadless.prototype;
 SizedChromeHeadless.$inject = StockChromeHeadless.$inject;
 
+// Drei Schalter aus der Umgebung für die Suche nach zufällig ausfallenden Tests (`flaky-tests.yml`, docs/ci.md); ohne sie
+// ändert sich nichts.
+//  KARMA_SEED=123        feste „zufällige“ Reihenfolge — damit lässt sich ein roter Lauf wiederholen
+//  KARMA_DELAY_MS=1500   Stylesheets und Schriften kommen so viel später: findet Tests, die vor der Schrift messen
+//  KARMA_RESULT=pfad     Ergebnis des Laufs als JSON (rote Tests mit Meldung)
+const SEED = process.env.KARMA_SEED || null;
+const DELAY_MS = Number(process.env.KARMA_DELAY_MS) || 0;
+
+function delayMiddleware() {
+  return (req, _res, next) => /\.(css|woff2?|ttf)(\?|$)/.test(req.url) ? setTimeout(next, DELAY_MS) : next();
+}
+
+function ResultReporter(baseReporterDecorator) {
+  baseReporterDecorator(this);
+  const failed = [];
+  this.onSpecComplete = (_browser, result) => {
+    if (!result.success && !result.skipped) {
+      failed.push({ test: [...result.suite, result.description].join(' '), message: String(result.log[0] || '').split('\n')[0] });
+    }
+  };
+  this.onRunComplete = (_browsers, r) => writeFileSync(process.env.KARMA_RESULT, JSON.stringify({
+    seed: SEED, delayMs: DELAY_MS, passed: r.success, failed, aborted: !!(r.error || r.disconnected),
+  }));
+}
+ResultReporter.$inject = ['baseReporterDecorator'];
+
 module.exports = function (config) {
   config.set({
     basePath: '',
@@ -58,8 +84,11 @@ module.exports = function (config) {
       require('karma-jasmine-html-reporter'),
       require('karma-coverage'),
       require('@angular-devkit/build-angular/plugins/karma'),
+      { 'reporter:result': ['type', ResultReporter], 'middleware:delay': ['factory', delayMiddleware] },
     ],
-    reporters: ['progress', 'kjhtml'],
+    reporters: ['progress', 'kjhtml', ...(process.env.KARMA_RESULT ? ['result'] : [])],
+    beforeMiddleware: DELAY_MS ? ['delay'] : [],
+    client: { jasmine: SEED ? { random: true, seed: SEED } : {} },
     // Quelltexte aller Projekte ausliefern, aber NICHT einbinden: i18n-usage.spec.ts liest sie über
     // window.__karma__.files + fetch und findet so Sprachschlüssel, die kein Code mehr holt (Codereview F8-011).
     files: [
