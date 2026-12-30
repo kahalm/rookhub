@@ -205,7 +205,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
               @if (viewerService.lines[viewerService.selectedLineIndex].own) { <span class="own-line" [attr.title]="'repertoire.tree.ownTip' | translate">{{ 'repertoire.tree.own' | translate }}</span> }
               <span class="line-result">{{ formatResult(viewerService.lines[viewerService.selectedLineIndex].result) }}</span>
             </div>
-            <app-reading-view appReadingEngine [taker]="taker" [cursor]="viewerService.reading" [flipped]="boardFlipped" [split]="splitComment" />
+            <app-reading-view appReadingEngine [taker]="offline ? null : taker" [cursor]="viewerService.reading" [flipped]="boardFlipped" [split]="splitComment" />
           }
           <!-- Beim Lesen nur ausgeblendet: „Alle Linien“ kommt auf dieselben offenen Kapitel zurück. -->
           <div class="viewer-layout" [class.off]="reading" [class.holes-idle]="mode === 'holes' && !holeView" [class.viewer-layout--tree]="mode === 'tree'">
@@ -266,7 +266,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
                  a1-rk-holes-karte-leer-hoch: der Lochfinder vor der ersten Suche ebenfalls nur so hoch wie sein Inhalt. -->
             <div class="side-panel" [class.side-panel--fit]="sidePanelFits">
               @if (mode === 'lines') {
-                @if (repertoire.isOwner !== false) { <app-repertoire-supplements [repertoire]="repertoire" [games]="trainableGames" [notes]="viewerService.courseNotes" [colorOf]="lineColor" (changed)="refreshContent()" /> }
+                @if (!offline && repertoire.isOwner !== false) { <app-repertoire-supplements [repertoire]="repertoire" [games]="trainableGames" [notes]="viewerService.courseNotes" [colorOf]="lineColor" (changed)="refreshContent()" /> }
                 <app-repertoire-lines
                   [lines]="visibleLines"
                   [filtered]="filterStack.length > 0"

@@ -42,6 +42,7 @@ const NO_TAP: Readonly<Record<string, string>> = {
   'src/app/features/repertoire/deviations/deviation-trainer.component.html': 'auf dem Brett wird gezogen',
   'src/app/features/repertoire/repertoire-detail.component.ts': 'noch nicht umgestellt',
   'src/app/features/repertoire/repertoire-trainer.component.html': 'auf dem Brett wird gezogen',
+  'src/app/shared/reading/variation-board.component.ts': 'auf dem Brett wird gezogen',
   'src/app/features/training-videos/training-lesson.component.ts': 'keine Zugleiste: das Symbol gehört zum Video',
 };
 

@@ -1404,7 +1404,7 @@ describe('RepertoireTrainerComponent: Nachbetrachtung nach dem Linienende (0.890
     expect(c.reviewPly).toBe(0);
     c.onKeyDown(shift('ArrowRight'));
     expect(c.reviewPly).toBe(4);
-    expect(c.shortcuts().slice(0, 5)).toEqual(['previous', 'next', 'first', 'last', 'advance']);
+    expect(c.shortcuts().slice(0, 3)).withContext('am Ende geht es nur zurück').toEqual(['previous', 'first', 'advance']);
     expect(c.shortcuts()).not.toContain('hint');
   }));
 

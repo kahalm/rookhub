@@ -70,7 +70,7 @@ describe('Repertoires offline', () => {
       expect(c.viewerService.reading.lines().length).withContext('Hauptlinie und Variante').toBe(2);
       expect(el.querySelector('.offline-banner')!.textContent).toContain('repertoire.offline.copyFrom');
       expect(el.querySelector('.offline-banner button')!.textContent).toContain('repertoire.offline.leave');
-      expect([has('app-user-videos-panel'), has('app-repertoire-share-button')]).toEqual([false, false]);
+      expect([has('app-user-videos-panel'), has('app-repertoire-share-button'), has('app-repertoire-supplements'), has('.decisions-btn')]).toEqual([false, false, false, false]);
       c.setMode('tree');
       fixture.detectChanges();
       expect(c.treeService.children.map(m => m.san)).toEqual(['e4']);
