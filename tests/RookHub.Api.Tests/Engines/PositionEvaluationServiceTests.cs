@@ -13,7 +13,7 @@ using RookHub.Api.Services.Engines;
 
 namespace RookHub.Api.Tests.Engines;
 
-/// <summary>Bewertungen im Gesamtbaum: Partie-Analyse vor eigenem Wert, immer aus Sicht von Weiß.</summary>
+/// <summary>Bewertungen im Gesamtbaum: von Partie-Analyse und Lichess der tiefere, beide vor dem eigenen Wert, immer aus Sicht von Weiß.</summary>
 public class PositionEvaluationServiceTests : IDisposable
 {
     private const string E4 = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1";
@@ -65,6 +65,20 @@ public class PositionEvaluationServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Find_EnPassant_AnalysisAndOwnValueStayApart()
+    {
+        // So schreibt sie die Partie-Analyse: mit der Schachbibliothek der API nachgespielt.
+        var board = new Chess.ChessBoard();
+        foreach (var san in new[] { "Nf3", "d5", "c4", "dxc4", "d4" }) board.Move(san);
+        const string with = "rnbqkbnr/ppp1pppp/8/8/2pP4/5N2/PP2PPPP/RNBQKB1R b KQkq d3 0 3";
+        var without = with.Replace(" d3 ", " - ");
+        await AnalysisAsync(board.ToFen(), """[{"uci":"c4d3","cp":66}]""", 22);
+        await _svc.SaveAsync(1, Req(without, 20, 24), default);
+
+        Assert.Equal([(-66, "analysis"), (20, "browser")], (await FindAsync(with, without)).Select(e => (e.Cp!.Value, e.Source)));
+    }
+
+    [Fact]
     public async Task Find_AnalysisComesFirst_FromWhitesPointOfView()
     {
         await _svc.SaveAsync(1, Req(E4, 11, 40), default);
@@ -80,9 +94,10 @@ public class PositionEvaluationServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Find_LichessValue_ComesAfterTheAnalysis_AndBeforeTheOwnValue()
+    public async Task Find_LichessAgainstAnalysis_TheDeeperWins_BothBeforeTheOwnValue()
     {
         const string e6 = "rnbqkbnr/pppp1ppp/4p3/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2";
+        const string d5 = "rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2";
         void Lichess(string fen, int cp, int depth) => _db.PositionEvaluations.Add(new PositionEvaluation
         {
             KeyHash = RookHub.Api.Services.Repertoires.RepertoirePositionIndexer.HashFen(fen), Cp = cp, Depth = depth,
@@ -90,14 +105,16 @@ public class PositionEvaluationServiceTests : IDisposable
         });
         await _svc.SaveAsync(1, Req(E5, 22, 40), default);
         await _svc.SaveAsync(2, Req(e6, 99, 40), default);
-        Lichess(E4, 50, 60);
+        Lichess(E4, 50, 26);   // gleich tief: die Partie-Analyse
+        Lichess(d5, 60, 27);
         Lichess(E5, 24, 25);
         Lichess(E5, 25, 30);   // doppelte Zeile: die Datenbank verhindert sie nicht
         Lichess(e6, 26, 31);
         await AnalysisAsync(E4, """[{"uci":"e7e5","cp":-31}]""", 26);
+        await AnalysisAsync(d5, """[{"uci":"e4d5","cp":44}]""", 26);
 
-        Assert.Equal([(31, "analysis", null), (25, "lichess", "Stockfish"), (26, "lichess", "Stockfish")],
-            (await FindAsync(E4, E5, e6)).Select(e => (e.Cp!.Value, e.Source, e.Engine)));
+        Assert.Equal([(31, "analysis", null), (25, "lichess", "Stockfish"), (26, "lichess", "Stockfish"), (60, "lichess", "Stockfish")],
+            (await FindAsync(E4, E5, e6, d5)).Select(e => (e.Cp!.Value, e.Source, e.Engine)));
     }
 
     [Fact]

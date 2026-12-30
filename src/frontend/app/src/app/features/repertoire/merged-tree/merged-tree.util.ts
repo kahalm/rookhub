@@ -79,12 +79,15 @@ export function pruneScope(scope: RepertoireScope, all: readonly Selectable[]): 
   return { ...scope, include: scope.include.filter(id => known.has(id)), exclude: scope.exclude.filter(id => known.has(id)) };
 }
 
-/** Reihenfolge der Zugliste: Linien der Auswahl oder gespielte Partien. */
-export type TreeSort = 'lines' | 'popularity';
+/** Reihenfolge der Zugliste: Linien der Auswahl, gespielte Partien oder Engine-Bewertung. */
+export type TreeSort = 'lines' | 'popularity' | 'evaluation';
 
 /** Gerät merkt sich die Reihenfolge, wie „Pfeile im Baum“. */
 const TREE_SORT_KEY = 'rh.repertoire.treeSort';
-export function readTreeSort(): TreeSort { return readRaw(localStore(), TREE_SORT_KEY) === 'popularity' ? 'popularity' : 'lines'; }
+export function readTreeSort(): TreeSort {
+  const saved = readRaw(localStore(), TREE_SORT_KEY);
+  return saved === 'popularity' || saved === 'evaluation' ? saved : 'lines';
+}
 export function writeTreeSort(sort: TreeSort): void { writeRaw(localStore(), TREE_SORT_KEY, sort); }
 
 /** Häufig gespielte Züge zuerst. Der Server liefert nach Linien sortiert: das gilt bei Gleichstand, für Züge ohne Partien
@@ -94,6 +97,22 @@ export function sortByPopularity<T extends { san: string }>(moves: readonly T[],
   const games = new Map(popularity.moves.map(m => [canonSan(m.san), m.games]));
   const of = (m: T) => games.get(canonSan(m.san)) ?? 0;
   return [...moves].sort((a, b) => of(b) - of(a));
+}
+
+/** Der beste Zug für die Seite am Zug zuerst; die Werte gelten aus Sicht von Weiß. Züge ohne Wert stehen am Ende, in alter Reihenfolge. */
+export function sortByEvaluation<T extends { san: string }>(
+  moves: readonly T[], evaluations: ReadonlyMap<string, { cp?: number | null; mate?: number | null } | null> | null, white: boolean,
+): readonly T[] {
+  if (!evaluations) return moves;
+  const of = (m: T) => {
+    if (m.san.endsWith('#')) return Infinity;   // setzt matt: dafür wird nichts gerechnet, besser geht es nicht
+    const e = evaluations.get(canonSan(m.san));
+    if (!e || (e.mate == null && e.cp == null)) return -Infinity;
+    const value = e.mate != null ? Math.sign(e.mate) * (1e6 - Math.abs(e.mate)) : e.cp!;   // Matt vor jedem Vorteil, das schnellere zuerst
+    return white ? value : -value;
+  };
+  const values = new Map(moves.map(m => [m, of(m)]));
+  return [...moves].sort((a, b) => { const x = values.get(a)!, y = values.get(b)!; return x === y ? 0 : y > x ? 1 : -1; });
 }
 
 /** Gerät merkt sich „Datenbankzüge“ (an/aus). */

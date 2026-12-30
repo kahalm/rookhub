@@ -13,6 +13,8 @@
 | `/friends` | FriendsComponent | ja |
 | `/repertoires` | RepertoireListComponent | `authGuard` (alle eingeloggten Nutzer; API ist pro-Nutzer abgesichert) |
 | `/repertoires/tree` | MergedTreeComponent (Gesamtbaum über die gewählten Repertoires, `?moves=e4,c5&color=w`, mit `?only=12` der Baum eines einzelnen Repertoires; steht VOR `/repertoires/:id`; siehe `docs/api/repertoires.md`, „Gesamtbaum“) | `authGuard` + `menuGuard('repertoires')` |
+| `/repertoires/check` | GameCheckComponent („Partien prüfen“; steht VOR `/repertoires/:id`; siehe `docs/api/repertoires.md`, „Partien prüfen“) | `authGuard` + `menuGuard('repertoires')` |
+| `/repertoires/check/train` | MergedTrainComponent („Diese Stellen wiederholen“, `data.positions = 'gameCheck'`) | `authGuard` + `menuGuard('repertoires')` |
 | `/repertoires/:id` | RepertoireDetailComponent | `authGuard` (alle eingeloggten Nutzer) |
 | `/tournaments` | TournamentListComponent | ja |
 | `/tournaments/:id` | TournamentDetailComponent | ja |

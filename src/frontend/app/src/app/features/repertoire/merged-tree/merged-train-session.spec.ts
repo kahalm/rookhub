@@ -378,6 +378,19 @@ describe('MergedTrainSession (Stellungen üben)', () => {
     expect(s.canPractise).toBeFalse();
   }));
 
+  it('startWith fragt nur die gegebenen Stellungen, je für die Seite am Zug, und überspringt eine ohne Zug', fakeAsync(() => {
+    const { s } = setup({ 'e4': ['c5'], 'd4 d5': ['c4'] });
+    s.startWith([fenAfter('e4'), fenAfter('a3'), fenAfter('d4 d5')]);
+    settle();
+    expect([s.phase, s.color, at(s)]).toEqual(['ASK', 'b', keyAfter('e4')]);
+    play(s, 'c5');
+    expect([s.phase, s.color, at(s)]).toEqual(['ASK', 'w', keyAfter('d4 d5')]);
+    play(s, 'e4');
+    s.showSolution();
+    s.next();
+    expect([s.phase, s.questions, s.mistakes.length]).toEqual(['DONE', 2, 1]);
+  }));
+
   it('`task` zählt je neuer Aufgabe, nicht je Zug: neuer Weg und nächste Stellung bei „Nochmal üben“', fakeAsync(() => {
     const { s } = setup({ '': ['e4'], 'e4': [{ san: 'e5', lineCount: 2 }, { san: 'c5', lineCount: 1 }], 'e4 e5': ['Nf3'], 'e4 c5': ['Nc3'] });
     begin(s, 'w');

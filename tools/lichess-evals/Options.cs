@@ -8,6 +8,9 @@ public sealed record Options
         LichessEvals --partien <datei|-> --bestand-nach bestand.tsv [--mindestens 2] [--kerne <n>]
           Partien nachspielen und zählen. Je Zeile die Züge als SAN mit Leerzeichen, „-“ liest von der Standardeingabe.
 
+        LichessEvals --alles-nach bewertungen.bin [--quelle <datei|url>] [--tiefe 20] [--kerne <n>]
+          Alle Stellungen des Downloads in eine Datei, die RookHub direkt liest (LichessEvals__File).
+
         LichessEvals --quelle bewertungen.tsv.gz --schreiben bewertungen.sql [--bestand …]
           Fertige Bewertungen in SQL umwandeln, mit --bestand nur die dort genannten Stellungen.
 
@@ -29,6 +32,8 @@ public sealed record Options
     /// <summary>Partien zum Nachspielen, „-“ = Standardeingabe. Gesetzt = nur zählen.</summary>
     public string? Moves { get; private init; }
     public string? CountTo { get; private init; }
+    /// <summary>Ziel für den ganzen Download, siehe <see cref="EvalFile"/>.</summary>
+    public string? AllTo { get; private init; }
     /// <summary>Vorgabe die Hälfte: der Rechner bleibt benutzbar.</summary>
     public int Threads { get; private init; } = Math.Max(1, Environment.ProcessorCount / 2);
     public string? Games { get; private init; }
@@ -53,6 +58,7 @@ public sealed record Options
             {
                 "--partien" => o with { Moves = value },
                 "--bestand-nach" => o with { CountTo = value },
+                "--alles-nach" => o with { AllTo = value },
                 "--kerne" => o with { Threads = Number(value) },
                 "--bestand" => o with { Games = value },
                 "--repertoire" => o with { Repertoire = value },
@@ -67,7 +73,9 @@ public sealed record Options
             };
         }
         if ((o.Moves is null) != (o.CountTo is null)) throw new ArgumentException("--partien und --bestand-nach gehören zusammen.");
-        if (o.Moves is null && o.Games is null && o.Repertoire is null && !EvalTable.IsTable(o.Input)) throw new ArgumentException("--bestand oder --repertoire fehlt.");
+        if (o.AllTo is not null && (o.Moves ?? o.Games ?? o.Repertoire ?? o.Output) is not null) throw new ArgumentException("--alles-nach nimmt alle Stellungen und schreibt nur diese Datei.");
+        if (o.AllTo is not null && (EvalTable.IsTable(o.Input) || o.SkipBytes > 0 || o.MaxBytes != long.MaxValue)) throw new ArgumentException("--alles-nach braucht den ganzen Download.");
+        if (o.AllTo is null && o.Moves is null && o.Games is null && o.Repertoire is null && !EvalTable.IsTable(o.Input)) throw new ArgumentException("--bestand oder --repertoire fehlt.");
         return o;
     }
 

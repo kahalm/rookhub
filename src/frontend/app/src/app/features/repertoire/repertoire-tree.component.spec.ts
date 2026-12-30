@@ -111,6 +111,7 @@ describe('RepertoireTreeComponent', () => {
     fixture.detectChanges();
     const field = (san: string) => rowFor(fixture, san).querySelector('.child-eval');
     expect(field('e4')!.textContent).toMatch(/^\+0[.,]34$/);
+    expect(field('e4')!.classList).toContain('even');
     expect(field('e4')!.className).not.toMatch(/white|black/);
     expect(field('b4')!.textContent).toMatch(/^−0[.,]70$/);
     expect(field('b4')!.classList).toContain('black');

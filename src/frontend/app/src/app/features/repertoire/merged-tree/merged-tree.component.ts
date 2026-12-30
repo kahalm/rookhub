@@ -57,7 +57,7 @@ import { openTrainLinesDialog } from './train-lines-dialog.component';
 import { WriteTargetRef, chooseWriteTarget } from './write-target-dialog.component';
 import {
   DEFAULT_SCOPE, TreeStep, isSelected, missingDatabaseMoves, movesParam, parseColor, pruneScope,
-  parseOnly, replayMoves, requestKey, scopeForSelection, sortByPopularity, TrainMode, readTrainMode, writeTrainMode,
+  parseOnly, replayMoves, requestKey, scopeForSelection, sortByEvaluation, sortByPopularity, TrainMode, readTrainMode, writeTrainMode,
   writesColor, displacedLast, displacedMoves, findMove, isPending, isStart,
 } from './merged-tree.util';
 import { PositionCommentsComponent } from './position-comments.component';
@@ -274,12 +274,16 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     return moveTrends(shown, recent && recent.of === shown ? recent.position : null);
   });
 
-  /** Die Liste: die Züge der Auswahl, auf Wunsch dazu die Datenbankzüge. Nach Linien stehen die am Ende, nach Beliebtheit
-   *  dazwischen. Verdrängte Züge stehen in beiden Reihenfolgen hinter den eigenen. */
+  /** Die Liste: die Züge der Auswahl, auf Wunsch dazu die Datenbankzüge. Nach Linien stehen die am Ende, sonst
+   *  dazwischen. Verdrängte Züge stehen in jeder Reihenfolge hinter den eigenen. */
   readonly shownMoves = computed((): readonly TreeMove[] => {
     const popularity = this.shownPopularity();
     const all = [...displacedLast(this.moves()), ...this.databaseMoves()];
-    return this.display.sort() === 'popularity' ? displacedLast(sortByPopularity(all, popularity)) : all;
+    switch (this.display.sort()) {
+      case 'popularity': return displacedLast(sortByPopularity(all, popularity));
+      case 'evaluation': return displacedLast(sortByEvaluation(all, this.evaluations(), whiteToMove(this.answer()?.fen ?? this.fen())));
+      default: return all;
+    }
   });
 
   /** Bewertung je Zug der Liste; `null` = ausgeschaltet. */

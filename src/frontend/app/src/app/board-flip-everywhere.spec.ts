@@ -61,6 +61,8 @@ const EXCEPTIONS: Readonly<Record<string, readonly FlipException[]>> = {
     { match: 'fen(r)', why: 'Mini-Vorschau in der Raumliste' }],
   'src/app/features/games/trainer-comments.component.ts': [
     { match: 'c.fen', why: 'Mini-Vorschau (120 px) am Trainerkommentar', mini: true }],
+  'src/app/features/repertoire/game-check/game-check.component.html': [
+    { match: 'spot.fen', why: 'Mini-Vorschau in der Ergebnisliste, steht schon auf der Seite des Repertoires' }],
   'src/app/features/repertoire/plans/plan-setups-view.component.ts': [
     { match: 'c.fen', why: 'Aufbau-Karte, immer aus Sicht der trainierten Seite; groß und drehbar wird sie angepinnt' }],
   'src/app/features/repertoire/plans/plan-spot-card.component.ts': [

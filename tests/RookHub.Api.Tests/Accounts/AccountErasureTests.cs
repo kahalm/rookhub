@@ -110,6 +110,19 @@ public class AccountErasureTests : IDisposable
         Assert.Equal(other.Id, (await _db.EndgameDevices.AsNoTracking().SingleAsync()).UserId);
     }
 
+    [Fact]
+    public async Task HiddenGameCheckSpots_GoWithTheAccount_OthersStay()
+    {
+        var (owner, other) = (await UserAsync("besitzer"), await UserAsync("anderer"));
+        foreach (var id in new[] { owner.Id, other.Id })
+            _db.RepertoireGameCheckHides.Add(new RepertoireGameCheckHide { UserId = id, Color = "w", KeyHash = 1, Uci = "e2e4" });
+        await _db.SaveChangesAsync();
+
+        await _profile.EraseUserAsync(owner.Id);
+
+        Assert.Equal(other.Id, (await _db.RepertoireGameCheckHides.AsNoTracking().SingleAsync()).UserId);
+    }
+
     /// <summary>Ein zweites, noch angemeldetes Gerät schreibt nach der Löschung nichts mehr.</summary>
     [Fact]
     public async Task IssuedTokens_StopWorkingAtOnce_AlsoThoseOfMergedGuests()

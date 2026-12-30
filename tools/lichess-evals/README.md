@@ -42,6 +42,22 @@ mariadb rookhub < bewertungen.sql
 
 Alle Angaben: Aufruf ohne Argumente.
 
+## Alles in einer Datei (so läuft es auf dem Server)
+
+Statt einer Auswahl in der Datenbank alle Stellungen des Downloads ab Tiefe 20 in einer sortierten Datei: 12 Byte je Stellung, rund 5 GB
+für 400 Mio. RookHub liest sie nur (`LichessEvaluationFile`), im Speicher liegen rund 10 MB. Sie darf auf einer langsamen Platte liegen und
+darf fehlen: dann rechnet der Browser wie sonst.
+
+```bash
+curl -L -C - -O https://database.lichess.org/lichess_db_eval.jsonl.zst
+dotnet run -c Release --project tools/lichess-evals -- --alles-nach lichess-bewertungen.bin --quelle lichess_db_eval.jsonl.zst
+```
+
+Ohne `--quelle` kommt der Download als Strom. Neben dem Ziel entstehen Zwischendateien in der Größe des Ergebnisses. Danach den Ordner nur
+lesend in den API-Container einhängen und `LichessEvals__File` auf die Datei setzen. Eine neue Fassung ersetzt die alte unter demselben
+Namen und gilt nach einer Minute, ohne Neustart. Der Pfad muss ein eingehängter **Ordner** sein: eine einzeln eingehängte Datei
+bliebe nach dem Ersetzen die alte.
+
 ## Fertige Bewertungen weitergeben
 
 Endet der Name hinter `--schreiben` auf `.tsv` oder `.tsv.gz`, entsteht statt SQL eine reine Datentabelle. Der Empfänger macht daraus selbst
@@ -55,15 +71,15 @@ Zum Weitergeben ohne `--repertoire` rechnen: sonst stehen auch Stellungen darin,
 
 ## Regeln
 
-- **Schlüssel** wie `GuessPositionKey` und `RepertoirePositionIndexer.HashFen`: Brett, Zugrecht, Rochade. `LichessEvalsTests` hält
-  beide Seiten mit literalen Werten fest. Zeilen mit Chess960-Rochade werden übergangen.
+- **Schlüssel** wie `EvaluationKey` in der API: Brett, Zugrecht, Rochade, dazu das En-passant-Feld, wenn ein Bauer dort schlagen kann (dann ist
+  es eine andere Stellung mit eigenem Wert; `--bestand` kennt solche Stellungen nicht). `LichessEvalsTests` hält beide Seiten mit literalen Werten fest. Zeilen mit Chess960-Rochade werden übergangen.
 - **Wert**: erste Variante der tiefsten Bewertung, bei gleicher Tiefe die mit mehr Knoten, aus Sicht von Weiß. Lichess nennt die
   Sicht nicht; geprüft an 41 075 Bewertungen mit mehreren Varianten: bei 41 064 steht die für die Seite am Zug beste vorn, wenn
   man die Zahlen aus Sicht von Weiß liest.
 - **Tiefe**: geschrieben wird ab 20 (`--tiefe`), so tief rechnet auch der Browser im ersten Durchgang.
 - **Einspielen** ist wiederholbar: ein vorhandener Wert wird nur durch einen tieferen ersetzt, Werte der Konten bleiben unberührt.
-  Die Zeilen haben kein `UserId` und `Source` = 1 (`PositionEvaluationSource.Lichess`). Der Gesamtbaum zeigt sie
-  nach den Partie-Analysen und vor dem, was der Browser rechnet.
+  Die Zeilen haben kein `UserId` und `Source` = 1 (`PositionEvaluationSource.Lichess`). Der Gesamtbaum zeigt von
+  Partie-Analyse und Lichess den tieferen Wert, beide vor dem, was der Browser rechnet.
 - Bricht der Download ab, setzt er an derselben Stelle fort. Ändert Lichess die Datei unterwegs, endet der Lauf mit einer Meldung.
 
 ## Wahl der Schwelle
