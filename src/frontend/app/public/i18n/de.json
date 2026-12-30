@@ -1109,7 +1109,7 @@
     "privacy": {
       "title": "Datenschutzerklärung",
       "link": "Datenschutzerklärung",
-      "updated": "Stand: 25. Dezember 2026",
+      "updated": "Stand: 30. Dezember 2026",
       "tocTitle": "Inhalt",
       "intro": "RookHub ist eine Schach-Trainingsplattform (Puzzles, Endlosmodus, Kurse, Repertoires). Diese Erklärung informiert über die Verarbeitung personenbezogener Daten gemäß DSGVO.",
       "introLeagueHub": "LeagueHub (Teil von RookHub) erstellt Aufstellungs-Prognosen für Mannschaftskämpfe und führt die Partiedatenbank teilnehmender Vereine. Das Konto ist dasselbe wie bei RookHub. Diese Erklärung informiert über die Verarbeitung personenbezogener Daten gemäß DSGVO.",
@@ -1310,6 +1310,10 @@
         "analysisRooms": {
           "data": "Analyseräume eines Kontos",
           "period": "bis der Besitzer den Raum oder sein Konto löscht"
+        },
+        "positionEvaluations": {
+          "data": "Im Browser gerechnete Bewertungen von Stellungen (Gesamtbaum)",
+          "period": "bis du das Konto löschst; höchstens 20.000 Stellungen, danach fallen die ältesten weg"
         },
         "marksAnon": {
           "data": "Markierte Stellungen samt Notizen",

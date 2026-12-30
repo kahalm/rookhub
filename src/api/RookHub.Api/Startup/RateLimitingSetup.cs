@@ -185,6 +185,9 @@ public static class RateLimitingSetup
         // Codereview N9-003). Die Glocke der Freundschaftsanfrage entprellt zusätzlich FriendService.
         // Zugfolgen-Suche im lokalen Explorer (explorer/paths): je KONTO — bis zu 400 Abfragen und 20 s je Aufruf.
         options.AddPolicy("explorer-paths", ctx => RookHub.Api.Services.RateLimitPartitions.ExplorerPaths(ctx, permitScale));
+        // Gespeicherte Bewertungen im Gesamtbaum nachschlagen: je KONTO, eine Anfrage sucht bis zu 100 Stellungen einzeln.
+        options.AddPolicy("position-evaluation-lookup", ctx =>
+            RookHub.Api.Services.RateLimitPartitions.PositionEvaluationLookup(ctx, permitScale));
         options.AddPolicy("user-social", ctx => RookHub.Api.Services.RateLimitPartitions.UserSocial(ctx, permitScale));
     }
 }

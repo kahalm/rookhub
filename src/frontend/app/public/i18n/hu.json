@@ -728,7 +728,7 @@
     "privacy": {
       "title": "Adatvédelmi nyilatkozat",
       "link": "Adatvédelmi nyilatkozat",
-      "updated": "Utoljára frissítve: 2026. december 25.",
+      "updated": "Utoljára frissítve: 2026. december 30.",
       "tocTitle": "Tartalom",
       "intro": "A RookHub egy sakk-edzőplatform (feladványok, végtelen mód, tanfolyamok, repertoárok). Ez a nyilatkozat elmagyarázza, hogyan kezeljük a személyes adatokat a GDPR alapján.",
       "introLeagueHub": "A LeagueHub (a RookHub része) összeállítás-előrejelzéseket készít csapatmérkőzésekhez, és vezeti a résztvevő klubok játszmaadatbázisát. A fiók ugyanaz, mint a RookHubon. Ez a nyilatkozat a személyes adatok GDPR szerinti kezeléséről tájékoztat.",
@@ -929,6 +929,10 @@
         "analysisRooms": {
           "data": "Egy fiók elemzőszobái",
           "period": "amíg a tulajdonos nem törli a szobát vagy a fiókját"
+        },
+        "positionEvaluations": {
+          "data": "A böngészőben kiszámított állásértékelések (közös fa)",
+          "period": "amíg nem törlöd a fiókot; legfeljebb 20 000 állás, utána a legrégebbiek törlődnek"
         },
         "marksAnon": {
           "data": "Megjelölt állások jegyzetekkel együtt",

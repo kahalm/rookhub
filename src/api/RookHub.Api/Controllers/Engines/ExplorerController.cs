@@ -42,10 +42,10 @@ public class ExplorerController : BaseApiController
         [FromQuery] string? ratings, [FromQuery] string? speeds, CancellationToken ct, [FromQuery] bool recent = false)
     {
         var query = ExplorerQuery.Create(database, ParseInts(ratings), Split(speeds));
-        if (recent && _quota?.TryAcquireTrend(GetUserId(), source) == false)
-            return Ok(new ExplorerPositionResultDto { Status = "rateLimited", Database = query.Database, Source = ExplorerOnlineQuota.IsOnline(source) ? "online" : "local" });
-        if (!recent && _quota is not null && await _quota.RejectAsync(HttpContext, GetUserId(), source, ct)) return new EmptyResult();
-        return Ok(await _explorer.PositionAsync(GetUserId(), fen, source, query, ct, recent));
+        // Der Trend belastet seinen Topf erst, wenn die Stellung nicht gespeichert ist.
+        if (recent) return Ok(await _explorer.PositionAsync(GetUserId(), fen, source, query, ct, recent, () => _quota?.TryAcquireTrend(GetUserId(), source) != false));
+        if (_quota is not null && await _quota.RejectAsync(HttpContext, GetUserId(), source, ct)) return new EmptyResult();
+        return Ok(await _explorer.PositionAsync(GetUserId(), fen, source, query, ct));
     }
 
     /// <summary>Eine Handvoll Partien, die die Stellung erreicht haben (Parameter wie oben). <c>top</c> (0.981.0, nur

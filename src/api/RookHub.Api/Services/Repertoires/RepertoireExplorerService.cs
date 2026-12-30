@@ -213,8 +213,11 @@ public class RepertoireExplorerService
     /// <exception cref="DomainValidationException">Keine FEN, unbekannte Quelle oder Auswahl.</exception>
     /// <param name="recent">Nur die letzten Jahre bzw. Monate (<see cref="ExplorerQuery.Recent"/>), für den Trend im Gesamtbaum. Fragt
     /// Lichess nur, solange für die normale Statistik genug übrig ist (<see cref="LichessExplorerGate.HasSpare"/>).</param>
+    /// <param name="mayFetch">Deckel des Aufrufers, gefragt erst, wenn die Stellung nicht gespeichert ist und geholt würde;
+    /// <c>false</c> = <c>status: rateLimited</c>.</param>
     public async Task<ExplorerPositionResultDto> PositionAsync(
-        int userId, string? fen, string? source, ExplorerQuery query, CancellationToken ct, bool recent = false)
+        int userId, string? fen, string? source, ExplorerQuery query, CancellationToken ct, bool recent = false,
+        Func<bool>? mayFetch = null)
     {
         if (recent) query = query.Recent(_time.GetUtcNow().UtcDateTime);
         fen = (fen ?? "").Trim();
@@ -229,6 +232,7 @@ public class RepertoireExplorerService
             var memoryKey = "explorer:local:" + query.CachePrefix + key;
             if (!_memory.TryGetValue<ExplorerPositionStats>(memoryKey, out stats) || stats is null || !stats.HasResults)
             {
+                if (mayFetch?.Invoke() == false) { dto.Status = "rateLimited"; return dto; }
                 stats = await _local.FetchAsync(fen, query, ct);
                 if (stats is not null) _memory.Set(memoryKey, stats, LocalMemoryTtl);
             }
@@ -241,6 +245,7 @@ public class RepertoireExplorerService
             {
                 if (_gate.BlockedFor is { } blocked) return RateLimited(dto, blocked);
                 if (recent && !_gate.HasSpare) return RateLimited(dto, _gate.RefillInterval);
+                if (mayFetch?.Invoke() == false) { dto.Status = "rateLimited"; return dto; }
                 var token = await ResolveTokenAsync(userId, ct);
                 if (token is null) { dto.Status = "tokenMissing"; return dto; }
                 var (status, fetched) = await _client.FetchAsync(fen, query, token, ct);

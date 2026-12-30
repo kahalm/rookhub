@@ -1109,7 +1109,7 @@
     "privacy": {
       "title": "Pravila o privatnosti",
       "link": "Pravila o privatnosti",
-      "updated": "Zadnja izmjena: 25. prosinca 2026.",
+      "updated": "Zadnja izmjena: 30. prosinca 2026.",
       "tocTitle": "Sadržaj",
       "intro": "RookHub je platforma za šahovsku obuku (zagonetke, beskonačni način, tečajevi, repertoari). Ova pravila objašnjavaju kako se osobni podaci obrađuju prema GDPR-u.",
       "introLeagueHub": "LeagueHub (dio RookHuba) izrađuje prognoze postava za ekipne mečeve i vodi bazu partija klubova sudionika. Račun je isti kao na RookHubu. Ova izjava objašnjava obradu osobnih podataka prema GDPR-u.",
@@ -1310,6 +1310,10 @@
         "analysisRooms": {
           "data": "Sobe za analizu nekog računa",
           "period": "dok vlasnik ne izbriše sobu ili svoj račun"
+        },
+        "positionEvaluations": {
+          "data": "Procjene pozicija izračunate u pregledniku (zajedničko stablo)",
+          "period": "dok ne izbrišeš račun; najviše 20.000 pozicija, zatim se brišu najstarije"
         },
         "marksAnon": {
           "data": "Označene pozicije s bilješkama",

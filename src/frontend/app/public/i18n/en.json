@@ -1109,7 +1109,7 @@
     "privacy": {
       "title": "Privacy Policy",
       "link": "Privacy policy",
-      "updated": "Last updated: 25 December 2026",
+      "updated": "Last updated: 30 December 2026",
       "tocTitle": "Contents",
       "intro": "RookHub is a chess training platform (puzzles, endless mode, courses, repertoires). This policy explains how personal data is processed under the GDPR.",
       "introLeagueHub": "LeagueHub (part of RookHub) prepares lineup forecasts for team matches and keeps the game database of participating clubs. The account is the same as on RookHub. This statement explains how personal data is processed under the GDPR.",
@@ -1310,6 +1310,10 @@
         "analysisRooms": {
           "data": "Analysis rooms of an account",
           "period": "until the owner deletes the room or their account"
+        },
+        "positionEvaluations": {
+          "data": "Evaluations of positions calculated in your browser (merged tree)",
+          "period": "until you delete the account; 20,000 positions at most, then the oldest ones are dropped"
         },
         "marksAnon": {
           "data": "Marked positions including notes",

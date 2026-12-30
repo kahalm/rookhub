@@ -148,6 +148,16 @@ public static class RateLimitPartitions
     /// Voll wird die Schlange nur von überholten Kapiteln, und dann fliegt die älteste Anfrage heraus.</summary>
     public const int RepertoirePlansQueuePerAccount = 6;
 
+    /// <summary>Policy-Name des Nachschlagens gespeicherter Bewertungen im Gesamtbaum (<c>POST /api/position-evaluations/lookup</c>).</summary>
+    public const string PositionEvaluationLookupPolicy = "position-evaluation-lookup";
+    /// <summary>Anfragen je Konto und Minute. Jede sucht bis zu 100 Stellungen einzeln in den Partie-Analysen; der globale Deckel je Adresse
+    /// ließe 30 000 Suchen je Minute zu. Der Browser fragt je Stellung einmal und erst, wenn sie kurz steht; nach einer Absage
+    /// rechnet er selbst.</summary>
+    public const int PositionEvaluationLookupPermitPerMinute = 30;
+
+    public static RateLimitPartition<string> PositionEvaluationLookup(HttpContext ctx, int scale) =>
+        FixedWindow(UserOrIp(ctx), PositionEvaluationLookupPermitPerMinute * scale);
+
     /// <summary>Policy-Name der sozialen Glocken-Auslöser: Freundschaftsanfrage und Challenge
     /// (<c>POST /api/friends/request/{userId}</c>, <c>POST /api/challenges</c>).</summary>
     public const string UserSocialPolicy = "user-social";
