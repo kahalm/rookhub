@@ -243,6 +243,20 @@ Modus — und die Reihenfolge-Einstellung wirkte dort nicht. Seit 0.999.3 sind e
   repertoire.“ — derselbe Rumpf wie bei einem unbekannten Wert). Ein gespeichertes `opponent` bleibt stehen, wenn der
   Gegner später fehlt; das Frontend fällt dann auf die Vorgabe (`effectiveLineOrder(…, hasOpponent)`).
 
+## Lernstand je Stellung und Zug
+
+Vorbereitung zu Issue #7, noch ohne sichtbare Wirkung: der Trainer bewertet und plant weiter ganze Linien (`RepertoireCardStates`).
+Deren Stand geht verloren, wenn sich die Linie ändert, und zählt je Linie und Repertoire getrennt. Deshalb hält
+`RepertoirePositionStates` ihn zusätzlich je Nutzer, Stellung und eigenem Zug fest.
+
+- **Übernahme** (`RepertoirePositionTakeover`, `RepertoirePositionTakeoverWorker`): alle 15 min die Repertoires, die seit dem letzten
+  Lauf trainiert wurden und seit einer Stunde ruhen. Farbe und Linien wie im Trainer: Hauptlinie, ohne Info-Linien.
+- **Bester Stand gewinnt.** Stufe, Fälligkeit und letztes Training kommen zusammen von der Linie mit der höchsten Stufe.
+- **Nach unten** geht ein Stand nur mit der Linie, von der er kommt (`FromRepertoireId`, `FromCardKey`). Gibt es sie nicht mehr
+  (verlängert, neu importiert, Repertoire gelöscht), bleibt er, bis ein besserer kommt.
+- **Zurücksetzen** löscht die Stände dieser Linien; was andere Linien des Nutzers zu denselben Stellungen wissen, holt der nächste
+  Lauf zurück. Pause bleibt allein bei der Linie.
+
 ## Bereich „Letzte Woche" (0.888.0)
 
 `GET /api/repertoires` liefert je Eintrag `lastTrainedAt` = jüngstes `RepertoireCardState.LastReviewedAt` DES AUFRUFERS (eine

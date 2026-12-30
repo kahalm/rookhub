@@ -101,6 +101,7 @@ public static partial class DomainServicesSetup
         services.AddScoped<RepertoireLineSource>();
         // Dauerhafter Stellungsindex der Suche „In welchen Repertoires?" (1.106.0); Worker in BackgroundServicesSetup.
         services.AddScoped<RepertoirePositionIndexer>();
+        services.AddScoped<RepertoirePositionTakeover>();
         services.AddSingleton<RepertoirePositionIndexQueue>();
         services.AddScoped<RepertoirePositionLookupService>();
         services.AddScoped<MergedTreeService>();
