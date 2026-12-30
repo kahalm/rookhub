@@ -434,6 +434,8 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
        Kommt mit einer Offline-Kopie deren Knopf dazu, reicht der Platz auch bei 390 px nicht: dann bricht die Zeile um,
        statt die Seite zu verbreitern (4.4). */
     @media (max-width: 599.98px) { .header-actions { flex-wrap: wrap; } }
+    /* Mit großer UI-Größe (DESIGN 3.7) ebenso; narrow-window.spec.ts sucht die Regel in diesem Block. */
+    @media (max-width: 319.98px) { .header-actions { flex-wrap: wrap; } }
     /* Falz-Runde 16.10. (Baum am Tablet 73 %: 640-px-Brett über dem Baum): im Baum-Modus stehen Brett und Baum ab
        600 px nebeneinander — der Baum ist schmal (Zug, Prozent, Linienzahl) und braucht keine volle Breite (4.6 Regel 4). */
     @media (min-width: 600px) and (max-width: 899.98px) {
