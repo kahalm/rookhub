@@ -4,10 +4,16 @@
   }
   <div class="header">
     <div class="title-wrap">
-      <a mat-icon-button class="back-link" [routerLink]="['/repertoires']" [appIconLabel]="'repertoire.detail.backToList' | translate">
+      <a mat-icon-button class="back-link" [routerLink]="origin() === null ? ['/repertoires'] : ['/repertoires', origin()]"
+         [appIconLabel]="(origin() === null ? 'repertoire.detail.backToList' : 'repertoire.mergedTree.only.back') | translate">
         <mat-icon>arrow_back</mat-icon>
       </a>
+      @if (originName(); as name) {
+        @let more = scope()!.only!.length - 1;
+        <h1 class="only" [attr.title]="name"><span class="only-name">{{ (more === 0 ? 'repertoire.mergedTree.only.title' : 'repertoire.mergedTree.only.titleMore') | translate: { name, count: more } }}</span><app-help-hint [text]="'repertoire.mergedTree.only.help' | translate" /></h1>
+      } @else {
       <h1>{{ 'repertoire.mergedTree.title' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'repertoire.mergedTree.help' | translate" /></span></h1>
+      }
     </div>
     @if (scope(); as s) {
       <div class="header-actions">
@@ -39,6 +45,7 @@
               {{ 'repertoire.mergedTree.player.button' | translate: { name: player()?.name ?? ('repertoire.mergedTree.player.everyone' | translate) } }}
             </button>
           }
+          @if (shareable(); as rep) { <app-repertoire-share-button kind="icon" [target]="shareTarget" [loading]="share.loading()" (opened)="share.load(rep.id)" /> }
         }
       </div>
     }
@@ -264,7 +271,9 @@
             (statistics)="chooseStatistics()"
             (choosePlayer)="choosePlayer()"
             (roleChange)="setRole($event)"
-            (toggleYears)="toggleAllYears()" />
+            (toggleYears)="toggleAllYears()">
+            @if (shareable(); as rep) { <app-repertoire-share-button kind="icon" [target]="shareTarget" [loading]="share.loading()" (opened)="share.load(rep.id)" /> }
+          </app-tree-options>
         }
       }
 

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { Router, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { RepertoireDetailComponent } from './repertoire-detail.component';
@@ -462,6 +462,60 @@ describe('RepertoireDetailComponent Lochfinder-Layout (a1)', () => {
     comp.setMode('holes');
     expect(comp.holesSearchActive).toBeFalse();
     expect(comp.holeView).toBeNull();
+  });
+});
+
+// #70: der Baum eines Repertoires ist der Gesamtbaum mit nur diesem.
+describe('RepertoireDetailComponent: Baum öffnet den Gesamtbaum', () => {
+  const game = (color: string, moves: string, fen = '') => `[Event "R"]\n[Black "${color}"]\n[ChessableColor "${color}"]\n${fen}\n${moves} *\n\n`;
+  const LATER = '[SetUp "1"]\n[FEN "8/8/8/8/8/4k3/4p3/4K3 w - - 0 1"]\n';
+
+  /** Seite mit dieser Adresse laden; liefert die Navigationen in den Gesamtbaum. */
+  async function load(pgn: string, mode?: string) {
+    await TestBed.configureTestingModule({
+      imports: [RepertoireDetailComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '7' }), queryParamMap: convertToParamMap(mode ? { mode } : {}) } } }],
+    }).compileComponents();
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    const comp = TestBed.createComponent(RepertoireDetailComponent).componentInstance;
+    comp.ngOnInit();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne(r => r.url.endsWith('/repertoires/7')).flush({ id: 7, name: 'R', isOwner: true, files: [] });
+    http.expectOne(r => r.url.includes('/repertoires/7/') && r.responseType === 'text').flush(pgn);
+    await Promise.resolve();
+    return { comp, opened: () => navigate.calls.allArgs().filter(a => a[0][0] === '/repertoires/tree').map(a => a[1]!) };
+  }
+
+  it('offline bleibt der Baum dieser Seite, der Gesamtbaum braucht den Server', async () => {
+    const { comp, opened } = await load('[Event "x"]\n[Black "K"]\n\n1. e4 e5 *\n');
+    comp.offline = true;
+    comp.setMode('tree');
+    expect(opened()).toEqual([]);
+    expect(comp.mode).toBe('tree');
+  });
+
+  it('der Knopf öffnet ihn mit diesem Repertoire und seiner Farbe', async () => {
+    const { comp, opened } = await load(game('black', '1. e4 c5') + game('black', '1. d4 d5') + game('white', '1. c4 c5'));
+    expect(opened()).toEqual([]);
+    comp.setMode('tree');
+    expect(opened()).toEqual([{ queryParams: { only: 7, color: 'b' }, replaceUrl: false }]);
+    expect(comp.mode).toBe('lines');
+  });
+
+  it('ein alter Link auf ?mode=tree führt dorthin, ohne eigenen Eintrag im Verlauf', async () => {
+    const { opened } = await load(game('white', '1. e4 c5'), 'tree');
+    expect(opened()).toEqual([{ queryParams: { only: 7, color: 'w' }, replaceUrl: true }]);
+  });
+
+  it('beginnt keine Linie in der Grundstellung, bleibt der Baum dieser Seite', async () => {
+    const { comp, opened } = await load(game('white', '1. Kf1 Kf3', LATER), 'tree');
+    expect(opened()).toEqual([]);
+    expect(comp.mode).toBe('tree');
+    comp.setMode('lines');
+    comp.setMode('tree');
+    expect(opened()).toEqual([]);
+    expect(comp.mode).toBe('tree');
   });
 });
 

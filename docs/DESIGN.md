@@ -2189,6 +2189,10 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   (`more_horiz`); dort ist der Dialog der feste Rahmen, das Brett nie unter 200 px, der Inhalt darunter nie unter 90 px. In einer Variante
   bleibt die Kurve bei dem Zug, den sie ersetzt. Meisterpartien bringen ihre Varianten mit; ist der Kommentar übersetzt, stehen die
   Varianten, die er schon als Text enthält, nur dort.
+- **Baum eines einzelnen Repertoires** ist der Gesamtbaum mit nur diesem, keine zweite Ansicht: „Baum“ auf der Repertoire-Seite öffnet ihn.
+  Überschrift „Nur „Name““, mit dazugenommenen „„Name“ + 2“, 24 px, einzeilig mit Auslassung; der Zurück-Pfeil führt zum
+  Repertoire. Im Auswahlfenster ist dieses fest angehakt, darunter steht, dass die Wahl nur für diesen Aufruf gilt. „Teilen“
+  steht als Symbol im Kopf rechts, am Handy in der Brettzeile der Optionen, nur bei genau einem Repertoire und ohne Entwurf.
 - **Gesamtbaum am Handy** (unter 600 px): fester Rahmen (4.6), Fußzeile aus. Von oben: Kopf (Zurück, Titel, Weiß/Schwarz),
   Brett (so breit wie möglich, höchstens `100dvh − 375px`, nie unter 240 px), Zugzeile („Einen Zug zurück“, Start und Züge
   einzeilig, waagrecht wischbar, das Ende sichtbar, Entwurfszüge kursiv), Inhaltsbereich (nie unter 96 px, scrollt allein),
@@ -2764,6 +2768,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-26 | 1.212.0 | Design-Durchsicht d14: 165 Funde umgesetzt; neue oder genauere Regeln in 3.5, 4.6, 5.1, 5.3, 5.4, 5.6, 5.8, 5.10, 5.12–5.14, 6 und 8.1–8.6, jeweils mit „(d14)“ markiert | Volle Durchsicht aller 1 228 geänderten Aufnahmen; gleiche Dinge sollen überall gleich aussehen und heißen | /ui-design-check d14 |
 | 2026-12-26 | 1.236.0 | RookHub, Gesamtbaum und Leseansicht breit: Brett immer ganz im Fenster, Höhe von Kommentar und Engine mit einem Griff verstellbar, drei Aufteilungen zur Wahl, Herkunft der Kommentare in einer Zeile (8.1) | Mit Engine blieb für die Züge kaum Platz, beim Scrollen war das Brett abgeschnitten | Test des Gesamtbaums, #56 |
 | 2026-12-26 | 1.236.0 | Engine als gemeinsamer Baustein, neu in der Leseansicht; Partien eines Spielers im Gesamtbaum ebenfalls in der Leseansicht; Ergebnisbalken als gemeinsamer Baustein, Zahl nach Platz statt ab 22 % (5.12, 8.1) | Aus dem Gesamtbaum in eine Linie gesprungen fehlte die Engine; unter 22 % blieb der schwarze Teil auch breit leer | #53 |
+| 2026-12-27 | offen | RookHub, „Baum“ eines Repertoires öffnet den Gesamtbaum mit nur diesem Repertoire; „Teilen“ dort (8.1) | Zwei Baumansichten mit verschiedenem Umfang; der Gesamtbaum kann Statistik, Engine und Kommentare | Issue #70 |
 | 2026-12-26 | 1.236.0 | RookHub, Partiefenster in der Leseansicht, dritter Reiter „Extras“ (8.1) | Varianten der Meisterpartien waren nur Text oder fehlten; dieselbe Ansicht wie bei Repertoire-Linien | #54 |
 | 2026-12-26 | 1.236.0 | RookHub, Leseansicht `app-reading-view` für Repertoire-Linie und geteilte Linie: Kommentar zum Zug neben dem Brett, Varianten zum Aufklappen und Durchspielen; am Handy Reiter und immer nur eine Linie (8.1) | Der Kommentar stand weit unter dem Brett, verschachtelte Varianten wurden am Handy immer schmaler | #54 |
 | 2026-12-26 | offen | `app-move-nav` auch in Analysebrett, Analyseraum, Kurs-Durchblättern, Partie rekonstruieren und geteilter Rekonstruktion (dort „Brett drehen“ in der Brettzeile), Repertoire- und Abweichungs-Trainer (5.12) | Schritt 2: überall dieselben Symbole und Namen | #53 |

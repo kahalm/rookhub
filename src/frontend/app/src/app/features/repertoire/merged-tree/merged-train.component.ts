@@ -19,7 +19,7 @@ import { GameCheckService } from '../game-check/game-check.service';
 import { LIST_TIMEOUT_MS } from '../position-repertoires.component';
 import { MergedTrainMistake, MergedTrainSession } from './merged-train-session';
 import { MergedTreePrefsService } from './merged-tree-prefs.service';
-import { DEFAULT_SCOPE, movesParam, parseColor, replayMoves } from './merged-tree.util';
+import { DEFAULT_SCOPE, movesParam, parseColor, parseOnly, replayMoves } from './merged-tree.util';
 import { TREE_NARROW, TreeFrameBarDirective, useTreeFrame } from './tree-frame';
 import type { ShortcutId } from '../../../shared/shortcuts/shortcuts';
 
@@ -78,10 +78,10 @@ export class MergedTrainComponent implements OnInit {
     const query = this.route.snapshot.queryParamMap;
     const steps = replayMoves(query.get('moves'));
     this.moves = movesParam(steps.map(s => s.san)) || null;
-    const urlColor = parseColor(query.get('color'));
+    const urlColor = parseColor(query.get('color')), only = parseOnly(query.get('only'));
     this.prefs.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(saved => {
       const base = saved ?? DEFAULT_SCOPE;
-      const scope = urlColor ? { ...base, color: urlColor } : base;
+      const scope = { ...base, ...(urlColor && { color: urlColor }), ...(only && { only }) };
       this.scope.set(scope);
       if (positions) { this.session.startWith(positions); return; }
       const last = steps.at(-1);
@@ -103,8 +103,9 @@ export class MergedTrainComponent implements OnInit {
   get backLink(): string { return this.fromCheck ? '/repertoires/check' : '/repertoires/tree'; }
   get backLabel(): string { return this.fromCheck ? 'repertoire.gameCheck.back' : 'repertoire.mergedTree.train.back'; }
 
-  get treeQuery(): { moves: string | null; color: string | null } {
-    return this.fromCheck ? { moves: null, color: null } : { moves: this.moves, color: this.scope()?.color ?? null };
+  get treeQuery(): { moves: string | null; color: string | null; only: string | null } {
+    if (this.fromCheck) return { moves: null, color: null, only: null };
+    return { moves: this.moves, color: this.scope()?.color ?? null, only: this.scope()?.only?.join(',') ?? null };
   }
 
   san(moves: readonly string[]): string {

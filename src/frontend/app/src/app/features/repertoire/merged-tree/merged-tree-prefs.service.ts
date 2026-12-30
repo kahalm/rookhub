@@ -3,7 +3,7 @@ import { Observable, map } from 'rxjs';
 import type { RepertoireScope } from '../../../core/repertoire.service';
 import { ViewStateService } from '../../../core/view-state.service';
 import { TreePlayer, parsePlayer } from './tree-player.util';
-import { parseScope } from './merged-tree.util';
+import { DEFAULT_SCOPE, parseScope } from './merged-tree.util';
 
 const VIEW_KEY = 'repertoire.mergedTree';
 
@@ -19,6 +19,7 @@ export class MergedTreePrefsService {
   private readable = false;
   private saving = false;
   private next: RepertoireScope | null = null;
+  private stored: RepertoireScope = DEFAULT_SCOPE;
 
   /** Spieler, aus dessen Partien die Zugstatistik kommt; `null` = von allen. Steht nicht in der Adresse, damit ein geteilter
    *  Link keinen Gegner nennt. */
@@ -32,12 +33,21 @@ export class MergedTreePrefsService {
     return this.viewState.get<unknown>(VIEW_KEY).pipe(map(saved => {
       this.readable = saved !== undefined;
       this.player.set(parsePlayer(saved));
-      return saved ? parseScope(saved) : null;
+      const scope = saved ? parseScope(saved) : null;
+      this.stored = scope ?? DEFAULT_SCOPE;
+      return scope;
     }));
   }
 
+  /** Farbe und Auswahl des Gesamtbaums, wie sie ohne `only` gelten. */
+  get saved(): RepertoireScope { return this.stored; }
+
+  /** Nur den Spieler: Farbe und Auswahl eines einzelnen Repertoires gelten für diesen Aufruf und werden nicht gemerkt. */
+  savePlayer(): void { this.save(this.stored); }
+
   /** Speichert sofort. Läuft schon ein Speichern, folgt danach nur der jüngste Stand, damit sich zwei nicht überholen. */
   save(scope: RepertoireScope): void {
+    this.stored = scope;
     if (!this.readable) { this.notSaved.set(true); return; }
     if (this.saving) { this.next = scope; return; }
     this.saving = true;

@@ -15,6 +15,8 @@ public class PositionCommentsRequestDto
     public List<int>? Include { get; set; }
     [MaxLength(MergedTreeRequestDto.MaxRepertoireIds)]
     public List<int>? Exclude { get; set; }
+    [MaxLength(MergedTreeRequestDto.MaxRepertoireIds)]
+    public List<int>? Only { get; set; }
 }
 
 public class PositionCommentsResultDto
