@@ -9,6 +9,7 @@ import type { PositionEvaluation } from '../../core/position-evaluation.service'
 import type { MoveMark } from './merged-tree/move-mark.util';
 import type { MoveTrend } from './move-trend.util';
 import { ExplorerPosition, ExplorerPositionMove, formatPercent } from './repertoire-explorer.service';
+import { compactCount, popularityDatabaseKey, popularitySourceKey } from './popularity-source.util';
 import { canonSan } from './repertoire-tree-arrows.util';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { figurineNotation } from '../../shared/chess/san-notation';
@@ -38,6 +39,8 @@ export interface TreeCrumb {
   depth: number;
   /** Noch nicht gespeicherter Zug (Gesamtbaum): heller. */
   draft?: boolean;
+  /** Zugzeichen dahinter („!?“). */
+  sign?: string | null;
 }
 
 @Component({
@@ -55,13 +58,13 @@ export interface TreeCrumb {
           <mat-icon class="crumb-sep">chevron_right</mat-icon>
           <span class="crumb" role="button" tabindex="0" [class.draft]="crumb.draft" (click)="goToDepth.emit(crumb.depth)"
                 [attr.aria-label]="figurine() ? (crumb.san | san:'spoken') : null"
-                (keydown.enter)="goToDepth.emit(crumb.depth)" (keydown.space)="$event.preventDefault(); goToDepth.emit(crumb.depth)">{{ crumb.san | san }}</span>
+                (keydown.enter)="goToDepth.emit(crumb.depth)" (keydown.space)="$event.preventDefault(); goToDepth.emit(crumb.depth)">{{ crumb.san | san }}{{ crumb.sign }}</span>
         }
       </div>
       }
 
       <div class="pop-bar">@if (popularityLoading) { <mat-progress-bar mode="indeterminate" /> }</div>
-      @if (popularityNote || popularity || statsButton()) {
+      @if (popularityNote || statsButton() || (popularity && (sourceLine() || popularityText()))) {
         <div class="pop-source" [class.note]="popularityNote" [class.with-button]="statsButton()" [class.opens]="popularityOpens() && popularityText()">
           <span class="pop-text">
             @if (popularityNote) {
@@ -367,6 +370,8 @@ export class RepertoireTreeComponent implements OnChanges {
   readonly popularityOpens = input(false);
   readonly popularityOpen = output<void>();
 
+  /** Zeile mit der Quelle der Zahlen. Aus, wo die Seite sie anderswo nennt; Hinweise und `popularityText` bleiben. */
+  readonly sourceLine = input(true);
   /** ⚙ an der Statistikzeile (Quelle, Elo, Tempo …). */
   readonly statsButton = input(false);
   /** Geltende Elo-/Tempo-Auswahl als Text, eigene Zeile unter der Quelle. */
@@ -452,16 +457,10 @@ export class RepertoireTreeComponent implements OnChanges {
     return this.popularity?.moves.find(m => canonSan(m.san) === canonSan(child.san));
   }
 
-  get sourceLabel(): string {
-    return this.popularity?.source === 'local' ? 'repertoire.holes.sourceLocal' : 'repertoire.holes.sourceOnline';
-  }
+  get sourceLabel(): string { return popularitySourceKey(this.popularity); }
 
-  get databaseLabel(): string {
-    return this.popularity?.database === 'masters' ? 'repertoire.holes.masters' : 'repertoire.tree.lichess';
-  }
+  get databaseLabel(): string { return popularityDatabaseKey(this.popularity); }
 
-  compact(n: number): string {
-    return n.toLocaleString(undefined, n >= 10_000 ? { notation: 'compact', maximumFractionDigits: 1 } : {});
-  }
+  compact(n: number): string { return compactCount(n); }
 }
 

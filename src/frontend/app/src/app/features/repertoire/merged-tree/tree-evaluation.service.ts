@@ -36,6 +36,7 @@ export class TreeEvaluationService implements OnDestroy {
   private shown = '';
   private asked = false;
   private run: AbortController | null = null;
+  private paused = false;
   private readonly onVisibility = () => { if (document.hidden) this.run?.abort(); else this.calculate(); };
 
   /** Je Zug (`canonSan`) die Bewertung, `null` = kommt noch. Fehlt ein Zug, gibt es keine. */
@@ -66,6 +67,14 @@ export class TreeEvaluationService implements OnDestroy {
     });
   }
 
+  /** Die Engine-Ansicht läuft: hier rechnet nichts, es gilt nur, was der Server oder diese Seite schon kennt. */
+  setPaused(on: boolean): void {
+    if (on === this.paused) return;
+    this.paused = on;
+    this.calculate();
+    if (on) this.engine.destroy();
+  }
+
   /** Ausgeschaltet: der Kern gibt seinen Speicher frei. */
   release(): void {
     this.show('', []);
@@ -76,7 +85,7 @@ export class TreeEvaluationService implements OnDestroy {
     const map = new Map<string, PositionEvaluation | null>();
     for (const c of this.children) {
       const value = this.known.get(c.key);
-      if (value || (pending && !this.tried.has(c.key))) map.set(canonSan(c.san), value ?? null);
+      if (value || (pending && !(this.paused && this.asked) && !this.tried.has(c.key))) map.set(canonSan(c.san), value ?? null);
     }
     this.evaluations.set(map);
   }
@@ -84,7 +93,7 @@ export class TreeEvaluationService implements OnDestroy {
   private calculate(): void {
     this.run?.abort();
     this.publish(true);
-    if (!this.asked || document.hidden || this.children.length === 0) return;
+    if (!this.asked || this.paused || document.hidden || this.children.length === 0) return;
     const run = this.run = new AbortController();
     void this.calculateAll(this.children, run.signal);
   }

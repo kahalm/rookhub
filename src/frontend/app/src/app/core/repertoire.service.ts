@@ -89,6 +89,15 @@ export interface ConvertedCourse { bookId: number; displayName: string; repertoi
 /** Antwort auf `POST /api/repertoires/{id}/own-lines`. */
 export interface OwnLineResult { result: 'added' | 'extended' | 'unchanged'; lineKey: string; }
 
+/** Zeichen und Kommentar an einem eigenen Zug; Zeichen wie in `MergedTreeMark`. */
+export interface MoveNote { sign?: string | null; evaluation?: string | null; comment?: string | null; }
+
+/** Antwort beim Lesen: `path` = Notizen an allen Zügen bis hierher. */
+export interface OwnLineNote extends MoveNote { path?: OwnLineNoteAt[]; }
+
+/** `ply` = der wievielte Halbzug der Linie, ab 1. */
+export interface OwnLineNoteAt extends MoveNote { ply: number; }
+
 /** So stellt `POST …/own-lines/restore` die eigene Datei wieder her; geht unverändert an den Server zurück. */
 export interface OwnLinesUndo { pgn: string; updatedAt: string; }
 
@@ -498,7 +507,7 @@ export class RepertoireService {
   }
 
   /** Speichert eine eigene Linie ab der Grundstellung im Schreibziel der Farbe. */
-  saveOwnLine(id: number, body: { moves: readonly string[]; color: 'w' | 'b'; chapter?: string }): Observable<OwnLineResult> {
+  saveOwnLine(id: number, body: { moves: readonly string[]; color: 'w' | 'b'; chapter?: string; notes?: readonly OwnLineNoteAt[] }): Observable<OwnLineResult> {
     return this.http.post<OwnLineResult>(`${this.apiUrl}/${id}/own-lines`, body);
   }
 
@@ -506,6 +515,15 @@ export class RepertoireService {
   removeOwnLine(id: number, body: { moves: readonly string[]; color: 'w' | 'b' }, dryRun = false): Observable<{ removedLines: number; undo: OwnLinesUndo }> {
     return this.http.delete<{ removedLines: number; undo: OwnLinesUndo }>(`${this.apiUrl}/${id}/own-lines`,
       { body, ...(dryRun && { params: { dryRun: true } }) });
+  }
+
+  /** Zeichen und Kommentar am letzten Zug von `moves`; nur an Zügen der eigenen Datei. */
+  ownLineNote(id: number, moves: readonly string[], color: 'w' | 'b'): Observable<OwnLineNote> {
+    return this.http.get<OwnLineNote>(`${this.apiUrl}/${id}/own-lines/note`, { params: { moves: moves.join(','), color } });
+  }
+
+  setOwnLineNote(id: number, body: { moves: readonly string[]; color: 'w' | 'b'; note: MoveNote }): Observable<MoveNote> {
+    return this.http.put<MoveNote>(`${this.apiUrl}/${id}/own-lines/note`, body);
   }
 
   restoreOwnLines(id: number, undo: OwnLinesUndo): Observable<unknown> {

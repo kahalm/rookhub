@@ -3,10 +3,11 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SanPipe } from '../../../shared/chess/san.pipe';
+import { figurineNotation } from '../../../shared/chess/san-notation';
 import { IconLabelDirective } from '../../../shared/icon-label/icon-label.directive';
 import type { TreeCrumb } from '../repertoire-tree.component';
 
-/** Zugzeile unter dem Brett (Handy): „Einen Zug zurück“, dann Start und Züge in einer wischbaren Zeile. */
+/** Zugzeile: „Einen Zug zurück“, dann Start und Züge in einer wischbaren Zeile. Am Handy unter dem Brett, breit rechts daneben mit Schaltern am Ende. */
 @Component({
   selector: 'app-tree-move-row',
   standalone: true,
@@ -15,15 +16,17 @@ import type { TreeCrumb } from '../repertoire-tree.component';
   template: `
     <button mat-icon-button type="button" class="row-back" [disabled]="crumbs().length === 0" (click)="back.emit()"
             [appIconLabel]="'repertoire.tree.back' | translate">
-      <mat-icon>undo</mat-icon>
+      <mat-icon>{{ backIcon() }}</mat-icon>
     </button>
     <div #scroller class="moves rh-scroll-hint-x">
       <button type="button" class="move" (click)="depth.emit(0)">{{ 'repertoire.tree.start' | translate }}</button>
       @for (crumb of crumbs(); track crumb.depth) {
         <mat-icon class="sep">chevron_right</mat-icon>
-        <button type="button" class="move" [class.draft]="crumb.draft" (click)="depth.emit(crumb.depth)">{{ crumb.san | san }}</button>
+        <button type="button" class="move" [class.draft]="crumb.draft" [attr.aria-label]="figurine() ? (crumb.san | san:'spoken') + (crumb.sign ?? '') : null"
+                (click)="depth.emit(crumb.depth)">{{ crumb.san | san }}{{ crumb.sign }}</button>
       }
     </div>
+    <ng-content />
   `,
   styles: [`
     :host { display: flex; align-items: center; gap: 4px; min-width: 0; padding: 0 8px; }
@@ -37,7 +40,9 @@ import type { TreeCrumb } from '../repertoire-tree.component';
   `],
 })
 export class TreeMoveRowComponent {
+  readonly figurine = figurineNotation;
   readonly crumbs = input<readonly TreeCrumb[]>([]);
+  readonly backIcon = input('undo');
   readonly back = output<void>();
   /** Zu dieser Tiefe des Zugpfads; 0 = Start. */
   readonly depth = output<number>();

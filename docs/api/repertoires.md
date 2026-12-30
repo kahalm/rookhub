@@ -11,6 +11,7 @@
 | PUT | `/api/repertoires/{id}/write-target` | „Schreiben in“: `{ color: "none" \| "w" \| "b" \| "both" }` (`writeTarget` in Liste und Detail, nur bei eigenen). Je Nutzer und Farbe höchstens ein Ziel, das bisherige verliert nur diese Farbe; `updatedAt` bleibt. Fremd/geteilt 404, „Prep: …“ 400 `write_target_prep`, gesperrt 409 `own_edits_locked`; Sperren nimmt das Ziel weg. Ist das Repertoire auf die andere Farbe festgelegt: 409 `repertoire_color`. 204 |
 | GET | `/api/repertoires/{id}/detected-colors` | `{ white, black }`: wie viele Kapitel als Weiß bzw. Schwarz erkannt sind (aus dem Stellungsindex, ohne selbst festgelegte und ohne reine Info-Kapitel; ohne fertigen Index 0/0). Für den Hinweis im Dialog. 404 ohne Lesezugriff |
 | DELETE, POST | `/api/repertoires/{id}/own-lines`, `…/own-lines/restore` | Eigene Züge entfernen und „Rückgängig“ → `schreib-repertoire.md` |
+| GET, PUT | `/api/repertoires/{id}/own-lines/note` | Zeichen, Bewertung und Kommentar an einem eigenen Zug → `schreib-repertoire.md` |
 | POST | `/api/repertoires/{id}/own-lines` | Eigene Linie speichern: `{ moves: ["e4","e5"], color: "w" \| "b", chapter? }` → `{ result: "added" \| "extended" \| "unchanged", lineKey }`. Nur Besitzer (404), nicht gesperrt (409 `own_edits_locked`), Schreibziel der Farbe (409 `not_write_target`), 1–200 legale Halbzüge ab der Grundstellung (400 `invalid_moves`). Geschrieben wird nur die eigene Datei `eigene-zuege.pgn`. Schon Hauptlinienanfang einer Linie der Farbe → `unchanged`; verlängert eine eigene Linie → ersetzt sie, Lernstand und Flashcard-Markierungen aller Nutzer ziehen um (Stufe bleibt, sofort fällig; ein Stand unter dem neuen Schlüssel gewinnt nur, wenn ihn eine andere Linie trägt). Kapitel mit der anderen Farbe → eigenes Kapitel „… (Weiß)“/„… (Schwarz)“ |
 | DELETE | `/api/repertoires/{id}` | Löschen |
 | POST | `/api/repertoires/{id}/files` | PGN hochladen (multipart, max 10 MB); `?splitLines=true` (1.174.0) zerlegt jede Partie mit Varianten in eine Partie je Linie (`PgnTreeMerger.ToLines`, siehe „Linien aus Baum“ unten), Antwort dann mit `lines`/`splitGames`/`droppedLines` |
@@ -340,6 +341,11 @@ Startseiten-Kachel „Repertoires“, Eintrag im ☰-Menü unter Training (Menü
   Nachgeschlagen wird erst, wenn die Stellung 400 ms steht (`POST /api/position-evaluations/lookup`, Rate-Limit `position-evaluation-lookup`,
   30/min je Konto); nach einer Absage rechnet der Browser selbst. `PositionEvaluation.UserId` darf leer sein, damit ein Import
   für alle Konten später Platz hat.
+- **Engine-Ansicht** (`TreeEngineService`, Schalter `rh.repertoire.treeEngine`, Vorgabe aus, wandert mit dem Konto): die Live-Engine der
+  Partieseite (`LiveEngineSession`, `app-live-engine-panel` mit `external`) für die Stellung auf dem Brett, mit Engine und Tiefe des
+  Analysebretts (`stored-engine.ts`), auch einer externen. Ein Klick auf einen Zug einer Linie führt im Baum bis dorthin; was er davon
+  nicht kennt, wird Entwurf. Es rechnet immer nur eine Engine: solange die Ansicht an ist, zeigt „Bewertung“ nur schon bekannte Werte.
+  Sie hält an, wenn man sie nicht sieht (anderer Reiter, offene Partie, verdeckter Tab), und endet beim Verlassen der Seite.
 - **Kommentare zur Stellung** (`PositionCommentsComponent`): breit eine Zeile, die erst beim Aufklappen fragt, am Handy oben im Reiter
   „Linien“. Auch in der Grundstellung, nicht bei offenem Entwurf. Fehlen Repertoires (`pendingRepertoires`), fragt sie wie die Linien nach.
   Kurse schreiben Sätze um die Züge herum (`4. g3 {, und das zählt, wenn Schwarz} 4... d5`). Beginnt oder endet ein Text mitten im Satz,

@@ -98,7 +98,7 @@ public class MergedTreeSqlTests(MergedTreeSqlFixture fixture) : IAsyncLifetime, 
         Assert.Equal(new[] { "d4", "e4" }, (await TreeAsync(StartFen, "b")).Moves.Select(m => m.San).Order());
     }
 
-    /// <summary>Einfügen, Nachtragen und Lesen mit Kapitelfarbe.</summary>
+    /// <summary>Einfügen, Nachtragen, Lesen mit Kapitelfarbe und Ersetzen der eigenen Linien beim Speichern einer Notiz.</summary>
     [MySqlFact]
     public async Task Marks_ComeWithTheMoves_OnMariaDb()
     {
@@ -132,6 +132,12 @@ public class MergedTreeSqlTests(MergedTreeSqlFixture fixture) : IAsyncLifetime, 
         Assert.Equal("", await MarksAsync(StartFen, "w"));
         Assert.Contains(rep.Id, (await indexer.PendingWorkAsync([], CancellationToken.None)).WithoutMarks);
         Assert.Equal(RepertoirePositionIndexer.IndexOutcome.Indexed, await indexer.IndexMarksAsync(rep.Id, CancellationToken.None));
+        Assert.Equal("d4!", await MarksAsync(StartFen, "w"));
+
+        var cache = new MemoryCache(new MemoryCacheOptions());
+        var own = new RepertoireOwnLinesService(db, new RepertoireService(db, new RepertoireAnalyzeService(db, cache), null!, null!));
+        await own.NoteAsync(user.Id, rep.Id, new OwnLineDto { Moves = ["d4", "d5", "c4", "e5"], Color = "w" }, new OwnLineNoteDto { Sign = "!?" });
+        Assert.Equal("c6= e5!?", await MarksAsync(FenAfter("d4", "d5", "c4"), "w"));
         Assert.Equal("d4!", await MarksAsync(StartFen, "w"));
     }
 
