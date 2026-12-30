@@ -9496,6 +9496,7 @@
       "dismiss": "Verwerfen",
       "edit": "Umformulieren oder Notiz",
       "release": "Wieder lösen",
+      "releaseConfirm": "Dein eigener Wortlaut und deine Notiz zu dieser Regel gehen dabei verloren. Fortfahren?",
       "restore": "Zurückholen",
       "text": "Eigener Wortlaut",
       "textHint": "Leer: der vorgeschlagene Satz.",
