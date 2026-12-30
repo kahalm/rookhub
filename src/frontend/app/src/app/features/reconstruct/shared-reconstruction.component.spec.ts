@@ -115,6 +115,13 @@ describe('SharedReconstructionComponent', () => {
     expect(c.boardFen()).not.toBe(MIDDLE);
     c.go('start');
     expect(c.stepIndex).toBe(0);
+
+    const tap = (side: string) => (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.board-wrap .board-tap-' + side)!.click();
+    tap('next');
+    expect(c.stepIndex).toBe(1);
+    tap('prev');
+    tap('prev');
+    expect(c.stepIndex).toBe(0);
   });
 
   // z2-rk-shared-recon-blaettern: die Brettgröße rechnet Kopf UND Blätter-Leiste ab (330 px), sonst lag die Leiste am
