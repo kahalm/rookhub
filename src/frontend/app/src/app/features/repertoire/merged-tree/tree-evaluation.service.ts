@@ -60,7 +60,7 @@ export class TreeEvaluationService implements OnDestroy {
     const start = () => { this.asked = true; this.calculate(); };
     this.request.run(timer(EVALUATION_DELAY_MS).pipe(switchMap(() => this.api.lookup(missing.map(c => c.fen)))), {
       next: found => {
-        for (const { fen: at, ...value } of found) this.known.set(normalizeFen(at), value);
+        for (const { fen: at, ...value } of found) this.known.set(keyOf(at), value);
         start();
       },
       error: start,   // auch 429: dann rechnet der Browser selbst
@@ -131,13 +131,16 @@ export class TreeEvaluationService implements OnDestroy {
   }
 }
 
+/** Mit dem En-passant-Feld: chess.js setzt es nur, wenn der Zug geht, und dann ist es eine andere Stellung mit eigenem Wert. */
+function keyOf(fen: string): string { return fen.split(' ').slice(0, 4).join(' '); }
+
 /** Stellungen nach den Zügen; ohne Matt und Remis, dort gibt es nichts zu rechnen. */
 function childrenOf(fen: string, sans: readonly string[]): Child[] {
   return sans.flatMap(san => {
     try {
       const board = new Chess(fen);
       board.move(san);
-      return board.isGameOver() ? [] : [{ san, fen: board.fen(), key: normalizeFen(board.fen()) }];
+      return board.isGameOver() ? [] : [{ san, fen: board.fen(), key: keyOf(board.fen()) }];
     } catch { return []; }
   });
 }

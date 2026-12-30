@@ -8633,6 +8633,41 @@ namespace RookHub.Api.Migrations
                     b.ToTable("RepertoireFlashcardMarks");
                 });
 
+            modelBuilder.Entity("RookHub.Api.Models.RepertoireGameCheckHide", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasMaxLength(1)
+                        .HasColumnType("varchar(1)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long>("KeyHash")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Uci")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("varchar(5)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "KeyHash", "Uci", "Color")
+                        .IsUnique();
+
+                    b.ToTable("RepertoireGameCheckHides");
+                });
+
             modelBuilder.Entity("RookHub.Api.Models.RepertoireIndexLine", b =>
                 {
                     b.Property<int>("RepertoireId")
@@ -14039,6 +14074,17 @@ namespace RookHub.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Repertoire");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.RepertoireGameCheckHide", b =>
+                {
+                    b.HasOne("RookHub.Api.Models.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("User");
                 });

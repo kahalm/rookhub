@@ -13,7 +13,7 @@ import { chromium, webkit, firefox } from 'playwright-core';
 import { execFileSync } from 'node:child_process';
 import { PNG } from 'pngjs';
 import pixelmatch from 'pixelmatch';
-import { APPS, AREAS, ROUTES, areaOf, routeId, isExpectedFailure } from './routes.mjs';
+import { APPS, AREAS, ROUTES, areaOf, routeId, isExpectedFailure, isExpectedConsole } from './routes.mjs';
 import { login, resolveParams, resolveClubParams, ensureTrainer } from './seed.mjs';
 import { pageChecks, pictureReady, networkChanged, foldTop, foldScroll, foldFindings, waitShellReady, tileChecks, FOLD, FOLD_KINDS } from './checks.mjs';
 import { writeIndex, foldSummary } from './report.mjs';
@@ -767,7 +767,7 @@ async function main() {
       record.cacheHits = cacheHits - (opts.fast ? hitsBefore : 0);
       if (toolDelayMs) record.toolDelayMs = toolDelayMs;   // Bild evtl. vor den Daten — vom Werkzeug, nicht von der App
       record.console = [...new Set(consoleErrors
-        .filter(c => !(c.url && expectedUrls.has(c.url) && /^Failed to load resource/.test(c.text))).map(c => c.text))].slice(0, 10);
+        .filter(c => !(c.url && expectedUrls.has(c.url) && /^Failed to load resource/.test(c.text)) && !isExpectedConsole(job.route, c.text)).map(c => c.text))].slice(0, 10);
       record.failedRequests = [...new Set(failed)].slice(0, 10);
       if (expectedFailed.length) record.expectedFailed = [...new Set(expectedFailed)].slice(0, 10);
       if (record.finalUrl && stripQuery(record.finalUrl) !== stripQuery(job.url)) record.redirected = true;

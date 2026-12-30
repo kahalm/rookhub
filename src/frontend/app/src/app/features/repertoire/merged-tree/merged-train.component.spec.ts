@@ -9,6 +9,7 @@ import { MergedTreeMove, MergedTreeRepertoire } from '../../../core/repertoire.s
 import { ChessBoardComponent, UserBoardMove } from '../../../shared/pgn-viewer/chess-board.component';
 import { ADVANCE_MS, HINT_PLAYED_MS, OPP_MOVE_DELAY_MS } from '../repertoire-trainer-state';
 import { MergedTrainComponent } from './merged-train.component';
+import { GameCheckService } from '../game-check/game-check.service';
 import { TREE_FRAME, TREE_NARROW } from './tree-frame';
 
 /** Handybreite; steht für die bisherigen Tests auf breit, egal wie groß das Karma-Fenster ist. */
@@ -19,6 +20,9 @@ class FakeBoardComponent {
   readonly taskKey = input<unknown>(); readonly fen = input(''); readonly lastMove = input<unknown>(); readonly flipped = input(false);
   readonly playable = input(false); readonly userMove = output<UserBoardMove>();
 }
+
+@Component({ selector: 'test-page', standalone: true, template: '' })
+class FakePageComponent {}
 
 const rep = (over: Partial<MergedTreeRepertoire> = {}): MergedTreeRepertoire =>
   ({ id: 1, name: 'Rep', shared: false, prep: false, selected: true, pending: false, mainlineCount: 0, ...over });
@@ -33,6 +37,8 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
   let pending: boolean;
   /** Die Baum-Anfragen scheitern. */
   let failing: boolean;
+  /** Stellungen aus „Partien prüfen“. */
+  let reviewFens: string[];
   /** An der Grundstellung steht neben e4 ein eigener Zug d4: e4 ist verdrängt. */
   let ownD4: boolean;
   /** Repertoire 7 hat an der Grundstellung e4 und d4. */
@@ -64,19 +70,24 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
   const click = (selector: string) => { el().querySelector<HTMLElement>(selector)!.click(); settle(); };
   const move = (from: string, to: string) => { page.onBoardMove({ from, to, san: '', fen: '' }); settle(); };
 
-  function open(query = ''): void {
+  function open(query = '', path = '/repertoires/tree/train'): void {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(), provideHttpClientTesting(), provideTranslateService(),
         { provide: TREE_NARROW, useValue: narrow },
-        provideRouter([{ path: 'repertoires/tree/train', component: MergedTrainComponent }]),
+        provideRouter([
+          { path: 'repertoires/tree/train', component: MergedTrainComponent },
+          { path: 'repertoires/check/train', component: MergedTrainComponent, data: { positions: 'gameCheck' } },
+          { path: 'repertoires/check', component: FakePageComponent },
+        ]),
+        { provide: GameCheckService, useValue: { get reviewFens() { return reviewFens; } } },
       ],
     });
     TestBed.overrideComponent(MergedTrainComponent, { remove: { imports: [ChessBoardComponent] }, add: { imports: [FakeBoardComponent] } });
     http = TestBed.inject(HttpTestingController);
     RouterTestingHarness.create().then(h => (harness = h));
     tick();
-    harness.navigateByUrl('/repertoires/tree/train' + query, MergedTrainComponent).then(c => (page = c));
+    harness.navigateByUrl(path + query).then(c => (page = c as MergedTrainComponent));
     settle();
   }
 
@@ -88,7 +99,24 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
     return event;
   }
 
-  beforeEach(() => { urls = []; bodies = []; pending = false; failing = false; ownD4 = false; narrow.set(false); });
+  beforeEach(() => { urls = []; bodies = []; pending = false; failing = false; ownD4 = false; reviewFens = []; narrow.set(false); });
+
+  it('„Diese Stellen wiederholen“: nur diese Stellungen, Farbe je Stellung, kein Lernstand, Rückweg zur Prüfung', fakeAsync(() => {
+    reviewFens = ['rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'];
+    open('', '/repertoires/check/train');
+    expect(bodies).toEqual([jasmine.objectContaining({ fen: reviewFens[0], color: 'b', include: [7], exclude: [8] })]);
+    expect(el().querySelector('.back-link')!.getAttribute('href')).toBe('/repertoires/check');
+    move('e7', 'e5');
+    settle(ADVANCE_MS.correct);
+    expect(page.session.phase).toBe('DONE');
+    expect(urls.every(u => !u.includes('training'))).toBeTrue();
+  }));
+
+  it('ohne Ergebnis (neu geladen) geht es zurück zur Prüfung', fakeAsync(() => {
+    open('', '/repertoires/check/train');
+    expect(el().tagName.toLowerCase()).toBe('test-page');
+    expect(bodies).toEqual([]);
+  }));
 
   it('Leertaste/Enter nach einem Fehlzug: nochmal — nicht mit Zusatztaste und nicht durch Tastenwiederholung', fakeAsync(() => {
     open('?color=w');

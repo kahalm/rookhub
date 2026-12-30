@@ -1,7 +1,7 @@
 // node --test tools/ui-sweep  — Katalog und Zustände passen zusammen, Brett-Koordinaten stimmen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ROUTES, routeId, isExpectedFailure } from './routes.mjs';
+import { ROUTES, areaOf, routeId, isExpectedConsole, isExpectedFailure } from './routes.mjs';
 import { STATES, withStates, squareCenter, writeDecision, stubBody } from './states.mjs';
 
 test('jeder Zustand hängt an einer Katalog-Route, Ids sind eindeutig', () => {
@@ -104,6 +104,20 @@ test('erwartete Fehlantworten: nur Methode + Pfad + Status der Route, Zustände 
   assert.ok(isExpectedFailure(shared, 'GET /api/share-links/target?kind=g&token=BC61 → 404'), 'Link gehört jemand anderem');
   assert.ok(!isExpectedFailure(shared, 'GET /api/share-links/target?kind=g&token=BC61 → 500'));
   const byId = new Map(ROUTES.map(r => [routeId(r), r]));
+  const expects = (id, yes, no) => {
+    for (const l of yes) assert.ok(isExpectedFailure(byId.get(id), l), `${id}: ${l} erwartet`);
+    for (const l of no) assert.ok(!isExpectedFailure(byId.get(id), l), `${id}: ${l} bleibt Befund`);
+  };
+  expects('rookhub__woodpecker-woodpeckerPlanId-solve', ['GET /api/woodpecker/4/next?lang=de&utcOffsetMinutes=60 → 404', 'GET /api/woodpecker/4/next → 404'],
+    ['GET /api/woodpecker/4/next?lang=de&utcOffsetMinutes=60 → 500']);
+  expects('rookhub__club-games-clubGameId', ['GET /api/league/club/games/174 → 403', 'GET /api/league/club/games/174/comparisons → 403'],
+    ['GET /api/league/club/games/174/comparisons → 500']);
+  expects('rookhub__club-games-clubGameId-summary', ['GET /api/league/club/games/174/summary?lang=de → 403', 'GET /api/league/club/games/174 → 403',
+    'GET /api/league/club/games/174 — net::ERR_ABORTED', 'GET /api/league/club/games/174/summary?lang=de — net::ERR_ABORTED'],
+    ['GET /api/league/club/games/174/evals → 403', 'GET /api/league/club/games/174/summary?lang=de → 500']);
+  // Die eigene Partie gehört dem Konto: ein 404 der Zusammenfassung mit Sprache oder ein Abbruch wäre dort ein echter Fehler.
+  expects('rookhub__games-gameId-summary', ['GET /api/games/12/summary → 404'], ['GET /api/games/12/summary?lang=de → 404', 'GET /api/games/12 — net::ERR_ABORTED', 'GET /api/games/12/evals → 404']);
+  expects('leaguehub__s-invalid', ['GET /api/league/share/ungueltig → 403', 'GET /api/league/share/ungueltig?club=1 → 404'], ['GET /api/league/share/ungueltig → 500']);
   // Zustände erben die Liste; nur wer einen Ausfall stellt (mock mit status ≥ 400), darf sie erweitern.
   for (const d of withStates(ROUTES, routeId)) {
     const base = byId.get(d.stateOf).expectedFailures;
@@ -111,6 +125,27 @@ test('erwartete Fehlantworten: nur Methode + Pfad + Status der Route, Zustände 
     else assert.equal(d.expectedFailures, base);
   }
   for (const r of ROUTES) for (const re of r.expectedFailures) assert.ok(re instanceof RegExp, `${routeId(r)}: keine RegExp`);
+});
+
+test('erwartete Konsolenfehler: nur der Text von epub.js, nur an den EPUB-Zeilen und ihren Zuständen', () => {
+  const all = new Map([...ROUTES, ...withStates(ROUTES, routeId)].map(r => [routeId(r), r]));
+  const text = 'Permissions policy violation: unload is not allowed in this document.';
+  for (const id of ['rookhub__ebooks-partien', 'rookhub__ebooks-partien--baum', 'rookhub__ebooks-uebersetzt', 'rookhub__ebooks-uebersetzt--sprache'])
+    assert.ok(isExpectedConsole(all.get(id), text), id);
+  assert.ok(!isExpectedConsole(all.get('rookhub__ebooks'), text), 'andere Seite bleibt Befund');
+  assert.ok(!isExpectedConsole(all.get('rookhub__ebooks-partien'), 'TypeError: x is not a function'), 'anderer Text bleibt Befund');
+  assert.ok(!isExpectedConsole(undefined, text));
+  for (const r of ROUTES) for (const re of r.expectedConsole) assert.ok(re instanceof RegExp, `${routeId(r)}: keine RegExp`);
+});
+
+test('im Browser gerechnete Endspieltabellen: der Sweep wartet auf das Brett (ready), Zustände erben es', () => {
+  const duel = ROUTES.find(r => routeId(r) === 'rookhub__endgames-duel-queen-rook');
+  assert.match(duel.ready, /app-puzzle-board/);
+  assert.equal(withStates(ROUTES, routeId).find(d => routeId(d) === 'rookhub__endgames-duel-queen-rook--anleitung').ready, duel.ready);
+});
+
+test('Bereich: /share-image gehört zu den Partien', () => {
+  assert.equal(areaOf(ROUTES.find(r => routeId(r) === 'rookhub__share-image')), 'partien');
 });
 
 test('abgebrochene Schwester-Anfrage (forkJoin) nur dort erwartet, wo die Route sie nennt', () => {
@@ -137,6 +172,8 @@ test('Rollen-Einschränkung (roles): Admin-Reiter nur für admin, Zustände erbe
   const tabs = ROUTES.filter(r => /^\/admin\?tab=/.test(r.url));
   assert.ok(tabs.length >= 10);
   for (const r of tabs) assert.deepEqual(r.roles, ['admin'], routeId(r));
+  // Recht prep.view: die übrigen Konten landeten auf dem Dashboard.
+  for (const id of ['rookhub__prep', 'rookhub__prep-prepId']) assert.deepEqual(ROUTES.find(r => routeId(r) === id).roles, ['admin'], id);
   for (const r of ROUTES) if (r.roles) assert.ok(r.roles.every(a => r.auth === 'any' || (r.auth === 'user' ? a !== 'anon' : a === r.auth)), routeId(r));
   for (const d of withStates(ROUTES, routeId)) {
     const base = ROUTES.find(r => routeId(r) === d.stateOf);
@@ -165,6 +202,16 @@ test('gestellte Lese-Antworten (mock): nur GET, nur der passende Pfad, fest oder
   const deep = derived.find(d => routeId(d) === 'rookhub__games-analyzed--tiefe-analyse');
   assert.equal(JSON.parse(mockBody(mockFor(deep, 'POST', '/api/deep-analysis'))).stockfishDepth, 40, 'sonst zeigte der Dialog „{{target}}“');
   assert.equal(mockFor(deep, 'GET', '/api/deep-analysis'), null, 'nur die genannte Methode');
+  // Endspiel-Abgleich: angemeldete Zustände an /endgames-Seiten bekämen sonst ihr Echo ohne `own` (TypeError in mergeAccount).
+  const endgames = derived.filter(d => /^\/endgames/.test(d.url) && !(d.stateAuth?.every(a => a === 'anon')));
+  assert.ok(endgames.length >= 2);
+  for (const id of ['rookhub__endgames-queen--anleitung', 'rookhub__endgames-duel-queen-rook--anleitung']) assert.ok(endgames.some(d => routeId(d) === id), id);
+  for (const d of endgames) {
+    const sync = mockFor(d, 'PUT', '/api/endgames/progress');
+    assert.ok(sync, `${routeId(d)}: ENDGAME_SYNC fehlt`);
+    assert.deepEqual(JSON.parse(mockBody(sync)), { own: {}, others: {}, settings: {}, seq: 0, full: false });
+    assert.equal(mockFor(d, 'GET', '/api/endgames/progress'), null);
+  }
   const league = derived.find(d => routeId(d) === 'leaguehub__start--verteilung-offen');
   const fill = mockFor(league, 'GET', '/api/league/1479344');
   assert.equal(JSON.parse(mockBody(fill, '{"tnr":1}')).standings.rows.length, 4);
