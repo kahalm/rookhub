@@ -60,6 +60,7 @@ import { PLAYER_YEARS, PlayerRole, TreePlayer } from './tree-player.util';
                                [attr.aria-label]="'repertoire.mergedTree.sortBy' | translate">
         <mat-button-toggle value="lines">{{ 'repertoire.mergedTree.sortLines' | translate }}</mat-button-toggle>
         <mat-button-toggle value="popularity">{{ 'repertoire.mergedTree.sortPopularity' | translate }}</mat-button-toggle>
+        <mat-button-toggle value="evaluation">{{ 'repertoire.mergedTree.evaluation' | translate }}</mat-button-toggle>
       </mat-button-toggle-group>
     </div>
     @if (playerFilter()) {

@@ -28,7 +28,7 @@ export async function rateMainLine(engine: StockfishService, fen: string, signal
   const board = new Chess(fen), positions: RatedPosition[] = [];
   for (let i = 0; i < SIDES_PLIES && !board.isGameOver(); i++) {
     const at = board.fen(), side = whiteToMove(at) ? 1 : -1;
-    const top = (await engine.getTopMoves(at, SIDES_LINES, SIDES_DEPTH, SIDES_TIME_MS, signal)).filter(Boolean);
+    const top = (await engine.getTopMoves(at, SIDES_LINES, SIDES_DEPTH, SIDES_TIME_MS, signal)).filter((t, n, all) => t && all.findIndex(o => o?.move === t.move) === n);   // am Zeitlimit kann ein Zug doppelt stehen
     if (signal.aborted) throw new Error('aborted');
     if (!top.length) break;
     positions.push({ fen: at, lines: top.map(t => ({ uci: t.move, ...score(t.score, side) })) });

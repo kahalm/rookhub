@@ -21,6 +21,7 @@ import { TreeDisplayService } from './tree-display.service';
                              [matTooltip]="'repertoire.mergedTree.sortBy' | translate" [attr.aria-label]="'repertoire.mergedTree.sortBy' | translate">
       <mat-button-toggle value="lines">{{ 'repertoire.mergedTree.sortLines' | translate }}</mat-button-toggle>
       <mat-button-toggle value="popularity">{{ 'repertoire.mergedTree.sortPopularity' | translate }}</mat-button-toggle>
+      <mat-button-toggle value="evaluation">{{ 'repertoire.mergedTree.evaluation' | translate }}</mat-button-toggle>
     </mat-button-toggle-group>
     <span class="view-toggles">
       <button mat-icon-button type="button" class="database-toggle" [attr.aria-pressed]="display.databaseMovesOn()" [appIconLabel]="'repertoire.mergedTree.databaseMoves' | translate" (click)="display.toggleDatabaseMoves()">

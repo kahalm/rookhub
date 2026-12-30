@@ -2,6 +2,7 @@ using RookHub.Api.Services.Library;
 using RookHub.Api.Services;
 using RookHub.Api.Services.Chessable;
 using RookHub.Api.Services.Engines;
+using RookHub.Api.Services.Repertoires;
 using RookHub.Api.Services.Social;
 using RookHub.Api.Services.TournamentDirectory;
 using RookHub.Api.Services.Tournaments;
@@ -133,6 +134,14 @@ public static class HttpClientsSetup
         {
             client.Timeout = TimeSpan.FromSeconds(20);
             client.DefaultRequestHeaders.UserAgent.ParseAdd("RookHub/1.0 (+https://rookhub; training-goals)");
+        });
+
+        // „Partien prüfen“: Partien von Lichess/chess.com, nur auf Anforderung.
+        services.AddHttpClient<OnlineGameFetcher>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(30);
+            client.MaxResponseContentBufferSize = 32 * 1024 * 1024;
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("RookHub/1.0 (+https://rookhub; game-check)");
         });
 
         // SchachBot-Webhook (Solver-Updates fuer Daily-Puzzle live an den Bot pushen).

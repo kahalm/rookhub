@@ -25,7 +25,7 @@ public class PositionEvaluation
     public int? UserId { get; set; }
     public AppUser? User { get; set; }
 
-    /// <summary>Wie im Stellungsindex: Hash über Brett, Zugrecht und Rochade (<c>RepertoirePositionIndexer.HashFen</c>).</summary>
+    /// <summary>Wie im Stellungsindex: Hash über Brett, Zugrecht und Rochade, dazu ein mögliches En passant (<c>EvaluationKey</c>).</summary>
     public long KeyHash { get; set; }
 
     /// <summary>Hundertstelbauern aus Sicht von Weiß; genau eines von beiden ist gesetzt.</summary>

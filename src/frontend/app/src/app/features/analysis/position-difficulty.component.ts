@@ -104,6 +104,8 @@ export class PositionDifficultyComponent implements OnDestroy {
       const s = this.session(), fen = this.fen(), rated = s.rated();
       if (!rated || rated.fen !== fen || rated.lines.length < 2 || this.known().has(fen) || this.asked.has(fen)) return;
       if (s.isLc0() ? s.nodes() < DIFFICULTY_LC0_NODES : s.depth() < DIFFICULTY_DEPTH) return;
+      // Mitten in einer Tiefe stehen neue und alte Linien nebeneinander, dann kommt ein Zug doppelt vor: auf den nächsten Stand warten.
+      if (new Set(rated.lines.map(l => l.pvUci[0])).size < rated.lines.length) return;
       this.asked.add(fen);
       const lines = rated.lines.map(l => ({ uci: l.pvUci[0], ...(l.scoreType === 'mate' ? { mate: l.score } : { cp: l.score }) }));
       untracked(() => void this.rate(fen, lines, this.run.signal));

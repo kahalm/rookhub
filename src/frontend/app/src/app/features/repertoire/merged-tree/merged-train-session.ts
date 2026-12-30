@@ -60,8 +60,8 @@ export class MergedTrainSession {
 
   private path: Node[] = [{ fen: this.fen }];
   private visited = new Set<string>();
-  /** „Nochmal üben": die abzufragenden Stellungen; sonst `null`. */
-  private review: MergedTrainMistake[] | null = null;
+  /** „Nochmal üben" und {@link startWith}: die abzufragenden Stellungen; sonst `null`. */
+  private review: Node[] | null = null;
   private reviewIndex = 0;
   private results = new Map<string, MergedTreeResult>();
   private pending = new Map<string, Promise<MergedTreeResult>>();
@@ -92,11 +92,26 @@ export class MergedTrainSession {
 
   /** „Nochmal üben": nur die falsch beantworteten Stellungen, ohne Gegnerzüge und Fortsetzungen. */
   practise(): void {
-    if (!this.canPractise) return;
-    this.review = this.mistakes;
-    this.reviewIndex = 0;
+    if (this.canPractise) this.ask(this.mistakes);
+  }
+
+  /** Nur diese Stellungen, jede für die Seite am Zug („Partien prüfen"). Ohne richtigen Zug wird eine übersprungen. */
+  startWith(fens: readonly string[]): void {
+    this.ask(fens.map(fen => ({ fen })));
+  }
+
+  private ask(positions: Node[]): void {
+    this.review = positions;
+    this.reviewIndex = -1;
     this.reset();
-    this.path = [this.review[0]];
+    this.nextPosition();
+  }
+
+  private nextPosition(): void {
+    const item = this.review![++this.reviewIndex];
+    if (!item) { this.finish(); return; }
+    this.color = item.fen.split(' ')[1] as SolverColor;
+    this.path = [item];
     this.task++;
     this.enter();
   }
@@ -238,7 +253,10 @@ export class MergedTrainSession {
   private arrive(answer: MergedTreeResult): void {
     this.visited.add(normalizeFen(this.node.fen));
     if (this.userTurn(this.node.fen)) {
-      if (!this.acceptedOf(this.node.fen, answer).length) { this.end(); return; }
+      if (!this.acceptedOf(this.node.fen, answer).length) {
+        if (this.review) this.nextPosition(); else this.end();
+        return;
+      }
       this.mistakeNoted = false;
       this.questions++;
       this.phase = 'ASK';
@@ -269,13 +287,7 @@ export class MergedTrainSession {
 
   /** Nach dem eigenen Zug: weiter im Weg bzw. beim Nochmal-Üben zur nächsten Stellung. */
   private advance(): void {
-    if (this.review) {
-      const item = this.review[++this.reviewIndex];
-      if (!item) { this.finish(); return; }
-      this.path = [item];
-      this.task++;
-    }
-    this.enter();
+    if (this.review) this.nextPosition(); else this.enter();
   }
 
   private backtrack(): void {
