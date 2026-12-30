@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using RookHub.Api.Data;
 using RookHub.Api.Models;
 using RookHub.Api.Services.Chessable;
 using RookHub.Api.Services.Repertoires;
@@ -54,6 +56,53 @@ public class RepertoirePositionTakeoverSqlTests(RepertoirePositionTakeoverSqlFix
 
         await new RepertoireTrainingService(db).ResetAsync(user.Id, rep.Id);
         Assert.Equal(0, await db.RepertoirePositionStates.CountAsync());
+    }
+
+    /// <summary>Der Trainer legt die Einstellungen an, während die Übernahme ihren Stand festhalten will: seine Zeile bleibt.</summary>
+    [MySqlFact]
+    public async Task TakeOver_PrefCreatedMeanwhile_KeepsThatRow_OnMariaDb()
+    {
+        var now = new DateTime(2026, 12, 20, 12, 0, 0, DateTimeKind.Utc);
+        var user = new AppUser { Username = "rival", PasswordHash = "x" };
+        var rep = new Repertoire { User = user, Name = "R" };
+        rep.Files.Add(new RepertoireFile { FileName = "a.pgn", PgnContent = "[Event \"R\"]\n[White \"L\"]\n[Black \"K\"]\n[ChessableColor \"white\"]\n\n1. e4 e5 *\n\n" });
+        await using (var seed = fixture.Schema.NewContext())
+        {
+            seed.Repertoires.Add(rep);
+            await seed.SaveChangesAsync();
+            seed.RepertoireCardStates.Add(new RepertoireCardState
+            {
+                UserId = user.Id, RepertoireId = rep.Id, CardKey = ChessableTrainedLineService.LineKeyFromSans(["e4", "e5"]), InPool = true,
+                Level = 3, DueAt = now, LastReviewedAt = now.AddDays(-2),
+            });
+            await seed.SaveChangesAsync();
+        }
+        var rival = new InsertRivalBeforePref(async () =>
+        {
+            await using var other = fixture.Schema.NewContext();
+            other.RepertoireTrainingPrefs.Add(new RepertoireTrainingPref { UserId = user.Id, RepertoireId = rep.Id, LineOrder = "random" });
+            await other.SaveChangesAsync();
+        });
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseMySql(fixture.Schema.ConnectionString, DbServerVersion.Current).AddInterceptors(rival).Options);
+
+        Assert.Equal(1, await new RepertoirePositionTakeover(db).RunAsync(user.Id, rep.Id, now, CancellationToken.None));
+
+        Assert.True(rival.Ran);
+        var row = await db.RepertoireTrainingPrefs.AsNoTracking().SingleAsync();
+        Assert.Equal(("random", now), (row.LineOrder, row.PositionsTakenOverAt));
+    }
+
+    private sealed class InsertRivalBeforePref(Func<Task> insertRival) : SaveChangesInterceptor
+    {
+        public bool Ran { get; private set; }
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (!Ran && eventData.Context!.ChangeTracker.Entries<RepertoireTrainingPref>().Any(e => e.State == EntityState.Added)) { Ran = true; await insertRival(); }
+            return result;
+        }
     }
 }
 

@@ -3,6 +3,7 @@ using Chess;
 using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
 using RookHub.Api.Models;
+using RookHub.Api.Services.Accounts;
 using RookHub.Api.Services.Chessable;
 using static RookHub.Api.Services.Repertoires.RepertoireLineSource;
 
@@ -40,6 +41,7 @@ public sealed class RepertoirePositionTakeover(AppDbContext db)
     /// <summary>Übernimmt ein Repertoire eines Nutzers; liefert die Zahl der Stellungen mit Stand. Ein zweiter Lauf ändert nichts.</summary>
     public async Task<int> RunAsync(int userId, int repertoireId, DateTime now, CancellationToken ct)
     {
+        db.ChangeTracker.Clear();   // Reste eines gescheiterten Laufs davor: der Dienst macht mit demselben Kontext weiter
         var cards = await db.RepertoireCardStates.AsNoTracking()
             .Where(c => c.UserId == userId && c.RepertoireId == repertoireId && c.Level > 0 && c.LastReviewedAt != null)
             .ToDictionaryAsync(c => c.CardKey, ct);
@@ -78,12 +80,28 @@ public sealed class RepertoirePositionTakeover(AppDbContext db)
         var gone = lines.Except(left).ToList();
         if (gone.Count > 0) await ForgetAsync(db, userId, repertoireId, gone, ct);
 
-        var pref = await db.RepertoireTrainingPrefs.FirstOrDefaultAsync(p => p.UserId == userId && p.RepertoireId == repertoireId, ct);
-        if (pref == null) db.RepertoireTrainingPrefs.Add(pref = new RepertoireTrainingPref { UserId = userId, RepertoireId = repertoireId });
-        pref.PositionsTakenOverAt = now;
-        await db.SaveChangesAsync(ct);
-        db.ChangeTracker.Clear();
+        await MarkTakenOverAsync(userId, repertoireId, now, ct);
         return best.Count;
+    }
+
+    /// <summary>Hält den Stand der Übernahme fest. Legt der Trainer die Zeile gleichzeitig an (Unique-Index auf Nutzer und Repertoire),
+    /// gilt seine, und der Zeitpunkt kommt dort hinein.</summary>
+    private async Task MarkTakenOverAsync(int userId, int repertoireId, DateTime now, CancellationToken ct)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            var pref = await db.RepertoireTrainingPrefs.FirstOrDefaultAsync(p => p.UserId == userId && p.RepertoireId == repertoireId, ct);
+            var isNew = pref == null;
+            if (pref == null) db.RepertoireTrainingPrefs.Add(pref = new RepertoireTrainingPref { UserId = userId, RepertoireId = repertoireId });
+            pref.PositionsTakenOverAt = now;
+            try
+            {
+                await db.SaveChangesAsync(ct);
+                return;
+            }
+            catch (DbUpdateException ex) when (isNew && attempt == 0 && AuthService.IsUniqueViolation(ex)) { }
+            finally { db.ChangeTracker.Clear(); }
+        }
     }
 
     /// <summary>Zurücksetzen: vergisst die Stände von diesen Linien (<c>null</c> = allen des Repertoires). Was andere Linien des

@@ -256,20 +256,54 @@ public class RepertoirePositionTakeoverTests : IDisposable
     }
 
     [Fact]
-    public async Task Worker_TakesOverWhatIsPending_AFailedOneIsNotRetried()
+    public async Task Worker_FailedOneWaitsLongerEachTime_TheOthersGoOn()
     {
-        var user = await UserAsync();
-        var rep = await RepertoireAsync(user, Line("1. e4 e5"));
-        await CardAsync(user, rep, "e4 e5", 2);
-        (await _db.RepertoireCardStates.SingleAsync()).LastReviewedAt = DateTime.UtcNow.AddDays(-1);
-        await _db.SaveChangesAsync();
+        var poisoned = 0;
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .AddInterceptors(new RejectAddedInterceptor(e => e is RepertoirePositionState s && s.FromRepertoireId == poisoned)).Options);
+        var user = new AppUser { Username = "u", PasswordHash = "x" };
+        Repertoire Rep(string name, string moves) => new() { User = user, Name = name, Files = { new RepertoireFile { FileName = "r.pgn", PgnContent = Line(moves) } } };
+        Repertoire bad = Rep("Kaputt", "1. e4 e5"), good = Rep("Gut", "1. d4 d5");
+        db.Repertoires.AddRange(bad, good);
+        await db.SaveChangesAsync();
+        // Das kaputte ruht am längsten und ist deshalb zuerst dran.
+        foreach (var (rep, moves, days) in new[] { (bad, "e4 e5", 2), (good, "d4 d5", 1) })
+            db.RepertoireCardStates.Add(new RepertoireCardState { UserId = user.Id, RepertoireId = rep.Id, CardKey = Key(moves), InPool = true, Level = 2, LastReviewedAt = Now.AddDays(-days), DueAt = Now });
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        poisoned = bad.Id;
         var logger = new TestLogger<RepertoirePositionTakeoverWorker>();
-        Task<int> Step(HashSet<(int, int)> failed) =>
-            RepertoirePositionTakeoverWorker.RunOnceAsync(_takeover, failed, logger, TimeSpan.FromMinutes(1), CancellationToken.None);
+        var retries = new RepertoirePositionTakeoverRetries();
+        Task<int> Step(TimeSpan after) => RepertoirePositionTakeoverWorker.RunOnceAsync(
+            new RepertoirePositionTakeover(db), retries, logger, TimeSpan.FromMinutes(1), Now + after, CancellationToken.None);
+        int Errors() => logger.Levels.Count(l => l >= Microsoft.Extensions.Logging.LogLevel.Warning);
+        var first = RepertoirePositionTakeoverRetries.RetryAfter;
 
-        Assert.Equal(0, await Step([(user, rep)]));
-        Assert.Equal(1, await Step([]));
-        Assert.Equal(0, await Step([]));
-        Assert.Equal(2, await LevelAsync(user, "", "e2e4"));
+        Assert.Equal(1, await Step(TimeSpan.Zero));
+        Assert.Equal(good.Id, (await db.RepertoirePositionStates.AsNoTracking().SingleAsync()).FromRepertoireId);
+        Assert.Equal(1, Errors());
+
+        await Step(first / 2);
+        Assert.Equal(1, Errors());   // ruht: kein Versuch, keine Zeile
+        await Step(first);
+        Assert.Equal(2, Errors());
+        await Step(first * 2);
+        Assert.Equal(2, Errors());   // die zweite Pause ist doppelt so lang
+
+        poisoned = 0;
+        Assert.Equal(1, await Step(first * 3));
+        Assert.Equal(2, await db.RepertoirePositionStates.CountAsync());
+    }
+
+    [Fact]
+    public void Retries_WaitAtMostADay_AndStartOverAfterSuccess()
+    {
+        var retries = new RepertoirePositionTakeoverRetries();
+        for (var i = 0; i < 20; i++) retries.Postpone((1, 2), Now);
+        Assert.Equal(RepertoirePositionTakeoverRetries.MaxRetryAfter, retries.Postpone((1, 2), Now));
+        Assert.False(retries.IsPostponed((1, 3), Now));
+        retries.Done((1, 2));
+        Assert.False(retries.IsPostponed((1, 2), Now));
+        Assert.Equal(RepertoirePositionTakeoverRetries.RetryAfter, retries.Postpone((1, 2), Now));
     }
 }

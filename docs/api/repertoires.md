@@ -253,7 +253,8 @@ Deren Stand geht verloren, wenn sich die Linie ändert, und zählt je Linie und 
 `RepertoirePositionStates` ihn zusätzlich je Nutzer, Stellung und eigenem Zug fest.
 
 - **Übernahme** (`RepertoirePositionTakeover`, `RepertoirePositionTakeoverWorker`): alle 15 min die Repertoires, die seit dem letzten
-  Lauf trainiert wurden und seit einer Stunde ruhen. Farbe und Linien wie im Trainer: Hauptlinie, ohne Info-Linien.
+  Lauf trainiert wurden und seit einer Stunde ruhen. Was scheitert, ruht 30 min, nach jedem weiteren Fehler doppelt so lang, höchstens einen
+  Tag; die übrigen laufen weiter. Farbe und Linien wie im Trainer: Hauptlinie, ohne Info-Linien.
 - **Bester Stand gewinnt.** Stufe, Fälligkeit und letztes Training kommen zusammen von der Linie mit der höchsten Stufe.
 - **Nach unten** geht ein Stand nur mit der Linie, von der er kommt (`FromRepertoireId`, `FromCardKey`). Gibt es sie nicht mehr
   (verlängert, neu importiert, Repertoire gelöscht), bleibt er, bis ein besserer kommt.

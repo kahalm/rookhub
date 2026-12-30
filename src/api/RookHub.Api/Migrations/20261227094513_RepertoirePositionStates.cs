@@ -1,5 +1,4 @@
-﻿using System;
-using Microsoft.EntityFrameworkCore.Migrations;
+﻿using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
@@ -11,56 +10,31 @@ namespace RookHub.Api.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<DateTime>(
-                name: "PositionsTakenOverAt",
-                table: "RepertoireTrainingPrefs",
-                type: "datetime(6)",
-                nullable: true);
+            // Idempotent (MariaDB-DDL ist nicht transaktional): ein abgebrochener Start darf den nächsten nicht sperren.
+            migrationBuilder.Sql("ALTER TABLE `RepertoireTrainingPrefs` ADD COLUMN IF NOT EXISTS `PositionsTakenOverAt` datetime(6) NULL;");
 
-            migrationBuilder.CreateTable(
-                name: "RepertoirePositionStates",
-                columns: table => new
-                {
-                    UserId = table.Column<int>(type: "int", nullable: false),
-                    KeyHash = table.Column<long>(type: "bigint", nullable: false),
-                    Move = table.Column<string>(type: "varchar(5)", maxLength: 5, nullable: false)
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    Level = table.Column<int>(type: "int", nullable: false),
-                    Reps = table.Column<int>(type: "int", nullable: false),
-                    Lapses = table.Column<int>(type: "int", nullable: false),
-                    DueAt = table.Column<DateTime>(type: "datetime(6)", nullable: false),
-                    LastReviewedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false),
-                    FromRepertoireId = table.Column<int>(type: "int", nullable: false),
-                    FromCardKey = table.Column<string>(type: "varchar(120)", maxLength: 120, nullable: false)
-                        .Annotation("MySql:CharSet", "utf8mb4")
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_RepertoirePositionStates", x => new { x.UserId, x.KeyHash, x.Move });
-                    table.ForeignKey(
-                        name: "FK_RepertoirePositionStates_AppUsers_UserId",
-                        column: x => x.UserId,
-                        principalTable: "AppUsers",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                })
-                .Annotation("MySql:CharSet", "utf8mb4");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_RepertoirePositionStates_UserId_FromRepertoireId",
-                table: "RepertoirePositionStates",
-                columns: new[] { "UserId", "FromRepertoireId" });
+            migrationBuilder.Sql(@"CREATE TABLE IF NOT EXISTS `RepertoirePositionStates` (
+    `UserId` int NOT NULL,
+    `KeyHash` bigint NOT NULL,
+    `Move` varchar(5) CHARACTER SET utf8mb4 NOT NULL,
+    `Level` int NOT NULL,
+    `Reps` int NOT NULL,
+    `Lapses` int NOT NULL,
+    `DueAt` datetime(6) NOT NULL,
+    `LastReviewedAt` datetime(6) NOT NULL,
+    `FromRepertoireId` int NOT NULL,
+    `FromCardKey` varchar(120) CHARACTER SET utf8mb4 NOT NULL,
+    CONSTRAINT `PK_RepertoirePositionStates` PRIMARY KEY (`UserId`, `KeyHash`, `Move`),
+    KEY `IX_RepertoirePositionStates_UserId_FromRepertoireId` (`UserId`, `FromRepertoireId`),
+    CONSTRAINT `FK_RepertoirePositionStates_AppUsers_UserId` FOREIGN KEY (`UserId`) REFERENCES `AppUsers` (`Id`) ON DELETE CASCADE
+) CHARACTER SET=utf8mb4;");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "RepertoirePositionStates");
-
-            migrationBuilder.DropColumn(
-                name: "PositionsTakenOverAt",
-                table: "RepertoireTrainingPrefs");
+            migrationBuilder.Sql("DROP TABLE IF EXISTS `RepertoirePositionStates`;");
+            migrationBuilder.Sql("ALTER TABLE `RepertoireTrainingPrefs` DROP COLUMN IF EXISTS `PositionsTakenOverAt`;");
         }
     }
 }
